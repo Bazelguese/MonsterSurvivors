@@ -104,7 +104,7 @@ Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s
 1. Barra e tasto Focus. **Fatto.**
 2. Dati delle 6 tecniche di Golem, Salamandra e Kitsune in file `.tres`, con ricarica visibile a schermo. **Fatto.**
 3. Ruota delle tecniche in Focus. **Fatto.**
-4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area.
+4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area. **Fatto.**
 5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra.
 6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia.
 7. Lancio diretto fuori dal Focus, in tempo reale.
@@ -151,3 +151,13 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Verificato da riga di comando: nessun errore di script nelle dodici scene; ogni spicchio risponde al suo punto dello schermo, anche con la finestra ridimensionata; a Focus chiuso i clic non fanno niente; tecnica in ricarica o Focus sotto 25 non si scelgono; clic destro e Spazio annullano.
 - Aperto: scegliere una tecnica per ora mostra solo il nome; la mira arriva al passo 4, coda e costo al passo 5. La ruota copre il centro del campo mentre è aperta.
 - Prossimo: passo 4, la mira.
+
+## 2026-12-01 — Fase 1, passo 4: la mira
+
+- Fatto: `scripts/ui/aim_preview.gd`. Scelta una tecnica dalla ruota, a terra compaiono la gittata (cerchio tratteggiato attorno al mostro) e l'area nel colore del tipo. Cerchi (Frana, Eruzione, Inganno): l'area segue il cursore e oltre la gittata si ferma sul bordo. Linee (Colata, Scatto di volpe): partono dal mostro, si orientano verso il cursore e sono lunghe quanto la gittata. Corteccia è senza mira e non disegna niente. I nemici dentro l'area vengono schiariti e contati dall'orda, e sopra l'area compare "N colpiti". Clic destro o Spazio tolgono tutto. La squadra comunica dove sono i mostri a ogni frame. Scena di prova: `scenes/tests/test_aim.tscn`.
+- Scelta tecnica: il conteggio non usa una nuova funzione di domanda. La mira manda l'area all'orda con un segnale, l'orda schiarisce e conta nel suo ciclo e risponde con un altro segnale: così resta dentro la regola 6.
+- Scelte non prese dal design: un nemico conta come colpito se tocca l'area, non solo se ha il centro dentro; le linee sono sempre lunghe quanto la gittata, anche se il cursore è più vicino; i nemici nell'area vengono schiariti verso il bianco.
+- Verificato da riga di comando: nessun errore di script nelle tredici scene; con il cursore dentro la gittata il centro dell'area coincide con il cursore, fuori si ferma esattamente a 9 unità nella direzione giusta; il conteggio dell'orda coincide con quello calcolato a mano per cerchio e linea; annullando, colori e conteggio tornano a zero.
+- Non fatto: la forma a cono, che serve solo a Ondina e Driade (fase 2).
+- Aperto: in una folla fitta l'area a terra resta coperta dai nemici e si legge soprattutto dai nemici schiariti; i trattini della gittata sono sottili. La conferma e la coda arrivano al passo 5.
+- Prossimo: passo 5, la coda.

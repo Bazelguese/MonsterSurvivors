@@ -12,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://scenes/projectiles.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="13"]
 [ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://scenes/aim_preview.tscn" id="15"]
 
 [node name="Main" type="Node3D"]
 
@@ -34,6 +35,8 @@ horde = NodePath("../Horde")
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 horde = NodePath("../Horde")
+
+[node name="AimPreview" parent="." instance=ExtResource("15")]
 
 [node name="Hud" parent="." instance=ExtResource("13")]
 
@@ -72,3 +75,9 @@ horde = NodePath("../Horde")
 [connection signal="focus_amount_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="TechniqueWheel" method="on_technique_cooldowns_changed"]
+[connection signal="techniques_ready" from="Squad" to="AimPreview" method="on_techniques_ready"]
+[connection signal="monster_positions_changed" from="Squad" to="AimPreview" method="on_monster_positions_changed"]
+[connection signal="technique_chosen" from="TechniqueWheel" to="AimPreview" method="on_technique_chosen"]
+[connection signal="choice_cancelled" from="TechniqueWheel" to="AimPreview" method="on_choice_cancelled"]
+[connection signal="aim_area_changed" from="AimPreview" to="Horde" method="on_aim_area_changed"]
+[connection signal="aim_preview_count_changed" from="Horde" to="AimPreview" method="on_aim_preview_count_changed"]

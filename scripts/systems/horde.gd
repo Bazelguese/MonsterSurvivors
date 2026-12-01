@@ -10,6 +10,8 @@ extends Node3D
 signal enemy_count_changed(count: int)
 ## Quanti nemici sono dentro il terreno inquadrato dalla camera.
 signal on_screen_count_changed(count: int)
+## Quanti nemici sono dentro l'area che il giocatore sta mirando.
+signal aim_preview_count_changed(count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -25,6 +27,8 @@ const STRIDE: int = 16
 const CONTACT_TOLERANCE: float = 0.05
 ## Risposta di nearest_enemy_position() quando non c'è nessun nemico a tiro.
 const NO_ENEMY: Vector2 = Vector2(INF, INF)
+## Quanto schiarisce un nemico dentro l'area mirata (0 = niente, 1 = bianco).
+const AIM_HIGHLIGHT: float = 0.65
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -69,6 +73,17 @@ var _view_bottom_z: float = 0.0
 var _view_top_half: float = 0.0
 var _view_widening: float = 0.0  # quanto si allarga la metà larghezza per unità di Z
 var _on_screen: int = -1
+
+# L'area mirata dal giocatore: i nemici dentro vengono schiariti e contati.
+var _aim_active: bool = false
+var _aim_needs_repaint: bool = false  # un ultimo giro per rimettere i colori a posto
+var _aim_is_line: bool = false
+var _aim_a: Vector2 = Vector2.ZERO
+var _aim_direction: Vector2 = Vector2.ZERO
+var _aim_length: float = 0.0
+var _aim_size: float = 0.0
+var _aim_count: int = -1
+var _type_colors: PackedColorArray = PackedColorArray()
 var _initial_spawn_done: bool = false
 
 
@@ -85,6 +100,8 @@ func _ready() -> void:
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
+	for data: EnemyData in enemy_types:
+		_type_colors.append(data.color)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -202,6 +219,19 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float) -> bool:
 	return true
 
 
+## Da collegare al segnale aim_area_changed della mira.
+## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
+func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+	if _aim_active and not active:
+		_aim_needs_repaint = true
+	_aim_active = active
+	_aim_is_line = shape == TechniqueData.Shape.LINE
+	_aim_a = a
+	_aim_size = size
+	_aim_length = a.distance_to(b)
+	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -317,6 +347,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var view_bottom: float = _view_bottom_z
 	var view_top_half: float = _view_top_half
 	var view_widening: float = _view_widening
+	var paint: bool = _aim_active or _aim_needs_repaint
+	var aimed: int = 0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var p: Vector2 = _pos[i] + _push[i] * push_share
@@ -356,6 +388,29 @@ func _update_enemies(sim_delta: float) -> void:
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
 		_buffer[b + 11] = p.y + up_z * r
+		if paint:
+			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
+			var inside: bool = false
+			if _aim_active and _hp[i] > 0.0:
+				var rel: Vector2 = p - _aim_a
+				if _aim_is_line:
+					var along: float = rel.dot(_aim_direction)
+					inside = along >= -r and along <= _aim_length + r \
+							and absf(rel.cross(_aim_direction)) <= _aim_size * 0.5 + r
+				else:
+					var reach_aim: float = _aim_size + r
+					inside = rel.length_squared() <= reach_aim * reach_aim
+			var color: Color = _type_colors[_type[i]]
+			if inside:
+				aimed += 1
+				color = color.lerp(Color.WHITE, AIM_HIGHLIGHT)
+			_buffer[b + 12] = color.r
+			_buffer[b + 13] = color.g
+			_buffer[b + 14] = color.b
+	_aim_needs_repaint = false
+	if aimed != _aim_count:
+		_aim_count = aimed
+		aim_preview_count_changed.emit(aimed)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer

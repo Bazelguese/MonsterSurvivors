@@ -7,8 +7,10 @@ extends Node3D
 ## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
 signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
-## techniques[k] appartiene al mostro owners[k].
-signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData])
+## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
+signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
+## Dove sono i mostri nel mondo, uno per slot (x = X, y = Z), a ogni frame.
+signal monster_positions_changed(positions: PackedVector2Array)
 ## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
 signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 
@@ -28,6 +30,7 @@ const RETRY_INTERVAL: float = 0.1
 
 var _views: Array[Node3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
+var _world_positions: PackedVector2Array = PackedVector2Array()  # posizione nel mondo
 var _waypoints: PackedVector2Array = PackedVector2Array()  # ZIGZAG: punto d'arrivo
 var _heading_right: PackedByteArray = PackedByteArray()  # ZIGZAG: 1 = verso destra
 var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada fatta lungo l'anello
@@ -61,6 +64,7 @@ var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 func _ready() -> void:
 	var count: int = monsters.size()
 	_offsets.resize(count)
+	_world_positions.resize(count)
 	_waypoints.resize(count)
 	_heading_right.resize(count)
 	_loop_pos.resize(count)
@@ -77,7 +81,7 @@ func _ready() -> void:
 			owners.append(data)
 	_cooldown_left.resize(_techniques.size())
 	_cooldown_left.fill(0.0)
-	techniques_ready.emit(_techniques, owners)
+	techniques_ready.emit(_techniques, owners, _technique_owner)
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -100,7 +104,9 @@ func _process(delta: float) -> void:
 				_update_patrol(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	monster_positions_changed.emit(_world_positions)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
