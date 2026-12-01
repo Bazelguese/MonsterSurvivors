@@ -37,7 +37,15 @@ Le regole del ciclo non cambiano. Ogni tipo ha una versione carina (squadra) e u
 
 Riferimento indicato da Davide: *Coromon* (TRAGsoft, 2022). Pixel art in stile Game Boy Advance rimodernata: colori vivaci, contorni forti, molte animazioni. I mostri da 64×64 previsti dal design sono la misura tipica dei mostri in battaglia dei giochi di quell'epoca, quindi lo stile si sposa con le regole che ci sono già.
 
-Davide ha indicato anche *Batomon Showdown* (berrymint, 2026), autobattler di creature: non l'ho ancora visto in immagine.
+Davide ha indicato anche *Batomon Showdown* (berrymint, 2026), autobattler di creature. Cosa si vede dagli screenshot e cosa ne prendiamo:
+
+- **Contorno scuro forte attorno a ogni creatura:** la stacca da qualunque sfondo. Per noi è anche ciò che terrà leggibili i mostri in mezzo all'orda.
+- **Colori pieni e saturi, ombre semplici:** due o tre toni per colore più un punto di luce, niente sfumature morbide.
+- **Creature costruite su un animale riconoscibile più il loro elemento:** lupo, serpente, fenice, grifone, squalo, ape, falena, fungo. Ogni creatura si legge dalla sagoma.
+- **Sfondi semplici e chiari, con fogliame scuro in primo piano a fare da cornice:** lo sfondo non compete con le creature.
+- **Numeri del danno in un carattere pixel grosso, colorato e contornato.**
+
+Differenza: Batomon è in vista laterale, il nostro design in 3/4 con camera in diagonale. Si prende lo stile del disegno, non l'inquadratura. Le creature sembrano più piccole di 64 px, ma dagli screenshot non si può misurare con certezza.
 
 ### Orda: horror
 
@@ -57,6 +65,7 @@ Con uno stile vicino a Coromon il rischio "sembra un Pokémon" cresce: il contro
 
 - [ ] Come si fa l'orda horror: con lo shader sugli stessi sprite dei mostri (come dice il design, nessuna arte nuova) o con sprite corrotti disegnati a parte (più lavoro, più horror)?
 - [ ] La proposta del mondo (corruzione, legame, élite che tornano carini) va bene?
+- [ ] Sfondi luminosi come in Batomon (un mondo carino invaso dall'orrore) o cupi (l'orrore ha già vinto)?
 - [ ] Nomi e concetti dei 6 mostri: senza folklore vanno ripensati? E la pipeline, che oggi dice di partire "da una creatura del folklore o da un animale reale", diventa "da un animale reale"? Entrambe toccano `DESIGN.md`.
 - [ ] Legionbound, indicato prima come riferimento per il campo: resta, accanto a Coromon?
 - [ ] Chi è il domatore: volto e nome, o figura anonima?
