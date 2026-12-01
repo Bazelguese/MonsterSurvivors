@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Specialista"
+kind = 0
+charge_text = "Carica: tecniche dello stesso elemento in fila (5, 8, 12, 17, 25)"
+bonus_text = "Bonus: +5% di danno alle tecniche per ogni passo della serie"
+all_out_text = "All-Out: prende l'elemento della serie e manda a terra i deboli"
+series_charge = PackedFloat32Array(5, 8, 12, 17, 25)
+series_damage_bonus_per_step = 0.05

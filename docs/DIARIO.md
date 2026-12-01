@@ -232,10 +232,10 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono. **Fatto.**
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato. **Fatto.**
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
-7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto per i mostri**; la classe si aggiunge alla schermata al passo 10, quando le classi esistono.
+7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto** (i mostri al passo 7, la classe al passo 10).
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo. **Fatto**, con una regola di carica provvisoria uguale per tutti (le classi arrivano al passo 10).
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi. **Fatto.**
-10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
+10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista. **Fatto**, con lo Specialista com'è scritto oggi nel design: resta da ripensare.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
 12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
 13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
@@ -427,4 +427,18 @@ Decisioni di Davide per la fase 2:
 - Il passo 9 è finito: tabella degli elementi, segni, reazioni e anteprima. `CLAUDE.md` aggiornato: gli 8 elementi ora sono nel codice.
 - Aperto dal passo 9: i nemici a disco non hanno i tondini dell'elemento (lo dicono col colore); le 7 reazioni con Aria, Fulmine e Metallo in gioco non possono scattare finché nessun mostro ha quegli elementi; la particolarità della Corruzione e le sue reazioni sono ancora da decidere nel design; lampi e scosse delle reazioni sono disegnati a terra e nella folla si vedono poco.
 - Prossimo: passo 10, le tre classi. Prima va deciso con Davide come ripensare lo Specialista.
+
+## 2026-12-01 — Fase 2, passo 10: le tre classi del domatore
+
+- Davide ha detto di aggiungere le classi. Lo Specialista è fatto com'è scritto oggi nel design, anche se il design stesso dice che va ripensato (una serie dello stesso elemento rinuncia alle reazioni): quando Davide decide, cambiano i suoi numeri o la sua regola, non il resto.
+- Fatto: tre classi nei dati (`data/classes/`), scelte nella schermata di inizio run sotto i mostri, con il clic o con i tasti 7, 8 e 9. Per partire servono tre mostri e una classe. R ricomincia con la stessa squadra e la stessa classe. La classe compare sopra la barra dell'All-Out, nel riepilogo e nel registro di playtest.
+- Specialista. Carica: le tecniche dello stesso elemento in fila valgono 5, 8, 12, 17, 25 e poi sempre 25; un elemento diverso fa ripartire da 5. Bonus: ogni passo della serie dà +5% di danno alle tecniche, fino a +25%. All-Out: prende l'elemento della serie e manda a terra chi gli è debole (chi gli resiste prende metà danno).
+- Stratega. Carica: +10 per ogni tecnica di un mostro diverso dal precedente, +15 in più quando tutti e tre lanciano entro 2 secondi di gioco. Bonus: l'ultima tecnica di una raffica dalla coda in cui lanciano tutti e tre i mostri fa +30% di danno. All-Out: ogni nemico debole a uno degli elementi della squadra prende il colpo sulla debolezza; gli altri prendono il danno normale, senza resistenze.
+- Cacciatore. Carica: +4 per ogni nemico mandato a terra; le tecniche da sole non caricano. Bonus: i nemici restano a terra 3,5 secondi invece di 2,5. All-Out: elimina subito i nemici a terra sotto il 30% degli HP massimi.
+- La regola provvisoria del passo 8 (10 di carica per tecnica) resta solo dove non c'è una classe, cioè nelle scene di prova senza schermata di scelta. L'Inchino e il tratto del Kappa valgono con tutte le classi; col Cacciatore l'Inchino raddoppia la carica dei knockdown fatti dopo la tecnica successiva.
+- Non fatto, perché gli élite sono della fase 3: i +20 del Cacciatore per un élite a terra.
+- Scelta tecnica: il conto della serie dello Specialista è tenuto due volte, dal sistema All-Out per la carica e dal combattimento per il danno, con la stessa regola letta dagli stessi dati; così nessuno dei due dipende dall'ordine in cui sentono il lancio. Scena di prova: `scenes/tests/test_classes.tscn` (schermata di scelta, senza ondate).
+- Verificato da riga di comando: nessun errore di script nelle ventinove scene. Specialista: carica 5, 13, 25, 42, 67, 92 con sei tecniche di Terra, poi +5 con una di Fuoco; danno della Frana 12,6, 13,8, 15 ai passi 1, 3 e 5; All-Out con la serie di Fuoco: 85,5 e a terra il nemico di Natura, 28,5 quelli di Terra e d'Acqua, 57 quello di Fuoco. Stratega: Golem +10, ancora Golem +0, Salamandra +10, Kitsune +10 e +15 di premio; tre mostri in 2,6 secondi niente premio; raffica di tre 15,6, 14, 20,8, raffica di due senza bonus all'ultima; All-Out 85,5 a tutti i nemici deboli a un elemento della squadra. Cacciatore: 0 dalle tecniche a vuoto, +12 per tre knockdown, 3,5 secondi a terra; l'All-Out elimina il nemico a terra con 2 HP su 10 e non gli altri. Con mouse e tasti simulati: senza classe non si parte, clic e tasto 9 scelgono la classe, R la tiene, C riapre la schermata. Ripetute le prove vecchie: invariate.
+- Aperto: come ripensare lo Specialista; i numeri sono quelli del design e non sono stati provati giocando.
+- Prossimo: passo 11, ondate con l'elemento dominante che cambia ogni 60 secondi e run da 10 minuti.
 

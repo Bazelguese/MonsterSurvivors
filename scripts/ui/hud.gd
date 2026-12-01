@@ -30,6 +30,8 @@ const FLASH_SECONDS: float = 0.35
 var _all_out_bar: ProgressBar
 var _all_out_value: Label
 var _all_out_prompt: Label
+var _class_label: Label
+var _class_text: String = ""
 var _flash: ColorRect
 var _all_out_charge: float = -1.0
 var _all_out_max: float = 1.0
@@ -76,6 +78,13 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 	_reaction_label.text = "%s  x%d" % [reaction.display_name, positions.size()]
 	_reaction_label.add_theme_color_override(&"font_color", reaction.element_a.color.lerp(reaction.element_b.color, 0.5).lightened(0.3))
 	_reaction_left = REACTION_SECONDS
+
+
+## Da collegare al segnale class_status_changed del sistema All-Out: la classe
+## e a che punto è la sua regola, sopra la barra dell'All-Out.
+func on_class_status_changed(text: String) -> void:
+	_class_text = text
+	_refresh()
 
 
 ## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
@@ -141,6 +150,8 @@ func _refresh() -> void:
 		_all_out_bar.value = _all_out_charge
 		_all_out_value.text = "ALL-OUT  %d%s" % [int(_all_out_charge), "   (prossima tecnica x%d)" % int(_all_out_next) if _all_out_next > 1.0 else ""]
 		_all_out_prompt.visible = full
+	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
+	_class_label.text = _class_text
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
@@ -215,6 +226,16 @@ func _build_all_out() -> void:
 	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_all_out_bar.add_child(_all_out_value)
+	_class_label = _make_label("", 20, Color(1.0, 1.0, 1.0, 0.85))
+	_class_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_class_label.add_theme_constant_override(&"outline_size", 6)
+	_class_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_class_label.offset_left = -400.0
+	_class_label.offset_right = 400.0
+	_class_label.offset_top = 52.0
+	_class_label.offset_bottom = 82.0
+	_class_label.visible = false
+	add_child(_class_label)
 	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 34, ALL_OUT_COLOR)
 	_all_out_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_all_out_prompt.add_theme_constant_override(&"outline_size", 8)

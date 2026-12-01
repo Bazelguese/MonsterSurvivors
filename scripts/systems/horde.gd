@@ -176,6 +176,9 @@ var _aim_reaction_count: int = -1
 var _type_bit: Dictionary = {}
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
+var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
+# Per quanto restano a terra i nemici: la regola normale, o quella della classe.
+var _knockdown_seconds: float = 0.0
 # Il numero di ogni elemento nella tabella, da 1 (0 = nessuno): serve ai segni.
 var _type_index: Dictionary = {}
 # Le reazioni: per ogni coppia di elementi (numero dell'uno per ELEMENT_SLOTS
@@ -236,6 +239,7 @@ func _ready() -> void:
 		_type_bit[elements[k]] = 1 << k
 		_type_index[elements[k]] = k + 1
 		element_colors.append(elements[k].color)
+	_knockdown_seconds = combat_config.knockdown_seconds
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
@@ -272,6 +276,7 @@ func _ready() -> void:
 				weak_bits |= _type_bit[attack]
 		_kind_weak_bits.append(weak_bits)
 		_kind_resist_bits.append(resist_bits)
+		_kind_max_hp.append(data.max_hp)
 		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
@@ -470,7 +475,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		return knocked and combat_config.knockdown_counts_on_kill
 	if knocked:
 		_state[i] = STATE_DOWNED
-		_down_left[i] = combat_config.knockdown_seconds
+		_down_left[i] = _knockdown_seconds
 		_write_look(i)
 	return knocked
 
@@ -670,11 +675,21 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 		_write_look(i)
 
 
+## Da collegare al segnale class_chosen della schermata di scelta: il
+## Cacciatore tiene i nemici a terra più a lungo.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_knockdown_seconds = tamer_class.knockdown_seconds if tamer_class.knockdown_seconds > 0.0 else combat_config.knockdown_seconds
+
+
 ## Da collegare al segnale screen_damage_requested del sistema All-Out: toglie
 ## HP a ogni nemico dentro il terreno inquadrato.
 func on_screen_damage_requested(attack: AttackInfo) -> void:
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
+	# Stratega: tra gli elementi della squadra, per ogni nemico si usa quello a cui è debole.
+	var pool_bits: int = 0
+	for element: TypeData in attack.weakness_pool:
+		pool_bits |= _type_bit.get(element, 0)
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
@@ -682,7 +697,18 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
 				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
 			continue
-		if _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+		# Cacciatore: chi è a terra con pochi HP viene eliminato subito.
+		if attack.execute_downed_below > 0.0 and _state[i] == STATE_DOWNED \
+				and _hp[i] < _kind_max_hp[_type[i]] * attack.execute_downed_below:
+			_hp[i] = 0.0
+			_dead_pending += 1
+			_defeated_total += 1
+			continue
+		var bit: int = attack_bit
+		if pool_bits != 0:
+			var matching: int = _kind_weak_bits[_type[i]] & pool_bits
+			bit = matching & -matching  # uno solo degli elementi a cui è debole, o nessuno
+		if _apply_damage(i, attack.damage, bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)

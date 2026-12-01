@@ -49,6 +49,16 @@ var _slowed_multiplier: float = 1.0
 var _first_in_burst_multiplier: float = 1.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
+# La classe del domatore (vuota = nessun bonus di classe).
+var _class: ClassData
+# Specialista: elemento e lunghezza della serie in corso. Il sistema All-Out
+# tiene lo stesso conto per la carica; qui serve per il danno.
+var _series_type: TypeData
+var _series_step: int = 0
+# Stratega: quante tecniche sono già partite in questa raffica, e quanti
+# mostri ha la squadra.
+var _burst_count: int = 0
+var _monster_count: int = 0
 
 # Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi).
 # Ogni voce: [a, b, misura, colpo di uno scatto, secondi rimasti, secondi
@@ -112,6 +122,22 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	if from_queue and _burst_first_pending:
 		_burst_first_pending = false
 		damage_scale = _first_in_burst_multiplier
+	if from_queue:
+		_burst_count += 1
+	if _class != null:
+		match _class.kind:
+			ClassData.Kind.SPECIALIST:
+				# Ogni passo della serie dello stesso elemento vale danno in più.
+				if technique.type == _series_type:
+					_series_step = mini(_series_step + 1, _class.series_charge.size())
+				else:
+					_series_type = technique.type
+					_series_step = 1
+				damage_scale *= 1.0 + _class.series_damage_bonus_per_step * _series_step
+			ClassData.Kind.STRATEGIST:
+				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
+				if from_queue and _monster_count > 1 and _burst_count == _monster_count:
+					damage_scale *= 1.0 + _class.burst_last_damage_bonus
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
 	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)
 	# Solo il colpo di lancio fa scattare le reazioni (le copie usate per il
@@ -193,6 +219,11 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	_owners = owners
 	_slowed_multiplier = 1.0
 	_first_in_burst_multiplier = 1.0
+	var seen: Array[MonsterData] = []
+	for owner_data: MonsterData in owners:
+		if not seen.has(owner_data):
+			seen.append(owner_data)
+	_monster_count = seen.size()
 	for owner_data: MonsterData in owners:
 		_slowed_multiplier = maxf(_slowed_multiplier, 1.0 + owner_data.slowed_technique_damage_bonus)
 		_first_in_burst_multiplier = maxf(_first_in_burst_multiplier, 1.0 + owner_data.first_in_burst_damage_bonus)
@@ -202,6 +233,12 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 ## chiude parte la raffica, e la sua prima tecnica è speciale.
 func on_focus_changed(active: bool) -> void:
 	_burst_first_pending = not active
+	_burst_count = 0
+
+
+## Da collegare al segnale class_chosen della schermata di scelta.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class = tamer_class
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

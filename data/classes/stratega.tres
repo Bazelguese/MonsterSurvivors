@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stratega"
+kind = 1
+charge_text = "Carica: +10 se cambia mostro, +15 se lanciano tutti e 3 in 2 s"
+bonus_text = "Bonus: +30% all'ultima tecnica di una raffica di 3 mostri"
+all_out_text = "All-Out: colpisce ogni nemico sulla debolezza, se la squadra ce l'ha"
+charge_per_different_monster = 10.0
+all_monsters_bonus_charge = 15.0
+all_monsters_window_seconds = 2.0
+burst_last_damage_bonus = 0.3
