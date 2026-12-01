@@ -473,3 +473,8 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi generati e scelti da Davide, salvati in `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. A 64 px l'occhio si legge in tutti e tre. Ritocchi annotati in `docs/LINEE_EVOLUTIVE.md`: ombre lilla che diventano viola orda (stadi 1 e 3), bordi rosa Corruzione (stadio 2), tentacoli d'acqua e occhio agguerrito (stadio 3, facoltativo).
 - Prossimo: quarta linea.
+
+## 2026-12-01 — Linee evolutive: lumaca-felce
+
+- Scelta di Davide: quarta linea la lumaca. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 4): al posto del guscio una felce viva arrotolata a spirale (i germogli delle felci hanno la forma di un guscio), che stadio dopo stadio si srotola (spirale, uncino, ventaglio); corpo a foglia preso dalla lumaca di mare Elysia chlorotica; occhi grandi sulle antenne; sempre bassa. Si genera senza immagini di riferimento. Idea per la corrotta dal parassita Leucochloridium (antenne gonfie a strisce che pulsano). Somiglianze da controllare: Bulbasaur, Torterra.
+- Aperto: prova su Midjourney.

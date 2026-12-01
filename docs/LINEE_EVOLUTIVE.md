@@ -13,7 +13,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Fuoco | Furetto | Corpo lungo e sottile, muso a punta, coda di fiamma | Più code, fiamme sulle zampe | Volpe a più code di fuoco (Vulpix/Ninetales); fiamme sul collo (Quilava) |
 | Acqua | Medusa-ciclope | Un occhio solo grande al centro, blu traslucido | Polipo a terra, poi disco a stella, poi cupola coi tentacoli d'acqua | Corona e mantello (Jellicent); sfere rosse (Tentacruel); giglio di mare con gli occhi (Lileep) |
 | Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
-| Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
+| Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
 | Metallo | Istrice | Corpo tondo, cresta di aculei, musetto | Aculei d'acciaio a lama, placche | Palla di spine (Ferrothorn, Togedemaru) |
@@ -58,13 +58,13 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come lemure, talpa e medusa. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
-> **Bozze.** Le linee 1, 4, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
+> **Bozze.** Le linee 1, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto
 
@@ -222,27 +222,50 @@ Passate dallo script (anteprima a 64 px, non ancora in `art/sprites/`), tre cose
 3. **Stadi 2 e 3, la sagoma.** Sono la stessa posa con la stessa corona: lo stadio 3 si distingue solo per colori e occhi. Più avanti si può rigenerare lo stadio 3 più grosso e diverso nella forma; per ora va bene così (Davide è passato alla linea successiva).
 
 
-## 4. Natura — Lumaca
+## 4. Natura — Lumaca-felce (quarta linea in lavorazione)
 
-Il guscio cresce come un giardino (muschio, fiori, funghi), mai un albero (rischio Torterra).
+### L'idea: il guscio è una felce che si srotola
 
-**Stadio 1**
+Le foglie nuove delle felci nascono arrotolate a spirale strettissima (si chiamano "pastorali" o "riccioli", in inglese *fiddlehead*), e crescendo si srotolano dalla punta. **Hanno la forma di un guscio di lumaca.** La nostra lumaca non ha un guscio: ha una felce viva che le cresce sulla schiena, e la sua evoluzione è la felce che si srotola.
+
+Il corpo viene da un animale vero: la lumaca di mare *Elysia chlorotica* è verde smeraldo, ha la forma di una foglia e tiene nel corpo il verde delle alghe che mangia (se la usi davvero come una pianta, per fare energia dal sole, gli scienziati lo discutono ancora). Qui il corpo è una foglia con le venature.
+
+**Cosa la fa mostro:** è mezza animale e mezza pianta. Un animale vero non ha una felce al posto del guscio.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Bassa e tonda, con una spirale stretta sulla schiena | Bassa, con un ricciolo alto che sale dalla schiena a forma di punto di domanda | Bassa, con un grande ventaglio di fronde aperte |
+| **La felce** | Arrotolata stretta, pelosetta | Mezza srotolata, spuntano le prime foglioline | Tutta aperta; in punta alle fronde restano piccoli riccioli |
+| **Corpo** | Piccola foglia verde | Foglia più lunga | Foglia grande con le venature |
+| **Racconto** | Un germoglio che striscia | La felce comincia ad aprirsi | Un piccolo bosco che cammina |
+
+- **Postura in una direzione sola:** il corpo resta sempre basso e strisciante; cresce solo la felce, che si srotola e sale. La spirale che si apre si legge anche a 64 px: stretta, a uncino, a ventaglio.
+- **Occhi grandi in cima alle antenne**, come le lumache vere, ma grandi: quelli piccoli a 64 px spariscono.
+- **Si genera senza immagini di riferimento**, come la medusa: il corpo a foglia e gli occhi sulle antenne sono descritti con le stesse parole nei tre prompt.
+- **Colori:** verde in tutte le sue sfumature (la Natura). **Mai lilla, viola o rosa**: alla medusa le ombre lavanda, ridotte alla palette, sono diventate viola orda.
+- **Somiglianze da controllare:** Bulbasaur, Ivysaur e Venusaur (una pianta sulla schiena che cresce: da noi è una felce a spirale, mai un bulbo né un fiore); Torterra (un albero sulla schiena: niente alberi); Shelmet e Magcargo (lumache).
+- **Per le pose, più avanti:** da ferma le fronde ondeggiano; il lancio è la felce che si srotola di colpo verso il nemico.
+- **Per la versione corrotta, più avanti, presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
+
+**Stadio 1** (senza riferimenti)
 
 ```text
-baby nature snail, spiral shell, eyes on eyestalks, mossy shell with one sprout, oversized shell, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
+baby nature snail monster, small leaf-shaped green body with leaf veins, big round eyes on top of two short eyestalks, its shell is a tightly curled fuzzy fern fiddlehead spiral, crawling, oversized eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 2** (riferimento: stadio 1)
+**Stadio 2** (senza riferimenti)
 
 ```text
-young nature snail, spiral shell, eyes on eyestalks, shell covered in moss and small flowers, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
+young nature snail monster, leaf-shaped green body with leaf veins, big round eyes on top of two eyestalks, its fern fiddlehead shell is half unrolled into a tall curled frond rising from its back with the first small leaflets, crawling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult nature snail, spiral shell, eyes on eyestalks, shell is a small garden with mushrooms and one big flower, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
+adult nature snail monster, large leaf-shaped green body with leaf veins, big round eyes on top of two long eyestalks, a huge fan of fully unrolled fern fronds rising from its back, small curled spirals at the frond tips, majestic, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** la felce si legge come una spirale che si apre (stretta, a uncino, a ventaglio)? Il corpo sembra una foglia? Gli occhi sulle antenne sono grandi? Ricorda Bulbasaur?
 
 ## 5. Aria — Colibrì
 
