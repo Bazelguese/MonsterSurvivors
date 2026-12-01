@@ -1,0 +1,311 @@
+# Monster Survivors — Design del prototipo minimo
+
+Dec 1, 2026 · @Davide
+
+## Obiettivo del prototipo
+
+Il prototipo deve rispondere a una sola domanda: **alternare il caos dell'orda e la pausa tattica del Focus è divertente per 10 minuti di fila?** Se la risposta è no, nessun contenuto aggiuntivo salva il progetto. Se è sì, il gioco ha il suo gancio.
+
+Domande secondarie, nell'ordine:
+
+1. I kit dei mostri si leggono a colpo d'occhio in mezzo a 200-300 nemici?
+2. La composizione della squadra conta davvero contro ondate di tipi diversi?
+3. La pipeline AI produce 6 mostri che sembrano della stessa mano?
+
+**Fuori dal prototipo:** meta-progressione tra le run, storia e dialoghi, fusione, evoluzioni, più mappe o biomi, menu completi, audio oltre ai segnaposto. Tutti i numeri del documento sono valori di partenza da tarare giocando, non decisioni definitive.
+
+## Core loop
+
+Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP.
+
+- **Inizio:** il giocatore sceglie una classe di domatore e 3 dei 6 mostri del roster. Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
+- **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
+- **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide.
+- **Nel prototipo i mostri non hanno HP propri:** il danno lo prende solo il domatore. Semplifica tutto; se dare HP e KO ai mostri resta una domanda aperta.
+
+**Scaletta della run:**
+
+| Minuto | Cosa succede |
+| --- | --- |
+| 0-2 | Ondate di un solo tipo, poche e lente: il giocatore impara il Focus |
+| 2-5 | Ondate a tipo dominante che cambia ogni 60 s |
+| 3, 5, 7, 9 | Un élite per volta, reclutabile con un patto |
+| 9-10 | Ondata mista ad alta densità |
+| 10 | Boss a doppio tipo |
+
+Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knockdown) → Focus → raffica di tecniche in coda → carica e lancio dell'All-Out Attack → di nuovo caos.
+
+## Tipi e debolezze
+
+Quattro tipi in un ciclo chiuso: ognuno batte il successivo, è debole al precedente ed è neutro con l'opposto. **Fuoco brucia Natura, Natura spacca Terra, Terra argina Acqua, Acqua spegne Fuoco.** Ogni mostro ha due tipi, quindi quali debolezze una squadra può colpire dipende da come si combinano le coppie.
+
+&#91;embedded content: ciclo dei tipi · 4 tipi\]
+
+- **Colpo sulla debolezza:** danno ×1,5.
+- **Knockdown dei nemici comuni:** una *tecnica* che colpisce la debolezza li manda a terra subito. Gli attacchi base non fanno mai knockdown, così il gesto resta del giocatore.
+- **Knockdown degli élite:** hanno una barra di Squilibrio da 3 colpi di tecnica sulla debolezza.
+- **Nemico a terra:** fermo per 2,5 s e prende +25% di danno. Ogni knockdown ricarica il Focus (vedi Sistema Focus).
+
+**Doppio tipo.** Con 4 tipi le coppie possibili sono esattamente 6, una per ogni mostro del roster, e ogni tipo compare in 3 mostri. Quindi per ogni tipo esiste una squadra monotipo completa.
+
+- Ogni tecnica ha uno solo dei due tipi del mostro; l'attacco base usa il primo tipo.
+- Un nemico a doppio tipo è debole ai tipi che battono ciascuno dei suoi due, ma mai a un suo tipo. Esempio: un Fuoco/Natura è debole solo ad Acqua, perché la debolezza di Natura al Fuoco si annulla.
+- Per le regole delle classi (vedi All-Out Attack e classi) conta il tipo della tecnica, non quello del mostro.
+
+## Il roster
+
+Sei mostri, uno per ogni coppia di tipi. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
+
+| Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
+| --- | --- | --- | --- | --- | --- |
+| Salamandra | Fuoco / Terra | Danno ad area | Sputo di brace a cono corto, ogni 1,2 s | **Colata** (Fuoco): linea di fuoco che lascia terreno ardente per 4 s · **Eruzione** (Terra): esplosione dal suolo, danno ×2 sui nemici a terra | I knockdown che infligge ricaricano il doppio del Focus |
+| Kitsune | Fuoco / Natura | Danno singolo | Fuoco fatuo che insegue il nemico con più HP | **Scatto di volpe** (Fuoco): trapassa una linea di nemici · **Inganno** (Natura): un'illusione attira i nemici per 3 s | La prima tecnica di ogni raffica in coda fa +30% di danno |
+| Ondina | Acqua / Fuoco | Supporto | Bolla che rimbalza 2 volte | **Marea** (Acqua): onda ad arco che respinge i nemici · **Fonte termale** (Fuoco): cura il domatore del 15% degli HP e scotta i nemici attorno a lui | Ogni tecnica messa in coda dopo la sua ricarica 3 Focus |
+| Driade | Natura / Acqua | Controllo | Radice sotto il nemico più vicino, rallenta del 30% | **Rovi** (Natura): area fissa che danneggia per 5 s · **Nebbia** (Acqua): cono che stordisce per 1,5 s e bagna | I nemici rallentati prendono +15% di danno dalle tecniche |
+| Kappa | Acqua / Terra | Carica | Getto d'acqua in linea retta | **Gorgo** (Acqua): risucchia i nemici al centro per 2 s · **Inchino** (Terra): la tecnica successiva della squadra vale doppio per la carica dell'All-Out | L'All-Out si carica il 20% più in fretta |
+| Golem | Terra / Natura | Difesa | Colpo a terra ad area attorno a sé, lento | **Frana** (Terra): pioggia di massi su un'area scelta · **Corteccia** (Natura): scudo al domatore per 3 s | Quando il domatore prende danno, contrattacca con un'onda d'urto (una volta ogni 8 s) |
+
+**Le quattro squadre monotipo:**
+
+| Tipo | Squadra | Zone coperte |
+| --- | --- | --- |
+| Fuoco | Salamandra, Kitsune, Ondina | Tutte e tre |
+| Acqua | Ondina, Driade, Kappa | Tutte e tre |
+| Natura | Kitsune, Driade, Golem | Nessuno in Campo |
+| Terra | Salamandra, Kappa, Golem | Nessuno al Perimetro |
+
+Anche il monotipo ha i suoi compromessi, ed è giusto così. Gli abbinamenti tra squadre miste restano voluti: Kappa raccoglie i nemici con Gorgo, poi Eruzione o Frana colpiscono l'area; Driade rallenta e Kitsune infila.
+
+## Zone di combattimento
+
+Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zone seguono il domatore, perché la camera lo segue. Due mostri per zona, così con 3 slot scegliere la squadra significa anche scegliere quali zone coprire.
+
+&#91;embedded content: zone di combattimento · 3 zone, 2 mostri ciascuna\]
+
+- **Attorno:** un cerchio di circa 3 unità Godot attorno al domatore.
+- **Campo:** lo spazio tra Attorno e Perimetro.
+- **Perimetro:** la fascia esterna dello schermo, circa il 15% su ogni lato.
+
+| Mostro | Zona | Comportamento nella zona |
+| --- | --- | --- |
+| Golem | Attorno | Resta attaccato al domatore e si mette tra lui e il nemico più vicino |
+| Ondina | Attorno | Orbita attorno al domatore |
+| Salamandra | Campo | Attraversa il campo a zig-zag e la sua scia di Colata taglia l'orda |
+| Kappa | Campo | Si lancia verso il gruppo più denso o verso l'élite |
+| Kitsune | Perimetro | Scorre lungo il bordo verso il lato con più nemici |
+| Driade | Perimetro | Si radica dove l'orda entra in campo e si ripianta ogni 10 s |
+
+**Regole:**
+
+- Le tecniche partono dalla posizione attuale del mostro e mirano verso il cursore.
+- In Focus si può riposizionare un mostro per 15 Focus: si sposta il suo punto di ancoraggio, sempre dentro la sua zona.
+- Con l'All-Out Attack tutta la squadra si raccoglie al centro per un istante, poi ognuno torna nella sua zona.
+- I mostri di Campo e Perimetro attraversano i nemici senza collidere, così non restano bloccati nell'orda.
+
+**Composizioni:** con tutte e 3 le zone coperte la squadra è bilanciata. Senza nessuno Attorno il domatore è scoperto ma l'orda viene ripulita lontano. Con tutti Attorno si ha una fortezza, ma l'orda si accumula. Nessuna è sbagliata: è una scelta.
+
+**Leggibilità:** contorno colorato sugli alleati, indicatori al bordo per chi esce dallo schermo e, in Focus, linee sottili che collegano ogni mostro al domatore.
+
+**Da verificare nel playtest:** il giocatore sa sempre dove sono i suoi mostri? I mostri di Perimetro sono utili o troppo lontani dall'azione? Un domatore senza nessuno Attorno sopravvive?
+
+## Sistema Focus
+
+Tenendo premuto il tasto Focus il tempo scende al 15%, ma non si ferma mai. Il Focus è una barra da 100 che si guadagna giocando bene: senza un limite il giocatore starebbe sempre al rallentatore, e l'anima action sparirebbe.
+
+**Consumo e ricarica (valori di partenza):**
+
+| Evento | Focus |
+| --- | --- |
+| Ogni secondo reale in Focus | −25 (barra piena = 4 s reali) |
+| Ricarica passiva | +1 al secondo |
+| Knockdown di un nemico comune | +5 |
+| Knockdown di un élite | +25 |
+| Carica dell'All-Out che arriva a 100 | +15 |
+| All-Out Attack | +30 |
+
+**Cosa si fa in Focus:**
+
+Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Bureau.
+
+1. Premi Focus: il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri.
+2. Scegli una tecnica: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
+3. Conferma: la tecnica va in coda (massimo 3, una per mostro) e **il mostro resta fermo dov'è finché non la lancia**, così la gittata vista in Focus resta vera.
+4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
+5. All'uscita le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
+
+**Forme e valori di partenza** (in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
+
+| Tecnica | Mostro | Tipo | Forma | Dimensione | Gittata |
+| --- | --- | --- | --- | --- | --- |
+| Colata | Salamandra | Fuoco | Linea dal mostro | larghezza 1,5 | 8 |
+| Eruzione | Salamandra | Terra | Cerchio a distanza | raggio 2,5 | 6 |
+| Scatto di volpe | Kitsune | Fuoco | Linea, la Kitsune la percorre | larghezza 1 | 10 |
+| Inganno | Kitsune | Natura | Cerchio a distanza | raggio 3 | 10 |
+| Marea | Ondina | Acqua | Cono dal mostro | 120° | 5 |
+| Fonte termale | Ondina | Fuoco | Senza mira, attorno al domatore | raggio 2 | — |
+| Rovi | Driade | Natura | Cerchio a distanza | raggio 3 | 8 |
+| Nebbia | Driade | Acqua | Cono dal mostro | 60° | 6 |
+| Gorgo | Kappa | Acqua | Cerchio a distanza | raggio 3,5 | 7 |
+| Inchino | Kappa | Terra | Senza mira | — | — |
+| Frana | Golem | Terra | Cerchio a distanza | raggio 3 | 9 |
+| Corteccia | Golem | Natura | Senza mira, sul domatore | — | — |
+
+Raggio e gittata sono anche un asse di crescita: le carte di level-up possono allargarli per una singola tecnica.
+
+**Anteprima:** il gioco evidenzia i nemici dentro ogni area, mette un'icona di debolezza sopra quelli colpibili e mostra un conteggio, per esempio "14 colpiti · 6 a terra", più quanta carica dell'All-Out porterà la raffica. È il dato che fa decidere in un secondo se l'area è nel punto giusto.
+
+**Regole di contorno:**
+
+- Durante il Focus il domatore non si muove, così il rallentamento non diventa una schivata gratis.
+- Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale (tasti 1-2-3, mirate verso il cursore). Il Focus regala tempo per mirare e per decidere l'ordine.
+- Consumo e ricarica stanno in un'impostazione di difficoltà: più Focus rende il gioco tattico, meno lo rende puro action.
+
+## All-Out Attack e classi
+
+L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore**, scelta a inizio run insieme alla squadra. Così nessuno stile è premiato di default: monotipo, squadra varia e caccia alle debolezze hanno ognuno la propria strada. Il vecchio moltiplicatore di combo condiviso non esiste più: la sua logica vive nella classe Stratega.
+
+**Regole uguali per tutte le classi:**
+
+- La carica va da 0 a 100. A 100 compare il prompt, e l'All-Out si lancia quando si vuole: non scade.
+- La squadra si raccoglie al centro e colpisce ogni nemico sullo schermo. Danno di partenza: somma degli attacchi base dei tre mostri ×3, raddoppiato sui nemici a terra.
+- Dopo l'All-Out la carica torna a 0.
+
+**Le tre classi del prototipo:**
+
+| Classe | Stile | Come carica l'All-Out | Bonus durante la run | Il suo All-Out |
+| --- | --- | --- | --- | --- |
+| Specialista | Monotipo | Ogni tecnica dello stesso tipo della precedente vale più della precedente: 5, 8, 12, 17, 25, poi resta 25. Una tecnica di tipo diverso riporta la serie a 5 | Ogni passo della serie dà +5% di danno alle tecniche, fino a +25% | Tutto il danno prende il tipo della serie e manda a terra chi è debole a quel tipo |
+| Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
+| Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
+
+Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
+
+&#91;embedded content: ciclo di combattimento · 5 passaggi\]
+
+I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette di scegliere l'ordine della raffica, e la classe decide quale ordine paga.
+
+## Orda, élite e patto
+
+L'orda è fatta delle stesse creature del roster in versione "corrotta" (desaturate e tinte via shader), più 2 forme generiche da sciame. Così ogni design vale due volte e non serve arte nuova per i nemici.
+
+- **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
+- **Ondate tipizzate:** dal minuto 2 c'è sempre un tipo dominante, che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
+- **Élite (minuti 3, 5, 7, 9):** una creatura del roster più grande, con HP alti e la barra di Squilibrio. Attacchi telegrafati, da schivare.
+- **Boss (minuto 10):** un élite a doppio tipo, quindi con due debolezze, che costringe a usare tutta la squadra.
+
+**Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
+
+- cedere il 20% degli HP massimi per il resto della run;
+- rinunciare alla prossima scelta di level-up;
+- accettarlo senza costo, ma al livello 1 e senza tratti.
+
+Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
+
+## Level-up
+
+A ogni livello il gioco si ferma e propone 3 carte. Ogni carta indica *quale* mostro cresce e *come*, così due run con lo stesso mostro producono creature diverse (la logica di Aethermancer).
+
+**Da dove vengono le carte:**
+
+| Quota | Tipo di carta | Esempio |
+| --- | --- | --- |
+| 60% | Potenziamento coerente con il tipo del mostro | Colata lascia terreno ardente per 6 s invece di 4 |
+| 25% | Tratto di coppia, che appare solo se in squadra ci sono entrambi i tipi | Vapore: Fuoco su un nemico bagnato crea una nube che lo acceca |
+| 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
+
+**I 6 tratti di coppia:**
+
+| Coppia | Tratto | Effetto |
+| --- | --- | --- |
+| Fuoco + Acqua | Vapore | Fuoco sui bagnati: nube accecante per 2 s |
+| Fuoco + Natura | Incendio | Le aree di Rovi diventano anche fiamme |
+| Fuoco + Terra | Magma | Frana lascia terreno ardente |
+| Acqua + Natura | Crescita | Rovi e radici si allargano del 30% sui bagnati |
+| Acqua + Terra | Fango | Le aree d'acqua rallentano del 40% |
+| Natura + Terra | Radici profonde | I nemici rallentati non si possono spingere via dal knockdown |
+
+*Bagnato* è uno stato di 4 s applicato da ogni colpo di tipo Acqua, anche dagli attacchi base.
+
+**Limiti:** ogni mostro ha 2 tecniche e al massimo 4 tratti. Il giocatore ha 2 rimescolate per run.
+
+## Style bible e pipeline AI
+
+La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa dalle stesse regole e dallo stesso post-processing automatico, così 30 mostri generati in momenti diversi sembrano della stessa mano.
+
+**Regole visive:**
+
+| Elemento | Regola |
+| --- | --- |
+| Dimensioni | Mostri 64×64 px, élite 96×96, boss 160×160 |
+| Palette | 32 colori fissati all'inizio, mai cambiati |
+| Vista | 3/4 frontale, una sola direzione, specchiata destra/sinistra |
+| Luce | Sempre dall'alto a sinistra |
+| Contorno | 1 px scuro attorno a ogni sprite |
+| Alleati | Contorno colorato aggiunto via shader, per staccarli dall'orda |
+| Pose | Idle (2-4 frame), lancio (1), colpito (1): il resto lo animano tween e shader |
+| Effetti | Particelle e shader scritti in codice, non immagini generate |
+
+**Pipeline per ogni mostro:**
+
+1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile.
+2. **Pose (Astra o altro tool):** dal concept scelto si generano solo le 4-6 pose della tabella.
+3. **Post-processing (script, scritto una volta):** ridimensionamento a 64 px senza smussare, riduzione alla palette fissa, contorno, esportazione dello sprite sheet.
+4. **Controllo line-up:** ogni mostro nuovo si guarda affiancato a tutto il roster, in gioco e in mezzo all'orda. Se stona, si rigenera.
+5. **Controllo somiglianze:** se un design ricorda un Pokémon esistente, si scarta.
+
+**Steam:** la grafica dei mostri va dichiarata come contenuto AI "pre-generated". Il questionario Steamworks va ricontrollato prima della pubblicazione, perché le regole cambiano. Gli effetti in codice rientrano negli strumenti di sviluppo.
+
+## Architettura Godot
+
+Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tempo del gioco non è il tempo del motore**. La prima permette di bilanciare senza toccare il codice e di far lavorare l'AI su file piccoli e separati. La seconda rende possibile il Focus.
+
+**Le regole:**
+
+- **Dati come Resource (.tres):** ogni mostro, tecnica, tratto, tipo e ondata è un file di dati. Per aggiungere un mostro si crea un file, non si scrive codice.
+- **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,15 in Focus) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
+- **L'orda non è fatta di nodi:** i nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo, disegnati con un `MultiMeshInstance3D`. Le collisioni passano da una griglia spaziale, non dalla fisica. Obiettivo: 300 nemici a 60 fps su un PC medio.
+- **Sprite rivolti alla camera fissa:** con la camera che non ruota, gli sprite sono quad orientati verso di lei. Niente billboard, quindi niente problemi noti di ombre e ordinamento.
+- **Proiettili in un pool:** creati all'inizio e riutilizzati, mai istanziati e distrutti a ogni colpo.
+
+**I sistemi:**
+
+| Sistema | Cosa fa |
+| --- | --- |
+| Run | Orologio della run, scaletta delle ondate, vittoria e sconfitta |
+| Tempo | Possiede `sim_speed` e la barra Focus |
+| Domatore | Movimento, HP, input |
+| Squadra | I 3 slot, attacchi base, cooldown, coda delle tecniche |
+| Orda | Dati dei nemici, movimento, griglia, disegno MultiMesh |
+| Combattimento | Danno, tipi, knockdown, classi, carica dell'All-Out |
+| Progressione | XP, carte di level-up, patti |
+| UI e debug | HUD, anteprime Focus, overlay con fps, numero nemici, carica dell'All-Out e Focus |
+
+**Lavorare con l'AI senza perdere il controllo:**
+
+1. Un file `CLAUDE.md` nel progetto, con queste regole e la mappa dei sistemi, che Claude Code legge da solo all'inizio di ogni sessione.
+2. Un sistema per file; i sistemi si parlano tramite segnali, non leggendosi le variabili a vicenda.
+3. Compiti piccoli: una funzione o un sistema alla volta, provato in una scena di test dedicata prima di unirlo.
+4. Git fin dal primo giorno, con un commit per ogni compito che funziona. Se l'AI rompe qualcosa, si torna indietro.
+
+## Piano di sviluppo e playtest
+
+Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto non si va avanti. L'arte arriva solo nella fase 3, quando il gioco ha già dimostrato di essere divertente con le forme segnaposto. Nessuna data, perché i tempi dipendono da quanto rende il lavoro con l'AI.
+
+&#91;embedded content: piano del prototipo · 4 fasi, 4 gate\]
+
+**Cosa registrare in ogni playtest** (scritto in automatico in un file di log a fine run):
+
+- percentuale del tempo passata in Focus e numero di attivazioni al minuto;
+- classe scelta e quante volte si è caricato l'All-Out;
+- minuto e causa della sconfitta;
+- squadra scelta, squadra finale e se ha vinto;
+- carte di level-up scelte e scartate.
+
+## Domande aperte
+
+- [ ] I mostri devono avere HP propri e poter andare KO, o il danno resta solo sul domatore?
+- [ ] Le tecniche restano frequenti (cooldown 6-12 s) o diventano colpi rari e pesanti?
+- [ ] Quale strumento è "Astra", e cosa produce davvero (frame, coerenza tra pose, licenza)?
+- [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
+- [ ] Ambientazione e nome del gioco.
+- [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?

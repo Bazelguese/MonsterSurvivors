@@ -1,0 +1,4 @@
+# Cache di Godot (si rigenera da sola all'apertura del progetto)
+.godot/
+*.translation
+export_presets.cfg
