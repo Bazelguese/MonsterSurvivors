@@ -147,7 +147,7 @@ young earth mole monster, on all fours low to the ground, furry brown body, a st
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-adult earth mole monster, crouched low and wide, the stone geode shield on its back is split open with a crown of large golden-ochre crystals bursting out, furry brown mole head with a big drill-shaped stone snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+adult earth mole monster, crouched low and wide, the stone geode shield on its back is split open with a crown of large golden-ochre crystals bursting out, furry brown mole head with a big drill-shaped stone snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
