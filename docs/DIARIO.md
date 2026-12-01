@@ -234,7 +234,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto per i mostri**; la classe si aggiunge alla schermata al passo 10, quando le classi esistono.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo. **Fatto**, con una regola di carica provvisoria uguale per tutti (le classi arrivano al passo 10).
-9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
+9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi. **Fatto.**
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
 12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
@@ -419,4 +419,12 @@ Decisioni di Davide per la fase 2:
 - Limite voluto: quando reagiscono in tanti insieme, ognuno prende il proprio effetto, ma gli effetti sui vicini partono al massimo da 12 nemici e le scosse a catena da 4, per non rallentare il gioco.
 - Verificato da riga di comando: nessun errore di script nelle ventotto scene. Tutte e 12 le reazioni provate una per una nei due ordini, con l'effetto atteso sul nemico e sui vicini. Non reagiscono: due attacchi base, due tecniche dello stesso elemento, una coppia senza reazione (Terra poi Fulmine: il segno viene solo sostituito). Dopo una reazione il segno è consumato. Una tecnica che uccide il nemico segnato fa scattare lo stesso l'Incendio sui vicini. Sessanta nemici che reagiscono insieme: tutti e 60 fermi, 0,34 millisecondi. Con immagine vera: le 12 reazioni col tasto T, nome a schermo e stati visibili. Ripetute le prove vecchie: invariate.
 - Prossimo: pezzo 4, il conteggio delle reazioni nell'anteprima della mira.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 4: reazioni nell'anteprima della mira
+
+- Fatto: mirando una tecnica in Focus il conteggio dice anche quanti nemici farebbero una reazione, come nell'esempio del design: "14 colpiti · 6 a terra · 3 reazioni". Se ci sono nemici che resistono lo aggiunge in coda ("· 2 resistono"). Il numero si aggiorna da solo mentre i segni scadono.
+- Verificato da riga di comando: su otto nemici (tre col segno d'Acqua, due di Terra, uno di Fuoco) la mira di Fuoco conta 3 reazioni, d'Acqua 3, di Natura 6, di Terra 3, di Fulmine 3, di Corruzione 0; dopo 4,2 secondi di gioco, scaduti i segni, 0.
+- Il passo 9 è finito: tabella degli elementi, segni, reazioni e anteprima. `CLAUDE.md` aggiornato: gli 8 elementi ora sono nel codice.
+- Aperto dal passo 9: i nemici a disco non hanno i tondini dell'elemento (lo dicono col colore); le 7 reazioni con Aria, Fulmine e Metallo in gioco non possono scattare finché nessun mostro ha quegli elementi; la particolarità della Corruzione e le sue reazioni sono ancora da decidere nel design; lampi e scosse delle reazioni sono disegnati a terra e nella folla si vedono poco.
+- Prossimo: passo 10, le tre classi. Prima va deciso con Davide come ripensare lo Specialista.
 

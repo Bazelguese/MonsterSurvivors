@@ -13,9 +13,11 @@ signal on_screen_count_changed(count: int)
 ## Dei nemici sono stati mandati a terra da una tecnica. focus_multiplier è
 ## quello del colpo (di norma 1).
 signal enemies_knocked_down(count: int, focus_multiplier: float)
-## Quanti nemici sono dentro l'area che il giocatore sta mirando, e quanti di
-## loro andrebbero a terra (deboli al tipo della tecnica e ancora in piedi).
-signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int)
+## Quanti nemici sono dentro l'area che il giocatore sta mirando; quanti di
+## loro andrebbero a terra (deboli all'elemento della tecnica e ancora in
+## piedi), quanti le resistono e quanti farebbero una reazione (portano il
+## segno di un elemento che reagisce con quello della tecnica).
+signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -165,6 +167,8 @@ var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno gu
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
 var _aim_resist_count: int = -1
+var _aim_mark: int = 0  # il numero dell'elemento della tecnica mirata
+var _aim_reaction_count: int = -1
 
 # Debolezze: a ogni tipo del ciclo corrisponde un bit, e per ogni specie di
 # nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
@@ -512,6 +516,7 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 		_aim_needs_repaint = true
 	_aim_active = active
 	_aim_weak_bit = _type_bit.get(attack_type, 0)
+	_aim_mark = _type_index.get(attack_type, 0)
 	_aim_shape = shape
 	_aim_half_angle = deg_to_rad(size) * 0.5
 	_aim_a = a
@@ -916,6 +921,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed: int = 0
 	var aimed_weak: int = 0
 	var aimed_resist: int = 0
+	var aimed_react: int = 0
+	var aim_row: int = _aim_mark
 	for i: int in _count:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
@@ -991,6 +998,9 @@ func _update_enemies(sim_delta: float) -> void:
 				ring = ring * DOWNED_DIM
 			if inside:
 				aimed += 1
+				# Porta un segno che reagisce con questa tecnica?
+				if aim_row != 0 and _mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1:
+					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
 				# Debole e ancora in piedi: questa tecnica lo manderebbe a terra.
 				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
@@ -1019,11 +1029,12 @@ func _update_enemies(sim_delta: float) -> void:
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
 			_buffer[b + 17] = _kind_element_code[sprite_kind]
 	_aim_needs_repaint = false
-	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count:
+	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
 		_aim_weak_count = aimed_weak
 		_aim_resist_count = aimed_resist
-		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist)
+		_aim_reaction_count = aimed_react
+		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist, aimed_react)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer
