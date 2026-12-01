@@ -12,7 +12,5 @@ extends Resource
 @export var focus_max: float = 0.0
 ## Quanto Focus c'è all'inizio.
 @export var focus_start: float = 0.0
-## Focus consumato per ogni secondo reale passato in Focus.
-@export var focus_drain_per_second: float = 0.0
-## Focus ricaricato da solo ogni secondo, fuori dal Focus.
+## Focus ricaricato da solo per ogni secondo di gioco.
 @export var focus_regen_per_second: float = 0.0

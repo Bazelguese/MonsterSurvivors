@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/techniques/colata.tres" id="5"]
+[ext_resource type="Resource" path="res://data/techniques/eruzione.tres" id="6"]
 
 [resource]
 script = ExtResource("1")
@@ -13,5 +16,6 @@ zone = 1
 behavior = 1
 move_speed = 8.0
 radius = 0.5
+techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_damage = 5.0
 base_attack_interval = 1.2

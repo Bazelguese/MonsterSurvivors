@@ -26,6 +26,12 @@ Davide progetta, non programma. Quindi:
 Contenuto: ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte.
 Gate per passare alla fase 2: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
 
+Decisioni di Davide che superano `docs/DESIGN.md` (il design non è ancora stato aggiornato: non "correggerle" per riallinearle al documento):
+
+- **Focus a interruttore** (2026-12-01): il tasto Focus (Spazio) apre e richiude il Focus, non va tenuto premuto. A Focus aperto il tempo rallenta al 15%.
+- **Costo del Focus** (2026-12-01): aprire e chiudere è gratis. Ogni tecnica confermata costa 25 Focus. Non c'è più il consumo di 25 al secondo.
+- **Coda** (2026-12-01): dopo una tecnica la ruota resta aperta; se ne mettono in coda fino a 3, una per mostro; si esce con Spazio e partono in ordine.
+
 Fasi successive, dal diagramma "piano del prototipo" del design:
 
 - **Fase 2 — Squadra e tipi.** Doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.

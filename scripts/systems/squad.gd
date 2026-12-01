@@ -6,6 +6,11 @@ extends Node3D
 
 ## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
 signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color)
+## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
+## techniques[k] appartiene al mostro owners[k].
+signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData])
+## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
+signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -29,6 +34,11 @@ var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada 
 var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato scelto
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
+
+# Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
+var _techniques: Array[TechniqueData] = []
+var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
+var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -57,8 +67,18 @@ func _ready() -> void:
 	_target_side.resize(count)
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
-	for data: MonsterData in monsters:
+	var owners: Array[MonsterData] = []
+	for i: int in count:
+		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
+		for technique: TechniqueData in data.techniques:
+			_techniques.append(technique)
+			_technique_owner.append(i)
+			owners.append(data)
+	_cooldown_left.resize(_techniques.size())
+	_cooldown_left.fill(0.0)
+	techniques_ready.emit(_techniques, owners)
+	technique_cooldowns_changed.emit(_cooldown_left)
 
 
 func _process(delta: float) -> void:
@@ -68,6 +88,7 @@ func _process(delta: float) -> void:
 		_needs_placement = false
 		_place_all()
 	var sim_delta: float = delta * _sim_speed
+	_update_cooldowns(sim_delta)
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
 		match data.behavior:
@@ -187,6 +208,23 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		direction = Vector2.UP
 	base_attack_fired.emit(origin, direction.normalized(), data.base_damage, data.primary_type.color)
 	_attack_timer[i] = data.base_attack_interval
+
+
+# Le ricariche scorrono con il tempo di gioco: in Focus rallentano anche loro.
+func _update_cooldowns(sim_delta: float) -> void:
+	var changed: bool = false
+	for k: int in _cooldown_left.size():
+		if _cooldown_left[k] > 0.0:
+			_cooldown_left[k] = maxf(_cooldown_left[k] - sim_delta, 0.0)
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+# Fa partire la ricarica di una tecnica: si chiamerà quando viene lanciata.
+func _start_cooldown(slot: int) -> void:
+	_cooldown_left[slot] = _techniques[slot].cooldown
+	technique_cooldowns_changed.emit(_cooldown_left)
 
 
 # --- Aiuti -----------------------------------------------------------------
