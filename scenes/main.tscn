@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
 [ext_resource type="PackedScene" path="res://scenes/projectiles.tscn" id="10"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="14"]
 
 [node name="Main" type="Node3D"]
 
@@ -35,6 +36,8 @@ horde = NodePath("../Horde")
 horde = NodePath("../Horde")
 
 [node name="Hud" parent="." instance=ExtResource("13")]
+
+[node name="TechniqueWheel" parent="." instance=ExtResource("14")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
@@ -65,3 +68,7 @@ horde = NodePath("../Horde")
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_changed"]
+[connection signal="focus_amount_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_amount_changed"]
+[connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="technique_cooldowns_changed" from="Squad" to="TechniqueWheel" method="on_technique_cooldowns_changed"]
