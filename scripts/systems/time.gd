@@ -15,16 +15,21 @@ signal focus_changed(active: bool)
 signal focus_amount_changed(amount: float, maximum: float)
 
 @export var config: TimeConfig
+## Se partire fermi, in attesa della schermata di scelta della squadra.
+@export var wait_for_start: bool = false
 
 var sim_speed: float = 1.0
 var focus: float = 0.0
 var focus_active: bool = false
 var _run_over: bool = false
+var _waiting: bool = false
 
 
 func _ready() -> void:
 	focus = config.focus_start
-	_set_sim_speed(config.normal_speed)
+	# In attesa della scelta della squadra il gioco è fermo.
+	_waiting = wait_for_start
+	_set_sim_speed(0.0 if _waiting else config.normal_speed)
 	focus_changed.emit(focus_active)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -39,8 +44,16 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"focus") and not _run_over:
+	if event.is_action_pressed(&"focus") and not _run_over and not _waiting:
 		_set_focus_active(not focus_active)
+
+
+## Da collegare al segnale squad_chosen della schermata di scelta: il tempo parte.
+func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
+	if not _waiting:
+		return
+	_waiting = false
+	_set_sim_speed(config.normal_speed)
 
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.

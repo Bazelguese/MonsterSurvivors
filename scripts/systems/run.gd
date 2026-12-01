@@ -14,6 +14,9 @@ signal run_ended(survived: bool, elapsed: float)
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
+## Se aspettare la schermata di scelta della squadra prima di far partire
+## l'orologio e le ondate.
+@export var wait_for_squad: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
@@ -21,10 +24,15 @@ var _over: bool = false
 var _alive: int = 0
 var _spawn_budget: float = 0.0
 var _last_whole_second: int = -1
+var _started: bool = false
+
+
+func _ready() -> void:
+	_started = not wait_for_squad
 
 
 func _process(delta: float) -> void:
-	if wave == null or _over:
+	if wave == null or _over or not _started:
 		return
 	var sim_delta: float = delta * _sim_speed
 	_elapsed = minf(_elapsed + sim_delta, wave.duration_seconds)
@@ -39,6 +47,11 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		get_tree().reload_current_scene()
+
+
+## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.
+func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
+	_started = true
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

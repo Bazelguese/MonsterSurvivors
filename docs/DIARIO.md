@@ -232,7 +232,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono. **Fatto.**
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato. **Fatto.**
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
-7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
+7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto per i mostri**; la classe si aggiunge alla schermata al passo 10, quando le classi esistono.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
@@ -337,3 +337,15 @@ Decisioni di Davide per la fase 2:
 - Verificato: gli 8 concept passano tutti; corretti in tre giri i casi difficili (cupola della medusa corrotta dello stesso colore dello sfondo, ombre azzurrine, buchi dentro la coda del furetto, ombre cremisi del furetto evoluto che finivano sul rosa della Corruzione).
 - Aperto: approvare la palette; pose (riposo, lancio, colpito); versioni corrotte da rigenerare viola; medusa carina mancante.
 - Poi: Davide ha approvato la palette (da ora non cambia più) e mandato la medusa carina, aggiunta in `art/concept/medusa.png` e passata dallo script con gli altri: 9 sprite in `art/sprites/`.
+
+## 2026-12-01 — Fase 2, passo 7: scelta della squadra a inizio run
+
+- Davide alle due domande sul passo 7 (classi subito o dopo; cosa fa R a fine run) ha risposto di procedere. Scelte fatte da Claude, da cambiare se non vanno: la schermata fa scegliere solo i 3 mostri, e la classe si aggiunge al passo 10 insieme alle classi (lo Specialista è ancora da ripensare); R ricomincia con la stessa squadra, C riporta alla schermata di scelta.
+- Fatto: il gioco (`scenes/main.tscn`) ora si apre su una schermata con una carta per ognuno dei 6 mostri: nome, tipi con i loro colori, ruolo, zona e le due tecniche. Si scelgono 3 mostri con il clic o con i tasti da 1 a 6; un quarto non entra finché non se ne toglie uno. Con la squadra piena si parte con Invio o con il pulsante. Finché la schermata è aperta il gioco è fermo e i suoi tasti non fanno niente. La squadra va sempre nell'ordine del roster, così i tasti delle tecniche non dipendono dall'ordine dei clic.
+- R ricomincia subito con la stessa squadra, senza schermata. C (tasto nuovo) riporta alla schermata, con la squadra di prima già segnata. Il riepilogo di fine run e il registro di playtest riportano la squadra usata.
+- Il roster e la dimensione della squadra sono dati (`data/config/roster.tres`); ogni mostro ha ora il suo ruolo scritto nel suo file.
+- Scelte tecniche: squadra, run e tempo aspettano il segnale della schermata prima di partire, solo dove glielo si chiede (un interruttore per sistema, acceso in `main.tscn`): le scene di prova continuano a partire subito con la squadra scritta dentro. La scelta fatta si ricorda in una variabile fuori dalla scena, perché ricominciare la run ricarica la scena e azzera tutto il resto. Scena di prova: `scenes/tests/test_squad_select.tscn` (schermata di scelta, senza ondate).
+- Verificato da riga di comando: nessun errore di script nelle ventiquattro scene. Con mouse e tasti simulati e immagine vera: all'avvio schermata aperta, gioco fermo, nessun nemico; Spazio, F2 e movimento non fanno niente; due clic e un tasto scelgono tre mostri; Invio con due soli non parte; il quarto è rifiutato; si può togliere e rimettere; il pulsante fa partire la run con Golem, Ondina e Kappa e le loro sei tecniche nelle caselle; R riparte con la stessa squadra senza schermata; C riapre la schermata con i tre già segnati. Ripetute le prove di Kappa, Driade, Ondina, attacchi base, knockdown, coda e run: invariate.
+- Notato rileggendo il design: i tratti firma della Kitsune (la prima tecnica di ogni raffica in coda fa +30% di danno) e del Golem (contrattacco quando il domatore prende danno, una volta ogni 8 s) non sono ancora stati fatti. I sistemi da cui dipendono esistono già: sono un piccolo passo a parte, da fare quando Davide vuole.
+- Aperto: durante la run niente a schermo ricorda che C cambia squadra (lo dicono la schermata di scelta e il riepilogo di fine run).
+- Prossimo: passo 8, All-Out Attack (con l'effetto dell'Inchino e il tratto del Kappa).
