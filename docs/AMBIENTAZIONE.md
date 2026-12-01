@@ -22,7 +22,7 @@ Niente folklore: le creature non vengono da leggende (scelta di Davide). Il rost
 
 ## Gli elementi
 
-Deciso da Davide il 2026-12-01: 8 elementi, con debolezze, resistenze e reazioni descritte in `ELEMENTI.md` (proposta non ancora integrata in `DESIGN.md`). Qui solo l'aspetto.
+Deciso da Davide il 2026-12-01: 8 elementi, con debolezze, resistenze e reazioni descritte in `DESIGN.md`, sezione "Elementi, debolezze e reazioni". Qui solo l'aspetto.
 
 **L'orda è viola** (deciso da Davide). Una creatura corrotta resta viola nel complesso e tiene un dettaglio del colore del suo elemento, così nelle ondate si capisce di che elemento è; sopra i nemici c'è anche l'icona dell'elemento.
 

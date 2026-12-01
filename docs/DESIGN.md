@@ -35,33 +35,80 @@ Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battend
 
 Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knockdown) → Focus → raffica di tecniche in coda → carica e lancio dell'All-Out Attack → di nuovo caos.
 
-## Tipi e debolezze
+## Elementi, debolezze e reazioni
 
-Quattro tipi in un ciclo chiuso: ognuno batte il successivo, è debole al precedente ed è neutro con l'opposto. **Fuoco brucia Natura, Natura spacca Terra, Terra argina Acqua, Acqua spegne Fuoco.** Ogni mostro ha due tipi, quindi quali debolezze una squadra può colpire dipende da come si combinano le coppie.
+*Sezione riscritta il 2026-12-01 con Davide: sostituisce i 4 tipi in ciclo (Fuoco, Natura, Terra, Acqua). Nel codice il passaggio è un passo dedicato della fase 2; fino ad allora il gioco usa ancora i 4 tipi.*
 
-**Ciclo dei tipi** — ogni tipo batte il successivo, in senso orario:
+Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione.** Ogni mostro e ogni nemico ne ha uno o due. Gli elementi lavorano su due livelli, con compiti diversi:
 
-- Fuoco **brucia** Natura
-- Natura **spacca** Terra
-- Terra **argina** Acqua
-- Acqua **spegne** Fuoco
+- **Debolezze e resistenze** riguardano il nemico: *che elemento uso contro questo nemico?* La debolezza fa il knockdown.
+- **Reazioni** riguardano i mostri della squadra tra loro: *in che ordine combino i miei elementi?* La reazione fa un effetto speciale. È il gioco delle combo nella coda del Focus.
 
-Opposti (Fuoco e Terra, Natura e Acqua): danno neutro.
+**Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
+
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento; la sua particolarità è ancora da decidere.
+
+### Debolezze e resistenze
+
+Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli). Le resistenze sono a specchio: se A è debole a B, B resiste ad A.
+
+| Elemento | Debole a | Perché | Resiste a |
+| --- | --- | --- | --- |
+| Fuoco | Acqua, Terra | spegne, soffoca | Natura, Aria, Metallo |
+| Acqua | Fulmine, Natura | folgora, assorbe | Fuoco, Metallo |
+| Terra | Natura, Aria | le radici spaccano, il vento erode | Fuoco, Fulmine |
+| Natura | Fuoco, Metallo | brucia, taglia | Acqua, Terra, Corruzione |
+| Aria | Fulmine, Fuoco | squarcia, consuma | Terra, Corruzione |
+| Fulmine | Terra, Metallo | scarica a terra, parafulmine | Acqua, Aria |
+| Metallo | Fuoco, Acqua | fonde, arrugginisce | Natura, Fulmine |
+| Corruzione | Natura, Aria | la vita e l'aria pulita la scacciano | — |
+
+Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
 
 - **Colpo sulla debolezza:** danno ×1,5.
+- **Colpo su una resistenza:** danno ×0,5, mai knockdown.
+- **Nemico con due elementi:** per l'elemento del colpo si guarda ciascuno dei due elementi del nemico: +1 se ne è la debolezza, −1 se ne è una resistenza. Somma positiva = debolezza, negativa = resistenza, zero = neutro. Un nemico non è mai debole a un suo elemento.
 - **Knockdown dei nemici comuni:** una *tecnica* che colpisce la debolezza li manda a terra subito. Gli attacchi base non fanno mai knockdown, così il gesto resta del giocatore.
 - **Knockdown degli élite:** hanno una barra di Squilibrio da 3 colpi di tecnica sulla debolezza.
 - **Nemico a terra:** fermo per 2,5 s e prende +25% di danno. Ogni knockdown ricarica il Focus (vedi Sistema Focus).
 
-**Doppio tipo.** Con 4 tipi le coppie possibili sono esattamente 6, una per ogni mostro del roster, e ogni tipo compare in 3 mostri. Quindi per ogni tipo esiste una squadra monotipo completa.
+### Reazioni
 
-- Ogni tecnica ha uno solo dei due tipi del mostro; l'attacco base usa il primo tipo.
-- Un nemico a doppio tipo è debole ai tipi che battono ciascuno dei suoi due, ma mai a un suo tipo. Esempio: un Fuoco/Natura è debole solo ad Acqua, perché la debolezza di Natura al Fuoco si annulla.
-- Per le regole delle classi (vedi All-Out Attack e classi) conta il tipo della tecnica, non quello del mostro.
+- **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
+- **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
+- **Gli attacchi base** lasciano il segno ma non fanno mai reazioni.
+- **L'ordine non conta:** Acqua poi Fulmine fa la stessa reazione di Fulmine poi Acqua.
+- **Debolezza e reazione sono indipendenti:** lo stesso colpo può mandare a terra (debolezza) e fare una reazione.
+
+**Le reazioni** (prima versione, nomi ed effetti da rivedere giocando):
+
+| Coppia | Reazione | Effetto |
+| --- | --- | --- |
+| Fuoco + Acqua | Vapore | Nube che acceca: i nemici dentro si fermano |
+| Fuoco + Natura | Incendio | Le fiamme saltano ai nemici vicini |
+| Fuoco + Aria | Vampata | L'area della tecnica si allarga |
+| Fuoco + Metallo | Arroventato | Danno nel tempo |
+| Acqua + Fulmine | Folgorazione | Scossa a catena tra i nemici vicini |
+| Acqua + Terra | Fango | Rallentati del 40% |
+| Acqua + Natura | Fioritura | Cura un po' il domatore |
+| Acqua + Metallo | Ruggine | Prendono +25% di danno |
+| Terra + Natura | Radici | Bloccati sul posto |
+| Terra + Aria | Tempesta di sabbia | Area che acceca e rallenta |
+| Fulmine + Metallo | Conduttore | Il fulmine rimbalza da un nemico all'altro |
+| Fulmine + Aria | Temporale | Fulmini che cadono nell'area per qualche secondo |
+
+Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Le reazioni della Corruzione dipendono dalla sua particolarità, ancora da decidere.
+
+### Elementi dei mostri
+
+- Un mostro ha uno o due elementi. L'attacco base usa il primo; ogni tecnica ha uno solo degli elementi del mostro.
+- Per le regole delle classi (vedi All-Out Attack e classi) conta l'elemento della tecnica, non quello del mostro.
 
 ## Il roster
 
-Sei mostri, uno per ogni coppia di tipi. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
+Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
+
+*Il roster è un segnaposto: i suoi elementi sono 4 degli 8 nuovi e restano validi per il prototipo. Va ripensato (niente folklore, creature basate su animali reali, 1 o 2 elementi ciascuna, vedi `AMBIENTAZIONE.md`).*
 
 | Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
 | --- | --- | --- | --- | --- | --- |
@@ -163,7 +210,7 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 
 Raggio e gittata sono anche un asse di crescita: le carte di level-up possono allargarli per una singola tecnica.
 
-**Anteprima:** il gioco evidenzia i nemici dentro ogni area, mette un'icona di debolezza sopra quelli colpibili e mostra un conteggio, per esempio "14 colpiti · 6 a terra", più quanta carica dell'All-Out porterà la raffica. È il dato che fa decidere in un secondo se l'area è nel punto giusto.
+**Anteprima:** il gioco evidenzia i nemici dentro ogni area, mette un'icona di debolezza sopra quelli colpibili e mostra un conteggio, per esempio "14 colpiti · 6 a terra · 3 reazioni", più quanta carica dell'All-Out porterà la raffica. È il dato che fa decidere in un secondo se l'area è nel punto giusto.
 
 **Regole di contorno:**
 
@@ -189,6 +236,8 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
 | Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
 
+**Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
+
 Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
 
 **Ciclo di combattimento** — i knockdown pagano il Focus, il Focus carica l'All-Out:
@@ -206,9 +255,9 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 L'orda è fatta delle stesse creature del roster in versione "corrotta" (desaturate e tinte via shader), più 2 forme generiche da sciame. Così ogni design vale due volte e non serve arte nuova per i nemici.
 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
-- **Ondate tipizzate:** dal minuto 2 c'è sempre un tipo dominante, che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
+- **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
 - **Élite (minuti 3, 5, 7, 9):** una creatura del roster più grande, con HP alti e la barra di Squilibrio. Attacchi telegrafati, da schivare.
-- **Boss (minuto 10):** un élite a doppio tipo, quindi con due debolezze, che costringe a usare tutta la squadra.
+- **Boss (minuto 10):** un élite con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra.
 
 **Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
 
@@ -227,21 +276,10 @@ A ogni livello il gioco si ferma e propone 3 carte. Ogni carta indica *quale* mo
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
 | 60% | Potenziamento coerente con il tipo del mostro | Colata lascia terreno ardente per 6 s invece di 4 |
-| 25% | Tratto di coppia, che appare solo se in squadra ci sono entrambi i tipi | Vapore: Fuoco su un nemico bagnato crea una nube che lo acceca |
+| 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
-**I 6 tratti di coppia:**
-
-| Coppia | Tratto | Effetto |
-| --- | --- | --- |
-| Fuoco + Acqua | Vapore | Fuoco sui bagnati: nube accecante per 2 s |
-| Fuoco + Natura | Incendio | Le aree di Rovi diventano anche fiamme |
-| Fuoco + Terra | Magma | Frana lascia terreno ardente |
-| Acqua + Natura | Crescita | Rovi e radici si allargano del 30% sui bagnati |
-| Acqua + Terra | Fango | Le aree d'acqua rallentano del 40% |
-| Natura + Terra | Radici profonde | I nemici rallentati non si possono spingere via dal knockdown |
-
-*Bagnato* è uno stato di 4 s applicato da ogni colpo di tipo Acqua, anche dagli attacchi base.
+*I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
 **Limiti:** ogni mostro ha 2 tecniche e al massimo 4 tratti. Il giocatore ha 2 rimescolate per run.
 
@@ -293,7 +331,7 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 | Domatore | Movimento, HP, input |
 | Squadra | I 3 slot, attacchi base, cooldown, coda delle tecniche |
 | Orda | Dati dei nemici, movimento, griglia, disegno MultiMesh |
-| Combattimento | Danno, tipi, knockdown, classi, carica dell'All-Out |
+| Combattimento | Danno, elementi, debolezze, reazioni, knockdown, classi, carica dell'All-Out |
 | Progressione | XP, carte di level-up, patti |
 | UI e debug | HUD, anteprime Focus, overlay con fps, numero nemici, carica dell'All-Out e Focus |
 
@@ -314,8 +352,8 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | --- | --- | --- |
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
-| 2 · Squadra e tipi | Doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
-| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
+| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
+| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
 
@@ -335,6 +373,10 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
+- [ ] La particolarità della Corruzione e le sue reazioni.
+- [ ] Come ripensare la classe Specialista con gli 8 elementi.
+- [ ] Nomi ed effetti definitivi delle reazioni.
+- [ ] Il nuovo roster: quali creature, con quali elementi.
 
 ## Decisioni prese durante lo sviluppo
 
@@ -366,3 +408,9 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Lo scudo di Corteccia blocca tutto il danno al domatore per 3 s.
 - Run di prova della fase 1: 5 minuti, nemici tutti uguali che nascono da 1,5 a 6 al secondo, mai più di 300 vivi, senza boss.
 - Nella fase 2 ogni mostro avrà il suo attacco base, come nella tabella del roster: nelle fasi 0 e 1 sparano tutti lo stesso proiettile.
+
+**Fase 2 (2026-12-01):**
+
+- I 4 tipi in ciclo diventano 8 elementi con debolezze scelte a mano, resistenze a specchio e reazioni: vedi Elementi, debolezze e reazioni. Nel codice arriva con un passo dedicato, prima delle classi.
+- I tratti di coppia sono assorbiti dalle reazioni; la quota del 25% delle carte di level-up potenzia le reazioni.
+- Ambientazione e stile sono descritti in `AMBIENTAZIONE.md`.
