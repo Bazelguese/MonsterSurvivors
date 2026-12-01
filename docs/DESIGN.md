@@ -252,7 +252,7 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 
 ## Orda, élite e patto
 
-L'orda è fatta delle stesse creature del roster in versione "corrotta" (desaturate e tinte via shader), più 2 forme generiche da sciame. Così ogni design vale due volte e non serve arte nuova per i nemici.
+L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-01: le versioni corrotte hanno **sprite propri, disegnati a parte** (non gli sprite dei mostri passati in uno shader), **viola** e deformate, con un dettaglio del colore del loro elemento; devono restare riconoscibili come la stessa creatura. Il lavoro sulle immagini dei mostri raddoppia, ma l'orda fa paura (vedi `AMBIENTAZIONE.md`).
 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
 - **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
@@ -292,7 +292,7 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 | Elemento | Regola |
 | --- | --- |
 | Dimensioni | Mostri 64×64 px, élite 96×96, boss 160×160 |
-| Palette | 32 colori fissati all'inizio, mai cambiati |
+| Palette | 32 colori fissati all'inizio, mai cambiati. Approvata da Davide il 2026-12-01, in `art/palette.hex`: 3 toni per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri |
 | Vista | 3/4 frontale, una sola direzione, specchiata destra/sinistra |
 | Luce | Sempre dall'alto a sinistra |
 | Contorno | 1 px scuro attorno a ogni sprite |
@@ -302,9 +302,9 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 
 **Pipeline per ogni mostro:**
 
-1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile.
+1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile. Per ogni mostro si genera anche la versione corrotta per l'orda, partendo dal concept carino. Prompt e lezioni delle prime prove sono in `AMBIENTAZIONE.md`.
 2. **Pose (Astra o altro tool):** dal concept scelto si generano solo le 4-6 pose della tabella.
-3. **Post-processing (script, scritto una volta):** ridimensionamento a 64 px senza smussare, riduzione alla palette fissa, contorno, esportazione dello sprite sheet.
+3. **Post-processing (script, scritto una volta):** ridimensionamento a 64 px senza smussare, riduzione alla palette fissa, contorno, esportazione dello sprite sheet. Lo script è `tools/sprite_pipeline.py` (da `art/concept/` ad `art/sprites/`): toglie sfondo, ombre e scintille staccate, porta ogni pixel al colore più vicino della palette, riduce a 64 px dando a ogni pixel il colore più frequente del suo blocco (niente colori sfumati), aggiunge il contorno e crea un'anteprima su fondo scuro per il controllo line-up.
 4. **Controllo line-up:** ogni mostro nuovo si guarda affiancato a tutto il roster, in gioco e in mezzo all'orda. Se stona, si rigenera.
 5. **Controllo somiglianze:** se un design ricorda un Pokémon esistente, si scarta.
 
@@ -414,3 +414,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I 4 tipi in ciclo diventano 8 elementi con debolezze scelte a mano, resistenze a specchio e reazioni: vedi Elementi, debolezze e reazioni. Nel codice arriva con un passo dedicato, prima delle classi.
 - I tratti di coppia sono assorbiti dalle reazioni; la quota del 25% delle carte di level-up potenzia le reazioni.
 - Ambientazione e stile sono descritti in `AMBIENTAZIONE.md`.
+- Eccezione al piano approvata da Davide: lo script di post-processing degli sprite e la proposta di palette sono stati anticipati dalla fase 3. Gli sprite non entrano ancora nel gioco.

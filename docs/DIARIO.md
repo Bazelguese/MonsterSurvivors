@@ -330,6 +330,14 @@ Decisioni di Davide per la fase 2:
 - Numeri proposti e non presi dal design (segnaposto): velocità del Kappa 12, pausa tra gli scatti 1 s; getto danno 5, uno ogni 1,2 secondi, lungo 7 e largo 1; Gorgo velocità di trascinamento 6, ricarica 10 s; Inchino ricarica 12 s; riquadri di 3 unità. Dal design: Gorgo raggio 3,5, gittata 7, durata 2 s; Inchino senza mira e raddoppio; +20%.
 - Prossimo: passo 7, scelta a inizio run della classe del domatore e di 3 mostri su 6.
 
+## 2026-12-01 — Sprite: script di post-processing e palette (anticipati dalla fase 3)
+
+- Fatto, con l'ok di Davide: `tools/sprite_pipeline.py` porta i concept di `art/concept/` a sprite da 64 px in `art/sprites/` (sfondo, ombre e scintille tolti; colori della palette; riduzione senza sfumature; contorno di 1 px; anteprima su fondo scuro). Palette proposta di 32 colori in `art/palette.hex` (immagine `art/sprites/_palette.png`). `art/sprites/` ha un `.gdignore`: gli sprite non sono nel gioco. `DESIGN.md`: orda con sprite propri e viola (ok di Davide), palette e script nella pipeline; `CLAUDE.md` e `AMBIENTAZIONE.md` aggiornati.
+- Scelte tecniche: lo script è in Python (Pillow e numpy) e lo lancio io; la riduzione dà a ogni pixel il colore più frequente del suo blocco invece di prendere un pixel a caso, perché i concept hanno "pixel" finti di grandezza irregolare; gli sprite sono appoggiati in basso, centrati.
+- Verificato: gli 8 concept passano tutti; corretti in tre giri i casi difficili (cupola della medusa corrotta dello stesso colore dello sfondo, ombre azzurrine, buchi dentro la coda del furetto, ombre cremisi del furetto evoluto che finivano sul rosa della Corruzione).
+- Aperto: approvare la palette; pose (riposo, lancio, colpito); versioni corrotte da rigenerare viola; medusa carina mancante.
+- Poi: Davide ha approvato la palette (da ora non cambia più) e mandato la medusa carina, aggiunta in `art/concept/medusa.png` e passata dallo script con gli altri: 9 sprite in `art/sprites/`.
+
 ## 2026-12-01 — Fase 2, passo 7: scelta della squadra a inizio run
 
 - Davide alle due domande sul passo 7 (classi subito o dopo; cosa fa R a fine run) ha risposto di procedere. Scelte fatte da Claude, da cambiare se non vanno: la schermata fa scegliere solo i 3 mostri, e la classe si aggiunge al passo 10 insieme alle classi (lo Specialista è ancora da ripensare); R ricomincia con la stessa squadra, C riporta alla schermata di scelta.
