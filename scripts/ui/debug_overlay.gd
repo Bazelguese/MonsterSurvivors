@@ -1,0 +1,37 @@
+class_name DebugOverlay
+extends CanvasLayer
+## Overlay di debug, sempre acceso in sviluppo. Gira a tempo reale:
+## non rallenta mai, qualunque sia sim_speed.
+
+@onready var _label: Label = %Text
+
+var _hp: int = 0
+var _max_hp: int = 0
+var _sim_speed: float = 1.0
+var _real_seconds: float = 0.0
+var _sim_seconds: float = 0.0
+
+
+func _process(delta: float) -> void:
+	_real_seconds += delta
+	_sim_seconds += delta * _sim_speed
+	_label.text = "\n".join(PackedStringArray([
+		"FPS: %d" % Engine.get_frames_per_second(),
+		"HP domatore: %d / %d" % [_hp, _max_hp],
+		"sim_speed: %.2f" % _sim_speed,
+		"Tempo reale: %.1f s" % _real_seconds,
+		"Tempo di gioco: %.1f s" % _sim_seconds,
+		"",
+		"F1: rallenta / ripristina il tempo",
+	]))
+
+
+## Da collegare al segnale hp_changed del domatore.
+func on_hp_changed(hp: int, max_hp: int) -> void:
+	_hp = hp
+	_max_hp = max_hp
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
