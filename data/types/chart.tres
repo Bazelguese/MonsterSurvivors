@@ -2,12 +2,58 @@
 
 [ext_resource type="Script" path="res://scripts/resources/type_chart.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/types/fire.tres" id="3"]
-[ext_resource type="Resource" path="res://data/types/nature.tres" id="4"]
-[ext_resource type="Resource" path="res://data/types/earth.tres" id="5"]
-[ext_resource type="Resource" path="res://data/types/water.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/resources/type_matchup.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="10"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="11"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="12"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="13"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="14"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="15"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="16"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="17"]
+
+[sub_resource type="Resource" id="row_fire"]
+script = ExtResource("3")
+element = ExtResource("10")
+weak_to = Array[ExtResource("2")]([ExtResource("11"), ExtResource("12")])
+
+[sub_resource type="Resource" id="row_water"]
+script = ExtResource("3")
+element = ExtResource("11")
+weak_to = Array[ExtResource("2")]([ExtResource("15"), ExtResource("13")])
+
+[sub_resource type="Resource" id="row_earth"]
+script = ExtResource("3")
+element = ExtResource("12")
+weak_to = Array[ExtResource("2")]([ExtResource("13"), ExtResource("14")])
+
+[sub_resource type="Resource" id="row_nature"]
+script = ExtResource("3")
+element = ExtResource("13")
+weak_to = Array[ExtResource("2")]([ExtResource("10"), ExtResource("16")])
+
+[sub_resource type="Resource" id="row_air"]
+script = ExtResource("3")
+element = ExtResource("14")
+weak_to = Array[ExtResource("2")]([ExtResource("15"), ExtResource("10")])
+
+[sub_resource type="Resource" id="row_lightning"]
+script = ExtResource("3")
+element = ExtResource("15")
+weak_to = Array[ExtResource("2")]([ExtResource("12"), ExtResource("16")])
+
+[sub_resource type="Resource" id="row_metal"]
+script = ExtResource("3")
+element = ExtResource("16")
+weak_to = Array[ExtResource("2")]([ExtResource("10"), ExtResource("11")])
+
+[sub_resource type="Resource" id="row_corruption"]
+script = ExtResource("3")
+element = ExtResource("17")
+weak_to = Array[ExtResource("2")]([ExtResource("13"), ExtResource("14")])
 
 [resource]
 script = ExtResource("1")
-cycle = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+matchups = Array[ExtResource("3")]([SubResource("row_fire"), SubResource("row_water"), SubResource("row_earth"), SubResource("row_nature"), SubResource("row_air"), SubResource("row_lightning"), SubResource("row_metal"), SubResource("row_corruption")])
 weakness_multiplier = 1.5
+resistance_multiplier = 0.5

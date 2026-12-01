@@ -388,3 +388,15 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle venticinque scene. Raffica Frana + Eruzione: 15,6 e 14 (12 × 1,3 alla prima); Frana lanciata col tasto: 12; raffica Eruzione + Frana: 18,2 e 12. Onda d'urto: 10 ai nemici a 2 e 2,8 unità dal Golem, 0 a quello a 4; un secondo colpo subito dopo non la fa ripartire; con lo scudo niente; a ricarica finita riparte. Ripetute tutte le prove dei passi precedenti: invariate.
 - Numeri proposti e non presi dal design (segnaposto): onda d'urto raggio 3 e danno 10. Dal design: +30%, una volta ogni 8 secondi.
 - Scelta di lettura: il +30% vale per la prima tecnica della raffica di chiunque sia, non solo per quelle della Kitsune.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 1: tabella degli 8 elementi
+
+- Piano del passo 9 approvato da Davide, in quattro pezzi: 1) tabella degli elementi, 2) segni, 3) reazioni, 4) anteprima in Focus. Davide ha chiesto tutte e 12 le reazioni subito, anche quelle che i sei mostri attuali non possono far scattare (hanno solo Fuoco, Acqua, Terra e Natura).
+- Fatto: il ciclo dei 4 tipi è sostituito dalla tabella degli 8 elementi del design. La tabella sta in `data/types/chart.tres`: una riga per elemento con le sue due debolezze; le resistenze sono calcolate a specchio. Quattro elementi nuovi nei dati (Aria, Fulmine, Metallo, Corruzione) con i loro colori, e quattro sciami nuovi, uno per elemento. Nel gioco ora nascono nemici di tutti e 8 gli elementi.
+- Regole: colpo sulla debolezza ×1,5; colpo su una resistenza ×0,5 e mai knockdown; per i nemici con due elementi si somma (+1 debolezza, −1 resistenza) e un nemico non è mai debole a un suo elemento.
+- Mira: i nemici che resistono alla tecnica quasi non si accendono, e il conteggio li dice ("8 colpiti · 2 a terra · 2 resistono").
+- Verificato da riga di comando: nessun errore di script nelle ventisette scene. La tabella calcolata coincide con quella del design in tutte le 64 caselle (debolezze e resistenze confrontate una per una). Doppi elementi: Acqua su Fuoco/Natura neutro, Terra su Fuoco/Fulmine debolezza, Fuoco su Acqua/Terra resistenza, Fuoco su Fuoco/Natura neutro. In gioco, Frana (Terra, 12) su una specie per elemento: 18 e a terra Fuoco e Fulmine, 6 Natura e Aria, 12 gli altri. Attacco base di Terra (6): 9, 3, 6, nessun knockdown. Ripetute le prove vecchie: cambiano solo i numeri che dipendevano dal ciclo (per esempio la Frana manda a terra il Fuoco e non più l'Acqua; i Rovi fanno metà danno al Fuoco).
+- Conseguenza: con la tabella nuova Terra non colpisce più la debolezza dell'Acqua. I sei mostri restano con i loro elementi, come deciso.
+- Scena di prova: `scenes/tests/test_elements.tscn` (tutti gli 8 sciami, senza scelta della squadra né ondate).
+- Prossimo: pezzo 2, i segni.
+

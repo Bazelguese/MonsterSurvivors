@@ -43,6 +43,7 @@ var _area_active: bool = false
 var _area_center: Vector2 = Vector2.ZERO
 var _enemy_count: int = 0
 var _weak_count: int = 0
+var _resist_count: int = 0
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 # L'ultima area calcolata per la tecnica scelta: è quella che il clic conferma.
 var _aim_ready: bool = false
@@ -186,7 +187,8 @@ func _stop_aiming() -> void:
 
 
 ## Da collegare al segnale aim_preview_count_changed dell'orda.
-func on_aim_preview_count_changed(count: int, weak_count: int) -> void:
+func on_aim_preview_count_changed(count: int, weak_count: int, resist_count: int) -> void:
+	_resist_count = resist_count
 	_enemy_count = count
 	_weak_count = weak_count
 
@@ -233,6 +235,8 @@ func _update_count_label() -> void:
 		return
 	_count_label.visible = true
 	_count_label.text = "%d colpiti · %d a terra" % [_enemy_count, _weak_count]
+	if _resist_count > 0:
+		_count_label.text += " · %d resistono" % _resist_count
 	var on_screen: Vector2 = camera.unproject_position(Vector3(_area_center.x, 0.0, _area_center.y))
 	_count_label.position = on_screen - Vector2(_count_label.size.x * 0.5, _count_label.size.y + 12.0)
 

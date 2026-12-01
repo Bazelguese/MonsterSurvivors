@@ -15,7 +15,7 @@ signal on_screen_count_changed(count: int)
 signal enemies_knocked_down(count: int, focus_multiplier: float)
 ## Quanti nemici sono dentro l'area che il giocatore sta mirando, e quanti di
 ## loro andrebbero a terra (deboli al tipo della tecnica e ancora in piedi).
-signal aim_preview_count_changed(count: int, weak_count: int)
+signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -38,6 +38,7 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 ## poco se il colpo è normale, molto se prende la sua debolezza.
 const AIM_HIGHLIGHT: float = 0.35
 const AIM_HIGHLIGHT_WEAK: float = 0.9
+const AIM_HIGHLIGHT_RESIST: float = 0.12
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
 const STATE_DOWNED: int = 1
@@ -139,12 +140,14 @@ var _kind_is_sprite: PackedByteArray = PackedByteArray()  # 1 se la specie ha un
 var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno guarda a destra
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
+var _aim_resist_count: int = -1
 
 # Debolezze: a ogni tipo del ciclo corrisponde un bit, e per ogni specie di
 # nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
 # basta un confronto tra numeri.
 var _type_bit: Dictionary = {}
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
+var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 
 # Illusione che attira i nemici: chi è dentro il raggio va verso di lei.
 var _decoy_active: bool = false
@@ -186,8 +189,9 @@ func _ready() -> void:
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
-	for k: int in type_chart.cycle.size():
-		_type_bit[type_chart.cycle[k]] = 1 << k
+	var elements: Array[TypeData] = type_chart.elements()
+	for k: int in elements.size():
+		_type_bit[elements[k]] = 1 << k
 	var sprite_images: Array[Image] = []
 	for data: EnemyData in enemy_types:
 		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
@@ -206,10 +210,15 @@ func _ready() -> void:
 			_kind_is_sprite.append(0)
 			_kind_faces_right.append(0)
 		var weak_bits: int = 0
-		for attack: TypeData in type_chart.cycle:
-			if type_chart.hits_weakness(attack, data.types):
+		var resist_bits: int = 0
+		for attack: TypeData in elements:
+			var matchup: int = type_chart.matchup(attack, data.types)
+			if matchup < 0:
+				resist_bits |= _type_bit[attack]
+			if matchup > 0:
 				weak_bits |= _type_bit[attack]
 		_kind_weak_bits.append(weak_bits)
+		_kind_resist_bits.append(resist_bits)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -385,6 +394,9 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var already_down: bool = _state[i] == STATE_DOWNED
 	if weak:
 		damage *= type_chart.weakness_multiplier
+	elif _kind_resist_bits[_type[i]] & attack_bit != 0:
+		# Resistenza: metà danno, e mai a terra (weak è falso).
+		damage *= type_chart.resistance_multiplier
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
 	_hp[i] -= damage
@@ -729,6 +741,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var paint: bool = _aim_active or _aim_needs_repaint
 	var aimed: int = 0
 	var aimed_weak: int = 0
+	var aimed_resist: int = 0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
@@ -809,6 +822,10 @@ func _update_enemies(sim_delta: float) -> void:
 				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
 					aimed_weak += 1
 					highlight = AIM_HIGHLIGHT_WEAK
+				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
+					# Resiste a questa tecnica: quasi non si accende.
+					aimed_resist += 1
+					highlight = AIM_HIGHLIGHT_RESIST
 				color = color.lerp(Color.WHITE, highlight)
 				ring = ring.lerp(Color.WHITE, highlight)
 			_buffer[b + 12] = color.r
@@ -826,10 +843,11 @@ func _update_enemies(sim_delta: float) -> void:
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 	_aim_needs_repaint = false
-	if aimed != _aim_count or aimed_weak != _aim_weak_count:
+	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count:
 		_aim_count = aimed
 		_aim_weak_count = aimed_weak
-		aim_preview_count_changed.emit(aimed, aimed_weak)
+		_aim_resist_count = aimed_resist
+		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer

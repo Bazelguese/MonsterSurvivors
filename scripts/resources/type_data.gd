@@ -1,7 +1,7 @@
 class_name TypeData
 extends Resource
-## Un tipo elementale. Nella fase 0 serve solo per nome e colore:
-## debolezze e regole dei tipi arrivano nella fase 1.
+## Un elemento: nome e colore. Chi è debole a chi sta nella tabella degli
+## elementi (data/types/chart.tres), non qui.
 
 @export var display_name: String = ""
 @export var color: Color = Color.WHITE

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="TypeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Corruzione"
+color = Color(0.95, 0.45, 0.75, 1)
