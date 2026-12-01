@@ -319,3 +319,10 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: gli 8 PNG originali di Midjourney mandati da Davide (furetto, talpa e medusa, versioni carine, corrotte ed evolute; manca la medusa carina) sono in `art/concept/` con nomi brevi, con un `.gdignore` perché Godot non li importi. `docs/AMBIENTAZIONE.md` e `CLAUDE.md` indicano dove sono.
 - Aperto: script di post-processing e palette fissa (arte, fase 3: serve l'ok di Davide per anticiparli); in `DESIGN.md` la frase sull'orda fatta con lo shader va corretta (serve l'ok di Davide).
+
+## 2026-12-01 — Sprite: script di post-processing e palette (anticipati dalla fase 3)
+
+- Fatto, con l'ok di Davide: `tools/sprite_pipeline.py` porta i concept di `art/concept/` a sprite da 64 px in `art/sprites/` (sfondo, ombre e scintille tolti; colori della palette; riduzione senza sfumature; contorno di 1 px; anteprima su fondo scuro). Palette proposta di 32 colori in `art/palette.hex` (immagine `art/sprites/_palette.png`). `art/sprites/` ha un `.gdignore`: gli sprite non sono nel gioco. `DESIGN.md`: orda con sprite propri e viola (ok di Davide), palette e script nella pipeline; `CLAUDE.md` e `AMBIENTAZIONE.md` aggiornati.
+- Scelte tecniche: lo script è in Python (Pillow e numpy) e lo lancio io; la riduzione dà a ogni pixel il colore più frequente del suo blocco invece di prendere un pixel a caso, perché i concept hanno "pixel" finti di grandezza irregolare; gli sprite sono appoggiati in basso, centrati.
+- Verificato: gli 8 concept passano tutti; corretti in tre giri i casi difficili (cupola della medusa corrotta dello stesso colore dello sfondo, ombre azzurrine, buchi dentro la coda del furetto, ombre cremisi del furetto evoluto che finivano sul rosa della Corruzione).
+- Aperto: approvare la palette; pose (riposo, lancio, colpito); versioni corrotte da rigenerare viola; medusa carina mancante.
