@@ -5,9 +5,10 @@ extends Node
 ## moltiplicano il loro delta.
 ## Engine.time_scale non si tocca mai: rallenterebbe anche l'interfaccia.
 ##
-## Focus: tenendo premuto il tasto il tempo rallenta e la barra si consuma;
-## rilasciandolo il tempo torna normale e la barra si ricarica piano.
-## La barra si misura in secondi reali, non in secondi di gioco.
+## Focus (deciso da Davide il 2026-12-01, al posto del tasto tenuto premuto):
+## il tasto Focus lo apre e lo richiude. Finché è aperto il tempo rallenta.
+## Aprire e chiudere è gratis: la barra si consuma solo quando si conferma
+## una tecnica. La barra si ricarica da sola con il tempo di gioco.
 
 signal sim_speed_changed(sim_speed: float)
 signal focus_changed(active: bool)
@@ -18,9 +19,6 @@ signal focus_amount_changed(amount: float, maximum: float)
 var sim_speed: float = 1.0
 var focus: float = 0.0
 var focus_active: bool = false
-# Quando la barra si svuota bisogna rilasciare il tasto prima di rientrare:
-# così il Focus non si riaccende da solo a ogni briciola di ricarica.
-var _must_release: bool = false
 
 
 func _ready() -> void:
@@ -31,22 +29,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var wanted: bool = Input.is_action_pressed(&"focus")
-	if not wanted:
-		_must_release = false
+	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
+	# restare al rallentatore non riempie la barra.
 	var before: float = focus
-	if focus_active:
-		focus = maxf(focus - config.focus_drain_per_second * delta, 0.0)
-		if focus <= 0.0:
-			_must_release = true
-		if not wanted or focus <= 0.0:
-			_set_focus_active(false)
-	else:
-		focus = minf(focus + config.focus_regen_per_second * delta, config.focus_max)
-		if wanted and not _must_release and focus > 0.0:
-			_set_focus_active(true)
+	focus = minf(focus + config.focus_regen_per_second * delta * sim_speed, config.focus_max)
 	if focus != before:
 		focus_amount_changed.emit(focus, config.focus_max)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"focus"):
+		_set_focus_active(not focus_active)
 
 
 func _set_focus_active(active: bool) -> void:
