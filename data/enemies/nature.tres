@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sciame di Natura"
+types = Array[ExtResource("2")]([ExtResource("3")])
+max_hp = 10.0
+move_speed = 2.5
+contact_damage_per_second = 2.0
+radius = 0.4
+color = Color(0.38, 0.62, 0.4, 1)
+ring_color = Color(0.38, 0.62, 0.4, 1)

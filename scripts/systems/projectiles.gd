@@ -21,6 +21,7 @@ var _pos: PackedVector2Array = PackedVector2Array()  # x = X del mondo, y = Z de
 var _dir: PackedVector2Array = PackedVector2Array()
 var _range_left: PackedFloat32Array = PackedFloat32Array()
 var _damage: PackedFloat32Array = PackedFloat32Array()
+var _attack_type: Array[TypeData] = []
 var _active: int = 0
 
 var _multimesh: MultiMesh
@@ -34,6 +35,7 @@ func _ready() -> void:
 	_dir.resize(config.pool_size)
 	_range_left.resize(config.pool_size)
 	_damage.resize(config.pool_size)
+	_attack_type.resize(config.pool_size)
 	_buffer.resize(config.pool_size * STRIDE)
 	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
@@ -60,7 +62,7 @@ func _process(delta: float) -> void:
 		var hit: bool = false
 		for s: int in steps:
 			_pos[i] += step
-			if horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i]):
+			if horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i], _attack_type[i]):
 				hit = true
 				break
 		_range_left[i] -= move
@@ -79,7 +81,7 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale base_attack_fired della squadra.
-func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color) -> void:
+func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData) -> void:
 	if _active >= config.pool_size:
 		return  # pool esaurito: il colpo si perde, non si crea niente di nuovo
 	var i: int = _active
@@ -88,6 +90,8 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, co
 	_dir[i] = direction
 	_range_left[i] = config.attack_range
 	_damage[i] = damage
+	_attack_type[i] = attack_type
+	var color: Color = attack_type.color
 	var b: int = i * STRIDE
 	_buffer[b] = _quad_basis.x.x
 	_buffer[b + 1] = _quad_basis.y.x
@@ -122,6 +126,7 @@ func _release(i: int) -> void:
 	_dir[i] = _dir[_active]
 	_range_left[i] = _range_left[_active]
 	_damage[i] = _damage[_active]
+	_attack_type[i] = _attack_type[_active]
 	var from: int = _active * STRIDE
 	var to: int = i * STRIDE
 	for k: int in STRIDE:

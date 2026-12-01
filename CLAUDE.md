@@ -24,9 +24,9 @@ Davide progetta, non programma. Quindi:
 
 **Fase 1 — Il cuore: Focus: chiusa il 2026-12-01.** Davide l'ha provata e l'ha dichiarata chiusa. Il gate (Focus usato ogni 15-30 s in 10 run) è stato giudicato da lui giocando, non misurato sulle 10 run; il registro di playtest per misurarlo esiste (`scripts/ui/playtest_log.gd`). Il bilanciamento per ora non interessa: è una versione di prova.
 
-**Fase 2 — Squadra e tipi. In preparazione:** il piano a passi va approvato da Davide prima di scrivere codice.
+**Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
-Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse.
+Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse. Nella fase 2 "vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
 
 Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 

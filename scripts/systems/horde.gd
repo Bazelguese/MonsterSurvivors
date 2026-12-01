@@ -10,8 +10,9 @@ extends Node3D
 signal enemy_count_changed(count: int)
 ## Quanti nemici sono dentro il terreno inquadrato dalla camera.
 signal on_screen_count_changed(count: int)
-## Quanti nemici sono dentro l'area che il giocatore sta mirando.
-signal aim_preview_count_changed(count: int)
+## Quanti nemici sono dentro l'area che il giocatore sta mirando, e quanti di
+## loro sono deboli al tipo della tecnica mirata.
+signal aim_preview_count_changed(count: int, weak_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -21,20 +22,25 @@ signal tamer_hit(damage: float)
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra).
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array)
 
-## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
-const STRIDE: int = 16
+## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
+## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
+const STRIDE: int = 20
 ## Un nemico "tocca" il domatore se è entro questa distanza dal suo bordo.
 const CONTACT_TOLERANCE: float = 0.05
 ## Risposta di nearest_enemy_position() quando non c'è nessun nemico a tiro.
 const NO_ENEMY: Vector2 = Vector2(INF, INF)
-## Quanto schiarisce un nemico dentro l'area mirata (0 = niente, 1 = bianco).
-const AIM_HIGHLIGHT: float = 0.65
+## Quanto schiarisce un nemico dentro l'area mirata (0 = niente, 1 = bianco):
+## poco se il colpo è normale, molto se prende la sua debolezza.
+const AIM_HIGHLIGHT: float = 0.35
+const AIM_HIGHLIGHT_WEAK: float = 0.9
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
 @export var tamer_data: TamerData
 @export var arena: ArenaConfig
 @export var camera_config: CameraConfig
+## La regola dei tipi: chi batte chi e quanto vale un colpo sulla debolezza.
+@export var type_chart: TypeChart
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
@@ -87,6 +93,15 @@ var _aim_length: float = 0.0
 var _aim_size: float = 0.0
 var _aim_count: int = -1
 var _type_colors: PackedColorArray = PackedColorArray()
+var _ring_colors: PackedColorArray = PackedColorArray()
+var _aim_weak_bit: int = 0
+var _aim_weak_count: int = -1
+
+# Debolezze: a ogni tipo del ciclo corrisponde un bit, e per ogni specie di
+# nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
+# basta un confronto tra numeri.
+var _type_bit: Dictionary = {}
+var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 
 # Illusione che attira i nemici: chi è dentro il raggio va verso di lei.
 var _decoy_active: bool = false
@@ -108,8 +123,16 @@ func _ready() -> void:
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
+	for k: int in type_chart.cycle.size():
+		_type_bit[type_chart.cycle[k]] = 1 << k
 	for data: EnemyData in enemy_types:
 		_type_colors.append(data.color)
+		_ring_colors.append(data.ring_color)
+		var weak_bits: int = 0
+		for attack: TypeData in type_chart.cycle:
+			if type_chart.hits_weakness(attack, data.types):
+				weak_bits |= _type_bit[attack]
+		_kind_weak_bits.append(weak_bits)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -117,6 +140,7 @@ func _ready() -> void:
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_colors = true
+	_multimesh.use_custom_data = true
 	_multimesh.instance_count = config.capacity
 	_multimesh.visible_instance_count = 0
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
@@ -138,18 +162,20 @@ func _process(delta: float) -> void:
 	_update_enemies(delta * _sim_speed)
 
 
-## Fa nascere dei nemici appena fuori dallo schermo.
-func spawn(amount: int, type_index: int = 0) -> void:
+## Fa nascere dei nemici appena fuori dallo schermo. Con type_index = -1 ogni
+## nemico è di una specie a caso tra quelle di enemy_types.
+func spawn(amount: int, type_index: int = -1) -> void:
 	if _spawn_outline.is_empty():
 		push_warning("Orda: non so ancora cosa inquadra la camera, non posso far nascere nemici.")
 		return
-	var data: EnemyData = enemy_types[type_index]
-	var limit: float = arena.size * 0.5 - data.radius
-	var x_axis: Vector3 = _quad_basis.x * data.radius * 2.0
-	var y_axis: Vector3 = _quad_basis.y * data.radius * 2.0
-	var z_axis: Vector3 = _quad_basis.z * data.radius * 2.0
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
+		var kind: int = type_index if type_index >= 0 else randi() % enemy_types.size()
+		var data: EnemyData = enemy_types[kind]
+		var limit: float = arena.size * 0.5 - data.radius
+		var x_axis: Vector3 = _quad_basis.x * data.radius * 2.0
+		var y_axis: Vector3 = _quad_basis.y * data.radius * 2.0
+		var z_axis: Vector3 = _quad_basis.z * data.radius * 2.0
 		var i: int = _count
 		var p: Vector2 = _tamer_pos + _random_spawn_offset()
 		p.x = clampf(p.x, -limit, limit)
@@ -157,7 +183,7 @@ func spawn(amount: int, type_index: int = 0) -> void:
 		_pos[i] = p
 		_vel[i] = Vector2.ZERO
 		_hp[i] = data.max_hp
-		_type[i] = type_index
+		_type[i] = kind
 		_state[i] = 0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
@@ -178,6 +204,10 @@ func spawn(amount: int, type_index: int = 0) -> void:
 		_buffer[b + 13] = data.color.g
 		_buffer[b + 14] = data.color.b
 		_buffer[b + 15] = data.color.a
+		_buffer[b + 16] = data.ring_color.r
+		_buffer[b + 17] = data.ring_color.g
+		_buffer[b + 18] = data.ring_color.b
+		_buffer[b + 19] = data.ring_color.a
 		_count += 1
 	enemy_count_changed.emit(_count)
 
@@ -200,8 +230,9 @@ func nearest_enemy_position(point: Vector2, max_distance: float) -> Vector2:
 
 ## Funzione di domanda: un cerchio (per esempio un proiettile) tocca un nemico?
 ## Se sì, il più vicino al centro prende il danno e la risposta è true.
+## Il danno è moltiplicato se attack_type prende la debolezza del nemico.
 ## Guarda solo le celle della griglia attorno al punto, non tutta l'orda.
-func hit_first_enemy(center: Vector2, radius: float, damage: float) -> bool:
+func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type: TypeData) -> bool:
 	var head: PackedInt32Array = _grid.head
 	var next: PackedInt32Array = _grid.next
 	var cols: int = _grid.cols
@@ -221,19 +252,29 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float) -> bool:
 				j = next[j]
 	if best == -1:
 		return false
-	_hp[best] -= damage
-	if _hp[best] <= 0.0:
+	_apply_damage(best, damage, _type_bit.get(attack_type, 0))
+	return true
+
+
+# Toglie HP a un nemico. attack_bit è il bit del tipo del colpo: se il nemico
+# è debole a quel tipo, il danno vale di più.
+func _apply_damage(i: int, damage: float, attack_bit: int) -> void:
+	if _kind_weak_bits[_type[i]] & attack_bit != 0:
+		damage *= type_chart.weakness_multiplier
+	_hp[i] -= damage
+	if _hp[i] <= 0.0:
 		_dead_pending += 1
 		_defeated_total += 1
-	return true
 
 
 ## Da collegare al segnale aim_area_changed della mira.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
-func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
+## attack_type è il tipo della tecnica mirata: serve a segnare chi è debole.
+func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData) -> void:
 	if _aim_active and not active:
 		_aim_needs_repaint = true
 	_aim_active = active
+	_aim_weak_bit = _type_bit.get(attack_type, 0)
 	_aim_is_line = shape == TechniqueData.Shape.LINE
 	_aim_a = a
 	_aim_size = size
@@ -242,9 +283,11 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 
 
 ## Da collegare al segnale area_damage_requested del combattimento: toglie HP
-## a tutti i nemici che toccano l'area (stessa regola della mira).
+## a tutti i nemici che toccano l'area (stessa regola della mira), di più a
+## quelli deboli ad attack_type.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
-func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float) -> void:
+func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData) -> void:
+	var attack_bit: int = _type_bit.get(attack_type, 0)
 	var is_line: bool = shape == TechniqueData.Shape.LINE
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
@@ -261,10 +304,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			var reach: float = size + r
 			inside = rel.length_squared() <= reach * reach
 		if inside:
-			_hp[i] -= damage
-			if _hp[i] <= 0.0:
-				_dead_pending += 1
-				_defeated_total += 1
+			_apply_damage(i, damage, attack_bit)
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
@@ -403,6 +443,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var view_widening: float = _view_widening
 	var paint: bool = _aim_active or _aim_needs_repaint
 	var aimed: int = 0
+	var aimed_weak: int = 0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var p: Vector2 = _pos[i] + _push[i] * push_share
@@ -454,17 +495,28 @@ func _update_enemies(sim_delta: float) -> void:
 				else:
 					var reach_aim: float = _aim_size + r
 					inside = rel.length_squared() <= reach_aim * reach_aim
-			var color: Color = _type_colors[_type[i]]
+			var kind: int = _type[i]
+			var color: Color = _type_colors[kind]
+			var ring: Color = _ring_colors[kind]
 			if inside:
 				aimed += 1
-				color = color.lerp(Color.WHITE, AIM_HIGHLIGHT)
+				var highlight: float = AIM_HIGHLIGHT
+				if _kind_weak_bits[kind] & _aim_weak_bit != 0:
+					aimed_weak += 1
+					highlight = AIM_HIGHLIGHT_WEAK
+				color = color.lerp(Color.WHITE, highlight)
+				ring = ring.lerp(Color.WHITE, highlight)
 			_buffer[b + 12] = color.r
 			_buffer[b + 13] = color.g
 			_buffer[b + 14] = color.b
+			_buffer[b + 16] = ring.r
+			_buffer[b + 17] = ring.g
+			_buffer[b + 18] = ring.b
 	_aim_needs_repaint = false
-	if aimed != _aim_count:
+	if aimed != _aim_count or aimed_weak != _aim_weak_count:
 		_aim_count = aimed
-		aim_preview_count_changed.emit(aimed)
+		_aim_weak_count = aimed_weak
+		aim_preview_count_changed.emit(aimed, aimed_weak)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer
