@@ -8,6 +8,12 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## ZIGZAG: attraversa il Campo da un lato all'altro (Salamandra).
 ## PATROL_EDGE: corre lungo il Perimetro verso il lato con più nemici (Kitsune).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE }
+## Com'è fatto l'attacco base automatico.
+## PROJECTILE: un colpo dritto verso il nemico più vicino.
+## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).
+## CONE: cono corto verso il nemico più vicino (Salamandra).
+## HOMING: un colpo che insegue il nemico con più HP a schermo (Kitsune).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING }
 
 @export var display_name: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
@@ -25,9 +31,20 @@ enum Behavior { GUARD, ZIGZAG, PATROL_EDGE }
 @export var techniques: Array[TechniqueData] = []
 
 @export_group("Attacco base")
+@export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
 @export var base_damage: float = 0.0
 ## Secondi tra un attacco base e il successivo.
 @export var base_attack_interval: float = 0.0
+## Portata in unità. GROUND_SLAM: raggio del colpo. CONE: lunghezza del cono.
+## HOMING: strada massima del colpo. PROJECTILE non la usa.
+@export var base_attack_range: float = 0.0
+## CONE: apertura del cono, in gradi.
+@export var base_attack_angle_degrees: float = 0.0
+
+@export_group("Tratto firma")
+## Salamandra: quanto Focus in più danno i knockdown delle sue tecniche
+## (2 = il doppio; 1 = nessun tratto).
+@export var knockdown_focus_multiplier: float = 1.0
 
 @export_group("Comportamento")
 ## GUARD: distanza dal domatore a cui si piazza.

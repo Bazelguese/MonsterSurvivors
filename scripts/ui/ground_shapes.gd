@@ -58,6 +58,31 @@ static func strip(mesh: ImmediateMesh, from: Vector2, to: Vector2, width: float,
 	mesh.surface_end()
 
 
+## Settore di cerchio pieno con contorno: un cono visto dall'alto, che parte
+## da "origin" verso "direction" (lunga 1), lungo "reach" e aperto "angle_degrees".
+static func sector(mesh: ImmediateMesh, origin: Vector2, direction: Vector2, reach: float, angle_degrees: float, color: Color, fill_alpha: float, outline_alpha: float) -> void:
+	var steps: int = maxi(int(angle_degrees / 8.0), 3)
+	var start: float = direction.angle() - deg_to_rad(angle_degrees) * 0.5
+	var step: float = deg_to_rad(angle_degrees) / steps
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.surface_set_color(Color(color, clampf(fill_alpha, 0.0, 1.0)))
+	for k: int in steps:
+		mesh.surface_add_vertex(lift(origin))
+		mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start + step * k) * reach))
+		mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start + step * (k + 1)) * reach))
+	mesh.surface_end()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	mesh.surface_set_color(Color(color, clampf(outline_alpha, 0.0, 1.0)))
+	mesh.surface_add_vertex(lift(origin))
+	mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start) * reach))
+	for k: int in steps:
+		mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start + step * k) * reach))
+		mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start + step * (k + 1)) * reach))
+	mesh.surface_add_vertex(lift(origin + Vector2.from_angle(start + step * steps) * reach))
+	mesh.surface_add_vertex(lift(origin))
+	mesh.surface_end()
+
+
 ## Da punto piatto (x, z) a punto 3D appena sopra il pavimento.
 static func lift(p: Vector2) -> Vector3:
 	return Vector3(p.x, HEIGHT, p.y)

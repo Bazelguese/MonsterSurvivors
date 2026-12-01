@@ -8,7 +8,7 @@ extends Node3D
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
-signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float)
+signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
 ## Un'illusione attira i nemici dentro il raggio (active = false: è finita).
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
@@ -18,6 +18,8 @@ signal shield_changed(active: bool)
 const BURN_TICK: float = 0.25
 ## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
 const SHIELD_RING_RADIUS: float = 1.1
+## Secondi reali per cui si vede a terra l'area di un attacco base.
+const FLASH_SECONDS: float = 0.2
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -26,9 +28,16 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 var _pulse: float = 0.0
 
-# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, danno al secondo,
-# secondi rimasti, secondi dall'ultimo scatto, colore].
+# A chi appartiene ogni tecnica (stesso ordine dell'elenco della squadra):
+# serve per i tratti firma che cambiano il colpo.
+var _owners: Array[MonsterData] = []
+
+# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, colpo di uno
+# scatto, secondi rimasti, secondi dall'ultimo scatto, tipo].
 var _burns: Array = []
+# Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
+# secondi reali rimasti].
+var _flashes: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
@@ -45,6 +54,13 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_pulse += delta
 	_update_burns(sim_delta)
+	var k: int = 0
+	while k < _flashes.size():
+		_flashes[k][5] -= delta
+		if _flashes[k][5] <= 0.0:
+			_flashes.remove_at(k)
+		else:
+			k += 1
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -57,14 +73,19 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
 	var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.radius
+	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
+	var attack: AttackInfo = AttackInfo.new(technique.damage, technique.type, true)
+	attack.downed_multiplier = technique.downed_damage_multiplier
+	if slot < _owners.size():
+		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
-			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
-			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
-			_burns.append([a, b, size, technique.damage_per_second, technique.duration, 0.0, technique.type.color])
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type])
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -75,6 +96,18 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 			_shield_left = technique.duration
 			_shield_color = technique.type.color
 			shield_changed.emit(true)
+
+
+## Da collegare al segnale base_area_attack_fired della squadra: un attacco
+## base che colpisce subito un'area. Non manda mai a terra.
+func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData) -> void:
+	area_damage_requested.emit(shape, a, b, size, AttackInfo.new(damage, attack_type, false))
+	_flashes.append([shape, a, b, size, attack_type.color, FLASH_SECONDS])
+
+
+## Da collegare al segnale techniques_ready della squadra.
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+	_owners = owners
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -96,7 +129,7 @@ func _update_burns(sim_delta: float) -> void:
 		burn[5] += sim_delta
 		while burn[5] >= BURN_TICK:
 			burn[5] -= BURN_TICK
-			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3] * BURN_TICK)
+			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
 		else:
@@ -106,8 +139,16 @@ func _update_burns(sim_delta: float) -> void:
 func _draw() -> void:
 	_mesh.clear_surfaces()
 	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
+	for flash: Array in _flashes:
+		var strength: float = flash[5] / FLASH_SECONDS
+		var a: Vector2 = flash[1]
+		var b: Vector2 = flash[2]
+		if flash[0] == TechniqueData.Shape.CONE:
+			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), flash[3], flash[4], 0.5 * strength, strength)
+		else:
+			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
 	for burn: Array in _burns:
-		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], burn[6], 0.35 + 0.25 * wave, 1.0)
+		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
 	if _decoy_left > 0.0:
 		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
 		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)

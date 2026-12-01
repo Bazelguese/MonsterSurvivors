@@ -9,6 +9,8 @@ signal active_count_changed(active: int, pool_size: int)
 
 ## Numeri per proiettile nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
 const STRIDE: int = 16
+## Un colpo che insegue comincia a cercare il contatto a questa distanza dal bersaglio.
+const HOMING_HIT_DISTANCE: float = 1.0
 
 @export var config: ProjectileConfig
 @export var camera_config: CameraConfig
@@ -21,6 +23,11 @@ var _pos: PackedVector2Array = PackedVector2Array()  # x = X del mondo, y = Z de
 var _dir: PackedVector2Array = PackedVector2Array()
 var _range_left: PackedFloat32Array = PackedFloat32Array()
 var _damage: PackedFloat32Array = PackedFloat32Array()
+var _attack_type: Array[TypeData] = []
+var _homing: PackedByteArray = PackedByteArray()  # 1 = insegue il bersaglio
+# Il bersaglio dei colpi che inseguono: il nemico con più HP a schermo.
+var _has_target: bool = false
+var _target: Vector2 = Vector2.ZERO
 var _active: int = 0
 
 var _multimesh: MultiMesh
@@ -34,6 +41,8 @@ func _ready() -> void:
 	_dir.resize(config.pool_size)
 	_range_left.resize(config.pool_size)
 	_damage.resize(config.pool_size)
+	_attack_type.resize(config.pool_size)
+	_homing.resize(config.pool_size)
 	_buffer.resize(config.pool_size * STRIDE)
 	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
@@ -55,12 +64,21 @@ func _process(delta: float) -> void:
 	var i: int = 0
 	while i < _active:
 		var move: float = minf(config.speed * sim_delta, _range_left[i])
+		# Chi insegue gira verso il bersaglio e passa sopra gli altri nemici:
+		# controlla i colpi solo quando gli è arrivato vicino.
+		var can_hit: bool = true
+		if _homing[i] == 1 and _has_target:
+			var to_target: Vector2 = _target - _pos[i]
+			var distance: float = to_target.length()
+			if distance > 0.001:
+				_dir[i] = to_target / distance
+			can_hit = distance <= move + HOMING_HIT_DISTANCE
 		var steps: int = maxi(ceili(move / max_step), 1)
 		var step: Vector2 = _dir[i] * (move / steps)
 		var hit: bool = false
 		for s: int in steps:
 			_pos[i] += step
-			if horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i]):
+			if can_hit and horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i], _attack_type[i]):
 				hit = true
 				break
 		_range_left[i] -= move
@@ -79,15 +97,18 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale base_attack_fired della squadra.
-func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color) -> void:
+func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float) -> void:
 	if _active >= config.pool_size:
 		return  # pool esaurito: il colpo si perde, non si crea niente di nuovo
 	var i: int = _active
 	_active += 1
 	_pos[i] = origin
 	_dir[i] = direction
-	_range_left[i] = config.attack_range
+	_range_left[i] = max_range
+	_homing[i] = 1 if homing else 0
 	_damage[i] = damage
+	_attack_type[i] = attack_type
+	var color: Color = attack_type.color
 	var b: int = i * STRIDE
 	_buffer[b] = _quad_basis.x.x
 	_buffer[b + 1] = _quad_basis.y.x
@@ -108,6 +129,14 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, co
 	active_count_changed.emit(_active, config.pool_size)
 
 
+## Da collegare al segnale threat_updated dell'orda: da qui arriva il bersaglio
+## dei colpi che inseguono.
+func on_threat_updated(_has_enemies: bool, _nearest_to_tamer: Vector2, _side_counts: PackedInt32Array, strongest_on_screen: Vector2) -> void:
+	_has_target = strongest_on_screen.is_finite()
+	if _has_target:
+		_target = strongest_on_screen
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -122,6 +151,8 @@ func _release(i: int) -> void:
 	_dir[i] = _dir[_active]
 	_range_left[i] = _range_left[_active]
 	_damage[i] = _damage[_active]
+	_attack_type[i] = _attack_type[_active]
+	_homing[i] = _homing[_active]
 	var from: int = _active * STRIDE
 	var to: int = i * STRIDE
 	for k: int in STRIDE:

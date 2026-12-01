@@ -7,6 +7,6 @@ script = ExtResource("1")
 target_on_screen = 300
 target_fps = 60.0
 fps_tolerance = 0.02
-reserve = 20
+reserve = 130
 settle_seconds = 2.0
 measure_seconds = 15.0

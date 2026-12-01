@@ -221,3 +221,54 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Fatto: `docs/AMBIENTAZIONE.md` riscritto. Deciso da Davide: niente folklore; mostri della squadra carini e colorati in stile Coromon, orda horror (le stesse creature corrotte). Restano sangue e gore solo negli effetti in codice e l'interfaccia sui principi di Persona 3. Mondo (corruzione, legame, élite che tornano carini col patto) e versione corrotta dei tipi sono proposte da confermare.
 - Deciso poi da Davide: orda con sprite suoi disegnati a parte (non shader), sfondi cupi.
 - Aperto: `DESIGN.md` da aggiornare per l'orda con sprite suoi (serve il permesso di Davide); nomi e concetti dei 6 mostri senza folklore e regola della pipeline (toccano `DESIGN.md`); Legionbound resta o no; domatore; nome del gioco.
+
+## 2026-12-01 — Piano della fase 2 (approvato da Davide)
+
+Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.
+
+1. Tipi e debolezze: nemici con uno o due tipi, danno ×1,5 sulla debolezza. **Fatto.**
+2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra. **Fatto.**
+3. Attacchi base diversi per Golem, Salamandra e Kitsune. **Fatto.**
+4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono.
+5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato.
+6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
+7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
+8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
+9. Le tre classi: Specialista, Stratega, Cacciatore.
+10. Ondate tipizzate: tipo dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
+11. Level-up: carte, tratti di coppia, rimescolate.
+12. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
+
+Decisioni di Davide per la fase 2:
+
+- "Vincere" vuol dire sopravvivere fino a 10:00: il boss è della fase 3.
+- I tratti firma dei mostri entrano nella fase 2, ciascuno insieme al sistema da cui dipende. Sono praticamente segnaposto, come il resto dei contenuti: non vanno rifiniti.
+- Ogni mostro avrà il suo attacco base.
+- Il bilanciamento per ora non interessa.
+
+## 2026-12-01 — Fase 2, passo 1: tipi e debolezze
+
+- Fatto: la regola dei tipi sta in `data/types/chart.tres` (`TypeChart`): il ciclo Fuoco → Natura → Terra → Acqua → Fuoco e il moltiplicatore 1,5. I nemici hanno ora uno o due tipi (`types` in `EnemyData`). Quattro sciami nuovi, uno per tipo, in `data/enemies/`, più uno Fuoco/Natura di esempio; il colore è quello del tipo, spento verso il grigio, e per i doppi tipi la fascia esterna del disco ha il colore del secondo tipo. Ogni colpo porta il suo tipo: l'attacco base quello del primo tipo del mostro, la tecnica il proprio. Se il nemico è debole a quel tipo, il danno vale ×1,5. In mira i nemici deboli diventano quasi bianchi, gli altri si schiariscono appena, e l'etichetta dice "73 colpiti · 16 deboli". Nella scena di gioco le ondate fanno nascere i quattro sciami a caso. Scena di prova: `scenes/tests/test_types.tscn` (senza run, 50 nemici misti e F2).
+- Scelta tecnica: la regola dei tipi è un dato (`TypeChart`), ma il danno lo applica l'orda, perché è lei a scorrere i nemici. Per farlo in fretta ogni specie di nemico ha già pronto l'elenco dei tipi a cui è debole.
+- Verificato da riga di comando: nessun errore di script nelle diciotto scene; il ciclo dà le quattro coppie giuste; le debolezze delle dieci combinazioni di tipi tornano, compreso l'esempio del design (Fuoco/Natura debole solo ad Acqua); un colpo da 4 di tipo Terra toglie 6 allo sciame d'Acqua e 4 agli altri, uno di Fuoco toglie 6 a quello di Natura; un'area da 12 di Terra lascia 2 HP su 20 all'Acqua e 8 agli altri; in mira i nemici evidenziati forte sono esattamente quelli deboli. Ripetute le prove della fase 1 su coda, effetti, lancio diretto e run: invariate.
+- Aperto: con la squadra attuale si colpiscono le debolezze di Natura (col Fuoco) e di Acqua (con la Terra); contro Fuoco e Terra non c'è nessun colpo forte finché non arrivano gli altri mostri. Colpire la debolezza per ora si vede solo dal danno: il knockdown arriva al passo 2. Le ondate mescolano i tipi a caso; quelle a tipo dominante sono il passo 10.
+- Prossimo: passo 2, knockdown.
+
+## 2026-12-01 — Fase 2, passo 2: knockdown
+
+- Fatto: una tecnica che prende la debolezza di un nemico lo manda a terra per 2,5 secondi di gioco. A terra il nemico non avanza, non viene spinto, non fa danno al domatore, prende il 25% di danno in più ed è disegnato schiacciato e più scuro; non può essere rimandato a terra finché non si rialza. Gli attacchi base non mandano mai a terra. Ogni knockdown ricarica 5 Focus. Eruzione fa danno doppio sui nemici a terra. Tratto firma della Salamandra: i knockdown delle sue tecniche ricaricano il doppio del Focus. In mira l'etichetta dice ora "N colpiti · M a terra", dove M sono i nemici che quella tecnica manderebbe a terra. Regole in `data/config/combat.tres`, Focus per knockdown in `data/config/time.tres`. Scena di prova: `scenes/tests/test_knockdown.tscn`.
+- Deciso da Davide: il nemico a terra non fa danno; non si può rimandare a terra chi lo è già; a terra il disco è schiacciato e più scuro.
+- Scelta di Claude, da confermare: con i numeri attuali una tecnica sulla debolezza quasi sempre uccide i nemici comuni (10 HP) invece di mandarli a terra. Per non spegnere la ricarica del Focus, il knockdown conta anche quando il colpo uccide. È un interruttore in `data/config/combat.tres` (`knockdown_counts_on_kill`).
+- Scelta tecnica: i dati di un colpo (danno, tipo, se manda a terra, moltiplicatori) viaggiano insieme in un oggetto `AttackInfo`, invece che in una fila di parametri.
+- Verificato da riga di comando: nessun errore di script nelle diciannove scene. Frana su nemici con tanti HP: vanno a terra tutti e soli quelli d'Acqua. Un nemico a terra non si sposta e dopo 2,5 secondi si rialza con l'aspetto di prima. Seconda Frana su Acqua a terra: 22,5 di danno (12 × 1,5 × 1,25) e nessun Focus in più. Eruzione su Acqua a terra: 52,5 (14 × 1,5 × 1,25 × 2); su Natura a terra: 35. Attacco base sulla debolezza: 9 di danno, nessun knockdown. Focus: +15 per tre knockdown con Frana, +20 per due con Colata (tratto della Salamandra), +10 per due con lo Scatto di volpe. Con i nemici a terra il domatore non perde HP. Ripetute le prove di coda, effetti e mira: invariate.
+- Aperto: nelle ondate normali i knockdown si vedono poco, perché i nemici deboli muoiono sul colpo; si vedono bene con il terreno ardente della Colata, che ferisce a poco a poco.
+- Prossimo: passo 3, attacchi base diversi per Golem, Salamandra e Kitsune.
+
+## 2026-12-01 — Fase 2, passo 3: attacchi base diversi
+
+- Fatto: ogni mostro ha ora il suo attacco base, scelto nei suoi dati (`base_attack_kind`). Golem: colpo a terra che prende tutti i nemici entro 2 unità, ogni 2 secondi, solo se ce n'è almeno uno a tiro. Salamandra: cono di brace lungo 4 unità e aperto 70 gradi verso il nemico più vicino, ogni 1,2 secondi. Kitsune: fuoco fatuo che insegue il nemico con più HP a schermo passando sopra gli altri, ogni 0,8 secondi. Gli attacchi ad area passano dal combattimento, che ne mostra per un attimo la forma a terra; il fuoco fatuo è un proiettile del pool che cambia direzione. L'orda comunica nel suo segnale di ogni frame dov'è il nemico con più HP a schermo, e sa applicare il danno a un cono. Resta disponibile il vecchio colpo dritto (`PROJECTILE`). Scena di prova: `scenes/tests/test_base_attacks.tscn`.
+- Verificato da riga di comando: nessun errore di script nelle venti scene. Golem: nessun colpo con i nemici lontani; con i nemici vicini 6 di danno a quello di Fuoco, 9 a quello d'Acqua, 0 a quello appena fuori dal raggio; nessun knockdown. Salamandra: 5 al nemico davanti, 7,5 a quello di Natura dentro il cono, 0 a quelli fuori dall'apertura, dietro o oltre la lunghezza. Kitsune: il fuoco fatuo fa 12,7 unità, salta i sei nemici in mezzo e toglie 8 al bersaglio con più HP. Ripetute le prove di coda, effetti, knockdown e run: invariate.
+- Conseguenza sul bilanciamento, da segnalare a Davide: nella folla i soli attacchi base ora sconfiggono circa 13 nemici al secondo, contro gli 0,9 di prima, perché due attacchi su tre colpiscono ad area con il danno pensato per un colpo singolo (6 e 5). I numeri non sono stati toccati.
+- Sistemato di conseguenza il test del gate della fase 0: con mostri così forti non riusciva più a tenere 300 nemici a schermo. La riserva è passata da 20 a 130 (`data/config/gate_test.tres`) e il test torna a dare "superato" con 343-425 nemici a schermo. Alle scene di prova della fase 0 con la squadra (`test_gate`, `test_projectiles`) è stato aggiunto il sistema Combattimento, senza il quale Golem e Salamandra non colpirebbero.
+- Numeri proposti e non presi dal design: raggio del colpo a terra 2; cono lungo 4 e aperto 70 gradi; strada massima del fuoco fatuo 30.
+- Prossimo: passo 4, Ondina.

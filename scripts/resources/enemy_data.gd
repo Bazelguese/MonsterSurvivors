@@ -3,6 +3,8 @@ extends Resource
 ## Dati di un tipo di nemico dell'orda. Un file .tres per tipo in data/enemies/.
 
 @export var display_name: String = ""
+## I tipi del nemico: nessuno, uno o due. Decidono a quali colpi è debole.
+@export var types: Array[TypeData] = []
 @export var max_hp: float = 0.0
 ## Velocità in unità al secondo.
 @export var move_speed: float = 0.0
@@ -11,3 +13,6 @@ extends Resource
 ## Raggio in unità: vale sia per il disegno sia per le collisioni.
 @export var radius: float = 0.0
 @export var color: Color = Color.WHITE
+## Colore della fascia esterna: quello del secondo tipo. Con un tipo solo va
+## messo uguale a "color".
+@export var ring_color: Color = Color.WHITE
