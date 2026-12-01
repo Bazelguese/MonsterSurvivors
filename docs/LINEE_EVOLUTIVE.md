@@ -16,7 +16,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
-| Metallo | Istrice-calamita | Corpo grigio scuro, aculei d'argento, occhi grandi, sempre a terra | Gli aculei si alzano ad arco e poi fluttuano attorno; la coda diventa un sonaglio di tubi | Roditore d'acciaio con aculei (Togedemaru); palla di spine (Ferrothorn); calamite (Magnemite) |
+| Metallo | Tartaruga alligatore cyborg | Guscio a tre file di punte, becco a uncino, sempre a terra | Il metallo sostituisce il corpo: un bullone, metà, tutto | Tartaruga azzannatrice (Chewtle, Drednaw); tartaruga coi cannoni (Blastoise) |
 | Corruzione | Tarsio | Occhi enormi, orecchie grandi, dita lunghe, coda sottile | Occhi in più, macchie rosa | Pochi rischi noti; tenere il rosa acceso, non viola |
 
 Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttuante, tozzo, a spirale, piccolo volante, in piedi con coda, palla di aculei, occhioni), così a 64 px si distinguono anche senza colore. Il rischio somiglianze non è un divieto: è cosa guardare nei risultati (controllo somiglianze della pipeline). **I nomi dei giochi non vanno mai nei prompt.**
@@ -58,7 +58,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: l'**istrice** (sezione 7). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -401,51 +401,48 @@ Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo 
 
 **Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
 
-## 7. Metallo — Istrice-calamita (quinta linea in lavorazione)
+## 7. Metallo — Tartaruga alligatore cyborg (quinta linea in lavorazione)
 
-### L'idea: un istrice che è una calamita
+### L'idea: una tartaruga che diventa macchina
 
-Si dice che l'istrice lanci gli aculei: **non è vero**, li perde solo quando si staccano per contatto o agitando la coda. Il nostro mostro lo fa davvero, perché **il suo corpo è una calamita e gli aculei sono schegge di ferro** tenute dal magnetismo. Crescendo la calamita diventa più forte: gli aculei prima stanno distesi, poi si alzano ad arco come la limatura di ferro attorno a una calamita, poi si staccano e fluttuano attorno a lui.
+Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **tartaruga alligatore** esiste: ha il guscio con tre file di grosse placche a punta, un becco a uncino che morde fortissimo, e sulla lingua un'appendice a forma di verme che fa muovere a bocca aperta per attirare i pesci (la usano soprattutto le giovani). La nostra **diventa un cyborg**: stadio dopo stadio il metallo sostituisce pezzi del corpo.
 
-Dall'istrice crestato vero (quello italiano) viene la **coda a sonaglio**: in punta ha aculei cavi che fa vibrare per avvertire i nemici. Da noi sono tubi di metallo che crescono stadio dopo stadio.
-
-**Cosa lo fa mostro:** gli aculei che fluttuano, staccati dal corpo.
+**Cosa la fa mostro:** mezza animale e mezza macchina. Allo stadio 3 anche l'esca sulla lingua è di metallo, con una luce.
 
 | | Stadio 1 | Stadio 2 | Stadio 3 |
 | --- | --- | --- | --- |
-| **Sagoma** | Una pallina seduta, aculei distesi | A quattro zampe, aculei alzati ad arco sulla schiena | Pesante, con un'aureola di aculei che fluttuano attorno |
-| **Aculei** | Corti e morbidi, distesi come limatura di ferro | Affilati, in archi curvi | Lunghi, staccati, sospesi in archi attorno al corpo |
-| **Coda** | Corta | Un mazzetto di tubi di metallo (il sonaglio) | Un sonaglio grande |
-| **Racconto** | Il cucciolo è appena magnetico | La calamita si accende: gli aculei si alzano | Gli aculei obbediscono: può lanciarli davvero |
+| **Guscio** | Il suo, a punte, con **una** placca d'acciaio imbullonata | Metà sostituito da placche d'acciaio rivettate | Tutto armatura d'acciaio con tre file di punte |
+| **Bocca** | Becco a uncino, aperta, con l'esca a verme sulla lingua | Mascella d'acciaio sopra il becco | Enorme mascella d'acciaio a tagliola; l'esca è di metallo con una luce |
+| **Occhi** | Due occhi grandi | Uno vero e uno meccanico, con una luce bianca | Due occhi meccanici |
+| **Zampe** | Sue | Sue | Con pistoni d'acciaio |
+| **Racconto** | Il primo bullone | Mezza macchina | Tutta macchina, tranne la forma |
 
-- **Postura in una direzione sola:** sempre a terra; da seduto a quattro zampe, e gli aculei salgono dal corpo verso l'aria.
-- **Occhi grandi**, agguerriti allo stadio 3.
-- **Colori:** grigio canna di fucile per il corpo, argento per gli aculei (il Metallo). **Niente rosso e blu da calamita** (sono i colori di Fuoco e Acqua), niente fulmini gialli (Fulmine), niente viola né rosa.
-- **Somiglianze da controllare:** Togedemaru (roditore di acciaio con gli aculei: il rischio più alto), Ferrothorn (palla di spine), Magnemite e Magneton (calamite: per questo niente calamita a ferro di cavallo).
-- **Nota tecnica:** lo script toglie i pezzetti staccati dal corpo (così sparivano le scintille del lemure). Se allo stadio 3 gli aculei sospesi spariscono, cambio lo script perché li tenga.
-- **Per il gioco, un'idea non decisa:** l'attacco base potrebbe essere una raffica di aculei lanciati.
-- **Per le pose, più avanti:** da fermo gli aculei sospesi girano piano attorno a lui; il lancio è la coda che vibra e gli aculei che partono.
-- **Per la versione corrotta, più avanti:** calamita impazzita, aculei storti e arrugginiti piantati nel suo stesso corpo (la ruggine e la lamiera piegata di `AMBIENTAZIONE.md`).
+- **Postura in una direzione sola:** sempre a terra, a quattro zampe; cresce in peso e in metallo.
+- **Cambiano più cose per stadio:** guscio, bocca, occhi, zampe.
+- **Colori:** pelle grigio scuro e acciaio grigio (il Metallo); **le luci sono bianche**. Niente rosso (Fuoco: niente occhio rosso da robot), niente blu (Acqua), niente giallo (Fulmine), niente viola né rosa: l'esca vera è rosa, la nostra è grigia e poi di metallo.
+- **Somiglianze da controllare, alte:** **Chewtle e Drednaw** (Pokémon basati proprio sulla tartaruga azzannatrice: per questo niente corno sulla testa); Blastoise (tartaruga coi cannoni: per questo niente cannoni); Tirtouga e Carracosta; Torterra.
+- **Per le pose, più avanti:** da ferma sta immobile a bocca aperta e muove l'esca, come quella vera; il lancio è la tagliola che scatta.
+- **Per la versione corrotta, più avanti:** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby metal porcupine monster, small round gunmetal grey body, big round eyes, soft short silver quills lying flat along its back like iron filings, short stubby tail, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
+baby metal alligator snapping turtle monster, small dark grey turtle with a spiky ridged shell, hooked beak, big round eyes, one shiny steel plate bolted on its shell, mouth open with a small grey worm-shaped lure on its tongue, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young metal porcupine monster, round gunmetal grey body, big round eyes, sharp silver steel quills standing up in curved arcs along its back like iron filings, a tail ending in a bunch of hollow metal tubes, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
+young cyborg alligator snapping turtle monster, dark grey turtle, half of its spiky ridged shell replaced by riveted steel plates, a steel jaw on its hooked beak, one round mechanical eye with a white light and one normal eye, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult metal porcupine monster, heavy gunmetal grey body, big fierce eyes, dozens of long silver steel quills floating in the air around its body in curved arcs, a big rattle of hollow metal tubes on its tail, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
+adult cyborg alligator snapping turtle monster, massive and heavy, its whole shell is riveted steel armor with three rows of steel spikes, a huge steel trap jaw, two mechanical eyes with white lights, steel pistons on its legs, a small metal lure with a white light on its tongue, fierce, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** gli aculei sono distesi, poi ad arco, poi sospesi attorno al corpo? La coda ha il sonaglio di tubi dallo stadio 2? Ricorda Togedemaru? Niente calamite rosse e blu?
+**Cosa guardare nei risultati:** il metallo cresce da uno stadio all'altro (un bullone, metà, tutto)? Si capisce che è una tartaruga alligatore (guscio a punte, becco a uncino)? Ricorda Drednaw? Le luci sono bianche, non rosse?
 
 ## 8. Corruzione — Tarsio
 
