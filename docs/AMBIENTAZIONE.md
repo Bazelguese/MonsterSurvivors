@@ -106,6 +106,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 5. **Evoluzioni: nominare i tratti della forma base da tenere** (muso, artigli, coda). La talpa evoluta ha perso muso, naso e artigli ed è diventata un mucchio di rocce; il furetto evoluto, che ha tenuto colore e coda di fuoco, è riuscito meglio.
 6. **Parole che portano verso Pokémon esistenti:** "tentacoli a mantello" ha prodotto una medusa simile a Jellicent. Mai nomi di giochi nel prompt. Controllare ogni risultato con il controllo somiglianze.
 7. **Horror delle corrotte:** bocche aperte, denti, troppi occhi, arti storti funzionano meglio dell'aria triste (la talpa corrotta coi denti è la più riuscita, la medusa corrotta fa più tristezza che paura). Niente parole sul sangue: Midjourney le blocca e il sangue lo fanno gli effetti.
+8. **Fedeltà al prompt** (dai prompt salvati nei PNG delle prime prove): niente `--chaos` e personalizzazione (`--profile`) spenta, prompt corti con la creatura all'inizio, evoluzioni e corrotte fatte dopo la forma base e con lei come immagine di riferimento. Dettagli in `LINEE_EVOLUTIVE.md`, "Prima di generare".
 
 **Struttura del prompt che ha funzionato** (da adattare a ogni creatura):
 

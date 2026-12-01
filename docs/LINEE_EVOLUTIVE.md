@@ -15,7 +15,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Terra | Talpa | Muso lungo col naso rosa, occhi piccoli, grandi artigli davanti | Placche di pietra, artigli a pala | Testa a trivella (Excadrill); solo la testa che esce dal terreno (Diglett) |
 | Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
-| Fulmine | Lemure catta | Coda lunga ad anelli, occhioni tondi, mani | Anelli che scintillano, pelo elettrico | Coda a zigzag a forma di fulmine (Pikachu) |
+| Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
 | Metallo | Istrice | Corpo tondo, cresta di aculei, musetto | Aculei d'acciaio a lama, placche | Palla di spine (Ferrothorn, Togedemaru) |
 | Corruzione | Tarsio | Occhi enormi, orecchie grandi, dita lunghe, coda sottile | Occhi in più, macchie rosa | Pochi rischi noti; tenere il rosa acceso, non viola |
 
@@ -23,11 +23,22 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 
 ## Regole per tutte le linee
 
-1. **I 3 stadi si riconoscono dalle proporzioni, non dalla grandezza.** Lo script porta ogni concept a riempire i 64 px, quindi un cucciolo e un adulto finiscono grandi uguali. La differenza la fanno testa e corpo: stadio 1 testa enorme e corpo tondo, stadio 2 corpo più lungo, stadio 3 testa piccola rispetto a un corpo grosso.
-2. **In ogni stadio si nominano i tratti fissi** della colonna "Cosa non cambia mai" (lezione 5 delle prime prove: la talpa evoluta li aveva persi).
-3. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
-4. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, riferimento di stile.
-5. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+1. **I 3 stadi si riconoscono dalle proporzioni, non dalla grandezza.** Lo script porta ogni concept a riempire i 64 px, quindi un cucciolo e un adulto finiscono grandi uguali. La differenza la fanno testa e corpo: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
+2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
+3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
+4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
+5. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
+6. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
+7. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+
+## Prima di generare
+
+Controllato sulle prime prove (2026-12-01): i PNG di Midjourney portano scritto dentro il prompt usato, e tutti avevano `--chaos 20`; sei su otto avevano anche `--profile 1pjlv31`.
+
+- **Niente `--chaos`** (nell'interfaccia web si chiama Variety). Più è alto, più le 4 immagini sono diverse tra loro, ma meno fedeli al prompt.
+- **Personalizzazione spenta.** `--profile` (o `--p`) spinge le immagini verso un gusto salvato sull'account; se la personalizzazione è attiva nelle impostazioni di creazione viene aggiunto anche senza scriverlo. Per queste prove va spenta, così i risultati dipendono solo dal prompt e dal riferimento di stile.
+- **`--stylize 50`** è già nei prompt: più è basso, più Midjourney segue il prompt e meno ci mette del suo (va da 0 a 1000, normale 100). Se le creature escono rigide o spente, prova 100; se escono ancora lontane dal prompt, prova 25.
+- **Le evoluzioni si fanno dopo la forma base**, mai prima: servono come riferimento.
 
 ## Come tenere la stessa creatura da uno stadio all'altro
 
@@ -44,76 +55,78 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 3. **Stadio 3:** Edit Model con **stadio 1 e stadio 2** come riferimenti, più il prompt dello stadio 3.
 4. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Ordine consigliato per la prova di fattibilità:** prima **talpa** (quella che era andata peggio) e **lemure** (animale nuovo, con il rischio Pikachu da tenere d'occhio). Se queste due tengono la sagoma nei 3 stadi, si fanno le altre sei.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
+> **Bozze.** Le linee 1-5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta dopo il lemure.
+
 ## 1. Fuoco — Furetto
 
-Lo **stadio 3** è il furetto evoluto delle prime prove, che è anche il riferimento di stile: si può tenere così com'è e generare solo stadio 1 e 2, oppure rifarlo col prompt qui sotto. Le fiamme stanno su coda e zampe, non sul collo e sulla schiena (rischio Quilava). Se le code multiple dello stadio 3 sembrano troppo una volpe a nove code, si passa a una sola coda enorme.
+Le fiamme stanno su coda e zampe, non sul collo e sulla schiena (rischio Quilava). Lo **stadio 3** può restare il furetto evoluto delle prime prove, che è anche il riferimento di stile; se le tre code sembrano troppo una volpe a nove code, si passa a una sola coda enorme.
 
 **Stadio 1**
 
 ```text
-baby fire ferret, tiny chubby round body, oversized head and big shiny eyes, short stubby legs, long slim body, pointed snout, red and orange fur with glowing ember tips, one small flame at the tip of its tail, playful crouching pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow --sref [LINK_STILE]
+baby fire ferret, long slim body, pointed snout, small flame on its tail tip, oversized head, playful crouch, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same fire ferret as the reference, grown into a young adult: leaner and longer body, head smaller relative to the body, same pointed snout and red and orange fur, its whole tail is now a long curling flame, small flames flickering on its paws, alert confident pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, flames on neck, flames on back --sref [LINK_STILE]
+young fire ferret, long slim body, pointed snout, whole tail is a curling flame, small flames on its paws, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same fire ferret as the references, fully grown: large powerful long body, small head relative to the body, same pointed snout and red and orange fur, three long flame tails curling behind it, flaming paws, proud imposing pose but still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow --sref [LINK_STILE]
+adult fire ferret, long slim body, pointed snout, three flame tails, flaming paws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck --sref [LINK_STILE]
 ```
 
 ## 2. Acqua — Medusa
 
-Sempre fluttuante, mai gambe (lezione 4). Tentacoli sottili e separati, niente mantello, niente corona sulla cupola (lezione 6). La medusa evoluta delle prime prove può fare da candidata per lo stadio 3.
+Sempre fluttuante, mai gambe (lezione 4). Tentacoli sottili e separati, niente mantello, niente corona (lezione 6).
 
 **Stadio 1**
 
 ```text
-baby water jellyfish, tiny round translucent blue dome much bigger than its body, big cute eyes on the dome, four short stubby tentacles, a few small bubbles around it, floating in the air, no legs, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs --sref [LINK_STILE]
+baby water jellyfish, round translucent blue dome, big cute eyes, four short tentacles, floating, oversized dome, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same water jellyfish as the reference, grown into a young adult: taller translucent blue dome, same cute eyes, a ring of bubbles glowing inside the dome, six long thin separate ribbon tentacles, floating in the air, no legs, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
+young water jellyfish, round translucent blue dome, cute eyes, six long thin tentacles, bubbles inside the dome, floating, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same water jellyfish as the references, fully grown: large translucent blue dome with a rim shaped like a breaking wave, same eyes, many long thin separate tentacles flowing like streams of water, small water droplets orbiting around it, floating in the air, no legs, majestic but still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
+adult water jellyfish, round translucent blue dome with a wave-shaped rim, cute eyes, many long thin tentacles like streams of water, floating, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
 ## 3. Terra — Talpa
 
-La talpa evoluta delle prime prove era diventata un mucchio di rocce: ogni stadio ripete muso, naso rosa e artigli. Niente trivelle.
+La vecchia talpa evoluta era diventata un mucchio di rocce: ogni stadio comincia con muso, naso rosa e artigli. Tolte le parole "pangolino" e "fortezza", che avevano trasformato la talpa in una corazza.
 
 **Stadio 1**
 
 ```text
-baby earth mole, tiny chubby round body, oversized head, long pointed snout with a pink nose, tiny eyes, big oversized front digging claws, ochre and brown fur, a few small sandstone pebbles stuck on its back, sitting pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, drill --sref [LINK_STILE]
+baby earth mole, long snout, pink nose, big digging claws, pebbles on its back, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same earth mole as the reference, grown into a young adult: longer sturdier body, head smaller relative to the body, same long pointed snout with a pink nose and tiny eyes, big front claws now made of smooth stone, flat sandstone plates on its back and the top of its head, ochre and brown fur, digging-ready pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, drill --sref [LINK_STILE]
+young earth mole, long snout, pink nose, big stone claws, sandstone plates on its back, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same earth mole as the references, fully grown: large hulking body, small head relative to the body, clearly still a mole with the same long pointed snout, pink nose and tiny eyes, huge shovel-shaped stone claws, armor of sandstone plates on its back and shoulders, ochre and brown fur visible between the plates, proud standing pose, still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, drill, pile of rocks --sref [LINK_STILE]
+adult earth mole, long snout, pink nose, huge stone shovel claws, sandstone armor on back and shoulders, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
 ```
 
 ## 4. Natura — Lumaca
@@ -123,19 +136,19 @@ Il guscio cresce come un giardino (muschio, fiori, funghi), mai un albero (risch
 **Stadio 1**
 
 ```text
-baby nature snail, tiny soft green body, big cute eyes on two short eyestalks, small round spiral shell covered in moss with one tiny green sprout on top, no legs, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs --sref [LINK_STILE]
+baby nature snail, spiral shell, eyes on eyestalks, mossy shell with one sprout, oversized shell, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same nature snail as the reference, grown into a young adult: longer soft green body, same cute eyes on eyestalks, bigger spiral shell covered in thick moss, clover and small white flowers, two leaves at the tips of its eyestalks, no legs, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
+young nature snail, spiral shell, eyes on eyestalks, shell covered in moss and small flowers, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same nature snail as the references, fully grown: large soft green body, same eyes on long eyestalks, huge spiral shell that is a small garden of moss, mushrooms and one big blooming flower on top, short vines hanging from the shell, no legs, calm majestic pose, still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
+adult nature snail, spiral shell, eyes on eyestalks, shell is a small garden with mushrooms and one big flower, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree --sref [LINK_STILE]
 ```
 
 ## 5. Aria — Colibrì
@@ -145,42 +158,62 @@ Azzurrino, più chiaro del blu dell'Acqua. Le ali restano ali di piume, non nuvo
 **Stadio 1**
 
 ```text
-baby air hummingbird, tiny round fluffy body, oversized head and big eyes, short thin beak, small fast wings, pale sky-blue and white feathers, a tiny swirl of wind at its tail, hovering in the air, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+baby air hummingbird, long thin beak, small fast wings, round fluffy body, pale sky-blue feathers, hovering, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same air hummingbird as the reference, grown into a young adult: sleek slender body, long thin beak, same eyes, pale sky-blue and white feathers, pointed feathered wings, two long tail feathers ending in little wind swirls, hovering in the air, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+young air hummingbird, long thin beak, slim body, pale sky-blue feathers, two long tail feathers ending in wind swirls, hovering, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same air hummingbird as the references, fully grown: larger elegant body, very long thin beak, a feathered crest on its head, broad pointed feathered wings, a long tail of streaming feathers curling into wind swirls, pale sky-blue and white feathers, hovering in the air, proud graceful pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+adult air hummingbird, long thin beak, pale sky-blue feathers, feathered crest, long streaming tail curling into wind swirls, hovering, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
 ```
 
-## 6. Fulmine — Lemure catta
+## 6. Fulmine — Lemure catta (prima linea in lavorazione)
 
-La coda resta una coda ad anelli con scintille, **mai a forma di fulmine a zigzag** (rischio Pikachu). Pelo grigio e bianco, il giallo dell'elemento negli anelli e nelle scintille.
+### L'idea: la coda è una batteria
+
+La coda del lemure catta vero ha anelli bianchi e neri. Qui gli anelli bianchi sono le celle di una batteria: **si accendono di giallo uno stadio dopo l'altro**. Così l'evoluzione si legge da un solo dettaglio, anche a 64 px e in mezzo all'orda. Gli anelli sono 5 e larghi, non i 13 circa del lemure vero, perché a 64 px anelli sottili diventano grigio.
+
+Ogni stadio prende un comportamento vero del lemure catta e lo carica di elettricità:
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Una palla di pelo con la coda avvolta attorno | A quattro zampe, coda alzata dritta | Seduto dritto, braccia aperte, coda in verticale come un'antenna |
+| **Coda (la batteria)** | Anelli spenti, una scintilla sulla punta | Accesi gli anelli verso la punta | Tutti accesi, una palla di scintille in punta |
+| **Pelo** | Liscio | Ritto per l'elettricità statica | Liscio: la carica ora sta nella coda |
+| **Racconto** | Il cucciolo si chiude nella coda per proteggersi | Gira con la coda alzata, carica a metà | Si siede verso il cielo e chiama il fulmine |
+
+- **Stadio 3, la posa:** viene dalla posa "da adoratore del sole" del lemure vero, che si siede dritto con pancia e braccia aperte verso il sole per scaldarsi. Il nostro non prende il sole: prende il temporale.
+- **Le tre sagome sono diverse tra loro** (palla, orizzontale con la coda in su, verticale a forma di Y) ma hanno in comune la coda ad anelli. A 64 px il cambio di stadio si vede subito.
+- **Colori:** pelo grigio e bianco, maschera nera attorno agli occhi color ambra, come il lemure vero. Il giallo del Fulmine sta solo negli anelli accesi e nelle scintille. Corpo mai giallo, guance mai rosse, coda mai a zigzag, punta della coda tonda e non a forma di fulmine: sono i segni di Pikachu e Raichu.
+- **Per le pose, più avanti:** i maschi veri hanno sui polsi una ghiandola con uno sperone, e nelle "sfide di puzza" strofinano la coda sui polsi e poi la sventolano contro il rivale. Da qui può venire la posa di lancio: strofina la coda sul polso (si carica come un palloncino sui capelli) e la sventola. Non va nei prompt, che devono restare corti.
+- **Per la versione corrotta, più avanti:** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
+- **Un'idea per il gioco, non decisa:** l'antenna dello stadio 3 si sposa con la reazione Temporale (Fulmine + Aria: fulmini che cadono nell'area). Il design non cambia.
 
 **Stadio 1**
 
 ```text
-baby lightning ring-tailed lemur, tiny chubby body, oversized head with huge round eyes, grey and white fur, long ringed tail with bright yellow rings and a small spark at its tip, little hands, sitting pose holding its tail, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, zigzag tail --sref [LINK_STILE]
+baby lightning ring-tailed lemur, curled up in a ball, long tail with five thick black and white rings wrapped around its body, huge amber eyes in a black mask, grey and white fur, one small spark at the tail tip, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same lightning ring-tailed lemur as the reference, grown into a young adult: slimmer longer body and limbs, same huge round eyes, grey and white fur standing up with static, very long ringed tail held high with glowing yellow rings crackling with small sparks, crouched ready pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, zigzag tail --sref [LINK_STILE]
+young lightning ring-tailed lemur, walking on all fours, long tail with five thick rings raised straight up, huge amber eyes in a black mask, grey and white fur standing up with static, the rings near the tail tip glowing yellow, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same lightning ring-tailed lemur as the references, fully grown: tall standing lemur with long arms, small head relative to the body, same huge round eyes, a spiky mane of electrified grey and white fur, very long ringed tail curling into a spiral above it with bright yellow rings and arcs of electricity between the rings, proud powerful pose, still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, zigzag tail --sref [LINK_STILE]
+adult lightning ring-tailed lemur, sitting upright with arms spread wide and chest out, long tail with five thick rings standing straight up, huge amber eyes in a black mask, grey and white fur, every tail ring glowing bright yellow, a round ball of sparks at the tail tip, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** la coda ha anelli larghi e ben distinti? Allo stadio 2 sono accesi solo quelli verso la punta? (Midjourney non sa contare bene: se li accende tutti o nessuno, si corregge col ritocco.) Le tre sagome sono diverse? Ricorda Pikachu o Raichu?
 
 ## 7. Metallo — Istrice
 
@@ -189,19 +222,19 @@ Gli aculei stanno sulla schiena come una cresta, il corpo non diventa una palla 
 **Stadio 1**
 
 ```text
-baby metal porcupine, tiny chubby round body, oversized head with big eyes and a small snout, short legs, a crest of soft short silver quills on its back, grey fur, sitting pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+baby metal porcupine, round body, small snout, crest of short silver quills on its back, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same metal porcupine as the reference, grown into a young adult: longer sturdier body, same eyes and small snout, the crest of quills on its back is now polished steel spikes, a shiny metal plate on its forehead, grey fur, alert pose, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+young metal porcupine, round body, small snout, crest of polished steel spikes, metal plate on its forehead, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same metal porcupine as the references, fully grown: large heavy body, small head relative to the body, same eyes and snout, a huge fan of long blade-shaped polished steel quills raised on its back, steel plates on its forehead and shoulders, grey fur, proud defensive pose, still friendly, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+adult metal porcupine, heavy body, small snout, huge fan of blade-shaped steel quills, steel plates on its shoulders, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
 ```
 
 ## 8. Corruzione — Tarsio
@@ -211,20 +244,21 @@ the same metal porcupine as the references, fully grown: large heavy body, small
 **Stadio 1**
 
 ```text
-baby corruption tarsier, tiny fluffy body, oversized head with two enormous round eyes, big round ears, long thin fingers, thin tail, hot pink and cream fur, a closed third eye on its forehead, clinging pose, cute but slightly unsettling, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+baby corruption tarsier, two enormous round eyes, big ears, long thin fingers, hot pink and cream fur, closed third eye on its forehead, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-the same corruption tarsier as the reference, grown into a young adult: slimmer body with longer limbs, same two enormous round eyes and big ears, the third eye on its forehead is now open, hot pink spots on its cream fur, a small extra eye at the tip of its thin tail, long thin fingers, crouching pose, cute but unsettling, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+young corruption tarsier, two enormous round eyes, big ears, open third eye, hot pink spots, small extra eye on its tail tip, cute but unsettling, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-the same corruption tarsier as the references, fully grown: tall slender body standing upright, same two enormous round eyes and big ears, an open third eye on its forehead, several small extra eyes along its ears and its long thin tail, hot pink markings on cream fur, very long thin fingers, calm eerie pose, cute but unsettling, pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+adult corruption tarsier, two enormous round eyes, big ears, open third eye, several small extra eyes along ears and tail, hot pink markings, cute but unsettling, standing upright, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
 ```
+
 
 ---
 
