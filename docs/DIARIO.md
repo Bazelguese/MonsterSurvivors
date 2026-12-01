@@ -349,3 +349,10 @@ Decisioni di Davide per la fase 2:
 - Notato rileggendo il design: i tratti firma della Kitsune (la prima tecnica di ogni raffica in coda fa +30% di danno) e del Golem (contrattacco quando il domatore prende danno, una volta ogni 8 s) non sono ancora stati fatti. I sistemi da cui dipendono esistono già: sono un piccolo passo a parte, da fare quando Davide vuole.
 - Aperto: durante la run niente a schermo ricorda che C cambia squadra (lo dicono la schermata di scelta e il riepilogo di fine run).
 - Prossimo: passo 8, All-Out Attack (con l'effetto dell'Inchino e il tratto del Kappa).
+
+## 2026-12-01 — Linee evolutive: proposta da provare su Midjourney
+
+- Scelte di Davide: 8 linee, una per elemento, 3 stadi ciascuna, l'elemento non cambia evolvendo; furetto, talpa e medusa restano e si rifanno.
+- Fatto: `docs/LINEE_EVOLUTIVE.md` con le 8 linee (furetto Fuoco, medusa Acqua, talpa Terra, lumaca Natura, colibrì Aria, lemure catta Fulmine, istrice Metallo, tarsio Corruzione), i tratti fissi di ogni sagoma, il rischio somiglianze da controllare e i 24 prompt pronti. Procedura per tenere la stessa creatura tra gli stadi: Edit Model della V8.2 con gli stadi precedenti come riferimento, piano B `--oref` della V7. Le pagine della documentazione di Midjourney non si aprivano da qui: le informazioni vengono dai riassunti della ricerca, da confermare. Rimando in `AMBIENTAZIONE.md`.
+- Nessun codice toccato; `DESIGN.md` non toccato (evoluzioni ancora fuori dal prototipo).
+- Aperto: prova di fattibilità di Davide (prima talpa e lemure), misura degli stadi nel gioco, quali stadi usa l'orda, se le linee diventano il nuovo roster, nomi, link del riferimento di stile.

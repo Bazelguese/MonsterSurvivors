@@ -117,6 +117,8 @@ Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same 
 
 Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
 
+**Linee evolutive:** la proposta delle 8 linee a 3 stadi (una per elemento), con i prompt pronti, è in `LINEE_EVOLUTIVE.md`.
+
 ## Sprite e palette (2026-12-01)
 
 Anticipati dalla fase 3 con l'ok di Davide; gli sprite non sono ancora nel gioco.
