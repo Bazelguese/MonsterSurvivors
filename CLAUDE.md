@@ -36,7 +36,7 @@ Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
 
-Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), senza mettere gli sprite nel gioco. Quando una fase si chiude, aggiorna questa sezione.
+Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), e gli sprite usati nel gioco come segnaposto (mostri carini, nemici corrotti). Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 
@@ -62,7 +62,7 @@ scenes/
   tests/       una scena di prova per ogni sistema
 art/
   concept/     immagini di concept da Midjourney (Godot non le importa)
-  sprites/     sprite da 64 px fatti dallo script (per ora Godot non le importa)
+  sprites/     sprite da 64 px fatti dallo script, usati nel gioco come segnaposto
   palette.hex  la palette fissa di 32 colori
 tools/         script di supporto fuori dal gioco (sprite_pipeline.py)
 docs/
@@ -81,4 +81,4 @@ docs/
 
 ## Grafica nel prototipo
 
-Solo forme segnaposto: capsule, sfere, quad colorati. Colori per elemento: Fuoco rosso, Acqua blu, Terra marrone/ocra, Natura verde, Aria azzurrino, Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda viola. Il domatore bianco. Gli alleati con un contorno o un alone che li distingua dall'orda.
+Forme segnaposto: capsule, sfere, quad colorati. In più, dal 2026-12-01, gli sprite di `art/sprites/` come segnaposto: ogni mostro e nemico ha un campo `sprite` nei dati; se è vuoto resta la forma colorata. Gli sprite si importano senza compressione né sfumature (`detect_3d/compress_to=0` nei file `.import`). Colori per elemento: Fuoco rosso, Acqua blu, Terra marrone/ocra, Natura verde, Aria azzurrino, Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda viola. Il domatore bianco. Gli alleati con un contorno o un alone che li distingua dall'orda.

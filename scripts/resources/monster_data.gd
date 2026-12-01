@@ -35,6 +35,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var move_speed: float = 0.0
 ## Raggio della sfera, in unità.
 @export var radius: float = 0.0
+## Sprite del mostro (64x64, da art/sprites/). Se manca, il mostro è una sfera
+## del colore del primo tipo.
+@export var sprite: Texture2D
+## Lato del riquadro dello sprite, in unità: lo sprite appoggia i piedi a terra.
+@export var sprite_size: float = 0.0
 
 ## Le due tecniche manuali del mostro, una per tipo.
 @export var techniques: Array[TechniqueData] = []

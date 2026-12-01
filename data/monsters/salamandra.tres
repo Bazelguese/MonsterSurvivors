@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/techniques/colata.tres" id="5"]
 [ext_resource type="Resource" path="res://data/techniques/eruzione.tres" id="6"]
+[ext_resource type="Texture2D" uid="uid://7t65hhpn052m" path="res://art/sprites/furetto.png" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -16,6 +17,8 @@ zone = 1
 behavior = 1
 move_speed = 8.0
 radius = 0.5
+sprite = ExtResource("7")
+sprite_size = 1.6
 techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_attack_kind = 2
 base_damage = 5.0

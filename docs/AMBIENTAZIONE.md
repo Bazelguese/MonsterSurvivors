@@ -119,7 +119,7 @@ Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo p
 
 ## Sprite e palette (2026-12-01)
 
-Anticipati dalla fase 3 con l'ok di Davide; gli sprite non sono ancora nel gioco.
+Anticipati dalla fase 3 con l'ok di Davide; gli sprite sono nel gioco come segnaposto (vedi `DESIGN.md`, decisioni della fase 2).
 
 - **Palette (approvata da Davide il 2026-12-01, non cambia più):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
 - **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 64 px di `art/sprites/`, più un'anteprima (`_anteprima.png`) su fondo scuro, ingrandita e a grandezza reale. Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.

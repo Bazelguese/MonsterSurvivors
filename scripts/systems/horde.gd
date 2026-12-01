@@ -50,6 +50,13 @@ const STATUS_STUN: int = 2
 const STATUS_WET: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
+## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
+## partenza grigia (SPRITE_TINT). Scurirla vuol dire "a terra", schiarirla verso
+## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
+## cambiata. L'alfa dice quale sprite della pila usare (1 = nessuno, disco).
+const SPRITE_TINT: float = 0.5
+const SPRITE_LAYER_STEP: float = 1.0 / 32.0
+const MAX_SPRITE_LAYERS: int = 31
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -121,6 +128,9 @@ var _aim_size: float = 0.0
 var _aim_count: int = -1
 var _type_colors: PackedColorArray = PackedColorArray()
 var _ring_colors: PackedColorArray = PackedColorArray()
+# Metà del lato del quad di ogni specie: il raggio per i dischi, metà dello
+# sprite per chi ce l'ha.
+var _kind_draw_half: PackedFloat32Array = PackedFloat32Array()
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
 
@@ -171,9 +181,19 @@ func _ready() -> void:
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
 	for k: int in type_chart.cycle.size():
 		_type_bit[type_chart.cycle[k]] = 1 << k
+	var sprite_images: Array[Image] = []
 	for data: EnemyData in enemy_types:
-		_type_colors.append(data.color)
-		_ring_colors.append(data.ring_color)
+		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			sprite_images.append(_sprite_image(data.sprite))
+			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
+			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
+			_type_colors.append(tint)
+			_ring_colors.append(tint)
+			_kind_draw_half.append(data.sprite_size * 0.5)
+		else:
+			_type_colors.append(data.color)
+			_ring_colors.append(data.ring_color)
+			_kind_draw_half.append(data.radius)
 		var weak_bits: int = 0
 		for attack: TypeData in type_chart.cycle:
 			if type_chart.hits_weakness(attack, data.types):
@@ -192,6 +212,22 @@ func _ready() -> void:
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
 	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
+	if not sprite_images.is_empty():
+		var stack: Texture2DArray = Texture2DArray.new()
+		stack.create_from_images(sprite_images)
+		var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
+		material.set_shader_parameter(&"sprites", stack)
+
+
+# Le immagini della pila devono essere tutte nello stesso formato, senza mipmap.
+func _sprite_image(texture: Texture2D) -> Image:
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -246,7 +282,7 @@ func spawn(amount: int, type_index: int = -1) -> void:
 # ogni volta che cambia stato. La posizione invece si aggiorna a ogni frame.
 func _write_look(i: int) -> void:
 	var kind: int = _type[i]
-	var r: float = _radius[i]
+	var r: float = _kind_draw_half[kind]
 	var downed: bool = _state[i] == STATE_DOWNED
 	var squash: float = DOWNED_SQUASH if downed else 1.0
 	var dim: float = DOWNED_DIM if downed else 1.0
@@ -707,7 +743,7 @@ func _update_enemies(sim_delta: float) -> void:
 			top += 1
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
-		_buffer[b + 11] = p.y + up_z * r * (DOWNED_SQUASH if downed else 1.0)
+		_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
