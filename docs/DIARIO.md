@@ -215,3 +215,8 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Fatto: nuovo documento `docs/AMBIENTAZIONE.md` con tono (folk horror fisico), mondo in breve (patto pagato con il corpo, orda di creature "slegate" dalla morte del loro domatore, élite che si possono legare di nuovo), tipi in chiave horror e stile: pixel art in campo sul modello di Legionbound, interfaccia sui principi di Persona 3. Nessuna regola del gioco cambiata, `DESIGN.md` non toccato.
 - Deciso da Davide: direzione cupa con corpi e sangue; sangue e gore solo negli effetti in codice, perché Midjourney li vieta.
 - Aperto: chi è il domatore, nome del gioco, mostri a 64 px o più piccoli, blu dell'interfaccia contro blu dell'Acqua, Shin Megami Tensei e Persona nel controllo somiglianze.
+
+## 2026-12-01 — Ambientazione: cambio di direzione
+
+- Fatto: `docs/AMBIENTAZIONE.md` riscritto. Deciso da Davide: niente folklore; mostri della squadra carini e colorati in stile Coromon, orda horror (le stesse creature corrotte). Restano sangue e gore solo negli effetti in codice e l'interfaccia sui principi di Persona 3. Mondo (corruzione, legame, élite che tornano carini col patto) e versione corrotta dei tipi sono proposte da confermare.
+- Aperto: orda horror con lo shader o con sprite a parte; nomi e concetti dei 6 mostri senza folklore e regola della pipeline (toccano `DESIGN.md`); Legionbound resta o no; domatore; nome del gioco.
