@@ -11,6 +11,10 @@ signal active_count_changed(active: int, pool_size: int)
 const STRIDE: int = 16
 ## Un colpo che insegue comincia a cercare il contatto a questa distanza dal bersaglio.
 const HOMING_HIT_DISTANCE: float = 1.0
+## Dopo un rimbalzo il colpo ignora i nemici per questo tratto, così non
+## ricolpisce quello da cui è appena rimbalzato; e cerca il prossimo più
+## lontano di così.
+const BOUNCE_CLEARANCE: float = 0.7
 
 @export var config: ProjectileConfig
 @export var camera_config: CameraConfig
@@ -25,6 +29,9 @@ var _range_left: PackedFloat32Array = PackedFloat32Array()
 var _damage: PackedFloat32Array = PackedFloat32Array()
 var _attack_type: Array[TypeData] = []
 var _homing: PackedByteArray = PackedByteArray()  # 1 = insegue il bersaglio
+var _bounces_left: PackedInt32Array = PackedInt32Array()
+var _bounce_range: PackedFloat32Array = PackedFloat32Array()
+var _blind_left: PackedFloat32Array = PackedFloat32Array()  # strada da fare prima di poter colpire
 # Il bersaglio dei colpi che inseguono: il nemico con più HP a schermo.
 var _has_target: bool = false
 var _target: Vector2 = Vector2.ZERO
@@ -43,6 +50,9 @@ func _ready() -> void:
 	_damage.resize(config.pool_size)
 	_attack_type.resize(config.pool_size)
 	_homing.resize(config.pool_size)
+	_bounces_left.resize(config.pool_size)
+	_bounce_range.resize(config.pool_size)
+	_blind_left.resize(config.pool_size)
 	_buffer.resize(config.pool_size * STRIDE)
 	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
@@ -73,6 +83,9 @@ func _process(delta: float) -> void:
 			if distance > 0.001:
 				_dir[i] = to_target / distance
 			can_hit = distance <= move + HOMING_HIT_DISTANCE
+		if _blind_left[i] > 0.0:
+			_blind_left[i] -= move
+			can_hit = false
 		var steps: int = maxi(ceili(move / max_step), 1)
 		var step: Vector2 = _dir[i] * (move / steps)
 		var hit: bool = false
@@ -82,6 +95,15 @@ func _process(delta: float) -> void:
 				hit = true
 				break
 		_range_left[i] -= move
+		if hit and _bounces_left[i] > 0:
+			# Rimbalzo: riparte verso il nemico più vicino che non sia quello appena colpito.
+			var next_target: Vector2 = horde.nearest_enemy_position(_pos[i], _bounce_range[i], BOUNCE_CLEARANCE)
+			if next_target.is_finite():
+				_bounces_left[i] -= 1
+				_dir[i] = (next_target - _pos[i]).normalized()
+				_range_left[i] = _bounce_range[i] + BOUNCE_CLEARANCE
+				_blind_left[i] = BOUNCE_CLEARANCE
+				hit = false
 		if hit or _range_left[i] <= 0.0:
 			_release(i)  # al posto i arriva un altro proiettile: non si avanza
 		else:
@@ -97,7 +119,7 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale base_attack_fired della squadra.
-func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float) -> void:
+func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float, bounces: int, bounce_range: float) -> void:
 	if _active >= config.pool_size:
 		return  # pool esaurito: il colpo si perde, non si crea niente di nuovo
 	var i: int = _active
@@ -106,6 +128,9 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, at
 	_dir[i] = direction
 	_range_left[i] = max_range
 	_homing[i] = 1 if homing else 0
+	_bounces_left[i] = bounces
+	_bounce_range[i] = bounce_range
+	_blind_left[i] = 0.0
 	_damage[i] = damage
 	_attack_type[i] = attack_type
 	var color: Color = attack_type.color
@@ -153,6 +178,9 @@ func _release(i: int) -> void:
 	_damage[i] = _damage[_active]
 	_attack_type[i] = _attack_type[_active]
 	_homing[i] = _homing[_active]
+	_bounces_left[i] = _bounces_left[_active]
+	_bounce_range[i] = _bounce_range[_active]
+	_blind_left[i] = _blind_left[_active]
 	var from: int = _active * STRIDE
 	var to: int = i * STRIDE
 	for k: int in STRIDE:

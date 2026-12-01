@@ -11,7 +11,9 @@ extends Node3D
 ## Un mostro ha lanciato un attacco base fatto di un colpo che vola (punti e
 ## direzioni: x = X, y = Z del mondo). homing = true: insegue il nemico con più
 ## HP a schermo. max_range: quanta strada può fare.
-signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float)
+## bounces: quante volte rimbalza su altri nemici dopo il primo; bounce_range:
+## quanto lontano cerca il successivo.
+signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float, bounces: int, bounce_range: float)
 ## Un mostro ha lanciato un attacco base che colpisce subito un'area.
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
@@ -29,6 +31,8 @@ signal technique_queue_changed(slots: PackedInt32Array)
 signal technique_queued
 ## Una tecnica è stata tolta dalla coda prima di partire: il costo torna indietro.
 signal technique_unqueued
+## Focus regalato (o ripreso, se negativo) da un tratto firma.
+signal focus_granted(amount: float)
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
@@ -59,6 +63,7 @@ var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada 
 var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato scelto
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
+var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT: a che punto del giro è
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
@@ -69,6 +74,7 @@ var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioc
 var _queue_slots: PackedInt32Array = PackedInt32Array()
 var _queue_a: PackedVector2Array = PackedVector2Array()
 var _queue_b: PackedVector2Array = PackedVector2Array()
+var _queue_bonus: PackedFloat32Array = PackedFloat32Array()  # Focus regalato quando è entrata
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -109,6 +115,7 @@ func _ready() -> void:
 	_target_side.resize(count)
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
+	_orbit_angle.resize(count)
 	_held.resize(count)
 	_hold_position.resize(count)
 	_dashing.resize(count)
@@ -156,6 +163,8 @@ func _process(delta: float) -> void:
 					_update_zigzag(i, data, sim_delta)
 				MonsterData.Behavior.PATROL_EDGE:
 					_update_patrol(i, data, sim_delta)
+				MonsterData.Behavior.ORBIT:
+					_update_orbit(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		_world_positions[i] = world
@@ -180,12 +189,20 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
 		return
+	# Tratto firma dell'Ondina: ogni tecnica messa in coda dopo una delle sue
+	# ricarica un po' di Focus (una volta sola, anche se in coda ce ne sono due).
+	var bonus: float = 0.0
+	for queued: int in _queue_slots:
+		bonus = maxf(bonus, monsters[_technique_owner[queued]].focus_per_later_technique)
 	_queue_slots.append(slot)
 	_queue_a.append(a)
 	_queue_b.append(b)
+	_queue_bonus.append(bonus)
 	_held[monster] = 1
 	_hold_position[monster] = _world_positions[monster]
 	technique_queued.emit()
+	if bonus > 0.0:
+		focus_granted.emit(bonus)
 	technique_queue_changed.emit(_queue_slots)
 
 
@@ -210,10 +227,15 @@ func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
 		return
 	var last: int = _queue_slots.size() - 1
+	var bonus: float = _queue_bonus[last]
 	_held[_technique_owner[_queue_slots[last]]] = 0
 	_queue_slots.remove_at(last)
 	_queue_a.remove_at(last)
 	_queue_b.remove_at(last)
+	_queue_bonus.remove_at(last)
+	# Prima si riprende il regalo, poi torna il costo: così a Focus pieno il conto torna.
+	if bonus > 0.0:
+		focus_granted.emit(-bonus)
 	technique_unqueued.emit()
 	technique_queue_changed.emit(_queue_slots)
 
@@ -306,6 +328,14 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
+# ORBIT: gira in tondo attorno al domatore, alla sua distanza e alla sua velocità.
+func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
+	_orbit_angle[i] = fposmod(_orbit_angle[i] + data.move_speed / data.orbit_radius * sim_delta, TAU)
+	var target: Vector2 = Vector2.from_angle(_orbit_angle[i]) * data.orbit_radius
+	# Di norma sta esattamente sul giro; se era ferma per una tecnica ci rientra correndo.
+	_offsets[i] = _offsets[i].move_toward(target, data.move_speed * sim_delta * 3.0 + 0.001)
+
+
 # Attacco base automatico: quando il tempo di ricarica è finito e c'è un
 # bersaglio, il mostro attacca nel modo scritto nei suoi dati.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
@@ -327,12 +357,17 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), data.base_damage, data.primary_type, true, data.base_attack_range)
+				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), data.base_damage, data.primary_type, true, data.base_attack_range, 0, 0.0)
+				fired = true
+		MonsterData.BaseAttack.BOUNCING:
+			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
+			if bounce_target.is_finite():
+				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), data.base_damage, data.primary_type, false, projectile_config.attack_range, data.base_attack_bounces, data.base_attack_range)
 				fired = true
 		_:
 			var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range)
+				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range, 0, 0.0)
 				fired = true
 	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
 
@@ -367,6 +402,7 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_slots.remove_at(0)
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
+	_queue_bonus.remove_at(0)
 	technique_queue_changed.emit(_queue_slots)
 	_launch(slot, a, b, true)
 
@@ -411,6 +447,9 @@ func _place_all() -> void:
 				_check_timer[i] = 0.0
 				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
 				_offsets[i] = _point_on_loop(_loop_pos[i])
+			MonsterData.Behavior.ORBIT:
+				_orbit_angle[i] = 0.0
+				_offsets[i] = Vector2.from_angle(0.0) * data.orbit_radius
 
 
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,

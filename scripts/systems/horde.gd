@@ -43,6 +43,8 @@ const STATE_DOWNED: int = 1
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
+## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
+const KNOCKBACK_SPEED: float = 18.0
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -69,6 +71,7 @@ var _speed: PackedFloat32Array = PackedFloat32Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
 var _contact_dps: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
+var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -99,7 +102,8 @@ var _on_screen: int = -1
 # L'area mirata dal giocatore: i nemici dentro vengono schiariti e contati.
 var _aim_active: bool = false
 var _aim_needs_repaint: bool = false  # un ultimo giro per rimettere i colori a posto
-var _aim_is_line: bool = false
+var _aim_shape: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
+var _aim_half_angle: float = 0.0
 var _aim_a: Vector2 = Vector2.ZERO
 var _aim_direction: Vector2 = Vector2.ZERO
 var _aim_length: float = 0.0
@@ -133,6 +137,7 @@ func _ready() -> void:
 	_radius.resize(config.capacity)
 	_contact_dps.resize(config.capacity)
 	_down_left.resize(config.capacity)
+	_knock.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -197,6 +202,7 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_type[i] = kind
 		_state[i] = STATE_NORMAL
 		_down_left[i] = 0.0
+		_knock[i] = Vector2.ZERO
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
@@ -242,14 +248,17 @@ func _write_look(i: int) -> void:
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
 ## entro max_distance. Se non ce n'è nessuno risponde NO_ENEMY
 ## (si riconosce con is_finite(), che dà false).
-func nearest_enemy_position(point: Vector2, max_distance: float) -> Vector2:
+## Con min_distance si saltano i nemici più vicini di così: serve ai colpi che
+## rimbalzano, per non ritrovare quello appena colpito.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0) -> Vector2:
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
+	var min_sq: float = min_distance * min_distance
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
-		if dist_sq < best_sq:
+		if dist_sq < best_sq and dist_sq >= min_sq:
 			best_sq = dist_sq
 			best = _pos[i]
 	return best
@@ -316,7 +325,8 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 		_aim_needs_repaint = true
 	_aim_active = active
 	_aim_weak_bit = _type_bit.get(attack_type, 0)
-	_aim_is_line = shape == TechniqueData.Shape.LINE
+	_aim_shape = shape
+	_aim_half_angle = deg_to_rad(size) * 0.5
 	_aim_a = a
 	_aim_size = size
 	_aim_length = a.distance_to(b)
@@ -353,8 +363,14 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			_:
 				var reach: float = size + r
 				inside = rel.length_squared() <= reach * reach
-		if inside and _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+		if not inside:
+			continue
+		if _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
+		if attack.knockback > 0.0 and _hp[i] > 0.0:
+			# Respinto lontano dall'origine dell'area.
+			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
+			_knock[i] = away * attack.knockback
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 
@@ -421,6 +437,15 @@ func _update_enemies(sim_delta: float) -> void:
 	var decoy_reach_sq: float = _decoy_radius * _decoy_radius
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
+		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
+		var knock: Vector2 = _knock[i]
+		var being_pushed: bool = knock != Vector2.ZERO
+		if being_pushed:
+			var pushed: Vector2 = knock.limit_length(KNOCKBACK_SPEED * sim_delta)
+			p += pushed
+			_pos[i] = p
+			knock -= pushed
+			_knock[i] = knock if knock.length_squared() > 0.0001 else Vector2.ZERO
 		var goal: Vector2 = target
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
@@ -434,7 +459,7 @@ func _update_enemies(sim_delta: float) -> void:
 			if _down_left[i] <= 0.0:
 				_state[i] = STATE_NORMAL
 				_write_look(i)
-		elif gap > 0.0:
+		elif gap > 0.0 and not being_pushed:
 			v = to_target * (_speed[i] / dist)
 			p += v * minf(sim_delta, gap / _speed[i])
 			_pos[i] = p
@@ -554,13 +579,18 @@ func _update_enemies(sim_delta: float) -> void:
 			var inside: bool = false
 			if _aim_active and _hp[i] > 0.0:
 				var rel: Vector2 = p - _aim_a
-				if _aim_is_line:
-					var along: float = rel.dot(_aim_direction)
-					inside = along >= -r and along <= _aim_length + r \
-							and absf(rel.cross(_aim_direction)) <= _aim_size * 0.5 + r
-				else:
-					var reach_aim: float = _aim_size + r
-					inside = rel.length_squared() <= reach_aim * reach_aim
+				match _aim_shape:
+					TechniqueData.Shape.LINE:
+						var along: float = rel.dot(_aim_direction)
+						inside = along >= -r and along <= _aim_length + r \
+								and absf(rel.cross(_aim_direction)) <= _aim_size * 0.5 + r
+					TechniqueData.Shape.CONE:
+						var distance: float = rel.length()
+						if distance <= _aim_length + r:
+							inside = distance <= r or absf(_aim_direction.angle_to(rel)) <= _aim_half_angle + atan2(r, distance)
+					_:
+						var reach_aim: float = _aim_size + r
+						inside = rel.length_squared() <= reach_aim * reach_aim
 			var kind: int = _type[i]
 			var color: Color = _type_colors[kind]
 			var ring: Color = _ring_colors[kind]
@@ -620,6 +650,7 @@ func _remove_dead() -> void:
 		_type[i] = _type[last]
 		_state[i] = _state[last]
 		_down_left[i] = _down_left[last]
+		_knock[i] = _knock[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_contact_dps[i] = _contact_dps[last]
