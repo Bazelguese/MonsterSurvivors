@@ -1,0 +1,128 @@
+class_name Projectiles
+extends Node3D
+## Sistema Proiettili: un pool di proiettili creati all'avvio e riusati.
+## Come l'orda, sono righe di dati in array disegnate da un solo MultiMesh:
+## nessun nodo viene creato o distrutto quando un mostro spara.
+## I proiettili attivi occupano i primi posti degli array (da 0 a _active).
+
+signal active_count_changed(active: int, pool_size: int)
+
+## Numeri per proiettile nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
+const STRIDE: int = 16
+
+@export var config: ProjectileConfig
+@export var camera_config: CameraConfig
+## L'orda a cui chiedere se un proiettile ha toccato un nemico.
+@export var horde: Horde
+
+@onready var _sprites: MultiMeshInstance3D = %Sprites
+
+var _pos: PackedVector2Array = PackedVector2Array()  # x = X del mondo, y = Z del mondo
+var _dir: PackedVector2Array = PackedVector2Array()
+var _range_left: PackedFloat32Array = PackedFloat32Array()
+var _damage: PackedFloat32Array = PackedFloat32Array()
+var _active: int = 0
+
+var _multimesh: MultiMesh
+var _buffer: PackedFloat32Array = PackedFloat32Array()
+var _quad_basis: Basis = Basis.IDENTITY
+var _sim_speed: float = 1.0
+
+
+func _ready() -> void:
+	_pos.resize(config.pool_size)
+	_dir.resize(config.pool_size)
+	_range_left.resize(config.pool_size)
+	_damage.resize(config.pool_size)
+	_buffer.resize(config.pool_size * STRIDE)
+	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
+	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
+	_multimesh = _sprites.multimesh
+	_multimesh.instance_count = 0
+	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_multimesh.use_colors = true
+	_multimesh.instance_count = config.pool_size
+	_multimesh.visible_instance_count = 0
+	_multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))
+	active_count_changed.emit(_active, config.pool_size)
+
+
+func _process(delta: float) -> void:
+	var sim_delta: float = delta * _sim_speed
+	var before: int = _active
+	# Passi corti: un proiettile veloce non deve scavalcare un nemico.
+	var max_step: float = config.radius * 2.0
+	var i: int = 0
+	while i < _active:
+		var move: float = minf(config.speed * sim_delta, _range_left[i])
+		var steps: int = maxi(ceili(move / max_step), 1)
+		var step: Vector2 = _dir[i] * (move / steps)
+		var hit: bool = false
+		for s: int in steps:
+			_pos[i] += step
+			if horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i]):
+				hit = true
+				break
+		_range_left[i] -= move
+		if hit or _range_left[i] <= 0.0:
+			_release(i)  # al posto i arriva un altro proiettile: non si avanza
+		else:
+			var b: int = i * STRIDE
+			_buffer[b + 3] = _pos[i].x
+			_buffer[b + 11] = _pos[i].y
+			i += 1
+	_multimesh.visible_instance_count = _active
+	if _active > 0:
+		_multimesh.buffer = _buffer
+	if _active != before:
+		active_count_changed.emit(_active, config.pool_size)
+
+
+## Da collegare al segnale base_attack_fired della squadra.
+func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color) -> void:
+	if _active >= config.pool_size:
+		return  # pool esaurito: il colpo si perde, non si crea niente di nuovo
+	var i: int = _active
+	_active += 1
+	_pos[i] = origin
+	_dir[i] = direction
+	_range_left[i] = config.attack_range
+	_damage[i] = damage
+	var b: int = i * STRIDE
+	_buffer[b] = _quad_basis.x.x
+	_buffer[b + 1] = _quad_basis.y.x
+	_buffer[b + 2] = _quad_basis.z.x
+	_buffer[b + 3] = origin.x
+	_buffer[b + 4] = _quad_basis.x.y
+	_buffer[b + 5] = _quad_basis.y.y
+	_buffer[b + 6] = _quad_basis.z.y
+	_buffer[b + 7] = config.flight_height
+	_buffer[b + 8] = _quad_basis.x.z
+	_buffer[b + 9] = _quad_basis.y.z
+	_buffer[b + 10] = _quad_basis.z.z
+	_buffer[b + 11] = origin.y
+	_buffer[b + 12] = color.r
+	_buffer[b + 13] = color.g
+	_buffer[b + 14] = color.b
+	_buffer[b + 15] = color.a
+	active_count_changed.emit(_active, config.pool_size)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+# Rimette il proiettile i nel pool: l'ultimo attivo prende il suo posto.
+func _release(i: int) -> void:
+	_active -= 1
+	if i == _active:
+		return
+	_pos[i] = _pos[_active]
+	_dir[i] = _dir[_active]
+	_range_left[i] = _range_left[_active]
+	_damage[i] = _damage[_active]
+	var from: int = _active * STRIDE
+	var to: int = i * STRIDE
+	for k: int in STRIDE:
+		_buffer[to + k] = _buffer[from + k]

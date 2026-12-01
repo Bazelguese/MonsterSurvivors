@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ProjectileConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/projectile_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pool_size = 64
+speed = 14.0
+attack_range = 9.0
+radius = 0.2
+flight_height = 0.5

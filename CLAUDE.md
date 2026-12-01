@@ -32,6 +32,7 @@ Non implementare sistemi delle fasi successive (Focus, tecniche, tipi, classi, l
 4. **Camera fissa, sprite come quad rivolti alla camera.** La camera non ruota. Nessun billboard.
 5. **Proiettili in un pool**: creati all'avvio e riutilizzati, mai istanziati e distrutti a ogni colpo.
 6. **Un sistema per file.** I sistemi comunicano tramite segnali, non leggendo le variabili l'uno dell'altro.
+   Eccezione decisa da Davide il 2026-12-01: l'orda offre poche **funzioni di domanda** (`nearest_enemy_position`, `hit_first_enemy`) che gli altri sistemi possono chiamare, perché un segnale non può restituire una risposta. Nessuno legge o modifica direttamente i dati dell'orda. Prima di aggiungere altre funzioni di questo tipo, chiedi.
 7. **GDScript tipizzato** (`var hp: int`, `func f(x: float) -> void`), nomi in inglese nel codice, commenti brevi in italiano dove serve.
 
 ## Struttura delle cartelle

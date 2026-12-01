@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/run_system.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles.tscn" id="10"]
 
 [node name="Main" type="Node3D"]
 
@@ -26,13 +27,18 @@
 
 [node name="Horde" parent="." instance=ExtResource("6")]
 
-[node name="Squad" parent="." instance=ExtResource("9")]
+[node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+horde = NodePath("../Horde")
+
+[node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
+horde = NodePath("../Horde")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Squad" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Projectiles" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="DebugOverlay" method="on_sim_speed_changed"]
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
@@ -43,5 +49,8 @@
 [connection signal="died" from="Tamer" to="DebugOverlay" method="on_tamer_died"]
 [connection signal="layout_changed" from="CombatZones" to="Squad" method="on_layout_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
+[connection signal="enemies_defeated" from="Horde" to="DebugOverlay" method="on_enemies_defeated"]
 [connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
 [connection signal="threat_updated" from="Horde" to="Squad" method="on_threat_updated"]
+[connection signal="base_attack_fired" from="Squad" to="Projectiles" method="on_base_attack_fired"]
+[connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
