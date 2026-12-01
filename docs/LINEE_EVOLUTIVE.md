@@ -32,7 +32,8 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
 9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
-10. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+10. **Niente pose addormentate** (da Davide, 2026-12-01): un mostro che dorme è difficile da animare. Anche il cucciolo è sveglio.
+11. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
 
 ## Prima di generare
 
@@ -71,7 +72,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 
 ### L'idea: un furetto che si allunga e mette zampe di fuoco
 
-Il furetto vero è il "salsicciotto" degli animali: corpo lunghissimo e flessibile, dorme gran parte del giorno (le fonti dicono dalle 14 alle 20 ore) e quando è eccitato fa la **danza di guerra**: salti di lato a raffica, schiena inarcata, coda gonfia. Il nostro mostro **si allunga a ogni stadio e mette più zampe**, ognuna con una fiammella in punta, come una miccia che corre: 4 zampe, poi 6, poi 8.
+Il furetto vero è il "salsicciotto" degli animali: corpo lunghissimo e flessibile, e quando è eccitato fa la **danza di guerra**: salti di lato a raffica, schiena inarcata, coda gonfia. Il nostro mostro **si allunga a ogni stadio e mette più zampe**, ognuna con una fiammella in punta, come una miccia che corre: 4 zampe, poi 6, poi 8.
 
 **Cosa lo fa mostro:** le zampe in più e il corpo lungo come un serpente.
 
@@ -79,24 +80,24 @@ Il furetto evoluto delle prime prove resta il **riferimento di stile** (`--sref`
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Una pallina che dorme | Un arco: schiena inarcata nella danza di guerra | Una S lunga, avvolta su sé stessa |
+| **Sagoma** | Una pallina seduta, raggomitolata e sveglia | Un arco: schiena inarcata nella danza di guerra | Una S lunga, avvolta su sé stessa |
 | **Zampe** | Quattro, con fiammelle piccole | Sei, con fiamme in punta | Otto, con fiamme in punta |
 | **Corpo** | Corto | Lungo, con strisce di brace | Lunghissimo, come un serpente, con strisce di brace |
 | **Coda** | Una fiammella in punta | Tutta di fuoco | Lunga e di fuoco |
-| **Occhi** | Chiusi, dorme | Grandi, giocosi | Agguerriti |
-| **Racconto** | Dorme quasi sempre | Si sveglia e balla | La danza diventa caccia |
+| **Occhi** | Grandi e curiosi | Grandi, giocosi | Agguerriti |
+| **Racconto** | Un batuffolo curioso | Si sveglia e balla | La danza diventa caccia |
 
 - **Postura in una direzione sola:** il corpo si allunga e si avvolge sempre di più (pallina, arco, S).
 - **Ogni stadio cambia la sagoma** e più pezzi insieme: zampe, corpo, coda, occhi.
 - **Colori:** rosso e arancio (il Fuoco), brace scura. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
 - **Somiglianze da controllare:** Furret e Sentret (furetti lunghi), Quilava e Typhlosion (fiamme sul collo e sulla schiena: per questo il fuoco sta su zampe e coda, la schiena ha solo strisce di brace), Centiskorch (centopiedi di fuoco: allo stadio 3 le zampe restano otto, non cento).
-- **Per le pose, più avanti:** da fermo dorme e respira; il lancio è la danza di guerra, salti di lato che lasciano impronte di fuoco.
+- **Per le pose, più avanti:** da fermo si guarda attorno; il lancio è la danza di guerra, salti di lato che lasciano impronte di fuoco.
 - **Per la versione corrotta, più avanti:** carbonizzato, zampe in più storte e spente, la miccia bruciata fino in fondo (carbonizzata, crepata, fumante: `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby fire ferret monster, small round red and orange fur ball curled up asleep, short body, four little paws with tiny flames, a small flame at its tail tip, big closed eyes, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck, flames on back, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
+baby fire ferret monster, small round red and orange fur ball sitting curled up, short body, four little paws with tiny flames, a small flame at its tail tip, big round curious eyes, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, flames on neck, flames on back, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
