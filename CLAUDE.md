@@ -5,7 +5,7 @@ Questo file viene letto all'inizio di ogni sessione. Contiene le regole del prog
 ## Il progetto
 
 Un monster taming in stile Vampire Survivors, sviluppato in **Godot 4** (ultima versione stabile 4.x) con **GDScript**.
-Il giocatore è un domatore con 3 mostri che combattono da soli contro un'orda; tenendo premuto un tasto (Focus) il tempo rallenta e il giocatore mira e mette in coda le tecniche dei mostri.
+Il giocatore è un domatore con 3 mostri che combattono da soli contro un'orda; premendo un tasto (Focus) il tempo rallenta e il giocatore mira e mette in coda le tecniche dei mostri.
 
 Il design completo è in `docs/DESIGN.md`. È la fonte di verità per regole e numeri: leggilo prima di implementare qualunque sistema. Se il design non copre un caso, chiedi invece di inventare.
 
@@ -22,23 +22,20 @@ Davide progetta, non programma. Quindi:
 
 **Fase 0 — Base tecnica: chiusa il 2026-12-01.** Gate superato sul PC di Davide (300 nemici a schermo a 60 fps; il test è `scenes/tests/test_gate.tscn`).
 
-**Fase 1 — Il cuore: Focus. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 1", insieme alle domande ancora aperte.
-Contenuto: ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte.
-Gate per passare alla fase 2: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
+**Fase 1 — Il cuore: Focus: chiusa il 2026-12-01.** Davide l'ha provata e l'ha dichiarata chiusa. Il gate (Focus usato ogni 15-30 s in 10 run) è stato giudicato da lui giocando, non misurato sulle 10 run; il registro di playtest per misurarlo esiste (`scripts/ui/playtest_log.gd`). Il bilanciamento per ora non interessa: è una versione di prova.
 
-Decisioni di Davide che superano `docs/DESIGN.md` (il design non è ancora stato aggiornato: non "correggerle" per riallinearle al documento):
+**Fase 2 — Squadra e tipi. In preparazione:** il piano a passi va approvato da Davide prima di scrivere codice.
+Contenuto: doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
+Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse.
 
-- **Focus a interruttore** (2026-12-01): il tasto Focus (Spazio) apre e richiude il Focus, non va tenuto premuto. A Focus aperto il tempo rallenta al 15%.
-- **Costo del Focus** (2026-12-01): aprire e chiudere è gratis. Ogni tecnica confermata costa 25 Focus. Non c'è più il consumo di 25 al secondo.
-- **Coda** (2026-12-01): dopo una tecnica la ruota resta aperta; se ne mettono in coda fino a 3, una per mostro; si esce con Spazio e partono in ordine.
+Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
-Fasi successive, dal diagramma "piano del prototipo" del design:
-
-- **Fase 2 — Squadra e tipi.** Doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.
 - **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. Gate: i 6 mostri sembrano della stessa mano, anche in mezzo all'orda.
 - **Poi:** decisione su pagina Steam e demo.
 
-Non implementare sistemi delle fasi successive (tipi e debolezze, knockdown, classi, All-Out, ondate tipizzate, level-up, élite, patto, arte) finché Davide non dice che la fase in corso è chiusa. Quando una fase si chiude, aggiorna questa sezione.
+Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
+
+Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 

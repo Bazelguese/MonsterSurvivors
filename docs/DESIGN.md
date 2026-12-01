@@ -39,7 +39,14 @@ Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knock
 
 Quattro tipi in un ciclo chiuso: ognuno batte il successivo, è debole al precedente ed è neutro con l'opposto. **Fuoco brucia Natura, Natura spacca Terra, Terra argina Acqua, Acqua spegne Fuoco.** Ogni mostro ha due tipi, quindi quali debolezze una squadra può colpire dipende da come si combinano le coppie.
 
-&#91;embedded content: ciclo dei tipi · 4 tipi\]
+**Ciclo dei tipi** — ogni tipo batte il successivo, in senso orario:
+
+- Fuoco **brucia** Natura
+- Natura **spacca** Terra
+- Terra **argina** Acqua
+- Acqua **spegne** Fuoco
+
+Opposti (Fuoco e Terra, Natura e Acqua): danno neutro.
 
 - **Colpo sulla debolezza:** danno ×1,5.
 - **Knockdown dei nemici comuni:** una *tecnica* che colpisce la debolezza li manda a terra subito. Gli attacchi base non fanno mai knockdown, così il gesto resta del giocatore.
@@ -80,7 +87,11 @@ Anche il monotipo ha i suoi compromessi, ed è giusto così. Gli abbinamenti tra
 
 Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zone seguono il domatore, perché la camera lo segue. Due mostri per zona, così con 3 slot scegliere la squadra significa anche scegliere quali zone coprire.
 
-&#91;embedded content: zone di combattimento · 3 zone, 2 mostri ciascuna\]
+**Le tre zone** — ogni mostro combatte nella sua zona, che segue il domatore. Dall'esterno verso l'interno:
+
+- **Perimetro** (Kitsune, Driade): la fascia esterna dello schermo, dove l'orda entra in campo.
+- **Campo** (Salamandra, Kappa): tra il bordo e il domatore.
+- **Attorno** (Golem, Ondina): un cerchio a ridosso del domatore.
 
 - **Attorno:** un cerchio di circa 3 unità Godot attorno al domatore.
 - **Campo:** lo spazio tra Attorno e Perimetro.
@@ -110,14 +121,14 @@ Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zon
 
 ## Sistema Focus
 
-Tenendo premuto il tasto Focus il tempo scende al 15%, ma non si ferma mai. Il Focus è una barra da 100 che si guadagna giocando bene: senza un limite il giocatore starebbe sempre al rallentatore, e l'anima action sparirebbe.
+Il tasto Focus (Spazio) apre e richiude il Focus: non va tenuto premuto. Finché è aperto il tempo scende al 15%, ma non si ferma mai. Aprire e chiudere è gratis: il Focus è una barra da 100 che si spende confermando le tecniche e si guadagna giocando bene.
 
 **Consumo e ricarica (valori di partenza):**
 
 | Evento | Focus |
 | --- | --- |
-| Ogni secondo reale in Focus | −25 (barra piena = 4 s reali) |
-| Ricarica passiva | +1 al secondo |
+| Ogni tecnica confermata in Focus | −25 (barra piena = 4 tecniche) |
+| Ricarica passiva | +1 al secondo di gioco |
 | Knockdown di un nemico comune | +5 |
 | Knockdown di un élite | +25 |
 | Carica dell'All-Out che arriva a 100 | +15 |
@@ -127,11 +138,11 @@ Tenendo premuto il tasto Focus il tempo scende al 15%, ma non si ferma mai. Il F
 
 Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Bureau.
 
-1. Premi Focus: il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri.
-2. Scegli una tecnica: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
-3. Conferma: la tecnica va in coda (massimo 3, una per mostro) e **il mostro resta fermo dov'è finché non la lancia**, così la gittata vista in Focus resta vera.
+1. Premi Focus (Spazio): il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri. Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus.
+2. Scegli una tecnica con il clic sinistro: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
+3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3, una per mostro), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**, così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
-5. All'uscita le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
+5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
 
 **Forme e valori di partenza** (in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
@@ -157,7 +168,7 @@ Raggio e gittata sono anche un asse di crescita: le carte di level-up possono al
 **Regole di contorno:**
 
 - Durante il Focus il domatore non si muove, così il rallentamento non diventa una schivata gratis.
-- Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale (tasti 1-2-3, mirate verso il cursore). Il Focus regala tempo per mirare e per decidere l'ordine.
+- Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale: un tasto per tecnica (da 1 a 6), mirate verso il cursore, senza passare dalla coda e senza spendere Focus. Il Focus regala tempo per mirare e per decidere l'ordine.
 - Consumo e ricarica stanno in un'impostazione di difficoltà: più Focus rende il gioco tattico, meno lo rende puro action.
 
 ## All-Out Attack e classi
@@ -180,7 +191,13 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 
 Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
 
-&#91;embedded content: ciclo di combattimento · 5 passaggi\]
+**Ciclo di combattimento** — i knockdown pagano il Focus, il Focus carica l'All-Out:
+
+1. **Tecnica sulla debolezza**: danno ×1,5.
+2. **Knockdown**: nemico a terra per 2,5 s.
+3. **Focus ricaricato**: +5 per un nemico comune, +25 per un élite.
+4. **Raffica in coda**: 3 tecniche, in ordine.
+5. **Carica dell'All-Out**: con regole diverse per ogni classe. Poi si ricomincia dal punto 1.
 
 I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette di scegliere l'ordine della raffica, e la classe decide quale ordine paga.
 
@@ -291,7 +308,16 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 
 Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto non si va avanti. L'arte arriva solo nella fase 3, quando il gioco ha già dimostrato di essere divertente con le forme segnaposto. Nessuna data, perché i tempi dipendono da quanto rende il lavoro con l'AI.
 
-&#91;embedded content: piano del prototipo · 4 fasi, 4 gate\]
+**Piano del prototipo** — si passa alla fase successiva solo superando il suo gate:
+
+| Fase | Contenuto | Gate |
+| --- | --- | --- |
+| 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
+| 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
+| 2 · Squadra e tipi | Doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
+| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
+
+Dopo la fase 3: decisione su pagina Steam e demo.
 
 **Cosa registrare in ogni playtest** (scritto in automatico in un file di log a fine run):
 
@@ -309,3 +335,34 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
+
+## Decisioni prese durante lo sviluppo
+
+Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o correggono le sezioni sopra. Le modifiche al Sistema Focus sono già scritte al loro posto.
+
+**Fase 0 (2026-12-01):**
+
+- Con il tempo rallentato rallenta anche il domatore; a Focus aperto sta fermo.
+- I nemici si spingono leggermente tra loro invece di sovrapporsi.
+- Il Golem si mette tra il domatore e il nemico più vicino, ma non blocca fisicamente i nemici.
+- A 0 HP compare "KO" e il tasto R fa ricominciare.
+- Comportamenti nelle zone: il Golem sta a 1,5 unità dal domatore; la Salamandra attraversa il Campo da un lato all'altro cambiando altezza, senza entrare nell'Attorno; la Kitsune corre al centro della fascia del Perimetro e ricontrolla ogni secondo qual è il lato con più nemici.
+- Aspetto segnaposto dei mostri: sfera del colore del primo tipo, anello del secondo, alone bianco a terra.
+
+**Fase 1 (2026-12-01):**
+
+- Focus a interruttore, costo di 25 Focus per tecnica confermata, coda che resta aperta: vedi Sistema Focus.
+- Danno e ricarica delle prime sei tecniche (valori di partenza):
+
+| Tecnica | Mostro | Danno | Ricarica |
+| --- | --- | --- | --- |
+| Colata | Salamandra | 8 al passaggio, poi 4 al secondo sul terreno ardente | 8 s |
+| Eruzione | Salamandra | 14 | 10 s |
+| Scatto di volpe | Kitsune | 16 | 6 s |
+| Inganno | Kitsune | nessuno | 12 s |
+| Frana | Golem | 12 | 9 s |
+| Corteccia | Golem | nessuno | 12 s |
+
+- Lo scudo di Corteccia blocca tutto il danno al domatore per 3 s.
+- Run di prova della fase 1: 5 minuti, nemici tutti uguali che nascono da 1,5 a 6 al secondo, mai più di 300 vivi, senza boss.
+- Nella fase 2 ogni mostro avrà il suo attacco base, come nella tabella del roster: nelle fasi 0 e 1 sparano tutti lo stesso proiettile.
