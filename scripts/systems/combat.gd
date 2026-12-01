@@ -18,6 +18,8 @@ signal shield_changed(active: bool)
 const BURN_TICK: float = 0.25
 ## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
 const SHIELD_RING_RADIUS: float = 1.1
+## Secondi reali per cui si vede a terra l'area di un attacco base.
+const FLASH_SECONDS: float = 0.2
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -33,6 +35,9 @@ var _owners: Array[MonsterData] = []
 # Strisce di terreno ardente. Ogni voce: [a, b, larghezza, colpo di uno
 # scatto, secondi rimasti, secondi dall'ultimo scatto, tipo].
 var _burns: Array = []
+# Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
+# secondi reali rimasti].
+var _flashes: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
@@ -49,6 +54,13 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_pulse += delta
 	_update_burns(sim_delta)
+	var k: int = 0
+	while k < _flashes.size():
+		_flashes[k][5] -= delta
+		if _flashes[k][5] <= 0.0:
+			_flashes.remove_at(k)
+		else:
+			k += 1
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -86,6 +98,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			shield_changed.emit(true)
 
 
+## Da collegare al segnale base_area_attack_fired della squadra: un attacco
+## base che colpisce subito un'area. Non manda mai a terra.
+func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData) -> void:
+	area_damage_requested.emit(shape, a, b, size, AttackInfo.new(damage, attack_type, false))
+	_flashes.append([shape, a, b, size, attack_type.color, FLASH_SECONDS])
+
+
 ## Da collegare al segnale techniques_ready della squadra.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
 	_owners = owners
@@ -120,6 +139,14 @@ func _update_burns(sim_delta: float) -> void:
 func _draw() -> void:
 	_mesh.clear_surfaces()
 	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
+	for flash: Array in _flashes:
+		var strength: float = flash[5] / FLASH_SECONDS
+		var a: Vector2 = flash[1]
+		var b: Vector2 = flash[2]
+		if flash[0] == TechniqueData.Shape.CONE:
+			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), flash[3], flash[4], 0.5 * strength, strength)
+		else:
+			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
 	for burn: Array in _burns:
 		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
 	if _decoy_left > 0.0:

@@ -8,8 +8,14 @@ extends Node3D
 ## resta fermo dov'è. Quando il Focus si chiude le tecniche partono in ordine,
 ## una ogni launch_interval secondi di gioco.
 
-## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
-signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData)
+## Un mostro ha lanciato un attacco base fatto di un colpo che vola (punti e
+## direzioni: x = X, y = Z del mondo). homing = true: insegue il nemico con più
+## HP a schermo. max_range: quanta strada può fare.
+signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float)
+## Un mostro ha lanciato un attacco base che colpisce subito un'area.
+## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
+## lontano, size = apertura in gradi.
+signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -90,6 +96,7 @@ var _loop_length: float = 0.0
 var _has_enemies: bool = false
 var _nearest_enemy: Vector2 = Vector2.ZERO
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+var _strongest_enemy: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
@@ -234,9 +241,10 @@ func on_layout_changed(around_radius: float, field: PackedVector2Array, screen: 
 
 
 ## Da collegare al segnale threat_updated dell'orda.
-func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array) -> void:
+func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2) -> void:
 	_has_enemies = has_enemies
 	_nearest_enemy = nearest_to_tamer
+	_strongest_enemy = strongest_on_screen
 	for k: int in 4:
 		_side_counts[k] = side_counts[k]
 
@@ -298,21 +306,40 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
-# Attacco base automatico: quando il tempo di ricarica è finito, il mostro
-# spara verso il nemico più vicino a lui, se ce n'è uno entro la gittata.
+# Attacco base automatico: quando il tempo di ricarica è finito e c'è un
+# bersaglio, il mostro attacca nel modo scritto nei suoi dati.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
 	_attack_timer[i] -= sim_delta
 	if _attack_timer[i] > 0.0 or horde == null:
 		return
-	var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
-	if not target.is_finite():
-		_attack_timer[i] = RETRY_INTERVAL
-		return
-	var direction: Vector2 = target - origin
-	if direction.length_squared() < 0.000001:
-		direction = Vector2.UP
-	base_attack_fired.emit(origin, direction.normalized(), data.base_damage, data.primary_type)
-	_attack_timer[i] = data.base_attack_interval
+	var fired: bool = false
+	match data.base_attack_kind:
+		MonsterData.BaseAttack.GROUND_SLAM:
+			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
+			if horde.nearest_enemy_position(origin, data.base_attack_range).is_finite():
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.base_attack_range, data.base_damage, data.primary_type)
+				fired = true
+		MonsterData.BaseAttack.CONE:
+			var cone_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			if cone_target.is_finite():
+				var far: Vector2 = origin + _direction_to(origin, cone_target) * data.base_attack_range
+				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, data.base_damage, data.primary_type)
+				fired = true
+		MonsterData.BaseAttack.HOMING:
+			if _strongest_enemy.is_finite():
+				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), data.base_damage, data.primary_type, true, data.base_attack_range)
+				fired = true
+		_:
+			var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
+			if target.is_finite():
+				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range)
+				fired = true
+	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
+
+
+func _direction_to(from: Vector2, to: Vector2) -> Vector2:
+	var direction: Vector2 = to - from
+	return direction.normalized() if direction.length_squared() > 0.000001 else Vector2.UP
 
 
 # Le ricariche scorrono con il tempo di gioco: in Focus rallentano anche loro.
