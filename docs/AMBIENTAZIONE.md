@@ -85,7 +85,9 @@ Con uno stile vicino a Coromon il rischio "sembra un Pokémon" cresce: il contro
 
 Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versioni carine, corrotte ed evolute. Le creature sono prove di stile, non ancora parte del roster.
 
-**Riferimento di stile:** il **furetto evoluto** (scelto da Davide). Il suo link Midjourney va messo in fondo a ogni prompt con `--sref`, così tutte le creature sembrano della stessa mano. Link da annotare qui: _(manca)_.
+**Riferimento di stile:** il **furetto evoluto** (scelto da Davide). Il suo link Midjourney va messo in fondo a ogni prompt con `--sref`, così tutte le creature sembrano della stessa mano. Il file è `art/concept/furetto_evoluto.png`; per `--sref` serve il suo link su Midjourney (o il file caricato su Midjourney).
+
+**Concept salvati:** gli originali delle prove (2048×2048) sono in `art/concept/`: furetto, talpa, furetto corrotto, medusa corrotta, talpa corrotta, furetto evoluto, medusa evoluta, talpa evoluta. Manca la medusa carina. La cartella ha un file `.gdignore`, così Godot non la importa.
 
 **Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro.
 

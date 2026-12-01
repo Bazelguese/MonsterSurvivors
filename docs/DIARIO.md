@@ -315,6 +315,11 @@ Decisioni di Davide per la fase 2:
 - Piano della fase 2: nuovo passo 9 "Passaggio agli 8 elementi", prima delle classi; i passi successivi scalano di uno (classi 10, ondate 11, level-up 12, gate 13). I passi 6-8 restano come prima.
 - Aperto: prima del passo 10 va deciso come ripensare lo Specialista; particolarità della Corruzione; `DESIGN.md` dice ancora che l'orda è fatta degli sprite dei mostri passati in uno shader, mentre Davide ha deciso sprite a parte (manca il suo ok per correggerlo).
 
+## 2026-12-01 — Concept delle prime prove nel progetto
+
+- Fatto: gli 8 PNG originali di Midjourney mandati da Davide (furetto, talpa e medusa, versioni carine, corrotte ed evolute; manca la medusa carina) sono in `art/concept/` con nomi brevi, con un `.gdignore` perché Godot non li importi. `docs/AMBIENTAZIONE.md` e `CLAUDE.md` indicano dove sono.
+- Aperto: script di post-processing e palette fissa (arte, fase 3: serve l'ok di Davide per anticiparli); in `DESIGN.md` la frase sull'orda fatta con lo shader va corretta (serve l'ok di Davide).
+
 ## 2026-12-01 — Fase 2, passo 6: Kappa
 
 - Fatto: sesto e ultimo mostro, il Kappa (Acqua / Terra, zona Campo), tutto nei dati (`data/monsters/kappa.tres`, `data/techniques/gorgo.tres`, `data/techniques/inchino.tres`). Scatta verso il gruppo di nemici più fitto a schermo, restando nel Campo e fuori dal cerchio dell'Attorno; arrivato fa una pausa di un secondo e sceglie di nuovo. Attacco base: un getto dritto lungo 7 e largo 1 verso il nemico più vicino, che colpisce tutti quelli sulla linea (e li bagna, perché è d'Acqua). Gorgo (Acqua): cerchio di raggio 3,5 che per 2 secondi trascina i nemici al centro, anche quelli a terra o storditi; al lancio bagna e manda a terra chi è debole all'Acqua, senza fare danno.
