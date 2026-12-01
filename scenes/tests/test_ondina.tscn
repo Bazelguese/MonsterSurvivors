@@ -137,3 +137,4 @@ horde = NodePath("../Horde")
 [connection signal="threat_updated" from="Horde" to="Projectiles" method="on_threat_updated"]
 [connection signal="focus_granted" from="Squad" to="TimeSystem" method="on_focus_granted"]
 [connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]
+[connection signal="vortex_changed" from="CombatSystem" to="Horde" method="on_vortex_changed"]

@@ -10,7 +10,9 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## ORBIT: gira in tondo attorno al domatore (Ondina).
 ## PLANT: si pianta in un punto del Perimetro, sul lato con più nemici, e ogni
 ## tanto si ripianta (Driade).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT }
+## LUNGE: scatta dentro il Campo verso il gruppo di nemici più fitto, si
+## ferma un momento e riparte (Kappa).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE }
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
 ## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).
@@ -18,7 +20,9 @@ enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT }
 ## HOMING: un colpo che insegue il nemico con più HP a schermo (Kitsune).
 ## BOUNCING: un colpo verso il nemico più vicino che poi rimbalza su altri (Ondina).
 ## ROOT: una radice sotto il nemico più vicino, che ferisce e rallenta (Driade).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT }
+## JET: un getto in linea retta verso il nemico più vicino, che colpisce
+## tutti quelli sulla linea (Kappa).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 
 @export var display_name: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
@@ -43,8 +47,10 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT }
 ## Portata in unità. GROUND_SLAM: raggio del colpo. CONE: lunghezza del cono.
 ## HOMING: strada massima del colpo. BOUNCING: quanto lontano cerca il nemico
 ## successivo a ogni rimbalzo. ROOT: fin dove cerca il nemico più vicino.
-## PROJECTILE non la usa.
+## JET: lunghezza del getto. PROJECTILE non la usa.
 @export var base_attack_range: float = 0.0
+## JET: larghezza del getto, in unità.
+@export var base_attack_width: float = 0.0
 ## ROOT: raggio della radice, in unità.
 @export var base_attack_radius: float = 0.0
 ## ROOT: quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
@@ -66,6 +72,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT }
 ## Driade: danno in più che le tecniche di tutta la squadra fanno ai nemici
 ## rallentati (0.15 = +15%; 0 = nessun tratto).
 @export var slowed_technique_damage_bonus: float = 0.0
+## Kappa: quanto più in fretta si carica l'All-Out (0.2 = +20%; 0 = nessun
+## tratto). L'All-Out arriva al passo 8 della fase 2: fino ad allora non fa niente.
+@export var allout_charge_bonus: float = 0.0
 
 @export_group("Comportamento")
 ## GUARD: distanza dal domatore a cui si piazza.
@@ -76,3 +85,5 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT }
 @export var orbit_radius: float = 0.0
 ## PLANT: ogni quanti secondi di gioco si ripianta.
 @export var replant_interval: float = 0.0
+## LUNGE: secondi di gioco di pausa tra uno scatto e il successivo.
+@export var lunge_pause: float = 0.0

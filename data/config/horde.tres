@@ -11,3 +11,4 @@ spawn_margin = 2.0
 spawn_depth = 6.0
 grid_cell_size = 1.0
 separation_strength = 20.0
+density_cell_size = 3.0
