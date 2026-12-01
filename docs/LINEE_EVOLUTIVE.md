@@ -12,7 +12,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | --- | --- | --- | --- | --- |
 | Fuoco | Furetto | Corpo lungo e sottile, muso a punta, coda di fiamma | Più code, fiamme sulle zampe | Volpe a più code di fuoco (Vulpix/Ninetales); fiamme sul collo (Quilava) |
 | Acqua | Medusa | Cupola tonda, tentacoli, fluttua senza gambe | Tentacoli più lunghi, bordo a onda | Tentacoli a mantello e corona (Jellicent); sfere rosse (Tentacruel) |
-| Terra | Talpa | Muso lungo col naso rosa, occhi piccoli, grandi artigli davanti | Placche di pietra, artigli a pala | Testa a trivella (Excadrill); solo la testa che esce dal terreno (Diglett) |
+| Terra | Talpa dal naso a stella | Naso a stella, velluto marrone, occhi chiusi, grandi artigli davanti | Il naso sboccia e, con gli artigli, diventa arenaria | Testa o artigli a trivella (Drilbur, Excadrill); solo la testa che esce dal terreno (Diglett) |
 | Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
@@ -55,13 +55,13 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 3. **Stadio 3:** Edit Model con **stadio 1 e stadio 2** come riferimenti, più il prompt dello stadio 3.
 4. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3). Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
-> **Bozze.** Le linee 1-5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta dopo il lemure.
+> **Bozze.** Le linee 1, 2, 4, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto
 
@@ -107,27 +107,48 @@ young water jellyfish, round translucent blue dome, cute eyes, six long thin ten
 adult water jellyfish, round translucent blue dome with a wave-shaped rim, cute eyes, many long thin tentacles like streams of water, floating, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
-## 3. Terra — Talpa
+## 3. Terra — Talpa dal naso a stella (seconda linea in lavorazione)
 
-La vecchia talpa evoluta era diventata un mucchio di rocce: ogni stadio comincia con muso, naso rosa e artigli. Tolte le parole "pangolino" e "fortezza", che avevano trasformato la talpa in una corazza.
+### L'idea: il naso che diventa pietra
+
+Si passa dalla talpa comune alla **talpa dal naso a stella**, un animale vero: attorno alle narici ha 22 piccole appendici carnose, coperte di sensori del tatto, con cui "vede" toccando, perché quasi non vede con gli occhi. È una sagoma che nessun'altra creatura ha, e si riconosce anche in piccolo.
+
+Due cose crescono insieme: **il naso sboccia** (da chiuso a stella aperta) e **la carne diventa pietra** (rosa da cucciolo, arenaria da adulta). La pietra sta negli attrezzi, naso e artigli, non sul corpo: il corpo resta una talpa di velluto marrone, così non torna il mucchio di rocce della vecchia talpa evoluta.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Una pallina seduta con due manone alzate | In piedi sulle zampe dietro, verticale, annusa l'aria | Bassa e larga, artigli piantati a terra, pronta a scavare |
+| **Naso** | Piccolo e rosa, stella appena accennata | Stella aperta, raggi rosa con le punte ocra | Stella grande di raggi d'arenaria |
+| **Artigli** | Zampe rosa, grandi rispetto al corpo | Artigli marroni da scavo | Pale d'arenaria enormi |
+| **Racconto** | Il cucciolo tasta il mondo | Si alza e annusa: sente arrivare qualcosa | Sente la terra tremare e si prepara a scavare |
+
+- **Occhi sempre chiusi, sorridenti.** La talpa vera ha occhi minuscoli: invece di puntini che a 64 px spariscono (successo al lemure), occhi chiusi a mezzaluna, che si leggono come un'espressione felice.
+- **Le tre sagome sono diverse** (pallina, verticale, bassa e larga) e diverse anche da quelle del lemure: lo stadio 3 non ha le braccia aperte.
+- **Colori:** velluto marrone (il colore della Terra), ocra e arenaria per naso e artigli adulti. Il rosa è pallido e solo da cucciolo, perché il **rosa acceso è della Corruzione**: allo stadio 3 il rosa non c'è più.
+- **Somiglianze da controllare:** Diglett (naso rosa tondo, solo la testa fuori dal terreno: per questo niente buche); Drilbur ed Excadrill (artigli o testa a trivella: per questo niente trivelle). Non conosco un Pokémon col naso a stella, ma va controllato.
+- **Per le pose, più avanti:** da ferma muove i raggi del naso di continuo, come la talpa vera; il lancio è un tuffo con gli artigli nel terreno.
+- **Per la versione corrotta, più avanti:** i raggi del naso troppo lunghi e contorti, gli artigli spaccati, e **gli occhi aperti, tanti**: la carina li tiene chiusi, la corrotta li spalanca. Le ossa scoperte e la pietra spaccata di `AMBIENTAZIONE.md`.
+- **Cambia rispetto alle prime prove:** i vecchi concept della talpa (corazzata come un pangolino) non servono più da riferimento; restano in `art/concept/` come prove di stile.
 
 **Stadio 1**
 
 ```text
-baby earth mole, long snout, pink nose, big digging claws, pebbles on its back, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
+baby earth star-nosed mole, round velvety brown body, tiny closed smiling eyes, small pink nose with short stubby rays, oversized pink front paws held up, sitting upright, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-young earth mole, long snout, pink nose, big stone claws, sandstone plates on its back, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
+young earth star-nosed mole, standing on its hind legs sniffing the air, velvety brown fur, tiny closed eyes, open star-shaped nose of pink rays with ochre tips, big brown digging claws, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-adult earth mole, long snout, pink nose, huge stone shovel claws, sandstone armor on back and shoulders, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, turtle shell --sref [LINK_STILE]
+adult earth star-nosed mole, crouched low and wide, velvety brown fur, tiny closed eyes, large star-shaped nose made of ochre sandstone rays, huge sandstone shovel claws planted on the ground, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** il naso si legge come una stella (raggi separati attorno alle narici)? Il corpo resta una talpa di pelo, senza corazza? Gli occhi sono chiusi a mezzaluna? Allo stadio 3 il rosa è sparito?
 
 ## 4. Natura — Lumaca
 

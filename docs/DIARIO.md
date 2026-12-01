@@ -407,3 +407,8 @@ Decisioni di Davide per la fase 2:
 - Fatto: i 3 stadi del lemure generati da Davide con i prompt nuovi, piaciuti, salvati in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png` (convertiti in PNG). Passati dallo script in una cartella di prova: la coda come batteria si legge a 64 px, le tre sagome sono diverse, niente Pikachu. Non messi in `art/sprites/`, perché vanno ancora ritoccati.
 - Lista dei ritocchi in `docs/LINEE_EVOLUTIVE.md` (sezione del lemure), con le richieste in inglese da dare a un programma che modifica le immagini: faccia bianca con maschera nera allo stadio 3, pelo più chiaro e scintilla più grande allo stadio 2, una scintilla gialla allo stadio 1. Davide prova con ChatGPT.
 - Aperto: ritocchi; occhi ambra che spariscono a 64 px; prossima linea; account autore dei PNG delle prime prove (adam_samson).
+
+## 2026-12-01 — Linee evolutive: talpa dal naso a stella
+
+- Scelta di Davide: seconda linea la talpa. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 3): talpa dal naso a stella (animale vero, 22 appendici attorno alle narici); il naso sboccia e, con gli artigli, passa da carne rosa ad arenaria; il corpo resta velluto marrone; occhi sempre chiusi a mezzaluna (gli occhi piccoli spariscono a 64 px). Sagome: pallina con le manone alzate, in piedi che annusa, bassa e larga con gli artigli a terra. Il rosa solo da cucciolo, per non confondersi con la Corruzione. I vecchi concept della talpa corazzata non fanno più da riferimento.
+- Aperto: ok di Davide sul cambio di animale e prova su Midjourney.
