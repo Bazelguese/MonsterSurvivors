@@ -39,7 +39,7 @@ func on_focus_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData]) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
 	if is_node_ready():
