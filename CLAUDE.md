@@ -60,6 +60,8 @@ scripts/
 scenes/
   main.tscn    la scena di gioco
   tests/       una scena di prova per ogni sistema
+art/
+  concept/     immagini di concept da Midjourney (Godot non le importa)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
