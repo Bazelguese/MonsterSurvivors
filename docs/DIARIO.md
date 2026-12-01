@@ -505,3 +505,8 @@ Decisioni di Davide per la fase 2:
 
 - Da Davide: gli stadi non possono restare grandi uguali, e tra stadio 1 e 2 della tartaruga cambiava troppo poco. Errore mio: la regola 1 di `docs/LINEE_EVOLUTIVE.md` diceva che gli stadi si riconoscono dalle proporzioni e non dalla grandezza. Ora gli stadi crescono: 70%, 100%, 140% di un mostro di oggi (1,1 / 1,6 / 2,2 unità, circa 90, 128 e 180 px a 1080p), da mettere nei dati (`sprite_size`) quando le evoluzioni entreranno nel gioco; numeri segnaposto. Regola nuova: ogni stadio cambia la sagoma, non solo i dettagli.
 - Fatto: `tools/sprite_pipeline.py` crea anche `art/sprites/_linee.png`, con i tre stadi di ogni linea affiancati alla loro grandezza. Tartaruga cyborg riscritta: tonda e piccola; poi lunga e bassa, testa in un elmo con un solo occhio meccanico, pinne d'acciaio alte, coda lunga a segmenti; poi cupola enorme di punte, tagliola spalancata, esca-luce su un cavo, pistoni.
+
+## 2026-12-01 — Tartaruga cyborg: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/tartaruga_cyborg_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). In `_linee.png` la crescita si legge. Ritocchi annotati: troppo scura sul fondo scuro; bocca rossa e artigli gialli allo stadio 3 (colori di Fuoco e Fulmine); stadio 1 già con occhio meccanico.
+- Prossimo: sesta linea.

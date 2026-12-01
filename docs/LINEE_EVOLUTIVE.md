@@ -59,7 +59,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -402,7 +402,7 @@ Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo 
 
 **Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
 
-## 7. Metallo — Tartaruga alligatore cyborg (quinta linea in lavorazione)
+## 7. Metallo — Tartaruga alligatore cyborg (quinta linea, fatta)
 
 ### L'idea: una tartaruga che diventa macchina
 
@@ -444,6 +444,27 @@ adult cyborg alligator snapping turtle monster, massive and heavy, its whole she
 ```
 
 **Cosa guardare nei risultati:** il metallo cresce da uno stadio all'altro (un bullone, metà, tutto)? Si capisce che è una tartaruga alligatore (guscio a punte, becco a uncino)? Ricorda Drednaw? Le luci sono bianche, non rosse?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/tartaruga_cyborg_1.png`, `tartaruga_cyborg_2.png`, `tartaruga_cyborg_3.png`; sprite in `art/sprites/`. In `_linee.png`, alla loro grandezza, la crescita si legge: piccola, media con le pinne alte, grande con la tagliola spalancata e l'esca-luce.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Troppo scura.** Grigio quasi nero su fondo scuro: nel gioco la salva il contorno colorato degli alleati, ma a schermo si perde.
+
+   ```text
+   Change only the colors: make the skin medium grey and the steel parts light silver grey with white highlights, much lighter than now. Do not change anything else.
+   ```
+
+2. **Colori di altri elementi allo stadio 3:** bocca rosso acceso (Fuoco) e artigli gialli (Fulmine).
+
+   ```text
+   Change only the inside of the mouth to dark grey and the claws to light grey. Do not change anything else.
+   ```
+
+3. **Stadio 1 già cyborg:** ha già l'occhio meccanico e il guscio rivettato, così tra stadio 1 e 2 cambia poco. Facoltativo: rigenerarlo con un solo bullone e gli occhi veri.
+
 
 ## 8. Corruzione — Tarsio
 
