@@ -20,9 +20,19 @@ Davide progetta, non programma. Quindi:
 
 ## Fase attuale
 
-**Fase 0 — Base tecnica.** Vedi `docs/DESIGN.md`, sezione "Piano di sviluppo e playtest".
-Gate per passare alla fase 1: 300 nemici a schermo a 60 fps.
-Non implementare sistemi delle fasi successive (Focus, tecniche, tipi, classi, level-up, arte) finché Davide non dice che la fase è chiusa. Quando una fase si chiude, aggiorna questa sezione.
+**Fase 0 — Base tecnica: chiusa il 2026-12-01.** Gate superato sul PC di Davide (300 nemici a schermo a 60 fps; il test è `scenes/tests/test_gate.tscn`).
+
+**Fase 1 — Il cuore: Focus. In preparazione:** il piano a passi va approvato da Davide prima di scrivere codice.
+Contenuto: ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte.
+Gate per passare alla fase 2: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
+
+Fasi successive, dal diagramma "piano del prototipo" del design:
+
+- **Fase 2 — Squadra e tipi.** Doppi tipi, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per tipo. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.
+- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. Gate: i 6 mostri sembrano della stessa mano, anche in mezzo all'orda.
+- **Poi:** decisione su pagina Steam e demo.
+
+Non implementare sistemi delle fasi successive (tipi e debolezze, knockdown, classi, All-Out, ondate tipizzate, level-up, élite, patto, arte) finché Davide non dice che la fase in corso è chiusa. Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 

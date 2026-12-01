@@ -78,3 +78,21 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Verificato da riga di comando: nessun errore di script nelle nove scene; il test arriva in fondo e tiene 316-320 nemici a schermo; dà "superato" senza scheda grafica (144 fps, che però non misura il disegno) e "non superato" con il disegno fatto dal processore (29 fps), quindi entrambi i verdetti funzionano.
 - Nessuna ottimizzazione fatta: con 117 fps a 1670 nemici sul PC di Davide non ce n'è bisogno.
 - Aperto: manca il risultato del test sul PC di Davide. La fase 0 si chiude quando lo dice lui; solo allora si aggiorna "Fase attuale" in `CLAUDE.md`. Prima della fase 1 vanno riscritti a parole i gate delle fasi 1-3, che nell'export del design sono andati persi insieme ai diagrammi.
+
+## 2026-12-01 — Fase 0 chiusa
+
+- Davide ha eseguito il test del gate sul suo PC: superato. La pull request 8 è stata unita in `main` su sua richiesta, poi Davide ha dichiarato chiusa la fase 0. Aggiornata la sezione "Fase attuale" di `CLAUDE.md`.
+- Non ho i numeri del test (fps medi e secondo peggiore): l'unica misura scritta resta quella a mano, 117 fps con 1670 nemici vivi.
+- Cosa c'è alla fine della fase 0: arena e camera fissa, domatore con HP, sistema Tempo con `sim_speed`, orda in array con MultiMesh e griglia spaziale, tre zone, tre mostri con i loro comportamenti, attacco base con proiettili in un pool, overlay di debug, test del gate.
+- Aperto, da decidere con Davide prima della fase 1:
+  - i numeri proposti da Claude e non presi dal design, elencati nelle voci dei passi 1, 3, 4, 6 e 7;
+  - R ricomincia in qualsiasi momento, non solo dopo il KO;
+  - dopo il KO nemici e mostri continuano a muoversi;
+  - il proiettile non anticipa il bersaglio e non c'è effetto visivo quando un nemico viene colpito.
+
+## 2026-12-01 — Recuperati i diagrammi del design
+
+- Davide ha mandato il PDF del design, che contiene i quattro diagrammi mancanti nell'export in Markdown: ciclo dei tipi, zone di combattimento, ciclo di combattimento, piano del prototipo con le 4 fasi e i 4 gate.
+- Contenuto e gate delle fasi 1, 2 e 3 sono ora scritti nella sezione "Fase attuale" di `CLAUDE.md`.
+- Il diagramma delle zone conferma quello che è stato costruito nella fase 0: Perimetro come fascia esterna, Campo in mezzo, Attorno come cerchio attorno al domatore.
+- Aperto: `docs/DESIGN.md` ha ancora i segnaposto "embedded content" al posto dei diagrammi; va chiesto a Davide se sostituirli con una versione a parole. Il piano a passi della fase 1 va approvato da Davide.
