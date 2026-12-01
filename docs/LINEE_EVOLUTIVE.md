@@ -30,7 +30,8 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte. Le bozze qui sotto sono ancora "solo animali" e vanno ripensate.
 6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
 7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
-8. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
+9. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
 
 ## Prima di generare
 
@@ -116,11 +117,12 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 
 | | Stadio 1 | Stadio 2 | Stadio 3 |
 | --- | --- | --- | --- |
-| **Sagoma** | Una palla di pietra con testa e manone che spuntano | Un uovo di pietra in piedi | Bassa e larga, con una corona di cristalli che sale dalla schiena |
-| **Il geode** | Chiuso, liscio | Una crepa grande, si vedono i cristalli dentro | Spaccato sulla schiena, i cristalli escono |
-| **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni da scavo | Pale di pietra enormi |
-| **Racconto** | Un sasso che ha messo fuori la testa | Il sasso si sveglia e si crepa | Il tesoro dentro è venuto fuori |
+| **Sagoma** | Una palla di pietra appoggiata a terra, con testa e manone che spuntano | Un ovale di pietra basso, a quattro zampe | Bassa e larga, con una corona di cristalli che sale dalla schiena |
+| **Il geode** | Chiuso, liscio | Una crepa lungo la schiena, spuntano pochi cristalli | Spaccato sulla schiena, i cristalli escono |
+| **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni con le punte di pietra | Pale di pietra enormi |
+| **Racconto** | Un sasso che ha messo fuori la testa | Il sasso cammina e comincia a crepare | Il tesoro dentro è venuto fuori |
 
+- **Sempre bassa a terra:** la talpa vive scavando, quindi non si alza mai in piedi. La sagoma cresce in una direzione sola: palla, ovale basso, poi larga con la corona di cristalli (prima versione dello stadio 2 in piedi, scartata da Davide: in piedi e poi di nuovo a quattro zampe non ha senso).
 - **Il dettaglio che si legge a 64 px:** il geode chiuso, crepato, aperto. Come gli anelli del lemure, un solo segno dice lo stadio.
 - **Occhi sempre chiusi, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure). Chiusi si leggono come un sorriso.
 - **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
@@ -131,13 +133,13 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 **Stadio 1**
 
 ```text
-baby earth mole monster, its round body is a closed stone geode, furry brown mole head with a pointed snout and pink nose, tiny closed smiling eyes, two oversized pink digging paws, sitting, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+baby earth mole monster, its round body is a closed stone geode, furry brown mole head with a pointed snout and pink nose, tiny closed smiling eyes, two oversized pink digging paws, resting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-young earth mole monster, standing upright, its egg-shaped body is a stone geode with one big crack showing shiny golden-ochre crystals inside, furry brown mole head with a pointed snout, tiny closed eyes, big brown digging claws, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+young earth mole monster, on all fours low to the ground, its oval body is a stone geode with a crack along the back showing a few golden-ochre crystals, furry brown mole head with a pointed snout, tiny closed eyes, big brown digging claws with stone tips, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
