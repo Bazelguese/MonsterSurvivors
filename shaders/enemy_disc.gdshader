@@ -8,19 +8,33 @@ render_mode unshaded;
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
 //   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
 //   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
-// Il quarto numero del dato extra dice quali stati a tempo ha il nemico
-// (somma di 1 rallentato, 2 stordito, 4 bagnato, divisa per 8).
-// Disco: rallentato = bordo verde, stordito = punto giallo al centro,
-// bagnato = anellino azzurro. Sprite: una velatura dello stesso colore.
+// Il quarto numero del dato extra, per 256, è un codice: i primi quattro bit
+// sono gli stati a tempo (1 rallentato, 2 stordito, 4 prende più danno,
+// 8 danno nel tempo), il resto è il segno dell'ultimo elemento che ha colpito
+// il nemico (0 = nessuno).
+// Disco: rallentato = bordo verde, prende più danno = bordo ruggine,
+// stordito = punto giallo al centro, danno nel tempo = anello arancione.
+// Sprite: una velatura dello stesso colore.
+// Il segno è un rombo in alto a destra, del colore dell'elemento.
+// Gli sprite non mostrano l'elemento del nemico con il colore: lo dicono uno
+// o due tondini in alto a sinistra (il secondo numero del dato extra, per
+// 256, contiene i due elementi).
 
 const vec3 SLOW_COLOR = vec3(0.35, 1.0, 0.3);
 const vec3 STUN_COLOR = vec3(1.0, 0.95, 0.3);
-const vec3 WET_COLOR = vec3(0.55, 0.95, 1.0);
+const vec3 VULNERABLE_COLOR = vec3(0.85, 0.4, 0.1);
+const vec3 BURN_COLOR = vec3(1.0, 0.55, 0.1);
+const float PIP_RADIUS = 0.11;
+const float PIP_ROW = 0.14;
+const float MARK_RADIUS = 0.2;
+const vec3 PIP_BORDER = vec3(0.03);
 const float SPRITE_TINT = 0.5;
 const float SPRITE_LAYERS_SCALE = 32.0;
 const float STATUS_VEIL = 0.35;
 
 uniform sampler2DArray sprites : source_color, filter_nearest;
+// I colori degli elementi, nell'ordine della tabella; il primo è "nessuno".
+uniform vec3 element_colors[9] : source_color;
 
 varying vec4 ring_color;
 
@@ -28,9 +42,52 @@ void vertex() {
 	ring_color = INSTANCE_CUSTOM;
 }
 
+// Un tondino con il bordo scuro: risponde quanto è coperto il punto (0 o 1)
+// e scrive il colore in "color".
+bool pip(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
+	float d = length(uv - center);
+	if (d > PIP_RADIUS) {
+		return false;
+	}
+	color = d > PIP_RADIUS * 0.7 ? PIP_BORDER : fill;
+	return true;
+}
+
+// Come pip, ma a forma di rombo: è il segno lasciato da un colpo.
+bool diamond(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
+	vec2 offset = abs(uv - center);
+	float d = offset.x + offset.y;
+	if (d > MARK_RADIUS) {
+		return false;
+	}
+	color = d > MARK_RADIUS * 0.7 ? PIP_BORDER : fill;
+	return true;
+}
+
 void fragment() {
-	int status = int(ring_color.a * 8.0 + 0.5);
-	if (COLOR.a < 0.99) {
+	int code = int(ring_color.a * 256.0 + 0.5);
+	int status = code & 15;
+	int mark = code >> 4;
+	bool is_sprite = COLOR.a < 0.99;
+	vec3 overlay = vec3(0.0);
+	bool covered = false;
+	if (mark > 0) {
+		covered = diamond(UV, vec2(1.0 - MARK_RADIUS, MARK_RADIUS), element_colors[mark], overlay);
+	}
+	if (is_sprite && !covered) {
+		int elements = int(ring_color.g * 256.0 + 0.5);
+		int first = elements & 15;
+		int second = elements >> 4;
+		if (first > 0) {
+			covered = pip(UV, vec2(PIP_ROW, PIP_ROW), element_colors[first], overlay);
+		}
+		if (second > 0 && !covered) {
+			covered = pip(UV, vec2(PIP_ROW + PIP_RADIUS * 2.2, PIP_ROW), element_colors[second], overlay);
+		}
+	}
+	if (covered) {
+		ALBEDO = overlay;
+	} else if (is_sprite) {
 		float layer = floor(COLOR.a * SPRITE_LAYERS_SCALE + 0.5) - 1.0;
 		float u = ring_color.r > 0.5 ? 1.0 - UV.x : UV.x;
 		vec4 texel = texture(sprites, vec3(u, UV.y, layer));
@@ -43,7 +100,10 @@ void fragment() {
 			color = mix(color, SLOW_COLOR, STATUS_VEIL);
 		}
 		if ((status & 4) != 0) {
-			color = mix(color, WET_COLOR, STATUS_VEIL);
+			color = mix(color, VULNERABLE_COLOR, STATUS_VEIL);
+		}
+		if ((status & 8) != 0) {
+			color = mix(color, BURN_COLOR, STATUS_VEIL);
 		}
 		if ((status & 2) != 0) {
 			color = mix(color, STUN_COLOR, STATUS_VEIL);
@@ -55,10 +115,10 @@ void fragment() {
 			discard;
 		}
 		vec3 body = mix(COLOR.rgb, ring_color.rgb, step(0.5, d));
-		vec3 border = (status & 1) != 0 ? SLOW_COLOR : body * 0.3;
+		vec3 border = (status & 1) != 0 ? SLOW_COLOR : ((status & 4) != 0 ? VULNERABLE_COLOR : body * 0.3);
 		vec3 color = mix(body, border, step(0.8, d));
-		if ((status & 4) != 0 && d > 0.28 && d < 0.4) {
-			color = WET_COLOR;
+		if ((status & 8) != 0 && d > 0.28 && d < 0.4) {
+			color = BURN_COLOR;
 		}
 		if ((status & 2) != 0 && d < 0.2) {
 			color = STUN_COLOR;

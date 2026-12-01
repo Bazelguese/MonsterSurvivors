@@ -13,9 +13,11 @@ signal on_screen_count_changed(count: int)
 ## Dei nemici sono stati mandati a terra da una tecnica. focus_multiplier è
 ## quello del colpo (di norma 1).
 signal enemies_knocked_down(count: int, focus_multiplier: float)
-## Quanti nemici sono dentro l'area che il giocatore sta mirando, e quanti di
-## loro andrebbero a terra (deboli al tipo della tecnica e ancora in piedi).
-signal aim_preview_count_changed(count: int, weak_count: int)
+## Quanti nemici sono dentro l'area che il giocatore sta mirando; quanti di
+## loro andrebbero a terra (deboli all'elemento della tecnica e ancora in
+## piedi), quanti le resistono e quanti farebbero una reazione (portano il
+## segno di un elemento che reagisce con quello della tecnica).
+signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -25,6 +27,9 @@ signal tamer_hit(damage: float)
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
 ## tra quelli a schermo e dov'è il centro del gruppo più fitto a schermo
 ## (NO_ENEMY tutti e due se a schermo non c'è nessuno).
+## Dei nemici hanno reagito: quale reazione, dov'erano, e i tratti della
+## scossa a catena (a coppie di punti: inizio e fine di ogni salto).
+signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -38,6 +43,7 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 ## poco se il colpo è normale, molto se prende la sua debolezza.
 const AIM_HIGHLIGHT: float = 0.35
 const AIM_HIGHLIGHT_WEAK: float = 0.9
+const AIM_HIGHLIGHT_RESIST: float = 0.12
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
 const STATE_DOWNED: int = 1
@@ -47,7 +53,21 @@ const DOWNED_DIM: float = 0.55
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
 const STATUS_SLOW: int = 1
 const STATUS_STUN: int = 2
-const STATUS_WET: int = 4
+## Più danno subito, per un po' (reazione Ruggine).
+const STATUS_VULNERABLE: int = 4
+## Danno che continua nel tempo (reazione Arroventato).
+const STATUS_BURN: int = 8
+## Il dato che dice allo shader stati e segno: stati nei primi quattro bit,
+## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
+## diviso per questo numero.
+const LOOK_CODE_SCALE: float = 256.0
+const LOOK_MARK_STEP: int = 16
+## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
+const ELEMENT_SLOTS: int = 9
+## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
+## da questo numero di nemici, e le scosse a catena da questo.
+const MAX_REACTION_SOURCES: int = 12
+const MAX_CHAIN_SOURCES: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
@@ -92,7 +112,14 @@ var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda 
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
-var _wet_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora bagnato
+# Il segno: l'elemento dell'ultimo colpo preso (0 = nessuno, poi il numero
+# dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
+var _mark: PackedByteArray = PackedByteArray()
+var _mark_left: PackedFloat32Array = PackedFloat32Array()
+var _vuln_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco in cui prende più danno
+var _vuln_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto in più (0.25 = +25%)
+var _burn_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di danno nel tempo
+var _burn_dps: PackedFloat32Array = PackedFloat32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -139,12 +166,24 @@ var _kind_is_sprite: PackedByteArray = PackedByteArray()  # 1 se la specie ha un
 var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno guarda a destra
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
+var _aim_resist_count: int = -1
+var _aim_mark: int = 0  # il numero dell'elemento della tecnica mirata
+var _aim_reaction_count: int = -1
 
 # Debolezze: a ogni tipo del ciclo corrisponde un bit, e per ogni specie di
 # nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
 # basta un confronto tra numeri.
 var _type_bit: Dictionary = {}
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
+var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
+# Il numero di ogni elemento nella tabella, da 1 (0 = nessuno): serve ai segni.
+var _type_index: Dictionary = {}
+# Le reazioni: per ogni coppia di elementi (numero dell'uno per ELEMENT_SLOTS
+# più numero dell'altro) il posto della reazione nell'elenco, o -1.
+var _reaction_of: PackedInt32Array = PackedInt32Array()
+# Per le specie con uno sprite: i loro elementi, in un numero che lo shader
+# sa leggere per disegnare i tondini dell'elemento.
+var _kind_element_code: PackedFloat32Array = PackedFloat32Array()
 
 # Illusione che attira i nemici: chi è dentro il raggio va verso di lei.
 var _decoy_active: bool = false
@@ -181,13 +220,31 @@ func _ready() -> void:
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
-	_wet_left.resize(config.capacity)
+	_mark.resize(config.capacity)
+	_mark_left.resize(config.capacity)
+	_vuln_left.resize(config.capacity)
+	_vuln_bonus.resize(config.capacity)
+	_burn_left.resize(config.capacity)
+	_burn_dps.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
-	for k: int in type_chart.cycle.size():
-		_type_bit[type_chart.cycle[k]] = 1 << k
+	var elements: Array[TypeData] = type_chart.elements()
+	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
+	for k: int in elements.size():
+		_type_bit[elements[k]] = 1 << k
+		_type_index[elements[k]] = k + 1
+		element_colors.append(elements[k].color)
+	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
+	_reaction_of.fill(-1)
+	for k: int in type_chart.reactions.size():
+		var reaction: ReactionData = type_chart.reactions[k]
+		var one: int = _type_index.get(reaction.element_a, 0)
+		var other: int = _type_index.get(reaction.element_b, 0)
+		if one != 0 and other != 0:
+			_reaction_of[one * ELEMENT_SLOTS + other] = k
+			_reaction_of[other * ELEMENT_SLOTS + one] = k
 	var sprite_images: Array[Image] = []
 	for data: EnemyData in enemy_types:
 		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
@@ -206,10 +263,18 @@ func _ready() -> void:
 			_kind_is_sprite.append(0)
 			_kind_faces_right.append(0)
 		var weak_bits: int = 0
-		for attack: TypeData in type_chart.cycle:
-			if type_chart.hits_weakness(attack, data.types):
+		var resist_bits: int = 0
+		for attack: TypeData in elements:
+			var matchup: int = type_chart.matchup(attack, data.types)
+			if matchup < 0:
+				resist_bits |= _type_bit[attack]
+			if matchup > 0:
 				weak_bits |= _type_bit[attack]
 		_kind_weak_bits.append(weak_bits)
+		_kind_resist_bits.append(resist_bits)
+		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
+		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
+		_kind_element_code.append((first + second * 16) / 256.0)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -223,11 +288,13 @@ func _ready() -> void:
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
 	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
+	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
+	material.set_shader_parameter(&"element_colors", element_colors)
 	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
 	if not sprite_images.is_empty():
 		var stack: Texture2DArray = Texture2DArray.new()
 		stack.create_from_images(sprite_images)
-		var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 		material.set_shader_parameter(&"sprites", stack)
 
 
@@ -282,7 +349,8 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
-		_wet_left[i] = 0.0
+		_mark[i] = 0
+		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
@@ -322,8 +390,10 @@ func _write_look(i: int) -> void:
 	_buffer[b + 16] = ring.r * dim
 	_buffer[b + 17] = ring.g * dim
 	_buffer[b + 18] = ring.b * dim
-	# Il quarto numero del dato extra dice allo shader quali stati disegnare.
-	_buffer[b + 19] = _status[i] / 8.0
+	# Il quarto numero del dato extra dice allo shader stati e segno.
+	_buffer[b + 19] = (_status[i] + _mark[i] * LOOK_MARK_STEP) / LOOK_CODE_SCALE
+	if _kind_is_sprite[kind] == 1:
+		_buffer[b + 17] = _kind_element_code[kind]
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -370,8 +440,8 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 	if best == -1:
 		return false
 	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
-	if _hp[best] > 0.0 and attack_type != null and attack_type.wet_seconds > 0.0:
-		_apply_statuses(best, 0.0, 0.0, 0.0, attack_type.wet_seconds)
+	if _hp[best] > 0.0:
+		_set_mark(best, _type_index.get(attack_type, 0))
 	return true
 
 
@@ -385,8 +455,13 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	var already_down: bool = _state[i] == STATE_DOWNED
 	if weak:
 		damage *= type_chart.weakness_multiplier
+	elif _kind_resist_bits[_type[i]] & attack_bit != 0:
+		# Resistenza: metà danno, e mai a terra (weak è falso).
+		damage *= type_chart.resistance_multiplier
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
+	if _status[i] & STATUS_VULNERABLE != 0:
+		damage *= 1.0 + _vuln_bonus[i]
 	_hp[i] -= damage
 	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
@@ -400,9 +475,20 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	return knocked
 
 
+# Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
+# sostituisce quello che c'era e fa ripartire il tempo. Con 0 non fa niente.
+func _set_mark(i: int, mark: int) -> void:
+	if mark == 0:
+		return
+	_mark_left[i] = type_chart.mark_seconds
+	if _mark[i] != mark:
+		_mark[i] = mark
+		_write_look(i)
+
+
 # Mette o rinnova gli stati a tempo di un nemico. Una durata a 0 lascia lo
 # stato com'è. Chi è già rallentato tiene il rallentamento più forte.
-func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float, wet_seconds: float) -> void:
+func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float) -> void:
 	var status: int = _status[i]
 	var updated: int = status
 	if slow_seconds > 0.0:
@@ -417,9 +503,6 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 	if stun_seconds > 0.0:
 		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
 		updated |= STATUS_STUN
-	if wet_seconds > 0.0:
-		_wet_left[i] = maxf(_wet_left[i], wet_seconds) if status & STATUS_WET != 0 else wet_seconds
-		updated |= STATUS_WET
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
@@ -433,6 +516,7 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 		_aim_needs_repaint = true
 	_aim_active = active
 	_aim_weak_bit = _type_bit.get(attack_type, 0)
+	_aim_mark = _type_index.get(attack_type, 0)
 	_aim_shape = shape
 	_aim_half_angle = deg_to_rad(size) * 0.5
 	_aim_a = a
@@ -456,8 +540,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
-	var wet_seconds: float = attack.attack_type.wet_seconds if attack.attack_type != null else 0.0
-	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0 or wet_seconds > 0.0
+	var mark: int = _type_index.get(attack.attack_type, 0)
+	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
+	var can_react: bool = attack.can_react and mark != 0
+	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
+	var reacting: Dictionary = {}
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
@@ -485,13 +572,102 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 		if gives_status and _hp[i] > 0.0:
-			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds, wet_seconds)
+			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		# Reazione: la tecnica trova il segno di un altro elemento che reagisce
+		# col suo. Il segno si consuma, e vale anche se il colpo ha ucciso.
+		var reaction: int = _reaction_of[_mark[i] * ELEMENT_SLOTS + mark] if can_react and _mark[i] != 0 else -1
+		if reaction != -1:
+			_mark[i] = 0
+			if _hp[i] > 0.0:
+				_write_look(i)
+			# Lista normale e non compatta: quelle compatte, lette da un
+			# dizionario, sono copie, e l'aggiunta andrebbe persa.
+			if not reacting.has(reaction):
+				reacting[reaction] = []
+			(reacting[reaction] as Array).append(i)
+		elif mark != 0 and _hp[i] > 0.0:
+			_set_mark(i, mark)
 		if attack.knockback > 0.0 and _hp[i] > 0.0:
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
 			_knock[i] = away * attack.knockback
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+	for key: int in reacting:
+		_resolve_reaction(type_chart.reactions[key], reacting[key])
+
+
+# Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
+# negli array) e avvisa gli altri sistemi. Il danno delle reazioni non ha
+# elemento: niente debolezze, niente segni, niente altre reazioni.
+func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
+	var positions: PackedVector2Array = PackedVector2Array()
+	for i: int in who:
+		positions.append(_pos[i])
+	var links: PackedVector2Array = PackedVector2Array()
+	# Chi ha reagito prende l'effetto una volta sola.
+	var touched: Dictionary = {}
+	for i: int in who:
+		touched[i] = true
+		if _hp[i] > 0.0:
+			_apply_reaction_to(i, reaction)
+	if reaction.radius > 0.0:
+		# E lo prendono i nemici attorno, una volta per ogni vicino che ha reagito.
+		for s: int in mini(who.size(), MAX_REACTION_SOURCES):
+			var center: Vector2 = positions[s]
+			for j: int in _count:
+				if _hp[j] <= 0.0 or touched.has(j):
+					continue
+				var reach: float = reaction.radius + _radius[j]
+				if _pos[j].distance_squared_to(center) <= reach * reach:
+					_apply_reaction_to(j, reaction)
+	if reaction.chain_jumps > 0:
+		# Scossa a catena: da chi ha reagito al nemico più vicino non ancora
+		# toccato, e da lì avanti.
+		var range_sq: float = reaction.chain_range * reaction.chain_range
+		for s: int in mini(who.size(), MAX_CHAIN_SOURCES):
+			var current: Vector2 = positions[s]
+			for jump: int in reaction.chain_jumps:
+				var best: int = -1
+				var best_sq: float = range_sq
+				for j: int in _count:
+					if _hp[j] <= 0.0 or touched.has(j):
+						continue
+					var dist_sq: float = _pos[j].distance_squared_to(current)
+					if dist_sq < best_sq:
+						best_sq = dist_sq
+						best = j
+				if best == -1:
+					break
+				touched[best] = true
+				links.append(current)
+				links.append(_pos[best])
+				current = _pos[best]
+				_apply_damage(best, reaction.chain_damage, 0, false, 1.0)
+	reactions_triggered.emit(reaction, positions, links)
+
+
+# Gli effetti di una reazione su un nemico vivo.
+func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
+	if reaction.damage > 0.0:
+		_apply_damage(i, reaction.damage, 0, false, 1.0)
+		if _hp[i] <= 0.0:
+			return
+	if reaction.stun_seconds > 0.0 or reaction.slow_seconds > 0.0:
+		_apply_statuses(i, reaction.slow_fraction, reaction.slow_seconds, reaction.stun_seconds)
+	var status: int = _status[i]
+	var updated: int = status
+	if reaction.vulnerable_seconds > 0.0:
+		_vuln_bonus[i] = maxf(_vuln_bonus[i], reaction.vulnerable_bonus) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_bonus
+		_vuln_left[i] = maxf(_vuln_left[i], reaction.vulnerable_seconds) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_seconds
+		updated |= STATUS_VULNERABLE
+	if reaction.burn_seconds > 0.0:
+		_burn_dps[i] = maxf(_burn_dps[i], reaction.burn_damage_per_second) if status & STATUS_BURN != 0 else reaction.burn_damage_per_second
+		_burn_left[i] = maxf(_burn_left[i], reaction.burn_seconds) if status & STATUS_BURN != 0 else reaction.burn_seconds
+		updated |= STATUS_BURN
+	if updated != status:
+		_status[i] = updated
+		_write_look(i)
 
 
 ## Da collegare al segnale screen_damage_requested del sistema All-Out: toglie
@@ -614,6 +790,12 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
+		# Il segno dell'ultimo colpo svanisce da solo.
+		if _mark[i] != 0:
+			_mark_left[i] -= sim_delta
+			if _mark_left[i] <= 0.0:
+				_mark[i] = 0
+				_write_look(i)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		var status: int = _status[i]
@@ -629,10 +811,19 @@ func _update_enemies(sim_delta: float) -> void:
 				_stun_left[i] -= sim_delta
 				if _stun_left[i] <= 0.0:
 					kept &= ~STATUS_STUN
-			if status & STATUS_WET != 0:
-				_wet_left[i] -= sim_delta
-				if _wet_left[i] <= 0.0:
-					kept &= ~STATUS_WET
+			if status & STATUS_VULNERABLE != 0:
+				_vuln_left[i] -= sim_delta
+				if _vuln_left[i] <= 0.0:
+					kept &= ~STATUS_VULNERABLE
+			if status & STATUS_BURN != 0:
+				_burn_left[i] -= sim_delta
+				if _hp[i] > 0.0:
+					_hp[i] -= _burn_dps[i] * sim_delta
+					if _hp[i] <= 0.0:
+						_dead_pending += 1
+						_defeated_total += 1
+				if _burn_left[i] <= 0.0:
+					kept &= ~STATUS_BURN
 			if kept != status:
 				status = kept
 				_status[i] = kept
@@ -729,6 +920,9 @@ func _update_enemies(sim_delta: float) -> void:
 	var paint: bool = _aim_active or _aim_needs_repaint
 	var aimed: int = 0
 	var aimed_weak: int = 0
+	var aimed_resist: int = 0
+	var aimed_react: int = 0
+	var aim_row: int = _aim_mark
 	for i: int in _count:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
@@ -804,11 +998,18 @@ func _update_enemies(sim_delta: float) -> void:
 				ring = ring * DOWNED_DIM
 			if inside:
 				aimed += 1
+				# Porta un segno che reagisce con questa tecnica?
+				if aim_row != 0 and _mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1:
+					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
 				# Debole e ancora in piedi: questa tecnica lo manderebbe a terra.
 				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
 					aimed_weak += 1
 					highlight = AIM_HIGHLIGHT_WEAK
+				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
+					# Resiste a questa tecnica: quasi non si accende.
+					aimed_resist += 1
+					highlight = AIM_HIGHLIGHT_RESIST
 				color = color.lerp(Color.WHITE, highlight)
 				ring = ring.lerp(Color.WHITE, highlight)
 			_buffer[b + 12] = color.r
@@ -825,11 +1026,15 @@ func _update_enemies(sim_delta: float) -> void:
 				_facing_right[i] = 1 if vx > 0.0 else 0
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
+			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
+			_buffer[b + 17] = _kind_element_code[sprite_kind]
 	_aim_needs_repaint = false
-	if aimed != _aim_count or aimed_weak != _aim_weak_count:
+	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
 		_aim_weak_count = aimed_weak
-		aim_preview_count_changed.emit(aimed, aimed_weak)
+		_aim_resist_count = aimed_resist
+		_aim_reaction_count = aimed_react
+		aim_preview_count_changed.emit(aimed, aimed_weak, aimed_resist, aimed_react)
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer
@@ -876,7 +1081,12 @@ func _remove_dead() -> void:
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]
-		_wet_left[i] = _wet_left[last]
+		_mark[i] = _mark[last]
+		_mark_left[i] = _mark_left[last]
+		_vuln_left[i] = _vuln_left[last]
+		_vuln_bonus[i] = _vuln_bonus[last]
+		_burn_left[i] = _burn_left[last]
+		_burn_dps[i] = _burn_dps[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_contact_dps[i] = _contact_dps[last]

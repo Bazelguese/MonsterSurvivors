@@ -25,6 +25,10 @@ var slow_seconds: float = 0.0
 var stun_seconds: float = 0.0
 ## Moltiplicatore del danno sui nemici rallentati (tratto della Driade: 1.15).
 var slowed_multiplier: float = 1.0
+## Se può far scattare le reazioni sui nemici segnati da un altro elemento.
+## Vero solo per il colpo di lancio di una tecnica: non per gli attacchi base
+## né per il danno che una tecnica continua a fare dopo.
+var can_react: bool = false
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:

@@ -26,7 +26,7 @@ Davide progetta, non programma. Quindi:
 
 **Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
-Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice arrivano con il passo 9 del piano della fase 2; fino ad allora il gioco usa i 4 tipi.
+Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`. I 6 mostri hanno ancora solo Fuoco, Acqua, Terra e Natura.
 Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse. Nella fase 2 "vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
 
 Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:

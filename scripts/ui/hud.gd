@@ -35,6 +35,10 @@ var _all_out_charge: float = -1.0
 var _all_out_max: float = 1.0
 var _all_out_next: float = 1.0
 var _flash_left: float = 0.0
+# Reazioni: il nome dell'ultima, per un attimo, sotto l'invito dell'All-Out.
+const REACTION_SECONDS: float = 1.6
+var _reaction_label: Label
+var _reaction_left: float = 0.0
 var _pulse: float = 0.0
 
 
@@ -48,6 +52,10 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	if _all_out_prompt.visible:
 		_all_out_prompt.modulate.a = 0.6 + 0.4 * sin(_pulse * 6.0)
+	if _reaction_left > 0.0:
+		_reaction_left -= delta
+		_reaction_label.visible = _reaction_left > 0.0
+		_reaction_label.modulate.a = clampf(_reaction_left / 0.4, 0.0, 1.0)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		_flash.visible = _flash_left > 0.0
@@ -60,6 +68,14 @@ func on_all_out_charge_changed(charge: float, maximum: float, next_multiplier: f
 	_all_out_max = maximum
 	_all_out_next = next_multiplier
 	_refresh()
+
+
+## Da collegare al segnale reactions_triggered dell'orda: scrive per un attimo
+## il nome della reazione e quanti nemici l'hanno fatta.
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
+	_reaction_label.text = "%s  x%d" % [reaction.display_name, positions.size()]
+	_reaction_label.add_theme_color_override(&"font_color", reaction.element_a.color.lerp(reaction.element_b.color, 0.5).lightened(0.3))
+	_reaction_left = REACTION_SECONDS
 
 
 ## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
@@ -209,6 +225,16 @@ func _build_all_out() -> void:
 	_all_out_prompt.offset_bottom = 170.0
 	_all_out_prompt.visible = false
 	add_child(_all_out_prompt)
+	_reaction_label = _make_label("", 40, Color.WHITE)
+	_reaction_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_reaction_label.add_theme_constant_override(&"outline_size", 10)
+	_reaction_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_reaction_label.offset_left = -500.0
+	_reaction_label.offset_right = 500.0
+	_reaction_label.offset_top = 176.0
+	_reaction_label.offset_bottom = 232.0
+	_reaction_label.visible = false
+	add_child(_reaction_label)
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE

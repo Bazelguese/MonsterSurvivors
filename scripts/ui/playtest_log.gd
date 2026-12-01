@@ -27,6 +27,7 @@ var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
 var _all_outs: int = 0
+var _reactions: int = 0
 
 
 func _ready() -> void:
@@ -76,6 +77,12 @@ func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vecto
 ## Da collegare al segnale enemies_defeated dell'orda.
 func on_enemies_defeated(total: int) -> void:
 	_defeated = total
+
+
+## Da collegare al segnale reactions_triggered dell'orda.
+func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
+	if _running:
+		_reactions += positions.size()
 
 
 ## Da collegare al segnale all_out_hit del sistema All-Out.
@@ -134,6 +141,7 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	lines.append("Tempo con il Focus aperto: %.0f%% della run, %.1f aperture al minuto" % [share, per_minute])
 	lines.append("Tecniche lanciate: %d dalla coda del Focus, %d con i tasti" % [_from_queue, _direct])
 	lines.append("All-Out lanciati: %d" % _all_outs)
+	lines.append("Nemici che hanno fatto una reazione: %d" % _reactions)
 	lines.append("Nemici sconfitti: %d" % _defeated)
 	return "\n".join(lines)
 
