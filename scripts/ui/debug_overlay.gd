@@ -28,6 +28,7 @@ func _process(delta: float) -> void:
 		"",
 		"F1: rallenta / ripristina il tempo",
 		"F2: aggiunge nemici",
+		"F3: mostra / nasconde le zone",
 		"R: ricomincia",
 	]))
 	_ko_label.visible = _tamer_dead

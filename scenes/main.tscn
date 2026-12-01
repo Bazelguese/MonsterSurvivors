@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/run_system.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
 
 [node name="Main" type="Node3D"]
 
@@ -20,6 +21,8 @@
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
 
+[node name="CombatZones" parent="." instance=ExtResource("8")]
+
 [node name="Horde" parent="." instance=ExtResource("6")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
@@ -30,6 +33,7 @@
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
 [connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="died" from="Tamer" to="DebugOverlay" method="on_tamer_died"]
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]

@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/zones.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/zones.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="3"]
+
+[sub_resource type="StandardMaterial3D" id="debug_material"]
+transparency = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+cull_mode = 2
+
+[node name="CombatZones" type="Node3D"]
+script = ExtResource("1")
+config = ExtResource("2")
+camera_config = ExtResource("3")
+
+[node name="Debug" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Shapes" type="MeshInstance3D" parent="Debug"]
+unique_name_in_owner = true
+material_override = SubResource("debug_material")
+cast_shadow = 0
+
+[node name="AroundLabel" type="Label3D" parent="Debug"]
+unique_name_in_owner = true
+pixel_size = 0.01
+no_depth_test = true
+modulate = Color(1, 1, 1, 0.85)
+text = "ATTORNO"
+font_size = 40
+outline_size = 10
+
+[node name="FieldLabel" type="Label3D" parent="Debug"]
+unique_name_in_owner = true
+pixel_size = 0.01
+no_depth_test = true
+modulate = Color(1, 1, 1, 0.85)
+text = "CAMPO"
+font_size = 40
+outline_size = 10
+
+[node name="PerimeterLabel" type="Label3D" parent="Debug"]
+unique_name_in_owner = true
+pixel_size = 0.01
+no_depth_test = true
+modulate = Color(1, 1, 1, 0.85)
+text = "PERIMETRO"
+font_size = 40
+outline_size = 10
