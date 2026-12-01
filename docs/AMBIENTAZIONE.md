@@ -6,7 +6,7 @@ Serve come guida per lo style bible e per i prompt delle immagini, non è una st
 
 ## L'idea: mostri carini, orda horror
 
-Deciso da Davide il 2026-12-01. I mostri della squadra sono creature carine e colorate. L'orda è fatta delle stesse creature, ma corrotte: grigie, deformate, sanguinanti. Il contrasto tra i due è l'identità del gioco.
+Deciso da Davide il 2026-12-01. I mostri della squadra sono creature carine e colorate. L'orda è fatta delle stesse creature, ma corrotte: viola, deformate, sanguinanti. Il contrasto tra i due è l'identità del gioco.
 
 Il design lo prevede già in parte: l'orda è fatta dei mostri del roster in versione "corrotta" (vedi `DESIGN.md`, "Orda, élite e patto"). Qui la corruzione diventa horror.
 
@@ -20,16 +20,24 @@ Niente folklore: le creature non vengono da leggende (scelta di Davide). Il rost
 - **Gli élite.** Creature corrotte in cui si riconosce ancora quella di prima. Il patto di reclutamento la riporta indietro: un élite reclutato torna carino. Il costo del patto (HP, una scelta di livello, forza) è quello che il domatore paga per strapparla alla corruzione.
 - **Il domatore.** Chi sia (volto e nome, o figura anonima) è ancora aperto.
 
-## I tipi
+## Gli elementi
 
-Le regole del ciclo non cambiano. Ogni tipo ha una versione carina (squadra) e una corrotta (orda), così anche nelle ondate tipizzate si capisce subito di che tipo è il nemico.
+Deciso da Davide il 2026-12-01: 8 elementi, con debolezze, resistenze e reazioni descritte in `DESIGN.md`, sezione "Elementi, debolezze e reazioni". Qui solo l'aspetto.
 
-| Tipo | Colore | Squadra (carina) | Orda (corrotta) — proposta |
+**L'orda è viola** (deciso da Davide). Una creatura corrotta resta viola nel complesso e tiene un dettaglio del colore del suo elemento, così nelle ondate si capisce di che elemento è; sopra i nemici c'è anche l'icona dell'elemento.
+
+| Elemento | Colore | Squadra (carina) — proposta | Orda (corrotta) — proposta |
 | --- | --- | --- | --- |
 | Fuoco | Rosso | Brace, fiammelle | Carbonizzata, crepata, fumante |
-| Acqua | Blu | Gocce, bolle | Annegata, gonfia, pallida |
+| Acqua | Blu | Gocce, bolle | Annegata, gonfia |
+| Terra | Ocra/marrone | Pietra, sabbia | Ossa scoperte, pietra spaccata |
 | Natura | Verde | Foglie, germogli | Marcia, muffa, radici che escono dal corpo |
-| Terra | Marrone/ocra | Pietra, sabbia | Ossa scoperte, pietra spaccata |
+| Aria | Azzurrino | Piume, nuvolette, vortici | Piume strappate, ali bucate |
+| Fulmine | Giallo | Scintille, pelo elettrico | Bruciature, scatti, scariche spente |
+| Metallo | Grigio | Placche lucide, minerali | Ruggine, schegge, lamiera piegata |
+| Corruzione | Rosa | Carina ma inquietante: occhi in più, macchie rosa | Masse rosa pulsanti |
+
+La Corruzione può essere anche di un alleato. Attenzione: il rosa della Corruzione è vicino al viola dell'orda, quindi un alleato di Corruzione deve avere un rosa acceso e il contorno colorato degli alleati.
 
 ## Stile visivo
 
@@ -61,7 +69,7 @@ Sangue e gore: **gli sprite generati restano senza sangue; sangue, schizzi e pez
 
 Deciso da Davide il 2026-12-01: sfondi cupi, l'orrore ha già vinto. A differenza di Batomon, che ha sfondi chiari, da Batomon si prende solo l'idea di sfondi semplici che non competono con le creature.
 
-Leggibilità: i mostri carini, saturi e con il contorno forte risaltano bene sul fondo scuro. L'orda invece rischia di confondersi con lo sfondo: le versioni corrotte devono staccarsi dal terreno per valore (più chiare, per esempio carne pallida e ossa) o per un dettaglio acceso (occhi, ferite). Da provare in gioco con il controllo line-up.
+Leggibilità: i mostri carini, saturi e con il contorno forte risaltano bene sul fondo scuro, ed è quello che conta. Deciso da Davide: **va bene che l'orda viola si confonda con lo sfondo**, l'importante è che i mostri della squadra si vedano sempre.
 
 ### Interfaccia: principi di Persona 3
 
@@ -103,7 +111,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 [creatura e tratti principali], [posa], pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow --sref [link del furetto evoluto]
 ```
 
-Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same [sagoma] but ...`, e `muted pale colors with one sickly accent` al posto di `flat saturated colors`.
+Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same [sagoma] but ...`, e `muted purple and violet tones with one small [colore dell'elemento] accent` al posto di `flat saturated colors` (l'orda è viola: le prime prove con colori pallidi sono precedenti a questa decisione).
 
 Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
 
