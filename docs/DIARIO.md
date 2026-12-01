@@ -519,3 +519,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/colibri_vortice_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Le sagome cambiano bene e il vortice resta dopo lo script. Ritocchi annotati: stadio 3 con ombre lilla e viola (colore dell'orda); allo stadio 2 si vedono due ali invece di quattro.
 - Prossimo: settima linea.
+
+## 2026-12-01 — Linee evolutive: furetto-miccia
+
+- Scelta di Davide: settima linea il furetto. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 1): il corpo si allunga a ogni stadio (pallina che dorme, arco della danza di guerra, S avvolta) e mette zampe con le fiamme in punta (4, 6, 8); fuoco su zampe e coda, strisce di brace sulla schiena. Dal furetto vero: corpo lungo, sonni lunghi, danza di guerra. Il furetto evoluto resta il riferimento di stile, non è più uno stadio. Somiglianze da controllare: Furret, Quilava, Centiskorch.
