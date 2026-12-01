@@ -17,6 +17,7 @@ var _active: bool = false
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
+var _queue: PackedInt32Array = PackedInt32Array()
 var _cooldown_labels: Array[Label] = []
 
 
@@ -53,6 +54,12 @@ func on_technique_cooldowns_changed(remaining: PackedFloat32Array) -> void:
 	_refresh()
 
 
+## Da collegare al segnale technique_queue_changed della squadra.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue = slots
+	_refresh()
+
+
 func _refresh() -> void:
 	if not is_node_ready():
 		return
@@ -63,8 +70,13 @@ func _refresh() -> void:
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
-		label.text = "pronta" if left <= 0.0 else "%.1f s" % left
-		label.modulate = Color(0.6, 1.0, 0.6) if left <= 0.0 else Color(1.0, 0.75, 0.4)
+		var place: int = _queue.find(k)
+		if place != -1:
+			label.text = "in coda (%d)" % (place + 1)
+			label.modulate = Color(0.6, 0.9, 1.0)
+		else:
+			label.text = "pronta" if left <= 0.0 else "%.1f s" % left
+			label.modulate = Color(0.6, 1.0, 0.6) if left <= 0.0 else Color(1.0, 0.75, 0.4)
 
 
 # Una casella per tecnica: nome del mostro, nome della tecnica, ricarica.

@@ -1,8 +1,12 @@
 class_name Squad
 extends Node3D
-## Sistema Squadra: i 3 mostri, come si muovono nella loro zona e quando
-## lanciano l'attacco base. Le posizioni sono relative al domatore, perché le
-## zone lo seguono. Le tecniche arriveranno nella fase 1.
+## Sistema Squadra: i 3 mostri, come si muovono nella loro zona, quando
+## lanciano l'attacco base, e la coda delle tecniche scelte in Focus.
+## Le posizioni sono relative al domatore, perché le zone lo seguono.
+##
+## Coda: una tecnica confermata entra in coda (una per mostro) e il suo mostro
+## resta fermo dov'è. Quando il Focus si chiude le tecniche partono in ordine,
+## una ogni launch_interval secondi di gioco.
 
 ## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
 signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color)
@@ -13,6 +17,15 @@ signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterD
 signal monster_positions_changed(positions: PackedVector2Array)
 ## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
 signal technique_cooldowns_changed(remaining: PackedFloat32Array)
+## Le tecniche in coda, nell'ordine in cui partiranno (slot dell'elenco tecniche).
+signal technique_queue_changed(slots: PackedInt32Array)
+## Una tecnica è entrata in coda: il sistema Tempo ne fa pagare il costo.
+signal technique_queued
+## Una tecnica è stata tolta dalla coda prima di partire: il costo torna indietro.
+signal technique_unqueued
+## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
+## per le linee a = inizio, b = fine; senza mira a = b = origin.
+signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -27,6 +40,8 @@ const RETRY_INTERVAL: float = 0.1
 @export var projectile_config: ProjectileConfig
 ## L'orda a cui chiedere qual è il nemico più vicino a un mostro.
 @export var horde: Horde
+## Le regole della coda delle tecniche.
+@export var config: SquadConfig
 
 var _views: Array[Node3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
@@ -42,6 +57,16 @@ var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al pross
 var _techniques: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
+
+# La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
+var _queue_slots: PackedInt32Array = PackedInt32Array()
+var _queue_a: PackedVector2Array = PackedVector2Array()
+var _queue_b: PackedVector2Array = PackedVector2Array()
+var _focus_active: bool = false
+var _launch_timer: float = 0.0
+# Mostri fermi perché hanno una tecnica in coda: 1 = fermo, e dove (nel mondo).
+var _held: PackedByteArray = PackedByteArray()
+var _hold_position: PackedVector2Array = PackedVector2Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -71,6 +96,8 @@ func _ready() -> void:
 	_target_side.resize(count)
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
+	_held.resize(count)
+	_hold_position.resize(count)
 	var owners: Array[MonsterData] = []
 	for i: int in count:
 		var data: MonsterData = monsters[i]
@@ -93,15 +120,20 @@ func _process(delta: float) -> void:
 		_place_all()
 	var sim_delta: float = delta * _sim_speed
 	_update_cooldowns(sim_delta)
+	_update_queue(sim_delta)
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
-		match data.behavior:
-			MonsterData.Behavior.GUARD:
-				_update_guard(i, data, sim_delta)
-			MonsterData.Behavior.ZIGZAG:
-				_update_zigzag(i, data, sim_delta)
-			MonsterData.Behavior.PATROL_EDGE:
-				_update_patrol(i, data, sim_delta)
+		if _held[i] == 1:
+			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
+			_offsets[i] = _hold_position[i] - _tamer_pos
+		else:
+			match data.behavior:
+				MonsterData.Behavior.GUARD:
+					_update_guard(i, data, sim_delta)
+				MonsterData.Behavior.ZIGZAG:
+					_update_zigzag(i, data, sim_delta)
+				MonsterData.Behavior.PATROL_EDGE:
+					_update_patrol(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		_world_positions[i] = world
@@ -112,6 +144,40 @@ func _process(delta: float) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale focus_changed del sistema Tempo.
+func on_focus_changed(active: bool) -> void:
+	_focus_active = active
+	if not active:
+		_launch_timer = 0.0  # la prima della coda parte subito
+
+
+## Da collegare al segnale technique_confirmed della mira: mette in coda.
+func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
+	var monster: int = _technique_owner[slot]
+	if _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
+		return
+	_queue_slots.append(slot)
+	_queue_a.append(a)
+	_queue_b.append(b)
+	_held[monster] = 1
+	_hold_position[monster] = _world_positions[monster]
+	technique_queued.emit()
+	technique_queue_changed.emit(_queue_slots)
+
+
+## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
+func on_unqueue_requested() -> void:
+	if _queue_slots.is_empty():
+		return
+	var last: int = _queue_slots.size() - 1
+	_held[_technique_owner[_queue_slots[last]]] = 0
+	_queue_slots.remove_at(last)
+	_queue_a.remove_at(last)
+	_queue_b.remove_at(last)
+	technique_unqueued.emit()
+	technique_queue_changed.emit(_queue_slots)
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -196,7 +262,9 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	var diff: float = fposmod(target_pos - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
 	var step: float = data.move_speed * sim_delta
 	_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
-	_offsets[i] = _point_on_loop(_loop_pos[i])
+	# Di norma sta esattamente sull'anello. Se era rimasta ferma per una tecnica
+	# e il domatore si è spostato, ci rientra correndo invece di saltarci sopra.
+	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), step * 3.0 + 0.001)
 
 
 # Attacco base automatico: quando il tempo di ricarica è finito, il mostro
@@ -227,7 +295,28 @@ func _update_cooldowns(sim_delta: float) -> void:
 		technique_cooldowns_changed.emit(_cooldown_left)
 
 
-# Fa partire la ricarica di una tecnica: si chiamerà quando viene lanciata.
+# A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
+func _update_queue(sim_delta: float) -> void:
+	if _focus_active or _queue_slots.is_empty():
+		return
+	_launch_timer -= sim_delta
+	if _launch_timer > 0.0:
+		return
+	_launch_timer = config.launch_interval
+	var slot: int = _queue_slots[0]
+	var a: Vector2 = _queue_a[0]
+	var b: Vector2 = _queue_b[0]
+	var monster: int = _technique_owner[slot]
+	_queue_slots.remove_at(0)
+	_queue_a.remove_at(0)
+	_queue_b.remove_at(0)
+	_held[monster] = 0
+	_start_cooldown(slot)
+	technique_queue_changed.emit(_queue_slots)
+	technique_launched.emit(slot, _techniques[slot], _hold_position[monster], a, b)
+
+
+# Fa partire la ricarica di una tecnica appena lanciata.
 func _start_cooldown(slot: int) -> void:
 	_cooldown_left[slot] = _techniques[slot].cooldown
 	technique_cooldowns_changed.emit(_cooldown_left)
