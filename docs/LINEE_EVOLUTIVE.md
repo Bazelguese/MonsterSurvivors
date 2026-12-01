@@ -55,7 +55,8 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 1. **Stadio 1:** prompt normale. Per furetto, talpa e medusa puoi mettere il vecchio concept come riferimento, se la creatura ti piaceva.
 2. **Stadio 2:** Edit Model con lo **stadio 1** come riferimento, più il prompt dello stadio 2.
 3. **Stadio 3:** Edit Model con **stadio 1 e stadio 2** come riferimenti, più il prompt dello stadio 3.
-4. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
+4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
+5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
 **Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3). Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
 
@@ -145,11 +146,13 @@ baby earth mole monster, its round body is a closed stone geode, furry brown mol
 young earth mole monster, on all fours low to the ground, furry brown body, a stone shield of geode rock covering only its back with a crack showing a few golden-ochre crystals, drill-shaped stone snout, tiny closed eyes, big brown digging claws with stone tips, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza immagini di riferimento, solo `--sref`: vedi sotto)
 
 ```text
-adult earth mole monster, crouched low and wide, its whole body is one big stone geode with a crown of large golden-ochre crystals bursting out of the back, its whole face is a huge stone drill, two fierce open eyes at the base of the drill, huge stone shovel claws, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, hole in the ground, purple --sref [LINK_STILE]
+giant fully evolved earth monster, a massive round stone geode body with a huge crown of golden-ochre crystals bursting out of its back, its whole face is a giant stone drill, two big fierce open eyes, huge stone shovel claws of a mole, crouched low and wide, ready to charge, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, hole in the ground, purple, fur --sref [LINK_STILE]
 ```
+
+**Stadio 3, prima prova (2026-12-01):** generato con gli stadi 1 e 2 come riferimento, è cambiato troppo poco per sembrare un'evoluzione: i riferimenti vengono copiati e la frase "same creature as the references" spingeva a copiare ancora di più. Ora il prompt comincia da quello che è nuovo (geode gigante, faccia a trivella, occhi agguerriti), toglie quella frase e il pelo, e lo stadio 3 si genera **senza immagini di riferimento**, solo con `--sref` per lo stile. Se poi esce troppo diverso dalla linea, si prova con il solo stadio 2 come riferimento.
 
 **Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
 
