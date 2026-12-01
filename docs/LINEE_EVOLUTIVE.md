@@ -59,7 +59,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -283,7 +283,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
    ```
 
 
-## 5. Aria — Colibrì-vortice (sesta linea in lavorazione)
+## 5. Aria — Colibrì-vortice (sesta linea, fatta)
 
 ### L'idea: un colibrì che diventa vento
 
@@ -327,6 +327,21 @@ adult air hummingbird monster, large pale sky-blue and white body, a huge lance 
 ```
 
 **Cosa guardare nei risultati:** le ali sono due, quattro, sei? Il becco si allunga fino a superare il corpo? Allo stadio 3 sotto c'è un vortice e non una nuvola? I colori restano azzurrini, senza verde e rosso?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/colibri_vortice_1.png`, `colibri_vortice_2.png`, `colibri_vortice_3.png`; sprite in `art/sprites/`. Le sagome cambiano bene (pallina, ago orizzontale coi nastri, anello di vento col vortice sotto) e il vortice resta anche dopo lo script.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 3 lilla e viola:** le ombre del corpo e del vento tirano al viola, il colore dell'orda.
+
+   ```text
+   Change only the colors: make all shadows and the wind pale sky blue and light grey, with no lavender, lilac or purple. Do not change anything else.
+   ```
+
+2. **Le ali non sono 2, 4, 6:** allo stadio 2 se ne vedono due. Facoltativo: rigenerare lo stadio 2 con quattro ali ben visibili.
+
 
 ## 6. Fulmine — Lemure catta (prima linea, fatta)
 
