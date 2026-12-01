@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GateTestConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/gate_test_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+target_on_screen = 300
+target_fps = 60.0
+fps_tolerance = 0.02
+reserve = 20
+settle_seconds = 2.0
+measure_seconds = 15.0

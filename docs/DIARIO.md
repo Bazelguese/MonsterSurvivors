@@ -66,3 +66,15 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Numero proposto e non preso dal design: altezza di volo del proiettile 0,5 unità.
 - Aperto: nessun effetto visivo quando un nemico viene colpito; il proiettile non anticipa il movimento del bersaglio; i nemici nascono solo all'avvio e con F2, quindi i mostri non riescono a tenere il passo con lo stress test (è voluto: serve a misurare il gate).
 - Prossimo: passo 8, stress test e misura del gate sul PC di Davide.
+
+## 2026-12-01 — Passi 1-7 uniti in main
+
+- Su richiesta di Davide le pull request dalla 1 alla 7 sono state unite in `main`, in ordine.
+- Prima misura sul PC di Davide (da una sua immagine, a mano con F2): **117 fps con 1670 nemici vivi**, domatore, 3 mostri e overlay accesi. Non so ancora che PC sia né la frequenza del suo schermo.
+
+## 2026-12-01 — Fase 0, passo 8: test del gate
+
+- Fatto: scena `scenes/tests/test_gate.tscn` che misura il gate da sola. Porta a schermo 300 nemici (più 20 di riserva), rimpiazza quelli sconfitti, aspetta che restino sopra i 300 per 2 secondi, poi misura per 15 secondi e scrive il verdetto a schermo e nel pannello Output: fps medi, secondo peggiore, nemici a schermo minimi e massimi. Durante il test il blocco degli fps dello schermo (vsync) viene tolto, per vedere il margine vero. Il domatore del test ha HP altissimi per non andare KO. L'orda ora conta anche i nemici dentro il terreno inquadrato e l'overlay mostra "Nemici a schermo". Numeri in `data/config/gate_test.tres`.
+- Verificato da riga di comando: nessun errore di script nelle nove scene; il test arriva in fondo e tiene 316-320 nemici a schermo; dà "superato" senza scheda grafica (144 fps, che però non misura il disegno) e "non superato" con il disegno fatto dal processore (29 fps), quindi entrambi i verdetti funzionano.
+- Nessuna ottimizzazione fatta: con 117 fps a 1670 nemici sul PC di Davide non ce n'è bisogno.
+- Aperto: manca il risultato del test sul PC di Davide. La fase 0 si chiude quando lo dice lui; solo allora si aggiorna "Fase attuale" in `CLAUDE.md`. Prima della fase 1 vanno riscritti a parole i gate delle fasi 1-3, che nell'export del design sono andati persi insieme ai diagrammi.

@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/gate_test.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/gate_test.tres" id="2"]
+
+[sub_resource type="StyleBoxFlat" id="panel_style"]
+bg_color = Color(0, 0, 0, 0.75)
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+
+[node name="GateTest" type="CanvasLayer"]
+layer = 101
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -20.0
+offset_top = 16.0
+offset_right = 20.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("panel_style")
+
+[node name="GateText" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "TEST DEL GATE"
+horizontal_alignment = 1

@@ -10,6 +10,7 @@ var _hp: int = 0
 var _max_hp: int = 0
 var _sim_speed: float = 1.0
 var _enemy_count: int = 0
+var _on_screen: int = 0
 var _defeated: int = 0
 var _projectiles_active: int = 0
 var _projectile_pool: int = 0
@@ -24,6 +25,7 @@ func _process(delta: float) -> void:
 	_label.text = "\n".join(PackedStringArray([
 		"FPS: %d" % Engine.get_frames_per_second(),
 		"Nemici vivi: %d" % _enemy_count,
+		"Nemici a schermo: %d" % _on_screen,
 		"Nemici sconfitti: %d" % _defeated,
 		"Proiettili in volo: %d / %d" % [_projectiles_active, _projectile_pool],
 		"HP domatore: %d / %d" % [_hp, _max_hp],
@@ -69,3 +71,8 @@ func on_enemies_defeated(total: int) -> void:
 func on_projectile_count_changed(active: int, pool_size: int) -> void:
 	_projectiles_active = active
 	_projectile_pool = pool_size
+
+
+## Da collegare al segnale on_screen_count_changed dell'orda.
+func on_screen_count_changed(count: int) -> void:
+	_on_screen = count
