@@ -10,6 +10,9 @@ extends Resource
 @export var weakness_multiplier: float = 0.0
 ## Moltiplicatore del danno quando un colpo trova una resistenza.
 @export var resistance_multiplier: float = 0.0
+## Per quanti secondi di gioco resta su un nemico il segno dell'elemento che
+## lo ha colpito.
+@export var mark_seconds: float = 0.0
 
 
 ## Tutti gli elementi, nell'ordine della tabella.

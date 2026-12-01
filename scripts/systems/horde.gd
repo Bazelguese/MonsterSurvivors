@@ -48,7 +48,10 @@ const DOWNED_DIM: float = 0.55
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
 const STATUS_SLOW: int = 1
 const STATUS_STUN: int = 2
-const STATUS_WET: int = 4
+## Il dato che dice allo shader stati e segno: stati nei primi due bit, segno
+## (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto diviso
+## per questo numero.
+const LOOK_CODE_SCALE: float = 64.0
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
@@ -93,7 +96,10 @@ var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda 
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
-var _wet_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora bagnato
+# Il segno: l'elemento dell'ultimo colpo preso (0 = nessuno, poi il numero
+# dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
+var _mark: PackedByteArray = PackedByteArray()
+var _mark_left: PackedFloat32Array = PackedFloat32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -148,6 +154,11 @@ var _aim_resist_count: int = -1
 var _type_bit: Dictionary = {}
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
+# Il numero di ogni elemento nella tabella, da 1 (0 = nessuno): serve ai segni.
+var _type_index: Dictionary = {}
+# Per le specie con uno sprite: i loro elementi, in un numero che lo shader
+# sa leggere per disegnare i tondini dell'elemento.
+var _kind_element_code: PackedFloat32Array = PackedFloat32Array()
 
 # Illusione che attira i nemici: chi è dentro il raggio va verso di lei.
 var _decoy_active: bool = false
@@ -184,14 +195,18 @@ func _ready() -> void:
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
-	_wet_left.resize(config.capacity)
+	_mark.resize(config.capacity)
+	_mark_left.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
 	var elements: Array[TypeData] = type_chart.elements()
+	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
 		_type_bit[elements[k]] = 1 << k
+		_type_index[elements[k]] = k + 1
+		element_colors.append(elements[k].color)
 	var sprite_images: Array[Image] = []
 	for data: EnemyData in enemy_types:
 		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
@@ -219,6 +234,9 @@ func _ready() -> void:
 				weak_bits |= _type_bit[attack]
 		_kind_weak_bits.append(weak_bits)
 		_kind_resist_bits.append(resist_bits)
+		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
+		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
+		_kind_element_code.append((first + second * 16) / 256.0)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -232,11 +250,13 @@ func _ready() -> void:
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
 	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
+	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
+	material.set_shader_parameter(&"element_colors", element_colors)
 	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
 	if not sprite_images.is_empty():
 		var stack: Texture2DArray = Texture2DArray.new()
 		stack.create_from_images(sprite_images)
-		var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 		material.set_shader_parameter(&"sprites", stack)
 
 
@@ -291,7 +311,8 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
-		_wet_left[i] = 0.0
+		_mark[i] = 0
+		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
@@ -331,8 +352,10 @@ func _write_look(i: int) -> void:
 	_buffer[b + 16] = ring.r * dim
 	_buffer[b + 17] = ring.g * dim
 	_buffer[b + 18] = ring.b * dim
-	# Il quarto numero del dato extra dice allo shader quali stati disegnare.
-	_buffer[b + 19] = _status[i] / 8.0
+	# Il quarto numero del dato extra dice allo shader stati e segno.
+	_buffer[b + 19] = (_status[i] + _mark[i] * 4) / LOOK_CODE_SCALE
+	if _kind_is_sprite[kind] == 1:
+		_buffer[b + 17] = _kind_element_code[kind]
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -379,8 +402,8 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 	if best == -1:
 		return false
 	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
-	if _hp[best] > 0.0 and attack_type != null and attack_type.wet_seconds > 0.0:
-		_apply_statuses(best, 0.0, 0.0, 0.0, attack_type.wet_seconds)
+	if _hp[best] > 0.0:
+		_set_mark(best, _type_index.get(attack_type, 0))
 	return true
 
 
@@ -412,9 +435,20 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	return knocked
 
 
+# Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
+# sostituisce quello che c'era e fa ripartire il tempo. Con 0 non fa niente.
+func _set_mark(i: int, mark: int) -> void:
+	if mark == 0:
+		return
+	_mark_left[i] = type_chart.mark_seconds
+	if _mark[i] != mark:
+		_mark[i] = mark
+		_write_look(i)
+
+
 # Mette o rinnova gli stati a tempo di un nemico. Una durata a 0 lascia lo
 # stato com'è. Chi è già rallentato tiene il rallentamento più forte.
-func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float, wet_seconds: float) -> void:
+func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float) -> void:
 	var status: int = _status[i]
 	var updated: int = status
 	if slow_seconds > 0.0:
@@ -429,9 +463,6 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 	if stun_seconds > 0.0:
 		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
 		updated |= STATUS_STUN
-	if wet_seconds > 0.0:
-		_wet_left[i] = maxf(_wet_left[i], wet_seconds) if status & STATUS_WET != 0 else wet_seconds
-		updated |= STATUS_WET
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
@@ -468,8 +499,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
-	var wet_seconds: float = attack.attack_type.wet_seconds if attack.attack_type != null else 0.0
-	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0 or wet_seconds > 0.0
+	var mark: int = _type_index.get(attack.attack_type, 0)
+	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
@@ -497,7 +528,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 		if gives_status and _hp[i] > 0.0:
-			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds, wet_seconds)
+			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if mark != 0 and _hp[i] > 0.0:
+			_set_mark(i, mark)
 		if attack.knockback > 0.0 and _hp[i] > 0.0:
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
@@ -626,6 +659,12 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
+		# Il segno dell'ultimo colpo svanisce da solo.
+		if _mark[i] != 0:
+			_mark_left[i] -= sim_delta
+			if _mark_left[i] <= 0.0:
+				_mark[i] = 0
+				_write_look(i)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
 		var status: int = _status[i]
@@ -641,10 +680,6 @@ func _update_enemies(sim_delta: float) -> void:
 				_stun_left[i] -= sim_delta
 				if _stun_left[i] <= 0.0:
 					kept &= ~STATUS_STUN
-			if status & STATUS_WET != 0:
-				_wet_left[i] -= sim_delta
-				if _wet_left[i] <= 0.0:
-					kept &= ~STATUS_WET
 			if kept != status:
 				status = kept
 				_status[i] = kept
@@ -842,6 +877,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_facing_right[i] = 1 if vx > 0.0 else 0
 			# Si specchia quando la direzione è diversa da quella del disegno.
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
+			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
+			_buffer[b + 17] = _kind_element_code[sprite_kind]
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count:
 		_aim_count = aimed
@@ -894,7 +931,8 @@ func _remove_dead() -> void:
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]
-		_wet_left[i] = _wet_left[last]
+		_mark[i] = _mark[last]
+		_mark_left[i] = _mark_left[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_contact_dps[i] = _contact_dps[last]

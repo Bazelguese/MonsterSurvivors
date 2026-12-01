@@ -57,3 +57,4 @@ script = ExtResource("1")
 matchups = Array[ExtResource("3")]([SubResource("row_fire"), SubResource("row_water"), SubResource("row_earth"), SubResource("row_nature"), SubResource("row_air"), SubResource("row_lightning"), SubResource("row_metal"), SubResource("row_corruption")])
 weakness_multiplier = 1.5
 resistance_multiplier = 0.5
+mark_seconds = 4.0

@@ -400,3 +400,11 @@ Decisioni di Davide per la fase 2:
 - Scena di prova: `scenes/tests/test_elements.tscn` (tutti gli 8 sciami, senza scelta della squadra né ondate).
 - Prossimo: pezzo 2, i segni.
 
+## 2026-12-01 — Fase 2, passo 9, pezzo 2: segni
+
+- Fatto: ogni colpo con un elemento lascia sul nemico il segno di quell'elemento per 4 secondi (la durata è in `data/types/chart.tres`). Un nemico porta un solo segno: uno nuovo sostituisce il vecchio e fa ripartire il tempo. I nemici nascono senza segno. Lasciano il segno anche gli attacchi base e i colpi da 0 danni (Nebbia, Gorgo); un colpo senza elemento, come l'All-Out, non lo lascia e non toglie quello che c'è.
+- Lo stato "bagnato" del passo 5 non esiste più: era il caso particolare dell'Acqua, ora è il segno dell'Acqua. Rallentato e stordito restano e convivono con il segno.
+- A schermo: il segno è un rombo del colore dell'elemento in alto a destra del nemico. I nemici disegnati con uno sprite, che non mostrano l'elemento con il colore, hanno in alto a sinistra uno o due tondini con i colori dei loro elementi. I nemici a disco lo dicono già con il colore del disco e non hanno tondini.
+- Verificato da riga di comando: nessun errore di script nelle ventisette scene. Attacco base di Terra: segno di Terra; tecnica d'Acqua da 0 danni un secondo dopo sul secondo e sul terzo: segno d'Acqua (sostituito sul secondo); proiettile di Fuoco: segno di Fuoco; ogni segno sparisce 4 secondi dopo il suo colpo; un colpo senza elemento non cambia niente; rallentato, stordito e segno insieme danno allo shader il codice atteso. Con immagine vera: rombi e tondini si vedono, con i colori giusti.
+- Prossimo: pezzo 3, le reazioni.
+
