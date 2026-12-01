@@ -198,3 +198,14 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Verificato da riga di comando: nessun errore di script nelle diciassette scene; nei primi 4 secondi nascono 6 nemici (attesi 6); il tetto dei vivi viene rispettato; a tempo scaduto `sim_speed` va a 0, compare il riepilogo, Spazio e i tasti non fanno più niente e i nemici non si muovono; con 3 aperture (una a vuoto), 3 tecniche dalla coda e 2 con i tasti il riepilogo riporta esattamente quei numeri; il KO chiude la run come sconfitta; R fa ripartire una run nuova; le due run finiscono nello stesso file.
 - Aperto: l'equilibrio delle ondate non è stato provato da un giocatore, solo misurato. È il primo numero da ritoccare se le run risultano troppo facili o troppo dure.
 - Prossimo: passo 9, il gate. Servono 10 run di Davide e il contenuto del registro.
+
+## 2026-12-01 — Fase 1 chiusa, design aggiornato
+
+- Davide ha provato la fase 1 ("mi sembra divertente") e l'ha dichiarata chiusa. Il gate (Focus usato ogni 15-30 s in 10 run) è stato giudicato da lui giocando: le 10 run misurate con il registro non sono state fatte. Davide ha anche detto che per ora il bilanciamento non interessa, perché è una versione di prova: i numeri non sono stati ritoccati.
+- Prova fatta da Claude prima della chiusura, con un giocatore automatico e il tempo accelerato: quattro run intere da 5 minuti arrivano in fondo senza errori di script. Fermo senza tecniche: KO a 0:24. Fermo con le tecniche: KO a 1:19. In fuga in tondo senza tecniche: sopravvive con 12 HP. In fuga con le tecniche: KO a 4:48. Sono solo indicazioni: il giocatore automatico non usa il Focus e mira sempre sul domatore.
+- `docs/DESIGN.md` aggiornato con il permesso di Davide: i quattro diagrammi persi nell'export sono ora scritti a parole; la sezione Sistema Focus descrive il Focus a interruttore, il costo di 25 per tecnica, la coda che resta aperta, il clic destro e il lancio diretto con i tasti 1-6; in fondo c'è la nuova sezione "Decisioni prese durante lo sviluppo" con le altre scelte delle fasi 0 e 1 e la tabella di danno e ricarica delle sei tecniche.
+- `CLAUDE.md`: fase 1 chiusa, fase 2 in preparazione; tolto l'elenco delle decisioni che superavano il design, ora che il design le contiene.
+- Deciso da Davide per la fase 2: ogni mostro avrà il suo attacco base, come nel roster del design.
+- Cosa c'è alla fine della fase 1: Focus con Spazio, ruota delle tecniche, mira con gittata e area, coda di 3, effetti delle sei tecniche di Golem, Salamandra e Kitsune, lancio diretto con i tasti 1-6, run di prova da 5 minuti, registro di playtest.
+- Rimasto aperto dalla fase 1: niente obbliga a richiudere il Focus; fuori dal Focus non c'è anteprima dell'area; nessun effetto visivo sui nemici feriti; riposizionamento dei mostri in Focus non fatto; forma a cono non fatta (serve a Ondina e Driade).
+- Prossimo: piano a passi della fase 2, da far approvare a Davide.
