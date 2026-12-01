@@ -35,6 +35,9 @@ const AIM_HIGHLIGHT: float = 0.65
 @export var tamer_data: TamerData
 @export var arena: ArenaConfig
 @export var camera_config: CameraConfig
+## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
+## è spento, perché ci pensano le ondate della run.
+@export var spawn_initial: bool = true
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -130,7 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not _initial_spawn_done:
 		_initial_spawn_done = true
-		spawn(config.initial_count)
+		if spawn_initial:
+			spawn(config.initial_count)
 	_update_enemies(delta * _sim_speed)
 
 
@@ -261,6 +265,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if _hp[i] <= 0.0:
 				_dead_pending += 1
 				_defeated_total += 1
+
+
+## Da collegare al segnale spawn_requested del sistema Run.
+func on_spawn_requested(amount: int) -> void:
+	spawn(amount)
 
 
 ## Da collegare al segnale decoy_changed del combattimento.

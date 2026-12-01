@@ -159,7 +159,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra: l'area lampeggia.
-func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
+func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
 	_flashes.append([slot, a, b, FLASH_SECONDS])
 
 

@@ -57,7 +57,7 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
+func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
 	var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.radius
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:

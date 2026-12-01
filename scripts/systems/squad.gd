@@ -25,7 +25,8 @@ signal technique_queued
 signal technique_unqueued
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
-signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
+signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -63,6 +64,7 @@ var _queue_slots: PackedInt32Array = PackedInt32Array()
 var _queue_a: PackedVector2Array = PackedVector2Array()
 var _queue_b: PackedVector2Array = PackedVector2Array()
 var _focus_active: bool = false
+var _run_over: bool = false
 var _launch_timer: float = 0.0
 # Mostri fermi perché hanno una tecnica in coda: 1 = fermo, e dove (nel mondo).
 var _held: PackedByteArray = PackedByteArray()
@@ -169,7 +171,7 @@ func on_focus_changed(active: bool) -> void:
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
 func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
-	if _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
+	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -185,10 +187,15 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 ## pronta e il suo mostro non sta aspettando di lanciarne un'altra.
 func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
-	if _focus_active or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
+	if _run_over or _focus_active or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
 		return
 	_hold_position[monster] = _world_positions[monster]
-	_launch(slot, a, b)
+	_launch(slot, a, b, false)
+
+
+## Da collegare al segnale run_ended del sistema Run: a run finita non si lancia più.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	_run_over = true
 
 
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
@@ -334,12 +341,12 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
 	technique_queue_changed.emit(_queue_slots)
-	_launch(slot, a, b)
+	_launch(slot, a, b, true)
 
 
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
-func _launch(slot: int, a: Vector2, b: Vector2) -> void:
+func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	if technique.effect == TechniqueData.Effect.DASH:
@@ -351,7 +358,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	else:
 		_held[monster] = 0
 	_start_cooldown(slot)
-	technique_launched.emit(slot, technique, _hold_position[monster], a, b)
+	technique_launched.emit(slot, technique, _hold_position[monster], a, b, from_queue)
 
 
 # Fa partire la ricarica di una tecnica appena lanciata.
