@@ -1,0 +1,15 @@
+class_name HordeConfig
+extends Resource
+## Impostazioni dell'orda. I valori veri sono in data/config/horde.tres.
+
+## Numero massimo di nemici vivi insieme: la memoria si prepara una volta sola.
+@export var capacity: int = 0
+## Nemici che nascono all'avvio.
+@export var initial_count: int = 0
+## Nemici aggiunti dal tasto di debug F2.
+@export var debug_spawn_count: int = 0
+## Distanza oltre il bordo dello schermo a cui nascono i nemici, in unità.
+@export var spawn_margin: float = 0.0
+## Profondità della fascia in cui nascono, oltre quel margine: evita che
+## arrivino tutti in fila sulla stessa linea.
+@export var spawn_depth: float = 0.0

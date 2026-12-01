@@ -8,6 +8,7 @@ extends CanvasLayer
 var _hp: int = 0
 var _max_hp: int = 0
 var _sim_speed: float = 1.0
+var _enemy_count: int = 0
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
 
@@ -17,12 +18,14 @@ func _process(delta: float) -> void:
 	_sim_seconds += delta * _sim_speed
 	_label.text = "\n".join(PackedStringArray([
 		"FPS: %d" % Engine.get_frames_per_second(),
+		"Nemici vivi: %d" % _enemy_count,
 		"HP domatore: %d / %d" % [_hp, _max_hp],
 		"sim_speed: %.2f" % _sim_speed,
 		"Tempo reale: %.1f s" % _real_seconds,
 		"Tempo di gioco: %.1f s" % _sim_seconds,
 		"",
 		"F1: rallenta / ripristina il tempo",
+		"F2: aggiunge nemici",
 	]))
 
 
@@ -35,3 +38,8 @@ func on_hp_changed(hp: int, max_hp: int) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale enemy_count_changed dell'orda.
+func on_enemy_count_changed(count: int) -> void:
+	_enemy_count = count

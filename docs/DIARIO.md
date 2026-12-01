@@ -22,3 +22,12 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Verificato da riga di comando: nessun errore di script; il domatore passa da 6 a 0,9 unità/s con F1 e torna a 6; l'overlay continua a tempo reale; `Engine.time_scale` resta a 1.
 - Aperto: l'overlay non mostra ancora il numero di nemici (arriva con l'orda al passo 3). Da decidere prima del passo 4: se i nemici si spingono tra loro, cosa succede a 0 HP; prima del passo 6: se il Golem blocca i nemici.
 - Prossimo: passo 3, l'orda.
+
+## 2026-12-01 — Fase 0, passo 3: l'orda
+
+- Fatto: sistema Orda (`scripts/systems/horde.gd`). I nemici sono righe di dati in array (posizione, velocità, HP, tipo, stato), mossi da un solo ciclo e disegnati da un solo `MultiMeshInstance3D` come quad inclinati verso la camera. Nascono in una fascia appena fuori dallo schermo e vanno verso il domatore; F2 ne aggiunge 100; l'overlay mostra quanti sono vivi. La camera comunica con un segnale quale pezzo di terreno inquadra. Dati: `data/enemies/basic.tres`, `data/config/horde.tres`. Scena di prova: `scenes/tests/test_horde.tscn`.
+- Verificato da riga di comando: nessun errore di script; nessun nemico nasce dentro lo schermo; velocità 2,5 unità/s, 0,375 con F1; il ciclo dell'orda costa circa 0,06 ms a frame con 300 nemici e 0,4 ms con 2000 (misura senza scheda grafica: gli fps veri vanno misurati sul PC di Davide).
+- Numeri proposti e non presi dal design: raggio di nemico e domatore 0,4; 50 nemici all'avvio; capienza 2000; fascia di nascita da 2 a 8 unità oltre il bordo dello schermo.
+- Aperto: i nemici arrivati al domatore si fermano e si sovrappongono (macchia scura al centro) e non fanno ancora danno; non muoiono, quindi si accumulano.
+- Deciso da Davide per il passo 4: i nemici si spingono leggermente tra loro; a 0 HP compare "KO" nell'overlay e R fa ricominciare.
+- Prossimo: passo 4, griglia spaziale e contatto con il domatore.
