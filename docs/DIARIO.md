@@ -219,4 +219,5 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 ## 2026-12-01 — Ambientazione: cambio di direzione
 
 - Fatto: `docs/AMBIENTAZIONE.md` riscritto. Deciso da Davide: niente folklore; mostri della squadra carini e colorati in stile Coromon, orda horror (le stesse creature corrotte). Restano sangue e gore solo negli effetti in codice e l'interfaccia sui principi di Persona 3. Mondo (corruzione, legame, élite che tornano carini col patto) e versione corrotta dei tipi sono proposte da confermare.
-- Aperto: orda horror con lo shader o con sprite a parte; nomi e concetti dei 6 mostri senza folklore e regola della pipeline (toccano `DESIGN.md`); Legionbound resta o no; domatore; nome del gioco.
+- Deciso poi da Davide: orda con sprite suoi disegnati a parte (non shader), sfondi cupi.
+- Aperto: `DESIGN.md` da aggiornare per l'orda con sprite suoi (serve il permesso di Davide); nomi e concetti dei 6 mostri senza folklore e regola della pipeline (toccano `DESIGN.md`); Legionbound resta o no; domatore; nome del gioco.

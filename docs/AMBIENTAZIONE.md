@@ -49,7 +49,19 @@ Differenza: Batomon è in vista laterale, il nostro design in 3/4 con camera in 
 
 ### Orda: horror
 
-Come rendere horror l'orda è ancora aperto (vedi domande). Deciso: **gli sprite generati restano senza sangue; sangue, schizzi e pezzi sono effetti in codice** (particelle e shader), perché le regole di Midjourney vietano il gore, e nella loro definizione rientrano sangue, corpi mutilati e arti staccati ([linee guida della community](https://docs.midjourney.com/docs/community-guidelines)).
+Deciso da Davide il 2026-12-01: **l'orda ha sprite suoi, disegnati a parte**, non gli sprite dei mostri passati in uno shader. Ogni creatura del roster ha quindi due versioni: carina (squadra) e corrotta (orda ed élite). Conseguenze:
+
+- Il lavoro sulle immagini dei mostri raddoppia: per ogni mostro si generano anche le pose della versione corrotta, con le stesse regole di dimensione, palette, luce e contorno.
+- La versione corrotta deve restare riconoscibile come la stessa creatura (stessa sagoma di base), così gli élite si leggono e il patto ha senso.
+- Le versioni corrotte vanno generate senza sangue anche loro (vedi sotto): l'horror sta nella forma (deformità, marcio, ossa, crepe), il sangue negli effetti. Fin dove Midjourney accetta l'anatomia deformata va provato con i primi concept.
+
+Sangue e gore: **gli sprite generati restano senza sangue; sangue, schizzi e pezzi sono effetti in codice** (particelle e shader), perché le regole di Midjourney vietano il gore, e nella loro definizione rientrano sangue, corpi mutilati e arti staccati ([linee guida della community](https://docs.midjourney.com/docs/community-guidelines)).
+
+### Sfondi: cupi
+
+Deciso da Davide il 2026-12-01: sfondi cupi, l'orrore ha già vinto. A differenza di Batomon, che ha sfondi chiari, da Batomon si prende solo l'idea di sfondi semplici che non competono con le creature.
+
+Leggibilità: i mostri carini, saturi e con il contorno forte risaltano bene sul fondo scuro. L'orda invece rischia di confondersi con lo sfondo: le versioni corrotte devono staccarsi dal terreno per valore (più chiare, per esempio carne pallida e ossa) o per un dettaglio acceso (occhi, ferite). Da provare in gioco con il controllo line-up.
 
 ### Interfaccia: principi di Persona 3
 
@@ -63,9 +75,9 @@ Con uno stile vicino a Coromon il rischio "sembra un Pokémon" cresce: il contro
 
 ## Domande aperte
 
-- [ ] Come si fa l'orda horror: con lo shader sugli stessi sprite dei mostri (come dice il design, nessuna arte nuova) o con sprite corrotti disegnati a parte (più lavoro, più horror)?
+- [ ] Aggiornare `DESIGN.md` ("Orda, élite e patto" e pipeline): oggi dice che l'orda è fatta degli sprite dei mostri passati in uno shader, senza arte nuova.
 - [ ] La proposta del mondo (corruzione, legame, élite che tornano carini) va bene?
-- [ ] Sfondi luminosi come in Batomon (un mondo carino invaso dall'orrore) o cupi (l'orrore ha già vinto)?
+- [ ] Le 2 forme generiche da sciame previste dal design: restano, e anche loro horror?
 - [ ] Nomi e concetti dei 6 mostri: senza folklore vanno ripensati? E la pipeline, che oggi dice di partire "da una creatura del folklore o da un animale reale", diventa "da un animale reale"? Entrambe toccano `DESIGN.md`.
 - [ ] Legionbound, indicato prima come riferimento per il campo: resta, accanto a Coromon?
 - [ ] Chi è il domatore: volto e nome, o figura anonima?
