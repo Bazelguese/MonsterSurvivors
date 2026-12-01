@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/arena.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/arena.tres" id="2"]
+[ext_resource type="Shader" path="res://shaders/ground_grid.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="ground_material"]
+shader = ExtResource("3")
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+resource_local_to_scene = true
+material = SubResource("ground_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.06, 0.07, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
+ambient_light_energy = 0.6
+
+[node name="Arena" type="MeshInstance3D"]
+mesh = SubResource("ground_mesh")
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 10, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
