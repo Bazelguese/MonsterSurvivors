@@ -1,29 +1,61 @@
 class_name TypeChart
 extends Resource
-## La regola dei tipi: un ciclo chiuso in cui ogni tipo batte il successivo
-## (e l'ultimo batte il primo). I valori veri sono in data/types/chart.tres.
+## La regola degli elementi: una tabella fatta a mano che dice, per ogni
+## elemento, a quali è debole. Le resistenze sono a specchio: se A è debole a
+## B, allora B resiste ad A. I valori veri sono in data/types/chart.tres.
 
-## I tipi in ordine di ciclo: ognuno batte quello che viene dopo.
-@export var cycle: Array[TypeData] = []
+## Una riga per elemento. L'ordine delle righe è l'ordine degli elementi.
+@export var matchups: Array[TypeMatchup] = []
 ## Moltiplicatore del danno quando un colpo prende la debolezza.
 @export var weakness_multiplier: float = 0.0
+## Moltiplicatore del danno quando un colpo trova una resistenza.
+@export var resistance_multiplier: float = 0.0
+## Per quanti secondi di gioco resta su un nemico il segno dell'elemento che
+## lo ha colpito.
+@export var mark_seconds: float = 0.0
+## Le reazioni tra coppie di elementi. Le coppie che non compaiono non reagiscono.
+@export var reactions: Array[ReactionData] = []
 
 
-## Vero se "attacker" batte "defender" nel ciclo.
-func beats(attacker: TypeData, defender: TypeData) -> bool:
-	var at: int = cycle.find(attacker)
-	if at == -1:
-		return false
-	return cycle[(at + 1) % cycle.size()] == defender
+## Tutti gli elementi, nell'ordine della tabella.
+func elements() -> Array[TypeData]:
+	var all: Array[TypeData] = []
+	for row: TypeMatchup in matchups:
+		all.append(row.element)
+	return all
 
 
-## Vero se un colpo di tipo "attack" prende la debolezza di un bersaglio con
-## questi tipi (uno o due). Regola del design: il bersaglio è debole ai tipi che
-## battono ciascuno dei suoi, ma mai a un tipo che ha anche lui.
-func hits_weakness(attack: TypeData, defender_types: Array[TypeData]) -> bool:
-	if attack == null or defender_types.has(attack):
-		return false
-	for defender: TypeData in defender_types:
-		if beats(attack, defender):
-			return true
+## Vero se "defender" è debole ai colpi di "attack".
+func is_weak_to(defender: TypeData, attack: TypeData) -> bool:
+	for row: TypeMatchup in matchups:
+		if row.element == defender:
+			return row.weak_to.has(attack)
 	return false
+
+
+## Come va un colpo di elemento "attack" contro un bersaglio con questi
+## elementi (uno o due): più di zero = debolezza, meno di zero = resistenza,
+## zero = neutro. Per ogni elemento del bersaglio: +1 se è debole al colpo,
+## -1 se gli resiste. Un bersaglio non è mai debole a un suo elemento.
+func matchup(attack: TypeData, defender_types: Array[TypeData]) -> int:
+	if attack == null:
+		return 0
+	var score: int = 0
+	for defender: TypeData in defender_types:
+		if is_weak_to(defender, attack):
+			score += 1
+		elif is_weak_to(attack, defender):
+			score -= 1
+	if defender_types.has(attack):
+		score = mini(score, 0)
+	return score
+
+
+## Vero se un colpo di elemento "attack" prende la debolezza del bersaglio.
+func hits_weakness(attack: TypeData, defender_types: Array[TypeData]) -> bool:
+	return matchup(attack, defender_types) > 0
+
+
+## Vero se il bersaglio resiste a un colpo di elemento "attack".
+func is_resisted(attack: TypeData, defender_types: Array[TypeData]) -> bool:
+	return matchup(attack, defender_types) < 0

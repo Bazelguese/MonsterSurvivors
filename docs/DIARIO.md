@@ -234,7 +234,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto per i mostri**; la classe si aggiunge alla schermata al passo 10, quando le classi esistono.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo. **Fatto**, con una regola di carica provvisoria uguale per tutti (le classi arrivano al passo 10).
-9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
+9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi. **Fatto.**
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
 12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
@@ -388,3 +388,43 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle venticinque scene. Raffica Frana + Eruzione: 15,6 e 14 (12 × 1,3 alla prima); Frana lanciata col tasto: 12; raffica Eruzione + Frana: 18,2 e 12. Onda d'urto: 10 ai nemici a 2 e 2,8 unità dal Golem, 0 a quello a 4; un secondo colpo subito dopo non la fa ripartire; con lo scudo niente; a ricarica finita riparte. Ripetute tutte le prove dei passi precedenti: invariate.
 - Numeri proposti e non presi dal design (segnaposto): onda d'urto raggio 3 e danno 10. Dal design: +30%, una volta ogni 8 secondi.
 - Scelta di lettura: il +30% vale per la prima tecnica della raffica di chiunque sia, non solo per quelle della Kitsune.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 1: tabella degli 8 elementi
+
+- Piano del passo 9 approvato da Davide, in quattro pezzi: 1) tabella degli elementi, 2) segni, 3) reazioni, 4) anteprima in Focus. Davide ha chiesto tutte e 12 le reazioni subito, anche quelle che i sei mostri attuali non possono far scattare (hanno solo Fuoco, Acqua, Terra e Natura).
+- Fatto: il ciclo dei 4 tipi è sostituito dalla tabella degli 8 elementi del design. La tabella sta in `data/types/chart.tres`: una riga per elemento con le sue due debolezze; le resistenze sono calcolate a specchio. Quattro elementi nuovi nei dati (Aria, Fulmine, Metallo, Corruzione) con i loro colori, e quattro sciami nuovi, uno per elemento. Nel gioco ora nascono nemici di tutti e 8 gli elementi.
+- Regole: colpo sulla debolezza ×1,5; colpo su una resistenza ×0,5 e mai knockdown; per i nemici con due elementi si somma (+1 debolezza, −1 resistenza) e un nemico non è mai debole a un suo elemento.
+- Mira: i nemici che resistono alla tecnica quasi non si accendono, e il conteggio li dice ("8 colpiti · 2 a terra · 2 resistono").
+- Verificato da riga di comando: nessun errore di script nelle ventisette scene. La tabella calcolata coincide con quella del design in tutte le 64 caselle (debolezze e resistenze confrontate una per una). Doppi elementi: Acqua su Fuoco/Natura neutro, Terra su Fuoco/Fulmine debolezza, Fuoco su Acqua/Terra resistenza, Fuoco su Fuoco/Natura neutro. In gioco, Frana (Terra, 12) su una specie per elemento: 18 e a terra Fuoco e Fulmine, 6 Natura e Aria, 12 gli altri. Attacco base di Terra (6): 9, 3, 6, nessun knockdown. Ripetute le prove vecchie: cambiano solo i numeri che dipendevano dal ciclo (per esempio la Frana manda a terra il Fuoco e non più l'Acqua; i Rovi fanno metà danno al Fuoco).
+- Conseguenza: con la tabella nuova Terra non colpisce più la debolezza dell'Acqua. I sei mostri restano con i loro elementi, come deciso.
+- Scena di prova: `scenes/tests/test_elements.tscn` (tutti gli 8 sciami, senza scelta della squadra né ondate).
+- Prossimo: pezzo 2, i segni.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 2: segni
+
+- Fatto: ogni colpo con un elemento lascia sul nemico il segno di quell'elemento per 4 secondi (la durata è in `data/types/chart.tres`). Un nemico porta un solo segno: uno nuovo sostituisce il vecchio e fa ripartire il tempo. I nemici nascono senza segno. Lasciano il segno anche gli attacchi base e i colpi da 0 danni (Nebbia, Gorgo); un colpo senza elemento, come l'All-Out, non lo lascia e non toglie quello che c'è.
+- Lo stato "bagnato" del passo 5 non esiste più: era il caso particolare dell'Acqua, ora è il segno dell'Acqua. Rallentato e stordito restano e convivono con il segno.
+- A schermo: il segno è un rombo del colore dell'elemento in alto a destra del nemico. I nemici disegnati con uno sprite, che non mostrano l'elemento con il colore, hanno in alto a sinistra uno o due tondini con i colori dei loro elementi. I nemici a disco lo dicono già con il colore del disco e non hanno tondini.
+- Verificato da riga di comando: nessun errore di script nelle ventisette scene. Attacco base di Terra: segno di Terra; tecnica d'Acqua da 0 danni un secondo dopo sul secondo e sul terzo: segno d'Acqua (sostituito sul secondo); proiettile di Fuoco: segno di Fuoco; ogni segno sparisce 4 secondi dopo il suo colpo; un colpo senza elemento non cambia niente; rallentato, stordito e segno insieme danno allo shader il codice atteso. Con immagine vera: rombi e tondini si vedono, con i colori giusti.
+- Prossimo: pezzo 3, le reazioni.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 3: reazioni
+
+- Fatto: le 12 reazioni del design, una per file in `data/reactions/`, elencate nella tabella degli elementi. Una reazione scatta quando il colpo di lancio di una tecnica trova su un nemico il segno di un altro elemento che reagisce col suo, in qualunque ordine. Il segno si consuma e la tecnica non ne lascia uno nuovo. Gli attacchi base non fanno mai reazioni, e nemmeno il danno che una tecnica continua a fare dopo il lancio (terreno ardente, rovi). La reazione scatta anche se il colpo uccide il nemico.
+- Ogni reazione è fatta di numeri nei dati, non di codice suo: raggio, danno, fermo, rallentamento, più danno subito, danno nel tempo, scossa a catena, cura, area che resta a terra. Il danno delle reazioni è senza elemento: niente debolezze, niente segni, niente altre reazioni.
+- Gli effetti, tutti segnaposto: Vapore ferma i nemici entro 2 unità per 1,5 s; Incendio fa 6 danni entro 1,5 unità; Vampata 4 danni entro 3 unità; Arroventato 4 danni al secondo per 4 s; Folgorazione scossa a catena di 3 salti da 6 danni; Fango rallenta del 40% per 4 s; Fioritura cura l'1% degli HP del domatore per ogni nemico che reagisce; Ruggine +25% di danno subito per 5 s; Radici ferma per 2 s; Tempesta di sabbia entro 2,5 unità ferma per 0,8 s e rallenta del 40% per 3 s; Conduttore catena di 6 salti da 4 danni; Temporale area di raggio 2,5 che fa 6 danni al secondo per 3 s.
+- Due stati nuovi dei nemici: "prende più danno" (bordo o velatura color ruggine) e "danno nel tempo" (anello o velatura arancione).
+- A schermo: lampo a terra dove i nemici hanno reagito, tratti della scossa a catena, e in alto per un attimo il nome della reazione con il numero di nemici ("Vapore x5"). Il registro di playtest conta i nemici che hanno fatto una reazione.
+- Con i sei mostri di adesso (Fuoco, Acqua, Terra, Natura) in gioco possono scattare 5 reazioni: Vapore, Incendio, Fango, Fioritura, Radici. Le altre 7 chiedono Aria, Fulmine o Metallo. Per vederle tutte c'è `scenes/tests/test_reactions.tscn`: il tasto T fa scattare la reazione successiva attorno al cursore.
+- Limite voluto: quando reagiscono in tanti insieme, ognuno prende il proprio effetto, ma gli effetti sui vicini partono al massimo da 12 nemici e le scosse a catena da 4, per non rallentare il gioco.
+- Verificato da riga di comando: nessun errore di script nelle ventotto scene. Tutte e 12 le reazioni provate una per una nei due ordini, con l'effetto atteso sul nemico e sui vicini. Non reagiscono: due attacchi base, due tecniche dello stesso elemento, una coppia senza reazione (Terra poi Fulmine: il segno viene solo sostituito). Dopo una reazione il segno è consumato. Una tecnica che uccide il nemico segnato fa scattare lo stesso l'Incendio sui vicini. Sessanta nemici che reagiscono insieme: tutti e 60 fermi, 0,34 millisecondi. Con immagine vera: le 12 reazioni col tasto T, nome a schermo e stati visibili. Ripetute le prove vecchie: invariate.
+- Prossimo: pezzo 4, il conteggio delle reazioni nell'anteprima della mira.
+
+## 2026-12-01 — Fase 2, passo 9, pezzo 4: reazioni nell'anteprima della mira
+
+- Fatto: mirando una tecnica in Focus il conteggio dice anche quanti nemici farebbero una reazione, come nell'esempio del design: "14 colpiti · 6 a terra · 3 reazioni". Se ci sono nemici che resistono lo aggiunge in coda ("· 2 resistono"). Il numero si aggiorna da solo mentre i segni scadono.
+- Verificato da riga di comando: su otto nemici (tre col segno d'Acqua, due di Terra, uno di Fuoco) la mira di Fuoco conta 3 reazioni, d'Acqua 3, di Natura 6, di Terra 3, di Fulmine 3, di Corruzione 0; dopo 4,2 secondi di gioco, scaduti i segni, 0.
+- Il passo 9 è finito: tabella degli elementi, segni, reazioni e anteprima. `CLAUDE.md` aggiornato: gli 8 elementi ora sono nel codice.
+- Aperto dal passo 9: i nemici a disco non hanno i tondini dell'elemento (lo dicono col colore); le 7 reazioni con Aria, Fulmine e Metallo in gioco non possono scattare finché nessun mostro ha quegli elementi; la particolarità della Corruzione e le sue reazioni sono ancora da decidere nel design; lampi e scosse delle reazioni sono disegnati a terra e nella folla si vedono poco.
+- Prossimo: passo 10, le tre classi. Prima va deciso con Davide come ripensare lo Specialista.
+

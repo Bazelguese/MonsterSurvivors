@@ -24,6 +24,13 @@ const BURN_TICK: float = 0.25
 const SHIELD_RING_RADIUS: float = 1.1
 ## Secondi reali per cui si vede a terra l'area di un attacco base.
 const FLASH_SECONDS: float = 0.2
+## Reazioni: per quanto si vede il lampo, quanti lampi al massimo per volta,
+## quanto è grande quello delle reazioni senza area e quanto è larga la
+## scossa a catena.
+const REACTION_FLASH_SECONDS: float = 0.45
+const MAX_REACTION_FLASHES: int = 12
+const REACTION_MARK_RADIUS: float = 0.7
+const CHAIN_WIDTH: float = 0.18
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -107,6 +114,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 		damage_scale = _first_in_burst_multiplier
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
 	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)
+	# Solo il colpo di lancio fa scattare le reazioni (le copie usate per il
+	# danno nel tempo non lo ereditano).
+	attack.can_react = true
 	attack.downed_multiplier = technique.downed_damage_multiplier
 	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
@@ -156,6 +166,26 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
 	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
+
+
+## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
+## hanno reagito e fa la parte delle reazioni che non riguarda i nemici.
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
+	var color: Color = reaction.element_a.color.lerp(reaction.element_b.color, 0.5)
+	var shown_radius: float = maxf(reaction.radius, REACTION_MARK_RADIUS)
+	for k: int in mini(positions.size(), MAX_REACTION_FLASHES):
+		_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], shown_radius, color, REACTION_FLASH_SECONDS])
+	for k: int in range(0, links.size() - 1, 2):
+		_flashes.append([TechniqueData.Shape.LINE, links[k], links[k + 1], CHAIN_WIDTH, color, REACTION_FLASH_SECONDS])
+	if reaction.heal_fraction > 0.0:
+		tamer_heal_requested.emit(reaction.heal_fraction * positions.size())
+	if reaction.storm_seconds > 0.0 and not positions.is_empty():
+		# Un'area sola, al centro dei nemici che hanno reagito.
+		var center: Vector2 = Vector2.ZERO
+		for point: Vector2 in positions:
+			center += point
+		center /= positions.size()
+		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE])
 
 
 ## Da collegare al segnale techniques_ready della squadra.
