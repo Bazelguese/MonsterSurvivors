@@ -27,6 +27,7 @@ var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
 var _all_outs: int = 0
+var _class_name: String = ""
 var _reactions: int = 0
 
 
@@ -79,6 +80,11 @@ func on_enemies_defeated(total: int) -> void:
 	_defeated = total
 
 
+## Da collegare al segnale class_chosen della schermata di scelta.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class_name = tamer_class.display_name
+
+
 ## Da collegare al segnale reactions_triggered dell'orda.
 func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
 	if _running:
@@ -124,6 +130,8 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Esito: SCONFITTA a %s di gioco" % _clock(elapsed))
 	if not _squad_names.is_empty():
 		lines.append("Squadra: %s" % ", ".join(_squad_names))
+	if _class_name != "":
+		lines.append("Classe: %s" % _class_name)
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
 	lines.append("Focus aperto %d volte, di cui %d con almeno una tecnica" % [_openings, _useful_openings])
 	if _useful_openings > 0:

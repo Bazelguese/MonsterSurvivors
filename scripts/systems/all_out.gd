@@ -5,8 +5,8 @@ extends Node
 ## squadra si raccoglie al centro, poi ogni nemico a schermo viene colpito e
 ## la carica torna a zero.
 ##
-## Per ora ogni tecnica lanciata dà la stessa carica: le classi del domatore,
-## che la cambieranno, arrivano al passo 10 della fase 2.
+## Come si carica dipende dalla classe del domatore (vedi ClassData). Senza
+## classe, come nelle scene di prova, ogni tecnica lanciata dà la stessa carica.
 
 ## La carica è cambiata. next_multiplier dice quanto varrà la prossima
 ## tecnica (2 dopo un Inchino, 1 di norma).
@@ -19,6 +19,8 @@ signal screen_damage_requested(attack: AttackInfo)
 signal all_out_hit
 ## Focus regalato: a carica piena e al colpo.
 signal focus_granted(amount: float)
+## Una riga che dice a che punto è la regola della classe (per l'HUD).
+signal class_status_changed(text: String)
 
 @export var config: AllOutConfig
 
@@ -34,6 +36,21 @@ var _charge_bonus: float = 0.0
 var _squad_base_damage: float = 0.0
 # Secondi di gioco che mancano al colpo (0 = nessun All-Out in corso).
 var _gather_left: float = 0.0
+# La classe del domatore (vuota = regola senza classe).
+var _class: ClassData
+# Di chi è ogni tecnica, e gli elementi dei mostri della squadra.
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _squad_types: Array[TypeData] = []
+var _monster_count: int = 0
+# Quanto vale la carica presa dopo l'ultima tecnica lanciata (Inchino: 2).
+var _active_multiplier: float = 1.0
+# Specialista: elemento e lunghezza della serie in corso.
+var _series_type: TypeData
+var _series_step: int = 0
+# Stratega: chi ha lanciato l'ultima tecnica, e quando ha lanciato ognuno.
+var _last_owner: int = -1
+var _last_launch: PackedFloat32Array = PackedFloat32Array()
+var _clock: float = 0.0
 
 
 func _ready() -> void:
@@ -41,6 +58,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_clock += delta * _sim_speed
 	if _gather_left <= 0.0:
 		return
 	_gather_left -= delta * _sim_speed
@@ -58,24 +76,78 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
 ## c'è in squadra, per il danno e per il tratto del Kappa.
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	var seen: Array[MonsterData] = []
 	_squad_base_damage = 0.0
 	_charge_bonus = 0.0
+	_squad_types.clear()
+	_owner_slots = owner_slots
 	for data: MonsterData in owners:
 		if seen.has(data):
 			continue
 		seen.append(data)
 		_squad_base_damage += data.base_damage
 		_charge_bonus = maxf(_charge_bonus, data.allout_charge_bonus)
+		for element: TypeData in [data.primary_type, data.secondary_type]:
+			if element != null and not _squad_types.has(element):
+				_squad_types.append(element)
+	_monster_count = seen.size()
+	_last_launch.resize(_monster_count)
+	_last_launch.fill(-INF)
 
 
-## Da collegare al segnale technique_launched della squadra: ogni tecnica carica.
-func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
-	var gain: float = config.charge_per_technique * _next_multiplier
+## Da collegare al segnale class_chosen della schermata di scelta.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class = tamer_class
+	_emit_class_status()
+
+
+## Da collegare al segnale enemies_knocked_down dell'orda: per il Cacciatore
+## ogni nemico mandato a terra carica.
+func on_enemies_knocked_down(count: int, _focus_multiplier: float) -> void:
+	if _class != null and _class.kind == ClassData.Kind.HUNTER:
+		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
+
+
+## Da collegare al segnale technique_launched della squadra: una tecnica
+## carica secondo la regola della classe.
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+	var gain: float = 0.0
+	if _class == null:
+		gain = config.charge_per_technique
+	else:
+		match _class.kind:
+			ClassData.Kind.SPECIALIST:
+				# Stesso elemento della precedente: la serie sale. Altrimenti riparte.
+				if technique.type == _series_type:
+					_series_step = mini(_series_step + 1, _class.series_charge.size())
+				else:
+					_series_type = technique.type
+					_series_step = 1
+				if _series_step > 0:
+					gain = _class.series_charge[_series_step - 1]
+			ClassData.Kind.STRATEGIST:
+				var who: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
+				if who != _last_owner:
+					gain = _class.charge_per_different_monster
+				_last_owner = who
+				if who >= 0 and who < _last_launch.size():
+					_last_launch[who] = _clock
+					# Hanno lanciato tutti, e da poco? Premio, e il conto riparte.
+					var oldest: float = _clock
+					for moment: float in _last_launch:
+						oldest = minf(oldest, moment)
+					if _clock - oldest <= _class.all_monsters_window_seconds:
+						gain += _class.all_monsters_bonus_charge
+						_last_launch.fill(-INF)
+			ClassData.Kind.HUNTER:
+				pass  # carica solo con i knockdown
+	gain *= _next_multiplier
+	_active_multiplier = _next_multiplier
 	# L'Inchino prepara il raddoppio per la tecnica dopo; ogni altra lo consuma.
 	_next_multiplier = technique.allout_charge_multiplier if technique.effect == TechniqueData.Effect.ALLOUT_BOOST else 1.0
 	_add_charge(gain)
+	_emit_class_status()
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -113,11 +185,34 @@ func _launch() -> void:
 
 func _hit() -> void:
 	_gather_left = 0.0
-	# Senza tipo: non prende debolezze e non manda a terra, ma vale di più su chi è già a terra.
+	# Di norma senza elemento: non prende debolezze e non manda a terra, ma
+	# vale di più su chi è già a terra. Ogni classe lo cambia a modo suo.
 	var attack: AttackInfo = AttackInfo.new(_squad_base_damage * config.damage_multiplier, null, false)
 	attack.downed_multiplier = config.downed_multiplier
+	if _class != null:
+		match _class.kind:
+			ClassData.Kind.SPECIALIST:
+				# Prende l'elemento della serie e manda a terra chi gli è debole.
+				if _series_type != null:
+					attack.attack_type = _series_type
+					attack.can_knock_down = true
+			ClassData.Kind.STRATEGIST:
+				attack.weakness_pool = _squad_types
+			ClassData.Kind.HUNTER:
+				attack.execute_downed_below = _class.execute_hp_fraction
 	screen_damage_requested.emit(attack)
 	charge = 0.0
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 	focus_granted.emit(config.focus_on_launch)
 	all_out_hit.emit()
+
+
+# Una riga per l'HUD: classe e, per lo Specialista, a che punto è la serie.
+func _emit_class_status() -> void:
+	if _class == null:
+		class_status_changed.emit("")
+		return
+	var text: String = _class.display_name
+	if _class.kind == ClassData.Kind.SPECIALIST and _series_type != null:
+		text += "  ·  serie di %s: %d" % [_series_type.display_name, _series_step]
+	class_status_changed.emit(text)

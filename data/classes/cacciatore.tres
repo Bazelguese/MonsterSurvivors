@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Cacciatore"
+kind = 2
+charge_text = "Carica: +4 per ogni nemico mandato a terra"
+bonus_text = "Bonus: i nemici restano a terra 3,5 s invece di 2,5"
+all_out_text = "All-Out: elimina i nemici a terra sotto il 30% degli HP"
+charge_per_knockdown = 4.0
+knockdown_seconds = 3.5
+execute_hp_fraction = 0.3

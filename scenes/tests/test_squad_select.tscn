@@ -21,6 +21,10 @@
 [ext_resource type="Resource" path="res://data/enemies/nature.tres" id="21"]
 [ext_resource type="Resource" path="res://data/enemies/earth.tres" id="22"]
 [ext_resource type="Resource" path="res://data/enemies/water.tres" id="23"]
+[ext_resource type="Resource" path="res://data/enemies/air.tres" id="50"]
+[ext_resource type="Resource" path="res://data/enemies/lightning.tres" id="51"]
+[ext_resource type="Resource" path="res://data/enemies/metal.tres" id="52"]
+[ext_resource type="Resource" path="res://data/enemies/corruption.tres" id="53"]
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
@@ -41,7 +45,7 @@ wait_for_start = true
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 
 [node name="Horde" parent="." instance=ExtResource("6")]
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53")])
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 horde = NodePath("../Horde")
@@ -162,3 +166,9 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
+[connection signal="enemies_knocked_down" from="Horde" to="AllOutSystem" method="on_enemies_knocked_down"]
+[connection signal="class_status_changed" from="AllOutSystem" to="Hud" method="on_class_status_changed"]
+[connection signal="class_chosen" from="SquadSelect" to="AllOutSystem" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="CombatSystem" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="Horde" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="PlaytestLog" method="on_class_chosen"]
