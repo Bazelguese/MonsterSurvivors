@@ -9,6 +9,7 @@ signal hp_changed(hp: int, max_hp: int)
 @export var arena: ArenaConfig
 
 var hp: int = 0
+var _sim_speed: float = 1.0
 
 
 func _ready() -> void:
@@ -22,9 +23,14 @@ func _process(delta: float) -> void:
 	if input == Vector2.ZERO:
 		return
 	# Sullo schermo "su" è lontano dalla camera, cioè -Z.
-	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * delta
+	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * delta * _sim_speed
 	var limit: float = arena.size * 0.5 - arena.edge_margin
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
 	global_position = next
 	position_changed.emit(global_position)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
