@@ -20,9 +20,10 @@ Davide progetta, non programma. Quindi:
 
 ## Fase attuale
 
-**Fase 0 — Base tecnica.** Vedi `docs/DESIGN.md`, sezione "Piano di sviluppo e playtest".
-Gate per passare alla fase 1: 300 nemici a schermo a 60 fps.
-Non implementare sistemi delle fasi successive (Focus, tecniche, tipi, classi, level-up, arte) finché Davide non dice che la fase è chiusa. Quando una fase si chiude, aggiorna questa sezione.
+**Fase 0 — Base tecnica: chiusa il 2026-12-01.** Gate superato sul PC di Davide (300 nemici a schermo a 60 fps; il test è `scenes/tests/test_gate.tscn`).
+
+**Fase 1 — non ancora definita.** Contenuto e gate delle fasi 1, 2 e 3 erano nel diagramma "4 fasi, 4 gate" di `docs/DESIGN.md`, che nell'export è andato perso: vanno chiesti a Davide e scritti qui prima di cominciare.
+Non implementare sistemi delle fasi successive (Focus, tecniche, tipi, classi, level-up, arte) finché Davide non ha definito la fase e dato il via. Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 

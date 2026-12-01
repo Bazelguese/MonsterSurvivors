@@ -78,3 +78,15 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Verificato da riga di comando: nessun errore di script nelle nove scene; il test arriva in fondo e tiene 316-320 nemici a schermo; dà "superato" senza scheda grafica (144 fps, che però non misura il disegno) e "non superato" con il disegno fatto dal processore (29 fps), quindi entrambi i verdetti funzionano.
 - Nessuna ottimizzazione fatta: con 117 fps a 1670 nemici sul PC di Davide non ce n'è bisogno.
 - Aperto: manca il risultato del test sul PC di Davide. La fase 0 si chiude quando lo dice lui; solo allora si aggiorna "Fase attuale" in `CLAUDE.md`. Prima della fase 1 vanno riscritti a parole i gate delle fasi 1-3, che nell'export del design sono andati persi insieme ai diagrammi.
+
+## 2026-12-01 — Fase 0 chiusa
+
+- Davide ha eseguito il test del gate sul suo PC: superato. La pull request 8 è stata unita in `main` su sua richiesta, poi Davide ha dichiarato chiusa la fase 0. Aggiornata la sezione "Fase attuale" di `CLAUDE.md`.
+- Non ho i numeri del test (fps medi e secondo peggiore): l'unica misura scritta resta quella a mano, 117 fps con 1670 nemici vivi.
+- Cosa c'è alla fine della fase 0: arena e camera fissa, domatore con HP, sistema Tempo con `sim_speed`, orda in array con MultiMesh e griglia spaziale, tre zone, tre mostri con i loro comportamenti, attacco base con proiettili in un pool, overlay di debug, test del gate.
+- Aperto, da decidere con Davide prima della fase 1:
+  - contenuto e gate delle fasi 1, 2 e 3 (persi con i diagrammi nell'export del design);
+  - i numeri proposti da Claude e non presi dal design, elencati nelle voci dei passi 1, 3, 4, 6 e 7;
+  - R ricomincia in qualsiasi momento, non solo dopo il KO;
+  - dopo il KO nemici e mostri continuano a muoversi;
+  - il proiettile non anticipa il bersaglio e non c'è effetto visivo quando un nemico viene colpito.
