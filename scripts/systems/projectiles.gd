@@ -156,7 +156,7 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, at
 
 ## Da collegare al segnale threat_updated dell'orda: da qui arriva il bersaglio
 ## dei colpi che inseguono.
-func on_threat_updated(_has_enemies: bool, _nearest_to_tamer: Vector2, _side_counts: PackedInt32Array, strongest_on_screen: Vector2) -> void:
+func on_threat_updated(_has_enemies: bool, _nearest_to_tamer: Vector2, _side_counts: PackedInt32Array, strongest_on_screen: Vector2, _densest_on_screen: Vector2) -> void:
 	_has_target = strongest_on_screen.is_finite()
 	if _has_target:
 		_target = strongest_on_screen

@@ -13,6 +13,8 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
+## Un gorgo trascina verso il centro i nemici dentro il raggio (active = false: è finito).
+signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float)
 ## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
 signal tamer_heal_requested(fraction: float)
 
@@ -22,6 +24,8 @@ const BURN_TICK: float = 0.25
 const SHIELD_RING_RADIUS: float = 1.1
 ## Secondi reali per cui si vede a terra l'area di un attacco base.
 const FLASH_SECONDS: float = 0.2
+## Raggio dell'anello attorno al domatore mentre l'Inchino aspetta la prossima tecnica.
+const BOOST_RING_RADIUS: float = 1.5
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -50,6 +54,15 @@ var _decoy_radius: float = 0.0
 var _decoy_color: Color = Color.WHITE
 var _shield_left: float = 0.0
 var _shield_color: Color = Color.WHITE
+var _vortex_left: float = 0.0
+var _vortex_center: Vector2 = Vector2.ZERO
+var _vortex_radius: float = 0.0
+var _vortex_color: Color = Color.WHITE
+# Inchino: per quanto vale la prossima tecnica nella carica dell'All-Out
+# (1 = niente in attesa). La carica arriva al passo 8 della fase 2: per ora
+# il valore viene solo tenuto, mostrato e consumato.
+var _charge_boost: float = 1.0
+var _charge_boost_color: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -75,6 +88,10 @@ func _process(delta: float) -> void:
 		_shield_left -= sim_delta
 		if _shield_left <= 0.0:
 			shield_changed.emit(false)
+	if _vortex_left > 0.0:
+		_vortex_left -= sim_delta
+		if _vortex_left <= 0.0:
+			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0)
 	_draw()
 
 
@@ -92,6 +109,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
 		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
+	# La tecnica che parte dopo un Inchino ne consuma l'effetto.
+	if technique.effect != TechniqueData.Effect.ALLOUT_BOOST:
+		_charge_boost = 1.0
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -109,6 +129,17 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			tamer_heal_requested.emit(technique.heal_fraction)
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
 			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, technique.type.color, FLASH_SECONDS * 2.0])
+		TechniqueData.Effect.PULL:
+			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			_vortex_left = technique.duration
+			_vortex_center = a
+			_vortex_radius = technique.radius
+			_vortex_color = technique.type.color
+			vortex_changed.emit(true, a, technique.radius, technique.pull_speed)
+		TechniqueData.Effect.ALLOUT_BOOST:
+			_charge_boost = technique.allout_charge_multiplier
+			_charge_boost_color = technique.type.color
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -171,6 +202,8 @@ func _draw() -> void:
 		var b: Vector2 = flash[2]
 		if flash[0] == TechniqueData.Shape.CONE:
 			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), flash[3], flash[4], 0.5 * strength, strength)
+		elif flash[0] == TechniqueData.Shape.LINE:
+			GroundShapes.strip(_mesh, a, b, flash[3], flash[4], 0.5 * strength, strength)
 		else:
 			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
 	for burn: Array in _burns:
@@ -183,3 +216,11 @@ func _draw() -> void:
 		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)
 	if _shield_left > 0.0:
 		GroundShapes.circle(_mesh, _tamer_pos, SHIELD_RING_RADIUS, _shield_color, 0.25 + 0.2 * wave, 1.0)
+	if _vortex_left > 0.0:
+		# Cerchi che si stringono verso il centro.
+		var shrink: float = 1.0 - fposmod(_pulse * 1.5, 1.0)
+		GroundShapes.circle(_mesh, _vortex_center, _vortex_radius, _vortex_color, 0.15, 0.9)
+		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * shrink, _vortex_color)
+		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * fposmod(shrink + 0.5, 1.0), _vortex_color)
+	if _charge_boost > 1.0:
+		GroundShapes.dashed_ring(_mesh, _tamer_pos, BOOST_RING_RADIUS, _charge_boost_color, 12)
