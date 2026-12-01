@@ -10,3 +10,4 @@ focus_max = 100.0
 focus_start = 100.0
 focus_regen_per_second = 1.0
 focus_cost_per_technique = 25.0
+focus_per_knockdown = 5.0

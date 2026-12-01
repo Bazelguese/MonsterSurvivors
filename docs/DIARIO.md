@@ -215,7 +215,7 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.
 
 1. Tipi e debolezze: nemici con uno o due tipi, danno ×1,5 sulla debolezza. **Fatto.**
-2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra.
+2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra. **Fatto.**
 3. Attacchi base diversi per Golem, Salamandra e Kitsune.
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono.
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato.
@@ -241,3 +241,13 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle diciotto scene; il ciclo dà le quattro coppie giuste; le debolezze delle dieci combinazioni di tipi tornano, compreso l'esempio del design (Fuoco/Natura debole solo ad Acqua); un colpo da 4 di tipo Terra toglie 6 allo sciame d'Acqua e 4 agli altri, uno di Fuoco toglie 6 a quello di Natura; un'area da 12 di Terra lascia 2 HP su 20 all'Acqua e 8 agli altri; in mira i nemici evidenziati forte sono esattamente quelli deboli. Ripetute le prove della fase 1 su coda, effetti, lancio diretto e run: invariate.
 - Aperto: con la squadra attuale si colpiscono le debolezze di Natura (col Fuoco) e di Acqua (con la Terra); contro Fuoco e Terra non c'è nessun colpo forte finché non arrivano gli altri mostri. Colpire la debolezza per ora si vede solo dal danno: il knockdown arriva al passo 2. Le ondate mescolano i tipi a caso; quelle a tipo dominante sono il passo 10.
 - Prossimo: passo 2, knockdown.
+
+## 2026-12-01 — Fase 2, passo 2: knockdown
+
+- Fatto: una tecnica che prende la debolezza di un nemico lo manda a terra per 2,5 secondi di gioco. A terra il nemico non avanza, non viene spinto, non fa danno al domatore, prende il 25% di danno in più ed è disegnato schiacciato e più scuro; non può essere rimandato a terra finché non si rialza. Gli attacchi base non mandano mai a terra. Ogni knockdown ricarica 5 Focus. Eruzione fa danno doppio sui nemici a terra. Tratto firma della Salamandra: i knockdown delle sue tecniche ricaricano il doppio del Focus. In mira l'etichetta dice ora "N colpiti · M a terra", dove M sono i nemici che quella tecnica manderebbe a terra. Regole in `data/config/combat.tres`, Focus per knockdown in `data/config/time.tres`. Scena di prova: `scenes/tests/test_knockdown.tscn`.
+- Deciso da Davide: il nemico a terra non fa danno; non si può rimandare a terra chi lo è già; a terra il disco è schiacciato e più scuro.
+- Scelta di Claude, da confermare: con i numeri attuali una tecnica sulla debolezza quasi sempre uccide i nemici comuni (10 HP) invece di mandarli a terra. Per non spegnere la ricarica del Focus, il knockdown conta anche quando il colpo uccide. È un interruttore in `data/config/combat.tres` (`knockdown_counts_on_kill`).
+- Scelta tecnica: i dati di un colpo (danno, tipo, se manda a terra, moltiplicatori) viaggiano insieme in un oggetto `AttackInfo`, invece che in una fila di parametri.
+- Verificato da riga di comando: nessun errore di script nelle diciannove scene. Frana su nemici con tanti HP: vanno a terra tutti e soli quelli d'Acqua. Un nemico a terra non si sposta e dopo 2,5 secondi si rialza con l'aspetto di prima. Seconda Frana su Acqua a terra: 22,5 di danno (12 × 1,5 × 1,25) e nessun Focus in più. Eruzione su Acqua a terra: 52,5 (14 × 1,5 × 1,25 × 2); su Natura a terra: 35. Attacco base sulla debolezza: 9 di danno, nessun knockdown. Focus: +15 per tre knockdown con Frana, +20 per due con Colata (tratto della Salamandra), +10 per due con lo Scatto di volpe. Con i nemici a terra il domatore non perde HP. Ripetute le prove di coda, effetti e mira: invariate.
+- Aperto: nelle ondate normali i knockdown si vedono poco, perché i nemici deboli muoiono sul colpo; si vedono bene con il terreno ardente della Colata, che ferisce a poco a poco.
+- Prossimo: passo 3, attacchi base diversi per Golem, Salamandra e Kitsune.

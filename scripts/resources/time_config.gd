@@ -16,3 +16,5 @@ extends Resource
 @export var focus_regen_per_second: float = 0.0
 ## Focus speso per ogni tecnica confermata.
 @export var focus_cost_per_technique: float = 0.0
+## Focus ricaricato da ogni knockdown di un nemico comune.
+@export var focus_per_knockdown: float = 0.0

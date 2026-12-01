@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CombatConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/combat_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+knockdown_seconds = 2.5
+downed_damage_taken = 1.25
+knockdown_counts_on_kill = true

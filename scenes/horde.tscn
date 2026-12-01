@@ -9,6 +9,7 @@
 [ext_resource type="Shader" path="res://shaders/enemy_disc.gdshader" id="7"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="8"]
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="9"]
+[ext_resource type="Resource" path="res://data/config/combat.tres" id="10"]
 
 [sub_resource type="ShaderMaterial" id="enemy_material"]
 shader = ExtResource("7")
@@ -31,6 +32,7 @@ tamer_data = ExtResource("4")
 arena = ExtResource("5")
 camera_config = ExtResource("6")
 type_chart = ExtResource("9")
+combat_config = ExtResource("10")
 
 [node name="Sprites" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true

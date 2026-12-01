@@ -55,6 +55,13 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
+## terra ricarica il Focus (di più se il colpo ha un moltiplicatore).
+func on_enemies_knocked_down(count: int, focus_multiplier: float) -> void:
+	focus = minf(focus + config.focus_per_knockdown * count * focus_multiplier, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale run_ended del sistema Run: il gioco si ferma del
 ## tutto e il Focus non si apre più.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:

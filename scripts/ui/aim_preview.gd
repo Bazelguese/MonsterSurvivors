@@ -226,7 +226,7 @@ func _update_count_label() -> void:
 		_count_label.visible = false
 		return
 	_count_label.visible = true
-	_count_label.text = "%d colpiti · %d deboli" % [_enemy_count, _weak_count]
+	_count_label.text = "%d colpiti · %d a terra" % [_enemy_count, _weak_count]
 	var on_screen: Vector2 = camera.unproject_position(Vector3(_area_center.x, 0.0, _area_center.y))
 	_count_label.position = on_screen - Vector2(_count_label.size.x * 0.5, _count_label.size.y + 12.0)
 

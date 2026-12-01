@@ -10,8 +10,11 @@ extends Node3D
 signal enemy_count_changed(count: int)
 ## Quanti nemici sono dentro il terreno inquadrato dalla camera.
 signal on_screen_count_changed(count: int)
+## Dei nemici sono stati mandati a terra da una tecnica. focus_multiplier è
+## quello del colpo (di norma 1).
+signal enemies_knocked_down(count: int, focus_multiplier: float)
 ## Quanti nemici sono dentro l'area che il giocatore sta mirando, e quanti di
-## loro sono deboli al tipo della tecnica mirata.
+## loro andrebbero a terra (deboli al tipo della tecnica e ancora in piedi).
 signal aim_preview_count_changed(count: int, weak_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
@@ -33,6 +36,12 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 ## poco se il colpo è normale, molto se prende la sua debolezza.
 const AIM_HIGHLIGHT: float = 0.35
 const AIM_HIGHLIGHT_WEAK: float = 0.9
+## Stati di un nemico.
+const STATE_NORMAL: int = 0
+const STATE_DOWNED: int = 1
+## Un nemico a terra è disegnato schiacciato e più scuro.
+const DOWNED_SQUASH: float = 0.45
+const DOWNED_DIM: float = 0.55
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -41,6 +50,8 @@ const AIM_HIGHLIGHT_WEAK: float = 0.9
 @export var camera_config: CameraConfig
 ## La regola dei tipi: chi batte chi e quanto vale un colpo sulla debolezza.
 @export var type_chart: TypeChart
+## Le regole del knockdown.
+@export var combat_config: CombatConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
@@ -56,6 +67,7 @@ var _state: PackedByteArray = PackedByteArray()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
 var _contact_dps: PackedFloat32Array = PackedFloat32Array()
+var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -119,6 +131,7 @@ func _ready() -> void:
 	_speed.resize(config.capacity)
 	_radius.resize(config.capacity)
 	_contact_dps.resize(config.capacity)
+	_down_left.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -173,9 +186,6 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		var kind: int = type_index if type_index >= 0 else randi() % enemy_types.size()
 		var data: EnemyData = enemy_types[kind]
 		var limit: float = arena.size * 0.5 - data.radius
-		var x_axis: Vector3 = _quad_basis.x * data.radius * 2.0
-		var y_axis: Vector3 = _quad_basis.y * data.radius * 2.0
-		var z_axis: Vector3 = _quad_basis.z * data.radius * 2.0
 		var i: int = _count
 		var p: Vector2 = _tamer_pos + _random_spawn_offset()
 		p.x = clampf(p.x, -limit, limit)
@@ -184,32 +194,48 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_vel[i] = Vector2.ZERO
 		_hp[i] = data.max_hp
 		_type[i] = kind
-		_state[i] = 0
+		_state[i] = STATE_NORMAL
+		_down_left[i] = 0.0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
-		# Forma e colore si scrivono una volta; la posizione a ogni frame.
-		var b: int = i * STRIDE
-		_buffer[b] = x_axis.x
-		_buffer[b + 1] = y_axis.x
-		_buffer[b + 2] = z_axis.x
-		_buffer[b + 4] = x_axis.y
-		_buffer[b + 5] = y_axis.y
-		_buffer[b + 6] = z_axis.y
-		_buffer[b + 7] = _quad_basis.y.y * data.radius  # il bordo basso tocca terra
-		_buffer[b + 8] = x_axis.z
-		_buffer[b + 9] = y_axis.z
-		_buffer[b + 10] = z_axis.z
-		_buffer[b + 12] = data.color.r
-		_buffer[b + 13] = data.color.g
-		_buffer[b + 14] = data.color.b
-		_buffer[b + 15] = data.color.a
-		_buffer[b + 16] = data.ring_color.r
-		_buffer[b + 17] = data.ring_color.g
-		_buffer[b + 18] = data.ring_color.b
-		_buffer[b + 19] = data.ring_color.a
+		_write_look(i)
 		_count += 1
 	enemy_count_changed.emit(_count)
+
+
+# Scrive nel buffer forma e colore di un nemico: si fa alla nascita e ogni
+# volta che cambia stato. La posizione invece si aggiorna a ogni frame.
+func _write_look(i: int) -> void:
+	var kind: int = _type[i]
+	var r: float = _radius[i]
+	var downed: bool = _state[i] == STATE_DOWNED
+	var squash: float = DOWNED_SQUASH if downed else 1.0
+	var dim: float = DOWNED_DIM if downed else 1.0
+	var x_axis: Vector3 = _quad_basis.x * r * 2.0
+	var y_axis: Vector3 = _quad_basis.y * r * 2.0 * squash
+	var z_axis: Vector3 = _quad_basis.z * r * 2.0
+	var b: int = i * STRIDE
+	_buffer[b] = x_axis.x
+	_buffer[b + 1] = y_axis.x
+	_buffer[b + 2] = z_axis.x
+	_buffer[b + 4] = x_axis.y
+	_buffer[b + 5] = y_axis.y
+	_buffer[b + 6] = z_axis.y
+	_buffer[b + 7] = _quad_basis.y.y * r * squash  # il bordo basso tocca terra
+	_buffer[b + 8] = x_axis.z
+	_buffer[b + 9] = y_axis.z
+	_buffer[b + 10] = z_axis.z
+	var color: Color = _type_colors[kind]
+	var ring: Color = _ring_colors[kind]
+	_buffer[b + 12] = color.r * dim
+	_buffer[b + 13] = color.g * dim
+	_buffer[b + 14] = color.b * dim
+	_buffer[b + 15] = color.a
+	_buffer[b + 16] = ring.r * dim
+	_buffer[b + 17] = ring.g * dim
+	_buffer[b + 18] = ring.b * dim
+	_buffer[b + 19] = ring.a
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -252,19 +278,33 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 				j = next[j]
 	if best == -1:
 		return false
-	_apply_damage(best, damage, _type_bit.get(attack_type, 0))
+	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
 	return true
 
 
-# Toglie HP a un nemico. attack_bit è il bit del tipo del colpo: se il nemico
-# è debole a quel tipo, il danno vale di più.
-func _apply_damage(i: int, damage: float, attack_bit: int) -> void:
-	if _kind_weak_bits[_type[i]] & attack_bit != 0:
+# Toglie HP a un nemico e, se serve, lo manda a terra. Risponde true se il
+# colpo conta come knockdown.
+# attack_bit è il bit del tipo del colpo: se il nemico è debole, il danno vale
+# di più e, se il colpo può farlo (tecniche), il nemico va a terra.
+# Chi è già a terra prende più danno ma non può essere rimandato a terra.
+func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float) -> bool:
+	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
+	var already_down: bool = _state[i] == STATE_DOWNED
+	if weak:
 		damage *= type_chart.weakness_multiplier
+	if already_down:
+		damage *= combat_config.downed_damage_taken * downed_multiplier
 	_hp[i] -= damage
+	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
 		_dead_pending += 1
 		_defeated_total += 1
+		return knocked and combat_config.knockdown_counts_on_kill
+	if knocked:
+		_state[i] = STATE_DOWNED
+		_down_left[i] = combat_config.knockdown_seconds
+		_write_look(i)
+	return knocked
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -284,10 +324,11 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 
 ## Da collegare al segnale area_damage_requested del combattimento: toglie HP
 ## a tutti i nemici che toccano l'area (stessa regola della mira), di più a
-## quelli deboli ad attack_type.
+## quelli deboli al tipo del colpo, e manda a terra chi deve.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
-func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData) -> void:
-	var attack_bit: int = _type_bit.get(attack_type, 0)
+func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var knocked_down: int = 0
 	var is_line: bool = shape == TechniqueData.Shape.LINE
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
@@ -303,8 +344,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		else:
 			var reach: float = size + r
 			inside = rel.length_squared() <= reach * reach
-		if inside:
-			_apply_damage(i, damage, attack_bit)
+		if inside and _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+			knocked_down += 1
+	if knocked_down > 0:
+		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
@@ -376,7 +419,13 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
-		if gap > 0.0:
+		if _state[i] == STATE_DOWNED:
+			# A terra: non avanza, e quando il tempo finisce si rialza.
+			_down_left[i] -= sim_delta
+			if _down_left[i] <= 0.0:
+				_state[i] = STATE_NORMAL
+				_write_look(i)
+		elif gap > 0.0:
 			v = to_target * (_speed[i] / dist)
 			p += v * minf(sim_delta, gap / _speed[i])
 			_pos[i] = p
@@ -446,7 +495,10 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed_weak: int = 0
 	for i: int in _count:
 		var r: float = _radius[i]
-		var p: Vector2 = _pos[i] + _push[i] * push_share
+		var downed: bool = _state[i] == STATE_DOWNED
+		var p: Vector2 = _pos[i]
+		if not downed:
+			p += _push[i] * push_share
 		# Il domatore è un ostacolo: nessuno gli entra dentro.
 		var from_tamer: Vector2 = p - target
 		var dist_sq: float = from_tamer.length_squared()
@@ -458,7 +510,7 @@ func _update_enemies(sim_delta: float) -> void:
 				p = target + Vector2.from_angle(float(i)) * contact
 			dist_sq = contact * contact
 		var reach: float = contact + CONTACT_TOLERANCE
-		if dist_sq <= reach * reach:
+		if dist_sq <= reach * reach and not downed:
 			damage += _contact_dps[i] * sim_delta
 		p.x = clampf(p.x, r - limit, limit - r)
 		p.y = clampf(p.y, r - limit, limit - r)
@@ -482,7 +534,7 @@ func _update_enemies(sim_delta: float) -> void:
 			top += 1
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
-		_buffer[b + 11] = p.y + up_z * r
+		_buffer[b + 11] = p.y + up_z * r * (DOWNED_SQUASH if downed else 1.0)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -498,10 +550,14 @@ func _update_enemies(sim_delta: float) -> void:
 			var kind: int = _type[i]
 			var color: Color = _type_colors[kind]
 			var ring: Color = _ring_colors[kind]
+			if downed:
+				color = color * DOWNED_DIM
+				ring = ring * DOWNED_DIM
 			if inside:
 				aimed += 1
 				var highlight: float = AIM_HIGHLIGHT
-				if _kind_weak_bits[kind] & _aim_weak_bit != 0:
+				# Debole e ancora in piedi: questa tecnica lo manderebbe a terra.
+				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
 					aimed_weak += 1
 					highlight = AIM_HIGHLIGHT_WEAK
 				color = color.lerp(Color.WHITE, highlight)
@@ -549,6 +605,7 @@ func _remove_dead() -> void:
 		_hp[i] = _hp[last]
 		_type[i] = _type[last]
 		_state[i] = _state[last]
+		_down_left[i] = _down_left[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_contact_dps[i] = _contact_dps[last]
