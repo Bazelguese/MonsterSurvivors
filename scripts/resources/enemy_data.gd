@@ -1,0 +1,13 @@
+class_name EnemyData
+extends Resource
+## Dati di un tipo di nemico dell'orda. Un file .tres per tipo in data/enemies/.
+
+@export var display_name: String = ""
+@export var max_hp: float = 0.0
+## Velocità in unità al secondo.
+@export var move_speed: float = 0.0
+## Danno al secondo inflitto al domatore mentre lo tocca.
+@export var contact_damage_per_second: float = 0.0
+## Raggio in unità: vale sia per il disegno sia per le collisioni.
+@export var radius: float = 0.0
+@export var color: Color = Color.WHITE
