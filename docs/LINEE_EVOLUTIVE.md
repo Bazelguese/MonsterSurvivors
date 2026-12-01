@@ -58,7 +58,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come lemure, talpa e medusa. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come lemure, talpa e medusa. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -88,7 +88,7 @@ young fire ferret, long slim body, pointed snout, whole tail is a curling flame,
 adult fire ferret, long slim body, pointed snout, three flame tails, flaming paws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck --sref [LINK_STILE]
 ```
 
-## 2. Acqua — Medusa-ciclope (terza linea in lavorazione)
+## 2. Acqua — Medusa-ciclope (terza linea, fatta)
 
 ### L'idea: la vita vera di una medusa, con un occhio solo
 
@@ -129,6 +129,31 @@ adult water jellyfish monster, floating in the air, a large translucent blue dom
 ```
 
 **Cosa guardare nei risultati:** l'occhio è uno solo, grande e uguale nei tre stadi? Lo stadio 1 sta a terra, il 2 è piatto, il 3 è alto? Niente gambe negli stadi 2 e 3? Niente corona, mantello o faccia allo stadio 3?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. Polipo, efira a stella e medusa sono venuti come da idea, senza immagini di riferimento.
+
+Passate dallo script (anteprima a 64 px, non ancora in `art/sprites/`): **l'occhio si legge in tutti e tre**, ed è la cosa che le tiene insieme. Da ritoccare, con le stesse regole dei ritocchi del lemure:
+
+1. **Stadi 1 e 3, le ombre lilla.** L'azzurro-lavanda delle ombre, ridotto alla palette, diventa viola: il colore dell'orda.
+
+   ```text
+   Change only the shading colors: make all shadows pure blue and dark blue, with no lavender, lilac or purple. Do not change anything else.
+   ```
+
+2. **Stadio 2, i bordi rosa.** Il rosa sul bordo della stella è il colore della Corruzione.
+
+   ```text
+   Change only the pink highlights on the edges: make them white and light blue. Do not change anything else.
+   ```
+
+3. **Facoltativo, stadio 3.** I tentacoli sono normali, non d'acqua che scorre, e l'occhio non è agguerrito.
+
+   ```text
+   Change only the tentacles: make them flowing streams of clear water with small droplets. Make the eye a bit fiercer with a slightly lowered upper eyelid. Do not change anything else.
+   ```
+
 
 ## 3. Terra — Talpa-geode (seconda linea, fatta)
 

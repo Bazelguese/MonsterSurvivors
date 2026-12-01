@@ -468,3 +468,8 @@ Decisioni di Davide per la fase 2:
 
 - Scelta di Davide: terza linea la medusa. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 2): i tre stadi sono le tre forme vere della vita di una medusa (polipo attaccato a terra, efira a stella, medusa adulta), con un occhio solo grande al centro come tratto da mostro e filo tra stadi così diversi; tentacoli d'acqua allo stadio 3. Si generano tutti e tre senza immagini di riferimento. Somiglianze da controllare: Jellicent, Tentacruel, Lileep.
 - Aperto: prova su Midjourney.
+
+## 2026-12-01 — Medusa-ciclope: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, salvati in `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. A 64 px l'occhio si legge in tutti e tre. Ritocchi annotati in `docs/LINEE_EVOLUTIVE.md`: ombre lilla che diventano viola orda (stadi 1 e 3), bordi rosa Corruzione (stadio 2), tentacoli d'acqua e occhio agguerrito (stadio 3, facoltativo).
+- Prossimo: quarta linea.
