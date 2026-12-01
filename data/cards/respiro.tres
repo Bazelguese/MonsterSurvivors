@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Respiro"
+description = "Domatore: il Focus si ricarica il 50% più in fretta"
+kind = 2
+property = &"focus_regen_per_second"
+multiplier = 1.5
+add = 0.0

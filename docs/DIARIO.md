@@ -237,7 +237,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi. **Fatto.**
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista. **Fatto**, con lo Specialista com'è scritto oggi nel design: resta da ripensare.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti. **Fatto.**
-12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
+12. Level-up: carte, potenziamenti delle reazioni, rimescolate. **Fatto.**
 13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
 
 Decisioni di Davide per la fase 2:
@@ -453,4 +453,17 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle trenta scene. Una run intera fatta scorrere accelerata: dieci tratti, elemento sempre diverso dal precedente, annuncio a 5,0 secondi da ogni cambio, 100% di nemici dell'elemento nei primi due tratti e tra il 56% e l'86% nei tratti a dominante (su 30-66 nemici per tratto), 0% nell'ultimo, velocità 2,0 nei primi due e 2,5 dopo, fine a 2:00 con esito "sopravvissuto". Con immagine vera: scritte e quadratini in alto a destra; a Focus aperto il conto scende di 0,16 in un secondo reale. Ripetute le prove vecchie: invariate.
 - Aperto: 10 minuti con questi numeri non sono stati giocati da nessuno; la curva va guardata al passo del gate.
 - Prossimo: passo 12, level-up con le carte.
+
+## 2026-12-01 — Fase 2, passo 12: level-up con le carte
+
+- Piano approvato da Davide: esperienza e livelli, carte, effetti delle carte. Le tre cose che il design non dice le ha lasciate decidere a Claude: quanta esperienza serve (20 nemici per il primo livello, 20 in più a ogni livello), quante carte (21, tutte segnaposto), e "al massimo 4 tratti per mostro" letto come al massimo 4 carte per mostro.
+- Fatto: sistema Progressione (`scripts/systems/progression.gd`) con i suoi numeri in `data/config/progression.tres`. Ogni nemico sconfitto dà esperienza; una barra in fondo allo schermo, sotto il Focus, dice il livello. A ogni livello il gioco si ferma del tutto e compaiono 3 carte: se ne sceglie una col clic o con i tasti 1, 2, 3. Il tasto 4 rimescola, due volte per run. Scelta la carta il gioco riparte com'era, anche se si era in Focus. Due livelli presi insieme danno due scelte di fila.
+- Le carte escono con le quote del design: 60% una tecnica di un mostro in squadra, 25% una reazione (solo se la squadra ha i suoi due elementi), 15% il domatore. Mai due carte uguali nella stessa proposta. Un mostro che ha già preso 4 carte non ne riceve altre. La stessa carta può uscire di nuovo e si somma.
+- Ogni carta è un file in `data/cards/` e cambia un numero solo: dodici per le tecniche (una ciascuna: durata, raggio, danno, ricarica), cinque per le reazioni che i mostri di adesso possono fare, quattro per il domatore (+20 di Focus massimo, +10% di velocità, +20 HP massimi, Focus che si ricarica più in fretta). Per aggiungere una carta si crea un file, non si scrive codice.
+- Il registro di playtest riporta il livello raggiunto, le rimescolate usate, le carte scelte e quelle scartate, come chiede il design.
+- Scelta tecnica: tecniche, reazioni, domatore e Focus lavorano ora su una copia dei loro dati fatta a inizio run, e le carte cambiano la copia. Così i file restano intatti e ricominciare la run riparte dai valori veri. La carta scelta viene annunciata con un segnale e a cambiare il numero è il sistema che lo possiede. Tasto di debug: L sale di livello subito. Scena di prova: `scenes/tests/test_level_up.tscn`.
+- Fatto in un commit solo invece dei tre annunciati: i tre pezzi non stanno in piedi da soli.
+- Verificato da riga di comando: nessun errore di script nelle trentuno scene. Diciannove nemici: livello 1; il ventesimo: livello 2, gioco fermo, schermata aperta con tre carte adatte alla squadra; Spazio non apre il Focus. Due rimescolate danno carte tutte diverse, la terza è rifiutata. Ogni carta cambia il suo numero (per esempio Colata da 4 a 6 secondi, Focus massimo da 100 a 120, HP da 100 a 120 con i 20 in più subito) e il file resta com'era. Su 3000 proposte: 61% tecniche, 25% reazioni, 15% domatore, nessun doppione, solo le 12 carte che hanno senso per Golem, Salamandra e Kitsune. Golem con 4 carte: nessuna sua carta in 500 proposte. Due livelli insieme a Focus aperto: due scelte, poi il gioco riparte a velocità 0,15. Ricaricata la scena: tutto ai valori dei file. Con mouse e immagine vera: schermata leggibile, clic su Rimescola e su una carta. Nel gioco vero, una run corta: livello 2, una carta scelta e due scartate nel registro. Ripetute le prove vecchie: invariate (quelle che giocano una run sono state aggiornate perché scelgano una carta).
+- Aperto: gli effetti delle carte sono segnaposto e nessuno li ha provati giocando; le 7 reazioni con Aria, Fulmine e Metallo non hanno carte; il design parla di carte che allargano raggio e gittata, e di "tratti" dei mostri che qui sono solo potenziamenti delle tecniche.
+- Prossimo: passo 13, il gate della fase 2.
 

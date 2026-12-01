@@ -187,6 +187,7 @@ var _type_index: Dictionary = {}
 # Le reazioni: per ogni coppia di elementi (numero dell'uno per ELEMENT_SLOTS
 # più numero dell'altro) il posto della reazione nell'elenco, o -1.
 var _reaction_of: PackedInt32Array = PackedInt32Array()
+var _reactions: Array[ReactionData] = []
 # Per le specie con uno sprite: i loro elementi, in un numero che lo shader
 # sa leggere per disegnare i tondini dell'elemento.
 var _kind_element_code: PackedFloat32Array = PackedFloat32Array()
@@ -246,7 +247,10 @@ func _ready() -> void:
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
-		var reaction: ReactionData = type_chart.reactions[k]
+		# Una copia per questa run: le carte di level-up la cambiano senza
+		# toccare il file della reazione.
+		var reaction: ReactionData = type_chart.reactions[k].duplicate() as ReactionData
+		_reactions.append(reaction)
 		var one: int = _type_index.get(reaction.element_a, 0)
 		var other: int = _type_index.get(reaction.element_b, 0)
 		if one != 0 and other != 0:
@@ -618,7 +622,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 	for key: int in reacting:
-		_resolve_reaction(type_chart.reactions[key], reacting[key])
+		_resolve_reaction(_reactions[key], reacting[key])
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
@@ -692,6 +696,21 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
+
+
+## Da collegare al segnale card_applied della progressione: una carta che
+## riguarda una reazione ne cambia un numero.
+func on_card_applied(card: CardData) -> void:
+	if card.kind != CardData.Kind.REACTION:
+		return
+	var index: int = type_chart.reactions.find(card.reaction)
+	if index == -1:
+		return
+	var reaction: ReactionData = _reactions[index]
+	if not card.property in reaction:
+		push_warning("Carta %s: la reazione non ha un numero che si chiama %s." % [card.display_name, card.property])
+		return
+	reaction.set(card.property, card.apply_to(reaction.get(card.property)))
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta: il

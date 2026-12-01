@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/fioritura.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fioritura ricca"
+description = "Fioritura: cura il doppio"
+kind = 1
+reaction = ExtResource("2")
+property = &"heal_fraction"
+multiplier = 2.0
+add = 0.0

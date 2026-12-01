@@ -87,6 +87,7 @@ var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al pros
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
+var _technique_sources: Array[TechniqueData] = []  # i file da cui vengono le copie, nello stesso ordine
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
 
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
@@ -165,7 +166,10 @@ func _setup() -> void:
 		_views.append(_build_view(data))
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		for technique: TechniqueData in data.techniques:
-			_techniques.append(technique)
+			# Una copia per questa run: le carte di level-up la cambiano senza
+			# toccare il file della tecnica.
+			_techniques.append(technique.duplicate() as TechniqueData)
+			_technique_sources.append(technique)
 			_technique_owner.append(i)
 			owners.append(data)
 	_cooldown_left.resize(_techniques.size())
@@ -288,6 +292,21 @@ func on_tamer_damaged(_amount: int) -> void:
 		_counter_timer[i] = data.counter_cooldown
 		var origin: Vector2 = _world_positions[i]
 		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.counter_radius, AttackInfo.new(data.counter_damage, data.primary_type, false))
+
+
+## Da collegare al segnale card_applied della progressione: una carta che
+## riguarda una tecnica di questa squadra ne cambia un numero.
+func on_card_applied(card: CardData) -> void:
+	if card.kind != CardData.Kind.TECHNIQUE:
+		return
+	var slot: int = _technique_sources.find(card.technique)
+	if slot == -1:
+		return
+	var technique: TechniqueData = _techniques[slot]
+	if not card.property in technique:
+		push_warning("Carta %s: la tecnica non ha un numero che si chiama %s." % [card.display_name, card.property])
+		return
+	technique.set(card.property, card.apply_to(technique.get(card.property)))
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra

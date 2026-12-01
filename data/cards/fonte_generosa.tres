@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/techniques/fonte_termale.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Sorgente calda"
+description = "Fonte termale: cura il 50% in più"
+kind = 0
+technique = ExtResource("2")
+property = &"heal_fraction"
+multiplier = 1.5
+add = 0.0
