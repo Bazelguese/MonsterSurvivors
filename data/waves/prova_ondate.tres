@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/wave_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/wave_segment.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="10"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="11"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="12"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="13"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="14"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="15"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="16"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="17"]
+
+[sub_resource type="Resource" id="seg_0"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 1.0
+dominant_share = 1.0
+enemy_speed_multiplier = 0.8
+
+[sub_resource type="Resource" id="seg_1"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 1.5
+dominant_share = 1.0
+enemy_speed_multiplier = 0.8
+
+[sub_resource type="Resource" id="seg_2"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 2.5
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_3"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 3.0
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_4"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 3.5
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_5"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 4.0
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_6"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 4.5
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_7"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 5.0
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_8"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 5.5
+dominant_share = 0.7
+enemy_speed_multiplier = 1.0
+
+[sub_resource type="Resource" id="seg_9"]
+script = ExtResource("2")
+seconds = 12.0
+spawn_per_second = 8.0
+dominant_share = 0.0
+enemy_speed_multiplier = 1.0
+
+[resource]
+script = ExtResource("1")
+max_alive = 300
+segments = Array[ExtResource("2")]([SubResource("seg_0"), SubResource("seg_1"), SubResource("seg_2"), SubResource("seg_3"), SubResource("seg_4"), SubResource("seg_5"), SubResource("seg_6"), SubResource("seg_7"), SubResource("seg_8"), SubResource("seg_9")])
+elements = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
+announce_seconds = 5.0

@@ -5,8 +5,16 @@ extends Node
 ## Senza un file di ondate (wave) fa solo il tasto R: serve alle scene di prova.
 ## L'orologio segue il tempo di gioco, quindi a Focus aperto rallenta.
 
-## Chiede all'orda di far nascere dei nemici.
-signal spawn_requested(amount: int)
+## Chiede all'orda di far nascere dei nemici. element è l'elemento dominante
+## del momento (vuoto = nessuno), share la parte dei nemici che deve averlo,
+## speed_multiplier quanto vanno veloci rispetto al normale.
+signal spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float)
+## È cominciato un tratto nuovo della scaletta: il suo elemento dominante
+## (vuoto = ondata mista) e la parte di nemici che lo ha.
+signal wave_changed(element: TypeData, share: float)
+## Tra poco comincia un tratto nuovo: il suo elemento (vuoto = ondata mista) e
+## tra quanti secondi di gioco.
+signal wave_announced(element: TypeData, seconds: float)
 ## L'orologio è avanzato (secondi di gioco passati e durata totale).
 signal run_clock_changed(elapsed: float, duration: float)
 ## La run è finita. survived = true: tempo scaduto; false: domatore KO.
@@ -25,22 +33,34 @@ var _alive: int = 0
 var _spawn_budget: float = 0.0
 var _last_whole_second: int = -1
 var _started: bool = false
+# Scaletta: il tratto in corso, quando finisce, il suo elemento dominante, e
+# l'elemento già scelto (e annunciato) per il tratto dopo.
+var _segment: int = -1
+var _segment_end: float = 0.0
+var _element: TypeData
+var _next_element: TypeData
+var _next_announced: bool = false
+var _duration: float = 0.0
 
 
 func _ready() -> void:
 	_started = not wait_for_squad
+	if wave != null:
+		_duration = wave.total_seconds()
 
 
 func _process(delta: float) -> void:
 	if wave == null or _over or not _started:
 		return
 	var sim_delta: float = delta * _sim_speed
-	_elapsed = minf(_elapsed + sim_delta, wave.duration_seconds)
+	_elapsed = minf(_elapsed + sim_delta, _duration)
 	if int(_elapsed) != _last_whole_second:
 		_last_whole_second = int(_elapsed)
-		run_clock_changed.emit(_elapsed, wave.duration_seconds)
+		run_clock_changed.emit(_elapsed, _duration)
+	if not wave.segments.is_empty():
+		_update_segment()
 	_spawn(sim_delta)
-	if _elapsed >= wave.duration_seconds:
+	if _elapsed >= _duration:
 		_end(true)
 
 
@@ -70,10 +90,48 @@ func on_tamer_died() -> void:
 		_end(false)
 
 
-# I nemici nascono di continuo: pochi all'inizio, sempre di più verso la fine.
+# Scaletta: passa al tratto dopo quando è ora, e lo annuncia un po' prima.
+func _update_segment() -> void:
+	while _segment < wave.segments.size() - 1 and _elapsed >= _segment_end:
+		_segment += 1
+		_segment_end += wave.segments[_segment].seconds
+		# L'elemento era già stato scelto all'annuncio; il primo tratto lo sceglie ora.
+		_element = _next_element if _next_announced else _pick_element(wave.segments[_segment])
+		_next_announced = false
+		wave_changed.emit(_element, wave.segments[_segment].dominant_share)
+	if not _next_announced and _segment < wave.segments.size() - 1 and _segment_end - _elapsed <= wave.announce_seconds:
+		_next_announced = true
+		_next_element = _pick_element(wave.segments[_segment + 1])
+		wave_announced.emit(_next_element, _segment_end - _elapsed)
+
+
+# L'elemento dominante di un tratto: uno a caso tra quelli della scaletta,
+# diverso da quello in corso. Vuoto se il tratto è un'ondata mista.
+func _pick_element(segment: WaveSegment) -> TypeData:
+	if segment.dominant_share <= 0.0 or wave.elements.is_empty():
+		return null
+	var choices: Array[TypeData] = []
+	for element: TypeData in wave.elements:
+		if element != _element:
+			choices.append(element)
+	if choices.is_empty():
+		return wave.elements[0]
+	return choices[randi() % choices.size()]
+
+
+# I nemici nascono di continuo. Con la scaletta, al ritmo del tratto in corso;
+# senza, pochi all'inizio e sempre di più verso la fine.
 func _spawn(sim_delta: float) -> void:
-	var progress: float = _elapsed / wave.duration_seconds
-	var rate: float = lerpf(wave.spawn_per_second_start, wave.spawn_per_second_end, progress)
+	var rate: float = 0.0
+	var share: float = 0.0
+	var speed_multiplier: float = 1.0
+	if wave.segments.is_empty():
+		rate = lerpf(wave.spawn_per_second_start, wave.spawn_per_second_end, _elapsed / _duration)
+	elif _segment >= 0:
+		var segment: WaveSegment = wave.segments[_segment]
+		rate = segment.spawn_per_second
+		share = segment.dominant_share
+		speed_multiplier = segment.enemy_speed_multiplier
 	_spawn_budget += rate * sim_delta
 	var amount: int = int(_spawn_budget)
 	if amount <= 0:
@@ -82,12 +140,12 @@ func _spawn(sim_delta: float) -> void:
 	amount = mini(amount, wave.max_alive - _alive)
 	if amount > 0:
 		_alive += amount
-		spawn_requested.emit(amount)
+		spawn_requested.emit(amount, _element, share, speed_multiplier)
 
 
 func _end(survived: bool) -> void:
 	if _over:
 		return
 	_over = true
-	run_clock_changed.emit(_elapsed, wave.duration_seconds)
+	run_clock_changed.emit(_elapsed, _duration)
 	run_ended.emit(survived, _elapsed)
