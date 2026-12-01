@@ -4,12 +4,16 @@ extends Node3D
 
 signal position_changed(new_position: Vector3)
 signal hp_changed(hp: int, max_hp: int)
+signal died
 
 @export var data: TamerData
 @export var arena: ArenaConfig
 
 var hp: int = 0
 var _sim_speed: float = 1.0
+# Il danno arriva a frazioni (tot al secondo): si toglie un HP ogni volta che
+# le frazioni accumulate fanno un punto intero.
+var _pending_damage: float = 0.0
 
 
 func _ready() -> void:
@@ -19,6 +23,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if hp <= 0:
+		return  # KO: non si muove più
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input == Vector2.ZERO:
 		return
@@ -34,3 +40,18 @@ func _process(delta: float) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale tamer_hit dell'orda.
+func take_damage(amount: float) -> void:
+	if hp <= 0:
+		return
+	_pending_damage += amount
+	var whole: int = int(_pending_damage)
+	if whole <= 0:
+		return
+	_pending_damage -= whole
+	hp = maxi(hp - whole, 0)
+	hp_changed.emit(hp, data.max_hp)
+	if hp == 0:
+		died.emit()

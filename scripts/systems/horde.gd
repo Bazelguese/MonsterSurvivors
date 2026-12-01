@@ -4,9 +4,13 @@ extends Node3D
 ## Un solo ciclo li muove tutti e un solo MultiMesh li disegna tutti.
 
 signal enemy_count_changed(count: int)
+## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
+signal tamer_hit(damage: float)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
 const STRIDE: int = 16
+## Un nemico "tocca" il domatore se è entro questa distanza dal suo bordo.
+const CONTACT_TOLERANCE: float = 0.05
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -24,8 +28,13 @@ var _type: PackedInt32Array = PackedInt32Array()
 var _state: PackedByteArray = PackedByteArray()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
+var _contact_dps: PackedFloat32Array = PackedFloat32Array()
+var _cell: PackedInt32Array = PackedInt32Array()
+var _push: PackedVector2Array = PackedVector2Array()
+var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 
+var _grid: SpatialGrid
 var _multimesh: MultiMesh
 var _buffer: PackedFloat32Array = PackedFloat32Array()
 var _quad_basis: Basis = Basis.IDENTITY
@@ -44,6 +53,11 @@ func _ready() -> void:
 	_state.resize(config.capacity)
 	_speed.resize(config.capacity)
 	_radius.resize(config.capacity)
+	_contact_dps.resize(config.capacity)
+	_cell.resize(config.capacity)
+	_push.resize(config.capacity)
+	_dist_sq.resize(config.capacity)
+	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -94,6 +108,7 @@ func spawn(amount: int, type_index: int = 0) -> void:
 		_state[i] = 0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
+		_contact_dps[i] = data.contact_damage_per_second
 		# Forma e colore si scrivono una volta; la posizione a ogni frame.
 		var b: int = i * STRIDE
 		_buffer[b] = x_axis.x
@@ -137,11 +152,19 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
 
 
-# Un solo ciclo: muove ogni nemico verso il domatore e ne aggiorna il disegno.
+# Il ciclo dell'orda, in tre passate su tutti i nemici:
+# 1) ognuno avanza verso il domatore e viene messo nella griglia;
+# 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
+# 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
 	var target: Vector2 = _tamer_pos
 	var tamer_radius: float = tamer_data.radius
-	var up_z: float = _quad_basis.y.z
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+
+	# 1) Avanzata e griglia.
+	_grid.clear()
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
 		var to_target: Vector2 = target - p
@@ -153,12 +176,80 @@ func _update_enemies(sim_delta: float) -> void:
 			p += v * minf(sim_delta, gap / _speed[i])
 			_pos[i] = p
 		_vel[i] = v
+		_push[i] = Vector2.ZERO
+		_dist_sq[i] = p.distance_squared_to(target)
+		var cell: int = _grid.cell_of(p)
+		_cell[i] = cell
+		next[i] = head[cell]
+		head[cell] = i
+
+	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
+	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
+	# Dei due, si sposta quello più lontano dal domatore: chi sta dietro fa la
+	# fila, e la folla non schiaccia chi sta davanti.
+	for i: int in _count:
+		var p: Vector2 = _pos[i]
+		var r: float = _radius[i]
+		var cell: int = _cell[i]
+		var my_dist_sq: float = _dist_sq[i]
+		for k: int in 5:
+			var j: int = -1
+			match k:
+				0: j = next[i]
+				1: j = head[cell + 1]
+				2: j = head[cell + cols - 1]
+				3: j = head[cell + cols]
+				4: j = head[cell + cols + 1]
+			while j != -1:
+				var d: Vector2 = p - _pos[j]
+				var min_dist: float = r + _radius[j]
+				var dist_sq: float = d.length_squared()
+				if dist_sq < min_dist * min_dist:
+					var shove: Vector2
+					if dist_sq > 0.000001:
+						var dist: float = sqrt(dist_sq)
+						shove = d * ((min_dist - dist) / dist)
+					else:
+						# Esattamente sovrapposti: una direzione qualsiasi, ma stabile.
+						shove = Vector2.from_angle(float(i)) * min_dist
+					if my_dist_sq >= _dist_sq[j]:
+						_push[i] += shove
+					else:
+						_push[j] -= shove
+				j = next[j]
+
+	# 3) Spinta applicata, contatto col domatore, disegno.
+	var push_share: float = minf(config.separation_strength * sim_delta, 1.0)
+	var limit: float = arena.size * 0.5
+	var up_z: float = _quad_basis.y.z
+	var damage: float = 0.0
+	for i: int in _count:
+		var r: float = _radius[i]
+		var p: Vector2 = _pos[i] + _push[i] * push_share
+		# Il domatore è un ostacolo: nessuno gli entra dentro.
+		var from_tamer: Vector2 = p - target
+		var dist_sq: float = from_tamer.length_squared()
+		var contact: float = r + tamer_radius
+		if dist_sq < contact * contact:
+			if dist_sq > 0.000001:
+				p = target + from_tamer * (contact / sqrt(dist_sq))
+			else:
+				p = target + Vector2.from_angle(float(i)) * contact
+			dist_sq = contact * contact
+		var reach: float = contact + CONTACT_TOLERANCE
+		if dist_sq <= reach * reach:
+			damage += _contact_dps[i] * sim_delta
+		p.x = clampf(p.x, r - limit, limit - r)
+		p.y = clampf(p.y, r - limit, limit - r)
+		_pos[i] = p
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
-		_buffer[b + 11] = p.y + up_z * _radius[i]
+		_buffer[b + 11] = p.y + up_z * r
 	_multimesh.visible_instance_count = _count
 	if _count > 0:
 		_multimesh.buffer = _buffer
+	if damage > 0.0:
+		tamer_hit.emit(damage)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.

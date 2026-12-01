@@ -13,3 +13,9 @@ extends Resource
 ## Profondità della fascia in cui nascono, oltre quel margine: evita che
 ## arrivino tutti in fila sulla stessa linea.
 @export var spawn_depth: float = 0.0
+## Lato delle celle della griglia spaziale, in unità. Deve essere almeno
+## il diametro del nemico più grande.
+@export var grid_cell_size: float = 0.0
+## Forza con cui un nemico sovrapposto a un altro viene spinto via: più è
+## alta, meno si ammucchiano (8 = morbidi, 20 = quasi senza sovrapporsi).
+@export var separation_strength: float = 0.0
