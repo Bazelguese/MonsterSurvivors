@@ -361,3 +361,8 @@ Decisioni di Davide per la fase 2:
 
 - Fatto, su richiesta di Davide: ogni carta della scelta della squadra mostra lo sprite del mostro (64 px ingranditi due volte, senza sfumature) sotto le fasce dei tipi; le carte sono più alte per fargli spazio. Un mostro senza sprite ha la carta di prima. File: `scripts/ui/squad_select.gd`.
 - Verificato con Godot 4.7: la scena di gioco e le 24 scene di prova partono senza errori di script; la schermata, disegnata su uno schermo virtuale, mostra i 6 sprite sulle carte.
+
+## 2026-12-01 — Sprite girati verso dove vanno
+
+- Fatto, su richiesta di Davide: mostri e nemici con sprite si specchiano per guardare verso dove si muovono, e da fermi tengono l'ultima direzione. Mostri: si guarda di quanto si spostano nel mondo da un frame all'altro (Sprite3D `flip_h`). Nemici: si guarda la velocità; lo shader dell'orda riceve "specchiato sì o no" al posto della fascia del secondo tipo, che per gli sprite non serve. I nemici nascono guardando verso il domatore. Nuovo campo `sprite_faces_right` nei dati, acceso per le tre talpe (Golem, Driade, sciame di Terra), che nei concept guardano a destra.
+- Verificato con Godot 4.7: 25 scene senza errori di script; disegnando la scena `test_sprites.tscn` i nemici ai due lati del domatore guardano verso di lui, talpe comprese.

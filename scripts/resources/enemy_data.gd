@@ -22,3 +22,6 @@ extends Resource
 ## Lato del riquadro dello sprite, in unità: lo sprite appoggia i piedi a terra.
 ## Non cambia le collisioni, che usano "radius".
 @export var sprite_size: float = 0.0
+## Da che parte guarda il disegno: gli sprite si specchiano per guardare verso
+## dove vanno. Spento = guarda a sinistra (la regola dei prompt).
+@export var sprite_faces_right: bool = false
