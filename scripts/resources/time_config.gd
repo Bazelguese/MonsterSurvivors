@@ -14,3 +14,5 @@ extends Resource
 @export var focus_start: float = 0.0
 ## Focus ricaricato da solo per ogni secondo di gioco.
 @export var focus_regen_per_second: float = 0.0
+## Focus speso per ogni tecnica confermata.
+@export var focus_cost_per_technique: float = 0.0

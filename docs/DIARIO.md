@@ -102,8 +102,8 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
 
 1. Barra e tasto Focus. **Fatto.**
-2. Dati delle 6 tecniche di Golem, Salamandra e Kitsune in file `.tres`, con ricarica visibile a schermo.
-3. Ruota delle tecniche in Focus.
+2. Dati delle 6 tecniche di Golem, Salamandra e Kitsune in file `.tres`, con ricarica visibile a schermo. **Fatto.**
+3. Ruota delle tecniche in Focus. **Fatto.**
 4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area.
 5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra.
 6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia.
@@ -143,3 +143,11 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Verificato da riga di comando: nessun errore di script nelle undici scene; i sei file si leggono con i valori giusti; le sei caselle compaiono; la ricarica scende di 1,00 al secondo, di 0,15 a Focus aperto, e a zero la casella torna "pronta".
 - Aperto: le tecniche non si possono ancora lanciare, quindi nel gioco le caselle dicono sempre "pronta". La ricarica si vedrà scorrere dal passo 5.
 - Prossimo: passo 3, la ruota delle tecniche a Focus aperto.
+
+## 2026-12-01 — Fase 1, passo 3: la ruota delle tecniche
+
+- Fatto: `scripts/ui/technique_wheel.gd`. A Focus aperto compare una ruota attorno al centro dello schermo con uno spicchio per tecnica, raggruppati per mostro, con il bordo del colore del tipo e lo stato ("pronta", secondi di ricarica, "serve 25 Focus"). Clic sinistro su uno spicchio disponibile: sceglie la tecnica, la ruota si chiude e in alto compare il nome. Clic destro: annulla e riapre la ruota. Spazio chiude il Focus e annulla la scelta. La ruota comunica scelta e annullamento con due segnali, che useranno mira e coda. Costo per tecnica (25) in `data/config/time.tres`. Scena di prova: `scenes/tests/test_wheel.tscn`.
+- Deciso da Davide: clic sinistro per scegliere e confermare, clic destro per annullare.
+- Verificato da riga di comando: nessun errore di script nelle dodici scene; ogni spicchio risponde al suo punto dello schermo, anche con la finestra ridimensionata; a Focus chiuso i clic non fanno niente; tecnica in ricarica o Focus sotto 25 non si scelgono; clic destro e Spazio annullano.
+- Aperto: scegliere una tecnica per ora mostra solo il nome; la mira arriva al passo 4, coda e costo al passo 5. La ruota copre il centro del campo mentre è aperta.
+- Prossimo: passo 4, la mira.
