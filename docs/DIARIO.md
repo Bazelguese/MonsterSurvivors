@@ -96,3 +96,34 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Contenuto e gate delle fasi 1, 2 e 3 sono ora scritti nella sezione "Fase attuale" di `CLAUDE.md`.
 - Il diagramma delle zone conferma quello che è stato costruito nella fase 0: Perimetro come fascia esterna, Campo in mezzo, Attorno come cerchio attorno al domatore.
 - Aperto: `docs/DESIGN.md` ha ancora i segnaposto "embedded content" al posto dei diagrammi; va chiesto a Davide se sostituirli con una versione a parole. Il piano a passi della fase 1 va approvato da Davide.
+
+## 2026-12-01 — Piano della fase 1 (approvato da Davide)
+
+Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
+
+1. Barra e tasto Focus. **Fatto.**
+2. Dati delle 6 tecniche di Golem, Salamandra e Kitsune in file `.tres`, con ricarica visibile a schermo.
+3. Ruota delle tecniche in Focus.
+4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area.
+5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra.
+6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia.
+7. Lancio diretto fuori dal Focus, in tempo reale.
+8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus.
+9. Gate: 10 run di Davide.
+
+Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
+
+- Tasti: proposti Spazio tenuto premuto per il Focus (già usato al passo 1, provvisorio), clic sinistro per scegliere e confermare, clic destro per annullare.
+- Ricarica del Focus: nella fase 1 c'è solo quella passiva del design (+1 al secondo), perché i knockdown sono della fase 2. Va bene o serve una ricarica provvisoria più alta?
+- Eruzione: senza nemici a terra (fase 2) fa solo il danno normale.
+- Riposizionare un mostro in Focus per 15 Focus: non è nel riquadro della fase 1; proposto di lasciarlo fuori.
+- Sostituire in `docs/DESIGN.md` i segnaposto "embedded content" con una versione a parole dei diagrammi: serve il sì di Davide.
+- Da proporre al loro passo: danno e ricarica di ogni tecnica (passo 2), durata e ondate delle run di prova (passo 8).
+
+## 2026-12-01 — Fase 1, passo 1: barra e tasto Focus
+
+- Fatto: il sistema Tempo ora possiede anche la barra del Focus. Tenendo premuto Spazio il tempo scende a 0.15 e la barra cala di 25 al secondo reale; rilasciando torna normale e la barra risale di 1 al secondo. Quando la barra si svuota il Focus si chiude e bisogna rilasciare il tasto prima di rientrare. In Focus il domatore sta fermo. HUD nuovo (`scripts/ui/hud.gd`) con la barra in basso e un velo blu sullo schermo mentre il Focus è attivo; l'overlay mostra il valore. Tolto il tasto di debug F1. Numeri in `data/config/time.tres`. Scena di prova: `scenes/tests/test_focus.tscn`.
+- Verificato da riga di comando: nessun errore di script nelle dieci scene; consumo 25,0 al secondo, ricarica 1,00 al secondo, barra piena svuotata in 4,01 s reali; in Focus il domatore non si sposta; dopo lo svuotamento il Focus non rientra finché il tasto resta premuto; `Engine.time_scale` resta a 1.
+- Scelte non prese dal design: tasto Spazio (provvisorio, in attesa di Davide); barra piena all'inizio; velo blu durante il Focus; si può entrare in Focus con qualsiasi quantità sopra zero.
+- Aperto: in Focus per ora non si può fare niente, la ruota arriva al passo 3.
+- Prossimo: passo 2, dati delle tecniche. Prima serve la proposta di danno e ricarica per le 6 tecniche.

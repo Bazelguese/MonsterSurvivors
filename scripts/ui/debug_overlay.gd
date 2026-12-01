@@ -9,6 +9,9 @@ extends CanvasLayer
 var _hp: int = 0
 var _max_hp: int = 0
 var _sim_speed: float = 1.0
+var _focus: float = 0.0
+var _focus_max: float = 0.0
+var _focus_active: bool = false
 var _enemy_count: int = 0
 var _on_screen: int = 0
 var _defeated: int = 0
@@ -30,10 +33,11 @@ func _process(delta: float) -> void:
 		"Proiettili in volo: %d / %d" % [_projectiles_active, _projectile_pool],
 		"HP domatore: %d / %d" % [_hp, _max_hp],
 		"sim_speed: %.2f" % _sim_speed,
+		"Focus: %d / %d%s" % [int(_focus), int(_focus_max), "  (attivo)" if _focus_active else ""],
 		"Tempo reale: %.1f s" % _real_seconds,
 		"Tempo di gioco: %.1f s" % _sim_seconds,
 		"",
-		"F1: rallenta / ripristina il tempo",
+		"Spazio (tenuto premuto): Focus",
 		"F2: aggiunge nemici",
 		"F3: mostra / nasconde le zone",
 		"R: ricomincia",
@@ -76,3 +80,14 @@ func on_projectile_count_changed(active: int, pool_size: int) -> void:
 ## Da collegare al segnale on_screen_count_changed dell'orda.
 func on_screen_count_changed(count: int) -> void:
 	_on_screen = count
+
+
+## Da collegare al segnale focus_amount_changed del sistema Tempo.
+func on_focus_amount_changed(amount: float, maximum: float) -> void:
+	_focus = amount
+	_focus_max = maximum
+
+
+## Da collegare al segnale focus_changed del sistema Tempo.
+func on_focus_changed(active: bool) -> void:
+	_focus_active = active
