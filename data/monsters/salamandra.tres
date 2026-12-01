@@ -10,6 +10,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Salamandra"
+role = "Danno ad area"
 primary_type = ExtResource("2")
 secondary_type = ExtResource("3")
 zone = 1

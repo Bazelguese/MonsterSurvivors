@@ -10,6 +10,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Golem"
+role = "Difesa"
 primary_type = ExtResource("2")
 secondary_type = ExtResource("3")
 zone = 0
