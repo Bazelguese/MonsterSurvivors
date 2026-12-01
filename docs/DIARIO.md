@@ -236,7 +236,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo. **Fatto**, con una regola di carica provvisoria uguale per tutti (le classi arrivano al passo 10).
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi. **Fatto.**
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista. **Fatto**, con lo Specialista com'è scritto oggi nel design: resta da ripensare.
-11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
+11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti. **Fatto.**
 12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
 13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
 
@@ -441,4 +441,16 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle ventinove scene. Specialista: carica 5, 13, 25, 42, 67, 92 con sei tecniche di Terra, poi +5 con una di Fuoco; danno della Frana 12,6, 13,8, 15 ai passi 1, 3 e 5; All-Out con la serie di Fuoco: 85,5 e a terra il nemico di Natura, 28,5 quelli di Terra e d'Acqua, 57 quello di Fuoco. Stratega: Golem +10, ancora Golem +0, Salamandra +10, Kitsune +10 e +15 di premio; tre mostri in 2,6 secondi niente premio; raffica di tre 15,6, 14, 20,8, raffica di due senza bonus all'ultima; All-Out 85,5 a tutti i nemici deboli a un elemento della squadra. Cacciatore: 0 dalle tecniche a vuoto, +12 per tre knockdown, 3,5 secondi a terra; l'All-Out elimina il nemico a terra con 2 HP su 10 e non gli altri. Con mouse e tasti simulati: senza classe non si parte, clic e tasto 9 scelgono la classe, R la tiene, C riapre la schermata. Ripetute le prove vecchie: invariate.
 - Aperto: come ripensare lo Specialista; i numeri sono quelli del design e non sono stati provati giocando.
 - Prossimo: passo 11, ondate con l'elemento dominante che cambia ogni 60 secondi e run da 10 minuti.
+
+## 2026-12-01 — Fase 2, passo 11: ondate con l'elemento dominante, run da 10 minuti
+
+- Fatto: la run del gioco dura ora 10 minuti e segue una scaletta di dieci tratti da un minuto, scritta in `data/waves/fase_2.tres`. Minuti 0-2: ondate di un solo elemento, poche e più lente (velocità ×0,8). Minuti 2-9: un elemento dominante, il 70% dei nemici, che cambia a ogni minuto. Minuto 9-10: ondata mista più fitta. L'elemento di ogni tratto è scelto a caso tra gli 8, mai uguale a quello appena finito. Chi arriva a 10:00 ha vinto, come deciso per la fase 2.
+- Il cambio è annunciato 5 secondi prima. In alto a destra, sotto l'orologio: l'ondata in corso ("Ondata di Fuoco", "Ondata: soprattutto Acqua", "Ondata mista") con un quadratino del colore dell'elemento, e sotto l'annuncio che lampeggia ("Tra 3 s: Terra"). Il conto alla rovescia segue il tempo di gioco: a Focus aperto rallenta.
+- Ogni tratto della scaletta è fatto di quattro numeri nei dati: durata, nemici al secondo, quota dell'elemento dominante, velocità dei nemici. Per cambiare la scaletta si cambia il file, non il codice. La vecchia scaletta della fase 1 (salita regolare, senza elementi) funziona ancora e resta nella scena `test_run.tscn`.
+- Numeri proposti e non presi dal design (segnaposto): nemici al secondo da 1 al primo minuto a 5,5 al nono, 8 nell'ultimo; 70% di dominante; velocità ×0,8 nei primi due minuti; tetto di 300 nemici vivi. Dal design: tratti da 60 secondi, annuncio 5 secondi prima, primi due minuti di un solo elemento, ultimo minuto misto e fitto, 10 minuti.
+- Non fatto, perché è della fase 3: élite ai minuti 3, 5, 7 e 9, e boss al minuto 10.
+- Scena di prova: `scenes/tests/test_waves.tscn`, la stessa scaletta in piccolo (tratti da 12 secondi, due minuti in tutto), senza schermata di scelta.
+- Verificato da riga di comando: nessun errore di script nelle trenta scene. Una run intera fatta scorrere accelerata: dieci tratti, elemento sempre diverso dal precedente, annuncio a 5,0 secondi da ogni cambio, 100% di nemici dell'elemento nei primi due tratti e tra il 56% e l'86% nei tratti a dominante (su 30-66 nemici per tratto), 0% nell'ultimo, velocità 2,0 nei primi due e 2,5 dopo, fine a 2:00 con esito "sopravvissuto". Con immagine vera: scritte e quadratini in alto a destra; a Focus aperto il conto scende di 0,16 in un secondo reale. Ripetute le prove vecchie: invariate.
+- Aperto: 10 minuti con questi numeri non sono stati giocati da nessuno; la curva va guardata al passo del gate.
+- Prossimo: passo 12, level-up con le carte.
 

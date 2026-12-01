@@ -177,6 +177,9 @@ var _type_bit: Dictionary = {}
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
+# Per ogni elemento, le specie che lo hanno come primo elemento: serve alle
+# ondate con un elemento dominante.
+var _kinds_by_element: Dictionary = {}
 # Per quanto restano a terra i nemici: la regola normale, o quella della classe.
 var _knockdown_seconds: float = 0.0
 # Il numero di ogni elemento nella tabella, da 1 (0 = nessuno): serve ai segni.
@@ -277,6 +280,10 @@ func _ready() -> void:
 		_kind_weak_bits.append(weak_bits)
 		_kind_resist_bits.append(resist_bits)
 		_kind_max_hp.append(data.max_hp)
+		if data.types.size() > 0:
+			var same: PackedInt32Array = _kinds_by_element.get(data.types[0], PackedInt32Array())
+			same.append(_kind_weak_bits.size() - 1)
+			_kinds_by_element[data.types[0]] = same
 		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
@@ -330,12 +337,24 @@ func _process(delta: float) -> void:
 ## Fa nascere dei nemici appena fuori dallo schermo. Con type_index = -1 ogni
 ## nemico è di una specie a caso tra quelle di enemy_types.
 func spawn(amount: int, type_index: int = -1) -> void:
+	_spawn_many(amount, type_index, null, 0.0, 1.0)
+
+
+# Fa nascere dei nemici. La specie è type_index se è dato; altrimenti, con la
+# probabilità "share", una specie dell'elemento dato (se ce n'è una), e per il
+# resto una qualsiasi.
+func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, speed_multiplier: float) -> void:
 	if _spawn_outline.is_empty():
 		push_warning("Orda: non so ancora cosa inquadra la camera, non posso far nascere nemici.")
 		return
+	var of_element: PackedInt32Array = _kinds_by_element.get(element, PackedInt32Array())
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
-		var kind: int = type_index if type_index >= 0 else randi() % enemy_types.size()
+		var kind: int = type_index
+		if kind < 0 and not of_element.is_empty() and randf() < share:
+			kind = of_element[randi() % of_element.size()]
+		if kind < 0:
+			kind = randi() % enemy_types.size()
 		var data: EnemyData = enemy_types[kind]
 		var limit: float = arena.size * 0.5 - data.radius
 		var i: int = _count
@@ -356,7 +375,7 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_stun_left[i] = 0.0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
-		_speed[i] = data.move_speed
+		_speed[i] = data.move_speed * speed_multiplier
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
 		_write_look(i)
@@ -715,8 +734,8 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
-func on_spawn_requested(amount: int) -> void:
-	spawn(amount)
+func on_spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float) -> void:
+	_spawn_many(amount, -1, element, share, speed_multiplier)
 
 
 ## Da collegare al segnale decoy_changed del combattimento.

@@ -1,7 +1,9 @@
 class_name WaveData
 extends Resource
 ## Come nascono i nemici durante una run. Un file .tres per run in data/waves/.
-## Nella fase 1 i nemici sono tutti uguali: tipi, élite e boss arrivano dopo.
+## Due modi: una scaletta a tratti (segments), con un elemento dominante che
+## cambia; oppure, se la scaletta è vuota, una salita regolare senza elementi
+## (come nella fase 1). Élite e boss arrivano nella fase 3.
 
 ## Durata della run, in secondi di gioco.
 @export var duration_seconds: float = 0.0
@@ -11,3 +13,22 @@ extends Resource
 @export var spawn_per_second_end: float = 0.0
 ## Tetto di nemici vivi: oltre questo numero non ne nascono altri.
 @export var max_alive: int = 0
+
+@export_group("Scaletta")
+## I tratti della run, in ordine. Se ce ne sono, la run dura quanto la loro
+## somma e i due numeri "al secondo" qui sopra non si usano.
+@export var segments: Array[WaveSegment] = []
+## Gli elementi tra cui viene scelto il dominante di ogni tratto.
+@export var elements: Array[TypeData] = []
+## Quanti secondi di gioco prima del cambio viene annunciato il tratto dopo.
+@export var announce_seconds: float = 0.0
+
+
+## Durata totale della run, in secondi di gioco.
+func total_seconds() -> float:
+	if segments.is_empty():
+		return duration_seconds
+	var total: float = 0.0
+	for segment: WaveSegment in segments:
+		total += segment.seconds
+	return total
