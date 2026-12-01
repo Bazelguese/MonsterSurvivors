@@ -336,3 +336,4 @@ Decisioni di Davide per la fase 2:
 - Scelte tecniche: lo script è in Python (Pillow e numpy) e lo lancio io; la riduzione dà a ogni pixel il colore più frequente del suo blocco invece di prendere un pixel a caso, perché i concept hanno "pixel" finti di grandezza irregolare; gli sprite sono appoggiati in basso, centrati.
 - Verificato: gli 8 concept passano tutti; corretti in tre giri i casi difficili (cupola della medusa corrotta dello stesso colore dello sfondo, ombre azzurrine, buchi dentro la coda del furetto, ombre cremisi del furetto evoluto che finivano sul rosa della Corruzione).
 - Aperto: approvare la palette; pose (riposo, lancio, colpito); versioni corrotte da rigenerare viola; medusa carina mancante.
+- Poi: Davide ha approvato la palette (da ora non cambia più) e mandato la medusa carina, aggiunta in `art/concept/medusa.png` e passata dallo script con gli altri: 9 sprite in `art/sprites/`.

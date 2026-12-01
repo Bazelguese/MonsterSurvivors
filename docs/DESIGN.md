@@ -292,7 +292,7 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 | Elemento | Regola |
 | --- | --- |
 | Dimensioni | Mostri 64×64 px, élite 96×96, boss 160×160 |
-| Palette | 32 colori fissati all'inizio, mai cambiati. Proposta in `art/palette.hex`: 3 toni per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri |
+| Palette | 32 colori fissati all'inizio, mai cambiati. Approvata da Davide il 2026-12-01, in `art/palette.hex`: 3 toni per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri |
 | Vista | 3/4 frontale, una sola direzione, specchiata destra/sinistra |
 | Luce | Sempre dall'alto a sinistra |
 | Contorno | 1 px scuro attorno a ogni sprite |
