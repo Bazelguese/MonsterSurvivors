@@ -80,10 +80,11 @@ Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più
 | **Coda** | Normale | **Metà coda in fiamme** | **Tutta in fiamme** |
 | **Pizzetto** | — | — | **Un pizzetto di fuoco** sotto il mento |
 | **Mantello** | — | — | **Un mantello di fiamme** dalle spalle |
-| **Corpo e posa** | Piccolo, già lungo, basso, curioso | Più lungo, più alto sulle zampe, attento | Grande, lungo, fiero |
+| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Da decidere |
+| **Corpo e posa** | Piccolo, già lungo, basso, curioso | **Molto più lungo, sempre con quattro zampe**, attento | Grande, lungo, fiero |
 
 - **Il corpo è sempre lungo** (è un furetto). Pelo rosso scuro e crema: il rosso del Fuoco anche senza fiamme. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
-- **Tra stadio 1 e 2 il cambio è piccolo** (solo la coda): per farlo leggere, lo stadio 2 è più lungo e più alto sulle zampe, e nel gioco più grande (regola 1).
+- **Tra stadio 1 e 2 il cambio è piccolo** (solo la coda): per farlo leggere, lo stadio 2 è molto più lungo (quattro zampe, mai di più) e ha un ciuffo ribelle sulla testa (Davide, 2026-12-01), e nel gioco è più grande (regola 1).
 - **Somiglianze da controllare:** Quilava e Typhlosion (fiamme su collo e spalle: il mantello dello stadio 3 è proprio lì, va controllato bene); Furret (furetto lungo); Delphox e Braixen (volpi di fuoco "da mago").
 - **Per le pose, più avanti:** da fermo il mantello e la coda ondeggiano; il lancio è un giro su sé stesso che fa schioccare il mantello.
 - **Per la versione corrotta, più avanti:** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
@@ -97,7 +98,7 @@ baby fire ferret monster, small slim ferret with a long body, dark red and cream
 **Stadio 2** (senza riferimenti)
 
 ```text
-young fire ferret monster, slim ferret with a longer body, dark red and cream fur, a mask of fire around its eyes, the back half of its tail on fire, big eyes, standing tall on four paws, alert, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, flames on neck, flames on back --sref [LINK_STILE]
+young fire ferret monster, very long stretched slim ferret body, only four legs, dark red and cream fur, a wild messy tuft of fur sticking up on its head, a mask of fire around its eyes, the back half of its tail on fire, big eyes, alert, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, flames on neck, flames on back, extra legs, six legs --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
