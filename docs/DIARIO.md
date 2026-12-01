@@ -401,3 +401,9 @@ Decisioni di Davide per la fase 2:
 - Perché le prime prove erano lontane dai prompt: i PNG di Midjourney hanno il prompt scritto dentro. Evoluti fatti prima delle forme base e solo a parole (nessuna immagine di riferimento), `--chaos 20` in tutti, `--profile` in sei su otto, prompt con 6-9 dettagli. Da qui le correzioni in `docs/LINEE_EVOLUTIVE.md` ("Regole" e "Prima di generare"): prompt corti con la creatura all'inizio, niente chaos, personalizzazione spenta, `--stylize 50`. Lezione 8 in `AMBIENTAZIONE.md`.
 - Deciso da Davide: una linea alla volta, si parte dal lemure; le altre sette restano nel file come bozze. Design del lemure: la coda ad anelli è una batteria che si accende stadio dopo stadio; tre sagome (palla, a quattro zampe con la coda alzata, seduto a braccia aperte con la coda ad antenna), dalla posa al sole e dalle sfide di coda dei lemuri veri.
 - Aperto: prova del lemure su Midjourney (Davide), poi anteprima a 64 px; link del riferimento di stile; account autore dei PNG delle prime prove (adam_samson) da chiarire.
+
+## 2026-12-01 — Lemure: prima prova riuscita
+
+- Fatto: i 3 stadi del lemure generati da Davide con i prompt nuovi, piaciuti, salvati in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png` (convertiti in PNG). Passati dallo script in una cartella di prova: la coda come batteria si legge a 64 px, le tre sagome sono diverse, niente Pikachu. Non messi in `art/sprites/`, perché vanno ancora ritoccati.
+- Lista dei ritocchi in `docs/LINEE_EVOLUTIVE.md` (sezione del lemure), con le richieste in inglese da dare a un programma che modifica le immagini: faccia bianca con maschera nera allo stadio 3, pelo più chiaro e scintilla più grande allo stadio 2, una scintilla gialla allo stadio 1. Davide prova con ChatGPT.
+- Aperto: ritocchi; occhi ambra che spariscono a 64 px; prossima linea; account autore dei PNG delle prime prove (adam_samson).

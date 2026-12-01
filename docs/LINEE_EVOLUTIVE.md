@@ -215,6 +215,59 @@ adult lightning ring-tailed lemur, sitting upright with arms spread wide and che
 
 **Cosa guardare nei risultati:** la coda ha anelli larghi e ben distinti? Allo stadio 2 sono accesi solo quelli verso la punta? (Midjourney non sa contare bene: se li accende tutti o nessuno, si corregge col ritocco.) Le tre sagome sono diverse? Ricorda Pikachu o Raichu?
 
+### Prima prova (2026-12-01)
+
+Generata da Davide con i prompt qui sopra e piaciuta: `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`. Lo stadio 1 è uscito seduto sulla coda come su un salvagente, meglio dell'idea di partenza.
+
+Passata dallo script (anteprima a 64 px, non ancora in `art/sprites/`):
+
+- **Funziona:** la batteria si legge (spenta, scintilla in punta, tutta accesa) e a 64 px il giallo dello stadio 3 è la cosa più visibile; le tre sagome sono diverse (ciambella, quattro zampe con la coda a uncino, Y a braccia aperte); nessun segno di Pikachu.
+- **Da ritoccare:** vedi la lista sotto.
+
+### Ritocchi da fare
+
+Per un programma che modifica le immagini con una richiesta scritta (per esempio ChatGPT). Le richieste sono in inglese, che questi strumenti capiscono meglio. Una richiesta per volta, su un'immagine per volta; dopo ogni ritocco si ripassa l'immagine dallo script per vedere come viene a 64 px.
+
+**Da mettere all'inizio di ogni richiesta** (questi strumenti tendono a ridisegnare tutta l'immagine):
+
+```text
+Edit this pixel art sprite. Change ONLY what I describe below. Keep everything else exactly the same: same pose, same proportions, same pixel size, same colors, same thick dark outline, same flat light grey background, no shadow, no new details.
+```
+
+1. **Stadio 3, la faccia (il più importante).** La faccia è diventata tutta nera: negli stadi 1 e 2 è bianca con la maschera nera attorno agli occhi, il segno del lemure. A 64 px gli occhi spariscono.
+
+   ```text
+   Change only the face: make it white and light grey with black patches around the eyes, like a ring-tailed lemur, and a small black nose. Keep the amber eyes and make them slightly bigger.
+   ```
+
+2. **Stadio 2, il pelo.** A 64 px testa e corpo grigio scuro diventano una macchia: resta solo la coda.
+
+   ```text
+   Change only the fur color of the head and body: make it light grey and white like a ring-tailed lemur, with a white face and black patches around the amber eyes. Keep the spiky static fur shape, the pose and the tail exactly the same.
+   ```
+
+3. **Stadio 2, la scintilla.** È troppo piccola e staccata dalla coda: lo script la toglie.
+
+   ```text
+   Make the yellow spark at the tip of the tail bigger: a bright yellow glow attached to the tail tip, covering the last white ring. Do not change anything else.
+   ```
+
+4. **Stadio 1, un segno del Fulmine.** Non c'è niente di giallo: a 64 px nulla dice che è di Fulmine.
+
+   ```text
+   Add one small bright yellow spark attached to the tip of the tail (the dark tuft on the left). Do not change anything else.
+   ```
+
+5. **Facoltativo, stadio 3.** La palla di scintille sta sopra la testa e sembra un cappello.
+
+   ```text
+   Move the ball of sparks at the tip of the tail a little higher and to the right, so it does not touch the head. Do not change anything else.
+   ```
+
+Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo piccoli per la riduzione, come nelle prime prove). Il ritocco 1 li ingrandisce un po' allo stadio 3; se serve, si sistema poi nello sprite a mano.
+
+**Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
+
 ## 7. Metallo — Istrice
 
 Gli aculei stanno sulla schiena come una cresta, il corpo non diventa una palla di spine (rischio Ferrothorn, Togedemaru).
