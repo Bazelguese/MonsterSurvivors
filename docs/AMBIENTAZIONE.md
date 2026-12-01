@@ -50,6 +50,7 @@ Davide ha indicato anche *Batomon Showdown* (berrymint, 2026), autobattler di cr
 - **Contorno scuro forte attorno a ogni creatura:** la stacca da qualunque sfondo. Per noi è anche ciò che terrà leggibili i mostri in mezzo all'orda.
 - **Colori pieni e saturi, ombre semplici:** due o tre toni per colore più un punto di luce, niente sfumature morbide.
 - **Creature costruite su un animale riconoscibile più il loro elemento:** lupo, serpente, fenice, grifone, squalo, ape, falena, fungo. Ogni creatura si legge dalla sagoma.
+- **Più mostro che animale** (deciso da Davide il 2026-12-01): l'animale è il punto di partenza, non il risultato. Ogni creatura ha qualcosa che un animale vero non ha (per esempio la talpa col corpo di geode), e resta carina. Vedi `LINEE_EVOLUTIVE.md`.
 - **Sfondi semplici e chiari, con fogliame scuro in primo piano a fare da cornice:** lo sfondo non compete con le creature.
 - **Numeri del danno in un carattere pixel grosso, colorato e contornato.**
 

@@ -12,7 +12,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | --- | --- | --- | --- | --- |
 | Fuoco | Furetto | Corpo lungo e sottile, muso a punta, coda di fiamma | Più code, fiamme sulle zampe | Volpe a più code di fuoco (Vulpix/Ninetales); fiamme sul collo (Quilava) |
 | Acqua | Medusa | Cupola tonda, tentacoli, fluttua senza gambe | Tentacoli più lunghi, bordo a onda | Tentacoli a mantello e corona (Jellicent); sfere rosse (Tentacruel) |
-| Terra | Talpa dal naso a stella | Naso a stella, velluto marrone, occhi chiusi, grandi artigli davanti | Il naso sboccia e, con gli artigli, diventa arenaria | Testa o artigli a trivella (Drilbur, Excadrill); solo la testa che esce dal terreno (Diglett) |
+| Terra | Talpa-geode | Testa e zampe di talpa pelose, corpo di pietra tondo, occhi chiusi | Il geode si crepa e si apre, i cristalli escono | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
 | Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
@@ -27,9 +27,10 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
 3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
 4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
-5. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
-6. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
-7. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte. Le bozze qui sotto sono ancora "solo animali" e vanno ripensate.
+6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
+7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
+8. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
 
 ## Prima di generare
 
@@ -107,48 +108,45 @@ young water jellyfish, round translucent blue dome, cute eyes, six long thin ten
 adult water jellyfish, round translucent blue dome with a wave-shaped rim, cute eyes, many long thin tentacles like streams of water, floating, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
-## 3. Terra — Talpa dal naso a stella (seconda linea in lavorazione)
+## 3. Terra — Talpa-geode (seconda linea in lavorazione)
 
-### L'idea: il naso che diventa pietra
+### L'idea: un mostro col corpo di pietra che si apre
 
-Si passa dalla talpa comune alla **talpa dal naso a stella**, un animale vero: attorno alle narici ha 22 piccole appendici carnose, coperte di sensori del tatto, con cui "vede" toccando, perché quasi non vede con gli occhi. È una sagoma che nessun'altra creatura ha, e si riconosce anche in piccolo.
-
-Due cose crescono insieme: **il naso sboccia** (da chiuso a stella aperta) e **la carne diventa pietra** (rosa da cucciolo, arenaria da adulta). La pietra sta negli attrezzi, naso e artigli, non sul corpo: il corpo resta una talpa di velluto marrone, così non torna il mucchio di rocce della vecchia talpa evoluta.
+Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, una talpa dal naso a stella, era "solo una talpa"). La talpa-geode è un mostro fatto di due materie: **testa e zampe sono di talpa, pelose e calde; il corpo è un geode**, una pietra tonda che dentro è cava e piena di cristalli. Crescendo il geode si crepa e poi si spacca, e i cristalli escono.
 
 | | Stadio 1 | Stadio 2 | Stadio 3 |
 | --- | --- | --- | --- |
-| **Sagoma** | Una pallina seduta con due manone alzate | In piedi sulle zampe dietro, verticale, annusa l'aria | Bassa e larga, artigli piantati a terra, pronta a scavare |
-| **Naso** | Piccolo e rosa, stella appena accennata | Stella aperta, raggi rosa con le punte ocra | Stella grande di raggi d'arenaria |
-| **Artigli** | Zampe rosa, grandi rispetto al corpo | Artigli marroni da scavo | Pale d'arenaria enormi |
-| **Racconto** | Il cucciolo tasta il mondo | Si alza e annusa: sente arrivare qualcosa | Sente la terra tremare e si prepara a scavare |
+| **Sagoma** | Una palla di pietra con testa e manone che spuntano | Un uovo di pietra in piedi | Bassa e larga, con una corona di cristalli che sale dalla schiena |
+| **Il geode** | Chiuso, liscio | Una crepa grande, si vedono i cristalli dentro | Spaccato sulla schiena, i cristalli escono |
+| **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni da scavo | Pale di pietra enormi |
+| **Racconto** | Un sasso che ha messo fuori la testa | Il sasso si sveglia e si crepa | Il tesoro dentro è venuto fuori |
 
-- **Occhi sempre chiusi, sorridenti.** La talpa vera ha occhi minuscoli: invece di puntini che a 64 px spariscono (successo al lemure), occhi chiusi a mezzaluna, che si leggono come un'espressione felice.
-- **Le tre sagome sono diverse** (pallina, verticale, bassa e larga) e diverse anche da quelle del lemure: lo stadio 3 non ha le braccia aperte.
-- **Colori:** velluto marrone (il colore della Terra), ocra e arenaria per naso e artigli adulti. Il rosa è pallido e solo da cucciolo, perché il **rosa acceso è della Corruzione**: allo stadio 3 il rosa non c'è più.
-- **Somiglianze da controllare:** Diglett (naso rosa tondo, solo la testa fuori dal terreno: per questo niente buche); Drilbur ed Excadrill (artigli o testa a trivella: per questo niente trivelle). Non conosco un Pokémon col naso a stella, ma va controllato.
-- **Per le pose, più avanti:** da ferma muove i raggi del naso di continuo, come la talpa vera; il lancio è un tuffo con gli artigli nel terreno.
-- **Per la versione corrotta, più avanti:** i raggi del naso troppo lunghi e contorti, gli artigli spaccati, e **gli occhi aperti, tanti**: la carina li tiene chiusi, la corrotta li spalanca. Le ossa scoperte e la pietra spaccata di `AMBIENTAZIONE.md`.
-- **Cambia rispetto alle prime prove:** i vecchi concept della talpa (corazzata come un pangolino) non servono più da riferimento; restano in `art/concept/` come prove di stile.
+- **Il dettaglio che si legge a 64 px:** il geode chiuso, crepato, aperto. Come gli anelli del lemure, un solo segno dice lo stadio.
+- **Occhi sempre chiusi, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure). Chiusi si leggono come un sorriso.
+- **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
+- **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia e la faccia sulla roccia: per questo la faccia sta solo sulla testa pelosa, mai sulla pietra); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli). E come prima: niente trivelle (Drilbur, Excadrill), niente buche (Diglett), niente guscio da tartaruga.
+- **Per le pose, più avanti:** da ferma i cristalli brillano a turno; il lancio è un colpo d'artigli a terra; il cucciolo può rotolare come un sasso.
+- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), gli occhi aperti, tanti.
 
 **Stadio 1**
 
 ```text
-baby earth star-nosed mole, round velvety brown body, tiny closed smiling eyes, small pink nose with short stubby rays, oversized pink front paws held up, sitting upright, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
+baby earth mole monster, its round body is a closed stone geode, furry brown mole head with a pointed snout and pink nose, tiny closed smiling eyes, two oversized pink digging paws, sitting, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-young earth star-nosed mole, standing on its hind legs sniffing the air, velvety brown fur, tiny closed eyes, open star-shaped nose of pink rays with ochre tips, big brown digging claws, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
+young earth mole monster, standing upright, its egg-shaped body is a stone geode with one big crack showing shiny golden-ochre crystals inside, furry brown mole head with a pointed snout, tiny closed eyes, big brown digging claws, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-adult earth star-nosed mole, crouched low and wide, velvety brown fur, tiny closed eyes, large star-shaped nose made of ochre sandstone rays, huge sandstone shovel claws planted on the ground, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, pile of rocks, armor plates, hole in the ground --sref [LINK_STILE]
+adult earth mole monster, crouched low and wide, its stone geode body is split open on the back with a crown of large golden-ochre crystals bursting out, furry brown mole head with a pointed snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** il naso si legge come una stella (raggi separati attorno alle narici)? Il corpo resta una talpa di pelo, senza corazza? Gli occhi sono chiusi a mezzaluna? Allo stadio 3 il rosa è sparito?
+**Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
 
 ## 4. Natura — Lumaca
 
