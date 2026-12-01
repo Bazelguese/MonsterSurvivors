@@ -231,7 +231,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 3. Attacchi base diversi per Golem, Salamandra e Kitsune. **Fatto.**
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono. **Fatto.**
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato. **Fatto.**
-6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
+6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
@@ -319,6 +319,16 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: gli 8 PNG originali di Midjourney mandati da Davide (furetto, talpa e medusa, versioni carine, corrotte ed evolute; manca la medusa carina) sono in `art/concept/` con nomi brevi, con un `.gdignore` perché Godot non li importi. `docs/AMBIENTAZIONE.md` e `CLAUDE.md` indicano dove sono.
 - Aperto: script di post-processing e palette fissa (arte, fase 3: serve l'ok di Davide per anticiparli); in `DESIGN.md` la frase sull'orda fatta con lo shader va corretta (serve l'ok di Davide).
+
+## 2026-12-01 — Fase 2, passo 6: Kappa
+
+- Fatto: sesto e ultimo mostro, il Kappa (Acqua / Terra, zona Campo), tutto nei dati (`data/monsters/kappa.tres`, `data/techniques/gorgo.tres`, `data/techniques/inchino.tres`). Scatta verso il gruppo di nemici più fitto a schermo, restando nel Campo e fuori dal cerchio dell'Attorno; arrivato fa una pausa di un secondo e sceglie di nuovo. Attacco base: un getto dritto lungo 7 e largo 1 verso il nemico più vicino, che colpisce tutti quelli sulla linea (e li bagna, perché è d'Acqua). Gorgo (Acqua): cerchio di raggio 3,5 che per 2 secondi trascina i nemici al centro, anche quelli a terra o storditi; al lancio bagna e manda a terra chi è debole all'Acqua, senza fare danno.
+- Fatto a metà, perché dipende dall'All-Out del passo 8: Inchino (Terra) si lancia, ha la sua ricarica e tiene in serbo il raddoppio per la tecnica successiva, che lo consuma; un anello tratteggiato attorno al domatore mostra che è in attesa. Ma la carica dell'All-Out non esiste ancora, quindi per ora non cambia niente. Lo stesso vale per il tratto firma del Kappa (All-Out +20% più in fretta): il numero è nei dati, verrà usato al passo 8.
+- Per trovare il gruppo più fitto l'orda divide lo schermo in riquadri di 3 unità (`density_cell_size` in `data/config/horde.tres`), conta i nemici di ognuno e comunica il punto medio del riquadro più pieno nel segnale che già manda a ogni frame. Nessuna funzione di domanda nuova. L'élite, a cui il design dice che il Kappa dà la precedenza, arriva nella fase 3.
+- La squadra del gioco (`main.tscn`) non cambia. Il Kappa si prova in `scenes/tests/test_kappa.tscn`, con Golem e Kitsune.
+- Verificato da riga di comando: nessun errore di script nelle ventitré scene. Gruppo più fitto: con 12 nemici da una parte, 4 dall'altra e 21 fuori schermo, è quello da 12. Kappa: lo raggiunge in 0,4 secondi e si ferma; se il gruppo si sposta riparte entro un secondo; con il gruppo addosso al domatore resta a 3,5 unità (bordo dell'Attorno); con il gruppo sul bordo dello schermo resta dentro il Campo. Getto: 5 di danno al nemico davanti, 7,5 a quello di Fuoco, 0 a quello di lato, oltre la lunghezza o dietro; bagna e non manda a terra. Gorgo: nessun danno; dopo 1,25 secondi i nemici nel raggio sono tutti contro il centro, compreso quello stordito; dopo 2 secondi finisce e i nemici ripartono. Inchino: valore in serbo da 1 a 2, torna a 1 alla tecnica successiva. Con tasti simulati e immagine vera: Gorgo e Inchino partono coi tasti 1 e 2, 71 nemici ammucchiati nel gorgo dopo un secondo. Ripetute le prove di Driade, Ondina, attacchi base, knockdown, coda e run: invariate (la prova della coda si è fermata una volta su cinque per un clic simulato finito nel posto sbagliato: è un difetto della prova, non del gioco).
+- Numeri proposti e non presi dal design (segnaposto): velocità del Kappa 12, pausa tra gli scatti 1 s; getto danno 5, uno ogni 1,2 secondi, lungo 7 e largo 1; Gorgo velocità di trascinamento 6, ricarica 10 s; Inchino ricarica 12 s; riquadri di 3 unità. Dal design: Gorgo raggio 3,5, gittata 7, durata 2 s; Inchino senza mira e raddoppio; +20%.
+- Prossimo: passo 7, scelta a inizio run della classe del domatore e di 3 mostri su 6.
 
 ## 2026-12-01 — Sprite: script di post-processing e palette (anticipati dalla fase 3)
 

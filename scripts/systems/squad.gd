@@ -106,6 +106,7 @@ var _has_enemies: bool = false
 var _nearest_enemy: Vector2 = Vector2.ZERO
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _strongest_enemy: Vector2 = Vector2(INF, INF)
+var _densest_group: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
@@ -170,6 +171,8 @@ func _process(delta: float) -> void:
 					_update_orbit(i, data, sim_delta)
 				MonsterData.Behavior.PLANT:
 					_update_plant(i, data, sim_delta)
+				MonsterData.Behavior.LUNGE:
+					_update_lunge(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		_world_positions[i] = world
@@ -268,10 +271,11 @@ func on_layout_changed(around_radius: float, field: PackedVector2Array, screen: 
 
 
 ## Da collegare al segnale threat_updated dell'orda.
-func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2) -> void:
+func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2) -> void:
 	_has_enemies = has_enemies
 	_nearest_enemy = nearest_to_tamer
 	_strongest_enemy = strongest_on_screen
+	_densest_group = densest_on_screen
 	for k: int in 4:
 		_side_counts[k] = side_counts[k]
 
@@ -299,8 +303,12 @@ func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
 		_heading_right[i] = 1 - _heading_right[i]
 		waypoint = _random_field_edge_point(_heading_right[i] == 1, data.radius)
 		_waypoints[i] = waypoint
-	var step: float = data.move_speed * sim_delta
-	var keep_out: float = _around_radius + data.radius
+	_offsets[i] = _step_around_circle(offset, waypoint, data.move_speed * sim_delta, _around_radius + data.radius)
+
+
+# Un passo verso la meta senza entrare nel cerchio dell'Attorno: se il cerchio
+# è in mezzo ci scivola attorno.
+func _step_around_circle(offset: Vector2, waypoint: Vector2, step: float, keep_out: float) -> Vector2:
 	var next: Vector2 = offset.move_toward(waypoint, step)
 	if next.length_squared() < keep_out * keep_out:
 		# Il cerchio è in mezzo: il passo viene riportato sul bordo, così scivola.
@@ -312,7 +320,37 @@ func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
 			if tangent.dot(waypoint - offset) < 0.0:
 				tangent = -tangent
 			next = (offset + tangent * step).normalized() * keep_out
-	_offsets[i] = next
+	return next
+
+
+# LUNGE: scatta verso il gruppo di nemici più fitto a schermo, restando nel
+# Campo; arrivato si ferma per una pausa, poi sceglie di nuovo.
+func _update_lunge(i: int, data: MonsterData, sim_delta: float) -> void:
+	var keep_out: float = _around_radius + data.radius
+	if _offsets[i].distance_to(_waypoints[i]) > ARRIVE_DISTANCE:
+		_offsets[i] = _step_around_circle(_offsets[i], _waypoints[i], data.move_speed * sim_delta, keep_out)
+		return
+	_check_timer[i] -= sim_delta
+	if _check_timer[i] > 0.0 or not _densest_group.is_finite():
+		return
+	_check_timer[i] = data.lunge_pause
+	var target: Vector2 = _clamp_to_field(_densest_group - _tamer_pos, data.radius)
+	if target.length_squared() < keep_out * keep_out:
+		# Il gruppo è addosso al domatore: si ferma sul bordo del cerchio, dal suo lato.
+		var side: Vector2 = target if target.length_squared() > 0.0001 else _offsets[i]
+		target = side.normalized() * keep_out
+	_waypoints[i] = target
+
+
+# Il punto del Campo più vicino a quello dato, rientrato di inset dai bordi.
+func _clamp_to_field(point: Vector2, inset: float) -> Vector2:
+	var top: float = _field[0].y + inset
+	var bottom: float = _field[3].y - inset
+	var z: float = clampf(point.y, top, bottom)
+	var along: float = inverse_lerp(_field[0].y, _field[3].y, z)
+	var left: float = lerpf(_field[0].x, _field[3].x, along) + inset
+	var right: float = lerpf(_field[1].x, _field[2].x, along) - inset
+	return Vector2(clampf(point.x, left, right), z)
 
 
 # PATROL_EDGE: corre lungo l'anello del Perimetro verso il centro del lato con
@@ -372,6 +410,13 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * data.base_attack_range
 				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, _base_attack(data))
+				fired = true
+		MonsterData.BaseAttack.JET:
+			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
+			var jet_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			if jet_target.is_finite():
+				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * data.base_attack_range
+				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width, _base_attack(data))
 				fired = true
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
@@ -483,6 +528,10 @@ func _place_all() -> void:
 			MonsterData.Behavior.ORBIT:
 				_orbit_angle[i] = 0.0
 				_offsets[i] = Vector2.from_angle(0.0) * data.orbit_radius
+			MonsterData.Behavior.LUNGE:
+				_check_timer[i] = 0.0
+				_offsets[i] = _clamp_to_field(Vector2(0.0, -(_around_radius + data.radius + 1.0)), data.radius)
+				_waypoints[i] = _offsets[i]
 			MonsterData.Behavior.PLANT:
 				# Timer a zero: al primo frame sceglie subito dove piantarsi.
 				_target_side[i] = 0

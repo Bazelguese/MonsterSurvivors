@@ -22,9 +22,10 @@ signal enemies_defeated(total: int)
 signal tamer_hit(damage: float)
 ## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
 ## quanti ce ne sono verso ogni lato dello schermo
-## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), e dov'è quello con più HP
-## tra quelli a schermo (NO_ENEMY se a schermo non c'è nessuno).
-signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2)
+## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
+## tra quelli a schermo e dov'è il centro del gruppo più fitto a schermo
+## (NO_ENEMY tutti e due se a schermo non c'è nessuno).
+signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
@@ -133,6 +134,18 @@ var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _decoy_active: bool = false
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
+# Gorgo che trascina i nemici: chi è dentro il raggio viene tirato al centro.
+var _vortex_active: bool = false
+var _vortex_center: Vector2 = Vector2.ZERO
+var _vortex_radius: float = 0.0
+var _vortex_speed: float = 0.0
+# Per trovare il gruppo più fitto: lo schermo è diviso in riquadri, e per
+# ognuno si contano i nemici e si sommano le loro posizioni.
+var _density_cols: int = 0
+var _density_rows: int = 0
+var _density_left: float = 0.0
+var _density_count: PackedInt32Array = PackedInt32Array()
+var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
 
 
@@ -440,6 +453,14 @@ func on_decoy_changed(active: bool, center: Vector2, radius: float) -> void:
 	_decoy_radius = radius
 
 
+## Da collegare al segnale vortex_changed del combattimento.
+func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float) -> void:
+	_vortex_active = active
+	_vortex_center = center
+	_vortex_radius = radius
+	_vortex_speed = pull_speed
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -467,6 +488,14 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	_spawn_outline.clear()
 	for c: Vector2 in corners:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
+	# Riquadri per cercare il gruppo più fitto: coprono tutto lo schermo.
+	if config.density_cell_size > 0.0:
+		var widest: float = maxf(absf(corners[1].x), absf(corners[2].x))
+		_density_left = -widest
+		_density_cols = ceili(widest * 2.0 / config.density_cell_size)
+		_density_rows = ceili((_view_bottom_z - _view_top_z) / config.density_cell_size)
+		_density_count.resize(_density_cols * _density_rows)
+		_density_sum.resize(_density_cols * _density_rows)
 
 
 # Il ciclo dell'orda, in tre passate su tutti i nemici:
@@ -488,6 +517,10 @@ func _update_enemies(sim_delta: float) -> void:
 	var decoy_active: bool = _decoy_active
 	var decoy: Vector2 = _decoy_center
 	var decoy_reach_sq: float = _decoy_radius * _decoy_radius
+	var vortex_active: bool = _vortex_active
+	var vortex: Vector2 = _vortex_center
+	var vortex_reach_sq: float = _vortex_radius * _vortex_radius
+	var vortex_step: float = _vortex_speed * sim_delta
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
 		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
@@ -502,6 +535,10 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
+		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito.
+		var pulled: bool = vortex_active and p.distance_squared_to(vortex) <= vortex_reach_sq
+		if pulled:
+			goal = vortex
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
@@ -529,12 +566,20 @@ func _update_enemies(sim_delta: float) -> void:
 				status = kept
 				_status[i] = kept
 				_write_look(i)
-		if _state[i] == STATE_DOWNED:
+		var downed: bool = _state[i] == STATE_DOWNED
+		if downed:
 			# A terra: non avanza, e quando il tempo finisce si rialza.
 			_down_left[i] -= sim_delta
 			if _down_left[i] <= 0.0:
 				_state[i] = STATE_NORMAL
 				_write_look(i)
+		if pulled:
+			# Trascinato verso il centro del gorgo, alla velocità del gorgo.
+			if gap > 0.0 and not being_pushed:
+				p += to_target * (minf(vortex_step, gap) / dist)
+				_pos[i] = p
+		elif downed:
+			pass
 		elif gap > 0.0 and not being_pushed and status & STATUS_STUN == 0:
 			# Chi è stordito non avanza; chi è rallentato avanza più piano.
 			v = to_target * (speed / dist)
@@ -603,6 +648,13 @@ func _update_enemies(sim_delta: float) -> void:
 	var view_widening: float = _view_widening
 	var strongest: Vector2 = NO_ENEMY
 	var strongest_hp: float = 0.0
+	var density_cols: int = _density_cols
+	var density_scale: float = 1.0 / config.density_cell_size if density_cols > 0 else 0.0
+	var density_left: float = _density_left
+	var density_last: int = _density_count.size() - 1
+	if density_cols > 0:
+		_density_count.fill(0)
+		_density_sum.fill(Vector2.ZERO)
 	var paint: bool = _aim_active or _aim_needs_repaint
 	var aimed: int = 0
 	var aimed_weak: int = 0
@@ -638,6 +690,11 @@ func _update_enemies(sim_delta: float) -> void:
 			if _hp[i] > strongest_hp:
 				strongest_hp = _hp[i]
 				strongest = p
+			if density_cols > 0:
+				var box: int = clampi(int((from_tamer.y - view_top) * density_scale) * density_cols \
+						+ clampi(int((from_tamer.x - density_left) * density_scale), 0, density_cols - 1), 0, density_last)
+				_density_count[box] += 1
+				_density_sum[box] += p
 		# Verso quale lato dello schermo sta, visto dal domatore.
 		if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 			if from_tamer.x > 0.0:
@@ -703,7 +760,14 @@ func _update_enemies(sim_delta: float) -> void:
 	_side_counts[1] = right
 	_side_counts[2] = bottom
 	_side_counts[3] = left
-	threat_updated.emit(_count > 0, nearest, _side_counts, strongest)
+	# Il gruppo più fitto: il riquadro con più nemici, e il loro punto medio.
+	var densest: Vector2 = NO_ENEMY
+	var densest_count: int = 0
+	for box: int in _density_count.size():
+		if _density_count[box] > densest_count:
+			densest_count = _density_count[box]
+			densest = _density_sum[box] / densest_count
+	threat_updated.emit(_count > 0, nearest, _side_counts, strongest, densest)
 	if on_screen != _on_screen:
 		_on_screen = on_screen
 		on_screen_count_changed.emit(on_screen)
