@@ -284,3 +284,8 @@ Decisioni di Davide per la fase 2:
 - Numeri proposti e non presi dal design (segnaposto): raggio dell'orbita 2 e velocità 6; bolla danno 4, una al secondo, rimbalzo entro 5 unità; Marea danno 6, ricarica 8 s, spinta 4 unità; Fonte termale danno 8, ricarica 12 s. Dal design: cono di 120 gradi e gittata 5, raggio 2, cura del 15%, 3 Focus, 2 rimbalzi.
 - Da confermare con Davide: il tratto firma dà 3 Focus una volta per tecnica anche se in coda ci sono già tutte e due le tecniche dell'Ondina, e vale anche per la sua seconda tecnica messa dopo la prima. Lo stato "bagnato" dei colpi d'Acqua arriva al passo 5.
 - Prossimo: passo 5, Driade.
+
+## 2026-12-01 — Ambientazione: lezioni delle prime prove con Midjourney
+
+- Fatto: in `docs/AMBIENTAZIONE.md` la sezione "Prove con Midjourney": riferimento di stile (il furetto evoluto, scelto da Davide), risultati della riduzione a 64 px su fondo scuro, sette lezioni per i prompt e la struttura del prompt da riusare.
+- Aperto: il link Midjourney del furetto evoluto va annotato nel documento; lo script di post-processing (pixel chiari sul bordo, ombre) non esiste ancora. Prossimo: ripensare gli elementi, che oggi sono segnaposto.
