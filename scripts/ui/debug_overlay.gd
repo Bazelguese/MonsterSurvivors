@@ -46,6 +46,7 @@ func _process(delta: float) -> void:
 		"F3: mostra / nasconde le zone",
 		"Q: All-Out a carica piena",
 		"F4: riempie la carica dell'All-Out",
+		"L: sale di livello subito",
 		"R: ricomincia",
 	]))
 	_ko_label.visible = _tamer_dead

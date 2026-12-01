@@ -1,0 +1,96 @@
+class_name LevelUpScreen
+extends CanvasLayer
+## La scelta delle carte a ogni livello: il gioco è fermo, si sceglie una
+## carta con il clic o con i tasti 1, 2, 3; il tasto 4 rimescola.
+## Finché è aperta ferma tutti i tasti del gioco.
+
+## Il giocatore ha scelto la carta in questa posizione.
+signal card_picked(index: int)
+## Il giocatore vuole altre carte.
+signal reroll_requested
+
+const CARD_SIZE: Vector2 = Vector2(440.0, 300.0)
+const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9)]
+
+@onready var _screen: Control = %Screen
+@onready var _title: Label = %Title
+@onready var _cards: HBoxContainer = %Cards
+@onready var _reroll: Button = %Reroll
+
+var _open: bool = false
+var _count: int = 0
+var _rerolls_left: int = 0
+
+
+func _ready() -> void:
+	_screen.visible = false
+	_reroll.pressed.connect(_ask_reroll)
+
+
+func _input(event: InputEvent) -> void:
+	if not _open or not event is InputEventKey:
+		return
+	for k: int in _count:
+		if event.is_action_pressed(StringName("technique_%d" % (k + 1))):
+			card_picked.emit(k)
+	if event.is_action_pressed(&"technique_4"):
+		_ask_reroll()
+	# Mentre si sceglie, nessun tasto arriva al gioco.
+	get_viewport().set_input_as_handled()
+
+
+## Da collegare al segnale cards_offered della progressione.
+func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringArray, rerolls_left: int) -> void:
+	for child: Node in _cards.get_children():
+		child.queue_free()
+	_count = cards.size()
+	_rerolls_left = rerolls_left
+	_title.text = "Livello %d: scegli una carta" % level
+	for k: int in cards.size():
+		_cards.add_child(_build_card(k, cards[k], targets[k]))
+	_reroll.text = "[4]  Rimescola (ne restano %d)" % rerolls_left
+	_reroll.disabled = rerolls_left <= 0
+	_open = true
+	_screen.visible = true
+
+
+## Da collegare al segnale level_up_changed della progressione.
+func on_level_up_changed(active: bool) -> void:
+	if not active:
+		_open = false
+		_screen.visible = false
+
+
+func _ask_reroll() -> void:
+	if _open and _rerolls_left > 0:
+		reroll_requested.emit()
+
+
+func _build_card(index: int, data: CardData, target: String) -> Button:
+	var button: Button = Button.new()
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = CARD_SIZE
+	button.pressed.connect(func() -> void: card_picked.emit(index))
+	var box: VBoxContainer = VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 18)
+	box.add_theme_constant_override(&"separation", 14)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	button.add_child(box)
+	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
+	box.add_child(_label(data.display_name, 34, Color.WHITE))
+	box.add_child(_label(target, 22, KIND_COLORS[data.kind]))
+	var text: Label = _label(data.description, 22, Color(1.0, 1.0, 1.0, 0.85))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(text)
+	return button
+
+
+func _label(text: String, size: int, color: Color) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label

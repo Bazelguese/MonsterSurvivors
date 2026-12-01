@@ -31,6 +31,11 @@ var _all_out_bar: ProgressBar
 var _all_out_value: Label
 var _all_out_prompt: Label
 var _class_label: Label
+var _xp_bar: ProgressBar
+var _xp_label: Label
+var _xp: float = -1.0
+var _xp_needed: float = 1.0
+var _xp_level: int = 1
 # Ondate: elemento dominante in corso e annuncio del prossimo, sotto l'orologio.
 var _wave_label: Label
 var _wave_icon: ColorRect
@@ -91,6 +96,15 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 	_reaction_label.text = "%s  x%d" % [reaction.display_name, positions.size()]
 	_reaction_label.add_theme_color_override(&"font_color", reaction.element_a.color.lerp(reaction.element_b.color, 0.5).lightened(0.3))
 	_reaction_left = REACTION_SECONDS
+
+
+## Da collegare al segnale xp_changed della progressione: la barra
+## dell'esperienza in fondo allo schermo.
+func on_xp_changed(xp: float, needed: float, level: int) -> void:
+	_xp = xp
+	_xp_needed = needed
+	_xp_level = level
+	_refresh()
 
 
 ## Da collegare al segnale wave_changed del sistema Run: sotto l'orologio
@@ -192,6 +206,11 @@ func _refresh() -> void:
 		_all_out_bar.value = _all_out_charge
 		_all_out_value.text = "ALL-OUT  %d%s" % [int(_all_out_charge), "   (prossima tecnica x%d)" % int(_all_out_next) if _all_out_next > 1.0 else ""]
 		_all_out_prompt.visible = full
+	_xp_bar.visible = _xp >= 0.0
+	if _xp >= 0.0:
+		_xp_bar.max_value = _xp_needed
+		_xp_bar.value = _xp
+		_xp_label.text = "Livello %d" % _xp_level
 	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
 	_class_label.text = _class_text
 	for k: int in _cooldown_labels.size():
@@ -268,6 +287,28 @@ func _build_all_out() -> void:
 	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_all_out_bar.add_child(_all_out_value)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.show_percentage = false
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_xp_bar.offset_left = -300.0
+	_xp_bar.offset_right = 300.0
+	_xp_bar.offset_top = -32.0
+	_xp_bar.offset_bottom = -12.0
+	var xp_fill: StyleBoxFlat = StyleBoxFlat.new()
+	xp_fill.bg_color = Color(0.55, 0.85, 0.4)
+	_xp_bar.add_theme_stylebox_override(&"fill", xp_fill)
+	var xp_back: StyleBoxFlat = StyleBoxFlat.new()
+	xp_back.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	_xp_bar.add_theme_stylebox_override(&"background", xp_back)
+	_xp_bar.visible = false
+	add_child(_xp_bar)
+	_xp_label = _make_label("Livello 1", 15, Color.WHITE)
+	_xp_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_xp_label.add_theme_constant_override(&"outline_size", 5)
+	_xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_xp_bar.add_child(_xp_label)
 	_wave_label = _corner_label(78.0, 26)
 	_wave_icon = _corner_icon(84.0)
 	_next_label = _corner_label(116.0, 30)
