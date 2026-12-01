@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="6"]
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="7"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="8"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="9"]
 
 [node name="Squad" type="Node3D"]
 script = ExtResource("1")
@@ -15,3 +16,4 @@ monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResou
 monster_scene = ExtResource("6")
 projectile_config = ExtResource("7")
 config = ExtResource("8")
+camera_config = ExtResource("9")

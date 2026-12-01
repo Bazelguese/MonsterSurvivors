@@ -24,8 +24,6 @@ const BURN_TICK: float = 0.25
 const SHIELD_RING_RADIUS: float = 1.1
 ## Secondi reali per cui si vede a terra l'area di un attacco base.
 const FLASH_SECONDS: float = 0.2
-## Raggio dell'anello attorno al domatore mentre l'Inchino aspetta la prossima tecnica.
-const BOOST_RING_RADIUS: float = 1.5
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -40,6 +38,10 @@ var _owners: Array[MonsterData] = []
 
 # Il tratto della Driade: quanto danno in più fanno le tecniche ai rallentati.
 var _slowed_multiplier: float = 1.0
+# Il tratto della Kitsune: quanto vale in più la prima tecnica di una raffica.
+var _first_in_burst_multiplier: float = 1.0
+# Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
+var _burst_first_pending: bool = false
 
 # Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi).
 # Ogni voce: [a, b, misura, colpo di uno scatto, secondi rimasti, secondi
@@ -58,11 +60,6 @@ var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_color: Color = Color.WHITE
-# Inchino: per quanto vale la prossima tecnica nella carica dell'All-Out
-# (1 = niente in attesa). La carica arriva al passo 8 della fase 2: per ora
-# il valore viene solo tenuto, mostrato e consumato.
-var _charge_boost: float = 1.0
-var _charge_boost_color: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -96,28 +93,30 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	var size: float = technique.radius
 	match technique.shape:
 		TechniqueData.Shape.LINE:
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	# La prima tecnica della raffica uscita dalla coda vale di più (Kitsune).
+	var damage_scale: float = 1.0
+	if from_queue and _burst_first_pending:
+		_burst_first_pending = false
+		damage_scale = _first_in_burst_multiplier
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
-	var attack: AttackInfo = AttackInfo.new(technique.damage, technique.type, true)
+	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)
 	attack.downed_multiplier = technique.downed_damage_multiplier
 	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
 		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
-	# La tecnica che parte dopo un Inchino ne consuma l'effetto.
-	if technique.effect != TechniqueData.Effect.ALLOUT_BOOST:
-		_charge_boost = 1.0
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type, technique.shape])
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape])
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -138,8 +137,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			_vortex_color = technique.type.color
 			vortex_changed.emit(true, a, technique.radius, technique.pull_speed)
 		TechniqueData.Effect.ALLOUT_BOOST:
-			_charge_boost = technique.allout_charge_multiplier
-			_charge_boost_color = technique.type.color
+			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
+			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -163,8 +162,16 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
 	_owners = owners
 	_slowed_multiplier = 1.0
+	_first_in_burst_multiplier = 1.0
 	for owner_data: MonsterData in owners:
 		_slowed_multiplier = maxf(_slowed_multiplier, 1.0 + owner_data.slowed_technique_damage_bonus)
+		_first_in_burst_multiplier = maxf(_first_in_burst_multiplier, 1.0 + owner_data.first_in_burst_damage_bonus)
+
+
+## Da collegare al segnale focus_changed del sistema Tempo: quando il Focus si
+## chiude parte la raffica, e la sua prima tecnica è speciale.
+func on_focus_changed(active: bool) -> void:
+	_burst_first_pending = not active
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -222,5 +229,3 @@ func _draw() -> void:
 		GroundShapes.circle(_mesh, _vortex_center, _vortex_radius, _vortex_color, 0.15, 0.9)
 		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * shrink, _vortex_color)
 		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * fposmod(shrink + 0.5, 1.0), _vortex_color)
-	if _charge_boost > 1.0:
-		GroundShapes.dashed_ring(_mesh, _tamer_pos, BOOST_RING_RADIUS, _charge_boost_color, 12)

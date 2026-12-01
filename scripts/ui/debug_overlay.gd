@@ -18,6 +18,8 @@ var _defeated: int = 0
 var _projectiles_active: int = 0
 var _projectile_pool: int = 0
 var _tamer_dead: bool = false
+var _all_out: float = -1.0
+var _all_out_max: float = 0.0
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
 
@@ -34,6 +36,7 @@ func _process(delta: float) -> void:
 		"HP domatore: %d / %d" % [_hp, _max_hp],
 		"sim_speed: %.2f" % _sim_speed,
 		"Focus: %d / %d%s" % [int(_focus), int(_focus_max), "  (aperto)" if _focus_active else ""],
+		"All-Out: %s" % ("%d / %d" % [int(_all_out), int(_all_out_max)] if _all_out >= 0.0 else "non in questa scena"),
 		"Tempo reale: %.1f s" % _real_seconds,
 		"Tempo di gioco: %.1f s" % _sim_seconds,
 		"",
@@ -41,9 +44,17 @@ func _process(delta: float) -> void:
 		"1-6: lancia una tecnica verso il cursore",
 		"F2: aggiunge nemici",
 		"F3: mostra / nasconde le zone",
+		"Q: All-Out a carica piena",
+		"F4: riempie la carica dell'All-Out",
 		"R: ricomincia",
 	]))
 	_ko_label.visible = _tamer_dead
+
+
+## Da collegare al segnale charge_changed del sistema All-Out.
+func on_all_out_charge_changed(charge: float, maximum: float, _next_multiplier: float) -> void:
+	_all_out = charge
+	_all_out_max = maximum
 
 
 ## Da collegare al segnale hp_changed del domatore.

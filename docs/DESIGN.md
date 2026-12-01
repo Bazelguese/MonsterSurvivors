@@ -414,4 +414,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I 4 tipi in ciclo diventano 8 elementi con debolezze scelte a mano, resistenze a specchio e reazioni: vedi Elementi, debolezze e reazioni. Nel codice arriva con un passo dedicato, prima delle classi.
 - I tratti di coppia sono assorbiti dalle reazioni; la quota del 25% delle carte di level-up potenzia le reazioni.
 - Ambientazione e stile sono descritti in `AMBIENTAZIONE.md`.
-- Eccezione al piano approvata da Davide: lo script di post-processing degli sprite e la proposta di palette sono stati anticipati dalla fase 3. Gli sprite non entrano ancora nel gioco.
+- Eccezione al piano approvata da Davide: lo script di post-processing degli sprite e la proposta di palette sono stati anticipati dalla fase 3. Gli sprite sono nel gioco come segnaposto: Salamandra furetto, Kitsune furetto evoluto, Ondina medusa, Kappa medusa evoluta, Golem talpa, Driade talpa evoluta; gli sciami di Fuoco, Acqua e Terra usano le versioni corrotte di furetto, medusa e talpa. Gli altri nemici restano dischi colorati.

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AllOutConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/all_out_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+charge_max = 100.0
+charge_per_technique = 10.0
+gather_seconds = 0.4
+damage_multiplier = 3.0
+downed_multiplier = 2.0
+focus_on_ready = 15.0
+focus_on_launch = 30.0

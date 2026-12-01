@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/techniques/rovi.tres" id="5"]
 [ext_resource type="Resource" path="res://data/techniques/nebbia.tres" id="6"]
+[ext_resource type="Texture2D" uid="uid://c42w3bxtwqbxb" path="res://art/sprites/talpa_evoluta.png" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -17,6 +18,9 @@ zone = 2
 behavior = 4
 move_speed = 6.0
 radius = 0.5
+sprite = ExtResource("7")
+sprite_size = 1.6
+sprite_faces_right = true
 techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_attack_kind = 5
 base_damage = 3.0

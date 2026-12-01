@@ -45,6 +45,15 @@ const RETRY_INTERVAL: float = 0.1
 ## PLANT: quanto resta lontano dagli angoli quando sceglie dove piantarsi
 ## (quota della lunghezza del lato).
 const PLANT_SIDE_MARGIN: float = 0.15
+## All-Out: a che distanza dal domatore si raccolgono i mostri, e a che
+## velocità ci corrono (unità al secondo).
+const GATHER_DISTANCE: float = 1.0
+const GATHER_SPEED: float = 45.0
+## Con uno sprite, l'anello del secondo tipo sta a terra (altezza nella scala del mostro).
+const RING_GROUND_HEIGHT: float = 0.1
+## Gli sprite guardano verso dove va il mostro: la direzione cambia solo se in un
+## frame si sposta in orizzontale di più di tanto (unità).
+const FACING_MIN_STEP: float = 0.002
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -53,6 +62,8 @@ const PLANT_SIDE_MARGIN: float = 0.15
 @export var wait_for_choice: bool = false
 ## La scena segnaposto usata per disegnare ogni mostro.
 @export var monster_scene: PackedScene
+## Per inclinare gli sprite dei mostri come la camera (niente billboard).
+@export var camera_config: CameraConfig
 ## Il proiettile dell'attacco base: da qui si legge la gittata.
 @export var projectile_config: ProjectileConfig
 ## L'orda a cui chiedere qual è il nemico più vicino a un mostro.
@@ -61,6 +72,7 @@ const PLANT_SIDE_MARGIN: float = 0.15
 @export var config: SquadConfig
 
 var _views: Array[Node3D] = []
+var _view_sprites: Array[Sprite3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
 var _world_positions: PackedVector2Array = PackedVector2Array()  # posizione nel mondo
 var _waypoints: PackedVector2Array = PackedVector2Array()  # ZIGZAG: punto d'arrivo
@@ -70,6 +82,7 @@ var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato sce
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
 var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT: a che punto del giro è
+var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
@@ -97,6 +110,7 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 
 # Forme delle zone, ricevute dal sistema delle zone.
 var _is_set_up: bool = false
+var _gather_left: float = 0.0  # secondi di gioco in cui la squadra resta raccolta al centro
 var _layout_ready: bool = false
 var _needs_placement: bool = false
 var _around_radius: float = 0.0
@@ -139,6 +153,7 @@ func _setup() -> void:
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
 	_orbit_angle.resize(count)
+	_counter_timer.resize(count)
 	_held.resize(count)
 	_hold_position.resize(count)
 	_dashing.resize(count)
@@ -148,6 +163,7 @@ func _setup() -> void:
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
+		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		for technique: TechniqueData in data.techniques:
 			_techniques.append(technique)
 			_technique_owner.append(i)
@@ -169,8 +185,18 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_cooldowns(sim_delta)
 	_update_queue(sim_delta)
+	if _gather_left > 0.0:
+		_gather_left -= sim_delta
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
+		if _gather_left > 0.0 and _held[i] == 0:
+			# All-Out: tutti attorno al domatore, a cerchio; niente attacchi base intanto.
+			var spot: Vector2 = Vector2.from_angle(TAU * i / monsters.size() - PI * 0.5) * GATHER_DISTANCE
+			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
+			var gathered: Vector2 = _tamer_pos + _offsets[i]
+			_views[i].global_position = Vector3(gathered.x, 0.0, gathered.y)
+			_world_positions[i] = gathered
+			continue
 		if _held[i] == 1:
 			if _dashing[i] == 1:
 				# Scatto: percorre la linea fino in fondo, poi torna libero.
@@ -196,6 +222,10 @@ func _process(delta: float) -> void:
 					_update_lunge(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
+		var step_x: float = world.x - _world_positions[i].x
+		if absf(step_x) > FACING_MIN_STEP:
+			_view_sprites[i].flip_h = (step_x > 0.0) != data.sprite_faces_right
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	monster_positions_changed.emit(_world_positions)
@@ -244,6 +274,26 @@ func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
 		return
 	_hold_position[monster] = _world_positions[monster]
 	_launch(slot, a, b, false)
+
+
+## Da collegare al segnale damaged del domatore. Tratto firma del Golem: chi
+## ha un contrattacco risponde con un'onda d'urto attorno a sé, se è pronto.
+func on_tamer_damaged(_amount: int) -> void:
+	if not _is_set_up or _run_over:
+		return
+	for i: int in monsters.size():
+		var data: MonsterData = monsters[i]
+		if data.counter_cooldown <= 0.0 or _counter_timer[i] > 0.0 or _gather_left > 0.0:
+			continue
+		_counter_timer[i] = data.counter_cooldown
+		var origin: Vector2 = _world_positions[i]
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.counter_radius, AttackInfo.new(data.counter_damage, data.primary_type, false))
+
+
+## Da collegare al segnale gather_requested del sistema All-Out: la squadra
+## si raccoglie al centro per tanti secondi, poi ognuno torna nella sua zona.
+func on_gather_requested(seconds: float) -> void:
+	_gather_left = seconds
 
 
 ## Da collegare al segnale run_ended del sistema Run: a run finita non si lancia più.
@@ -330,6 +380,11 @@ func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
 # Un passo verso la meta senza entrare nel cerchio dell'Attorno: se il cerchio
 # è in mezzo ci scivola attorno.
 func _step_around_circle(offset: Vector2, waypoint: Vector2, step: float, keep_out: float) -> Vector2:
+	var from_center: float = offset.length()
+	if from_center < keep_out - 0.01:
+		# È dentro il cerchio (ci era entrato per l'All-Out): prima esce dritto.
+		var outward: Vector2 = offset / from_center if from_center > 0.001 else Vector2.UP
+		return offset + outward * minf(step, keep_out - from_center)
 	var next: Vector2 = offset.move_toward(waypoint, step)
 	if next.length_squared() < keep_out * keep_out:
 		# Il cerchio è in mezzo: il passo viene riportato sul bordo, così scivola.
@@ -416,6 +471,7 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # Attacco base automatico: quando il tempo di ricarica è finito e c'è un
 # bersaglio, il mostro attacca nel modo scritto nei suoi dati.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	_counter_timer[i] = maxf(_counter_timer[i] - sim_delta, 0.0)
 	_attack_timer[i] -= sim_delta
 	if _attack_timer[i] > 0.0 or horde == null:
 		return
@@ -590,16 +646,31 @@ func _point_on_loop(distance: float) -> Vector2:
 	return _loop[0]
 
 
-# Sfera del colore del primo tipo, anello del secondo, alone bianco a terra.
+# Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del
+# secondo tipo e alone bianco a terra, che lo distingue dall'orda.
 func _build_view(data: MonsterData) -> Node3D:
 	var view: Node3D = monster_scene.instantiate()
 	view.name = data.display_name
 	view.scale = Vector3.ONE * data.radius
-	var body_material: StandardMaterial3D = StandardMaterial3D.new()
-	body_material.albedo_color = data.primary_type.color
-	(view.get_node("Body") as MeshInstance3D).material_override = body_material
+	var ring: MeshInstance3D = view.get_node("Ring") as MeshInstance3D
 	var ring_material: StandardMaterial3D = StandardMaterial3D.new()
 	ring_material.albedo_color = data.secondary_type.color
-	(view.get_node("Ring") as MeshInstance3D).material_override = ring_material
+	ring.material_override = ring_material
+	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
+	if data.sprite != null:
+		# Il riquadro guarda la camera fissa con la sua stessa inclinazione e
+		# appoggia i piedi a terra; l'anello scende a terra attorno ai piedi.
+		var sprite: Sprite3D = view.get_node("Sprite") as Sprite3D
+		sprite.texture = data.sprite
+		sprite.offset = Vector2(0.0, data.sprite.get_height() * 0.5)
+		sprite.pixel_size = data.sprite_size / data.sprite.get_height() / data.radius
+		sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+		sprite.visible = true
+		body.visible = false
+		ring.position.y = RING_GROUND_HEIGHT
+	else:
+		var body_material: StandardMaterial3D = StandardMaterial3D.new()
+		body_material.albedo_color = data.primary_type.color
+		body.material_override = body_material
 	add_child(view)
 	return view

@@ -50,6 +50,16 @@ const STATUS_STUN: int = 2
 const STATUS_WET: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
+## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
+## partenza grigia (SPRITE_TINT). Scurirla vuol dire "a terra", schiarirla verso
+## il bianco vuol dire "evidenziato in mira": lo shader legge di quanto è
+## cambiata. L'alfa dice quale sprite della pila usare (1 = nessuno, disco).
+const SPRITE_TINT: float = 0.5
+const SPRITE_LAYER_STEP: float = 1.0 / 32.0
+const MAX_SPRITE_LAYERS: int = 31
+## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
+## muove in orizzontale più veloce di così (unità al secondo).
+const FACING_MIN_SPEED: float = 0.1
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -78,6 +88,7 @@ var _contact_dps: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
+var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
@@ -121,6 +132,11 @@ var _aim_size: float = 0.0
 var _aim_count: int = -1
 var _type_colors: PackedColorArray = PackedColorArray()
 var _ring_colors: PackedColorArray = PackedColorArray()
+# Metà del lato del quad di ogni specie: il raggio per i dischi, metà dello
+# sprite per chi ce l'ha.
+var _kind_draw_half: PackedFloat32Array = PackedFloat32Array()
+var _kind_is_sprite: PackedByteArray = PackedByteArray()  # 1 se la specie ha uno sprite
+var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno guarda a destra
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
 
@@ -161,6 +177,7 @@ func _ready() -> void:
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
+	_facing_right.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
@@ -171,9 +188,23 @@ func _ready() -> void:
 	_grid = SpatialGrid.new(arena.size, config.grid_cell_size, config.capacity)
 	for k: int in type_chart.cycle.size():
 		_type_bit[type_chart.cycle[k]] = 1 << k
+	var sprite_images: Array[Image] = []
 	for data: EnemyData in enemy_types:
-		_type_colors.append(data.color)
-		_ring_colors.append(data.ring_color)
+		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			sprite_images.append(_sprite_image(data.sprite))
+			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
+			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
+			_type_colors.append(tint)
+			_ring_colors.append(tint)
+			_kind_draw_half.append(data.sprite_size * 0.5)
+			_kind_is_sprite.append(1)
+			_kind_faces_right.append(1 if data.sprite_faces_right else 0)
+		else:
+			_type_colors.append(data.color)
+			_ring_colors.append(data.ring_color)
+			_kind_draw_half.append(data.radius)
+			_kind_is_sprite.append(0)
+			_kind_faces_right.append(0)
 		var weak_bits: int = 0
 		for attack: TypeData in type_chart.cycle:
 			if type_chart.hits_weakness(attack, data.types):
@@ -192,6 +223,22 @@ func _ready() -> void:
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
 	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
+	if not sprite_images.is_empty():
+		var stack: Texture2DArray = Texture2DArray.new()
+		stack.create_from_images(sprite_images)
+		var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
+		material.set_shader_parameter(&"sprites", stack)
+
+
+# Le immagini della pila devono essere tutte nello stesso formato, senza mipmap.
+func _sprite_image(texture: Texture2D) -> Image:
+	var image: Image = texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.clear_mipmaps()
+	image.convert(Image.FORMAT_RGBA8)
+	return image
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -231,6 +278,8 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
 		_status[i] = 0
+		# Nasce guardando verso il domatore.
+		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
 		_wet_left[i] = 0.0
@@ -246,7 +295,7 @@ func spawn(amount: int, type_index: int = -1) -> void:
 # ogni volta che cambia stato. La posizione invece si aggiorna a ogni frame.
 func _write_look(i: int) -> void:
 	var kind: int = _type[i]
-	var r: float = _radius[i]
+	var r: float = _kind_draw_half[kind]
 	var downed: bool = _state[i] == STATE_DOWNED
 	var squash: float = DOWNED_SQUASH if downed else 1.0
 	var dim: float = DOWNED_DIM if downed else 1.0
@@ -403,6 +452,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
 	var half_angle: float = deg_to_rad(size) * 0.5
+	# Una linea o un cono senza lunghezza non colpisce nessuno (senza questa
+	# guardia, non avendo direzione, prenderebbe tutti).
+	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
+		return
 	var wet_seconds: float = attack.attack_type.wet_seconds if attack.attack_type != null else 0.0
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0 or wet_seconds > 0.0
 	for i: int in _count:
@@ -437,6 +490,24 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
 			_knock[i] = away * attack.knockback
+	if knocked_down > 0:
+		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+
+
+## Da collegare al segnale screen_damage_requested del sistema All-Out: toglie
+## HP a ogni nemico dentro il terreno inquadrato.
+func on_screen_damage_requested(attack: AttackInfo) -> void:
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var knocked_down: int = 0
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var from_tamer: Vector2 = _pos[i] - _tamer_pos
+		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
+				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
+			continue
+		if _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+			knocked_down += 1
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 
@@ -707,7 +778,7 @@ func _update_enemies(sim_delta: float) -> void:
 			top += 1
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
-		_buffer[b + 11] = p.y + up_z * r * (DOWNED_SQUASH if downed else 1.0)
+		_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -746,6 +817,14 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = ring.r
 			_buffer[b + 17] = ring.g
 			_buffer[b + 18] = ring.b
+		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
+		var sprite_kind: int = _type[i]
+		if _kind_is_sprite[sprite_kind] == 1:
+			var vx: float = _vel[i].x
+			if absf(vx) > FACING_MIN_SPEED:
+				_facing_right[i] = 1 if vx > 0.0 else 0
+			# Si specchia quando la direzione è diversa da quella del disegno.
+			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count:
 		_aim_count = aimed
@@ -793,6 +872,7 @@ func _remove_dead() -> void:
 		_down_left[i] = _down_left[last]
 		_knock[i] = _knock[last]
 		_status[i] = _status[last]
+		_facing_right[i] = _facing_right[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]
