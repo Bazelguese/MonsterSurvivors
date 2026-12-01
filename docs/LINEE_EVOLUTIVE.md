@@ -12,7 +12,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | --- | --- | --- | --- | --- |
 | Fuoco | Furetto | Corpo lungo e sottile, muso a punta, coda di fiamma | Più code, fiamme sulle zampe | Volpe a più code di fuoco (Vulpix/Ninetales); fiamme sul collo (Quilava) |
 | Acqua | Medusa | Cupola tonda, tentacoli, fluttua senza gambe | Tentacoli più lunghi, bordo a onda | Tentacoli a mantello e corona (Jellicent); sfere rosse (Tentacruel) |
-| Terra | Talpa-geode | Testa e zampe di talpa pelose, corpo di pietra tondo, occhi chiusi | Il geode si crepa e si apre, i cristalli escono | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
+| Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
 | Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
@@ -118,19 +118,20 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 | | Stadio 1 | Stadio 2 | Stadio 3 |
 | --- | --- | --- | --- |
 | **Sagoma** | Una palla di pietra appoggiata a terra, con testa e manone che spuntano | Una talpa bassa a quattro zampe, col corpo peloso fuori dalla pietra | Bassa e larga, con una corona di cristalli che sale dalla schiena |
-| **Il geode** | Chiuso, liscio | Diventato uno scudo che copre solo la schiena, con una crepa e pochi cristalli | Lo scudo si spacca, i cristalli escono a corona |
+| **Il geode** | Chiuso, liscio: il cucciolo ci sta dentro | Diventato uno scudo che copre solo la schiena, con una crepa e pochi cristalli | Lo scudo cresce fino a chiudere tutto il corpo in un unico geode, coi cristalli a corona |
 | **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni con le punte di pietra | Pale di pietra enormi |
-| **Muso** | A punta, naso rosa | **A trivella, di pietra** | Trivella più grande |
-| **Racconto** | Un sasso che ha messo fuori la testa | È uscita dal sasso e se lo porta sulla schiena; scava col muso | Il tesoro dentro è venuto fuori |
+| **Muso** | A punta, naso rosa | **A trivella, di pietra** | **La trivella occupa tutta la faccia** |
+| **Occhi** | Chiusi a mezzaluna | Chiusi | **Aperti e agguerriti**, alla base della trivella |
+| **Racconto** | Un sasso che ha messo fuori la testa | È uscita dal sasso e se lo porta sulla schiena; scava col muso | La pietra l'ha ricoperta tutta: ora è un geode che scava, e apre gli occhi per combattere |
 
 - **Sempre bassa a terra:** la talpa vive scavando, quindi non si alza mai in piedi. La sagoma cresce in una direzione sola: palla, ovale basso, poi larga con la corona di cristalli (prima versione dello stadio 2 in piedi, scartata da Davide: in piedi e poi di nuovo a quattro zampe non ha senso).
-- **Stadio 2 (deciso da Davide il 2026-12-01):** il corpo non è più tutto geode, la pietra resta solo sulla schiena come uno scudo; il muso è a trivella. Rischio somiglianze alto: Drilbur ed Excadrill sono talpe con la trivella. Lo stadio 1 tiene il muso a punta col naso rosa; la trivella compare allo stadio 2 e allo stadio 3 resta, più grande (Davide, 2026-12-01).
-- **Il dettaglio che si legge a 64 px:** il geode chiuso, crepato, aperto. Come gli anelli del lemure, un solo segno dice lo stadio.
-- **Occhi sempre chiusi, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure). Chiusi si leggono come un sorriso.
+- **Stadio 2 e 3 (decisi da Davide il 2026-12-01):** allo stadio 2 il corpo esce dal geode, che resta solo sulla schiena come uno scudo, e il muso diventa una trivella; allo stadio 3 lo scudo ricopre tutto il corpo in un unico geode coi cristalli, la trivella occupa tutta la faccia e gli occhi si aprono. Lo stadio 1 tiene il muso a punta col naso rosa. Rischio somiglianze alto: Drilbur ed Excadrill sono talpe con la trivella; allo stadio 3, tutto di pietra, anche Geodude e i mostri di roccia.
+- **Cosa si legge a 64 px:** la pietra (palla chiusa, scudo sulla schiena, geode intero con la corona di cristalli) e il muso (punta, trivella, trivella che è tutta la faccia).
+- **Occhi chiusi negli stadi 1 e 2, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure); chiusi si leggono come un sorriso. **Allo stadio 3 si aprono, agguerriti** (Davide, 2026-12-01): devono essere grandi abbastanza da vedersi a 64 px.
 - **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
-- **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia e la faccia sulla roccia: per questo la faccia sta solo sulla testa pelosa, mai sulla pietra); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli). E come prima: niente trivelle (Drilbur, Excadrill), niente buche (Diglett), niente guscio da tartaruga.
+- **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli); Drilbur ed Excadrill (talpe con la trivella). Niente buche (Diglett), niente guscio da tartaruga.
 - **Per le pose, più avanti:** da ferma i cristalli brillano a turno; il lancio è un colpo d'artigli a terra; il cucciolo può rotolare come un sasso.
-- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), gli occhi aperti, tanti.
+- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
 
 **Stadio 1**
 
@@ -147,7 +148,7 @@ young earth mole monster, on all fours low to the ground, furry brown body, a st
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-adult earth mole monster, crouched low and wide, the stone geode shield on its back is split open with a crown of large golden-ochre crystals bursting out, furry brown mole head with a big drill-shaped stone snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+adult earth mole monster, crouched low and wide, its whole body is one big stone geode with a crown of large golden-ochre crystals bursting out of the back, its whole face is a huge stone drill, two fierce open eyes at the base of the drill, huge stone shovel claws, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
