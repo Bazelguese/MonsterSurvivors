@@ -67,6 +67,10 @@ var _launch_timer: float = 0.0
 # Mostri fermi perché hanno una tecnica in coda: 1 = fermo, e dove (nel mondo).
 var _held: PackedByteArray = PackedByteArray()
 var _hold_position: PackedVector2Array = PackedVector2Array()
+# Mostri che stanno percorrendo la linea di uno scatto: fin dove e a che velocità.
+var _dashing: PackedByteArray = PackedByteArray()
+var _dash_target: PackedVector2Array = PackedVector2Array()
+var _dash_speed: PackedFloat32Array = PackedFloat32Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -98,6 +102,9 @@ func _ready() -> void:
 	_attack_timer.resize(count)
 	_held.resize(count)
 	_hold_position.resize(count)
+	_dashing.resize(count)
+	_dash_target.resize(count)
+	_dash_speed.resize(count)
 	var owners: Array[MonsterData] = []
 	for i: int in count:
 		var data: MonsterData = monsters[i]
@@ -124,6 +131,12 @@ func _process(delta: float) -> void:
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
 		if _held[i] == 1:
+			if _dashing[i] == 1:
+				# Scatto: percorre la linea fino in fondo, poi torna libero.
+				_hold_position[i] = _hold_position[i].move_toward(_dash_target[i], _dash_speed[i] * sim_delta)
+				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
+					_dashing[i] = 0
+					_held[i] = 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
 		else:
@@ -310,10 +323,17 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_slots.remove_at(0)
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
-	_held[monster] = 0
+	var technique: TechniqueData = _techniques[slot]
+	if technique.effect == TechniqueData.Effect.DASH:
+		# Resta "tenuto" ancora un attimo: il tempo di percorrere la linea.
+		_dashing[monster] = 1
+		_dash_target[monster] = b
+		_dash_speed[monster] = technique.dash_speed
+	else:
+		_held[monster] = 0
 	_start_cooldown(slot)
 	technique_queue_changed.emit(_queue_slots)
-	technique_launched.emit(slot, _techniques[slot], _hold_position[monster], a, b)
+	technique_launched.emit(slot, technique, _hold_position[monster], a, b)
 
 
 # Fa partire la ricarica di una tecnica appena lanciata.

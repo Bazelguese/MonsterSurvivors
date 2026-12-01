@@ -106,7 +106,7 @@ Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s
 3. Ruota delle tecniche in Focus. **Fatto.**
 4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area. **Fatto.**
 5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra. **Fatto.**
-6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia.
+6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia. **Fatto.**
 7. Lancio diretto fuori dal Focus, in tempo reale.
 8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus.
 9. Gate: 10 run di Davide.
@@ -171,3 +171,13 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Aperto: le tecniche partono ma non fanno ancora niente (passo 6). Se il domatore si sposta mentre un mostro è fermo in attesa del lancio, il mostro resta dov'è e poi rientra nella sua zona; la Kitsune rientra sull'anello di corsa.
 - Senza risposta da Davide, servono al passo 6: scudo di Corteccia (proposto: blocca tutto il danno per 3 s), Eruzione col solo danno normale.
 - Prossimo: passo 6, gli effetti delle tecniche, due per volta.
+
+## 2026-12-01 — Fase 1, passo 6: gli effetti delle tecniche
+
+- Fatto: sistema Combattimento (`scripts/systems/combat.gd`), che riceve il lancio dalla squadra e applica l'effetto chiedendo a orda e domatore con dei segnali. Frana ed Eruzione: danno a tutti i nemici che toccano il cerchio. Colata: danno sulla linea, poi striscia di terreno ardente per 4 secondi di gioco che colpisce a scatti ogni 0,25 s. Scatto di volpe: danno sulla linea e la Kitsune la percorre a 40 unità al secondo, poi torna nella sua zona. Inganno: per 3 secondi i nemici dentro il raggio vanno verso l'illusione invece che verso il domatore. Corteccia: per 3 secondi il domatore non prende danno e ha un anello verde attorno. Gli effetti che durano sono disegnati a terra. Il disegno di cerchi e strisce è ora in un posto solo (`scripts/ui/ground_shapes.gd`), usato da mira e combattimento. Scena di prova: `scenes/tests/test_combat.tscn`.
+- Deciso da Davide: lo scudo di Corteccia blocca tutto il danno per 3 secondi; Eruzione fa solo il danno normale finché non esistono i nemici a terra.
+- I sei effetti sono stati fatti e provati insieme, non due per volta come diceva il piano, perché passano tutti dallo stesso sistema.
+- Verificato da riga di comando: nessun errore di script nelle quindici scene. Frana: 56 nemici nell'area, 56 sconfitti. Eruzione: 55 su 55. Colata: 38 nella linea, 5 sconfitti subito (quelli già feriti), 40 dopo un secondo, 70 in tutto contando chi entra nella striscia; la striscia si spegne dopo 4 secondi. Scatto di volpe: 24 su 24, Kitsune in fondo alla linea in 0,24 secondi e poi libera. Inganno: i nemici vicini al centro passano da 8 a 15 in 1,5 secondi e l'illusione si spegne dopo 3. Corteccia: 12 HP persi in un secondo senza scudo, 0 in 2,5 secondi con lo scudo, di nuovo 12 dopo.
+- Numeri proposti e non presi dal design: velocità dello scatto 40 unità al secondo; scatto del terreno ardente ogni 0,25 s.
+- Aperto: nessun effetto visivo sui nemici colpiti ma non uccisi; lo Scatto di volpe fa tutto il danno all'istante del lancio, non man mano che la Kitsune passa; i nemici attirati dall'Inganno non fanno niente all'illusione, ci si ammassano attorno.
+- Prossimo: passo 7, lancio diretto fuori dal Focus. Serve decidere i tasti: il design dice "tasti 1-2-3" ma le tecniche sono 6.

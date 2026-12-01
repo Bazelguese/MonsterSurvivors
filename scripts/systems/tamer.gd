@@ -12,6 +12,7 @@ signal died
 var hp: int = 0
 var _sim_speed: float = 1.0
 var _focus_active: bool = false
+var _shielded: bool = false
 # Il danno arriva a frazioni (tot al secondo): si toglie un HP ogni volta che
 # le frazioni accumulate fanno un punto intero.
 var _pending_damage: float = 0.0
@@ -47,7 +48,7 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 
 ## Da collegare al segnale tamer_hit dell'orda.
 func take_damage(amount: float) -> void:
-	if hp <= 0:
+	if hp <= 0 or _shielded:
 		return
 	_pending_damage += amount
 	var whole: int = int(_pending_damage)
@@ -63,3 +64,9 @@ func take_damage(amount: float) -> void:
 ## Da collegare al segnale focus_changed del sistema Tempo.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
+
+
+## Da collegare al segnale shield_changed del combattimento: con lo scudo
+## acceso il domatore non prende danno.
+func on_shield_changed(active: bool) -> void:
+	_shielded = active
