@@ -108,7 +108,7 @@ Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s
 5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra. **Fatto.**
 6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia. **Fatto.**
 7. Lancio diretto fuori dal Focus, in tempo reale. **Fatto.**
-8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus.
+8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus. **Fatto.**
 9. Gate: 10 run di Davide.
 
 Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
@@ -189,3 +189,12 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Verificato da riga di comando: nessun errore di script nelle sedici scene; tutti e sei i tasti lanciano la tecnica giusta; Frana cade esattamente sul cursore, Eruzione oltre la gittata si ferma a 6 unità; il Focus resta a 100 dopo sei lanci; una tecnica in ricarica non riparte; a Focus aperto i tasti non lanciano. Ripetute le prove di mira, coda ed effetti: invariate.
 - Aperto: fuori dal Focus non c'è nessuna anteprima dell'area prima del lancio, si vede solo il lampo quando parte. Con il lancio gratis e la ricarica come unico limite, il Focus serve soprattutto a mirare con calma e a decidere l'ordine: da tenere d'occhio per il gate.
 - Prossimo: passo 8, run di prova e file di log. Vanno proposti a Davide durata e ondate delle run.
+
+## 2026-12-01 — Fase 1, passo 8: run di prova e registro
+
+- Fatto: il sistema Run ora ha orologio, ondate e fine. Le ondate sono in `data/waves/prova_fase_1.tres`: run da 5 minuti di gioco, nemici tutti uguali che nascono di continuo, da 1,5 a 6 al secondo, con un tetto di 300 vivi. La run finisce per KO (sconfitta) o a tempo scaduto (sopravvissuto); a quel punto il gioco si ferma, non si possono più aprire il Focus né lanciare tecniche, e R ne comincia un'altra. L'HUD mostra l'orologio in alto a destra. Nuovo registro di playtest (`scripts/ui/playtest_log.gd`): a fine run mostra un riepilogo a schermo, lo stampa nel pannello Output e lo aggiunge al file `registro.txt` nella cartella utente di Godot (il percorso esatto compare nell'Output). Nel riepilogo: esito e durata, quante volte è stato aperto il Focus e quante con almeno una tecnica, ogni quanti secondi reali in media viene usato (con il confronto con il bersaglio del gate, 15-30 s), quota di tempo con il Focus aperto, aperture al minuto, tecniche dalla coda e con i tasti, nemici sconfitti. Scena di prova: `scenes/tests/test_run.tscn`.
+- Deciso da Davide: run da 5 minuti, ondate da 1,5 a 6 al secondo con tetto 300, niente boss, contenuto del registro.
+- Scelte tecniche: l'orologio della run segue il tempo di gioco, quindi a Focus aperto rallenta, e il registro riporta anche la durata reale. Il Focus "usato" conta solo le aperture in cui è stata confermata almeno una tecnica. Nella scena di gioco i 50 nemici iniziali non nascono più: ci pensano le ondate. Le scene di prova senza run restano come prima, con i 50 nemici e F2.
+- Verificato da riga di comando: nessun errore di script nelle diciassette scene; nei primi 4 secondi nascono 6 nemici (attesi 6); il tetto dei vivi viene rispettato; a tempo scaduto `sim_speed` va a 0, compare il riepilogo, Spazio e i tasti non fanno più niente e i nemici non si muovono; con 3 aperture (una a vuoto), 3 tecniche dalla coda e 2 con i tasti il riepilogo riporta esattamente quei numeri; il KO chiude la run come sconfitta; R fa ripartire una run nuova; le due run finiscono nello stesso file.
+- Aperto: l'equilibrio delle ondate non è stato provato da un giocatore, solo misurato. È il primo numero da ritoccare se le run risultano troppo facili o troppo dure.
+- Prossimo: passo 9, il gate. Servono 10 run di Davide e il contenuto del registro.

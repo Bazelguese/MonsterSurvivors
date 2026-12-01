@@ -14,10 +14,13 @@
 [ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://scenes/aim_preview.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/playtest_log.tscn" id="17"]
+[ext_resource type="Resource" path="res://data/waves/prova_fase_1.tres" id="18"]
 
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
+wave = ExtResource("18")
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
 
@@ -30,6 +33,7 @@
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 horde = NodePath("../Horde")
@@ -44,6 +48,8 @@ horde = NodePath("../Horde")
 [node name="Hud" parent="." instance=ExtResource("13")]
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
+
+[node name="PlaytestLog" parent="." instance=ExtResource("17")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
@@ -102,3 +108,16 @@ horde = NodePath("../Horde")
 [connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="AimPreview" method="on_focus_changed"]
 [connection signal="technique_cast_requested" from="AimPreview" to="Squad" method="on_technique_cast_requested"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="RunSystem" method="on_sim_speed_changed"]
+[connection signal="enemy_count_changed" from="Horde" to="RunSystem" method="on_enemy_count_changed"]
+[connection signal="died" from="Tamer" to="RunSystem" method="on_tamer_died"]
+[connection signal="spawn_requested" from="RunSystem" to="Horde" method="on_spawn_requested"]
+[connection signal="run_clock_changed" from="RunSystem" to="Hud" method="on_run_clock_changed"]
+[connection signal="run_ended" from="RunSystem" to="TimeSystem" method="on_run_ended"]
+[connection signal="run_ended" from="RunSystem" to="Squad" method="on_run_ended"]
+[connection signal="run_ended" from="RunSystem" to="PlaytestLog" method="on_run_ended"]
+[connection signal="focus_changed" from="TimeSystem" to="PlaytestLog" method="on_focus_changed"]
+[connection signal="technique_queued" from="Squad" to="PlaytestLog" method="on_technique_queued"]
+[connection signal="technique_unqueued" from="Squad" to="PlaytestLog" method="on_technique_unqueued"]
+[connection signal="technique_launched" from="Squad" to="PlaytestLog" method="on_technique_launched"]
+[connection signal="enemies_defeated" from="Horde" to="PlaytestLog" method="on_enemies_defeated"]

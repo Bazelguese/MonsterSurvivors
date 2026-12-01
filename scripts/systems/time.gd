@@ -19,6 +19,7 @@ signal focus_amount_changed(amount: float, maximum: float)
 var sim_speed: float = 1.0
 var focus: float = 0.0
 var focus_active: bool = false
+var _run_over: bool = false
 
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"focus"):
+	if event.is_action_pressed(&"focus") and not _run_over:
 		_set_focus_active(not focus_active)
 
 
@@ -52,6 +53,16 @@ func on_technique_queued() -> void:
 func on_technique_unqueued() -> void:
 	focus = minf(focus + config.focus_cost_per_technique, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale run_ended del sistema Run: il gioco si ferma del
+## tutto e il Focus non si apre più.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	_run_over = true
+	if focus_active:
+		focus_active = false
+		focus_changed.emit(false)
+	_set_sim_speed(0.0)
 
 
 func _set_focus_active(active: bool) -> void:

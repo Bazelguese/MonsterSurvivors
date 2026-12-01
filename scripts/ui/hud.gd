@@ -8,6 +8,7 @@ extends CanvasLayer
 @onready var _value: Label = %FocusValue
 @onready var _veil: ColorRect = %FocusVeil
 @onready var _slots: HBoxContainer = %TechniqueSlots
+@onready var _clock: Label = %RunClock
 
 # I segnali possono arrivare prima che l'HUD sia pronto: i valori si tengono
 # qui e si mostrano appena possibile.
@@ -18,6 +19,8 @@ var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
+var _run_elapsed: float = -1.0
+var _run_duration: float = 0.0
 var _cooldown_labels: Array[Label] = []
 
 
@@ -54,6 +57,13 @@ func on_technique_cooldowns_changed(remaining: PackedFloat32Array) -> void:
 	_refresh()
 
 
+## Da collegare al segnale run_clock_changed del sistema Run.
+func on_run_clock_changed(elapsed: float, duration: float) -> void:
+	_run_elapsed = elapsed
+	_run_duration = duration
+	_refresh()
+
+
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots
@@ -67,6 +77,9 @@ func _refresh() -> void:
 	_bar.value = _amount
 	_value.text = "FOCUS  %d" % int(_amount)
 	_veil.visible = _active
+	_clock.visible = _run_elapsed >= 0.0
+	if _run_elapsed >= 0.0:
+		_clock.text = "%d:%02d / %d:%02d" % [int(_run_elapsed) / 60, int(_run_elapsed) % 60, int(_run_duration) / 60, int(_run_duration) % 60]
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
