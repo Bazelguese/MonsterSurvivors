@@ -26,6 +26,7 @@ var _direct: int = 0
 var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
+var _all_outs: int = 0
 
 
 func _ready() -> void:
@@ -77,6 +78,12 @@ func on_enemies_defeated(total: int) -> void:
 	_defeated = total
 
 
+## Da collegare al segnale all_out_hit del sistema All-Out.
+func on_all_out_hit() -> void:
+	if _running:
+		_all_outs += 1
+
+
 ## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
 ## finisce nel registro.
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
@@ -126,6 +133,7 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	var per_minute: float = _openings / maxf(_real_seconds / 60.0, 0.001)
 	lines.append("Tempo con il Focus aperto: %.0f%% della run, %.1f aperture al minuto" % [share, per_minute])
 	lines.append("Tecniche lanciate: %d dalla coda del Focus, %d con i tasti" % [_from_queue, _direct])
+	lines.append("All-Out lanciati: %d" % _all_outs)
 	lines.append("Nemici sconfitti: %d" % _defeated)
 	return "\n".join(lines)
 

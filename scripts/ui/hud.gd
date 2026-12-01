@@ -23,10 +23,48 @@ var _run_elapsed: float = -1.0
 var _run_duration: float = 0.0
 var _cooldown_labels: Array[Label] = []
 
+# All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
+# La barra compare solo se nella scena c'è il sistema All-Out.
+const ALL_OUT_COLOR: Color = Color(1.0, 0.75, 0.2)
+const FLASH_SECONDS: float = 0.35
+var _all_out_bar: ProgressBar
+var _all_out_value: Label
+var _all_out_prompt: Label
+var _flash: ColorRect
+var _all_out_charge: float = -1.0
+var _all_out_max: float = 1.0
+var _all_out_next: float = 1.0
+var _flash_left: float = 0.0
+var _pulse: float = 0.0
+
 
 func _ready() -> void:
 	_build_slots()
+	_build_all_out()
 	_refresh()
+
+
+func _process(delta: float) -> void:
+	_pulse += delta
+	if _all_out_prompt.visible:
+		_all_out_prompt.modulate.a = 0.6 + 0.4 * sin(_pulse * 6.0)
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		_flash.visible = _flash_left > 0.0
+		_flash.color.a = 0.8 * maxf(_flash_left, 0.0) / FLASH_SECONDS
+
+
+## Da collegare al segnale charge_changed del sistema All-Out.
+func on_all_out_charge_changed(charge: float, maximum: float, next_multiplier: float) -> void:
+	_all_out_charge = charge
+	_all_out_max = maximum
+	_all_out_next = next_multiplier
+	_refresh()
+
+
+## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
+func on_all_out_hit() -> void:
+	_flash_left = FLASH_SECONDS
 
 
 ## Da collegare al segnale focus_amount_changed del sistema Tempo.
@@ -80,6 +118,13 @@ func _refresh() -> void:
 	_clock.visible = _run_elapsed >= 0.0
 	if _run_elapsed >= 0.0:
 		_clock.text = "%d:%02d / %d:%02d" % [int(_run_elapsed) / 60, int(_run_elapsed) % 60, int(_run_duration) / 60, int(_run_duration) % 60]
+	_all_out_bar.visible = _all_out_charge >= 0.0
+	if _all_out_charge >= 0.0:
+		var full: bool = _all_out_charge >= _all_out_max
+		_all_out_bar.max_value = _all_out_max
+		_all_out_bar.value = _all_out_charge
+		_all_out_value.text = "ALL-OUT  %d%s" % [int(_all_out_charge), "   (prossima tecnica x%d)" % int(_all_out_next) if _all_out_next > 1.0 else ""]
+		_all_out_prompt.visible = full
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
@@ -128,3 +173,45 @@ func _make_label(text: String, size: int, color: Color) -> Label:
 	label.add_theme_color_override(&"font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
+
+
+# Barra dell'All-Out in alto al centro, con l'invito sotto e il lampo sopra tutto.
+func _build_all_out() -> void:
+	_all_out_bar = ProgressBar.new()
+	_all_out_bar.show_percentage = false
+	_all_out_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_all_out_bar.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_all_out_bar.offset_left = -260.0
+	_all_out_bar.offset_right = 260.0
+	_all_out_bar.offset_top = 84.0
+	_all_out_bar.offset_bottom = 114.0
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = ALL_OUT_COLOR
+	_all_out_bar.add_theme_stylebox_override(&"fill", fill)
+	var back: StyleBoxFlat = StyleBoxFlat.new()
+	back.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	_all_out_bar.add_theme_stylebox_override(&"background", back)
+	_all_out_bar.visible = false
+	add_child(_all_out_bar)
+	_all_out_value = _make_label("ALL-OUT  0", 20, Color.WHITE)
+	_all_out_value.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_all_out_value.add_theme_constant_override(&"outline_size", 6)
+	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_all_out_bar.add_child(_all_out_value)
+	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 34, ALL_OUT_COLOR)
+	_all_out_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_all_out_prompt.add_theme_constant_override(&"outline_size", 8)
+	_all_out_prompt.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_all_out_prompt.offset_left = -400.0
+	_all_out_prompt.offset_right = 400.0
+	_all_out_prompt.offset_top = 122.0
+	_all_out_prompt.offset_bottom = 170.0
+	_all_out_prompt.visible = false
+	add_child(_all_out_prompt)
+	_flash = ColorRect.new()
+	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.visible = false
+	add_child(_flash)

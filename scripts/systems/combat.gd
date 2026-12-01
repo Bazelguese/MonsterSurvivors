@@ -24,8 +24,6 @@ const BURN_TICK: float = 0.25
 const SHIELD_RING_RADIUS: float = 1.1
 ## Secondi reali per cui si vede a terra l'area di un attacco base.
 const FLASH_SECONDS: float = 0.2
-## Raggio dell'anello attorno al domatore mentre l'Inchino aspetta la prossima tecnica.
-const BOOST_RING_RADIUS: float = 1.5
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -58,11 +56,6 @@ var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_color: Color = Color.WHITE
-# Inchino: per quanto vale la prossima tecnica nella carica dell'All-Out
-# (1 = niente in attesa). La carica arriva al passo 8 della fase 2: per ora
-# il valore viene solo tenuto, mostrato e consumato.
-var _charge_boost: float = 1.0
-var _charge_boost_color: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -109,9 +102,6 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
 		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
-	# La tecnica che parte dopo un Inchino ne consuma l'effetto.
-	if technique.effect != TechniqueData.Effect.ALLOUT_BOOST:
-		_charge_boost = 1.0
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -138,8 +128,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			_vortex_color = technique.type.color
 			vortex_changed.emit(true, a, technique.radius, technique.pull_speed)
 		TechniqueData.Effect.ALLOUT_BOOST:
-			_charge_boost = technique.allout_charge_multiplier
-			_charge_boost_color = technique.type.color
+			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
+			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -222,5 +212,3 @@ func _draw() -> void:
 		GroundShapes.circle(_mesh, _vortex_center, _vortex_radius, _vortex_color, 0.15, 0.9)
 		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * shrink, _vortex_color)
 		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * fposmod(shrink + 0.5, 1.0), _vortex_color)
-	if _charge_boost > 1.0:
-		GroundShapes.dashed_ring(_mesh, _tamer_pos, BOOST_RING_RADIUS, _charge_boost_color, 12)

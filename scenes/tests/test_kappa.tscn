@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://data/monsters/kappa.tres" id="31"]
 [ext_resource type="Resource" path="res://data/monsters/golem.tres" id="32"]
 [ext_resource type="Resource" path="res://data/monsters/kitsune.tres" id="33"]
+[ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
 
 [node name="TestKappa" type="Node3D"]
 
@@ -52,6 +53,8 @@ monsters = Array[ExtResource("30")]([ExtResource("31"), ExtResource("32"), ExtRe
 horde = NodePath("../Horde")
 
 [node name="CombatSystem" parent="." instance=ExtResource("16")]
+
+[node name="AllOutSystem" parent="." instance=ExtResource("41")]
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
 
@@ -138,3 +141,15 @@ horde = NodePath("../Horde")
 [connection signal="focus_granted" from="Squad" to="TimeSystem" method="on_focus_granted"]
 [connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]
 [connection signal="vortex_changed" from="CombatSystem" to="Horde" method="on_vortex_changed"]
+[connection signal="techniques_ready" from="Squad" to="AllOutSystem" method="on_techniques_ready"]
+[connection signal="technique_launched" from="Squad" to="AllOutSystem" method="on_technique_launched"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AllOutSystem" method="on_sim_speed_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="AllOutSystem" method="on_focus_changed"]
+[connection signal="run_ended" from="RunSystem" to="AllOutSystem" method="on_run_ended"]
+[connection signal="charge_changed" from="AllOutSystem" to="Hud" method="on_all_out_charge_changed"]
+[connection signal="charge_changed" from="AllOutSystem" to="DebugOverlay" method="on_all_out_charge_changed"]
+[connection signal="gather_requested" from="AllOutSystem" to="Squad" method="on_gather_requested"]
+[connection signal="screen_damage_requested" from="AllOutSystem" to="Horde" method="on_screen_damage_requested"]
+[connection signal="all_out_hit" from="AllOutSystem" to="Hud" method="on_all_out_hit"]
+[connection signal="all_out_hit" from="AllOutSystem" to="PlaytestLog" method="on_all_out_hit"]
+[connection signal="focus_granted" from="AllOutSystem" to="TimeSystem" method="on_focus_granted"]

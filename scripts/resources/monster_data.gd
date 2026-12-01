@@ -75,7 +75,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 ## rallentati (0.15 = +15%; 0 = nessun tratto).
 @export var slowed_technique_damage_bonus: float = 0.0
 ## Kappa: quanto più in fretta si carica l'All-Out (0.2 = +20%; 0 = nessun
-## tratto). L'All-Out arriva al passo 8 della fase 2: fino ad allora non fa niente.
+## tratto).
 @export var allout_charge_bonus: float = 0.0
 
 @export_group("Comportamento")
