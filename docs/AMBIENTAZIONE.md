@@ -87,7 +87,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 
 **Riferimento di stile:** il **furetto evoluto** (scelto da Davide). Il suo link Midjourney va messo in fondo a ogni prompt con `--sref`, così tutte le creature sembrano della stessa mano. Il file è `art/concept/furetto_evoluto.png`; per `--sref` serve il suo link su Midjourney (o il file caricato su Midjourney).
 
-**Concept salvati:** gli originali delle prove (2048×2048) sono in `art/concept/`: furetto, talpa, furetto corrotto, medusa corrotta, talpa corrotta, furetto evoluto, medusa evoluta, talpa evoluta. Manca la medusa carina. La cartella ha un file `.gdignore`, così Godot non la importa.
+**Concept salvati:** gli originali delle prove (2048×2048) sono in `art/concept/`: furetto, talpa, medusa, furetto corrotto, medusa corrotta, talpa corrotta, furetto evoluto, medusa evoluta, talpa evoluta. La cartella ha un file `.gdignore`, così Godot non la importa.
 
 **Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro.
 
@@ -116,6 +116,15 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same [sagoma] but ...`, e `muted purple and violet tones with one small [colore dell'elemento] accent` al posto di `flat saturated colors` (l'orda è viola: le prime prove con colori pallidi sono precedenti a questa decisione).
 
 Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
+
+## Sprite e palette (2026-12-01)
+
+Anticipati dalla fase 3 con l'ok di Davide; gli sprite non sono ancora nel gioco.
+
+- **Palette (approvata da Davide il 2026-12-01, non cambia più):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
+- **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 64 px di `art/sprites/`, più un'anteprima (`_anteprima.png`) su fondo scuro, ingrandita e a grandezza reale. Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.
+- **Limiti noti:** lo script funziona con sfondi chiari e uniformi, come chiedono i prompt; le scintille staccate dal corpo spariscono; le pose (riposo, lancio, colpito) vanno ancora generate a parte. Le versioni corrotte attuali non sono viola perché generate prima della decisione.
+- **Sprite fatti:** furetto, talpa, medusa (carini), le loro versioni corrotte ed evolute: 9 in tutto.
 
 ## Domande aperte
 

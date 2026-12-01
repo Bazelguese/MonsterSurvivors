@@ -36,7 +36,7 @@ Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
 
-Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Quando una fase si chiude, aggiorna questa sezione.
+Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), senza mettere gli sprite nel gioco. Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 
@@ -62,6 +62,9 @@ scenes/
   tests/       una scena di prova per ogni sistema
 art/
   concept/     immagini di concept da Midjourney (Godot non le importa)
+  sprites/     sprite da 64 px fatti dallo script (per ora Godot non le importa)
+  palette.hex  la palette fissa di 32 colori
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
