@@ -4,11 +4,13 @@ extends CanvasLayer
 ## non rallenta mai, qualunque sia sim_speed.
 
 @onready var _label: Label = %Text
+@onready var _ko_label: Label = %KoText
 
 var _hp: int = 0
 var _max_hp: int = 0
 var _sim_speed: float = 1.0
 var _enemy_count: int = 0
+var _tamer_dead: bool = false
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
 
@@ -26,7 +28,9 @@ func _process(delta: float) -> void:
 		"",
 		"F1: rallenta / ripristina il tempo",
 		"F2: aggiunge nemici",
+		"R: ricomincia",
 	]))
+	_ko_label.visible = _tamer_dead
 
 
 ## Da collegare al segnale hp_changed del domatore.
@@ -43,3 +47,8 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale enemy_count_changed dell'orda.
 func on_enemy_count_changed(count: int) -> void:
 	_enemy_count = count
+
+
+## Da collegare al segnale died del domatore.
+func on_tamer_died() -> void:
+	_tamer_dead = true

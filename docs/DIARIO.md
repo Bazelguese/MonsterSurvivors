@@ -31,3 +31,12 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Aperto: i nemici arrivati al domatore si fermano e si sovrappongono (macchia scura al centro) e non fanno ancora danno; non muoiono, quindi si accumulano.
 - Deciso da Davide per il passo 4: i nemici si spingono leggermente tra loro; a 0 HP compare "KO" nell'overlay e R fa ricominciare.
 - Prossimo: passo 4, griglia spaziale e contatto con il domatore.
+
+## 2026-12-01 — Fase 0, passo 4: griglia spaziale, spinta, contatto, KO
+
+- Fatto: griglia spaziale (`scripts/systems/spatial_grid.gd`) usata dall'orda per trovare i vicini senza la fisica di Godot. I nemici sovrapposti si spingono: dei due si sposta quello più lontano dal domatore, così chi sta dietro fa la fila e la folla non schiaccia chi sta davanti. Il domatore è un ostacolo per i nemici; quelli che lo toccano gli tolgono HP (2 al secondo ciascuno). A 0 HP il domatore si ferma e compare "KO"; R ricomincia da capo (sistema Run minimo, `scripts/systems/run.gd`). Scena di prova: `scenes/tests/test_contact.tscn`.
+- Verificato da riga di comando: nessun errore di script; con 350 nemici addensati 5-6 toccano il domatore (10-12 HP/s), nessuno gli entra dentro, sovrapposizione massima tra nemici 0,1-0,2 unità; con F1 il danno scende al 15%; KO e R funzionano. Il ciclo dell'orda costa circa 1 ms a frame con 350 nemici, 3 ms con 1000, 5 ms con 2000 (senza scheda grafica: gli fps veri vanno misurati sul PC di Davide).
+- Numeri proposti e non presi dal design: forza della spinta 20 (provati 8, 20, 40, 60, 120: a 8 si comprimono molto, da 120 in su tremano), celle della griglia da 1 unità. Entrambi in `data/config/horde.tres`.
+- Scelta da confermare con Davide: R ricomincia in qualsiasi momento, non solo dopo il KO (comodo per azzerare lo stress test).
+- Aperto: i nemici non muoiono ancora (passo 7). Prima del passo 6 serve la risposta sul Golem: blocca fisicamente i nemici o si mette solo in mezzo?
+- Prossimo: passo 5, le tre zone di combattimento.
