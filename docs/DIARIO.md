@@ -524,3 +524,4 @@ Decisioni di Davide per la fase 2:
 
 - Scelta di Davide: settima linea il furetto. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 1): il corpo si allunga a ogni stadio (pallina che dorme, arco della danza di guerra, S avvolta) e mette zampe con le fiamme in punta (4, 6, 8); fuoco su zampe e coda, strisce di brace sulla schiena. Dal furetto vero: corpo lungo, sonni lunghi, danza di guerra. Il furetto evoluto resta il riferimento di stile, non è più uno stadio. Somiglianze da controllare: Furret, Quilava, Centiskorch.
 - Poi, da Davide: niente figure che dormono, sono difficili da animare. Stadio 1 del furetto ora sveglio e curioso; regola aggiunta in `docs/LINEE_EVOLUTIVE.md`.
+- Poi, da Davide: il furetto è lungo anche da piccolo, niente pallina. Stadio 1 ora lungo e dritto, basso a quattro zampe; le sagome cambiano per come si piega il corpo (dritto, arco, S).

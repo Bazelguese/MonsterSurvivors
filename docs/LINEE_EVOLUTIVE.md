@@ -10,7 +10,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 
 | Elemento | Animale | Cosa non cambia mai (la sagoma) | Cosa cresce | Rischio somiglianze da controllare |
 | --- | --- | --- | --- | --- |
-| Fuoco | Furetto-miccia | Rosso e arancio, strisce di brace, fiamme su zampe e coda | Si allunga (pallina, arco, S) e mette zampe di fuoco (4, 6, 8) | Furetti lunghi (Furret); fiamme sulla schiena (Quilava); centopiedi di fuoco (Centiskorch) |
+| Fuoco | Furetto-miccia | Corpo lungo, rosso e arancio, strisce di brace, fiamme su zampe e coda | Si allunga e si piega (dritto, arco, S) e mette zampe di fuoco (4, 6, 8) | Furetti lunghi (Furret); fiamme sulla schiena (Quilava); centopiedi di fuoco (Centiskorch) |
 | Acqua | Medusa-ciclope | Un occhio solo grande al centro, blu traslucido | Polipo a terra, poi disco a stella, poi cupola coi tentacoli d'acqua | Corona e mantello (Jellicent); sfere rosse (Tentacruel); giglio di mare con gli occhi (Lileep) |
 | Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
 | Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
@@ -80,14 +80,14 @@ Il furetto evoluto delle prime prove resta il **riferimento di stile** (`--sref`
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Una pallina seduta, raggomitolata e sveglia | Un arco: schiena inarcata nella danza di guerra | Una S lunga, avvolta su sé stessa |
+| **Sagoma** | Lungo e dritto, basso a quattro zampe, testa alzata | Un arco: schiena inarcata nella danza di guerra | Una S lunga, avvolta su sé stessa |
 | **Zampe** | Quattro, con fiammelle piccole | Sei, con fiamme in punta | Otto, con fiamme in punta |
-| **Corpo** | Corto | Lungo, con strisce di brace | Lunghissimo, come un serpente, con strisce di brace |
+| **Corpo** | Già lungo, ma piccolo | Lungo, con strisce di brace | Lunghissimo, come un serpente, con strisce di brace |
 | **Coda** | Una fiammella in punta | Tutta di fuoco | Lunga e di fuoco |
 | **Occhi** | Grandi e curiosi | Grandi, giocosi | Agguerriti |
 | **Racconto** | Un batuffolo curioso | Si sveglia e balla | La danza diventa caccia |
 
-- **Postura in una direzione sola:** il corpo si allunga e si avvolge sempre di più (pallina, arco, S).
+- **Postura in una direzione sola:** è un furetto, quindi lungo fin da piccolo (da Davide, 2026-12-01: niente pallina); il corpo si allunga e si piega sempre di più: dritto, ad arco, a S.
 - **Ogni stadio cambia la sagoma** e più pezzi insieme: zampe, corpo, coda, occhi.
 - **Colori:** rosso e arancio (il Fuoco), brace scura. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
 - **Somiglianze da controllare:** Furret e Sentret (furetti lunghi), Quilava e Typhlosion (fiamme sul collo e sulla schiena: per questo il fuoco sta su zampe e coda, la schiena ha solo strisce di brace), Centiskorch (centopiedi di fuoco: allo stadio 3 le zampe restano otto, non cento).
@@ -97,7 +97,7 @@ Il furetto evoluto delle prime prove resta il **riferimento di stile** (`--sref`
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby fire ferret monster, small round red and orange fur ball sitting curled up, short body, four little paws with tiny flames, a small flame at its tail tip, big round curious eyes, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, flames on neck, flames on back, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
+baby fire ferret monster, small slim red and orange ferret with a long straight body, standing low on four little paws with tiny flames, head raised and curious, a small flame at its tail tip, big round eyes, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, curled up, ball, flames on neck, flames on back, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
@@ -112,7 +112,7 @@ young fire ferret monster, long slim red and orange body arched up high in a hop
 adult fire ferret monster, very long serpentine red and orange body coiled in an S shape, eight legs each ending in a flame, glowing ember stripes along its body, a long flaming tail, fierce dark eyes, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck, flames on back, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** le zampe sono 4, 6, 8? Il corpo si allunga (pallina, arco, S)? Il fuoco sta su zampe e coda e non sulla schiena? Ricorda Furret o Quilava?
+**Cosa guardare nei risultati:** le zampe sono 4, 6, 8? Il corpo si allunga e si piega (dritto, arco, S)? Il fuoco sta su zampe e coda e non sulla schiena? Ricorda Furret o Quilava?
 
 ## 2. Acqua — Medusa-ciclope (terza linea, fatta)
 
