@@ -236,11 +236,13 @@ Il corpo viene da un animale vero: la lumaca di mare *Elysia chlorotica* è verd
 | --- | --- | --- | --- |
 | **Sagoma** | Bassa e tonda, con una spirale stretta sulla schiena | Bassa, con un ricciolo alto che sale dalla schiena a forma di punto di domanda | Bassa, con un grande ventaglio di fronde aperte |
 | **La felce** | Arrotolata stretta, pelosetta | Mezza srotolata, spuntano le prime foglioline | Tutta aperta; in punta alle fronde restano piccoli riccioli |
-| **Corpo** | Piccola foglia verde | Foglia più lunga | Foglia grande con le venature |
+| **Corpo** | Piccola foglia verde, liscia | Più lunga, con due balze di foglia ondulate sui fianchi | Grande, con le balze sui fianchi larghe e ondulate |
+| **Occhi** | Grandi, su antenne corte | Su antenne lunghe con foglioline | Su antenne lunghissime con piccole foglie |
 | **Racconto** | Un germoglio che striscia | La felce comincia ad aprirsi | Un piccolo bosco che cammina |
 
 - **Postura in una direzione sola:** il corpo resta sempre basso e strisciante; cresce solo la felce, che si srotola e sale. La spirale che si apre si legge anche a 64 px: stretta, a uncino, a ventaglio.
-- **Occhi grandi in cima alle antenne**, come le lumache vere, ma grandi: quelli piccoli a 64 px spariscono.
+- **Occhi grandi in cima alle antenne**, come le lumache vere, ma grandi: quelli piccoli, rimpiccioliti, spariscono.
+- **Stadio 2 (da Davide, 2026-12-01):** non deve cambiare solo la felce. Le antenne si allungano e mettono foglioline; il corpo si allunga e sui fianchi crescono balze di foglia ondulate (la lumaca di mare *Elysia* ha i fianchi a forma di foglia). Allo stadio 3 antenne e balze crescono ancora.
 - **Si genera senza immagini di riferimento**, come la medusa: il corpo a foglia e gli occhi sulle antenne sono descritti con le stesse parole nei tre prompt.
 - **Colori:** verde in tutte le sue sfumature (la Natura). **Mai lilla, viola o rosa**: alla medusa le ombre lavanda, ridotte alla palette, sono diventate viola orda.
 - **Somiglianze da controllare:** Bulbasaur, Ivysaur e Venusaur (una pianta sulla schiena che cresce: da noi è una felce a spirale, mai un bulbo né un fiore); Torterra (un albero sulla schiena: niente alberi); Shelmet e Magcargo (lumache).
@@ -256,13 +258,13 @@ baby nature snail monster, small leaf-shaped green body with leaf veins, big rou
 **Stadio 2** (senza riferimenti)
 
 ```text
-young nature snail monster, leaf-shaped green body with leaf veins, big round eyes on top of two eyestalks, its fern fiddlehead shell is half unrolled into a tall curled frond rising from its back with the first small leaflets, crawling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
+young nature snail monster, longer leaf-shaped green body with wavy leafy frills along both sides, big round eyes on top of two long eyestalks with tiny leaves, its fern fiddlehead shell is half unrolled into a tall curled frond rising from its back, crawling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult nature snail monster, large leaf-shaped green body with leaf veins, big round eyes on top of two long eyestalks, a huge fan of fully unrolled fern fronds rising from its back, small curled spirals at the frond tips, majestic, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
+adult nature snail monster, large leaf-shaped green body with big wavy leaf frills along both sides, big round eyes on top of two very long eyestalks with small leaves, a huge fan of fully unrolled fern fronds rising from its back, small curled spirals at the frond tips, majestic, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** la felce si legge come una spirale che si apre (stretta, a uncino, a ventaglio)? Il corpo sembra una foglia? Gli occhi sulle antenne sono grandi? Ricorda Bulbasaur?

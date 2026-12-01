@@ -485,3 +485,7 @@ Decisioni di Davide per la fase 2:
 - Fatto: `tools/sprite_pipeline.py` ora toglie solo sfondo, ombre e pezzetti staccati e riduce a 256 px in modo liscio, coi colori originali; l'anteprima mostra anche la grandezza a schermo. Rigenerati i 18 sprite di `art/sprites/` (i 9 vecchi e i 9 delle linee evolutive). Nel gioco gli sprite si disegnano lisci con le mipmap: `scenes/monster.tscn` (filtro lineare con mipmap), `shaders/enemy_disc.gdshader` e `scripts/systems/horde.gd` (pila degli sprite dei nemici con le mipmap), `scripts/ui/squad_select.gd` (ritratti delle carte), import degli sprite con le mipmap. `DESIGN.md` (style bible e pipeline), `AMBIENTAZIONE.md`, `CLAUDE.md` e `LINEE_EVOLUTIVE.md` aggiornati.
 - Verificato con Godot 4.7 da riga di comando: import senza errori; la scena di gioco e le 27 scene di prova partono senza errori di script; disegnando `test_sprites.tscn` su uno schermo virtuale mostri e nemici si vedono lisci e nitidi, coi colori originali.
 - Aperto: élite e boss in proporzione (circa 384 e 640 px) quando arriveranno; i ritocchi delle linee causati dalla palette non servono più (segnati nel file).
+
+## 2026-12-01 — Lumaca-felce: stadio 2 che cambia di più
+
+- Da Davide: allo stadio 2 cambiava solo la felce. Ora anche le antenne si allungano con foglioline e il corpo si allunga con balze di foglia ondulate sui fianchi; allo stadio 3 crescono ancora. Prompt degli stadi 2 e 3 aggiornati in `docs/LINEE_EVOLUTIVE.md`.
