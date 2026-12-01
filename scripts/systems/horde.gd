@@ -8,6 +8,8 @@ extends Node3D
 ## hit_first_enemy().
 
 signal enemy_count_changed(count: int)
+## Quanti nemici sono dentro il terreno inquadrato dalla camera.
+signal on_screen_count_changed(count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -61,6 +63,12 @@ var _spawn_center: Vector2 = Vector2.ZERO
 var _view_half_width: float = 1.0
 var _view_half_depth: float = 1.0
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+# Il terreno inquadrato, rispetto al domatore: un trapezio simmetrico.
+var _view_top_z: float = 0.0
+var _view_bottom_z: float = 0.0
+var _view_top_half: float = 0.0
+var _view_widening: float = 0.0  # quanto si allarga la metà larghezza per unità di Z
+var _on_screen: int = -1
 var _initial_spawn_done: bool = false
 
 
@@ -214,6 +222,10 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	_spawn_center = center
 	_view_half_width = (corners[1].x - corners[0].x + corners[2].x - corners[3].x) * 0.25
 	_view_half_depth = (corners[3].y - corners[0].y) * 0.5
+	_view_top_z = corners[0].y
+	_view_bottom_z = corners[3].y
+	_view_top_half = corners[1].x
+	_view_widening = (corners[2].x - corners[1].x) / (corners[3].y - corners[0].y)
 	_spawn_outline.clear()
 	for c: Vector2 in corners:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
@@ -300,6 +312,11 @@ func _update_enemies(sim_delta: float) -> void:
 	var right: int = 0
 	var bottom: int = 0
 	var left: int = 0
+	var on_screen: int = 0
+	var view_top: float = _view_top_z
+	var view_bottom: float = _view_bottom_z
+	var view_top_half: float = _view_top_half
+	var view_widening: float = _view_widening
 	for i: int in _count:
 		var r: float = _radius[i]
 		var p: Vector2 = _pos[i] + _push[i] * push_share
@@ -322,6 +339,10 @@ func _update_enemies(sim_delta: float) -> void:
 		if dist_sq < nearest_sq:
 			nearest_sq = dist_sq
 			nearest = p
+		# È dentro il terreno inquadrato?
+		if from_tamer.y >= view_top and from_tamer.y <= view_bottom \
+				and absf(from_tamer.x) <= view_top_half + (from_tamer.y - view_top) * view_widening:
+			on_screen += 1
 		# Verso quale lato dello schermo sta, visto dal domatore.
 		if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 			if from_tamer.x > 0.0:
@@ -345,6 +366,9 @@ func _update_enemies(sim_delta: float) -> void:
 	_side_counts[2] = bottom
 	_side_counts[3] = left
 	threat_updated.emit(_count > 0, nearest, _side_counts)
+	if on_screen != _on_screen:
+		_on_screen = on_screen
+		on_screen_count_changed.emit(on_screen)
 
 
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
