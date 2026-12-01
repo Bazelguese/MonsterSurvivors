@@ -117,12 +117,14 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 
 | | Stadio 1 | Stadio 2 | Stadio 3 |
 | --- | --- | --- | --- |
-| **Sagoma** | Una palla di pietra appoggiata a terra, con testa e manone che spuntano | Un ovale di pietra basso, a quattro zampe | Bassa e larga, con una corona di cristalli che sale dalla schiena |
-| **Il geode** | Chiuso, liscio | Una crepa lungo la schiena, spuntano pochi cristalli | Spaccato sulla schiena, i cristalli escono |
+| **Sagoma** | Una palla di pietra appoggiata a terra, con testa e manone che spuntano | Una talpa bassa a quattro zampe, col corpo peloso fuori dalla pietra | Bassa e larga, con una corona di cristalli che sale dalla schiena |
+| **Il geode** | Chiuso, liscio | Diventato uno scudo che copre solo la schiena, con una crepa e pochi cristalli | Lo scudo si spacca, i cristalli escono a corona |
 | **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni con le punte di pietra | Pale di pietra enormi |
-| **Racconto** | Un sasso che ha messo fuori la testa | Il sasso cammina e comincia a crepare | Il tesoro dentro è venuto fuori |
+| **Muso** | A punta, naso rosa | **A trivella, di pietra** | Da decidere |
+| **Racconto** | Un sasso che ha messo fuori la testa | È uscita dal sasso e se lo porta sulla schiena; scava col muso | Il tesoro dentro è venuto fuori |
 
 - **Sempre bassa a terra:** la talpa vive scavando, quindi non si alza mai in piedi. La sagoma cresce in una direzione sola: palla, ovale basso, poi larga con la corona di cristalli (prima versione dello stadio 2 in piedi, scartata da Davide: in piedi e poi di nuovo a quattro zampe non ha senso).
+- **Stadio 2 (deciso da Davide il 2026-12-01):** il corpo non è più tutto geode, la pietra resta solo sulla schiena come uno scudo; il muso è a trivella. Rischio somiglianze alto: Drilbur ed Excadrill sono talpe con la trivella. Come il muso degli stadi 1 e 3 si lega alla trivella è ancora da decidere.
 - **Il dettaglio che si legge a 64 px:** il geode chiuso, crepato, aperto. Come gli anelli del lemure, un solo segno dice lo stadio.
 - **Occhi sempre chiusi, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure). Chiusi si leggono come un sorriso.
 - **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
@@ -139,13 +141,13 @@ baby earth mole monster, its round body is a closed stone geode, furry brown mol
 **Stadio 2** (riferimento: stadio 1)
 
 ```text
-young earth mole monster, on all fours low to the ground, its oval body is a stone geode with a crack along the back showing a few golden-ochre crystals, furry brown mole head with a pointed snout, tiny closed eyes, big brown digging claws with stone tips, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+young earth mole monster, on all fours low to the ground, furry brown body, a stone shield of geode rock covering only its back with a crack showing a few golden-ochre crystals, drill-shaped stone snout, tiny closed eyes, big brown digging claws with stone tips, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Stadio 3** (riferimenti: stadio 1 e 2)
 
 ```text
-adult earth mole monster, crouched low and wide, its stone geode body is split open on the back with a crown of large golden-ochre crystals bursting out, furry brown mole head with a pointed snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+adult earth mole monster, crouched low and wide, the stone geode shield on its back is split open with a crown of large golden-ochre crystals bursting out, furry brown mole head with a pointed snout, tiny closed eyes, huge stone shovel claws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
