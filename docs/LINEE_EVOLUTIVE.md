@@ -58,7 +58,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -222,7 +222,7 @@ Passate dallo script, tre cose da ritoccare (il ritocco 2 pesa meno da quando la
 3. **Stadi 2 e 3, la sagoma.** Sono la stessa posa con la stessa corona: lo stadio 3 si distingue solo per colori e occhi. Più avanti si può rigenerare lo stadio 3 più grosso e diverso nella forma; per ora va bene così (Davide è passato alla linea successiva).
 
 
-## 4. Natura — Lumaca-felce (quarta linea in lavorazione)
+## 4. Natura — Lumaca-felce (quarta linea, fatta)
 
 ### L'idea: il guscio è una felce che si srotola
 
@@ -268,6 +268,19 @@ adult nature snail monster, large leaf-shaped green body with big wavy leaf fril
 ```
 
 **Cosa guardare nei risultati:** la felce si legge come una spirale che si apre (stretta, a uncino, a ventaglio)? Il corpo sembra una foglia? Gli occhi sulle antenne sono grandi? Ricorda Bulbasaur?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/lumaca_felce_1.png`, `lumaca_felce_2.png`, `lumaca_felce_3.png`; sprite in `art/sprites/`. La felce si legge bene nei tre stadi (spirale, uncino, ventaglio coi riccioli in punta); allo stadio 2 compaiono antenne con foglioline e corpo frastagliato.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Gli occhi cambiano colore a ogni stadio** (crema, arancio, rosa-rosso). Allo stadio 3 il rosa-rosso ricorda il rosa della Corruzione.
+
+   ```text
+   Change only the eyes: make them cream white with a dark brown pupil, like a snail's eyes. Do not change anything else.
+   ```
+
 
 ## 5. Aria — Colibrì
 

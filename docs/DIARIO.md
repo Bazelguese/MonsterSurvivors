@@ -489,3 +489,8 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-01 — Lumaca-felce: stadio 2 che cambia di più
 
 - Da Davide: allo stadio 2 cambiava solo la felce. Ora anche le antenne si allungano con foglioline e il corpo si allunga con balze di foglia ondulate sui fianchi; allo stadio 3 crescono ancora. Prompt degli stadi 2 e 3 aggiornati in `docs/LINEE_EVOLUTIVE.md`.
+
+## 2026-12-01 — Lumaca-felce: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/lumaca_felce_1.png`, `_2`, `_3`, e i loro sprite da 256 px in `art/sprites/` (importati con le mipmap). La felce si legge nei tre stadi. Ritocco annotato: gli occhi cambiano colore a ogni stadio e allo stadio 3 sono rosa-rossi, vicini alla Corruzione.
+- Prossimo: quinta linea.
