@@ -229,7 +229,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 1. Tipi e debolezze: nemici con uno o due tipi, danno ×1,5 sulla debolezza. **Fatto.**
 2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra. **Fatto.**
 3. Attacchi base diversi per Golem, Salamandra e Kitsune. **Fatto.**
-4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono.
+4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono. **Fatto.**
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato.
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
@@ -272,6 +272,18 @@ Decisioni di Davide per la fase 2:
 - Sistemato di conseguenza il test del gate della fase 0: con mostri così forti non riusciva più a tenere 300 nemici a schermo. La riserva è passata da 20 a 130 (`data/config/gate_test.tres`) e il test torna a dare "superato" con 343-425 nemici a schermo. Alle scene di prova della fase 0 con la squadra (`test_gate`, `test_projectiles`) è stato aggiunto il sistema Combattimento, senza il quale Golem e Salamandra non colpirebbero.
 - Numeri proposti e non presi dal design: raggio del colpo a terra 2; cono lungo 4 e aperto 70 gradi; strada massima del fuoco fatuo 30.
 - Prossimo: passo 4, Ondina.
+
+## 2026-12-01 — Fase 2, passo 4: Ondina
+
+- Fatto: quarto mostro, l'Ondina (Acqua / Fuoco, zona Attorno), tutto nei dati (`data/monsters/ondina.tres`, `data/techniques/marea.tres`, `data/techniques/fonte_termale.tres`). Gira in tondo attorno al domatore a 2 unità. Attacco base: una bolla verso il nemico più vicino che dopo il primo colpo rimbalza fino a 2 volte sul nemico più vicino entro 5 unità. Marea (Acqua): cono di 120 gradi lungo 5 che fa danno e respinge i nemici di 4 unità lontano dall'Ondina. Fonte termale (Fuoco): senza mira, restituisce al domatore il 15% degli HP massimi e scotta i nemici entro 2 unità da lui. Tratto firma: ogni tecnica messa in coda dopo una dell'Ondina ricarica 3 Focus; se la si toglie dalla coda, i 3 tornano indietro insieme al costo.
+- Fatta anche la forma a cono nella mira (rimasta aperta dalla fase 1): gittata tratteggiata, spicchio che segue il cursore, conteggio dei nemici dentro. Servirà anche alla Nebbia della Driade.
+- La squadra del gioco (`main.tscn`) non cambia: resta Golem, Salamandra, Kitsune finché non c'è la scelta a inizio run (passo 7). L'Ondina si prova in `scenes/tests/test_ondina.tscn`, al posto del Golem.
+- Scelte tecniche: la funzione di domanda `nearest_enemy_position` ha un parametro in più, facoltativo (distanza minima), che serve alla bolla per non ritrovare il nemico appena colpito; non è una funzione nuova. La spinta della Marea è un dato in più per nemico dentro l'orda, percorso a velocità fissa. La cura passa da un segnale del combattimento al domatore.
+- Verificato da riga di comando: nessun errore di script nelle ventuno scene. Orbita: distanza dal domatore sempre 2,00, 344 gradi in 2 secondi. Bolla: 4 di danno a colpo; con un nemico solo colpisce una volta; con due nemici a più di 5 unità non rimbalza. Marea: 6 di danno ai nemici nel cono (9 e knockdown a quello di Fuoco), 0 a quelli fuori dall'apertura, dietro o oltre la lunghezza; i colpiti si spostano di 4 unità. Fonte termale: HP da 50 a 65, da 95 a 100 (non supera il massimo); 8 di danno ai nemici entro 2 unità, 0 a quello a 3. Tratto firma: Marea, Colata, Scatto in coda portano il Focus a 75, 53, 31; togliendole si torna a 100. Con mouse e tasti simulati: mira a cono, conferma, lancio dalla coda e Fonte termale col tasto 2 funzionano; dopo le tecniche l'Ondina torna sul suo giro. Ripetute le prove di attacchi base, knockdown, coda e run: invariate.
+- Limite noto: la bolla può rimbalzare di nuovo sul primo nemico colpito (A, B, poi ancora A) invece di passare a un terzo: sa solo qual è il nemico più vicino, non quali ha già toccato. Per impedirlo servirebbe una funzione di domanda nuova all'orda: da chiedere a Davide.
+- Numeri proposti e non presi dal design (segnaposto): raggio dell'orbita 2 e velocità 6; bolla danno 4, una al secondo, rimbalzo entro 5 unità; Marea danno 6, ricarica 8 s, spinta 4 unità; Fonte termale danno 8, ricarica 12 s. Dal design: cono di 120 gradi e gittata 5, raggio 2, cura del 15%, 3 Focus, 2 rimbalzi.
+- Da confermare con Davide: il tratto firma dà 3 Focus una volta per tecnica anche se in coda ci sono già tutte e due le tecniche dell'Ondina, e vale anche per la sua seconda tecnica messa dopo la prima. Lo stato "bagnato" dei colpi d'Acqua arriva al passo 5.
+- Prossimo: passo 5, Driade.
 
 ## 2026-12-01 — Ambientazione: lezioni delle prime prove con Midjourney
 

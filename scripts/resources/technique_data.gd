@@ -12,7 +12,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe).
 ## DECOY: un'illusione attira i nemici (Inganno).
 ## SHIELD: scudo al domatore (Corteccia).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD }
+## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
+## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -41,5 +43,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD }
 @export var damage_per_second: float = 0.0
 ## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2; 1 = nessuno).
 @export var downed_damage_multiplier: float = 1.0
+## KNOCKBACK: di quante unità vengono respinti i nemici.
+@export var knockback_distance: float = 0.0
+## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
+@export var heal_fraction: float = 0.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0

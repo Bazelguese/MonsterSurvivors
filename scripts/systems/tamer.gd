@@ -70,3 +70,12 @@ func on_focus_changed(active: bool) -> void:
 ## acceso il domatore non prende danno.
 func on_shield_changed(active: bool) -> void:
 	_shielded = active
+
+
+## Da collegare al segnale tamer_heal_requested del combattimento: restituisce
+## una quota degli HP massimi (0.15 = 15%).
+func on_heal_requested(fraction: float) -> void:
+	if hp <= 0:
+		return
+	hp = mini(hp + ceili(data.max_hp * fraction), data.max_hp)
+	hp_changed.emit(hp, data.max_hp)

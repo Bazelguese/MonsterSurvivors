@@ -13,6 +13,8 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
+## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
+signal tamer_heal_requested(fraction: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -74,7 +76,12 @@ func _process(delta: float) -> void:
 
 ## Da collegare al segnale technique_launched della squadra.
 func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
-	var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.radius
+	var size: float = technique.radius
+	match technique.shape:
+		TechniqueData.Shape.LINE:
+			size = technique.width
+		TechniqueData.Shape.CONE:
+			size = technique.angle_degrees
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
 	var attack: AttackInfo = AttackInfo.new(technique.damage, technique.type, true)
 	attack.downed_multiplier = technique.downed_damage_multiplier
@@ -86,6 +93,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type])
+		TechniqueData.Effect.KNOCKBACK:
+			attack.knockback = technique.knockback_distance
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
+		TechniqueData.Effect.HEAL_AND_SCALD:
+			# Senza mira: cura il domatore e scotta chi gli sta attorno.
+			tamer_heal_requested.emit(technique.heal_fraction)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
