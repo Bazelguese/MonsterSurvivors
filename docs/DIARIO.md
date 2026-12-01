@@ -105,7 +105,7 @@ Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s
 2. Dati delle 6 tecniche di Golem, Salamandra e Kitsune in file `.tres`, con ricarica visibile a schermo. **Fatto.**
 3. Ruota delle tecniche in Focus. **Fatto.**
 4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area. **Fatto.**
-5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra.
+5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra. **Fatto.**
 6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia.
 7. Lancio diretto fuori dal Focus, in tempo reale.
 8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus.
@@ -161,3 +161,13 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Non fatto: la forma a cono, che serve solo a Ondina e Driade (fase 2).
 - Aperto: in una folla fitta l'area a terra resta coperta dai nemici e si legge soprattutto dai nemici schiariti; i trattini della gittata sono sottili. La conferma e la coda arrivano al passo 5.
 - Prossimo: passo 5, la coda.
+
+## 2026-12-01 — Fase 1, passo 5: la coda
+
+- Fatto: a tecnica scelta e mirata il clic sinistro la conferma. La squadra la mette in coda (massimo 3, una per mostro), il sistema Tempo toglie 25 Focus e la ruota si riapre per sceglierne un'altra. Il mostro con una tecnica in coda resta fermo nel mondo finché non la lancia. Le aree in coda restano disegnate a terra, più tenui; ruota e caselle mostrano "in coda (1)", "(2)", "(3)" e "mostro in attesa" per l'altra tecnica dello stesso mostro. Clic destro a ruota aperta: toglie l'ultima tecnica in coda e restituisce i 25 Focus. Chiudendo il Focus con Spazio le tecniche partono in ordine, una ogni 0,25 secondi di gioco: l'area lampeggia e la ricarica comincia. Regole della coda in `data/config/squad.tres`. Scena di prova: `scenes/tests/test_queue.tscn`.
+- Deciso da Davide: clic destro a ruota aperta per togliere l'ultima tecnica in coda, con rimborso.
+- Verificato da riga di comando: nessun errore di script nelle quattordici scene; ogni conferma toglie 25 Focus e ogni rimozione li restituisce; l'altra tecnica dello stesso mostro non è selezionabile; il mostro in coda non si sposta di un millimetro in 1,5 secondi; a coda piena niente è selezionabile; all'uscita le tre tecniche partono in ordine a 0,01, 0,26 e 0,52 secondi, dalla posizione e verso il bersaglio fissati in Focus; a coda vuota Spazio non lancia niente.
+- Scelta tecnica: le scene di prova della fase 1 (`test_focus`, `test_techniques`, `test_wheel`, `test_aim`, `test_queue`) hanno tutte gli stessi collegamenti della scena di gioco, perché ruota, mira e coda funzionano solo insieme.
+- Aperto: le tecniche partono ma non fanno ancora niente (passo 6). Se il domatore si sposta mentre un mostro è fermo in attesa del lancio, il mostro resta dov'è e poi rientra nella sua zona; la Kitsune rientra sull'anello di corsa.
+- Senza risposta da Davide, servono al passo 6: scudo di Corteccia (proposto: blocca tutto il danno per 3 s), Eruzione col solo danno normale.
+- Prossimo: passo 6, gli effetti delle tecniche, due per volta.

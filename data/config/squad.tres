@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="SquadConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/squad_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+queue_size = 3
+launch_interval = 0.25

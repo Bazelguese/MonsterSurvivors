@@ -2,13 +2,16 @@ class_name TechniqueWheel
 extends CanvasLayer
 ## La ruota delle tecniche: compare a Focus aperto, attorno al centro dello
 ## schermo, con uno spicchio per ogni tecnica della squadra.
-## Clic sinistro su uno spicchio: sceglie la tecnica. Clic destro: annulla la
-## scelta e torna alla ruota. Gira a tempo reale.
+## Clic sinistro su uno spicchio: sceglie la tecnica. Clic destro a tecnica
+## scelta: torna alla ruota. Clic destro a ruota aperta: toglie dalla coda
+## l'ultima tecnica confermata. Gira a tempo reale.
 
 ## Il giocatore ha scelto una tecnica (slot = posizione nell'elenco della squadra).
 signal technique_chosen(slot: int)
 ## Il giocatore ha annullato la scelta, oppure il Focus si è chiuso.
 signal choice_cancelled
+## Il giocatore vuole togliere dalla coda l'ultima tecnica confermata.
+signal unqueue_requested
 
 enum State { HIDDEN, CHOOSING, CHOSEN }
 
@@ -29,7 +32,9 @@ const OWNER_GAP_DEGREES: float = 5.0
 var _state: State = State.HIDDEN
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
+var _queue: PackedInt32Array = PackedInt32Array()
 var _focus: float = 0.0
 var _hovered: int = -1
 var _chosen: int = -1
@@ -63,6 +68,9 @@ func _input(event: InputEvent) -> void:
 			_refresh()
 			choice_cancelled.emit()
 			get_viewport().set_input_as_handled()
+		elif _state == State.CHOOSING and not _queue.is_empty():
+			unqueue_requested.emit()
+			get_viewport().set_input_as_handled()
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.
@@ -84,9 +92,26 @@ func on_focus_amount_changed(amount: float, _maximum: float) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
+	_owner_slots = owner_slots
+	_refresh()
+
+
+## Da collegare al segnale technique_confirmed della mira: si torna alla ruota
+## per scegliere la prossima.
+func on_technique_confirmed(_slot: int, _a: Vector2, _b: Vector2) -> void:
+	if _state == State.CHOSEN:
+		_chosen = -1
+		_hovered = -1
+		_state = State.CHOOSING
+		_refresh()
+
+
+## Da collegare al segnale technique_queue_changed della squadra.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue = slots
 	_refresh()
 
 
@@ -104,16 +129,31 @@ func _refresh() -> void:
 	_hint.visible = _state != State.HIDDEN
 	match _state:
 		State.CHOOSING:
-			_hint.text = "Clic sinistro: scegli una tecnica     Spazio: esci dal Focus"
+			if _queue.is_empty():
+				_hint.text = "Clic sinistro: scegli una tecnica     Spazio: esci dal Focus"
+			else:
+				_hint.text = "In coda: %d     Clic sinistro: scegline un'altra     Clic destro: togli l'ultima     Spazio: esci e lancia" % _queue.size()
 		State.CHOSEN:
-			_hint.text = "Tecnica scelta: %s (%s)     Clic destro: torna alla ruota" % [
-				_techniques[_chosen].display_name, _owners[_chosen].display_name]
+			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla ruota" % [
+				_techniques[_chosen].display_name, _owners[_chosen].display_name, int(time_config.focus_cost_per_technique)]
 	_canvas.queue_redraw()
 
 
-# Una tecnica si può scegliere se è pronta e c'è abbastanza Focus per pagarla.
+# Una tecnica si può scegliere se è pronta, il suo mostro non ne ha già una in
+# coda e c'è abbastanza Focus per pagarla.
 func _is_available(slot: int) -> bool:
-	return _cooldown_of(slot) <= 0.0 and _focus >= time_config.focus_cost_per_technique
+	return _cooldown_of(slot) <= 0.0 and not _owner_is_queued(slot) \
+			and _focus >= time_config.focus_cost_per_technique
+
+
+# Il mostro di questa tecnica ha già una tecnica in coda?
+func _owner_is_queued(slot: int) -> bool:
+	if slot >= _owner_slots.size():
+		return false
+	for queued: int in _queue:
+		if _owner_slots[queued] == _owner_slots[slot]:
+			return true
+	return false
 
 
 func _cooldown_of(slot: int) -> float:
@@ -122,6 +162,11 @@ func _cooldown_of(slot: int) -> float:
 
 # Perché una tecnica non si può scegliere, oppure "pronta".
 func _status_of(slot: int) -> String:
+	var place: int = _queue.find(slot)
+	if place != -1:
+		return "in coda (%d)" % (place + 1)
+	if _owner_is_queued(slot):
+		return "mostro in attesa"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left

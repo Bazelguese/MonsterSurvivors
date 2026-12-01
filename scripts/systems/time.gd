@@ -42,6 +42,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_set_focus_active(not focus_active)
 
 
+## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
+func on_technique_queued() -> void:
+	focus = maxf(focus - config.focus_cost_per_technique, 0.0)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale technique_unqueued della squadra: il costo torna indietro.
+func on_technique_unqueued() -> void:
+	focus = minf(focus + config.focus_cost_per_technique, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
 	_set_sim_speed(config.focus_speed if active else config.normal_speed)
