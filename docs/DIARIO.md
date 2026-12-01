@@ -216,7 +216,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 
 1. Tipi e debolezze: nemici con uno o due tipi, danno ×1,5 sulla debolezza. **Fatto.**
 2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra. **Fatto.**
-3. Attacchi base diversi per Golem, Salamandra e Kitsune.
+3. Attacchi base diversi per Golem, Salamandra e Kitsune. **Fatto.**
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono.
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato.
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
@@ -251,3 +251,12 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script nelle diciannove scene. Frana su nemici con tanti HP: vanno a terra tutti e soli quelli d'Acqua. Un nemico a terra non si sposta e dopo 2,5 secondi si rialza con l'aspetto di prima. Seconda Frana su Acqua a terra: 22,5 di danno (12 × 1,5 × 1,25) e nessun Focus in più. Eruzione su Acqua a terra: 52,5 (14 × 1,5 × 1,25 × 2); su Natura a terra: 35. Attacco base sulla debolezza: 9 di danno, nessun knockdown. Focus: +15 per tre knockdown con Frana, +20 per due con Colata (tratto della Salamandra), +10 per due con lo Scatto di volpe. Con i nemici a terra il domatore non perde HP. Ripetute le prove di coda, effetti e mira: invariate.
 - Aperto: nelle ondate normali i knockdown si vedono poco, perché i nemici deboli muoiono sul colpo; si vedono bene con il terreno ardente della Colata, che ferisce a poco a poco.
 - Prossimo: passo 3, attacchi base diversi per Golem, Salamandra e Kitsune.
+
+## 2026-12-01 — Fase 2, passo 3: attacchi base diversi
+
+- Fatto: ogni mostro ha ora il suo attacco base, scelto nei suoi dati (`base_attack_kind`). Golem: colpo a terra che prende tutti i nemici entro 2 unità, ogni 2 secondi, solo se ce n'è almeno uno a tiro. Salamandra: cono di brace lungo 4 unità e aperto 70 gradi verso il nemico più vicino, ogni 1,2 secondi. Kitsune: fuoco fatuo che insegue il nemico con più HP a schermo passando sopra gli altri, ogni 0,8 secondi. Gli attacchi ad area passano dal combattimento, che ne mostra per un attimo la forma a terra; il fuoco fatuo è un proiettile del pool che cambia direzione. L'orda comunica nel suo segnale di ogni frame dov'è il nemico con più HP a schermo, e sa applicare il danno a un cono. Resta disponibile il vecchio colpo dritto (`PROJECTILE`). Scena di prova: `scenes/tests/test_base_attacks.tscn`.
+- Verificato da riga di comando: nessun errore di script nelle venti scene. Golem: nessun colpo con i nemici lontani; con i nemici vicini 6 di danno a quello di Fuoco, 9 a quello d'Acqua, 0 a quello appena fuori dal raggio; nessun knockdown. Salamandra: 5 al nemico davanti, 7,5 a quello di Natura dentro il cono, 0 a quelli fuori dall'apertura, dietro o oltre la lunghezza. Kitsune: il fuoco fatuo fa 12,7 unità, salta i sei nemici in mezzo e toglie 8 al bersaglio con più HP. Ripetute le prove di coda, effetti, knockdown e run: invariate.
+- Conseguenza sul bilanciamento, da segnalare a Davide: nella folla i soli attacchi base ora sconfiggono circa 13 nemici al secondo, contro gli 0,9 di prima, perché due attacchi su tre colpiscono ad area con il danno pensato per un colpo singolo (6 e 5). I numeri non sono stati toccati.
+- Sistemato di conseguenza il test del gate della fase 0: con mostri così forti non riusciva più a tenere 300 nemici a schermo. La riserva è passata da 20 a 130 (`data/config/gate_test.tres`) e il test torna a dare "superato" con 343-425 nemici a schermo. Alle scene di prova della fase 0 con la squadra (`test_gate`, `test_projectiles`) è stato aggiunto il sistema Combattimento, senza il quale Golem e Salamandra non colpirebbero.
+- Numeri proposti e non presi dal design: raggio del colpo a terra 2; cono lungo 4 e aperto 70 gradi; strada massima del fuoco fatuo 30.
+- Prossimo: passo 4, Ondina.

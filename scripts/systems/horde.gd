@@ -21,9 +21,10 @@ signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
 ## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
-## e quanti ce ne sono verso ogni lato dello schermo
-## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra).
-signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array)
+## quanti ce ne sono verso ogni lato dello schermo
+## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), e dov'è quello con più HP
+## tra quelli a schermo (NO_ENEMY se a schermo non c'è nessuno).
+signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
@@ -326,24 +327,32 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 ## a tutti i nemici che toccano l'area (stessa regola della mira), di più a
 ## quelli deboli al tipo del colpo, e manda a terra chi deve.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
+## CONE: a = punta, b = centro del bordo lontano, size = apertura in gradi.
 func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
-	var is_line: bool = shape == TechniqueData.Shape.LINE
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
+	var half_angle: float = deg_to_rad(size) * 0.5
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		var r: float = _radius[i]
 		var rel: Vector2 = _pos[i] - a
 		var inside: bool = false
-		if is_line:
-			var along: float = rel.dot(direction)
-			inside = along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
-		else:
-			var reach: float = size + r
-			inside = rel.length_squared() <= reach * reach
+		match shape:
+			TechniqueData.Shape.LINE:
+				var along: float = rel.dot(direction)
+				inside = along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
+			TechniqueData.Shape.CONE:
+				# Dentro la lunghezza del cono, e dentro la sua apertura (con un
+				# margine pari a quanto è largo il nemico visto dalla punta).
+				var distance: float = rel.length()
+				if distance <= length + r:
+					inside = distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
+			_:
+				var reach: float = size + r
+				inside = rel.length_squared() <= reach * reach
 		if inside and _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 	if knocked_down > 0:
@@ -490,6 +499,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var view_bottom: float = _view_bottom_z
 	var view_top_half: float = _view_top_half
 	var view_widening: float = _view_widening
+	var strongest: Vector2 = NO_ENEMY
+	var strongest_hp: float = 0.0
 	var paint: bool = _aim_active or _aim_needs_repaint
 	var aimed: int = 0
 	var aimed_weak: int = 0
@@ -522,6 +533,9 @@ func _update_enemies(sim_delta: float) -> void:
 		if from_tamer.y >= view_top and from_tamer.y <= view_bottom \
 				and absf(from_tamer.x) <= view_top_half + (from_tamer.y - view_top) * view_widening:
 			on_screen += 1
+			if _hp[i] > strongest_hp:
+				strongest_hp = _hp[i]
+				strongest = p
 		# Verso quale lato dello schermo sta, visto dal domatore.
 		if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 			if from_tamer.x > 0.0:
@@ -582,7 +596,7 @@ func _update_enemies(sim_delta: float) -> void:
 	_side_counts[1] = right
 	_side_counts[2] = bottom
 	_side_counts[3] = left
-	threat_updated.emit(_count > 0, nearest, _side_counts)
+	threat_updated.emit(_count > 0, nearest, _side_counts, strongest)
 	if on_screen != _on_screen:
 		_on_screen = on_screen
 		on_screen_count_changed.emit(on_screen)
