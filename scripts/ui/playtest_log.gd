@@ -25,6 +25,8 @@ var _from_queue: int = 0
 var _direct: int = 0
 var _defeated: int = 0
 
+var _squad_names: PackedStringArray = PackedStringArray()
+
 
 func _ready() -> void:
 	_panel.visible = false
@@ -75,6 +77,14 @@ func on_enemies_defeated(total: int) -> void:
 	_defeated = total
 
 
+## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
+## finisce nel registro.
+func on_squad_chosen(monsters: Array[MonsterData]) -> void:
+	_squad_names.clear()
+	for data: MonsterData in monsters:
+		_squad_names.append(data.display_name)
+
+
 ## Da collegare al segnale run_ended del sistema Run.
 func on_run_ended(survived: bool, elapsed: float) -> void:
 	if not _running:
@@ -84,7 +94,7 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 		_useful_openings += 1
 	_running = false
 	var report: String = _build_report(survived, elapsed)
-	_text.text = report + "\n\nR: nuova run"
+	_text.text = report + ("\n\nR: nuova run con la stessa squadra\nC: cambia squadra" if not _squad_names.is_empty() else "\n\nR: nuova run")
 	_text.add_theme_color_override(&"font_color", Color(0.6, 1.0, 0.6) if survived else Color(1.0, 0.65, 0.5))
 	_panel.visible = true
 	print(report)
@@ -98,6 +108,8 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Esito: SOPRAVVISSUTO fino a %s di gioco" % _clock(elapsed))
 	else:
 		lines.append("Esito: SCONFITTA a %s di gioco" % _clock(elapsed))
+	if not _squad_names.is_empty():
+		lines.append("Squadra: %s" % ", ".join(_squad_names))
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
 	lines.append("Focus aperto %d volte, di cui %d con almeno una tecnica" % [_openings, _useful_openings])
 	if _useful_openings > 0:

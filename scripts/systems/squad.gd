@@ -50,6 +50,9 @@ const RING_GROUND_HEIGHT: float = 0.1
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
+## Se aspettare la schermata di scelta prima di preparare la squadra. Spento
+## (scene di prova): usa subito i mostri scritti qui sopra.
+@export var wait_for_choice: bool = false
 ## La scena segnaposto usata per disegnare ogni mostro.
 @export var monster_scene: PackedScene
 ## Per inclinare gli sprite dei mostri come la camera (niente billboard).
@@ -97,6 +100,7 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 
 # Forme delle zone, ricevute dal sistema delle zone.
+var _is_set_up: bool = false
 var _layout_ready: bool = false
 var _needs_placement: bool = false
 var _around_radius: float = 0.0
@@ -114,6 +118,21 @@ var _densest_group: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
+	if not wait_for_choice:
+		_setup()
+
+
+## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
+## diventa quella scelta dal giocatore.
+func on_squad_chosen(chosen: Array[MonsterData]) -> void:
+	if _is_set_up:
+		return
+	monsters = chosen
+	_setup()
+
+
+# Prepara mostri, tecniche e memoria per la squadra che c'è in monsters.
+func _setup() -> void:
 	var count: int = monsters.size()
 	_offsets.resize(count)
 	_world_positions.resize(count)
@@ -139,12 +158,14 @@ func _ready() -> void:
 			owners.append(data)
 	_cooldown_left.resize(_techniques.size())
 	_cooldown_left.fill(0.0)
+	_is_set_up = true
+	_needs_placement = true
 	techniques_ready.emit(_techniques, owners, _technique_owner)
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
 func _process(delta: float) -> void:
-	if not _layout_ready:
+	if not _layout_ready or not _is_set_up:
 		return
 	if _needs_placement:
 		_needs_placement = false

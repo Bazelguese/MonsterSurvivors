@@ -25,6 +25,8 @@ enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE }
 enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 
 @export var display_name: String = ""
+## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
+@export var role: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
 @export var primary_type: TypeData
 ## Il secondo tipo dà il colore dell'anello.

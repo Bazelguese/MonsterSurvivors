@@ -22,12 +22,16 @@
 [ext_resource type="Resource" path="res://data/enemies/earth.tres" id="22"]
 [ext_resource type="Resource" path="res://data/enemies/water.tres" id="23"]
 
+[ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
+
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
 wave = ExtResource("18")
+wait_for_squad = true
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
+wait_for_start = true
 
 [node name="Arena" parent="." instance=ExtResource("1")]
 
@@ -43,6 +47,7 @@ spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 horde = NodePath("../Horde")
+wait_for_choice = true
 
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 horde = NodePath("../Horde")
@@ -58,6 +63,8 @@ horde = NodePath("../Horde")
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="SquadSelect" parent="." instance=ExtResource("40")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -134,3 +141,7 @@ horde = NodePath("../Horde")
 [connection signal="focus_granted" from="Squad" to="TimeSystem" method="on_focus_granted"]
 [connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]
 [connection signal="vortex_changed" from="CombatSystem" to="Horde" method="on_vortex_changed"]
+[connection signal="squad_chosen" from="SquadSelect" to="Squad" method="on_squad_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="TimeSystem" method="on_squad_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="RunSystem" method="on_squad_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="PlaytestLog" method="on_squad_chosen"]
