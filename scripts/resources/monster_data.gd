@@ -82,8 +82,17 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 ## Driade: danno in più che le tecniche di tutta la squadra fanno ai nemici
 ## rallentati (0.15 = +15%; 0 = nessun tratto).
 @export var slowed_technique_damage_bonus: float = 0.0
+## Kitsune: danno in più della prima tecnica di ogni raffica lanciata dalla
+## coda del Focus, di qualunque mostro sia (0.3 = +30%; 0 = nessun tratto).
+@export var first_in_burst_damage_bonus: float = 0.0
+## Golem: quando il domatore prende danno risponde con un'onda d'urto attorno
+## a sé, al massimo una volta ogni counter_cooldown secondi di gioco
+## (0 = nessun tratto). Danno e raggio dell'onda.
+@export var counter_cooldown: float = 0.0
+@export var counter_damage: float = 0.0
+@export var counter_radius: float = 0.0
 ## Kappa: quanto più in fretta si carica l'All-Out (0.2 = +20%; 0 = nessun
-## tratto). L'All-Out arriva al passo 8 della fase 2: fino ad allora non fa niente.
+## tratto).
 @export var allout_charge_bonus: float = 0.0
 
 @export_group("Comportamento")

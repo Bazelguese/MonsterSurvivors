@@ -233,7 +233,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato. **Fatto.**
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino. **Fatto** (l'effetto dell'Inchino e il tratto firma aspettano l'All-Out del passo 8).
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6. **Fatto per i mostri**; la classe si aggiunge alla schermata al passo 10, quando le classi esistono.
-8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
+8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo. **Fatto**, con una regola di carica provvisoria uguale per tutti (le classi arrivano al passo 10).
 9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
@@ -366,3 +366,25 @@ Decisioni di Davide per la fase 2:
 
 - Fatto, su richiesta di Davide: mostri e nemici con sprite si specchiano per guardare verso dove si muovono, e da fermi tengono l'ultima direzione. Mostri: si guarda di quanto si spostano nel mondo da un frame all'altro (Sprite3D `flip_h`). Nemici: si guarda la velocità; lo shader dell'orda riceve "specchiato sì o no" al posto della fascia del secondo tipo, che per gli sprite non serve. I nemici nascono guardando verso il domatore. Nuovo campo `sprite_faces_right` nei dati, acceso per le tre talpe (Golem, Driade, sciame di Terra), che nei concept guardano a destra.
 - Verificato con Godot 4.7: 25 scene senza errori di script; disegnando la scena `test_sprites.tscn` i nemici ai due lati del domatore guardano verso di lui, talpe comprese.
+
+## 2026-12-01 — Fase 2, passo 8: All-Out Attack
+
+- Fatto: l'All-Out ha il suo sistema (`scripts/systems/all_out.gd`) e i suoi numeri in `data/config/all_out.tres`. La carica va da 0 a 100 e si vede in una barra in alto al centro; a 100 compare l'invito "ALL-OUT PRONTO: premi Q", che non scade. Con Q la squadra corre attorno al domatore per 0,4 secondi, poi ogni nemico a schermo prende la somma degli attacchi base dei tre mostri per 3, il doppio se è a terra; lampo bianco, carica a zero, e ognuno torna nella sua zona. A Focus aperto l'All-Out non parte. Durante la raccolta i mostri non fanno attacchi base e la carica non sale.
+- Focus regalato come da design: +15 quando la carica arriva a 100, +30 quando l'All-Out colpisce.
+- Regola di carica provvisoria, scelta da Claude perché le classi arrivano al passo 10: ogni tecnica lanciata dà 10 di carica, da qualunque mostro e in qualunque modo sia lanciata. Con le classi ognuna caricherà a modo suo, come dice il design.
+- Completati i due pezzi del Kappa rimasti a metà al passo 6. Inchino: la tecnica lanciata dopo vale il doppio per la carica (la barra lo ricorda con "prossima tecnica x2"). Tratto firma: con il Kappa in squadra tutta la carica vale il 20% in più. L'anello tratteggiato attorno al domatore del passo 6 non c'è più: il raddoppio ora si legge sulla barra.
+- L'All-Out è senza tipo: non prende debolezze e non manda a terra. Tasti nuovi: Q lancia, F4 (debug) riempie la carica. L'overlay di debug mostra la carica. Il riepilogo e il registro di playtest contano gli All-Out lanciati.
+- Scelta tecnica: sistema a parte invece che dentro il combattimento, per non ingrossare un file già lungo; parla con squadra, orda, tempo e HUD solo con segnali. Scena di prova: `scenes/tests/test_all_out.tscn` (senza schermata di scelta né ondate); il sistema è anche in `main.tscn`, `test_kappa.tscn` e `test_squad_select.tscn`. Nelle altre scene di prova la barra non compare.
+- Corretto di passaggio nell'orda: una linea o un cono di lunghezza zero colpiva tutti i nemici della mappa. In gioco non può succedere, perché la mira dà sempre una direzione; è saltato fuori da una prova scritta male. Ora non colpisce nessuno.
+- Verificato da riga di comando: nessun errore di script nelle venticinque scene. Carica: 10 per tecnica, 100 alla decima, Q a 90 non fa niente, a 100 compare l'invito e il Focus sale di 15; oltre 100 non sale. Lancio: non parte a Focus aperto; a Focus chiuso il colpo arriva dopo 0,39 secondi con i mostri entro 1,06 unità dal domatore; 57 di danno ai nemici a schermo (19 × 3), 142,5 a quello a terra, 0 ai due fuori schermo; carica a 0, Focus +30; due secondi dopo i mostri sono tornati nelle loro zone. Su 60 nemici normali di cui 40 a schermo: sconfitti 40. Col Kappa: 12 per tecnica, 24 dopo un Inchino. Nel gioco vero con immagine: 164 nemici su 167 a schermo sconfitti dal colpo. Ripetute le prove di scelta della squadra, Kappa, Driade, Ondina, attacchi base, knockdown, coda e run: invariate.
+- Numeri proposti e non presi dal design (segnaposto): 10 di carica per tecnica; raccolta di 0,4 secondi a 1 unità dal domatore. Dal design: carica 0-100, somma degli attacchi base ×3, doppio a terra, +15 e +30 di Focus, Inchino doppio, Kappa +20%.
+- Prossimo: passo 9, passaggio agli 8 elementi. È un compito grande: prima un piano a passi.
+
+## 2026-12-01 — Fase 2: tratti firma di Kitsune e Golem
+
+- Fatto, perché erano rimasti indietro e i sistemi da cui dipendono esistono: i due tratti firma che mancavano. Ora tutti e sei i mostri hanno il loro.
+- Kitsune: la prima tecnica di ogni raffica uscita dalla coda del Focus fa il 30% di danno in più, di qualunque mostro sia, finché la Kitsune è in squadra. Vale anche per il danno nel tempo che quella tecnica lascia a terra. Le tecniche lanciate coi tasti non lo prendono.
+- Golem: quando il domatore perde HP, il Golem risponde con un'onda d'urto attorno a sé (raggio 3, danno 10), al massimo una volta ogni 8 secondi. Se lo scudo ferma il colpo, l'onda non parte. Come gli attacchi base, non manda a terra.
+- Verificato da riga di comando: nessun errore di script nelle venticinque scene. Raffica Frana + Eruzione: 15,6 e 14 (12 × 1,3 alla prima); Frana lanciata col tasto: 12; raffica Eruzione + Frana: 18,2 e 12. Onda d'urto: 10 ai nemici a 2 e 2,8 unità dal Golem, 0 a quello a 4; un secondo colpo subito dopo non la fa ripartire; con lo scudo niente; a ricarica finita riparte. Ripetute tutte le prove dei passi precedenti: invariate.
+- Numeri proposti e non presi dal design (segnaposto): onda d'urto raggio 3 e danno 10. Dal design: +30%, una volta ogni 8 secondi.
+- Scelta di lettura: il +30% vale per la prima tecnica della raffica di chiunque sia, non solo per quelle della Kitsune.

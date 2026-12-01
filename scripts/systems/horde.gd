@@ -452,6 +452,10 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
 	var half_angle: float = deg_to_rad(size) * 0.5
+	# Una linea o un cono senza lunghezza non colpisce nessuno (senza questa
+	# guardia, non avendo direzione, prenderebbe tutti).
+	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
+		return
 	var wet_seconds: float = attack.attack_type.wet_seconds if attack.attack_type != null else 0.0
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0 or wet_seconds > 0.0
 	for i: int in _count:
@@ -486,6 +490,24 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
 			_knock[i] = away * attack.knockback
+	if knocked_down > 0:
+		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+
+
+## Da collegare al segnale screen_damage_requested del sistema All-Out: toglie
+## HP a ogni nemico dentro il terreno inquadrato.
+func on_screen_damage_requested(attack: AttackInfo) -> void:
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var knocked_down: int = 0
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var from_tamer: Vector2 = _pos[i] - _tamer_pos
+		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
+				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
+			continue
+		if _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+			knocked_down += 1
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 

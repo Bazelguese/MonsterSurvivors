@@ -5,6 +5,8 @@ extends Node3D
 signal position_changed(new_position: Vector3)
 signal hp_changed(hp: int, max_hp: int)
 signal died
+## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
+signal damaged(amount: int)
 
 @export var data: TamerData
 @export var arena: ArenaConfig
@@ -57,6 +59,7 @@ func take_damage(amount: float) -> void:
 	_pending_damage -= whole
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
+	damaged.emit(whole)
 	if hp == 0:
 		died.emit()
 
