@@ -11,6 +11,7 @@ signal died
 
 var hp: int = 0
 var _sim_speed: float = 1.0
+var _focus_active: bool = false
 # Il danno arriva a frazioni (tot al secondo): si toglie un HP ogni volta che
 # le frazioni accumulate fanno un punto intero.
 var _pending_damage: float = 0.0
@@ -25,6 +26,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if hp <= 0:
 		return  # KO: non si muove più
+	if _focus_active:
+		return  # in Focus il domatore sta fermo: il rallentamento non è una schivata gratis
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input == Vector2.ZERO:
 		return
@@ -55,3 +58,8 @@ func take_damage(amount: float) -> void:
 	hp_changed.emit(hp, data.max_hp)
 	if hp == 0:
 		died.emit()
+
+
+## Da collegare al segnale focus_changed del sistema Tempo.
+func on_focus_changed(active: bool) -> void:
+	_focus_active = active

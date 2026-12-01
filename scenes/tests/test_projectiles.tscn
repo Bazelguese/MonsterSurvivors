@@ -36,10 +36,13 @@ horde = NodePath("../Horde")
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Squad" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Projectiles" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="DebugOverlay" method="on_sim_speed_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="DebugOverlay" method="on_focus_changed"]
+[connection signal="focus_amount_changed" from="TimeSystem" to="DebugOverlay" method="on_focus_amount_changed"]
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
 [connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]

@@ -22,7 +22,7 @@ Davide progetta, non programma. Quindi:
 
 **Fase 0 — Base tecnica: chiusa il 2026-12-01.** Gate superato sul PC di Davide (300 nemici a schermo a 60 fps; il test è `scenes/tests/test_gate.tscn`).
 
-**Fase 1 — Il cuore: Focus. In preparazione:** il piano a passi va approvato da Davide prima di scrivere codice.
+**Fase 1 — Il cuore: Focus. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 1", insieme alle domande ancora aperte.
 Contenuto: ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte.
 Gate per passare alla fase 2: in 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso.
 
