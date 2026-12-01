@@ -107,6 +107,10 @@ func _process(delta: float) -> void:
 			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
 			GroundShapes.strip(_mesh, a, b, technique.width, color, FILL_ALPHA, OUTLINE_ALPHA)
 			_set_area(true, technique.shape, a, b, technique.width, (a + b) * 0.5)
+		TechniqueData.Shape.CONE:
+			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
+			GroundShapes.sector(_mesh, a, (b - a).normalized(), technique.attack_range, technique.angle_degrees, color, FILL_ALPHA, OUTLINE_ALPHA)
+			_set_area(true, technique.shape, a, b, technique.angle_degrees, a.lerp(b, 0.6))
 		_:
 			_set_area(false, technique.shape, a, b, 0.0, monster)
 	_aim_ready = true
@@ -114,8 +118,8 @@ func _process(delta: float) -> void:
 
 
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
-# CIRCLE: a = b = centro, dentro la gittata. LINE: a = mostro, b = fine della
-# linea verso il cursore. Senza mira: a = b = mostro.
+# CIRCLE: a = b = centro, dentro la gittata. LINE e CONE: a = mostro, b = punto
+# alla gittata verso il cursore. Senza mira: a = b = mostro.
 func _target_for(slot: int) -> Array:
 	var technique: TechniqueData = _techniques[slot]
 	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
@@ -124,7 +128,7 @@ func _target_for(slot: int) -> Array:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
 			return [center, center]
-		TechniqueData.Shape.LINE:
+		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
 			return [monster, monster + direction * technique.attack_range]
@@ -217,6 +221,8 @@ func _draw_technique_area(slot: int, a: Vector2, b: Vector2, strength: float) ->
 			GroundShapes.circle(_mesh, a, technique.radius, technique.type.color, FILL_ALPHA * strength, OUTLINE_ALPHA * strength)
 		TechniqueData.Shape.LINE:
 			GroundShapes.strip(_mesh, a, b, technique.width, technique.type.color, FILL_ALPHA * strength, OUTLINE_ALPHA * strength)
+		TechniqueData.Shape.CONE:
+			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), technique.angle_degrees, technique.type.color, FILL_ALPHA * strength, OUTLINE_ALPHA * strength)
 
 
 # Il conteggio sta sullo schermo, appena sopra l'area.

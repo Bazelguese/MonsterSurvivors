@@ -7,13 +7,15 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## GUARD: resta vicino al domatore, verso il nemico più vicino (Golem).
 ## ZIGZAG: attraversa il Campo da un lato all'altro (Salamandra).
 ## PATROL_EDGE: corre lungo il Perimetro verso il lato con più nemici (Kitsune).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE }
+## ORBIT: gira in tondo attorno al domatore (Ondina).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT }
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
 ## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).
 ## CONE: cono corto verso il nemico più vicino (Salamandra).
 ## HOMING: un colpo che insegue il nemico con più HP a schermo (Kitsune).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING }
+## BOUNCING: un colpo verso il nemico più vicino che poi rimbalza su altri (Ondina).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING }
 
 @export var display_name: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
@@ -36,8 +38,11 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING }
 ## Secondi tra un attacco base e il successivo.
 @export var base_attack_interval: float = 0.0
 ## Portata in unità. GROUND_SLAM: raggio del colpo. CONE: lunghezza del cono.
-## HOMING: strada massima del colpo. PROJECTILE non la usa.
+## HOMING: strada massima del colpo. BOUNCING: quanto lontano cerca il nemico
+## successivo a ogni rimbalzo. PROJECTILE non la usa.
 @export var base_attack_range: float = 0.0
+## BOUNCING: quante volte rimbalza dopo il primo nemico colpito.
+@export var base_attack_bounces: int = 0
 ## CONE: apertura del cono, in gradi.
 @export var base_attack_angle_degrees: float = 0.0
 
@@ -45,9 +50,14 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING }
 ## Salamandra: quanto Focus in più danno i knockdown delle sue tecniche
 ## (2 = il doppio; 1 = nessun tratto).
 @export var knockdown_focus_multiplier: float = 1.0
+## Ondina: Focus ricaricato da ogni tecnica messa in coda dopo una delle sue
+## (0 = nessun tratto).
+@export var focus_per_later_technique: float = 0.0
 
 @export_group("Comportamento")
 ## GUARD: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
 ## PATROL_EDGE: ogni quanti secondi ricontrolla qual è il lato con più nemici.
 @export var side_check_interval: float = 0.0
+## ORBIT: distanza dal domatore a cui gira.
+@export var orbit_radius: float = 0.0
