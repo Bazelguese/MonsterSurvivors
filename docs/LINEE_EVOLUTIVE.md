@@ -23,7 +23,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 
 ## Regole per tutte le linee
 
-1. **I 3 stadi si riconoscono dalle proporzioni, non dalla grandezza.** Lo script porta ogni concept a riempire lo sprite (256 px), quindi un cucciolo e un adulto finiscono grandi uguali. La differenza la fanno testa e corpo: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
+1. **Gli stadi crescono di grandezza** (corretto il 2026-12-01 su richiesta di Davide: prima la regola diceva il contrario, e gli stadi finivano grandi uguali). Le immagini di Midjourney riempiono tutte il riquadro, quindi la grandezza la decide il gioco, nei dati del mostro (`sprite_size`): stadio 1 al 70%, stadio 2 al 100%, stadio 3 al 140% di un mostro di oggi (1,1 / 1,6 / 2,2 unità; a 1920×1080 circa 90, 128 e 180 px). Numeri segnaposto, le evoluzioni non sono ancora nel gioco. Lo script fa `art/sprites/_linee.png`, con i tre stadi di ogni linea alla loro grandezza. Oltre alla grandezza contano le proporzioni: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
 2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
 3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
 4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
@@ -31,7 +31,8 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
 7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
-9. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
+10. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
 
 ## Prima di generare
 
@@ -409,16 +410,16 @@ Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **
 
 **Cosa la fa mostro:** mezza animale e mezza macchina. Allo stadio 3 anche l'esca sulla lingua è di metallo, con una luce.
 
-| | Stadio 1 | Stadio 2 | Stadio 3 |
+| | Stadio 1 (piccola) | Stadio 2 (media) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Guscio** | Il suo, a punte, con **una** placca d'acciaio imbullonata | Metà sostituito da placche d'acciaio rivettate | Tutto armatura d'acciaio con tre file di punte |
-| **Bocca** | Becco a uncino, aperta, con l'esca a verme sulla lingua | Mascella d'acciaio sopra il becco | Enorme mascella d'acciaio a tagliola; l'esca è di metallo con una luce |
-| **Occhi** | Due occhi grandi | Uno vero e uno meccanico, con una luce bianca | Due occhi meccanici |
-| **Zampe** | Sue | Sue | Con pistoni d'acciaio |
-| **Racconto** | Il primo bullone | Mezza macchina | Tutta macchina, tranne la forma |
+| **Sagoma** | Tonda e piccola, seduta | **Lunga e bassa**, con pinne alte sulla schiena e una coda lunga | **Enorme cupola** di punte, bocca spalancata |
+| **Guscio** | Il suo, a punte, con una placca d'acciaio imbullonata | Le tre file di placche diventano **pinne d'acciaio alte** | Una cupola d'acciaio rivettata con tre file di punte enormi |
+| **Testa** | Sua: becco a uncino, occhi grandi, esca a verme sulla lingua | **Dentro un elmo d'acciaio con un solo grande occhio meccanico** a luce bianca; becco d'acciaio | Mascella d'acciaio a tagliola, spalancata; due occhi meccanici; l'esca è una luce di metallo appesa a un cavo |
+| **Coda e zampe** | Coda corta, zampe sue | **Coda lunga a segmenti d'acciaio** | Pistoni d'acciaio sulle zampe |
+| **Racconto** | Il primo bullone | La macchina prende la testa | Tutta macchina, tranne la forma |
 
 - **Postura in una direzione sola:** sempre a terra, a quattro zampe; cresce in peso e in metallo.
-- **Cambiano più cose per stadio:** guscio, bocca, occhi, zampe.
+- **Ogni stadio cambia la sagoma** (corretto il 2026-12-01: nella prima versione tra stadio 1 e 2 cambiava troppo poco): tonda, poi lunga e bassa con le pinne, poi una cupola enorme. E cresce di grandezza: 70%, 100%, 140%.
 - **Colori:** pelle grigio scuro e acciaio grigio (il Metallo); **le luci sono bianche**. Niente rosso (Fuoco: niente occhio rosso da robot), niente blu (Acqua), niente giallo (Fulmine), niente viola né rosa: l'esca vera è rosa, la nostra è grigia e poi di metallo.
 - **Somiglianze da controllare, alte:** **Chewtle e Drednaw** (Pokémon basati proprio sulla tartaruga azzannatrice: per questo niente corno sulla testa); Blastoise (tartaruga coi cannoni: per questo niente cannoni); Tirtouga e Carracosta; Torterra.
 - **Per le pose, più avanti:** da ferma sta immobile a bocca aperta e muove l'esca, come quella vera; il lancio è la tagliola che scatta.
@@ -427,19 +428,19 @@ Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby metal alligator snapping turtle monster, small dark grey turtle with a spiky ridged shell, hooked beak, big round eyes, one shiny steel plate bolted on its shell, mouth open with a small grey worm-shaped lure on its tongue, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+baby metal alligator snapping turtle monster, small round dark grey turtle with a spiky ridged shell, hooked beak, big round eyes, one shiny steel plate bolted on its shell, mouth open with a small grey worm-shaped lure on its tongue, short tail, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young cyborg alligator snapping turtle monster, dark grey turtle, half of its spiky ridged shell replaced by riveted steel plates, a steel jaw on its hooked beak, one round mechanical eye with a white light and one normal eye, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+young cyborg alligator snapping turtle monster, long low body, its head is inside a steel helmet with one big round mechanical eye glowing white, the three ridges of its shell are now tall steel fins, a long segmented steel tail, hooked steel beak, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult cyborg alligator snapping turtle monster, massive and heavy, its whole shell is riveted steel armor with three rows of steel spikes, a huge steel trap jaw, two mechanical eyes with white lights, steel pistons on its legs, a small metal lure with a white light on its tongue, fierce, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+adult cyborg alligator snapping turtle monster, massive and heavy, its whole shell is a riveted steel dome with three rows of huge steel spikes, a giant steel trap jaw wide open, a metal lure with a white light hanging from its mouth on a cable, thick steel pistons on its legs, two white mechanical eyes, fierce, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** il metallo cresce da uno stadio all'altro (un bullone, metà, tutto)? Si capisce che è una tartaruga alligatore (guscio a punte, becco a uncino)? Ricorda Drednaw? Le luci sono bianche, non rosse?
