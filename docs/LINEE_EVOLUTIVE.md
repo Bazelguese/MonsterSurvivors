@@ -80,7 +80,7 @@ Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più
 | **Coda** | Normale | **Metà coda in fiamme** | **Tutta in fiamme** |
 | **Pizzetto** | — | — | **Un pizzetto di fuoco** sotto il mento |
 | **Mantello** | — | — | **Un mantello di fiamme** dalle spalle |
-| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Da decidere |
+| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Lo stesso ciuffo di pelo, più grande |
 | **Corpo e posa** | Piccolo, già lungo, basso, curioso | **Molto più lungo, sempre con quattro zampe**, attento | Grande, lungo, fiero |
 
 - **Il corpo è sempre lungo** (è un furetto). Pelo rosso scuro e crema: il rosso del Fuoco anche senza fiamme. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
@@ -104,7 +104,7 @@ young fire ferret monster, very long stretched slim ferret body, only four legs,
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult fire ferret monster, large long ferret with dark red and cream fur, a blazing mask of fire around its fierce eyes, a small pointed goatee of fire under its chin, a cape of flames flowing from its shoulders, a fully flaming tail, proud stance on four paws, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
+adult fire ferret monster, large long ferret with dark red and cream fur, a big wild messy tuft of fur sticking up on its head, a blazing mask of fire around its fierce eyes, a small pointed goatee of fire under its chin, a cape of flames flowing from its shoulders, a fully flaming tail, proud stance on four paws, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** la maschera di fuoco c'è in tutti e tre? La coda brucia a metà nello stadio 2 e tutta nello stadio 3? Allo stadio 3 si vedono pizzetto e mantello? Ricorda Typhlosion?
