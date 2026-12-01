@@ -463,3 +463,8 @@ Decisioni di Davide per la fase 2:
 - Fatto: i 3 stadi della talpa-geode generati e scelti da Davide, salvati in `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Passati dallo script in una cartella di prova, accanto al lemure.
 - Annotati in `docs/LINEE_EVOLUTIVE.md` tre ritocchi: stadio 3 blu con crepe rosse (a 64 px sembra Acqua o Fuoco, non Terra), zampe dello stadio 1 che diventano rosa Corruzione, stadi 2 e 3 con la stessa sagoma.
 - Prossimo: terza linea.
+
+## 2026-12-01 — Linee evolutive: medusa-ciclope
+
+- Scelta di Davide: terza linea la medusa. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 2): i tre stadi sono le tre forme vere della vita di una medusa (polipo attaccato a terra, efira a stella, medusa adulta), con un occhio solo grande al centro come tratto da mostro e filo tra stadi così diversi; tentacoli d'acqua allo stadio 3. Si generano tutti e tre senza immagini di riferimento. Somiglianze da controllare: Jellicent, Tentacruel, Lileep.
+- Aperto: prova su Midjourney.

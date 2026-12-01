@@ -11,7 +11,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Elemento | Animale | Cosa non cambia mai (la sagoma) | Cosa cresce | Rischio somiglianze da controllare |
 | --- | --- | --- | --- | --- |
 | Fuoco | Furetto | Corpo lungo e sottile, muso a punta, coda di fiamma | Più code, fiamme sulle zampe | Volpe a più code di fuoco (Vulpix/Ninetales); fiamme sul collo (Quilava) |
-| Acqua | Medusa | Cupola tonda, tentacoli, fluttua senza gambe | Tentacoli più lunghi, bordo a onda | Tentacoli a mantello e corona (Jellicent); sfere rosse (Tentacruel) |
+| Acqua | Medusa-ciclope | Un occhio solo grande al centro, blu traslucido | Polipo a terra, poi disco a stella, poi cupola coi tentacoli d'acqua | Corona e mantello (Jellicent); sfere rosse (Tentacruel); giglio di mare con gli occhi (Lileep) |
 | Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
 | Natura | Lumaca | Guscio a spirale, corpo molle, antenne con gli occhi | Il guscio diventa un giardino | Albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
@@ -58,13 +58,13 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come lemure, talpa e medusa. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
-> **Bozze.** Le linee 1, 2, 4, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
+> **Bozze.** Le linee 1, 4, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto
 
@@ -88,27 +88,47 @@ young fire ferret, long slim body, pointed snout, whole tail is a curling flame,
 adult fire ferret, long slim body, pointed snout, three flame tails, flaming paws, large body, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, flames on neck --sref [LINK_STILE]
 ```
 
-## 2. Acqua — Medusa
+## 2. Acqua — Medusa-ciclope (terza linea in lavorazione)
 
-Sempre fluttuante, mai gambe (lezione 4). Tentacoli sottili e separati, niente mantello, niente corona (lezione 6).
+### L'idea: la vita vera di una medusa, con un occhio solo
 
-**Stadio 1**
+Le meduse vere crescono passando per forme diversissime: da larva si attaccano a uno scoglio e diventano un **polipo**, una specie di piccolo vaso con una corona di tentacoli; poi il polipo si divide in dischi che si staccano e nuotano via (**efira**, un disco a stella coi lobi grandi); infine l'efira diventa la **medusa** adulta, la cupola coi tentacoli. Sono i nostri tre stadi: un'evoluzione drastica, ma vera.
+
+**Cosa la fa mostro:** le meduse vere non hanno occhi né cervello. La nostra ha **un occhio solo, grande, al centro del corpo**, che resta uguale in tutti e tre gli stadi: è il filo che lega forme così diverse, e un occhio grande si vede anche a 64 px (quelli piccoli spariscono, come al lemure). Allo stadio 3 i tentacoli sono fatti d'acqua che scorre: è l'elemento.
+
+| | Stadio 1 — Polipo | Stadio 2 — Efira | Stadio 3 — Medusa |
+| --- | --- | --- | --- |
+| **Sagoma** | Piccola e verticale, appoggiata a terra su un piede a ventosa | Piatta e larga, una stella che fluttua | Alta, una cupola che fluttua coi tentacoli lunghi |
+| **Occhio** | Grande, assonnato | Al centro del disco | Dentro la cupola, agguerrito |
+| **Tentacoli** | Un anello corto in cima | Corti, sotto il disco | Lunghi, fatti d'acqua che scorre |
+| **Racconto** | Nasce attaccata, aspetta | Si stacca e comincia a nuotare | Padrona dell'acqua |
+
+- **Postura in una direzione sola:** sale dal fondo verso l'alto. Attaccata a terra, poi fluttua piatta, poi fluttua alta.
+- **Si genera senza immagini di riferimento, tutti e tre gli stadi.** Il cambio da uno stadio all'altro è grande, e i riferimenti verrebbero copiati (lezione della talpa). A tenere insieme la linea ci pensano l'occhio, descritto con le stesse parole in tutti e tre i prompt, il blu e `--sref`.
+- **Colori:** blu traslucido (Acqua), bianco, pupilla blu scuro. **Mai rosso** (le sfere rosse di Tentacruel), **mai rosa** (Corruzione e Toxapex).
+- **Somiglianze da controllare:** Jellicent e Frillish (corona, tentacoli a mantello, faccia: per questo allo stadio 3 c'è `cape, crown, face` tra le esclusioni); Tentacool e Tentacruel (sfere rosse); Lileep (un giglio di mare con gli occhi: lo stadio 1 non deve sembrare un fiore su uno stelo).
+- **Per le pose, più avanti:** il polipo saltella sul piede; la medusa adulta "respira" pulsando la cupola, che è come nuotano le meduse vere.
+- **Per la versione corrotta, più avanti:** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
+
+**Stadio 1** (senza riferimenti)
 
 ```text
-baby water jellyfish, round translucent blue dome, big cute eyes, four short tentacles, floating, oversized dome, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
+baby water jellyfish monster, a tiny polyp shaped like a little vase standing on a small sucker foot, a ring of short blue tentacles on top, one big round eye with a dark blue pupil in the middle of its translucent blue body, sleepy, oversized eye, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink --sref [LINK_STILE]
 ```
 
-**Stadio 2** (riferimento: stadio 1)
+**Stadio 2** (senza riferimenti)
 
 ```text
-young water jellyfish, round translucent blue dome, cute eyes, six long thin tentacles, bubbles inside the dome, floating, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
+young water jellyfish monster, floating in the air, a flat translucent blue star-shaped disc with big rounded lobes around the edge, one big round eye with a dark blue pupil in the center of the disc, short thin tentacles under the disc, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink, legs --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult water jellyfish, round translucent blue dome with a wave-shaped rim, cute eyes, many long thin tentacles like streams of water, floating, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
+adult water jellyfish monster, floating in the air, a large translucent blue dome, one big round eye with a dark blue pupil inside the dome, fierce, long flowing tentacles made of streams of water, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink, legs, cape, crown, face --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** l'occhio è uno solo, grande e uguale nei tre stadi? Lo stadio 1 sta a terra, il 2 è piatto, il 3 è alto? Niente gambe negli stadi 2 e 3? Niente corona, mantello o faccia allo stadio 3?
 
 ## 3. Terra — Talpa-geode (seconda linea, fatta)
 
@@ -221,7 +241,7 @@ young air hummingbird, long thin beak, slim body, pale sky-blue feathers, two lo
 adult air hummingbird, long thin beak, pale sky-blue feathers, feathered crest, long streaming tail curling into wind swirls, hovering, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
 ```
 
-## 6. Fulmine — Lemure catta (prima linea in lavorazione)
+## 6. Fulmine — Lemure catta (prima linea, fatta)
 
 ### L'idea: la coda è una batteria
 
