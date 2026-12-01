@@ -16,6 +16,9 @@ signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b:
 ## Il giocatore ha confermato la tecnica mirata con il clic sinistro.
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
+## Lancio diretto fuori dal Focus: il giocatore ha premuto il tasto di una
+## tecnica, che va lanciata subito verso il cursore. Stessi punti di sopra.
+signal technique_cast_requested(slot: int, a: Vector2, b: Vector2)
 
 ## Il cerchio della gittata è fatto di tanti trattini quanti questi.
 const RANGE_DASHES: int = 40
@@ -47,11 +50,13 @@ var _aim_b: Vector2 = Vector2.ZERO
 # (ogni voce: [slot, a, b, secondi rimasti]).
 var _queued: Dictionary = {}
 var _flashes: Array = []
+var _focus_active: bool = false
 
 
 func _ready() -> void:
 	_shapes.mesh = _mesh
 	_count_label.visible = false
+	_mouse_position = get_viewport().get_mouse_position()
 
 
 func _input(event: InputEvent) -> void:
@@ -68,6 +73,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_aiming()
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
 		get_viewport().set_input_as_handled()
+		return
+	# Lancio diretto: solo a Focus chiuso, tasti da 1 in su nell'ordine delle caselle.
+	if _focus_active:
+		return
+	for slot: int in _techniques.size():
+		if event.is_action_pressed(StringName("technique_%d" % (slot + 1))):
+			var target: Array = _target_for(slot)
+			technique_cast_requested.emit(slot, target[0], target[1])
+			get_viewport().set_input_as_handled()
+			return
 
 
 func _process(delta: float) -> void:
@@ -77,25 +92,46 @@ func _process(delta: float) -> void:
 		return
 	var technique: TechniqueData = _techniques[_chosen]
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
-	var cursor: Vector2 = _cursor_on_ground()
+	var target: Array = _target_for(_chosen)
+	var a: Vector2 = target[0]
+	var b: Vector2 = target[1]
 	var color: Color = technique.type.color
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
 			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
-			GroundShapes.circle(_mesh, center, technique.radius, color, FILL_ALPHA, OUTLINE_ALPHA)
-			_set_area(true, technique.shape, center, center, technique.radius, center)
+			GroundShapes.circle(_mesh, a, technique.radius, color, FILL_ALPHA, OUTLINE_ALPHA)
+			_set_area(true, technique.shape, a, b, technique.radius, a)
+		TechniqueData.Shape.LINE:
+			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
+			GroundShapes.strip(_mesh, a, b, technique.width, color, FILL_ALPHA, OUTLINE_ALPHA)
+			_set_area(true, technique.shape, a, b, technique.width, (a + b) * 0.5)
+		_:
+			_set_area(false, technique.shape, a, b, 0.0, monster)
+	_aim_ready = true
+	_update_count_label()
+
+
+# Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
+# CIRCLE: a = b = centro, dentro la gittata. LINE: a = mostro, b = fine della
+# linea verso il cursore. Senza mira: a = b = mostro.
+func _target_for(slot: int) -> Array:
+	var technique: TechniqueData = _techniques[slot]
+	var monster: Vector2 = _monster_positions[_owner_slots[slot]]
+	var cursor: Vector2 = _cursor_on_ground()
+	match technique.shape:
+		TechniqueData.Shape.CIRCLE:
+			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
+			return [center, center]
 		TechniqueData.Shape.LINE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
-			var end: Vector2 = monster + direction * technique.attack_range
-			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
-			GroundShapes.strip(_mesh, monster, end, technique.width, color, FILL_ALPHA, OUTLINE_ALPHA)
-			_set_area(true, technique.shape, monster, end, technique.width, (monster + end) * 0.5)
-		_:
-			_set_area(false, technique.shape, monster, monster, 0.0, monster)
-	_aim_ready = true
-	_update_count_label()
+			return [monster, monster + direction * technique.attack_range]
+	return [monster, monster]
+
+
+## Da collegare al segnale focus_changed del sistema Tempo.
+func on_focus_changed(active: bool) -> void:
+	_focus_active = active
 
 
 ## Da collegare al segnale techniques_ready della squadra.

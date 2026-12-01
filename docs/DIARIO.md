@@ -107,7 +107,7 @@ Fase 1 — Il cuore: Focus. Gate: in 10 run il Focus si usa da solo ogni 15-30 s
 4. Mira: gittata tratteggiata attorno al mostro, area che segue il cursore e si ferma sul bordo, conteggio dei nemici dentro l'area. **Fatto.**
 5. Coda: massimo 3, una per mostro; il mostro resta fermo finché non lancia; all'uscita partono a 0,25 s l'una dall'altra. **Fatto.**
 6. Effetti delle tecniche, due per volta: Frana ed Eruzione, Colata e Scatto di volpe, Inganno e Corteccia. **Fatto.**
-7. Lancio diretto fuori dal Focus, in tempo reale.
+7. Lancio diretto fuori dal Focus, in tempo reale. **Fatto.**
 8. Run di prova (orologio, ondate semplici senza tipi, sconfitta) e file di log sull'uso del Focus.
 9. Gate: 10 run di Davide.
 
@@ -181,3 +181,11 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Numeri proposti e non presi dal design: velocità dello scatto 40 unità al secondo; scatto del terreno ardente ogni 0,25 s.
 - Aperto: nessun effetto visivo sui nemici colpiti ma non uccisi; lo Scatto di volpe fa tutto il danno all'istante del lancio, non man mano che la Kitsune passa; i nemici attirati dall'Inganno non fanno niente all'illusione, ci si ammassano attorno.
 - Prossimo: passo 7, lancio diretto fuori dal Focus. Serve decidere i tasti: il design dice "tasti 1-2-3" ma le tecniche sono 6.
+
+## 2026-12-01 — Fase 1, passo 7: lancio diretto fuori dal Focus
+
+- Fatto: a Focus chiuso i tasti da 1 a 6 lanciano subito una tecnica verso il cursore, nell'ordine delle caselle: 1 Frana, 2 Corteccia, 3 Colata, 4 Eruzione, 5 Scatto di volpe, 6 Inganno. La mira è la stessa del Focus: i cerchi si fermano sul bordo della gittata, le linee partono dal mostro verso il cursore. Il lancio diretto non passa dalla coda e non costa Focus; parte la ricarica. Le caselle mostrano il numero del tasto. A Focus aperto i tasti non fanno niente. Scena di prova: `scenes/tests/test_direct_cast.tscn`.
+- Deciso da Davide: sei tasti, uno per tecnica; lancio diretto gratis.
+- Verificato da riga di comando: nessun errore di script nelle sedici scene; tutti e sei i tasti lanciano la tecnica giusta; Frana cade esattamente sul cursore, Eruzione oltre la gittata si ferma a 6 unità; il Focus resta a 100 dopo sei lanci; una tecnica in ricarica non riparte; a Focus aperto i tasti non lanciano. Ripetute le prove di mira, coda ed effetti: invariate.
+- Aperto: fuori dal Focus non c'è nessuna anteprima dell'area prima del lancio, si vede solo il lampo quando parte. Con il lancio gratis e la ricarica come unico limite, il Focus serve soprattutto a mirare con calma e a decidere l'ordine: da tenere d'occhio per il gate.
+- Prossimo: passo 8, run di prova e file di log. Vanno proposti a Davide durata e ondate delle run.

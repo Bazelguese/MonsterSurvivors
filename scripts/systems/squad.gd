@@ -180,6 +180,17 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	technique_queue_changed.emit(_queue_slots)
 
 
+## Da collegare al segnale technique_cast_requested della mira: lancio diretto
+## fuori dal Focus. Parte subito, senza coda e senza costo, se la tecnica è
+## pronta e il suo mostro non sta aspettando di lanciarne un'altra.
+func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
+	var monster: int = _technique_owner[slot]
+	if _focus_active or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
+		return
+	_hold_position[monster] = _world_positions[monster]
+	_launch(slot, a, b)
+
+
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
 func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
@@ -319,20 +330,27 @@ func _update_queue(sim_delta: float) -> void:
 	var slot: int = _queue_slots[0]
 	var a: Vector2 = _queue_a[0]
 	var b: Vector2 = _queue_b[0]
-	var monster: int = _technique_owner[slot]
 	_queue_slots.remove_at(0)
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
+	technique_queue_changed.emit(_queue_slots)
+	_launch(slot, a, b)
+
+
+# Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
+# parte la ricarica e il combattimento ne applica l'effetto.
+func _launch(slot: int, a: Vector2, b: Vector2) -> void:
+	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	if technique.effect == TechniqueData.Effect.DASH:
 		# Resta "tenuto" ancora un attimo: il tempo di percorrere la linea.
+		_held[monster] = 1
 		_dashing[monster] = 1
 		_dash_target[monster] = b
 		_dash_speed[monster] = technique.dash_speed
 	else:
 		_held[monster] = 0
 	_start_cooldown(slot)
-	technique_queue_changed.emit(_queue_slots)
 	technique_launched.emit(slot, technique, _hold_position[monster], a, b)
 
 
