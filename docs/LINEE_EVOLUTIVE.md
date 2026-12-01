@@ -14,7 +14,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Acqua | Medusa-ciclope | Un occhio solo grande al centro, blu traslucido | Polipo a terra, poi disco a stella, poi cupola coi tentacoli d'acqua | Corona e mantello (Jellicent); sfere rosse (Tentacruel); giglio di mare con gli occhi (Lileep) |
 | Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
 | Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
-| Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
+| Aria | Colibrì-vortice | Sempre in volo, azzurrino, occhi grandi | Le ali si moltiplicano (2, 4, 6), il becco diventa una lancia, il corpo finisce in un vortice | Ali di nuvola (Swablu, Altaria); corpo che finisce in una nuvola (Tornadus) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
 | Metallo | Tartaruga alligatore cyborg | Guscio a tre file di punte, becco a uncino, sempre a terra | Il metallo sostituisce il corpo: un bullone, metà, tutto | Tartaruga azzannatrice (Chewtle, Drednaw); tartaruga coi cannoni (Blastoise) |
 | Corruzione | Tarsio | Occhi enormi, orecchie grandi, dita lunghe, coda sottile | Occhi in più, macchie rosa | Pochi rischi noti; tenere il rosa acceso, non viola |
@@ -59,13 +59,13 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
-> **Bozze.** Le linee 1, 5 e 8 non sono ancora rifinite: si rivedono una alla volta.
+> **Bozze.** Le linee 1 e 8 non sono ancora rifinite: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto
 
@@ -283,27 +283,50 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
    ```
 
 
-## 5. Aria — Colibrì
+## 5. Aria — Colibrì-vortice (sesta linea in lavorazione)
 
-Azzurrino, più chiaro del blu dell'Acqua. Le ali restano ali di piume, non nuvole (rischio Swablu/Altaria): l'aria si vede nella coda a vortice.
+### L'idea: un colibrì che diventa vento
 
-**Stadio 1**
+Due fatti veri: il colibrì sta fermo in aria battendo le ali così in fretta che si vedono sfocate; e il **colibrì spadaccino** è l'unico uccello col becco più lungo del corpo. Il nostro mostro spinge tutte e due le cose oltre il possibile: **le ali si moltiplicano** finché diventano un anello di vento, **il becco diventa una lancia**, e il corpo, da sotto, si scioglie in un piccolo vortice.
+
+**Cosa lo fa mostro:** quattro e poi sei ali, e metà corpo fatto di vento.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Una pallina di piume | Lungo e sottile, orizzontale, con l'ago davanti | Un anello di vento attorno al corpo e un vortice sotto: verticale |
+| **Becco** | Corto | Un ago lungo quanto il corpo | Una lancia più lunga del corpo |
+| **Ali** | Due, piccole e sfocate | Quattro | Sei, sfocate in un anello di vento |
+| **Coda** | Piumino | Due lunghi nastri che si arricciano nel vento | Il corpo finisce in un piccolo vortice |
+| **Racconto** | Un batuffolo che sta a galla nell'aria | Impara a pungere | È diventato metà vento |
+
+- **Postura in una direzione sola:** sempre in volo; dal corpo verso il vento.
+- **Ogni stadio cambia la sagoma** e più pezzi insieme: becco, ali, coda.
+- **Occhi grandi e scuri.**
+- **Colori:** azzurrino chiaro e bianco (l'Aria, più chiara del blu dell'Acqua). **Niente verde e rosso** dei colibrì veri (sono Natura e Fuoco), niente viola né rosa.
+- **Somiglianze da controllare:** Swablu e Altaria (ali di nuvola: per questo niente nuvole, il vento è fatto di linee che girano); Tornadus (genio col corpo che finisce in una nuvola: il nostro vortice è sottile e trasparente, niente faccia da uomo); Ninjask (ali sfocate).
+- **Gli effetti del vento** (le linee che girano) a 128 px possono diventare macchie chiare: se succede, il vortice si fa più grosso o si lascia agli effetti in codice.
+- **Per le pose, più avanti:** da fermo le ali sono un anello che vibra; il lancio è una picchiata col becco avanti.
+- **Per la versione corrotta, più avanti:** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
+
+**Stadio 1** (senza riferimenti)
 
 ```text
-baby air hummingbird, long thin beak, small fast wings, round fluffy body, pale sky-blue feathers, hovering, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+baby air hummingbird monster, tiny round fluffy pale sky-blue and white body, short beak, huge round dark eyes, two small blurred fast wings, hovering in the air, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 2** (riferimento: stadio 1)
+**Stadio 2** (senza riferimenti)
 
 ```text
-young air hummingbird, long thin beak, slim body, pale sky-blue feathers, two long tail feathers ending in wind swirls, hovering, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+young air hummingbird monster, slim pale sky-blue and white body, a long thin needle beak as long as its body, big dark eyes, four wings, two long tail streamers curling in the wind, hovering in the air, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult air hummingbird, long thin beak, pale sky-blue feathers, feathered crest, long streaming tail curling into wind swirls, hovering, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cloud wings --sref [LINK_STILE]
+adult air hummingbird monster, large pale sky-blue and white body, a huge lance beak longer than its body, big fierce dark eyes, six wings blurred into a ring of wind around it, its lower body ends in a small swirling whirlwind instead of a tail, hovering in the air, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** le ali sono due, quattro, sei? Il becco si allunga fino a superare il corpo? Allo stadio 3 sotto c'è un vortice e non una nuvola? I colori restano azzurrini, senza verde e rosso?
 
 ## 6. Fulmine — Lemure catta (prima linea, fatta)
 

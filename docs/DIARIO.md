@@ -510,3 +510,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/tartaruga_cyborg_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). In `_linee.png` la crescita si legge. Ritocchi annotati: troppo scura sul fondo scuro; bocca rossa e artigli gialli allo stadio 3 (colori di Fuoco e Fulmine); stadio 1 già con occhio meccanico.
 - Prossimo: sesta linea.
+
+## 2026-12-01 — Linee evolutive: colibrì-vortice
+
+- Scelta di Davide: sesta linea il colibrì. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 5): le ali si moltiplicano (2, 4, 6, fino a un anello di vento), il becco diventa una lancia (dal colibrì spadaccino, l'unico uccello col becco più lungo del corpo), allo stadio 3 il corpo finisce in un vortice. Azzurrino e bianco, niente verde e rosso. Somiglianze da controllare: Swablu, Altaria, Tornadus, Ninjask.
