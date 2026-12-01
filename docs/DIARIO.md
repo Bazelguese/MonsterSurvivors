@@ -301,3 +301,9 @@ Decisioni di Davide per la fase 2:
 - Numeri proposti e non presi dal design (segnaposto): radice danno 3, una ogni 1,5 secondi, raggio 1, portata 8, rallentamento di 3 secondi; Rovi 4 danni al secondo, ricarica 10 s; Nebbia nessun danno, ricarica 9 s; velocità della Driade 6. Dal design: rallentamento del 30%, ripianto ogni 10 s, Rovi raggio 3 gittata 8 per 5 s, Nebbia 60 gradi gittata 6 e stordimento di 1,5 s, bagnato 4 s, +15%.
 - Aperto: nella scena di prova il riquadro di debug in alto a sinistra copre la Driade quando si pianta su quel lato.
 - Prossimo: passo 6, Kappa.
+
+## 2026-12-01 — Elementi: proposta nuova
+
+- Fatto: nuovo `docs/ELEMENTI.md` con la proposta decisa con Davide: 8 elementi (Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione), tabella di debolezze fatta a mano (2 per elemento), resistenze a specchio, e un secondo livello di reazioni (segno lasciato dai colpi, reazione quando una tecnica colpisce un segno di un altro elemento). La debolezza fa il knockdown, la reazione l'effetto. `docs/AMBIENTAZIONE.md` aggiornato: orda viola (può confondersi con lo sfondo), colori degli 8 elementi, Aria azzurrina, Metallo grigio, Corruzione rosa e possibile anche per gli alleati.
+- Non toccati: `docs/DESIGN.md` e il codice. Il sistema attuale (4 tipi in ciclo) resta finché Davide non approva il passaggio.
+- Aperto: particolarità della Corruzione, nuovo Specialista, nomi ed effetti delle reazioni, nuovo roster, quando passare al nuovo sistema nel codice (i passi 9-11 della fase 2 dipendono dagli elementi).
