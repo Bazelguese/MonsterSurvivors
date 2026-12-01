@@ -73,6 +73,40 @@ Conflitto aperto: il blu è anche il colore del tipo Acqua, e oggi il Focus mett
 
 Con uno stile vicino a Coromon il rischio "sembra un Pokémon" cresce: il controllo somiglianze della pipeline (`DESIGN.md`) diventa ancora più importante, e vale anche per i mostri di Coromon.
 
+## Prove con Midjourney (2026-12-01)
+
+Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versioni carine, corrotte ed evolute. Le creature sono prove di stile, non ancora parte del roster.
+
+**Riferimento di stile:** il **furetto evoluto** (scelto da Davide). Il suo link Midjourney va messo in fondo a ogni prompt con `--sref`, così tutte le creature sembrano della stessa mano. Link da annotare qui: _(manca)_.
+
+**Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro.
+
+- Dopo la riduzione immagini fatte in modo diverso (pixel grossi o disegno liscio) diventano coerenti tra loro.
+- A grandezza reale occhi, crepe e piccoli dettagli spariscono: contano solo sagoma e colore.
+- I carini saturi e i corrotti pallidi si distinguono subito; i corrotti pallidi si staccano bene dal fondo scuro.
+- Il contorno scuro si perde sul fondo scuro: per gli alleati serve il contorno colorato aggiunto dal gioco, già previsto dal design.
+- Ritagliando lo sfondo restano pixel chiari sul bordo e le ombre disegnate: lo script di post-processing dovrà toglierli.
+
+**Lezioni per i prompt:**
+
+1. **Niente ombre:** aggiungere `shadow` al `--no`. Le ombre le fa il gioco.
+2. **Stessa direzione per tutti:** `three-quarter front view facing left` (il design vuole una sola direzione, specchiata). Le prime prove uscivano metà di profilo e metà di tre quarti.
+3. **Versione corrotta: mettere all'inizio del prompt il link della versione carina.** Senza, la sagoma cambia: il furetto corrotto è diventato una lucertola tozza.
+4. **Creature che volano o fluttuano:** scrivere `floating in the air, no legs`. Alla medusa corrotta sono venute le gambe.
+5. **Evoluzioni: nominare i tratti della forma base da tenere** (muso, artigli, coda). La talpa evoluta ha perso muso, naso e artigli ed è diventata un mucchio di rocce; il furetto evoluto, che ha tenuto colore e coda di fuoco, è riuscito meglio.
+6. **Parole che portano verso Pokémon esistenti:** "tentacoli a mantello" ha prodotto una medusa simile a Jellicent. Mai nomi di giochi nel prompt. Controllare ogni risultato con il controllo somiglianze.
+7. **Horror delle corrotte:** bocche aperte, denti, troppi occhi, arti storti funzionano meglio dell'aria triste (la talpa corrotta coi denti è la più riuscita, la medusa corrotta fa più tristezza che paura). Niente parole sul sangue: Midjourney le blocca e il sangue lo fanno gli effetti.
+
+**Struttura del prompt che ha funzionato** (da adattare a ogni creatura):
+
+```text
+[creatura e tratti principali], [posa], pixel art monster sprite, modern GBA-era creature design, thick dark outline, flat saturated colors, simple 3-tone shading, light from top left, three-quarter front view facing left, full body, single creature, centered, plain flat light grey background --ar 1:1 --no text, scenery, multiple creatures, shadow --sref [link del furetto evoluto]
+```
+
+Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same [sagoma] but ...`, e `muted pale colors with one sickly accent` al posto di `flat saturated colors`.
+
+Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
+
 ## Domande aperte
 
 - [ ] Aggiornare `DESIGN.md` ("Orda, élite e patto" e pipeline): oggi dice che l'orda è fatta degli sprite dei mostri passati in uno shader, senza arte nuova.

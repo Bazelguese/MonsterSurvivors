@@ -272,3 +272,8 @@ Decisioni di Davide per la fase 2:
 - Sistemato di conseguenza il test del gate della fase 0: con mostri così forti non riusciva più a tenere 300 nemici a schermo. La riserva è passata da 20 a 130 (`data/config/gate_test.tres`) e il test torna a dare "superato" con 343-425 nemici a schermo. Alle scene di prova della fase 0 con la squadra (`test_gate`, `test_projectiles`) è stato aggiunto il sistema Combattimento, senza il quale Golem e Salamandra non colpirebbero.
 - Numeri proposti e non presi dal design: raggio del colpo a terra 2; cono lungo 4 e aperto 70 gradi; strada massima del fuoco fatuo 30.
 - Prossimo: passo 4, Ondina.
+
+## 2026-12-01 — Ambientazione: lezioni delle prime prove con Midjourney
+
+- Fatto: in `docs/AMBIENTAZIONE.md` la sezione "Prove con Midjourney": riferimento di stile (il furetto evoluto, scelto da Davide), risultati della riduzione a 64 px su fondo scuro, sette lezioni per i prompt e la struttura del prompt da riusare.
+- Aperto: il link Midjourney del furetto evoluto va annotato nel documento; lo script di post-processing (pixel chiari sul bordo, ombre) non esiste ancora. Prossimo: ripensare gli elementi, che oggi sono segnaposto.
