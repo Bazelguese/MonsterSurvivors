@@ -21,6 +21,9 @@ enum Behavior { GUARD, ZIGZAG, PATROL_EDGE }
 ## Raggio della sfera, in unità.
 @export var radius: float = 0.0
 
+## Le due tecniche manuali del mostro, una per tipo.
+@export var techniques: Array[TechniqueData] = []
+
 @export_group("Attacco base")
 @export var base_damage: float = 0.0
 ## Secondi tra un attacco base e il successivo.

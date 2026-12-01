@@ -127,3 +127,19 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Scelte non prese dal design: tasto Spazio (provvisorio, in attesa di Davide); barra piena all'inizio; velo blu durante il Focus; si può entrare in Focus con qualsiasi quantità sopra zero.
 - Aperto: in Focus per ora non si può fare niente, la ruota arriva al passo 3.
 - Prossimo: passo 2, dati delle tecniche. Prima serve la proposta di danno e ricarica per le 6 tecniche.
+
+## 2026-12-01 — Fase 1: il Focus cambia, deciso da Davide
+
+- Deciso da Davide, al posto di quanto scritto nel design: Spazio apre e richiude il Focus e non va tenuto premuto; a Focus aperto il tempo rallenta al 15%; aprire e chiudere è gratis e ogni tecnica confermata costa 25 Focus (niente più consumo di 25 al secondo); dopo una tecnica la ruota resta aperta per metterne in coda fino a 3, una per mostro, e si esce con Spazio.
+- Fatto: il sistema Tempo è stato rifatto così. Il costo per tecnica si applicherà quando esisterà la conferma (passo 5). Le decisioni sono scritte anche in `CLAUDE.md`, sezione "Fase attuale".
+- Scelta tecnica: la ricarica passiva (+1 al secondo) segue il tempo di gioco, quindi a Focus aperto sale a 0,15 al secondo reale. Altrimenti restare al rallentatore riempirebbe la barra.
+- Verificato da riga di comando: un colpo di Spazio apre, il Focus resta aperto a tasto rilasciato, un secondo colpo chiude; a Focus aperto il domatore non si sposta; ricarica 1,00 al secondo a Focus chiuso e 0,15 a Focus aperto.
+- Aperto, da far notare a Davide: ora niente obbliga a richiudere il Focus, mentre il gate della fase 1 chiede che non resti "sempre acceso". Il design (`docs/DESIGN.md`) descrive ancora il vecchio Focus: serve il sì di Davide per aggiornarlo.
+- Altre risposte di Davide: i numeri delle sei tecniche vanno bene. Restano senza risposta: scudo di Corteccia (proposto: blocca tutto il danno per 3 s), clic sinistro per scegliere e confermare e clic destro per annullare, Eruzione col solo danno normale, riposizionamento fuori dalla fase 1, diagrammi a parole nel design.
+
+## 2026-12-01 — Fase 1, passo 2: dati delle tecniche
+
+- Fatto: `TechniqueData` (`scripts/resources/technique_data.gd`) e un file per ognuna delle sei tecniche in `data/techniques/`: Frana e Corteccia (Golem), Colata ed Eruzione (Salamandra), Scatto di volpe e Inganno (Kitsune). Forma, dimensione e gittata vengono dalla tabella del design; danno e ricarica dalla tabella approvata da Davide. Ogni mostro elenca le sue due tecniche nel proprio file. La squadra tiene la ricarica di ogni tecnica, in tempo di gioco. L'HUD mostra sei caselle con mostro, tecnica, colore del tipo e ricarica. Scena di prova: `scenes/tests/test_techniques.tscn`.
+- Verificato da riga di comando: nessun errore di script nelle undici scene; i sei file si leggono con i valori giusti; le sei caselle compaiono; la ricarica scende di 1,00 al secondo, di 0,15 a Focus aperto, e a zero la casella torna "pronta".
+- Aperto: le tecniche non si possono ancora lanciare, quindi nel gioco le caselle dicono sempre "pronta". La ricarica si vedrà scorrere dal passo 5.
+- Prossimo: passo 3, la ruota delle tecniche a Focus aperto.

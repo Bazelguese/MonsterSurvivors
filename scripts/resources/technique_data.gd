@@ -1,0 +1,41 @@
+class_name TechniqueData
+extends Resource
+## Dati di una tecnica manuale. Un file .tres per tecnica in data/techniques/.
+
+## Forma dell'area, come nella tabella del design.
+## LINE: linea che parte dal mostro. CIRCLE: cerchio a distanza.
+## CONE: cono che parte dal mostro. NO_AIM: senza mira.
+enum Shape { LINE, CIRCLE, CONE, NO_AIM }
+## Cosa fa quando viene lanciata.
+## DAMAGE: danno nell'area (Frana, Eruzione).
+## DAMAGE_AND_BURN: danno, poi terreno ardente che fa danno nel tempo (Colata).
+## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe).
+## DECOY: un'illusione attira i nemici (Inganno).
+## SHIELD: scudo al domatore (Corteccia).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD }
+
+@export var display_name: String = ""
+## Il tipo della tecnica: uno dei due tipi del mostro.
+@export var type: TypeData
+## Secondi di gioco tra un uso e il successivo.
+@export var cooldown: float = 0.0
+
+@export_group("Forma")
+@export var shape: Shape = Shape.CIRCLE
+## Gittata in unità: fin dove arriva dal mostro. Non usata da NO_AIM.
+@export var attack_range: float = 0.0
+## LINE: larghezza della linea, in unità.
+@export var width: float = 0.0
+## CIRCLE: raggio del cerchio, in unità.
+@export var radius: float = 0.0
+## CONE: apertura del cono, in gradi.
+@export var angle_degrees: float = 0.0
+
+@export_group("Effetto")
+@export var effect: Effect = Effect.DAMAGE
+## Danno inflitto al lancio.
+@export var damage: float = 0.0
+## Durata in secondi dell'effetto che resta (terreno ardente, illusione, scudo).
+@export var duration: float = 0.0
+## DAMAGE_AND_BURN: danno al secondo del terreno ardente.
+@export var damage_per_second: float = 0.0
