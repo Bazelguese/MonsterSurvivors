@@ -356,3 +356,8 @@ Decisioni di Davide per la fase 2:
 - Scelte tecniche: tolto `.gdignore` da `art/sprites/`; nei file `.import` `detect_3d/compress_to=0`, così Godot non comprime gli sprite quando li vede in 3D. Lato del riquadro: 1,6 unità per i mostri, 1,0 per i nemici (nei dati). Le collisioni non cambiano.
 - Verificato con Godot 4.7 da riga di comando: import senza errori; la scena di gioco e le 24 scene di prova (contando quelle del passo 7, arrivate nel frattempo) partono senza errori di script; disegnando su uno schermo virtuale (OpenGL software) si vedono gli sprite dritti, i mostri con anello e alone, i nemici corrotti e le velature degli stati.
 - Aperto: gli sprite guardano tutti a sinistra (non si girano verso dove vanno); i corrotti sono grigi, da rigenerare viola; servono uno sprite di Natura e uno corrotto di Natura.
+
+## 2026-12-01 — Sprite nella scelta della squadra
+
+- Fatto, su richiesta di Davide: ogni carta della scelta della squadra mostra lo sprite del mostro (64 px ingranditi due volte, senza sfumature) sotto le fasce dei tipi; le carte sono più alte per fargli spazio. Un mostro senza sprite ha la carta di prima. File: `scripts/ui/squad_select.gd`.
+- Verificato con Godot 4.7: la scena di gioco e le 24 scene di prova partono senza errori di script; la schermata, disegnata su uno schermo virtuale, mostra i 6 sprite sulle carte.
