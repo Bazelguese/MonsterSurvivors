@@ -234,10 +234,11 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
-9. Le tre classi: Specialista, Stratega, Cacciatore.
-10. Ondate tipizzate: tipo dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
-11. Level-up: carte, tratti di coppia, rimescolate.
-12. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
+9. Passaggio agli 8 elementi (aggiunto da Davide il 2026-12-01): debolezze e resistenze dalla tabella, segni e reazioni, colori e icona dell'elemento sopra i nemici. I 6 mostri tengono i loro elementi.
+10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista.
+11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti.
+12. Level-up: carte, potenziamenti delle reazioni, rimescolate.
+13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
 
 Decisioni di Davide per la fase 2:
 
@@ -301,3 +302,15 @@ Decisioni di Davide per la fase 2:
 - Numeri proposti e non presi dal design (segnaposto): radice danno 3, una ogni 1,5 secondi, raggio 1, portata 8, rallentamento di 3 secondi; Rovi 4 danni al secondo, ricarica 10 s; Nebbia nessun danno, ricarica 9 s; velocità della Driade 6. Dal design: rallentamento del 30%, ripianto ogni 10 s, Rovi raggio 3 gittata 8 per 5 s, Nebbia 60 gradi gittata 6 e stordimento di 1,5 s, bagnato 4 s, +15%.
 - Aperto: nella scena di prova il riquadro di debug in alto a sinistra copre la Driade quando si pianta su quel lato.
 - Prossimo: passo 6, Kappa.
+
+## 2026-12-01 — Elementi: proposta nuova
+
+- Fatto: proposta scritta in `docs/ELEMENTI.md` (poi integrata in `docs/DESIGN.md`, vedi voce successiva), decisa con Davide: 8 elementi (Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione), tabella di debolezze fatta a mano (2 per elemento), resistenze a specchio, e un secondo livello di reazioni (segno lasciato dai colpi, reazione quando una tecnica colpisce un segno di un altro elemento). La debolezza fa il knockdown, la reazione l'effetto. `docs/AMBIENTAZIONE.md` aggiornato: orda viola (può confondersi con lo sfondo), colori degli 8 elementi, Aria azzurrina, Metallo grigio, Corruzione rosa e possibile anche per gli alleati.
+- Non toccati: `docs/DESIGN.md` e il codice. Il sistema attuale (4 tipi in ciclo) resta finché Davide non approva il passaggio.
+- Aperto: particolarità della Corruzione, nuovo Specialista, nomi ed effetti delle reazioni, nuovo roster, quando passare al nuovo sistema nel codice (i passi 9-11 della fase 2 dipendono dagli elementi).
+
+## 2026-12-01 — Elementi integrati nel design, piano della fase 2 aggiornato
+
+- Fatto, con il permesso di Davide: la proposta degli elementi è ora in `docs/DESIGN.md` (sezione "Elementi, debolezze e reazioni", che sostituisce "Tipi e debolezze"); toccate anche anteprima del Focus, Specialista (da ripensare), ondate, boss, level-up (i tratti di coppia diventano potenziamenti delle reazioni), tabella delle fasi, domande aperte e decisioni della fase 2. `docs/ELEMENTI.md` tolto, per avere una sola fonte. `CLAUDE.md`: colori degli 8 elementi e orda viola.
+- Piano della fase 2: nuovo passo 9 "Passaggio agli 8 elementi", prima delle classi; i passi successivi scalano di uno (classi 10, ondate 11, level-up 12, gate 13). I passi 6-8 restano come prima.
+- Aperto: prima del passo 10 va deciso come ripensare lo Specialista; particolarità della Corruzione; `DESIGN.md` dice ancora che l'orda è fatta degli sprite dei mostri passati in uno shader, mentre Davide ha deciso sprite a parte (manca il suo ok per correggerlo).
