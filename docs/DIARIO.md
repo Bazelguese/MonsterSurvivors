@@ -314,3 +314,8 @@ Decisioni di Davide per la fase 2:
 - Fatto, con il permesso di Davide: la proposta degli elementi è ora in `docs/DESIGN.md` (sezione "Elementi, debolezze e reazioni", che sostituisce "Tipi e debolezze"); toccate anche anteprima del Focus, Specialista (da ripensare), ondate, boss, level-up (i tratti di coppia diventano potenziamenti delle reazioni), tabella delle fasi, domande aperte e decisioni della fase 2. `docs/ELEMENTI.md` tolto, per avere una sola fonte. `CLAUDE.md`: colori degli 8 elementi e orda viola.
 - Piano della fase 2: nuovo passo 9 "Passaggio agli 8 elementi", prima delle classi; i passi successivi scalano di uno (classi 10, ondate 11, level-up 12, gate 13). I passi 6-8 restano come prima.
 - Aperto: prima del passo 10 va deciso come ripensare lo Specialista; particolarità della Corruzione; `DESIGN.md` dice ancora che l'orda è fatta degli sprite dei mostri passati in uno shader, mentre Davide ha deciso sprite a parte (manca il suo ok per correggerlo).
+
+## 2026-12-01 — Concept delle prime prove nel progetto
+
+- Fatto: gli 8 PNG originali di Midjourney mandati da Davide (furetto, talpa e medusa, versioni carine, corrotte ed evolute; manca la medusa carina) sono in `art/concept/` con nomi brevi, con un `.gdignore` perché Godot non li importi. `docs/AMBIENTAZIONE.md` e `CLAUDE.md` indicano dove sono.
+- Aperto: script di post-processing e palette fissa (arte, fase 3: serve l'ok di Davide per anticiparli); in `DESIGN.md` la frase sull'orda fatta con lo shader va corretta (serve l'ok di Davide).
