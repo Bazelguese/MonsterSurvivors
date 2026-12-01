@@ -9,7 +9,7 @@ extends Node3D
 ## una ogni launch_interval secondi di gioco.
 
 ## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
-signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color)
+signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -311,7 +311,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	var direction: Vector2 = target - origin
 	if direction.length_squared() < 0.000001:
 		direction = Vector2.UP
-	base_attack_fired.emit(origin, direction.normalized(), data.base_damage, data.primary_type.color)
+	base_attack_fired.emit(origin, direction.normalized(), data.base_damage, data.primary_type)
 	_attack_timer[i] = data.base_attack_interval
 
 

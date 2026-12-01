@@ -29,6 +29,11 @@ enum Behavior { GUARD, ZIGZAG, PATROL_EDGE }
 ## Secondi tra un attacco base e il successivo.
 @export var base_attack_interval: float = 0.0
 
+@export_group("Tratto firma")
+## Salamandra: quanto Focus in più danno i knockdown delle sue tecniche
+## (2 = il doppio; 1 = nessun tratto).
+@export var knockdown_focus_multiplier: float = 1.0
+
 @export_group("Comportamento")
 ## GUARD: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0

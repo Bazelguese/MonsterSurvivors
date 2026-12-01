@@ -19,3 +19,4 @@ radius = 0.5
 techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_damage = 5.0
 base_attack_interval = 1.2
+knockdown_focus_multiplier = 2.0

@@ -8,7 +8,7 @@ extends Node3D
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
-signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float)
+signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
 ## Un'illusione attira i nemici dentro il raggio (active = false: è finita).
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
@@ -26,8 +26,12 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 var _pulse: float = 0.0
 
-# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, danno al secondo,
-# secondi rimasti, secondi dall'ultimo scatto, colore].
+# A chi appartiene ogni tecnica (stesso ordine dell'elenco della squadra):
+# serve per i tratti firma che cambiano il colpo.
+var _owners: Array[MonsterData] = []
+
+# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, colpo di uno
+# scatto, secondi rimasti, secondi dall'ultimo scatto, tipo].
 var _burns: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
@@ -57,14 +61,19 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
 	var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.radius
+	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
+	var attack: AttackInfo = AttackInfo.new(technique.damage, technique.type, true)
+	attack.downed_multiplier = technique.downed_damage_multiplier
+	if slot < _owners.size():
+		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
-			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
-			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
-			_burns.append([a, b, size, technique.damage_per_second, technique.duration, 0.0, technique.type.color])
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type])
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -75,6 +84,11 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 			_shield_left = technique.duration
 			_shield_color = technique.type.color
 			shield_changed.emit(true)
+
+
+## Da collegare al segnale techniques_ready della squadra.
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+	_owners = owners
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -96,7 +110,7 @@ func _update_burns(sim_delta: float) -> void:
 		burn[5] += sim_delta
 		while burn[5] >= BURN_TICK:
 			burn[5] -= BURN_TICK
-			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3] * BURN_TICK)
+			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
 		else:
@@ -107,7 +121,7 @@ func _draw() -> void:
 	_mesh.clear_surfaces()
 	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
 	for burn: Array in _burns:
-		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], burn[6], 0.35 + 0.25 * wave, 1.0)
+		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
 	if _decoy_left > 0.0:
 		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
 		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)

@@ -39,5 +39,7 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD }
 @export var duration: float = 0.0
 ## DAMAGE_AND_BURN: danno al secondo del terreno ardente.
 @export var damage_per_second: float = 0.0
+## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2; 1 = nessuno).
+@export var downed_damage_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0

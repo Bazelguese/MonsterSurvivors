@@ -12,7 +12,8 @@ extends Node3D
 ## L'area mirata in questo momento, per chi deve sapere chi c'è dentro.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 ## I punti sono nel mondo (x = X, y = Z). active = false: nessuna area.
-signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float)
+## attack_type è il tipo della tecnica: serve a segnare i nemici deboli.
+signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## Il giocatore ha confermato la tecnica mirata con il clic sinistro.
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
@@ -41,6 +42,7 @@ var _mouse_position: Vector2 = Vector2.ZERO
 var _area_active: bool = false
 var _area_center: Vector2 = Vector2.ZERO
 var _enemy_count: int = 0
+var _weak_count: int = 0
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 # L'ultima area calcolata per la tecnica scelta: è quella che il clic conferma.
 var _aim_ready: bool = false
@@ -176,12 +178,13 @@ func _stop_aiming() -> void:
 		_count_label.visible = false
 	if _area_active:
 		_area_active = false
-		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0)
+		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
 
 
 ## Da collegare al segnale aim_preview_count_changed dell'orda.
-func on_aim_preview_count_changed(count: int) -> void:
+func on_aim_preview_count_changed(count: int, weak_count: int) -> void:
 	_enemy_count = count
+	_weak_count = weak_count
 
 
 func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, label_at: Vector2) -> void:
@@ -189,7 +192,7 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	_area_center = label_at
 	_aim_a = a
 	_aim_b = b
-	aim_area_changed.emit(active, shape, a, b, size)
+	aim_area_changed.emit(active, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
 # Le aree in coda restano a terra, tenui; quelle appena partite lampeggiano.
@@ -223,7 +226,7 @@ func _update_count_label() -> void:
 		_count_label.visible = false
 		return
 	_count_label.visible = true
-	_count_label.text = "%d colpiti" % _enemy_count
+	_count_label.text = "%d colpiti · %d a terra" % [_enemy_count, _weak_count]
 	var on_screen: Vector2 = camera.unproject_position(Vector3(_area_center.x, 0.0, _area_center.y))
 	_count_label.position = on_screen - Vector2(_count_label.size.x * 0.5, _count_label.size.y + 12.0)
 
