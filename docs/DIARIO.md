@@ -40,3 +40,11 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Scelta da confermare con Davide: R ricomincia in qualsiasi momento, non solo dopo il KO (comodo per azzerare lo stress test).
 - Aperto: i nemici non muoiono ancora (passo 7). Prima del passo 6 serve la risposta sul Golem: blocca fisicamente i nemici o si mette solo in mezzo?
 - Prossimo: passo 5, le tre zone di combattimento.
+
+## 2026-12-01 — Fase 0, passo 5: le tre zone di combattimento
+
+- Fatto: sistema delle zone (`scripts/systems/zones.gd`). Attorno è un cerchio di raggio 3 attorno al domatore; Perimetro è la fascia esterna dello schermo, 15% su ogni lato; Campo è quello che sta in mezzo. Le forme sono relative al domatore e vengono comunicate con un segnale (serviranno ai mostri). Disegno di debug con le tre etichette, acceso e spento da F3. Le misure sono in `data/config/zones.tres`. La geometria "punto dello schermo → punto del terreno" ora sta in un posto solo (`camera_config.gd`) ed è usata sia dalla camera sia dalle zone. Scena di prova: `scenes/tests/test_zones.tscn` (zone già accese, senza orda).
+- Verificato da riga di comando: nessun errore di script; i bordi del Campo cadono esattamente al 15% e all'85% dello schermo; il Campo è largo 20 unità in alto e 14 in basso, profondo 12; le zone seguono il domatore; l'orda nasce ancora tutta fuori schermo.
+- Deciso da Davide per il passo 6: il Golem si mette solo in mezzo tra domatore e nemico più vicino, non blocca fisicamente i nemici.
+- Aperto: le zone per ora si vedono soltanto; i mostri che le usano arrivano al passo 6.
+- Prossimo: passo 6, i 3 mostri con i loro comportamenti.

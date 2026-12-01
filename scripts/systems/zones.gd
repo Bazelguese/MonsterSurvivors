@@ -1,0 +1,117 @@
+class_name CombatZones
+extends Node3D
+## Le tre zone di combattimento, calcolate attorno al domatore:
+## - Attorno: un cerchio attorno al domatore;
+## - Perimetro: la fascia esterna dello schermo;
+## - Campo: tutto quello che sta in mezzo.
+## La camera segue il domatore senza ruotare, quindi le forme delle zone
+## rispetto al domatore non cambiano mai: si calcolano una volta sola.
+
+## Le forme sono relative al domatore (x = X del mondo, y = Z del mondo).
+## field: il bordo interno del Perimetro, cioè il limite esterno del Campo.
+## screen: il terreno inquadrato, cioè il limite esterno del Perimetro.
+## Angoli in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra.
+signal layout_changed(around_radius: float, field: PackedVector2Array, screen: PackedVector2Array)
+
+const CIRCLE_STEPS: int = 64
+const DEBUG_HEIGHT: float = 0.03
+const FILL_COLOR: Color = Color(1.0, 1.0, 1.0, 0.07)
+const LINE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
+
+@export var config: ZoneConfig
+@export var camera_config: CameraConfig
+## Se il disegno di debug delle zone è acceso all'avvio. F3 lo accende e spegne.
+@export var debug_visible: bool = false
+
+@onready var _debug: Node3D = %Debug
+@onready var _shapes: MeshInstance3D = %Shapes
+@onready var _around_label: Label3D = %AroundLabel
+@onready var _field_label: Label3D = %FieldLabel
+@onready var _perimeter_label: Label3D = %PerimeterLabel
+
+
+func _ready() -> void:
+	_debug.visible = debug_visible
+	get_viewport().size_changed.connect(_rebuild)
+	_rebuild()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"debug_toggle_zones"):
+		_debug.visible = not _debug.visible
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	global_position = Vector3(tamer_position.x, 0.0, tamer_position.z)
+
+
+func _rebuild() -> void:
+	var size: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = size.x / size.y
+	var f: float = config.perimeter_fraction
+	var screen: PackedVector2Array = _ground_rect(0.0, aspect)
+	var field: PackedVector2Array = _ground_rect(f, aspect)
+	layout_changed.emit(config.around_radius, field, screen)
+	_draw_debug(field, screen)
+
+
+# Il rettangolo di schermo rientrato di "inset" su ogni lato, proiettato a terra.
+func _ground_rect(inset: float, aspect: float) -> PackedVector2Array:
+	return PackedVector2Array([
+		camera_config.ground_point(Vector2(inset, inset), aspect),
+		camera_config.ground_point(Vector2(1.0 - inset, inset), aspect),
+		camera_config.ground_point(Vector2(1.0 - inset, 1.0 - inset), aspect),
+		camera_config.ground_point(Vector2(inset, 1.0 - inset), aspect),
+	])
+
+
+func _draw_debug(field: PackedVector2Array, screen: PackedVector2Array) -> void:
+	var radius: float = config.around_radius
+	var mesh: ImmediateMesh = ImmediateMesh.new()
+	# Fascia del Perimetro: quattro pezzi tra il bordo dello schermo e il Campo.
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.surface_set_color(FILL_COLOR)
+	for k: int in 4:
+		var n: int = (k + 1) % 4
+		_add_triangle(mesh, screen[k], screen[n], field[n])
+		_add_triangle(mesh, screen[k], field[n], field[k])
+	# Disco dell'Attorno.
+	for k: int in CIRCLE_STEPS:
+		var a: Vector2 = Vector2.from_angle(TAU * k / CIRCLE_STEPS) * radius
+		var b: Vector2 = Vector2.from_angle(TAU * (k + 1) / CIRCLE_STEPS) * radius
+		_add_triangle(mesh, Vector2.ZERO, a, b)
+	mesh.surface_end()
+	# Contorni: bordo interno del Perimetro e cerchio dell'Attorno.
+	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+	mesh.surface_set_color(LINE_COLOR)
+	for k: int in 4:
+		mesh.surface_add_vertex(_lift(field[k]))
+		mesh.surface_add_vertex(_lift(field[(k + 1) % 4]))
+	for k: int in CIRCLE_STEPS:
+		mesh.surface_add_vertex(_lift(Vector2.from_angle(TAU * k / CIRCLE_STEPS) * radius))
+		mesh.surface_add_vertex(_lift(Vector2.from_angle(TAU * (k + 1) / CIRCLE_STEPS) * radius))
+	mesh.surface_end()
+	_shapes.mesh = mesh
+	# Etichette, inclinate come la camera così si leggono dritte.
+	var tilt: Vector3 = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+	var field_right: float = (field[1].x + field[2].x) * 0.5
+	_place_label(_around_label, Vector2(0.0, -radius), tilt)
+	_place_label(_field_label, Vector2((radius + field_right) * 0.5, 0.0), tilt)
+	_place_label(_perimeter_label, Vector2(0.0, (screen[0].y + field[0].y) * 0.5), tilt)
+
+
+func _add_triangle(mesh: ImmediateMesh, a: Vector2, b: Vector2, c: Vector2) -> void:
+	mesh.surface_add_vertex(_lift(a))
+	mesh.surface_add_vertex(_lift(b))
+	mesh.surface_add_vertex(_lift(c))
+
+
+func _place_label(label: Label3D, at: Vector2, tilt_degrees: Vector3) -> void:
+	label.position = _lift(at)
+	label.rotation_degrees = tilt_degrees
+
+
+# Da punto piatto (x, z) a punto 3D appena sopra il pavimento.
+func _lift(p: Vector2) -> Vector3:
+	return Vector3(p.x, DEBUG_HEIGHT, p.y)
