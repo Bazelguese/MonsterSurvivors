@@ -1,0 +1,223 @@
+class_name Squad
+extends Node3D
+## Sistema Squadra: i 3 mostri e come si muovono nella loro zona.
+## Le posizioni sono relative al domatore, perché le zone lo seguono.
+## Attacchi base e tecniche arriveranno nei passi successivi.
+
+## Sotto questa distanza un punto di arrivo si considera raggiunto.
+const ARRIVE_DISTANCE: float = 0.05
+
+## I mostri in squadra (3 slot).
+@export var monsters: Array[MonsterData] = []
+## La scena segnaposto usata per disegnare ogni mostro.
+@export var monster_scene: PackedScene
+
+var _views: Array[Node3D] = []
+var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
+var _waypoints: PackedVector2Array = PackedVector2Array()  # ZIGZAG: punto d'arrivo
+var _heading_right: PackedByteArray = PackedByteArray()  # ZIGZAG: 1 = verso destra
+var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada fatta lungo l'anello
+var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato scelto
+var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
+
+var _sim_speed: float = 1.0
+var _tamer_pos: Vector2 = Vector2.ZERO
+
+# Forme delle zone, ricevute dal sistema delle zone.
+var _layout_ready: bool = false
+var _needs_placement: bool = false
+var _around_radius: float = 0.0
+var _field: PackedVector2Array = PackedVector2Array()
+var _loop: PackedVector2Array = PackedVector2Array()  # linea al centro della fascia del Perimetro
+var _loop_starts: PackedFloat32Array = PackedFloat32Array()  # distanza a cui inizia ogni lato
+var _loop_length: float = 0.0
+
+# Dove sono i nemici, ricevuto dall'orda.
+var _has_enemies: bool = false
+var _nearest_enemy: Vector2 = Vector2.ZERO
+var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
+
+
+func _ready() -> void:
+	var count: int = monsters.size()
+	_offsets.resize(count)
+	_waypoints.resize(count)
+	_heading_right.resize(count)
+	_loop_pos.resize(count)
+	_target_side.resize(count)
+	_check_timer.resize(count)
+	for data: MonsterData in monsters:
+		_views.append(_build_view(data))
+
+
+func _process(delta: float) -> void:
+	if not _layout_ready:
+		return
+	if _needs_placement:
+		_needs_placement = false
+		_place_all()
+	var sim_delta: float = delta * _sim_speed
+	for i: int in monsters.size():
+		var data: MonsterData = monsters[i]
+		match data.behavior:
+			MonsterData.Behavior.GUARD:
+				_update_guard(i, data, sim_delta)
+			MonsterData.Behavior.ZIGZAG:
+				_update_zigzag(i, data, sim_delta)
+			MonsterData.Behavior.PATROL_EDGE:
+				_update_patrol(i, data, sim_delta)
+		var world: Vector2 = _tamer_pos + _offsets[i]
+		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+## Da collegare al segnale layout_changed del sistema delle zone.
+func on_layout_changed(around_radius: float, field: PackedVector2Array, screen: PackedVector2Array) -> void:
+	_around_radius = around_radius
+	_field = field
+	# L'anello del Perimetro passa a metà tra il bordo del Campo e quello dello schermo.
+	_loop.clear()
+	for k: int in field.size():
+		_loop.append((field[k] + screen[k]) * 0.5)
+	_loop_starts.clear()
+	_loop_length = 0.0
+	for k: int in _loop.size():
+		_loop_starts.append(_loop_length)
+		_loop_length += _loop[k].distance_to(_loop[(k + 1) % _loop.size()])
+	_layout_ready = true
+	_needs_placement = true
+
+
+## Da collegare al segnale threat_updated dell'orda.
+func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array) -> void:
+	_has_enemies = has_enemies
+	_nearest_enemy = nearest_to_tamer
+	for k: int in 4:
+		_side_counts[k] = side_counts[k]
+
+
+# --- Comportamenti ---------------------------------------------------------
+
+# GUARD: si piazza a guard_distance dal domatore, verso il nemico più vicino.
+# Senza nemici tiene la posizione che ha.
+func _update_guard(i: int, data: MonsterData, sim_delta: float) -> void:
+	var direction: Vector2 = _offsets[i]
+	if _has_enemies:
+		var to_enemy: Vector2 = _nearest_enemy - _tamer_pos
+		if to_enemy.length_squared() > 0.0001:
+			direction = to_enemy
+	var target: Vector2 = direction.normalized() * data.guard_distance
+	_offsets[i] = _offsets[i].move_toward(target, data.move_speed * sim_delta)
+
+
+# ZIGZAG: va da un lato all'altro del Campo; a ogni arrivo sceglie un'altezza
+# a caso sul lato opposto. Gira attorno al cerchio dell'Attorno senza entrarci.
+func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
+	var offset: Vector2 = _offsets[i]
+	var waypoint: Vector2 = _waypoints[i]
+	if offset.distance_to(waypoint) <= ARRIVE_DISTANCE:
+		_heading_right[i] = 1 - _heading_right[i]
+		waypoint = _random_field_edge_point(_heading_right[i] == 1, data.radius)
+		_waypoints[i] = waypoint
+	var step: float = data.move_speed * sim_delta
+	var keep_out: float = _around_radius + data.radius
+	var next: Vector2 = offset.move_toward(waypoint, step)
+	if next.length_squared() < keep_out * keep_out:
+		# Il cerchio è in mezzo: il passo viene riportato sul bordo, così scivola.
+		next = next.normalized() * keep_out
+		if next.distance_to(offset) < step * 0.5:
+			# Arrivo quasi dritto contro il cerchio: gira dalla parte della meta.
+			var radial: Vector2 = offset.normalized()
+			var tangent: Vector2 = Vector2(-radial.y, radial.x)
+			if tangent.dot(waypoint - offset) < 0.0:
+				tangent = -tangent
+			next = (offset + tangent * step).normalized() * keep_out
+	_offsets[i] = next
+
+
+# PATROL_EDGE: corre lungo l'anello del Perimetro verso il centro del lato con
+# più nemici, per la strada più corta. Ricontrolla i lati a intervalli.
+func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
+	_check_timer[i] -= sim_delta
+	if _check_timer[i] <= 0.0:
+		_check_timer[i] = data.side_check_interval
+		_target_side[i] = _busiest_side(_target_side[i])
+	var side: int = _target_side[i]
+	var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
+	var target_pos: float = _loop_starts[side] + side_length * 0.5
+	var diff: float = fposmod(target_pos - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
+	var step: float = data.move_speed * sim_delta
+	_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
+	_offsets[i] = _point_on_loop(_loop_pos[i])
+
+
+# --- Aiuti -----------------------------------------------------------------
+
+func _place_all() -> void:
+	for i: int in monsters.size():
+		var data: MonsterData = monsters[i]
+		match data.behavior:
+			MonsterData.Behavior.GUARD:
+				_offsets[i] = Vector2(0.0, -data.guard_distance)
+			MonsterData.Behavior.ZIGZAG:
+				_heading_right[i] = 1
+				_offsets[i] = _random_field_edge_point(false, data.radius)
+				_waypoints[i] = _random_field_edge_point(true, data.radius)
+			MonsterData.Behavior.PATROL_EDGE:
+				_target_side[i] = 0
+				_check_timer[i] = 0.0
+				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
+				_offsets[i] = _point_on_loop(_loop_pos[i])
+
+
+# Un punto a un'altezza a caso sul lato sinistro o destro del Campo,
+# rientrato quanto basta perché il mostro resti dentro.
+func _random_field_edge_point(right_side: bool, inset: float) -> Vector2:
+	var top: Vector2 = _field[1] if right_side else _field[0]
+	var bottom: Vector2 = _field[2] if right_side else _field[3]
+	var point: Vector2 = top.lerp(bottom, randf())
+	point.x += -inset if right_side else inset
+	return point
+
+
+# Lati: 0 = alto, 1 = destra, 2 = basso, 3 = sinistra. A parità resta dov'è.
+func _busiest_side(current: int) -> int:
+	var best: int = current
+	for k: int in 4:
+		if _side_counts[k] > _side_counts[best]:
+			best = k
+	return best
+
+
+func _point_on_loop(distance: float) -> Vector2:
+	var n: int = _loop.size()
+	for k: int in range(n - 1, -1, -1):
+		if distance >= _loop_starts[k]:
+			var a: Vector2 = _loop[k]
+			var b: Vector2 = _loop[(k + 1) % n]
+			return a.move_toward(b, distance - _loop_starts[k])
+	return _loop[0]
+
+
+# Sfera del colore del primo tipo, anello del secondo, alone bianco a terra.
+func _build_view(data: MonsterData) -> Node3D:
+	var view: Node3D = monster_scene.instantiate()
+	view.name = data.display_name
+	view.scale = Vector3.ONE * data.radius
+	var body_material: StandardMaterial3D = StandardMaterial3D.new()
+	body_material.albedo_color = data.primary_type.color
+	(view.get_node("Body") as MeshInstance3D).material_override = body_material
+	var ring_material: StandardMaterial3D = StandardMaterial3D.new()
+	ring_material.albedo_color = data.secondary_type.color
+	(view.get_node("Ring") as MeshInstance3D).material_override = ring_material
+	add_child(view)
+	return view

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/squad.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/monsters/golem.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/salamandra.tres" id="4"]
+[ext_resource type="Resource" path="res://data/monsters/kitsune.tres" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="6"]
+
+[node name="Squad" type="Node3D"]
+script = ExtResource("1")
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+monster_scene = ExtResource("6")

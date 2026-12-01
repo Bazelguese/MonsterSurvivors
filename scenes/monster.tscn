@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="halo_material"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 1, 1, 0.3)
+
+[sub_resource type="CylinderMesh" id="halo_mesh"]
+material = SubResource("halo_material")
+top_radius = 1.9
+bottom_radius = 1.9
+height = 0.02
+radial_segments = 32
+rings = 1
+
+[sub_resource type="SphereMesh" id="body_mesh"]
+radius = 1.0
+height = 2.0
+
+[sub_resource type="TorusMesh" id="ring_mesh"]
+inner_radius = 1.1
+outer_radius = 1.45
+
+[node name="Monster" type="Node3D"]
+
+[node name="Halo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+mesh = SubResource("halo_mesh")
+cast_shadow = 0
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("ring_mesh")

@@ -48,3 +48,12 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Deciso da Davide per il passo 6: il Golem si mette solo in mezzo tra domatore e nemico più vicino, non blocca fisicamente i nemici.
 - Aperto: le zone per ora si vedono soltanto; i mostri che le usano arrivano al passo 6.
 - Prossimo: passo 6, i 3 mostri con i loro comportamenti.
+
+## 2026-12-01 — Fase 0, passo 6: i tre mostri
+
+- Fatto: dati dei mostri in `data/monsters/` (Golem, Salamandra, Kitsune: tipi, zona, comportamento, velocità, danno e cadenza dell'attacco base) e dei 4 tipi in `data/types/` (per ora solo nome e colore). Sistema Squadra (`scripts/systems/squad.gd`) con i tre comportamenti approvati da Davide: il Golem sta a 1,5 unità dal domatore verso il nemico più vicino; la Salamandra attraversa il Campo da un lato all'altro a un'altezza ogni volta diversa, girando attorno al cerchio dell'Attorno; la Kitsune corre al centro della fascia del Perimetro verso il lato con più nemici, ricontrollando ogni secondo. Aspetto: sfera del colore del primo tipo, anello del secondo, alone bianco a terra. L'orda comunica con un segnale il nemico più vicino al domatore e quanti nemici ci sono verso ogni lato. Scena di prova: `scenes/tests/test_squad.tscn` (con le zone accese).
+- Scelta tecnica: i mostri si muovono rispetto al domatore, non rispetto al terreno, perché le zone lo seguono; così restano sempre nella loro zona anche quando il domatore corre.
+- Verificato da riga di comando: nessun errore di script; in 40 secondi la Salamandra non esce mai dal Campo e non entra mai nel cerchio (17 attraversamenti); la Kitsune cambia lato in 3,5 secondi quando i nemici si spostano; il Golem resta a 1,5 unità allineato al nemico più vicino; con F1 rallentano tutti.
+- Numeri proposti e non presi dal design: raggio dei mostri 0,5; colori dei tipi (rosso, verde, ocra, blu).
+- Aperto: i mostri non attaccano ancora. Per il passo 7 servono da Davide i numeri del proiettile e una decisione su come il combattimento interroga l'orda (un segnale non può restituire una risposta).
+- Prossimo: passo 7, attacco base con proiettili in un pool.
