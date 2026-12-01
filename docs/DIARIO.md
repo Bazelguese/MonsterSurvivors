@@ -198,3 +198,9 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Verificato da riga di comando: nessun errore di script nelle diciassette scene; nei primi 4 secondi nascono 6 nemici (attesi 6); il tetto dei vivi viene rispettato; a tempo scaduto `sim_speed` va a 0, compare il riepilogo, Spazio e i tasti non fanno più niente e i nemici non si muovono; con 3 aperture (una a vuoto), 3 tecniche dalla coda e 2 con i tasti il riepilogo riporta esattamente quei numeri; il KO chiude la run come sconfitta; R fa ripartire una run nuova; le due run finiscono nello stesso file.
 - Aperto: l'equilibrio delle ondate non è stato provato da un giocatore, solo misurato. È il primo numero da ritoccare se le run risultano troppo facili o troppo dure.
 - Prossimo: passo 9, il gate. Servono 10 run di Davide e il contenuto del registro.
+
+## 2026-12-01 — Ambientazione e stile
+
+- Fatto: nuovo documento `docs/AMBIENTAZIONE.md` con tono (folk horror fisico), mondo in breve (patto pagato con il corpo, orda di creature "slegate" dalla morte del loro domatore, élite che si possono legare di nuovo), tipi in chiave horror e stile: pixel art in campo sul modello di Legionbound, interfaccia sui principi di Persona 3. Nessuna regola del gioco cambiata, `DESIGN.md` non toccato.
+- Deciso da Davide: direzione cupa con corpi e sangue; sangue e gore solo negli effetti in codice, perché Midjourney li vieta.
+- Aperto: chi è il domatore, nome del gioco, mostri a 64 px o più piccoli, blu dell'interfaccia contro blu dell'Acqua, Shin Megami Tensei e Persona nel controllo somiglianze.
