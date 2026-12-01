@@ -57,3 +57,12 @@ Una voce per ogni compito: data, cosa è stato fatto, cosa resta aperto.
 - Numeri proposti e non presi dal design: raggio dei mostri 0,5; colori dei tipi (rosso, verde, ocra, blu).
 - Aperto: i mostri non attaccano ancora. Per il passo 7 servono da Davide i numeri del proiettile e una decisione su come il combattimento interroga l'orda (un segnale non può restituire una risposta).
 - Prossimo: passo 7, attacco base con proiettili in un pool.
+
+## 2026-12-01 — Fase 0, passo 7: attacco base con proiettili in un pool
+
+- Fatto: sistema Proiettili (`scripts/systems/projectiles.gd`): 64 proiettili creati all'avvio e riusati, tenuti come dati in array e disegnati da un solo MultiMesh; nessun nodo viene creato o distrutto quando un mostro spara. La squadra lancia l'attacco base in automatico: ogni mostro, finita la ricarica, spara in linea retta verso il nemico più vicino a lui entro 9 unità. Il proiettile colpisce il primo nemico che tocca (cercandolo nella griglia spaziale) e sparisce. I nemici a 0 HP vengono tolti dall'orda. L'overlay mostra nemici sconfitti e proiettili in volo. Numeri in `data/config/projectile.tres`. Scena di prova: `scenes/tests/test_projectiles.tscn`.
+- Deciso da Davide: l'orda offre due funzioni di domanda (`nearest_enemy_position`, `hit_first_enemy`) che gli altri sistemi possono chiamare; eccezione scritta nella regola 6 di `CLAUDE.md`. Numeri del proiettile approvati: gittata 9, velocità 14, raggio 0,2, pool da 64.
+- Verificato da riga di comando: nessun errore di script; cadenza misurata 2,5 colpi al secondo in tutto (attesa 2,58), 0,4 con F1; circa 0,9 nemici sconfitti al secondo con la folla addosso; almeno l'80% del danno sparato va a segno; mai più di 3 proiettili in volo, e chiedendone 200 insieme ne partono 64; il numero di nodi nella scena non cambia mentre si spara. Orda + squadra + proiettili costano circa 1 ms a frame con 340 nemici (senza scheda grafica).
+- Numero proposto e non preso dal design: altezza di volo del proiettile 0,5 unità.
+- Aperto: nessun effetto visivo quando un nemico viene colpito; il proiettile non anticipa il movimento del bersaglio; i nemici nascono solo all'avvio e con F2, quindi i mostri non riescono a tenere il passo con lo stress test (è voluto: serve a misurare il gate).
+- Prossimo: passo 8, stress test e misura del gate sul PC di Davide.

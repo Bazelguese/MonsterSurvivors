@@ -10,6 +10,9 @@ var _hp: int = 0
 var _max_hp: int = 0
 var _sim_speed: float = 1.0
 var _enemy_count: int = 0
+var _defeated: int = 0
+var _projectiles_active: int = 0
+var _projectile_pool: int = 0
 var _tamer_dead: bool = false
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
@@ -21,6 +24,8 @@ func _process(delta: float) -> void:
 	_label.text = "\n".join(PackedStringArray([
 		"FPS: %d" % Engine.get_frames_per_second(),
 		"Nemici vivi: %d" % _enemy_count,
+		"Nemici sconfitti: %d" % _defeated,
+		"Proiettili in volo: %d / %d" % [_projectiles_active, _projectile_pool],
 		"HP domatore: %d / %d" % [_hp, _max_hp],
 		"sim_speed: %.2f" % _sim_speed,
 		"Tempo reale: %.1f s" % _real_seconds,
@@ -53,3 +58,14 @@ func on_enemy_count_changed(count: int) -> void:
 ## Da collegare al segnale died del domatore.
 func on_tamer_died() -> void:
 	_tamer_dead = true
+
+
+## Da collegare al segnale enemies_defeated dell'orda.
+func on_enemies_defeated(total: int) -> void:
+	_defeated = total
+
+
+## Da collegare al segnale active_count_changed dei proiettili.
+func on_projectile_count_changed(active: int, pool_size: int) -> void:
+	_projectiles_active = active
+	_projectile_pool = pool_size

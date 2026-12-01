@@ -2,8 +2,14 @@ class_name Horde
 extends Node3D
 ## Sistema Orda: i nemici sono righe di dati in array, non nodi.
 ## Un solo ciclo li muove tutti e un solo MultiMesh li disegna tutti.
+##
+## Gli altri sistemi non leggono mai questi array. Per chiedere qualcosa
+## all'orda usano le sue funzioni di domanda: nearest_enemy_position() e
+## hit_first_enemy().
 
 signal enemy_count_changed(count: int)
+## Quanti nemici sono stati sconfitti dall'inizio.
+signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
 ## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
@@ -15,6 +21,8 @@ signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts:
 const STRIDE: int = 16
 ## Un nemico "tocca" il domatore se è entro questa distanza dal suo bordo.
 const CONTACT_TOLERANCE: float = 0.05
+## Risposta di nearest_enemy_position() quando non c'è nessun nemico a tiro.
+const NO_ENEMY: Vector2 = Vector2(INF, INF)
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -37,6 +45,10 @@ var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
+# I nemici a 0 HP restano al loro posto fino al prossimo giro del ciclo,
+# dove vengono tolti tutti insieme: così la griglia resta valida nel frattempo.
+var _dead_pending: int = 0
+var _defeated_total: int = 0
 
 var _grid: SpatialGrid
 var _multimesh: MultiMesh
@@ -136,6 +148,52 @@ func spawn(amount: int, type_index: int = 0) -> void:
 	enemy_count_changed.emit(_count)
 
 
+## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
+## entro max_distance. Se non ce n'è nessuno risponde NO_ENEMY
+## (si riconosce con is_finite(), che dà false).
+func nearest_enemy_position(point: Vector2, max_distance: float) -> Vector2:
+	var best: Vector2 = NO_ENEMY
+	var best_sq: float = max_distance * max_distance
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = _pos[i]
+	return best
+
+
+## Funzione di domanda: un cerchio (per esempio un proiettile) tocca un nemico?
+## Se sì, il più vicino al centro prende il danno e la risposta è true.
+## Guarda solo le celle della griglia attorno al punto, non tutta l'orda.
+func hit_first_enemy(center: Vector2, radius: float, damage: float) -> bool:
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var cell: int = _grid.cell_of(center)
+	var best: int = -1
+	var best_sq: float = INF
+	for row: int in range(-1, 2):
+		for col: int in range(-1, 2):
+			var j: int = head[cell + row * cols + col]
+			while j != -1:
+				if j < _count and _hp[j] > 0.0:
+					var reach: float = radius + _radius[j]
+					var dist_sq: float = _pos[j].distance_squared_to(center)
+					if dist_sq <= reach * reach and dist_sq < best_sq:
+						best_sq = dist_sq
+						best = j
+				j = next[j]
+	if best == -1:
+		return false
+	_hp[best] -= damage
+	if _hp[best] <= 0.0:
+		_dead_pending += 1
+		_defeated_total += 1
+	return true
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -166,6 +224,8 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
+	if _dead_pending > 0:
+		_remove_dead()
 	var target: Vector2 = _tamer_pos
 	var tamer_radius: float = tamer_data.radius
 	var head: PackedInt32Array = _grid.head
@@ -285,6 +345,35 @@ func _update_enemies(sim_delta: float) -> void:
 	_side_counts[2] = bottom
 	_side_counts[3] = left
 	threat_updated.emit(_count > 0, nearest, _side_counts)
+
+
+# Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
+# così i vivi restano tutti in fila all'inizio degli array.
+func _remove_dead() -> void:
+	var i: int = 0
+	while i < _count:
+		if _hp[i] > 0.0:
+			i += 1
+			continue
+		_count -= 1
+		if i == _count:
+			break
+		var last: int = _count
+		_pos[i] = _pos[last]
+		_vel[i] = _vel[last]
+		_hp[i] = _hp[last]
+		_type[i] = _type[last]
+		_state[i] = _state[last]
+		_speed[i] = _speed[last]
+		_radius[i] = _radius[last]
+		_contact_dps[i] = _contact_dps[last]
+		var from: int = last * STRIDE
+		var to: int = i * STRIDE
+		for k: int in STRIDE:
+			_buffer[to + k] = _buffer[from + k]
+	_dead_pending = 0
+	enemy_count_changed.emit(_count)
+	enemies_defeated.emit(_defeated_total)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.

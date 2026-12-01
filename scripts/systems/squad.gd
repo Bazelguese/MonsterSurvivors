@@ -1,16 +1,25 @@
 class_name Squad
 extends Node3D
-## Sistema Squadra: i 3 mostri e come si muovono nella loro zona.
-## Le posizioni sono relative al domatore, perché le zone lo seguono.
-## Attacchi base e tecniche arriveranno nei passi successivi.
+## Sistema Squadra: i 3 mostri, come si muovono nella loro zona e quando
+## lanciano l'attacco base. Le posizioni sono relative al domatore, perché le
+## zone lo seguono. Le tecniche arriveranno nella fase 1.
+
+## Un mostro ha lanciato l'attacco base (punti e direzioni: x = X, y = Z del mondo).
+signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, color: Color)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
+## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
+const RETRY_INTERVAL: float = 0.1
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
 ## La scena segnaposto usata per disegnare ogni mostro.
 @export var monster_scene: PackedScene
+## Il proiettile dell'attacco base: da qui si legge la gittata.
+@export var projectile_config: ProjectileConfig
+## L'orda a cui chiedere qual è il nemico più vicino a un mostro.
+@export var horde: Horde
 
 var _views: Array[Node3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
@@ -19,6 +28,7 @@ var _heading_right: PackedByteArray = PackedByteArray()  # ZIGZAG: 1 = verso des
 var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada fatta lungo l'anello
 var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato scelto
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
+var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -46,6 +56,7 @@ func _ready() -> void:
 	_loop_pos.resize(count)
 	_target_side.resize(count)
 	_check_timer.resize(count)
+	_attack_timer.resize(count)
 	for data: MonsterData in monsters:
 		_views.append(_build_view(data))
 
@@ -68,6 +79,7 @@ func _process(delta: float) -> void:
 				_update_patrol(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		_update_base_attack(i, data, world, sim_delta)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -158,6 +170,23 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	var step: float = data.move_speed * sim_delta
 	_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
 	_offsets[i] = _point_on_loop(_loop_pos[i])
+
+
+# Attacco base automatico: quando il tempo di ricarica è finito, il mostro
+# spara verso il nemico più vicino a lui, se ce n'è uno entro la gittata.
+func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	_attack_timer[i] -= sim_delta
+	if _attack_timer[i] > 0.0 or horde == null:
+		return
+	var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
+	if not target.is_finite():
+		_attack_timer[i] = RETRY_INTERVAL
+		return
+	var direction: Vector2 = target - origin
+	if direction.length_squared() < 0.000001:
+		direction = Vector2.UP
+	base_attack_fired.emit(origin, direction.normalized(), data.base_damage, data.primary_type.color)
+	_attack_timer[i] = data.base_attack_interval
 
 
 # --- Aiuti -----------------------------------------------------------------
