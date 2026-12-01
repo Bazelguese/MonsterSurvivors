@@ -210,6 +210,18 @@ Domande aperte, fatte a Davide insieme al piano e non ancora risposte:
 - Rimasto aperto dalla fase 1: niente obbliga a richiudere il Focus; fuori dal Focus non c'è anteprima dell'area; nessun effetto visivo sui nemici feriti; riposizionamento dei mostri in Focus non fatto; forma a cono non fatta (serve a Ondina e Driade).
 - Prossimo: piano a passi della fase 2, da far approvare a Davide.
 
+## 2026-12-01 — Ambientazione e stile
+
+- Fatto: nuovo documento `docs/AMBIENTAZIONE.md` con tono (folk horror fisico), mondo in breve (patto pagato con il corpo, orda di creature "slegate" dalla morte del loro domatore, élite che si possono legare di nuovo), tipi in chiave horror e stile: pixel art in campo sul modello di Legionbound, interfaccia sui principi di Persona 3. Nessuna regola del gioco cambiata, `DESIGN.md` non toccato.
+- Deciso da Davide: direzione cupa con corpi e sangue; sangue e gore solo negli effetti in codice, perché Midjourney li vieta.
+- Aperto: chi è il domatore, nome del gioco, mostri a 64 px o più piccoli, blu dell'interfaccia contro blu dell'Acqua, Shin Megami Tensei e Persona nel controllo somiglianze.
+
+## 2026-12-01 — Ambientazione: cambio di direzione
+
+- Fatto: `docs/AMBIENTAZIONE.md` riscritto. Deciso da Davide: niente folklore; mostri della squadra carini e colorati in stile Coromon, orda horror (le stesse creature corrotte). Restano sangue e gore solo negli effetti in codice e l'interfaccia sui principi di Persona 3. Mondo (corruzione, legame, élite che tornano carini col patto) e versione corrotta dei tipi sono proposte da confermare.
+- Deciso poi da Davide: orda con sprite suoi disegnati a parte (non shader), sfondi cupi.
+- Aperto: `DESIGN.md` da aggiornare per l'orda con sprite suoi (serve il permesso di Davide); nomi e concetti dei 6 mostri senza folklore e regola della pipeline (toccano `DESIGN.md`); Legionbound resta o no; domatore; nome del gioco.
+
 ## 2026-12-01 — Piano della fase 2 (approvato da Davide)
 
 Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista, con classi diverse.
