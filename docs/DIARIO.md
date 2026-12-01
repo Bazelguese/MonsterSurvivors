@@ -361,5 +361,13 @@ Decisioni di Davide per la fase 2:
 - Corretto di passaggio nell'orda: una linea o un cono di lunghezza zero colpiva tutti i nemici della mappa. In gioco non può succedere, perché la mira dà sempre una direzione; è saltato fuori da una prova scritta male. Ora non colpisce nessuno.
 - Verificato da riga di comando: nessun errore di script nelle venticinque scene. Carica: 10 per tecnica, 100 alla decima, Q a 90 non fa niente, a 100 compare l'invito e il Focus sale di 15; oltre 100 non sale. Lancio: non parte a Focus aperto; a Focus chiuso il colpo arriva dopo 0,39 secondi con i mostri entro 1,06 unità dal domatore; 57 di danno ai nemici a schermo (19 × 3), 142,5 a quello a terra, 0 ai due fuori schermo; carica a 0, Focus +30; due secondi dopo i mostri sono tornati nelle loro zone. Su 60 nemici normali di cui 40 a schermo: sconfitti 40. Col Kappa: 12 per tecnica, 24 dopo un Inchino. Nel gioco vero con immagine: 164 nemici su 167 a schermo sconfitti dal colpo. Ripetute le prove di scelta della squadra, Kappa, Driade, Ondina, attacchi base, knockdown, coda e run: invariate.
 - Numeri proposti e non presi dal design (segnaposto): 10 di carica per tecnica; raccolta di 0,4 secondi a 1 unità dal domatore. Dal design: carica 0-100, somma degli attacchi base ×3, doppio a terra, +15 e +30 di Focus, Inchino doppio, Kappa +20%.
-- Ancora da fare: i tratti firma di Kitsune e Golem.
 - Prossimo: passo 9, passaggio agli 8 elementi. È un compito grande: prima un piano a passi.
+
+## 2026-12-01 — Fase 2: tratti firma di Kitsune e Golem
+
+- Fatto, perché erano rimasti indietro e i sistemi da cui dipendono esistono: i due tratti firma che mancavano. Ora tutti e sei i mostri hanno il loro.
+- Kitsune: la prima tecnica di ogni raffica uscita dalla coda del Focus fa il 30% di danno in più, di qualunque mostro sia, finché la Kitsune è in squadra. Vale anche per il danno nel tempo che quella tecnica lascia a terra. Le tecniche lanciate coi tasti non lo prendono.
+- Golem: quando il domatore perde HP, il Golem risponde con un'onda d'urto attorno a sé (raggio 3, danno 10), al massimo una volta ogni 8 secondi. Se lo scudo ferma il colpo, l'onda non parte. Come gli attacchi base, non manda a terra.
+- Verificato da riga di comando: nessun errore di script nelle venticinque scene. Raffica Frana + Eruzione: 15,6 e 14 (12 × 1,3 alla prima); Frana lanciata col tasto: 12; raffica Eruzione + Frana: 18,2 e 12. Onda d'urto: 10 ai nemici a 2 e 2,8 unità dal Golem, 0 a quello a 4; un secondo colpo subito dopo non la fa ripartire; con lo scudo niente; a ricarica finita riparte. Ripetute tutte le prove dei passi precedenti: invariate.
+- Numeri proposti e non presi dal design (segnaposto): onda d'urto raggio 3 e danno 10. Dal design: +30%, una volta ogni 8 secondi.
+- Scelta di lettura: il +30% vale per la prima tecnica della raffica di chiunque sia, non solo per quelle della Kitsune.

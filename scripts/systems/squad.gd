@@ -74,6 +74,7 @@ var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato sce
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
 var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT: a che punto del giro è
+var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
@@ -144,6 +145,7 @@ func _setup() -> void:
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
 	_orbit_angle.resize(count)
+	_counter_timer.resize(count)
 	_held.resize(count)
 	_hold_position.resize(count)
 	_dashing.resize(count)
@@ -259,6 +261,20 @@ func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
 		return
 	_hold_position[monster] = _world_positions[monster]
 	_launch(slot, a, b, false)
+
+
+## Da collegare al segnale damaged del domatore. Tratto firma del Golem: chi
+## ha un contrattacco risponde con un'onda d'urto attorno a sé, se è pronto.
+func on_tamer_damaged(_amount: int) -> void:
+	if not _is_set_up or _run_over:
+		return
+	for i: int in monsters.size():
+		var data: MonsterData = monsters[i]
+		if data.counter_cooldown <= 0.0 or _counter_timer[i] > 0.0 or _gather_left > 0.0:
+			continue
+		_counter_timer[i] = data.counter_cooldown
+		var origin: Vector2 = _world_positions[i]
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.counter_radius, AttackInfo.new(data.counter_damage, data.primary_type, false))
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra
@@ -442,6 +458,7 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # Attacco base automatico: quando il tempo di ricarica è finito e c'è un
 # bersaglio, il mostro attacca nel modo scritto nei suoi dati.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	_counter_timer[i] = maxf(_counter_timer[i] - sim_delta, 0.0)
 	_attack_timer[i] -= sim_delta
 	if _attack_timer[i] > 0.0 or horde == null:
 		return
