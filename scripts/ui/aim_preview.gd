@@ -17,8 +17,6 @@ signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b:
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
 
-const HEIGHT: float = 0.05
-const CIRCLE_STEPS: int = 48
 ## Il cerchio della gittata è fatto di tanti trattini quanti questi.
 const RANGE_DASHES: int = 40
 const RANGE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.75)
@@ -84,15 +82,15 @@ func _process(delta: float) -> void:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			var center: Vector2 = monster + (cursor - monster).limit_length(technique.attack_range)
-			_draw_range(monster, technique.attack_range)
-			_draw_circle_area(center, technique.radius, color, 1.0)
+			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
+			GroundShapes.circle(_mesh, center, technique.radius, color, FILL_ALPHA, OUTLINE_ALPHA)
 			_set_area(true, technique.shape, center, center, technique.radius, center)
 		TechniqueData.Shape.LINE:
 			var direction: Vector2 = cursor - monster
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
 			var end: Vector2 = monster + direction * technique.attack_range
-			_draw_range(monster, technique.attack_range)
-			_draw_line_area(monster, end, technique.width, color, 1.0)
+			GroundShapes.dashed_ring(_mesh, monster, technique.attack_range, RANGE_COLOR, RANGE_DASHES)
+			GroundShapes.strip(_mesh, monster, end, technique.width, color, FILL_ALPHA, OUTLINE_ALPHA)
 			_set_area(true, technique.shape, monster, end, technique.width, (monster + end) * 0.5)
 		_:
 			_set_area(false, technique.shape, monster, monster, 0.0, monster)
@@ -177,9 +175,9 @@ func _draw_technique_area(slot: int, a: Vector2, b: Vector2, strength: float) ->
 	var technique: TechniqueData = _techniques[slot]
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			_draw_circle_area(a, technique.radius, technique.type.color, strength)
+			GroundShapes.circle(_mesh, a, technique.radius, technique.type.color, FILL_ALPHA * strength, OUTLINE_ALPHA * strength)
 		TechniqueData.Shape.LINE:
-			_draw_line_area(a, b, technique.width, technique.type.color, strength)
+			GroundShapes.strip(_mesh, a, b, technique.width, technique.type.color, FILL_ALPHA * strength, OUTLINE_ALPHA * strength)
 
 
 # Il conteggio sta sullo schermo, appena sopra l'area.
@@ -205,53 +203,3 @@ func _cursor_on_ground() -> Vector2:
 		return Vector2(origin.x, origin.z)
 	var hit: Vector3 = origin + direction * (origin.y / -direction.y)
 	return Vector2(hit.x, hit.z)
-
-
-# --- Disegno ---------------------------------------------------------------
-
-func _draw_range(center: Vector2, radius: float) -> void:
-	_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	_mesh.surface_set_color(RANGE_COLOR)
-	var step: float = TAU / (RANGE_DASHES * 2)
-	for k: int in RANGE_DASHES:
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(step * (k * 2)) * radius))
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(step * (k * 2 + 1)) * radius))
-	_mesh.surface_end()
-
-
-# strength: 1 = area che si sta mirando, meno di 1 = più tenue, più di 1 = lampo.
-func _draw_circle_area(center: Vector2, radius: float, color: Color, strength: float) -> void:
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_mesh.surface_set_color(Color(color, minf(FILL_ALPHA * strength, 1.0)))
-	for k: int in CIRCLE_STEPS:
-		_mesh.surface_add_vertex(_lift(center))
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(TAU * k / CIRCLE_STEPS) * radius))
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(TAU * (k + 1) / CIRCLE_STEPS) * radius))
-	_mesh.surface_end()
-	_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	_mesh.surface_set_color(Color(color, minf(OUTLINE_ALPHA * strength, 1.0)))
-	for k: int in CIRCLE_STEPS:
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(TAU * k / CIRCLE_STEPS) * radius))
-		_mesh.surface_add_vertex(_lift(center + Vector2.from_angle(TAU * (k + 1) / CIRCLE_STEPS) * radius))
-	_mesh.surface_end()
-
-
-func _draw_line_area(from: Vector2, to: Vector2, width: float, color: Color, strength: float) -> void:
-	var side: Vector2 = (to - from).normalized().orthogonal() * width * 0.5
-	var corners: PackedVector2Array = PackedVector2Array([from + side, to + side, to - side, from - side])
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_mesh.surface_set_color(Color(color, minf(FILL_ALPHA * strength, 1.0)))
-	for index: int in [0, 1, 2, 0, 2, 3]:
-		_mesh.surface_add_vertex(_lift(corners[index]))
-	_mesh.surface_end()
-	_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
-	_mesh.surface_set_color(Color(color, minf(OUTLINE_ALPHA * strength, 1.0)))
-	for k: int in 4:
-		_mesh.surface_add_vertex(_lift(corners[k]))
-		_mesh.surface_add_vertex(_lift(corners[(k + 1) % 4]))
-	_mesh.surface_end()
-
-
-# Da punto piatto (x, z) a punto 3D appena sopra il pavimento.
-func _lift(p: Vector2) -> Vector3:
-	return Vector3(p.x, HEIGHT, p.y)

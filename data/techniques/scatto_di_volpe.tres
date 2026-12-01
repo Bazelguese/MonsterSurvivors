@@ -13,3 +13,4 @@ attack_range = 10.0
 width = 1.0
 effect = 2
 damage = 16.0
+dash_speed = 40.0

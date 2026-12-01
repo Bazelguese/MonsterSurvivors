@@ -84,6 +84,11 @@ var _aim_length: float = 0.0
 var _aim_size: float = 0.0
 var _aim_count: int = -1
 var _type_colors: PackedColorArray = PackedColorArray()
+
+# Illusione che attira i nemici: chi è dentro il raggio va verso di lei.
+var _decoy_active: bool = false
+var _decoy_center: Vector2 = Vector2.ZERO
+var _decoy_radius: float = 0.0
 var _initial_spawn_done: bool = false
 
 
@@ -232,6 +237,39 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 	_aim_direction = (b - a) / _aim_length if _aim_length > 0.0001 else Vector2.ZERO
 
 
+## Da collegare al segnale area_damage_requested del combattimento: toglie HP
+## a tutti i nemici che toccano l'area (stessa regola della mira).
+## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
+func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float) -> void:
+	var is_line: bool = shape == TechniqueData.Shape.LINE
+	var length: float = a.distance_to(b)
+	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var r: float = _radius[i]
+		var rel: Vector2 = _pos[i] - a
+		var inside: bool = false
+		if is_line:
+			var along: float = rel.dot(direction)
+			inside = along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
+		else:
+			var reach: float = size + r
+			inside = rel.length_squared() <= reach * reach
+		if inside:
+			_hp[i] -= damage
+			if _hp[i] <= 0.0:
+				_dead_pending += 1
+				_defeated_total += 1
+
+
+## Da collegare al segnale decoy_changed del combattimento.
+func on_decoy_changed(active: bool, center: Vector2, radius: float) -> void:
+	_decoy_active = active
+	_decoy_center = center
+	_decoy_radius = radius
+
+
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
@@ -274,11 +312,18 @@ func _update_enemies(sim_delta: float) -> void:
 	var next: PackedInt32Array = _grid.next
 	var cols: int = _grid.cols
 
-	# 1) Avanzata e griglia.
+	# 1) Avanzata e griglia. Chi è dentro il raggio di un'illusione va verso
+	# di lei invece che verso il domatore.
 	_grid.clear()
+	var decoy_active: bool = _decoy_active
+	var decoy: Vector2 = _decoy_center
+	var decoy_reach_sq: float = _decoy_radius * _decoy_radius
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
-		var to_target: Vector2 = target - p
+		var goal: Vector2 = target
+		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
+			goal = decoy
+		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
@@ -288,7 +333,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_pos[i] = p
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
-		_dist_sq[i] = p.distance_squared_to(target)
+		_dist_sq[i] = p.distance_squared_to(goal)
 		var cell: int = _grid.cell_of(p)
 		_cell[i] = cell
 		next[i] = head[cell]

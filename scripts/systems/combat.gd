@@ -1,0 +1,115 @@
+class_name CombatSystem
+extends Node3D
+## Sistema Combattimento. Nella fase 1 applica gli effetti delle tecniche
+## quando la squadra le lancia, e disegna a terra quelli che durano nel tempo.
+## Tipi, debolezze, knockdown, classi e All-Out arriveranno nella fase 2.
+##
+## Non tocca mai direttamente orda o domatore: chiede con dei segnali.
+
+## Danno a tutti i nemici che toccano un'area.
+## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
+signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float)
+## Un'illusione attira i nemici dentro il raggio (active = false: è finita).
+signal decoy_changed(active: bool, center: Vector2, radius: float)
+## Lo scudo del domatore si è acceso o spento.
+signal shield_changed(active: bool)
+
+## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
+const BURN_TICK: float = 0.25
+## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
+const SHIELD_RING_RADIUS: float = 1.1
+
+@onready var _shapes: MeshInstance3D = %Shapes
+
+var _sim_speed: float = 1.0
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _mesh: ImmediateMesh = ImmediateMesh.new()
+var _pulse: float = 0.0
+
+# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, danno al secondo,
+# secondi rimasti, secondi dall'ultimo scatto, colore].
+var _burns: Array = []
+var _decoy_left: float = 0.0
+var _decoy_center: Vector2 = Vector2.ZERO
+var _decoy_radius: float = 0.0
+var _decoy_color: Color = Color.WHITE
+var _shield_left: float = 0.0
+var _shield_color: Color = Color.WHITE
+
+
+func _ready() -> void:
+	_shapes.mesh = _mesh
+
+
+func _process(delta: float) -> void:
+	var sim_delta: float = delta * _sim_speed
+	_pulse += delta
+	_update_burns(sim_delta)
+	if _decoy_left > 0.0:
+		_decoy_left -= sim_delta
+		if _decoy_left <= 0.0:
+			decoy_changed.emit(false, _decoy_center, _decoy_radius)
+	if _shield_left > 0.0:
+		_shield_left -= sim_delta
+		if _shield_left <= 0.0:
+			shield_changed.emit(false)
+	_draw()
+
+
+## Da collegare al segnale technique_launched della squadra.
+func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.radius
+	match technique.effect:
+		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
+			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
+		TechniqueData.Effect.DAMAGE_AND_BURN:
+			area_damage_requested.emit(technique.shape, a, b, size, technique.damage)
+			_burns.append([a, b, size, technique.damage_per_second, technique.duration, 0.0, technique.type.color])
+		TechniqueData.Effect.DECOY:
+			_decoy_left = technique.duration
+			_decoy_center = a
+			_decoy_radius = technique.radius
+			_decoy_color = technique.type.color
+			decoy_changed.emit(true, a, technique.radius)
+		TechniqueData.Effect.SHIELD:
+			_shield_left = technique.duration
+			_shield_color = technique.type.color
+			shield_changed.emit(true)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+# Il terreno ardente dura un certo tempo di gioco e colpisce a scatti regolari.
+func _update_burns(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _burns.size():
+		var burn: Array = _burns[k]
+		burn[4] -= sim_delta
+		burn[5] += sim_delta
+		while burn[5] >= BURN_TICK:
+			burn[5] -= BURN_TICK
+			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3] * BURN_TICK)
+		if burn[4] <= 0.0:
+			_burns.remove_at(k)
+		else:
+			k += 1
+
+
+func _draw() -> void:
+	_mesh.clear_surfaces()
+	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
+	for burn: Array in _burns:
+		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], burn[6], 0.35 + 0.25 * wave, 1.0)
+	if _decoy_left > 0.0:
+		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
+		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)
+	if _shield_left > 0.0:
+		GroundShapes.circle(_mesh, _tamer_pos, SHIELD_RING_RADIUS, _shield_color, 0.25 + 0.2 * wave, 1.0)
