@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/techniques/rovi.tres" id="5"]
+[ext_resource type="Resource" path="res://data/techniques/nebbia.tres" id="6"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Driade"
+primary_type = ExtResource("2")
+secondary_type = ExtResource("3")
+zone = 2
+behavior = 4
+move_speed = 6.0
+radius = 0.5
+techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
+base_attack_kind = 5
+base_damage = 3.0
+base_attack_interval = 1.5
+base_attack_range = 8.0
+base_attack_radius = 1.0
+base_slow_fraction = 0.3
+base_slow_seconds = 3.0
+slowed_technique_damage_bonus = 0.15
+replant_interval = 10.0

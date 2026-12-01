@@ -8,14 +8,17 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## ZIGZAG: attraversa il Campo da un lato all'altro (Salamandra).
 ## PATROL_EDGE: corre lungo il Perimetro verso il lato con più nemici (Kitsune).
 ## ORBIT: gira in tondo attorno al domatore (Ondina).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT }
+## PLANT: si pianta in un punto del Perimetro, sul lato con più nemici, e ogni
+## tanto si ripianta (Driade).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT }
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
 ## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).
 ## CONE: cono corto verso il nemico più vicino (Salamandra).
 ## HOMING: un colpo che insegue il nemico con più HP a schermo (Kitsune).
 ## BOUNCING: un colpo verso il nemico più vicino che poi rimbalza su altri (Ondina).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING }
+## ROOT: una radice sotto il nemico più vicino, che ferisce e rallenta (Driade).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT }
 
 @export var display_name: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
@@ -39,8 +42,15 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING }
 @export var base_attack_interval: float = 0.0
 ## Portata in unità. GROUND_SLAM: raggio del colpo. CONE: lunghezza del cono.
 ## HOMING: strada massima del colpo. BOUNCING: quanto lontano cerca il nemico
-## successivo a ogni rimbalzo. PROJECTILE non la usa.
+## successivo a ogni rimbalzo. ROOT: fin dove cerca il nemico più vicino.
+## PROJECTILE non la usa.
 @export var base_attack_range: float = 0.0
+## ROOT: raggio della radice, in unità.
+@export var base_attack_radius: float = 0.0
+## ROOT: quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
+## secondi di gioco.
+@export var base_slow_fraction: float = 0.0
+@export var base_slow_seconds: float = 0.0
 ## BOUNCING: quante volte rimbalza dopo il primo nemico colpito.
 @export var base_attack_bounces: int = 0
 ## CONE: apertura del cono, in gradi.
@@ -53,6 +63,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING }
 ## Ondina: Focus ricaricato da ogni tecnica messa in coda dopo una delle sue
 ## (0 = nessun tratto).
 @export var focus_per_later_technique: float = 0.0
+## Driade: danno in più che le tecniche di tutta la squadra fanno ai nemici
+## rallentati (0.15 = +15%; 0 = nessun tratto).
+@export var slowed_technique_damage_bonus: float = 0.0
 
 @export_group("Comportamento")
 ## GUARD: distanza dal domatore a cui si piazza.
@@ -61,3 +74,5 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING }
 @export var side_check_interval: float = 0.0
 ## ORBIT: distanza dal domatore a cui gira.
 @export var orbit_radius: float = 0.0
+## PLANT: ogni quanti secondi di gioco si ripianta.
+@export var replant_interval: float = 0.0

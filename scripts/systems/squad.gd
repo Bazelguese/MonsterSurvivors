@@ -17,7 +17,7 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, att
 ## Un mostro ha lanciato un attacco base che colpisce subito un'area.
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
-signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData)
+signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -42,6 +42,9 @@ signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, 
 const ARRIVE_DISTANCE: float = 0.05
 ## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
 const RETRY_INTERVAL: float = 0.1
+## PLANT: quanto resta lontano dagli angoli quando sceglie dove piantarsi
+## (quota della lunghezza del lato).
+const PLANT_SIDE_MARGIN: float = 0.15
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -165,6 +168,8 @@ func _process(delta: float) -> void:
 					_update_patrol(i, data, sim_delta)
 				MonsterData.Behavior.ORBIT:
 					_update_orbit(i, data, sim_delta)
+				MonsterData.Behavior.PLANT:
+					_update_plant(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		_world_positions[i] = world
@@ -336,6 +341,19 @@ func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
 	_offsets[i] = _offsets[i].move_toward(target, data.move_speed * sim_delta * 3.0 + 0.001)
 
 
+# PLANT: sta ferma in un punto del Perimetro. A intervalli sceglie il lato con
+# più nemici e va a piantarsi in un punto a caso di quel lato.
+func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
+	_check_timer[i] -= sim_delta
+	if _check_timer[i] <= 0.0:
+		_check_timer[i] = data.replant_interval
+		var side: int = _busiest_side(_target_side[i])
+		_target_side[i] = side
+		var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
+		_loop_pos[i] = _loop_starts[side] + side_length * randf_range(PLANT_SIDE_MARGIN, 1.0 - PLANT_SIDE_MARGIN)
+	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), data.move_speed * sim_delta)
+
+
 # Attacco base automatico: quando il tempo di ricarica è finito e c'è un
 # bersaglio, il mostro attacca nel modo scritto nei suoi dati.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
@@ -347,13 +365,19 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
 			if horde.nearest_enemy_position(origin, data.base_attack_range).is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.base_attack_range, data.base_damage, data.primary_type)
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.base_attack_range, _base_attack(data))
 				fired = true
 		MonsterData.BaseAttack.CONE:
 			var cone_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * data.base_attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, data.base_damage, data.primary_type)
+				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, _base_attack(data))
+				fired = true
+		MonsterData.BaseAttack.ROOT:
+			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
+			var root_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			if root_target.is_finite():
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, root_target, root_target, data.base_attack_radius, _base_attack(data))
 				fired = true
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
@@ -370,6 +394,15 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range, 0, 0.0)
 				fired = true
 	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
+
+
+# Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se
+# i dati del mostro lo dicono.
+func _base_attack(data: MonsterData) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(data.base_damage, data.primary_type, false)
+	attack.slow_fraction = data.base_slow_fraction
+	attack.slow_seconds = data.base_slow_seconds
+	return attack
 
 
 func _direction_to(from: Vector2, to: Vector2) -> Vector2:
@@ -450,6 +483,12 @@ func _place_all() -> void:
 			MonsterData.Behavior.ORBIT:
 				_orbit_angle[i] = 0.0
 				_offsets[i] = Vector2.from_angle(0.0) * data.orbit_radius
+			MonsterData.Behavior.PLANT:
+				# Timer a zero: al primo frame sceglie subito dove piantarsi.
+				_target_side[i] = 0
+				_check_timer[i] = 0.0
+				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
+				_offsets[i] = _point_on_loop(_loop_pos[i])
 
 
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,

@@ -43,6 +43,10 @@ const STATE_DOWNED: int = 1
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
+## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
+const STATUS_SLOW: int = 1
+const STATUS_STUN: int = 2
+const STATUS_WET: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
 
@@ -72,6 +76,11 @@ var _radius: PackedFloat32Array = PackedFloat32Array()
 var _contact_dps: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
+var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
+var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
+var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
+var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
+var _wet_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora bagnato
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -138,6 +147,11 @@ func _ready() -> void:
 	_contact_dps.resize(config.capacity)
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
+	_status.resize(config.capacity)
+	_slow_left.resize(config.capacity)
+	_slow_factor.resize(config.capacity)
+	_stun_left.resize(config.capacity)
+	_wet_left.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -203,6 +217,10 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_state[i] = STATE_NORMAL
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
+		_status[i] = 0
+		_slow_left[i] = 0.0
+		_stun_left[i] = 0.0
+		_wet_left[i] = 0.0
 		_speed[i] = data.move_speed
 		_radius[i] = data.radius
 		_contact_dps[i] = data.contact_damage_per_second
@@ -211,8 +229,8 @@ func spawn(amount: int, type_index: int = -1) -> void:
 	enemy_count_changed.emit(_count)
 
 
-# Scrive nel buffer forma e colore di un nemico: si fa alla nascita e ogni
-# volta che cambia stato. La posizione invece si aggiorna a ogni frame.
+# Scrive nel buffer forma, colore e stati di un nemico: si fa alla nascita e
+# ogni volta che cambia stato. La posizione invece si aggiorna a ogni frame.
 func _write_look(i: int) -> void:
 	var kind: int = _type[i]
 	var r: float = _radius[i]
@@ -242,7 +260,8 @@ func _write_look(i: int) -> void:
 	_buffer[b + 16] = ring.r * dim
 	_buffer[b + 17] = ring.g * dim
 	_buffer[b + 18] = ring.b * dim
-	_buffer[b + 19] = ring.a
+	# Il quarto numero del dato extra dice allo shader quali stati disegnare.
+	_buffer[b + 19] = _status[i] / 8.0
 
 
 ## Funzione di domanda: la posizione del nemico vivo più vicino a un punto,
@@ -289,6 +308,8 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 	if best == -1:
 		return false
 	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
+	if _hp[best] > 0.0 and attack_type != null and attack_type.wet_seconds > 0.0:
+		_apply_statuses(best, 0.0, 0.0, 0.0, attack_type.wet_seconds)
 	return true
 
 
@@ -315,6 +336,31 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		_down_left[i] = combat_config.knockdown_seconds
 		_write_look(i)
 	return knocked
+
+
+# Mette o rinnova gli stati a tempo di un nemico. Una durata a 0 lascia lo
+# stato com'è. Chi è già rallentato tiene il rallentamento più forte.
+func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_seconds: float, wet_seconds: float) -> void:
+	var status: int = _status[i]
+	var updated: int = status
+	if slow_seconds > 0.0:
+		var factor: float = 1.0 - slow_fraction
+		if status & STATUS_SLOW != 0:
+			_slow_factor[i] = minf(_slow_factor[i], factor)
+			_slow_left[i] = maxf(_slow_left[i], slow_seconds)
+		else:
+			_slow_factor[i] = factor
+			_slow_left[i] = slow_seconds
+		updated |= STATUS_SLOW
+	if stun_seconds > 0.0:
+		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
+		updated |= STATUS_STUN
+	if wet_seconds > 0.0:
+		_wet_left[i] = maxf(_wet_left[i], wet_seconds) if status & STATUS_WET != 0 else wet_seconds
+		updated |= STATUS_WET
+	if updated != status:
+		_status[i] = updated
+		_write_look(i)
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -344,6 +390,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var length: float = a.distance_to(b)
 	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
 	var half_angle: float = deg_to_rad(size) * 0.5
+	var wet_seconds: float = attack.attack_type.wet_seconds if attack.attack_type != null else 0.0
+	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0 or wet_seconds > 0.0
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
@@ -365,8 +413,13 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				inside = rel.length_squared() <= reach * reach
 		if not inside:
 			continue
-		if _apply_damage(i, attack.damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+		var damage: float = attack.damage
+		if _status[i] & STATUS_SLOW != 0:
+			damage *= attack.slowed_multiplier
+		if _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
+		if gives_status and _hp[i] > 0.0:
+			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds, wet_seconds)
 		if attack.knockback > 0.0 and _hp[i] > 0.0:
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
@@ -453,15 +506,39 @@ func _update_enemies(sim_delta: float) -> void:
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
+		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
+		var speed: float = _speed[i]
+		var status: int = _status[i]
+		if status != 0:
+			var kept: int = status
+			if status & STATUS_SLOW != 0:
+				_slow_left[i] -= sim_delta
+				if _slow_left[i] <= 0.0:
+					kept &= ~STATUS_SLOW
+				else:
+					speed *= _slow_factor[i]
+			if status & STATUS_STUN != 0:
+				_stun_left[i] -= sim_delta
+				if _stun_left[i] <= 0.0:
+					kept &= ~STATUS_STUN
+			if status & STATUS_WET != 0:
+				_wet_left[i] -= sim_delta
+				if _wet_left[i] <= 0.0:
+					kept &= ~STATUS_WET
+			if kept != status:
+				status = kept
+				_status[i] = kept
+				_write_look(i)
 		if _state[i] == STATE_DOWNED:
 			# A terra: non avanza, e quando il tempo finisce si rialza.
 			_down_left[i] -= sim_delta
 			if _down_left[i] <= 0.0:
 				_state[i] = STATE_NORMAL
 				_write_look(i)
-		elif gap > 0.0 and not being_pushed:
-			v = to_target * (_speed[i] / dist)
-			p += v * minf(sim_delta, gap / _speed[i])
+		elif gap > 0.0 and not being_pushed and status & STATUS_STUN == 0:
+			# Chi è stordito non avanza; chi è rallentato avanza più piano.
+			v = to_target * (speed / dist)
+			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
@@ -546,7 +623,7 @@ func _update_enemies(sim_delta: float) -> void:
 				p = target + Vector2.from_angle(float(i)) * contact
 			dist_sq = contact * contact
 		var reach: float = contact + CONTACT_TOLERANCE
-		if dist_sq <= reach * reach and not downed:
+		if dist_sq <= reach * reach and not downed and _status[i] & STATUS_STUN == 0:
 			damage += _contact_dps[i] * sim_delta
 		p.x = clampf(p.x, r - limit, limit - r)
 		p.y = clampf(p.y, r - limit, limit - r)
@@ -651,6 +728,11 @@ func _remove_dead() -> void:
 		_state[i] = _state[last]
 		_down_left[i] = _down_left[last]
 		_knock[i] = _knock[last]
+		_status[i] = _status[last]
+		_slow_left[i] = _slow_left[last]
+		_slow_factor[i] = _slow_factor[last]
+		_stun_left[i] = _stun_left[last]
+		_wet_left[i] = _wet_left[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_contact_dps[i] = _contact_dps[last]
