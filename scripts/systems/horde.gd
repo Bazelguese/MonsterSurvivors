@@ -57,6 +57,9 @@ const KNOCKBACK_SPEED: float = 18.0
 const SPRITE_TINT: float = 0.5
 const SPRITE_LAYER_STEP: float = 1.0 / 32.0
 const MAX_SPRITE_LAYERS: int = 31
+## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
+## muove in orizzontale più veloce di così (unità al secondo).
+const FACING_MIN_SPEED: float = 0.1
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -85,6 +88,7 @@ var _contact_dps: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
+var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
@@ -131,6 +135,8 @@ var _ring_colors: PackedColorArray = PackedColorArray()
 # Metà del lato del quad di ogni specie: il raggio per i dischi, metà dello
 # sprite per chi ce l'ha.
 var _kind_draw_half: PackedFloat32Array = PackedFloat32Array()
+var _kind_is_sprite: PackedByteArray = PackedByteArray()  # 1 se la specie ha uno sprite
+var _kind_faces_right: PackedByteArray = PackedByteArray()  # 1 se il disegno guarda a destra
 var _aim_weak_bit: int = 0
 var _aim_weak_count: int = -1
 
@@ -171,6 +177,7 @@ func _ready() -> void:
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
+	_facing_right.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
@@ -190,10 +197,14 @@ func _ready() -> void:
 			_type_colors.append(tint)
 			_ring_colors.append(tint)
 			_kind_draw_half.append(data.sprite_size * 0.5)
+			_kind_is_sprite.append(1)
+			_kind_faces_right.append(1 if data.sprite_faces_right else 0)
 		else:
 			_type_colors.append(data.color)
 			_ring_colors.append(data.ring_color)
 			_kind_draw_half.append(data.radius)
+			_kind_is_sprite.append(0)
+			_kind_faces_right.append(0)
 		var weak_bits: int = 0
 		for attack: TypeData in type_chart.cycle:
 			if type_chart.hits_weakness(attack, data.types):
@@ -267,6 +278,8 @@ func spawn(amount: int, type_index: int = -1) -> void:
 		_down_left[i] = 0.0
 		_knock[i] = Vector2.ZERO
 		_status[i] = 0
+		# Nasce guardando verso il domatore.
+		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
 		_wet_left[i] = 0.0
@@ -782,6 +795,14 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = ring.r
 			_buffer[b + 17] = ring.g
 			_buffer[b + 18] = ring.b
+		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
+		var sprite_kind: int = _type[i]
+		if _kind_is_sprite[sprite_kind] == 1:
+			var vx: float = _vel[i].x
+			if absf(vx) > FACING_MIN_SPEED:
+				_facing_right[i] = 1 if vx > 0.0 else 0
+			# Si specchia quando la direzione è diversa da quella del disegno.
+			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count:
 		_aim_count = aimed
@@ -829,6 +850,7 @@ func _remove_dead() -> void:
 		_down_left[i] = _down_left[last]
 		_knock[i] = _knock[last]
 		_status[i] = _status[last]
+		_facing_right[i] = _facing_right[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]

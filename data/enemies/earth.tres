@@ -15,5 +15,6 @@ contact_damage_per_second = 2.0
 radius = 0.4
 sprite = ExtResource("4")
 sprite_size = 1.0
+sprite_faces_right = true
 color = Color(0.62, 0.51, 0.35, 1)
 ring_color = Color(0.62, 0.51, 0.35, 1)
