@@ -494,3 +494,8 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/lumaca_felce_1.png`, `_2`, `_3`, e i loro sprite da 256 px in `art/sprites/` (importati con le mipmap). La felce si legge nei tre stadi. Ritocco annotato: gli occhi cambiano colore a ogni stadio e allo stadio 3 sono rosa-rossi, vicini alla Corruzione.
 - Prossimo: quinta linea.
+
+## 2026-12-01 — Linee evolutive: istrice-calamita
+
+- Scelta di Davide: quinta linea l'istrice. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 7): il corpo è una calamita e gli aculei schegge di ferro; stadio dopo stadio gli aculei passano da distesi, ad archi come la limatura di ferro, a sospesi attorno al corpo (l'istrice vero non lancia gli aculei: questo sì). Coda a sonaglio di tubi di metallo, dall'istrice crestato vero. Somiglianze da controllare: Togedemaru, Ferrothorn, Magnemite.
+- Aperto: se allo stadio 3 gli aculei sospesi spariscono nello script (toglie i pezzetti staccati), va cambiato lo script.

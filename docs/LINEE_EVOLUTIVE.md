@@ -16,7 +16,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
 | Aria | Colibrì | Becco lungo e sottile, corpo piccolo, ali veloci | Penne della coda a vortice, cresta | Ali fatte di nuvola (Swablu/Altaria) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
-| Metallo | Istrice | Corpo tondo, cresta di aculei, musetto | Aculei d'acciaio a lama, placche | Palla di spine (Ferrothorn, Togedemaru) |
+| Metallo | Istrice-calamita | Corpo grigio scuro, aculei d'argento, occhi grandi, sempre a terra | Gli aculei si alzano ad arco e poi fluttuano attorno; la coda diventa un sonaglio di tubi | Roditore d'acciaio con aculei (Togedemaru); palla di spine (Ferrothorn); calamite (Magnemite) |
 | Corruzione | Tarsio | Occhi enormi, orecchie grandi, dita lunghe, coda sottile | Occhi in più, macchie rosa | Pochi rischi noti; tenere il rosa acceso, non viola |
 
 Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttuante, tozzo, a spirale, piccolo volante, in piedi con coda, palla di aculei, occhioni), così a 64 px si distinguono anche senza colore. Il rischio somiglianze non è un divieto: è cosa guardare nei risultati (controllo somiglianze della pipeline). **I nomi dei giochi non vanno mai nei prompt.**
@@ -58,13 +58,13 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: l'**istrice** (sezione 7). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
 
-> **Bozze.** Le linee 1, 5, 7 e 8 non sono ancora rifinite: si rivedono una alla volta.
+> **Bozze.** Le linee 1, 5 e 8 non sono ancora rifinite: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto
 
@@ -401,27 +401,51 @@ Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo 
 
 **Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
 
-## 7. Metallo — Istrice
+## 7. Metallo — Istrice-calamita (quinta linea in lavorazione)
 
-Gli aculei stanno sulla schiena come una cresta, il corpo non diventa una palla di spine (rischio Ferrothorn, Togedemaru).
+### L'idea: un istrice che è una calamita
 
-**Stadio 1**
+Si dice che l'istrice lanci gli aculei: **non è vero**, li perde solo quando si staccano per contatto o agitando la coda. Il nostro mostro lo fa davvero, perché **il suo corpo è una calamita e gli aculei sono schegge di ferro** tenute dal magnetismo. Crescendo la calamita diventa più forte: gli aculei prima stanno distesi, poi si alzano ad arco come la limatura di ferro attorno a una calamita, poi si staccano e fluttuano attorno a lui.
+
+Dall'istrice crestato vero (quello italiano) viene la **coda a sonaglio**: in punta ha aculei cavi che fa vibrare per avvertire i nemici. Da noi sono tubi di metallo che crescono stadio dopo stadio.
+
+**Cosa lo fa mostro:** gli aculei che fluttuano, staccati dal corpo.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Una pallina seduta, aculei distesi | A quattro zampe, aculei alzati ad arco sulla schiena | Pesante, con un'aureola di aculei che fluttuano attorno |
+| **Aculei** | Corti e morbidi, distesi come limatura di ferro | Affilati, in archi curvi | Lunghi, staccati, sospesi in archi attorno al corpo |
+| **Coda** | Corta | Un mazzetto di tubi di metallo (il sonaglio) | Un sonaglio grande |
+| **Racconto** | Il cucciolo è appena magnetico | La calamita si accende: gli aculei si alzano | Gli aculei obbediscono: può lanciarli davvero |
+
+- **Postura in una direzione sola:** sempre a terra; da seduto a quattro zampe, e gli aculei salgono dal corpo verso l'aria.
+- **Occhi grandi**, agguerriti allo stadio 3.
+- **Colori:** grigio canna di fucile per il corpo, argento per gli aculei (il Metallo). **Niente rosso e blu da calamita** (sono i colori di Fuoco e Acqua), niente fulmini gialli (Fulmine), niente viola né rosa.
+- **Somiglianze da controllare:** Togedemaru (roditore di acciaio con gli aculei: il rischio più alto), Ferrothorn (palla di spine), Magnemite e Magneton (calamite: per questo niente calamita a ferro di cavallo).
+- **Nota tecnica:** lo script toglie i pezzetti staccati dal corpo (così sparivano le scintille del lemure). Se allo stadio 3 gli aculei sospesi spariscono, cambio lo script perché li tenga.
+- **Per il gioco, un'idea non decisa:** l'attacco base potrebbe essere una raffica di aculei lanciati.
+- **Per le pose, più avanti:** da fermo gli aculei sospesi girano piano attorno a lui; il lancio è la coda che vibra e gli aculei che partono.
+- **Per la versione corrotta, più avanti:** calamita impazzita, aculei storti e arrugginiti piantati nel suo stesso corpo (la ruggine e la lamiera piegata di `AMBIENTAZIONE.md`).
+
+**Stadio 1** (senza riferimenti)
 
 ```text
-baby metal porcupine, round body, small snout, crest of short silver quills on its back, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+baby metal porcupine monster, small round gunmetal grey body, big round eyes, soft short silver quills lying flat along its back like iron filings, short stubby tail, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 2** (riferimento: stadio 1)
+**Stadio 2** (senza riferimenti)
 
 ```text
-young metal porcupine, round body, small snout, crest of polished steel spikes, metal plate on its forehead, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+young metal porcupine monster, round gunmetal grey body, big round eyes, sharp silver steel quills standing up in curved arcs along its back like iron filings, a tail ending in a bunch of hollow metal tubes, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult metal porcupine, heavy body, small snout, huge fan of blade-shaped steel quills, steel plates on its shoulders, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball --sref [LINK_STILE]
+adult metal porcupine monster, heavy gunmetal grey body, big fierce eyes, dozens of long silver steel quills floating in the air around its body in curved arcs, a big rattle of hollow metal tubes on its tail, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, spiky ball, horseshoe magnet, lightning, blue, purple, pink --sref [LINK_STILE]
 ```
+
+**Cosa guardare nei risultati:** gli aculei sono distesi, poi ad arco, poi sospesi attorno al corpo? La coda ha il sonaglio di tubi dallo stadio 2? Ricorda Togedemaru? Niente calamite rosse e blu?
 
 ## 8. Corruzione — Tarsio
 
