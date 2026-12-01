@@ -51,6 +51,9 @@ const GATHER_DISTANCE: float = 1.0
 const GATHER_SPEED: float = 45.0
 ## Con uno sprite, l'anello del secondo tipo sta a terra (altezza nella scala del mostro).
 const RING_GROUND_HEIGHT: float = 0.1
+## Gli sprite guardano verso dove va il mostro: la direzione cambia solo se in un
+## frame si sposta in orizzontale di più di tanto (unità).
+const FACING_MIN_STEP: float = 0.002
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -69,6 +72,7 @@ const RING_GROUND_HEIGHT: float = 0.1
 @export var config: SquadConfig
 
 var _views: Array[Node3D] = []
+var _view_sprites: Array[Sprite3D] = []
 var _offsets: PackedVector2Array = PackedVector2Array()  # posizione rispetto al domatore
 var _world_positions: PackedVector2Array = PackedVector2Array()  # posizione nel mondo
 var _waypoints: PackedVector2Array = PackedVector2Array()  # ZIGZAG: punto d'arrivo
@@ -159,6 +163,7 @@ func _setup() -> void:
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
+		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		for technique: TechniqueData in data.techniques:
 			_techniques.append(technique)
 			_technique_owner.append(i)
@@ -217,6 +222,10 @@ func _process(delta: float) -> void:
 					_update_lunge(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
+		var step_x: float = world.x - _world_positions[i].x
+		if absf(step_x) > FACING_MIN_STEP:
+			_view_sprites[i].flip_h = (step_x > 0.0) != data.sprite_faces_right
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	monster_positions_changed.emit(_world_positions)

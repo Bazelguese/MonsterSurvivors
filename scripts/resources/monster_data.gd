@@ -42,6 +42,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var sprite: Texture2D
 ## Lato del riquadro dello sprite, in unità: lo sprite appoggia i piedi a terra.
 @export var sprite_size: float = 0.0
+## Da che parte guarda il disegno: gli sprite si specchiano per guardare verso
+## dove vanno. Spento = guarda a sinistra (la regola dei prompt).
+@export var sprite_faces_right: bool = false
 
 ## Le due tecniche manuali del mostro, una per tipo.
 @export var techniques: Array[TechniqueData] = []

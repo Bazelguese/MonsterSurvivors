@@ -6,7 +6,8 @@ render_mode unshaded;
 //   secondo (dato extra d'istanza);
 // - alfa minore di 1: uno sprite della pila "sprites" (l'alfa dice quale).
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
-//   "a terra", più chiaro vuol dire "evidenziato in mira".
+//   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
+//   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
 // Il quarto numero del dato extra dice quali stati a tempo ha il nemico
 // (somma di 1 rallentato, 2 stordito, 4 bagnato, divisa per 8).
 // Disco: rallentato = bordo verde, stordito = punto giallo al centro,
@@ -31,7 +32,8 @@ void fragment() {
 	int status = int(ring_color.a * 8.0 + 0.5);
 	if (COLOR.a < 0.99) {
 		float layer = floor(COLOR.a * SPRITE_LAYERS_SCALE + 0.5) - 1.0;
-		vec4 texel = texture(sprites, vec3(UV, layer));
+		float u = ring_color.r > 0.5 ? 1.0 - UV.x : UV.x;
+		vec4 texel = texture(sprites, vec3(u, UV.y, layer));
 		if (texel.a < 0.5) {
 			discard;
 		}

@@ -20,6 +20,7 @@ move_speed = 6.0
 radius = 0.5
 sprite = ExtResource("7")
 sprite_size = 1.6
+sprite_faces_right = true
 techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_attack_kind = 5
 base_damage = 3.0
