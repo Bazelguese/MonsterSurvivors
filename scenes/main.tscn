@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://scenes/run_system.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
 
 [node name="Main" type="Node3D"]
 
@@ -25,16 +26,22 @@
 
 [node name="Horde" parent="." instance=ExtResource("6")]
 
+[node name="Squad" parent="." instance=ExtResource("9")]
+
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Squad" method="on_sim_speed_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="DebugOverlay" method="on_sim_speed_changed"]
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
-[connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
 [connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Squad" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="died" from="Tamer" to="DebugOverlay" method="on_tamer_died"]
+[connection signal="layout_changed" from="CombatZones" to="Squad" method="on_layout_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
 [connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
+[connection signal="threat_updated" from="Horde" to="Squad" method="on_threat_updated"]

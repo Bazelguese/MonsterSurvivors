@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Golem"
+primary_type = ExtResource("2")
+secondary_type = ExtResource("3")
+zone = 0
+behavior = 0
+move_speed = 7.0
+radius = 0.5
+base_damage = 6.0
+base_attack_interval = 2.0
+guard_distance = 1.5

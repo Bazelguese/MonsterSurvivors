@@ -6,6 +6,10 @@ extends Node3D
 signal enemy_count_changed(count: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
+## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
+## e quanti ce ne sono verso ogni lato dello schermo
+## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra).
+signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
 const STRIDE: int = 16
@@ -42,6 +46,9 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
 var _spawn_center: Vector2 = Vector2.ZERO
+var _view_half_width: float = 1.0
+var _view_half_depth: float = 1.0
+var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _initial_spawn_done: bool = false
 
 
@@ -147,6 +154,8 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		center += c
 	center /= corners.size()
 	_spawn_center = center
+	_view_half_width = (corners[1].x - corners[0].x + corners[2].x - corners[3].x) * 0.25
+	_view_half_depth = (corners[3].y - corners[0].y) * 0.5
 	_spawn_outline.clear()
 	for c: Vector2 in corners:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
@@ -223,6 +232,14 @@ func _update_enemies(sim_delta: float) -> void:
 	var limit: float = arena.size * 0.5
 	var up_z: float = _quad_basis.y.z
 	var damage: float = 0.0
+	var nearest_sq: float = INF
+	var nearest: Vector2 = target
+	var side_x: float = 1.0 / _view_half_width
+	var side_z: float = 1.0 / _view_half_depth
+	var top: int = 0
+	var right: int = 0
+	var bottom: int = 0
+	var left: int = 0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var p: Vector2 = _pos[i] + _push[i] * push_share
@@ -242,6 +259,19 @@ func _update_enemies(sim_delta: float) -> void:
 		p.x = clampf(p.x, r - limit, limit - r)
 		p.y = clampf(p.y, r - limit, limit - r)
 		_pos[i] = p
+		if dist_sq < nearest_sq:
+			nearest_sq = dist_sq
+			nearest = p
+		# Verso quale lato dello schermo sta, visto dal domatore.
+		if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
+			if from_tamer.x > 0.0:
+				right += 1
+			else:
+				left += 1
+		elif from_tamer.y > 0.0:
+			bottom += 1
+		else:
+			top += 1
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
 		_buffer[b + 11] = p.y + up_z * r
@@ -250,6 +280,11 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	_side_counts[0] = top
+	_side_counts[1] = right
+	_side_counts[2] = bottom
+	_side_counts[3] = left
+	threat_updated.emit(_count > 0, nearest, _side_counts)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.
