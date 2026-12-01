@@ -32,7 +32,8 @@ const float SPRITE_TINT = 0.5;
 const float SPRITE_LAYERS_SCALE = 32.0;
 const float STATUS_VEIL = 0.35;
 
-uniform sampler2DArray sprites : source_color, filter_nearest;
+// Sprite lisci (non pixel art): filtro lineare con le mipmap, cosi' rimpiccioliti non tremolano.
+uniform sampler2DArray sprites : source_color, filter_linear_mipmap;
 // I colori degli elementi, nell'ordine della tabella; il primo è "nessuno".
 uniform vec3 element_colors[9] : source_color;
 

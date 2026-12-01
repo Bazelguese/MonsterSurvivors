@@ -171,7 +171,7 @@ func _portrait(texture: Texture2D) -> TextureRect:
 	portrait.custom_minimum_size = SPRITE_SIZE
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return portrait
 

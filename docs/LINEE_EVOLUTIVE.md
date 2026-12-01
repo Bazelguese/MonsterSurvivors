@@ -23,7 +23,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 
 ## Regole per tutte le linee
 
-1. **I 3 stadi si riconoscono dalle proporzioni, non dalla grandezza.** Lo script porta ogni concept a riempire i 64 px, quindi un cucciolo e un adulto finiscono grandi uguali. La differenza la fanno testa e corpo: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
+1. **I 3 stadi si riconoscono dalle proporzioni, non dalla grandezza.** Lo script porta ogni concept a riempire lo sprite (256 px), quindi un cucciolo e un adulto finiscono grandi uguali. La differenza la fanno testa e corpo: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
 2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
 3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
 4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
@@ -134,7 +134,7 @@ adult water jellyfish monster, floating in the air, a large translucent blue dom
 
 Generate da Davide e scelte: `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. Polipo, efira a stella e medusa sono venuti come da idea, senza immagini di riferimento.
 
-Passate dallo script (anteprima a 64 px, non ancora in `art/sprites/`): **l'occhio si legge in tutti e tre**, ed è la cosa che le tiene insieme. Da ritoccare, con le stesse regole dei ritocchi del lemure:
+Passate dallo script: **l'occhio si legge in tutti e tre**, ed è la cosa che le tiene insieme. Da ritoccare, con le stesse regole dei ritocchi del lemure (il ritocco 1 non serve più: le ombre diventavano viola solo per la palette, tolta il 2026-12-01):
 
 1. **Stadi 1 e 3, le ombre lilla.** L'azzurro-lavanda delle ombre, ridotto alla palette, diventa viola: il colore dell'orda.
 
@@ -205,7 +205,7 @@ giant fully evolved earth monster, a massive round stone geode body with a huge 
 
 Generate da Davide e scelte: `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Lo stadio 1 è una talpa pelosa seduta davanti al suo geode; gli stadi 2 e 3 hanno la trivella e la corona di cristalli; il 3 ha gli occhi aperti e agguerriti.
 
-Passate dallo script (anteprima a 64 px, non ancora in `art/sprites/`), tre cose da ritoccare, con le stesse regole dei ritocchi del lemure (frase iniziale "Edit this pixel art sprite. Change ONLY…"):
+Passate dallo script, tre cose da ritoccare (il ritocco 2 pesa meno da quando la palette è tolta, il 2026-12-01: il rosa resta quello originale, non più il rosa acceso della Corruzione), con le stesse regole dei ritocchi del lemure (frase iniziale "Edit this pixel art sprite. Change ONLY…"):
 
 1. **Stadio 3, i colori.** Il corpo è blu con crepe arancioni e rosse: a 64 px si legge come Acqua o Fuoco, non come Terra.
 
@@ -335,12 +335,14 @@ adult lightning ring-tailed lemur, sitting upright with arms spread wide and che
 
 Generata da Davide con i prompt qui sopra e piaciuta: `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`. Lo stadio 1 è uscito seduto sulla coda come su un salvagente, meglio dell'idea di partenza.
 
-Passata dallo script (anteprima a 64 px, non ancora in `art/sprites/`):
+Passata dallo script (allora a 64 px con la palette):
 
 - **Funziona:** la batteria si legge (spenta, scintilla in punta, tutta accesa) e a 64 px il giallo dello stadio 3 è la cosa più visibile; le tre sagome sono diverse (ciambella, quattro zampe con la coda a uncino, Y a braccia aperte); nessun segno di Pikachu.
 - **Da ritoccare:** vedi la lista sotto.
 
 ### Ritocchi da fare
+
+> **Dal 2026-12-01 gli sprite non passano più per la palette né per i 64 px** (decisione di Davide, vedi `DESIGN.md`): con i colori originali il lemure tiene gli occhi ambra e il grigio chiaro. Restano da fare i ritocchi 1, 3 (se la scintilla sparisce) e 4; il 2 è facoltativo.
 
 Per un programma che modifica le immagini con una richiesta scritta (per esempio ChatGPT). Le richieste sono in inglese, che questi strumenti capiscono meglio. Una richiesta per volta, su un'immagine per volta; dopo ogni ritocco si ripassa l'immagine dallo script per vedere come viene a 64 px.
 

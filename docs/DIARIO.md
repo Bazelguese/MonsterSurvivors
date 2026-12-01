@@ -478,3 +478,10 @@ Decisioni di Davide per la fase 2:
 
 - Scelta di Davide: quarta linea la lumaca. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 4): al posto del guscio una felce viva arrotolata a spirale (i germogli delle felci hanno la forma di un guscio), che stadio dopo stadio si srotola (spirale, uncino, ventaglio); corpo a foglia preso dalla lumaca di mare Elysia chlorotica; occhi grandi sulle antenne; sempre bassa. Si genera senza immagini di riferimento. Idea per la corrotta dal parassita Leucochloridium (antenne gonfie a strisce che pulsano). Somiglianze da controllare: Bulbasaur, Torterra.
 - Aperto: prova su Midjourney.
+
+## 2026-12-01 — Sprite lisci a 256 px, senza palette
+
+- Deciso da Davide: gli sprite restano come li genera Midjourney. Confronto fatto prima di decidere: a 1920×1080 un mostro è alto circa 128 px sullo schermo (camera a 18,5 di distanza, campo di 40°, sprite alto 1,6), quindi la riduzione a 64 px buttava via metà del dettaglio; la palette cambiava i colori (lilla in viola orda, rosa in rosa Corruzione, grigio chiaro del lemure in scuro).
+- Fatto: `tools/sprite_pipeline.py` ora toglie solo sfondo, ombre e pezzetti staccati e riduce a 256 px in modo liscio, coi colori originali; l'anteprima mostra anche la grandezza a schermo. Rigenerati i 18 sprite di `art/sprites/` (i 9 vecchi e i 9 delle linee evolutive). Nel gioco gli sprite si disegnano lisci con le mipmap: `scenes/monster.tscn` (filtro lineare con mipmap), `shaders/enemy_disc.gdshader` e `scripts/systems/horde.gd` (pila degli sprite dei nemici con le mipmap), `scripts/ui/squad_select.gd` (ritratti delle carte), import degli sprite con le mipmap. `DESIGN.md` (style bible e pipeline), `AMBIENTAZIONE.md`, `CLAUDE.md` e `LINEE_EVOLUTIVE.md` aggiornati.
+- Verificato con Godot 4.7 da riga di comando: import senza errori; la scena di gioco e le 27 scene di prova partono senza errori di script; disegnando `test_sprites.tscn` su uno schermo virtuale mostri e nemici si vedono lisci e nitidi, coi colori originali.
+- Aperto: élite e boss in proporzione (circa 384 e 640 px) quando arriveranno; i ritocchi delle linee causati dalla palette non servono più (segnati nel file).

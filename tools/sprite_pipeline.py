@@ -1,14 +1,20 @@
 """Post-processing degli sprite (pipeline del design, passo 3).
 
 Da un concept di Midjourney (sfondo chiaro e uniforme) a uno sprite pronto:
-ritaglio dello sfondo e delle ombre, riduzione alla palette fissa, riduzione
-a 64 px senza colori sfumati, contorno di 1 px, anteprima su fondo scuro.
+ritaglio dello sfondo, delle ombre e dei pezzetti staccati, riduzione liscia
+a 256 px con i colori originali, anteprima su fondo scuro.
+
+Deciso da Davide il 2026-12-01: gli sprite restano come li genera Midjourney.
+Niente palette e niente pixel quadrati: riportare i colori alla palette
+cambiava i colori (lilla in viola, rosa in rosa Corruzione) e la riduzione a
+64 px cancellava occhi e dettagli. A 1920x1080 un mostro e' alto circa 128 px
+sullo schermo: 256 px bastano anche per i 4K.
 
 Uso:
     python3 tools/sprite_pipeline.py art/concept art/sprites
 
-Serve Python 3 con Pillow e numpy. Le regole (dimensione, palette, soglie)
-sono nelle costanti qui sotto e in art/palette.hex.
+Serve Python 3 con Pillow e numpy. Le soglie sono nelle costanti qui sotto;
+art/palette.hex serve solo per l'immagine della palette (_palette.png).
 """
 
 import sys
@@ -21,8 +27,9 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent.parent
 PALETTE_FILE = ROOT / "art" / "palette.hex"
 
-SPRITE_SIZE = 64          # lato dello sprite finale (design: mostri 64x64)
-MARGIN = 1                # spazio lasciato per il contorno
+SPRITE_SIZE = 256         # lato dello sprite finale (deciso da Davide il 2026-12-01)
+SCREEN_SIZE = 128         # grandezza di un mostro sullo schermo a 1920x1080, per l'anteprima
+MARGIN = 2                # spazio lasciato attorno alla creatura
 WORK_SIZE = 512           # risoluzione di lavoro per il ritaglio
 BG_MIN_LUMA = 0.30        # sotto questa luminosita' un pixel non e' sfondo (contorno scuro)
 BG_MAX_SAT = 0.35         # sopra questa saturazione un pixel non e' sfondo (colore vivo)
@@ -32,24 +39,12 @@ HOLE_MIN_AREA = 0.002     # buchi interni piu' piccoli di questa frazione restan
 HOLE_SAME_DIST = 6        # un pixel ha "il colore dello sfondo" se si scosta al massimo di tanto
 HOLE_MIN_SAME = 0.35      # un buco interno e' sfondo se almeno questa frazione dei suoi pixel ha il colore dello sfondo
 MIN_PART = 0.03           # pezzi staccati piu' piccoli di questa frazione del pezzo maggiore spariscono
-MIN_COLOR_SHARE = 0.015   # colori usati da meno di questa frazione dello sprite vengono sostituiti
-OUTLINE_HEX = "140c1c"    # colore del contorno (deve essere nella palette)
 PREVIEW_GROUND = (24, 22, 30)
-PREVIEW_ZOOM = 4
 
 
 def load_palette() -> np.ndarray:
     rows = [l.strip() for l in PALETTE_FILE.read_text().splitlines() if l.strip()]
     return np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in rows], dtype=np.float64)
-
-
-def to_lab(rgb: np.ndarray) -> np.ndarray:
-    c = rgb / 255.0
-    c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92)
-    m = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
-    xyz = c @ m.T / np.array([0.95047, 1.0, 1.08883])
-    f = np.where(xyz > 0.008856, np.cbrt(xyz), 7.787 * xyz + 16 / 116)
-    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
 
 
 def grow(mask: np.ndarray, steps: int) -> np.ndarray:
@@ -134,79 +129,43 @@ def cut_out(rgb: np.ndarray) -> np.ndarray:
     return fg
 
 
-def process(path: Path, palette: np.ndarray, pal_lab: np.ndarray, outline_idx: int) -> Image.Image:
-    img = Image.open(path).convert("RGB").resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
-    rgb = np.asarray(img, dtype=np.float64)
-    fg = cut_out(rgb)
-    ys, xs = np.nonzero(fg)
-    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    rgb, fg = rgb[y0:y1, x0:x1], fg[y0:y1, x0:x1]
+def process(path: Path) -> Image.Image:
+    full = Image.open(path).convert("RGB")
+    small = full.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
+    fg = cut_out(np.asarray(small, dtype=np.float64))
+    # La maschera trovata a 512 px torna alla grandezza dell'originale.
+    mask = Image.fromarray((fg * 255).astype(np.uint8), "L").resize(full.size, Image.NEAREST)
+    rgba = full.convert("RGBA")
+    rgba.putalpha(mask)
+    rgba = rgba.crop(mask.getbbox())
 
-    # Ogni pixel prende il colore della palette piu' vicino (a occhio umano).
-    lab = to_lab(rgb)
-    dist = ((lab[..., None, :] - pal_lab[None, None]) ** 2).sum(-1)
-    idx = dist.argmin(-1)
-    # I colori che compaiono pochissimo (puntini sparsi) vengono sostituiti dal piu' vicino tra quelli usati.
-    share = np.bincount(idx[fg], minlength=len(palette)) / fg.sum()
-    allowed = share >= MIN_COLOR_SHARE
-    allowed[outline_idx] = True
-    dist[..., ~allowed] = np.inf
-    idx = dist.argmin(-1)
-
-    # Riduzione a 64 px: ogni pixel finale prende il colore piu' frequente del suo blocco,
-    # cosi' non nascono colori sfumati fuori palette.
-    h, w = fg.shape
+    # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
+    # centrata in orizzontale e appoggiata in basso (i piedi a terra).
+    w, h = rgba.size
     inner = SPRITE_SIZE - 2 * MARGIN
-    scale = inner / max(h, w)
-    th, tw = max(1, round(h * scale)), max(1, round(w * scale))
-    out_idx = np.full((th, tw), -1, dtype=np.int32)
-    for ty in range(th):
-        sy0, sy1 = int(ty * h / th), max(int((ty + 1) * h / th), int(ty * h / th) + 1)
-        for tx in range(tw):
-            sx0, sx1 = int(tx * w / tw), max(int((tx + 1) * w / tw), int(tx * w / tw) + 1)
-            block_fg = fg[sy0:sy1, sx0:sx1]
-            if block_fg.mean() < 0.5:
-                continue
-            out_idx[ty, tx] = np.bincount(idx[sy0:sy1, sx0:sx1][block_fg]).argmax()
-
-    # Centrato in orizzontale, appoggiato in basso (i piedi a terra).
-    canvas = np.full((SPRITE_SIZE, SPRITE_SIZE), -1, dtype=np.int32)
-    oy = SPRITE_SIZE - MARGIN - th
-    ox = (SPRITE_SIZE - tw) // 2
-    canvas[oy:oy + th, ox:ox + tw] = out_idx
-
-    # Contorno di 1 px dove manca: pixel vuoti accanto a un pixel pieno non di contorno.
-    solid = canvas >= 0
-    near = np.zeros_like(solid)
-    body = solid & (canvas != outline_idx)
-    near[1:] |= body[:-1]
-    near[:-1] |= body[1:]
-    near[:, 1:] |= body[:, :-1]
-    near[:, :-1] |= body[:, 1:]
-    canvas[near & ~solid] = outline_idx
-
-    rgba = np.zeros((SPRITE_SIZE, SPRITE_SIZE, 4), dtype=np.uint8)
-    filled = canvas >= 0
-    rgba[filled, :3] = palette[canvas[filled]].astype(np.uint8)
-    rgba[filled, 3] = 255
-    return Image.fromarray(rgba, "RGBA")
+    scale = inner / max(w, h)
+    tw, th = max(1, round(w * scale)), max(1, round(h * scale))
+    rgba = rgba.resize((tw, th), Image.LANCZOS)
+    canvas = Image.new("RGBA", (SPRITE_SIZE, SPRITE_SIZE), (0, 0, 0, 0))
+    canvas.alpha_composite(rgba, ((SPRITE_SIZE - tw) // 2, SPRITE_SIZE - MARGIN - th))
+    return canvas
 
 
 def preview(sprites: list[tuple[str, Image.Image]]) -> Image.Image:
-    z, pad, lab = SPRITE_SIZE * PREVIEW_ZOOM, 20, 18
+    """Ogni sprite com'e' (256 px) e alla grandezza che ha sullo schermo a 1080p (128 px)."""
+    z, pad, lab = SPRITE_SIZE, 20, 18
     cols = 4
     rows = (len(sprites) + cols - 1) // cols
-    cell_h = lab + z + 6 + SPRITE_SIZE + pad
-    sheet = Image.new("RGB", (pad + cols * (z + pad), pad + rows * cell_h), PREVIEW_GROUND)
+    cell_h = lab + z + 6 + SCREEN_SIZE + pad
+    sheet = Image.new("RGBA", (pad + cols * (z + pad), pad + rows * cell_h), PREVIEW_GROUND + (255,))
     d = ImageDraw.Draw(sheet)
     for i, (name, sp) in enumerate(sprites):
         x = pad + (i % cols) * (z + pad)
         y = pad + (i // cols) * cell_h
         d.text((x, y), name, fill=(220, 220, 230))
-        big = sp.resize((z, z), Image.NEAREST)
-        sheet.paste(big, (x, y + lab), big)
-        sheet.paste(sp, (x, y + lab + z + 6), sp)
-    return sheet
+        sheet.alpha_composite(sp, (x, y + lab))
+        sheet.alpha_composite(sp.resize((SCREEN_SIZE, SCREEN_SIZE), Image.LANCZOS), (x, y + lab + z + 6))
+    return sheet.convert("RGB")
 
 
 PALETTE_GROUPS = ["Fuoco", "Acqua", "Terra", "Natura", "Aria", "Fulmine", "Metallo", "Corruzione", "Orda (viola)", "Neutri"]
@@ -231,17 +190,14 @@ def palette_sheet(palette: np.ndarray) -> Image.Image:
 def main() -> None:
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     dst.mkdir(parents=True, exist_ok=True)
-    palette = load_palette()
-    pal_lab = to_lab(palette)
-    outline_idx = [i for i, c in enumerate(palette) if "%02x%02x%02x" % tuple(int(v) for v in c) == OUTLINE_HEX][0]
     sprites = []
     for path in sorted(src.glob("*.png")):
-        sprite = process(path, palette, pal_lab, outline_idx)
+        sprite = process(path)
         sprite.save(dst / path.name)
         sprites.append((path.stem, sprite))
         print("fatto:", path.name)
     preview(sprites).save(dst / "_anteprima.png")
-    palette_sheet(palette).save(dst / "_palette.png")
+    palette_sheet(load_palette()).save(dst / "_palette.png")
     print("anteprima:", dst / "_anteprima.png")
 
 

@@ -35,7 +35,7 @@ mesh = SubResource("body_mesh")
 [node name="Sprite" type="Sprite3D" parent="."]
 visible = false
 offset = Vector2(0, 32)
-texture_filter = 0
+texture_filter = 3
 alpha_cut = 1
 cast_shadow = 0
 

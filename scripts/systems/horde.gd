@@ -298,13 +298,15 @@ func _ready() -> void:
 		material.set_shader_parameter(&"sprites", stack)
 
 
-# Le immagini della pila devono essere tutte nello stesso formato, senza mipmap.
+# Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
+# (gli sprite sono più grandi di quanto appaiono a schermo).
 func _sprite_image(texture: Texture2D) -> Image:
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
 	image.clear_mipmaps()
 	image.convert(Image.FORMAT_RGBA8)
+	image.generate_mipmaps()
 	return image
 
 

@@ -90,7 +90,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 
 **Concept salvati:** gli originali delle prove (2048×2048) sono in `art/concept/`: furetto, talpa, medusa, furetto corrotto, medusa corrotta, talpa corrotta, furetto evoluto, medusa evoluta, talpa evoluta. La cartella ha un file `.gdignore`, così Godot non la importa.
 
-**Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro.
+**Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro. *(Superata il 2026-12-01: gli sprite ora sono a 256 px, lisci e coi colori originali; vedi "Sprite e palette".)*
 
 - Dopo la riduzione immagini fatte in modo diverso (pixel grossi o disegno liscio) diventano coerenti tra loro.
 - A grandezza reale occhi, crepe e piccoli dettagli spariscono: contano solo sagoma e colore.
@@ -125,10 +125,11 @@ Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo p
 
 Anticipati dalla fase 3 con l'ok di Davide; gli sprite sono nel gioco come segnaposto (vedi `DESIGN.md`, decisioni della fase 2).
 
-- **Palette (approvata da Davide il 2026-12-01, non cambia più):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
-- **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 64 px di `art/sprites/`, più un'anteprima (`_anteprima.png`) su fondo scuro, ingrandita e a grandezza reale. Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.
+- **Decisione del 2026-12-01 (Davide): niente più palette né 64 px per gli sprite.** Riportare i colori alla palette li cambiava (lilla in viola orda, rosa in rosa Corruzione, grigio chiaro in scuro) e ridurre a 64 px cancellava occhi e dettagli, mentre a 1920×1080 un mostro è alto circa 128 px sullo schermo. Gli sprite ora sono a 256 px, lisci, coi colori di Midjourney; la coerenza la tengono prompt e `--sref`.
+- **Palette (approvata da Davide il 2026-12-01; ora solo riferimento per i colori degli elementi):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
+- **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 256 px di `art/sprites/` (toglie sfondo, ombre e pezzetti staccati; non tocca i colori), più un'anteprima (`_anteprima.png`) su fondo scuro, a 256 px e alla grandezza che lo sprite ha sullo schermo a 1080p. Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.
 - **Limiti noti:** lo script funziona con sfondi chiari e uniformi, come chiedono i prompt; le scintille staccate dal corpo spariscono; le pose (riposo, lancio, colpito) vanno ancora generate a parte. Le versioni corrotte attuali non sono viola perché generate prima della decisione.
-- **Sprite fatti:** furetto, talpa, medusa (carini), le loro versioni corrotte ed evolute: 9 in tutto.
+- **Sprite fatti:** furetto, talpa, medusa (carini), le loro versioni corrotte ed evolute; i 3 stadi di lemure, talpa-geode e medusa-ciclope (`LINEE_EVOLUTIVE.md`): 18 in tutto.
 - **Direzione:** nel gioco gli sprite si specchiano per guardare verso dove vanno. La regola dei prompt è "guarda a sinistra"; uno sprite che guarda a destra (le tre talpe, generate prima della regola) ha `sprite_faces_right` acceso nei suoi dati.
 
 ## Domande aperte

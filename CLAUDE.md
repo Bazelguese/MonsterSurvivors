@@ -62,8 +62,8 @@ scenes/
   tests/       una scena di prova per ogni sistema
 art/
   concept/     immagini di concept da Midjourney (Godot non le importa)
-  sprites/     sprite da 64 px fatti dallo script, usati nel gioco come segnaposto
-  palette.hex  la palette fissa di 32 colori
+  sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
+  palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
 tools/         script di supporto fuori dal gioco (sprite_pipeline.py)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
