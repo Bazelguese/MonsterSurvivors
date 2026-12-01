@@ -457,3 +457,9 @@ Decisioni di Davide per la fase 2:
 - Deciso da Davide: la trivella compare allo stadio 2 e resta, più grande, allo stadio 3; lo stadio 1 tiene il muso a punta col naso rosa.
 - Poi, da Davide, stadio 3: occhi aperti e agguerriti, trivella che occupa tutta la faccia, corpo che è un unico geode coi cristalli. Lettura scritta nel file: il cucciolo nasce nel geode, da giovane se lo porta sulla schiena come scudo, da adulta la pietra la ricopre tutta.
 - Poi: lo stadio 3 generato da Davide è cambiato troppo poco rispetto allo stadio 2. Causa probabile: i riferimenti (stadi 1 e 2) vengono copiati, e il prompt diceva "same creature as the references". Nuovo prompt che comincia da ciò che cambia, senza quella frase e senza pelo; lo stadio 3 si genera senza immagini di riferimento, solo `--sref`. Regola aggiunta alla procedura: più il cambio è grande, meno riferimenti.
+
+## 2026-12-01 — Talpa-geode: forme scelte
+
+- Fatto: i 3 stadi della talpa-geode generati e scelti da Davide, salvati in `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Passati dallo script in una cartella di prova, accanto al lemure.
+- Annotati in `docs/LINEE_EVOLUTIVE.md` tre ritocchi: stadio 3 blu con crepe rosse (a 64 px sembra Acqua o Fuoco, non Terra), zampe dello stadio 1 che diventano rosa Corruzione, stadi 2 e 3 con la stessa sagoma.
+- Prossimo: terza linea.

@@ -119,7 +119,7 @@ Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same 
 
 Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
 
-**Linee evolutive:** la proposta delle 8 linee a 3 stadi (una per elemento), con i prompt pronti, è in `LINEE_EVOLUTIVE.md`. Prima linea provata: il lemure (Fulmine), concept in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`.
+**Linee evolutive:** la proposta delle 8 linee a 3 stadi (una per elemento), con i prompt pronti, è in `LINEE_EVOLUTIVE.md`. Linee provate: il lemure (Fulmine), concept in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`; la talpa-geode (Terra), in `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`.
 
 ## Sprite e palette (2026-12-01)
 

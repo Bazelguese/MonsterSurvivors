@@ -58,7 +58,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3). Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Le altre sette linee qui sotto sono **bozze**: si rivedono con quello che impariamo dal lemure, e ognuna avrà la sua idea come quella del lemure. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -110,7 +110,7 @@ young water jellyfish, round translucent blue dome, cute eyes, six long thin ten
 adult water jellyfish, round translucent blue dome with a wave-shaped rim, cute eyes, many long thin tentacles like streams of water, floating, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cape, crown --sref [LINK_STILE]
 ```
 
-## 3. Terra — Talpa-geode (seconda linea in lavorazione)
+## 3. Terra — Talpa-geode (seconda linea, fatta)
 
 ### L'idea: un mostro col corpo di pietra che si apre
 
@@ -155,6 +155,27 @@ giant fully evolved earth monster, a massive round stone geode body with a huge 
 **Stadio 3, prima prova (2026-12-01):** generato con gli stadi 1 e 2 come riferimento, è cambiato troppo poco per sembrare un'evoluzione: i riferimenti vengono copiati e la frase "same creature as the references" spingeva a copiare ancora di più. Ora il prompt comincia da quello che è nuovo (geode gigante, faccia a trivella, occhi agguerriti), toglie quella frase e il pelo, e lo stadio 3 si genera **senza immagini di riferimento**, solo con `--sref` per lo stile. Se poi esce troppo diverso dalla linea, si prova con il solo stadio 2 come riferimento.
 
 **Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Lo stadio 1 è una talpa pelosa seduta davanti al suo geode; gli stadi 2 e 3 hanno la trivella e la corona di cristalli; il 3 ha gli occhi aperti e agguerriti.
+
+Passate dallo script (anteprima a 64 px, non ancora in `art/sprites/`), tre cose da ritoccare, con le stesse regole dei ritocchi del lemure (frase iniziale "Edit this pixel art sprite. Change ONLY…"):
+
+1. **Stadio 3, i colori.** Il corpo è blu con crepe arancioni e rosse: a 64 px si legge come Acqua o Fuoco, non come Terra.
+
+   ```text
+   Change only the colors of the body: make the stone body ochre, brown and warm grey, with no blue, no red and no orange cracks. Keep the crystals, the drill, the eyes and the pose exactly the same.
+   ```
+
+2. **Stadio 1, le zampe.** Il rosa delle zampe e del naso, ridotto alla palette, diventa il rosa acceso della Corruzione.
+
+   ```text
+   Change only the paws and the nose: make them a pale, soft beige-pink, much less saturated. Do not change anything else.
+   ```
+
+3. **Stadi 2 e 3, la sagoma.** Sono la stessa posa con la stessa corona: lo stadio 3 si distingue solo per colori e occhi. Più avanti si può rigenerare lo stadio 3 più grosso e diverso nella forma; per ora va bene così (Davide è passato alla linea successiva).
+
 
 ## 4. Natura — Lumaca
 
