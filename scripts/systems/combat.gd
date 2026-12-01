@@ -34,8 +34,12 @@ var _pulse: float = 0.0
 # serve per i tratti firma che cambiano il colpo.
 var _owners: Array[MonsterData] = []
 
-# Strisce di terreno ardente. Ogni voce: [a, b, larghezza, colpo di uno
-# scatto, secondi rimasti, secondi dall'ultimo scatto, tipo].
+# Il tratto della Driade: quanto danno in più fanno le tecniche ai rallentati.
+var _slowed_multiplier: float = 1.0
+
+# Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi).
+# Ogni voce: [a, b, misura, colpo di uno scatto, secondi rimasti, secondi
+# dall'ultimo scatto, tipo, forma].
 var _burns: Array = []
 # Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
 # secondi reali rimasti].
@@ -85,6 +89,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
 	var attack: AttackInfo = AttackInfo.new(technique.damage, technique.type, true)
 	attack.downed_multiplier = technique.downed_damage_multiplier
+	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
 		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
 	match technique.effect:
@@ -92,7 +97,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type])
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK), technique.duration, 0.0, technique.type, technique.shape])
+		TechniqueData.Effect.STUN:
+			attack.stun_seconds = technique.stun_seconds
+			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -114,15 +122,18 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 
 
 ## Da collegare al segnale base_area_attack_fired della squadra: un attacco
-## base che colpisce subito un'area. Non manda mai a terra.
-func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, damage: float, attack_type: TypeData) -> void:
-	area_damage_requested.emit(shape, a, b, size, AttackInfo.new(damage, attack_type, false))
-	_flashes.append([shape, a, b, size, attack_type.color, FLASH_SECONDS])
+## base che colpisce subito un'area. Il colpo lo prepara la squadra.
+func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	area_damage_requested.emit(shape, a, b, size, attack)
+	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
 
 
 ## Da collegare al segnale techniques_ready della squadra.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
 	_owners = owners
+	_slowed_multiplier = 1.0
+	for owner_data: MonsterData in owners:
+		_slowed_multiplier = maxf(_slowed_multiplier, 1.0 + owner_data.slowed_technique_damage_bonus)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -135,7 +146,7 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 
 
-# Il terreno ardente dura un certo tempo di gioco e colpisce a scatti regolari.
+# Un'area a terra dura un certo tempo di gioco e colpisce a scatti regolari.
 func _update_burns(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _burns.size():
@@ -144,7 +155,7 @@ func _update_burns(sim_delta: float) -> void:
 		burn[5] += sim_delta
 		while burn[5] >= BURN_TICK:
 			burn[5] -= BURN_TICK
-			area_damage_requested.emit(TechniqueData.Shape.LINE, burn[0], burn[1], burn[2], burn[3])
+			area_damage_requested.emit(burn[7], burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
 		else:
@@ -163,7 +174,10 @@ func _draw() -> void:
 		else:
 			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
 	for burn: Array in _burns:
-		GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
+		if burn[7] == TechniqueData.Shape.LINE:
+			GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
+		else:
+			GroundShapes.circle(_mesh, burn[0], burn[2], (burn[6] as TypeData).color, 0.3 + 0.2 * wave, 1.0)
 	if _decoy_left > 0.0:
 		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
 		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)

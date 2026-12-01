@@ -8,13 +8,15 @@ extends Resource
 enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## Cosa fa quando viene lanciata.
 ## DAMAGE: danno nell'area (Frana, Eruzione).
-## DAMAGE_AND_BURN: danno, poi terreno ardente che fa danno nel tempo (Colata).
+## DAMAGE_AND_BURN: danno, poi l'area resta a terra e fa danno nel tempo
+## (Colata: terreno ardente; Rovi).
 ## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe).
 ## DECOY: un'illusione attira i nemici (Inganno).
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD }
+## STUN: i nemici nell'area restano storditi (Nebbia).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -37,9 +39,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var effect: Effect = Effect.DAMAGE
 ## Danno inflitto al lancio.
 @export var damage: float = 0.0
-## Durata in secondi dell'effetto che resta (terreno ardente, illusione, scudo).
+## Durata in secondi dell'effetto che resta (area a terra, illusione, scudo).
 @export var duration: float = 0.0
-## DAMAGE_AND_BURN: danno al secondo del terreno ardente.
+## DAMAGE_AND_BURN: danno al secondo dell'area che resta a terra.
 @export var damage_per_second: float = 0.0
 ## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2; 1 = nessuno).
 @export var downed_damage_multiplier: float = 1.0
@@ -47,5 +49,7 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var knockback_distance: float = 0.0
 ## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
 @export var heal_fraction: float = 0.0
+## STUN: per quanti secondi di gioco i nemici restano storditi.
+@export var stun_seconds: float = 0.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0

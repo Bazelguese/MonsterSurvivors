@@ -17,6 +17,14 @@ var knockdown_focus_multiplier: float = 1.0
 ## Di quante unità respinge i nemici colpiti, lontano dall'origine dell'area
 ## (0 = non respinge).
 var knockback: float = 0.0
+## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
+## in secondi di gioco (0 = non rallenta).
+var slow_fraction: float = 0.0
+var slow_seconds: float = 0.0
+## Per quanti secondi di gioco stordisce i nemici colpiti (0 = non stordisce).
+var stun_seconds: float = 0.0
+## Moltiplicatore del danno sui nemici rallentati (tratto della Driade: 1.15).
+var slowed_multiplier: float = 1.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -31,4 +39,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.downed_multiplier = downed_multiplier
 	copy.knockdown_focus_multiplier = knockdown_focus_multiplier
 	copy.knockback = knockback
+	copy.slow_fraction = slow_fraction
+	copy.slow_seconds = slow_seconds
+	copy.stun_seconds = stun_seconds
+	copy.slowed_multiplier = slowed_multiplier
 	return copy

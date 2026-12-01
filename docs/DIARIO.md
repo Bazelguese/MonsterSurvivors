@@ -230,7 +230,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 2. Knockdown: una tecnica sulla debolezza manda a terra per 2,5 s (+25% di danno subito) e ricarica 5 Focus; Eruzione fa danno doppio sui nemici a terra. **Fatto.**
 3. Attacchi base diversi per Golem, Salamandra e Kitsune. **Fatto.**
 4. Ondina: orbita attorno al domatore, bolla che rimbalza, Marea e Fonte termale; forma a cono. **Fatto.**
-5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato.
+5. Driade: si radica al Perimetro, radice che rallenta, Rovi e Nebbia; stati rallentato, stordito, bagnato. **Fatto.**
 6. Kappa: si lancia sul gruppo più denso, getto in linea, Gorgo e Inchino.
 7. Scelta a inizio run: classe del domatore e 3 mostri su 6.
 8. All-Out Attack: carica da 0 a 100, lancio, danno a tutto lo schermo.
@@ -289,3 +289,15 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: in `docs/AMBIENTAZIONE.md` la sezione "Prove con Midjourney": riferimento di stile (il furetto evoluto, scelto da Davide), risultati della riduzione a 64 px su fondo scuro, sette lezioni per i prompt e la struttura del prompt da riusare.
 - Aperto: il link Midjourney del furetto evoluto va annotato nel documento; lo script di post-processing (pixel chiari sul bordo, ombre) non esiste ancora. Prossimo: ripensare gli elementi, che oggi sono segnaposto.
+
+## 2026-12-01 — Fase 2, passo 5: Driade e stati dei nemici
+
+- Risposte di Davide alle due domande del passo 4 (bolla che torna sul primo nemico, lettura del tratto firma dell'Ondina): non importa, è roba segnaposto. Restano come sono.
+- Fatto: quinto mostro, la Driade (Natura / Acqua, zona Perimetro), tutto nei dati (`data/monsters/driade.tres`, `data/techniques/rovi.tres`, `data/techniques/nebbia.tres`). Si pianta in un punto a caso del lato del Perimetro con più nemici e ogni 10 secondi si ripianta. Attacco base: una radice di raggio 1 sotto il nemico più vicino entro 8 unità, che ferisce e rallenta del 30% per 3 secondi. Rovi (Natura): cerchio di raggio 3 che resta a terra 5 secondi e fa danno a scatti. Nebbia (Acqua): cono di 60 gradi lungo 6 che stordisce per 1,5 secondi e bagna. Tratto firma: le tecniche di tutta la squadra fanno +15% di danno ai nemici rallentati.
+- Fatti i tre stati a tempo dei nemici, che si sommano tra loro e al knockdown. Rallentato: avanza più piano. Stordito: non avanza e non ferisce il domatore. Bagnato: 4 secondi, messo da ogni colpo d'Acqua, anche dalla bolla dell'Ondina (la durata è nei dati del tipo, `data/types/water.tres`); per ora non cambia niente, servirà ai tratti di coppia del passo 11. A schermo: bordo verde = rallentato, punto giallo al centro = stordito, anellino azzurro = bagnato.
+- La squadra del gioco (`main.tscn`) non cambia. La Driade si prova in `scenes/tests/test_driade.tscn`, al posto del Golem.
+- Scelte tecniche: il Perimetro segue lo schermo, quindi la Driade "piantata" resta ferma rispetto allo schermo e si sposta insieme al domatore, come la Kitsune; non è inchiodata a un punto del mondo. Rovi usa lo stesso effetto del terreno ardente della Colata, che ora vale per ogni forma. Il colpo di un attacco base ad area ora lo prepara la squadra e lo passa al combattimento già pronto (`AttackInfo`), invece di una fila di numeri. Nessuna funzione di domanda nuova.
+- Verificato da riga di comando: nessun errore di script nelle ventidue scene. Driade: con i nemici a destra va sul lato destro e lì resta ferma (spostata di 0,000 in un secondo), con i nemici in basso va in basso. Radice: 3 di danno al nemico più vicino e a quello accanto, 0 agli altri; nessuna radice se il nemico è a 9 unità. Rallentato: 1,75 unità in un secondo contro 2,5; dopo 3 secondi torna normale. Rovi: 20 di danno in 5 secondi, 23 al rallentato, 0 fuori dal cerchio, 37,5 e knockdown a quello di Terra. Nebbia: storditi e bagnati i due nel cono, non quello a 45 gradi né quello a 7 unità; quello di Fuoco va anche a terra; stordito fermo per 1,5 secondi, bagnato per 4. Stordito a contatto col domatore: 0 danni. Proiettile d'Acqua: bagna; di Fuoco: no. Eruzione su rallentato: 16,1 contro 14; attacco base su rallentato: nessun aumento. Con tasti simulati e immagine vera: Rovi e Nebbia partono coi tasti 1 e 2, i segni degli stati si vedono. Ripetute le prove di Ondina, attacchi base, knockdown, coda e run: invariate.
+- Numeri proposti e non presi dal design (segnaposto): radice danno 3, una ogni 1,5 secondi, raggio 1, portata 8, rallentamento di 3 secondi; Rovi 4 danni al secondo, ricarica 10 s; Nebbia nessun danno, ricarica 9 s; velocità della Driade 6. Dal design: rallentamento del 30%, ripianto ogni 10 s, Rovi raggio 3 gittata 8 per 5 s, Nebbia 60 gradi gittata 6 e stordimento di 1,5 s, bagnato 4 s, +15%.
+- Aperto: nella scena di prova il riquadro di debug in alto a sinistra copre la Driade quando si pianta su quel lato.
+- Prossimo: passo 6, Kappa.
