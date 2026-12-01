@@ -12,7 +12,9 @@ extends CanvasLayer
 signal squad_chosen(monsters: Array[MonsterData])
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
-const CARD_SIZE: Vector2 = Vector2(270.0, 410.0)
+const CARD_SIZE: Vector2 = Vector2(270.0, 550.0)
+## Lo sprite del mostro sulla carta: 64 px ingranditi due volte, senza sfumature.
+const SPRITE_SIZE: Vector2 = Vector2(128.0, 128.0)
 const SELECTED_TINT: Color = Color(1.0, 1.0, 1.0)
 const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 
@@ -142,6 +144,8 @@ func _build_cards() -> void:
 		# Due fasce con i colori dei tipi: la prima, più alta, è quella dell'attacco base.
 		box.add_child(_stripe(data.primary_type.color, 14.0))
 		box.add_child(_stripe(data.secondary_type.color, 6.0))
+		if data.sprite != null:
+			box.add_child(_portrait(data.sprite))
 		box.add_child(_label("[%d]" % (k + 1), 18, Color(1.0, 1.0, 1.0, 0.55)))
 		box.add_child(_label(data.display_name, 34, Color.WHITE))
 		box.add_child(_label("%s / %s" % [data.primary_type.display_name, data.secondary_type.display_name], 22, data.primary_type.color.lightened(0.35)))
@@ -159,6 +163,17 @@ func _build_cards() -> void:
 		_cards.add_child(button)
 		_buttons.append(button)
 		_marks.append(mark)
+
+
+func _portrait(texture: Texture2D) -> TextureRect:
+	var portrait: TextureRect = TextureRect.new()
+	portrait.texture = texture
+	portrait.custom_minimum_size = SPRITE_SIZE
+	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return portrait
 
 
 func _stripe(color: Color, height: float) -> ColorRect:
