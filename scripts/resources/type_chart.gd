@@ -13,6 +13,8 @@ extends Resource
 ## Per quanti secondi di gioco resta su un nemico il segno dell'elemento che
 ## lo ha colpito.
 @export var mark_seconds: float = 0.0
+## Le reazioni tra coppie di elementi. Le coppie che non compaiono non reagiscono.
+@export var reactions: Array[ReactionData] = []
 
 
 ## Tutti gli elementi, nell'ordine della tabella.

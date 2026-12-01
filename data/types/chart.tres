@@ -11,6 +11,19 @@
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="15"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="16"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="17"]
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="30"]
+[ext_resource type="Resource" path="res://data/reactions/incendio.tres" id="31"]
+[ext_resource type="Resource" path="res://data/reactions/vampata.tres" id="32"]
+[ext_resource type="Resource" path="res://data/reactions/arroventato.tres" id="33"]
+[ext_resource type="Resource" path="res://data/reactions/folgorazione.tres" id="34"]
+[ext_resource type="Resource" path="res://data/reactions/fango.tres" id="35"]
+[ext_resource type="Resource" path="res://data/reactions/fioritura.tres" id="36"]
+[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="37"]
+[ext_resource type="Resource" path="res://data/reactions/radici.tres" id="38"]
+[ext_resource type="Resource" path="res://data/reactions/tempesta_di_sabbia.tres" id="39"]
+[ext_resource type="Resource" path="res://data/reactions/conduttore.tres" id="40"]
+[ext_resource type="Resource" path="res://data/reactions/temporale.tres" id="41"]
 
 [sub_resource type="Resource" id="row_fire"]
 script = ExtResource("3")
@@ -58,3 +71,4 @@ matchups = Array[ExtResource("3")]([SubResource("row_fire"), SubResource("row_wa
 weakness_multiplier = 1.5
 resistance_multiplier = 0.5
 mark_seconds = 4.0
+reactions = Array[ExtResource("4")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39"), ExtResource("40"), ExtResource("41")])
