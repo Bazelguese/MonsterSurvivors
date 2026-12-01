@@ -350,6 +350,13 @@ Decisioni di Davide per la fase 2:
 - Aperto: durante la run niente a schermo ricorda che C cambia squadra (lo dicono la schermata di scelta e il riepilogo di fine run).
 - Prossimo: passo 8, All-Out Attack (con l'effetto dell'Inchino e il tratto del Kappa).
 
+## 2026-12-01 — Sprite nel gioco come segnaposto
+
+- Fatto, con l'ok di Davide (piano approvato): i dati di mostri e nemici hanno un campo `sprite` e `sprite_size`; se lo sprite manca resta la forma di prima. Mostri: lo sprite sta su un riquadro inclinato come la camera (niente billboard) e appoggia i piedi a terra; l'alone bianco resta e l'anello del secondo tipo scende a terra. Nemici: lo shader dell'orda disegna lo sprite preso da una pila di immagini (una sola per tutto il MultiMesh); in mira si schiariscono, a terra sono schiacciati e scuriti, gli stati diventano una velatura (verde rallentato, giallo stordito, azzurro bagnato). Abbinamenti (scelti con Davide): Salamandra furetto, Kitsune furetto evoluto, Ondina medusa, Kappa medusa evoluta, Golem talpa, Driade talpa evoluta; sciami di Fuoco, Acqua e Terra con le versioni corrotte. Sciami di Natura, nemico base e Fuoco/Natura restano dischi. Scena di prova: `scenes/tests/test_sprites.tscn` (Ondina, Kappa e Driade, con i quattro sciami e F2).
+- Scelte tecniche: tolto `.gdignore` da `art/sprites/`; nei file `.import` `detect_3d/compress_to=0`, così Godot non comprime gli sprite quando li vede in 3D. Lato del riquadro: 1,6 unità per i mostri, 1,0 per i nemici (nei dati). Le collisioni non cambiano.
+- Verificato con Godot 4.7 da riga di comando: import senza errori; la scena di gioco e le 24 scene di prova (contando quelle del passo 7, arrivate nel frattempo) partono senza errori di script; disegnando su uno schermo virtuale (OpenGL software) si vedono gli sprite dritti, i mostri con anello e alone, i nemici corrotti e le velature degli stati.
+- Aperto: gli sprite guardano tutti a sinistra (non si girano verso dove vanno); i corrotti sono grigi, da rigenerare viola; servono uno sprite di Natura e uno corrotto di Natura.
+
 ## 2026-12-01 — Fase 2, passo 8: All-Out Attack
 
 - Fatto: l'All-Out ha il suo sistema (`scripts/systems/all_out.gd`) e i suoi numeri in `data/config/all_out.tres`. La carica va da 0 a 100 e si vede in una barra in alto al centro; a 100 compare l'invito "ALL-OUT PRONTO: premi Q", che non scade. Con Q la squadra corre attorno al domatore per 0,4 secondi, poi ogni nemico a schermo prende la somma degli attacchi base dei tre mostri per 3, il doppio se è a terra; lampo bianco, carica a zero, e ognuno torna nella sua zona. A Focus aperto l'All-Out non parte. Durante la raccolta i mostri non fanno attacchi base e la carica non sale.

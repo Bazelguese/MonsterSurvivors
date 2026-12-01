@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/techniques/frana.tres" id="5"]
 [ext_resource type="Resource" path="res://data/techniques/corteccia.tres" id="6"]
+[ext_resource type="Texture2D" uid="uid://bsn56gj62udp7" path="res://art/sprites/talpa.png" id="7"]
 
 [resource]
 script = ExtResource("1")
@@ -17,6 +18,8 @@ zone = 0
 behavior = 0
 move_speed = 7.0
 radius = 0.5
+sprite = ExtResource("7")
+sprite_size = 1.6
 techniques = Array[ExtResource("4")]([ExtResource("5"), ExtResource("6")])
 base_attack_kind = 1
 base_damage = 6.0

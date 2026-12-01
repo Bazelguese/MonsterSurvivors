@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="3"]
+[ext_resource type="Texture2D" uid="uid://bso31jkdft0lm" path="res://art/sprites/furetto_corrotto.png" id="4"]
 
 [resource]
 script = ExtResource("1")
@@ -12,5 +13,7 @@ max_hp = 10.0
 move_speed = 2.5
 contact_damage_per_second = 2.0
 radius = 0.4
+sprite = ExtResource("4")
+sprite_size = 1.0
 color = Color(0.72, 0.36, 0.33, 1)
 ring_color = Color(0.72, 0.36, 0.33, 1)

@@ -16,3 +16,9 @@ extends Resource
 ## Colore della fascia esterna: quello del secondo tipo. Con un tipo solo va
 ## messo uguale a "color".
 @export var ring_color: Color = Color.WHITE
+## Sprite della versione corrotta (64x64, da art/sprites/). Se manca, il nemico
+## è disegnato come un disco dei colori sopra.
+@export var sprite: Texture2D
+## Lato del riquadro dello sprite, in unità: lo sprite appoggia i piedi a terra.
+## Non cambia le collisioni, che usano "radius".
+@export var sprite_size: float = 0.0

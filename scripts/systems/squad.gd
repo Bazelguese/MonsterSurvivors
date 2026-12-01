@@ -49,6 +49,8 @@ const PLANT_SIDE_MARGIN: float = 0.15
 ## velocità ci corrono (unità al secondo).
 const GATHER_DISTANCE: float = 1.0
 const GATHER_SPEED: float = 45.0
+## Con uno sprite, l'anello del secondo tipo sta a terra (altezza nella scala del mostro).
+const RING_GROUND_HEIGHT: float = 0.1
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -57,6 +59,8 @@ const GATHER_SPEED: float = 45.0
 @export var wait_for_choice: bool = false
 ## La scena segnaposto usata per disegnare ogni mostro.
 @export var monster_scene: PackedScene
+## Per inclinare gli sprite dei mostri come la camera (niente billboard).
+@export var camera_config: CameraConfig
 ## Il proiettile dell'attacco base: da qui si legge la gittata.
 @export var projectile_config: ProjectileConfig
 ## L'orda a cui chiedere qual è il nemico più vicino a un mostro.
@@ -633,16 +637,31 @@ func _point_on_loop(distance: float) -> Vector2:
 	return _loop[0]
 
 
-# Sfera del colore del primo tipo, anello del secondo, alone bianco a terra.
+# Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del
+# secondo tipo e alone bianco a terra, che lo distingue dall'orda.
 func _build_view(data: MonsterData) -> Node3D:
 	var view: Node3D = monster_scene.instantiate()
 	view.name = data.display_name
 	view.scale = Vector3.ONE * data.radius
-	var body_material: StandardMaterial3D = StandardMaterial3D.new()
-	body_material.albedo_color = data.primary_type.color
-	(view.get_node("Body") as MeshInstance3D).material_override = body_material
+	var ring: MeshInstance3D = view.get_node("Ring") as MeshInstance3D
 	var ring_material: StandardMaterial3D = StandardMaterial3D.new()
 	ring_material.albedo_color = data.secondary_type.color
-	(view.get_node("Ring") as MeshInstance3D).material_override = ring_material
+	ring.material_override = ring_material
+	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
+	if data.sprite != null:
+		# Il riquadro guarda la camera fissa con la sua stessa inclinazione e
+		# appoggia i piedi a terra; l'anello scende a terra attorno ai piedi.
+		var sprite: Sprite3D = view.get_node("Sprite") as Sprite3D
+		sprite.texture = data.sprite
+		sprite.offset = Vector2(0.0, data.sprite.get_height() * 0.5)
+		sprite.pixel_size = data.sprite_size / data.sprite.get_height() / data.radius
+		sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+		sprite.visible = true
+		body.visible = false
+		ring.position.y = RING_GROUND_HEIGHT
+	else:
+		var body_material: StandardMaterial3D = StandardMaterial3D.new()
+		body_material.albedo_color = data.primary_type.color
+		body.material_override = body_material
 	add_child(view)
 	return view
