@@ -88,6 +88,6 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Passiva stadio 2 | **Gemmazione**: ogni X secondi (per esempio 8, segnaposto) lascia a terra una piccola sfera che pulsa e rallenta i nemici vicini; quando finisce scoppia e li paralizza, una volta sola. Serve codice nuovo |
 | Passiva stadio 3 | **Acqua viva**: il domatore guarisce un poco per ogni nemico paralizzato dalla medusa (quanto, segnaposto) |
 | Passiva stadio 3 | **Padrona dell'acqua**: il segno d'Acqua che lascia sui nemici dura il doppio; la squadra ha più tempo per le reazioni |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque a un livello di riserva (numeri segnaposto; livello di riserva da chiarire) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 3 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
