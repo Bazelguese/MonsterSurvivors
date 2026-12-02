@@ -527,3 +527,8 @@ Decisioni di Davide per la fase 2:
 - Poi, da Davide: il furetto è lungo anche da piccolo, niente pallina. Stadio 1 ora lungo e dritto, basso a quattro zampe; le sagome cambiano per come si piega il corpo (dritto, arco, S).
 - Poi, da Davide: furetto-miccia scartato. Nuovo furetto mascherato: stadio 1 con una piccola maschera di fuoco, stadio 2 maschera e metà coda in fiamme, stadio 3 maschera, pizzetto, mantello di fiamme e coda in fiamme. Corpo sempre lungo, pelo rosso scuro e crema. Da controllare Typhlosion (mantello su collo e spalle).
 - Poi, da Davide: stadio 2 del furetto molto più lungo, ma sempre con quattro zampe, e con un ciuffo ribelle sulla testa, che resta di pelo (più grande) allo stadio 3.
+
+## 2026-12-02 — Furetto mascherato: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/furetto_mascherato_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: il ciuffo è venuto di fuoco invece che di pelo; ombre lilla e grigio-azzurre sul pelo crema.
+- Prossimo: ultima linea, Corruzione. Davide vuole un tasso o un procione al posto del tarsio.

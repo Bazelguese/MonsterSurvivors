@@ -60,7 +60,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1). Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -68,7 +68,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 
 > **Bozze.** La linea 8 non è ancora rifinita: si rivedono una alla volta.
 
-## 1. Fuoco — Furetto mascherato (settima linea in lavorazione)
+## 1. Fuoco — Furetto mascherato (settima linea, fatta)
 
 ### L'idea: la maschera del furetto è di fuoco
 
@@ -108,6 +108,25 @@ adult fire ferret monster, large long ferret with dark red and cream fur, a big 
 ```
 
 **Cosa guardare nei risultati:** la maschera di fuoco c'è in tutti e tre? La coda brucia a metà nello stadio 2 e tutta nello stadio 3? Allo stadio 3 si vedono pizzetto e mantello? Ricorda Typhlosion?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/furetto_mascherato_1.png`, `furetto_mascherato_2.png`, `furetto_mascherato_3.png`; sprite in `art/sprites/`. La maschera c'è in tutti e tre; lo stadio 2 è molto più lungo; lo stadio 3 ha pizzetto, mantello e coda in fiamme.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Il ciuffo è di fuoco** negli stadi 2 e 3, non di pelo come deciso.
+
+   ```text
+   Change only the tuft on top of the head: make it a messy tuft of dark red fur, not fire. Do not change anything else.
+   ```
+
+2. **Ombre lilla sul pelo crema** (stadio 2) e grigio-azzurre (stadio 3): tirano al viola dell'orda e al blu dell'Acqua.
+
+   ```text
+   Change only the shadows of the cream fur: make them warm beige and light brown, with no lilac, purple or blue. Do not change anything else.
+   ```
+
 
 ## 2. Acqua — Medusa-ciclope (terza linea, fatta)
 
