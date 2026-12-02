@@ -646,5 +646,6 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Scheda del lemure: Voltino, Ampero, Lampuro
 
 - Fatto, con Davide, la sesta scheda in `docs/MOSTRI.md`: Attorno, batteria della squadra, danno e potenziamenti; gira attorno al domatore, allo stadio 3 gli si siede accanto; scintilla a catena che carica la batteria, che piena riempie un po' il Focus; 4 tecniche (Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale); 6 passive (Salto in più, Voltaggio elevato, Carica condivisa, Pelo statico, Scarico continuo, Occhio della tempesta); solo Fulmine; stadio 2 dopo N batterie piene, stadio 3 al primo All-Out dopo il livello 10; nomi Voltino, Ampero, Lampuro.
-- Aperto: statistiche e riserva dello stadio 2 da confermare; la tecnica Temporale ha lo stesso nome della reazione Fulmine + Aria; codice nuovo per la batteria, il lemure seduto che segue a balzi, lo scarico continuo; le altre 2 linee.
+- Statistiche confermate; riserva dello stadio 2 al livello 6.
+- Aperto: la tecnica Temporale ha lo stesso nome della reazione Fulmine + Aria; codice nuovo per la batteria, il lemure seduto che segue a balzi, lo scarico continuo; le altre 2 linee.
 

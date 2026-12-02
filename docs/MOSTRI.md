@@ -35,8 +35,8 @@ Tutti i numeri sono segnaposto.
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
 | Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
-| Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro (statistiche e riserva dello stadio 2 da confermare) |
-| Metallo | Tartaruga alligatore cyborg | — |
+| Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
+| Metallo | Tartaruga alligatore cyborg | In corso |
 | Corruzione | Tasso degli occhi | — |
 
 ---
@@ -198,7 +198,31 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Passiva stadio 2 | **Pelo statico**: i nemici vicino al lemure prendono una piccola scossa ogni secondo |
 | Passiva stadio 3 | **Scarico continuo**: ogni X secondi scarica attorno a sé un cerchio di energia elettrica che fa danno e poi scompare (X segnaposto; Davide, 2026-12-02) |
 | Passiva stadio 3 | **Occhio della tempesta**: durante il Temporale gli altri mostri attaccano più in fretta |
-| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 3 (proposta, da confermare) |
-| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** (proposta, da confermare) |
-| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** |
+| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10), oppure comunque al livello 6 (riserva). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
+
+---
+
+## 7. Metallo — Tartaruga alligatore cyborg (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa macchina; sempre a terra a quattro zampe, cresce in peso e in metallo; stadio 1 tonda e piccola con un bullone, becco a uncino ed esca a verme sulla lingua; stadio 2 lunga e bassa, pinne d'acciaio alte, testa in un elmo con un solo occhio meccanico, coda lunga a segmenti; stadio 3 cupola enorme di punte, mascella a tagliola spalancata, esca-luce su un cavo, pistoni sulle zampe; luci bianche). La tartaruga alligatore vera attira i pesci muovendo l'esca sulla lingua a bocca aperta.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | **Solo Metallo** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
 
