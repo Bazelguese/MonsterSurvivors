@@ -757,7 +757,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 11. Acqua / Fulmine — Barracuda-railgun (in lavorazione)
+## 11. Acqua / Fulmine — Barracuda-railgun (fatta)
 
 ### L'idea: un pesce che è un'arma elettrica
 
@@ -799,6 +799,20 @@ adult water lightning barracuda monster, large long silvery blue fish, its upper
 ```
 
 **Cosa guardare nei risultati:** gli anelli gialli si contano (due, una fila, una fila con le rotaie)? Allo stadio 3 le mascelle sono due rotaie dritte? Niente rame? Ricorda Barraskewda?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/barracuda_1.png`, `barracuda_2.png`, `barracuda_3.png`; sprite in `art/sprites/`. Un anello, una fila di anelli, le rotaie con la palla carica: la crescita si legge.
+
+Da sapere e da ritoccare:
+
+1. **Pesci lunghi in un riquadro quadrato:** stadi 2 e 3 sono lunghi e sottili, quindi nello sprite quadrato occupano poca altezza e a schermo sembrano più piccoli del cucciolo tondo. Quando entreranno nel gioco, la loro grandezza (`sprite_size`) va alzata un po' rispetto agli altri.
+2. **Stadio 2: anelli color rame e oro scuro,** non gialli accesi: tirano al Fuoco e alla Terra.
+
+   ```text
+   Change only the rings around the body: make them bright glowing yellow with small sparks, not copper or dark gold. Do not change anything else.
+   ```
+
 
 ---
 

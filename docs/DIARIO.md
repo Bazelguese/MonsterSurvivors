@@ -616,3 +616,8 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: barracuda-railgun (Acqua / Fulmine)
 
 - Davide ha proposto un pesce unito a un'arma elettrica (anguilla con bobina di Tesla, fucile di Gauss, barracuda-railgun) al posto delle tre proposte di Claude. Sezione 11 di `docs/LINEE_EVOLUTIVE.md`: barracuda con anelli elettrici gialli come le bobine di un fucile di Gauss (due, poi una fila), e allo stadio 3 mascelle a rotaie come un railgun con una palla d'acqua e fulmine caricata in mezzo. Sempre in aria senza zampe. Somiglianze alte: Arrokuda e Barraskewda.
+
+## 2026-12-02 — Barracuda-railgun: forme scelte
+
+- Fatto: i 3 stadi del barracuda (Acqua / Fulmine) generati e scelti da Davide, in `art/concept/barracuda_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: stadi 2 e 3 lunghi e sottili, a schermo sembrano più piccoli (da compensare con `sprite_size` quando entreranno nel gioco); anelli color rame allo stadio 2.
+- Prossimo: Fuoco / Metallo.
