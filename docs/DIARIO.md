@@ -718,3 +718,8 @@ Decisioni di Davide per la fase 2:
 - Deciso da Davide: annullati i ritocchi di colore fatti dallo script (si valutano più avanti); lo script deve solo togliere ogni traccia dello sfondo. Tolti i cambi di colore da `tools/sprite_retouch.json`: gli sprite hanno di nuovo i colori originali (controllato pixel per pixel).
 - Fatto in `tools/sprite_pipeline.py`: per tutti gli sprite si tolgono i buchi chiusi del colore dello sfondo anche piccoli, con la loro sfumatura (tasso 2, leone 1, coniglio 3, lumaca-felce 3, sfinge 3, barracuda 3, talpa evoluta e corrotta); per lemure 2 (cresta) e squalo 2 (getti) lo script riprende le parti chiare senza contorno tolte come sfondo. Restano il ritaglio "a colore" del leone 3 e la pozza tolta del lombrico 2. Progetto ricaricato in Godot, scene principali senza errori.
 - Aperto: buchi di sfondo sotto i 50 pixel (qualche fessura nelle ali della sfinge 3); pezzi staccati piccoli che spariscono; la differenza sul roster (8 o 16 linee).
+
+## 2026-12-02 — Bordi degli sprite rifiniti sull'immagine grande
+
+- Davide: in alcuni sprite dettagli cancellati o sfumati male, e "non sembrano scontornate bene". Fatto: il bordo si rifinisce sull'immagine originale (non più a scalini da 512 px), con pixel a metà trasparenza ripuliti dal colore dello sfondo (niente alone chiaro); le tasche di sfondo chiuse dal contorno scuro diventano trasparenti, le parti chiare del corpo restano. Rifatti tutti i 57 sprite; Godot ricaricato, scene principali senza errori.
+- Aperto: Davide deve indicare quali dettagli erano cancellati e dove (forse i pezzi staccati piccoli che lo script toglie: sassolini, gocce, semi, scintille).

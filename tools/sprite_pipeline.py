@@ -53,6 +53,13 @@ SHADOW_BAND = 0.12        # ... e se non arriva all'altezza dei piedi: li' e' l'
 SHADOW_UNDER = 0.4        # ... e se sotto di lei c'e' corpo in almeno questa frazione delle sue colonne (sotto l'ombra non c'e' niente)
 SMALL_HOLE_AREA = 50      # buchi chiusi piccoli (pixel a 512 px) col colore dello sfondo: sono sfondo
 SMALL_HOLE_DIST = 4       # ... se in media si scostano dallo sfondo al massimo di tanto
+EDGE_BAND = 10            # larghezza (pixel dell'originale) della fascia del bordo rifinita sull'immagine grande
+EDGE_CLEAR = 12           # nella fascia, un pixel che si scosta dallo sfondo fino a tanto e' sfondo (trasparente)
+EDGE_SOLID = 48           # ... da tanto in su e' creatura (pieno); in mezzo e' mezzo trasparente
+POCKET_DIST = 10          # tasche di sfondo fra il contorno (fra due foglie): zone che in media si scostano dallo sfondo fino a tanto...
+POCKET_RIM = 30           # ... contando anche la loro sfumatura verso il contorno (pixel fino a tanto)
+POCKET_DARK = 0.6         # ... in una zona circondata per almeno questa frazione dal contorno scuro
+POCKET_MIN = 12           # ... grande almeno tanto (pixel dell'originale)
 HOLE_EDGE_DIST = 60       # attorno a quei buchi si toglie anche la sfumatura chiara che si scosta dallo sfondo fino a tanto
 PREVIEW_GROUND = (24, 22, 30)
 
@@ -291,6 +298,55 @@ def cut_by_color(full: Image.Image, threshold: float, erode: int) -> np.ndarray:
     return fg
 
 
+def _zones(labels: np.ndarray, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Le coordinate dei pixel di ogni zona etichettata (1..n), in un solo passaggio."""
+    ys, xs = np.nonzero(labels)
+    order = np.argsort(labels[ys, xs], kind="stable")
+    ys, xs = ys[order], xs[order]
+    cuts = np.searchsorted(labels[ys, xs], np.arange(1, n + 2))
+    return [(ys[cuts[i]:cuts[i + 1]], xs[cuts[i]:cuts[i + 1]]) for i in range(n)]
+
+
+def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray) -> Image.Image:
+    """Riporta la maschera trovata a 512 px sull'immagine grande e ne rifinisce il bordo li':
+    nella fascia del bordo ogni pixel e' trasparente, pieno o a meta' secondo quanto somiglia
+    allo sfondo, e il colore dei pixel a meta' si ripulisce dallo sfondo (niente alone chiaro)."""
+    work = np.asarray(shape.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST), dtype=np.float64)
+    big = np.asarray(shape, dtype=np.float64)
+    bg = border_color(big)
+    # La maschera si allarga di un pixel solo verso lo sfondo vero (non verso le ombre), cosi' la
+    # rifinitura puo' riprendere il bordo del contorno tagliato a scalini.
+    near_bg = ~fg & (np.sqrt(((work - bg) ** 2).sum(-1)) < 2 * EDGE_CLEAR)
+    fg = fg | (grow(fg, 1) & near_bg)
+    mask = Image.fromarray((fg * 255).astype(np.uint8), "L").resize(full.size, Image.NEAREST)
+    inside = np.asarray(mask) > 0
+    band = np.asarray(Image.fromarray(((~inside) * 255).astype(np.uint8), "L")
+                      .filter(ImageFilter.MaxFilter(2 * EDGE_BAND + 1))) > 0
+    dist = np.sqrt(((big - bg) ** 2).sum(-1))
+    alpha = np.clip((dist - EDGE_CLEAR) / (EDGE_SOLID - EDGE_CLEAR), 0, 1)
+    alpha = np.where(band, alpha, 1.0) * inside
+    # Tasche di sfondo rimaste fra il contorno scuro (fra due foglie, fra le gambe): trasparenti.
+    # Una parte chiara del corpo (piume, criniera) confina col resto del corpo, non solo col contorno.
+    dark = (big @ np.array([0.299, 0.587, 0.114])) / 255 <= BG_MIN_LUMA
+    labels, n = components((alpha > 0.5) & (dist < POCKET_RIM))
+    for i, (ys, xs) in enumerate(_zones(labels, n)):
+        if len(ys) < POCKET_MIN or dist[ys, xs].mean() >= POCKET_DIST:
+            continue
+        y0, y1, x0, x1 = max(ys.min() - 4, 0), ys.max() + 5, max(xs.min() - 4, 0), xs.max() + 5
+        zone = labels[y0:y1, x0:x1] == i + 1
+        ring = grow(zone, 3) & ~zone & (alpha[y0:y1, x0:x1] > 0.5)
+        if ring.any() and dark[y0:y1, x0:x1][ring].mean() >= POCKET_DARK:
+            around = grow(zone, 3)
+            soft = np.clip((dist[y0:y1, x0:x1] - EDGE_CLEAR) / (EDGE_SOLID - EDGE_CLEAR), 0, 1)
+            alpha[y0:y1, x0:x1] = np.where(around, np.minimum(alpha[y0:y1, x0:x1], soft), alpha[y0:y1, x0:x1])
+    color = np.asarray(full, dtype=np.float64)
+    part = (alpha > 0) & (alpha < 1)
+    a = alpha[part][:, None]
+    color[part] = np.clip((color[part] - (1 - a) * bg) / a, 0, 255)
+    out = np.dstack([color, alpha * 255]).round().astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
 def process(path: Path, rules: dict) -> Image.Image:
     original = Image.open(path).convert("RGB")
     ops = rules.get("colors", [])
@@ -304,11 +360,8 @@ def process(path: Path, rules: dict) -> Image.Image:
     else:
         small = shape.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
         fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut and cut.get("recover_body")))
-    # La maschera trovata a 512 px torna alla grandezza dell'originale.
-    mask = Image.fromarray((fg * 255).astype(np.uint8), "L").resize(full.size, Image.NEAREST)
-    rgba = full.convert("RGBA")
-    rgba.putalpha(mask)
-    rgba = rgba.crop(mask.getbbox())
+    rgba = refine_edge(shape, full, fg)
+    rgba = rgba.crop(rgba.getchannel("A").getbbox())
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
     # centrata in orizzontale e appoggiata in basso (i piedi a terra).

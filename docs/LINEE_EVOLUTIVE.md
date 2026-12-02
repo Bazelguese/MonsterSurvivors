@@ -1135,7 +1135,9 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 | Leone 3 | la criniera, quasi del colore dello sfondo, era tolta | ritaglio "a colore" (già dal 2026-12-02) |
 | Lombrico 2 | la pozza azzurra sotto il corpo restava | la pozza si cancella prima del ritaglio (è terreno, non creatura) |
 
-**Limiti:** la ripresa delle parti chiare non è accesa per tutti perché su altre immagini riprenderebbe pezzi d'ombra e polvere; si accende immagine per immagine. Buchi di sfondo molto piccoli (sotto i 50 pixel a 512 px) restano, perché si confonderebbero coi riflessi bianchi degli occhi: per esempio qualche fessura fra le piume delle ali della sfinge 3. I pezzi staccati piccoli (scintille, gocce, semi) spariscono ancora.
+**Bordi (2026-12-02, dopo un'osservazione di Davide: "non sembrano scontornate bene"):** lo script decideva cos'è sfondo sull'immagine ridotta a 512 px e riportava la scelta sull'originale (circa 2000 px), così il bordo veniva a scalini e restavano puntini e filini chiari. Ora la fascia del bordo si rifinisce sull'originale: ogni pixel è trasparente, pieno o a metà secondo quanto somiglia allo sfondo, e il colore dei pixel a metà si ripulisce dallo sfondo, così non resta l'alone chiaro. Le tasche di sfondo chiuse dal contorno scuro (fra le foglie della felce, fra le gambe del coniglio, fra le piume della sfinge) diventano trasparenti; le parti chiare del corpo (piume, criniera, occhi, riflessi) restano, perché confinano col resto del corpo e non solo col contorno.
+
+**Limiti:** la ripresa delle parti chiare non è accesa per tutti perché su altre immagini riprenderebbe pezzi d'ombra e polvere; si accende immagine per immagine. I pezzi staccati piccoli (scintille, gocce, semi) spariscono ancora.
 
 **Da fare ancora, perché cambiano la forma** (rigenerare con Midjourney o ritoccare con ChatGPT, con le richieste scritte nelle sezioni delle linee):
 
