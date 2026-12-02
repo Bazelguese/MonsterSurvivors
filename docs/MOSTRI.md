@@ -191,7 +191,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Tecnica 1 (stadio 1) | **Fulmine mirato** (nome provvisorio, Fulmine, dalla scintilla in punta alla coda): si mira un punto; un fulmine ci cade sopra e colpisce ad area. Nel codice: la Frana |
 | Tecnica 2 (stadio 1) | **Lampo a catena** (nome provvisorio, Fulmine): senza mira; un lampo colpisce il nemico più vicino e poi salta su un altro nemico, per X volte (X segnaposto; Davide, 2026-12-02). Più forte e più lungo della catena dell'attacco base |
 | Tecnica 3 (stadio 2) | **Scintilla a tutti** (nome provvisorio, Fulmine, dal pelo elettrico): senza mira; per qualche secondo tutti gli alleati attaccano più in fretta e le loro tecniche si ricaricano prima (numeri segnaposto) |
-| Tecnica 4 (stadio 3) | — |
+| Tecnica 4 (stadio 3) | **Temporale** (Fulmine, dalla coda-antenna): senza mira; per qualche secondo fulmini cadono a caso sui nemici in una grande area attorno al domatore (durata e numero segnaposto) |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
