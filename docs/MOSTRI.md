@@ -81,7 +81,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Tecnica 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e paralizza (stordisce) i nemici in un cono davanti a lei. Nel codice: lo stordimento della Nebbia |
 | Tecnica 2 (stadio 1) | **Bolla sul domatore** (Acqua): avvolge il domatore in una bolla d'acqua che blocca il danno per qualche secondo. Nel codice: lo scudo della Corteccia |
 | Tecnica 3 (stadio 2) | **Gorgo** (Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara lo Sguardo paralizzante. Nel codice: il Gorgo del Kappa |
-| Tecnica 4 (stadio 3) | **Diluvio** (nome provvisorio, Acqua, dai tentacoli d'acqua): pioggia su un'area grande, poco danno, lascia il segno d'Acqua su tutti i nemici (prepara le reazioni della squadra) e cura il domatore (dettagli da chiarire) |
+| Tecnica 4 (stadio 3) | **Diluvio** (nome provvisorio, Acqua, dai tentacoli d'acqua): pioggia su un'area grande, poco danno, lascia il segno d'Acqua su tutti i nemici (prepara le reazioni della squadra) e cura il domatore **solo se lui è dentro l'area**: si sceglie se farla cadere attorno a sé, per curarsi, o lontano sui nemici. Durata e cura segnaposto. Si mira |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
