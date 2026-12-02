@@ -22,6 +22,8 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 
 Regola per tutte le linee (Davide, 2026-12-02): **ogni tecnica nasce da quello che il mostro ha in quello stadio**. Le 2 tecniche iniziali vengono dallo stadio 1, la terza da quello che compare allo stadio 2, la quarta da quello che compare allo stadio 3: la tecnica nuova si vede sullo sprite.
 
+**Le 8 linee hanno un elemento solo** (Davide, 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
+
 Tutti i numeri sono segnaposto.
 
 ## Le linee
@@ -101,7 +103,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Voce | Deciso |
 | --- | --- |
 | Nome | — |
-| Elementi | Terra; secondo elemento: — |
+| Elementi | **Solo Terra**, in tutti e tre gli stadi (Davide, 2026-12-02) |
 | Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma sottoterra: si vede una striscia di terra smossa che avanza, e lo sprite spunta quando esce (Davide, 2026-12-02). Nel codice: il movimento della Kitsune |
 | Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto (Davide, 2026-12-02). Nel codice: la radice della Driade, senza rallentamento |

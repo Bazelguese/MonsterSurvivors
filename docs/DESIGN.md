@@ -151,7 +151,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Movimento.** Ogni mostro si muove da solo nella sua zona, con uno schema suo (vedi Zone di combattimento). Lo schema può cambiare con l'evoluzione, quando ha senso col disegno (deciso da Davide il 2026-12-02): per esempio la medusa saltella accanto al domatore da polipo e fa la guardia quando fluttua. La zona non cambia.
 
-**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
+**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
 **La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
