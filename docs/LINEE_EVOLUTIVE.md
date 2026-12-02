@@ -33,7 +33,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
 9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
 10. **Niente pose addormentate** (da Davide, 2026-12-01): un mostro che dorme è difficile da animare. Anche il cucciolo è sveglio.
-11. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+11. **Le versioni corrotte non si generano** (deciso da Davide il 2026-12-02): le fa uno shader sugli sprite dei mostri. Le righe "Per la versione corrotta" di ogni linea restano come spunti per lo shader e per gli effetti.
 
 ## Prima di generare
 
@@ -60,7 +60,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); restano i ritocchi.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); i ritocchi di colore li fa lo script (vedi "Ritocchi fatti dallo script", in fondo), restano quelli di forma.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -85,7 +85,7 @@ Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più
 - **Tra stadio 1 e 2 il cambio è piccolo** (solo la coda): per farlo leggere, lo stadio 2 è molto più lungo (quattro zampe, mai di più) e ha un ciuffo ribelle sulla testa (Davide, 2026-12-01), e nel gioco è più grande (regola 1).
 - **Somiglianze da controllare:** Quilava e Typhlosion (fiamme su collo e spalle: il mantello dello stadio 3 è proprio lì, va controllato bene); Furret (furetto lungo); Delphox e Braixen (volpi di fuoco "da mago").
 - **Per le pose, più avanti:** da fermo il mantello e la coda ondeggiano; il lancio è un giro su sé stesso che fa schioccare il mantello.
-- **Per la versione corrotta, più avanti:** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
+- **Per la versione corrotta (spunti per lo shader):** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
 
 **Stadio 1** (senza riferimenti)
 
@@ -146,7 +146,7 @@ Le meduse vere crescono passando per forme diversissime: da larva si attaccano a
 - **Colori:** blu traslucido (Acqua), bianco, pupilla blu scuro. **Mai rosso** (le sfere rosse di Tentacruel), **mai rosa** (Corruzione e Toxapex).
 - **Somiglianze da controllare:** Jellicent e Frillish (corona, tentacoli a mantello, faccia: per questo allo stadio 3 c'è `cape, crown, face` tra le esclusioni); Tentacool e Tentacruel (sfere rosse); Lileep (un giglio di mare con gli occhi: lo stadio 1 non deve sembrare un fiore su uno stelo).
 - **Per le pose, più avanti:** il polipo saltella sul piede; la medusa adulta "respira" pulsando la cupola, che è come nuotano le meduse vere.
-- **Per la versione corrotta, più avanti:** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
+- **Per la versione corrotta (spunti per lo shader):** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
 
 **Stadio 1** (senza riferimenti)
 
@@ -215,7 +215,7 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 - **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
 - **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli); Drilbur ed Excadrill (talpe con la trivella). Niente buche (Diglett), niente guscio da tartaruga.
 - **Per le pose, più avanti:** da ferma i cristalli brillano a turno; il lancio è un colpo d'artigli a terra; il cucciolo può rotolare come un sasso.
-- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
+- **Per la versione corrotta (spunti per lo shader):** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
 
 **Stadio 1**
 
@@ -285,7 +285,7 @@ Il corpo viene da un animale vero: la lumaca di mare *Elysia chlorotica* è verd
 - **Colori:** verde in tutte le sue sfumature (la Natura). **Mai lilla, viola o rosa**: alla medusa le ombre lavanda, ridotte alla palette, sono diventate viola orda.
 - **Somiglianze da controllare:** Bulbasaur, Ivysaur e Venusaur (una pianta sulla schiena che cresce: da noi è una felce a spirale, mai un bulbo né un fiore); Torterra (un albero sulla schiena: niente alberi); Shelmet e Magcargo (lumache).
 - **Per le pose, più avanti:** da ferma le fronde ondeggiano; il lancio è la felce che si srotola di colpo verso il nemico.
-- **Per la versione corrotta, più avanti, presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
+- **Per la versione corrotta (spunti per lo shader), presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
 
 **Stadio 1** (senza riferimenti)
 
@@ -343,7 +343,7 @@ Due fatti veri: il colibrì sta fermo in aria battendo le ali così in fretta ch
 - **Somiglianze da controllare:** Swablu e Altaria (ali di nuvola: per questo niente nuvole, il vento è fatto di linee che girano); Tornadus (genio col corpo che finisce in una nuvola: il nostro vortice è sottile e trasparente, niente faccia da uomo); Ninjask (ali sfocate).
 - **Gli effetti del vento** (le linee che girano) a 128 px possono diventare macchie chiare: se succede, il vortice si fa più grosso o si lascia agli effetti in codice.
 - **Per le pose, più avanti:** da fermo le ali sono un anello che vibra; il lancio è una picchiata col becco avanti.
-- **Per la versione corrotta, più avanti:** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
@@ -399,7 +399,7 @@ Ogni stadio prende un comportamento vero del lemure catta e lo carica di elettri
 - **Le tre sagome sono diverse tra loro** (palla, orizzontale con la coda in su, verticale a forma di Y) ma hanno in comune la coda ad anelli. A 64 px il cambio di stadio si vede subito.
 - **Colori:** pelo grigio e bianco, maschera nera attorno agli occhi color ambra, come il lemure vero. Il giallo del Fulmine sta solo negli anelli accesi e nelle scintille. Corpo mai giallo, guance mai rosse, coda mai a zigzag, punta della coda tonda e non a forma di fulmine: sono i segni di Pikachu e Raichu.
 - **Per le pose, più avanti:** i maschi veri hanno sui polsi una ghiandola con uno sperone, e nelle "sfide di puzza" strofinano la coda sui polsi e poi la sventolano contro il rivale. Da qui può venire la posa di lancio: strofina la coda sul polso (si carica come un palloncino sui capelli) e la sventola. Non va nei prompt, che devono restare corti.
-- **Per la versione corrotta, più avanti:** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
 - **Un'idea per il gioco, non decisa:** l'antenna dello stadio 3 si sposa con la reazione Temporale (Fulmine + Aria: fulmini che cadono nell'area). Il design non cambia.
 
 **Stadio 1**
@@ -498,7 +498,7 @@ Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **
 - **Colori:** pelle grigio scuro e acciaio grigio (il Metallo); **le luci sono bianche**. Niente rosso (Fuoco: niente occhio rosso da robot), niente blu (Acqua), niente giallo (Fulmine), niente viola né rosa: l'esca vera è rosa, la nostra è grigia e poi di metallo.
 - **Somiglianze da controllare, alte:** **Chewtle e Drednaw** (Pokémon basati proprio sulla tartaruga azzannatrice: per questo niente corno sulla testa); Blastoise (tartaruga coi cannoni: per questo niente cannoni); Tirtouga e Carracosta; Torterra.
 - **Per le pose, più avanti:** da ferma sta immobile a bocca aperta e muove l'esca, come quella vera; il lancio è la tagliola che scatta.
-- **Per la versione corrotta, più avanti:** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
@@ -562,7 +562,7 @@ Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in
 - **Colori:** pelo grigio scuro e nero, striscia e iridi degli occhi in più **rosa acceso**. **Niente viola né lilla** (l'orda) e niente strisce bianche, che con il rosa farebbero confusione. Gli alleati di Corruzione hanno anche il contorno colorato del gioco.
 - **Somiglianze da controllare:** Zigzagoon, Linoone e Obstagoon di Galar (bianchi e neri a strisce, simili a tassi e procioni).
 - **Per le pose, più avanti:** da fermo gli occhi sulla schiena sbattono uno dopo l'altro, come un'onda; il lancio è una zampata a terra mentre tutti gli occhi si spalancano.
-- **Per la versione corrotta, più avanti:** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
+- **Per la versione corrotta (spunti per lo shader):** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
 
 **Stadio 1** (senza riferimenti)
 
@@ -607,11 +607,564 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
+# Secondo giro: mostri a doppio elemento
+
+Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. **Fatti tutti e 8 il 2026-12-02** (lo stadio 3 del leone è da rigenerare). Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
+
+### Le coppie (proposta di Claude; Davide è passato a usarle il 2026-12-02)
+
+Scelte perché ogni elemento faccia da primo una volta e, contando la falena, compaia esattamente due volte negli 8 mostri nuovi; dove si può la coppia è una reazione del design (`DESIGN.md`, "Reazioni").
+
+| # | Coppia (primo / secondo) | Reazione del design | Spunto da cui partire (da verificare prima delle proposte) |
+| --- | --- | --- | --- |
+| 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
+| 10 | Fuoco / Metallo | Arroventato | Lo scarabeo cacciaincendi (scelta di Davide) |
+| 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
+| 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
+| 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | Il coniglio dalla maschera (idea di Davide) |
+| 14 | Aria / Natura | — | Il leone dente di leone (idea di Davide) |
+| 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Il lombrico-folgorite (scelta di Davide) |
+| 16 | Metallo / Acqua | Ruggine | Lo squalo martello-incudine (idea di Davide) |
+
+## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta)
+
+### L'idea: dal bruco alla leggenda
+
+Idea scelta da Davide: la falena-candela proposta per il Fuoco, ma con la Corruzione, ispirata alla leggenda del **Mothman** (l'uomo-falena): tra il 1966 e il 1967, a Point Pleasant in West Virginia, decine di persone dissero di aver visto una creatura alta, umanoide, con grandi ali e occhi rossi che brillavano. **Eccezione voluta da Davide** alla regola "niente folklore" di `AMBIENTAZIONE.md`: è una leggenda moderna, e dà l'evoluzione umanoide.
+
+Le falene vere passano per tre forme (bruco, crisalide, adulto), e volano verso le luci. La nostra **è la luce**: porta una fiamma (il Fuoco), e ha gli occhi rosa che brillano nel buio (la Corruzione, al posto degli occhi rossi della leggenda).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un bruco paffuto che striscia | **Un bozzolo chiuso**, dritto, appoggiato a terra | **Umanoide**, alto e sottile, con grandi ali aperte |
+| **Fuoco** | Una fiammella di candela sulla testa | Fiammelle in cima al bozzolo, come lo stoppino di una candela | Ali di fuoco aperte, con un grande occhio finto su ognuna |
+| **Corruzione** | Due grandi occhi rosa che brillano, puntini rosa sul corpo | **I due occhi rosa guardano fuori da una crepa** del bozzolo | Due enormi occhi rosa e nient'altro in faccia |
+| **Racconto** | Una lucina nel buio | Si chiude nel bozzolo, ma guarda | La leggenda: un'ombra alta con gli occhi accesi |
+
+- **Postura in una direzione sola:** striscia, poi sta dritto nel bozzolo, poi esce in piedi da umanoide.
+- **Stadio 2 nel bozzolo** (da Davide, 2026-12-02: la crisalide mezza schiusa "viene male"): bozzolo chiuso, ma sveglio, con gli occhi che guardano fuori da una crepa; si anima con il bozzolo che oscilla, gli occhi che si muovono e le fiammelle in cima.
+- **Colori:** corpo scuro; **rosa acceso** per occhi e puntini (Corruzione), **arancio e rosso** per le fiamme (Fuoco). Rosa e rosso sono vicini: il rosa va tenuto rosa caramella, le fiamme arancio. Niente viola (orda), blu, verde.
+- **Nei prompt niente nome "Mothman"**: porterebbe verso il film del 2002 e le immagini già esistenti; si descrive la creatura.
+- **Somiglianze da controllare, alte:** Volcarona e Larvesta (falena e bruco di fuoco), Frosmoth, Venomoth e Dustox (falene).
+- **Per le pose, più avanti:** da fermo le ali di fuoco si aprono e chiudono piano; il lancio è un colpo d'ali che getta fiamme.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby corruption fire moth monster, a small plump dark caterpillar, a little candle flame burning on top of its head, two big glowing hot pink eyes, tiny hot pink spots along its body, crawling, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young corruption fire moth monster, a closed upright cocoon of dark silk standing on the ground, two big glowing hot pink eyes peering out through a crack in the cocoon, small orange flames flickering on top of the cocoon like a candle wick, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green, arms, legs, wings --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult corruption fire moth monster, a tall slim dark humanoid moth man standing upright, two huge glowing hot pink eyes and no other face, big feathery antennae, large moth wings made of orange and red fire spread wide, each wing with a big eye-shaped spot, a fluffy collar of dark fur, long thin arms, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** bruco, bozzolo con gli occhi, umanoide? Gli occhi rosa ci sono in tutti e tre? Rosa e fiamme si distinguono? Ricorda Volcarona?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/falena_1.png`, `falena_2.png`, `falena_3.png`; sprite in `art/sprites/`. Bruco con la candela, bozzolo con gli occhi, umanoide con le ali di fuoco: la crescita si legge anche alla grandezza del gioco.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadi 1 e 2 quasi neri** sul fondo scuro: si vedono solo occhi e fiamma.
+
+   ```text
+   Change only the dark body color: make it dark grey-brown, a bit lighter, so the shape reads on a dark background. Do not change anything else.
+   ```
+
+2. **Stadio 3: il bianco degli occhi finti sulle ali tira al lilla** (il viola dell'orda).
+
+   ```text
+   Change only the white parts of the eye spots on the wings: make them warm cream, with no lilac or purple. Do not change anything else.
+   ```
+
+
+---
+
+## 12. Terra / Aria — Sfinge (fatta)
+
+### L'idea: una statua del deserto che il vento ha svegliato
+
+Deciso da Davide il 2026-12-02, al posto della ganga delle tempeste (scartata). **Eccezione voluta da Davide** alla regola "niente folklore" di `AMBIENTAZIONE.md`, come la falena.
+
+La sfinge è un leone con la testa di un re (in Egitto) o con le ali (in Grecia). La Grande Sfinge di Giza è scolpita direttamente nella roccia calcarea, e il vento e la sabbia l'hanno consumata per millenni. La nostra è **un leone di arenaria vivo** (la Terra) a cui il vento (l'Aria) ha scavato buchi nel corpo e ha dato le ali.
+
+**Cosa la fa mostro:** un corpo di pietra consumato dal vento, con buchi da cui esce sabbia, e ali fatte di vento e piume.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | **Un blocco di arenaria grezzo, non finito**: solo la testa da cucciolo di leone scolpita davanti, due zampette appena abbozzate | Seduto nella posa della sfinge, zampe davanti | In piedi, grande, ali aperte larghissime |
+| **Terra** | Arenaria grezza, segni dello scalpello e crepe | Arenaria, la sabbia che vola via dal corpo | Arenaria con buchi scavati dal vento, da cui esce sabbia |
+| **Aria** | Solo gli occhi azzurrini: niente ali | Ali di piume azzurrine, chiuse | Ali enormi di vento e piume azzurrine, aperte |
+| **Copricapo** | Nessuno | A strisce ocra e marroni | A strisce ocra e marroni |
+| **Racconto** | Una statua appena cominciata, che apre gli occhi | La statua si siede e guarda | La statua si alza e il vento la porta |
+
+- **Postura in una direzione sola:** blocco di pietra, poi statua seduta, poi in piedi con le ali aperte.
+- **Stadio 1 come blocco grezzo** (da Davide, 2026-12-02: nella prima versione stadio 1 e 2 uscivano identici). Cresce come una statua: cominciata, finita, svegliata dal vento.
+- **Muso da leone, non da uomo:** la sfinge egizia ha una faccia umana, ma una faccia umana su un mostro carino è difficile (e il "carino" si perde). Se la vuoi umana, si cambia.
+- **Colori:** arenaria ocra e marrone (Terra), azzurrino per occhi e ali (Aria). **Il copricapo egizio vero è a strisce oro e blu: qui è ocra e marrone**, perché il blu è dell'Acqua. Niente oro, viola, rosa, verde, rosso; niente piramidi.
+- **Somiglianze da controllare:** Sigilyph, Yamask e Cofagrigus (Pokémon egizi), Litleo e Pyroar (leoni), Hippowdon (deserto).
+- **Per le pose, più avanti:** da ferma la sabbia esce a sbuffi dai buchi del corpo; il lancio è un colpo d'ali che solleva una tempesta di sabbia.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby earth air sphinx monster, a small rough unfinished block of sandstone with only a cute lion cub head carved on its front, two little stone paws barely sticking out, big round pale sky-blue eyes, chisel marks and cracks all over, sitting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, wings, headdress, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young earth air sphinx monster, sandstone lion sitting upright in a sphinx pose with its front paws forward, striped ochre and brown headdress, pale sky-blue eyes, folded wings of pale sky-blue feathers, sand blowing off its stone body in the wind, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult earth air sphinx monster, large majestic sandstone lion standing tall, striped ochre and brown headdress, fierce glowing pale sky-blue eyes, huge wings of swirling pale sky-blue wind and feathers spread wide, wind-worn hollows in its stone body with sand streaming out of them, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** sembra di pietra viva, con i buchi del vento? Il copricapo è a strisce ocra, non oro e blu? Accucciata, seduta, in piedi? Le ali crescono?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/sfinge_1.png`, `sfinge_2.png`, `sfinge_3.png`; sprite in `art/sprites/`. Blocco di pietra con la testa da cucciolo, cucciolo di sfinge col copricapo e le alette, sfinge grande con le ali di vento.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 1: zampe e ombre blu** (il colore dell'Acqua).
+
+   ```text
+   Change only the blue parts on the paws and the shadows: make them warm brown and ochre, with no blue. Do not change anything else.
+   ```
+
+2. **Copricapo arancio acceso** negli stadi 2 e 3: tira al Fuoco. Facoltativo.
+
+   ```text
+   Change only the orange stripes of the headdress: make them sandy ochre, less saturated. Do not change anything else.
+   ```
+
+3. **Stadio 3: le ali sembrano nuvole grigio-verdi** (rischio Altaria). Facoltativo: piume azzurrine più nette.
+
+
+---
+
+## 11. Acqua / Fulmine — Barracuda-railgun (fatta)
+
+### L'idea: un pesce che è un'arma elettrica
+
+Idea di Davide (2026-12-02), al posto delle tre proposte (ornitorinco, anguilla, torpedine): un pesce unito a un'arma elettrica, "un barracuda-railgun". Il barracuda vero ha il corpo lungo come un siluro e i denti a zanna, e caccia stando fermo e poi scattando di colpo. Il nostro **scatta come un proiettile sparato**:
+
+- lungo il corpo ha **anelli elettrici** come le bobine di un fucile di Gauss (le bobine si accendono una dopo l'altra e spingono il proiettile);
+- allo stadio 3 **le mascelle sono due rotaie**, come in un railgun (la corrente corre su due rotaie parallele e spara quello che c'è in mezzo), e tra le rotaie si carica una palla d'acqua e fulmine.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pesciolino tondo e paffuto | Lungo e sottile, un siluro orizzontale | Lunghissimo, con le mascelle allungate in due rotaie dritte |
+| **Acqua** | Corpo blu argentato | Corpo blu argentato | Una palla d'acqua carica tra le rotaie |
+| **Fulmine** | Due anelli gialli accesi | Una fila di anelli gialli dalla testa alla coda, scintille tra uno e l'altro | Anelli accesi e rotaie piene di scariche gialle |
+| **Racconto** | Ha appena due bobine | Una canna di fucile che nuota | Il colpo è carico |
+
+- **Sempre in aria, senza zampe**, come la medusa: è un pesce. Cresce in lunghezza.
+- **Colori:** blu argentato (l'Acqua, primo elemento), giallo per anelli e scariche (il Fulmine). **Niente rame e arancio** delle bobine vere (tirano al Fuoco), niente viola, rosa, rosso.
+- **Somiglianze da controllare, alte:** **Arrokuda e Barraskewda** sono barracuda Pokémon; quello che ci distingue sono gli anelli e le rotaie. Poi Eelektross (anguilla elettrica) e Sharpedo.
+- **Per il gioco, un'idea non decisa:** l'attacco base potrebbe essere un colpo dritto che attraversa una fila di nemici, come un railgun.
+- **Per le pose, più avanti:** da fermo gli anelli si accendono uno dopo l'altro dalla coda alla testa; il lancio è il colpo che parte dalle rotaie.
+- **Alternativa che aveva proposto Davide:** anguilla elettrica unita a una bobina di Tesla. Resta come idea se il barracuda non convince.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water lightning barracuda monster, small chubby round silvery blue fish, big round eyes, tiny pointed teeth, two glowing yellow electric rings around its body, small sparks, floating in the air, no legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water lightning barracuda monster, long slim torpedo-shaped silvery blue fish, sharp fang-like teeth, a row of glowing yellow electric coil rings all along its body from head to tail, crackling sparks between the rings, fierce eyes, floating in the air horizontally, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water lightning barracuda monster, large long silvery blue fish, its upper and lower jaws stretched forward into two long straight parallel rails crackling with yellow electricity, a glowing ball of water and lightning charged between the rails at the tip, glowing yellow coil rings along its body, fierce, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** gli anelli gialli si contano (due, una fila, una fila con le rotaie)? Allo stadio 3 le mascelle sono due rotaie dritte? Niente rame? Ricorda Barraskewda?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/barracuda_1.png`, `barracuda_2.png`, `barracuda_3.png`; sprite in `art/sprites/`. Un anello, una fila di anelli, le rotaie con la palla carica: la crescita si legge.
+
+Da sapere e da ritoccare:
+
+1. **Pesci lunghi in un riquadro quadrato:** stadi 2 e 3 sono lunghi e sottili, quindi nello sprite quadrato occupano poca altezza e a schermo sembrano più piccoli del cucciolo tondo. Quando entreranno nel gioco, la loro grandezza (`sprite_size`) va alzata un po' rispetto agli altri.
+2. **Stadio 2: anelli color rame e oro scuro,** non gialli accesi: tirano al Fuoco e alla Terra.
+
+   ```text
+   Change only the rings around the body: make them bright glowing yellow with small sparks, not copper or dark gold. Do not change anything else.
+   ```
+
+
+---
+
+## 10. Fuoco / Metallo — Scarabeo cacciaincendi (fatta)
+
+### L'idea: lo scarabeo che corre verso il fuoco
+
+Scelto da Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Lo **scarabeo dei fuochi** (*Melanophila*) esiste: ha sensori che sentono il calore degli incendi a chilometri di distanza (uno studio del 1998 stimava 12 km per un incendio di 10 ettari), perché le sue larve crescono solo nel legno appena bruciato. Fa parte della famiglia chiamata degli "scarabei metallici", per la corazza lucida. Il nostro **corre verso il fuoco e se lo tiene dentro**: la corazza di metallo diventa rovente, poi si apre e dalla schiena sboccia un fiore di fuoco.
+
+È la reazione **Arroventato** (Fuoco + Metallo) fatta mostro.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Tondo e piccolo, a terra | Più alto sulle sei zampe, corazzato | Largo: le elitre (le ali dure) **alzate e aperte di lato** come uno scarabeo che sta per volare, le ali sottili spiegate dietro |
+| **Metallo** | Guscio d'acciaio scuro lucido | Armatura d'acciaio | Armatura con giunture di metallo fuso |
+| **Fuoco** | Due macchie arancio sui fianchi: i sensori del calore | Bordi della corazza roventi, sensori accesi | **Una fiamma a forma di giglio** che sboccia dalla schiena, ali di metallo arroventato |
+| **Racconto** | Sente un incendio lontano | Ci corre dentro e si scalda | Dopo l'incendio, fiorisce |
+
+- **Postura in una direzione sola:** a terra, poi alto sulle zampe, poi con le ali aperte.
+- **Stadio 3 (da Davide, 2026-12-02):** nella prima versione le ali si aprivano davanti come due ante (colpa della frase "come porte di una fornace": regola 3); ora si alzano e si aprono di lato come in uno scarabeo vero. E la fiamma ha una forma: un **giglio**, scelto da Claude tra giglio e teschio perché il giglio di fuoco vero (*Cyrtanthus ventricosus*) fiorisce solo dopo gli incendi, spinto dal fumo, a volte 8 giorni dopo; il teschio avrebbe tirato verso la Corruzione.
+- **Colori:** acciaio grigio scuro (il Metallo), arancio e rosso del metallo rovente (il Fuoco, primo elemento). **Niente verde** (i veri scarabei metallici sono spesso verdi iridescenti: è il colore della Natura), niente giallo, blu, viola, rosa.
+- **Niente corno e niente pinze**, per stare lontano dagli scarabei Pokémon.
+- **Somiglianze da controllare:** Heracross e Pinsir (corno, pinze), Scizor (insetto d'acciaio rosso), Volcarona (insetto di fuoco), Durant (formica d'acciaio), Sizzlipede e Centiskorch.
+- **Per le pose, più avanti:** da fermo le macchie dei sensori pulsano; il lancio è la corazza che si apre e sputa calore.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire metal beetle monster, small round beetle with a polished dark steel shell, two glowing orange heat-sensor spots on its sides, two short feathery antennae, big round curious eyes, six tiny legs, standing on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire metal beetle monster, bigger armored beetle standing high on six legs, its steel shell glowing red-hot along the edges like heated metal, two bright orange heat-sensor spots on its sides, long antennae, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire metal beetle monster, large armored beetle, its hard steel wing covers lifted up and spread out to the sides like a beetle about to fly, thin glowing red-hot metal wings unfolded behind them, a big flame shaped like a lily flower blooming from its back between the wing covers, molten orange seams across its armor, fierce glowing eyes, standing on six strong legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow, doors, skull --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il metallo si scalda da uno stadio all'altro (scuro, bordi roventi, fiore di fuoco)? Allo stadio 3 le ali dure sono alzate di lato, non aperte davanti? Si vedono le due macchie dei sensori? Niente corno, niente pinze, niente verde? Ricorda Scizor o Heracross?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/scarabeo_1.png`, `scarabeo_2.png`, `scarabeo_3.png`; sprite in `art/sprites/`. Il metallo si scalda da uno stadio all'altro e allo stadio 3 le ali si aprono di lato.
+
+Da sapere e da ritoccare:
+
+1. **Stadi 2 e 3 con più di sei zampe:** sembrano ragni più che scarabei. Facoltativo da correggere.
+2. **La fiamma dello stadio 3 non ha la forma del giglio:** è una fiamma normale. Facoltativo:
+
+   ```text
+   Change only the big flame on the back: shape it like an open lily flower made of fire, with six pointed petals. Do not change anything else.
+   ```
+
+3. **Molto scuro** sul fondo scuro (come la falena e la tartaruga): si leggono soprattutto le parti roventi.
+
+
+---
+
+## 13. Natura / Corruzione — Coniglio dalla maschera (fatta)
+
+### L'idea: il coniglio carino che non si toglie più la maschera
+
+Idea di Davide (2026-12-02): "qualcosa come il coniglio di *Donnie Darko*". Quel coniglio è un personaggio di un film, quindi **non si rifà**: niente maschera argentata, niente denti scoperti alla sua maniera, niente costume. Si prende **l'atmosfera**: un coniglietto carino che crescendo diventa alto, umanoide e inquietante, con una maschera e un sorriso storto.
+
+La maschera è nostra: **di corteccia** (la Natura, primo elemento). Gli occhi che brillano dai buchi della maschera e la muffa sul pelo sono **rosa** (la Corruzione). Crescendo, dalle orecchie spuntano rametti, poi rami con fiori rosa.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un coniglietto tondo, seduto | Allampanato, **in piedi** sulle zampe dietro, un po' curvo | **Umanoide**, alto e sottile, braccia lunghissime |
+| **Maschera di corteccia** | Piccola, due buchi tondi per gli occhi | Più grande, con un **sorriso storto inciso** | Grande, il sorriso pieno di denti di legno |
+| **Natura** | Pelo verde-grigio di muschio, due germogli sulle orecchie | Rametti dalle orecchie, come piccole corna | Le orecchie sono rami con fiori |
+| **Corruzione** | Occhi rosa dai buchi della maschera, artiglietti rosa | **Artigli rosa** affilati (niente macchie sul pelo) | Artigli rosa lunghi, fiori rosa, **coda di scheletro lunga con un pungiglione rosa da scorpione** |
+| **Racconto** | Un coniglietto con una mascherina buffa | La maschera ha cominciato a sorridere da sola | Non si capisce più dove finisce la maschera |
+
+- **Postura in una direzione sola:** seduto, poi in piedi, poi umanoide.
+- **Da Davide (2026-12-02):** niente macchie rosa sul pelo; il rosa sta negli artigli (in tutti e tre gli stadi, così crescono invece di comparire dal nulla). Allo stadio 3 una coda di scheletro, solo vertebre, che si allunga sopra la schiena e finisce in un pungiglione da scorpione.
+- **Colori:** verde muschio e grigio, corteccia chiara (la Natura), rosa acceso (la Corruzione). Niente viola, blu, rosso; niente argento né metallo nella maschera.
+- **Somiglianze da controllare:** il coniglio di *Donnie Darko* (Frank): **il controllo più importante**, la maschera deve restare di corteccia e il sorriso inciso nel legno; Buneary e Lopunny, Scorbunny (conigli); Trevenant e Phantump (alberi con la faccia); Gligar, Skorupi e Drapion (code da scorpione); Cubone e Marowak (ossa).
+- **Per le pose, più avanti:** da fermo inclina la testa di scatto e la coda ondeggia; il lancio è il pungiglione che colpisce da sopra la testa.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature corruption rabbit monster, small round bunny with soft mossy green-grey fur, a tiny mask of pale bark over its face with two round eye holes glowing hot pink, two little green sprouts on its long ears, tiny hot pink claws, sitting on the ground, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature corruption rabbit monster, lanky rabbit standing upright on its hind legs, slightly hunched, mossy green-grey fur, a bigger bark mask with a wide crooked carved grin and two glowing hot pink eye holes, small twigs growing from its ears like little antlers, long thin arms with sharp hot pink claws, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, spots, purple, blue, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature corruption rabbit monster, tall thin humanoid rabbit standing upright, mossy green-grey fur, a large bark mask with a huge crooked carved grin full of wooden teeth and two glowing hot pink eye holes, its long ears turned into branching twigs with hot pink blossoms, very long arms with long sharp hot pink claws, a long skeletal tail made of bare vertebrae curving up over its back and ending in a hot pink scorpion stinger, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, spots, purple, blue, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la maschera è di corteccia, non d'argento? Il sorriso è inciso nel legno? Seduto, in piedi, umanoide? Somiglia troppo al coniglio del film?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/coniglio_1.png`, `coniglio_2.png`, `coniglio_3.png`; sprite in `art/sprites/`. Coniglietto con la maschera, coniglio in piedi col sorriso e i rametti, umanoide con le orecchie a rami e la coda di scheletro col pungiglione. La maschera è di corteccia: lontana dal coniglio del film.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 3: occhi, sorriso, artigli e pungiglione arancio-rosso**, non rosa acceso: tirano al Fuoco.
+
+   ```text
+   Change only the glowing eyes, the carved grin, the claws and the stinger: make them hot pink, like bubblegum pink, not orange or red. Do not change anything else.
+   ```
+
+
+---
+
+## 14. Aria / Natura — Leone dente di leone (fatta)
+
+### L'idea: il "dente di leone" diventa un leone
+
+Idea di Davide (2026-12-02), al posto delle tre proposte (soffione, elica d'acero, rana volante): "un leone d'aria, tipo il dente di leone". Il gioco di parole è vero: *dandelion* viene dal francese antico *dent de lion*, "dente di leone", per le foglie col bordo a denti. Il nostro leone **ha la criniera che fa come il fiore**: un bocciolo chiuso, poi il soffione bianco, poi i semi che volano via col vento.
+
+È la vita vera del dente di leone (bocciolo, soffione, semi nel vento) messa su un leone; e il seme del soffione vola grazie a un anello d'aria che gli si forma sopra (scoperta del 2018): il ponte tra Natura e Aria.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cucciolo di leone seduto | Un leone snello in piedi | Un leone grande che ruggisce, avvolto dai semi |
+| **Criniera** | Un bocciolo verde chiuso | Un soffione bianco tondo, qualche seme che vola via | Un soffione enorme, decine di semi che volano e girano attorno |
+| **Natura** | Corpo di foglie verdi, un collare di foglie a denti | Foglie a denti su zampe e coda | Un collare di foglie a denti su petto e zampe |
+| **Aria** | — | I primi semi nel vento, occhi azzurrini | Vento azzurrino che fa girare i semi |
+| **Racconto** | Un germoglio con la faccia da gattino | Fiorito e pronto | Ruggisce e il vento porta i suoi semi ovunque |
+
+- **Postura in una direzione sola:** seduto, poi in piedi, poi ruggisce.
+- **Niente fiore giallo:** il dente di leone vero passa per un fiore giallo tra il bocciolo e il soffione, ma il giallo è del Fulmine. Si salta: bocciolo verde, poi soffione bianco.
+- **Colori:** verde foglia (la Natura), bianco e azzurrino per il soffione e il vento (l'Aria, primo elemento). Niente giallo, viola, rosa, rosso.
+- **Somiglianze da controllare:** Litleo e Pyroar (leoni con la criniera), Cottonee, Whimsicott e Jumpluff (batuffoli e semi che volano), Shaymin (fiori e vento).
+- **Per le pose, più avanti:** da fermo la criniera perde un seme ogni tanto; il lancio è un ruggito che soffia via la criniera in una raffica di semi (che poi ricresce).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby air nature lion cub monster, small round lion cub with a leafy green body, its mane is a small closed green flower bud, a collar of jagged toothed green leaves around its neck, big round eyes, sitting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young air nature lion monster, slim lion with a leafy green body standing on four legs, its mane is a round fluffy white dandelion seed globe, a few white seeds drifting away in the wind, jagged toothed green leaves on its legs and tail, pale sky-blue eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult air nature lion monster, large majestic lion with a leafy green body, a huge white dandelion seed globe mane, dozens of white seeds flying off its mane and swirling around it on pale sky-blue wind, jagged toothed green leaves like a ruff on its chest and legs, roaring, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la criniera fa bocciolo, soffione, semi che volano? Si legge come un leone? Niente giallo? Le foglie hanno il bordo a denti?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide: `art/concept/leone_1.png`, `leone_2.png`, `leone_3.png`; sprite in `art/sprites/`. Cucciolo col bocciolo, leone col soffione, leone che ruggisce coi semi nel vento.
+
+**Stadio 3, sistemato dallo script (2026-12-02), non serve più rigenerarlo:** la criniera è bianco-lilla quasi identica allo sfondo (238 contro 233 su 255) e il vento interrompe il contorno scuro, quindi il ritaglio normale la toglieva insieme allo sfondo e il leone restava senza testa. Ora per questa immagine lo script usa un ritaglio "a colore" (vedi "Ritocchi fatti dallo script", in fondo) e la testa c'è. Se si volesse comunque rigenerarlo, con la criniera **azzurrina** (il colore dell'Aria) e il contorno scuro chiuso tutto attorno, il prompt è questo:
+
+```text
+adult air nature lion monster, large majestic lion with a leafy green body, a huge pale sky-blue dandelion seed globe mane with a thick dark outline all around it, a few white seeds flying off its mane, jagged toothed green leaves like a ruff on its chest and legs, roaring, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Regola per tutte le linee:** niente parti grandi bianche o grigio chiaro senza contorno scuro, perché lo sfondo dei prompt è grigio chiaro.
+
+Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco). Fatto dallo script (2026-12-02).
+
+```text
+Change only the red outline around the white mane: make it dark green or dark grey. Do not change anything else.
+```
+
+
+---
+
+## 15. Fulmine / Terra — Lombrico-folgorite (fatta)
+
+### L'idea: il verme che il fulmine trasforma in vetro
+
+Scelto da Davide tra tre proposte (lombrico-folgorite, bombo-tempesta, ragno-aquilone), con la richiesta di "qualcosa di poco conosciuto, o così comune da venir dato per scontato". Il **lombrico** è l'animale dato per scontato per eccellenza, e due fatti veri lo rendono speciale:
+
+- in Florida c'è chi fa uscire i lombrichi dal terreno facendolo vibrare con un paletto: i vermi scappano in superficie perché scambiano la vibrazione per una talpa che scava (studio del 2008);
+- quando un fulmine colpisce la sabbia la fonde in un tubo di vetro cavo lungo il suo percorso: la **folgorite**, il "fulmine fossile".
+
+Il nostro lombrico vive dove cadono i fulmini: **il fulmine gli corre dentro e trasforma i suoi anelli in tubi di folgorite**, con le scariche che restano accese dentro il vetro.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un lombrichetto arrotolato su un mucchietto di terra | Lungo, a S, disteso a terra | Enorme, **ritto in piedi**, con le crepe nel terreno attorno |
+| **Terra** | Corpo ad anelli ocra e marrone | Anelli ocra e marrone | Anelli di terra tra i tubi di vetro, bocca tonda con dentini di pietra |
+| **Fulmine** | Una scintilla gialla sulla testa | **Alcuni anelli sono tubi di vetro** con fulmini gialli dentro | **Quasi tutto il corpo è di vetro** con fulmini dentro |
+| **Racconto** | Esce quando la terra trema | Il fulmine l'ha colpito e non è morto | Il fulmine fossile che cammina |
+
+- **Postura in una direzione sola:** arrotolato, poi disteso lungo, poi ritto.
+- **Niente rosa:** i lombrichi veri sono rosati, ma il rosa è della Corruzione: il nostro è ocra e marrone (la Terra). Giallo per i fulmini (il Fulmine, primo elemento). Niente viola, blu, rosso.
+- **Vetro color sabbia, non trasparente, e con il contorno scuro:** le folgoriti vere sono tubi grigio-sabbia; e il vetro chiaro senza contorno sparirebbe con lo sfondo (come la criniera del leone).
+- **Somiglianze da controllare:** Onix e Steelix (serpenti di roccia a segmenti: il rischio più alto allo stadio 3, ritto), Silicobra e Sandaconda (serpenti di sabbia), Wurmple, Tynamo. Niente trivelle (Excadrill).
+- **Per le pose, più avanti:** da fermo i fulmini corrono su e giù nei tubi di vetro; il lancio è una scossa che fa tremare il terreno.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby lightning earth worm monster, small chubby earthworm with a segmented ochre and brown body, cute round face with small eyes, a little yellow spark on top of its head, curled on a small mound of dirt, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young lightning earth worm monster, long segmented ochre and brown earthworm lying in an S shape on the ground, some of its body rings turned into hollow tan glass tubes with dark outlines and yellow lightning crackling inside, cute face with small eyes, small sparks, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult lightning earth worm monster, huge earthworm rearing up tall, most of its segmented body made of thick tan glass tubes with dark outlines and yellow lightning crackling inside them, ochre earth segments between the tubes, a round mouth ringed with small stone teeth, fierce eyes, cracks in the ground around its base, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il vetro cresce (scintilla, qualche anello, quasi tutto)? Il vetro è color sabbia e ha il contorno? Niente rosa? Ricorda Onix?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/lombrico_1.png`, `lombrico_2.png`, `lombrico_3.png`; sprite in `art/sprites/`. Il vetro cresce da uno stadio all'altro e allo stadio 3 il lombrico è ritto.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 2: una pozza azzurra sotto il corpo**, che lo script non toglie (è colorata): nello sprite resta, ed è il colore dell'Acqua.
+
+   ```text
+   Remove the light blue puddle under the worm and leave the plain light grey background. Do not change anything else.
+   ```
+
+2. **Stadio 3: il vetro è arancio e rosso**, non color sabbia con fulmini gialli: tira al Fuoco.
+
+   ```text
+   Change only the glass rings: make them sandy tan glass with bright yellow lightning inside, not orange or red. Do not change anything else.
+   ```
+
+
+---
+
+## 16. Metallo / Acqua — Squalo martello-incudine (fatta)
+
+### L'idea: la testa a martello diventa davvero un martello
+
+Idea di Davide (2026-12-02), scelta tra quattro proposte (squalo martello, granchio blindato, paguro del relitto, canocchia). Lo squalo martello vero ha la testa larga a forma di T (si chiama "cefalofoil"): lo aiuta a sentire le prede nascoste e a girare di scatto, e lo squalo martello grande è stato visto usarla per **tenere schiacciata sul fondo una razza** prima di morderla. Il nostro usa la testa come un attrezzo: **diventa un martello d'acciaio, poi un'incudine** con cui schiaccia i nemici a terra.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Uno squaletto paffuto con la testa a T corta e tonda | Uno squalo robusto con la testa a martello | Uno squalo pesante, in picchiata, con una testa enorme a incudine |
+| **Metallo** | Corpo d'acciaio lucido, pancia blu | Corpo rivettato, **testa a martello d'acciaio** | **Tutto di metallo**, corazzato, **testa a incudine** |
+| **Turbo dietro gli occhi** | Due piccoli sfiati che fanno bollicine | **Due turbine** con getti d'acqua corti | **Due grandi reattori** che sparano getti d'acqua potenti all'indietro |
+| **Acqua** | Pancia blu, bollicine | Getti d'acqua blu | Getti d'acqua blu potenti, giunture blu che brillano |
+| **Racconto** | Un pesciolino con la testa buffa | La testa si fa martello e mette i motori | Un maglio a reazione che piomba sui nemici |
+
+- **Metallico, con due turbo dietro gli occhi** (idea di Davide, 2026-12-02, come i martelli a reazione della fantascienza): i turbo non sparano fuoco ma **getti d'acqua**, così la spinta è dell'Acqua e la macchina è del Metallo. Crescono con lui: sfiati, turbine, reattori.
+- **Sempre in aria, senza zampe**, come la medusa e il barracuda; occhi alle due punte della testa, come lo squalo vero.
+- **Diverso dal barracuda:** il barracuda è lungo e sottile con gli anelli gialli; lo squalo è tozzo e pesante, con la testa larga.
+- **Pesci in orizzontale:** come per il barracuda, nello sprite quadrato occupano poca altezza; quando entreranno nel gioco la loro grandezza (`sprite_size`) va alzata un po'.
+- **Colori:** grigio acciaio (il Metallo, primo elemento) e blu (l'Acqua). **Niente ruggine** (resta come spunto per lo shader della corruzione: è la reazione Ruggine), niente rosso, giallo, viola, rosa.
+- **Somiglianze da controllare:** Garchomp e Gible (draghi-squalo con la testa a martello), Sharpedo e Carvanha (squali).
+- **Per le pose, più avanti:** da fermo i turbo sbuffano piano; il lancio è un'accelerata dei reattori e una picchiata con la testa che batte a terra.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby metal water hammerhead shark monster, small chubby round shark with a shiny steel grey body and blue belly, a short rounded T-shaped head, big cute eyes at both ends of the head, two tiny vent holes behind the eyes blowing small bubbles, floating in the air, no legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young metal water hammerhead shark monster, sturdy shark with a riveted steel body and blue belly, its wide T-shaped head is a steel hammer, eyes at both ends of the head, two small turbine thrusters mounted behind the eyes shooting short blue water jets, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult metal water hammerhead shark monster, large heavy fully metallic shark with armored steel plates and blue glowing seams, its huge wide head is a massive steel anvil, fierce eyes at both ends of the head, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, diving down as if to slam the ground, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** i turbo dietro gli occhi crescono (sfiati, turbine, reattori) e sparano acqua, non fuoco? La testa diventa martello e poi incudine? Gli occhi sono alle punte della testa? Niente zampe? Ricorda Garchomp?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/squalo_1.png`, `squalo_2.png`, `squalo_3.png`; sprite in `art/sprites/`. Testa a T con le piastre, testa a martello con due turbine, squalo tutto di metallo coi reattori che sparano acqua blu.
+
+Da sapere e da ritoccare:
+
+1. **Stadio 2: i getti d'acqua sono grigio chiaro senza contorno**, e lo script li toglie insieme allo sfondo. Va bene: i getti si faranno con gli effetti del gioco (come allo stadio 3 restano solo perché sono blu acceso).
+2. **Stadio 1: piastre color malva**, tra il rosa della Corruzione e il viola dell'orda.
+
+   ```text
+   Change only the mauve plates on the head and fins: make them steel grey with light grey highlights. Do not change anything else.
+   ```
+
+3. **Stadio 3: occhi rossi** (il rosso è del Fuoco). Facoltativo: occhi azzurri o bianchi.
+
+
+---
+
+## Ritocchi fatti dallo script (2026-12-02)
+
+Davide ha chiesto di farli senza passare da ChatGPT. **I colori si possono cambiare con lo script, le forme no.** Le immagini di `art/concept/` restano quelle di Midjourney: le correzioni sono scritte in `tools/sprite_retouch.json` e `tools/sprite_pipeline.py` le applica ogni volta che rifà gli sprite. Per toglierne una basta cancellarla da quel file e rifare gli sprite. Il ritaglio si decide sempre sull'immagine originale, così un colore schiarito non viene scambiato per sfondo.
+
+**Fatti** (29 sprite):
+
+| Linea | Correzione |
+|---|---|
+| Leone | stadio 3: ritaglio "a colore", la criniera chiara resta; stadio 2: bordo rosso della criniera verde scuro |
+| Talpa-geode | stadio 1: zampe e naso rosa spento; stadio 3: corpo da blu a ocra e marrone, crepe rosse e arancioni marrone scuro |
+| Medusa-ciclope | stadio 2: bordi rosa azzurro chiaro (il ritocco delle ombre degli stadi 1 e 3 non serve più) |
+| Lumaca-felce | stadi 2 e 3: occhi crema con pupilla marrone, come lo stadio 1 |
+| Colibrì-vortice | stadio 3: ombre lilla del corpo e del vento azzurrine |
+| Lemure | stadio 2: pelo grigio scuro schiarito |
+| Tartaruga cyborg | stadi 1, 2, 3: schiariti (il contorno resta nero); stadio 3: bocca grigio scuro, artigli grigio chiaro |
+| Furetto mascherato | stadio 2: ombre lilla del pelo beige; stadio 3: ombre grigio-azzurre beige |
+| Tasso degli occhi | stadi 2 e 3: strisce e occhi rosa acceso; stadi 1 e 3: pelo nero schiarito a grigio scuro |
+| Falena | stadi 1 e 2: corpo schiarito; stadio 3: bianco lilla degli occhi sulle ali crema |
+| Sfinge | stadio 1: zampe e ombre blu ocra; stadi 2 e 3: copricapo arancio color sabbia |
+| Barracuda-railgun | stadio 2: anelli rame giallo acceso |
+| Coniglio | stadio 3: occhi, sorriso, artigli e pungiglione rosa acceso |
+| Lombrico-folgorite | stadio 2: pozza azzurra tolta; stadio 3: vetro arancio e rosso color sabbia e giallo |
+| Squalo martello-incudine | stadio 1: piastre malva grigio acciaio; stadio 3: occhi rossi azzurri |
+
+**Da fare ancora, perché cambiano la forma** (rigenerare con Midjourney o ritoccare con ChatGPT, con le richieste scritte nelle sezioni delle linee):
+
+- **Furetto, stadi 2 e 3:** il ciuffo è di fuoco invece che di pelo. Il più importante: è una decisione di Davide non rispettata.
+- **Lemure, stadio 3:** la faccia nera. Non si schiarisce col colore perché è dello stesso nero del contorno: lo script schiarirebbe anche quello.
+- **Lemure:** la scintilla allo stadio 1 (manca) e allo stadio 2 (piccola); facoltativo, la palla di scintille dello stadio 3.
+- **Talpa-geode, stadi 2 e 3:** stessa sagoma; più avanti.
+- Facoltativi: tentacoli d'acqua della medusa (stadio 3), quattro ali del colibrì (stadio 2), tartaruga dello stadio 1 meno cyborg, ali della sfinge meno a nuvola (stadio 3), zampe e fiamma a giglio dello scarabeo.
+- Non ritoccato: lo scarabeo è molto scuro, ma le sue parti roventi si leggono; se serve si schiarisce come la tartaruga.
+
 ## Domande aperte
 
-- [ ] L'orda: usa solo lo stadio 1 corrotto, o anche stadi 2 e 3 (per esempio come élite)? Decide quante versioni corrotte servono.
-- [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
+- [x] Le linee diventano il nuovo roster? **Sì**, tutte e 16 (Davide, 2026-12-02). Restano da fare kit, ruoli e zone di ognuna.
+- [x] Quali stadi usa l'orda? **Tutti e tre** (Davide, 2026-12-02).
+- [x] Cosa fa lo shader della corruzione? **Copre le fattezze**: resta la sagoma (Davide, 2026-12-02). Come di preciso è da progettare.
+- [x] Nomi delle creature: **li decide Davide a parte**, con le schede in `MOSTRI.md`.
+- [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
+- [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
-- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
-- [ ] Nomi delle creature (si decidono con le schede in `MOSTRI.md`).
+- [x] I ritocchi di colore e lo stadio 3 del leone: **fatti dallo script** (2026-12-02), vedi "Ritocchi fatti dallo script".
+- [ ] I ritocchi di forma (elenco in "Ritocchi fatti dallo script"): da rigenerare o da fare con ChatGPT o un altro programma; quasi tutti facoltativi.
+- [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
+- [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra (e in `DESIGN.md`) finché Davide non decide.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
