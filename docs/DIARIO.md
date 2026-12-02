@@ -607,3 +607,8 @@ Decisioni di Davide per la fase 2:
 - Scelta di Davide tra tre proposte (termitaio che respira, gerboa-vela, ganga): la ganga. Sezione 12 di `docs/LINEE_EVOLUTIVE.md`: come la ganga vera porta l'acqua nelle piume del petto, la nostra porta sabbia; pulcino a terra, uccello che corre e plana col petto gonfio, uccello in volo che fa cadere una tempesta di sabbia. Becco e artigli di pietra. Somiglianze da controllare: Doduo, Swablu, Hippowdon, Sandaconda; diversa dal colibrì-vortice.
 - Poi, da Davide: ganga scartata, al suo posto una sfinge (eccezione alla regola "niente folklore", come la falena). Sezione 12 riscritta: leone di arenaria vivo, consumato dal vento, con ali di vento e piume; accucciata, seduta nella posa della sfinge, in piedi con le ali aperte. Muso da leone e copricapo a strisce ocra (non oro e blu: il blu è dell'Acqua).
 - Poi, da Davide: stadio 1 e 2 della sfinge uscivano identici. Stadio 1 ora un blocco di arenaria grezzo con solo la testa da cucciolo scolpita, senza ali né copricapo: la sfinge cresce come una statua (cominciata, finita, svegliata).
+
+## 2026-12-02 — Sfinge: forme scelte
+
+- Fatto: i 3 stadi della sfinge (Terra / Aria) generati e scelti da Davide, in `art/concept/sfinge_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: blu sulle zampe dello stadio 1; copricapo arancio acceso; ali dello stadio 3 simili a nuvole.
+- Prossimo: Acqua / Fulmine.

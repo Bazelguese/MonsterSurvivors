@@ -689,7 +689,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 12. Terra / Aria — Sfinge (in lavorazione)
+## 12. Terra / Aria — Sfinge (fatta)
 
 ### L'idea: una statua del deserto che il vento ha svegliato
 
@@ -733,6 +733,27 @@ adult earth air sphinx monster, large majestic sandstone lion standing tall, str
 ```
 
 **Cosa guardare nei risultati:** sembra di pietra viva, con i buchi del vento? Il copricapo è a strisce ocra, non oro e blu? Accucciata, seduta, in piedi? Le ali crescono?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/sfinge_1.png`, `sfinge_2.png`, `sfinge_3.png`; sprite in `art/sprites/`. Blocco di pietra con la testa da cucciolo, cucciolo di sfinge col copricapo e le alette, sfinge grande con le ali di vento.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 1: zampe e ombre blu** (il colore dell'Acqua).
+
+   ```text
+   Change only the blue parts on the paws and the shadows: make them warm brown and ochre, with no blue. Do not change anything else.
+   ```
+
+2. **Copricapo arancio acceso** negli stadi 2 e 3: tira al Fuoco. Facoltativo.
+
+   ```text
+   Change only the orange stripes of the headdress: make them sandy ochre, less saturated. Do not change anything else.
+   ```
+
+3. **Stadio 3: le ali sembrano nuvole grigio-verdi** (rischio Altaria). Facoltativo: piume azzurrine più nette.
+
 
 ---
 
