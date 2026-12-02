@@ -654,3 +654,8 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: lombrico-folgorite (Fulmine / Terra)
 
 - Scelta di Davide tra tre proposte (lombrico-folgorite, bombo-tempesta, ragno-aquilone). Sezione 15 di `docs/LINEE_EVOLUTIVE.md`: il lombrico (animale dato per scontato) i cui anelli diventano tubi di folgorite (la sabbia fusa dal fulmine) con le scariche dentro; arrotolato, disteso a S, ritto. Ocra e marrone, non rosa; vetro color sabbia con contorno scuro. Somiglianze da controllare: Onix, Steelix, Silicobra, Sandaconda.
+
+## 2026-12-02 — Lombrico-folgorite: forme scelte
+
+- Fatto: i 3 stadi del lombrico (Fulmine / Terra) generati e scelti da Davide, in `art/concept/lombrico_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: pozza azzurra sotto lo stadio 2 (resta nello sprite); vetro arancio-rosso allo stadio 3.
+- Prossimo: Metallo / Acqua.

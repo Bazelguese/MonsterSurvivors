@@ -996,7 +996,7 @@ Change only the red outline around the white mane: make it dark green or dark gr
 
 ---
 
-## 15. Fulmine / Terra — Lombrico-folgorite (in lavorazione)
+## 15. Fulmine / Terra — Lombrico-folgorite (fatta)
 
 ### L'idea: il verme che il fulmine trasforma in vetro
 
@@ -1039,6 +1039,25 @@ adult lightning earth worm monster, huge earthworm rearing up tall, most of its 
 ```
 
 **Cosa guardare nei risultati:** il vetro cresce (scintilla, qualche anello, quasi tutto)? Il vetro è color sabbia e ha il contorno? Niente rosa? Ricorda Onix?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/lombrico_1.png`, `lombrico_2.png`, `lombrico_3.png`; sprite in `art/sprites/`. Il vetro cresce da uno stadio all'altro e allo stadio 3 il lombrico è ritto.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 2: una pozza azzurra sotto il corpo**, che lo script non toglie (è colorata): nello sprite resta, ed è il colore dell'Acqua.
+
+   ```text
+   Remove the light blue puddle under the worm and leave the plain light grey background. Do not change anything else.
+   ```
+
+2. **Stadio 3: il vetro è arancio e rosso**, non color sabbia con fulmini gialli: tira al Fuoco.
+
+   ```text
+   Change only the glass rings: make them sandy tan glass with bright yellow lightning inside, not orange or red. Do not change anything else.
+   ```
+
 
 ---
 
