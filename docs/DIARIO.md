@@ -238,7 +238,7 @@ Fase 2 — Squadra e tipi. Gate: vincono sia una squadra monotipo sia una mista,
 10. Le tre classi: Specialista, Stratega, Cacciatore. Prima va deciso come ripensare lo Specialista. **Fatto**, con lo Specialista com'è scritto oggi nel design: resta da ripensare.
 11. Ondate tipizzate: elemento dominante che cambia ogni 60 s, annunciato 5 s prima; run da 10 minuti. **Fatto.**
 12. Level-up: carte, potenziamenti delle reazioni, rimescolate. **Fatto.**
-13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso.
+13. Gate: vittorie con squadra monotipo e mista, con classi diverse, e registro esteso. **Preparato** (registro e conto delle vittorie): mancano le run giocate da Davide.
 
 Decisioni di Davide per la fase 2:
 
@@ -584,3 +584,18 @@ Decisioni di Davide per la fase 2:
 - Fatto: i 3 stadi del tasso generati e scelti da Davide, in `art/concept/tasso_occhi_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Allo stadio 2 gli occhi in più sono sulla faccia, non sulla schiena: la questione è chiusa così. Ritocchi annotati: strisce rosse e occhi arancio negli stadi 2 e 3 (colori del Fuoco invece del rosa della Corruzione); pelo quasi nero.
 - Tutte e 8 le linee evolutive sono fatte: 24 concept e 24 sprite, più i 9 delle prime prove. `art/sprites/_linee.png` le mostra tutte alla loro grandezza. Verificato con Godot 4.7: import senza errori; scena di gioco, `test_sprites.tscn` e `test_squad_select.tscn` partono senza errori.
 - Aperto: i ritocchi segnati linea per linea; le domande aperte in fondo a `docs/LINEE_EVOLUTIVE.md` (cosa usa l'orda, nuovo roster, nomi, link del riferimento di stile).
+
+## 2026-12-02 — Fase 2, passo 13: preparazione del gate
+
+- Il gate della fase 2 lo decide Davide giocando: vincere, cioè arrivare a 10:00, sia con una squadra monotipo sia con una mista, con classi diverse. Qui è stato preparato quello che serve per giudicarlo.
+- Registro di playtest completato con tutto quello che il design chiede di registrare. Già c'erano: tempo in Focus e aperture al minuto, classe, carte scelte e scartate. Aggiunti: esito scritto come VITTORIA o SCONFITTA con il minuto; causa della sconfitta (quanti nemici vivi e durante quale ondata); squadra scelta con scritto se è monotipo (e di quale elemento) o mista; squadra finale (per ora sempre la stessa: il patto è della fase 3); quante volte l'All-Out si è caricato, oltre a quante è stato lanciato.
+- Conto del gate: nel gioco vero, a fine run, l'ultima riga del riepilogo dice con quali classi si è già vinto con una squadra monotipo e con una mista, e se il gate è superato. Le vittorie si ricordano tra una run e l'altra in un file accanto al registro (`gate_fase_2.cfg`). Le scene di prova non contano. Una squadra è monotipo quando c'è un elemento che hanno tutti e tre i mostri.
+- Verificato da riga di comando, con run accorciate a 6 secondi: vittoria monotipo di Fuoco con lo Specialista, "non ancora"; sconfitta mista, con causa e ondata; vittoria mista con la stessa classe, ancora "non ancora"; vittoria mista con lo Stratega, "SUPERATO". Nessun errore di script nelle trentuno scene.
+- Run intere da 10 minuti fatte dal giocatore automatico, col tempo accelerato cinque volte. Il giocatore automatico gira in tondo o sta fermo, lancia ogni tecnica appena pronta verso il nemico più vicino, lancia l'All-Out appena carico, sceglie sempre la prima carta e non usa mai il Focus: sono indicazioni, non un giudizio.
+  - Salamandra, Kitsune, Ondina (monotipo Fuoco), Specialista, in fuga: vittoria con 116 HP su 120, livello 15, 2210 nemici sconfitti, 21 All-Out.
+  - Golem, Ondina, Kappa (mista), Stratega, in fuga: vittoria con 99 HP su 100, livello 15, 48 All-Out.
+  - Golem, Ondina, Kappa, Stratega, fermo: vittoria con 131 HP su 140, 50 All-Out.
+  - Golem, Salamandra, Kitsune (mista), Cacciatore, in fuga: KO a 8:37, 9 All-Out.
+  - Salamandra, Kitsune, Ondina, Specialista, fermo e senza tecniche: KO a 2:16.
+- Cosa dicono queste run, da segnalare a Davide (i numeri non sono stati toccati): si può vincere sia con una squadra monotipo sia con una mista, quindi il gate è alla portata; chi lancia tutto e ha l'Ondina che cura arriva in fondo quasi a HP pieni, anche stando fermo; lo Stratega carica l'All-Out molto più in fretta delle altre classi (uno ogni 12 secondi contro uno ogni 30-60); senza cure, col Cacciatore, la stessa condotta non basta; chi non fa niente dura poco più di due minuti. In nessuna run ci sono stati errori di script, e i level-up arrivano a 13-15 in 10 minuti.
+- Aperto: le run vere di Davide; la fase 2 si chiude solo quando lo dice lui.
