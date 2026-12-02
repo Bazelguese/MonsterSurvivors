@@ -63,4 +63,4 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
 | Statistiche | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva |

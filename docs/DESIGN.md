@@ -147,7 +147,7 @@ Quando sale di livello le sue statistiche crescono da sole, senza fermare il gio
 - scelta del giocatore: raggiunta la condizione, l'evoluzione la fa partire il giocatore quando vuole;
 - qualcosa da raccogliere: un oggetto lasciato dall'orda o da un élite.
 
-In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), arriva la tecnica nuova, si sceglie la passiva e le statistiche fanno un salto (per esempio +20%, segnaposto).
+Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), arriva la tecnica nuova, si sceglie la passiva e le statistiche fanno un salto (per esempio +20%, segnaposto).
 
 **Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
 
