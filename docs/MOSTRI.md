@@ -29,7 +29,7 @@ Tutti i numeri sono segnaposto.
 | Elemento | Linea | Scheda |
 | --- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
-| Acqua | Medusa-ciclope | In corso |
+| Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | — |
 | Natura | Lumaca-felce | — |
 | Aria | Colibrì-vortice | — |
@@ -67,13 +67,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 
 ---
 
-## 2. Acqua — Medusa-ciclope (in corso)
+## 2. Acqua — Medusa-ciclope: Gocciolo, Efirella, Ciclomeda (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre).
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Gocciolo** (stadio 1), **Efirella** (stadio 2), **Ciclomeda** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Acqua**, in tutti e tre gli stadi: niente secondo elemento (Davide, 2026-12-02) |
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |

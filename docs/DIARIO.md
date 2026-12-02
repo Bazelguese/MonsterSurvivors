@@ -616,3 +616,11 @@ Decisioni di Davide per la fase 2:
 - Regole nuove per tutte le linee, scritte anche in `DESIGN.md`: ogni tecnica nasce da quello che il mostro ha in quello stadio; 2 passive per stadio; un'impresa di evoluzione può avere un livello di riserva; statistiche nelle schede su una scala da 1 a 5; un nome per stadio.
 - Nomi cercati sul web: nessun mostro con questi nomi trovato, ricerca non esaustiva.
 - Aperto: la bruciatura e diverse tecniche e passive chiedono codice nuovo (scatto con scia, balzo, stato "in fiamme", raffica con posizione in coda); le altre 7 linee.
+
+## 2026-12-02 — Scheda della medusa: Gocciolo, Efirella, Ciclomeda
+
+- Fatto, con Davide, la seconda scheda in `docs/MOSTRI.md`: Attorno, guardiana che paralizza; da polipo saltella accanto al domatore, dallo stadio 2 fa la guardia; Pulsazione che rallenta (la paralisi solo dalle tecniche); 4 tecniche (Sguardo paralizzante, Bolla sul domatore, Gorgo, Diluvio che segna d'Acqua e cura il domatore se è dentro); 6 passive (Veleno urticante, Occhio vigile, Fare materno, Gemmazione, Acqua viva, Padrona dell'acqua); solo Acqua; stadio 2 al livello 5, stadio 3 con N nemici risucchiati dal Gorgo o al livello 10, da sola; statistiche e profilo di crescita; nomi Gocciolo, Efirella, Ciclomeda.
+- Regola nuova per tutte le linee, scritta anche in `DESIGN.md`: lo schema di movimento può cambiare con l'evoluzione, la zona no.
+- Unita in `main` la pull request #42 (design dei mostri e scheda del furetto), su richiesta di Davide.
+- Aperto: codice nuovo per Gemmazione (sfere a terra) e per Fare materno (scatto verso chi colpisce il domatore); le altre 6 linee.
+
