@@ -640,5 +640,6 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Scheda del colibrì: Piumetea, Spillino, Tifoclo
 
 - Fatto, con Davide, la quinta scheda in `docs/MOSTRI.md`: Perimetro, cecchino; sta fermo in volo e scatta da un punto all'altro del bordo; Raffica di tre aghi; 4 tecniche (Piuma tagliente, Frenesia d'ali, Colpo al cuore, Tempesta di aghi); 6 passive (Mira lontana, Preda, Vento in poppa, In formazione, Occhio del ciclone, Vento che resta); solo Aria; stadio 2 al livello 5, stadio 3 con N nemici uccisi col Colpo al cuore o al livello 13; nomi Piumetea, Spillino, Tifoclo.
-- Aperto: statistiche ed evoluzione automatica da confermare; codice nuovo per la raffica, il movimento fermo-e-scatto, In formazione (reazione agli scatti degli alleati); le altre 3 linee.
+- Statistiche ed evoluzione automatica confermate; il nome Piumetea è scritto così apposta.
+- Aperto: codice nuovo per la raffica, il movimento fermo-e-scatto, In formazione (reazione agli scatti degli alleati); le altre 3 linee.
 

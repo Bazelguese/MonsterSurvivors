@@ -34,8 +34,8 @@ Tutti i numeri sono segnaposto.
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
 | Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
-| Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo (statistiche ed evoluzione automatica da confermare) |
-| Fulmine | Lemure catta | — |
+| Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
+| Fulmine | Lemure catta | In corso |
 | Metallo | Tartaruga alligatore cyborg | — |
 | Corruzione | Tasso degli occhi | — |
 
@@ -171,7 +171,31 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Passiva stadio 2 | **In formazione** (nome provvisorio): al massimo una volta ogni X secondi, quando un altro mostro alleato fa uno scatto, il colibrì scatta anche lui sullo stesso nemico e lo attacca con la Raffica, poi torna al suo punto sul bordo. Contano solo gli scatti delle tecniche (non Fare materno, che è una passiva, né lo Slancio della lumaca, che non è uno scatto verso qualcosa); se lo scatto non ha un nemico preciso, va sul nemico più vicino al punto d'arrivo dell'alleato |
 | Passiva stadio 3 | **Occhio del ciclone**: ogni nemico ucciso dalla Tempesta di aghi la allunga di un po' (quanto, segnaposto) |
 | Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
-| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 (proposta, da confermare) |
-| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** (proposta, da confermare) |
-| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. Evolve da solo (da confermare) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. **Evolve da solo** |
+
+---
+
+## 6. Fulmine — Lemure catta (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che si accende di giallo stadio dopo stadio; stadio 1 palla di pelo seduta sulla coda, anelli spenti e una scintilla; stadio 2 a quattro zampe con la coda alzata, pelo ritto per l'elettricità statica, accesi gli anelli verso la punta; stadio 3 seduto dritto a braccia aperte come i lemuri che prendono il sole, coda come un'antenna tutta accesa con una palla di scintille: chiama il fulmine).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | **Solo Fulmine** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
 
