@@ -532,3 +532,8 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/furetto_mascherato_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: il ciuffo è venuto di fuoco invece che di pelo; ombre lilla e grigio-azzurre sul pelo crema.
 - Prossimo: ultima linea, Corruzione. Davide vuole un tasso o un procione al posto del tarsio.
+
+## 2026-12-02 — Linee evolutive: tasso degli occhi
+
+- Scelte di Davide: per la Corruzione un tasso (al posto del tarsio), con gli occhi in più come cosa che cresce. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 8): la striscia del muso è rosa acceso e su di essa si aprono occhi (uno chiuso sulla fronte; quello aperto più due sulla schiena; una fila dal naso alla coda); sempre basso, cresce in larghezza. Dal tasso vero: strisce del muso, tane abitate per generazioni. Somiglianze da controllare: Zigzagoon, Linoone e Obstagoon di Galar.
+- Ora tutte le 8 linee hanno la loro idea; nel file non restano bozze. Domande aperte aggiornate.

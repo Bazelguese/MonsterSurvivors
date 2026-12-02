@@ -17,7 +17,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Aria | Colibrì-vortice | Sempre in volo, azzurrino, occhi grandi | Le ali si moltiplicano (2, 4, 6), il becco diventa una lancia, il corpo finisce in un vortice | Ali di nuvola (Swablu, Altaria); corpo che finisce in una nuvola (Tornadus) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
 | Metallo | Tartaruga alligatore cyborg | Guscio a tre file di punte, becco a uncino, sempre a terra | Il metallo sostituisce il corpo: un bullone, metà, tutto | Tartaruga azzannatrice (Chewtle, Drednaw); tartaruga coi cannoni (Blastoise) |
-| Corruzione | Tarsio | Occhi enormi, orecchie grandi, dita lunghe, coda sottile | Occhi in più, macchie rosa | Pochi rischi noti; tenere il rosa acceso, non viola |
+| Corruzione | Tasso degli occhi | Tasso basso e tozzo, pelo grigio scuro, striscia del muso rosa acceso | Sulla striscia si aprono occhi: uno chiuso, tre aperti, una fila dal naso alla coda | Bianchi e neri a strisce (Zigzagoon, Linoone, Obstagoon di Galar) |
 
 Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttuante, tozzo, a spirale, piccolo volante, in piedi con coda, palla di aculei, occhioni), così a 64 px si distinguono anche senza colore. Il rischio somiglianze non è un divieto: è cosa guardare nei risultati (controllo somiglianze della pipeline). **I nomi dei giochi non vanno mai nei prompt.**
 
@@ -27,7 +27,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
 3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
 4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
-5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte. Le bozze qui sotto sono ancora "solo animali" e vanno ripensate.
+5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte.
 6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
 7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
@@ -60,13 +60,11 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Le altre linee qui sotto sono **bozze**: ognuna avrà la sua idea, come quelle già fatte. Non usarle ancora.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8).
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
 ---
-
-> **Bozze.** La linea 8 non è ancora rifinita: si rivedono una alla volta.
 
 ## 1. Fuoco — Furetto mascherato (settima linea, fatta)
 
@@ -543,36 +541,56 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 3. **Stadio 1 già cyborg:** ha già l'occhio meccanico e il guscio rivettato, così tra stadio 1 e 2 cambia poco. Facoltativo: rigenerarlo con un solo bullone e gli occhi veri.
 
 
-## 8. Corruzione — Tarsio
+## 8. Corruzione — Tasso degli occhi (ottava linea in lavorazione)
 
-"Carino ma inquietante" (`AMBIENTAZIONE.md`): gli occhi in più crescono con gli stadi. **Rosa acceso**, perché il rosa della Corruzione è vicino al viola dell'orda.
+### L'idea: sulla striscia del muso si aprono occhi
 
-**Stadio 1**
+Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in più come cosa che cresce. Il tasso vero ha il muso bianco con due strisce nere, diverse da tasso a tasso, e vive in tane che passano da una generazione all'altra, alcune abitate da secoli. Il nostro ha **la striscia del muso rosa acceso**, il colore della Corruzione, e **su quella striscia si aprono occhi**: prima uno sulla fronte, poi altri lungo la schiena, finché la striscia corre dal naso alla coda piena di occhi aperti. Come se ogni occhio fosse uno degli antenati della tana che guarda.
+
+**Cosa lo fa mostro:** gli occhi in più. Carino ma inquietante (`AMBIENTAZIONE.md`).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | Enorme e largo, artigli piantati a terra |
+| **Striscia rosa** | Sul muso | Dal naso lungo la testa e la schiena | Dal naso alla coda |
+| **Occhi in più** | Uno sulla fronte, **chiuso** | Quello della fronte **aperto**, più due piccoli sulla schiena | **Una fila di occhi** lungo tutta la striscia |
+| **Artigli** | Zampette corte | Grandi, da scavo | Enormi |
+| **Racconto** | Ha qualcosa sulla fronte | L'occhio si apre, e non è il solo | Tutta la tana lo guarda da dentro |
+
+- **Postura in una direzione sola:** sempre basso a terra, come un tasso; cresce in larghezza.
+- **Ogni stadio cambia la sagoma** e più pezzi insieme: striscia, occhi, artigli.
+- **Colori:** pelo grigio scuro e nero, striscia e iridi degli occhi in più **rosa acceso**. **Niente viola né lilla** (l'orda) e niente strisce bianche, che con il rosa farebbero confusione. Gli alleati di Corruzione hanno anche il contorno colorato del gioco.
+- **Somiglianze da controllare:** Zigzagoon, Linoone e Obstagoon di Galar (bianchi e neri a strisce, simili a tassi e procioni).
+- **Per le pose, più avanti:** da fermo gli occhi sulla schiena sbattono uno dopo l'altro, come un'onda; il lancio è una zampata a terra mentre tutti gli occhi si spalancano.
+- **Per la versione corrotta, più avanti:** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
+
+**Stadio 1** (senza riferimenti)
 
 ```text
-baby corruption tarsier, two enormous round eyes, big ears, long thin fingers, hot pink and cream fur, closed third eye on its forehead, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+baby corruption badger monster, small chubby round badger cub, dark grey fur, a face with hot pink and black stripes, two big round dark eyes, a small closed third eye on its pink forehead stripe, short legs, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
 ```
 
-**Stadio 2** (riferimento: stadio 1)
+**Stadio 2** (senza riferimenti)
 
 ```text
-young corruption tarsier, two enormous round eyes, big ears, open third eye, hot pink spots, small extra eye on its tail tip, cute but unsettling, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+young corruption badger monster, stocky dark grey badger, a hot pink stripe running from its nose over its head and along its back, the third eye on its forehead wide open with a pink iris, two more small pink eyes open along the stripe on its back, big digging claws, walking on all fours, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
 ```
 
-**Stadio 3** (riferimenti: stadio 1 e 2)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult corruption tarsier, two enormous round eyes, big ears, open third eye, several small extra eyes along ears and tail, hot pink markings, cute but unsettling, standing upright, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, purple --sref [LINK_STILE]
+adult corruption badger monster, massive wide dark grey badger, a hot pink stripe from nose to tail covered with a row of many open pink eyes, huge digging claws planted on the ground, fierce, small head, large body, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
 ```
 
+**Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, tre aperti, una fila)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
 
 ---
 
 ## Domande aperte
 
-- [ ] Gli animali vanno bene? Alternative già pensate: Metallo pangolino con squame d'acciaio (rischio Sandshrew di Alola), Natura riccio con aculei di foglie.
-- [ ] A che misura vanno gli stadi nel gioco? Il design dice mostri 64 px, élite 96, boss 160, ma le evoluzioni sono fuori dal prototipo e non hanno una misura.
 - [ ] L'orda: usa solo lo stadio 1 corrotto, o anche stadi 2 e 3 (per esempio come élite)? Decide quante versioni corrotte servono.
 - [ ] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Tocca `DESIGN.md` (il roster è da 6, uno per coppia di elementi; queste linee hanno un elemento solo).
+- [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
+- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
 - [ ] Nomi delle creature.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
