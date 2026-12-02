@@ -620,7 +620,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
 | 10 | Fuoco / Metallo | Arroventato | Una creatura-fucina, il metallo rovente |
 | 11 | Acqua / Fulmine | Folgorazione | I pesci elettrici, gli abissi |
-| 12 | Terra / Aria | Tempesta di sabbia | Gli animali del deserto, le dune |
+| 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
 | 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | I funghi parassiti che prendono il controllo degli insetti |
 | 14 | Aria / Natura | — | I semi del soffione, che volano grazie a un piccolo vortice d'aria |
 | 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
@@ -689,46 +689,49 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 12. Terra / Aria — Ganga delle tempeste (in lavorazione)
+## 12. Terra / Aria — Sfinge (in lavorazione)
 
-### L'idea: porta la sabbia come la ganga vera porta l'acqua
+### L'idea: una statua del deserto che il vento ha svegliato
 
-La **ganga** è un uccello del deserto color sabbia. Il maschio fa una cosa unica: inzuppa le piume del petto a una pozza e vola fino al nido, anche 30 km, perché i pulcini bevano dalle sue piume (uno studio del MIT del 2023 ha spiegato come le piume trattengono l'acqua). La nostra ganga nelle piume del petto **non porta acqua ma sabbia**, e crescendo ne porta tanta da far cadere tempeste.
+Deciso da Davide il 2026-12-02, al posto della ganga delle tempeste (scartata). **Eccezione voluta da Davide** alla regola "niente folklore" di `AMBIENTAZIONE.md`, come la falena.
 
-**Cosa la fa mostro:** becco e artigli di pietra, e un petto pieno di sabbia che si svuota in una tempesta.
+La sfinge è un leone con la testa di un re (in Egitto) o con le ali (in Grecia). La Grande Sfinge di Giza è scolpita direttamente nella roccia calcarea, e il vento e la sabbia l'hanno consumata per millenni. La nostra è **un leone di arenaria vivo** (la Terra) a cui il vento (l'Aria) ha scavato buchi nel corpo e ha dato le ali.
+
+**Cosa la fa mostro:** un corpo di pietra consumato dal vento, con buchi da cui esce sabbia, e ali fatte di vento e piume.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un pulcino tondo, a terra | Un uccello che corre e plana basso, ali mezze aperte | In volo, ali larghe, con la tempesta sotto |
-| **Terra** | Piume ocra e marroni a macchie, becco di pietra | Il petto gonfio e pesante di sabbia | Becco e artigli di pietra; dal petto cade un filo di sabbia |
-| **Aria** | Piccoli mulinelli azzurrini attorno alle zampe | Punte delle ali azzurrine | La sabbia che cade gira in una piccola tempesta; vento azzurrino alle punte delle ali |
-| **Racconto** | Un pulcino che si confonde con la sabbia | Impara a correre col vento | Vola sopra i nemici e svuota il petto |
+| **Sagoma** | Un cucciolo di leone accucciato a terra | Seduto nella posa della sfinge, zampe davanti | In piedi, grande, ali aperte larghissime |
+| **Terra** | Arenaria con piccole crepe | Arenaria, la sabbia che vola via dal corpo | Arenaria con buchi scavati dal vento, da cui esce sabbia |
+| **Aria** | Due piccoli germogli di ali piumate | Ali di piume azzurrine, chiuse | Ali enormi di vento e piume azzurrine, aperte |
+| **Copricapo** | A strisce ocra e marroni | A strisce ocra e marroni | A strisce ocra e marroni |
+| **Racconto** | Un sasso a forma di gattino | La statua si siede e guarda | La statua si alza e il vento la porta |
 
-- **Postura in una direzione sola:** a terra, poi corre e plana, poi vola.
-- **Colori:** ocra, marrone e color sabbia (la Terra, che è il primo elemento), azzurrino per il vento (l'Aria). Niente viola, rosa, verde, rosso.
-- **Diversa dal colibrì-vortice:** anche il colibrì allo stadio 3 ha un vortice sotto. Qui la tempesta è di **sabbia ocra che cade** dal petto, non vento azzurro che gira attorno al corpo; e la ganga è un uccello grosso e tozzo, non sottile.
-- **Somiglianze da controllare:** Doduo (uccello che corre), Swablu (pulcino tondo e soffice), Pidgey e Rookidee (uccelli piccoli), Hippowdon e Sandaconda (sabbia che esce dal corpo).
-- **Per le pose, più avanti:** da ferma gonfia e sgonfia il petto; il lancio è un battito d'ali che rovescia la sabbia sui nemici.
+- **Postura in una direzione sola:** accucciata, poi seduta, poi in piedi con le ali aperte.
+- **Muso da leone, non da uomo:** la sfinge egizia ha una faccia umana, ma una faccia umana su un mostro carino è difficile (e il "carino" si perde). Se la vuoi umana, si cambia.
+- **Colori:** arenaria ocra e marrone (Terra), azzurrino per occhi e ali (Aria). **Il copricapo egizio vero è a strisce oro e blu: qui è ocra e marrone**, perché il blu è dell'Acqua. Niente oro, viola, rosa, verde, rosso; niente piramidi.
+- **Somiglianze da controllare:** Sigilyph, Yamask e Cofagrigus (Pokémon egizi), Litleo e Pyroar (leoni), Hippowdon (deserto).
+- **Per le pose, più avanti:** da ferma la sabbia esce a sbuffi dai buchi del corpo; il lancio è un colpo d'ali che solleva una tempesta di sabbia.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby earth air sandgrouse monster, small round fluffy sand-colored chick with ochre and brown speckled feathers, short stone beak, big round dark eyes, tiny pale sky-blue wind swirls around its feet, standing on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+baby earth air sphinx monster, small sandstone lion cub with a striped ochre and brown headdress, big round pale sky-blue eyes, two tiny feathered wing buds on its back, cracks and small wind-worn hollows in its stone body, crouching low on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young earth air sandgrouse monster, sand-colored bird with ochre and brown patterned feathers, its chest feathers puffed up and heavy with sand, stone beak, big dark eyes, wings half open with pale sky-blue tips, running and gliding low over the ground, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+young earth air sphinx monster, sandstone lion sitting upright in a sphinx pose with its front paws forward, striped ochre and brown headdress, pale sky-blue eyes, folded wings of pale sky-blue feathers, sand blowing off its stone body in the wind, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult earth air sandgrouse monster, large sand-colored bird flying with wide open wings, ochre and brown patterned feathers, stone beak and stone claws, big fierce dark eyes, a stream of sand pouring down from its chest feathers and swirling into a small sandstorm below it, pale sky-blue wind at the wing tips, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+adult earth air sphinx monster, large majestic sandstone lion standing tall, striped ochre and brown headdress, fierce glowing pale sky-blue eyes, huge wings of swirling pale sky-blue wind and feathers spread wide, wind-worn hollows in its stone body with sand streaming out of them, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** si legge come un uccello del deserto, color sabbia? Il petto è gonfio allo stadio 2? Allo stadio 3 la sabbia cade dal petto? Ricorda il colibrì-vortice o Doduo?
+**Cosa guardare nei risultati:** sembra di pietra viva, con i buchi del vento? Il copricapo è a strisce ocra, non oro e blu? Accucciata, seduta, in piedi? Le ali crescono?
 
 ---
 

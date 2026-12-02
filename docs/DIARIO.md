@@ -605,3 +605,4 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: ganga delle tempeste (Terra / Aria)
 
 - Scelta di Davide tra tre proposte (termitaio che respira, gerboa-vela, ganga): la ganga. Sezione 12 di `docs/LINEE_EVOLUTIVE.md`: come la ganga vera porta l'acqua nelle piume del petto, la nostra porta sabbia; pulcino a terra, uccello che corre e plana col petto gonfio, uccello in volo che fa cadere una tempesta di sabbia. Becco e artigli di pietra. Somiglianze da controllare: Doduo, Swablu, Hippowdon, Sandaconda; diversa dal colibrì-vortice.
+- Poi, da Davide: ganga scartata, al suo posto una sfinge (eccezione alla regola "niente folklore", come la falena). Sezione 12 riscritta: leone di arenaria vivo, consumato dal vento, con ali di vento e piume; accucciata, seduta nella posa della sfinge, in piedi con le ali aperte. Muso da leone e copricapo a strisce ocra (non oro e blu: il blu è dell'Acqua).
