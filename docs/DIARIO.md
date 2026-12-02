@@ -467,3 +467,120 @@ Decisioni di Davide per la fase 2:
 - Aperto: gli effetti delle carte sono segnaposto e nessuno li ha provati giocando; le 7 reazioni con Aria, Fulmine e Metallo non hanno carte; il design parla di carte che allargano raggio e gittata, e di "tratti" dei mostri che qui sono solo potenziamenti delle tecniche.
 - Prossimo: passo 13, il gate della fase 2.
 
+## 2026-12-01 — Linee evolutive: proposta da provare su Midjourney
+
+- Scelte di Davide: 8 linee, una per elemento, 3 stadi ciascuna, l'elemento non cambia evolvendo; furetto, talpa e medusa restano e si rifanno.
+- Fatto: `docs/LINEE_EVOLUTIVE.md` con le 8 linee (furetto Fuoco, medusa Acqua, talpa Terra, lumaca Natura, colibrì Aria, lemure catta Fulmine, istrice Metallo, tarsio Corruzione), i tratti fissi di ogni sagoma, il rischio somiglianze da controllare e i 24 prompt pronti. Procedura per tenere la stessa creatura tra gli stadi: Edit Model della V8.2 con gli stadi precedenti come riferimento, piano B `--oref` della V7. Le pagine della documentazione di Midjourney non si aprivano da qui: le informazioni vengono dai riassunti della ricerca, da confermare. Rimando in `AMBIENTAZIONE.md`.
+- Nessun codice toccato; `DESIGN.md` non toccato (evoluzioni ancora fuori dal prototipo).
+- Aperto: prova di fattibilità di Davide (prima talpa e lemure), misura degli stadi nel gioco, quali stadi usa l'orda, se le linee diventano il nuovo roster, nomi, link del riferimento di stile.
+
+## 2026-12-01 — Linee evolutive: prompt corretti, si parte dal lemure
+
+- Perché le prime prove erano lontane dai prompt: i PNG di Midjourney hanno il prompt scritto dentro. Evoluti fatti prima delle forme base e solo a parole (nessuna immagine di riferimento), `--chaos 20` in tutti, `--profile` in sei su otto, prompt con 6-9 dettagli. Da qui le correzioni in `docs/LINEE_EVOLUTIVE.md` ("Regole" e "Prima di generare"): prompt corti con la creatura all'inizio, niente chaos, personalizzazione spenta, `--stylize 50`. Lezione 8 in `AMBIENTAZIONE.md`.
+- Deciso da Davide: una linea alla volta, si parte dal lemure; le altre sette restano nel file come bozze. Design del lemure: la coda ad anelli è una batteria che si accende stadio dopo stadio; tre sagome (palla, a quattro zampe con la coda alzata, seduto a braccia aperte con la coda ad antenna), dalla posa al sole e dalle sfide di coda dei lemuri veri.
+- Aperto: prova del lemure su Midjourney (Davide), poi anteprima a 64 px; link del riferimento di stile; account autore dei PNG delle prime prove (adam_samson) da chiarire.
+
+## 2026-12-01 — Lemure: prima prova riuscita
+
+- Fatto: i 3 stadi del lemure generati da Davide con i prompt nuovi, piaciuti, salvati in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png` (convertiti in PNG). Passati dallo script in una cartella di prova: la coda come batteria si legge a 64 px, le tre sagome sono diverse, niente Pikachu. Non messi in `art/sprites/`, perché vanno ancora ritoccati.
+- Lista dei ritocchi in `docs/LINEE_EVOLUTIVE.md` (sezione del lemure), con le richieste in inglese da dare a un programma che modifica le immagini: faccia bianca con maschera nera allo stadio 3, pelo più chiaro e scintilla più grande allo stadio 2, una scintilla gialla allo stadio 1. Davide prova con ChatGPT.
+- Aperto: ritocchi; occhi ambra che spariscono a 64 px; prossima linea; account autore dei PNG delle prime prove (adam_samson).
+
+## 2026-12-01 — Linee evolutive: talpa dal naso a stella
+
+- Scelta di Davide: seconda linea la talpa. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 3): talpa dal naso a stella (animale vero, 22 appendici attorno alle narici); il naso sboccia e, con gli artigli, passa da carne rosa ad arenaria; il corpo resta velluto marrone; occhi sempre chiusi a mezzaluna (gli occhi piccoli spariscono a 64 px). Sagome: pallina con le manone alzate, in piedi che annusa, bassa e larga con gli artigli a terra. Il rosa solo da cucciolo, per non confondersi con la Corruzione. I vecchi concept della talpa corazzata non fanno più da riferimento.
+- Aperto: ok di Davide sul cambio di animale e prova su Midjourney.
+- Poi: Davide ha scartato la talpa dal naso a stella ("è semplicemente una talpa": il gioco è di mostri). Deciso: talpa-geode (testa e zampe di talpa, corpo di pietra che si crepa e si apre in una corona di cristalli giallo-ocra), e da ora tutte le linee più mostro che animale, lemure escluso. Regola scritta in `LINEE_EVOLUTIVE.md` e in `AMBIENTAZIONE.md`. Somiglianze alte da controllare: Geodude, Roggenrola, Boldore, Carbink.
+- Poi: Davide ha scartato lo stadio 2 della talpa-geode in piedi ("in piedi e poi di nuovo a quattro zampe non ha senso"). Ora tutti e tre gli stadi sono bassi a terra: palla, ovale a quattro zampe con una crepa lungo la schiena, adulta larga con la corona di cristalli. Regola nuova in `LINEE_EVOLUTIVE.md`: la postura cambia in una direzione sola.
+- Poi, da Davide: stadio 2 senza corpo a geode, la pietra solo sulla schiena come uno scudo, e muso a trivella (rischio Drilbur/Excadrill segnalato). Di conseguenza allo stadio 3 la corona di cristalli esce dallo scudo. Aperto: il muso degli stadi 1 e 3 rispetto alla trivella.
+- Deciso da Davide: la trivella compare allo stadio 2 e resta, più grande, allo stadio 3; lo stadio 1 tiene il muso a punta col naso rosa.
+- Poi, da Davide, stadio 3: occhi aperti e agguerriti, trivella che occupa tutta la faccia, corpo che è un unico geode coi cristalli. Lettura scritta nel file: il cucciolo nasce nel geode, da giovane se lo porta sulla schiena come scudo, da adulta la pietra la ricopre tutta.
+- Poi: lo stadio 3 generato da Davide è cambiato troppo poco rispetto allo stadio 2. Causa probabile: i riferimenti (stadi 1 e 2) vengono copiati, e il prompt diceva "same creature as the references". Nuovo prompt che comincia da ciò che cambia, senza quella frase e senza pelo; lo stadio 3 si genera senza immagini di riferimento, solo `--sref`. Regola aggiunta alla procedura: più il cambio è grande, meno riferimenti.
+
+## 2026-12-01 — Talpa-geode: forme scelte
+
+- Fatto: i 3 stadi della talpa-geode generati e scelti da Davide, salvati in `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Passati dallo script in una cartella di prova, accanto al lemure.
+- Annotati in `docs/LINEE_EVOLUTIVE.md` tre ritocchi: stadio 3 blu con crepe rosse (a 64 px sembra Acqua o Fuoco, non Terra), zampe dello stadio 1 che diventano rosa Corruzione, stadi 2 e 3 con la stessa sagoma.
+- Prossimo: terza linea.
+
+## 2026-12-01 — Linee evolutive: medusa-ciclope
+
+- Scelta di Davide: terza linea la medusa. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 2): i tre stadi sono le tre forme vere della vita di una medusa (polipo attaccato a terra, efira a stella, medusa adulta), con un occhio solo grande al centro come tratto da mostro e filo tra stadi così diversi; tentacoli d'acqua allo stadio 3. Si generano tutti e tre senza immagini di riferimento. Somiglianze da controllare: Jellicent, Tentacruel, Lileep.
+- Aperto: prova su Midjourney.
+
+## 2026-12-01 — Medusa-ciclope: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, salvati in `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. A 64 px l'occhio si legge in tutti e tre. Ritocchi annotati in `docs/LINEE_EVOLUTIVE.md`: ombre lilla che diventano viola orda (stadi 1 e 3), bordi rosa Corruzione (stadio 2), tentacoli d'acqua e occhio agguerrito (stadio 3, facoltativo).
+- Prossimo: quarta linea.
+
+## 2026-12-01 — Linee evolutive: lumaca-felce
+
+- Scelta di Davide: quarta linea la lumaca. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 4): al posto del guscio una felce viva arrotolata a spirale (i germogli delle felci hanno la forma di un guscio), che stadio dopo stadio si srotola (spirale, uncino, ventaglio); corpo a foglia preso dalla lumaca di mare Elysia chlorotica; occhi grandi sulle antenne; sempre bassa. Si genera senza immagini di riferimento. Idea per la corrotta dal parassita Leucochloridium (antenne gonfie a strisce che pulsano). Somiglianze da controllare: Bulbasaur, Torterra.
+- Aperto: prova su Midjourney.
+
+## 2026-12-01 — Sprite lisci a 256 px, senza palette
+
+- Deciso da Davide: gli sprite restano come li genera Midjourney. Confronto fatto prima di decidere: a 1920×1080 un mostro è alto circa 128 px sullo schermo (camera a 18,5 di distanza, campo di 40°, sprite alto 1,6), quindi la riduzione a 64 px buttava via metà del dettaglio; la palette cambiava i colori (lilla in viola orda, rosa in rosa Corruzione, grigio chiaro del lemure in scuro).
+- Fatto: `tools/sprite_pipeline.py` ora toglie solo sfondo, ombre e pezzetti staccati e riduce a 256 px in modo liscio, coi colori originali; l'anteprima mostra anche la grandezza a schermo. Rigenerati i 18 sprite di `art/sprites/` (i 9 vecchi e i 9 delle linee evolutive). Nel gioco gli sprite si disegnano lisci con le mipmap: `scenes/monster.tscn` (filtro lineare con mipmap), `shaders/enemy_disc.gdshader` e `scripts/systems/horde.gd` (pila degli sprite dei nemici con le mipmap), `scripts/ui/squad_select.gd` (ritratti delle carte), import degli sprite con le mipmap. `DESIGN.md` (style bible e pipeline), `AMBIENTAZIONE.md`, `CLAUDE.md` e `LINEE_EVOLUTIVE.md` aggiornati.
+- Verificato con Godot 4.7 da riga di comando: import senza errori; la scena di gioco e le 27 scene di prova partono senza errori di script; disegnando `test_sprites.tscn` su uno schermo virtuale mostri e nemici si vedono lisci e nitidi, coi colori originali.
+- Aperto: élite e boss in proporzione (circa 384 e 640 px) quando arriveranno; i ritocchi delle linee causati dalla palette non servono più (segnati nel file).
+
+## 2026-12-01 — Lumaca-felce: stadio 2 che cambia di più
+
+- Da Davide: allo stadio 2 cambiava solo la felce. Ora anche le antenne si allungano con foglioline e il corpo si allunga con balze di foglia ondulate sui fianchi; allo stadio 3 crescono ancora. Prompt degli stadi 2 e 3 aggiornati in `docs/LINEE_EVOLUTIVE.md`.
+
+## 2026-12-01 — Lumaca-felce: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/lumaca_felce_1.png`, `_2`, `_3`, e i loro sprite da 256 px in `art/sprites/` (importati con le mipmap). La felce si legge nei tre stadi. Ritocco annotato: gli occhi cambiano colore a ogni stadio e allo stadio 3 sono rosa-rossi, vicini alla Corruzione.
+- Prossimo: quinta linea.
+
+## 2026-12-01 — Linee evolutive: istrice-calamita
+
+- Scelta di Davide: quinta linea l'istrice. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 7): il corpo è una calamita e gli aculei schegge di ferro; stadio dopo stadio gli aculei passano da distesi, ad archi come la limatura di ferro, a sospesi attorno al corpo (l'istrice vero non lancia gli aculei: questo sì). Coda a sonaglio di tubi di metallo, dall'istrice crestato vero. Somiglianze da controllare: Togedemaru, Ferrothorn, Magnemite.
+- Aperto: se allo stadio 3 gli aculei sospesi spariscono nello script (toglie i pezzetti staccati), va cambiato lo script.
+- Poi: Davide ha scartato l'istrice-calamita. Al suo posto la tartaruga alligatore che diventa cyborg (sezione 7 di `docs/LINEE_EVOLUTIVE.md`): un bullone allo stadio 1, metà guscio d'acciaio, occhio meccanico e mascella d'acciaio allo stadio 2, tutta armatura, pistoni ed esca di metallo allo stadio 3; luci bianche. Somiglianze alte da controllare: Chewtle e Drednaw (niente corno), Blastoise (niente cannoni).
+
+## 2026-12-01 — Linee evolutive: gli stadi crescono, la tartaruga cambia sagoma
+
+- Da Davide: gli stadi non possono restare grandi uguali, e tra stadio 1 e 2 della tartaruga cambiava troppo poco. Errore mio: la regola 1 di `docs/LINEE_EVOLUTIVE.md` diceva che gli stadi si riconoscono dalle proporzioni e non dalla grandezza. Ora gli stadi crescono: 70%, 100%, 140% di un mostro di oggi (1,1 / 1,6 / 2,2 unità, circa 90, 128 e 180 px a 1080p), da mettere nei dati (`sprite_size`) quando le evoluzioni entreranno nel gioco; numeri segnaposto. Regola nuova: ogni stadio cambia la sagoma, non solo i dettagli.
+- Fatto: `tools/sprite_pipeline.py` crea anche `art/sprites/_linee.png`, con i tre stadi di ogni linea affiancati alla loro grandezza. Tartaruga cyborg riscritta: tonda e piccola; poi lunga e bassa, testa in un elmo con un solo occhio meccanico, pinne d'acciaio alte, coda lunga a segmenti; poi cupola enorme di punte, tagliola spalancata, esca-luce su un cavo, pistoni.
+
+## 2026-12-01 — Tartaruga cyborg: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/tartaruga_cyborg_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). In `_linee.png` la crescita si legge. Ritocchi annotati: troppo scura sul fondo scuro; bocca rossa e artigli gialli allo stadio 3 (colori di Fuoco e Fulmine); stadio 1 già con occhio meccanico.
+- Prossimo: sesta linea.
+
+## 2026-12-01 — Linee evolutive: colibrì-vortice
+
+- Scelta di Davide: sesta linea il colibrì. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 5): le ali si moltiplicano (2, 4, 6, fino a un anello di vento), il becco diventa una lancia (dal colibrì spadaccino, l'unico uccello col becco più lungo del corpo), allo stadio 3 il corpo finisce in un vortice. Azzurrino e bianco, niente verde e rosso. Somiglianze da controllare: Swablu, Altaria, Tornadus, Ninjask.
+
+## 2026-12-01 — Colibrì-vortice: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/colibri_vortice_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Le sagome cambiano bene e il vortice resta dopo lo script. Ritocchi annotati: stadio 3 con ombre lilla e viola (colore dell'orda); allo stadio 2 si vedono due ali invece di quattro.
+- Prossimo: settima linea.
+
+## 2026-12-01 — Linee evolutive: furetto-miccia
+
+- Scelta di Davide: settima linea il furetto. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 1): il corpo si allunga a ogni stadio (pallina che dorme, arco della danza di guerra, S avvolta) e mette zampe con le fiamme in punta (4, 6, 8); fuoco su zampe e coda, strisce di brace sulla schiena. Dal furetto vero: corpo lungo, sonni lunghi, danza di guerra. Il furetto evoluto resta il riferimento di stile, non è più uno stadio. Somiglianze da controllare: Furret, Quilava, Centiskorch.
+- Poi, da Davide: niente figure che dormono, sono difficili da animare. Stadio 1 del furetto ora sveglio e curioso; regola aggiunta in `docs/LINEE_EVOLUTIVE.md`.
+- Poi, da Davide: il furetto è lungo anche da piccolo, niente pallina. Stadio 1 ora lungo e dritto, basso a quattro zampe; le sagome cambiano per come si piega il corpo (dritto, arco, S).
+- Poi, da Davide: furetto-miccia scartato. Nuovo furetto mascherato: stadio 1 con una piccola maschera di fuoco, stadio 2 maschera e metà coda in fiamme, stadio 3 maschera, pizzetto, mantello di fiamme e coda in fiamme. Corpo sempre lungo, pelo rosso scuro e crema. Da controllare Typhlosion (mantello su collo e spalle).
+- Poi, da Davide: stadio 2 del furetto molto più lungo, ma sempre con quattro zampe, e con un ciuffo ribelle sulla testa, che resta di pelo (più grande) allo stadio 3.
+
+## 2026-12-02 — Furetto mascherato: forme scelte
+
+- Fatto: i 3 stadi generati e scelti da Davide, in `art/concept/furetto_mascherato_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: il ciuffo è venuto di fuoco invece che di pelo; ombre lilla e grigio-azzurre sul pelo crema.
+- Prossimo: ultima linea, Corruzione. Davide vuole un tasso o un procione al posto del tarsio.
+
+## 2026-12-02 — Linee evolutive: tasso degli occhi
+
+- Scelte di Davide: per la Corruzione un tasso (al posto del tarsio), con gli occhi in più come cosa che cresce. Proposta in `docs/LINEE_EVOLUTIVE.md` (sezione 8): la striscia del muso è rosa acceso e su di essa si aprono occhi (uno chiuso sulla fronte; quello aperto più due sulla schiena; una fila dal naso alla coda); sempre basso, cresce in larghezza. Dal tasso vero: strisce del muso, tane abitate per generazioni. Somiglianze da controllare: Zigzagoon, Linoone e Obstagoon di Galar.
+- Ora tutte le 8 linee hanno la loro idea; nel file non restano bozze. Domande aperte aggiornate.
+- Poi, da Davide: niente occhi sulla schiena allo stadio 3, e più tasso. Stadio 3 ora un tasso vero (testa a cuneo, orecchie piccole, schiena brizzolata, zampe nere, artigli enormi) con tre occhi in più sulla faccia. Da decidere se togliere gli occhi sulla schiena anche allo stadio 2.
+- Poi, da Davide: stadio 3 del tasso in piedi sulle zampe dietro, con una bocca mostruosa spalancata.
+
+## 2026-12-02 — Tasso degli occhi: forme scelte, tutte le linee fatte
+
+- Fatto: i 3 stadi del tasso generati e scelti da Davide, in `art/concept/tasso_occhi_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Allo stadio 2 gli occhi in più sono sulla faccia, non sulla schiena: la questione è chiusa così. Ritocchi annotati: strisce rosse e occhi arancio negli stadi 2 e 3 (colori del Fuoco invece del rosa della Corruzione); pelo quasi nero.
+- Tutte e 8 le linee evolutive sono fatte: 24 concept e 24 sprite, più i 9 delle prime prove. `art/sprites/_linee.png` le mostra tutte alla loro grandezza. Verificato con Godot 4.7: import senza errori; scena di gioco, `test_sprites.tscn` e `test_squad_select.tscn` partono senza errori.
+- Aperto: i ritocchi segnati linea per linea; le domande aperte in fondo a `docs/LINEE_EVOLUTIVE.md` (cosa usa l'orda, nuovo roster, nomi, link del riferimento di stile).

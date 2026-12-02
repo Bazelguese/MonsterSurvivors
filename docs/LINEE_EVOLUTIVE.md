@@ -1,0 +1,617 @@
+# Monster Survivors — Linee evolutive (proposta)
+
+Dec 1, 2026 · @Davide
+
+Proposta da provare su Midjourney. Le evoluzioni restano **fuori dal prototipo** (vedi `DESIGN.md`): qui sono prove d'arte, come le prime prove di `AMBIENTAZIONE.md`. Non cambia nessuna regola del gioco.
+
+Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascuna, **l'elemento non cambia** evolvendo, furetto, talpa e medusa delle prime prove **restano e si rifanno**.
+
+## Le 8 linee in breve
+
+| Elemento | Animale | Cosa non cambia mai (la sagoma) | Cosa cresce | Rischio somiglianze da controllare |
+| --- | --- | --- | --- | --- |
+| Fuoco | Furetto mascherato | Corpo lungo, pelo rosso scuro e crema, maschera di fuoco attorno agli occhi | Il fuoco si allarga: maschera, poi metà coda, poi pizzetto, mantello e coda tutta in fiamme | Fiamme su collo e spalle (Typhlosion); furetto lungo (Furret) |
+| Acqua | Medusa-ciclope | Un occhio solo grande al centro, blu traslucido | Polipo a terra, poi disco a stella, poi cupola coi tentacoli d'acqua | Corona e mantello (Jellicent); sfere rosse (Tentacruel); giglio di mare con gli occhi (Lileep) |
+| Terra | Talpa-geode | Sempre bassa a terra, grandi artigli da scavo, pietra di geode | Il geode diventa scudo e poi la ricopre tutta; il muso diventa una trivella | Palla di roccia con braccia (Geodude); rocce con cristalli (Roggenrola, Boldore, Carbink); trivelle (Excadrill) |
+| Natura | Lumaca-felce | Corpo a foglia con le venature, occhi grandi sulle antenne, sempre bassa | La felce sulla schiena si srotola: spirale, uncino, ventaglio | Pianta sulla schiena che cresce (Bulbasaur); albero sulla schiena (Torterra) |
+| Aria | Colibrì-vortice | Sempre in volo, azzurrino, occhi grandi | Le ali si moltiplicano (2, 4, 6), il becco diventa una lancia, il corpo finisce in un vortice | Ali di nuvola (Swablu, Altaria); corpo che finisce in una nuvola (Tornadus) |
+| Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
+| Metallo | Tartaruga alligatore cyborg | Guscio a tre file di punte, becco a uncino, sempre a terra | Il metallo sostituisce il corpo: un bullone, metà, tutto | Tartaruga azzannatrice (Chewtle, Drednaw); tartaruga coi cannoni (Blastoise) |
+| Corruzione | Tasso degli occhi | Tasso basso e tozzo, pelo grigio scuro, striscia del muso rosa acceso | Sulla striscia del muso si aprono occhi: uno chiuso, poi aperto, poi tre | Bianchi e neri a strisce (Zigzagoon, Linoone, Obstagoon di Galar) |
+
+Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttuante, tozzo, a spirale, piccolo volante, in piedi con coda, palla di aculei, occhioni), così a 64 px si distinguono anche senza colore. Il rischio somiglianze non è un divieto: è cosa guardare nei risultati (controllo somiglianze della pipeline). **I nomi dei giochi non vanno mai nei prompt.**
+
+## Regole per tutte le linee
+
+1. **Gli stadi crescono di grandezza** (corretto il 2026-12-01 su richiesta di Davide: prima la regola diceva il contrario, e gli stadi finivano grandi uguali). Le immagini di Midjourney riempiono tutte il riquadro, quindi la grandezza la decide il gioco, nei dati del mostro (`sprite_size`): stadio 1 al 70%, stadio 2 al 100%, stadio 3 al 140% di un mostro di oggi (1,1 / 1,6 / 2,2 unità; a 1920×1080 circa 90, 128 e 180 px). Numeri segnaposto, le evoluzioni non sono ancora nel gioco. Lo script fa `art/sprites/_linee.png`, con i tre stadi di ogni linea alla loro grandezza. Oltre alla grandezza contano le proporzioni: stadio 1 testa enorme, stadio 3 testa piccola su un corpo grosso.
+2. **Prompt corti, con la creatura all'inizio.** Prima stadio, elemento e animale (`baby fire ferret`), poi i tratti fissi della colonna "Cosa non cambia mai", poi al massimo due dettagli dello stadio. Midjourney tiene 2 o 3 dettagli e lascia cadere gli altri: nelle prime prove la talpa evoluta ne aveva 9 e ha perso cristalli, artigli e muso.
+3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
+4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
+5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte.
+6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
+7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
+8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
+9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
+10. **Niente pose addormentate** (da Davide, 2026-12-01): un mostro che dorme è difficile da animare. Anche il cucciolo è sveglio.
+11. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+
+## Prima di generare
+
+Controllato sulle prime prove (2026-12-01): i PNG di Midjourney portano scritto dentro il prompt usato, e tutti avevano `--chaos 20`; sei su otto avevano anche `--profile 1pjlv31`.
+
+- **Niente `--chaos`** (nell'interfaccia web si chiama Variety). Più è alto, più le 4 immagini sono diverse tra loro, ma meno fedeli al prompt.
+- **Personalizzazione spenta.** `--profile` (o `--p`) spinge le immagini verso un gusto salvato sull'account; se la personalizzazione è attiva nelle impostazioni di creazione viene aggiunto anche senza scriverlo. Per queste prove va spenta, così i risultati dipendono solo dal prompt e dal riferimento di stile.
+- **`--stylize 50`** è già nei prompt: più è basso, più Midjourney segue il prompt e meno ci mette del suo (va da 0 a 1000, normale 100). Se le creature escono rigide o spente, prova 100; se escono ancora lontane dal prompt, prova 25.
+- **Le evoluzioni si fanno dopo la forma base**, mai prima: servono come riferimento.
+
+## Come tenere la stessa creatura da uno stadio all'altro
+
+Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjourney non si aprivano da qui; quello che segue viene dai riassunti della ricerca, quindi va confermato da te nell'interfaccia.
+
+- La versione di Midjourney predefinita oggi è la **V8.2**. Per tenere lo stesso personaggio c'è l'**Edit Model**: accetta **fino a 4 immagini di riferimento**, si apre dal web (dalla barra di creazione o aprendo un'immagine) oppure con `--edit` su Discord. Sostituisce i vecchi Omni Reference (`--oref`) e Character Reference (`--cref`).
+- Lo **Style Reference** (`--sref`) funziona insieme all'Edit Model. Per la V8.2 Midjourney consiglia di descrivere lo stile anche a parole: i nostri prompt lo fanno già.
+- **Piano B:** se l'Edit Model non tiene la creatura, aggiungere `--v 7 --oref [link dello stadio 1] --ow 100` al prompt (Omni Reference della V7: una sola immagine, costa il doppio, non va in modalità Fast né Draft). Con `--ow` più basso cambia di più, più alto copia di più.
+
+**Procedura per ogni linea:**
+
+1. **Stadio 1:** prompt normale. Per furetto, talpa e medusa puoi mettere il vecchio concept come riferimento, se la creatura ti piaceva.
+2. **Stadio 2:** Edit Model con lo **stadio 1** come riferimento, più il prompt dello stadio 2.
+3. **Stadio 3:** Edit Model con **stadio 1 e stadio 2** come riferimenti, più il prompt dello stadio 3.
+4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
+5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
+
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); restano i ritocchi.
+
+`[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
+
+---
+
+## 1. Fuoco — Furetto mascherato (settima linea, fatta)
+
+### L'idea: la maschera del furetto è di fuoco
+
+Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più, scartato). Molti furetti veri hanno una **maschera** scura attorno agli occhi. Il nostro ce l'ha di fuoco, e stadio dopo stadio il fuoco si allarga: alla coda, poi al mento e alle spalle, finché il furetto porta un **pizzetto** e un **mantello** di fiamme, come un bandito o un duellante.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Maschera** | Piccola, di fuoco, attorno agli occhi | Di fuoco | Di fuoco, più grande e accesa |
+| **Coda** | Normale | **Metà coda in fiamme** | **Tutta in fiamme** |
+| **Pizzetto** | — | — | **Un pizzetto di fuoco** sotto il mento |
+| **Mantello** | — | — | **Un mantello di fiamme** dalle spalle |
+| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Lo stesso ciuffo di pelo, più grande |
+| **Corpo e posa** | Piccolo, già lungo, basso, curioso | **Molto più lungo, sempre con quattro zampe**, attento | Grande, lungo, fiero |
+
+- **Il corpo è sempre lungo** (è un furetto). Pelo rosso scuro e crema: il rosso del Fuoco anche senza fiamme. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
+- **Tra stadio 1 e 2 il cambio è piccolo** (solo la coda): per farlo leggere, lo stadio 2 è molto più lungo (quattro zampe, mai di più) e ha un ciuffo ribelle sulla testa (Davide, 2026-12-01), e nel gioco è più grande (regola 1).
+- **Somiglianze da controllare:** Quilava e Typhlosion (fiamme su collo e spalle: il mantello dello stadio 3 è proprio lì, va controllato bene); Furret (furetto lungo); Delphox e Braixen (volpi di fuoco "da mago").
+- **Per le pose, più avanti:** da fermo il mantello e la coda ondeggiano; il lancio è un giro su sé stesso che fa schioccare il mantello.
+- **Per la versione corrotta, più avanti:** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire ferret monster, small slim ferret with a long body, dark red and cream fur, a small mask of fire around its eyes, big round eyes, standing low on four paws, curious, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, flames on neck, flames on back, flaming tail --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire ferret monster, very long stretched slim ferret body, only four legs, dark red and cream fur, a wild messy tuft of fur sticking up on its head, a mask of fire around its eyes, the back half of its tail on fire, big eyes, alert, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink, flames on neck, flames on back, extra legs, six legs --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire ferret monster, large long ferret with dark red and cream fur, a big wild messy tuft of fur sticking up on its head, a blazing mask of fire around its fierce eyes, a small pointed goatee of fire under its chin, a cape of flames flowing from its shoulders, a fully flaming tail, proud stance on four paws, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, wings, yellow body, blue, purple, pink --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la maschera di fuoco c'è in tutti e tre? La coda brucia a metà nello stadio 2 e tutta nello stadio 3? Allo stadio 3 si vedono pizzetto e mantello? Ricorda Typhlosion?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/furetto_mascherato_1.png`, `furetto_mascherato_2.png`, `furetto_mascherato_3.png`; sprite in `art/sprites/`. La maschera c'è in tutti e tre; lo stadio 2 è molto più lungo; lo stadio 3 ha pizzetto, mantello e coda in fiamme.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Il ciuffo è di fuoco** negli stadi 2 e 3, non di pelo come deciso.
+
+   ```text
+   Change only the tuft on top of the head: make it a messy tuft of dark red fur, not fire. Do not change anything else.
+   ```
+
+2. **Ombre lilla sul pelo crema** (stadio 2) e grigio-azzurre (stadio 3): tirano al viola dell'orda e al blu dell'Acqua.
+
+   ```text
+   Change only the shadows of the cream fur: make them warm beige and light brown, with no lilac, purple or blue. Do not change anything else.
+   ```
+
+
+## 2. Acqua — Medusa-ciclope (terza linea, fatta)
+
+### L'idea: la vita vera di una medusa, con un occhio solo
+
+Le meduse vere crescono passando per forme diversissime: da larva si attaccano a uno scoglio e diventano un **polipo**, una specie di piccolo vaso con una corona di tentacoli; poi il polipo si divide in dischi che si staccano e nuotano via (**efira**, un disco a stella coi lobi grandi); infine l'efira diventa la **medusa** adulta, la cupola coi tentacoli. Sono i nostri tre stadi: un'evoluzione drastica, ma vera.
+
+**Cosa la fa mostro:** le meduse vere non hanno occhi né cervello. La nostra ha **un occhio solo, grande, al centro del corpo**, che resta uguale in tutti e tre gli stadi: è il filo che lega forme così diverse, e un occhio grande si vede anche a 64 px (quelli piccoli spariscono, come al lemure). Allo stadio 3 i tentacoli sono fatti d'acqua che scorre: è l'elemento.
+
+| | Stadio 1 — Polipo | Stadio 2 — Efira | Stadio 3 — Medusa |
+| --- | --- | --- | --- |
+| **Sagoma** | Piccola e verticale, appoggiata a terra su un piede a ventosa | Piatta e larga, una stella che fluttua | Alta, una cupola che fluttua coi tentacoli lunghi |
+| **Occhio** | Grande, assonnato | Al centro del disco | Dentro la cupola, agguerrito |
+| **Tentacoli** | Un anello corto in cima | Corti, sotto il disco | Lunghi, fatti d'acqua che scorre |
+| **Racconto** | Nasce attaccata, aspetta | Si stacca e comincia a nuotare | Padrona dell'acqua |
+
+- **Postura in una direzione sola:** sale dal fondo verso l'alto. Attaccata a terra, poi fluttua piatta, poi fluttua alta.
+- **Si genera senza immagini di riferimento, tutti e tre gli stadi.** Il cambio da uno stadio all'altro è grande, e i riferimenti verrebbero copiati (lezione della talpa). A tenere insieme la linea ci pensano l'occhio, descritto con le stesse parole in tutti e tre i prompt, il blu e `--sref`.
+- **Colori:** blu traslucido (Acqua), bianco, pupilla blu scuro. **Mai rosso** (le sfere rosse di Tentacruel), **mai rosa** (Corruzione e Toxapex).
+- **Somiglianze da controllare:** Jellicent e Frillish (corona, tentacoli a mantello, faccia: per questo allo stadio 3 c'è `cape, crown, face` tra le esclusioni); Tentacool e Tentacruel (sfere rosse); Lileep (un giglio di mare con gli occhi: lo stadio 1 non deve sembrare un fiore su uno stelo).
+- **Per le pose, più avanti:** il polipo saltella sul piede; la medusa adulta "respira" pulsando la cupola, che è come nuotano le meduse vere.
+- **Per la versione corrotta, più avanti:** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water jellyfish monster, a tiny polyp shaped like a little vase standing on a small sucker foot, a ring of short blue tentacles on top, one big round eye with a dark blue pupil in the middle of its translucent blue body, sleepy, oversized eye, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water jellyfish monster, floating in the air, a flat translucent blue star-shaped disc with big rounded lobes around the edge, one big round eye with a dark blue pupil in the center of the disc, short thin tentacles under the disc, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink, legs --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water jellyfish monster, floating in the air, a large translucent blue dome, one big round eye with a dark blue pupil inside the dome, fierce, long flowing tentacles made of streams of water, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, red, pink, legs, cape, crown, face --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** l'occhio è uno solo, grande e uguale nei tre stadi? Lo stadio 1 sta a terra, il 2 è piatto, il 3 è alto? Niente gambe negli stadi 2 e 3? Niente corona, mantello o faccia allo stadio 3?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`. Polipo, efira a stella e medusa sono venuti come da idea, senza immagini di riferimento.
+
+Passate dallo script: **l'occhio si legge in tutti e tre**, ed è la cosa che le tiene insieme. Da ritoccare, con le stesse regole dei ritocchi del lemure (il ritocco 1 non serve più: le ombre diventavano viola solo per la palette, tolta il 2026-12-01):
+
+1. **Stadi 1 e 3, le ombre lilla.** L'azzurro-lavanda delle ombre, ridotto alla palette, diventa viola: il colore dell'orda.
+
+   ```text
+   Change only the shading colors: make all shadows pure blue and dark blue, with no lavender, lilac or purple. Do not change anything else.
+   ```
+
+2. **Stadio 2, i bordi rosa.** Il rosa sul bordo della stella è il colore della Corruzione.
+
+   ```text
+   Change only the pink highlights on the edges: make them white and light blue. Do not change anything else.
+   ```
+
+3. **Facoltativo, stadio 3.** I tentacoli sono normali, non d'acqua che scorre, e l'occhio non è agguerrito.
+
+   ```text
+   Change only the tentacles: make them flowing streams of clear water with small droplets. Make the eye a bit fiercer with a slightly lowered upper eyelid. Do not change anything else.
+   ```
+
+
+## 3. Terra — Talpa-geode (seconda linea, fatta)
+
+### L'idea: un mostro col corpo di pietra che si apre
+
+Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, una talpa dal naso a stella, era "solo una talpa"). La talpa-geode è un mostro fatto di due materie: **testa e zampe sono di talpa, pelose e calde; il corpo è un geode**, una pietra tonda che dentro è cava e piena di cristalli. Crescendo il geode si crepa e poi si spacca, e i cristalli escono.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Una palla di pietra appoggiata a terra, con testa e manone che spuntano | Una talpa bassa a quattro zampe, col corpo peloso fuori dalla pietra | Bassa e larga, con una corona di cristalli che sale dalla schiena |
+| **Il geode** | Chiuso, liscio: il cucciolo ci sta dentro | Diventato uno scudo che copre solo la schiena, con una crepa e pochi cristalli | Lo scudo cresce fino a chiudere tutto il corpo in un unico geode, coi cristalli a corona |
+| **Artigli** | Zampe rosa, enormi per il corpo | Artigli marroni con le punte di pietra | Pale di pietra enormi |
+| **Muso** | A punta, naso rosa | **A trivella, di pietra** | **La trivella occupa tutta la faccia** |
+| **Occhi** | Chiusi a mezzaluna | Chiusi | **Aperti e agguerriti**, alla base della trivella |
+| **Racconto** | Un sasso che ha messo fuori la testa | È uscita dal sasso e se lo porta sulla schiena; scava col muso | La pietra l'ha ricoperta tutta: ora è un geode che scava, e apre gli occhi per combattere |
+
+- **Sempre bassa a terra:** la talpa vive scavando, quindi non si alza mai in piedi. La sagoma cresce in una direzione sola: palla, ovale basso, poi larga con la corona di cristalli (prima versione dello stadio 2 in piedi, scartata da Davide: in piedi e poi di nuovo a quattro zampe non ha senso).
+- **Stadio 2 e 3 (decisi da Davide il 2026-12-01):** allo stadio 2 il corpo esce dal geode, che resta solo sulla schiena come uno scudo, e il muso diventa una trivella; allo stadio 3 lo scudo ricopre tutto il corpo in un unico geode coi cristalli, la trivella occupa tutta la faccia e gli occhi si aprono. Lo stadio 1 tiene il muso a punta col naso rosa. Rischio somiglianze alto: Drilbur ed Excadrill sono talpe con la trivella; allo stadio 3, tutto di pietra, anche Geodude e i mostri di roccia.
+- **Cosa si legge a 64 px:** la pietra (palla chiusa, scudo sulla schiena, geode intero con la corona di cristalli) e il muso (punta, trivella, trivella che è tutta la faccia).
+- **Occhi chiusi negli stadi 1 e 2, a mezzaluna:** la talpa ha occhi minuscoli, e puntini piccoli a 64 px spariscono (successo al lemure); chiusi si leggono come un sorriso. **Allo stadio 3 si aprono, agguerriti** (Davide, 2026-12-01): devono essere grandi abbastanza da vedersi a 64 px.
+- **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
+- **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli); Drilbur ed Excadrill (talpe con la trivella). Niente buche (Diglett), niente guscio da tartaruga.
+- **Per le pose, più avanti:** da ferma i cristalli brillano a turno; il lancio è un colpo d'artigli a terra; il cucciolo può rotolare come un sasso.
+- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
+
+**Stadio 1**
+
+```text
+baby earth mole monster, its round body is a closed stone geode, furry brown mole head with a pointed snout and pink nose, tiny closed smiling eyes, two oversized pink digging paws, resting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, drill, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+```
+
+**Stadio 2** (riferimento: stadio 1)
+
+```text
+young earth mole monster, on all fours low to the ground, furry brown body, a stone shield of geode rock covering only its back with a crack showing a few golden-ochre crystals, drill-shaped stone snout, tiny closed eyes, big brown digging claws with stone tips, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, face on the rock, hole in the ground, purple --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza immagini di riferimento, solo `--sref`: vedi sotto)
+
+```text
+giant fully evolved earth monster, a massive round stone geode body with a huge crown of golden-ochre crystals bursting out of its back, its whole face is a giant stone drill, two big fierce open eyes, huge stone shovel claws of a mole, crouched low and wide, ready to charge, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, turtle shell, hole in the ground, purple, fur --sref [LINK_STILE]
+```
+
+**Stadio 3, prima prova (2026-12-01):** generato con gli stadi 1 e 2 come riferimento, è cambiato troppo poco per sembrare un'evoluzione: i riferimenti vengono copiati e la frase "same creature as the references" spingeva a copiare ancora di più. Ora il prompt comincia da quello che è nuovo (geode gigante, faccia a trivella, occhi agguerriti), toglie quella frase e il pelo, e lo stadio 3 si genera **senza immagini di riferimento**, solo con `--sref` per lo stile. Se poi esce troppo diverso dalla linea, si prova con il solo stadio 2 come riferimento.
+
+**Cosa guardare nei risultati:** si capisce che testa e zampe sono pelose e il corpo è pietra? La faccia sta solo sulla testa? Lo stadio 1 ricorda Geodude, lo stadio 3 Boldore? Il geode è chiuso, crepato, aperto?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`. Lo stadio 1 è una talpa pelosa seduta davanti al suo geode; gli stadi 2 e 3 hanno la trivella e la corona di cristalli; il 3 ha gli occhi aperti e agguerriti.
+
+Passate dallo script, tre cose da ritoccare (il ritocco 2 pesa meno da quando la palette è tolta, il 2026-12-01: il rosa resta quello originale, non più il rosa acceso della Corruzione), con le stesse regole dei ritocchi del lemure (frase iniziale "Edit this pixel art sprite. Change ONLY…"):
+
+1. **Stadio 3, i colori.** Il corpo è blu con crepe arancioni e rosse: a 64 px si legge come Acqua o Fuoco, non come Terra.
+
+   ```text
+   Change only the colors of the body: make the stone body ochre, brown and warm grey, with no blue, no red and no orange cracks. Keep the crystals, the drill, the eyes and the pose exactly the same.
+   ```
+
+2. **Stadio 1, le zampe.** Il rosa delle zampe e del naso, ridotto alla palette, diventa il rosa acceso della Corruzione.
+
+   ```text
+   Change only the paws and the nose: make them a pale, soft beige-pink, much less saturated. Do not change anything else.
+   ```
+
+3. **Stadi 2 e 3, la sagoma.** Sono la stessa posa con la stessa corona: lo stadio 3 si distingue solo per colori e occhi. Più avanti si può rigenerare lo stadio 3 più grosso e diverso nella forma; per ora va bene così (Davide è passato alla linea successiva).
+
+
+## 4. Natura — Lumaca-felce (quarta linea, fatta)
+
+### L'idea: il guscio è una felce che si srotola
+
+Le foglie nuove delle felci nascono arrotolate a spirale strettissima (si chiamano "pastorali" o "riccioli", in inglese *fiddlehead*), e crescendo si srotolano dalla punta. **Hanno la forma di un guscio di lumaca.** La nostra lumaca non ha un guscio: ha una felce viva che le cresce sulla schiena, e la sua evoluzione è la felce che si srotola.
+
+Il corpo viene da un animale vero: la lumaca di mare *Elysia chlorotica* è verde smeraldo, ha la forma di una foglia e tiene nel corpo il verde delle alghe che mangia (se la usi davvero come una pianta, per fare energia dal sole, gli scienziati lo discutono ancora). Qui il corpo è una foglia con le venature.
+
+**Cosa la fa mostro:** è mezza animale e mezza pianta. Un animale vero non ha una felce al posto del guscio.
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Bassa e tonda, con una spirale stretta sulla schiena | Bassa, con un ricciolo alto che sale dalla schiena a forma di punto di domanda | Bassa, con un grande ventaglio di fronde aperte |
+| **La felce** | Arrotolata stretta, pelosetta | Mezza srotolata, spuntano le prime foglioline | Tutta aperta; in punta alle fronde restano piccoli riccioli |
+| **Corpo** | Piccola foglia verde, liscia | Più lunga, con due balze di foglia ondulate sui fianchi | Grande, con le balze sui fianchi larghe e ondulate |
+| **Occhi** | Grandi, su antenne corte | Su antenne lunghe con foglioline | Su antenne lunghissime con piccole foglie |
+| **Racconto** | Un germoglio che striscia | La felce comincia ad aprirsi | Un piccolo bosco che cammina |
+
+- **Postura in una direzione sola:** il corpo resta sempre basso e strisciante; cresce solo la felce, che si srotola e sale. La spirale che si apre si legge anche a 64 px: stretta, a uncino, a ventaglio.
+- **Occhi grandi in cima alle antenne**, come le lumache vere, ma grandi: quelli piccoli, rimpiccioliti, spariscono.
+- **Stadio 2 (da Davide, 2026-12-01):** non deve cambiare solo la felce. Le antenne si allungano e mettono foglioline; il corpo si allunga e sui fianchi crescono balze di foglia ondulate (la lumaca di mare *Elysia* ha i fianchi a forma di foglia). Allo stadio 3 antenne e balze crescono ancora.
+- **Si genera senza immagini di riferimento**, come la medusa: il corpo a foglia e gli occhi sulle antenne sono descritti con le stesse parole nei tre prompt.
+- **Colori:** verde in tutte le sue sfumature (la Natura). **Mai lilla, viola o rosa**: alla medusa le ombre lavanda, ridotte alla palette, sono diventate viola orda.
+- **Somiglianze da controllare:** Bulbasaur, Ivysaur e Venusaur (una pianta sulla schiena che cresce: da noi è una felce a spirale, mai un bulbo né un fiore); Torterra (un albero sulla schiena: niente alberi); Shelmet e Magcargo (lumache).
+- **Per le pose, più avanti:** da ferma le fronde ondeggiano; il lancio è la felce che si srotola di colpo verso il nemico.
+- **Per la versione corrotta, più avanti, presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature snail monster, small leaf-shaped green body with leaf veins, big round eyes on top of two short eyestalks, its shell is a tightly curled fuzzy fern fiddlehead spiral, crawling, oversized eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature snail monster, longer leaf-shaped green body with wavy leafy frills along both sides, big round eyes on top of two long eyestalks with tiny leaves, its fern fiddlehead shell is half unrolled into a tall curled frond rising from its back, crawling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature snail monster, large leaf-shaped green body with big wavy leaf frills along both sides, big round eyes on top of two very long eyestalks with small leaves, a huge fan of fully unrolled fern fronds rising from its back, small curled spirals at the frond tips, majestic, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, tree, flower, purple, pink --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la felce si legge come una spirale che si apre (stretta, a uncino, a ventaglio)? Il corpo sembra una foglia? Gli occhi sulle antenne sono grandi? Ricorda Bulbasaur?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/lumaca_felce_1.png`, `lumaca_felce_2.png`, `lumaca_felce_3.png`; sprite in `art/sprites/`. La felce si legge bene nei tre stadi (spirale, uncino, ventaglio coi riccioli in punta); allo stadio 2 compaiono antenne con foglioline e corpo frastagliato.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Gli occhi cambiano colore a ogni stadio** (crema, arancio, rosa-rosso). Allo stadio 3 il rosa-rosso ricorda il rosa della Corruzione.
+
+   ```text
+   Change only the eyes: make them cream white with a dark brown pupil, like a snail's eyes. Do not change anything else.
+   ```
+
+
+## 5. Aria — Colibrì-vortice (sesta linea, fatta)
+
+### L'idea: un colibrì che diventa vento
+
+Due fatti veri: il colibrì sta fermo in aria battendo le ali così in fretta che si vedono sfocate; e il **colibrì spadaccino** è l'unico uccello col becco più lungo del corpo. Il nostro mostro spinge tutte e due le cose oltre il possibile: **le ali si moltiplicano** finché diventano un anello di vento, **il becco diventa una lancia**, e il corpo, da sotto, si scioglie in un piccolo vortice.
+
+**Cosa lo fa mostro:** quattro e poi sei ali, e metà corpo fatto di vento.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Una pallina di piume | Lungo e sottile, orizzontale, con l'ago davanti | Un anello di vento attorno al corpo e un vortice sotto: verticale |
+| **Becco** | Corto | Un ago lungo quanto il corpo | Una lancia più lunga del corpo |
+| **Ali** | Due, piccole e sfocate | Quattro | Sei, sfocate in un anello di vento |
+| **Coda** | Piumino | Due lunghi nastri che si arricciano nel vento | Il corpo finisce in un piccolo vortice |
+| **Racconto** | Un batuffolo che sta a galla nell'aria | Impara a pungere | È diventato metà vento |
+
+- **Postura in una direzione sola:** sempre in volo; dal corpo verso il vento.
+- **Ogni stadio cambia la sagoma** e più pezzi insieme: becco, ali, coda.
+- **Occhi grandi e scuri.**
+- **Colori:** azzurrino chiaro e bianco (l'Aria, più chiara del blu dell'Acqua). **Niente verde e rosso** dei colibrì veri (sono Natura e Fuoco), niente viola né rosa.
+- **Somiglianze da controllare:** Swablu e Altaria (ali di nuvola: per questo niente nuvole, il vento è fatto di linee che girano); Tornadus (genio col corpo che finisce in una nuvola: il nostro vortice è sottile e trasparente, niente faccia da uomo); Ninjask (ali sfocate).
+- **Gli effetti del vento** (le linee che girano) a 128 px possono diventare macchie chiare: se succede, il vortice si fa più grosso o si lascia agli effetti in codice.
+- **Per le pose, più avanti:** da fermo le ali sono un anello che vibra; il lancio è una picchiata col becco avanti.
+- **Per la versione corrotta, più avanti:** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby air hummingbird monster, tiny round fluffy pale sky-blue and white body, short beak, huge round dark eyes, two small blurred fast wings, hovering in the air, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young air hummingbird monster, slim pale sky-blue and white body, a long thin needle beak as long as its body, big dark eyes, four wings, two long tail streamers curling in the wind, hovering in the air, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult air hummingbird monster, large pale sky-blue and white body, a huge lance beak longer than its body, big fierce dark eyes, six wings blurred into a ring of wind around it, its lower body ends in a small swirling whirlwind instead of a tail, hovering in the air, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, legs, cloud, green, red, purple, pink --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** le ali sono due, quattro, sei? Il becco si allunga fino a superare il corpo? Allo stadio 3 sotto c'è un vortice e non una nuvola? I colori restano azzurrini, senza verde e rosso?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/colibri_vortice_1.png`, `colibri_vortice_2.png`, `colibri_vortice_3.png`; sprite in `art/sprites/`. Le sagome cambiano bene (pallina, ago orizzontale coi nastri, anello di vento col vortice sotto) e il vortice resta anche dopo lo script.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 3 lilla e viola:** le ombre del corpo e del vento tirano al viola, il colore dell'orda.
+
+   ```text
+   Change only the colors: make all shadows and the wind pale sky blue and light grey, with no lavender, lilac or purple. Do not change anything else.
+   ```
+
+2. **Le ali non sono 2, 4, 6:** allo stadio 2 se ne vedono due. Facoltativo: rigenerare lo stadio 2 con quattro ali ben visibili.
+
+
+## 6. Fulmine — Lemure catta (prima linea, fatta)
+
+### L'idea: la coda è una batteria
+
+La coda del lemure catta vero ha anelli bianchi e neri. Qui gli anelli bianchi sono le celle di una batteria: **si accendono di giallo uno stadio dopo l'altro**. Così l'evoluzione si legge da un solo dettaglio, anche a 64 px e in mezzo all'orda. Gli anelli sono 5 e larghi, non i 13 circa del lemure vero, perché a 64 px anelli sottili diventano grigio.
+
+Ogni stadio prende un comportamento vero del lemure catta e lo carica di elettricità:
+
+| | Stadio 1 | Stadio 2 | Stadio 3 |
+| --- | --- | --- | --- |
+| **Sagoma** | Una palla di pelo con la coda avvolta attorno | A quattro zampe, coda alzata dritta | Seduto dritto, braccia aperte, coda in verticale come un'antenna |
+| **Coda (la batteria)** | Anelli spenti, una scintilla sulla punta | Accesi gli anelli verso la punta | Tutti accesi, una palla di scintille in punta |
+| **Pelo** | Liscio | Ritto per l'elettricità statica | Liscio: la carica ora sta nella coda |
+| **Racconto** | Il cucciolo si chiude nella coda per proteggersi | Gira con la coda alzata, carica a metà | Si siede verso il cielo e chiama il fulmine |
+
+- **Stadio 3, la posa:** viene dalla posa "da adoratore del sole" del lemure vero, che si siede dritto con pancia e braccia aperte verso il sole per scaldarsi. Il nostro non prende il sole: prende il temporale.
+- **Le tre sagome sono diverse tra loro** (palla, orizzontale con la coda in su, verticale a forma di Y) ma hanno in comune la coda ad anelli. A 64 px il cambio di stadio si vede subito.
+- **Colori:** pelo grigio e bianco, maschera nera attorno agli occhi color ambra, come il lemure vero. Il giallo del Fulmine sta solo negli anelli accesi e nelle scintille. Corpo mai giallo, guance mai rosse, coda mai a zigzag, punta della coda tonda e non a forma di fulmine: sono i segni di Pikachu e Raichu.
+- **Per le pose, più avanti:** i maschi veri hanno sui polsi una ghiandola con uno sperone, e nelle "sfide di puzza" strofinano la coda sui polsi e poi la sventolano contro il rivale. Da qui può venire la posa di lancio: strofina la coda sul polso (si carica come un palloncino sui capelli) e la sventola. Non va nei prompt, che devono restare corti.
+- **Per la versione corrotta, più avanti:** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
+- **Un'idea per il gioco, non decisa:** l'antenna dello stadio 3 si sposa con la reazione Temporale (Fulmine + Aria: fulmini che cadono nell'area). Il design non cambia.
+
+**Stadio 1**
+
+```text
+baby lightning ring-tailed lemur, curled up in a ball, long tail with five thick black and white rings wrapped around its body, huge amber eyes in a black mask, grey and white fur, one small spark at the tail tip, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
+```
+
+**Stadio 2** (riferimento: stadio 1)
+
+```text
+young lightning ring-tailed lemur, walking on all fours, long tail with five thick rings raised straight up, huge amber eyes in a black mask, grey and white fur standing up with static, the rings near the tail tip glowing yellow, same creature as the reference, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
+```
+
+**Stadio 3** (riferimenti: stadio 1 e 2)
+
+```text
+adult lightning ring-tailed lemur, sitting upright with arms spread wide and chest out, long tail with five thick rings standing straight up, huge amber eyes in a black mask, grey and white fur, every tail ring glowing bright yellow, a round ball of sparks at the tail tip, small head, same creature as the references, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, zigzag tail, yellow fur, red cheeks --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la coda ha anelli larghi e ben distinti? Allo stadio 2 sono accesi solo quelli verso la punta? (Midjourney non sa contare bene: se li accende tutti o nessuno, si corregge col ritocco.) Le tre sagome sono diverse? Ricorda Pikachu o Raichu?
+
+### Prima prova (2026-12-01)
+
+Generata da Davide con i prompt qui sopra e piaciuta: `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`. Lo stadio 1 è uscito seduto sulla coda come su un salvagente, meglio dell'idea di partenza.
+
+Passata dallo script (allora a 64 px con la palette):
+
+- **Funziona:** la batteria si legge (spenta, scintilla in punta, tutta accesa) e a 64 px il giallo dello stadio 3 è la cosa più visibile; le tre sagome sono diverse (ciambella, quattro zampe con la coda a uncino, Y a braccia aperte); nessun segno di Pikachu.
+- **Da ritoccare:** vedi la lista sotto.
+
+### Ritocchi da fare
+
+> **Dal 2026-12-01 gli sprite non passano più per la palette né per i 64 px** (decisione di Davide, vedi `DESIGN.md`): con i colori originali il lemure tiene gli occhi ambra e il grigio chiaro. Restano da fare i ritocchi 1, 3 (se la scintilla sparisce) e 4; il 2 è facoltativo.
+
+Per un programma che modifica le immagini con una richiesta scritta (per esempio ChatGPT). Le richieste sono in inglese, che questi strumenti capiscono meglio. Una richiesta per volta, su un'immagine per volta; dopo ogni ritocco si ripassa l'immagine dallo script per vedere come viene a 64 px.
+
+**Da mettere all'inizio di ogni richiesta** (questi strumenti tendono a ridisegnare tutta l'immagine):
+
+```text
+Edit this pixel art sprite. Change ONLY what I describe below. Keep everything else exactly the same: same pose, same proportions, same pixel size, same colors, same thick dark outline, same flat light grey background, no shadow, no new details.
+```
+
+1. **Stadio 3, la faccia (il più importante).** La faccia è diventata tutta nera: negli stadi 1 e 2 è bianca con la maschera nera attorno agli occhi, il segno del lemure. A 64 px gli occhi spariscono.
+
+   ```text
+   Change only the face: make it white and light grey with black patches around the eyes, like a ring-tailed lemur, and a small black nose. Keep the amber eyes and make them slightly bigger.
+   ```
+
+2. **Stadio 2, il pelo.** A 64 px testa e corpo grigio scuro diventano una macchia: resta solo la coda.
+
+   ```text
+   Change only the fur color of the head and body: make it light grey and white like a ring-tailed lemur, with a white face and black patches around the amber eyes. Keep the spiky static fur shape, the pose and the tail exactly the same.
+   ```
+
+3. **Stadio 2, la scintilla.** È troppo piccola e staccata dalla coda: lo script la toglie.
+
+   ```text
+   Make the yellow spark at the tip of the tail bigger: a bright yellow glow attached to the tail tip, covering the last white ring. Do not change anything else.
+   ```
+
+4. **Stadio 1, un segno del Fulmine.** Non c'è niente di giallo: a 64 px nulla dice che è di Fulmine.
+
+   ```text
+   Add one small bright yellow spark attached to the tip of the tail (the dark tuft on the left). Do not change anything else.
+   ```
+
+5. **Facoltativo, stadio 3.** La palla di scintille sta sopra la testa e sembra un cappello.
+
+   ```text
+   Move the ball of sparks at the tip of the tail a little higher and to the right, so it does not touch the head. Do not change anything else.
+   ```
+
+Non da ritoccare ora: gli occhi ambra spariscono a 64 px in tutti e tre (troppo piccoli per la riduzione, come nelle prime prove). Il ritocco 1 li ingrandisce un po' allo stadio 3; se serve, si sistema poi nello sprite a mano.
+
+**Cosa controllare dopo ogni ritocco:** lo stile è rimasto lo stesso (pixel della stessa grandezza, stesso contorno)? Il resto dell'immagine è rimasto uguale? Se lo strumento ha ridisegnato tutto, si scarta e si riprova con una richiesta più corta.
+
+## 7. Metallo — Tartaruga alligatore cyborg (quinta linea, fatta)
+
+### L'idea: una tartaruga che diventa macchina
+
+Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **tartaruga alligatore** esiste: ha il guscio con tre file di grosse placche a punta, un becco a uncino che morde fortissimo, e sulla lingua un'appendice a forma di verme che fa muovere a bocca aperta per attirare i pesci (la usano soprattutto le giovani). La nostra **diventa un cyborg**: stadio dopo stadio il metallo sostituisce pezzi del corpo.
+
+**Cosa la fa mostro:** mezza animale e mezza macchina. Allo stadio 3 anche l'esca sulla lingua è di metallo, con una luce.
+
+| | Stadio 1 (piccola) | Stadio 2 (media) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Tonda e piccola, seduta | **Lunga e bassa**, con pinne alte sulla schiena e una coda lunga | **Enorme cupola** di punte, bocca spalancata |
+| **Guscio** | Il suo, a punte, con una placca d'acciaio imbullonata | Le tre file di placche diventano **pinne d'acciaio alte** | Una cupola d'acciaio rivettata con tre file di punte enormi |
+| **Testa** | Sua: becco a uncino, occhi grandi, esca a verme sulla lingua | **Dentro un elmo d'acciaio con un solo grande occhio meccanico** a luce bianca; becco d'acciaio | Mascella d'acciaio a tagliola, spalancata; due occhi meccanici; l'esca è una luce di metallo appesa a un cavo |
+| **Coda e zampe** | Coda corta, zampe sue | **Coda lunga a segmenti d'acciaio** | Pistoni d'acciaio sulle zampe |
+| **Racconto** | Il primo bullone | La macchina prende la testa | Tutta macchina, tranne la forma |
+
+- **Postura in una direzione sola:** sempre a terra, a quattro zampe; cresce in peso e in metallo.
+- **Ogni stadio cambia la sagoma** (corretto il 2026-12-01: nella prima versione tra stadio 1 e 2 cambiava troppo poco): tonda, poi lunga e bassa con le pinne, poi una cupola enorme. E cresce di grandezza: 70%, 100%, 140%.
+- **Colori:** pelle grigio scuro e acciaio grigio (il Metallo); **le luci sono bianche**. Niente rosso (Fuoco: niente occhio rosso da robot), niente blu (Acqua), niente giallo (Fulmine), niente viola né rosa: l'esca vera è rosa, la nostra è grigia e poi di metallo.
+- **Somiglianze da controllare, alte:** **Chewtle e Drednaw** (Pokémon basati proprio sulla tartaruga azzannatrice: per questo niente corno sulla testa); Blastoise (tartaruga coi cannoni: per questo niente cannoni); Tirtouga e Carracosta; Torterra.
+- **Per le pose, più avanti:** da ferma sta immobile a bocca aperta e muove l'esca, come quella vera; il lancio è la tagliola che scatta.
+- **Per la versione corrotta, più avanti:** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby metal alligator snapping turtle monster, small round dark grey turtle with a spiky ridged shell, hooked beak, big round eyes, one shiny steel plate bolted on its shell, mouth open with a small grey worm-shaped lure on its tongue, short tail, oversized head, sitting, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young cyborg alligator snapping turtle monster, long low body, its head is inside a steel helmet with one big round mechanical eye glowing white, the three ridges of its shell are now tall steel fins, a long segmented steel tail, hooked steel beak, walking on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult cyborg alligator snapping turtle monster, massive and heavy, its whole shell is a riveted steel dome with three rows of huge steel spikes, a giant steel trap jaw wide open, a metal lure with a white light hanging from its mouth on a cable, thick steel pistons on its legs, two white mechanical eyes, fierce, standing on all fours, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, cannons, horn, red, blue, yellow, purple, pink --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il metallo cresce da uno stadio all'altro (un bullone, metà, tutto)? Si capisce che è una tartaruga alligatore (guscio a punte, becco a uncino)? Ricorda Drednaw? Le luci sono bianche, non rosse?
+
+### Forme scelte (2026-12-01)
+
+Generate da Davide e scelte: `art/concept/tartaruga_cyborg_1.png`, `tartaruga_cyborg_2.png`, `tartaruga_cyborg_3.png`; sprite in `art/sprites/`. In `_linee.png`, alla loro grandezza, la crescita si legge: piccola, media con le pinne alte, grande con la tagliola spalancata e l'esca-luce.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Troppo scura.** Grigio quasi nero su fondo scuro: nel gioco la salva il contorno colorato degli alleati, ma a schermo si perde.
+
+   ```text
+   Change only the colors: make the skin medium grey and the steel parts light silver grey with white highlights, much lighter than now. Do not change anything else.
+   ```
+
+2. **Colori di altri elementi allo stadio 3:** bocca rosso acceso (Fuoco) e artigli gialli (Fulmine).
+
+   ```text
+   Change only the inside of the mouth to dark grey and the claws to light grey. Do not change anything else.
+   ```
+
+3. **Stadio 1 già cyborg:** ha già l'occhio meccanico e il guscio rivettato, così tra stadio 1 e 2 cambia poco. Facoltativo: rigenerarlo con un solo bullone e gli occhi veri.
+
+
+## 8. Corruzione — Tasso degli occhi (ottava linea, fatta)
+
+### L'idea: sulla striscia del muso si aprono occhi
+
+Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in più come cosa che cresce. Il tasso vero ha il muso bianco con due strisce nere, diverse da tasso a tasso, e vive in tane che passano da una generazione all'altra, alcune abitate da secoli. Il nostro ha **la striscia del muso rosa acceso**, il colore della Corruzione, e **su quella striscia si aprono occhi**: prima uno sulla fronte, poi altri lungo la schiena, finché la striscia corre dal naso alla coda piena di occhi aperti. Come se ogni occhio fosse uno degli antenati della tana che guarda.
+
+**Cosa lo fa mostro:** gli occhi in più. Carino ma inquietante (`AMBIENTAZIONE.md`).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | **Un tasso vero, grande e pesante, in piedi sulle zampe dietro**: testa a cuneo col muso lungo, **bocca mostruosa spalancata** piena di denti, artigli alzati, zampe e pancia nere |
+| **Striscia rosa** | Sul muso | Dal naso lungo la testa e la schiena | Sul muso |
+| **Occhi in più** | Uno sulla fronte, **chiuso** | Quello della fronte **aperto**, più due piccoli sulla schiena | Quello della fronte e **altri due lungo le strisce del muso**: niente occhi sulla schiena |
+| **Artigli** | Zampette corte | Grandi, da scavo | Enormi |
+| **Racconto** | Ha qualcosa sulla fronte | L'occhio si apre, e non è il solo | Un vecchio tasso che guarda con troppi occhi |
+
+- **Postura in una direzione sola:** cucciolo, poi a quattro zampe, poi **in piedi** allo stadio 3 (da Davide, 2026-12-02): si alza e non torna giù.
+- **Ogni stadio cambia la sagoma** e più pezzi insieme: striscia, occhi, artigli.
+- **Colori:** pelo grigio scuro e nero, striscia e iridi degli occhi in più **rosa acceso**. **Niente viola né lilla** (l'orda) e niente strisce bianche, che con il rosa farebbero confusione. Gli alleati di Corruzione hanno anche il contorno colorato del gioco.
+- **Somiglianze da controllare:** Zigzagoon, Linoone e Obstagoon di Galar (bianchi e neri a strisce, simili a tassi e procioni).
+- **Per le pose, più avanti:** da fermo gli occhi sulla schiena sbattono uno dopo l'altro, come un'onda; il lancio è una zampata a terra mentre tutti gli occhi si spalancano.
+- **Per la versione corrotta, più avanti:** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby corruption badger monster, small chubby round badger cub, dark grey fur, a face with hot pink and black stripes, two big round dark eyes, a small closed third eye on its pink forehead stripe, short legs, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young corruption badger monster, stocky dark grey badger, a hot pink stripe running from its nose over its head and along its back, the third eye on its forehead wide open with a pink iris, two more small pink eyes open along the stripe on its back, big digging claws, walking on all fours, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult corruption badger monster, big heavy European badger standing upright on its hind legs, wedge-shaped head with a long snout, a huge monstrous mouth wide open with rows of sharp teeth, hot pink and black striped face, small round ears, grizzled grey fur, black legs and belly, huge front digging claws raised, a third pink eye open on its forehead and two more small pink eyes along the pink face stripes, fierce, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes, eyes on back, four legs --sref [LINK_STILE]
+```
+
+**Stadio 3 (da Davide, 2026-12-02):** più tasso, niente occhi sulla schiena (gli occhi in più stanno sulla faccia), in piedi sulle zampe dietro, con una bocca mostruosa spalancata.
+
+**Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, poi aperto, poi tre sulla faccia)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/tasso_occhi_1.png`, `tasso_occhi_2.png`, `tasso_occhi_3.png`; sprite in `art/sprites/`. Allo stadio 2 gli occhi in più sono venuti sulla faccia (quattro, sulle strisce), non sulla schiena: va bene così, gli occhi crescono solo sulla faccia. Lo stadio 3 è in piedi con la bocca spalancata.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadi 2 e 3: le strisce sono rosso e gli occhi arancio**, colori del Fuoco. Il rosa acceso della Corruzione c'è solo nello stadio 1.
+
+   ```text
+   Change only the colors of the face stripes and of the extra eyes: make them hot pink, like bubblegum pink, not red and not orange. Do not change anything else.
+   ```
+
+2. **Troppo scuro sul fondo scuro** (pelo quasi nero, stadi 1 e 3): nel gioco aiuta il contorno colorato degli alleati.
+
+   ```text
+   Change only the dark fur: make it dark grey instead of black. Do not change anything else.
+   ```
+
+
+---
+
+## Domande aperte
+
+- [ ] L'orda: usa solo lo stadio 1 corrotto, o anche stadi 2 e 3 (per esempio come élite)? Decide quante versioni corrotte servono.
+- [ ] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Tocca `DESIGN.md` (il roster è da 6, uno per coppia di elementi; queste linee hanno un elemento solo).
+- [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
+- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
+- [ ] Nomi delle creature.
+- [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).

@@ -291,11 +291,11 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 
 | Elemento | Regola |
 | --- | --- |
-| Dimensioni | Mostri 64×64 px, élite 96×96, boss 160×160 |
-| Palette | 32 colori fissati all'inizio, mai cambiati. Approvata da Davide il 2026-12-01, in `art/palette.hex`: 3 toni per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri |
+| Dimensioni | Sprite dei mostri 256×256 px, lisci, come li genera Midjourney (deciso da Davide il 2026-12-01: prima erano 64×64 in pixel art). A 1920×1080 un mostro è alto circa 128 px sullo schermo; 256 bastano anche per i 4K. Élite e boss in proporzione (prima 96 e 160 px, quindi circa 384 e 640) |
+| Colori | I colori originali delle immagini: gli sprite **non** si riportano più alla palette (deciso da Davide il 2026-12-01: cambiava i colori, il lilla in viola orda e il rosa in rosa Corruzione). La palette di `art/palette.hex` (3 toni per elemento, 3 per l'orda, 5 neutri) resta come riferimento dei colori degli elementi. La coerenza la tengono i prompt e `--sref` |
 | Vista | 3/4 frontale, una sola direzione, specchiata destra/sinistra |
 | Luce | Sempre dall'alto a sinistra |
-| Contorno | 1 px scuro attorno a ogni sprite |
+| Contorno | Scuro e spesso, già nell'immagine (lo chiedono i prompt) |
 | Alleati | Contorno colorato aggiunto via shader, per staccarli dall'orda |
 | Pose | Idle (2-4 frame), lancio (1), colpito (1): il resto lo animano tween e shader |
 | Effetti | Particelle e shader scritti in codice, non immagini generate |
@@ -304,7 +304,7 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 
 1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile. Per ogni mostro si genera anche la versione corrotta per l'orda, partendo dal concept carino. Prompt e lezioni delle prime prove sono in `AMBIENTAZIONE.md`.
 2. **Pose (Astra o altro tool):** dal concept scelto si generano solo le 4-6 pose della tabella.
-3. **Post-processing (script, scritto una volta):** ridimensionamento a 64 px senza smussare, riduzione alla palette fissa, contorno, esportazione dello sprite sheet. Lo script è `tools/sprite_pipeline.py` (da `art/concept/` ad `art/sprites/`): toglie sfondo, ombre e scintille staccate, porta ogni pixel al colore più vicino della palette, riduce a 64 px dando a ogni pixel il colore più frequente del suo blocco (niente colori sfumati), aggiunge il contorno e crea un'anteprima su fondo scuro per il controllo line-up.
+3. **Post-processing (script, scritto una volta):** lo script `tools/sprite_pipeline.py` (da `art/concept/` ad `art/sprites/`) toglie sfondo, ombre e pezzetti staccati e riduce l'immagine a 256 px in modo liscio, con i colori originali; crea un'anteprima su fondo scuro, anche alla grandezza che lo sprite ha sullo schermo, per il controllo line-up. Nel gioco gli sprite si disegnano lisci, con le mipmap, così rimpiccioliti non tremolano. (Fino al 2026-12-01 lo script riduceva a 64 px in pixel art e alla palette fissa: Davide l'ha tolto perché cancellava occhi e dettagli e cambiava i colori.)
 4. **Controllo line-up:** ogni mostro nuovo si guarda affiancato a tutto il roster, in gioco e in mezzo all'orda. Se stona, si rigenera.
 5. **Controllo somiglianze:** se un design ricorda un Pokémon esistente, si scarta.
 

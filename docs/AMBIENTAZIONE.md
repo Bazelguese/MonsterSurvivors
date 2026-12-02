@@ -50,6 +50,7 @@ Davide ha indicato anche *Batomon Showdown* (berrymint, 2026), autobattler di cr
 - **Contorno scuro forte attorno a ogni creatura:** la stacca da qualunque sfondo. Per noi è anche ciò che terrà leggibili i mostri in mezzo all'orda.
 - **Colori pieni e saturi, ombre semplici:** due o tre toni per colore più un punto di luce, niente sfumature morbide.
 - **Creature costruite su un animale riconoscibile più il loro elemento:** lupo, serpente, fenice, grifone, squalo, ape, falena, fungo. Ogni creatura si legge dalla sagoma.
+- **Più mostro che animale** (deciso da Davide il 2026-12-01): l'animale è il punto di partenza, non il risultato. Ogni creatura ha qualcosa che un animale vero non ha (per esempio la talpa col corpo di geode), e resta carina. Vedi `LINEE_EVOLUTIVE.md`.
 - **Sfondi semplici e chiari, con fogliame scuro in primo piano a fare da cornice:** lo sfondo non compete con le creature.
 - **Numeri del danno in un carattere pixel grosso, colorato e contornato.**
 
@@ -89,7 +90,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 
 **Concept salvati:** gli originali delle prove (2048×2048) sono in `art/concept/`: furetto, talpa, medusa, furetto corrotto, medusa corrotta, talpa corrotta, furetto evoluto, medusa evoluta, talpa evoluta. La cartella ha un file `.gdignore`, così Godot non la importa.
 
-**Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro.
+**Prova a 64 px:** le immagini ridotte a 64 px senza smussare e messe su un fondo scuro. *(Superata il 2026-12-01: gli sprite ora sono a 256 px, lisci e coi colori originali; vedi "Sprite e palette".)*
 
 - Dopo la riduzione immagini fatte in modo diverso (pixel grossi o disegno liscio) diventano coerenti tra loro.
 - A grandezza reale occhi, crepe e piccoli dettagli spariscono: contano solo sagoma e colore.
@@ -106,6 +107,7 @@ Prime prove di Davide: furetto (Fuoco), talpa (Terra), medusa (Acqua), con versi
 5. **Evoluzioni: nominare i tratti della forma base da tenere** (muso, artigli, coda). La talpa evoluta ha perso muso, naso e artigli ed è diventata un mucchio di rocce; il furetto evoluto, che ha tenuto colore e coda di fuoco, è riuscito meglio.
 6. **Parole che portano verso Pokémon esistenti:** "tentacoli a mantello" ha prodotto una medusa simile a Jellicent. Mai nomi di giochi nel prompt. Controllare ogni risultato con il controllo somiglianze.
 7. **Horror delle corrotte:** bocche aperte, denti, troppi occhi, arti storti funzionano meglio dell'aria triste (la talpa corrotta coi denti è la più riuscita, la medusa corrotta fa più tristezza che paura). Niente parole sul sangue: Midjourney le blocca e il sangue lo fanno gli effetti.
+8. **Fedeltà al prompt** (dai prompt salvati nei PNG delle prime prove): niente `--chaos` e personalizzazione (`--profile`) spenta, prompt corti con la creatura all'inizio, evoluzioni e corrotte fatte dopo la forma base e con lei come immagine di riferimento. Dettagli in `LINEE_EVOLUTIVE.md`, "Prima di generare".
 
 **Struttura del prompt che ha funzionato** (da adattare a ogni creatura):
 
@@ -117,14 +119,17 @@ Per le corrotte: `[link della versione carina] eerie corrupted [creatura], same 
 
 Le evoluzioni restano fuori dal prototipo (vedi `DESIGN.md`): queste sono solo prove di stile.
 
+**Linee evolutive:** la proposta delle 8 linee a 3 stadi (una per elemento), con i prompt pronti, è in `LINEE_EVOLUTIVE.md`. Linee provate: il lemure (Fulmine), concept in `art/concept/lemure_1.png`, `lemure_2.png`, `lemure_3.png`; la talpa-geode (Terra), in `art/concept/talpa_geode_1.png`, `talpa_geode_2.png`, `talpa_geode_3.png`; la medusa-ciclope (Acqua), in `art/concept/medusa_ciclope_1.png`, `medusa_ciclope_2.png`, `medusa_ciclope_3.png`; la lumaca-felce (Natura), in `art/concept/lumaca_felce_1.png`, `lumaca_felce_2.png`, `lumaca_felce_3.png`; la tartaruga cyborg (Metallo), in `art/concept/tartaruga_cyborg_1.png`, `tartaruga_cyborg_2.png`, `tartaruga_cyborg_3.png`; il colibrì-vortice (Aria), in `art/concept/colibri_vortice_1.png`, `colibri_vortice_2.png`, `colibri_vortice_3.png`; il furetto mascherato (Fuoco), in `art/concept/furetto_mascherato_1.png`, `furetto_mascherato_2.png`, `furetto_mascherato_3.png`; il tasso degli occhi (Corruzione), in `art/concept/tasso_occhi_1.png`, `tasso_occhi_2.png`, `tasso_occhi_3.png`.
+
 ## Sprite e palette (2026-12-01)
 
 Anticipati dalla fase 3 con l'ok di Davide; gli sprite sono nel gioco come segnaposto (vedi `DESIGN.md`, decisioni della fase 2).
 
-- **Palette (approvata da Davide il 2026-12-01, non cambia più):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
-- **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 64 px di `art/sprites/`, più un'anteprima (`_anteprima.png`) su fondo scuro, ingrandita e a grandezza reale. Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.
+- **Decisione del 2026-12-01 (Davide): niente più palette né 64 px per gli sprite.** Riportare i colori alla palette li cambiava (lilla in viola orda, rosa in rosa Corruzione, grigio chiaro in scuro) e ridurre a 64 px cancellava occhi e dettagli, mentre a 1920×1080 un mostro è alto circa 128 px sullo schermo. Gli sprite ora sono a 256 px, lisci, coi colori di Midjourney; la coerenza la tengono prompt e `--sref`.
+- **Palette (approvata da Davide il 2026-12-01; ora solo riferimento per i colori degli elementi):** `art/palette.hex`, 32 colori: 3 toni (scuro, medio, chiaro) per ognuno degli 8 elementi, 3 per l'orda viola, 5 neutri (contorno quasi nero, bianco, crema, marrone scuro, blu notte). Immagine: `art/sprites/_palette.png`. Il rosso scuro del Fuoco è cremisi, così le ombre dei mostri di Fuoco non finiscono sul rosa della Corruzione.
+- **Script:** `tools/sprite_pipeline.py` trasforma i concept di `art/concept/` negli sprite da 256 px di `art/sprites/` (toglie sfondo, ombre e pezzetti staccati; non tocca i colori), più un'anteprima (`_anteprima.png`) su fondo scuro, a 256 px e alla grandezza che lo sprite ha sullo schermo a 1080p, e `_linee.png` con i tre stadi di ogni linea evolutiva alla loro grandezza (70%, 100%, 140%). Lo lancia Claude; Davide aggiunge i concept nella cartella e chiede di rigenerare.
 - **Limiti noti:** lo script funziona con sfondi chiari e uniformi, come chiedono i prompt; le scintille staccate dal corpo spariscono; le pose (riposo, lancio, colpito) vanno ancora generate a parte. Le versioni corrotte attuali non sono viola perché generate prima della decisione.
-- **Sprite fatti:** furetto, talpa, medusa (carini), le loro versioni corrotte ed evolute: 9 in tutto.
+- **Sprite fatti:** furetto, talpa, medusa (carini), le loro versioni corrotte ed evolute; i 3 stadi di lemure, talpa-geode, medusa-ciclope lumaca-felce, tartaruga cyborg, colibrì-vortice, furetto mascherato e tasso degli occhi (`LINEE_EVOLUTIVE.md`): 33 in tutto.
 - **Direzione:** nel gioco gli sprite si specchiano per guardare verso dove vanno. La regola dei prompt è "guarda a sinistra"; uno sprite che guarda a destra (le tre talpe, generate prima della regola) ha `sprite_faces_right` acceso nei suoi dati.
 
 ## Domande aperte
