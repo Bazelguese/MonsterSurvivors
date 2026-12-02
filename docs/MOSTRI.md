@@ -52,7 +52,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
 | Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
 | Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
-| Tecnica 3 (stadio 2) | — (dalla coda in fiamme o dal ciuffo) |
+| Tecnica 3 (stadio 2) | **Frustata di coda** (Fuoco, dalla metà coda in fiamme): un arco con la coda che colpisce i nemici attorno al furetto e li respinge lontano; gli fa spazio quando è sommerso. Nel codice: l'onda che respinge della Marea |
 | Tecnica 4 (stadio 3) | — (dal mantello di fiamme o dal pizzetto) |
 | Passive | — |
 | Statistiche | — |
