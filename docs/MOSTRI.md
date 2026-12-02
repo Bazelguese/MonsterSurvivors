@@ -65,9 +65,19 @@ Ogni mostro ha **6 statistiche**, che valgono per tutto quello che fa:
 - **La ruota del Focus** (idea di Davide): si apre sui 3 mostri; scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, oppure passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo, quindi A e D sono liberi).
 - Conseguenza da tenere d'occhio giocando: ogni tecnica costa Focus, quindi con la barra vuota non si lancia nessuna tecnica.
 
+### 5. Passive: una alla volta, scelta a inizio run
+
+- Un mostro ha **una sola passiva attiva** alla volta. È un effetto sempre attivo, che non si lancia e non è una delle 6 statistiche (per esempio: "la prima tecnica di ogni raffica fa +30% di danno").
+- Ogni mostro ha **diverse passive possibili**, tutte sue (nessun altro mostro le ha). Il giocatore **ne sceglie una a inizio run**, insieme alla squadra: così lo stesso mostro si può giocare con build diverse.
+- **Con l'evoluzione la passiva può cambiare in un'altra.**
+- Niente passive dalle carte di level-up: le carte restano livello, esperienza, statistiche e tecniche (più reazioni e domatore). I "4 tratti dalle carte" del design di oggi spariscono.
+- Prende il posto del "tratto firma" di oggi.
+
+Ancora da chiarire: come cambia la passiva all'evoluzione, e quale passiva ha un mostro reclutato col patto.
+
 ## Domande ancora aperte, nell'ordine
 
-- [ ] 5. Passive: quante, cosa sono, come si ottengono. Oggi c'è 1 tratto firma più al massimo 4 "tratti" dalle carte, ma i tratti delle carte nel codice non esistono: le carte alzano solo un numero di una tecnica.
+- [ ] 5. Il seguito delle passive (sopra).
 - [ ] 6. Evoluzione: quando (a un livello? con una carta?), come, cosa cambia oltre a sprite e grandezza. Idea da tenere: l'evoluzione potenzia o trasforma una tecnica.
 - [ ] 7. Elementi: uno o due, e come si legano alle tecniche.
 
@@ -77,7 +87,8 @@ Da riportare quando le domande sono chiuse e Davide dà l'ok:
 
 - "Il roster": i 6 mostri del folklore lasciano il posto alle 8 linee.
 - "Core loop": i mostri non hanno HP (resta così); niente più "3 dei 6 mostri".
-- "Level-up": livello del mostro, esperienza per mostro, carte nuove, limite di 2 tecniche e 4 tratti.
+- "Level-up": livello del mostro, esperienza per mostro, carte nuove, limite di 2 tecniche e 4 tratti (le passive non vengono più dalle carte).
+- "Il roster" e "Core loop": il tratto firma diventa una passiva scelta a inizio run fra quelle del mostro.
 - "Obiettivo del prototipo": le evoluzioni oggi sono "fuori dal prototipo".
 - "Sistema Focus": la ruota a due livelli (prima il mostro, poi le sue tecniche), i tasti 1-3 e A/D in Focus, niente più lancio diretto fuori dal Focus coi tasti da 1 a 6.
 - "Orda, élite e patto": il patto ("al livello 1 e senza tratti") ora ha un livello del mostro a cui riferirsi.
