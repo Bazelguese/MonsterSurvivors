@@ -107,7 +107,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto (Davide, 2026-12-02). Nel codice: la radice della Driade, senza rallentamento |
 | Tecnica 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): si mira una direzione; gli artigli aprono una crepa nel terreno lungo una linea, che colpisce tutti quelli sopra |
 | Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra, dal suo geode): si mira un punto; il sasso ci cade sopra e colpisce ad area. Nel codice: la Frana |
-| Tecnica 3 (stadio 2) | — |
+| Tecnica 3 (stadio 2) | **Trivella** (Terra, dal muso a trivella): si mira un punto; la talpa scava sottoterra fin lì e riemerge sotto i nemici con un colpo forte ad area, danno doppio ai nemici già a terra; poi torna al Perimetro. Nel codice: l'Eruzione, più lo spostamento sottoterra |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
