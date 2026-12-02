@@ -186,7 +186,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Nome | — |
 | Elementi | **Solo Fulmine** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Attorno.** Batteria della squadra: un misto di danno e potenziamenti agli alleati (Davide, 2026-12-02) |
-| Movimento | — |
+| Movimento | **Stadi 1 e 2:** gira in tondo attorno al domatore. **Stadio 3:** si siede accanto al domatore a braccia aperte; quando il domatore si allontana lo raggiunge con un balzo e si risiede (Davide, 2026-12-02). Nel codice: l'orbita dell'Ondina; lo stadio 3 è nuovo |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
