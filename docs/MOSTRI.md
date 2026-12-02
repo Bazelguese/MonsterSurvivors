@@ -1,0 +1,90 @@
+# Monster Survivors — Schede dei mostri
+
+Dec 2, 2026 · @Davide
+
+Le **regole** di com'è fatto un mostro (niente HP, statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
+
+Nel codice non c'è ancora niente di questo: quando entra nel gioco è una domanda aperta in `DESIGN.md`.
+
+## La scheda
+
+| Voce | Cosa decidere |
+| --- | --- |
+| Nome | Uno per stadio (deciso da Davide il 2026-12-02): 3 nomi per linea |
+| Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
+| Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona; lo schema di movimento può cambiare con l'evoluzione, se ha senso col disegno |
+| Attacco base | Com'è fatto; usa sempre il primo elemento |
+| Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
+| Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
+| Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |
+| Profilo di crescita | Quali statistiche crescono di più a ogni livello |
+| Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
+
+Regola per tutte le linee (Davide, 2026-12-02): **ogni tecnica nasce da quello che il mostro ha in quello stadio**. Le 2 tecniche iniziali vengono dallo stadio 1, la terza da quello che compare allo stadio 2, la quarta da quello che compare allo stadio 3: la tecnica nuova si vede sullo sprite.
+
+Tutti i numeri sono segnaposto.
+
+## Le linee
+
+| Elemento | Linea | Scheda |
+| --- | --- | --- |
+| Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
+| Acqua | Medusa-ciclope | In corso |
+| Terra | Talpa-geode | — |
+| Natura | Lumaca-felce | — |
+| Aria | Colibrì-vortice | — |
+| Fulmine | Lemure catta | — |
+| Metallo | Tartaruga alligatore cyborg | — |
+| Corruzione | Tasso degli occhi | — |
+
+---
+
+## 1. Fuoco — Furetto mascherato: Scintillo, Mascardo, Fioretto (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda, poi pizzetto e mantello di fiamme; corpo sempre lungo; un bandito o un duellista).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Scintillo** (stadio 1), **Mascardo** (stadio 2), **Fioretto** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato (il più vicino è Scintilla, un mostro di Ni no Kuni II); la ricerca non è esaustiva |
+| Elementi | **Solo Fuoco**, in tutti e tre gli stadi: niente secondo elemento (Davide, 2026-12-02) |
+| Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
+| Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
+| Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
+| Bruciatura | Tutto il fuoco del furetto (tecniche e fiamme a terra) lascia una **bruciatura**: il nemico continua a bruciare per qualche secondo anche dopo esserne uscito (Davide, 2026-12-02; durata e danno segnaposto). Stato nuovo da programmare: oggi una bruciatura addosso ai nemici c'è solo con la reazione Arroventato |
+| Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
+| Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
+| Tecnica 3 (stadio 2) | **Frustata di coda** (Fuoco, dalla metà coda in fiamme): un arco con la coda che colpisce i nemici attorno al furetto e li respinge lontano; gli fa spazio quando è sommerso. Nel codice: l'onda che respinge della Marea |
+| Tecnica 4 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra |
+| Passiva stadio 1 | **Duellista**: se la tecnica del furetto è la prima della raffica in coda nel Focus, fa +X danno (X segnaposto) |
+| Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
+| Passiva stadio 2 | **Impeto ardente**: dopo uno scatto di una tecnica, o dopo il colpo diretto di una sua tecnica di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto). Non contano gli scatti del movimento normale né le fiamme a terra |
+| Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
+| Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
+| Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 5 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |
+
+---
+
+## 2. Acqua — Medusa-ciclope (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | Acqua; secondo elemento: — |
+| Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
+| Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
+| Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco e **rallenta** chi è vicino. L'attacco base rallenta e basta: la paralisi viene solo dalle tecniche (Davide, 2026-12-02). Nel codice: il colpo ad area del Golem più il rallentamento |
+| Tecnica 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e paralizza (stordisce) i nemici in un cono davanti a lei. Nel codice: lo stordimento della Nebbia |
+| Tecnica 2 (stadio 1) | **Bolla sul domatore** (Acqua): avvolge il domatore in una bolla d'acqua che blocca il danno per qualche secondo. Nel codice: lo scudo della Corteccia |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
