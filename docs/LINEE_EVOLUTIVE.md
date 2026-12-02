@@ -551,13 +551,13 @@ Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | **Un tasso vero, grande e pesante**: testa a cuneo col muso lungo, orecchie piccole, schiena grigia brizzolata, zampe e pancia nere, basso e largo |
+| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | **Un tasso vero, grande e pesante, in piedi sulle zampe dietro**: testa a cuneo col muso lungo, **bocca mostruosa spalancata** piena di denti, artigli alzati, zampe e pancia nere |
 | **Striscia rosa** | Sul muso | Dal naso lungo la testa e la schiena | Sul muso |
 | **Occhi in più** | Uno sulla fronte, **chiuso** | Quello della fronte **aperto**, più due piccoli sulla schiena | Quello della fronte e **altri due lungo le strisce del muso**: niente occhi sulla schiena |
 | **Artigli** | Zampette corte | Grandi, da scavo | Enormi |
 | **Racconto** | Ha qualcosa sulla fronte | L'occhio si apre, e non è il solo | Un vecchio tasso che guarda con troppi occhi |
 
-- **Postura in una direzione sola:** sempre basso a terra, come un tasso; cresce in larghezza.
+- **Postura in una direzione sola:** cucciolo, poi a quattro zampe, poi **in piedi** allo stadio 3 (da Davide, 2026-12-02): si alza e non torna giù.
 - **Ogni stadio cambia la sagoma** e più pezzi insieme: striscia, occhi, artigli.
 - **Colori:** pelo grigio scuro e nero, striscia e iridi degli occhi in più **rosa acceso**. **Niente viola né lilla** (l'orda) e niente strisce bianche, che con il rosa farebbero confusione. Gli alleati di Corruzione hanno anche il contorno colorato del gioco.
 - **Somiglianze da controllare:** Zigzagoon, Linoone e Obstagoon di Galar (bianchi e neri a strisce, simili a tassi e procioni).
@@ -579,10 +579,10 @@ young corruption badger monster, stocky dark grey badger, a hot pink stripe runn
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult corruption badger monster, big heavy European badger, wedge-shaped head with a long snout, hot pink and black striped face, small round ears, grizzled grey fur on its back, black legs and belly, huge front digging claws, two dark eyes, a third pink eye open on its forehead and two more small pink eyes along the pink face stripes, low wide stance, fierce, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes, eyes on back --sref [LINK_STILE]
+adult corruption badger monster, big heavy European badger standing upright on its hind legs, wedge-shaped head with a long snout, a huge monstrous mouth wide open with rows of sharp teeth, hot pink and black striped face, small round ears, grizzled grey fur, black legs and belly, huge front digging claws raised, a third pink eye open on its forehead and two more small pink eyes along the pink face stripes, fierce, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes, eyes on back, four legs --sref [LINK_STILE]
 ```
 
-**Stadio 3 (da Davide, 2026-12-02):** più tasso, niente occhi sulla schiena; gli occhi in più stanno sulla faccia.
+**Stadio 3 (da Davide, 2026-12-02):** più tasso, niente occhi sulla schiena (gli occhi in più stanno sulla faccia), in piedi sulle zampe dietro, con una bocca mostruosa spalancata.
 
 **Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, poi aperto, poi tre sulla faccia)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
 
