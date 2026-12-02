@@ -612,3 +612,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi della sfinge (Terra / Aria) generati e scelti da Davide, in `art/concept/sfinge_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: blu sulle zampe dello stadio 1; copricapo arancio acceso; ali dello stadio 3 simili a nuvole.
 - Prossimo: Acqua / Fulmine.
+
+## 2026-12-02 — Secondo giro: barracuda-railgun (Acqua / Fulmine)
+
+- Davide ha proposto un pesce unito a un'arma elettrica (anguilla con bobina di Tesla, fucile di Gauss, barracuda-railgun) al posto delle tre proposte di Claude. Sezione 11 di `docs/LINEE_EVOLUTIVE.md`: barracuda con anelli elettrici gialli come le bobine di un fucile di Gauss (due, poi una fila), e allo stadio 3 mascelle a rotaie come un railgun con una palla d'acqua e fulmine caricata in mezzo. Sempre in aria senza zampe. Somiglianze alte: Arrokuda e Barraskewda.

@@ -619,7 +619,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | --- | --- | --- | --- |
 | 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
 | 10 | Fuoco / Metallo | Arroventato | Una creatura-fucina, il metallo rovente |
-| 11 | Acqua / Fulmine | Folgorazione | I pesci elettrici, gli abissi |
+| 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
 | 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | I funghi parassiti che prendono il controllo degli insetti |
 | 14 | Aria / Natura | — | I semi del soffione, che volano grazie a un piccolo vortice d'aria |
@@ -754,6 +754,51 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 3. **Stadio 3: le ali sembrano nuvole grigio-verdi** (rischio Altaria). Facoltativo: piume azzurrine più nette.
 
+
+---
+
+## 11. Acqua / Fulmine — Barracuda-railgun (in lavorazione)
+
+### L'idea: un pesce che è un'arma elettrica
+
+Idea di Davide (2026-12-02), al posto delle tre proposte (ornitorinco, anguilla, torpedine): un pesce unito a un'arma elettrica, "un barracuda-railgun". Il barracuda vero ha il corpo lungo come un siluro e i denti a zanna, e caccia stando fermo e poi scattando di colpo. Il nostro **scatta come un proiettile sparato**:
+
+- lungo il corpo ha **anelli elettrici** come le bobine di un fucile di Gauss (le bobine si accendono una dopo l'altra e spingono il proiettile);
+- allo stadio 3 **le mascelle sono due rotaie**, come in un railgun (la corrente corre su due rotaie parallele e spara quello che c'è in mezzo), e tra le rotaie si carica una palla d'acqua e fulmine.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pesciolino tondo e paffuto | Lungo e sottile, un siluro orizzontale | Lunghissimo, con le mascelle allungate in due rotaie dritte |
+| **Acqua** | Corpo blu argentato | Corpo blu argentato | Una palla d'acqua carica tra le rotaie |
+| **Fulmine** | Due anelli gialli accesi | Una fila di anelli gialli dalla testa alla coda, scintille tra uno e l'altro | Anelli accesi e rotaie piene di scariche gialle |
+| **Racconto** | Ha appena due bobine | Una canna di fucile che nuota | Il colpo è carico |
+
+- **Sempre in aria, senza zampe**, come la medusa: è un pesce. Cresce in lunghezza.
+- **Colori:** blu argentato (l'Acqua, primo elemento), giallo per anelli e scariche (il Fulmine). **Niente rame e arancio** delle bobine vere (tirano al Fuoco), niente viola, rosa, rosso.
+- **Somiglianze da controllare, alte:** **Arrokuda e Barraskewda** sono barracuda Pokémon; quello che ci distingue sono gli anelli e le rotaie. Poi Eelektross (anguilla elettrica) e Sharpedo.
+- **Per il gioco, un'idea non decisa:** l'attacco base potrebbe essere un colpo dritto che attraversa una fila di nemici, come un railgun.
+- **Per le pose, più avanti:** da fermo gli anelli si accendono uno dopo l'altro dalla coda alla testa; il lancio è il colpo che parte dalle rotaie.
+- **Alternativa che aveva proposto Davide:** anguilla elettrica unita a una bobina di Tesla. Resta come idea se il barracuda non convince.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water lightning barracuda monster, small chubby round silvery blue fish, big round eyes, tiny pointed teeth, two glowing yellow electric rings around its body, small sparks, floating in the air, no legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water lightning barracuda monster, long slim torpedo-shaped silvery blue fish, sharp fang-like teeth, a row of glowing yellow electric coil rings all along its body from head to tail, crackling sparks between the rings, fierce eyes, floating in the air horizontally, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water lightning barracuda monster, large long silvery blue fish, its upper and lower jaws stretched forward into two long straight parallel rails crackling with yellow electricity, a glowing ball of water and lightning charged between the rails at the tip, glowing yellow coil rings along its body, fierce, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, copper, orange, purple, pink, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** gli anelli gialli si contano (due, una fila, una fila con le rotaie)? Allo stadio 3 le mascelle sono due rotaie dritte? Niente rame? Ricorda Barraskewda?
 
 ---
 
