@@ -51,7 +51,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
 | Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
 | Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
-| Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (Fuoco): il furetto scatta vicino al domatore e fa un attacco ad area attorno (dettagli da chiarire) |
+| Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
 | Tecnica 3 (stadio 2) | — (dalla coda in fiamme o dal ciuffo) |
 | Tecnica 4 (stadio 3) | — (dal mantello di fiamme o dal pizzetto) |
 | Passive | — |
