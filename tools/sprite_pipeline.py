@@ -13,19 +13,26 @@ sullo schermo: 256 px bastano anche per i 4K.
 Uso:
     python3 tools/sprite_pipeline.py art/concept art/sprites
 
+Correzioni (tools/sprite_retouch.json): per alcune immagini, prima del ritaglio,
+si cambiano dei colori (per esempio il rosso in rosa) o si cancella una parte;
+e per le immagini con parti chiare quasi uguali allo sfondo si usa un ritaglio
+"a colore". Le immagini di art/concept/ non vengono mai modificate.
+
 Serve Python 3 con Pillow e numpy. Le soglie sono nelle costanti qui sotto;
 art/palette.hex serve solo per l'immagine della palette (_palette.png).
 """
 
+import json
 import sys
 from collections import deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 PALETTE_FILE = ROOT / "art" / "palette.hex"
+RETOUCH_FILE = ROOT / "tools" / "sprite_retouch.json"
 
 SPRITE_SIZE = 256         # lato dello sprite finale (deciso da Davide il 2026-12-01)
 SCREEN_SIZE = 128         # grandezza di un mostro sullo schermo a 1920x1080, per l'anteprima
@@ -130,10 +137,116 @@ def cut_out(rgb: np.ndarray) -> np.ndarray:
     return fg
 
 
-def process(path: Path) -> Image.Image:
-    full = Image.open(path).convert("RGB")
-    small = full.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
-    fg = cut_out(np.asarray(small, dtype=np.float64))
+def rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
+    """rgb 0..1 -> h in gradi (0..360), s e v 0..1."""
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    d = mx - mn
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    h = np.zeros_like(mx)
+    m = d > 1e-9
+    rc = m & (mx == r)
+    gc = m & ~rc & (mx == g)
+    bc = m & ~rc & ~gc
+    h[rc] = ((g - b)[rc] / d[rc]) % 6
+    h[gc] = (b - r)[gc] / d[gc] + 2
+    h[bc] = (r - g)[bc] / d[bc] + 4
+    s = np.where(mx > 0, d / np.maximum(mx, 1e-9), 0)
+    return np.stack([h * 60, s, mx], -1)
+
+
+def hsv_to_rgb(hsv: np.ndarray) -> np.ndarray:
+    h, s, v = hsv[..., 0] / 60 % 6, hsv[..., 1], hsv[..., 2]
+    i = np.floor(h).astype(int)
+    f = h - i
+    p, q, t = v * (1 - s), v * (1 - s * f), v * (1 - s * (1 - f))
+    out = np.zeros(hsv.shape)
+    for k, (a, b, c) in enumerate([(v, t, p), (q, v, p), (p, v, t), (p, q, v), (t, p, v), (v, p, q)]):
+        sel = i == k
+        out[sel] = np.stack([a[sel], b[sel], c[sel]], -1)
+    return out
+
+
+def border_color(rgb: np.ndarray) -> np.ndarray:
+    """Il colore dello sfondo: la mediana dei pixel lungo il bordo dell'immagine."""
+    e = max(4, rgb.shape[0] // 50)
+    edge = np.concatenate([rgb[:e].reshape(-1, 3), rgb[-e:].reshape(-1, 3),
+                           rgb[:, :e].reshape(-1, 3), rgb[:, -e:].reshape(-1, 3)])
+    return np.median(edge, axis=0)
+
+
+def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
+    if not ops:
+        return full
+    """Applica le correzioni di colore di sprite_retouch.json (vedi la spiegazione nel file)."""
+    rgb = np.asarray(full, dtype=np.float64) / 255
+    hsv = rgb_to_hsv(rgb)
+    bg = border_color(rgb)
+    h, w = rgb.shape[:2]
+    for op in ops:
+        sel = np.ones((h, w), dtype=bool)
+        if "hue" in op:
+            lo, hi = op["hue"]
+            sel &= (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi) if lo <= hi else (hsv[..., 0] >= lo) | (hsv[..., 0] <= hi)
+        for key, idx in (("sat", 1), ("val", 2)):
+            if key in op:
+                sel &= (hsv[..., idx] >= op[key][0]) & (hsv[..., idx] <= op[key][1])
+        if "box" in op:
+            x0, y0, x1, y1 = op["box"]
+            box = np.zeros((h, w), dtype=bool)
+            box[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = True
+            sel &= box
+        if op.get("erase"):
+            rgb[sel] = bg
+            hsv[sel] = rgb_to_hsv(bg[None, None, :])[0, 0]
+            continue
+        part = hsv[sel]
+        if "set_hue" in op:
+            part[:, 0] = op["set_hue"]
+        if "set_sat" in op:
+            part[:, 1] = op["set_sat"]
+        part[:, 1] = np.clip(part[:, 1] * op.get("sat_mul", 1.0), 0, 1)
+        part[:, 2] = np.clip(part[:, 2] * op.get("val_mul", 1.0) + op.get("val_add", 0.0), 0, 1)
+        if "val_curve" in op:  # luminosita' rimappata per punti: [[prima, dopo], ...]
+            xs, ys = zip(*op["val_curve"])
+            part[:, 2] = np.interp(part[:, 2], xs, ys)
+        hsv[sel] = part
+        rgb[sel] = hsv_to_rgb(part[None])[0]
+    return Image.fromarray((np.clip(rgb, 0, 1) * 255).round().astype(np.uint8), "RGB")
+
+
+def cut_by_color(full: Image.Image, threshold: float, erode: int) -> np.ndarray:
+    """Ritaglio "a colore", per le immagini con parti chiare quasi uguali allo sfondo:
+    e' sfondo tutto cio' che, partendo dal bordo, resta entro `threshold` dal suo colore
+    (misurato su un'immagine ridotta e ammorbidita, cosi' il rumore pesa meno)."""
+    small = full.resize((WORK_SIZE, WORK_SIZE), Image.BOX).filter(ImageFilter.GaussianBlur(1.2))
+    a = np.asarray(small, dtype=np.float64)
+    dist = np.sqrt(((a - border_color(a)) ** 2).sum(-1))
+    labels, _ = components(dist < threshold)
+    border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+    fg = ~np.isin(labels, border[border > 0])
+    for _ in range(erode):
+        fg &= ~grow(~fg, 1)
+    flabels, n = components(fg)
+    if n:
+        areas = np.bincount(flabels.ravel())[1:]
+        keep = np.nonzero(areas >= MIN_PART * areas.max())[0] + 1
+        fg = np.isin(flabels, keep)
+    return fg
+
+
+def process(path: Path, rules: dict) -> Image.Image:
+    original = Image.open(path).convert("RGB")
+    ops = rules.get("colors", [])
+    # Il ritaglio si decide sull'originale (con le sole cancellazioni): cosi' un colore
+    # schiarito che somiglia allo sfondo non viene tolto insieme a lui.
+    shape = retouch(original, [op for op in ops if op.get("erase")])
+    full = retouch(original, ops)
+    cut = rules.get("cut")
+    if cut and cut.get("mode") == "color":
+        fg = cut_by_color(shape, cut.get("threshold", 6), cut.get("erode", 1))
+    else:
+        small = shape.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
+        fg = cut_out(np.asarray(small, dtype=np.float64))
     # La maschera trovata a 512 px torna alla grandezza dell'originale.
     mask = Image.fromarray((fg * 255).astype(np.uint8), "L").resize(full.size, Image.NEAREST)
     rgba = full.convert("RGBA")
@@ -219,9 +332,15 @@ def palette_sheet(palette: np.ndarray) -> Image.Image:
 def main() -> None:
     src, dst = Path(sys.argv[1]), Path(sys.argv[2])
     dst.mkdir(parents=True, exist_ok=True)
+    all_rules = json.loads(RETOUCH_FILE.read_text()) if RETOUCH_FILE.exists() else {}
+    only = set(sys.argv[3:])  # facoltativo: rifai solo questi file (nomi senza .png)
     sprites = []
     for path in sorted(src.glob("*.png")):
-        sprite = process(path)
+        if only and path.stem not in only:
+            sprite = Image.open(dst / path.name).convert("RGBA") if (dst / path.name).exists() else process(path, all_rules.get(path.stem, {}))
+            sprites.append((path.stem, sprite))
+            continue
+        sprite = process(path, all_rules.get(path.stem, {}))
         sprite.save(dst / path.name)
         sprites.append((path.stem, sprite))
         print("fatto:", path.name)

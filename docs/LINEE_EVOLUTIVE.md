@@ -60,7 +60,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); restano i ritocchi.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); i ritocchi di colore li fa lo script (vedi "Ritocchi fatti dallo script", in fondo), restano quelli di forma.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -933,7 +933,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 14. Aria / Natura — Leone dente di leone (stadio 3 da rifare)
+## 14. Aria / Natura — Leone dente di leone (fatta)
 
 ### L'idea: il "dente di leone" diventa un leone
 
@@ -979,7 +979,7 @@ adult air nature lion monster, large majestic lion with a leafy green body, a hu
 
 Generate da Davide: `art/concept/leone_1.png`, `leone_2.png`, `leone_3.png`; sprite in `art/sprites/`. Cucciolo col bocciolo, leone col soffione, leone che ruggisce coi semi nel vento.
 
-**Stadio 3 da rigenerare:** la criniera è bianco-lilla quasi identica allo sfondo (238 contro 233 su 255) e il vento interrompe il contorno scuro, quindi lo script la toglie insieme allo sfondo: nello sprite il leone resta senza testa. Nessun ritaglio automatico può separarle. Si rigenera con la criniera **azzurrina** (il colore dell'Aria) e il contorno scuro chiuso tutto attorno; il vento si farà con gli effetti del gioco.
+**Stadio 3, sistemato dallo script (2026-12-02), non serve più rigenerarlo:** la criniera è bianco-lilla quasi identica allo sfondo (238 contro 233 su 255) e il vento interrompe il contorno scuro, quindi il ritaglio normale la toglieva insieme allo sfondo e il leone restava senza testa. Ora per questa immagine lo script usa un ritaglio "a colore" (vedi "Ritocchi fatti dallo script", in fondo) e la testa c'è. Se si volesse comunque rigenerarlo, con la criniera **azzurrina** (il colore dell'Aria) e il contorno scuro chiuso tutto attorno, il prompt è questo:
 
 ```text
 adult air nature lion monster, large majestic lion with a leafy green body, a huge pale sky-blue dandelion seed globe mane with a thick dark outline all around it, a few white seeds flying off its mane, jagged toothed green leaves like a ruff on its chest and legs, roaring, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
@@ -987,7 +987,7 @@ adult air nature lion monster, large majestic lion with a leafy green body, a hu
 
 **Regola per tutte le linee:** niente parti grandi bianche o grigio chiaro senza contorno scuro, perché lo sfondo dei prompt è grigio chiaro.
 
-Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco).
+Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco). Fatto dallo script (2026-12-02).
 
 ```text
 Change only the red outline around the white mane: make it dark green or dark grey. Do not change anything else.
@@ -1121,6 +1121,39 @@ Da sapere e da ritoccare:
 
 ---
 
+## Ritocchi fatti dallo script (2026-12-02)
+
+Davide ha chiesto di farli senza passare da ChatGPT. **I colori si possono cambiare con lo script, le forme no.** Le immagini di `art/concept/` restano quelle di Midjourney: le correzioni sono scritte in `tools/sprite_retouch.json` e `tools/sprite_pipeline.py` le applica ogni volta che rifà gli sprite. Per toglierne una basta cancellarla da quel file e rifare gli sprite. Il ritaglio si decide sempre sull'immagine originale, così un colore schiarito non viene scambiato per sfondo.
+
+**Fatti** (29 sprite):
+
+| Linea | Correzione |
+|---|---|
+| Leone | stadio 3: ritaglio "a colore", la criniera chiara resta; stadio 2: bordo rosso della criniera verde scuro |
+| Talpa-geode | stadio 1: zampe e naso rosa spento; stadio 3: corpo da blu a ocra e marrone, crepe rosse e arancioni marrone scuro |
+| Medusa-ciclope | stadio 2: bordi rosa azzurro chiaro (il ritocco delle ombre degli stadi 1 e 3 non serve più) |
+| Lumaca-felce | stadi 2 e 3: occhi crema con pupilla marrone, come lo stadio 1 |
+| Colibrì-vortice | stadio 3: ombre lilla del corpo e del vento azzurrine |
+| Lemure | stadio 2: pelo grigio scuro schiarito |
+| Tartaruga cyborg | stadi 1, 2, 3: schiariti (il contorno resta nero); stadio 3: bocca grigio scuro, artigli grigio chiaro |
+| Furetto mascherato | stadio 2: ombre lilla del pelo beige; stadio 3: ombre grigio-azzurre beige |
+| Tasso degli occhi | stadi 2 e 3: strisce e occhi rosa acceso; stadi 1 e 3: pelo nero schiarito a grigio scuro |
+| Falena | stadi 1 e 2: corpo schiarito; stadio 3: bianco lilla degli occhi sulle ali crema |
+| Sfinge | stadio 1: zampe e ombre blu ocra; stadi 2 e 3: copricapo arancio color sabbia |
+| Barracuda-railgun | stadio 2: anelli rame giallo acceso |
+| Coniglio | stadio 3: occhi, sorriso, artigli e pungiglione rosa acceso |
+| Lombrico-folgorite | stadio 2: pozza azzurra tolta; stadio 3: vetro arancio e rosso color sabbia e giallo |
+| Squalo martello-incudine | stadio 1: piastre malva grigio acciaio; stadio 3: occhi rossi azzurri |
+
+**Da fare ancora, perché cambiano la forma** (rigenerare con Midjourney o ritoccare con ChatGPT, con le richieste scritte nelle sezioni delle linee):
+
+- **Furetto, stadi 2 e 3:** il ciuffo è di fuoco invece che di pelo. Il più importante: è una decisione di Davide non rispettata.
+- **Lemure, stadio 3:** la faccia nera. Non si schiarisce col colore perché è dello stesso nero del contorno: lo script schiarirebbe anche quello.
+- **Lemure:** la scintilla allo stadio 1 (manca) e allo stadio 2 (piccola); facoltativo, la palla di scintille dello stadio 3.
+- **Talpa-geode, stadi 2 e 3:** stessa sagoma; più avanti.
+- Facoltativi: tentacoli d'acqua della medusa (stadio 3), quattro ali del colibrì (stadio 2), tartaruga dello stadio 1 meno cyborg, ali della sfinge meno a nuvola (stadio 3), zampe e fiamma a giglio dello scarabeo.
+- Non ritoccato: lo scarabeo è molto scuro, ma le sue parti roventi si leggono; se serve si schiarisce come la tartaruga.
+
 ## Domande aperte
 
 - [x] Le linee diventano il nuovo roster? **Sì**, tutte e 16 (Davide, 2026-12-02). Restano da fare kit, ruoli e zone di ognuna.
@@ -1130,5 +1163,6 @@ Da sapere e da ritoccare:
 - [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
 - [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
-- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma); lo stadio 3 del leone da rigenerare.
+- [x] I ritocchi di colore e lo stadio 3 del leone: **fatti dallo script** (2026-12-02), vedi "Ritocchi fatti dallo script".
+- [ ] I ritocchi di forma (elenco in "Ritocchi fatti dallo script"): da rigenerare o da fare con ChatGPT o un altro programma; quasi tutti facoltativi.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).

@@ -690,3 +690,8 @@ Decisioni di Davide per la fase 2:
 - Le 16 linee evolutive sono il nuovo roster; l'orda usa tutti e tre gli stadi; lo shader della corruzione copre le fattezze (resta la sagoma); i nomi li decide Davide a parte. Scritto in `docs/DESIGN.md` (nota sul roster, orda, domande aperte), `docs/AMBIENTAZIONE.md` e `docs/LINEE_EVOLUTIVE.md`.
 - Non toccato il codice: i 6 mostri segnaposto restano finché non si fanno kit, ruoli e zone delle nuove linee. Aperto: se resta il dettaglio del colore dell'elemento sui nemici coperti dallo shader; come funzionano le evoluzioni nel gioco.
 - Poi, da Davide: con lo shader che copre le fattezze, il dettaglio del colore dell'elemento sui nemici resta. Scritto nei tre documenti.
+
+## 2026-12-02 — Ritocchi di colore fatti dallo script
+
+- Davide ha chiesto di fare i ritocchi senza ChatGPT. `tools/sprite_pipeline.py` ora legge `tools/sprite_retouch.json`: per ogni immagine cambia i colori scelti (tinta, saturazione, luminosità, eventualmente in un riquadro) o cancella una parte, prima di fare lo sprite; i concept restano intatti. Fatti 29 sprite (elenco in `LINEE_EVOLUTIVE.md`, "Ritocchi fatti dallo script"). Lo stadio 3 del leone ora ha la testa grazie a un ritaglio "a colore" e non va più rigenerato. Gli altri sprite sono identici a prima (controllato pixel per pixel); progetto ricaricato in Godot e tutte le scene avviate senza errori.
+- Aperto: i ritocchi di forma (ciuffo di fuoco del furetto, faccia nera e scintille del lemure, sagoma della talpa-geode 2 e 3, più alcuni facoltativi) vanno rigenerati.
