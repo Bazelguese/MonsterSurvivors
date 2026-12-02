@@ -628,5 +628,6 @@ Decisioni di Davide per la fase 2:
 
 - Fatto, con Davide, la terza scheda in `docs/MOSTRI.md`: Perimetro, imboscata dal sottosuolo; da cucciolo cammina lungo il bordo, dallo stadio 2 ci scava sotto (striscia di terra smossa); Spuntone sotto il nemico più vicino; 4 tecniche (Colpo d'artigli in linea, Sasso lanciato, Trivella, Pioggia di cristalli); 6 passive (Spuntoni a grappolo, Terreno franoso, Riemersione, Scavo rapido, Occhi aperti, Schegge); solo Terra; stadio 2 al livello 5, stadio 3 con N frammenti di cristallo raccolti o al livello 12, da sola; nomi Ciottolo, Scavino, Drusore.
 - Regola nuova, scritta anche in `DESIGN.md`: le 8 linee hanno un elemento solo; il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
-- Aperto: statistiche e profilo di crescita della talpa da confermare; codice nuovo per oggetti da raccogliere (frammenti), movimento sottoterra, mine e schegge; le altre 5 linee.
+- Statistiche e profilo di crescita confermati da Davide.
+- Aperto: codice nuovo per oggetti da raccogliere (frammenti), movimento sottoterra, mine e schegge; le altre 5 linee.
 

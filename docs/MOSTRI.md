@@ -32,8 +32,8 @@ Tutti i numeri sono segnaposto.
 | --- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
-| Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore (statistiche da confermare) |
-| Natura | Lumaca-felce | — |
+| Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
+| Natura | Lumaca-felce | In corso |
 | Aria | Colibrì-vortice | — |
 | Fulmine | Lemure catta | — |
 | Metallo | Tartaruga alligatore cyborg | — |
@@ -117,7 +117,31 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
 | Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
 | Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
-| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 (proposta, da confermare) |
-| Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco (proposta, da confermare) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
+
+---
+
+## 4. Natura — Lumaca-felce (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che si srotola: spirale stretta, uncino, ventaglio di fronde; corpo a foglia con le venature, dalla lumaca di mare *Elysia chlorotica*; occhi grandi sulle antenne, che si allungano e mettono foglioline; dallo stadio 2 balze di foglia ondulate sui fianchi; sempre bassa e strisciante; stadio 3 "un piccolo bosco che cammina").
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | **Solo Natura** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
 
