@@ -75,7 +75,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | --- | --- |
 | Nome | — |
 | Elementi | Acqua; secondo elemento: — |
-| Ruolo e zona | — |
+| Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | — |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
