@@ -165,7 +165,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Tecnica 2 (stadio 1) | **Frenesia d'ali** (nome provvisorio, Aria, dalle ali che battono velocissime): senza mira; per X secondi la Raffica parte molto più spesso (X e quanto, segnaposto; Davide, 2026-12-02) |
 | Tecnica 3 (stadio 2) | **Colpo al cuore** (Aria, dal becco-ago): si mira un nemico; un colpo d'ago su un solo bersaglio, con danno enorme, doppio sugli élite |
 | Tecnica 4 (stadio 3) | **Tempesta di aghi** (Aria, dall'anello di ali): senza mira; per qualche secondo spara aghi a tutti i nemici nel suo raggio, uno dopo l'altro (durata e numero segnaposto) |
-| Passive stadio 1 | — |
+| Passiva stadio 1 | **Mira lontana**: i suoi colpi fanno più danno quanto più il bersaglio è lontano |
+| Passiva stadio 1 | **Preda**: ogni volta che colpisce lo stesso nemico, i colpi successivi su di lui fanno un po' di più (quanto e fino a dove, segnaposto) |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
