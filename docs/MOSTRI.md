@@ -135,7 +135,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Movimento | **A spirale** dentro il Campo: gira attorno al domatore allargandosi e stringendosi, come la sua felce. **Lascia sempre una scia di rovi** dove passa, che resta qualche secondo (Davide, 2026-12-02). Serve codice nuovo per la spirale |
 | Attacco base | **La scia di rovi**: i rovi che lascia muovendosi feriscono chi ci passa sopra; non ha un altro attacco (Davide, 2026-12-02). Per l'All-Out conta il danno dei rovi. Nel codice: il terreno ardente della Colata, lasciato dal movimento |
 | Tecnica 1 (stadio 1) | **Slancio** (Natura): senza mira; per X secondi la sua velocità di movimento triplica, e la scia di rovi copre molto più campo (X segnaposto; Davide, 2026-12-02) |
-| Tecnica 2 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | **Srotolata** (nome provvisorio, Natura, dalla felce a spirale): senza mira; la felce si srotola di colpo tutto attorno a lei, colpisce e spinge via i nemici (Davide, 2026-12-02). Nel codice: l'onda che respinge della Marea, in cerchio |
 | Tecnica 3 (stadio 2) | — |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
