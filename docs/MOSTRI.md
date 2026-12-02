@@ -142,7 +142,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Passiva stadio 1 | **Scia lunga**: i rovi della scia durano il doppio |
 | Passiva stadio 2 | **Radici profonde**: i nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via |
 | Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
+| Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
