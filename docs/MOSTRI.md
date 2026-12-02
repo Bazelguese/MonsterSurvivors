@@ -59,7 +59,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
 | Passiva stadio 2 | **Impeto ardente**: dopo uno scatto di una tecnica, o dopo il colpo diretto di una sua tecnica di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto). Non contano gli scatti del movimento normale né le fiamme a terra |
 | Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
+| Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, lui prende danno pari al 10% della sua vita massima, e lo stesso danno arriva ai nemici attorno a lui (dettagli da chiarire) |
 | Statistiche | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
