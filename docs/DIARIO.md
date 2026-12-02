@@ -659,3 +659,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi del lombrico (Fulmine / Terra) generati e scelti da Davide, in `art/concept/lombrico_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: pozza azzurra sotto lo stadio 2 (resta nello sprite); vetro arancio-rosso allo stadio 3.
 - Prossimo: Metallo / Acqua.
+
+## 2026-12-02 — Secondo giro: squalo martello-incudine (Metallo / Acqua)
+
+- Scelta di Davide tra quattro proposte (squalo martello, granchio blindato, paguro del relitto, canocchia). Sezione 16 di `docs/LINEE_EVOLUTIVE.md`: la testa a T dello squalo martello (che il martello grande usa per schiacciare le razze sul fondo) diventa un martello d'acciaio e poi un'incudine; sempre in aria, occhi alle punte della testa. Grigio acciaio e blu, niente ruggine. Somiglianze da controllare: Garchomp, Gible, Sharpedo. Con questa le 8 linee del secondo giro hanno tutte la loro idea.
