@@ -29,7 +29,7 @@ Tutti i numeri sono segnaposto.
 | Elemento | Linea | Scheda |
 | --- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
-| Acqua | Medusa-ciclope | — |
+| Acqua | Medusa-ciclope | In corso |
 | Terra | Talpa-geode | — |
 | Natura | Lumaca-felce | — |
 | Aria | Colibrì-vortice | — |
@@ -64,3 +64,27 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 5 |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |
+
+---
+
+## 2. Acqua — Medusa-ciclope (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | Acqua; secondo elemento: — |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
