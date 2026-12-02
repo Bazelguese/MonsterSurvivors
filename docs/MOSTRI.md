@@ -221,7 +221,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Tecnica 4 (stadio 3) | **Dominio minerale** (Metallo, dalla cupola di punte): la zona attorno a lei si riempie di punte di metallo che si alzano dal terreno e feriscono tutti i nemici, con sanguinamento; se un nemico muore, quelli vicini diventano **terrorizzati** e scappano sia dall'esca-luce sia dal domatore (Davide, 2026-12-02). Si terrorizzano i nemici vicini a un nemico ucciso dalle punte. Un nemico terrorizzato per X secondi scappa e basta: non attacca (X segnaposto). Serve codice nuovo: lo stato "terrorizzato" |
 | Passiva stadio 1 | **Più tagliole**: può tenere 5 tagliole a terra invece di 3 |
 | Passiva stadio 1 | **Guscio a punte**: i nemici che la toccano prendono danno |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Carica e tagliola**: dove finisce la Carica d'acciaio lascia una tagliola a terra, che conta nel limite |
+| Passiva stadio 2 | **Tagliola ampia** (nome provvisorio): quando una tagliola scatta, afferra tutti i nemici in una zona attorno a sé, non uno solo (Davide, 2026-12-02; grandezza della zona segnaposto) |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
