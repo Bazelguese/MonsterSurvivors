@@ -618,7 +618,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | # | Coppia (primo / secondo) | Reazione del design | Spunto da cui partire (da verificare prima delle proposte) |
 | --- | --- | --- | --- |
 | 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
-| 10 | Fuoco / Metallo | Arroventato | Una creatura-fucina, il metallo rovente |
+| 10 | Fuoco / Metallo | Arroventato | Lo scarabeo cacciaincendi (scelta di Davide) |
 | 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
 | 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | I funghi parassiti che prendono il controllo degli insetti |
@@ -813,6 +813,49 @@ Da sapere e da ritoccare:
    Change only the rings around the body: make them bright glowing yellow with small sparks, not copper or dark gold. Do not change anything else.
    ```
 
+
+---
+
+## 10. Fuoco / Metallo — Scarabeo cacciaincendi (in lavorazione)
+
+### L'idea: lo scarabeo che corre verso il fuoco
+
+Scelto da Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Lo **scarabeo dei fuochi** (*Melanophila*) esiste: ha sensori che sentono il calore degli incendi a chilometri di distanza (uno studio del 1998 stimava 12 km per un incendio di 10 ettari), perché le sue larve crescono solo nel legno appena bruciato. Fa parte della famiglia chiamata degli "scarabei metallici", per la corazza lucida. Il nostro **corre verso il fuoco e se lo tiene dentro**: la corazza di metallo diventa rovente, poi si apre come la porta di una fornace.
+
+È la reazione **Arroventato** (Fuoco + Metallo) fatta mostro.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Tondo e piccolo, a terra | Più alto sulle sei zampe, corazzato | Largo: le elitre (le ali dure) aperte come porte di una fornace, ali di metallo spiegate |
+| **Metallo** | Guscio d'acciaio scuro lucido | Armatura d'acciaio | Armatura con giunture di metallo fuso |
+| **Fuoco** | Due macchie arancio sui fianchi: i sensori del calore | Bordi della corazza roventi, sensori accesi | Fuoco dentro la corazza aperta, ali di metallo arroventato |
+| **Racconto** | Sente un incendio lontano | Ci corre dentro e si scalda | È lui la fornace |
+
+- **Postura in una direzione sola:** a terra, poi alto sulle zampe, poi con le ali aperte.
+- **Colori:** acciaio grigio scuro (il Metallo), arancio e rosso del metallo rovente (il Fuoco, primo elemento). **Niente verde** (i veri scarabei metallici sono spesso verdi iridescenti: è il colore della Natura), niente giallo, blu, viola, rosa.
+- **Niente corno e niente pinze**, per stare lontano dagli scarabei Pokémon.
+- **Somiglianze da controllare:** Heracross e Pinsir (corno, pinze), Scizor (insetto d'acciaio rosso), Volcarona (insetto di fuoco), Durant (formica d'acciaio), Sizzlipede e Centiskorch.
+- **Per le pose, più avanti:** da fermo le macchie dei sensori pulsano; il lancio è la corazza che si apre e sputa calore.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire metal beetle monster, small round beetle with a polished dark steel shell, two glowing orange heat-sensor spots on its sides, two short feathery antennae, big round curious eyes, six tiny legs, standing on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire metal beetle monster, bigger armored beetle standing high on six legs, its steel shell glowing red-hot along the edges like heated metal, two bright orange heat-sensor spots on its sides, long antennae, sharp eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire metal beetle monster, large armored beetle, its steel wing covers wide open like furnace doors showing fire inside, glowing red-hot metal wings spread out, molten orange seams across its armor, fierce glowing eyes, standing on six strong legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il metallo si scalda da uno stadio all'altro (scuro, bordi roventi, fornace aperta)? Si vedono le due macchie dei sensori? Niente corno, niente pinze, niente verde? Ricorda Scizor o Heracross?
 
 ---
 

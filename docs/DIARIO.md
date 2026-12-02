@@ -621,3 +621,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi del barracuda (Acqua / Fulmine) generati e scelti da Davide, in `art/concept/barracuda_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: stadi 2 e 3 lunghi e sottili, a schermo sembrano più piccoli (da compensare con `sprite_size` quando entreranno nel gioco); anelli color rame allo stadio 2.
 - Prossimo: Fuoco / Metallo.
+
+## 2026-12-02 — Secondo giro: scarabeo cacciaincendi (Fuoco / Metallo)
+
+- Scelta di Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Sezione 10 di `docs/LINEE_EVOLUTIVE.md`: dallo scarabeo dei fuochi vero (sente gli incendi a chilometri); guscio d'acciaio con due macchie-sensore, poi armatura dai bordi roventi, poi elitre aperte come porte di una fornace con ali di metallo arroventato. Niente corno, pinze, verde. Somiglianze da controllare: Heracross, Pinsir, Scizor, Volcarona, Durant.
