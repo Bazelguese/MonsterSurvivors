@@ -1132,6 +1132,8 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 | Tasso 2, leone 1, coniglio 3, lumaca-felce 3, sfinge 3, barracuda 3, talpa evoluta, talpa corrotta | zone di sfondo chiuse dentro la creatura (fra una zampa e la pancia, fra due fulmini) restavano nello sprite | per tutti gli sprite: i buchi chiusi del colore dello sfondo, anche piccoli, si tolgono insieme alla loro sfumatura chiara |
 | Lemure 2 | la cresta di pelo chiaro, senza contorno, era tolta come sfondo | per questa immagine lo script riprende le parti chiare senza contorno che non stanno all'altezza dei piedi (lì c'è l'ombra) |
 | Squalo 2 | i getti d'acqua chiari erano tolti come sfondo | come il lemure 2 |
+| Scarabeo 3, coniglio 3, sfinge 2, sfinge 3 | spazi bianchi di sfondo rimasti, segnati da Davide (fra antenna e ala, sulla gamba, fra le zampe) | tolti con l'eccezione "clear" (zone chiare da togliere, con un riquadro dove serve) |
+| Sfinge 3 | gli sbuffi di sabbia vicino alla coda e alla zampa dietro, segnati da Davide, erano tolti | ripresi come la cresta del lemure 2; per questa immagine nessuna zona è presa per ombra a terra (non ne ha) |
 | Leone 3 | la criniera, quasi del colore dello sfondo, era tolta | ritaglio "a colore" (già dal 2026-12-02) |
 | Lombrico 2 | la pozza azzurra sotto il corpo restava | la pozza si cancella prima del ritaglio (è terreno, non creatura) |
 

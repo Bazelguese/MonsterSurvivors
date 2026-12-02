@@ -108,7 +108,8 @@ def components(mask: np.ndarray) -> tuple[np.ndarray, int]:
     return labels, n
 
 
-def cut_out(rgb: np.ndarray, recover_body: bool = False) -> np.ndarray:
+def cut_out(rgb: np.ndarray, recover_body: bool = False, shadow_band: float = SHADOW_BAND,
+            shadow_under: float = SHADOW_UNDER) -> np.ndarray:
     """Restituisce la maschera della creatura (True = creatura).
     recover_body: riprende le parti chiare senza contorno prese per sfondo (solo per le immagini
     indicate in sprite_retouch.json, perche' su altre riprenderebbe pezzi d'ombra e polvere)."""
@@ -171,13 +172,13 @@ def cut_out(rgb: np.ndarray, recover_body: bool = False) -> np.ndarray:
             ys, xs = np.nonzero(zone)
             if ys.min() == 0 or xs.min() == 0 or ys.max() == h - 1 or xs.max() == w - 1:
                 continue
-            if ys.max() >= feet - SHADOW_BAND * (feet - top):
+            if ys.max() >= feet - shadow_band * (feet - top):
                 continue
             # L'ombra sta sotto la creatura: nelle sue colonne, sotto di lei, non c'e' piu' corpo.
             cols = np.unique(xs)
             low = np.array([ys[xs == x].max() for x in cols])
             under = np.array([fg[y + 1:, x].any() for x, y in zip(cols, low)])
-            if under.mean() < SHADOW_UNDER:
+            if under.mean() < shadow_under:
                 continue
             body |= zone
         fg |= grow(body, 2) & bg & (dist > BODY_MIN_DIST / 2)
@@ -307,7 +308,7 @@ def _zones(labels: np.ndarray, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
     return [(ys[cuts[i]:cuts[i + 1]], xs[cuts[i]:cuts[i + 1]]) for i in range(n)]
 
 
-def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray) -> Image.Image:
+def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray, clear: list[dict] = ()) -> Image.Image:
     """Riporta la maschera trovata a 512 px sull'immagine grande e ne rifinisce il bordo li':
     nella fascia del bordo ogni pixel e' trasparente, pieno o a meta' secondo quanto somiglia
     allo sfondo, e il colore dei pixel a meta' si ripulisce dallo sfondo (niente alone chiaro)."""
@@ -328,14 +329,23 @@ def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray) -> Image.
     # Tasche di sfondo rimaste fra il contorno scuro (fra due foglie, fra le gambe): trasparenti.
     # Una parte chiara del corpo (piume, criniera) confina col resto del corpo, non solo col contorno.
     dark = (big @ np.array([0.299, 0.587, 0.114])) / 255 <= BG_MIN_LUMA
+    # Le eccezioni "clear" di sprite_retouch.json tolgono anche le zone chiare indicate a mano
+    # (quelle che non sono chiuse solo dal contorno): max_dist e, se c'e', il riquadro box.
+    h, w = dist.shape
     labels, n = components((alpha > 0.5) & (dist < POCKET_RIM))
     for i, (ys, xs) in enumerate(_zones(labels, n)):
-        if len(ys) < POCKET_MIN or dist[ys, xs].mean() >= POCKET_DIST:
+        if len(ys) < POCKET_MIN:
+            continue
+        mean = dist[ys, xs].mean()
+        cy, cx = ys.mean() / h, xs.mean() / w
+        forced = any(mean < c["max_dist"] and ("box" not in c or (c["box"][0] <= cx <= c["box"][2]
+                     and c["box"][1] <= cy <= c["box"][3])) for c in clear)
+        if mean >= POCKET_DIST and not forced:
             continue
         y0, y1, x0, x1 = max(ys.min() - 4, 0), ys.max() + 5, max(xs.min() - 4, 0), xs.max() + 5
         zone = labels[y0:y1, x0:x1] == i + 1
         ring = grow(zone, 3) & ~zone & (alpha[y0:y1, x0:x1] > 0.5)
-        if ring.any() and dark[y0:y1, x0:x1][ring].mean() >= POCKET_DARK:
+        if forced or (ring.any() and dark[y0:y1, x0:x1][ring].mean() >= POCKET_DARK):
             around = grow(zone, 3)
             soft = np.clip((dist[y0:y1, x0:x1] - EDGE_CLEAR) / (EDGE_SOLID - EDGE_CLEAR), 0, 1)
             alpha[y0:y1, x0:x1] = np.where(around, np.minimum(alpha[y0:y1, x0:x1], soft), alpha[y0:y1, x0:x1])
@@ -359,8 +369,10 @@ def process(path: Path, rules: dict) -> Image.Image:
         fg = cut_by_color(shape, cut.get("threshold", 6), cut.get("erode", 1))
     else:
         small = shape.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
-        fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut and cut.get("recover_body")))
-    rgba = refine_edge(shape, full, fg)
+        cut = cut or {}
+        fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut.get("recover_body")),
+                     cut.get("shadow_band", SHADOW_BAND), cut.get("shadow_under", SHADOW_UNDER))
+    rgba = refine_edge(shape, full, fg, rules.get("clear", []))
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
