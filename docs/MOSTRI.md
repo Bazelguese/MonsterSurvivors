@@ -32,7 +32,7 @@ Tutti i numeri sono segnaposto.
 | --- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
-| Terra | Talpa-geode | In corso |
+| Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore (statistiche da confermare) |
 | Natura | Lumaca-felce | — |
 | Aria | Colibrì-vortice | — |
 | Fulmine | Lemure catta | — |
@@ -96,13 +96,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 
 ---
 
-## 3. Terra — Talpa-geode (in corso)
+## 3. Terra — Talpa-geode: Ciottolo, Scavino, Drusore (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode; stadio 1 talpa pelosa col suo geode, muso a punta e zampe rosa; stadio 2 geode sulla schiena come uno scudo, muso a trivella, artigli con le punte di pietra; stadio 3 tutta chiusa in un geode con la corona di cristalli, la trivella è tutta la faccia, pale di pietra, occhi aperti e agguerriti). Sempre bassa a terra: vive scavando.
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Ciottolo** (stadio 1), **Scavino** (stadio 2), **Drusore** (stadio 3, dalla "drusa", la crosta di cristalli dentro un geode). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Terra**, in tutti e tre gli stadi (Davide, 2026-12-02) |
 | Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma sottoterra: si vede una striscia di terra smossa che avanza, e lo sprite spunta quando esce (Davide, 2026-12-02). Nel codice: il movimento della Kitsune |
@@ -117,7 +117,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
 | Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
 | Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 (proposta, da confermare) |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco (proposta, da confermare) |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
 
