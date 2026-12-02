@@ -12,7 +12,7 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 | --- | --- |
 | Nome | Uno per stadio (deciso da Davide il 2026-12-02): 3 nomi per linea |
 | Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
-| Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona |
+| Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona; lo schema di movimento può cambiare con l'evoluzione, se ha senso col disegno |
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
 | Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
@@ -76,7 +76,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Nome | — |
 | Elementi | Acqua; secondo elemento: — |
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
-| Movimento | — |
+| Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
