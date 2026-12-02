@@ -1,15 +1,23 @@
 class_name PlaytestLog
 extends CanvasLayer
-## Registro di playtest: conta come viene usato il Focus durante una run e a
-## fine run mostra un riepilogo, lo stampa nel pannello Output di Godot e lo
-## aggiunge a un file. Serve a misurare il gate della fase 1: "il Focus si usa
-## da solo ogni 15-30 s, senza restare sempre acceso". Gira a tempo reale.
+## Registro di playtest: durante una run conta quello che il design chiede di
+## registrare (uso del Focus, classe e All-Out, squadra, esito e causa della
+## sconfitta, carte di level-up) e a fine run mostra un riepilogo, lo stampa
+## nel pannello Output di Godot e lo aggiunge a un file. Gira a tempo reale.
+## Tiene anche il conto delle vittorie che servono al gate della fase 2:
+## "vincono sia una squadra monotipo sia una mista, con classi diverse".
 
 ## Il bersaglio del gate: secondi reali tra un uso del Focus e il successivo.
 const GATE_MIN_SECONDS: float = 15.0
 const GATE_MAX_SECONDS: float = 30.0
 const LOG_FOLDER: String = "user://playtest"
 const LOG_FILE: String = "user://playtest/registro.txt"
+## Dove si ricordano, da una run all'altra, le vittorie utili al gate della fase 2.
+const GATE_FILE: String = "user://playtest/gate_fase_2.cfg"
+
+## Se le vittorie di questa scena contano per il gate della fase 2. Acceso
+## solo nel gioco vero: nelle scene di prova la run è più corta o non c'è.
+@export var counts_for_gate: bool = false
 
 @onready var _panel: PanelContainer = %SummaryPanel
 @onready var _text: Label = %SummaryText
@@ -33,6 +41,12 @@ var _cards_chosen: PackedStringArray = PackedStringArray()
 var _cards_discarded: PackedStringArray = PackedStringArray()
 var _class_name: String = ""
 var _reactions: int = 0
+# "monotipo (Fuoco)" oppure "mista": lo decide la squadra scelta.
+var _squad_kind: String = ""
+var _all_out_charged: int = 0
+var _all_out_was_full: bool = false
+var _wave_name: String = ""
+var _alive: int = 0
 
 
 func _ready() -> void:
@@ -123,8 +137,38 @@ func on_all_out_hit() -> void:
 ## finisce nel registro.
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_squad_names.clear()
-	for data: MonsterData in monsters:
+	# Monotipo: c'è un elemento che hanno tutti i mostri della squadra.
+	var shared: Array[TypeData] = []
+	for k: int in monsters.size():
+		var data: MonsterData = monsters[k]
 		_squad_names.append(data.display_name)
+		var own: Array[TypeData] = [data.primary_type, data.secondary_type]
+		if k == 0:
+			shared = own
+		else:
+			shared = shared.filter(func(element: TypeData) -> bool: return own.has(element))
+	shared = shared.filter(func(element: TypeData) -> bool: return element != null)
+	_squad_kind = "monotipo (%s)" % shared[0].display_name if not shared.is_empty() else "mista"
+
+
+## Da collegare al segnale charge_changed del sistema All-Out: conta quante
+## volte la carica è arrivata in cima.
+func on_all_out_charge_changed(charge: float, maximum: float, _next_multiplier: float) -> void:
+	var full: bool = charge >= maximum
+	if full and not _all_out_was_full and _running:
+		_all_out_charged += 1
+	_all_out_was_full = full
+
+
+## Da collegare al segnale wave_changed del sistema Run: serve a dire durante
+## quale ondata è arrivata la sconfitta.
+func on_wave_changed(element: TypeData, _share: float) -> void:
+	_wave_name = "di %s" % element.display_name if element != null else "mista"
+
+
+## Da collegare al segnale enemy_count_changed dell'orda.
+func on_enemy_count_changed(count: int) -> void:
+	_alive = count
 
 
 ## Da collegare al segnale run_ended del sistema Run.
@@ -147,11 +191,16 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("=== Run del %s ===" % Time.get_datetime_string_from_system(false, true))
 	if survived:
-		lines.append("Esito: SOPRAVVISSUTO fino a %s di gioco" % _clock(elapsed))
+		lines.append("Esito: VITTORIA, sopravvissuto fino a %s di gioco" % _clock(elapsed))
 	else:
-		lines.append("Esito: SCONFITTA a %s di gioco" % _clock(elapsed))
+		lines.append("Esito: SCONFITTA a %s di gioco (minuto %d)" % [_clock(elapsed), int(elapsed) / 60 + 1])
+		var cause: String = "Causa: domatore a 0 HP con %d nemici vivi" % _alive
+		if _wave_name != "":
+			cause += ", durante l'ondata %s" % _wave_name
+		lines.append(cause)
 	if not _squad_names.is_empty():
-		lines.append("Squadra: %s" % ", ".join(_squad_names))
+		lines.append("Squadra scelta: %s  [%s]" % [", ".join(_squad_names), _squad_kind])
+		lines.append("Squadra finale: la stessa (il patto di reclutamento è della fase 3)")
 	if _class_name != "":
 		lines.append("Classe: %s" % _class_name)
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
@@ -170,14 +219,40 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	var per_minute: float = _openings / maxf(_real_seconds / 60.0, 0.001)
 	lines.append("Tempo con il Focus aperto: %.0f%% della run, %.1f aperture al minuto" % [share, per_minute])
 	lines.append("Tecniche lanciate: %d dalla coda del Focus, %d con i tasti" % [_from_queue, _direct])
-	lines.append("All-Out lanciati: %d" % _all_outs)
+	lines.append("All-Out: caricato %d volte, lanciato %d" % [_all_out_charged, _all_outs])
 	if _level > 0:
 		lines.append("Livello raggiunto: %d, rimescolate usate: %d" % [_level, _rerolls])
 		lines.append("Carte scelte: %s" % (", ".join(_cards_chosen) if not _cards_chosen.is_empty() else "nessuna"))
 		lines.append("Carte scartate: %s" % (", ".join(_cards_discarded) if not _cards_discarded.is_empty() else "nessuna"))
 	lines.append("Nemici che hanno fatto una reazione: %d" % _reactions)
 	lines.append("Nemici sconfitti: %d" % _defeated)
+	if counts_for_gate and _class_name != "" and _squad_kind != "":
+		lines.append(_gate_line(survived))
 	return "\n".join(lines)
+
+
+# Il conto delle vittorie per il gate della fase 2, tenuto in un file tra una
+# run e l'altra: per ogni genere di squadra, con quali classi si è vinto.
+func _gate_line(survived: bool) -> String:
+	var record: ConfigFile = ConfigFile.new()
+	record.load(GATE_FILE)  # se il file non c'è ancora si parte da zero
+	var section: String = "monotipo" if _squad_kind.begins_with("monotipo") else "mista"
+	if survived:
+		record.set_value(section, _class_name, true)
+		DirAccess.make_dir_recursive_absolute(LOG_FOLDER)
+		record.save(GATE_FILE)
+	var mono: PackedStringArray = record.get_section_keys("monotipo") if record.has_section("monotipo") else PackedStringArray()
+	var mixed: PackedStringArray = record.get_section_keys("mista") if record.has_section("mista") else PackedStringArray()
+	# Superato se c'è una vittoria monotipo e una mista con due classi diverse.
+	var passed: bool = false
+	for one: String in mono:
+		for other: String in mixed:
+			if one != other:
+				passed = true
+	return "Gate della fase 2: vittorie monotipo con %s; vittorie miste con %s  ->  %s" % [
+		", ".join(mono) if not mono.is_empty() else "nessuna classe",
+		", ".join(mixed) if not mixed.is_empty() else "nessuna classe",
+		"SUPERATO" if passed else "non ancora (servono una monotipo e una mista, con classi diverse)"]
 
 
 func _clock(seconds: float) -> String:
