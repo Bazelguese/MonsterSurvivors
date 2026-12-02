@@ -194,7 +194,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Tecnica 4 (stadio 3) | **Temporale** (Fulmine, dalla coda-antenna): senza mira; per qualche secondo fulmini cadono a caso sui nemici in una grande area attorno al domatore (durata e numero segnaposto) |
 | Passiva stadio 1 | **Salto in più**: la scintilla dell'attacco base salta su un nemico in più |
 | Passiva stadio 1 | **Voltaggio elevato**: con questa passiva la batteria piena dà il Focus ma resta piena; la prossima tecnica del lemure la svuota e fa +X% di danno, però la sua ricarica dura X% di più (X segnaposto) |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Carica condivisa**: quando la batteria si svuota, gli altri mostri fanno +X% di danno per qualche secondo (numeri segnaposto) |
+| Passiva stadio 2 | **Pelo statico**: i nemici vicino al lemure prendono una piccola scossa ogni secondo |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
