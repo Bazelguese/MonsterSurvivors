@@ -610,8 +610,8 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 ## Domande aperte
 
 - [ ] L'orda: usa solo lo stadio 1 corrotto, o anche stadi 2 e 3 (per esempio come élite)? Decide quante versioni corrotte servono.
-- [ ] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Tocca `DESIGN.md` (il roster è da 6, uno per coppia di elementi; queste linee hanno un elemento solo).
+- [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
-- [ ] Nomi delle creature.
+- [ ] Nomi delle creature (si decidono con le schede in `MOSTRI.md`).
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
