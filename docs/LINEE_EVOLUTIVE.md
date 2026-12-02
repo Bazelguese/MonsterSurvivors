@@ -607,6 +607,54 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
+# Secondo giro: mostri a doppio elemento
+
+Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
+
+## 9. Corruzione / Fuoco — Falena dell'uomo-falena (in lavorazione)
+
+### L'idea: dal bruco alla leggenda
+
+Idea scelta da Davide: la falena-candela proposta per il Fuoco, ma con la Corruzione, ispirata alla leggenda del **Mothman** (l'uomo-falena): tra il 1966 e il 1967, a Point Pleasant in West Virginia, decine di persone dissero di aver visto una creatura alta, umanoide, con grandi ali e occhi rossi che brillavano. **Eccezione voluta da Davide** alla regola "niente folklore" di `AMBIENTAZIONE.md`: è una leggenda moderna, e dà l'evoluzione umanoide.
+
+Le falene vere passano per tre forme (bruco, crisalide, adulto), e volano verso le luci. La nostra **è la luce**: porta una fiamma (il Fuoco), e ha gli occhi rosa che brillano nel buio (la Corruzione, al posto degli occhi rossi della leggenda).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un bruco paffuto che striscia | Una crisalide mezza schiusa, **in piedi**, che cammina | **Umanoide**, alto e sottile, con grandi ali aperte |
+| **Fuoco** | Una fiammella di candela sulla testa | Le punte delle ali ancora piegate sono fiammelle | Ali di fuoco aperte, con un grande occhio finto su ognuna |
+| **Corruzione** | Due grandi occhi rosa che brillano, puntini rosa sul corpo | Gli stessi occhi, il bozzolo crepato come un mantello | Due enormi occhi rosa e nient'altro in faccia |
+| **Racconto** | Una lucina nel buio | Esce dal bozzolo e si alza | La leggenda: un'ombra alta con gli occhi accesi |
+
+- **Postura in una direzione sola:** striscia, poi si alza, poi sta in piedi da umanoide.
+- **Niente bozzolo fermo:** un bozzolo chiuso è difficile da animare come una figura che dorme, quindi lo stadio 2 è già mezzo schiuso, con braccia e gambe fuori, e cammina.
+- **Colori:** corpo scuro; **rosa acceso** per occhi e puntini (Corruzione), **arancio e rosso** per le fiamme (Fuoco). Rosa e rosso sono vicini: il rosa va tenuto rosa caramella, le fiamme arancio. Niente viola (orda), blu, verde.
+- **Nei prompt niente nome "Mothman"**: porterebbe verso il film del 2002 e le immagini già esistenti; si descrive la creatura.
+- **Somiglianze da controllare, alte:** Volcarona e Larvesta (falena e bruco di fuoco), Frosmoth, Venomoth e Dustox (falene).
+- **Per le pose, più avanti:** da fermo le ali di fuoco si aprono e chiudono piano; il lancio è un colpo d'ali che getta fiamme.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby corruption fire moth monster, a small plump dark caterpillar, a little candle flame burning on top of its head, two big glowing hot pink eyes, tiny hot pink spots along its body, crawling, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young corruption fire moth monster, a half-hatched pupa standing upright, its cracked cocoon still covering the body like a cloak, thin dark arms and legs coming out, two crumpled folded wings with orange flame tips, two big glowing hot pink eyes, feathery antennae, walking, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult corruption fire moth monster, a tall slim dark humanoid moth man standing upright, two huge glowing hot pink eyes and no other face, big feathery antennae, large moth wings made of orange and red fire spread wide, each wing with a big eye-shaped spot, a fluffy collar of dark fur, long thin arms, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** bruco, crisalide in piedi, umanoide? Gli occhi rosa ci sono in tutti e tre? Rosa e fiamme si distinguono? Ricorda Volcarona?
+
+---
+
 ## Domande aperte
 
 - [ ] L'orda: usa solo lo stadio 1 passato nello shader, o anche gli stadi 2 e 3 (per esempio come élite)?

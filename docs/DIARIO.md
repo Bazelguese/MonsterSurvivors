@@ -589,3 +589,9 @@ Decisioni di Davide per la fase 2:
 
 - Deciso da Davide: le versioni corrotte (orda ed élite) le fa uno shader sugli sprite dei mostri, non immagini generate a parte; cambia la decisione del 2026-12-01. Scritto in `docs/DESIGN.md` (orda e pipeline), `docs/AMBIENTAZIONE.md` ("Orda: horror") e `docs/LINEE_EVOLUTIVE.md` (regola 11; le idee per le corrotte di ogni linea diventano spunti per lo shader). Lo shader non esiste ancora: cosa fa oltre al viola è da progettare; gli sprite corrotti già fatti restano segnaposto.
 - Prossimo: altri mostri.
+
+## 2026-12-02 — Secondo giro: mostri a doppio elemento
+
+- Decisioni di Davide: altri 8 mostri, ognuno con due elementi fin dall'inizio; per ogni linea 3 proposte di Claude e scelta di Davide. Primo: falena Corruzione / Fuoco ispirata alla leggenda del Mothman (eccezione voluta da Davide alla regola "niente folklore"), con evoluzione umanoide.
+- Fatto: sezione 9 in `docs/LINEE_EVOLUTIVE.md` (nuovo capitolo "Secondo giro"): bruco con fiammella in testa e occhi rosa; crisalide mezza schiusa in piedi (niente bozzolo fermo, difficile da animare); umanoide alto con ali di fuoco e due enormi occhi rosa. Somiglianze da controllare: Volcarona, Larvesta, Frosmoth, Venomoth, Dustox.
+- Aperto: come si scelgono le coppie di elementi delle altre 7.
