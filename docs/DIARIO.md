@@ -616,3 +616,13 @@ Decisioni di Davide per la fase 2:
 - Regole nuove per tutte le linee, scritte anche in `DESIGN.md`: ogni tecnica nasce da quello che il mostro ha in quello stadio; 2 passive per stadio; un'impresa di evoluzione può avere un livello di riserva; statistiche nelle schede su una scala da 1 a 5; un nome per stadio.
 - Nomi cercati sul web: nessun mostro con questi nomi trovato, ricerca non esaustiva.
 - Aperto: la bruciatura e diverse tecniche e passive chiedono codice nuovo (scatto con scia, balzo, stato "in fiamme", raffica con posizione in coda); le altre 7 linee.
+
+## 2026-12-02 — Sprite animati dal codice: mostri della squadra
+
+- Chiesto da Davide: animare gli sprite. Deciso con lui: il disegno resta uno solo e lo muove il codice (niente fotogrammi disegnati per ora); vale per mostri e nemici; quattro movimenti (respiro da fermo, molleggio in cammino, scatto all'attacco, reazione al colpo). I mostri della squadra non vengono colpiti, quindi per loro la reazione al colpo non c'è.
+- Fatto, per i mostri della squadra: da fermi respirano (si allungano e si stringono appena, con i piedi a terra), in cammino saltellano a ogni tratto di strada (più in fretta se vanno più veloci), all'attacco base e al lancio di una tecnica si gonfiano per un istante. Tutto in secondi di gioco: in Focus rallenta. I numeri sono in `data/config/sprite_anim.tres` (`SpriteAnimConfig`), segnaposto. I mostri senza sprite (sfera) restano fermi.
+- Scena di prova: quella degli sprite che c'era già, `scenes/tests/test_sprites.tscn` (non ne ho fatta una nuova).
+- Verificato da riga di comando con Godot 4.7: nessun errore di script in `main`, `test_sprites`, `test_squad`, `test_gate`. Con immagini vere di `test_sprites`: l'Ondina saltella mentre gira attorno al domatore e si gonfia nel frame in cui spara. Non ho rifatto le altre prove delle fasi 1 e 2.
+- Riferimento indicato da Davide per i nemici: *Batomon Showdown* (berrymint). Dal trailer su Steam, guardato fotogramma per fotogramma: un solo disegno per mostro, fermo al suo posto; chi attacca fa partire una scia verso il bersaglio; chi è colpito diventa una sagoma bianca per un istante, con un cerchio d'impatto, scintille colorate e il numero del danno che salta fuori.
+- Aperto: nemici dell'orda (respiro, molleggio, lampo bianco quando colpiti). Davide: "i nemici devono attaccare una volta arrivati, niente scatto, qualcosa come Batomon": da chiarire con lui se è solo un effetto visivo o se cambia la regola del danno, che oggi è continuo mentre toccano il domatore (`contact_damage_per_second`).
+- Ambiente: creato l'ambiente cloud "MonsterSurvivors" (rete: Godot, Steam, itch.io). Godot va riscaricato a ogni sessione: non c'è ancora uno script di avvio.
