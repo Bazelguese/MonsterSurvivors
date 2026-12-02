@@ -139,7 +139,7 @@ Anticipati dalla fase 3 con l'ok di Davide; gli sprite sono nel gioco come segna
 - [ ] Aggiornare `DESIGN.md` ("Orda, élite e patto" e pipeline): oggi dice che l'orda è fatta degli sprite dei mostri passati in uno shader, senza arte nuova.
 - [ ] La proposta del mondo (corruzione, legame, élite che tornano carini) va bene?
 - [ ] Le 2 forme generiche da sciame previste dal design: restano, e anche loro horror?
-- [ ] Nomi e concetti dei 6 mostri: senza folklore vanno ripensati? E la pipeline, che oggi dice di partire "da una creatura del folklore o da un animale reale", diventa "da un animale reale"? Entrambe toccano `DESIGN.md`.
+- [ ] Nomi e concetti dei 6 mostri: senza folklore vanno ripensati? *(2026-12-02: il roster diventa quello delle 8 linee evolutive, vedi `DESIGN.md`; i nomi si decidono con le schede in `MOSTRI.md`.)* E la pipeline, che oggi dice di partire "da una creatura del folklore o da un animale reale", diventa "da un animale reale"? Entrambe toccano `DESIGN.md`.
 - [ ] Legionbound, indicato prima come riferimento per il campo: resta, accanto a Coromon?
 - [ ] Chi è il domatore: volto e nome, o figura anonima?
 - [ ] Nome del gioco.

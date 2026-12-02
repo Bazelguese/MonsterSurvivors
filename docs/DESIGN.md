@@ -12,16 +12,18 @@ Domande secondarie, nell'ordine:
 2. La composizione della squadra conta davvero contro ondate di tipi diversi?
 3. La pipeline AI produce 6 mostri che sembrano della stessa mano?
 
-**Fuori dal prototipo:** meta-progressione tra le run, storia e dialoghi, fusione, evoluzioni, più mappe o biomi, menu completi, audio oltre ai segnaposto. Tutti i numeri del documento sono valori di partenza da tarare giocando, non decisioni definitive.
+**Fuori dal prototipo:** meta-progressione tra le run, storia e dialoghi, fusione, più mappe o biomi, menu completi, audio oltre ai segnaposto. Tutti i numeri del documento sono valori di partenza da tarare giocando, non decisioni definitive.
+
+Le evoluzioni sono entrate nel design il 2026-12-02 (vedi I mostri); in quale fase entrano nel gioco è ancora da decidere.
 
 ## Core loop
 
 Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP.
 
-- **Inizio:** il giocatore sceglie una classe di domatore e 3 dei 6 mostri del roster. Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
+- **Inizio:** il giocatore sceglie una classe di domatore, 3 mostri del roster e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
-- **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide.
-- **Nel prototipo i mostri non hanno HP propri:** il danno lo prende solo il domatore. Semplifica tutto; se dare HP e KO ai mostri resta una domanda aperta.
+- **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide, dal Focus.
+- **I mostri non hanno HP propri:** il danno lo prende solo il domatore. Semplifica tutto. Deciso da Davide il 2026-12-02: per ora resta così.
 
 **Scaletta della run:**
 
@@ -102,9 +104,73 @@ Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra sc
 ### Elementi dei mostri
 
 - Un mostro ha uno o due elementi. L'attacco base usa il primo; ogni tecnica ha uno solo degli elementi del mostro.
+- Il primo elemento è quello della sua linea e non cambia mai. Il secondo può arrivare con l'evoluzione (vedi I mostri).
 - Per le regole delle classi (vedi All-Out Attack e classi) conta l'elemento della tecnica, non quello del mostro.
 
+## I mostri
+
+*Sezione scritta il 2026-12-02 con Davide, una domanda alla volta (il percorso è nel diario). Nel codice non c'è ancora: oggi i mostri sono quelli del roster di oggi, più sotto. La scheda di ogni mostro si compila in `MOSTRI.md`, una linea alla volta.*
+
+**Cosa fa un mostro.** Combatte da solo nella sua zona (vedi Zone di combattimento) con l'attacco base automatico. Le tecniche le lancia quando lo decide il giocatore, **solo dal Focus**: fuori dal Focus i mostri usano solo l'attacco base.
+
+**Niente HP.** I mostri non vengono colpiti e non vanno KO: il danno lo prende solo il domatore.
+
+**Statistiche.** Sei, che valgono per tutto quello che il mostro fa:
+
+| Statistica | Cosa cambia |
+| --- | --- |
+| Potenza | Il danno dell'attacco base e delle tecniche |
+| Velocità d'attacco | Ogni quanto parte l'attacco base |
+| Ricarica | Ogni quanto tornano le tecniche |
+| Area | La grandezza delle zone colpite |
+| Portata | Fin dove arriva: gittata delle tecniche, distanza a cui l'attacco base cerca il nemico |
+| Velocità di movimento | Quanto in fretta si sposta nella sua zona |
+
+Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le statistiche li moltiplicano. Nelle schede i valori di partenza si scrivono su una scala da 1 a 5, dove 3 è la media; i numeri veri si ricavano quando il mostro entra nel gioco. La durata degli effetti è un numero di ogni abilità, non una statistica. Regola per aggiungere statistiche: devono contare per tutti i mostri; quello che conta solo per alcuni è una carta di una tecnica. Scartate: colpo critico (il colpo forte è già la debolezza), quantità di colpi, durata a terra (bonus del Cacciatore), ricarica del Focus.
+
+**Livello del mostro.** Ogni mostro ha un livello suo, che sale con l'esperienza dei nemici che sconfigge:
+
+- colpo normale o tecnica: l'esperienza va al mostro che dà il colpo finale;
+- reazione: al mostro della tecnica che l'ha fatta scattare;
+- All-Out: divisa fra i tre mostri.
+
+Quando sale di livello le sue statistiche crescono da sole, senza fermare il gioco, secondo il suo **profilo di crescita** (ogni mostro cresce di più in statistiche diverse). Il livello del giocatore resta a parte (vedi Level-up), e con le carte il giocatore può far crescere anche i mostri: spingere chi è già alto o aiutare chi è rimasto indietro.
+
+**Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3. Ogni tecnica nasce da quello che il mostro ha in quello stadio (deciso da Davide il 2026-12-02, per tutte le linee): la tecnica nuova si vede sullo sprite dell'evoluzione, per esempio il mantello di fiamme del furetto allo stadio 3.
+
+**Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
+
+**Evoluzione.** Tre stadi, durante la run. Ogni mostro evolve in un modo suo, che fa parte della sua identità:
+
+- livello: al livello X del mostro;
+- imprese in battaglia: N knockdown, N reazioni, N nemici di un certo elemento sconfitti, una tecnica usata N volte;
+- scelta del giocatore: raggiunta la condizione, l'evoluzione la fa partire il giocatore quando vuole;
+- qualcosa da raccogliere: un oggetto lasciato dall'orda o da un élite.
+
+Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), arriva la tecnica nuova, si sceglie la passiva e le statistiche fanno un salto (per esempio +20%, segnaposto).
+
+**Movimento.** Ogni mostro si muove da solo nella sua zona, con uno schema suo (vedi Zone di combattimento). Lo schema può cambiare con l'evoluzione, quando ha senso col disegno (deciso da Davide il 2026-12-02): per esempio la medusa saltella accanto al domatore da polipo e fa la guardia quando fluttua. La zona non cambia.
+
+**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
+
+**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+
 ## Il roster
+
+Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINEE_EVOLUTIVE.md`, una per elemento, al posto dei 6 mostri del folklore. Le linee si definiscono una alla volta (scheda in `MOSTRI.md`).
+
+| Elemento | Linea |
+| --- | --- |
+| Fuoco | Furetto mascherato |
+| Acqua | Medusa-ciclope |
+| Terra | Talpa-geode |
+| Natura | Lumaca-felce |
+| Aria | Colibrì-vortice |
+| Fulmine | Lemure catta |
+| Metallo | Tartaruga alligatore cyborg |
+| Corruzione | Tasso degli occhi |
+
+### Il roster di oggi nel codice (da sostituire)
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
 
@@ -185,13 +251,13 @@ Il tasto Focus (Spazio) apre e richiude il Focus: non va tenuto premuto. Finché
 
 Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Bureau.
 
-1. Premi Focus (Spazio): il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri. Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus.
+1. Premi Focus (Spazio): il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri. *Con il roster nuovo (2026-12-02) la ruota diventa a due livelli: si apre sui 3 mostri e, scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, o passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo).* Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus.
 2. Scegli una tecnica con il clic sinistro: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
 3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3, una per mostro), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**, così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
 
-**Forme e valori di partenza** (in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
+**Forme e valori di partenza** (roster di oggi, da sostituire; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
 | Tecnica | Mostro | Tipo | Forma | Dimensione | Gittata |
 | --- | --- | --- | --- | --- | --- |
@@ -215,7 +281,7 @@ Raggio e gittata sono anche un asse di crescita: le carte di level-up possono al
 **Regole di contorno:**
 
 - Durante il Focus il domatore non si muove, così il rallentamento non diventa una schivata gratis.
-- Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale: un tasto per tecnica (da 1 a 6), mirate verso il cursore, senza passare dalla coda e senza spendere Focus. Il Focus regala tempo per mirare e per decidere l'ordine.
+- Fuori dal Focus le tecniche si lanciano anche direttamente in tempo reale: un tasto per tecnica (da 1 a 6), mirate verso il cursore, senza passare dalla coda e senza spendere Focus. Il Focus regala tempo per mirare e per decidere l'ordine. *Deciso da Davide il 2026-12-02, con il roster nuovo: il lancio diretto sparisce, le tecniche si lanciano solo dal Focus e fuori dal Focus i mostri usano solo l'attacco base. Da tenere d'occhio giocando: con la barra vuota non si lancia nessuna tecnica.*
 - Consumo e ricarica stanno in un'impostazione di difficoltà: più Focus rende il gioco tattico, meno lo rende puro action.
 
 ## All-Out Attack e classi
@@ -263,25 +329,27 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 
 - cedere il 20% degli HP massimi per il resto della run;
 - rinunciare alla prossima scelta di level-up;
-- accettarlo senza costo, ma al livello 1 e senza tratti.
+- accettarlo senza costo, ma al livello 1.
+
+Il mostro reclutato prende una passiva a caso fra quelle del suo stadio (vedi I mostri).
 
 Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
 
 ## Level-up
 
-A ogni livello il gioco si ferma e propone 3 carte. Ogni carta indica *quale* mostro cresce e *come*, così due run con lo stesso mostro producono creature diverse (la logica di Aethermancer).
+Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta due volte: per il giocatore e per il mostro che l'ha sconfitto, vedi I mostri). A ogni livello il gioco si ferma e propone 3 carte. Ogni carta indica *quale* mostro cresce e *come*, così due run con lo stesso mostro producono creature diverse (la logica di Aethermancer).
 
 **Da dove vengono le carte:**
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Potenziamento coerente con il tipo del mostro | Colata lascia terreno ardente per 6 s invece di 4 |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02; le quote fra questi quattro sono da decidere) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
-**Limiti:** ogni mostro ha 2 tecniche e al massimo 4 tratti. Il giocatore ha 2 rimescolate per run.
+**Limiti:** ogni mostro ha al massimo 4 tecniche, che arrivano con l'evoluzione (vedi I mostri). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Il giocatore ha 2 rimescolate per run.
 
 ## Style bible e pipeline AI
 
@@ -367,7 +435,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 
 ## Domande aperte
 
-- [ ] I mostri devono avere HP propri e poter andare KO, o il danno resta solo sul domatore?
+- [x] I mostri devono avere HP propri? Deciso il 2026-12-02: no, per ora (vedi I mostri).
 - [ ] Le tecniche restano frequenti (cooldown 6-12 s) o diventano colpi rari e pesanti?
 - [ ] Quale strumento è "Astra", e cosa produce davvero (frame, coerenza tra pose, licenza)?
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
@@ -378,6 +446,12 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Il nuovo roster: le 16 linee evolutive di `LINEE_EVOLUTIVE.md` (Davide, 2026-12-02). Restano da fare kit, ruoli e zone.
 - [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo).
+- [x] Il nuovo roster: le 8 linee evolutive (2026-12-02). Resta da compilare la scheda di ogni linea in `MOSTRI.md`.
+- [ ] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: prima o dopo il gate della fase 2?
+- [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
+- [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
+- [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
+- [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra finché Davide non decide.
 
 ## Decisioni prese durante lo sviluppo
 
@@ -416,3 +490,8 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I tratti di coppia sono assorbiti dalle reazioni; la quota del 25% delle carte di level-up potenzia le reazioni.
 - Ambientazione e stile sono descritti in `AMBIENTAZIONE.md`.
 - Eccezione al piano approvata da Davide: lo script di post-processing degli sprite e la proposta di palette sono stati anticipati dalla fase 3. Gli sprite sono nel gioco come segnaposto: Salamandra furetto, Kitsune furetto evoluto, Ondina medusa, Kappa medusa evoluta, Golem talpa, Driade talpa evoluta; gli sciami di Fuoco, Acqua e Terra usano le versioni corrotte di furetto, medusa e talpa. Gli altri nemici restano dischi colorati.
+
+**Mostri (2026-12-02):**
+
+- Definito che cos'è un mostro: niente HP, 6 statistiche, livello ed esperienza per mostro con profilo di crescita, fino a 4 tecniche, passive scelte a inizio run e a ogni evoluzione, evoluzione in un modo diverso per ogni mostro, secondo elemento che può arrivare evolvendo. Vedi I mostri.
+- Il roster diventa quello delle 8 linee evolutive; il tratto firma diventa una passiva; le tecniche si lanciano solo dal Focus, con una ruota a due livelli.

@@ -4,7 +4,7 @@ Dec 1, 2026 · @Davide
 
 Proposta da provare su Midjourney. Le evoluzioni restano **fuori dal prototipo** (vedi `DESIGN.md`): qui sono prove d'arte, come le prime prove di `AMBIENTAZIONE.md`. Non cambia nessuna regola del gioco.
 
-Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascuna, **l'elemento non cambia** evolvendo, furetto, talpa e medusa delle prime prove **restano e si rifanno**.
+Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascuna, **l'elemento non cambia** evolvendo (corretto da Davide il 2026-12-02: il primo elemento resta, ma evolvendo se ne può aggiungere un secondo, vedi `MOSTRI.md`), furetto, talpa e medusa delle prime prove **restano e si rifanno**.
 
 ## Le 8 linee in breve
 
@@ -28,7 +28,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 3. **Niente parole che chiamano un altro animale o oggetto** ("come un pangolino", "fortezza"): prendono il sopravvento sulla creatura.
 4. **Niente frasi su immagini che Midjourney non vede** ("stessa forma della sua versione piccola"): la versione piccola gliela si dà come immagine di riferimento, non a parole.
 5. **Più mostro che animale** (deciso da Davide il 2026-12-01, per le linee dopo il lemure): l'animale è il punto di partenza, ma ogni linea ha qualcosa che un animale vero non ha (un corpo di pietra, un'anatomia impossibile). Resta carino: l'horror è delle versioni corrotte.
-6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`).
+6. **Un solo elemento per linea**, col suo colore (tabella in `AMBIENTAZIONE.md`). Dal 2026-12-02 un mostro può prendere un secondo elemento evolvendo (`MOSTRI.md`): come si vede negli sprite è ancora da decidere.
 7. Tutti i prompt hanno già: vista di tre quarti verso sinistra, niente ombre, sfondo grigio chiaro piatto, `--stylize 50`, riferimento di stile.
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
 9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
@@ -1159,10 +1159,12 @@ Davide ha chiesto di farli senza passare da ChatGPT. **I colori si possono cambi
 - [x] Le linee diventano il nuovo roster? **Sì**, tutte e 16 (Davide, 2026-12-02). Restano da fare kit, ruoli e zone di ognuna.
 - [x] Quali stadi usa l'orda? **Tutti e tre** (Davide, 2026-12-02).
 - [x] Cosa fa lo shader della corruzione? **Copre le fattezze**: resta la sagoma (Davide, 2026-12-02). Come di preciso è da progettare.
-- [x] Nomi delle creature: **li decide Davide a parte**.
+- [x] Nomi delle creature: **li decide Davide a parte**, con le schede in `MOSTRI.md`.
 - [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
 - [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [x] I ritocchi di colore e lo stadio 3 del leone: **fatti dallo script** (2026-12-02), vedi "Ritocchi fatti dallo script".
 - [ ] I ritocchi di forma (elenco in "Ritocchi fatti dallo script"): da rigenerare o da fare con ChatGPT o un altro programma; quasi tutti facoltativi.
+- [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
+- [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra (e in `DESIGN.md`) finché Davide non decide.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
