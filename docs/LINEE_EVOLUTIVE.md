@@ -621,13 +621,13 @@ Le falene vere passano per tre forme (bruco, crisalide, adulto), e volano verso 
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un bruco paffuto che striscia | Una crisalide mezza schiusa, **in piedi**, che cammina | **Umanoide**, alto e sottile, con grandi ali aperte |
-| **Fuoco** | Una fiammella di candela sulla testa | Le punte delle ali ancora piegate sono fiammelle | Ali di fuoco aperte, con un grande occhio finto su ognuna |
-| **Corruzione** | Due grandi occhi rosa che brillano, puntini rosa sul corpo | Gli stessi occhi, il bozzolo crepato come un mantello | Due enormi occhi rosa e nient'altro in faccia |
-| **Racconto** | Una lucina nel buio | Esce dal bozzolo e si alza | La leggenda: un'ombra alta con gli occhi accesi |
+| **Sagoma** | Un bruco paffuto che striscia | **Un bozzolo chiuso**, dritto, appoggiato a terra | **Umanoide**, alto e sottile, con grandi ali aperte |
+| **Fuoco** | Una fiammella di candela sulla testa | Fiammelle in cima al bozzolo, come lo stoppino di una candela | Ali di fuoco aperte, con un grande occhio finto su ognuna |
+| **Corruzione** | Due grandi occhi rosa che brillano, puntini rosa sul corpo | **I due occhi rosa guardano fuori da una crepa** del bozzolo | Due enormi occhi rosa e nient'altro in faccia |
+| **Racconto** | Una lucina nel buio | Si chiude nel bozzolo, ma guarda | La leggenda: un'ombra alta con gli occhi accesi |
 
-- **Postura in una direzione sola:** striscia, poi si alza, poi sta in piedi da umanoide.
-- **Niente bozzolo fermo:** un bozzolo chiuso è difficile da animare come una figura che dorme, quindi lo stadio 2 è già mezzo schiuso, con braccia e gambe fuori, e cammina.
+- **Postura in una direzione sola:** striscia, poi sta dritto nel bozzolo, poi esce in piedi da umanoide.
+- **Stadio 2 nel bozzolo** (da Davide, 2026-12-02: la crisalide mezza schiusa "viene male"): bozzolo chiuso, ma sveglio, con gli occhi che guardano fuori da una crepa; si anima con il bozzolo che oscilla, gli occhi che si muovono e le fiammelle in cima.
 - **Colori:** corpo scuro; **rosa acceso** per occhi e puntini (Corruzione), **arancio e rosso** per le fiamme (Fuoco). Rosa e rosso sono vicini: il rosa va tenuto rosa caramella, le fiamme arancio. Niente viola (orda), blu, verde.
 - **Nei prompt niente nome "Mothman"**: porterebbe verso il film del 2002 e le immagini già esistenti; si descrive la creatura.
 - **Somiglianze da controllare, alte:** Volcarona e Larvesta (falena e bruco di fuoco), Frosmoth, Venomoth e Dustox (falene).
@@ -642,7 +642,7 @@ baby corruption fire moth monster, a small plump dark caterpillar, a little cand
 **Stadio 2** (senza riferimenti)
 
 ```text
-young corruption fire moth monster, a half-hatched pupa standing upright, its cracked cocoon still covering the body like a cloak, thin dark arms and legs coming out, two crumpled folded wings with orange flame tips, two big glowing hot pink eyes, feathery antennae, walking, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
+young corruption fire moth monster, a closed upright cocoon of dark silk standing on the ground, two big glowing hot pink eyes peering out through a crack in the cocoon, small orange flames flickering on top of the cocoon like a candle wick, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green, arms, legs, wings --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
@@ -651,7 +651,7 @@ young corruption fire moth monster, a half-hatched pupa standing upright, its cr
 adult corruption fire moth monster, a tall slim dark humanoid moth man standing upright, two huge glowing hot pink eyes and no other face, big feathery antennae, large moth wings made of orange and red fire spread wide, each wing with a big eye-shaped spot, a fluffy collar of dark fur, long thin arms, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, green --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** bruco, crisalide in piedi, umanoide? Gli occhi rosa ci sono in tutti e tre? Rosa e fiamme si distinguono? Ricorda Volcarona?
+**Cosa guardare nei risultati:** bruco, bozzolo con gli occhi, umanoide? Gli occhi rosa ci sono in tutti e tre? Rosa e fiamme si distinguono? Ricorda Volcarona?
 
 ---
 

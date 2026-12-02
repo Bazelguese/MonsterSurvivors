@@ -595,3 +595,4 @@ Decisioni di Davide per la fase 2:
 - Decisioni di Davide: altri 8 mostri, ognuno con due elementi fin dall'inizio; per ogni linea 3 proposte di Claude e scelta di Davide. Primo: falena Corruzione / Fuoco ispirata alla leggenda del Mothman (eccezione voluta da Davide alla regola "niente folklore"), con evoluzione umanoide.
 - Fatto: sezione 9 in `docs/LINEE_EVOLUTIVE.md` (nuovo capitolo "Secondo giro"): bruco con fiammella in testa e occhi rosa; crisalide mezza schiusa in piedi (niente bozzolo fermo, difficile da animare); umanoide alto con ali di fuoco e due enormi occhi rosa. Somiglianze da controllare: Volcarona, Larvesta, Frosmoth, Venomoth, Dustox.
 - Aperto: come si scelgono le coppie di elementi delle altre 7.
+- Poi, da Davide: lo stadio 2 della falena "viene male" come crisalide mezza schiusa; ora è un bozzolo chiuso con i due occhi rosa che guardano fuori da una crepa e fiammelle in cima.
