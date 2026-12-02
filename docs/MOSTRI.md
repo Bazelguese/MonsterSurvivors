@@ -60,7 +60,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Passiva stadio 2 | **Impeto ardente**: dopo uno scatto di una tecnica, o dopo il colpo diretto di una sua tecnica di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto). Non contano gli scatti del movimento normale né le fiamme a terra |
 | Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
 | Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
-| Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, lui prende danno pari al 10% della sua vita massima, e lo stesso danno arriva ai nemici attorno a lui (dettagli da chiarire) |
+| Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
 | Statistiche | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
