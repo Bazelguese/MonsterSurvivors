@@ -69,15 +69,14 @@ Ogni mostro ha **6 statistiche**, che valgono per tutto quello che fa:
 
 - Un mostro ha **una sola passiva attiva** alla volta. È un effetto sempre attivo, che non si lancia e non è una delle 6 statistiche (per esempio: "la prima tecnica di ogni raffica fa +30% di danno").
 - Ogni mostro ha **diverse passive possibili**, tutte sue (nessun altro mostro le ha). Il giocatore **ne sceglie una a inizio run**, insieme alla squadra: così lo stesso mostro si può giocare con build diverse.
-- **Con l'evoluzione la passiva può cambiare in un'altra.**
+- **All'evoluzione il giocatore sceglie di nuovo**, fra le passive del nuovo stadio: ogni stadio ha le sue passive, e si può cambiare build a metà run.
 - Niente passive dalle carte di level-up: le carte restano livello, esperienza, statistiche e tecniche (più reazioni e domatore). I "4 tratti dalle carte" del design di oggi spariscono.
 - Prende il posto del "tratto firma" di oggi.
 
-Ancora da chiarire: come cambia la passiva all'evoluzione, e quale passiva ha un mostro reclutato col patto.
+- **Un mostro reclutato col patto** prende una passiva **a caso** fra quelle del suo stadio.
 
 ## Domande ancora aperte, nell'ordine
 
-- [ ] 5. Il seguito delle passive (sopra).
 - [ ] 6. Evoluzione: quando (a un livello? con una carta?), come, cosa cambia oltre a sprite e grandezza. Idea da tenere: l'evoluzione potenzia o trasforma una tecnica.
 - [ ] 7. Elementi: uno o due, e come si legano alle tecniche.
 

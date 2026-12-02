@@ -589,5 +589,5 @@ Decisioni di Davide per la fase 2:
 
 - Deciso da Davide: le 8 linee evolutive sostituiscono i 6 mostri del folklore, evolvono durante la run, elementi da decidere mostro per mostro; ma prima si definisce che cos'è un mostro, poi una linea alla volta. Scartata la mia prima proposta di nomi e ruoli per tutte e 8 (troppo in fretta, dava per scontate le regole).
 - Fatto: `docs/MOSTRI.md`, bozza con le decisioni prese una alla volta: niente HP ai mostri; 6 statistiche (Potenza, Velocità d'attacco, Ricarica, Area, Portata, Velocità di movimento); livello del mostro con esperienza sua e profilo di crescita, più le carte del giocatore (+1 livello, esperienza, statistica, tecnica); fino a 4 tecniche a mostro (2 all'inizio, una in più a ogni evoluzione), lanciate solo dal Focus con una ruota a due livelli (prima il mostro, poi la tecnica). `DESIGN.md` non toccato: le modifiche da fare sono elencate in fondo alla bozza.
-- Passive: una sola attiva, scelta a inizio run fra quelle del mostro, può cambiare con l'evoluzione; niente passive dalle carte.
-- Aperto: come cambia la passiva all'evoluzione, passiva del mostro reclutato, evoluzione, elementi.
+- Passive: una sola attiva, scelta a inizio run fra quelle del mostro, all'evoluzione si sceglie di nuovo fra quelle del nuovo stadio, il mostro reclutato ne prende una a caso; niente passive dalle carte.
+- Aperto: evoluzione, elementi.
