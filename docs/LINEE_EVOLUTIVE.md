@@ -876,7 +876,7 @@ Da sapere e da ritoccare:
 
 ---
 
-## 13. Natura / Corruzione — Coniglio dalla maschera (in lavorazione)
+## 13. Natura / Corruzione — Coniglio dalla maschera (fatta)
 
 ### L'idea: il coniglio carino che non si toglie più la maschera
 
@@ -917,6 +917,19 @@ adult nature corruption rabbit monster, tall thin humanoid rabbit standing uprig
 ```
 
 **Cosa guardare nei risultati:** la maschera è di corteccia, non d'argento? Il sorriso è inciso nel legno? Seduto, in piedi, umanoide? Somiglia troppo al coniglio del film?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/coniglio_1.png`, `coniglio_2.png`, `coniglio_3.png`; sprite in `art/sprites/`. Coniglietto con la maschera, coniglio in piedi col sorriso e i rametti, umanoide con le orecchie a rami e la coda di scheletro col pungiglione. La maschera è di corteccia: lontana dal coniglio del film.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadio 3: occhi, sorriso, artigli e pungiglione arancio-rosso**, non rosa acceso: tirano al Fuoco.
+
+   ```text
+   Change only the glowing eyes, the carved grin, the claws and the stinger: make them hot pink, like bubblegum pink, not orange or red. Do not change anything else.
+   ```
+
 
 ---
 
