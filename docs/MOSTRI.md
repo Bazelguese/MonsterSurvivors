@@ -30,7 +30,7 @@ Tutti i numeri sono segnaposto.
 | --- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
-| Terra | Talpa-geode | — |
+| Terra | Talpa-geode | In corso |
 | Natura | Lumaca-felce | — |
 | Aria | Colibrì-vortice | — |
 | Fulmine | Lemure catta | — |
@@ -91,3 +91,28 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 3 · Velocità di movimento 2 |
 | Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
+
+---
+
+## 3. Terra — Talpa-geode (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode; stadio 1 talpa pelosa col suo geode, muso a punta e zampe rosa; stadio 2 geode sulla schiena come uno scudo, muso a trivella, artigli con le punte di pietra; stadio 3 tutta chiusa in un geode con la corona di cristalli, la trivella è tutta la faccia, pale di pietra, occhi aperti e agguerriti). Sempre bassa a terra: vive scavando.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | Terra; secondo elemento: — |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
+
