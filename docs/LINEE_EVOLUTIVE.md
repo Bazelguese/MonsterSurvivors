@@ -33,7 +33,7 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 8. **La postura cambia in una direzione sola** (da Davide, 2026-12-01): da uno stadio all'altro il mostro può alzarsi, allungarsi, allargarsi, ma non tornare indietro (in piedi allo stadio 2 e di nuovo a quattro zampe allo stadio 3 non ha senso). Meglio ancora se la postura viene da come vive l'animale.
 9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
 10. **Niente pose addormentate** (da Davide, 2026-12-01): un mostro che dorme è difficile da animare. Anche il cucciolo è sveglio.
-11. Le versioni corrotte non sono in questo giro: si fanno dopo, quando le linee carine funzionano.
+11. **Le versioni corrotte non si generano** (deciso da Davide il 2026-12-02): le fa uno shader sugli sprite dei mostri. Le righe "Per la versione corrotta" di ogni linea restano come spunti per lo shader e per gli effetti.
 
 ## Prima di generare
 
@@ -85,7 +85,7 @@ Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più
 - **Tra stadio 1 e 2 il cambio è piccolo** (solo la coda): per farlo leggere, lo stadio 2 è molto più lungo (quattro zampe, mai di più) e ha un ciuffo ribelle sulla testa (Davide, 2026-12-01), e nel gioco è più grande (regola 1).
 - **Somiglianze da controllare:** Quilava e Typhlosion (fiamme su collo e spalle: il mantello dello stadio 3 è proprio lì, va controllato bene); Furret (furetto lungo); Delphox e Braixen (volpi di fuoco "da mago").
 - **Per le pose, più avanti:** da fermo il mantello e la coda ondeggiano; il lancio è un giro su sé stesso che fa schioccare il mantello.
-- **Per la versione corrotta, più avanti:** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
+- **Per la versione corrotta (spunti per lo shader):** la maschera spenta e colata come cera, il mantello ridotto a cenere che si sfalda, la coda carbonizzata.
 
 **Stadio 1** (senza riferimenti)
 
@@ -146,7 +146,7 @@ Le meduse vere crescono passando per forme diversissime: da larva si attaccano a
 - **Colori:** blu traslucido (Acqua), bianco, pupilla blu scuro. **Mai rosso** (le sfere rosse di Tentacruel), **mai rosa** (Corruzione e Toxapex).
 - **Somiglianze da controllare:** Jellicent e Frillish (corona, tentacoli a mantello, faccia: per questo allo stadio 3 c'è `cape, crown, face` tra le esclusioni); Tentacool e Tentacruel (sfere rosse); Lileep (un giglio di mare con gli occhi: lo stadio 1 non deve sembrare un fiore su uno stelo).
 - **Per le pose, più avanti:** il polipo saltella sul piede; la medusa adulta "respira" pulsando la cupola, che è come nuotano le meduse vere.
-- **Per la versione corrotta, più avanti:** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
+- **Per la versione corrotta (spunti per lo shader):** la medusa vera può fare una pila di copie di sé (lo stadio tra polipo ed efira, la strobila): la corrotta è una pila di meduse fuse insieme, con un occhio per ognuna.
 
 **Stadio 1** (senza riferimenti)
 
@@ -215,7 +215,7 @@ Deciso da Davide il 2026-12-01: più mostro, meno animale (la prima proposta, un
 - **Colori:** pelo marrone e pietra grigio-ocra (la Terra), cristalli giallo-ocra chiari. **Mai viola né rosa acceso:** il viola è dell'orda, il rosa della Corruzione. Il rosa pallido sta solo nel naso e nelle zampe del cucciolo.
 - **Somiglianze da controllare, alte:** Geodude (una palla di roccia con due braccia); Roggenrola, Boldore e Gigalith (rocce con cristalli arancioni: per questo i nostri cristalli sono lunghi prismi chiari, raccolti in una corona, non bozzi arancioni sparsi); Carbink (roccia con cristalli); Drilbur ed Excadrill (talpe con la trivella). Niente buche (Diglett), niente guscio da tartaruga.
 - **Per le pose, più avanti:** da ferma i cristalli brillano a turno; il lancio è un colpo d'artigli a terra; il cucciolo può rotolare come un sasso.
-- **Per la versione corrotta, più avanti:** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
+- **Per la versione corrotta (spunti per lo shader):** il geode marcio e spaccato male, i cristalli diventati **viola** (l'ametista è un geode vero, e il viola è il colore dell'orda), la trivella spezzata, gli occhi tanti.
 
 **Stadio 1**
 
@@ -285,7 +285,7 @@ Il corpo viene da un animale vero: la lumaca di mare *Elysia chlorotica* è verd
 - **Colori:** verde in tutte le sue sfumature (la Natura). **Mai lilla, viola o rosa**: alla medusa le ombre lavanda, ridotte alla palette, sono diventate viola orda.
 - **Somiglianze da controllare:** Bulbasaur, Ivysaur e Venusaur (una pianta sulla schiena che cresce: da noi è una felce a spirale, mai un bulbo né un fiore); Torterra (un albero sulla schiena: niente alberi); Shelmet e Magcargo (lumache).
 - **Per le pose, più avanti:** da ferma le fronde ondeggiano; il lancio è la felce che si srotola di colpo verso il nemico.
-- **Per la versione corrotta, più avanti, presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
+- **Per la versione corrotta (spunti per lo shader), presa dalla realtà:** esiste un verme parassita (*Leucochloridium paradoxum*) che entra nelle antenne delle lumache, le gonfia a strisce e le fa pulsare, per farle sembrare bruchi e farle mangiare dagli uccelli. La lumaca corrotta ha le antenne gonfie, a strisce viola, che pulsano, e la felce marcia.
 
 **Stadio 1** (senza riferimenti)
 
@@ -343,7 +343,7 @@ Due fatti veri: il colibrì sta fermo in aria battendo le ali così in fretta ch
 - **Somiglianze da controllare:** Swablu e Altaria (ali di nuvola: per questo niente nuvole, il vento è fatto di linee che girano); Tornadus (genio col corpo che finisce in una nuvola: il nostro vortice è sottile e trasparente, niente faccia da uomo); Ninjask (ali sfocate).
 - **Gli effetti del vento** (le linee che girano) a 128 px possono diventare macchie chiare: se succede, il vortice si fa più grosso o si lascia agli effetti in codice.
 - **Per le pose, più avanti:** da fermo le ali sono un anello che vibra; il lancio è una picchiata col becco avanti.
-- **Per la versione corrotta, più avanti:** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** ali strappate e spennate, il becco spezzato, il vortice che si è fermato e pende sotto come uno straccio (le piume strappate e ali bucate di `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
@@ -399,7 +399,7 @@ Ogni stadio prende un comportamento vero del lemure catta e lo carica di elettri
 - **Le tre sagome sono diverse tra loro** (palla, orizzontale con la coda in su, verticale a forma di Y) ma hanno in comune la coda ad anelli. A 64 px il cambio di stadio si vede subito.
 - **Colori:** pelo grigio e bianco, maschera nera attorno agli occhi color ambra, come il lemure vero. Il giallo del Fulmine sta solo negli anelli accesi e nelle scintille. Corpo mai giallo, guance mai rosse, coda mai a zigzag, punta della coda tonda e non a forma di fulmine: sono i segni di Pikachu e Raichu.
 - **Per le pose, più avanti:** i maschi veri hanno sui polsi una ghiandola con uno sperone, e nelle "sfide di puzza" strofinano la coda sui polsi e poi la sventolano contro il rivale. Da qui può venire la posa di lancio: strofina la coda sul polso (si carica come un palloncino sui capelli) e la sventola. Non va nei prompt, che devono restare corti.
-- **Per la versione corrotta, più avanti:** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** anelli bruciati e spenti, coda sfilacciata, pelo strinato (le "scariche spente" di `AMBIENTAZIONE.md`).
 - **Un'idea per il gioco, non decisa:** l'antenna dello stadio 3 si sposa con la reazione Temporale (Fulmine + Aria: fulmini che cadono nell'area). Il design non cambia.
 
 **Stadio 1**
@@ -498,7 +498,7 @@ Deciso da Davide il 2026-12-01, al posto dell'istrice-calamita (scartato). La **
 - **Colori:** pelle grigio scuro e acciaio grigio (il Metallo); **le luci sono bianche**. Niente rosso (Fuoco: niente occhio rosso da robot), niente blu (Acqua), niente giallo (Fulmine), niente viola né rosa: l'esca vera è rosa, la nostra è grigia e poi di metallo.
 - **Somiglianze da controllare, alte:** **Chewtle e Drednaw** (Pokémon basati proprio sulla tartaruga azzannatrice: per questo niente corno sulla testa); Blastoise (tartaruga coi cannoni: per questo niente cannoni); Tirtouga e Carracosta; Torterra.
 - **Per le pose, più avanti:** da ferma sta immobile a bocca aperta e muove l'esca, come quella vera; il lancio è la tagliola che scatta.
-- **Per la versione corrotta, più avanti:** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
+- **Per la versione corrotta (spunti per lo shader):** la macchina guasta e arrugginita, placche staccate che lasciano vedere la carne sotto, l'esca che si muove da sola (ruggine e lamiera piegata di `AMBIENTAZIONE.md`).
 
 **Stadio 1** (senza riferimenti)
 
@@ -562,7 +562,7 @@ Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in
 - **Colori:** pelo grigio scuro e nero, striscia e iridi degli occhi in più **rosa acceso**. **Niente viola né lilla** (l'orda) e niente strisce bianche, che con il rosa farebbero confusione. Gli alleati di Corruzione hanno anche il contorno colorato del gioco.
 - **Somiglianze da controllare:** Zigzagoon, Linoone e Obstagoon di Galar (bianchi e neri a strisce, simili a tassi e procioni).
 - **Per le pose, più avanti:** da fermo gli occhi sulla schiena sbattono uno dopo l'altro, come un'onda; il lancio è una zampata a terra mentre tutti gli occhi si spalancano.
-- **Per la versione corrotta, più avanti:** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
+- **Per la versione corrotta (spunti per lo shader):** gli occhi in più diventano troppi, storti, di grandezze diverse, alcuni chiusi e cuciti; il pelo cade a ciuffi.
 
 **Stadio 1** (senza riferimenti)
 
@@ -609,7 +609,8 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ## Domande aperte
 
-- [ ] L'orda: usa solo lo stadio 1 corrotto, o anche stadi 2 e 3 (per esempio come élite)? Decide quante versioni corrotte servono.
+- [ ] L'orda: usa solo lo stadio 1 passato nello shader, o anche gli stadi 2 e 3 (per esempio come élite)?
+- [ ] Cosa fa lo shader della corruzione oltre al viola.
 - [ ] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Tocca `DESIGN.md` (il roster è da 6, uno per coppia di elementi; queste linee hanno un elemento solo).
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).

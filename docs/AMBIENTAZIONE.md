@@ -58,11 +58,12 @@ Differenza: Batomon è in vista laterale, il nostro design in 3/4 con camera in 
 
 ### Orda: horror
 
-Deciso da Davide il 2026-12-01: **l'orda ha sprite suoi, disegnati a parte**, non gli sprite dei mostri passati in uno shader. Ogni creatura del roster ha quindi due versioni: carina (squadra) e corrotta (orda ed élite). Conseguenze:
+Deciso da Davide il 2026-12-02: **le versioni corrotte le fa uno shader** sugli sprite dei mostri, non immagini disegnate a parte (prima, il 2026-12-01, si era deciso il contrario). Conseguenze:
 
-- Il lavoro sulle immagini dei mostri raddoppia: per ogni mostro si generano anche le pose della versione corrotta, con le stesse regole di dimensione, palette, luce e contorno.
-- La versione corrotta deve restare riconoscibile come la stessa creatura (stessa sagoma di base), così gli élite si leggono e il patto ha senso.
-- Le versioni corrotte vanno generate senza sangue anche loro (vedi sotto): l'horror sta nella forma (deformità, marcio, ossa, crepe), il sangue negli effetti. Fin dove Midjourney accetta l'anatomia deformata va provato con i primi concept.
+- Non si generano immagini per i nemici: le immagini sono solo dei mostri carini.
+- La versione corrotta è riconoscibile per forza come la stessa creatura (è la stessa immagine), così gli élite si leggono e il patto ha senso.
+- Lo shader rende la creatura viola, lasciando un dettaglio del colore del suo elemento. Cosa fa oltre al viola (deformarla, macchiarla, aggiungere occhi, farla pulsare) è da progettare; le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` sono spunti per lo shader o per gli effetti.
+- Gli sprite corrotti già fatti (furetto, medusa, talpa delle prime prove) restano nel gioco come segnaposto finché lo shader non c'è.
 
 Sangue e gore: **gli sprite generati restano senza sangue; sangue, schizzi e pezzi sono effetti in codice** (particelle e shader), perché le regole di Midjourney vietano il gore, e nella loro definizione rientrano sangue, corpi mutilati e arti staccati ([linee guida della community](https://docs.midjourney.com/docs/community-guidelines)).
 

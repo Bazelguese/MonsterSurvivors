@@ -584,3 +584,8 @@ Decisioni di Davide per la fase 2:
 - Fatto: i 3 stadi del tasso generati e scelti da Davide, in `art/concept/tasso_occhi_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Allo stadio 2 gli occhi in più sono sulla faccia, non sulla schiena: la questione è chiusa così. Ritocchi annotati: strisce rosse e occhi arancio negli stadi 2 e 3 (colori del Fuoco invece del rosa della Corruzione); pelo quasi nero.
 - Tutte e 8 le linee evolutive sono fatte: 24 concept e 24 sprite, più i 9 delle prime prove. `art/sprites/_linee.png` le mostra tutte alla loro grandezza. Verificato con Godot 4.7: import senza errori; scena di gioco, `test_sprites.tscn` e `test_squad_select.tscn` partono senza errori.
 - Aperto: i ritocchi segnati linea per linea; le domande aperte in fondo a `docs/LINEE_EVOLUTIVE.md` (cosa usa l'orda, nuovo roster, nomi, link del riferimento di stile).
+
+## 2026-12-02 — Versioni corrotte con uno shader
+
+- Deciso da Davide: le versioni corrotte (orda ed élite) le fa uno shader sugli sprite dei mostri, non immagini generate a parte; cambia la decisione del 2026-12-01. Scritto in `docs/DESIGN.md` (orda e pipeline), `docs/AMBIENTAZIONE.md` ("Orda: horror") e `docs/LINEE_EVOLUTIVE.md` (regola 11; le idee per le corrotte di ogni linea diventano spunti per lo shader). Lo shader non esiste ancora: cosa fa oltre al viola è da progettare; gli sprite corrotti già fatti restano segnaposto.
+- Prossimo: altri mostri.
