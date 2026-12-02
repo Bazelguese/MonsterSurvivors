@@ -21,6 +21,8 @@ var _pending_damage: float = 0.0
 
 
 func _ready() -> void:
+	# Una copia per questa run: le carte di level-up la cambiano senza toccare il file.
+	data = data.duplicate() as TamerData
 	hp = data.max_hp
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
@@ -82,3 +84,20 @@ func on_heal_requested(fraction: float) -> void:
 		return
 	hp = mini(hp + ceili(data.max_hp * fraction), data.max_hp)
 	hp_changed.emit(hp, data.max_hp)
+
+
+## Da collegare al segnale card_applied della progressione: le carte del
+## domatore che riguardano i suoi numeri (HP massimi, velocità).
+func on_card_applied(card: CardData) -> void:
+	if card.kind != CardData.Kind.TAMER or not card.property in data:
+		return
+	var before: Variant = data.get(card.property)
+	var after: float = card.apply_to(before)
+	if typeof(before) == TYPE_INT:
+		data.set(card.property, roundi(after))
+	else:
+		data.set(card.property, after)
+	if card.property == &"max_hp" and hp > 0:
+		# Gli HP in più si hanno subito.
+		hp = mini(hp + maxi(data.max_hp - int(before), 0), data.max_hp)
+		hp_changed.emit(hp, data.max_hp)

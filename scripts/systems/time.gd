@@ -23,13 +23,17 @@ var focus: float = 0.0
 var focus_active: bool = false
 var _run_over: bool = false
 var _waiting: bool = false
+# Fermo per la scelta di una carta di level-up.
+var _paused: bool = false
 
 
 func _ready() -> void:
+	# Una copia per questa run: le carte di level-up la cambiano senza toccare il file.
+	config = config.duplicate() as TimeConfig
 	focus = config.focus_start
 	# In attesa della scelta della squadra il gioco è fermo.
 	_waiting = wait_for_start
-	_set_sim_speed(0.0 if _waiting else config.normal_speed)
+	_refresh_speed()
 	focus_changed.emit(focus_active)
 	focus_amount_changed.emit(focus, config.focus_max)
 
@@ -44,7 +48,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting:
+	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused:
 		_set_focus_active(not focus_active)
 
 
@@ -53,7 +57,24 @@ func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 	if not _waiting:
 		return
 	_waiting = false
-	_set_sim_speed(config.normal_speed)
+	_refresh_speed()
+
+
+## Da collegare al segnale level_up_changed della progressione: mentre si
+## sceglie una carta il gioco è fermo; poi riparte com'era (anche in Focus).
+func on_level_up_changed(active: bool) -> void:
+	_paused = active
+	_refresh_speed()
+
+
+## Da collegare al segnale card_applied della progressione: le carte del
+## domatore che riguardano il Focus (massimo, ricarica).
+func on_card_applied(card: CardData) -> void:
+	if card.kind != CardData.Kind.TAMER or not card.property in config:
+		return
+	config.set(card.property, card.apply_to(config.get(card.property)))
+	focus = minf(focus, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
 
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
@@ -89,13 +110,22 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	if focus_active:
 		focus_active = false
 		focus_changed.emit(false)
-	_set_sim_speed(0.0)
+	_refresh_speed()
 
 
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
-	_set_sim_speed(config.focus_speed if active else config.normal_speed)
+	_refresh_speed()
 	focus_changed.emit(active)
+
+
+# La velocità del gioco in questo momento: fermo se si aspetta, se la run è
+# finita o se si sta scegliendo una carta; altrimenti lento in Focus, normale fuori.
+func _refresh_speed() -> void:
+	if _waiting or _run_over or _paused:
+		_set_sim_speed(0.0)
+	else:
+		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)
 
 
 func _set_sim_speed(value: float) -> void:

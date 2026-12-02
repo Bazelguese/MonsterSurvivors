@@ -7,3 +7,5 @@ extends Resource
 @export var monsters: Array[MonsterData] = []
 ## Quanti mostri compongono una squadra.
 @export var squad_size: int = 0
+## Le classi del domatore tra cui scegliere. Vuoto = nessuna classe da scegliere.
+@export var classes: Array[ClassData] = []

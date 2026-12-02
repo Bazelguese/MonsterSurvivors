@@ -29,6 +29,12 @@ var slowed_multiplier: float = 1.0
 ## Vero solo per il colpo di lancio di una tecnica: non per gli attacchi base
 ## né per il danno che una tecnica continua a fare dopo.
 var can_react: bool = false
+## All-Out dello Stratega: se non è vuoto, ogni nemico è colpito con
+## l'elemento di questo elenco a cui è debole (se ce n'è uno).
+var weakness_pool: Array[TypeData] = []
+## All-Out del Cacciatore: i nemici a terra con meno di questa quota di HP
+## vengono eliminati subito (0 = no).
+var execute_downed_below: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:

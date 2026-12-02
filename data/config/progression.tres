@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ProgressionConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/progression_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/cards/colata_lunga.tres" id="10"]
+[ext_resource type="Resource" path="res://data/cards/eruzione_ampia.tres" id="11"]
+[ext_resource type="Resource" path="res://data/cards/scatto_tagliente.tres" id="12"]
+[ext_resource type="Resource" path="res://data/cards/inganno_lungo.tres" id="13"]
+[ext_resource type="Resource" path="res://data/cards/frana_ampia.tres" id="14"]
+[ext_resource type="Resource" path="res://data/cards/corteccia_lunga.tres" id="15"]
+[ext_resource type="Resource" path="res://data/cards/marea_lunga.tres" id="16"]
+[ext_resource type="Resource" path="res://data/cards/fonte_generosa.tres" id="17"]
+[ext_resource type="Resource" path="res://data/cards/rovi_lunghi.tres" id="18"]
+[ext_resource type="Resource" path="res://data/cards/nebbia_densa.tres" id="19"]
+[ext_resource type="Resource" path="res://data/cards/gorgo_ampio.tres" id="20"]
+[ext_resource type="Resource" path="res://data/cards/inchino_rapido.tres" id="21"]
+[ext_resource type="Resource" path="res://data/cards/vapore_denso.tres" id="22"]
+[ext_resource type="Resource" path="res://data/cards/incendio_vasto.tres" id="23"]
+[ext_resource type="Resource" path="res://data/cards/fango_denso.tres" id="24"]
+[ext_resource type="Resource" path="res://data/cards/fioritura_ricca.tres" id="25"]
+[ext_resource type="Resource" path="res://data/cards/radici_tenaci.tres" id="26"]
+[ext_resource type="Resource" path="res://data/cards/focus_ampio.tres" id="27"]
+[ext_resource type="Resource" path="res://data/cards/passo_svelto.tres" id="28"]
+[ext_resource type="Resource" path="res://data/cards/tempra.tres" id="29"]
+[ext_resource type="Resource" path="res://data/cards/respiro.tres" id="30"]
+
+[resource]
+script = ExtResource("1")
+xp_per_enemy = 1.0
+first_level_xp = 20.0
+xp_growth_per_level = 20.0
+cards_offered = 3
+rerolls_per_run = 2
+technique_share = 0.6
+reaction_share = 0.25
+tamer_share = 0.15
+max_cards_per_monster = 4
+cards = Array[ExtResource("2")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30")])

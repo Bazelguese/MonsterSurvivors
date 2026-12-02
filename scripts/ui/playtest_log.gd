@@ -27,6 +27,11 @@ var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
 var _all_outs: int = 0
+var _level: int = 0
+var _rerolls: int = 0
+var _cards_chosen: PackedStringArray = PackedStringArray()
+var _cards_discarded: PackedStringArray = PackedStringArray()
+var _class_name: String = ""
 var _reactions: int = 0
 
 
@@ -79,6 +84,29 @@ func on_enemies_defeated(total: int) -> void:
 	_defeated = total
 
 
+## Da collegare al segnale xp_changed della progressione.
+func on_xp_changed(_xp: float, _needed: float, level: int) -> void:
+	_level = level
+
+
+## Da collegare al segnale cards_resolved della progressione: le carte scelte
+## e quelle scartate (anche con una rimescolata) finiscono nel registro.
+func on_cards_resolved(chosen: CardData, discarded: Array[CardData]) -> void:
+	if not _running:
+		return
+	if chosen != null:
+		_cards_chosen.append(chosen.display_name)
+	else:
+		_rerolls += 1
+	for card: CardData in discarded:
+		_cards_discarded.append(card.display_name)
+
+
+## Da collegare al segnale class_chosen della schermata di scelta.
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class_name = tamer_class.display_name
+
+
 ## Da collegare al segnale reactions_triggered dell'orda.
 func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
 	if _running:
@@ -124,6 +152,8 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Esito: SCONFITTA a %s di gioco" % _clock(elapsed))
 	if not _squad_names.is_empty():
 		lines.append("Squadra: %s" % ", ".join(_squad_names))
+	if _class_name != "":
+		lines.append("Classe: %s" % _class_name)
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
 	lines.append("Focus aperto %d volte, di cui %d con almeno una tecnica" % [_openings, _useful_openings])
 	if _useful_openings > 0:
@@ -141,6 +171,10 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	lines.append("Tempo con il Focus aperto: %.0f%% della run, %.1f aperture al minuto" % [share, per_minute])
 	lines.append("Tecniche lanciate: %d dalla coda del Focus, %d con i tasti" % [_from_queue, _direct])
 	lines.append("All-Out lanciati: %d" % _all_outs)
+	if _level > 0:
+		lines.append("Livello raggiunto: %d, rimescolate usate: %d" % [_level, _rerolls])
+		lines.append("Carte scelte: %s" % (", ".join(_cards_chosen) if not _cards_chosen.is_empty() else "nessuna"))
+		lines.append("Carte scartate: %s" % (", ".join(_cards_discarded) if not _cards_discarded.is_empty() else "nessuna"))
 	lines.append("Nemici che hanno fatto una reazione: %d" % _reactions)
 	lines.append("Nemici sconfitti: %d" % _defeated)
 	return "\n".join(lines)

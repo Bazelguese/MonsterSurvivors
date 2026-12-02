@@ -15,7 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/aim_preview.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="16"]
 [ext_resource type="PackedScene" path="res://scenes/playtest_log.tscn" id="17"]
-[ext_resource type="Resource" path="res://data/waves/prova_fase_1.tres" id="18"]
+[ext_resource type="Resource" path="res://data/waves/fase_2.tres" id="18"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="19"]
 [ext_resource type="Resource" path="res://data/enemies/fire.tres" id="20"]
 [ext_resource type="Resource" path="res://data/enemies/nature.tres" id="21"]
@@ -28,6 +28,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
+[ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="42"]
+[ext_resource type="PackedScene" path="res://scenes/level_up_screen.tscn" id="43"]
 
 [node name="Main" type="Node3D"]
 
@@ -61,6 +63,8 @@ horde = NodePath("../Horde")
 
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
 
+[node name="ProgressionSystem" parent="." instance=ExtResource("42")]
+
 [node name="AimPreview" parent="." instance=ExtResource("15")]
 
 [node name="Hud" parent="." instance=ExtResource("13")]
@@ -70,6 +74,8 @@ horde = NodePath("../Horde")
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
 
@@ -169,3 +175,27 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
+[connection signal="enemies_knocked_down" from="Horde" to="AllOutSystem" method="on_enemies_knocked_down"]
+[connection signal="class_status_changed" from="AllOutSystem" to="Hud" method="on_class_status_changed"]
+[connection signal="class_chosen" from="SquadSelect" to="AllOutSystem" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="CombatSystem" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="Horde" method="on_class_chosen"]
+[connection signal="class_chosen" from="SquadSelect" to="PlaytestLog" method="on_class_chosen"]
+[connection signal="wave_changed" from="RunSystem" to="Hud" method="on_wave_changed"]
+[connection signal="wave_announced" from="RunSystem" to="Hud" method="on_wave_announced"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Hud" method="on_sim_speed_changed"]
+[connection signal="enemies_defeated" from="Horde" to="ProgressionSystem" method="on_enemies_defeated"]
+[connection signal="techniques_ready" from="Squad" to="ProgressionSystem" method="on_techniques_ready"]
+[connection signal="run_ended" from="RunSystem" to="ProgressionSystem" method="on_run_ended"]
+[connection signal="xp_changed" from="ProgressionSystem" to="Hud" method="on_xp_changed"]
+[connection signal="xp_changed" from="ProgressionSystem" to="PlaytestLog" method="on_xp_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="TimeSystem" method="on_level_up_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="LevelUpScreen" method="on_level_up_changed"]
+[connection signal="cards_offered" from="ProgressionSystem" to="LevelUpScreen" method="on_cards_offered"]
+[connection signal="card_applied" from="ProgressionSystem" to="Squad" method="on_card_applied"]
+[connection signal="card_applied" from="ProgressionSystem" to="Horde" method="on_card_applied"]
+[connection signal="card_applied" from="ProgressionSystem" to="Tamer" method="on_card_applied"]
+[connection signal="card_applied" from="ProgressionSystem" to="TimeSystem" method="on_card_applied"]
+[connection signal="cards_resolved" from="ProgressionSystem" to="PlaytestLog" method="on_cards_resolved"]
+[connection signal="card_picked" from="LevelUpScreen" to="ProgressionSystem" method="on_card_picked"]
+[connection signal="reroll_requested" from="LevelUpScreen" to="ProgressionSystem" method="on_reroll_requested"]

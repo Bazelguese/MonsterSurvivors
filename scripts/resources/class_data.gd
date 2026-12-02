@@ -1,0 +1,41 @@
+class_name ClassData
+extends Resource
+## Una classe del domatore: decide come si carica l'All-Out, dà un bonus
+## durante la run e cambia l'All-Out. Un file .tres per classe in data/classes/.
+## Ogni classe usa solo i numeri del suo gruppo.
+
+## Quale insieme di regole segue.
+enum Kind { SPECIALIST, STRATEGIST, HUNTER }
+
+@export var display_name: String = ""
+@export var kind: Kind = Kind.SPECIALIST
+## Le tre righe che si leggono nella schermata di scelta.
+@export var charge_text: String = ""
+@export var bonus_text: String = ""
+@export var all_out_text: String = ""
+
+@export_group("Specialista")
+## Carica data dalle tecniche dello stesso elemento in fila: la prima vale il
+## primo numero, la seconda il secondo, e così via; oltre l'ultimo resta
+## l'ultimo. Un elemento diverso fa ripartire la serie dal primo.
+@export var series_charge: PackedFloat32Array = PackedFloat32Array()
+## Danno in più delle tecniche per ogni passo della serie (0.05 = +5%).
+@export var series_damage_bonus_per_step: float = 0.0
+
+@export_group("Stratega")
+## Carica per ogni tecnica di un mostro diverso da quello della precedente.
+@export var charge_per_different_monster: float = 0.0
+## Carica in più quando tutti i mostri della squadra lanciano una tecnica
+## entro tanti secondi di gioco.
+@export var all_monsters_bonus_charge: float = 0.0
+@export var all_monsters_window_seconds: float = 0.0
+## Danno in più dell'ultima tecnica di una raffica in cui lanciano tutti i mostri.
+@export var burst_last_damage_bonus: float = 0.0
+
+@export_group("Cacciatore")
+## Carica per ogni nemico mandato a terra.
+@export var charge_per_knockdown: float = 0.0
+## Per quanti secondi di gioco i nemici restano a terra (0 = la regola normale).
+@export var knockdown_seconds: float = 0.0
+## L'All-Out elimina i nemici a terra con meno di questa quota di HP (0.3 = 30%).
+@export var execute_hp_fraction: float = 0.0

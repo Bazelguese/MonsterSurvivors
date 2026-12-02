@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/radici.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Radici tenaci"
+description = "Radici: bloccano il 50% più a lungo"
+kind = 1
+reaction = ExtResource("2")
+property = &"stun_seconds"
+multiplier = 1.5
+add = 0.0

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Mente larga"
+description = "Domatore: +20 di Focus massimo"
+kind = 2
+property = &"focus_max"
+multiplier = 1.0
+add = 20.0

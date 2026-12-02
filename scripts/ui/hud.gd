@@ -30,6 +30,21 @@ const FLASH_SECONDS: float = 0.35
 var _all_out_bar: ProgressBar
 var _all_out_value: Label
 var _all_out_prompt: Label
+var _class_label: Label
+var _xp_bar: ProgressBar
+var _xp_label: Label
+var _xp: float = -1.0
+var _xp_needed: float = 1.0
+var _xp_level: int = 1
+# Ondate: elemento dominante in corso e annuncio del prossimo, sotto l'orologio.
+var _wave_label: Label
+var _wave_icon: ColorRect
+var _next_label: Label
+var _next_icon: ColorRect
+var _wave_announce_left: float = 0.0
+var _wave_announce_name: String = ""
+var _sim_speed: float = 1.0
+var _class_text: String = ""
 var _flash: ColorRect
 var _all_out_charge: float = -1.0
 var _all_out_max: float = 1.0
@@ -52,6 +67,11 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	if _all_out_prompt.visible:
 		_all_out_prompt.modulate.a = 0.6 + 0.4 * sin(_pulse * 6.0)
+	if _next_label.visible:
+		# Il conto alla rovescia segue il tempo di gioco, come l'orologio della run.
+		_wave_announce_left = maxf(_wave_announce_left - delta * _sim_speed, 0.0)
+		_next_label.text = "Tra %d s: %s" % [ceili(_wave_announce_left), _wave_announce_name]
+		_next_label.modulate.a = 0.65 + 0.35 * sin(_pulse * 8.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -76,6 +96,51 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 	_reaction_label.text = "%s  x%d" % [reaction.display_name, positions.size()]
 	_reaction_label.add_theme_color_override(&"font_color", reaction.element_a.color.lerp(reaction.element_b.color, 0.5).lightened(0.3))
 	_reaction_left = REACTION_SECONDS
+
+
+## Da collegare al segnale xp_changed della progressione: la barra
+## dell'esperienza in fondo allo schermo.
+func on_xp_changed(xp: float, needed: float, level: int) -> void:
+	_xp = xp
+	_xp_needed = needed
+	_xp_level = level
+	_refresh()
+
+
+## Da collegare al segnale wave_changed del sistema Run: sotto l'orologio
+## compare l'elemento dominante dell'ondata in corso.
+func on_wave_changed(element: TypeData, share: float) -> void:
+	_wave_announce_left = 0.0
+	_wave_label.visible = true
+	_wave_icon.visible = element != null
+	if element == null:
+		_wave_label.text = "Ondata mista"
+		_wave_label.add_theme_color_override(&"font_color", Color.WHITE)
+	else:
+		_wave_icon.color = element.color
+		_wave_label.text = "Ondata di %s" % element.display_name if share >= 1.0 else "Ondata: soprattutto %s" % element.display_name
+		_wave_label.add_theme_color_override(&"font_color", element.color.lightened(0.35))
+	_next_label.visible = false
+	_next_icon.visible = false
+
+
+## Da collegare al segnale wave_announced del sistema Run: avvisa quale
+## ondata sta per arrivare, con il colore del suo elemento.
+func on_wave_announced(element: TypeData, seconds: float) -> void:
+	_wave_announce_left = seconds
+	_wave_announce_name = element.display_name if element != null else "mista"
+	_next_label.visible = true
+	_next_icon.visible = element != null
+	_next_label.add_theme_color_override(&"font_color", element.color.lightened(0.35) if element != null else Color.WHITE)
+	if element != null:
+		_next_icon.color = element.color
+
+
+## Da collegare al segnale class_status_changed del sistema All-Out: la classe
+## e a che punto è la sua regola, sopra la barra dell'All-Out.
+func on_class_status_changed(text: String) -> void:
+	_class_text = text
+	_refresh()
 
 
 ## Da collegare al segnale all_out_hit del sistema All-Out: lampo a tutto schermo.
@@ -141,6 +206,13 @@ func _refresh() -> void:
 		_all_out_bar.value = _all_out_charge
 		_all_out_value.text = "ALL-OUT  %d%s" % [int(_all_out_charge), "   (prossima tecnica x%d)" % int(_all_out_next) if _all_out_next > 1.0 else ""]
 		_all_out_prompt.visible = full
+	_xp_bar.visible = _xp >= 0.0
+	if _xp >= 0.0:
+		_xp_bar.max_value = _xp_needed
+		_xp_bar.value = _xp
+		_xp_label.text = "Livello %d" % _xp_level
+	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
+	_class_label.text = _class_text
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
@@ -215,6 +287,42 @@ func _build_all_out() -> void:
 	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_all_out_bar.add_child(_all_out_value)
+	_xp_bar = ProgressBar.new()
+	_xp_bar.show_percentage = false
+	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_xp_bar.offset_left = -300.0
+	_xp_bar.offset_right = 300.0
+	_xp_bar.offset_top = -32.0
+	_xp_bar.offset_bottom = -12.0
+	var xp_fill: StyleBoxFlat = StyleBoxFlat.new()
+	xp_fill.bg_color = Color(0.55, 0.85, 0.4)
+	_xp_bar.add_theme_stylebox_override(&"fill", xp_fill)
+	var xp_back: StyleBoxFlat = StyleBoxFlat.new()
+	xp_back.bg_color = Color(0.0, 0.0, 0.0, 0.6)
+	_xp_bar.add_theme_stylebox_override(&"background", xp_back)
+	_xp_bar.visible = false
+	add_child(_xp_bar)
+	_xp_label = _make_label("Livello 1", 15, Color.WHITE)
+	_xp_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_xp_label.add_theme_constant_override(&"outline_size", 5)
+	_xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_xp_bar.add_child(_xp_label)
+	_wave_label = _corner_label(78.0, 26)
+	_wave_icon = _corner_icon(84.0)
+	_next_label = _corner_label(116.0, 30)
+	_next_icon = _corner_icon(124.0)
+	_class_label = _make_label("", 20, Color(1.0, 1.0, 1.0, 0.85))
+	_class_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_class_label.add_theme_constant_override(&"outline_size", 6)
+	_class_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_class_label.offset_left = -400.0
+	_class_label.offset_right = 400.0
+	_class_label.offset_top = 52.0
+	_class_label.offset_bottom = 82.0
+	_class_label.visible = false
+	add_child(_class_label)
 	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 34, ALL_OUT_COLOR)
 	_all_out_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_all_out_prompt.add_theme_constant_override(&"outline_size", 8)
@@ -241,3 +349,38 @@ func _build_all_out() -> void:
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash.visible = false
 	add_child(_flash)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+# Una scritta in alto a destra, sotto l'orologio della run.
+func _corner_label(top: float, size: int) -> Label:
+	var label: Label = _make_label("", size, Color.WHITE)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	label.add_theme_constant_override(&"outline_size", 8)
+	label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	label.offset_left = -560.0
+	label.offset_right = -64.0
+	label.offset_top = top
+	label.offset_bottom = top + 40.0
+	label.visible = false
+	add_child(label)
+	return label
+
+
+# Il quadratino col colore dell'elemento, a destra della sua scritta.
+func _corner_icon(top: float) -> ColorRect:
+	var icon: ColorRect = ColorRect.new()
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	icon.offset_left = -52.0
+	icon.offset_right = -24.0
+	icon.offset_top = top
+	icon.offset_bottom = top + 28.0
+	icon.visible = false
+	add_child(icon)
+	return icon
