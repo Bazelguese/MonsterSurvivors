@@ -19,6 +19,12 @@ render_mode unshaded;
 // Gli sprite non mostrano l'elemento del nemico con il colore: lo dicono uno
 // o due tondini in alto a sinistra (il secondo numero del dato extra, per
 // 256, contiene i due elementi).
+// Animazione degli sprite (il disegno è uno solo, lo muove questo shader):
+// da fermo respira, in cammino saltella, colpito si schiaccia. Il terzo numero
+// del dato extra dice quanto: la parte intera è il colpo (0-15), i decimali
+// quanto sta camminando (0 = fermo). Il saltello segue la strada fatta verso
+// il domatore, quindi in Focus rallenta da solo; il respiro segue anim_time,
+// che l'orda manda in secondi di gioco.
 
 const vec3 SLOW_COLOR = vec3(0.35, 1.0, 0.3);
 const vec3 STUN_COLOR = vec3(1.0, 0.95, 0.3);
@@ -37,10 +43,38 @@ uniform sampler2DArray sprites : source_color, filter_linear_mipmap;
 // I colori degli elementi, nell'ordine della tabella; il primo è "nessuno".
 uniform vec3 element_colors[9] : source_color;
 
+// I numeri dell'animazione arrivano da data/config/sprite_anim.tres.
+uniform float anim_time = 0.0;
+uniform vec2 tamer_position = vec2(0.0);
+uniform float breath_amount = 0.0;
+uniform float breath_seconds = 1.0;
+uniform float hop_length = 1.0;
+uniform float hop_height = 0.0;
+uniform float hop_stretch = 0.0;
+uniform float hit_squash = 0.0;
+
+const float FLASH_STEPS = 15.0;
+const float MOVE_BLEND_MAX = 0.99;
+// Ogni nemico respira con un ritardo diverso, per non andare all'unisono.
+const float BREATH_OFFSET = 0.618;
+
 varying vec4 ring_color;
 
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
+	if (COLOR.a < 0.99) {
+		float hit = floor(INSTANCE_CUSTOM.b) / FLASH_STEPS;
+		float walk = fract(INSTANCE_CUSTOM.b) / MOVE_BLEND_MAX;
+		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		float hop = abs(sin(PI * distance(origin.xz, tamer_position) / hop_length)) * walk;
+		float breath = sin(TAU * (anim_time / breath_seconds + float(INSTANCE_ID) * BREATH_OFFSET))
+				* breath_amount * (1.0 - walk);
+		float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash;
+		float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5;
+		// I piedi (bordo basso del riquadro) restano fermi a terra.
+		VERTEX.y = (VERTEX.y + 0.5) * tall - 0.5 + hop * hop_height;
+		VERTEX.x *= wide;
+	}
 }
 
 // Un tondino con il bordo scuro: risponde quanto è coperto il punto (0 o 1)

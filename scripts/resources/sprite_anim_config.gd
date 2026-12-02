@@ -22,3 +22,7 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var attack_pop_amount: float = 0.0
 ## Attacco: quanto dura il gonfiarsi.
 @export_range(0.01, 2.0, 0.01) var attack_pop_seconds: float = 0.1
+## Colpo subito (nemici): quanto dura il lampo bianco.
+@export_range(0.0, 2.0, 0.01) var hit_flash_seconds: float = 0.0
+## Colpo subito (nemici con sprite): di quanto si schiaccia (quota dell'altezza).
+@export_range(0.0, 0.8, 0.01) var hit_squash: float = 0.0

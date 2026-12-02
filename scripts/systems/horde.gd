@@ -80,6 +80,10 @@ const MAX_SPRITE_LAYERS: int = 31
 ## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1
+## Animazione: lo shader riceve lampo e cammino in un numero solo. La parte
+## intera è il lampo (in FLASH_STEPS gradini), i decimali sono il cammino.
+const FLASH_STEPS: float = 15.0
+const MOVE_BLEND_MAX: float = 0.99
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -90,6 +94,8 @@ const FACING_MIN_SPEED: float = 0.1
 @export var type_chart: TypeChart
 ## Le regole del knockdown.
 @export var combat_config: CombatConfig
+## Come si muovono gli sprite (respiro, molleggio, lampo). Senza, restano fermi.
+@export var anim_config: SpriteAnimConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
@@ -109,6 +115,8 @@ var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco an
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
 var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
+var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di lampo bianco che restano
+var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
@@ -209,6 +217,9 @@ var _density_left: float = 0.0
 var _density_count: PackedInt32Array = PackedInt32Array()
 var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
+var _material: ShaderMaterial
+var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
+var _flash_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -224,6 +235,8 @@ func _ready() -> void:
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
 	_facing_right.resize(config.capacity)
+	_flash_left.resize(config.capacity)
+	_move_blend.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
@@ -307,6 +320,15 @@ func _ready() -> void:
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
+	_material = material
+	if anim_config != null:
+		_flash_seconds = anim_config.hit_flash_seconds
+		material.set_shader_parameter(&"breath_amount", anim_config.breath_amount)
+		material.set_shader_parameter(&"breath_seconds", anim_config.breath_seconds)
+		material.set_shader_parameter(&"hop_length", anim_config.hop_length)
+		material.set_shader_parameter(&"hop_height", anim_config.hop_height)
+		material.set_shader_parameter(&"hop_stretch", anim_config.hop_stretch)
+		material.set_shader_parameter(&"hit_squash", anim_config.hit_squash)
 	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
 	if not sprite_images.is_empty():
 		var stack: Texture2DArray = Texture2DArray.new()
@@ -377,6 +399,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
 		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
+		_flash_left[i] = 0.0
+		_move_blend[i] = 0.0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
 		_mark[i] = 0
@@ -493,6 +517,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if _status[i] & STATUS_VULNERABLE != 0:
 		damage *= 1.0 + _vuln_bonus[i]
 	_hp[i] -= damage
+	_flash_left[i] = _flash_seconds
 	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
 		_dead_pending += 1
@@ -989,6 +1014,11 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed_resist: int = 0
 	var aimed_react: int = 0
 	var aim_row: int = _aim_mark
+	_anim_time += sim_delta
+	_material.set_shader_parameter(&"anim_time", _anim_time)
+	_material.set_shader_parameter(&"tamer_position", target)
+	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
+	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
@@ -1084,8 +1114,27 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = ring.r
 			_buffer[b + 17] = ring.g
 			_buffer[b + 18] = ring.b
-		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		var sprite_kind: int = _type[i]
+		# Lampo bianco di chi è appena stato colpito: sfuma, poi torna il suo colore.
+		var flash: float = _flash_left[i]
+		if flash > 0.0:
+			flash -= sim_delta
+			if flash <= 0.0:
+				flash = 0.0
+				if not paint:
+					_write_look(i)
+			else:
+				var white: float = flash * flash_scale
+				var flash_color: Color = _type_colors[sprite_kind].lerp(Color.WHITE, white)
+				var flash_ring: Color = _ring_colors[sprite_kind].lerp(Color.WHITE, white)
+				_buffer[b + 12] = flash_color.r
+				_buffer[b + 13] = flash_color.g
+				_buffer[b + 14] = flash_color.b
+				_buffer[b + 16] = flash_ring.r
+				_buffer[b + 17] = flash_ring.g
+				_buffer[b + 18] = flash_ring.b
+			_flash_left[i] = flash
+		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		if _kind_is_sprite[sprite_kind] == 1:
 			var vx: float = _vel[i].x
 			if absf(vx) > FACING_MIN_SPEED:
@@ -1094,6 +1143,10 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
 			_buffer[b + 17] = _kind_element_code[sprite_kind]
+			# Lampo e cammino, per l'animazione fatta dallo shader.
+			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
+			_move_blend[i] = blend
+			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) + blend * MOVE_BLEND_MAX
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
@@ -1144,6 +1197,8 @@ func _remove_dead() -> void:
 		_knock[i] = _knock[last]
 		_status[i] = _status[last]
 		_facing_right[i] = _facing_right[last]
+		_flash_left[i] = _flash_left[last]
+		_move_blend[i] = _move_blend[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]
