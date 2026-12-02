@@ -90,4 +90,4 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Passiva stadio 3 | **Padrona dell'acqua**: il segno d'Acqua che lascia sui nemici dura il doppio; la squadra ha più tempo per le reazioni |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque a un livello di riserva (numeri segnaposto; livello di riserva da chiarire) |
