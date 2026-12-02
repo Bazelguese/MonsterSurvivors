@@ -161,8 +161,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Ruolo e zona | **Perimetro.** Cecchino: veloce, colpisce da lontano e con precisione, con colpi d'ago che trapassano; fatto per élite e nemici forti (Davide, 2026-12-02) |
 | Movimento | **Fermo e scatto**: resta sospeso in volo in un punto del bordo, e ogni tanto scatta di colpo in un altro punto, sul lato con più nemici, come i colibrì veri (Davide, 2026-12-02). Nel codice: il "si pianta e si ripianta" della Driade, con uno spostamento veloce |
 | Attacco base | **Raffica**: tre piccoli aghi d'aria rapidi verso il nemico più vicino (Davide, 2026-12-02). Nel codice: il colpo dritto di oggi, sparato tre volte di fila |
-| Tecnica 1 (stadio 1) | — |
-| Tecnica 2 (stadio 1) | — |
+| Tecnica 1 (stadio 1) | **Piuma tagliente** (Aria, dalle piume): si mira una direzione; una piuma dura come una lama vola in linea lunghissima, colpisce forte e trapassa tutti quelli che incontra |
+| Tecnica 2 (stadio 1) | **Frenesia d'ali** (nome provvisorio, Aria, dalle ali che battono velocissime): senza mira; per X secondi la Raffica parte molto più spesso (X e quanto, segnaposto; Davide, 2026-12-02) |
 | Tecnica 3 (stadio 2) | — |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
