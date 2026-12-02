@@ -109,7 +109,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra, dal suo geode): si mira un punto; il sasso ci cade sopra e colpisce ad area. Nel codice: la Frana |
 | Tecnica 3 (stadio 2) | **Trivella** (Terra, dal muso a trivella): si mira un punto; la talpa scava sottoterra fin lì e riemerge sotto i nemici con un colpo forte ad area, danno doppio ai nemici già a terra; poi torna al Perimetro. Nel codice: l'Eruzione, più lo spostamento sottoterra |
 | Tecnica 4 (stadio 3) | **Pioggia di cristalli** (Terra, dalla corona di cristalli): si mira un'area grande a distanza; la corona spara tanti cristalli che la colpiscono con tanti piccoli colpi. Solo danno |
-| Passive stadio 1 | — |
+| Passiva stadio 1 | **Spuntoni a grappolo**: ogni tre Spuntoni, il quarto spunta sotto tre nemici invece che sotto uno solo |
+| Passiva stadio 1 | **Terreno franoso**: dove colpisce lo Spuntone resta terra smossa che rallenta i nemici per qualche secondo (durata segnaposto) |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
