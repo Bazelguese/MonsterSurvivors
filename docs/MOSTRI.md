@@ -33,8 +33,8 @@ Tutti i numeri sono segnaposto.
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
-| Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla (statistiche ed evoluzione automatica da confermare) |
-| Aria | Colibrì-vortice | — |
+| Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
+| Aria | Colibrì-vortice | In corso |
 | Fulmine | Lemure catta | — |
 | Metallo | Tartaruga alligatore cyborg | — |
 | Corruzione | Tasso degli occhi | — |
@@ -144,7 +144,31 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
 | Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
 | Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
-| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 (proposta, da confermare) |
-| Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco (proposta, da confermare) |
-| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. Evolve da sola (da confermare) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+---
+
+## 5. Aria — Colibrì-vortice (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano, 2, 4, 6, fino a un anello di vento; il becco diventa un ago e poi una lancia più lunga del corpo, dal colibrì spadaccino; stadio 2 lungo e orizzontale coi nastri della coda; stadio 3 il corpo finisce in un piccolo vortice; azzurrino e bianco).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | **Solo Aria** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
 

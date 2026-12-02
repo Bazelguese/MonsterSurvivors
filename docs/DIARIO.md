@@ -634,5 +634,6 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Scheda della lumaca: Germolo, Uncinella, Selvalla
 
 - Fatto, con Davide, la quarta scheda in `docs/MOSTRI.md`: Campo, seminatrice; gira a spirale attorno al domatore e lascia sempre una scia di rovi, che è il suo attacco base; 4 tecniche (Slancio, Srotolata, Campo di rovi, Ventaglio di foglie); 6 passive (Spine velenose, Scia lunga, Radici profonde, Corsa verde, Linfa vitale, Semi); solo Natura; stadio 2 al livello 5, stadio 3 al livello 12; nomi Germolo, Uncinella, Selvalla.
-- Aperto: statistiche ed evoluzione automatica da confermare; codice nuovo per la spirale, la scia lasciata dal movimento, le foglie che trapassano con danno che cala; le altre 4 linee.
+- Statistiche ed evoluzione automatica confermate da Davide.
+- Aperto: codice nuovo per la spirale, la scia lasciata dal movimento, le foglie che trapassano con danno che cala; le altre 4 linee.
 
