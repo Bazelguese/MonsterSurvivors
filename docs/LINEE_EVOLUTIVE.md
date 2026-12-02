@@ -17,7 +17,7 @@ Scelte di Davide (2026-12-01): **8 linee, una per elemento**, **3 stadi** ciascu
 | Aria | Colibrì-vortice | Sempre in volo, azzurrino, occhi grandi | Le ali si moltiplicano (2, 4, 6), il becco diventa una lancia, il corpo finisce in un vortice | Ali di nuvola (Swablu, Altaria); corpo che finisce in una nuvola (Tornadus) |
 | Fulmine | Lemure catta | Coda ad anelli bianchi e neri, occhi ambra nella maschera nera, pelo grigio e bianco | Gli anelli della coda si accendono come una batteria | Corpo giallo, guance rosse, coda a zigzag o con la punta a fulmine (Pikachu, Raichu) |
 | Metallo | Tartaruga alligatore cyborg | Guscio a tre file di punte, becco a uncino, sempre a terra | Il metallo sostituisce il corpo: un bullone, metà, tutto | Tartaruga azzannatrice (Chewtle, Drednaw); tartaruga coi cannoni (Blastoise) |
-| Corruzione | Tasso degli occhi | Tasso basso e tozzo, pelo grigio scuro, striscia del muso rosa acceso | Sulla striscia si aprono occhi: uno chiuso, tre aperti, una fila dal naso alla coda | Bianchi e neri a strisce (Zigzagoon, Linoone, Obstagoon di Galar) |
+| Corruzione | Tasso degli occhi | Tasso basso e tozzo, pelo grigio scuro, striscia del muso rosa acceso | Sulla striscia del muso si aprono occhi: uno chiuso, poi aperto, poi tre | Bianchi e neri a strisce (Zigzagoon, Linoone, Obstagoon di Galar) |
 
 Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttuante, tozzo, a spirale, piccolo volante, in piedi con coda, palla di aculei, occhioni), così a 64 px si distinguono anche senza colore. Il rischio somiglianze non è un divieto: è cosa guardare nei risultati (controllo somiglianze della pipeline). **I nomi dei giochi non vanno mai nei prompt.**
 
@@ -551,11 +551,11 @@ Deciso da Davide il 2026-12-02: un tasso (al posto del tarsio), con gli occhi in
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | Enorme e largo, artigli piantati a terra |
-| **Striscia rosa** | Sul muso | Dal naso lungo la testa e la schiena | Dal naso alla coda |
-| **Occhi in più** | Uno sulla fronte, **chiuso** | Quello della fronte **aperto**, più due piccoli sulla schiena | **Una fila di occhi** lungo tutta la striscia |
+| **Sagoma** | Un cucciolo tondo e paffuto | Un tasso tozzo a quattro zampe | **Un tasso vero, grande e pesante**: testa a cuneo col muso lungo, orecchie piccole, schiena grigia brizzolata, zampe e pancia nere, basso e largo |
+| **Striscia rosa** | Sul muso | Dal naso lungo la testa e la schiena | Sul muso |
+| **Occhi in più** | Uno sulla fronte, **chiuso** | Quello della fronte **aperto**, più due piccoli sulla schiena | Quello della fronte e **altri due lungo le strisce del muso**: niente occhi sulla schiena |
 | **Artigli** | Zampette corte | Grandi, da scavo | Enormi |
-| **Racconto** | Ha qualcosa sulla fronte | L'occhio si apre, e non è il solo | Tutta la tana lo guarda da dentro |
+| **Racconto** | Ha qualcosa sulla fronte | L'occhio si apre, e non è il solo | Un vecchio tasso che guarda con troppi occhi |
 
 - **Postura in una direzione sola:** sempre basso a terra, come un tasso; cresce in larghezza.
 - **Ogni stadio cambia la sagoma** e più pezzi insieme: striscia, occhi, artigli.
@@ -579,10 +579,12 @@ young corruption badger monster, stocky dark grey badger, a hot pink stripe runn
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult corruption badger monster, massive wide dark grey badger, a hot pink stripe from nose to tail covered with a row of many open pink eyes, huge digging claws planted on the ground, fierce, small head, large body, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes --sref [LINK_STILE]
+adult corruption badger monster, big heavy European badger, wedge-shaped head with a long snout, hot pink and black striped face, small round ears, grizzled grey fur on its back, black legs and belly, huge front digging claws, two dark eyes, a third pink eye open on its forehead and two more small pink eyes along the pink face stripes, low wide stance, fierce, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, purple, lavender, blue, white stripes, eyes on back --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, tre aperti, una fila)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
+**Stadio 3 (da Davide, 2026-12-02):** più tasso, niente occhi sulla schiena; gli occhi in più stanno sulla faccia.
+
+**Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, poi aperto, poi tre sulla faccia)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
 
 ---
 
