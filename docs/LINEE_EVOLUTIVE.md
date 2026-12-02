@@ -60,7 +60,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8).
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); restano i ritocchi.
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -541,7 +541,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 3. **Stadio 1 già cyborg:** ha già l'occhio meccanico e il guscio rivettato, così tra stadio 1 e 2 cambia poco. Facoltativo: rigenerarlo con un solo bullone e gli occhi veri.
 
 
-## 8. Corruzione — Tasso degli occhi (ottava linea in lavorazione)
+## 8. Corruzione — Tasso degli occhi (ottava linea, fatta)
 
 ### L'idea: sulla striscia del muso si aprono occhi
 
@@ -585,6 +585,25 @@ adult corruption badger monster, big heavy European badger standing upright on i
 **Stadio 3 (da Davide, 2026-12-02):** più tasso, niente occhi sulla schiena (gli occhi in più stanno sulla faccia), in piedi sulle zampe dietro, con una bocca mostruosa spalancata.
 
 **Cosa guardare nei risultati:** la striscia è rosa acceso, non bianca? Gli occhi in più crescono (uno chiuso, poi aperto, poi tre sulla faccia)? Sembra un tasso (tozzo, basso, artigli da scavo)? Niente viola?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/tasso_occhi_1.png`, `tasso_occhi_2.png`, `tasso_occhi_3.png`; sprite in `art/sprites/`. Allo stadio 2 gli occhi in più sono venuti sulla faccia (quattro, sulle strisce), non sulla schiena: va bene così, gli occhi crescono solo sulla faccia. Lo stadio 3 è in piedi con la bocca spalancata.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadi 2 e 3: le strisce sono rosso e gli occhi arancio**, colori del Fuoco. Il rosa acceso della Corruzione c'è solo nello stadio 1.
+
+   ```text
+   Change only the colors of the face stripes and of the extra eyes: make them hot pink, like bubblegum pink, not red and not orange. Do not change anything else.
+   ```
+
+2. **Troppo scuro sul fondo scuro** (pelo quasi nero, stadi 1 e 3): nel gioco aiuta il contorno colorato degli alleati.
+
+   ```text
+   Change only the dark fur: make it dark grey instead of black. Do not change anything else.
+   ```
+
 
 ---
 

@@ -539,3 +539,9 @@ Decisioni di Davide per la fase 2:
 - Ora tutte le 8 linee hanno la loro idea; nel file non restano bozze. Domande aperte aggiornate.
 - Poi, da Davide: niente occhi sulla schiena allo stadio 3, e più tasso. Stadio 3 ora un tasso vero (testa a cuneo, orecchie piccole, schiena brizzolata, zampe nere, artigli enormi) con tre occhi in più sulla faccia. Da decidere se togliere gli occhi sulla schiena anche allo stadio 2.
 - Poi, da Davide: stadio 3 del tasso in piedi sulle zampe dietro, con una bocca mostruosa spalancata.
+
+## 2026-12-02 — Tasso degli occhi: forme scelte, tutte le linee fatte
+
+- Fatto: i 3 stadi del tasso generati e scelti da Davide, in `art/concept/tasso_occhi_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Allo stadio 2 gli occhi in più sono sulla faccia, non sulla schiena: la questione è chiusa così. Ritocchi annotati: strisce rosse e occhi arancio negli stadi 2 e 3 (colori del Fuoco invece del rosa della Corruzione); pelo quasi nero.
+- Tutte e 8 le linee evolutive sono fatte: 24 concept e 24 sprite, più i 9 delle prime prove. `art/sprites/_linee.png` le mostra tutte alla loro grandezza. Verificato con Godot 4.7: import senza errori; scena di gioco, `test_sprites.tscn` e `test_squad_select.tscn` partono senza errori.
+- Aperto: i ritocchi segnati linea per linea; le domande aperte in fondo a `docs/LINEE_EVOLUTIVE.md` (cosa usa l'orda, nuovo roster, nomi, link del riferimento di stile).
