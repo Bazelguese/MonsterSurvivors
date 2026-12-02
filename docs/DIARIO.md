@@ -664,3 +664,8 @@ Decisioni di Davide per la fase 2:
 
 - Scelta di Davide tra quattro proposte (squalo martello, granchio blindato, paguro del relitto, canocchia). Sezione 16 di `docs/LINEE_EVOLUTIVE.md`: la testa a T dello squalo martello (che il martello grande usa per schiacciare le razze sul fondo) diventa un martello d'acciaio e poi un'incudine; sempre in aria, occhi alle punte della testa. Grigio acciaio e blu, niente ruggine. Somiglianze da controllare: Garchomp, Gible, Sharpedo. Con questa le 8 linee del secondo giro hanno tutte la loro idea.
 - Poi, da Davide: lo squalo è metallico e ha due turbo dietro gli occhi, come i martelli a reazione della fantascienza. Scelto da Claude: i turbo sparano getti d'acqua (la spinta è dell'Acqua, la macchina del Metallo) e crescono stadio dopo stadio (sfiati, turbine, reattori); il corpo diventa sempre più metallico.
+
+## 2026-12-02 — Squalo martello-incudine: forme scelte; secondo giro finito
+
+- Fatto: i 3 stadi dello squalo (Metallo / Acqua) generati e scelti da Davide, in `art/concept/squalo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: getti d'acqua chiari dello stadio 2 tolti dallo script (si faranno con gli effetti); piastre malva allo stadio 1; occhi rossi allo stadio 3.
+- Secondo giro finito: falena, scarabeo, barracuda, sfinge, coniglio, leone, lombrico, squalo. In tutto 16 linee evolutive (48 stadi) più i 9 concept delle prime prove. Resta da rigenerare lo stadio 3 del leone; i ritocchi sono segnati linea per linea in `docs/LINEE_EVOLUTIVE.md`.

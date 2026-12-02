@@ -609,7 +609,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 # Secondo giro: mostri a doppio elemento
 
-Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
+Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. **Fatti tutti e 8 il 2026-12-02** (lo stadio 3 del leone è da rigenerare). Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
 
 ### Le coppie (proposta di Claude; Davide è passato a usarle il 2026-12-02)
 
@@ -1061,7 +1061,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 16. Metallo / Acqua — Squalo martello-incudine (in lavorazione)
+## 16. Metallo / Acqua — Squalo martello-incudine (fatta)
 
 ### L'idea: la testa a martello diventa davvero un martello
 
@@ -1102,6 +1102,22 @@ adult metal water hammerhead shark monster, large heavy fully metallic shark wit
 ```
 
 **Cosa guardare nei risultati:** i turbo dietro gli occhi crescono (sfiati, turbine, reattori) e sparano acqua, non fuoco? La testa diventa martello e poi incudine? Gli occhi sono alle punte della testa? Niente zampe? Ricorda Garchomp?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/squalo_1.png`, `squalo_2.png`, `squalo_3.png`; sprite in `art/sprites/`. Testa a T con le piastre, testa a martello con due turbine, squalo tutto di metallo coi reattori che sparano acqua blu.
+
+Da sapere e da ritoccare:
+
+1. **Stadio 2: i getti d'acqua sono grigio chiaro senza contorno**, e lo script li toglie insieme allo sfondo. Va bene: i getti si faranno con gli effetti del gioco (come allo stadio 3 restano solo perché sono blu acceso).
+2. **Stadio 1: piastre color malva**, tra il rosa della Corruzione e il viola dell'orda.
+
+   ```text
+   Change only the mauve plates on the head and fins: make them steel grey with light grey highlights. Do not change anything else.
+   ```
+
+3. **Stadio 3: occhi rossi** (il rosso è del Fuoco). Facoltativo: occhi azzurri o bianchi.
+
 
 ---
 
