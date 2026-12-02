@@ -133,7 +133,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Elementi | **Solo Natura** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** Seminatrice: si muove piano e rende il campo pericoloso per l'orda, con scie di rovi, mosse che spingono via i nemici e indebolimenti (Davide, 2026-12-02) |
 | Movimento | **A spirale** dentro il Campo: gira attorno al domatore allargandosi e stringendosi, come la sua felce. **Lascia sempre una scia di rovi** dove passa, che resta qualche secondo (Davide, 2026-12-02). Serve codice nuovo per la spirale |
-| Attacco base | — |
+| Attacco base | **La scia di rovi**: i rovi che lascia muovendosi feriscono chi ci passa sopra; non ha un altro attacco (Davide, 2026-12-02). Per l'All-Out conta il danno dei rovi. Nel codice: il terreno ardente della Colata, lasciato dal movimento |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
 | Tecnica 3 (stadio 2) | — |
