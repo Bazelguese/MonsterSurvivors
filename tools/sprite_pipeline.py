@@ -308,7 +308,8 @@ def _zones(labels: np.ndarray, n: int) -> list[tuple[np.ndarray, np.ndarray]]:
     return [(ys[cuts[i]:cuts[i + 1]], xs[cuts[i]:cuts[i + 1]]) for i in range(n)]
 
 
-def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray, clear: list[dict] = ()) -> Image.Image:
+def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray, clear: list[dict] = (),
+                soft: dict | None = None) -> Image.Image:
     """Riporta la maschera trovata a 512 px sull'immagine grande e ne rifinisce il bordo li':
     nella fascia del bordo ogni pixel e' trasparente, pieno o a meta' secondo quanto somiglia
     allo sfondo, e il colore dei pixel a meta' si ripulisce dallo sfondo (niente alone chiaro)."""
@@ -326,6 +327,20 @@ def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray, clear: li
     dist = np.sqrt(((big - bg) ** 2).sum(-1))
     alpha = np.clip((dist - EDGE_CLEAR) / (EDGE_SOLID - EDGE_CLEAR), 0, 1)
     alpha = np.where(band, alpha, 1.0) * inside
+    if soft:
+        # Parti semitrasparenti fuori dal corpo (gli sbuffi di sabbia): ogni pixel e' un misto fra il
+        # colore della parte e quello dello sfondo; la trasparenza e' quanta parte c'e' nel misto.
+        part_color = np.median(big[~inside & (dist > soft.get("solid_dist", 40))], axis=0)
+        towards = part_color - bg
+        mix = np.clip(((big - bg) @ towards) / (towards @ towards), 0, 1)
+        mix[mix < soft.get("min_alpha", 0.1)] = 0
+        # Solo vicino al corpo: piu' lontano e' sfumatura dello sfondo, non sabbia.
+        reach = soft.get("reach", 0.06) * max(inside.shape)
+        small = Image.fromarray((inside * 255).astype(np.uint8), "L").resize((500, 500), Image.BOX)
+        k = 2 * round(reach * 500 / max(inside.shape)) + 1
+        near = np.asarray(small.filter(ImageFilter.MaxFilter(k)).resize(full.size, Image.NEAREST)) > 0
+        mix *= near
+        alpha = np.where(inside, alpha, mix)
     # Tasche di sfondo rimaste fra il contorno scuro (fra due foglie, fra le gambe): trasparenti.
     # Una parte chiara del corpo (piume, criniera) confina col resto del corpo, non solo col contorno.
     dark = (big @ np.array([0.299, 0.587, 0.114])) / 255 <= BG_MIN_LUMA
@@ -372,7 +387,7 @@ def process(path: Path, rules: dict) -> Image.Image:
         cut = cut or {}
         fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut.get("recover_body")),
                      cut.get("shadow_band", SHADOW_BAND), cut.get("shadow_under", SHADOW_UNDER))
-    rgba = refine_edge(shape, full, fg, rules.get("clear", []))
+    rgba = refine_edge(shape, full, fg, rules.get("clear", []), rules.get("soft"))
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
