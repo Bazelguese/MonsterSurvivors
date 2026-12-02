@@ -635,3 +635,4 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: coniglio dalla maschera (Natura / Corruzione)
 
 - Idea di Davide: "qualcosa come il coniglio di Donnie Darko". Sezione 13 di `docs/LINEE_EVOLUTIVE.md`: si prende l'atmosfera, non il personaggio del film; maschera di corteccia (Natura) con occhi rosa (Corruzione) e un sorriso inciso; coniglietto seduto, coniglio allampanato in piedi con rametti dalle orecchie, umanoide alto con orecchie a rami fioriti rosa. Esclusi dai prompt argento, metallo, teschio, costume.
+- Poi, da Davide: niente macchie rosa sul pelo del coniglio, ma artigli rosa (messi in tutti e tre gli stadi); allo stadio 3 una coda di scheletro allungata con un pungiglione da scorpione. Somiglianze in più: Gligar, Skorupi, Drapion, Cubone.

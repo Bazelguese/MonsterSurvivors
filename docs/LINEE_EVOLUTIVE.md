@@ -889,30 +889,31 @@ La maschera è nostra: **di corteccia** (la Natura, primo elemento). Gli occhi c
 | **Sagoma** | Un coniglietto tondo, seduto | Allampanato, **in piedi** sulle zampe dietro, un po' curvo | **Umanoide**, alto e sottile, braccia lunghissime |
 | **Maschera di corteccia** | Piccola, due buchi tondi per gli occhi | Più grande, con un **sorriso storto inciso** | Grande, il sorriso pieno di denti di legno |
 | **Natura** | Pelo verde-grigio di muschio, due germogli sulle orecchie | Rametti dalle orecchie, come piccole corna | Le orecchie sono rami con fiori |
-| **Corruzione** | Occhi rosa dai buchi della maschera | Macchie di muffa rosa sul pelo | Fiori rosa, spore rosa che fluttuano |
+| **Corruzione** | Occhi rosa dai buchi della maschera, artiglietti rosa | **Artigli rosa** affilati (niente macchie sul pelo) | Artigli rosa lunghi, fiori rosa, **coda di scheletro lunga con un pungiglione rosa da scorpione** |
 | **Racconto** | Un coniglietto con una mascherina buffa | La maschera ha cominciato a sorridere da sola | Non si capisce più dove finisce la maschera |
 
 - **Postura in una direzione sola:** seduto, poi in piedi, poi umanoide.
+- **Da Davide (2026-12-02):** niente macchie rosa sul pelo; il rosa sta negli artigli (in tutti e tre gli stadi, così crescono invece di comparire dal nulla). Allo stadio 3 una coda di scheletro, solo vertebre, che si allunga sopra la schiena e finisce in un pungiglione da scorpione.
 - **Colori:** verde muschio e grigio, corteccia chiara (la Natura), rosa acceso (la Corruzione). Niente viola, blu, rosso; niente argento né metallo nella maschera.
-- **Somiglianze da controllare:** il coniglio di *Donnie Darko* (Frank): **il controllo più importante**, la maschera deve restare di corteccia e il sorriso inciso nel legno; Buneary e Lopunny, Scorbunny (conigli); Trevenant e Phantump (alberi con la faccia); Shiinotic (spore).
-- **Per le pose, più avanti:** da fermo inclina la testa di scatto; il lancio è un soffio di spore rosa.
+- **Somiglianze da controllare:** il coniglio di *Donnie Darko* (Frank): **il controllo più importante**, la maschera deve restare di corteccia e il sorriso inciso nel legno; Buneary e Lopunny, Scorbunny (conigli); Trevenant e Phantump (alberi con la faccia); Gligar, Skorupi e Drapion (code da scorpione); Cubone e Marowak (ossa).
+- **Per le pose, più avanti:** da fermo inclina la testa di scatto e la coda ondeggia; il lancio è il pungiglione che colpisce da sopra la testa.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby nature corruption rabbit monster, small round bunny with soft mossy green-grey fur, a tiny mask of pale bark over its face with two round eye holes glowing hot pink, two little green sprouts on its long ears, sitting on the ground, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+baby nature corruption rabbit monster, small round bunny with soft mossy green-grey fur, a tiny mask of pale bark over its face with two round eye holes glowing hot pink, two little green sprouts on its long ears, tiny hot pink claws, sitting on the ground, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young nature corruption rabbit monster, lanky rabbit standing upright on its hind legs, slightly hunched, mossy green-grey fur with hot pink mold spots, a bigger bark mask with a wide crooked carved grin and two glowing hot pink eye holes, small twigs growing from its ears like little antlers, long thin arms, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+young nature corruption rabbit monster, lanky rabbit standing upright on its hind legs, slightly hunched, mossy green-grey fur, a bigger bark mask with a wide crooked carved grin and two glowing hot pink eye holes, small twigs growing from its ears like little antlers, long thin arms with sharp hot pink claws, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, spots, purple, blue, red --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult nature corruption rabbit monster, tall thin humanoid rabbit standing upright, mossy green-grey fur, a large bark mask with a huge crooked carved grin full of wooden teeth and two glowing hot pink eye holes, its long ears turned into branching twigs with hot pink blossoms, hot pink spores floating around it, very long arms, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+adult nature corruption rabbit monster, tall thin humanoid rabbit standing upright, mossy green-grey fur, a large bark mask with a huge crooked carved grin full of wooden teeth and two glowing hot pink eye holes, its long ears turned into branching twigs with hot pink blossoms, very long arms with long sharp hot pink claws, a long skeletal tail made of bare vertebrae curving up over its back and ending in a hot pink scorpion stinger, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, spots, purple, blue, red --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** la maschera è di corteccia, non d'argento? Il sorriso è inciso nel legno? Seduto, in piedi, umanoide? Somiglia troppo al coniglio del film?
