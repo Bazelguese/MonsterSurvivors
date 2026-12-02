@@ -45,7 +45,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | --- | --- |
 | Nome | — |
 | Elementi | Fuoco; secondo elemento: — |
-| Zona e movimento | — |
+| Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
+| Movimento | — |
 | Attacco base | — |
 | Tecniche | — |
 | Passive | — |
