@@ -37,7 +37,7 @@ Tutti i numeri sono segnaposto.
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
 | Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
-| Corruzione | Tasso degli occhi | — |
+| Corruzione | Tasso degli occhi | In corso |
 
 ---
 
@@ -228,4 +228,28 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Statistiche (scala 1-5, 3 = media) | Potenza 5 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 1 · Velocità di movimento 1 |
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+---
+
+## 8. Corruzione — Tasso degli occhi (in corso)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la striscia del muso rosa acceso, su cui si aprono occhi in più: stadio 1 cucciolo tondo con un occhio chiuso sulla fronte; stadio 2 tasso tozzo a quattro zampe, l'occhio aperto e altri sulle strisce della faccia, artigli da scavo; stadio 3 tasso grande in piedi sulle zampe dietro, bocca mostruosa spalancata, artigli enormi, tre occhi in più sulla faccia). Il tasso vero vive in tane che passano da una generazione all'altra.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | — |
+| Elementi | **Solo Corruzione** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | — |
+| Movimento | — |
+| Attacco base | — |
+| Tecnica 1 (stadio 1) | — |
+| Tecnica 2 (stadio 1) | — |
+| Tecnica 3 (stadio 2) | — |
+| Tecnica 4 (stadio 3) | — |
+| Passive stadio 1 | — |
+| Passive stadio 2 | — |
+| Passive stadio 3 | — |
+| Statistiche (scala 1-5, 3 = media) | — |
+| Profilo di crescita | — |
+| Evoluzione | — |
 
