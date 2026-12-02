@@ -108,7 +108,7 @@ Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra sc
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
 
-*Il roster è un segnaposto: i suoi elementi sono 4 degli 8 nuovi e restano validi per il prototipo. Va ripensato (niente folklore, creature basate su animali reali, 1 o 2 elementi ciascuna, vedi `AMBIENTAZIONE.md`).*
+*Il roster qui sotto è un segnaposto, ancora usato nel codice. Deciso da Davide il 2026-12-02: **il nuovo roster sono le 16 linee evolutive di `LINEE_EVOLUTIVE.md`** (8 a un elemento, 8 a due elementi, 3 stadi ciascuna). Kit (attacco base, tecniche, tratto firma), ruoli, zone e nomi sono ancora da fare; i nomi li decide Davide a parte. Come le evoluzioni funzionano nel gioco è ancora fuori dal prototipo e da decidere.*
 
 | Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
 | --- | --- | --- | --- | --- | --- |
@@ -252,7 +252,7 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 
 ## Orda, élite e patto
 
-L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti lasciando un dettaglio del colore del loro elemento; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. Cosa fa lo shader oltre al viola (deformazioni, macchie, occhi) è da progettare. Gli sprite corrotti già fatti (furetto, medusa, talpa) restano nel gioco come segnaposto finché lo shader non c'è (vedi `AMBIENTAZIONE.md`).
+L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti lasciando un dettaglio del colore del loro elemento; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **L'orda usa tutti gli stadi** delle linee (deciso da Davide il 2026-12-02), non solo il primo. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione; come lo fa di preciso è da progettare. Gli sprite corrotti già fatti (furetto, medusa, talpa) restano nel gioco come segnaposto finché lo shader non c'è (vedi `AMBIENTAZIONE.md`).
 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
 - **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
@@ -376,7 +376,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] La particolarità della Corruzione e le sue reazioni.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi.
 - [ ] Nomi ed effetti definitivi delle reazioni.
-- [ ] Il nuovo roster: quali creature, con quali elementi.
+- [x] Il nuovo roster: le 16 linee evolutive di `LINEE_EVOLUTIVE.md` (Davide, 2026-12-02). Restano da fare kit, ruoli e zone.
+- [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo).
 
 ## Decisioni prese durante lo sviluppo
 

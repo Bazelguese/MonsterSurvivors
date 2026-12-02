@@ -1123,10 +1123,12 @@ Da sapere e da ritoccare:
 
 ## Domande aperte
 
-- [ ] L'orda: usa solo lo stadio 1 passato nello shader, o anche gli stadi 2 e 3 (per esempio come élite)?
-- [ ] Cosa fa lo shader della corruzione oltre al viola.
-- [ ] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Tocca `DESIGN.md` (il roster è da 6, uno per coppia di elementi; queste linee hanno un elemento solo).
+- [x] Le linee diventano il nuovo roster? **Sì**, tutte e 16 (Davide, 2026-12-02). Restano da fare kit, ruoli e zone di ognuna.
+- [x] Quali stadi usa l'orda? **Tutti e tre** (Davide, 2026-12-02).
+- [x] Cosa fa lo shader della corruzione? **Copre le fattezze**: resta la sagoma (Davide, 2026-12-02). Come di preciso è da progettare.
+- [x] Nomi delle creature: **li decide Davide a parte**.
+- [ ] Il dettaglio del colore dell'elemento sui nemici (deciso il 2026-12-01) resta, anche se lo shader copre le fattezze? Sopra i nemici c'è comunque l'icona dell'elemento.
+- [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
-- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
-- [ ] Nomi delle creature.
+- [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma); lo stadio 3 del leone da rigenerare.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).

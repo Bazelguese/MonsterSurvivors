@@ -684,3 +684,8 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi dello squalo (Metallo / Acqua) generati e scelti da Davide, in `art/concept/squalo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: getti d'acqua chiari dello stadio 2 tolti dallo script (si faranno con gli effetti); piastre malva allo stadio 1; occhi rossi allo stadio 3.
 - Secondo giro finito: falena, scarabeo, barracuda, sfinge, coniglio, leone, lombrico, squalo. In tutto 16 linee evolutive (48 stadi) più i 9 concept delle prime prove. Resta da rigenerare lo stadio 3 del leone; i ritocchi sono segnati linea per linea in `docs/LINEE_EVOLUTIVE.md`.
+
+## 2026-12-02 — Nuovo roster, orda e shader: decisioni di Davide
+
+- Le 16 linee evolutive sono il nuovo roster; l'orda usa tutti e tre gli stadi; lo shader della corruzione copre le fattezze (resta la sagoma); i nomi li decide Davide a parte. Scritto in `docs/DESIGN.md` (nota sul roster, orda, domande aperte), `docs/AMBIENTAZIONE.md` e `docs/LINEE_EVOLUTIVE.md`.
+- Non toccato il codice: i 6 mostri segnaposto restano finché non si fanno kit, ruoli e zone delle nuove linee. Aperto: se resta il dettaglio del colore dell'elemento sui nemici coperti dallo shader; come funzionano le evoluzioni nel gioco.
