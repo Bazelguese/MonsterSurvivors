@@ -47,6 +47,13 @@ HOLE_MIN_AREA = 0.002     # buchi interni piu' piccoli di questa frazione restan
 HOLE_SAME_DIST = 6        # un pixel ha "il colore dello sfondo" se si scosta al massimo di tanto
 HOLE_MIN_SAME = 0.35      # un buco interno e' sfondo se almeno questa frazione dei suoi pixel ha il colore dello sfondo
 MIN_PART = 0.03           # pezzi staccati piu' piccoli di questa frazione del pezzo maggiore spariscono
+BODY_MIN_DIST = 14        # una zona tolta come sfondo ma che se ne scosta di piu' puo' essere corpo (parti chiare senza contorno)
+BODY_MIN_AREA = 40        # ... se e' grande almeno tanto (pixel a 512 px)
+SHADOW_BAND = 0.12        # ... e se non arriva all'altezza dei piedi: li' e' l'ombra a terra
+SHADOW_UNDER = 0.4        # ... e se sotto di lei c'e' corpo in almeno questa frazione delle sue colonne (sotto l'ombra non c'e' niente)
+SMALL_HOLE_AREA = 50      # buchi chiusi piccoli (pixel a 512 px) col colore dello sfondo: sono sfondo
+SMALL_HOLE_DIST = 4       # ... se in media si scostano dallo sfondo al massimo di tanto
+HOLE_EDGE_DIST = 60       # attorno a quei buchi si toglie anche la sfumatura chiara che si scosta dallo sfondo fino a tanto
 PREVIEW_GROUND = (24, 22, 30)
 
 
@@ -94,8 +101,10 @@ def components(mask: np.ndarray) -> tuple[np.ndarray, int]:
     return labels, n
 
 
-def cut_out(rgb: np.ndarray) -> np.ndarray:
-    """Restituisce la maschera della creatura (True = creatura)."""
+def cut_out(rgb: np.ndarray, recover_body: bool = False) -> np.ndarray:
+    """Restituisce la maschera della creatura (True = creatura).
+    recover_body: riprende le parti chiare senza contorno prese per sfondo (solo per le immagini
+    indicate in sprite_retouch.json, perche' su altre riprenderebbe pezzi d'ombra e polvere)."""
     c = rgb / 255.0
     luma = c @ np.array([0.299, 0.587, 0.114])
     mx, mn = c.max(-1), c.min(-1)
@@ -112,6 +121,8 @@ def cut_out(rgb: np.ndarray) -> np.ndarray:
     for _ in range(OUTLINE_GROW):
         bg |= grow(bg, 1) & bg_like
 
+    outer = bg.copy()  # lo sfondo attorno alla creatura, senza i buchi interni
+
     # Buchi interni (per esempio dentro una coda arrotolata) dello stesso colore dello sfondo.
     bg_color = np.median(rgb[bg], axis=0)
     total = rgb.shape[0] * rgb.shape[1]
@@ -127,8 +138,54 @@ def cut_out(rgb: np.ndarray) -> np.ndarray:
         if close and same >= HOLE_MIN_SAME:
             bg |= zone
 
-    # Via i pezzi staccati piccoli (scintille, sassolini).
     fg = ~bg
+    # Distanza di ogni pixel dal colore dello sfondo, su un'immagine ammorbidita (il rumore pesa meno).
+    soft = np.asarray(Image.fromarray(rgb.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), dtype=np.float64)
+    dist = np.sqrt(((soft - bg_color) ** 2).sum(-1))
+    raw_dist = np.sqrt(((rgb - bg_color) ** 2).sum(-1))
+
+    # Parti del corpo chiare e senza contorno (la cresta del lemure) prese per sfondo: sono le zone
+    # tolte che si scostano dal colore dello sfondo, non toccano il bordo dell'immagine (aloni dello
+    # sfondo) e non arrivano all'altezza dei piedi (l'ombra a terra).
+    flabels, n = components(fg) if recover_body else (None, 0)
+    if n:
+        areas = np.bincount(flabels.ravel())[1:]
+        rows = np.nonzero(flabels == areas.argmax() + 1)[0]
+        top, feet = rows.min(), rows.max()
+        unsure = outer & (dist > BODY_MIN_DIST)
+        unsure &= ~grow(~unsure, 2)  # via le strisce sottili lungo il contorno
+        ulabels, un = components(unsure)
+        h, w = fg.shape
+        body = np.zeros_like(fg)
+        for i in range(1, un + 1):
+            zone = ulabels == i
+            if zone.sum() < BODY_MIN_AREA:
+                continue
+            ys, xs = np.nonzero(zone)
+            if ys.min() == 0 or xs.min() == 0 or ys.max() == h - 1 or xs.max() == w - 1:
+                continue
+            if ys.max() >= feet - SHADOW_BAND * (feet - top):
+                continue
+            # L'ombra sta sotto la creatura: nelle sue colonne, sotto di lei, non c'e' piu' corpo.
+            cols = np.unique(xs)
+            low = np.array([ys[xs == x].max() for x in cols])
+            under = np.array([fg[y + 1:, x].any() for x, y in zip(cols, low)])
+            if under.mean() < SHADOW_UNDER:
+                continue
+            body |= zone
+        fg |= grow(body, 2) & bg & (dist > BODY_MIN_DIST / 2)
+
+    # Buchi chiusi piccoli col colore dello sfondo (fra una zampa e la pancia): sono sfondo.
+    hlabels, hn = components(fg & (dist < 2 * SMALL_HOLE_DIST))
+    for i in range(1, hn + 1):
+        zone = hlabels == i
+        if zone.sum() >= SMALL_HOLE_AREA and dist[zone].mean() < SMALL_HOLE_DIST:
+            # Anche la sfumatura chiara attorno al buco, fino al contorno scuro.
+            for _ in range(OUTLINE_GROW + 1):
+                zone |= grow(zone, 1) & bg_like & (raw_dist < HOLE_EDGE_DIST)
+            fg &= ~zone
+
+    # Via i pezzi staccati piccoli (scintille, sassolini).
     flabels, n = components(fg)
     if n:
         areas = np.bincount(flabels.ravel())[1:]
@@ -246,7 +303,7 @@ def process(path: Path, rules: dict) -> Image.Image:
         fg = cut_by_color(shape, cut.get("threshold", 6), cut.get("erode", 1))
     else:
         small = shape.resize((WORK_SIZE, WORK_SIZE), Image.NEAREST)
-        fg = cut_out(np.asarray(small, dtype=np.float64))
+        fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut and cut.get("recover_body")))
     # La maschera trovata a 512 px torna alla grandezza dell'originale.
     mask = Image.fromarray((fg * 255).astype(np.uint8), "L").resize(full.size, Image.NEAREST)
     rgba = full.convert("RGBA")
