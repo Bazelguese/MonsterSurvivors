@@ -13,6 +13,22 @@ Deciso da Davide il 2026-12-02:
 - Gli **elementi** (uno o due) si decidono **mostro per mostro**.
 - I mostri **evolvono durante la run** (domanda 6).
 
+## In breve: la scheda di un mostro
+
+Quello che va deciso per ogni linea, quando le faremo una alla volta:
+
+| Voce | Cosa decidere |
+| --- | --- |
+| Nome | Uno per la linea (o uno per stadio: da decidere) |
+| Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
+| Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona |
+| Attacco base | Com'è fatto; usa sempre il primo elemento |
+| Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
+| Passive | Quelle che si possono scegliere a ogni stadio |
+| Statistiche | I valori di partenza delle 6 statistiche |
+| Profilo di crescita | Quali statistiche crescono di più a ogni livello |
+| Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
+
 ## Decisioni prese
 
 ### 1. Vita: niente HP
@@ -90,11 +106,11 @@ Ogni mostro ha **6 statistiche**, che valgono per tutto quello che fa:
 
 - Un mostro ha **al massimo 2 elementi**. Il primo è quello della sua linea e non cambia mai.
 - **Il secondo elemento arriva in un momento diverso per ogni mostro:** qualcuno ce l'ha già allo stadio 1, qualcuno lo prende allo stadio 2, qualcuno allo stadio 3 (e qualcuno può restare con uno solo).
+- **L'attacco base resta sempre del primo elemento.** La tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento; le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
 - Cambia la regola del 2026-12-01 "l'elemento non cambia evolvendo" (`LINEE_EVOLUTIVE.md`): ora il primo elemento resta, ma se ne può aggiungere un secondo.
 
 ## Domande ancora aperte, nell'ordine
 
-- [ ] 7. Come il secondo elemento si lega alle tecniche e all'attacco base.
 - [ ] Arte: come si vede negli sprite un secondo elemento preso evolvendo (oggi ogni linea ha i colori di un elemento solo).
 
 ## Cosa andrà cambiato in `DESIGN.md` alla fine
