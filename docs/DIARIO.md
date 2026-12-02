@@ -645,3 +645,8 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: leone dente di leone (Aria / Natura)
 
 - Idea di Davide: un leone d'aria come il dente di leone. Sezione 14 di `docs/LINEE_EVOLUTIVE.md`: la criniera segue la vita del fiore (bocciolo verde, soffione bianco, semi che volano via col vento), corpo di foglie a denti (dandelion viene da "dent de lion", per il bordo delle foglie). Saltato il fiore giallo (colore del Fulmine). Somiglianze da controllare: Litleo, Pyroar, Cottonee, Whimsicott, Jumpluff, Shaymin.
+
+## 2026-12-02 — Leone dente di leone: forme scelte, stadio 3 da rifare
+
+- Fatto: i 3 stadi del leone (Aria / Natura) in `art/concept/leone_1.png`, `_2`, `_3`, sprite in `art/sprites/` (importati con le mipmap). Problema: allo stadio 3 la criniera ha quasi lo stesso colore dello sfondo (238 contro 233) e il vento interrompe il contorno, così lo script la toglie con lo sfondo. Annotato in `docs/LINEE_EVOLUTIVE.md` il prompt per rigenerarlo con criniera azzurrina e contorno chiuso, e la regola: niente parti grandi bianche senza contorno. Ritocco: bordo rosso della criniera allo stadio 2.
+- Prossimo: Fulmine / Terra.

@@ -933,7 +933,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
-## 14. Aria / Natura — Leone dente di leone (in lavorazione)
+## 14. Aria / Natura — Leone dente di leone (stadio 3 da rifare)
 
 ### L'idea: il "dente di leone" diventa un leone
 
@@ -974,6 +974,25 @@ adult air nature lion monster, large majestic lion with a leafy green body, a hu
 ```
 
 **Cosa guardare nei risultati:** la criniera fa bocciolo, soffione, semi che volano? Si legge come un leone? Niente giallo? Le foglie hanno il bordo a denti?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide: `art/concept/leone_1.png`, `leone_2.png`, `leone_3.png`; sprite in `art/sprites/`. Cucciolo col bocciolo, leone col soffione, leone che ruggisce coi semi nel vento.
+
+**Stadio 3 da rigenerare:** la criniera è bianco-lilla quasi identica allo sfondo (238 contro 233 su 255) e il vento interrompe il contorno scuro, quindi lo script la toglie insieme allo sfondo: nello sprite il leone resta senza testa. Nessun ritaglio automatico può separarle. Si rigenera con la criniera **azzurrina** (il colore dell'Aria) e il contorno scuro chiuso tutto attorno; il vento si farà con gli effetti del gioco.
+
+```text
+adult air nature lion monster, large majestic lion with a leafy green body, a huge pale sky-blue dandelion seed globe mane with a thick dark outline all around it, a few white seeds flying off its mane, jagged toothed green leaves like a ruff on its chest and legs, roaring, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Regola per tutte le linee:** niente parti grandi bianche o grigio chiaro senza contorno scuro, perché lo sfondo dei prompt è grigio chiaro.
+
+Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco).
+
+```text
+Change only the red outline around the white mane: make it dark green or dark grey. Do not change anything else.
+```
+
 
 ---
 
