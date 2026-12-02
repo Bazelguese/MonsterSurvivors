@@ -223,7 +223,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Passiva stadio 1 | **Guscio a punte**: i nemici che la toccano prendono danno |
 | Passiva stadio 2 | **Carica e tagliola**: dove finisce la Carica d'acciaio lascia una tagliola a terra, che conta nel limite |
 | Passiva stadio 2 | **Tagliola ampia** (nome provvisorio): quando una tagliola scatta, afferra tutti i nemici in una zona attorno a sé, non uno solo (Davide, 2026-12-02; grandezza della zona segnaposto) |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Panico**: i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
+| Passiva stadio 3 | **Pestone finale**: quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo tutti i nemici attorno a sé |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
