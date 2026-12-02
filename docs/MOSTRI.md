@@ -34,7 +34,7 @@ Tutti i numeri sono segnaposto.
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
 | Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
-| Aria | Colibrì-vortice | In corso |
+| Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo (statistiche ed evoluzione automatica da confermare) |
 | Fulmine | Lemure catta | — |
 | Metallo | Tartaruga alligatore cyborg | — |
 | Corruzione | Tasso degli occhi | — |
@@ -150,13 +150,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 
 ---
 
-## 5. Aria — Colibrì-vortice (in corso)
+## 5. Aria — Colibrì-vortice: Piumetea, Spillino, Tifoclo (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano, 2, 4, 6, fino a un anello di vento; il becco diventa un ago e poi una lancia più lunga del corpo, dal colibrì spadaccino; stadio 2 lungo e orizzontale coi nastri della coda; stadio 3 il corpo finisce in un piccolo vortice; azzurrino e bianco).
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Piumetea** (stadio 1), **Spillino** (stadio 2), **Tifoclo** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Aria** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Perimetro.** Cecchino: veloce, colpisce da lontano e con precisione, con colpi d'ago che trapassano; fatto per élite e nemici forti (Davide, 2026-12-02) |
 | Movimento | **Fermo e scatto**: resta sospeso in volo in un punto del bordo, e ogni tanto scatta di colpo in un altro punto, sul lato con più nemici, come i colibrì veri (Davide, 2026-12-02). Nel codice: il "si pianta e si ripianta" della Driade, con uno spostamento veloce |
@@ -171,7 +171,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Passiva stadio 2 | **In formazione** (nome provvisorio): al massimo una volta ogni X secondi, quando un altro mostro alleato fa uno scatto, il colibrì scatta anche lui sullo stesso nemico e lo attacca con la Raffica, poi torna al suo punto sul bordo. Contano solo gli scatti delle tecniche (non Fare materno, che è una passiva, né lo Slancio della lumaca, che non è uno scatto verso qualcosa); se lo scatto non ha un nemico preciso, va sul nemico più vicino al punto d'arrivo dell'alleato |
 | Passiva stadio 3 | **Occhio del ciclone**: ogni nemico ucciso dalla Tempesta di aghi la allunga di un po' (quanto, segnaposto) |
 | Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 (proposta, da confermare) |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** (proposta, da confermare) |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. Evolve da solo (da confermare) |
 
