@@ -56,7 +56,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Tecnica 4 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra |
 | Passiva stadio 1 | **Duellista**: se la tecnica del furetto è la prima della raffica in coda nel Focus, fa +X danno (X segnaposto) |
 | Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Impeto ardente**: dopo uno scatto o dopo aver fatto danno di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto; dettagli da chiarire) |
+| Passiva stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche | — |
 | Profilo di crescita | — |
