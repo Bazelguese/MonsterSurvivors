@@ -146,5 +146,5 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto |
 
