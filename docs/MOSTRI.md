@@ -213,7 +213,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Nome | — |
 | Elementi | **Solo Metallo** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** L'esca e il morso: attira i nemici verso di sé con l'esca, togliendoli dal domatore, e li morde con la tagliola, con colpi lenti ma enormi (Davide, 2026-12-02) |
-| Movimento | — |
+| Movimento | **Stadi 1 e 2:** cammina lentamente verso l'orda, senza attirare nessuno: negli stadi 1 e 2 l'esca arriva dalle tecniche. **Stadio 3:** con l'esca-luce **attira davvero** i nemici verso di sé; come (sempre, a tratti, o stando ferma) è da decidere più avanti (Davide, 2026-12-02) |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
