@@ -649,3 +649,8 @@ Decisioni di Davide per la fase 2:
 - Statistiche confermate; riserva dello stadio 2 al livello 6.
 - Aperto: la tecnica Temporale ha lo stesso nome della reazione Fulmine + Aria; codice nuovo per la batteria, il lemure seduto che segue a balzi, lo scarico continuo; le altre 2 linee.
 
+## 2026-12-02 — Scheda della tartaruga: Ferruga, Elmuga, Fortezzuga
+
+- Fatto, con Davide, la settima scheda in `docs/MOSTRI.md`: Campo, esca e morso; cammina lenta verso l'orda, allo stadio 3 la Luce esca la ferma e attira i nemici; morso ad arco (cono ampio e corto); 4 tecniche (Tagliola, fino a 3 a terra; Azzannata; Carica d'acciaio; Dominio minerale, con sanguinamento e terrore); 6 passive (Più tagliole, Guscio a punte, Carica e tagliola, Tagliola ampia, Panico, Pestone finale); solo Metallo; stadio 2 al livello 5, stadio 3 al livello 12, da sola; nomi Ferruga, Elmuga, Fortezzuga.
+- Aperto: codice nuovo per trappole a terra, sanguinamento (stesso meccanismo della bruciatura), stato "terrorizzato", esca che attira; l'ultima linea, il tasso.
+

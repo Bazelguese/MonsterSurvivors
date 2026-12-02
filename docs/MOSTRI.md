@@ -36,7 +36,7 @@ Tutti i numeri sono segnaposto.
 | Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
-| Metallo | Tartaruga alligatore cyborg | In corso |
+| Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
 | Corruzione | Tasso degli occhi | — |
 
 ---
@@ -204,13 +204,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 
 ---
 
-## 7. Metallo — Tartaruga alligatore cyborg (in corso)
+## 7. Metallo — Tartaruga alligatore cyborg: Ferruga, Elmuga, Fortezzuga (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa macchina; sempre a terra a quattro zampe, cresce in peso e in metallo; stadio 1 tonda e piccola con un bullone, becco a uncino ed esca a verme sulla lingua; stadio 2 lunga e bassa, pinne d'acciaio alte, testa in un elmo con un solo occhio meccanico, coda lunga a segmenti; stadio 3 cupola enorme di punte, mascella a tagliola spalancata, esca-luce su un cavo, pistoni sulle zampe; luci bianche). La tartaruga alligatore vera attira i pesci muovendo l'esca sulla lingua a bocca aperta.
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Ferruga** (stadio 1), **Elmuga** (stadio 2), **Fortezzuga** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Metallo** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** L'esca e il morso: attira i nemici verso di sé con l'esca, togliendoli dal domatore, e li morde con la tagliola, con colpi lenti ma enormi (Davide, 2026-12-02) |
 | Movimento | **Stadi 1 e 2:** cammina lentamente verso l'orda, senza attirare nessuno: negli stadi 1 e 2 l'esca arriva dalle tecniche. **Stadio 3, Luce esca:** cammina come prima, ma ogni tanto si ferma per X secondi e con l'esca-luce **attira davvero** i nemici vicini verso di sé; lo fa da sola, non è una tecnica (numeri segnaposto; Davide, 2026-12-02) |
@@ -225,7 +225,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Passiva stadio 2 | **Tagliola ampia** (nome provvisorio): quando una tagliola scatta, afferra tutti i nemici in una zona attorno a sé, non uno solo (Davide, 2026-12-02; grandezza della zona segnaposto) |
 | Passiva stadio 3 | **Panico**: i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
 | Passiva stadio 3 | **Pestone finale**: quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo tutti i nemici attorno a sé |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** a un livello (10 o 12, da chiarire). Numeri segnaposto |
+| Statistiche (scala 1-5, 3 = media) | Potenza 5 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 1 · Velocità di movimento 1 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
 
