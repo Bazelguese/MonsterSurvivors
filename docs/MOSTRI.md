@@ -33,7 +33,7 @@ Tutti i numeri sono segnaposto.
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
-| Natura | Lumaca-felce | In corso |
+| Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla (statistiche ed evoluzione automatica da confermare) |
 | Aria | Colibrì-vortice | — |
 | Fulmine | Lemure catta | — |
 | Metallo | Tartaruga alligatore cyborg | — |
@@ -123,13 +123,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 
 ---
 
-## 4. Natura — Lumaca-felce (in corso)
+## 4. Natura — Lumaca-felce: Germolo, Uncinella, Selvalla (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che si srotola: spirale stretta, uncino, ventaglio di fronde; corpo a foglia con le venature, dalla lumaca di mare *Elysia chlorotica*; occhi grandi sulle antenne, che si allungano e mettono foglioline; dallo stadio 2 balze di foglia ondulate sui fianchi; sempre bassa e strisciante; stadio 3 "un piccolo bosco che cammina").
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Germolo** (stadio 1), **Uncinella** (stadio 2), **Selvalla** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Natura** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** Seminatrice: si muove piano e rende il campo pericoloso per l'orda, con scie di rovi, mosse che spingono via i nemici e indebolimenti (Davide, 2026-12-02) |
 | Movimento | **A spirale** dentro il Campo: gira attorno al domatore allargandosi e stringendosi, come la sua felce. **Lascia sempre una scia di rovi** dove passa, che resta qualche secondo (Davide, 2026-12-02). Serve codice nuovo per la spirale |
@@ -144,7 +144,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
 | Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
 | Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 (proposta, da confermare) |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco (proposta, da confermare) |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. Evolve da sola (da confermare) |
 
