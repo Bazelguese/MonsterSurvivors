@@ -650,3 +650,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi del leone (Aria / Natura) in `art/concept/leone_1.png`, `_2`, `_3`, sprite in `art/sprites/` (importati con le mipmap). Problema: allo stadio 3 la criniera ha quasi lo stesso colore dello sfondo (238 contro 233) e il vento interrompe il contorno, così lo script la toglie con lo sfondo. Annotato in `docs/LINEE_EVOLUTIVE.md` il prompt per rigenerarlo con criniera azzurrina e contorno chiuso, e la regola: niente parti grandi bianche senza contorno. Ritocco: bordo rosso della criniera allo stadio 2.
 - Prossimo: Fulmine / Terra.
+
+## 2026-12-02 — Secondo giro: lombrico-folgorite (Fulmine / Terra)
+
+- Scelta di Davide tra tre proposte (lombrico-folgorite, bombo-tempesta, ragno-aquilone). Sezione 15 di `docs/LINEE_EVOLUTIVE.md`: il lombrico (animale dato per scontato) i cui anelli diventano tubi di folgorite (la sabbia fusa dal fulmine) con le scariche dentro; arrotolato, disteso a S, ritto. Ocra e marrone, non rosa; vetro color sabbia con contorno scuro. Somiglianze da controllare: Onix, Steelix, Silicobra, Sandaconda.

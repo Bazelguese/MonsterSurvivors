@@ -623,7 +623,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
 | 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | Il coniglio dalla maschera (idea di Davide) |
 | 14 | Aria / Natura | — | Il leone dente di leone (idea di Davide) |
-| 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
+| 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Il lombrico-folgorite (scelta di Davide) |
 | 16 | Metallo / Acqua | Ruggine | Relitti, ruggine, creature corazzate del mare |
 
 ## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta)
@@ -993,6 +993,52 @@ Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco
 Change only the red outline around the white mane: make it dark green or dark grey. Do not change anything else.
 ```
 
+
+---
+
+## 15. Fulmine / Terra — Lombrico-folgorite (in lavorazione)
+
+### L'idea: il verme che il fulmine trasforma in vetro
+
+Scelto da Davide tra tre proposte (lombrico-folgorite, bombo-tempesta, ragno-aquilone), con la richiesta di "qualcosa di poco conosciuto, o così comune da venir dato per scontato". Il **lombrico** è l'animale dato per scontato per eccellenza, e due fatti veri lo rendono speciale:
+
+- in Florida c'è chi fa uscire i lombrichi dal terreno facendolo vibrare con un paletto: i vermi scappano in superficie perché scambiano la vibrazione per una talpa che scava (studio del 2008);
+- quando un fulmine colpisce la sabbia la fonde in un tubo di vetro cavo lungo il suo percorso: la **folgorite**, il "fulmine fossile".
+
+Il nostro lombrico vive dove cadono i fulmini: **il fulmine gli corre dentro e trasforma i suoi anelli in tubi di folgorite**, con le scariche che restano accese dentro il vetro.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un lombrichetto arrotolato su un mucchietto di terra | Lungo, a S, disteso a terra | Enorme, **ritto in piedi**, con le crepe nel terreno attorno |
+| **Terra** | Corpo ad anelli ocra e marrone | Anelli ocra e marrone | Anelli di terra tra i tubi di vetro, bocca tonda con dentini di pietra |
+| **Fulmine** | Una scintilla gialla sulla testa | **Alcuni anelli sono tubi di vetro** con fulmini gialli dentro | **Quasi tutto il corpo è di vetro** con fulmini dentro |
+| **Racconto** | Esce quando la terra trema | Il fulmine l'ha colpito e non è morto | Il fulmine fossile che cammina |
+
+- **Postura in una direzione sola:** arrotolato, poi disteso lungo, poi ritto.
+- **Niente rosa:** i lombrichi veri sono rosati, ma il rosa è della Corruzione: il nostro è ocra e marrone (la Terra). Giallo per i fulmini (il Fulmine, primo elemento). Niente viola, blu, rosso.
+- **Vetro color sabbia, non trasparente, e con il contorno scuro:** le folgoriti vere sono tubi grigio-sabbia; e il vetro chiaro senza contorno sparirebbe con lo sfondo (come la criniera del leone).
+- **Somiglianze da controllare:** Onix e Steelix (serpenti di roccia a segmenti: il rischio più alto allo stadio 3, ritto), Silicobra e Sandaconda (serpenti di sabbia), Wurmple, Tynamo. Niente trivelle (Excadrill).
+- **Per le pose, più avanti:** da fermo i fulmini corrono su e giù nei tubi di vetro; il lancio è una scossa che fa tremare il terreno.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby lightning earth worm monster, small chubby earthworm with a segmented ochre and brown body, cute round face with small eyes, a little yellow spark on top of its head, curled on a small mound of dirt, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young lightning earth worm monster, long segmented ochre and brown earthworm lying in an S shape on the ground, some of its body rings turned into hollow tan glass tubes with dark outlines and yellow lightning crackling inside, cute face with small eyes, small sparks, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult lightning earth worm monster, huge earthworm rearing up tall, most of its segmented body made of thick tan glass tubes with dark outlines and yellow lightning crackling inside them, ochre earth segments between the tubes, a round mouth ringed with small stone teeth, fierce eyes, cracks in the ground around its base, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, pink, purple, blue, red, clear glass, snake, drill --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il vetro cresce (scintilla, qualche anello, quasi tutto)? Il vetro è color sabbia e ha il contorno? Niente rosa? Ricorda Onix?
 
 ---
 
