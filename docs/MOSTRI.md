@@ -80,7 +80,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco e **rallenta** chi è vicino. L'attacco base rallenta e basta: la paralisi viene solo dalle tecniche (Davide, 2026-12-02). Nel codice: il colpo ad area del Golem più il rallentamento |
 | Tecnica 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e paralizza (stordisce) i nemici in un cono davanti a lei. Nel codice: lo stordimento della Nebbia |
 | Tecnica 2 (stadio 1) | **Bolla sul domatore** (Acqua): avvolge il domatore in una bolla d'acqua che blocca il danno per qualche secondo. Nel codice: lo scudo della Corteccia |
-| Tecnica 3 (stadio 2) | — |
+| Tecnica 3 (stadio 2) | **Gorgo** (Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara lo Sguardo paralizzante. Nel codice: il Gorgo del Kappa |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
