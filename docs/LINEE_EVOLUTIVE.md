@@ -611,6 +611,21 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
 
+### Le coppie (proposta di Claude, da confermare da Davide)
+
+Scelte perché ogni elemento faccia da primo una volta e, contando la falena, compaia esattamente due volte negli 8 mostri nuovi; dove si può la coppia è una reazione del design (`DESIGN.md`, "Reazioni").
+
+| # | Coppia (primo / secondo) | Reazione del design | Spunto da cui partire (da verificare prima delle proposte) |
+| --- | --- | --- | --- |
+| 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
+| 10 | Fuoco / Metallo | Arroventato | Una creatura-fucina, il metallo rovente |
+| 11 | Acqua / Fulmine | Folgorazione | I pesci elettrici, gli abissi |
+| 12 | Terra / Aria | Tempesta di sabbia | Gli animali del deserto, le dune |
+| 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | I funghi parassiti che prendono il controllo degli insetti |
+| 14 | Aria / Natura | — | I semi del soffione, che volano grazie a un piccolo vortice d'aria |
+| 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
+| 16 | Metallo / Acqua | Ruggine | Relitti, ruggine, creature corazzate del mare |
+
 ## 9. Corruzione / Fuoco — Falena dell'uomo-falena (in lavorazione)
 
 ### L'idea: dal bruco alla leggenda
