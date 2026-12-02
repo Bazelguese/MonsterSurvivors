@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/systems/tamer.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/tamer.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/arena.tres" id="3"]
+[ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="4"]
 
 [sub_resource type="StandardMaterial3D" id="body_material"]
 albedo_color = Color(1, 1, 1, 1)
@@ -16,6 +17,7 @@ height = 1.6
 script = ExtResource("1")
 data = ExtResource("2")
 arena = ExtResource("3")
+anim_config = ExtResource("4")
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)

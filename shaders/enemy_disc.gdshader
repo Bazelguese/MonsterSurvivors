@@ -20,9 +20,10 @@ render_mode unshaded;
 // o due tondini in alto a sinistra (il secondo numero del dato extra, per
 // 256, contiene i due elementi).
 // Animazione degli sprite (il disegno è uno solo, lo muove questo shader):
-// da fermo respira, in cammino saltella, colpito si schiaccia. Il terzo numero
-// del dato extra dice quanto: la parte intera è il colpo (0-15), i decimali
-// quanto sta camminando (0 = fermo). Il saltello segue la strada fatta verso
+// da fermo respira, in cammino saltella, colpito si schiaccia, quando colpisce
+// il domatore si gonfia. Il terzo numero del dato extra dice quanto: la parte
+// intera è il colpo subito (0-15) più 16 volte il colpo dato (0-15), i
+// decimali quanto sta camminando (0 = fermo). Il saltello segue la strada fatta verso
 // il domatore, quindi in Focus rallenta da solo; il respiro segue anim_time,
 // che l'orda manda in secondi di gioco.
 
@@ -52,8 +53,10 @@ uniform float hop_length = 1.0;
 uniform float hop_height = 0.0;
 uniform float hop_stretch = 0.0;
 uniform float hit_squash = 0.0;
+uniform float attack_pop_amount = 0.0;
 
 const float FLASH_STEPS = 15.0;
+const float POP_SHIFT = 16.0;
 const float MOVE_BLEND_MAX = 0.99;
 // Ogni nemico respira con un ritardo diverso, per non andare all'unisono.
 const float BREATH_OFFSET = 0.618;
@@ -63,14 +66,16 @@ varying vec4 ring_color;
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
 	if (COLOR.a < 0.99) {
-		float hit = floor(INSTANCE_CUSTOM.b) / FLASH_STEPS;
+		float whole = floor(INSTANCE_CUSTOM.b);
+		float hit = mod(whole, POP_SHIFT) / FLASH_STEPS;
+		float pop = sin(PI * floor(whole / POP_SHIFT) / FLASH_STEPS) * attack_pop_amount;
 		float walk = fract(INSTANCE_CUSTOM.b) / MOVE_BLEND_MAX;
 		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 		float hop = abs(sin(PI * distance(origin.xz, tamer_position) / hop_length)) * walk;
 		float breath = sin(TAU * (anim_time / breath_seconds + float(INSTANCE_ID) * BREATH_OFFSET))
 				* breath_amount * (1.0 - walk);
-		float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash;
-		float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5;
+		float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash + pop;
+		float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5 + pop;
 		// I piedi (bordo basso del riquadro) restano fermi a terra.
 		VERTEX.y = (VERTEX.y + 0.5) * tall - 0.5 + hop * hop_height;
 		VERTEX.x *= wide;

@@ -15,3 +15,4 @@ attack_pop_amount = 0.22
 attack_pop_seconds = 0.18
 hit_flash_seconds = 0.14
 hit_squash = 0.25
+tamer_hit_color = Color(1, 0.2, 0.2, 1)

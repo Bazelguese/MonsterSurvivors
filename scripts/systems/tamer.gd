@@ -10,25 +10,40 @@ signal damaged(amount: int)
 
 @export var data: TamerData
 @export var arena: ArenaConfig
+## Come lampeggia quando viene colpito. Senza, non lampeggia.
+@export var anim_config: SpriteAnimConfig
+
+@onready var _body: MeshInstance3D = $Body
 
 var hp: int = 0
 var _sim_speed: float = 1.0
 var _focus_active: bool = false
 var _shielded: bool = false
-# Il danno arriva a frazioni (tot al secondo): si toglie un HP ogni volta che
-# le frazioni accumulate fanno un punto intero.
+# Il danno può arrivare a frazioni: si toglie un HP ogni volta che le
+# frazioni accumulate fanno un punto intero.
 var _pending_damage: float = 0.0
+var _body_material: StandardMaterial3D
+var _body_color: Color = Color.WHITE
+var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
 
 
 func _ready() -> void:
 	# Una copia per questa run: le carte di level-up la cambiano senza toccare il file.
 	data = data.duplicate() as TamerData
 	hp = data.max_hp
+	# Un materiale tutto suo, per farlo lampeggiare quando viene colpito.
+	_body_material = (_body.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	_body_color = _body_material.albedo_color
+	_body.material_override = _body_material
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
 
 
 func _process(delta: float) -> void:
+	if _flash_left > 0.0:
+		# Il lampo del colpo sfuma, in secondi di gioco.
+		_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
+		_body_material.albedo_color = _body_color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
 	if hp <= 0:
 		return  # KO: non si muove più
 	if _focus_active:
@@ -62,6 +77,8 @@ func take_damage(amount: float) -> void:
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
+	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		_flash_left = anim_config.hit_flash_seconds
 	if hp == 0:
 		died.emit()
 

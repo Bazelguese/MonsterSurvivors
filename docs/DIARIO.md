@@ -626,3 +626,13 @@ Decisioni di Davide per la fase 2:
 - Riferimento indicato da Davide per i nemici: *Batomon Showdown* (berrymint). Dal trailer su Steam, guardato fotogramma per fotogramma: un solo disegno per mostro, fermo al suo posto; chi attacca fa partire una scia verso il bersaglio; chi è colpito diventa una sagoma bianca per un istante, con un cerchio d'impatto, scintille colorate e il numero del danno che salta fuori.
 - Aperto: nemici dell'orda (respiro, molleggio, lampo bianco quando colpiti). Davide: "i nemici devono attaccare una volta arrivati, niente scatto, qualcosa come Batomon": da chiarire con lui se è solo un effetto visivo o se cambia la regola del danno, che oggi è continuo mentre toccano il domatore (`contact_damage_per_second`).
 - Ambiente: creato l'ambiente cloud "MonsterSurvivors" (rete: Godot, Steam, itch.io). Godot va riscaricato a ogni sessione: non c'è ancora uno script di avvio.
+
+## 2026-12-02 — Sprite animati dal codice: nemici dell'orda e colpi singoli
+
+- Fatto, nemici con sprite: da fermi respirano (ognuno con un ritardo diverso), in cammino saltellano, colpiti si schiacciano per un istante. Lo fa lo shader dell'orda (`shaders/enemy_disc.gdshader`): nessun nodo in più, l'orda gli manda un solo numero per nemico. Il saltello segue la strada fatta verso il domatore, il respiro i secondi di gioco: in Focus rallentano.
+- Fatto, tutti i nemici (anche i dischi senza sprite): lampo bianco quando prendono un colpo, che sfuma in 0,14 secondi di gioco.
+- Deciso da Davide: i nemici arrivati al domatore danno colpi singoli veri, non più danno continuo. `EnemyData`: `attack_damage`, `attack_interval`, `attack_windup` al posto di `contact_damage_per_second`. Chi colpisce si gonfia per un istante (solo i nemici con sprite), il domatore lampeggia di rosso. Scritto in `DESIGN.md`, in fondo.
+- Verificato da riga di comando: nessun errore di script in `main`, `test_sprites`, `test_gate`, `test_contact`, `test_knockdown`, `test_run`. In `test_contact` a 60 fps fissi il domatore perde 2 HP per colpo, e ogni nemico colpisce ogni 61 frame circa. Con immagini vere: lampo bianco sui nemici colpiti, lampo rosso sul domatore, saltello diverso da nemico a nemico (controllato colorando per prova i nemici in base al saltello).
+- Non verificato: i 60 fps con 300 nemici. Qui Godot gira senza scheda video vera, quindi il numero non vuol dire niente: va guardato sul PC di Davide con `scenes/tests/test_gate.tscn`.
+- Limiti: i dischi senza sprite non respirano, non saltellano e non si gonfiano; quando un nemico muore, un altro può fare un piccolo scatto nel respiro (prende il suo posto in memoria).
+- Aperto: scintille colorate e numeri del danno.

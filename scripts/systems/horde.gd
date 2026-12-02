@@ -81,8 +81,11 @@ const MAX_SPRITE_LAYERS: int = 31
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1
 ## Animazione: lo shader riceve lampo e cammino in un numero solo. La parte
-## intera è il lampo (in FLASH_STEPS gradini), i decimali sono il cammino.
+## intera contiene il lampo e il gonfiarsi di chi colpisce (ognuno in
+## FLASH_STEPS gradini, il secondo moltiplicato per POP_SHIFT), i decimali
+## sono il cammino.
 const FLASH_STEPS: float = 15.0
+const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
 
 @export var config: HordeConfig
@@ -110,7 +113,13 @@ var _type: PackedInt32Array = PackedInt32Array()
 var _state: PackedByteArray = PackedByteArray()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
-var _contact_dps: PackedFloat32Array = PackedFloat32Array()
+# Colpi al domatore: danno, secondi tra due colpi, attesa prima del primo,
+# secondi che mancano al prossimo, e quanto resta del gonfiarsi di chi ha colpito.
+var _attack_damage: PackedFloat32Array = PackedFloat32Array()
+var _attack_interval: PackedFloat32Array = PackedFloat32Array()
+var _attack_windup: PackedFloat32Array = PackedFloat32Array()
+var _attack_timer: PackedFloat32Array = PackedFloat32Array()
+var _pop_left: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
@@ -220,6 +229,7 @@ var _initial_spawn_done: bool = false
 var _material: ShaderMaterial
 var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
 var _flash_seconds: float = 0.0
+var _pop_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -230,7 +240,11 @@ func _ready() -> void:
 	_state.resize(config.capacity)
 	_speed.resize(config.capacity)
 	_radius.resize(config.capacity)
-	_contact_dps.resize(config.capacity)
+	_attack_damage.resize(config.capacity)
+	_attack_interval.resize(config.capacity)
+	_attack_windup.resize(config.capacity)
+	_attack_timer.resize(config.capacity)
+	_pop_left.resize(config.capacity)
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
@@ -323,6 +337,8 @@ func _ready() -> void:
 	_material = material
 	if anim_config != null:
 		_flash_seconds = anim_config.hit_flash_seconds
+		_pop_seconds = anim_config.attack_pop_seconds
+		material.set_shader_parameter(&"attack_pop_amount", anim_config.attack_pop_amount)
 		material.set_shader_parameter(&"breath_amount", anim_config.breath_amount)
 		material.set_shader_parameter(&"breath_seconds", anim_config.breath_seconds)
 		material.set_shader_parameter(&"hop_length", anim_config.hop_length)
@@ -407,7 +423,11 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
 		_radius[i] = data.radius
-		_contact_dps[i] = data.contact_damage_per_second
+		_attack_damage[i] = data.attack_damage
+		_attack_interval[i] = data.attack_interval
+		_attack_windup[i] = data.attack_windup
+		_attack_timer[i] = data.attack_windup
+		_pop_left[i] = 0.0
 		_write_look(i)
 		_count += 1
 	enemy_count_changed.emit(_count)
@@ -1018,6 +1038,7 @@ func _update_enemies(sim_delta: float) -> void:
 	_material.set_shader_parameter(&"anim_time", _anim_time)
 	_material.set_shader_parameter(&"tamer_position", target)
 	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
+	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
 	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0
 	for i: int in _count:
 		var r: float = _radius[i]
@@ -1037,7 +1058,15 @@ func _update_enemies(sim_delta: float) -> void:
 			dist_sq = contact * contact
 		var reach: float = contact + CONTACT_TOLERANCE
 		if dist_sq <= reach * reach and not downed and _status[i] & STATUS_STUN == 0:
-			damage += _contact_dps[i] * sim_delta
+			# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
+			var wait: float = _attack_timer[i] - sim_delta
+			if wait <= 0.0:
+				damage += _attack_damage[i]
+				wait = _attack_interval[i]
+				_pop_left[i] = _pop_seconds
+			_attack_timer[i] = wait
+		else:
+			_attack_timer[i] = _attack_windup[i]
 		p.x = clampf(p.x, r - limit, limit - r)
 		p.y = clampf(p.y, r - limit, limit - r)
 		_pos[i] = p
@@ -1146,7 +1175,10 @@ func _update_enemies(sim_delta: float) -> void:
 			# Lampo e cammino, per l'animazione fatta dallo shader.
 			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
 			_move_blend[i] = blend
-			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) + blend * MOVE_BLEND_MAX
+			var pop: float = maxf(_pop_left[i] - sim_delta, 0.0)
+			_pop_left[i] = pop
+			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
+					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
@@ -1210,7 +1242,11 @@ func _remove_dead() -> void:
 		_burn_dps[i] = _burn_dps[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
-		_contact_dps[i] = _contact_dps[last]
+		_attack_damage[i] = _attack_damage[last]
+		_attack_interval[i] = _attack_interval[last]
+		_attack_windup[i] = _attack_windup[last]
+		_attack_timer[i] = _attack_timer[last]
+		_pop_left[i] = _pop_left[last]
 		var from: int = last * STRIDE
 		var to: int = i * STRIDE
 		for k: int in STRIDE:
