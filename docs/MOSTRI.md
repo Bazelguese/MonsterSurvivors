@@ -15,7 +15,7 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 | Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona |
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
 | Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
-| Passive | Quelle che si possono scegliere a ogni stadio |
+| Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
 | Statistiche | I valori di partenza delle 6 statistiche |
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |
 | Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
@@ -54,8 +54,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
 | Tecnica 3 (stadio 2) | **Frustata di coda** (Fuoco, dalla metà coda in fiamme): un arco con la coda che colpisce i nemici attorno al furetto e li respinge lontano; gli fa spazio quando è sommerso. Nel codice: l'onda che respinge della Marea |
 | Tecnica 4 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra |
-| Passiva stadio 1 | **Duellista**: quando dà il primo colpo di una sequenza in Focus, fa +X danno (dettagli da chiarire) |
-| Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con un'abilità lascia una scia di fuoco; se l'abilità la lascia già, la scia dura il doppio (dettagli da chiarire) |
+| Passiva stadio 1 | **Duellista**: se la tecnica del furetto è la prima della raffica in coda nel Focus, fa +X danno (X segnaposto) |
+| Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche | — |

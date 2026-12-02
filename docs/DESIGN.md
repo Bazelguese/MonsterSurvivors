@@ -138,7 +138,7 @@ Quando sale di livello le sue statistiche crescono da sole, senza fermare il gio
 
 **Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3. Ogni tecnica nasce da quello che il mostro ha in quello stadio (deciso da Davide il 2026-12-02, per tutte le linee): la tecnica nuova si vede sullo sprite dell'evoluzione, per esempio il mantello di fiamme del furetto allo stadio 3.
 
-**Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue. Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
+**Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
 
 **Evoluzione.** Tre stadi, durante la run. Ogni mostro evolve in un modo suo, che fa parte della sua identità:
 
@@ -151,7 +151,7 @@ In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima dell
 
 **Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
 
-**La scheda di un mostro.** Per ogni linea si decidono: nome, elementi, zona e movimento, attacco base, tecniche, passive per stadio, statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+**La scheda di un mostro.** Per ogni linea si decidono: nome, elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ## Il roster
 
