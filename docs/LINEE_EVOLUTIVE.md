@@ -820,18 +820,19 @@ Da sapere e da ritoccare:
 
 ### L'idea: lo scarabeo che corre verso il fuoco
 
-Scelto da Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Lo **scarabeo dei fuochi** (*Melanophila*) esiste: ha sensori che sentono il calore degli incendi a chilometri di distanza (uno studio del 1998 stimava 12 km per un incendio di 10 ettari), perché le sue larve crescono solo nel legno appena bruciato. Fa parte della famiglia chiamata degli "scarabei metallici", per la corazza lucida. Il nostro **corre verso il fuoco e se lo tiene dentro**: la corazza di metallo diventa rovente, poi si apre come la porta di una fornace.
+Scelto da Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Lo **scarabeo dei fuochi** (*Melanophila*) esiste: ha sensori che sentono il calore degli incendi a chilometri di distanza (uno studio del 1998 stimava 12 km per un incendio di 10 ettari), perché le sue larve crescono solo nel legno appena bruciato. Fa parte della famiglia chiamata degli "scarabei metallici", per la corazza lucida. Il nostro **corre verso il fuoco e se lo tiene dentro**: la corazza di metallo diventa rovente, poi si apre e dalla schiena sboccia un fiore di fuoco.
 
 È la reazione **Arroventato** (Fuoco + Metallo) fatta mostro.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Tondo e piccolo, a terra | Più alto sulle sei zampe, corazzato | Largo: le elitre (le ali dure) aperte come porte di una fornace, ali di metallo spiegate |
+| **Sagoma** | Tondo e piccolo, a terra | Più alto sulle sei zampe, corazzato | Largo: le elitre (le ali dure) **alzate e aperte di lato** come uno scarabeo che sta per volare, le ali sottili spiegate dietro |
 | **Metallo** | Guscio d'acciaio scuro lucido | Armatura d'acciaio | Armatura con giunture di metallo fuso |
-| **Fuoco** | Due macchie arancio sui fianchi: i sensori del calore | Bordi della corazza roventi, sensori accesi | Fuoco dentro la corazza aperta, ali di metallo arroventato |
-| **Racconto** | Sente un incendio lontano | Ci corre dentro e si scalda | È lui la fornace |
+| **Fuoco** | Due macchie arancio sui fianchi: i sensori del calore | Bordi della corazza roventi, sensori accesi | **Una fiamma a forma di giglio** che sboccia dalla schiena, ali di metallo arroventato |
+| **Racconto** | Sente un incendio lontano | Ci corre dentro e si scalda | Dopo l'incendio, fiorisce |
 
 - **Postura in una direzione sola:** a terra, poi alto sulle zampe, poi con le ali aperte.
+- **Stadio 3 (da Davide, 2026-12-02):** nella prima versione le ali si aprivano davanti come due ante (colpa della frase "come porte di una fornace": regola 3); ora si alzano e si aprono di lato come in uno scarabeo vero. E la fiamma ha una forma: un **giglio**, scelto da Claude tra giglio e teschio perché il giglio di fuoco vero (*Cyrtanthus ventricosus*) fiorisce solo dopo gli incendi, spinto dal fumo, a volte 8 giorni dopo; il teschio avrebbe tirato verso la Corruzione.
 - **Colori:** acciaio grigio scuro (il Metallo), arancio e rosso del metallo rovente (il Fuoco, primo elemento). **Niente verde** (i veri scarabei metallici sono spesso verdi iridescenti: è il colore della Natura), niente giallo, blu, viola, rosa.
 - **Niente corno e niente pinze**, per stare lontano dagli scarabei Pokémon.
 - **Somiglianze da controllare:** Heracross e Pinsir (corno, pinze), Scizor (insetto d'acciaio rosso), Volcarona (insetto di fuoco), Durant (formica d'acciaio), Sizzlipede e Centiskorch.
@@ -852,10 +853,10 @@ young fire metal beetle monster, bigger armored beetle standing high on six legs
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult fire metal beetle monster, large armored beetle, its steel wing covers wide open like furnace doors showing fire inside, glowing red-hot metal wings spread out, molten orange seams across its armor, fierce glowing eyes, standing on six strong legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow --sref [LINK_STILE]
+adult fire metal beetle monster, large armored beetle, its hard steel wing covers lifted up and spread out to the sides like a beetle about to fly, thin glowing red-hot metal wings unfolded behind them, a big flame shaped like a lily flower blooming from its back between the wing covers, molten orange seams across its armor, fierce glowing eyes, standing on six strong legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, horn, pincers, green, blue, purple, pink, yellow, doors, skull --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** il metallo si scalda da uno stadio all'altro (scuro, bordi roventi, fornace aperta)? Si vedono le due macchie dei sensori? Niente corno, niente pinze, niente verde? Ricorda Scizor o Heracross?
+**Cosa guardare nei risultati:** il metallo si scalda da uno stadio all'altro (scuro, bordi roventi, fiore di fuoco)? Allo stadio 3 le ali dure sono alzate di lato, non aperte davanti? Si vedono le due macchie dei sensori? Niente corno, niente pinze, niente verde? Ricorda Scizor o Heracross?
 
 ---
 
