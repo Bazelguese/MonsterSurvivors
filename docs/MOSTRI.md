@@ -119,5 +119,5 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
 
