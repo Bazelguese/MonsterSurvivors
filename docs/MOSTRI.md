@@ -173,5 +173,5 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto |
 
