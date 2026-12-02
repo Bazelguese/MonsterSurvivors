@@ -663,3 +663,4 @@ Decisioni di Davide per la fase 2:
 ## 2026-12-02 — Secondo giro: squalo martello-incudine (Metallo / Acqua)
 
 - Scelta di Davide tra quattro proposte (squalo martello, granchio blindato, paguro del relitto, canocchia). Sezione 16 di `docs/LINEE_EVOLUTIVE.md`: la testa a T dello squalo martello (che il martello grande usa per schiacciare le razze sul fondo) diventa un martello d'acciaio e poi un'incudine; sempre in aria, occhi alle punte della testa. Grigio acciaio e blu, niente ruggine. Somiglianze da controllare: Garchomp, Gible, Sharpedo. Con questa le 8 linee del secondo giro hanno tutte la loro idea.
+- Poi, da Davide: lo squalo è metallico e ha due turbo dietro gli occhi, come i martelli a reazione della fantascienza. Scelto da Claude: i turbo sparano getti d'acqua (la spinta è dell'Acqua, la macchina del Metallo) e crescono stadio dopo stadio (sfiati, turbine, reattori); il corpo diventa sempre più metallico.

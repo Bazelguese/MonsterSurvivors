@@ -1070,36 +1070,38 @@ Idea di Davide (2026-12-02), scelta tra quattro proposte (squalo martello, granc
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
 | **Sagoma** | Uno squaletto paffuto con la testa a T corta e tonda | Uno squalo robusto con la testa a martello | Uno squalo pesante, in picchiata, con una testa enorme a incudine |
-| **Metallo** | Pinne grigio acciaio | **Testa a martello d'acciaio** rivettata, piastre sulle pinne | **Testa a incudine d'acciaio**, pinne e schiena corazzate |
-| **Acqua** | Corpo blu | Gocce d'acqua attorno | Un vortice d'acqua blu attorno al corpo |
-| **Racconto** | Un pesciolino con la testa buffa | La testa si fa dura | Cala la testa come un maglio |
+| **Metallo** | Corpo d'acciaio lucido, pancia blu | Corpo rivettato, **testa a martello d'acciaio** | **Tutto di metallo**, corazzato, **testa a incudine** |
+| **Turbo dietro gli occhi** | Due piccoli sfiati che fanno bollicine | **Due turbine** con getti d'acqua corti | **Due grandi reattori** che sparano getti d'acqua potenti all'indietro |
+| **Acqua** | Pancia blu, bollicine | Getti d'acqua blu | Getti d'acqua blu potenti, giunture blu che brillano |
+| **Racconto** | Un pesciolino con la testa buffa | La testa si fa martello e mette i motori | Un maglio a reazione che piomba sui nemici |
 
+- **Metallico, con due turbo dietro gli occhi** (idea di Davide, 2026-12-02, come i martelli a reazione della fantascienza): i turbo non sparano fuoco ma **getti d'acqua**, così la spinta è dell'Acqua e la macchina è del Metallo. Crescono con lui: sfiati, turbine, reattori.
 - **Sempre in aria, senza zampe**, come la medusa e il barracuda; occhi alle due punte della testa, come lo squalo vero.
 - **Diverso dal barracuda:** il barracuda è lungo e sottile con gli anelli gialli; lo squalo è tozzo e pesante, con la testa larga.
 - **Pesci in orizzontale:** come per il barracuda, nello sprite quadrato occupano poca altezza; quando entreranno nel gioco la loro grandezza (`sprite_size`) va alzata un po'.
 - **Colori:** grigio acciaio (il Metallo, primo elemento) e blu (l'Acqua). **Niente ruggine** (resta come spunto per lo shader della corruzione: è la reazione Ruggine), niente rosso, giallo, viola, rosa.
 - **Somiglianze da controllare:** Garchomp e Gible (draghi-squalo con la testa a martello), Sharpedo e Carvanha (squali).
-- **Per le pose, più avanti:** da fermo nuota piano oscillando la testa; il lancio è una picchiata con la testa che batte a terra.
+- **Per le pose, più avanti:** da fermo i turbo sbuffano piano; il lancio è un'accelerata dei reattori e una picchiata con la testa che batte a terra.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby metal water hammerhead shark monster, small chubby round blue shark with a short rounded T-shaped head, big cute eyes at both ends of the head, small steel grey fins, floating in the air, no legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust --sref [LINK_STILE]
+baby metal water hammerhead shark monster, small chubby round shark with a shiny steel grey body and blue belly, a short rounded T-shaped head, big cute eyes at both ends of the head, two tiny vent holes behind the eyes blowing small bubbles, floating in the air, no legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young metal water hammerhead shark monster, sturdy blue shark whose wide T-shaped head is a riveted steel hammer, eyes at both ends of the steel head, steel plates on its fins, water droplets around it, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust --sref [LINK_STILE]
+young metal water hammerhead shark monster, sturdy shark with a riveted steel body and blue belly, its wide T-shaped head is a steel hammer, eyes at both ends of the head, two small turbine thrusters mounted behind the eyes shooting short blue water jets, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult metal water hammerhead shark monster, large heavy blue shark whose huge wide head is a massive steel anvil, fierce eyes at both ends of the anvil, armored steel fins and steel plates along its back, a swirl of blue water around its body, diving down as if to slam the ground, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust --sref [LINK_STILE]
+adult metal water hammerhead shark monster, large heavy fully metallic shark with armored steel plates and blue glowing seams, its huge wide head is a massive steel anvil, fierce eyes at both ends of the head, two big jet thrusters behind the eyes blasting powerful blue water jets backwards, diving down as if to slam the ground, floating in the air, no legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, legs, arms, red, yellow, purple, pink, rust, fire --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** la testa diventa acciaio (pinne, martello, incudine)? Gli occhi sono alle punte della testa? Niente zampe? Ricorda Garchomp?
+**Cosa guardare nei risultati:** i turbo dietro gli occhi crescono (sfiati, turbine, reattori) e sparano acqua, non fuoco? La testa diventa martello e poi incudine? Gli occhi sono alle punte della testa? Niente zampe? Ricorda Garchomp?
 
 ---
 
