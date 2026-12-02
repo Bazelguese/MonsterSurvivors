@@ -111,7 +111,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Tecnica 4 (stadio 3) | **Pioggia di cristalli** (Terra, dalla corona di cristalli): si mira un'area grande a distanza; la corona spara tanti cristalli che la colpiscono con tanti piccoli colpi. Solo danno |
 | Passiva stadio 1 | **Spuntoni a grappolo**: ogni tre Spuntoni, il quarto spunta sotto tre nemici invece che sotto uno solo |
 | Passiva stadio 1 | **Terreno franoso**: dove colpisce lo Spuntone resta terra smossa che rallenta i nemici per qualche secondo (durata segnaposto) |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Riemersione**: ogni volta che esce dal terreno, col movimento o con la Trivella, fa uno Spuntone attorno a sé |
+| Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
