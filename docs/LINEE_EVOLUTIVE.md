@@ -622,7 +622,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
 | 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | Il coniglio dalla maschera (idea di Davide) |
-| 14 | Aria / Natura | — | I semi del soffione, che volano grazie a un piccolo vortice d'aria |
+| 14 | Aria / Natura | — | Il leone dente di leone (idea di Davide) |
 | 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
 | 16 | Metallo / Acqua | Ruggine | Relitti, ruggine, creature corazzate del mare |
 
@@ -930,6 +930,50 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
    Change only the glowing eyes, the carved grin, the claws and the stinger: make them hot pink, like bubblegum pink, not orange or red. Do not change anything else.
    ```
 
+
+---
+
+## 14. Aria / Natura — Leone dente di leone (in lavorazione)
+
+### L'idea: il "dente di leone" diventa un leone
+
+Idea di Davide (2026-12-02), al posto delle tre proposte (soffione, elica d'acero, rana volante): "un leone d'aria, tipo il dente di leone". Il gioco di parole è vero: *dandelion* viene dal francese antico *dent de lion*, "dente di leone", per le foglie col bordo a denti. Il nostro leone **ha la criniera che fa come il fiore**: un bocciolo chiuso, poi il soffione bianco, poi i semi che volano via col vento.
+
+È la vita vera del dente di leone (bocciolo, soffione, semi nel vento) messa su un leone; e il seme del soffione vola grazie a un anello d'aria che gli si forma sopra (scoperta del 2018): il ponte tra Natura e Aria.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cucciolo di leone seduto | Un leone snello in piedi | Un leone grande che ruggisce, avvolto dai semi |
+| **Criniera** | Un bocciolo verde chiuso | Un soffione bianco tondo, qualche seme che vola via | Un soffione enorme, decine di semi che volano e girano attorno |
+| **Natura** | Corpo di foglie verdi, un collare di foglie a denti | Foglie a denti su zampe e coda | Un collare di foglie a denti su petto e zampe |
+| **Aria** | — | I primi semi nel vento, occhi azzurrini | Vento azzurrino che fa girare i semi |
+| **Racconto** | Un germoglio con la faccia da gattino | Fiorito e pronto | Ruggisce e il vento porta i suoi semi ovunque |
+
+- **Postura in una direzione sola:** seduto, poi in piedi, poi ruggisce.
+- **Niente fiore giallo:** il dente di leone vero passa per un fiore giallo tra il bocciolo e il soffione, ma il giallo è del Fulmine. Si salta: bocciolo verde, poi soffione bianco.
+- **Colori:** verde foglia (la Natura), bianco e azzurrino per il soffione e il vento (l'Aria, primo elemento). Niente giallo, viola, rosa, rosso.
+- **Somiglianze da controllare:** Litleo e Pyroar (leoni con la criniera), Cottonee, Whimsicott e Jumpluff (batuffoli e semi che volano), Shaymin (fiori e vento).
+- **Per le pose, più avanti:** da fermo la criniera perde un seme ogni tanto; il lancio è un ruggito che soffia via la criniera in una raffica di semi (che poi ricresce).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby air nature lion cub monster, small round lion cub with a leafy green body, its mane is a small closed green flower bud, a collar of jagged toothed green leaves around its neck, big round eyes, sitting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young air nature lion monster, slim lion with a leafy green body standing on four legs, its mane is a round fluffy white dandelion seed globe, a few white seeds drifting away in the wind, jagged toothed green leaves on its legs and tail, pale sky-blue eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult air nature lion monster, large majestic lion with a leafy green body, a huge white dandelion seed globe mane, dozens of white seeds flying off its mane and swirling around it on pale sky-blue wind, jagged toothed green leaves like a ruff on its chest and legs, roaring, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, yellow, purple, pink, red, cotton --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la criniera fa bocciolo, soffione, semi che volano? Si legge come un leone? Niente giallo? Le foglie hanno il bordo a denti?
 
 ---
 

@@ -641,3 +641,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi del coniglio (Natura / Corruzione) generati e scelti da Davide, in `art/concept/coniglio_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocco annotato: allo stadio 3 occhi, sorriso, artigli e pungiglione arancio-rosso invece che rosa.
 - Prossimo: Aria / Natura.
+
+## 2026-12-02 — Secondo giro: leone dente di leone (Aria / Natura)
+
+- Idea di Davide: un leone d'aria come il dente di leone. Sezione 14 di `docs/LINEE_EVOLUTIVE.md`: la criniera segue la vita del fiore (bocciolo verde, soffione bianco, semi che volano via col vento), corpo di foglie a denti (dandelion viene da "dent de lion", per il bordo delle foglie). Saltato il fiore giallo (colore del Fulmine). Somiglianze da controllare: Litleo, Pyroar, Cottonee, Whimsicott, Jumpluff, Shaymin.
