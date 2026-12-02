@@ -159,7 +159,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Nome | — |
 | Elementi | **Solo Aria** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Perimetro.** Cecchino: veloce, colpisce da lontano e con precisione, con colpi d'ago che trapassano; fatto per élite e nemici forti (Davide, 2026-12-02) |
-| Movimento | — |
+| Movimento | **Fermo e scatto**: resta sospeso in volo in un punto del bordo, e ogni tanto scatta di colpo in un altro punto, sul lato con più nemici, come i colibrì veri (Davide, 2026-12-02). Nel codice: il "si pianta e si ripianta" della Driade, con uno spostamento veloce |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
