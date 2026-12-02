@@ -86,7 +86,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Passiva stadio 1 | **Occhio vigile**: più nemici ci sono vicino al domatore, più spesso pulsa (Velocità d'attacco della Pulsazione) |
 | Passiva stadio 2 | **Fare materno**: quando il domatore prende danno, la medusa scatta verso il nemico che l'ha colpito e ferisce chi incontra lungo la strada. Al massimo una volta ogni X secondi (per esempio 6, segnaposto) |
 | Passiva stadio 2 | **Gemmazione**: ogni X secondi (per esempio 8, segnaposto) lascia a terra una piccola sfera che pulsa e rallenta i nemici vicini; quando finisce scoppia e li paralizza, una volta sola. Serve codice nuovo |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Acqua viva**: il domatore guarisce un poco per ogni nemico paralizzato dalla medusa (quanto, segnaposto) |
+| Passiva stadio 3 | **Padrona dell'acqua**: il segno d'Acqua che lascia sui nemici dura il doppio; la squadra ha più tempo per le reazioni |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
