@@ -16,7 +16,7 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
 | Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
-| Statistiche | I valori di partenza delle 6 statistiche |
+| Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |
 | Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
 
@@ -61,6 +61,6 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
 | Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
 | Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
-| Statistiche | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 5 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |

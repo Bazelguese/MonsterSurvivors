@@ -126,7 +126,7 @@ Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra sc
 | Portata | Fin dove arriva: gittata delle tecniche, distanza a cui l'attacco base cerca il nemico |
 | Velocità di movimento | Quanto in fretta si sposta nella sua zona |
 
-Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le statistiche li moltiplicano. La durata degli effetti è un numero di ogni abilità, non una statistica. Regola per aggiungere statistiche: devono contare per tutti i mostri; quello che conta solo per alcuni è una carta di una tecnica. Scartate: colpo critico (il colpo forte è già la debolezza), quantità di colpi, durata a terra (bonus del Cacciatore), ricarica del Focus.
+Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le statistiche li moltiplicano. Nelle schede i valori di partenza si scrivono su una scala da 1 a 5, dove 3 è la media; i numeri veri si ricavano quando il mostro entra nel gioco. La durata degli effetti è un numero di ogni abilità, non una statistica. Regola per aggiungere statistiche: devono contare per tutti i mostri; quello che conta solo per alcuni è una carta di una tecnica. Scartate: colpo critico (il colpo forte è già la debolezza), quantità di colpi, durata a terra (bonus del Cacciatore), ricarica del Focus.
 
 **Livello del mostro.** Ogni mostro ha un livello suo, che sale con l'esperienza dei nemici che sconfigge:
 
