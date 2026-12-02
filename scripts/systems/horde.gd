@@ -22,6 +22,10 @@ signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int,
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
+## Dei nemici hanno preso un colpo in questo frame (al massimo
+## hit_reports_per_frame): dove sono (x = X, y = Z), quanto danno, il colore
+## dell'elemento del colpo (bianco se non ne ha) e se era la loro debolezza (1).
+signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
 ## quanti ce ne sono verso ogni lato dello schermo
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
@@ -191,6 +195,12 @@ var _aim_reaction_count: int = -1
 # nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
 # basta un confronto tra numeri.
 var _type_bit: Dictionary = {}
+var _bit_color: Dictionary = {}  # dal bit di un elemento al suo colore
+# I colpi di questo frame, da comunicare tutti insieme.
+var _hit_positions: PackedVector2Array = PackedVector2Array()
+var _hit_amounts: PackedFloat32Array = PackedFloat32Array()
+var _hit_colors: PackedColorArray = PackedColorArray()
+var _hit_weak: PackedByteArray = PackedByteArray()
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -268,6 +278,7 @@ func _ready() -> void:
 	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
 		_type_bit[elements[k]] = 1 << k
+		_bit_color[1 << k] = elements[k].color
 		_type_index[elements[k]] = k + 1
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
@@ -538,6 +549,11 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		damage *= 1.0 + _vuln_bonus[i]
 	_hp[i] -= damage
 	_flash_left[i] = _flash_seconds
+	if _hit_positions.size() < config.hit_reports_per_frame:
+		_hit_positions.append(_pos[i])
+		_hit_amounts.append(damage)
+		_hit_colors.append(_bit_color.get(attack_bit, Color.WHITE))
+		_hit_weak.append(1 if weak else 0)
 	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
 		_dead_pending += 1
@@ -1191,6 +1207,12 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	if not _hit_positions.is_empty():
+		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
+		_hit_positions.clear()
+		_hit_amounts.clear()
+		_hit_colors.clear()
+		_hit_weak.clear()
 	_side_counts[0] = top
 	_side_counts[1] = right
 	_side_counts[2] = bottom

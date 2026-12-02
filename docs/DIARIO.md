@@ -636,3 +636,12 @@ Decisioni di Davide per la fase 2:
 - Non verificato: i 60 fps con 300 nemici. Qui Godot gira senza scheda video vera, quindi il numero non vuol dire niente: va guardato sul PC di Davide con `scenes/tests/test_gate.tscn`.
 - Limiti: i dischi senza sprite non respirano, non saltellano e non si gonfiano; quando un nemico muore, un altro può fare un piccolo scatto nel respiro (prende il suo posto in memoria).
 - Aperto: scintille colorate e numeri del danno.
+
+## 2026-12-02 — Scintille e numeri del danno
+
+- Fatto, scelto da Davide tra gli effetti visti in *Batomon Showdown*: sistema nuovo `HitEffects` (`scripts/systems/hit_effects.gd`, scena `scenes/hit_effects.tscn`). A ogni colpo su un nemico: scintille del colore dell'elemento del colpo (bianche se non ne ha) e il numero del danno, che salta fuori grande, sale e sfuma; sulla debolezza il numero è più grande. Lo stesso, in rosso, quando è il domatore a prendere il colpo. Solo disegno: non cambia il gioco.
+- Come: l'orda ha un segnale nuovo, `enemies_hit`, che una volta per frame dice dove, quanto e di che colore sono stati i colpi (al massimo 40 per frame, `hit_reports_per_frame` in `data/config/horde.tres`). Le scintille sono un pool di 600 righe di dati disegnate da un solo MultiMesh; i numeri sono 40 etichette create all'avvio e riusate a giro, al massimo 8 nuove per frame. Numeri in `data/config/hit_effects.tres`, segnaposto.
+- Collegato in `main.tscn`, `test_sprites.tscn` e `test_contact.tscn`. Nelle altre scene di prova non c'è.
+- Verificato da riga di comando: nessun errore di script in `main`, `test_sprites`, `test_gate`, `test_contact`, `test_knockdown`, `test_run`, `test_reactions`. Con tre colpi finti e immagini vere: 12 scintille attive che spariscono entro 0,4 secondi; numeri 4, 13 e 30 nei tre colori, il terzo (debolezza) più grande.
+- Non verificato: fps sul PC di Davide con tanti colpi insieme. Il danno nel tempo (bruciatura) non fa né numeri né lampo.
+- Aperto: da guardare con Davide grandezza e durata di tutto; i numeri coprono le scintille; un cerchio d'impatto non è stato chiesto.

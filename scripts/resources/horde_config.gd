@@ -22,3 +22,6 @@ extends Resource
 ## Lato, in unità, dei riquadri con cui l'orda cerca il gruppo più fitto a
 ## schermo (0 = non lo cerca).
 @export var density_cell_size: float = 0.0
+## Di quanti colpi al massimo, in un frame, l'orda avvisa gli altri sistemi
+## (servono a scintille e numeri del danno; un'area può colpirne centinaia).
+@export var hit_reports_per_frame: int = 0

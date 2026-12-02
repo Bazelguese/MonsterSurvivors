@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/hit_effects.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/hit_effects.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="3"]
+
+[sub_resource type="StandardMaterial3D" id="spark_material"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+
+[sub_resource type="QuadMesh" id="spark_quad"]
+material = SubResource("spark_material")
+
+[sub_resource type="MultiMesh" id="spark_multimesh"]
+resource_local_to_scene = true
+transform_format = 1
+use_colors = true
+mesh = SubResource("spark_quad")
+
+[node name="HitEffects" type="Node3D"]
+script = ExtResource("1")
+config = ExtResource("2")
+camera_config = ExtResource("3")
+
+[node name="Sparks" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+multimesh = SubResource("spark_multimesh")
+cast_shadow = 0

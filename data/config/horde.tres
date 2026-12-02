@@ -12,3 +12,4 @@ spawn_depth = 6.0
 grid_cell_size = 1.0
 separation_strength = 20.0
 density_cell_size = 3.0
+hit_reports_per_frame = 40
