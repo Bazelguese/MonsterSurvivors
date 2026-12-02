@@ -35,7 +35,7 @@ Tutti i numeri sono segnaposto.
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
 | Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
-| Fulmine | Lemure catta | In corso |
+| Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro (statistiche e riserva dello stadio 2 da confermare) |
 | Metallo | Tartaruga alligatore cyborg | — |
 | Corruzione | Tasso degli occhi | — |
 
@@ -177,13 +177,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 
 ---
 
-## 6. Fulmine — Lemure catta (in corso)
+## 6. Fulmine — Lemure catta: Voltino, Ampero, Lampuro (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che si accende di giallo stadio dopo stadio; stadio 1 palla di pelo seduta sulla coda, anelli spenti e una scintilla; stadio 2 a quattro zampe con la coda alzata, pelo ritto per l'elettricità statica, accesi gli anelli verso la punta; stadio 3 seduto dritto a braccia aperte come i lemuri che prendono il sole, coda come un'antenna tutta accesa con una palla di scintille: chiama il fulmine).
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Voltino** (stadio 1), **Ampero** (stadio 2), **Lampuro** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Fulmine** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Attorno.** Batteria della squadra: un misto di danno e potenziamenti agli alleati (Davide, 2026-12-02) |
 | Movimento | **Stadi 1 e 2:** gira in tondo attorno al domatore. **Stadio 3:** si siede accanto al domatore a braccia aperte; quando il domatore si allontana lo raggiunge con un balzo e si risiede (Davide, 2026-12-02). Nel codice: l'orbita dell'Ondina; lo stadio 3 è nuovo |
@@ -198,7 +198,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Passiva stadio 2 | **Pelo statico**: i nemici vicino al lemure prendono una piccola scossa ogni secondo |
 | Passiva stadio 3 | **Scarico continuo**: ogni X secondi scarica attorno a sé un cerchio di energia elettrica che fa danno e poi scompare (X segnaposto; Davide, 2026-12-02) |
 | Passiva stadio 3 | **Occhio della tempesta**: durante il Temporale gli altri mostri attaccano più in fretta |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10). **Stadio 3:** al livello 10 è pronto, ma evolve quando lo decide il giocatore (primo mostro con questo modo). Numeri segnaposto; come il giocatore fa partire l'evoluzione è da decidere |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 3 (proposta, da confermare) |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** (proposta, da confermare) |
+| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
 
