@@ -185,7 +185,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | --- | --- |
 | Nome | — |
 | Elementi | **Solo Fulmine** (le 8 linee hanno un elemento solo) |
-| Ruolo e zona | — |
+| Ruolo e zona | **Attorno.** Batteria della squadra: un misto di danno e potenziamenti agli alleati (Davide, 2026-12-02) |
 | Movimento | — |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
