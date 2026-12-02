@@ -105,8 +105,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma sottoterra: si vede una striscia di terra smossa che avanza, e lo sprite spunta quando esce (Davide, 2026-12-02). Nel codice: il movimento della Kitsune |
 | Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto (Davide, 2026-12-02). Nel codice: la radice della Driade, senza rallentamento |
-| Tecnica 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): onda d'urto dal terreno (forma da chiarire) |
-| Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra): lancia un sasso (forma da chiarire) |
+| Tecnica 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): si mira una direzione; gli artigli aprono una crepa nel terreno lungo una linea, che colpisce tutti quelli sopra |
+| Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra, dal suo geode): si mira un punto; il sasso ci cade sopra e colpisce ad area. Nel codice: la Frana |
 | Tecnica 3 (stadio 2) | — |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
