@@ -77,7 +77,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Elementi | Acqua; secondo elemento: — |
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
-| Attacco base | — |
+| Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco e **rallenta** chi è vicino. L'attacco base rallenta e basta: la paralisi viene solo dalle tecniche (Davide, 2026-12-02). Nel codice: il colpo ad area del Golem più il rallentamento |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
 | Tecnica 3 (stadio 2) | — |
