@@ -701,13 +701,14 @@ La sfinge è un leone con la testa di un re (in Egitto) o con le ali (in Grecia)
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un cucciolo di leone accucciato a terra | Seduto nella posa della sfinge, zampe davanti | In piedi, grande, ali aperte larghissime |
-| **Terra** | Arenaria con piccole crepe | Arenaria, la sabbia che vola via dal corpo | Arenaria con buchi scavati dal vento, da cui esce sabbia |
-| **Aria** | Due piccoli germogli di ali piumate | Ali di piume azzurrine, chiuse | Ali enormi di vento e piume azzurrine, aperte |
-| **Copricapo** | A strisce ocra e marroni | A strisce ocra e marroni | A strisce ocra e marroni |
-| **Racconto** | Un sasso a forma di gattino | La statua si siede e guarda | La statua si alza e il vento la porta |
+| **Sagoma** | **Un blocco di arenaria grezzo, non finito**: solo la testa da cucciolo di leone scolpita davanti, due zampette appena abbozzate | Seduto nella posa della sfinge, zampe davanti | In piedi, grande, ali aperte larghissime |
+| **Terra** | Arenaria grezza, segni dello scalpello e crepe | Arenaria, la sabbia che vola via dal corpo | Arenaria con buchi scavati dal vento, da cui esce sabbia |
+| **Aria** | Solo gli occhi azzurrini: niente ali | Ali di piume azzurrine, chiuse | Ali enormi di vento e piume azzurrine, aperte |
+| **Copricapo** | Nessuno | A strisce ocra e marroni | A strisce ocra e marroni |
+| **Racconto** | Una statua appena cominciata, che apre gli occhi | La statua si siede e guarda | La statua si alza e il vento la porta |
 
-- **Postura in una direzione sola:** accucciata, poi seduta, poi in piedi con le ali aperte.
+- **Postura in una direzione sola:** blocco di pietra, poi statua seduta, poi in piedi con le ali aperte.
+- **Stadio 1 come blocco grezzo** (da Davide, 2026-12-02: nella prima versione stadio 1 e 2 uscivano identici). Cresce come una statua: cominciata, finita, svegliata dal vento.
 - **Muso da leone, non da uomo:** la sfinge egizia ha una faccia umana, ma una faccia umana su un mostro carino è difficile (e il "carino" si perde). Se la vuoi umana, si cambia.
 - **Colori:** arenaria ocra e marrone (Terra), azzurrino per occhi e ali (Aria). **Il copricapo egizio vero è a strisce oro e blu: qui è ocra e marrone**, perché il blu è dell'Acqua. Niente oro, viola, rosa, verde, rosso; niente piramidi.
 - **Somiglianze da controllare:** Sigilyph, Yamask e Cofagrigus (Pokémon egizi), Litleo e Pyroar (leoni), Hippowdon (deserto).
@@ -716,7 +717,7 @@ La sfinge è un leone con la testa di un re (in Egitto) o con le ali (in Grecia)
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby earth air sphinx monster, small sandstone lion cub with a striped ochre and brown headdress, big round pale sky-blue eyes, two tiny feathered wing buds on its back, cracks and small wind-worn hollows in its stone body, crouching low on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
+baby earth air sphinx monster, a small rough unfinished block of sandstone with only a cute lion cub head carved on its front, two little stone paws barely sticking out, big round pale sky-blue eyes, chisel marks and cracks all over, sitting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, human face, wings, headdress, gold, blue stripes, pyramid, purple, pink, green, red --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
