@@ -113,7 +113,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Passiva stadio 1 | **Terreno franoso**: dove colpisce lo Spuntone resta terra smossa che rallenta i nemici per qualche secondo (durata segnaposto) |
 | Passiva stadio 2 | **Riemersione**: ogni volta che esce dal terreno, col movimento o con la Trivella, fa uno Spuntone attorno a sé |
 | Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
+| Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
