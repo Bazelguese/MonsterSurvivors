@@ -102,7 +102,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | --- | --- |
 | Nome | — |
 | Elementi | Terra; secondo elemento: — |
-| Ruolo e zona | — |
+| Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
 | Movimento | — |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
