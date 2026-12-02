@@ -200,5 +200,5 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Passiva stadio 3 | **Occhio della tempesta**: durante il Temporale gli altri mostri attaccano più in fretta |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
-| Evoluzione | — |
+| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10). **Stadio 3:** al livello 10 è pronto, ma evolve quando lo decide il giocatore (primo mostro con questo modo). Numeri segnaposto; come il giocatore fa partire l'evoluzione è da decidere |
 
