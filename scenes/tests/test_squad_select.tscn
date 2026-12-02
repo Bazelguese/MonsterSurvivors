@@ -196,3 +196,6 @@ horde = NodePath("../Horde")
 [connection signal="cards_resolved" from="ProgressionSystem" to="PlaytestLog" method="on_cards_resolved"]
 [connection signal="card_picked" from="LevelUpScreen" to="ProgressionSystem" method="on_card_picked"]
 [connection signal="reroll_requested" from="LevelUpScreen" to="ProgressionSystem" method="on_reroll_requested"]
+[connection signal="charge_changed" from="AllOutSystem" to="PlaytestLog" method="on_all_out_charge_changed"]
+[connection signal="wave_changed" from="RunSystem" to="PlaytestLog" method="on_wave_changed"]
+[connection signal="enemy_count_changed" from="Horde" to="PlaytestLog" method="on_enemy_count_changed"]
