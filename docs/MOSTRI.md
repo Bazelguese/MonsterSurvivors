@@ -56,20 +56,17 @@ Ogni mostro ha **6 statistiche**, che valgono per tutto quello che fa:
 - Così si può scegliere di spingere il mostro che è già alto o di aiutare quelli rimasti indietro (per esempio chi sta Attorno, che sconfigge meno nemici).
 - Risolve la contraddizione del patto di reclutamento ("il mostro arriva al livello 1"): ora il livello del mostro esiste.
 
-### 4. Abilità attive: più di 2
+### 4. Abilità attive: fino a 4, arrivano con l'evoluzione
 
-Deciso: un mostro può avere **più di 2 tecniche** (per esempio una terza che arriva con l'evoluzione).
-
-Ancora da chiarire:
-
-- Quante al massimo?
-- Quando si sbloccano (subito, a un livello, con l'evoluzione)?
-- I comandi: oggi la ruota del Focus mostra 6 tecniche (2 per 3 mostri) e fuori dal Focus si lanciano coi tasti da 1 a 6. Con 3 tecniche a mostro diventano 9 nella ruota e tasti da 1 a 9.
-- La coda del Focus resta di massimo 3 tecniche, una per mostro?
+- Un mostro ha **al massimo 4 tecniche**.
+- **2 all'inizio**, la **terza al passaggio allo stadio 2**, la **quarta al passaggio allo stadio 3**.
+- La **coda del Focus resta di massimo 3 tecniche, una per mostro**: più tecniche vogliono dire più scelta su quale mettere in coda, non più cose in coda.
+- **Le tecniche si lanciano solo dal Focus.** Fuori dal Focus i mostri usano solo l'attacco base: il lancio diretto coi tasti da 1 a 6 sparisce.
+- **La ruota del Focus** (idea di Davide): si apre sui 3 mostri; scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, oppure passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo, quindi A e D sono liberi).
+- Conseguenza da tenere d'occhio giocando: ogni tecnica costa Focus, quindi con la barra vuota non si lancia nessuna tecnica.
 
 ## Domande ancora aperte, nell'ordine
 
-- [ ] 4. Il seguito delle abilità attive (sopra).
 - [ ] 5. Passive: quante, cosa sono, come si ottengono. Oggi c'è 1 tratto firma più al massimo 4 "tratti" dalle carte, ma i tratti delle carte nel codice non esistono: le carte alzano solo un numero di una tecnica.
 - [ ] 6. Evoluzione: quando (a un livello? con una carta?), come, cosa cambia oltre a sprite e grandezza. Idea da tenere: l'evoluzione potenzia o trasforma una tecnica.
 - [ ] 7. Elementi: uno o due, e come si legano alle tecniche.
@@ -82,5 +79,5 @@ Da riportare quando le domande sono chiuse e Davide dà l'ok:
 - "Core loop": i mostri non hanno HP (resta così); niente più "3 dei 6 mostri".
 - "Level-up": livello del mostro, esperienza per mostro, carte nuove, limite di 2 tecniche e 4 tratti.
 - "Obiettivo del prototipo": le evoluzioni oggi sono "fuori dal prototipo".
-- "Sistema Focus": la ruota da 6 tecniche e i tasti da 1 a 6, se le tecniche diventano più di 2.
+- "Sistema Focus": la ruota a due livelli (prima il mostro, poi le sue tecniche), i tasti 1-3 e A/D in Focus, niente più lancio diretto fuori dal Focus coi tasti da 1 a 6.
 - "Orda, élite e patto": il patto ("al livello 1 e senza tratti") ora ha un livello del mostro a cui riferirsi.
