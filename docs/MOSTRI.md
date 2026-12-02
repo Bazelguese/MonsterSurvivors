@@ -138,7 +138,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Tecnica 2 (stadio 1) | **Srotolata** (nome provvisorio, Natura, dalla felce a spirale): senza mira; la felce si srotola di colpo tutto attorno a lei, colpisce e spinge via i nemici (Davide, 2026-12-02). Nel codice: l'onda che respinge della Marea, in cerchio |
 | Tecnica 3 (stadio 2) | **Campo di rovi** (nome provvisorio, Natura): senza mira; il terreno attorno a lei si riempie di rovi per X di raggio, che restano X secondi, feriscono chi ci sta dentro e lo rallentano per X secondi (numeri segnaposto; Davide, 2026-12-02). Nel codice: i Rovi della Driade più il rallentamento |
 | Tecnica 4 (stadio 3) | **Ventaglio di foglie** (nome provvisorio, Natura, dalle fronde aperte): si mira un cono; lancia foglie davanti a sé. Ogni foglia spinge indietro il primo nemico che colpisce, poi va oltre e trapassa gli altri facendo sempre meno danno (numero di foglie e calo del danno segnaposto; Davide, 2026-12-02). Serve codice nuovo: colpi che trapassano con danno che cala |
-| Passive stadio 1 | — |
+| Passiva stadio 1 | **Spine velenose**: chi passa sui suoi rovi resta indebolito per qualche secondo e prende +X% di danno da tutta la squadra (X e durata segnaposto) |
+| Passiva stadio 1 | **Scia lunga**: i rovi della scia durano il doppio |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
