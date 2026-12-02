@@ -48,7 +48,7 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento; la sua particolarità è ancora da decidere.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso.
 
 ### Debolezze e resistenze
 
@@ -99,7 +99,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 | Fulmine + Metallo | Conduttore | Il fulmine rimbalza da un nemico all'altro |
 | Fulmine + Aria | Temporale | Fulmini che cadono nell'area per qualche secondo |
 
-Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Le reazioni della Corruzione dipendono dalla sua particolarità, ancora da decidere.
+Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Per ora la Corruzione non ha reazioni (da confermare).
 
 ### Elementi dei mostri
 
@@ -441,7 +441,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
-- [ ] La particolarità della Corruzione e le sue reazioni.
+- [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
+- [ ] Le reazioni della Corruzione: per ora nessuna.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi.
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Il nuovo roster: le 8 linee evolutive (2026-12-02). Resta da compilare la scheda di ogni linea in `MOSTRI.md`.
