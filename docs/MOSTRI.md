@@ -11,7 +11,7 @@ Deciso da Davide il 2026-12-02:
 - Le **8 linee evolutive** di `LINEE_EVOLUTIVE.md` **sostituiscono i 6 mostri del folklore** (Salamandra, Kitsune, Ondina, Driade, Kappa, Golem).
 - L'**identità** di ogni linea è il suo **nome** e il suo **ruolo in battaglia**.
 - Gli **elementi** (uno o due) si decidono **mostro per mostro**.
-- I mostri **evolvono durante la run**. Quando e come è ancora da decidere (domanda 6).
+- I mostri **evolvono durante la run** (domanda 6).
 
 ## Decisioni prese
 
@@ -75,10 +75,27 @@ Ogni mostro ha **6 statistiche**, che valgono per tutto quello che fa:
 
 - **Un mostro reclutato col patto** prende una passiva **a caso** fra quelle del suo stadio.
 
+### 6. Evoluzione: un modo diverso per ogni mostro
+
+- **Ogni mostro evolve in un modo suo**, che fa parte della sua identità. I modi possibili:
+  - **livello**: al livello X del mostro;
+  - **imprese in battaglia**: N knockdown, N reazioni, N nemici di un certo elemento sconfitti, una tecnica usata N volte;
+  - **scelta del giocatore**: raggiunta la condizione, l'evoluzione la fa partire il giocatore quando vuole;
+  - **qualcosa da raccogliere**: un oggetto lasciato dall'orda o da un élite.
+- **In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3** prima della fine. È l'obiettivo per tarare i numeri.
+- **Cosa succede all'evoluzione:** il gioco si ferma un momento; cambiano sprite e grandezza (70%, 100%, 140%, segnaposto); arriva la tecnica nuova (terza allo stadio 2, quarta allo stadio 3); si sceglie di nuovo la passiva; le statistiche fanno un **salto** (per esempio +20%, segnaposto).
+- **L'evoluzione può dare un secondo elemento** (vedi la domanda 7).
+
+### 7. Elementi: uno o due, il secondo può arrivare evolvendo
+
+- Un mostro ha **al massimo 2 elementi**. Il primo è quello della sua linea e non cambia mai.
+- **Il secondo elemento arriva in un momento diverso per ogni mostro:** qualcuno ce l'ha già allo stadio 1, qualcuno lo prende allo stadio 2, qualcuno allo stadio 3 (e qualcuno può restare con uno solo).
+- Cambia la regola del 2026-12-01 "l'elemento non cambia evolvendo" (`LINEE_EVOLUTIVE.md`): ora il primo elemento resta, ma se ne può aggiungere un secondo.
+
 ## Domande ancora aperte, nell'ordine
 
-- [ ] 6. Evoluzione: quando (a un livello? con una carta?), come, cosa cambia oltre a sprite e grandezza. Idea da tenere: l'evoluzione potenzia o trasforma una tecnica.
-- [ ] 7. Elementi: uno o due, e come si legano alle tecniche.
+- [ ] 7. Come il secondo elemento si lega alle tecniche e all'attacco base.
+- [ ] Arte: come si vede negli sprite un secondo elemento preso evolvendo (oggi ogni linea ha i colori di un elemento solo).
 
 ## Cosa andrà cambiato in `DESIGN.md` alla fine
 
@@ -89,5 +106,6 @@ Da riportare quando le domande sono chiuse e Davide dà l'ok:
 - "Level-up": livello del mostro, esperienza per mostro, carte nuove, limite di 2 tecniche e 4 tratti (le passive non vengono più dalle carte).
 - "Il roster" e "Core loop": il tratto firma diventa una passiva scelta a inizio run fra quelle del mostro.
 - "Obiettivo del prototipo": le evoluzioni oggi sono "fuori dal prototipo".
+- "Elementi dei mostri": il secondo elemento può arrivare con l'evoluzione.
 - "Sistema Focus": la ruota a due livelli (prima il mostro, poi le sue tecniche), i tasti 1-3 e A/D in Focus, niente più lancio diretto fuori dal Focus coi tasti da 1 a 6.
 - "Orda, élite e patto": il patto ("al livello 1 e senza tratti") ora ha un livello del mostro a cui riferirsi.
