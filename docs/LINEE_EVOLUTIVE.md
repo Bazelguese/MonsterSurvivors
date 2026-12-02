@@ -621,7 +621,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | 10 | Fuoco / Metallo | Arroventato | Lo scarabeo cacciaincendi (scelta di Davide) |
 | 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
-| 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | I funghi parassiti che prendono il controllo degli insetti |
+| 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | Il coniglio dalla maschera (idea di Davide) |
 | 14 | Aria / Natura | — | I semi del soffione, che volano grazie a un piccolo vortice d'aria |
 | 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
 | 16 | Metallo / Acqua | Ruggine | Relitti, ruggine, creature corazzate del mare |
@@ -873,6 +873,49 @@ Da sapere e da ritoccare:
 
 3. **Molto scuro** sul fondo scuro (come la falena e la tartaruga): si leggono soprattutto le parti roventi.
 
+
+---
+
+## 13. Natura / Corruzione — Coniglio dalla maschera (in lavorazione)
+
+### L'idea: il coniglio carino che non si toglie più la maschera
+
+Idea di Davide (2026-12-02): "qualcosa come il coniglio di *Donnie Darko*". Quel coniglio è un personaggio di un film, quindi **non si rifà**: niente maschera argentata, niente denti scoperti alla sua maniera, niente costume. Si prende **l'atmosfera**: un coniglietto carino che crescendo diventa alto, umanoide e inquietante, con una maschera e un sorriso storto.
+
+La maschera è nostra: **di corteccia** (la Natura, primo elemento). Gli occhi che brillano dai buchi della maschera e la muffa sul pelo sono **rosa** (la Corruzione). Crescendo, dalle orecchie spuntano rametti, poi rami con fiori rosa.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un coniglietto tondo, seduto | Allampanato, **in piedi** sulle zampe dietro, un po' curvo | **Umanoide**, alto e sottile, braccia lunghissime |
+| **Maschera di corteccia** | Piccola, due buchi tondi per gli occhi | Più grande, con un **sorriso storto inciso** | Grande, il sorriso pieno di denti di legno |
+| **Natura** | Pelo verde-grigio di muschio, due germogli sulle orecchie | Rametti dalle orecchie, come piccole corna | Le orecchie sono rami con fiori |
+| **Corruzione** | Occhi rosa dai buchi della maschera | Macchie di muffa rosa sul pelo | Fiori rosa, spore rosa che fluttuano |
+| **Racconto** | Un coniglietto con una mascherina buffa | La maschera ha cominciato a sorridere da sola | Non si capisce più dove finisce la maschera |
+
+- **Postura in una direzione sola:** seduto, poi in piedi, poi umanoide.
+- **Colori:** verde muschio e grigio, corteccia chiara (la Natura), rosa acceso (la Corruzione). Niente viola, blu, rosso; niente argento né metallo nella maschera.
+- **Somiglianze da controllare:** il coniglio di *Donnie Darko* (Frank): **il controllo più importante**, la maschera deve restare di corteccia e il sorriso inciso nel legno; Buneary e Lopunny, Scorbunny (conigli); Trevenant e Phantump (alberi con la faccia); Shiinotic (spore).
+- **Per le pose, più avanti:** da fermo inclina la testa di scatto; il lancio è un soffio di spore rosa.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature corruption rabbit monster, small round bunny with soft mossy green-grey fur, a tiny mask of pale bark over its face with two round eye holes glowing hot pink, two little green sprouts on its long ears, sitting on the ground, cute but slightly unsettling, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature corruption rabbit monster, lanky rabbit standing upright on its hind legs, slightly hunched, mossy green-grey fur with hot pink mold spots, a bigger bark mask with a wide crooked carved grin and two glowing hot pink eye holes, small twigs growing from its ears like little antlers, long thin arms, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature corruption rabbit monster, tall thin humanoid rabbit standing upright, mossy green-grey fur, a large bark mask with a huge crooked carved grin full of wooden teeth and two glowing hot pink eye holes, its long ears turned into branching twigs with hot pink blossoms, hot pink spores floating around it, very long arms, eerie, cute but unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, silver mask, metal mask, skull, costume, purple, blue, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la maschera è di corteccia, non d'argento? Il sorriso è inciso nel legno? Seduto, in piedi, umanoide? Somiglia troppo al coniglio del film?
 
 ---
 

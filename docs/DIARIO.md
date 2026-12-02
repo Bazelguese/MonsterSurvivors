@@ -631,3 +631,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi dello scarabeo (Fuoco / Metallo) generati e scelti da Davide, in `art/concept/scarabeo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: più di sei zampe negli stadi 2 e 3; fiamma dello stadio 3 senza forma di giglio; molto scuro.
 - Prossimo: Natura / Corruzione.
+
+## 2026-12-02 — Secondo giro: coniglio dalla maschera (Natura / Corruzione)
+
+- Idea di Davide: "qualcosa come il coniglio di Donnie Darko". Sezione 13 di `docs/LINEE_EVOLUTIVE.md`: si prende l'atmosfera, non il personaggio del film; maschera di corteccia (Natura) con occhi rosa (Corruzione) e un sorriso inciso; coniglietto seduto, coniglio allampanato in piedi con rametti dalle orecchie, umanoide alto con orecchie a rami fioriti rosa. Esclusi dai prompt argento, metallo, teschio, costume.
