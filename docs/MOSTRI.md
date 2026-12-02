@@ -188,8 +188,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Ruolo e zona | **Attorno.** Batteria della squadra: un misto di danno e potenziamenti agli alleati (Davide, 2026-12-02) |
 | Movimento | **Stadi 1 e 2:** gira in tondo attorno al domatore. **Stadio 3:** si siede accanto al domatore a braccia aperte; quando il domatore si allontana lo raggiunge con un balzo e si risiede (Davide, 2026-12-02). Nel codice: l'orbita dell'Ondina; lo stadio 3 è nuovo |
 | Attacco base | **Scintilla a catena con la batteria**: una scintilla colpisce il nemico più vicino e salta su altri due vicini; ogni colpo accende un po' la coda-batteria, e quando la batteria è piena (per esempio dopo 10 colpi) riempie un po' la barra del Focus (per esempio +10) e si svuota (numeri segnaposto; Davide, 2026-12-02). Nel codice: la bolla che rimbalza dell'Ondina, più il contatore della batteria (nuovo) |
-| Tecnica 1 (stadio 1) | — |
-| Tecnica 2 (stadio 1) | — |
+| Tecnica 1 (stadio 1) | **Fulmine mirato** (nome provvisorio, Fulmine, dalla scintilla in punta alla coda): si mira un punto; un fulmine ci cade sopra e colpisce ad area. Nel codice: la Frana |
+| Tecnica 2 (stadio 1) | **Lampo a catena** (nome provvisorio, Fulmine): senza mira; un lampo colpisce il nemico più vicino e poi salta su un altro nemico, per X volte (X segnaposto; Davide, 2026-12-02). Più forte e più lungo della catena dell'attacco base |
 | Tecnica 3 (stadio 2) | — |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
