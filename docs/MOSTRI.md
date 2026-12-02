@@ -219,7 +219,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Tecnica 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, danno doppio ai nemici a terra. Nel codice: il danno doppio dell'Eruzione |
 | Tecnica 3 (stadio 2) | **Carica d'acciaio** (Metallo, dalle pinne d'acciaio): si mira una direzione; si lancia in avanti con le pinne abbassate e travolge chi incontra. Nel codice: lo scatto di Scatto di volpe |
 | Tecnica 4 (stadio 3) | **Dominio minerale** (Metallo, dalla cupola di punte): la zona attorno a lei si riempie di punte di metallo che si alzano dal terreno e feriscono tutti i nemici, con sanguinamento; se un nemico muore, quelli vicini diventano **terrorizzati** e scappano sia dall'esca-luce sia dal domatore (Davide, 2026-12-02). Si terrorizzano i nemici vicini a un nemico ucciso dalle punte. Un nemico terrorizzato per X secondi scappa e basta: non attacca (X segnaposto). Serve codice nuovo: lo stato "terrorizzato" |
-| Passive stadio 1 | — |
+| Passiva stadio 1 | **Più tagliole**: può tenere 5 tagliole a terra invece di 3 |
+| Passiva stadio 1 | **Guscio a punte**: i nemici che la toccano prendono danno |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
