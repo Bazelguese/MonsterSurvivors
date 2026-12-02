@@ -215,9 +215,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Ruolo e zona | **Campo.** L'esca e il morso: attira i nemici verso di sé con l'esca, togliendoli dal domatore, e li morde con la tagliola, con colpi lenti ma enormi (Davide, 2026-12-02) |
 | Movimento | **Stadi 1 e 2:** cammina lentamente verso l'orda, senza attirare nessuno: negli stadi 1 e 2 l'esca arriva dalle tecniche. **Stadio 3:** con l'esca-luce **attira davvero** i nemici verso di sé; come (sempre, a tratti, o stando ferma) è da decidere più avanti (Davide, 2026-12-02) |
 | Attacco base | **Morso ad arco**: morde davanti a sé in un cono ampio ma corto, prendendo più nemici insieme (Davide, 2026-12-02). Nel codice: il cono della vecchia Salamandra, più largo e più corto |
-| Tecnica 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): lascia a terra una tagliola, che resta X secondi se nessuno la calpesta; il primo nemico che la calpesta resta immobilizzato per X secondi e prende danno nel tempo, come un sanguinamento (numeri segnaposto; dove viene lasciata, da chiarire; Davide, 2026-12-02). Serve codice nuovo: trappole a terra e danno nel tempo addosso al nemico (lo stesso che serve per la bruciatura del furetto) |
+| Tecnica 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): lascia a terra una tagliola, che resta X secondi se nessuno la calpesta; il primo nemico che la calpesta resta immobilizzato per X secondi e prende danno nel tempo, come un sanguinamento (numeri segnaposto; Davide, 2026-12-02). Si mira un punto vicino a lei e la tagliola viene lanciata lì. Al massimo 3 tagliole a terra insieme (il limite può cambiare, per esempio con le carte). Serve codice nuovo: trappole a terra e danno nel tempo addosso al nemico (lo stesso che serve per la bruciatura del furetto) |
 | Tecnica 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, danno doppio ai nemici a terra. Nel codice: il danno doppio dell'Eruzione |
-| Tecnica 3 (stadio 2) | — |
+| Tecnica 3 (stadio 2) | **Carica d'acciaio** (Metallo, dalle pinne d'acciaio): si mira una direzione; si lancia in avanti con le pinne abbassate e travolge chi incontra. Nel codice: lo scatto di Scatto di volpe |
 | Tecnica 4 (stadio 3) | — |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
