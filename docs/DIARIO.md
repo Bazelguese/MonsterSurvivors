@@ -601,3 +601,7 @@ Decisioni di Davide per la fase 2:
 
 - Fatto: i 3 stadi della falena (Corruzione / Fuoco) generati e scelti da Davide, in `art/concept/falena_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: stadi 1 e 2 quasi neri; lilla negli occhi finti delle ali.
 - Davide è passato alla coppia Terra / Aria: le coppie proposte da Claude si usano.
+
+## 2026-12-02 — Secondo giro: ganga delle tempeste (Terra / Aria)
+
+- Scelta di Davide tra tre proposte (termitaio che respira, gerboa-vela, ganga): la ganga. Sezione 12 di `docs/LINEE_EVOLUTIVE.md`: come la ganga vera porta l'acqua nelle piume del petto, la nostra porta sabbia; pulcino a terra, uccello che corre e plana col petto gonfio, uccello in volo che fa cadere una tempesta di sabbia. Becco e artigli di pietra. Somiglianze da controllare: Doduo, Swablu, Hippowdon, Sandaconda; diversa dal colibrì-vortice.

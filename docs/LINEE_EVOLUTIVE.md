@@ -689,6 +689,49 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 ---
 
+## 12. Terra / Aria — Ganga delle tempeste (in lavorazione)
+
+### L'idea: porta la sabbia come la ganga vera porta l'acqua
+
+La **ganga** è un uccello del deserto color sabbia. Il maschio fa una cosa unica: inzuppa le piume del petto a una pozza e vola fino al nido, anche 30 km, perché i pulcini bevano dalle sue piume (uno studio del MIT del 2023 ha spiegato come le piume trattengono l'acqua). La nostra ganga nelle piume del petto **non porta acqua ma sabbia**, e crescendo ne porta tanta da far cadere tempeste.
+
+**Cosa la fa mostro:** becco e artigli di pietra, e un petto pieno di sabbia che si svuota in una tempesta.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pulcino tondo, a terra | Un uccello che corre e plana basso, ali mezze aperte | In volo, ali larghe, con la tempesta sotto |
+| **Terra** | Piume ocra e marroni a macchie, becco di pietra | Il petto gonfio e pesante di sabbia | Becco e artigli di pietra; dal petto cade un filo di sabbia |
+| **Aria** | Piccoli mulinelli azzurrini attorno alle zampe | Punte delle ali azzurrine | La sabbia che cade gira in una piccola tempesta; vento azzurrino alle punte delle ali |
+| **Racconto** | Un pulcino che si confonde con la sabbia | Impara a correre col vento | Vola sopra i nemici e svuota il petto |
+
+- **Postura in una direzione sola:** a terra, poi corre e plana, poi vola.
+- **Colori:** ocra, marrone e color sabbia (la Terra, che è il primo elemento), azzurrino per il vento (l'Aria). Niente viola, rosa, verde, rosso.
+- **Diversa dal colibrì-vortice:** anche il colibrì allo stadio 3 ha un vortice sotto. Qui la tempesta è di **sabbia ocra che cade** dal petto, non vento azzurro che gira attorno al corpo; e la ganga è un uccello grosso e tozzo, non sottile.
+- **Somiglianze da controllare:** Doduo (uccello che corre), Swablu (pulcino tondo e soffice), Pidgey e Rookidee (uccelli piccoli), Hippowdon e Sandaconda (sabbia che esce dal corpo).
+- **Per le pose, più avanti:** da ferma gonfia e sgonfia il petto; il lancio è un battito d'ali che rovescia la sabbia sui nemici.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby earth air sandgrouse monster, small round fluffy sand-colored chick with ochre and brown speckled feathers, short stone beak, big round dark eyes, tiny pale sky-blue wind swirls around its feet, standing on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young earth air sandgrouse monster, sand-colored bird with ochre and brown patterned feathers, its chest feathers puffed up and heavy with sand, stone beak, big dark eyes, wings half open with pale sky-blue tips, running and gliding low over the ground, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult earth air sandgrouse monster, large sand-colored bird flying with wide open wings, ochre and brown patterned feathers, stone beak and stone claws, big fierce dark eyes, a stream of sand pouring down from its chest feathers and swirling into a small sandstorm below it, pale sky-blue wind at the wing tips, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, cloud, purple, pink, green, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** si legge come un uccello del deserto, color sabbia? Il petto è gonfio allo stadio 2? Allo stadio 3 la sabbia cade dal petto? Ricorda il colibrì-vortice o Doduo?
+
+---
+
 ## Domande aperte
 
 - [ ] L'orda: usa solo lo stadio 1 passato nello shader, o anche gli stadi 2 e 3 (per esempio come élite)?
