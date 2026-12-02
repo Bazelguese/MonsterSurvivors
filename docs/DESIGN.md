@@ -136,7 +136,7 @@ Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le 
 
 Quando sale di livello le sue statistiche crescono da sole, senza fermare il gioco, secondo il suo **profilo di crescita** (ogni mostro cresce di più in statistiche diverse). Il livello del giocatore resta a parte (vedi Level-up), e con le carte il giocatore può far crescere anche i mostri: spingere chi è già alto o aiutare chi è rimasto indietro.
 
-**Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3.
+**Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3. Ogni tecnica nasce da quello che il mostro ha in quello stadio (deciso da Davide il 2026-12-02, per tutte le linee): la tecnica nuova si vede sullo sprite dell'evoluzione, per esempio il mantello di fiamme del furetto allo stadio 3.
 
 **Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue. Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
 

@@ -20,6 +20,8 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |
 | Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
 
+Regola per tutte le linee (Davide, 2026-12-02): **ogni tecnica nasce da quello che il mostro ha in quello stadio**. Le 2 tecniche iniziali vengono dallo stadio 1, la terza da quello che compare allo stadio 2, la quarta da quello che compare allo stadio 3: la tecnica nuova si vede sullo sprite.
+
 Tutti i numeri sono segnaposto.
 
 ## Le linee
@@ -48,7 +50,10 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
 | Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
 | Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
-| Tecniche | — |
+| Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
+| Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (Fuoco): il furetto scatta vicino al domatore e fa un attacco ad area attorno (dettagli da chiarire) |
+| Tecnica 3 (stadio 2) | — (dalla coda in fiamme o dal ciuffo) |
+| Tecnica 4 (stadio 3) | — (dal mantello di fiamme o dal pizzetto) |
 | Passive | — |
 | Statistiche | — |
 | Profilo di crescita | — |
