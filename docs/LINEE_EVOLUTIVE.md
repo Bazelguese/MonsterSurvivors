@@ -1134,6 +1134,7 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 | Squalo 2 | i getti d'acqua chiari erano tolti come sfondo | come il lemure 2 |
 | Scarabeo 3, coniglio 3, sfinge 2, sfinge 3 | spazi bianchi di sfondo rimasti, segnati da Davide (fra antenna e ala, sulla gamba, fra le zampe) | tolti con l'eccezione "clear" (zone chiare da togliere, con un riquadro dove serve) |
 | Sfinge 3 | gli sbuffi di sabbia, segnati da Davide, erano tolti, poi ripresi ma ruvidi | morbidi come nell'originale (Davide): fuori dal corpo ogni pixel è trasparente quanto somiglia allo sfondo (eccezione "soft"), solo vicino al corpo |
+| Sfinge 3 | uno spazio bianco-lilla fra due piume dell'ala, più due puntini di sfondo nell'ala | tolti con l'eccezione "clear" (Davide: "sì, toglilo") |
 | Leone 3 | la criniera, quasi del colore dello sfondo, era tolta | ritaglio "a colore" (già dal 2026-12-02) |
 | Lombrico 2 | la pozza azzurra sotto il corpo restava | la pozza si cancella prima del ritaglio (è terreno, non creatura) |
 

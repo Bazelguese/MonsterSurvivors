@@ -13,7 +13,8 @@
  },
  "sfinge_3": {
   "soft": {"solid_dist": 40, "min_alpha": 0.1, "reach": 0.06},
-  "clear": [{"max_dist": 12, "box": [0.45, 0.62, 0.55, 0.72]}]
+  "clear": [{"max_dist": 12, "box": [0.45, 0.62, 0.55, 0.72]}, {"max_dist": 18, "box": [0.76, 0.17, 0.86, 0.21]},
+            {"max_dist": 12, "box": [0.54, 0.16, 0.57, 0.19]}, {"max_dist": 12, "box": [0.67, 0.06, 0.70, 0.09]}]
  },
  "sfinge_2": {
   "clear": [{"max_dist": 6}]
