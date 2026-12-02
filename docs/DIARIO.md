@@ -584,3 +584,9 @@ Decisioni di Davide per la fase 2:
 - Fatto: i 3 stadi del tasso generati e scelti da Davide, in `art/concept/tasso_occhi_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Allo stadio 2 gli occhi in più sono sulla faccia, non sulla schiena: la questione è chiusa così. Ritocchi annotati: strisce rosse e occhi arancio negli stadi 2 e 3 (colori del Fuoco invece del rosa della Corruzione); pelo quasi nero.
 - Tutte e 8 le linee evolutive sono fatte: 24 concept e 24 sprite, più i 9 delle prime prove. `art/sprites/_linee.png` le mostra tutte alla loro grandezza. Verificato con Godot 4.7: import senza errori; scena di gioco, `test_sprites.tscn` e `test_squad_select.tscn` partono senza errori.
 - Aperto: i ritocchi segnati linea per linea; le domande aperte in fondo a `docs/LINEE_EVOLUTIVE.md` (cosa usa l'orda, nuovo roster, nomi, link del riferimento di stile).
+
+## 2026-12-02 — Che cos'è un mostro: bozza
+
+- Deciso da Davide: le 8 linee evolutive sostituiscono i 6 mostri del folklore, evolvono durante la run, elementi da decidere mostro per mostro; ma prima si definisce che cos'è un mostro, poi una linea alla volta. Scartata la mia prima proposta di nomi e ruoli per tutte e 8 (troppo in fretta, dava per scontate le regole).
+- Fatto: `docs/MOSTRI.md`, bozza con le decisioni prese una alla volta: niente HP ai mostri; 6 statistiche (Potenza, Velocità d'attacco, Ricarica, Area, Portata, Velocità di movimento); livello del mostro con esperienza sua e profilo di crescita, più le carte del giocatore (+1 livello, esperienza, statistica, tecnica); più di 2 tecniche a mostro. `DESIGN.md` non toccato: le modifiche da fare sono elencate in fondo alla bozza.
+- Aperto: il seguito delle tecniche (quante, quando, comandi), passive, evoluzione, elementi.
