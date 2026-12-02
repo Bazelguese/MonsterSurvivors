@@ -131,7 +131,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | --- | --- |
 | Nome | — |
 | Elementi | **Solo Natura** (le 8 linee hanno un elemento solo) |
-| Ruolo e zona | — |
+| Ruolo e zona | **Campo.** Seminatrice: si muove piano e rende il campo pericoloso per l'orda, con scie di rovi, mosse che spingono via i nemici e indebolimenti (Davide, 2026-12-02) |
 | Movimento | — |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
