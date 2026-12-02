@@ -140,7 +140,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Tecnica 4 (stadio 3) | **Ventaglio di foglie** (nome provvisorio, Natura, dalle fronde aperte): si mira un cono; lancia foglie davanti a sé. Ogni foglia spinge indietro il primo nemico che colpisce, poi va oltre e trapassa gli altri facendo sempre meno danno (numero di foglie e calo del danno segnaposto; Davide, 2026-12-02). Serve codice nuovo: colpi che trapassano con danno che cala |
 | Passiva stadio 1 | **Spine velenose**: chi passa sui suoi rovi resta indebolito per qualche secondo e prende +X% di danno da tutta la squadra (X e durata segnaposto) |
 | Passiva stadio 1 | **Scia lunga**: i rovi della scia durano il doppio |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Radici profonde**: i nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via |
+| Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
