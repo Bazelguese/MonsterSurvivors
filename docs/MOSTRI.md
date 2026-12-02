@@ -84,7 +84,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Tecnica 4 (stadio 3) | **Diluvio** (nome provvisorio, Acqua, dai tentacoli d'acqua): pioggia su un'area grande, poco danno, lascia il segno d'Acqua su tutti i nemici (prepara le reazioni della squadra) e cura il domatore **solo se lui è dentro l'area**: si sceglie se farla cadere attorno a sé, per curarsi, o lontano sui nemici. Durata e cura segnaposto. Si mira |
 | Passiva stadio 1 | **Veleno urticante**: i nemici paralizzati (storditi) prendono +X% di danno da tutta la squadra (X segnaposto) |
 | Passiva stadio 1 | **Occhio vigile**: più nemici ci sono vicino al domatore, più spesso pulsa (Velocità d'attacco della Pulsazione) |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Fare materno**: quando il domatore prende danno, la medusa scatta verso il nemico che l'ha colpito e ferisce chi incontra lungo la strada (dettagli da chiarire) |
+| Passiva stadio 2 | **Gemmazione**: ogni tanto lascia a terra una piccola sfera che pulsa, rallenta e paralizza i nemici vicini (dettagli da chiarire). Serve codice nuovo |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
