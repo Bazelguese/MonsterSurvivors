@@ -50,14 +50,15 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
 | Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
 | Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
+| Bruciatura | Tutto il fuoco del furetto (tecniche e fiamme a terra) lascia una **bruciatura**: il nemico continua a bruciare per qualche secondo anche dopo esserne uscito (Davide, 2026-12-02; durata e danno segnaposto). Stato nuovo da programmare: oggi una bruciatura addosso ai nemici c'è solo con la reazione Arroventato |
 | Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
 | Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
 | Tecnica 3 (stadio 2) | **Frustata di coda** (Fuoco, dalla metà coda in fiamme): un arco con la coda che colpisce i nemici attorno al furetto e li respinge lontano; gli fa spazio quando è sommerso. Nel codice: l'onda che respinge della Marea |
 | Tecnica 4 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra |
 | Passiva stadio 1 | **Duellista**: se la tecnica del furetto è la prima della raffica in coda nel Focus, fa +X danno (X segnaposto) |
 | Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
-| Passiva stadio 2 | **Impeto ardente**: dopo uno scatto o dopo aver fatto danno di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto; dettagli da chiarire) |
-| Passiva stadio 2 | — |
+| Passiva stadio 2 | **Impeto ardente**: dopo uno scatto di una tecnica, o dopo il colpo diretto di una sua tecnica di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto). Non contano gli scatti del movimento normale né le fiamme a terra |
+| Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
 | Passive stadio 3 | — |
 | Statistiche | — |
 | Profilo di crescita | — |
