@@ -62,7 +62,7 @@ Deciso da Davide il 2026-12-02: **le versioni corrotte le fa uno shader** sugli 
 
 - Non si generano immagini per i nemici: le immagini sono solo dei mostri carini.
 - La versione corrotta è riconoscibile per forza come la stessa creatura (è la stessa immagine), così gli élite si leggono e il patto ha senso.
-- Lo shader rende la creatura viola e **ne copre le fattezze** (deciso da Davide il 2026-12-02): resta la sagoma, faccia, occhi e colori sono coperti dalla corruzione. Come di preciso è da progettare; le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` sono spunti per lo shader o per gli effetti.
+- Lo shader rende la creatura viola e **ne copre le fattezze** (deciso da Davide il 2026-12-02): resta la sagoma, faccia, occhi e colori sono coperti dalla corruzione, tranne un dettaglio del colore dell'elemento, che resta (Davide, 2026-12-02). Come di preciso è da progettare; le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` sono spunti per lo shader o per gli effetti.
 - **L'orda usa tutti e tre gli stadi** di ogni linea (deciso da Davide il 2026-12-02).
 - Gli sprite corrotti già fatti (furetto, medusa, talpa delle prime prove) restano nel gioco come segnaposto finché lo shader non c'è.
 

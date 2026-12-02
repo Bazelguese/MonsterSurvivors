@@ -1127,7 +1127,7 @@ Da sapere e da ritoccare:
 - [x] Quali stadi usa l'orda? **Tutti e tre** (Davide, 2026-12-02).
 - [x] Cosa fa lo shader della corruzione? **Copre le fattezze**: resta la sagoma (Davide, 2026-12-02). Come di preciso è da progettare.
 - [x] Nomi delle creature: **li decide Davide a parte**.
-- [ ] Il dettaglio del colore dell'elemento sui nemici (deciso il 2026-12-01) resta, anche se lo shader copre le fattezze? Sopra i nemici c'è comunque l'icona dell'elemento.
+- [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
 - [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma); lo stadio 3 del leone da rigenerare.
