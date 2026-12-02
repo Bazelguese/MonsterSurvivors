@@ -816,7 +816,7 @@ Da sapere e da ritoccare:
 
 ---
 
-## 10. Fuoco / Metallo — Scarabeo cacciaincendi (in lavorazione)
+## 10. Fuoco / Metallo — Scarabeo cacciaincendi (fatta)
 
 ### L'idea: lo scarabeo che corre verso il fuoco
 
@@ -857,6 +857,22 @@ adult fire metal beetle monster, large armored beetle, its hard steel wing cover
 ```
 
 **Cosa guardare nei risultati:** il metallo si scalda da uno stadio all'altro (scuro, bordi roventi, fiore di fuoco)? Allo stadio 3 le ali dure sono alzate di lato, non aperte davanti? Si vedono le due macchie dei sensori? Niente corno, niente pinze, niente verde? Ricorda Scizor o Heracross?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/scarabeo_1.png`, `scarabeo_2.png`, `scarabeo_3.png`; sprite in `art/sprites/`. Il metallo si scalda da uno stadio all'altro e allo stadio 3 le ali si aprono di lato.
+
+Da sapere e da ritoccare:
+
+1. **Stadi 2 e 3 con più di sei zampe:** sembrano ragni più che scarabei. Facoltativo da correggere.
+2. **La fiamma dello stadio 3 non ha la forma del giglio:** è una fiamma normale. Facoltativo:
+
+   ```text
+   Change only the big flame on the back: shape it like an open lily flower made of fire, with six pointed petals. Do not change anything else.
+   ```
+
+3. **Molto scuro** sul fondo scuro (come la falena e la tartaruga): si leggono soprattutto le parti roventi.
+
 
 ---
 

@@ -626,3 +626,8 @@ Decisioni di Davide per la fase 2:
 
 - Scelta di Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Sezione 10 di `docs/LINEE_EVOLUTIVE.md`: dallo scarabeo dei fuochi vero (sente gli incendi a chilometri); guscio d'acciaio con due macchie-sensore, poi armatura dai bordi roventi, poi elitre aperte come porte di una fornace con ali di metallo arroventato. Niente corno, pinze, verde. Somiglianze da controllare: Heracross, Pinsir, Scizor, Volcarona, Durant.
 - Poi, da Davide: allo stadio 3 dello scarabeo le ali si aprivano nel verso sbagliato (davanti, come ante: colpa del paragone "porte di una fornace" nel prompt) e la fiamma doveva avere una forma. Ora le elitre si alzano e si aprono di lato, e dalla schiena sboccia una fiamma a forma di giglio (il giglio di fuoco vero fiorisce solo dopo gli incendi).
+
+## 2026-12-02 — Scarabeo cacciaincendi: forme scelte
+
+- Fatto: i 3 stadi dello scarabeo (Fuoco / Metallo) generati e scelti da Davide, in `art/concept/scarabeo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: più di sei zampe negli stadi 2 e 3; fiamma dello stadio 3 senza forma di giglio; molto scuro.
+- Prossimo: Natura / Corruzione.
