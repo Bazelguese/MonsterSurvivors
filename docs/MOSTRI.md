@@ -218,7 +218,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Tecnica 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): lascia a terra una tagliola, che resta X secondi se nessuno la calpesta; il primo nemico che la calpesta resta immobilizzato per X secondi e prende danno nel tempo, come un sanguinamento (numeri segnaposto; Davide, 2026-12-02). Si mira un punto vicino a lei e la tagliola viene lanciata lì. Al massimo 3 tagliole a terra insieme (il limite può cambiare, per esempio con le carte). Serve codice nuovo: trappole a terra e danno nel tempo addosso al nemico (lo stesso che serve per la bruciatura del furetto) |
 | Tecnica 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, danno doppio ai nemici a terra. Nel codice: il danno doppio dell'Eruzione |
 | Tecnica 3 (stadio 2) | **Carica d'acciaio** (Metallo, dalle pinne d'acciaio): si mira una direzione; si lancia in avanti con le pinne abbassate e travolge chi incontra. Nel codice: lo scatto di Scatto di volpe |
-| Tecnica 4 (stadio 3) | — |
+| Tecnica 4 (stadio 3) | **Dominio minerale** (Metallo, dalla cupola di punte): la zona attorno a lei si riempie di punte di metallo che si alzano dal terreno e feriscono tutti i nemici, con sanguinamento; se un nemico muore, quelli vicini diventano **terrorizzati** e scappano sia dall'esca-luce sia dal domatore (dettagli da chiarire; Davide, 2026-12-02). Serve codice nuovo: lo stato "terrorizzato" |
+| Luce esca (stadio 3) | Per X secondi resta ferma e attira i nemici vicini verso di sé (Davide, 2026-12-02; se è una tecnica o il modo in cui attira allo stadio 3, da chiarire) |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
