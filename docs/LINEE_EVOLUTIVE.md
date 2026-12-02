@@ -611,7 +611,7 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 
 Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin dall'inizio** (il primo è quello dell'attacco base, come dice `DESIGN.md`). Per ogni linea Claude propone 3 idee e Davide sceglie. Valgono le regole del primo giro, tranne la 6 (qui gli elementi sono due) e la 11 (le versioni corrotte le fa lo shader).
 
-### Le coppie (proposta di Claude, da confermare da Davide)
+### Le coppie (proposta di Claude; Davide è passato a usarle il 2026-12-02)
 
 Scelte perché ogni elemento faccia da primo una volta e, contando la falena, compaia esattamente due volte negli 8 mostri nuovi; dove si può la coppia è una reazione del design (`DESIGN.md`, "Reazioni").
 
@@ -626,7 +626,7 @@ Scelte perché ogni elemento faccia da primo una volta e, contando la falena, co
 | 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Le folgoriti: tubi di vetro che il fulmine crea colpendo la sabbia |
 | 16 | Metallo / Acqua | Ruggine | Relitti, ruggine, creature corazzate del mare |
 
-## 9. Corruzione / Fuoco — Falena dell'uomo-falena (in lavorazione)
+## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta)
 
 ### L'idea: dal bruco alla leggenda
 
@@ -667,6 +667,25 @@ adult corruption fire moth monster, a tall slim dark humanoid moth man standing 
 ```
 
 **Cosa guardare nei risultati:** bruco, bozzolo con gli occhi, umanoide? Gli occhi rosa ci sono in tutti e tre? Rosa e fiamme si distinguono? Ricorda Volcarona?
+
+### Forme scelte (2026-12-02)
+
+Generate da Davide e scelte: `art/concept/falena_1.png`, `falena_2.png`, `falena_3.png`; sprite in `art/sprites/`. Bruco con la candela, bozzolo con gli occhi, umanoide con le ali di fuoco: la crescita si legge anche alla grandezza del gioco.
+
+Da ritoccare (stesse regole dei ritocchi del lemure):
+
+1. **Stadi 1 e 2 quasi neri** sul fondo scuro: si vedono solo occhi e fiamma.
+
+   ```text
+   Change only the dark body color: make it dark grey-brown, a bit lighter, so the shape reads on a dark background. Do not change anything else.
+   ```
+
+2. **Stadio 3: il bianco degli occhi finti sulle ali tira al lilla** (il viola dell'orda).
+
+   ```text
+   Change only the white parts of the eye spots on the wings: make them warm cream, with no lilac or purple. Do not change anything else.
+   ```
+
 
 ---
 

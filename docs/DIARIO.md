@@ -596,3 +596,8 @@ Decisioni di Davide per la fase 2:
 - Fatto: sezione 9 in `docs/LINEE_EVOLUTIVE.md` (nuovo capitolo "Secondo giro"): bruco con fiammella in testa e occhi rosa; crisalide mezza schiusa in piedi (niente bozzolo fermo, difficile da animare); umanoide alto con ali di fuoco e due enormi occhi rosa. Somiglianze da controllare: Volcarona, Larvesta, Frosmoth, Venomoth, Dustox.
 - Aperto: come si scelgono le coppie di elementi delle altre 7.
 - Poi, da Davide: lo stadio 2 della falena "viene male" come crisalide mezza schiusa; ora è un bozzolo chiuso con i due occhi rosa che guardano fuori da una crepa e fiammelle in cima.
+
+## 2026-12-02 — Falena: forme scelte; si passa a Terra / Aria
+
+- Fatto: i 3 stadi della falena (Corruzione / Fuoco) generati e scelti da Davide, in `art/concept/falena_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: stadi 1 e 2 quasi neri; lilla negli occhi finti delle ali.
+- Davide è passato alla coppia Terra / Aria: le coppie proposte da Claude si usano.
