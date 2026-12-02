@@ -609,3 +609,10 @@ Decisioni di Davide per la fase 2:
 - Il secondo elemento va alla tecnica che arriva con lui; l'attacco base resta del primo. Aggiunta in testa alla bozza la scheda di cosa decidere per ogni linea.
 - Con l'ok di Davide, riportato tutto in `DESIGN.md`: sezione nuova "I mostri", roster delle 8 linee (il vecchio resta come "roster di oggi nel codice"), ruota a due livelli e niente lancio diretto nel Focus, passiva a caso nel patto, carte e limiti del level-up, evoluzioni tolte da "fuori dal prototipo", domande aperte e decisioni. `MOSTRI.md` diventa il file delle schede, una linea alla volta. Aggiornate le domande aperte di `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`.
 - Aperto: quando entra nel gioco; gate della fase 3 con 8 mostri invece di 6; quote delle carte; secondo elemento negli sprite. Prossimo: la scheda del furetto.
+
+## 2026-12-02 — Scheda del furetto: Scintillo, Mascardo, Fioretto
+
+- Fatto, con Davide, la prima scheda in `docs/MOSTRI.md`: Campo, duellista incendiario; scatti verso il gruppo più fitto; stoccata in avanti che trapassa la fila; 4 tecniche (scatto fiammante, scatto in difesa del domatore, frustata di coda, balzo fiammante); bruciatura su tutto il suo fuoco; 6 passive (Duellista, Passo ardente, Impeto ardente, Fiamma purificatrice, Momento eroico, Punizione); solo Fuoco; stadio 2 al livello 5, stadio 3 col colpo finale a un élite o al livello 12, da solo; statistiche e profilo di crescita; nomi Scintillo, Mascardo, Fioretto.
+- Regole nuove per tutte le linee, scritte anche in `DESIGN.md`: ogni tecnica nasce da quello che il mostro ha in quello stadio; 2 passive per stadio; un'impresa di evoluzione può avere un livello di riserva; statistiche nelle schede su una scala da 1 a 5; un nome per stadio.
+- Nomi cercati sul web: nessun mostro con questi nomi trovato, ricerca non esaustiva.
+- Aperto: la bruciatura e diverse tecniche e passive chiedono codice nuovo (scatto con scia, balzo, stato "in fiamme", raffica con posizione in coda); le altre 7 linee.

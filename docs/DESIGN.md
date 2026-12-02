@@ -151,7 +151,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
 
-**La scheda di un mostro.** Per ogni linea si decidono: nome, elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ## Il roster
 

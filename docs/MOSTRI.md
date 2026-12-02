@@ -10,7 +10,7 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 
 | Voce | Cosa decidere |
 | --- | --- |
-| Nome | Uno per la linea o uno per stadio (da decidere alla prima linea) |
+| Nome | Uno per stadio (deciso da Davide il 2026-12-02): 3 nomi per linea |
 | Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
 | Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona |
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
@@ -28,7 +28,7 @@ Tutti i numeri sono segnaposto.
 
 | Elemento | Linea | Scheda |
 | --- | --- | --- |
-| Fuoco | Furetto mascherato | In corso |
+| Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | — |
 | Terra | Talpa-geode | — |
 | Natura | Lumaca-felce | — |
@@ -39,13 +39,13 @@ Tutti i numeri sono segnaposto.
 
 ---
 
-## 1. Fuoco — Furetto mascherato (in corso)
+## 1. Fuoco — Furetto mascherato: Scintillo, Mascardo, Fioretto (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda, poi pizzetto e mantello di fiamme; corpo sempre lungo; un bandito o un duellista).
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Scintillo** (stadio 1), **Mascardo** (stadio 2), **Fioretto** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato (il più vicino è Scintilla, un mostro di Ni no Kuni II); la ricerca non è esaustiva |
 | Elementi | **Solo Fuoco**, in tutti e tre gli stadi: niente secondo elemento (Davide, 2026-12-02) |
 | Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
 | Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
