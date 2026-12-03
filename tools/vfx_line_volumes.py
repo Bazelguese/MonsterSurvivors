@@ -16,7 +16,7 @@ import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 import vfx_lines as lines
-from vfx_lines import Effect, crystal, star
+from vfx_lines import Effect, crystal, leaf_shape, star
 from vfx_volume import BOULDER_FALL, Emitter, around, loop_times, spiral_spots
 
 
@@ -564,12 +564,53 @@ class Crack3D:
         return out
 
 
+class LeafOne(Effect):
+    """Una foglia tagliente, rivolta a destra: gira su se stessa (di piatto, di tre quarti, di taglio) con la scia tratteggiata dietro. Si ripete."""
+
+    SIZE = (56, 20)
+    ORIGIN = (40, 10)
+    SECONDS = 0.2
+    FPS = 20
+    RADIUS = 1.0
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        for j in range(1, 9):
+            if j % 2 == 0:
+                frame.put(-j * 2.6, 0, 4 - j // 3, MAIN, 1.0 - j / 9.0)
+        wide = (4.0, 2.6, 1.0, 2.6)[int(self.t * self.FPS + 0.5) % 4]
+        leaf_shape(frame, 0, 0, 1.0, 0.0, 14.0, wide)
+        frame.glow(0, 0, 5.0, 0.18)
+
+
 class LeafFan3D:
-    """Ventaglio di foglie: pezzetti di foglia che volteggiano dietro le foglie taglienti."""
+    """Ventaglio di foglie: le foglie taglienti partono a ventaglio a mezz'aria, ognuna con la sua ombra; dietro volteggiano pezzetti di foglia."""
 
     RADIUS = 6.0
-    GROUND = "leaf_fan"
+    GROUND = None
     BODY = None
+    FLIER = "leaf3d_one"
+    FLIER_DRAG = 4.0
+    FLIER_SHADOW = 9.0
+    ANGLE = 60.0
+    SECONDS = 0.45
+
+    @staticmethod
+    def fliers():
+        """Una riga per foglia: da dove parte e con che spinta (pixel, per un effetto rivolto a destra: in lungo, altezza, di traverso), durata, ritardo, grandezza, sfasamento."""
+        r = Rng(233)
+        reach = LeafFan3D.RADIUS * PPU
+        half = math.radians(LeafFan3D.ANGLE) * 0.5
+        # Con questo freno, in SECONDS una foglia fa questa quota della spinta iniziale.
+        glide = (1.0 - math.exp(-LeafFan3D.FLIER_DRAG * LeafFan3D.SECONDS)) / LeafFan3D.FLIER_DRAG
+        out = []
+        for k in range(9):
+            turn = -half * 0.9 + half * 1.8 * k / 8
+            near = 8.0
+            speed = (reach * r.range(0.88, 1.0) - near) / glide
+            ux, uz = math.cos(turn), math.sin(turn)
+            out.append(((ux * near, r.range(9, 14), uz * near), (ux * speed, r.range(-6, 10), uz * speed), LeafFan3D.SECONDS, r.range(0, 0.08), r.range(0.9, 1.1), r.range(0, 0.2)))
+        return out
 
     @staticmethod
     def particles():
@@ -578,8 +619,12 @@ class LeafFan3D:
         reach = LeafFan3D.RADIUS * PPU
         for _ in range(16):
             dx, dz, away = cone_point(r, 60.0, reach, 0.2, 0.9)
-            out.add(EMBER, (dx * away, r.range(3, 9), dz * away), (dx * r.range(40, 90), r.range(10, 40), dz * r.range(40, 90)), r.range(0.3, 0.5), step=7,
+            out.add(EMBER, (dx * away, r.range(6, 14), dz * away), (dx * r.range(40, 90), r.range(10, 40), dz * r.range(40, 90)), r.range(0.3, 0.5), step=7,
                     delay=away / reach * 0.3, bounce=False)
+        # Lo sbuffo da dove partono.
+        for _ in range(5):
+            turn = around(r)
+            out.add(DUST, (4, 10, 0), (math.cos(turn) * r.range(10, 30) + 20, r.range(2, 12), math.sin(turn) * r.range(10, 30)), r.range(0.2, 0.32), r.range(2, 3.2), MAIN)
         return out
 
 
@@ -672,6 +717,7 @@ LINE_VOLUME_SHEETS = {
     "eye3d_body": part(lines.Eye, "body"),
     "pillar3d_ground": part(lines.Pillar, "ground"),
     "pillar3d_body": part(lines.Pillar, "body"),
+    "leaf3d_one": LeafOne,
 }
 
 # Il nome di ogni effetto a volume e' quello del foglio piatto che sostituisce, piu' "3d".

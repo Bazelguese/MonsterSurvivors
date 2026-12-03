@@ -40,7 +40,7 @@ func _process(delta: float) -> void:
 		var seconds: float = lasting_seconds if lasts else 0.0
 		_wait = gap_seconds + seconds
 		# Coni e linee partono da sinistra e vanno verso destra, centrati sul punto.
-		var directed: bool = volume.ground != null and volume.ground.flat and (volume.ground.angle_degrees > 0.0 or volume.ground.width > 0.0)
+		var directed: bool = volume.flier != null or (volume.ground != null and volume.ground.flat and (volume.ground.angle_degrees > 0.0 or volume.ground.width > 0.0))
 		var from: Vector2 = spot - Vector2(volume.radius * 0.5, 0.0) if directed else spot
 		volume_requested.emit(volume, from, volume.radius, config.ramps.types[_element].color, seconds, false, 0.0, Vector2.RIGHT, 0.0)
 

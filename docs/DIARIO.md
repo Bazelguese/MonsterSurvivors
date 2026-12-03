@@ -1446,3 +1446,12 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Prova automatica degli effetti: il pool piatto ora lo riempie con le tagliole, l'unica cosa rimasta piatta.
 - Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx`, `test_base_attacks`, `test_vfx3d`; scatti veri dei dieci effetti, verso destra e girati di traverso.
 - Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi molto frequenti: sono il caso da guardare.
+
+## 2026-12-03 — Effetti a volume: le foglie volano (prova)
+
+- Detto da Davide guardando il filmato dei coni e delle linee: la crepa a terra va bene, ma le foglie e le altre cose che volano non possono essere dipinte sul terreno. Deciso da lui: a terra restano solo crepa e onde d'acqua; gli altri si alzano. Prima solo le foglie, come prova.
+- Nuovo in `VolumeEffects`: i "pezzi che volano". Un effetto può avere un foglio piccolo (una foglia rivolta a destra) e un elenco di copie: ognuna parte dal suo punto, vola a mezz'aria frenando, sta in piedi davanti alla camera girata nel verso in cui va (specchiata se va a sinistra), sparisce a scacchi alla fine e ha la sua ombra a terra. Usano il pool dei fogli, niente di creato durante il gioco.
+- Ventaglio di foglie rifatto così: 9 foglie che girano su se stesse (`leaf3d_one`), più i pezzetti di foglia e uno sbuffo alla partenza. A terra non resta niente, solo le ombre.
+- Nel forno: `FLIER`, `fliers()`, `FLIER_DRAG`, `FLIER_SHADOW` in una classe di `tools/vfx_line_volumes.py`; li scrive `flier_lines` di `tools/vfx_volume.py`.
+- Da fare, se a Davide piace: piuma, stoccata, scintilla, morso, getto di fuoco, ventata e sguardo.
+
