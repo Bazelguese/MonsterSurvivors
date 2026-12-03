@@ -628,8 +628,10 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
 		var kind: int = type_index
-		var stage_two: bool = randf() < stage_two_share
-		if kind < 0 and randf() < share:
+		# I numeri a caso si chiedono solo quando servono: senza stadio 2 la
+		# sequenza resta quella di sempre (le prove ripetibili non cambiano).
+		var stage_two: bool = stage_two_share > 0.0 and randf() < stage_two_share
+		if kind < 0 and (not of_element.is_empty() or not two_of_element.is_empty()) and randf() < share:
 			var pool: PackedInt32Array = two_of_element if stage_two and not two_of_element.is_empty() else of_element
 			if pool.is_empty():
 				pool = two_of_element
