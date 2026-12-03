@@ -357,6 +357,9 @@ var _stunned_taken_bonus: float = 0.0
 # Passiva Panico (tartaruga): quanto danno in più prendono i terrorizzati
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _terrified_taken_bonus: float = 0.0
+# Passiva Sangue cattivo (tasso): per ogni mostro (slot), 1 se chi sanguina per
+# una sua tecnica resta corrotto finché sanguina.
+var _bad_blood: PackedByteArray = PackedByteArray()
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -992,10 +995,13 @@ func _apply_vulnerable(i: int, bonus: float, seconds: float) -> void:
 
 ## Da collegare al segnale passives_changed della squadra: le passive che
 ## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
-## Panico: i terrorizzati).
+## Panico: i terrorizzati) e Sangue cattivo (chi sanguina resta corrotto).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stunned_taken_bonus = 0.0
 	_terrified_taken_bonus = 0.0
+	_bad_blood.resize(passives.size())
+	for k: int in passives.size():
+		_bad_blood[k] = 1 if passives[k] != null and passives[k].effect == PassiveData.Effect.BAD_BLOOD else 0
 	for passive: PassiveData in passives:
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
@@ -1489,6 +1495,14 @@ func _update_enemies(sim_delta: float) -> void:
 					_burn_left[i] -= sim_delta
 					dot += _burn_dps[i]
 				if status & STATUS_BLEED != 0:
+					# Sangue cattivo: chi sanguina per una tecnica del mostro
+					# che ha la passiva resta corrotto finché sanguina.
+					var bleeder: int = _bleed_source[i]
+					if corruption_mark != 0 and _bleed_technique[i] != null and bleeder >= 0 and bleeder < _bad_blood.size() and _bad_blood[bleeder] == 1 and _hp[i] > 0.0:
+						_mark_left[i] = maxf(_mark_left[i], _bleed_left[i])
+						if _mark[i] != corruption_mark:
+							_mark[i] = corruption_mark
+							_write_look(i)
 					_bleed_left[i] -= sim_delta
 					dot += _bleed_dps[i]
 					if _bleed_left[i] <= 0.0:

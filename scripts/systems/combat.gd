@@ -9,9 +9,10 @@ extends Node3D
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
-## cristalli e le loro schegge, le foglie del Ventaglio di foglie e i fulmini
-## del Temporale. Le morti (Dominio minerale, Linfa vitale, Semi) arrivano col
-## segnale enemies_defeated_by dell'orda.
+## cristalli e le loro schegge, le foglie del Ventaglio di foglie, i fulmini
+## del Temporale e i nemici che prendono la corruzione del Raggio dal
+## sottosuolo. Le morti (Dominio minerale, Raggio dal sottosuolo, Linfa
+## vitale, Semi) arrivano col segnale enemies_defeated_by dell'orda.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -67,6 +68,9 @@ signal kill_terror_spread(point: Vector2, radius: float, seconds: float, source:
 ## Tagliola ampia: la tagliola scattata in center ha afferrato tutti i nemici
 ## entro radius (non uno solo).
 signal trap_grabbed_wide(center: Vector2, radius: float)
+## Raggio dal sottosuolo: un nemico corrotto è morto per la tecnica in point, e
+## la corruzione è passata ai nemici in targets (i più vicini a lui).
+signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -101,8 +105,12 @@ const LEAF_PUSH_OFFSET: float = 0.02
 const BOLT_TRIES: int = 12
 const BOLT_SNAP: float = 2.0
 ## Dominio minerale: quante ondate di terrore si fanno vedere al massimo per
-## volta (le altre terrorizzano lo stesso).
+## volta (le altre terrorizzano lo stesso). Lo stesso per i passaggi di
+## corruzione del Raggio dal sottosuolo.
 const MAX_TERROR_SHOWN: int = 12
+## Raggio dal sottosuolo: la larghezza dei filamenti di corruzione da chi
+## muore ai nemici che la prendono (solo da vedere).
+const CORRUPT_LINE_WIDTH: float = 0.15
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -516,10 +524,12 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## sui rovi di un mostro (la sua scia, il Campo di rovi, i cerchi di Semi):
 ## con Linfa vitale il domatore recupera una quota dei suoi HP massimi per
 ## ognuno; con Semi lì nasce un cerchio di rovi. Contano solo i colpi (non le
-## reazioni né il danno nel tempo).
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+## reazioni né il danno nel tempo). Dominio minerale e Raggio dal sottosuolo:
+## chi muore per la tecnica passa terrore o corruzione ai vicini.
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	var heal: float = 0.0
 	var terror_shown: int = 0
+	var corrupt_shown: int = 0
 	for k: int in sources.size():
 		# Dominio minerale: chi muore per le punte (colpo o sanguinamento)
 		# terrorizza chi gli sta attorno.
@@ -527,6 +537,11 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
 			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
 			terror_shown += 1
+		# Raggio dal sottosuolo: un corrotto ucciso dal raggio passa la
+		# corruzione ai nemici più vicini.
+		if technique != null and technique.kill_corrupt_count > 0 and corrupted[k] == 1 and causes[k] != Horde.KILL_REACTION:
+			_spread_corruption(positions[k], technique, sources[k], corrupt_shown < MAX_TERROR_SHOWN)
+			corrupt_shown += 1
 		if causes[k] != Horde.KILL_HIT:
 			continue
 		var passive: PassiveData = _passive(sources[k])
@@ -555,6 +570,34 @@ func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show:
 	if show:
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, technique.kill_terror_radius, technique.type.color, TechniqueData.Vfx.WAVES, null)
 	kill_terror_spread.emit(point, technique.kill_terror_radius, technique.kill_terror_seconds, source)
+
+
+# Raggio dal sottosuolo: un nemico corrotto è morto in point per la tecnica:
+# il segno del suo elemento (la Corruzione) passa ai kill_corrupt_count nemici
+# più vicini a lui entro kill_corrupt_radius. Un colpo senza danno su ognuno,
+# che lascia il segno ma non fa reagire, del mostro della tecnica. Usa la
+# funzione di domanda dell'orda (nearest_enemy_position) come le schegge.
+# show: farlo vedere (filamenti da lui ai nuovi corrotti).
+func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, show: bool) -> void:
+	var targets: PackedVector2Array = PackedVector2Array()
+	if horde != null:
+		var skip: float = 0.0
+		while targets.size() < technique.kill_corrupt_count:
+			var next: Vector2 = horde.nearest_enemy_position(point, technique.kill_corrupt_radius, skip)
+			if not next.is_finite():
+				break
+			targets.append(next)
+			skip = point.distance_to(next) + NEAREST_STEP
+	var taint: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+	taint.leaves_mark = true
+	taint.can_react = false
+	taint.single_target = true
+	taint.source = source
+	for target: Vector2 in targets:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, taint)
+		if show:
+			hit_area_shown.emit(TechniqueData.Shape.LINE, point, target, CORRUPT_LINE_WIDTH, technique.type.color, TechniqueData.Vfx.BEAM, null)
+	kill_corruption_spread.emit(point, targets, source)
 
 
 ## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni

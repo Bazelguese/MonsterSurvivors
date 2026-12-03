@@ -194,6 +194,7 @@ var _passives: Array[PassiveData] = []
 var _chosen_passives: Array[PassiveData] = []
 var _passive_timer: PackedFloat32Array = PackedFloat32Array()  # Guscio a punte: secondi al prossimo colpo
 var _spike_count: PackedInt32Array = PackedInt32Array()  # Spuntoni a grappolo: Spuntoni lanciati
+var _claw_count: PackedInt32Array = PackedInt32Array()  # Morso mostruoso: graffi dall'ultimo morso
 var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi che restano dell'attacco in corso
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
@@ -339,6 +340,7 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	_passives[monster] = passive
 	_passive_timer[monster] = 0.0
 	_spike_count[monster] = 0
+	_claw_count[monster] = 0
 	_momentum[monster] = 0
 	# Voltaggio elevato tolto con la batteria piena: si svuota.
 	var data: MonsterData = monsters[monster]
@@ -385,6 +387,8 @@ func _setup() -> void:
 	_passive_timer.fill(0.0)
 	_spike_count.resize(count)
 	_spike_count.fill(0)
+	_claw_count.resize(count)
+	_claw_count.fill(0)
 	_hits_left.resize(count)
 	_hits_left.fill(0)
 	_hit_timer.resize(count)
@@ -708,7 +712,17 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 ## Da collegare al segnale enemies_defeated_by dell'orda. Occhio del ciclone:
 ## ogni nemico ucciso da un ago della Tempesta di aghi di un mostro che ha la
 ## passiva la allunga (contano i colpi, non le reazioni né il danno nel tempo).
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+## Divorare: ogni corrotto ucciso dal mostro che ha la passiva (qualunque
+## colpo) gli dà graffi più veloci per un po'.
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+	if not _is_set_up:
+		return
+	for k: int in sources.size():
+		if corrupted[k] == 0 or sources[k] < 0 or sources[k] >= monsters.size():
+			continue
+		var devour: PassiveData = _passive_with(sources[k], PassiveData.Effect.DEVOUR)
+		if devour != null:
+			_add_boost(sources[k], -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + devour.bonus, devour.seconds, 1.0, sources[k], maxi(devour.count, 1))
 	if _storms.is_empty():
 		return
 	for k: int in sources.size():
@@ -1109,6 +1123,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	_update_spiked_shell(i, data, origin, sim_delta)
 	_update_budding(i, data, origin, sim_delta)
 	_update_discharge(i, data, origin, sim_delta)
+	_update_roar(i, data, origin, sim_delta)
 	# Fare materno e In formazione: la passiva torna pronta col tempo di gioco.
 	if _passive_timer[i] > 0.0 and (_passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null or _passive_with(i, PassiveData.Effect.FORMATION) != null):
 		_passive_timer[i] -= sim_delta
@@ -1238,6 +1253,20 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var claw_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
+	# Morso mostruoso: dopo tanti graffi, il colpo dopo è un morso enorme in un
+	# cono davanti a lui, verso il nemico più vicino.
+	var bite: PassiveData = _passive_with(i, PassiveData.Effect.MONSTROUS_BITE)
+	if bite != null and bite.every > 0:
+		if _claw_count[i] >= bite.every:
+			_claw_count[i] = 0
+			var jaws: AttackInfo = _base_attack(i, data)
+			jaws.damage *= bite.damage_fraction
+			jaws.vfx = bite.vfx
+			jaws.vfx_sheet = bite.vfx_sheet
+			var far: Vector2 = origin + _direction_to(origin, claw_target) * bite.radius * _stat_multiplier(i, MonsterData.Stat.AREA)
+			base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, bite.angle_degrees, jaws)
+			return true
+		_claw_count[i] += 1
 	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
 	return true
@@ -1378,6 +1407,28 @@ func _update_discharge(i: int, data: MonsterData, origin: Vector2, sim_delta: fl
 	ring.vfx = discharge.vfx
 	ring.vfx_sheet = discharge.vfx_sheet
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, discharge.radius * _stat_multiplier(i, MonsterData.Stat.AREA), ring)
+	if anim_config != null:
+		_start_attack_pose(i, data, Vector2.ZERO)
+
+
+# Ruggito: ogni interval secondi un ruggito attorno al mostro che terrorizza
+# chi c'è (niente danno né segno). Parte anche se non c'è nessuno vicino.
+func _update_roar(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	var roar: PassiveData = _passive_with(i, PassiveData.Effect.ROAR)
+	if roar == null or roar.interval <= 0.0:
+		return
+	_passive_timer[i] -= sim_delta
+	if _passive_timer[i] > 0.0:
+		return
+	_passive_timer[i] += roar.interval
+	var fear: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	fear.leaves_mark = false
+	fear.can_react = false
+	fear.terror_seconds = roar.seconds
+	fear.source = i
+	fear.vfx = roar.vfx
+	fear.vfx_sheet = roar.vfx_sheet
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, roar.radius * _stat_multiplier(i, MonsterData.Stat.AREA), fear)
 	if anim_config != null:
 		_start_attack_pose(i, data, Vector2.ZERO)
 
@@ -1734,14 +1785,22 @@ func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
 # ricariche scorrono recharge volte più in fretta. Lo stesso potenziamento
 # (stesso mostro, stessa tecnica o passiva, stessa statistica, stesso autore)
 # dato di nuovo mentre dura riparte da capo: non si somma a sé stesso.
-func _add_boost(monster: int, slot: int, stat: MonsterData.Stat, multiplier: float, seconds: float, recharge: float, giver: int) -> void:
+# Con stack_limit > 0 invece si somma (Divorare): ogni volta è un
+# potenziamento in più, fino a stack_limit insieme; oltre, riparte da capo
+# quello che finisce prima.
+func _add_boost(monster: int, slot: int, stat: MonsterData.Stat, multiplier: float, seconds: float, recharge: float, giver: int, stack_limit: int = 0) -> void:
 	var renewed: bool = false
-	for boost: Array in _boosts:
-		if boost[0] == monster and boost[1] == slot and boost[2] == stat and boost[6] == giver:
-			boost[3] = multiplier
-			boost[4] = seconds
-			boost[5] = recharge
-			renewed = true
+	var same: Array = _boosts.filter(func(boost: Array) -> bool: return boost[0] == monster and boost[1] == slot and boost[2] == stat and boost[6] == giver)
+	if stack_limit > 0 and same.size() < stack_limit:
+		same = []
+	elif stack_limit > 0:
+		same.sort_custom(func(x: Array, y: Array) -> bool: return x[4] < y[4])
+		same = [same[0]]
+	for boost: Array in same:
+		boost[3] = multiplier
+		boost[4] = seconds
+		boost[5] = recharge
+		renewed = true
 	if not renewed:
 		_boosts.append([monster, slot, stat, multiplier, seconds, recharge, giver])
 		if stat == MonsterData.Stat.ATTACK_SPEED:
@@ -1887,6 +1946,7 @@ func _refresh_technique(slot: int) -> void:
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.kill_terror_radius = base.kill_terror_radius * area
+	live.kill_corrupt_radius = base.kill_corrupt_radius * area
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)

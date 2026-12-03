@@ -306,15 +306,25 @@ func _draw_overlay() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 	if camera == null:
 		return
+	# Solo i segni che stanno sullo schermo: per un nemico lontanissimo o
+	# dietro la camera la stella verrebbe enorme e non si potrebbe disegnare.
+	var view: Rect2 = Rect2(Vector2.ZERO, _overlay.size).grow(MARK_SIZE * 4.0)
 	for p: Vector2 in _resist_marks:
-		_draw_resist_mark(_mark_on_screen(camera, p))
+		if _mark_visible(camera, p, view):
+			_draw_resist_mark(_mark_on_screen(camera, p))
 	for p: Vector2 in _weak_marks:
-		_draw_weak_mark(_mark_on_screen(camera, p))
+		if _mark_visible(camera, p, view):
+			_draw_weak_mark(_mark_on_screen(camera, p))
 	_draw_card(camera)
 
 
 func _mark_on_screen(camera: Camera3D, p: Vector2) -> Vector2:
 	return camera.unproject_position(Vector3(p.x, MARK_HEIGHT, p.y))
+
+
+func _mark_visible(camera: Camera3D, p: Vector2, view: Rect2) -> bool:
+	var world: Vector3 = Vector3(p.x, MARK_HEIGHT, p.y)
+	return not camera.is_position_behind(world) and view.has_point(camera.unproject_position(world))
 
 
 # Debole: una stella dorata che brilla (questa tecnica lo manda a terra).
@@ -447,6 +457,8 @@ func _detail_of(technique: TechniqueData) -> String:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
+	if technique.kill_corrupt_count > 0:
+		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
 	if technique.slow_fraction > 0.0:
 		parts.append("rallenta")
 	parts.append("ricarica %s s" % _number(technique.cooldown))

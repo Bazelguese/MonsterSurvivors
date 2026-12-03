@@ -132,7 +132,22 @@ extends Resource
 ## FINAL_STOMP: Pestone finale (tartaruga). Quando la sua Luce esca (movimento
 ## LURE_LIGHT) si spegne, stordisce per stun_seconds i nemici entro radius da
 ## lei (segue l'Area). Niente danno.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP }
+## DEVOUR: Divorare (tasso). Ogni nemico col segno della Corruzione ucciso da
+## lui (qualunque colpo) gli dà +bonus di Velocità d'attacco (graffi più
+## veloci) per seconds secondi di gioco; ogni uccisione è un potenziamento a
+## sé, che si moltiplica con gli altri, al massimo count insieme (con uno in
+## più si rinnova quello che finisce prima).
+## BAD_BLOOD: Sangue cattivo (tasso). I nemici che sanguinano per una sua
+## tecnica (l'Artigliata) hanno il segno della Corruzione finché sanguinano:
+## se lo perdono (reazione, segno di un altro elemento) torna subito.
+## MONSTROUS_BITE: Morso mostruoso (tasso). Dopo every graffi del suo attacco
+## base, il colpo dopo è un morso: un cono davanti a lui verso il nemico più
+## vicino, lungo radius (segue l'Area) e aperto angle_degrees, con
+## damage_fraction volte il danno di un graffio.
+## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
+## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
+## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -156,6 +171,8 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var radius: float = 0.0
 ## Larghezza, in unità.
 @export var width: float = 0.0
+## Apertura di un cono, in gradi (Morso mostruoso).
+@export var angle_degrees: float = 0.0
 ## Danno di un colpo.
 @export var damage: float = 0.0
 ## Rallentamento: quota di velocità tolta (0.4 = il 40%) e per quanti secondi.

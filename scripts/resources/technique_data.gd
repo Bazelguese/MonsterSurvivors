@@ -201,6 +201,12 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
 @export var kill_terror_radius: float = 0.0
 @export var kill_terror_seconds: float = 0.0
+## Raggio dal sottosuolo (tasso): quando un suo colpo uccide un nemico che
+## portava il segno della Corruzione, il segno dell'elemento della tecnica (la
+## Corruzione) passa ai kill_corrupt_count nemici più vicini a lui, entro
+## kill_corrupt_radius (segue l'Area): diventano corrotti (0 = no).
+@export var kill_corrupt_count: int = 0
+@export var kill_corrupt_radius: float = 0.0
 
 @export_group("Stati sul nemico")
 ## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
