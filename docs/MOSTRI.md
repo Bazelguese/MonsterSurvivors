@@ -47,7 +47,7 @@ Tutte e 8 le schede sono fatte (2026-12-03).
 
 ### Aperto su tutte le schede
 
-- Molti nomi di tecniche sono provvisori; la tecnica Temporale del lemure ha lo stesso nome della reazione Fulmine + Aria.
+- Molti nomi di tecniche sono provvisori. Le mosse di catalogo hanno i nomi in inglese di `MOSSE.md` (la tecnica Temporale del lemure ora è Thunderhead, nel catalogo del Fulmine).
 - Tutti i numeri sono segnaposto.
 - Codice nuovo che serve, raccolto dalle schede: danno nel tempo addosso al nemico (bruciatura, sanguinamento), stati "terrorizzato" e "indebolito", trappole e oggetti a terra (tagliole, sfere, mine, frammenti e altri oggetti da raccogliere), evocazioni, movimenti nuovi (spirale, sottoterra, fermo e scatto, seduto che segue a balzi), colpi che trapassano con danno che cala, batteria del lemure, livello ed esperienza per mostro, evoluzione, 4 tecniche e ruota a due livelli.
 - Le reazioni della Corruzione (per ora nessuna).
@@ -236,7 +236,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Firma 1 (stadio 1) | **Scarica** (nuova, nome provvisorio, Fulmine, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla |
 | Firma 2 (stadio 3) | **Parafulmine** (nuova, nome provvisorio, Fulmine, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria |
 | Parti del corpo | Coda (la batteria, poi l'antenna); zampe |
-| Mosse che può imparare | Dal **catalogo del Fulmine** (gesti del Fulmine adatti alla batteria della squadra): colpo su un punto (il **Fulmine mirato** di prima), catena (il **Lampo a catena** di prima), potenziamento della squadra (la **Scintilla a tutti** di prima), pioggia (il **Temporale** di prima, che **cambia nome**: Davide, 2026-12-03), onda attorno a sé, scatto. Dal **catalogo del corpo**: coda. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
+| Mosse che può imparare | Dal **catalogo del Fulmine** (gesti del Fulmine adatti alla batteria della squadra): colpo su un punto (il **Fulmine mirato** di prima), catena (il **Lampo a catena** di prima), potenziamento della squadra (la **Scintilla a tutti** di prima), pioggia (il **Temporale** di prima, ora **Thunderhead**: Davide, 2026-12-03), onda attorno a sé, scatto. Dal **catalogo del corpo**: coda. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
 | Passiva stadio 1 | **Salto in più**: la scintilla dell'attacco base salta su un nemico in più |
 | Passiva stadio 1 | **Voltaggio elevato**: con questa passiva la batteria piena dà il Focus ma resta piena; la prossima tecnica del lemure la svuota e fa +X% di danno, però la sua ricarica dura X% di più (X segnaposto) |
 | Passiva stadio 2 | **Carica condivisa**: quando la batteria si svuota, gli altri mostri fanno +X% di danno per qualche secondo (numeri segnaposto) |

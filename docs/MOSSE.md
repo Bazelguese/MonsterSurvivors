@@ -233,6 +233,21 @@ Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e
 | 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo | Media | dal codice (lo Slancio, dalla Natura) |
 | 9 | **Fleetfoot** | Piè veloce | Potenziamento | Il domatore corre più veloce per qualche secondo, per scappare | Leggera | nuova |
 
+#### Fulmine (approvato da Davide il 2026-12-03)
+
+L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le ricariche. Le firme del lemure restano fuori (la Scarica svuota la batteria, il Parafulmine attira i fulmini su di lui). **Otto mosse** invece di nove: i suoi gesti sono più stretti (Davide, 2026-12-03).
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Skybolt** | Saetta | Colpo su un punto | Un fulmine dove si mira, con una ricarica molto breve | Leggera | dal codice (Fulmine mirato) |
+| 2 | **Ball Lightning** | Fulmine globulare | Colpo su un punto | Una sfera che scoppia dove si mira: poco danno, ma carica tutti quelli nell'area | Leggera (forte di effetto) | nuova |
+| 3 | **Flash Step** | Passo di lampo | Scatto in linea | Il mostro diventa un lampo, riappare in fondo alla linea e colpisce tutto in mezzo | Media | nuova |
+| 4 | **Static Pulse** | Impulso statico | Onda attorno a sé | Un anello di scariche attorno al mostro, con una ricarica breve | Leggera | nuova |
+| 5 | **Forked Lightning** | Fulmine ramificato | Catena | Il colpo salta da un nemico ai vicini | Media | dal codice (Lampo a catena) |
+| 6 | **Thunderhead** | Cumulonembo | Pioggia | Per qualche secondo cadono fulmini a caso attorno al mostro | Pesante | dal codice (il Temporale, rinominato) |
+| 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
+| 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima tecnica della squadra si ricarica subito | Pesante | nuova |
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -310,7 +325,7 @@ Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base car
 **Da sistemare quando si riscrivono le schede:**
 
 - Passive legate a una mossa che ora è di catalogo, quindi funzionano solo se il mostro la impara: **Schegge** della talpa (Pioggia di cristalli), **Corsa verde** della lumaca (Slancio), **Occhio del ciclone** del colibrì (Tempesta di aghi), **Occhio della tempesta** del lemure (Temporale; si può legare al Parafulmine), **Carica e tagliola** e **Panico** della tartaruga (Carica d'acciaio; i nemici terrorizzati del Dominio minerale). Si tengono così, si legano a una firma o si cambiano.
-- Il **Temporale** va rinominato: ha lo stesso nome della reazione Fulmine + Aria.
+- Il **Temporale** è stato rinominato: nel catalogo del Fulmine è **Thunderhead** (Davide, 2026-12-03).
 - **Azzannata** (tartaruga) e **Artigliata** (tasso) sono firme, e anche il **Colpo d'artigli** della talpa: il "morso" e gli "artigli" del catalogo del corpo dovranno essere mosse diverse da queste.
 - Sono tutte di catalogo, e quindi non più esclusive, mosse che prima erano di un solo mostro: per esempio il Temporale può impararlo ogni mostro di Fulmine.
 
@@ -372,6 +387,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo della Terra: approvato (sezione 4).
 - [x] Catalogo della Natura: approvato (sezione 4).
 - [x] Catalogo dell'Aria: approvato (sezione 4).
+- [x] Catalogo del Fulmine: approvato (sezione 4).
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
-- [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
+- [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta).
