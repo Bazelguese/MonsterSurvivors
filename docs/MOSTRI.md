@@ -242,10 +242,10 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Ruolo e zona | **Campo.** La bestia: entra nell'orda e sbrana, con artigli enormi e (allo stadio 3) la bocca mostruosa; tanto danno da vicino. Corrompe i nemici nella mischia: non fa knockdown, compensa col danno (Davide, 2026-12-02) |
 | Movimento | **Zig-zag**: attraversa il Campo da un lato all'altro cambiando altezza (Davide, 2026-12-02). Nel codice: il movimento della vecchia Salamandra |
 | Attacco base | **Graffi rapidi**: una raffica di graffi veloci sul nemico più vicino; ogni colpo lo corrompe (Davide, 2026-12-02). Nel codice: un colpo ravvicinato ripetuto (da fare) |
-| Tecnica 1 (stadio 1) | **L'occhio si apre** (Corruzione, dall'occhio sulla fronte): l'occhio si spalanca per un attimo e i nemici in un cono davanti a lui diventano **terrorizzati** (lo stesso stato del Dominio minerale della tartaruga: scappano e non attaccano). Non corrompe (Davide, 2026-12-02; se fa anche danno, da chiarire) |
+| Tecnica 1 (stadio 1) | **L'occhio si apre** (Corruzione, dall'occhio sulla fronte): l'occhio si spalanca per un attimo e i nemici in un cono davanti a lui diventano **terrorizzati** (lo stesso stato del Dominio minerale della tartaruga: scappano e non attaccano). Non fa danno e non corrompe (Davide, 2026-12-02) |
 | Tecnica 2 (stadio 1) | **Morso sul corrotto** (nome provvisorio, Corruzione): un morso che fa danno doppio ai nemici già corrotti |
-| Tecnica 3 (stadio 2) | — |
-| Tecnica 4 (stadio 3) | — |
+| Tecnica 3 (stadio 2) | **Artigliata** (Corruzione, dagli artigli da scavo): un colpo d'artigli che squarcia il terreno davanti a sé in un'area, con sanguinamento (lo stesso della tartaruga) |
+| Tecnica 4 (stadio 3) | **Raggio dal sottosuolo** (nome provvisorio, Corruzione): mette il muso nel terreno e da un'altra parte sbuca un raggio di energia che fa danno; se uccide un nemico corrotto, la corruzione si propaga a X nemici vicini (Davide, 2026-12-02; che sia la tecnica 4 e la sua forma, da chiarire) |
 | Passive stadio 1 | — |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
