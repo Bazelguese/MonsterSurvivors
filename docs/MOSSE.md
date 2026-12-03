@@ -340,7 +340,8 @@ Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il c
   - **obiettivi secondari**: come le imprese delle evoluzioni (N knockdown, N reazioni, N nemici di un elemento...);
   - **una carta** del level-up.
 - **Posti pieni:** la mossa nuova sostituisce una mossa a scelta (mai una firma), oppure si rifiuta.
-- **Quando arriva una firma e i posti sono pieni:** prende il posto di una mossa di catalogo a scelta del giocatore (proposta, da confermare).
+- **Quando arriva una firma e i posti sono pieni:** prende il posto di una mossa di catalogo a scelta del giocatore (Davide, 2026-12-03).
+- **La tartaruga** ha le due firme allo stadio 1: con le 2 mosse d'inizio parte coi 4 posti pieni, e ogni mossa nuova ne sostituisce una. Va bene così (Davide, 2026-12-03).
 - **Carte che potenziano** (la carta "tecnica" del level-up, `DESIGN.md`). **Proposta** di cosa possono cambiare, sempre su una mossa che il mostro ha:
   - un numero: più danno, più area, più gittata, ricarica più corta, durata più lunga;
   - uno stato in più, se la mossa non ne ha;
