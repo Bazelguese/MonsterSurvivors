@@ -805,3 +805,43 @@ Decisioni di Davide per la fase 2:
 - Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
 - Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
 - Deciso da Davide: i mostri nuovi entrano nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi. Unita in `main` la pull request delle schede, su sua richiesta.
+
+## 2026-12-03 — Piano: le 8 linee nel gioco (approvato da Davide)
+
+Seguito della fase 2. Deciso da Davide: prima si mettono nel gioco le 8 linee, poi si gioca il gate con loro (i 6 mostri del folklore non esistono più nel design; nel codice restano finché il passo 20 non li sostituisce). Principio: prima gli 8 mostri giocabili allo stadio 1, poi crescita, passive ed evoluzione. Ogni passo con la sua scena di prova.
+
+Parte A, gli 8 mostri allo stadio 1:
+
+14. Dati nuovi del mostro: 6 statistiche, profilo di crescita, 3 stadi (nome, sprite, grandezza, movimento, tecniche, passive). Nel gioco non cambia niente.
+15. Le statistiche in azione sull'attacco base e sulle tecniche.
+16. Movimenti nuovi dello stadio 1: spirale (lumaca), cammino verso l'orda (tartaruga), saltelli accanto al domatore (medusa).
+17. Attacchi base nuovi: raffica (colibrì), graffi rapidi (tasso), scia di rovi (lumaca), batteria che riempie il Focus (lemure), Pulsazione che rallenta (medusa).
+18. Stati dei nemici: bruciatura e sanguinamento (danno nel tempo, c'è già), terrorizzato (nuovo), Corruzione (prende più danno, c'è già; ne fa di più al domatore, nuovo).
+19. Tecniche nuove dello stadio 1: scatto con scia di fuoco e scatto verso il domatore (furetto), Slancio (lumaca), Frenesia d'ali (colibrì), Lampo a catena (lemure), Tagliola (tartaruga), l'occhio che terrorizza e il morso sul corrotto (tasso).
+20. Cambio di roster: gli 8 nuovi al posto dei 6 vecchi, scelta della squadra, scene di prova, carte di level-up rifatte. Da qui gli 8 sono giocabili.
+
+Parte B, la crescita:
+
+21. Livello ed esperienza per mostro (l'orda segnala chi dà il colpo finale), crescita secondo il profilo, livello nell'interfaccia.
+22. Carte nuove: +1 livello, esperienza, statistica, tecnica.
+23. Passive: scelta a inizio run insieme alla squadra; le 16 passive dello stadio 1.
+
+Parte C, l'evoluzione:
+
+24. Ruota del Focus a due livelli (prima il mostro, poi la tecnica; tasti 1-3 e A/D), fino a 4 tecniche; via il lancio diretto coi tasti 1-6.
+25. Evoluzione: condizioni (livello, imprese, livello di riserva, primo All-Out per il lemure), pausa con la scelta della passiva, sprite e grandezza, salto delle statistiche, tecnica e movimento nuovi.
+26. Stadi 2 e 3, una linea alla volta (8 passi piccoli): tecniche, passive e i loro pezzi nuovi (oggetti da raccogliere, sfere, sottoterra, lemure seduto e altro).
+
+Parte D:
+
+27. Il gate, giocato con le 8 linee.
+
+Decisioni di Davide sul piano:
+
+- Gate riscritto: vincere con due squadre diverse e con classi diverse (la squadra "monotipo" con mostri di un elemento solo non esiste più).
+- La classe Specialista si ripensa dopo.
+- È il seguito della fase 2: `CLAUDE.md` aggiornato.
+- Regola 6: l'orda dirà chi ha dato il colpo finale con un segnale; se servirà una funzione di domanda nuova, si chiede passo per passo.
+
+Nota: in questa sessione Godot non è installato e l'esecuzione del programma scaricato non è stata permessa; finché non si risolve, le verifiche da riga di comando non si possono fare.
+

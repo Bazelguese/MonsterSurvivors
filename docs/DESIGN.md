@@ -420,7 +420,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | --- | --- | --- |
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
-| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
+| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Vincono due squadre diverse, con classi diverse, con le 8 linee nuove (riscritto da Davide il 2026-12-03: prima era "una squadra monotipo e una mista", che con mostri di un elemento solo non esiste più) |
 | 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
@@ -443,7 +443,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [ ] Le reazioni della Corruzione: per ora nessuna.
-- [ ] Come ripensare la classe Specialista con gli 8 elementi.
+- [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).

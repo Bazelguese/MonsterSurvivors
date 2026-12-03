@@ -26,12 +26,14 @@ Davide progetta, non programma. Quindi:
 
 **Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
-Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`. I 6 mostri hanno ancora solo Fuoco, Acqua, Terra e Natura.
-Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse. Nella fase 2 "vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
+Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.
+**I mostri nuovi** (deciso da Davide il 2026-12-02/03): le 8 linee evolutive a un elemento prendono il posto dei 6 mostri del folklore, che nel codice ci sono ancora finché il passo 20 non li sostituisce. Regole in `docs/DESIGN.md`, sezione "I mostri" (statistiche, livello del mostro, fino a 4 tecniche, passive, evoluzione); una scheda per linea in `docs/MOSTRI.md`. Le 8 linee a due elementi del secondo giro (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arrivano più avanti.
+**Seguito della fase 2** (piano a passi approvato da Davide il 2026-12-03, in `docs/DIARIO.md` alla voce "Piano: le 8 linee nel gioco"): passi 14-27, poi il gate.
+Gate per passare alla fase 3 (riscritto da Davide il 2026-12-03): vincere con due squadre diverse e con classi diverse, giocando con le 8 linee nuove. "Vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
 
 Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
-- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. Gate: i 6 mostri sembrano della stessa mano, anche in mezzo all'orda.
+- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate: i mostri sembrano della stessa mano, anche in mezzo all'orda (il gate parlava dei 6 mostri: con il roster nuovo sono 8, da confermare con Davide).
 - **Poi:** decisione su pagina Steam e demo.
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
