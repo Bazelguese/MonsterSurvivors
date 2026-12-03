@@ -17,6 +17,7 @@ Davide progetta, non programma. Quindi:
 - Alla fine di ogni compito digli **esattamente come provarlo** in Godot: quale scena aprire, quali tasti premere, cosa dovrebbe vedere.
 - Prima di una decisione che cambia il design o l'architettura, chiedi. Per i dettagli tecnici interni decidi tu e spiega in una riga cosa hai scelto.
 - Se qualcosa non funziona e lui ti descrive un problema, chiedi i messaggi di errore dal pannello Output/Debugger di Godot.
+- **Quando manda un link a un video** (reel di Instagram, TikTok, trailer): guardalo subito con `node tools/video_frames.js <link> <cartella>` e leggi i fotogrammi, prima di rispondere e senza chiedergli di scaricarlo. I dettagli sono nella skill `video-di-riferimento` (`.claude/skills/`). Non usare `yt-dlp` né `curl` su Instagram: dicono "serve il login" anche per i video pubblici.
 
 ## Fase attuale
 
@@ -64,7 +65,7 @@ art/
   concept/     immagini di concept da Midjourney (Godot non le importa)
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py)
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
