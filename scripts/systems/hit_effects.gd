@@ -49,7 +49,7 @@ func _ready() -> void:
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_custom_data = true
-	(_multimesh.mesh as PrimitiveMesh).material = config.digits.material(config.ramps, 0.0)
+	(_multimesh.mesh as PrimitiveMesh).material = config.digits.material(config.ramps, 0.0, true)
 	_multimesh.instance_count = pool * MAX_DIGITS
 	_multimesh.visible_instance_count = 0
 	_multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))

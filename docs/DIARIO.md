@@ -871,3 +871,19 @@ Decisioni di Davide per la fase 2:
 - Non verificato: fps sul PC di Davide.
 - Limite: impatti e numeri sono collegati in `main`, `test_sprites` e `test_contact`; nelle altre scene di prova non compaiono (era così anche prima).
 - Aperto: lo scoppio tutto del colore dell'elemento; gli effetti in piedi sempre sopra i mostri.
+
+## 2026-12-03 — Scoppio con fuoco vero; gli effetti non stanno più sempre sopra i mostri
+
+- Scoppio: prima era tutto del colore dell'elemento (uno scoppio di Natura era una nuvola verde). Ora le palle di fuoco usano una scala "del fuoco vero" uguale per tutti e diventano fumo grigio; lampo, raggi, scintille, braci e anello restano del colore dell'elemento. Nei fogli c'è una terza scala oltre a quella dell'elemento e a quella neutra (`warm` in `data/config/vfx_ramps.tres`).
+- Chi copre chi: prima gli effetti in piedi si disegnavano sempre sopra tutto, perché la loro parte bassa finiva sotto il pavimento. Ora un effetto resta dove si vede, ma per decidere chi lo copre conta come se stesse all'altezza del suo bordo più vicino alla camera: il pavimento non lo taglia, un mostro che gli sta davanti lo copre, e l'effetto copre chi gli sta dentro o dietro. I numeri del danno restano sempre sopra a tutto (shader a parte, `vfx_overlay`).
+- Il forno ha un'opzione in più per le anteprime: `--as water` colora l'anteprima con un altro elemento.
+- Verificato da riga di comando: nessun errore di script in `main` e in 6 scene di prova. Con immagini vere: scoppio guardato con Acqua, Natura e Terra; in un filmato di `test_base_attacks` e `test_sprites` i nemici davanti agli spuntoni li coprono e nessun effetto è tagliato dal pavimento.
+- Non verificato: fps sul PC di Davide.
+- Limite: un mostro che sta dentro l'area di un effetto grande ne viene coperto, anche se è nella metà più vicina alla camera.
+
+## 2026-12-03 — Effetti "volanti" più piccoli
+
+- Deciso da Davide: rimpicciolire stella dei colpi a segno, numeri del danno e nuvola dello scoppio. La luce attorno agli effetti resta com'è. Le aree a terra di cerchi, coni e linee non si toccano: sono grandi quanto l'area che fa danno.
+- Fatto: stella dell'impatto a due terzi (`hit_radius` 0,67; sulla debolezza 1,0) in `data/config/attack_effects.tres`; numeri all'80% e quelli sulla debolezza da 1,5 a 1,25 volte gli altri in `data/config/hit_effects.tres`; nel forno la nuvola dello scoppio ha palle di fuoco più piccole, che partono più vicine al centro, vanno meno lontano e salgono meno, così resta dentro il cerchio colpito.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_techniques`; anteprima dello scoppio prima e dopo; filmato di due scene di prova.
+- Non verificato: fps sul PC di Davide.

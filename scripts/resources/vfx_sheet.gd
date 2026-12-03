@@ -43,16 +43,20 @@ func seconds() -> float:
 
 
 ## Il materiale che riproduce questo foglio con le scale di colori date.
-## Gli effetti stesi a terra vengono coperti dai mostri; quelli in piedi
-## stanno sempre sopra.
-func material(ramps: VfxRamps, brightness: float) -> ShaderMaterial:
+## Gli effetti vengono coperti dai mostri che gli stanno davanti; con
+## on_top = true si vedono sempre, sopra a tutto (i numeri del danno).
+func material(ramps: VfxRamps, brightness: float, on_top: bool = false) -> ShaderMaterial:
 	var made: ShaderMaterial = ShaderMaterial.new()
-	made.shader = load("res://shaders/vfx_flat.gdshader" if flat else "res://shaders/vfx_upright.gdshader") as Shader
-	made.render_priority = 0 if flat else 1
+	var path: String = "res://shaders/vfx_flat.gdshader" if flat else "res://shaders/vfx_upright.gdshader"
+	if on_top:
+		path = "res://shaders/vfx_overlay.gdshader"
+	made.shader = load(path) as Shader
+	made.render_priority = 2 if on_top else 0 if flat else 1
 	made.set_shader_parameter(&"sheet", texture)
 	made.set_shader_parameter(&"grid", Vector2(columns, ceili(float(frame_count) / columns)))
 	made.set_shader_parameter(&"frame_px", Vector2(frame_size))
 	made.set_shader_parameter(&"ramps", ramps.shader_ramps())
 	made.set_shader_parameter(&"grey", ramps.shader_grey())
+	made.set_shader_parameter(&"warm", ramps.shader_warm())
 	made.set_shader_parameter(&"brightness", brightness)
 	return made
