@@ -8,7 +8,10 @@ extends CanvasLayer
 ## sui mostri tolga l'ultima dalla coda; un mostro con una tecnica in coda non
 ## ne accetti un'altra; con la barra vuota non si scelga niente; fuori dal
 ## Focus i tasti e i clic non lancino niente; a Focus aperto A e D non muovano
-## il domatore.
+## il domatore. Dal 26-quater (unito il Focus alla Persona di main) anche che
+## la ruota stia sul lato destro, che la camera vada sul mostro aperto
+## (spotlight_changed) e che alla chiusura passino i cut-in (gioco fermo,
+## niente lanciato) e che Spazio li salti.
 ## Due gruppi, uno dopo l'altro (la scena si ricarica da sola): Scintillo,
 ## Gocciolo, Ciottolo (2 tecniche a testa); Scintillo, Voltino con 3 tecniche e
 ## Ciottolo con 4 (mostri di prova in data/monsters/test/). Il risultato si
@@ -32,8 +35,9 @@ static var _results: PackedStringArray = PackedStringArray()
 @export var tamer: Tamer
 @export var time_system: TimeSystem
 @export var wheel: TechniqueWheel
-## Dove cliccare per confermare la mira (pixel dello schermo): fuori dalla ruota.
-@export var aim_point: Vector2 = Vector2(1500.0, 700.0)
+## Dove cliccare per confermare la mira (pixel dello schermo): fuori dalla
+## ruota, che sta sul lato destro.
+@export var aim_point: Vector2 = Vector2(520.0, 640.0)
 
 var _monsters: Array[MonsterData] = []
 var _techniques: Array[TechniqueData] = []
@@ -42,6 +46,9 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _launched: PackedInt32Array = PackedInt32Array()
 var _chosen: PackedInt32Array = PackedInt32Array()
 var _selected: int = -2  # l'ultimo monster_selected della ruota
+var _spotlight: int = -2  # l'ultimo mostro mandato alla camera (spotlight_changed)
+var _cut_in: bool = false
+var _cut_ins: int = 0
 var _cancelled: int = 0
 var _focus: float = 0.0
 var _focus_active: bool = false
@@ -81,6 +88,11 @@ func _ready() -> void:
 	squad.technique_launched.connect(func(slot: int, _t: TechniqueData, _o: Vector2, _a: Vector2, _b: Vector2) -> void: _launched.append(slot))
 	wheel.technique_chosen.connect(func(slot: int) -> void: _chosen.append(slot))
 	wheel.monster_selected.connect(func(monster: int) -> void: _selected = monster)
+	wheel.spotlight_changed.connect(func(monster: int, _reach: float) -> void: _spotlight = monster)
+	time_system.cut_in_changed.connect(func(active: bool) -> void:
+		_cut_in = active
+		if active:
+			_cut_ins += 1)
 	wheel.choice_cancelled.connect(func() -> void: _cancelled += 1)
 	time_system.focus_amount_changed.connect(func(amount: float, _maximum: float) -> void: _focus = amount)
 	time_system.focus_changed.connect(func(active: bool) -> void: _focus_active = active)
@@ -120,6 +132,9 @@ func _run() -> void:
 	await _key(KEY_SPACE)
 	var shown: Dictionary = wheel.shown()
 	_check("Spazio apre il Focus e la ruota sui 3 mostri", _focus_active and shown.level == "monsters" and shown.visible and shown.sectors == _names(), "Focus %s, ruota %s %s" % [_focus_active, shown.level, shown.sectors])
+	_check("La camera va sul primo mostro libero", _spotlight == 0, "mostro in risalto %d" % _spotlight)
+	var view_width: float = get_viewport().get_visible_rect().size.x
+	_check("La ruota sta sul lato destro dello schermo", wheel.sector_center(0).x > view_width * 0.5 and wheel.sector_center(1).x > view_width * 0.5 and wheel.sector_center(2).x > view_width * 0.5, "spicchi a x %.0f, %.0f, %.0f" % [wheel.sector_center(0).x, wheel.sector_center(1).x, wheel.sector_center(2).x])
 
 	# 3. A Focus aperto D (tenuto premuto) apre il primo mostro e non muove il domatore.
 	var moves: int = _tamer_moves
@@ -217,9 +232,16 @@ func _run() -> void:
 	shown = wheel.shown()
 	_check("Coda di 3, una per mostro", _queue == expected and not shown.available.has(true), "coda %s, mostri %s" % [_queue, shown.status])
 	_launched.clear()
+	var cut_ins: int = _cut_ins
 	await _key(KEY_SPACE)
+	await _wait(0.2)
+	_check("Spazio chiude il Focus: partono i cut-in, gioco fermo, niente lanciato", not _focus_active and _cut_in and _cut_ins == cut_ins + 1 and time_system.sim_speed == 0.0 and _launched.is_empty(), "cut-in %s, velocità %.2f, partite %s" % [_cut_in, time_system.sim_speed, _launched])
+	await _key(KEY_SPACE)
+	_check("Spazio salta i cut-in e il gioco riparte", not _cut_in and time_system.sim_speed > 0.0 and not _focus_active, "cut-in %s, velocità %.2f, Focus %s" % [_cut_in, time_system.sim_speed, _focus_active])
 	await _wait(squad.config.launch_interval * 3.0 + 0.6)
-	_check("Spazio chiude il Focus e le 3 tecniche partono in ordine", not _focus_active and _launched == expected and _queue.is_empty(), "partite %s invece di %s" % [_launched, expected])
+	_check("Dopo i cut-in le 3 tecniche partono in ordine", _launched == expected and _queue.is_empty(), "partite %s invece di %s" % [_launched, expected])
+	# Finita la raffica, la camera torna classica e il Focus si riapre dopo un attimo.
+	await _wait(time_system.config.focus_reopen_delay + 0.2)
 
 	# 13. Di nuovo fuori dal Focus: tasti e clic non lanciano niente.
 	await _no_launch_outside_focus("dopo la raffica")
@@ -272,8 +294,8 @@ func _check_monster(what: String, monster: int) -> void:
 	var expected: PackedStringArray = PackedStringArray()
 	for slot: int in _slots_of(monster):
 		expected.append(_techniques[slot].display_name)
-	var ok: bool = shown.level == "techniques" and shown.monster == monster and _selected == monster and shown.sectors == expected and shown.visible
-	_check("%s -> %s, %d tecniche: %s" % [what, _monsters[monster].display_name, expected.size(), ", ".join(expected)], ok, "ruota %s, mostro %d, spicchi %s" % [shown.level, shown.monster, shown.sectors])
+	var ok: bool = shown.level == "techniques" and shown.monster == monster and _selected == monster and shown.sectors == expected and shown.visible and _spotlight == monster
+	_check("%s -> %s, %d tecniche: %s" % [what, _monsters[monster].display_name, expected.size(), ", ".join(expected)], ok, "ruota %s, mostro %d, camera su %d, spicchi %s" % [shown.level, shown.monster, _spotlight, shown.sectors])
 
 
 func _check(what: String, ok: bool, detail: String) -> void:

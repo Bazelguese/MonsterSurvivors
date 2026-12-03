@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/systems/time.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/time.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/focus_cut_in.tres" id="3"]
 
 [node name="TimeSystem" type="Node"]
 script = ExtResource("1")
 config = ExtResource("2")
+cut_in = ExtResource("3")

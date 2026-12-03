@@ -29,3 +29,4 @@ theme_override_font_sizes/font_size = 20
 [connection signal="sheet_requested" from="VfxGallery" to="AttackEffects" method="play_sheet"]
 [connection signal="view_requested" from="VfxGallery" to="CameraRig" method="follow_target"]
 [connection signal="clear_requested" from="VfxGallery" to="AttackEffects" method="clear"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]

@@ -17,6 +17,9 @@ signal enemies_knocked_down(count: int)
 ## piedi), quanti le resistono e quanti farebbero una reazione (portano il
 ## segno di un elemento che reagisce con quello della tecnica).
 signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
+## Durante la mira, a ogni frame: dove sono (x = X, y = Z) i nemici mirati che
+## andrebbero a terra e quelli che resistono. Finita la mira, due elenchi vuoti.
+signal aim_marks_changed(weak: PackedVector2Array, resist: PackedVector2Array)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## I nemici sconfitti dall'ultimo avviso (al massimo uno a frame), uno per
@@ -69,6 +72,12 @@ signal enemies_pulled(count: int, source: int, technique: TechniqueData)
 ## l'ha lanciata e quale (quella in campo della squadra). Serve alla passiva
 ## Scavo rapido della talpa (Trivella).
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
+## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
+signal enemies_fell(positions: PackedVector2Array, heights: PackedFloat32Array, seconds: float)
+## I nemici appena eliminati: dove erano, quanto erano alti e il colore del
+## loro primo elemento.
+signal enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array, colors: PackedColorArray)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -83,6 +92,10 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 const AIM_HIGHLIGHT: float = 0.35
 const AIM_HIGHLIGHT_WEAK: float = 0.9
 const AIM_HIGHLIGHT_RESIST: float = 0.12
+## I nemici mirati lampeggiano: la schiaritura scende fino a questa quota e
+## risale, tante volte al secondo (tempo reale, come tutta l'anteprima).
+const AIM_PULSE_LOW: float = 0.35
+const AIM_PULSE_HZ: float = 2.5
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
 const STATE_DOWNED: int = 1
@@ -94,6 +107,9 @@ const KILL_OVER_TIME: int = 2
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
+## Uno sprite a terra è sdraiato sul fianco: di quanto va alzato, in quota
+## della sua altezza, perché non affondi nel terreno.
+const LYING_LIFT: float = 0.5
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
 const STATUS_SLOW: int = 1
 const STATUS_STUN: int = 2
@@ -135,6 +151,8 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
+## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
+const STRIKE_PEAK: float = 0.25
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -177,6 +195,9 @@ var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
 var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
 var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di lampo bianco che restano
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
+var _down_age: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco da quando è caduto
+var _rise_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco che restano per rialzarsi
+var _fall_right: PackedByteArray = PackedByteArray()  # 1 se è caduto verso destra
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _slow_source: PackedInt32Array = PackedInt32Array()  # chi l'ha rallentato per ultimo (Radici profonde)
@@ -279,6 +300,18 @@ var _hit_positions: PackedVector2Array = PackedVector2Array()
 var _hit_amounts: PackedFloat32Array = PackedFloat32Array()
 var _hit_colors: PackedColorArray = PackedColorArray()
 var _hit_weak: PackedByteArray = PackedByteArray()
+# I caduti e gli eliminati di questo frame, da annunciare alla fine.
+var _fell_positions: PackedVector2Array = PackedVector2Array()
+var _fell_heights: PackedFloat32Array = PackedFloat32Array()
+var _died_positions: PackedVector2Array = PackedVector2Array()
+var _died_heights: PackedFloat32Array = PackedFloat32Array()
+var _died_colors: PackedColorArray = PackedColorArray()
+var _kind_color: PackedColorArray = PackedColorArray()  # colore del primo elemento di ogni specie
+var _fall_seconds: float = 0.0
+var _rise_seconds: float = 0.0
+var _fall_hop: float = 0.0
+var _recoil_distance: float = 0.0
+var _lunge_distance: float = 0.0
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -361,6 +394,9 @@ func _ready() -> void:
 	_facing_right.resize(config.capacity)
 	_flash_left.resize(config.capacity)
 	_move_blend.resize(config.capacity)
+	_down_age.resize(config.capacity)
+	_rise_left.resize(config.capacity)
+	_fall_right.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
@@ -411,8 +447,12 @@ func _ready() -> void:
 			_reaction_of[one * ELEMENT_SLOTS + other] = k
 			_reaction_of[other * ELEMENT_SLOTS + one] = k
 	var sprite_images: Array[Image] = []
+	# Per ogni sprite della pila: 1 se quella specie fluttua (lo legge lo shader).
+	var layer_floats: PackedFloat32Array = PackedFloat32Array()
+	layer_floats.resize(MAX_SPRITE_LAYERS + 1)
 	for data: EnemyData in enemy_types:
 		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			layer_floats[sprite_images.size()] = 1.0 if data.floats else 0.0
 			sprite_images.append(_sprite_image(data.sprite))
 			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
 			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
@@ -445,6 +485,7 @@ func _ready() -> void:
 		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
+		_kind_color.append(data.types[0].color if not data.types.is_empty() else Color.WHITE)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
@@ -473,6 +514,22 @@ func _ready() -> void:
 		material.set_shader_parameter(&"hop_height", anim_config.hop_height)
 		material.set_shader_parameter(&"hop_stretch", anim_config.hop_stretch)
 		material.set_shader_parameter(&"hit_squash", anim_config.hit_squash)
+		material.set_shader_parameter(&"lunge_distance", anim_config.enemy_lunge_distance)
+		material.set_shader_parameter(&"attack_lean", anim_config.attack_lean)
+		material.set_shader_parameter(&"recoil_distance", anim_config.recoil_distance)
+		material.set_shader_parameter(&"hit_lean", anim_config.hit_lean)
+		material.set_shader_parameter(&"run_lean", anim_config.run_lean)
+		material.set_shader_parameter(&"landing_squash", anim_config.landing_squash)
+		material.set_shader_parameter(&"hit_shake", anim_config.hit_shake)
+		material.set_shader_parameter(&"float_height", anim_config.float_height)
+		material.set_shader_parameter(&"float_bob", anim_config.float_bob)
+		material.set_shader_parameter(&"float_bob_seconds", anim_config.float_bob_seconds)
+		material.set_shader_parameter(&"layer_floats", layer_floats)
+		_recoil_distance = anim_config.recoil_distance
+		_lunge_distance = anim_config.enemy_lunge_distance
+		_fall_seconds = anim_config.fall_seconds
+		_rise_seconds = anim_config.rise_seconds
+		_fall_hop = anim_config.fall_hop
 	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
 	if not sprite_images.is_empty():
 		var stack: Texture2DArray = Texture2DArray.new()
@@ -545,6 +602,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
 		_flash_left[i] = 0.0
 		_move_blend[i] = 0.0
+		_down_age[i] = 0.0
+		_rise_left[i] = 0.0
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_stun_left[i] = 0.0
@@ -578,21 +637,25 @@ func _write_look(i: int) -> void:
 	var kind: int = _type[i]
 	var r: float = _kind_draw_half[kind]
 	var downed: bool = _state[i] == STATE_DOWNED
-	var squash: float = DOWNED_SQUASH if downed else 1.0
+	# Solo i dischi si schiacciano: gli sprite a terra si sdraiano (_write_lying).
+	var squash: float = DOWNED_SQUASH if downed and _kind_is_sprite[kind] == 0 else 1.0
 	var dim: float = DOWNED_DIM if downed else 1.0
 	var x_axis: Vector3 = _quad_basis.x * r * 2.0
 	var y_axis: Vector3 = _quad_basis.y * r * 2.0 * squash
 	var z_axis: Vector3 = _quad_basis.z * r * 2.0
 	var b: int = i * STRIDE
-	_buffer[b] = x_axis.x
-	_buffer[b + 1] = y_axis.x
+	# Uno sprite che cade, è a terra o si rialza ha già la sua posa (_write_lying):
+	# qui gli si cambiano solo colore e stati.
+	if _kind_is_sprite[kind] == 0 or not (downed or _rise_left[i] > 0.0):
+		_buffer[b] = x_axis.x
+		_buffer[b + 1] = y_axis.x
+		_buffer[b + 4] = x_axis.y
+		_buffer[b + 5] = y_axis.y
+		_buffer[b + 7] = _quad_basis.y.y * r * squash  # il bordo basso tocca terra
+		_buffer[b + 8] = x_axis.z
+		_buffer[b + 9] = y_axis.z
 	_buffer[b + 2] = z_axis.x
-	_buffer[b + 4] = x_axis.y
-	_buffer[b + 5] = y_axis.y
 	_buffer[b + 6] = z_axis.y
-	_buffer[b + 7] = _quad_basis.y.y * r * squash  # il bordo basso tocca terra
-	_buffer[b + 8] = x_axis.z
-	_buffer[b + 9] = y_axis.z
 	_buffer[b + 10] = z_axis.z
 	var color: Color = _type_colors[kind]
 	var ring: Color = _ring_colors[kind]
@@ -765,7 +828,14 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if knocked:
 		_state[i] = STATE_DOWNED
 		_down_left[i] = _knockdown_seconds
+		_down_age[i] = 0.0
+		_rise_left[i] = 0.0
+		# Cade all'indietro, dalla parte opposta al domatore.
+		_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
 		_write_look(i)
+		if _fell_positions.size() < config.hit_reports_per_frame:
+			_fell_positions.append(_pos[i])
+			_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
 	return knocked
 
 
@@ -793,6 +863,7 @@ func _count_kill(i: int) -> void:
 	_kill_corrupted.append(1 if _corruption_mark != 0 and _mark[i] == _corruption_mark else 0)
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
+	_report_death(i)
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
 
@@ -809,6 +880,36 @@ func _report_burn_end(i: int, died: bool) -> void:
 	_burn_end_max_hp.append(_kind_max_hp[_type[i]])
 	_burn_end_died.append(1 if died else 0)
 	_burn_end_sources.append(_burn_source[i])
+# Segna un nemico appena eliminato, per l'effetto di chi lo disegna.
+func _report_death(i: int) -> void:
+	if _died_positions.size() < config.hit_reports_per_frame:
+		_died_positions.append(_pos[i])
+		_died_heights.append(_kind_draw_half[_type[i]] * 2.0)
+		_died_colors.append(_kind_color[_type[i]])
+
+
+# Uno sprite che cade, sta a terra o si rialza: il riquadro ruota attorno ai
+# piedi, sul piano che guarda la camera. lying va da 0 (in piedi) a 1 (sdraiato
+# sul fianco), lift è quanto è sollevato da terra (in quota dell'altezza).
+func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
+	var r: float = _kind_draw_half[_type[i]]
+	var angle: float = lying * PI * 0.5 * (1.0 if _fall_right[i] == 1 else -1.0)
+	var right: Vector3 = _quad_basis.x
+	var up: Vector3 = _quad_basis.y
+	var x_axis: Vector3 = (right * cos(angle) - up * sin(angle)) * r * 2.0
+	var y_axis: Vector3 = (right * sin(angle) + up * cos(angle)) * r * 2.0
+	# I piedi restano dove sono; sdraiato, si alza quel tanto che basta a non affondare.
+	var center: Vector3 = Vector3(p.x, 0.0, p.y) + y_axis * 0.5 + up * r * 2.0 * (lift + LYING_LIFT * absf(sin(angle)))
+	var b: int = i * STRIDE
+	_buffer[b] = x_axis.x
+	_buffer[b + 1] = y_axis.x
+	_buffer[b + 3] = center.x
+	_buffer[b + 4] = x_axis.y
+	_buffer[b + 5] = y_axis.y
+	_buffer[b + 7] = center.y
+	_buffer[b + 8] = x_axis.z
+	_buffer[b + 9] = y_axis.z
+	_buffer[b + 11] = center.z
 
 
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
@@ -893,6 +994,10 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	for passive: PassiveData in passives:
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
+## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
+## alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -1384,8 +1489,10 @@ func _update_enemies(sim_delta: float) -> void:
 		if downed:
 			# A terra: non avanza, e quando il tempo finisce si rialza.
 			_down_left[i] -= sim_delta
+			_down_age[i] += sim_delta
 			if _down_left[i] <= 0.0:
 				_state[i] = STATE_NORMAL
+				_rise_left[i] = _rise_seconds
 				_write_look(i)
 		if pulled:
 			# Trascinato verso il centro del gorgo, alla velocità del gorgo.
@@ -1497,6 +1604,9 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed_resist: int = 0
 	var aimed_react: int = 0
 	var aim_row: int = _aim_mark
+	var aim_pulse: float = lerpf(AIM_PULSE_LOW, 1.0, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ))
+	var weak_marks: PackedVector2Array = PackedVector2Array()
+	var resist_marks: PackedVector2Array = PackedVector2Array()
 	_anim_time += sim_delta
 	_material.set_shader_parameter(&"anim_time", _anim_time)
 	_material.set_shader_parameter(&"tamer_position", target)
@@ -1561,7 +1671,42 @@ func _update_enemies(sim_delta: float) -> void:
 			top += 1
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
-		_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
+		if _kind_is_sprite[_type[i]] == 0:
+			# I dischi non hanno le pose degli sprite: rinculano quando sono
+			# colpiti e scattano quando colpiscono, spostando tutto il disco.
+			var drawn: Vector2 = p
+			var pop_left: float = maxf(_pop_left[i] - sim_delta, 0.0)
+			_pop_left[i] = pop_left
+			if (_flash_left[i] > 0.0 or pop_left > 0.0) and dist_sq > 0.000001:
+				var done: float = 1.0 - pop_left * pop_scale
+				var strike: float = 0.0
+				if pop_left > 0.0:
+					strike = sin(done / STRIKE_PEAK * PI * 0.5) if done < STRIKE_PEAK else cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5)
+				var away: float = _flash_left[i] * flash_scale * _recoil_distance - strike * _lunge_distance
+				drawn = p + from_tamer * (away * _kind_draw_half[_type[i]] * 2.0 / sqrt(dist_sq))
+				_buffer[b + 3] = drawn.x
+			_buffer[b + 11] = drawn.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
+		elif downed:
+			# Cade ruotando con un saltello, rimbalza appena e resta sul fianco.
+			var fall: float = _down_age[i] / _fall_seconds if _fall_seconds > 0.0 else 2.0
+			if fall < 1.0:
+				_write_lying(i, p, fall * fall, sin(PI * fall) * _fall_hop)
+			elif fall < 1.5:
+				_write_lying(i, p, 1.0, sin(PI * (fall - 1.0) * 2.0) * _fall_hop * 0.3)
+			else:
+				_write_lying(i, p, 1.0, 0.0)
+		elif _rise_left[i] > 0.0:
+			# Si rialza di scatto, con un saltello.
+			var rise: float = maxf(_rise_left[i] - sim_delta, 0.0)
+			_rise_left[i] = rise
+			if rise > 0.0:
+				var left_share: float = rise / _rise_seconds
+				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
+			else:
+				_write_look(i)
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+		else:
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -1595,10 +1740,13 @@ func _update_enemies(sim_delta: float) -> void:
 				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
 					aimed_weak += 1
 					highlight = AIM_HIGHLIGHT_WEAK
+					weak_marks.append(p)
 				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
 					highlight = AIM_HIGHLIGHT_RESIST
+					resist_marks.append(p)
+				highlight *= aim_pulse
 				color = color.lerp(Color.WHITE, highlight)
 				ring = ring.lerp(Color.WHITE, highlight)
 			_buffer[b + 12] = color.r
@@ -1643,6 +1791,8 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
+	if paint:
+		aim_marks_changed.emit(weak_marks, resist_marks)
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
@@ -1668,6 +1818,15 @@ func _update_enemies(sim_delta: float) -> void:
 		_burn_end_died = PackedByteArray()
 		_burn_end_sources = PackedInt32Array()
 		burns_ended.emit(positions, max_hps, died, sources)
+	if not _fell_positions.is_empty():
+		enemies_fell.emit(_fell_positions, _fell_heights, _knockdown_seconds)
+		_fell_positions.clear()
+		_fell_heights.clear()
+	if not _died_positions.is_empty():
+		enemies_died.emit(_died_positions, _died_heights, _died_colors)
+		_died_positions.clear()
+		_died_heights.clear()
+		_died_colors.clear()
 	if not _hit_positions.is_empty():
 		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
 		_hit_positions.clear()
@@ -1714,6 +1873,9 @@ func _remove_dead() -> void:
 		_facing_right[i] = _facing_right[last]
 		_flash_left[i] = _flash_left[last]
 		_move_blend[i] = _move_blend[last]
+		_down_age[i] = _down_age[last]
+		_rise_left[i] = _rise_left[last]
+		_fall_right[i] = _fall_right[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]

@@ -257,6 +257,14 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
 
+**Presentazione alla Persona** (deciso da Davide il 2026-12-03, perché il Focus era noioso da guardare):
+
+- **Camera:** aprendo il Focus la camera si avvicina e si abbassa sul mostro scelto nella ruota (da 55° a 38°, da 18,5 a 11 unità), con il mostro a sinistra e la ruota sul lato destro dello schermo. Cambiando mostro la camera scivola sull'altro. Mentre si mira, la camera si allontana quanto basta per far vedere tutta la gittata. I passaggi vanno a tempo reale.
+- **Anteprima:** area nel colore dell'elemento con bordo spesso che pulsa; per i cerchi, una linea tratteggiata dal mostro all'area; dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente; i nemici dentro lampeggiano, con un triangolo giallo sopra quelli che andrebbero a terra e un segno grigio sopra quelli che resistono; accanto al mostro un riquadro con nome, mostro, elemento, danno, ricarica e il conteggio.
+- **Chiusura:** se in coda c'è qualcosa, il gioco si ferma e passano i cut-in, uno per tecnica in coda: una fascia diagonale nel colore dell'elemento con il mostro in grande e il nome della tecnica (circa 0,5 s l'uno). Spazio o clic li saltano.
+- **Raffica:** poi il tempo torna normale, la camera si allarga per inquadrare tutte le aree della coda, le tecniche partono in catena e, dopo l'ultima, la camera torna alla vista classica. Finché la raffica non è finita il Focus non si riapre.
+- Numeri segnaposto in `data/config/camera.tres`, `data/config/focus_cut_in.tres` e `data/config/time.tres`.
+
 **Forme e valori di partenza** (roster di oggi, da sostituire; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
 | Tecnica | Mostro | Tipo | Forma | Dimensione | Gittata |
@@ -387,7 +395,7 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 - **Dati come Resource (.tres):** ogni mostro, tecnica, tratto, tipo e ondata è un file di dati. Per aggiungere un mostro si crea un file, non si scrive codice.
 - **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,15 in Focus) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
 - **L'orda non è fatta di nodi:** i nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo, disegnati con un `MultiMeshInstance3D`. Le collisioni passano da una griglia spaziale, non dalla fisica. Obiettivo: 300 nemici a 60 fps su un PC medio.
-- **Sprite rivolti alla camera fissa:** con la camera che non ruota, gli sprite sono quad orientati verso di lei. Niente billboard, quindi niente problemi noti di ombre e ordinamento.
+- **Sprite rivolti alla camera:** la camera non ruota mai in orizzontale, quindi gli sprite sono quad orientati verso di lei. In Focus la camera si abbassa e gli sprite seguono la sua inclinazione (deciso da Davide il 2026-12-03). Niente billboard, quindi niente problemi noti di ombre e ordinamento.
 - **Proiettili in un pool:** creati all'inizio e riutilizzati, mai istanziati e distrutti a ogni colpo.
 
 **I sistemi:**
@@ -506,3 +514,8 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I colpi che volano (gli aghi del colibrì, la scintilla che rimbalza del lemure, ogni colpo dei proiettili) sanno chi li ha sparati: il colpo finale dà l'esperienza a quel mostro, i colpi mettono gli stati della tecnica o dell'attacco e contano per le imprese dell'evoluzione, come tutti gli altri. Da qui la passiva Preda del colibrì funziona.
 - Tasso, stadio 2: resta l'impresa dei 50 nemici terrorizzati, con un livello di riserva: se non ci arriva, evolve comunque al livello 6.
 - Tagliola della tartaruga: il nemico preso resta inchiodato finché la tagliola lo tiene. Non si muove, e niente lo sposta: né la folla degli altri nemici, né le altre spinte dell'orda, né le spinte delle tecniche dei mostri.
+**Focus alla Persona (2026-12-03):**
+
+- Camera che si avvicina e si abbassa sul mostro scelto, anteprima più chiara, cut-in alla chiusura e raffica inquadrata: vedi Sistema Focus, "Presentazione alla Persona".
+- La regola "camera fissa" diventa "la camera non ruota mai in orizzontale": in Focus si abbassa e gli sprite seguono la sua inclinazione.
+- La ruota a due livelli (prima il mostro, poi la tecnica) è nel codice, sul lato destro dello schermo. Scelta una tecnica e confermata, la ruota torna ai mostri sul prossimo senza tecnica in coda.

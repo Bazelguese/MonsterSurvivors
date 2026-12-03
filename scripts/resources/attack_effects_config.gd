@@ -43,6 +43,12 @@ extends Resource
 @export var beam: VfxSheet
 ## Colpo che va a segno, su un nemico o sul domatore.
 @export var hit: VfxSheet
+## Sbuffo di polvere sotto un mostro che corre, a ogni saltello.
+@export var dust: VfxSheet
+## Nemico mandato a terra: tonfo di polvere e stelline sulla testa.
+@export var thud: VfxSheet
+## Nemico eliminato: sparisce in uno sbuffo.
+@export var poof: VfxSheet
 
 @export_group("Libreria")
 ## Gli effetti fatti per una mossa precisa (stoccata, saetta, tagliola...).
@@ -79,6 +85,12 @@ extends Resource
 ## Colore dell'elemento più vicino a questo: quello dei colpi presi dal domatore.
 @export var tamer_hit_color: Color = Color.WHITE
 
+@export_group("Movimenti")
+## Grandezza della polvere dei passi (1 = come è disegnata).
+@export var dust_radius: float = 1.0
+## Colore dell'elemento più vicino a questo: quello delle stelline di chi cade.
+@export var dizzy_color: Color = Color.YELLOW
+
 @export_group("Reazioni")
 ## Quanti scoppi di reazione al massimo per volta.
 @export var reaction_bursts_max: int = 0
@@ -86,3 +98,14 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+
+@export_group("Fantasma della mira")
+## Il fantasma: mentre si mira una tecnica in Focus, il suo effetto si ripete
+## dentro l'area, mezzo trasparente. Quanto si vede (1 = tutto; sotto 1 i
+## pixel cadono via a scacchi).
+@export_range(0.05, 1.0, 0.05) var ghost_visibility: float = 0.5
+## Pausa tra una ripetizione e l'altra, in secondi veri.
+@export_range(0.0, 3.0, 0.05) var ghost_pause_seconds: float = 0.0
+## Una ripetizione dura al massimo tanti secondi veri (per gli effetti che
+## restano a lungo, come esche e scudi).
+@export_range(0.2, 10.0, 0.05) var ghost_max_seconds: float = 1.5

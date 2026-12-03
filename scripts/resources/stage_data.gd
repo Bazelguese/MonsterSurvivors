@@ -26,6 +26,9 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var sprite_size: float = 0.0
 ## Da che parte guarda il disegno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
+## Sta sospeso da terra a questo stadio (vola o fluttua): niente saltelli né
+## polvere dei passi, sale e scende piano (vedi sprite_anim.tres).
+@export var floats: bool = false
 ## Come si muove nella sua zona a questo stadio.
 @export var behavior: MonsterData.Behavior = MonsterData.Behavior.GUARD
 ## Le tecniche che arrivano con questo stadio (2 allo stadio 1, poi una).

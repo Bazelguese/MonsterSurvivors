@@ -77,6 +77,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## Da che parte guarda il disegno: gli sprite si specchiano per guardare verso
 ## dove vanno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
+## Sta sospeso da terra: fluttua, vola o galleggia. Invece di saltellare
+## ondeggia a mezz'aria, e non alza polvere quando si muove.
+@export var floats: bool = false
 
 ## Le due tecniche manuali del mostro, una per tipo (i 6 del folklore). Per i
 ## mostri con gli stadi le tecniche stanno negli stadi: vedi techniques_at().
