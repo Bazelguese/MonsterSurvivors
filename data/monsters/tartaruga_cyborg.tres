@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://c04p5pg54m8wg" path="res://art/sprites/tartaruga_cyborg_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://c8fnddtcegaq4" path="res://art/sprites/tartaruga_cyborg_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="tech_2"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -25,7 +27,7 @@ display_name = "Ferruga"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 7
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]

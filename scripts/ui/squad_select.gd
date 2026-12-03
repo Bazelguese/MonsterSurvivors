@@ -187,7 +187,7 @@ func _build_cards() -> void:
 		box.add_child(_label("Ruolo: %s" % data.role, 20, Color(1.0, 1.0, 1.0, 0.85)))
 		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 20, Color(1.0, 1.0, 1.0, 0.85)))
 		box.add_child(_label("Tecniche:", 18, Color(1.0, 1.0, 1.0, 0.55)))
-		for technique: TechniqueData in data.techniques:
+		for technique: TechniqueData in data.techniques_at(0):
 			box.add_child(_label(technique.display_name, 22, technique.type.color.lightened(0.35)))
 		var spacer: Control = Control.new()
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE

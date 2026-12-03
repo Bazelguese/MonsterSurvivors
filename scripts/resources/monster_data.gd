@@ -65,7 +65,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## dove vanno. Spento = guarda a sinistra (la regola dei prompt).
 @export var sprite_faces_right: bool = false
 
-## Le due tecniche manuali del mostro, una per tipo.
+## Le due tecniche manuali del mostro, una per tipo (i 6 del folklore). Per i
+## mostri con gli stadi le tecniche stanno negli stadi: vedi techniques_at().
 @export var techniques: Array[TechniqueData] = []
 
 @export_group("Attacco base")
@@ -182,6 +183,18 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## sprite, grandezza, verso dello sprite e movimento li prende la Squadra dallo
 ## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
+
+
+## Le tecniche che il mostro ha allo stadio stage (0 = il primo): per i mostri
+## con gli stadi, quelle di tutti gli stadi raggiunti, in ordine; per gli
+## altri, quelle di techniques.
+func techniques_at(stage: int) -> Array[TechniqueData]:
+	if stages.is_empty():
+		return techniques
+	var list: Array[TechniqueData] = []
+	for k: int in mini(stage + 1, stages.size()):
+		list.append_array(stages[k].techniques)
+	return list
 
 
 ## La statistica stat sulla scala da 1 a 5.

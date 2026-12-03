@@ -207,7 +207,7 @@ func _owner_of(candidate: CardData) -> MonsterData:
 	if candidate.kind != CardData.Kind.TECHNIQUE or candidate.technique == null:
 		return null
 	for data: MonsterData in _squad:
-		if data.techniques.has(candidate.technique):
+		if data.techniques_at(0).has(candidate.technique):
 			return data
 	return null
 

@@ -60,7 +60,8 @@ wait_for_choice = true
 [node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
 horde = NodePath("../Horde")
 
-[node name="CombatSystem" parent="." instance=ExtResource("16")]
+[node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
+horde = NodePath("../Horde")
 
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
 
@@ -179,6 +180,7 @@ counts_for_gate = true
 [connection signal="focus_changed" from="TimeSystem" to="CombatSystem" method="on_focus_changed"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
+[connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
 [connection signal="enemies_knocked_down" from="Horde" to="AllOutSystem" method="on_enemies_knocked_down"]

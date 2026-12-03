@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -25,7 +27,7 @@ display_name = "Demonasso"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 1
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]

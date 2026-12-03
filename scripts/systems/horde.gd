@@ -39,6 +39,12 @@ signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array
 ## morto mentre bruciava (1) o perché il tempo è scaduto (0). Servirà alla
 ## passiva Punizione del furetto.
 signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray)
+## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
+## punti (inizio e fine di ogni salto) e l'elemento del colpo.
+signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
+## Dei nemici sono stati terrorizzati da un colpo (quanti). Servirà
+## all'impresa del tasso (passo 25).
+signal enemies_terrified(count: int)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -719,14 +725,26 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
-	var mark: int = _type_index.get(attack.attack_type, 0)
+	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
+	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
 	var gives_lasting: bool = attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0
 	var can_react: bool = attack.can_react and mark != 0
+	# Senza danno e senza segno porta solo gli stati: nessun numero, nessun knockdown.
+	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
+	var corrupted_bonus: bool = attack.corrupted_multiplier != 1.0 and _corruption_mark != 0
+	# Un nemico solo: il più vicino al centro, dentro il cerchio (-1 = nessuno).
+	var only: int = _single_target(a, size) if attack.single_target else -1
+	if attack.single_target and only == -1:
+		return
+	var hit_list: PackedInt32Array = PackedInt32Array()
+	var terrified: int = 0
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
 		if _hp[i] <= 0.0:
+			continue
+		if only != -1 and i != only:
 			continue
 		var r: float = _radius[i]
 		var rel: Vector2 = _pos[i] - a
@@ -749,12 +767,19 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var damage: float = attack.damage
 		if _status[i] & STATUS_SLOW != 0:
 			damage *= attack.slowed_multiplier
-		if _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+		# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
+		if corrupted_bonus and _mark[i] == _corruption_mark:
+			damage *= attack.corrupted_multiplier
+		if deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 		if gives_status and _hp[i] > 0.0:
 			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
 		if gives_lasting and _hp[i] > 0.0:
 			_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
+			if attack.terror_seconds > 0.0:
+				terrified += 1
+		if attack.chain_jumps > 0:
+			hit_list.append(i)
 		# Reazione: la tecnica trova il segno di un altro elemento che reagisce
 		# col suo. Il segno si consuma, e vale anche se il colpo ha ucciso.
 		var reaction: int = _reaction_of[_mark[i] * ELEMENT_SLOTS + mark] if can_react and _mark[i] != 0 else -1
@@ -773,10 +798,72 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			# Respinto lontano dall'origine dell'area.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
 			_knock[i] = away * attack.knockback
+	if attack.chain_jumps > 0 and not hit_list.is_empty():
+		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+	if terrified > 0:
+		enemies_terrified.emit(terrified)
 	for key: int in reacting:
 		_resolve_reaction(_reactions[key], reacting[key])
+
+
+# Il nemico vivo più vicino al punto, dentro il cerchio di raggio radius (col
+# suo ingombro); -1 se non ce n'è.
+func _single_target(point: Vector2, radius: float) -> int:
+	var best: int = -1
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0:
+			continue
+		var reach: float = radius + _radius[i]
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq <= reach * reach and dist_sq < best_sq:
+			best_sq = dist_sq
+			best = i
+	return best
+
+
+# Lampo a catena: dall'ultimo nemico colpito salta sul più vicino non ancora
+# colpito, entro chain_range, chain_jumps volte. Ogni salto è lo stesso colpo
+# (danno, debolezza, knockdown, stati, segno) ma non fa reagire. Risponde
+# quanti nemici ha mandato a terra.
+func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mark: int) -> int:
+	var touched: Dictionary = {}
+	for i: int in hit_list:
+		touched[i] = true
+	var links: PackedVector2Array = PackedVector2Array()
+	var knocked_down: int = 0
+	var current: Vector2 = _pos[hit_list[hit_list.size() - 1]]
+	var range_sq: float = attack.chain_range * attack.chain_range
+	for jump: int in attack.chain_jumps:
+		var best: int = -1
+		var best_sq: float = range_sq
+		for j: int in _count:
+			if _hp[j] <= 0.0 or touched.has(j):
+				continue
+			var dist_sq: float = _pos[j].distance_squared_to(current)
+			if dist_sq < best_sq:
+				best_sq = dist_sq
+				best = j
+		if best == -1:
+			break
+		touched[best] = true
+		links.append(current)
+		links.append(_pos[best])
+		current = _pos[best]
+		var damage: float = attack.damage
+		if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[best] == _corruption_mark:
+			damage *= attack.corrupted_multiplier
+		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+			knocked_down += 1
+		if _hp[best] > 0.0:
+			_apply_statuses(best, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+			_apply_lasting(best, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
+			_set_mark(best, mark)
+	if not links.is_empty():
+		chain_struck.emit(links, attack.attack_type)
+	return knocked_down
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti

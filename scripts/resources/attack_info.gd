@@ -45,6 +45,19 @@ var bleed_seconds: float = 0.0
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
+## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
+## corrotto: 2).
+var corrupted_multiplier: float = 1.0
+## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
+## (L'occhio si apre) porta solo gli stati: niente numero del danno.
+var leaves_mark: bool = true
+## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
+## primo colpo del lampo a catena).
+var single_target: bool = false
+## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
+## non ancora colpito, entro chain_range, con lo stesso colpo.
+var chain_jumps: int = 0
+var chain_range: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -68,4 +81,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.bleed_damage_per_second = bleed_damage_per_second
 	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
+	copy.corrupted_multiplier = corrupted_multiplier
+	copy.leaves_mark = leaves_mark
+	copy.single_target = single_target
+	copy.chain_jumps = chain_jumps
+	copy.chain_range = chain_range
 	return copy

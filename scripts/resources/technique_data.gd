@@ -18,7 +18,20 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## STUN: i nemici nell'area restano storditi (Nebbia).
 ## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo).
 ## ALLOUT_BOOST: la prossima tecnica della squadra carica di più l'All-Out (Inchino).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST }
+## Effetti nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
+## DASH_AND_BURN: il mostro percorre la linea come DASH, e la linea resta a terra
+## in fiamme come DAMAGE_AND_BURN (Scatto fiammante).
+## DASH_TO_TAMER: senza mira; il mostro scatta a dash_land_distance dal domatore
+## (dalla sua parte), colpisce in un cerchio di raggio radius dove atterra e lo
+## lascia a terra come DAMAGE_AND_BURN (Scatto in difesa del domatore).
+## STAT_BOOST: senza mira; per duration secondi la statistica boost_stat del
+## mostro vale boost_multiplier volte tanto (Slancio, Frenesia d'ali).
+## CHAIN: senza mira; un lampo colpisce il nemico più vicino entro la gittata e
+## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
+## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
+## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
+## duration secondi; al massimo max_active a terra (Tagliola).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -28,11 +41,14 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
-## Gittata in unità: fin dove arriva dal mostro. Non usata da NO_AIM.
+## Gittata in unità: fin dove arriva dal mostro. NO_AIM la usa solo CHAIN
+## (fin dove cerca il primo nemico).
 @export var attack_range: float = 0.0
 ## LINE: larghezza della linea, in unità.
 @export var width: float = 0.0
-## CIRCLE: raggio del cerchio, in unità.
+## CIRCLE: raggio del cerchio, in unità. NO_AIM con un'area (KNOCKBACK,
+## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
+## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
@@ -41,7 +57,8 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var effect: Effect = Effect.DAMAGE
 ## Danno inflitto al lancio.
 @export var damage: float = 0.0
-## Durata in secondi dell'effetto che resta (area a terra, illusione, scudo, gorgo).
+## Durata in secondi dell'effetto che resta (area a terra, illusione, scudo,
+## gorgo, potenziamento, trappola che nessuno calpesta).
 @export var duration: float = 0.0
 ## DAMAGE_AND_BURN: danno al secondo dell'area che resta a terra.
 @export var damage_per_second: float = 0.0
@@ -60,6 +77,29 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
+## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
+## corrotto: 2; 1 = nessuno). Si somma al danno in più che i corrotti prendono già.
+@export var corrupted_damage_multiplier: float = 1.0
+## Se il colpo lascia il segno del suo elemento (e quindi può far scattare
+## reazioni). Spento: L'occhio si apre, che non corrompe; un colpo senza danno e
+## senza segno porta solo gli stati.
+@export var leaves_mark: bool = true
+
+@export_group("Effetti delle linee")
+## DASH_TO_TAMER: a che distanza dal domatore atterra il mostro.
+@export var dash_land_distance: float = 0.0
+## STAT_BOOST: quale statistica del mostro cresce e di quanto (3 = il triplo),
+## per duration secondi di gioco.
+@export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED
+@export var boost_multiplier: float = 1.0
+## CHAIN: quante volte il lampo salta dopo il primo nemico.
+@export var chain_jumps: int = 0
+## CHAIN: fin dove cerca il nemico successivo a ogni salto, in unità (segue
+## la Portata).
+@export var chain_range: float = 0.0
+## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
+## una in più sparisce la più vecchia (una passiva lo porterà a 5).
+@export var max_active: int = 0
 
 @export_group("Stati sul nemico")
 ## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo

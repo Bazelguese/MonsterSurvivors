@@ -1,0 +1,823 @@
+extends CanvasLayer
+## Scena di prova del passo 19: le 16 tecniche dello stadio 1 delle 8 linee.
+## Mette in squadra tre mostri (Tab passa al gruppo successivo; da riga di
+## comando -- --group=2), fa arrivare nemici e lancia da sola le 6 tecniche
+## della squadra, una dopo l'altra (P ferma e riavvia il lancio automatico).
+## Si possono lanciare anche a mano: tasti 1-6 fuori dal Focus, o dal Focus.
+## Ogni lancio, automatico o a mano, viene controllato: area e statistiche,
+## danno, stati portati sul nemico, e quello che fa di speciale la tecnica
+## (scatto arrivato, scudo, velocità, raffica, catena, tagliola, corrotti,
+## spinta, terrore). Il risultato di ogni lancio si legge nel pannello Output;
+## dopo report_after secondi c'è il resoconto del gruppo:
+## "Tecniche delle linee: tutto come previsto" oppure cosa no.
+
+const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola"]
+## Dopo il lancio, per quanti secondi di gioco i colpi di quell'elemento
+## contano per quella tecnica.
+const HIT_WINDOW: float = 0.35
+## Tolleranza relativa sul danno dei colpi (la Corruzione e le statistiche
+## moltiplicano dei float).
+const DAMAGE_TOLERANCE: float = 0.02
+## Tolleranza sulle misure (unità).
+const SIZE_TOLERANCE: float = 0.01
+## Uno scatto è arrivato se il mostro passa così vicino al punto d'arrivo.
+const ARRIVE_TOLERANCE: float = 0.3
+## Un nemico immobilizzato dalla tagliola non si allontana più di così: non
+## cammina, ma la calca attorno lo può spingere un poco (come ogni stordito);
+## uno che cammina, nel tempo in cui si guarda, fa 2 unità. Si guarda presto
+## (a 0,4 dello stordimento) perché il nemico preso può morire per altri colpi.
+const IMMOBILE_TOLERANCE: float = 1.0
+## Quanto lontano mettere le tagliole della prova del massimo (nessun nemico).
+const FAR_AWAY: Vector2 = Vector2(400.0, 400.0)
+
+# Il gruppo resta tra un ricaricamento della scena e l'altro.
+static var _group: int = 0
+static var _args_read: bool = false
+
+## Le 8 linee a gruppi di tre, uno dopo l'altro.
+@export var squads: Array[MonsterData] = []
+@export var squad: Squad
+@export var tamer: Tamer
+@export var horde: Horde
+@export var combat: CombatSystem
+@export var time_system: TimeSystem
+## Ogni quanti secondi arrivano altri nemici, e quanti; solo se in tutto sono
+## meno di max_enemies.
+@export var spawn_every: float = 2.0
+@export var spawn_amount: int = 30
+@export var max_enemies: int = 160
+## Ogni quanti secondi di gioco parte la tecnica successiva, e per quanto al
+## massimo aspetta che un nemico sia a tiro.
+@export var cast_every: float = 3.5
+@export var wait_for_target: float = 4.0
+## A che secondo di gioco la prova apre il Focus da sola, mette in coda una
+## tecnica per mostro (come farebbe la mira) e lo richiude (0 = mai).
+@export var focus_round_at: float = 24.0
+## Dopo quanti secondi di gioco scrivere il resoconto (0 = mai).
+@export var report_after: float = 48.0
+
+var _monsters: Array[MonsterData] = []
+var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
+var _sources: Array[TechniqueData] = []  # i file, stesso ordine
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _cooldowns: PackedFloat32Array = PackedFloat32Array()
+var _label: Label
+var _time: float = 0.0  # secondi di gioco
+var _sim_speed: float = 1.0
+var _focus_active: bool = false
+var _auto: bool = true
+var _spawn_left: float = 0.0
+var _cast_left: float = 2.0
+var _waited: float = 0.0
+var _next_slot: int = 0
+var _reported: bool = false
+var _enemy_count: int = 0
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _positions: PackedVector2Array = PackedVector2Array()
+# Strada dei mostri: per ognuno, [tempo, posizione] degli ultimi secondi.
+var _history: Array = [[], [], []]
+# Tempi degli attacchi base lanciati da ogni mostro (per la Frenesia).
+var _shots: Array = [[], [], []]
+# L'ultimo potenziamento partito per ogni mostro: [tempo, moltiplicatore]. La
+# squadra lo segnala appena prima che la tecnica parta.
+var _last_boost: Array = [[-INF, 1.0], [-INF, 1.0], [-INF, 1.0]]
+var _burn_ends: int = 0
+
+# Quello che il combattimento fa mentre una tecnica parte.
+var _capturing: bool = false
+var _cap_areas: Array = []
+var _cap_links: int = 0
+var _cap_terrified: int = 0
+var _cap_shield: bool = false
+var _cap_traps: int = -1
+
+# Un controllo per ogni lancio (Dictionary), e lo stato di ogni tecnica:
+# 0 = non ancora, 1 = in prova, 2 = tutto bene, 3 = qualcosa non va.
+var _checks: Array = []
+var _status: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
+var _last_problems: Array = [[], [], [], [], [], []]
+# Prova del massimo delle tagliole.
+var _max_test_done: bool = false
+var _max_traps_seen: int = 0
+var _trap_count: int = 0
+# Il giro di Focus fatto dalla prova: 0 = da fare, 1 = aperto, 2 = in coda, 3 = fatto.
+var _focus_step: int = 0
+var _focus_wait: float = 0.0
+var _focus_queued: int = 0
+
+
+func _ready() -> void:
+	if not _args_read:
+		_args_read = true
+		for arg: String in OS.get_cmdline_user_args():
+			if arg.begins_with("--group="):
+				_group = maxi(arg.trim_prefix("--group=").to_int() - 1, 0)
+	var groups: int = maxi(int(squads.size() / 3.0), 1)
+	_group = _group % groups
+	for k: int in 3:
+		_monsters.append(squads[_group * 3 + k])
+	_label = Label.new()
+	# In alto a destra: a sinistra c'è il pannello di debug, in basso l'HUD.
+	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.offset_right = -16.0
+	_label.offset_top = 16.0
+	_label.add_theme_font_size_override(&"font_size", 20)
+	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override(&"outline_size", 6)
+	add_child(_label)
+	# L'ordine conta: prima del combattimento, il combattimento, dopo. Così
+	# tutto quello che il combattimento chiede per una tecnica si vede qui.
+	squad.technique_launched.connect(_before_launch)
+	squad.technique_launched.connect(combat.on_technique_launched)
+	squad.technique_launched.connect(_after_launch)
+	squad.techniques_ready.connect(_on_techniques_ready)
+	squad.technique_cooldowns_changed.connect(func(remaining: PackedFloat32Array) -> void: _cooldowns = remaining)
+	squad.monster_positions_changed.connect(_on_monster_positions_changed)
+	squad.base_attack_fired.connect(_on_base_attack_fired)
+	squad.base_area_attack_fired.connect(_on_base_area_attack_fired)
+	squad.boost_changed.connect(_on_boost_changed)
+	combat.area_damage_requested.connect(_on_area_damage_requested)
+	combat.shield_changed.connect(_on_shield_changed)
+	combat.traps_changed.connect(_on_traps_changed)
+	combat.trap_sprung.connect(_on_trap_sprung)
+	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
+	horde.enemies_hit.connect(_on_enemies_hit)
+	horde.chain_struck.connect(_on_chain_struck)
+	horde.enemies_terrified.connect(func(count: int) -> void: _cap_terrified += count if _capturing else 0)
+	horde.burns_ended.connect(func(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray) -> void: _burn_ends += positions.size())
+	horde.tamer_hit.connect(_on_tamer_hit)
+	tamer.hp_changed.connect(_on_tamer_hp_changed)
+	tamer.damaged.connect(_on_tamer_damaged)
+	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
+	time_system.sim_speed_changed.connect(func(speed: float) -> void: _sim_speed = speed)
+	time_system.focus_changed.connect(func(active: bool) -> void: _focus_active = active)
+	squad.on_squad_chosen(_monsters)
+	horde.spawn(spawn_amount * 2)
+	_spawn_left = spawn_every
+	var names: PackedStringArray = PackedStringArray()
+	for data: MonsterData in _monsters:
+		names.append(data.display_name)
+	print("Tecniche delle linee: gruppo %d di %d: %s." % [_group + 1, groups, ", ".join(names)])
+	for slot: int in _techniques.size():
+		var technique: TechniqueData = _techniques[slot]
+		print("  %d. %s (%s, %s), di %s." % [slot + 1, technique.display_name, technique.type.display_name, EFFECT_NAMES[technique.effect], _monsters[_owner_slots[slot]].display_name])
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.physical_keycode == KEY_TAB:
+		_group += 1
+		get_tree().reload_current_scene()
+	elif key.physical_keycode == KEY_P:
+		_auto = not _auto
+
+
+func _process(delta: float) -> void:
+	var sim_delta: float = delta * _sim_speed
+	_time += sim_delta
+	_spawn_left -= sim_delta
+	if _spawn_left <= 0.0:
+		_spawn_left = spawn_every
+		if _enemy_count < max_enemies:
+			horde.spawn(spawn_amount)
+	if not _max_test_done and _time >= 0.5:
+		_max_test_done = true
+		_test_trap_limit()
+	_update_focus_round(delta)
+	if _auto and not _focus_active and not _techniques.is_empty():
+		_cast_left -= sim_delta
+		if _cast_left <= 0.0:
+			_try_auto_cast(sim_delta)
+	for check: Dictionary in _checks:
+		if not check.done:
+			_update_check(check)
+	if report_after > 0.0 and not _reported and _time >= report_after:
+		_reported = true
+		_report()
+	_update_label()
+
+
+# --- Lancio automatico ------------------------------------------------------
+
+# Lancia la tecnica di turno, come il tasto del lancio diretto, appena c'è un
+# nemico a tiro (o dopo wait_for_target secondi). Se è in ricarica passa oltre.
+func _try_auto_cast(sim_delta: float) -> void:
+	var slot: int = _next_slot
+	var technique: TechniqueData = _techniques[slot]
+	var monster: int = _owner_slots[slot]
+	if slot < _cooldowns.size() and _cooldowns[slot] > 0.0:
+		_next_slot = (_next_slot + 1) % _techniques.size()
+		return
+	var origin: Vector2 = _positions[monster] if monster < _positions.size() else _tamer_pos
+	var nearest: Vector2 = horde.nearest_enemy_position(origin, 1000.0)
+	_waited += sim_delta
+	if not _in_reach(technique, origin, nearest) and _waited < wait_for_target:
+		return
+	var target: Array = _aim(technique, origin, nearest)
+	if technique.corrupted_damage_multiplier != 1.0:
+		_corrupt_around(target[1], technique.attack_range)
+	squad.on_technique_cast_requested(slot, target[0], target[1])
+	_waited = 0.0
+	_cast_left = cast_every
+	_next_slot = (_next_slot + 1) % _techniques.size()
+
+
+# Il giro di Focus: apre il Focus col suo tasto, conferma una tecnica pronta
+# per ogni mostro (quello che fa la mira col clic), poi lo richiude e la coda
+# parte. I controlli di quei lanci dicono "dal Focus".
+func _update_focus_round(delta: float) -> void:
+	match _focus_step:
+		0:
+			if focus_round_at > 0.0 and _time >= focus_round_at and not _focus_active:
+				_press_focus()
+				_focus_step = 1
+		1:
+			if _focus_active:
+				for monster: int in 3:
+					for slot: int in _techniques.size():
+						if _owner_slots[slot] != monster or (slot < _cooldowns.size() and _cooldowns[slot] > 0.0):
+							continue
+						var origin: Vector2 = _positions[monster]
+						var nearest: Vector2 = horde.nearest_enemy_position(origin, 1000.0)
+						if not _in_reach(_techniques[slot], origin, nearest):
+							continue
+						var target: Array = _aim(_techniques[slot], origin, nearest)
+						squad.on_technique_confirmed(slot, target[0], target[1])
+						_focus_queued += 1
+						break
+				print("t=%5.1f s  Focus aperto dalla prova: %d tecniche in coda." % [_time, _focus_queued])
+				_focus_wait = 0.4
+				_focus_step = 2
+		2:
+			_focus_wait -= delta
+			if _focus_wait <= 0.0:
+				_press_focus()
+				_focus_step = 3
+
+
+# Il tasto del Focus, come se lo premesse il giocatore.
+func _press_focus() -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = &"focus"
+	event.pressed = true
+	Input.parse_input_event(event)
+	var release: InputEventAction = InputEventAction.new()
+	release.action = &"focus"
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+# Se la tecnica, lanciata adesso, prenderebbe il nemico più vicino.
+func _in_reach(technique: TechniqueData, origin: Vector2, nearest: Vector2) -> bool:
+	if not nearest.is_finite():
+		return false
+	var distance: float = origin.distance_to(nearest)
+	match technique.effect:
+		TechniqueData.Effect.SHIELD:
+			return horde.nearest_enemy_position(_tamer_pos, 2.0).is_finite()
+		TechniqueData.Effect.STAT_BOOST:
+			return true
+		TechniqueData.Effect.DASH_TO_TAMER:
+			return horde.nearest_enemy_position(_tamer_pos, technique.dash_land_distance + technique.radius * 0.6).is_finite()
+		TechniqueData.Effect.CHAIN:
+			return distance <= technique.attack_range
+		TechniqueData.Effect.KNOCKBACK:
+			if technique.shape == TechniqueData.Shape.NO_AIM:
+				return distance <= technique.radius * 0.7
+	match technique.shape:
+		TechniqueData.Shape.CIRCLE:
+			return distance <= technique.attack_range
+		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+			return distance <= technique.attack_range * 0.8
+	return true
+
+
+# I punti della mira verso il nemico più vicino, come li darebbe la mira vera.
+func _aim(technique: TechniqueData, origin: Vector2, nearest: Vector2) -> Array:
+	var toward: Vector2 = nearest if nearest.is_finite() else origin + Vector2.UP
+	match technique.shape:
+		TechniqueData.Shape.CIRCLE:
+			var center: Vector2 = origin + (toward - origin).limit_length(technique.attack_range)
+			return [center, center]
+		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+			var direction: Vector2 = toward - origin
+			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
+			return [origin, origin + direction * technique.attack_range]
+	return [origin, origin]
+
+
+# Prima del Morso sul corrotto: i nemici davanti al mostro prendono il segno
+# della Corruzione (colpo senza danno), così si vede il danno doppio.
+func _corrupt_around(center: Vector2, radius: float) -> void:
+	var corruption: TypeData = horde.states_config.corruption_element if horde.states_config != null else null
+	if corruption == null:
+		push_warning("Prova: manca l'elemento Corruzione nella configurazione degli stati.")
+		return
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, radius, AttackInfo.new(0.0, corruption, false))
+
+
+# La tagliola ha un massimo a terra: se ne posano 4 lontano da tutti e ne
+# devono restare max_active.
+func _test_trap_limit() -> void:
+	for slot: int in _techniques.size():
+		var technique: TechniqueData = _techniques[slot]
+		if technique.effect != TechniqueData.Effect.TRAP:
+			continue
+		_max_traps_seen = 0
+		for k: int in technique.max_active + 1:
+			var far: Vector2 = FAR_AWAY + Vector2(k * 3.0, 0.0)
+			combat.on_technique_launched(slot, technique, far, far, far, false)
+		var ok: bool = _trap_count == technique.max_active and _max_traps_seen <= technique.max_active
+		print("%s: posate %d tagliole lontano, a terra ne restano %d (al massimo %d): %s." % [technique.display_name, technique.max_active + 1, _trap_count, technique.max_active, "ok" if ok else "NO"])
+		if not ok:
+			push_error("%s: a terra ci sono %d tagliole invece di %d." % [technique.display_name, _trap_count, technique.max_active])
+
+
+# --- Cosa succede a ogni lancio ------------------------------------------------
+
+func _before_launch(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+	_capturing = true
+	_cap_areas.clear()
+	_cap_links = 0
+	_cap_terrified = 0
+	_cap_shield = false
+	_cap_traps = -1
+
+
+func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
+	_capturing = false
+	var monster: int = _owner_slots[slot]
+	var check: Dictionary = {
+		"slot": slot, "monster": monster, "time": _time, "origin": origin, "a": a, "b": b,
+		"from_queue": from_queue,
+		# Copia dei numeri in campo al lancio, e il colpo chiesto all'orda.
+		"tech": technique.duplicate(), "areas": _cap_areas.duplicate(),
+		"links": _cap_links, "terrified": _cap_terrified, "shield": _cap_shield, "traps": _cap_traps,
+		"tamer": _tamer_pos, "hits": 0, "zero_hits": 0, "doubled": 0, "plain": 0,
+		"dash_min": INF, "done": false, "notes": PackedStringArray(), "problems": PackedStringArray(),
+		"burn_ends": _burn_ends, "ground": 0, "boost_on": 0.0, "boost_off": false,
+		"near_before": INF, "spring_time": -1.0, "spring_point": Vector2.ZERO, "spring_hits": 0,
+		"spring_attack": null, "attempts": 0, "damaged": 0,
+	}
+	match technique.effect:
+		TechniqueData.Effect.KNOCKBACK:
+			var near: Vector2 = horde.nearest_enemy_position(a, 1000.0)
+			check.near_before = a.distance_to(near) if near.is_finite() else INF
+		TechniqueData.Effect.STAT_BOOST:
+			if is_equal_approx(_last_boost[monster][0], _time):
+				check.boost_on = _last_boost[monster][1]
+			check.speed_before = _path_speed(monster, _time - 1.5, _time)
+			check.shots_before = _count_shots(monster, _time - technique.duration, _time)
+	_checks.append(check)
+	if _status[slot] == 0:
+		_status[slot] = 1
+
+
+func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if _capturing:
+		_cap_areas.append([shape, a, b, size, attack])
+		return
+	# Fiamme a terra del furetto: le copie del colpo, con la bruciatura.
+	if attack.burn_seconds > 0.0 and not attack.can_react:
+		for check: Dictionary in _checks:
+			if not check.done and (check.tech as TechniqueData).type == attack.attack_type:
+				check.ground += 1
+	# Una tagliola che scatta: un nemico solo, stordito.
+	if attack.single_target and attack.stun_seconds > 0.0:
+		for check: Dictionary in _checks:
+			if not check.done and (check.tech as TechniqueData).effect == TechniqueData.Effect.TRAP and check.spring_attack == null and (check.tech as TechniqueData).type == attack.attack_type:
+				check.spring_attack = attack
+				break
+
+
+func _on_shield_changed(active: bool) -> void:
+	if _capturing and active:
+		_cap_shield = true
+
+
+func _on_traps_changed(count: int) -> void:
+	_trap_count = count
+	_max_traps_seen = maxi(_max_traps_seen, count)
+	if _capturing:
+		_cap_traps = count
+
+
+func _on_trap_sprung(point: Vector2) -> void:
+	for check: Dictionary in _checks:
+		if not check.done and (check.tech as TechniqueData).effect == TechniqueData.Effect.TRAP and check.spring_time < 0.0:
+			check.spring_time = _time
+			check.spring_point = point
+			return
+
+
+func _on_chain_struck(links: PackedVector2Array, _attack_type: TypeData) -> void:
+	if _capturing:
+		_cap_links += int(links.size() / 2.0)
+
+
+func _on_boost_changed(monster: int, _stat: MonsterData.Stat, multiplier: float) -> void:
+	if multiplier > 1.0:
+		_last_boost[monster] = [_time, multiplier]
+	for check: Dictionary in _checks:
+		if check.done or check.monster != monster or (check.tech as TechniqueData).effect != TechniqueData.Effect.STAT_BOOST:
+			continue
+		if multiplier > 1.0:
+			check.boost_on = multiplier
+		else:
+			check.boost_off = true
+
+
+func _on_enemies_hit(_positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, _weak: PackedByteArray) -> void:
+	for check: Dictionary in _checks:
+		if check.done:
+			continue
+		var technique: TechniqueData = check.tech
+		var counting: bool = _time - check.time <= HIT_WINDOW
+		var spring: bool = check.spring_time >= 0.0 and _time - check.spring_time <= HIT_WINDOW
+		if not counting and not spring:
+			continue
+		var damage: float = technique.damage
+		for n: int in amounts.size():
+			if not colors[n].is_equal_approx(technique.type.color):
+				continue
+			var amount: float = amounts[n]
+			if damage <= 0.0:
+				if counting and amount <= 0.0:
+					check.zero_hits += 1
+				continue
+			# Senza segno o col segno della Corruzione (+25%), anche raddoppiato.
+			var corrupted: float = 1.0
+			if horde.states_config != null:
+				corrupted = 1.0 + horde.states_config.corrupted_damage_taken_bonus
+			var plain: bool = _near(amount, damage) or _near(amount, damage * corrupted)
+			var doubled: bool = technique.corrupted_damage_multiplier != 1.0 and _near(amount, damage * technique.corrupted_damage_multiplier * corrupted)
+			if not plain and not doubled:
+				continue
+			if spring:
+				check.spring_hits += 1
+			elif counting:
+				check.hits += 1
+				if doubled:
+					check.doubled += 1
+				elif plain:
+					check.plain += 1
+
+
+func _on_tamer_hit(damage: float) -> void:
+	if damage <= 0.0:
+		return
+	for check: Dictionary in _checks:
+		if not check.done and (check.tech as TechniqueData).effect == TechniqueData.Effect.SHIELD:
+			check.attempts += 1
+
+
+func _on_tamer_damaged(_amount: int) -> void:
+	for check: Dictionary in _checks:
+		if not check.done and (check.tech as TechniqueData).effect == TechniqueData.Effect.SHIELD:
+			check.damaged += 1
+
+
+func _on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_positions = positions
+	for k: int in mini(positions.size(), 3):
+		var history: Array = _history[k]
+		history.append([_time, positions[k]])
+		while history.size() > 2 and history[0][0] < _time - 8.0:
+			history.pop_front()
+	for check: Dictionary in _checks:
+		if check.done or _time - check.time > 1.5:
+			continue
+		var technique: TechniqueData = check.tech
+		var target: Vector2
+		match technique.effect:
+			TechniqueData.Effect.DASH_AND_BURN:
+				target = check.b
+			TechniqueData.Effect.DASH_TO_TAMER:
+				target = check.a
+			_:
+				continue
+		check.dash_min = minf(check.dash_min, positions[check.monster].distance_to(target))
+
+
+func _on_base_attack_fired(_origin: Vector2, _direction: Vector2, _damage: float, attack_type: TypeData, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
+	_count_base_shot(attack_type)
+
+
+func _on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void:
+	_count_base_shot(attack.attack_type)
+
+
+func _count_base_shot(attack_type: TypeData) -> void:
+	for k: int in 3:
+		if _monsters[k].primary_type == attack_type:
+			(_shots[k] as Array).append(_time)
+			return
+
+
+func _on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_techniques = techniques
+	_owner_slots = owner_slots
+	_sources.clear()
+	for data: MonsterData in _monsters:
+		_sources.append_array(data.techniques_at(0))
+
+
+# Il domatore non deve morire: qui conta vedere le tecniche.
+func _on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	if hp * 2 < max_hp:
+		tamer.on_heal_requested(1.0)
+
+
+# --- Controlli -----------------------------------------------------------------
+
+# Guarda il lancio mentre succede, e quando è il momento scrive com'è andata.
+func _update_check(check: Dictionary) -> void:
+	var technique: TechniqueData = check.tech
+	var age: float = _time - check.time
+	match technique.effect:
+		TechniqueData.Effect.KNOCKBACK:
+			if age >= 0.5 and not check.has("near_after"):
+				var near: Vector2 = horde.nearest_enemy_position(check.a, 1000.0)
+				check.near_after = (check.a as Vector2).distance_to(near) if near.is_finite() else INF
+		TechniqueData.Effect.STAT_BOOST:
+			if age >= 1.8 and not check.has("speed_during"):
+				check.speed_during = _path_speed(check.monster, check.time + 0.3, _time)
+		TechniqueData.Effect.TRAP:
+			if check.spring_time >= 0.0 and not check.has("immobile") and _time - check.spring_time >= technique.stun_seconds * 0.4:
+				var still: Vector2 = horde.nearest_enemy_position(check.spring_point, 100.0)
+				check.still_distance = (check.spring_point as Vector2).distance_to(still) if still.is_finite() else INF
+				check.immobile = check.still_distance <= IMMOBILE_TOLERANCE
+	if age >= _check_length(check):
+		_finish(check)
+
+
+# Quanti secondi di gioco serve guardare un lancio.
+func _check_length(check: Dictionary) -> float:
+	var technique: TechniqueData = check.tech
+	match technique.effect:
+		TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
+			return technique.duration + technique.burn_seconds + 1.0
+		TechniqueData.Effect.SHIELD:
+			return technique.duration - 0.1
+		TechniqueData.Effect.STAT_BOOST:
+			return technique.duration + 0.3
+		TechniqueData.Effect.TRAP:
+			# Se è scattata, si aspetta di vedere se il nemico resta fermo.
+			if check.spring_time >= 0.0:
+				return check.spring_time - check.time + technique.stun_seconds * 0.4 + 0.1
+			return technique.duration + 0.5
+		TechniqueData.Effect.KNOCKBACK:
+			return 0.6
+	return HIT_WINDOW + 0.1
+
+
+func _finish(check: Dictionary) -> void:
+	check.done = true
+	var technique: TechniqueData = check.tech
+	var slot: int = check.slot
+	var notes: PackedStringArray = check.notes
+	var problems: PackedStringArray = check.problems
+	_check_stats(check, notes, problems)
+	var area: Array = _launch_area(check)
+	var attack: AttackInfo = area[4] if not area.is_empty() else null
+	match technique.effect:
+		TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
+			_check_damage(check, notes, problems)
+			_check_burn(check, attack, notes, problems)
+			var target: Vector2 = check.b if technique.effect == TechniqueData.Effect.DASH_AND_BURN else check.a
+			notes.append("scatto arrivato a %.2f dal punto d'arrivo" % check.dash_min)
+			_expect(check.dash_min <= ARRIVE_TOLERANCE, "lo scatto non è arrivato (%.2f dal punto)" % check.dash_min, problems)
+			if technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
+				var from_tamer: float = target.distance_to(check.tamer)
+				notes.append("atterra a %.2f dal domatore (atteso %.2f)" % [from_tamer, technique.dash_land_distance])
+				_expect(absf(from_tamer - technique.dash_land_distance) <= SIZE_TOLERANCE * 10.0, "atterra a %.2f dal domatore invece di %.2f" % [from_tamer, technique.dash_land_distance], problems)
+				_expect(not area.is_empty() and area[0] == TechniqueData.Shape.CIRCLE and (area[1] as Vector2).is_equal_approx(target), "il colpo non è un cerchio dove atterra", problems)
+		TechniqueData.Effect.STUN:
+			notes.append("%d nemici storditi per %.1f s" % [check.zero_hits, attack.stun_seconds if attack != null else 0.0])
+			_expect(attack != null and attack.stun_seconds > 0.0, "il colpo non stordisce", problems)
+			_expect(check.zero_hits > 0, "non ha preso nessun nemico", problems)
+		TechniqueData.Effect.SHIELD:
+			notes.append("scudo acceso: %s; colpi dei nemici %d, danni presi dal domatore %d" % ["sì" if check.shield else "no", check.attempts, check.damaged])
+			_expect(check.shield, "lo scudo non si è acceso", problems)
+			_expect(check.damaged == 0, "con lo scudo il domatore ha preso %d colpi" % check.damaged, problems)
+		TechniqueData.Effect.STAT_BOOST:
+			_check_boost(check, notes, problems)
+		TechniqueData.Effect.KNOCKBACK:
+			_check_damage(check, notes, problems)
+			notes.append("spinta %.1f; nemico più vicino da %.2f a %.2f" % [attack.knockback if attack != null else 0.0, check.near_before, check.get("near_after", INF)])
+			_expect(attack != null and is_equal_approx(attack.knockback, technique.knockback_distance), "il colpo non spinge", problems)
+			_expect(check.get("near_after", 0.0) > check.near_before, "i nemici non sono stati spinti via", problems)
+		TechniqueData.Effect.CHAIN:
+			_check_damage(check, notes, problems)
+			notes.append("catena: %d salti (attesi %d), %d nemici colpiti" % [check.links, technique.chain_jumps, check.hits])
+			_expect(check.links == technique.chain_jumps, "la catena ha fatto %d salti invece di %d" % [check.links, technique.chain_jumps], problems)
+			_expect(check.hits == technique.chain_jumps + 1, "la catena ha colpito %d nemici invece di %d" % [check.hits, technique.chain_jumps + 1], problems)
+		TechniqueData.Effect.TRAP:
+			_check_trap(check, notes, problems)
+		_:
+			if technique.damage > 0.0:
+				_check_damage(check, notes, problems)
+			if technique.downed_damage_multiplier != 1.0:
+				notes.append("danno x%.0f sui nemici a terra" % (attack.downed_multiplier if attack != null else 0.0))
+				_expect(attack != null and is_equal_approx(attack.downed_multiplier, technique.downed_damage_multiplier), "il colpo non fa più danno a chi è a terra", problems)
+			if technique.corrupted_damage_multiplier != 1.0:
+				notes.append("sui corrotti: %d colpi doppi, %d normali" % [check.doubled, check.plain])
+				_expect(attack != null and is_equal_approx(attack.corrupted_multiplier, technique.corrupted_damage_multiplier), "il colpo non sa del danno doppio sui corrotti", problems)
+				_expect(check.doubled > 0, "nessun colpo doppio sui corrotti", problems)
+			if technique.terror_seconds > 0.0:
+				notes.append("%d nemici terrorizzati per %.1f s; numeri del danno %d; lascia il segno: %s" % [check.terrified, attack.terror_seconds if attack != null else 0.0, check.zero_hits, "sì" if attack != null and attack.leaves_mark else "no"])
+				_expect(attack != null and attack.terror_seconds > 0.0 and check.terrified > 0, "nessun nemico terrorizzato", problems)
+				_expect(attack != null and not attack.leaves_mark and check.zero_hits == 0, "il colpo corrompe o fa danno", problems)
+	var ok: bool = problems.is_empty()
+	var how: String = "dal Focus" if check.from_queue else "lancio diretto"
+	print("t=%5.1f s  %s (%s, %s): %s%s" % [check.time, technique.display_name, _monsters[check.monster].display_name, how, "ok" if ok else "NO", ("; " + "; ".join(notes)) if not notes.is_empty() else ""])
+	for problem: String in problems:
+		print("    problema: %s" % problem)
+	# Una tecnica è a posto se almeno un lancio è andato bene.
+	if ok:
+		_status[slot] = 2
+	elif _status[slot] != 2:
+		_status[slot] = 3
+		_last_problems[slot] = problems
+
+
+# Il primo colpo chiesto all'orda durante il lancio (vuoto se nessuno).
+func _launch_area(check: Dictionary) -> Array:
+	var areas: Array = check.areas
+	return areas[0] if not areas.is_empty() else []
+
+
+# Numeri in campo = file per le statistiche del mostro (passo 15), e l'area
+# chiesta all'orda ha quelle misure.
+func _check_stats(check: Dictionary, notes: PackedStringArray, problems: PackedStringArray) -> void:
+	var technique: TechniqueData = check.tech
+	var source: TechniqueData = _sources[check.slot]
+	var k: int = check.monster
+	var power: float = _multiplier(k, MonsterData.Stat.POWER)
+	var area_m: float = _multiplier(k, MonsterData.Stat.AREA)
+	var reach: float = _multiplier(k, MonsterData.Stat.REACH)
+	_expect(is_equal_approx(technique.damage, source.damage * power), "danno %.2f invece di %.2f (Potenza)" % [technique.damage, source.damage * power], problems)
+	_expect(is_equal_approx(technique.radius, source.radius * area_m) and is_equal_approx(technique.width, source.width * area_m), "raggio o larghezza non seguono l'Area", problems)
+	_expect(is_equal_approx(technique.attack_range, source.attack_range * reach) and is_equal_approx(technique.chain_range, source.chain_range * reach), "gittata non segue la Portata", problems)
+	_expect(is_equal_approx(technique.burn_damage_per_second, source.burn_damage_per_second * power) and is_equal_approx(technique.bleed_damage_per_second, source.bleed_damage_per_second * power), "danno nel tempo non segue la Potenza", problems)
+	var area: Array = _launch_area(check)
+	if area.is_empty():
+		return
+	var a: Vector2 = area[1]
+	var b: Vector2 = area[2]
+	var size: float = area[3]
+	match technique.shape:
+		TechniqueData.Shape.LINE:
+			notes.append("linea lunga %.2f e larga %.2f" % [a.distance_to(b), size])
+			_expect(absf(a.distance_to(b) - technique.attack_range) <= SIZE_TOLERANCE and is_equal_approx(size, technique.width), "la linea non è lunga %.2f e larga %.2f" % [technique.attack_range, technique.width], problems)
+		TechniqueData.Shape.CONE:
+			notes.append("cono lungo %.2f e aperto %.0f gradi" % [a.distance_to(b), size])
+			_expect(absf(a.distance_to(b) - technique.attack_range) <= SIZE_TOLERANCE and is_equal_approx(size, technique.angle_degrees), "il cono non è lungo %.2f e aperto %.0f" % [technique.attack_range, technique.angle_degrees], problems)
+		TechniqueData.Shape.CIRCLE:
+			var from_monster: float = (check.origin as Vector2).distance_to(a)
+			notes.append("cerchio di raggio %.2f a %.2f dal mostro" % [size, from_monster])
+			_expect(is_equal_approx(size, technique.radius) and from_monster <= technique.attack_range + SIZE_TOLERANCE, "il cerchio non ha raggio %.2f entro %.2f" % [technique.radius, technique.attack_range], problems)
+		TechniqueData.Shape.NO_AIM:
+			# Senza mira ma con un'area: un cerchio attorno al mostro (o dove atterra,
+			# o sul primo nemico del lampo).
+			notes.append("cerchio di raggio %.2f" % size)
+			_expect(area[0] == TechniqueData.Shape.CIRCLE and is_equal_approx(size, technique.radius), "senza mira: il cerchio non ha raggio %.2f" % technique.radius, problems)
+			if technique.effect == TechniqueData.Effect.KNOCKBACK:
+				_expect(a.is_equal_approx(check.origin), "il cerchio non è attorno al mostro", problems)
+
+
+func _check_damage(check: Dictionary, notes: PackedStringArray, problems: PackedStringArray) -> void:
+	var technique: TechniqueData = check.tech
+	notes.append("%d nemici colpiti da %.1f" % [check.hits, technique.damage])
+	_expect(check.hits > 0, "non ha colpito nessuno", problems)
+
+
+# Fuoco del furetto: il colpo e le fiamme a terra danno la bruciatura.
+func _check_burn(check: Dictionary, attack: AttackInfo, notes: PackedStringArray, problems: PackedStringArray) -> void:
+	var technique: TechniqueData = check.tech
+	var ended: int = _burn_ends - int(check.burn_ends)
+	notes.append("bruciatura %.1f al s per %.1f s; fiamme a terra: %d scatti; bruciature finite dopo: %d" % [attack.burn_damage_per_second if attack != null else 0.0, attack.burn_seconds if attack != null else 0.0, check.ground, ended])
+	_expect(attack != null and is_equal_approx(attack.burn_damage_per_second, technique.burn_damage_per_second) and attack.burn_seconds > 0.0, "il colpo non dà la bruciatura", problems)
+	_expect(check.ground > 0, "niente fiamme a terra (o senza bruciatura)", problems)
+	_expect(ended > 0, "nessuna bruciatura arrivata sui nemici", problems)
+
+
+# Slancio (velocità di movimento) e Frenesia d'ali (velocità d'attacco).
+func _check_boost(check: Dictionary, notes: PackedStringArray, problems: PackedStringArray) -> void:
+	var technique: TechniqueData = check.tech
+	_expect(is_equal_approx(check.boost_on, technique.boost_multiplier), "il potenziamento non è partito (x%.2f)" % check.boost_on, problems)
+	_expect(check.boost_off, "il potenziamento non è finito", problems)
+	if technique.boost_stat == MonsterData.Stat.MOVE_SPEED:
+		var before: float = check.speed_before
+		var during: float = check.get("speed_during", 0.0)
+		var ratio: float = during / before if before > 0.0 else 0.0
+		notes.append("velocità da %.2f a %.2f unità al s (x%.2f, atteso x%.1f)" % [before, during, ratio, technique.boost_multiplier])
+		_expect(absf(ratio - technique.boost_multiplier) <= technique.boost_multiplier * 0.15, "la velocità è cambiata di x%.2f invece di x%.1f" % [ratio, technique.boost_multiplier], problems)
+	elif technique.boost_stat == MonsterData.Stat.ATTACK_SPEED:
+		var before_shots: int = check.shots_before
+		var during_shots: int = _count_shots(check.monster, check.time, check.time + technique.duration)
+		var ratio_shots: float = float(during_shots) / before_shots if before_shots > 0 else 0.0
+		notes.append("attacchi base in %.0f s: prima %d, durante %d (x%.2f, atteso fino a x%.1f)" % [technique.duration, before_shots, during_shots, ratio_shots, technique.boost_multiplier])
+		_expect(ratio_shots >= technique.boost_multiplier * 0.7, "la raffica non parte più spesso (x%.2f)" % ratio_shots, problems)
+
+
+func _check_trap(check: Dictionary, notes: PackedStringArray, problems: PackedStringArray) -> void:
+	var technique: TechniqueData = check.tech
+	var attack: AttackInfo = check.spring_attack
+	notes.append("tagliole a terra dopo il lancio: %d" % check.traps)
+	_expect(check.traps > 0 and check.areas.is_empty(), "la tagliola non è stata posata (o ha colpito subito)", problems)
+	if check.spring_time < 0.0:
+		_expect(false, "nessun nemico ha calpestato la tagliola in %.0f s" % technique.duration, problems)
+		return
+	notes.append("scattata dopo %.1f s su %d nemico; immobilizzato %.1f s: %s (a %.2f dal punto); sanguinamento %.1f al s per %.1f s" % [check.spring_time - check.time, check.spring_hits, attack.stun_seconds if attack != null else 0.0, "sì" if check.get("immobile", false) else "no", check.get("still_distance", INF), attack.bleed_damage_per_second if attack != null else 0.0, attack.bleed_seconds if attack != null else 0.0])
+	_expect(check.spring_hits == 1, "la tagliola ha preso %d nemici invece di 1" % check.spring_hits, problems)
+	_expect(attack != null and attack.single_target and is_equal_approx(attack.stun_seconds, technique.stun_seconds), "la tagliola non immobilizza", problems)
+	_expect(attack != null and attack.bleed_seconds > 0.0 and is_equal_approx(attack.bleed_damage_per_second, technique.bleed_damage_per_second), "la tagliola non fa sanguinare", problems)
+	_expect(check.get("immobile", false), "il nemico preso non è rimasto fermo", problems)
+
+
+func _report() -> void:
+	var problems: PackedStringArray = PackedStringArray()
+	for slot: int in _techniques.size():
+		var technique: TechniqueData = _techniques[slot]
+		match _status[slot]:
+			0, 1:
+				problems.append("%s: nessun lancio controllato." % technique.display_name)
+			3:
+				problems.append("%s: %s." % [technique.display_name, "; ".join(_last_problems[slot])])
+	var from_focus: int = 0
+	for check: Dictionary in _checks:
+		if check.from_queue and check.done and (check.problems as PackedStringArray).is_empty():
+			from_focus += 1
+	print("Dal Focus: %d tecniche in coda, %d partite e controllate senza problemi." % [_focus_queued, from_focus])
+	if focus_round_at > 0.0 and (_focus_queued == 0 or from_focus < _focus_queued):
+		problems.append("Focus: messe in coda %d tecniche, ne sono partite bene %d." % [_focus_queued, from_focus])
+	if problems.is_empty():
+		print("Tecniche delle linee: tutto come previsto (gruppo %d)." % (_group + 1))
+	else:
+		for problem: String in problems:
+			push_error(problem)
+
+
+# --- Aiuti ---------------------------------------------------------------------
+
+func _expect(ok: bool, failure: String, problems: PackedStringArray) -> void:
+	if not ok:
+		problems.append(failure)
+
+
+func _near(amount: float, expected: float) -> bool:
+	return absf(amount - expected) <= expected * DAMAGE_TOLERANCE + 0.01
+
+
+# Il moltiplicatore della statistica stat del mostro k allo stadio 1, senza
+# potenziamenti (solo la scala da 1 a 5).
+func _multiplier(k: int, stat: MonsterData.Stat) -> float:
+	var config: MonsterStatsConfig = squad.stats_config
+	if config == null:
+		return 1.0
+	return config.scale_multipliers[_monsters[k].stat_value(stat)]
+
+
+# Strada fatta dal mostro fra due momenti, divisa per il tempo: unità al
+# secondo di gioco.
+func _path_speed(monster: int, from_time: float, to_time: float) -> float:
+	var history: Array = _history[monster]
+	var length: float = 0.0
+	var previous: Variant = null
+	var first: float = INF
+	var last: float = -INF
+	for entry: Array in history:
+		if entry[0] < from_time or entry[0] > to_time:
+			continue
+		if previous != null:
+			length += (previous as Vector2).distance_to(entry[1])
+		previous = entry[1]
+		first = minf(first, entry[0])
+		last = maxf(last, entry[0])
+	return length / (last - first) if last > first else 0.0
+
+
+func _count_shots(monster: int, from_time: float, to_time: float) -> int:
+	var count: int = 0
+	for t: float in _shots[monster]:
+		if t >= from_time and t < to_time:
+			count += 1
+	return count
+
+
+func _update_label() -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	var marks: PackedStringArray = ["-", "...", "ok", "NO"]
+	for slot: int in _techniques.size():
+		var technique: TechniqueData = _techniques[slot]
+		var ready: String = "pronta" if slot >= _cooldowns.size() or _cooldowns[slot] <= 0.0 else "%.1f s" % _cooldowns[slot]
+		lines.append("%d  %s (%s) - %s - %s   %s" % [slot + 1, technique.display_name, _monsters[_owner_slots[slot]].display_name, EFFECT_NAMES[technique.effect], ready, marks[_status[slot]]])
+	lines.append("Tagliole a terra: %d   Nemici: %d" % [_trap_count, _enemy_count])
+	lines.append("")
+	lines.append("Lancio automatico: %s (P)   Tab: altro gruppo   1-6: lancia a mano   Spazio: Focus   WASD: muovi il domatore" % ("sì" if _auto else "no"))
+	_label.text = "\n".join(lines)

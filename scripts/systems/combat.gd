@@ -4,7 +4,8 @@ extends Node3D
 ## quando la squadra le lancia, e disegna a terra quelli che durano nel tempo.
 ## Tipi, debolezze, knockdown, classi e All-Out arriveranno nella fase 2.
 ##
-## Non tocca mai direttamente orda o domatore: chiede con dei segnali.
+## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
+## domanda all'orda: se un nemico è sopra una trappola (nearest_enemy_position).
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -17,6 +18,10 @@ signal shield_changed(active: bool)
 signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float)
 ## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
 signal tamer_heal_requested(fraction: float)
+## Quante trappole (tagliole) ci sono a terra adesso.
+signal traps_changed(count: int)
+## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
+signal trap_sprung(point: Vector2)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -31,6 +36,15 @@ const REACTION_FLASH_SECONDS: float = 0.45
 const MAX_REACTION_FLASHES: int = 12
 const REACTION_MARK_RADIUS: float = 0.7
 const CHAIN_WIDTH: float = 0.18
+## Una trappola che scatta afferra il nemico più vicino entro questo raggio
+## dal punto in cui è lui (un nemico solo).
+const TRAP_GRAB_RADIUS: float = 0.05
+## Raggio del segno disegnato al centro di una trappola.
+const TRAP_MARK_RADIUS: float = 0.25
+
+## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
+## restano a terra e non scattano.
+@export var horde: Horde
 
 @onready var _shapes: MeshInstance3D = %Shapes
 
@@ -77,6 +91,8 @@ var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_color: Color = Color.WHITE
+# Trappole a terra. Ogni voce: [centro, raggio, colpo, secondi rimasti, tecnica, colore].
+var _traps: Array = []
 
 
 func _ready() -> void:
@@ -87,6 +103,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_pulse += delta
 	_update_burns(sim_delta)
+	_update_traps(sim_delta)
 	var k: int = 0
 	while k < _flashes.size():
 		_flashes[k][5] -= delta
@@ -110,13 +127,18 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	var size: float = technique.radius
-	match technique.shape:
+	# Le senza mira che hanno un'area la fanno a cerchio attorno ad a (il mostro,
+	# o dove atterra, o il primo nemico del lampo).
+	var shape: TechniqueData.Shape = technique.shape
+	match shape:
 		TechniqueData.Shape.LINE:
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+		TechniqueData.Shape.NO_AIM:
+			shape = TechniqueData.Shape.CIRCLE
 	# La prima tecnica della raffica uscita dalla coda vale di più (Kitsune).
 	var damage_scale: float = 1.0
 	if from_queue and _burst_first_pending:
@@ -154,18 +176,50 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
 	attack.bleed_seconds = technique.bleed_seconds
 	attack.terror_seconds = technique.terror_seconds
+	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
+	attack.leaves_mark = technique.leaves_mark
+	attack.can_react = technique.leaves_mark
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
-		TechniqueData.Effect.DAMAGE_AND_BURN:
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape, BURN_TICK])
+			area_damage_requested.emit(shape, a, b, size, attack)
+		TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
+			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
+			# bruciatura a ogni scatto, perché la copia la eredita).
+			area_damage_requested.emit(shape, a, b, size, attack)
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
+			if technique.shape == TechniqueData.Shape.NO_AIM:
+				_flashes.append([shape, a, b, size, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
-			area_damage_requested.emit(technique.shape, a, b, size, attack)
+			area_damage_requested.emit(shape, a, b, size, attack)
+			if technique.shape == TechniqueData.Shape.NO_AIM:
+				_flashes.append([shape, a, b, size, technique.type.color, FLASH_SECONDS * 2.0])
+		TechniqueData.Effect.STAT_BOOST:
+			# Il potenziamento lo tiene la squadra: qui solo un lampo attorno al mostro.
+			_flashes.append([TechniqueData.Shape.CIRCLE, origin, origin, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
+		TechniqueData.Effect.CHAIN:
+			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
+			attack.single_target = true
+			attack.chain_jumps = technique.chain_jumps
+			attack.chain_range = technique.chain_range
+			if a != origin:
+				_flashes.append([TechniqueData.Shape.LINE, origin, a, CHAIN_WIDTH * 1.5, technique.type.color, REACTION_FLASH_SECONDS])
+			area_damage_requested.emit(shape, a, b, size, attack)
+		TechniqueData.Effect.TRAP:
+			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
+			attack.single_target = true
+			attack.stun_seconds = technique.stun_seconds
+			_traps.append([a, size, attack, technique.duration, technique, technique.type.color])
+			# Oltre il massimo sparisce la più vecchia di questa tecnica.
+			var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
+			if technique.max_active > 0 and mine.size() > technique.max_active:
+				_traps.erase(mine[0])
+			if horde == null:
+				push_warning("Trappola senza orda collegata al combattimento: non scatterà.")
+			traps_changed.emit(_traps.size())
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			# Senza mira: cura il domatore e scotta chi gli sta attorno.
 			tamer_heal_requested.emit(technique.heal_fraction)
@@ -209,6 +263,13 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
 		sting_seconds = BURN_TICK
 	_burns.append([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds])
+
+
+## Da collegare al segnale chain_struck dell'orda: si vedono i salti del lampo.
+func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
+	var color: Color = attack_type.color if attack_type != null else Color.WHITE
+	for k: int in range(0, links.size() - 1, 2):
+		_flashes.append([TechniqueData.Shape.LINE, links[k], links[k + 1], CHAIN_WIDTH * 1.5, color, REACTION_FLASH_SECONDS])
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
@@ -284,6 +345,28 @@ func _update_burns(sim_delta: float) -> void:
 			k += 1
 
 
+# Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
+# scatta su di lui (un nemico solo) e sparisce.
+func _update_traps(sim_delta: float) -> void:
+	var before: int = _traps.size()
+	var k: int = 0
+	while k < _traps.size():
+		var trap: Array = _traps[k]
+		trap[3] -= sim_delta
+		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
+		if victim.is_finite():
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, trap[2])
+			_flashes.append([TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], FLASH_SECONDS * 2.0])
+			_traps.remove_at(k)
+			trap_sprung.emit(victim)
+		elif trap[3] <= 0.0:
+			_traps.remove_at(k)
+		else:
+			k += 1
+	if _traps.size() != before:
+		traps_changed.emit(_traps.size())
+
+
 func _draw() -> void:
 	_mesh.clear_surfaces()
 	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
@@ -302,6 +385,10 @@ func _draw() -> void:
 			GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
 		else:
 			GroundShapes.circle(_mesh, burn[0], burn[2], (burn[6] as TypeData).color, 0.3 + 0.2 * wave, 1.0)
+	for trap: Array in _traps:
+		# Un anello del raggio in cui scatta, e un segno pieno al centro.
+		GroundShapes.ring(_mesh, trap[0], trap[1], trap[5])
+		GroundShapes.circle(_mesh, trap[0], TRAP_MARK_RADIUS, trap[5], 0.9, 1.0)
 	if _decoy_left > 0.0:
 		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
 		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)

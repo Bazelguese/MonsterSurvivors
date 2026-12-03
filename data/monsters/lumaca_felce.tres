@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="tech_2"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -25,7 +27,7 @@ display_name = "Germolo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 6
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]

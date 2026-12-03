@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="tech_2"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -25,7 +27,7 @@ display_name = "Scintillo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 5
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]

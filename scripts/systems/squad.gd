@@ -51,6 +51,9 @@ signal base_damages_changed(damages: PackedFloat32Array)
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
 signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool)
+## Un potenziamento a tempo (Slancio, Frenesia d'ali) è cambiato: la statistica
+## stat del mostro monster ora vale multiplier volte tanto (1 = finito).
+signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -147,6 +150,9 @@ var _hold_position: PackedVector2Array = PackedVector2Array()
 var _dashing: PackedByteArray = PackedByteArray()
 var _dash_target: PackedVector2Array = PackedVector2Array()
 var _dash_speed: PackedFloat32Array = PackedFloat32Array()
+# Potenziamenti a tempo delle tecniche STAT_BOOST. Ogni voce: [mostro, slot
+# della tecnica, statistica, moltiplicatore, secondi di gioco rimasti].
+var _boosts: Array = []
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -228,7 +234,8 @@ func _setup() -> void:
 		_views.append(_build_view(data))
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		_apply_sprite(i)
-		for technique: TechniqueData in data.techniques:
+		# Per i mostri con gli stadi, le tecniche degli stadi raggiunti.
+		for technique: TechniqueData in data.techniques_at(_stage[i]):
 			# Copie per questa run: le carte di level-up cambiano la base senza
 			# toccare il file della tecnica; quella in campo ha anche le statistiche.
 			_technique_bases.append(technique.duplicate() as TechniqueData)
@@ -258,6 +265,7 @@ func _process(delta: float) -> void:
 		_place_all()
 	var sim_delta: float = delta * _sim_speed
 	_update_cooldowns(sim_delta)
+	_update_boosts(sim_delta)
 	_update_queue(sim_delta)
 	if _gather_left > 0.0:
 		_gather_left -= sim_delta
@@ -869,21 +877,90 @@ func _update_queue(sim_delta: float) -> void:
 
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
+# Le senza mira partono dal mostro (a = b = dov'è), tranne lo scatto verso il
+# domatore (a = b = dove atterra) e il lampo a catena (a = b = il primo nemico).
 func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
-	if technique.effect == TechniqueData.Effect.DASH:
-		# Resta "tenuto" ancora un attimo: il tempo di percorrere la linea.
-		_held[monster] = 1
-		_dashing[monster] = 1
-		_dash_target[monster] = b
-		_dash_speed[monster] = technique.dash_speed
-	else:
-		_held[monster] = 0
+	var origin: Vector2 = _hold_position[monster]
+	if technique.shape == TechniqueData.Shape.NO_AIM:
+		a = origin
+		b = origin
+	_held[monster] = 0
+	match technique.effect:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+			_start_dash(monster, b, technique.dash_speed)
+		TechniqueData.Effect.DASH_TO_TAMER:
+			# Atterra vicino al domatore, dalla parte in cui è il mostro.
+			var side: Vector2 = origin - _tamer_pos
+			side = side.normalized() if side.length_squared() > 0.0001 else Vector2.UP
+			a = _tamer_pos + side * technique.dash_land_distance
+			b = a
+			_start_dash(monster, a, technique.dash_speed)
+		TechniqueData.Effect.CHAIN:
+			if horde != null:
+				var first: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range)
+				if first.is_finite():
+					a = first
+					b = first
+		TechniqueData.Effect.STAT_BOOST:
+			_start_boost(monster, slot, technique)
 	_start_cooldown(slot)
 	if anim_config != null:
 		_pop_left[monster] = anim_config.attack_pop_seconds
-	technique_launched.emit(slot, technique, _hold_position[monster], a, b, from_queue)
+	technique_launched.emit(slot, technique, origin, a, b, from_queue)
+
+
+# Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a
+# target (nel mondo) alla velocità data.
+func _start_dash(monster: int, target: Vector2, speed: float) -> void:
+	_held[monster] = 1
+	_dashing[monster] = 1
+	_dash_target[monster] = target
+	_dash_speed[monster] = speed
+
+
+# Potenziamento a tempo: la statistica della tecnica vale di più per duration
+# secondi di gioco. Rilanciata mentre dura, riparte da capo (non si somma a sé
+# stessa). Passa da _stat_multiplier, quindi si somma a livelli ed evoluzione.
+func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
+	var renewed: bool = false
+	for boost: Array in _boosts:
+		if boost[1] == slot:
+			boost[3] = technique.boost_multiplier
+			boost[4] = technique.duration
+			renewed = true
+	if not renewed:
+		_boosts.append([monster, slot, technique.boost_stat, technique.boost_multiplier, technique.duration])
+		if technique.boost_stat == MonsterData.Stat.ATTACK_SPEED:
+			# L'attesa per il prossimo attacco base si accorcia subito.
+			_attack_timer[monster] /= maxf(technique.boost_multiplier, 0.01)
+	_refresh_monster(monster)
+	boost_changed.emit(monster, technique.boost_stat, _boost_multiplier(monster, technique.boost_stat))
+
+
+# I potenziamenti scorrono col tempo di gioco; finiti, il mostro torna com'era.
+func _update_boosts(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _boosts.size():
+		var boost: Array = _boosts[k]
+		boost[4] -= sim_delta
+		if boost[4] > 0.0:
+			k += 1
+			continue
+		_boosts.remove_at(k)
+		_refresh_monster(boost[0])
+		boost_changed.emit(boost[0], boost[2], _boost_multiplier(boost[0], boost[2]))
+
+
+# Quanto vale in più adesso la statistica stat del mostro per i potenziamenti
+# a tempo (1 = nessuno).
+func _boost_multiplier(monster: int, stat: MonsterData.Stat) -> float:
+	var multiplier: float = 1.0
+	for boost: Array in _boosts:
+		if boost[0] == monster and boost[2] == stat:
+			multiplier *= boost[3]
+	return multiplier
 
 
 # Fa partire la ricarica di una tecnica appena lanciata.
@@ -896,7 +973,8 @@ func _start_cooldown(slot: int) -> void:
 
 # Il moltiplicatore corrente della statistica stat del mostro monster (1 = media).
 # È l'unico posto dove le statistiche diventano numeri: tutto il resto passa
-# di qui. Oggi conta solo il valore di partenza sulla scala da 1 a 5.
+# di qui. Oggi contano il valore di partenza sulla scala da 1 a 5 e i
+# potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
 # Qui si aggiungeranno:
 # - passo 21, la crescita per livello: ogni livello oltre il primo moltiplica
 #   per (1 + growth_main_per_level) le due statistiche del profilo
@@ -905,10 +983,12 @@ func _start_cooldown(slot: int) -> void:
 #   moltiplica per (1 + evolution_jump).
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
-	if stats_config == null:
-		return 1.0
-	var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
-	var multiplier: float = stats_config.scale_multipliers[value]
+	var multiplier: float = 1.0
+	if stats_config != null:
+		var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
+		multiplier = stats_config.scale_multipliers[value]
+	if not _boosts.is_empty():
+		multiplier *= _boost_multiplier(monster, stat)
 	return multiplier
 
 
@@ -925,8 +1005,9 @@ func _refresh_monster(monster: int) -> void:
 # La tecnica in campo = la base (file + carte) per le statistiche del suo
 # mostro. Potenza: danno e danno nel tempo. Ricarica: la ricarica si divide
 # (più alta = torna prima). Portata: gittata. Area: raggio, larghezza e
-# apertura. Velocità di movimento: la velocità degli scatti.
-# Le altre voci (durata, spinta, cura...) restano quelle della base.
+# apertura (e il raggio delle trappole). Portata: anche quanto lontano salta
+# il lampo a catena. Velocità di movimento: la velocità degli scatti.
+# Le altre voci (durata, spinta, cura, potenziamenti...) restano quelle della base.
 func _refresh_technique(slot: int) -> void:
 	var monster: int = _technique_owner[slot]
 	var base: TechniqueData = _technique_bases[slot]
@@ -943,6 +1024,7 @@ func _refresh_technique(slot: int) -> void:
 	live.width = base.width * area
 	live.angle_degrees = _scaled_angle(base.angle_degrees, area)
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
+	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 
 
 # Il danno dell'attacco base del mostro i, con la Potenza.

@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -25,7 +27,7 @@ display_name = "Voltino"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 3
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
