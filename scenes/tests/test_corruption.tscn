@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/corruption_test.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/roster.tres" id="3"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="4"]
+[ext_resource type="Resource" path="res://data/config/camera.tres" id="5"]
+[ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="6"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="7"]
+[ext_resource type="Shader" path="res://shaders/enemy_disc.gdshader" id="8"]
+[ext_resource type="Shader" path="res://shaders/enemy_shadow.gdshader" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="13"]
+
+[node name="TestCorruption" type="Node3D"]
+script = ExtResource("1")
+corruption = ExtResource("2")
+roster = ExtResource("3")
+type_chart = ExtResource("4")
+camera_config = ExtResource("5")
+anim_config = ExtResource("6")
+shade_config = ExtResource("7")
+enemy_shader = ExtResource("8")
+shadow_shader = ExtResource("9")
+monster_scene = ExtResource("10")
+
+[node name="Arena" parent="." instance=ExtResource("11")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("12")]
+
+[node name="Sparkles" parent="." instance=ExtResource("13")]
