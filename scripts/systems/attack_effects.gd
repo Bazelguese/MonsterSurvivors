@@ -22,6 +22,9 @@ const STRIDE: int = 16
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
 @export var camera_config: CameraConfig
+## Acceso: questo nodo disegna solo il fantasma della mira (l'effetto della
+## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
+@export var ghost: bool = false
 
 var _sheets: Array[VfxSheet] = []
 # Per ogni foglio, il suo posto in _sheets.
@@ -47,6 +50,12 @@ var _up: Vector3 = Vector3.UP
 var _nearer_per_unit: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+# Fantasma: la tecnica mirata e dove, e da quanto gira la ripetizione.
+var _ghost_technique: TechniqueData = null
+var _ghost_a: Vector2 = Vector2.ZERO
+var _ghost_b: Vector2 = Vector2.ZERO
+var _ghost_age: float = 0.0
+var _ghost_wait: float = 0.0
 
 
 func _ready() -> void:
@@ -91,7 +100,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var sim_delta: float = delta * _sim_speed
+	# Il fantasma gira a tempo reale, come tutta l'anteprima.
+	var sim_delta: float = delta if ghost else delta * _sim_speed
+	if ghost:
+		_update_ghost(delta)
 	var i: int = 0
 	while i < _active:
 		_age[i] += sim_delta
@@ -282,9 +294,50 @@ func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	return true
 
 
+## Da collegare al segnale aim_technique_changed della mira (solo sul nodo
+## del fantasma): technique = null quando non si mira niente.
+func on_aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
+	if not ghost:
+		return
+	var restart: bool = technique != _ghost_technique
+	_ghost_technique = technique
+	_ghost_a = a
+	_ghost_b = b
+	clear()
+	if technique == null:
+		return
+	if restart:
+		_ghost_age = 0.0
+		_ghost_wait = 0.0
+	if _ghost_wait > 0.0:
+		return
+	# Spostato il cursore: lo stesso punto dell'animazione, nel posto nuovo.
+	on_technique_launched(-1, technique, a, a, b, true)
+	for k: int in _active:
+		_age[k] += _ghost_age
+
+
 ## Toglie subito tutti gli effetti in corso (serve alla galleria di prova).
 func clear() -> void:
 	_active = 0
+
+
+# Il fantasma si ripete: finita l'animazione, una pausa e si ricomincia.
+func _update_ghost(delta: float) -> void:
+	if _ghost_technique == null:
+		return
+	if _ghost_wait > 0.0:
+		_ghost_wait -= delta
+		if _ghost_wait <= 0.0:
+			_ghost_wait = 0.0
+			_ghost_age = 0.0
+			on_technique_launched(-1, _ghost_technique, _ghost_a, _ghost_a, _ghost_b, true)
+		return
+	_ghost_age += delta
+	if _ghost_age >= config.ghost_max_seconds:
+		clear()
+	if _active == 0:
+		_ghost_wait = maxf(config.ghost_pause_seconds, 0.001)
 
 
 # Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel
@@ -419,6 +472,13 @@ func _write(k: int) -> void:
 	buffer[b + 11] = center.z
 	buffer[b + 12] = _frame(sheet, _age[k], _duration[k])
 	buffer[b + 13] = float(_row[k])
-	buffer[b + 14] = 1.0
+	buffer[b + 14] = config.ghost_visibility if ghost else 1.0
 	buffer[b + 15] = nearer
 	_buffers[s] = buffer
+
+
+## Da collegare al segnale tilt_changed della camera: gli effetti in piedi
+## restano rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_nearer_per_unit = 1.0 / tan(deg_to_rad(tilt_degrees))

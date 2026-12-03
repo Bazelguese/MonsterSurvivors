@@ -124,6 +124,7 @@ var _dash_speed: PackedFloat32Array = PackedFloat32Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+var _camera_tilt: float = -1.0  # inclinazione della camera; -1 = quella della vista classica
 
 # Forme delle zone, ricevute dal sistema delle zone.
 var _is_set_up: bool = false
@@ -266,6 +267,19 @@ func _process(delta: float) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale tilt_changed della camera: gli sprite dei mostri
+## restano rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_camera_tilt = tilt_degrees
+	for sprite: Sprite3D in _view_sprites:
+		sprite.rotation.x = deg_to_rad(-tilt_degrees)
+
+
+# L'inclinazione della camera in questo momento (prima del primo segnale, quella classica).
+func _current_tilt() -> float:
+	return _camera_tilt if _camera_tilt >= 0.0 else camera_config.tilt_degrees
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.
@@ -603,7 +617,8 @@ func _update_cooldowns(sim_delta: float) -> void:
 
 # A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
 func _update_queue(sim_delta: float) -> void:
-	if _focus_active or _queue_slots.is_empty():
+	# A gioco fermo (cut-in, level-up) la coda aspetta.
+	if _focus_active or _queue_slots.is_empty() or sim_delta <= 0.0:
 		return
 	_launch_timer -= sim_delta
 	if _launch_timer > 0.0:
@@ -777,7 +792,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	_lean[i] = move_toward(_lean[i], target_lean, sim_delta / anim_config.move_blend_seconds * anim_config.run_lean)
 	var lean: float = _lean[i] + signf(_lunge_dir[i].x) * strike * anim_config.attack_lean \
 			+ cos(TAU * _breath_time[i]) * anim_config.idle_sway * (1.0 - blend) * (1.0 - charge)
-	sprite.rotation = Vector3(deg_to_rad(-camera_config.tilt_degrees), 0.0, -atan(lean))
+	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), 0.0, -atan(lean))
 
 
 # Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del
@@ -798,7 +813,7 @@ func _build_view(data: MonsterData) -> Node3D:
 		sprite.texture = data.sprite
 		sprite.offset = Vector2(0.0, data.sprite.get_height() * 0.5)
 		sprite.pixel_size = data.sprite_size / data.sprite.get_height() / data.radius
-		sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+		sprite.rotation_degrees = Vector3(-_current_tilt(), 0.0, 0.0)
 		sprite.visible = true
 		body.visible = false
 		ring.position.y = RING_GROUND_HEIGHT

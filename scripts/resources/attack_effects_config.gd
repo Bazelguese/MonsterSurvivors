@@ -87,3 +87,14 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+
+@export_group("Fantasma della mira")
+## Il fantasma: mentre si mira una tecnica in Focus, il suo effetto si ripete
+## dentro l'area, mezzo trasparente. Quanto si vede (1 = tutto; sotto 1 i
+## pixel cadono via a scacchi).
+@export_range(0.05, 1.0, 0.05) var ghost_visibility: float = 0.5
+## Pausa tra una ripetizione e l'altra, in secondi veri.
+@export_range(0.0, 3.0, 0.05) var ghost_pause_seconds: float = 0.0
+## Una ripetizione dura al massimo tanti secondi veri (per gli effetti che
+## restano a lungo, come esche e scudi).
+@export_range(0.2, 10.0, 0.05) var ghost_max_seconds: float = 1.5

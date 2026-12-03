@@ -31,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://scenes/level_up_screen.tscn" id="43"]
 
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 [node name="TestWaves" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -75,6 +76,11 @@ horde = NodePath("../Horde")
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
+ghost = true
+
+[node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -199,3 +205,22 @@ horde = NodePath("../Horde")
 [connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
 [connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
 [connection signal="monster_stepped" from="Squad" to="AttackEffects" method="on_monster_stepped"]
+[connection signal="spotlight_changed" from="TechniqueWheel" to="CameraRig" method="on_spotlight_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="CameraRig" method="on_monster_positions_changed"]
+[connection signal="techniques_ready" from="Squad" to="CameraRig" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="CameraRig" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="CameraRig" method="on_technique_queue_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Projectiles" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="aim_technique_changed" from="AimPreview" to="AimGhost" method="on_aim_technique_changed"]
+[connection signal="position_changed" from="Tamer" to="AimGhost" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AimGhost" method="on_camera_tilt_changed"]
+[connection signal="aim_marks_changed" from="Horde" to="AimPreview" method="on_aim_marks_changed"]
+[connection signal="techniques_ready" from="Squad" to="FocusCutIn" method="on_techniques_ready"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusCutIn" method="on_technique_queue_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="FocusCutIn" method="on_cut_in_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="TimeSystem" method="on_technique_queue_changed"]

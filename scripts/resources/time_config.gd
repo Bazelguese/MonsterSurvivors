@@ -18,3 +18,8 @@ extends Resource
 @export var focus_cost_per_technique: float = 0.0
 ## Focus ricaricato da ogni knockdown di un nemico comune.
 @export var focus_per_knockdown: float = 0.0
+
+@export_group("Raffica")
+## Dopo la raffica (coda vuota), quanti secondi veri prima che il Focus si
+## possa riaprire: il tempo che la camera torni alla vista classica.
+@export_range(0.0, 5.0, 0.05) var focus_reopen_delay: float = 0.0

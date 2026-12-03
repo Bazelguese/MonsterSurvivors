@@ -115,3 +115,12 @@ func _place_label(label: Label3D, at: Vector2, tilt_degrees: Vector3) -> void:
 # Da punto piatto (x, z) a punto 3D appena sopra il pavimento.
 func _lift(p: Vector2) -> Vector3:
 	return Vector3(p.x, DEBUG_HEIGHT, p.y)
+
+
+## Da collegare al segnale tilt_changed della camera: le etichette di prova
+## restano leggibili anche quando in Focus la camera si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	if not is_node_ready():
+		return
+	for label: Label3D in [_around_label, _field_label, _perimeter_label]:
+		label.rotation_degrees = Vector3(-tilt_degrees, 0.0, 0.0)

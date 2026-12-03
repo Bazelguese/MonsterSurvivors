@@ -25,3 +25,4 @@
 [connection signal="focus_amount_changed" from="TimeSystem" to="DebugOverlay" method="on_focus_amount_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
