@@ -8,8 +8,14 @@ extends Resource
 @export var max_hp: float = 0.0
 ## Velocità in unità al secondo.
 @export var move_speed: float = 0.0
-## Danno al secondo inflitto al domatore mentre lo tocca.
-@export var contact_damage_per_second: float = 0.0
+## Arrivato a toccare il domatore, il nemico si ferma e lo colpisce.
+## Danno di ogni colpo.
+@export var attack_damage: float = 0.0
+## Secondi di gioco tra un colpo e il successivo.
+@export var attack_interval: float = 0.0
+## Secondi di gioco tra l'arrivo e il primo colpo. Se smette di toccare il
+## domatore, al prossimo arrivo aspetta di nuovo.
+@export var attack_windup: float = 0.0
 ## Raggio in unità: vale sia per il disegno sia per le collisioni.
 @export var radius: float = 0.0
 @export var color: Color = Color.WHITE

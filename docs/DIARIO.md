@@ -713,6 +713,35 @@ Decisioni di Davide per la fase 2:
 - Nomi cercati sul web: nessun mostro con questi nomi trovato, ricerca non esaustiva.
 - Aperto: la bruciatura e diverse tecniche e passive chiedono codice nuovo (scatto con scia, balzo, stato "in fiamme", raffica con posizione in coda); le altre 7 linee.
 
+## 2026-12-02 — Sprite animati dal codice: mostri della squadra
+
+- Chiesto da Davide: animare gli sprite. Deciso con lui: il disegno resta uno solo e lo muove il codice (niente fotogrammi disegnati per ora); vale per mostri e nemici; quattro movimenti (respiro da fermo, molleggio in cammino, scatto all'attacco, reazione al colpo). I mostri della squadra non vengono colpiti, quindi per loro la reazione al colpo non c'è.
+- Fatto, per i mostri della squadra: da fermi respirano (si allungano e si stringono appena, con i piedi a terra), in cammino saltellano a ogni tratto di strada (più in fretta se vanno più veloci), all'attacco base e al lancio di una tecnica si gonfiano per un istante. Tutto in secondi di gioco: in Focus rallenta. I numeri sono in `data/config/sprite_anim.tres` (`SpriteAnimConfig`), segnaposto. I mostri senza sprite (sfera) restano fermi.
+- Scena di prova: quella degli sprite che c'era già, `scenes/tests/test_sprites.tscn` (non ne ho fatta una nuova).
+- Verificato da riga di comando con Godot 4.7: nessun errore di script in `main`, `test_sprites`, `test_squad`, `test_gate`. Con immagini vere di `test_sprites`: l'Ondina saltella mentre gira attorno al domatore e si gonfia nel frame in cui spara. Non ho rifatto le altre prove delle fasi 1 e 2.
+- Riferimento indicato da Davide per i nemici: *Batomon Showdown* (berrymint). Dal trailer su Steam, guardato fotogramma per fotogramma: un solo disegno per mostro, fermo al suo posto; chi attacca fa partire una scia verso il bersaglio; chi è colpito diventa una sagoma bianca per un istante, con un cerchio d'impatto, scintille colorate e il numero del danno che salta fuori.
+- Aperto: nemici dell'orda (respiro, molleggio, lampo bianco quando colpiti). Davide: "i nemici devono attaccare una volta arrivati, niente scatto, qualcosa come Batomon": da chiarire con lui se è solo un effetto visivo o se cambia la regola del danno, che oggi è continuo mentre toccano il domatore (`contact_damage_per_second`).
+- Ambiente: creato l'ambiente cloud "MonsterSurvivors" (rete: Godot, Steam, itch.io). Godot va riscaricato a ogni sessione: non c'è ancora uno script di avvio.
+
+## 2026-12-02 — Sprite animati dal codice: nemici dell'orda e colpi singoli
+
+- Fatto, nemici con sprite: da fermi respirano (ognuno con un ritardo diverso), in cammino saltellano, colpiti si schiacciano per un istante. Lo fa lo shader dell'orda (`shaders/enemy_disc.gdshader`): nessun nodo in più, l'orda gli manda un solo numero per nemico. Il saltello segue la strada fatta verso il domatore, il respiro i secondi di gioco: in Focus rallentano.
+- Fatto, tutti i nemici (anche i dischi senza sprite): lampo bianco quando prendono un colpo, che sfuma in 0,14 secondi di gioco.
+- Deciso da Davide: i nemici arrivati al domatore danno colpi singoli veri, non più danno continuo. `EnemyData`: `attack_damage`, `attack_interval`, `attack_windup` al posto di `contact_damage_per_second`. Chi colpisce si gonfia per un istante (solo i nemici con sprite), il domatore lampeggia di rosso. Scritto in `DESIGN.md`, in fondo.
+- Verificato da riga di comando: nessun errore di script in `main`, `test_sprites`, `test_gate`, `test_contact`, `test_knockdown`, `test_run`. In `test_contact` a 60 fps fissi il domatore perde 2 HP per colpo, e ogni nemico colpisce ogni 61 frame circa. Con immagini vere: lampo bianco sui nemici colpiti, lampo rosso sul domatore, saltello diverso da nemico a nemico (controllato colorando per prova i nemici in base al saltello).
+- Non verificato: i 60 fps con 300 nemici. Qui Godot gira senza scheda video vera, quindi il numero non vuol dire niente: va guardato sul PC di Davide con `scenes/tests/test_gate.tscn`.
+- Limiti: i dischi senza sprite non respirano, non saltellano e non si gonfiano; quando un nemico muore, un altro può fare un piccolo scatto nel respiro (prende il suo posto in memoria).
+- Aperto: scintille colorate e numeri del danno.
+
+## 2026-12-02 — Scintille e numeri del danno
+
+- Fatto, scelto da Davide tra gli effetti visti in *Batomon Showdown*: sistema nuovo `HitEffects` (`scripts/systems/hit_effects.gd`, scena `scenes/hit_effects.tscn`). A ogni colpo su un nemico: scintille del colore dell'elemento del colpo (bianche se non ne ha) e il numero del danno, che salta fuori grande, sale e sfuma; sulla debolezza il numero è più grande. Lo stesso, in rosso, quando è il domatore a prendere il colpo. Solo disegno: non cambia il gioco.
+- Come: l'orda ha un segnale nuovo, `enemies_hit`, che una volta per frame dice dove, quanto e di che colore sono stati i colpi (al massimo 40 per frame, `hit_reports_per_frame` in `data/config/horde.tres`). Le scintille sono un pool di 600 righe di dati disegnate da un solo MultiMesh; i numeri sono 40 etichette create all'avvio e riusate a giro, al massimo 8 nuove per frame. Numeri in `data/config/hit_effects.tres`, segnaposto.
+- Collegato in `main.tscn`, `test_sprites.tscn` e `test_contact.tscn`. Nelle altre scene di prova non c'è.
+- Verificato da riga di comando: nessun errore di script in `main`, `test_sprites`, `test_gate`, `test_contact`, `test_knockdown`, `test_run`, `test_reactions`. Con tre colpi finti e immagini vere: 12 scintille attive che spariscono entro 0,4 secondi; numeri 4, 13 e 30 nei tre colori, il terzo (debolezza) più grande.
+- Non verificato: fps sul PC di Davide con tanti colpi insieme. Il danno nel tempo (bruciatura) non fa né numeri né lampo.
+- Aperto: da guardare con Davide grandezza e durata di tutto; i numeri coprono le scintille; un cerchio d'impatto non è stato chiesto.
+
 ## 2026-12-02 — Colori annullati; lo script toglie solo lo sfondo
 
 - Deciso da Davide: annullati i ritocchi di colore fatti dallo script (si valutano più avanti); lo script deve solo togliere ogni traccia dello sfondo. Tolti i cambi di colore da `tools/sprite_retouch.json`: gli sprite hanno di nuovo i colori originali (controllato pixel per pixel).

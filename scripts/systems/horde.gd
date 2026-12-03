@@ -22,6 +22,10 @@ signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int,
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
+## Dei nemici hanno preso un colpo in questo frame (al massimo
+## hit_reports_per_frame): dove sono (x = X, y = Z), quanto danno, il colore
+## dell'elemento del colpo (bianco se non ne ha) e se era la loro debolezza (1).
+signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Dove sono i nemici rispetto al domatore, a ogni frame: il più vicino a lui
 ## quanti ce ne sono verso ogni lato dello schermo
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
@@ -80,6 +84,13 @@ const MAX_SPRITE_LAYERS: int = 31
 ## Gli sprite guardano verso dove va il nemico: la direzione cambia solo se si
 ## muove in orizzontale più veloce di così (unità al secondo).
 const FACING_MIN_SPEED: float = 0.1
+## Animazione: lo shader riceve lampo e cammino in un numero solo. La parte
+## intera contiene il lampo e il gonfiarsi di chi colpisce (ognuno in
+## FLASH_STEPS gradini, il secondo moltiplicato per POP_SHIFT), i decimali
+## sono il cammino.
+const FLASH_STEPS: float = 15.0
+const POP_SHIFT: float = 16.0
+const MOVE_BLEND_MAX: float = 0.99
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -90,6 +101,8 @@ const FACING_MIN_SPEED: float = 0.1
 @export var type_chart: TypeChart
 ## Le regole del knockdown.
 @export var combat_config: CombatConfig
+## Come si muovono gli sprite (respiro, molleggio, lampo). Senza, restano fermi.
+@export var anim_config: SpriteAnimConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
@@ -104,11 +117,19 @@ var _type: PackedInt32Array = PackedInt32Array()
 var _state: PackedByteArray = PackedByteArray()
 var _speed: PackedFloat32Array = PackedFloat32Array()
 var _radius: PackedFloat32Array = PackedFloat32Array()
-var _contact_dps: PackedFloat32Array = PackedFloat32Array()
+# Colpi al domatore: danno, secondi tra due colpi, attesa prima del primo,
+# secondi che mancano al prossimo, e quanto resta del gonfiarsi di chi ha colpito.
+var _attack_damage: PackedFloat32Array = PackedFloat32Array()
+var _attack_interval: PackedFloat32Array = PackedFloat32Array()
+var _attack_windup: PackedFloat32Array = PackedFloat32Array()
+var _attack_timer: PackedFloat32Array = PackedFloat32Array()
+var _pop_left: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
 var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
 var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
+var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di lampo bianco che restano
+var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
@@ -174,6 +195,12 @@ var _aim_reaction_count: int = -1
 # nemico c'è la somma dei bit dei tipi a cui è debole. Così, colpo per colpo,
 # basta un confronto tra numeri.
 var _type_bit: Dictionary = {}
+var _bit_color: Dictionary = {}  # dal bit di un elemento al suo colore
+# I colpi di questo frame, da comunicare tutti insieme.
+var _hit_positions: PackedVector2Array = PackedVector2Array()
+var _hit_amounts: PackedFloat32Array = PackedFloat32Array()
+var _hit_colors: PackedColorArray = PackedColorArray()
+var _hit_weak: PackedByteArray = PackedByteArray()
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -209,6 +236,10 @@ var _density_left: float = 0.0
 var _density_count: PackedInt32Array = PackedInt32Array()
 var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
+var _material: ShaderMaterial
+var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
+var _flash_seconds: float = 0.0
+var _pop_seconds: float = 0.0
 
 
 func _ready() -> void:
@@ -219,11 +250,17 @@ func _ready() -> void:
 	_state.resize(config.capacity)
 	_speed.resize(config.capacity)
 	_radius.resize(config.capacity)
-	_contact_dps.resize(config.capacity)
+	_attack_damage.resize(config.capacity)
+	_attack_interval.resize(config.capacity)
+	_attack_windup.resize(config.capacity)
+	_attack_timer.resize(config.capacity)
+	_pop_left.resize(config.capacity)
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
 	_facing_right.resize(config.capacity)
+	_flash_left.resize(config.capacity)
+	_move_blend.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_stun_left.resize(config.capacity)
@@ -241,6 +278,7 @@ func _ready() -> void:
 	var element_colors: PackedColorArray = PackedColorArray([Color.BLACK])
 	for k: int in elements.size():
 		_type_bit[elements[k]] = 1 << k
+		_bit_color[1 << k] = elements[k].color
 		_type_index[elements[k]] = k + 1
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
@@ -307,6 +345,17 @@ func _ready() -> void:
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
+	_material = material
+	if anim_config != null:
+		_flash_seconds = anim_config.hit_flash_seconds
+		_pop_seconds = anim_config.attack_pop_seconds
+		material.set_shader_parameter(&"attack_pop_amount", anim_config.attack_pop_amount)
+		material.set_shader_parameter(&"breath_amount", anim_config.breath_amount)
+		material.set_shader_parameter(&"breath_seconds", anim_config.breath_seconds)
+		material.set_shader_parameter(&"hop_length", anim_config.hop_length)
+		material.set_shader_parameter(&"hop_height", anim_config.hop_height)
+		material.set_shader_parameter(&"hop_stretch", anim_config.hop_stretch)
+		material.set_shader_parameter(&"hit_squash", anim_config.hit_squash)
 	# Gli sprite dei nemici vanno allo shader tutti insieme, in una pila di immagini.
 	if not sprite_images.is_empty():
 		var stack: Texture2DArray = Texture2DArray.new()
@@ -377,13 +426,19 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
 		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
+		_flash_left[i] = 0.0
+		_move_blend[i] = 0.0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
 		_radius[i] = data.radius
-		_contact_dps[i] = data.contact_damage_per_second
+		_attack_damage[i] = data.attack_damage
+		_attack_interval[i] = data.attack_interval
+		_attack_windup[i] = data.attack_windup
+		_attack_timer[i] = data.attack_windup
+		_pop_left[i] = 0.0
 		_write_look(i)
 		_count += 1
 	enemy_count_changed.emit(_count)
@@ -493,6 +548,12 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	if _status[i] & STATUS_VULNERABLE != 0:
 		damage *= 1.0 + _vuln_bonus[i]
 	_hp[i] -= damage
+	_flash_left[i] = _flash_seconds
+	if _hit_positions.size() < config.hit_reports_per_frame:
+		_hit_positions.append(_pos[i])
+		_hit_amounts.append(damage)
+		_hit_colors.append(_bit_color.get(attack_bit, Color.WHITE))
+		_hit_weak.append(1 if weak else 0)
 	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
 		_dead_pending += 1
@@ -989,6 +1050,12 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed_resist: int = 0
 	var aimed_react: int = 0
 	var aim_row: int = _aim_mark
+	_anim_time += sim_delta
+	_material.set_shader_parameter(&"anim_time", _anim_time)
+	_material.set_shader_parameter(&"tamer_position", target)
+	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
+	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
+	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0
 	for i: int in _count:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
@@ -1007,7 +1074,15 @@ func _update_enemies(sim_delta: float) -> void:
 			dist_sq = contact * contact
 		var reach: float = contact + CONTACT_TOLERANCE
 		if dist_sq <= reach * reach and not downed and _status[i] & STATUS_STUN == 0:
-			damage += _contact_dps[i] * sim_delta
+			# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
+			var wait: float = _attack_timer[i] - sim_delta
+			if wait <= 0.0:
+				damage += _attack_damage[i]
+				wait = _attack_interval[i]
+				_pop_left[i] = _pop_seconds
+			_attack_timer[i] = wait
+		else:
+			_attack_timer[i] = _attack_windup[i]
 		p.x = clampf(p.x, r - limit, limit - r)
 		p.y = clampf(p.y, r - limit, limit - r)
 		_pos[i] = p
@@ -1084,8 +1159,27 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = ring.r
 			_buffer[b + 17] = ring.g
 			_buffer[b + 18] = ring.b
-		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		var sprite_kind: int = _type[i]
+		# Lampo bianco di chi è appena stato colpito: sfuma, poi torna il suo colore.
+		var flash: float = _flash_left[i]
+		if flash > 0.0:
+			flash -= sim_delta
+			if flash <= 0.0:
+				flash = 0.0
+				if not paint:
+					_write_look(i)
+			else:
+				var white: float = flash * flash_scale
+				var flash_color: Color = _type_colors[sprite_kind].lerp(Color.WHITE, white)
+				var flash_ring: Color = _ring_colors[sprite_kind].lerp(Color.WHITE, white)
+				_buffer[b + 12] = flash_color.r
+				_buffer[b + 13] = flash_color.g
+				_buffer[b + 14] = flash_color.b
+				_buffer[b + 16] = flash_ring.r
+				_buffer[b + 17] = flash_ring.g
+				_buffer[b + 18] = flash_ring.b
+			_flash_left[i] = flash
+		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		if _kind_is_sprite[sprite_kind] == 1:
 			var vx: float = _vel[i].x
 			if absf(vx) > FACING_MIN_SPEED:
@@ -1094,6 +1188,13 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 16] = float(_facing_right[i] != _kind_faces_right[sprite_kind])
 			# La mira ha appena riscritto questo numero: ci tornano gli elementi.
 			_buffer[b + 17] = _kind_element_code[sprite_kind]
+			# Lampo e cammino, per l'animazione fatta dallo shader.
+			var blend: float = move_toward(_move_blend[i], 1.0 if _vel[i] != Vector2.ZERO else 0.0, blend_step)
+			_move_blend[i] = blend
+			var pop: float = maxf(_pop_left[i] - sim_delta, 0.0)
+			_pop_left[i] = pop
+			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
+					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
@@ -1106,6 +1207,12 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	if not _hit_positions.is_empty():
+		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
+		_hit_positions.clear()
+		_hit_amounts.clear()
+		_hit_colors.clear()
+		_hit_weak.clear()
 	_side_counts[0] = top
 	_side_counts[1] = right
 	_side_counts[2] = bottom
@@ -1144,6 +1251,8 @@ func _remove_dead() -> void:
 		_knock[i] = _knock[last]
 		_status[i] = _status[last]
 		_facing_right[i] = _facing_right[last]
+		_flash_left[i] = _flash_left[last]
+		_move_blend[i] = _move_blend[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_stun_left[i] = _stun_left[last]
@@ -1155,7 +1264,11 @@ func _remove_dead() -> void:
 		_burn_dps[i] = _burn_dps[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
-		_contact_dps[i] = _contact_dps[last]
+		_attack_damage[i] = _attack_damage[last]
+		_attack_interval[i] = _attack_interval[last]
+		_attack_windup[i] = _attack_windup[last]
+		_attack_timer[i] = _attack_timer[last]
+		_pop_left[i] = _pop_left[last]
 		var from: int = last * STRIDE
 		var to: int = i * STRIDE
 		for k: int in STRIDE:

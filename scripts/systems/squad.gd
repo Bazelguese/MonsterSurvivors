@@ -70,6 +70,8 @@ const FACING_MIN_STEP: float = 0.002
 @export var horde: Horde
 ## Le regole della coda delle tecniche.
 @export var config: SquadConfig
+## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
+@export var anim_config: SpriteAnimConfig
 
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
@@ -83,6 +85,11 @@ var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: seco
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
 var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT: a che punto del giro è
 var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
+# Animazione degli sprite, tutta in secondi di gioco.
+var _breath_time: PackedFloat32Array = PackedFloat32Array()  # a che punto del respiro è
+var _hop_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto del saltello è (0-1)
+var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino
+var _pop_left: PackedFloat32Array = PackedFloat32Array()  # secondi che restano del gonfiarsi d'attacco
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
@@ -155,6 +162,13 @@ func _setup() -> void:
 	_attack_timer.resize(count)
 	_orbit_angle.resize(count)
 	_counter_timer.resize(count)
+	_breath_time.resize(count)
+	_hop_phase.resize(count)
+	_move_blend.resize(count)
+	_pop_left.resize(count)
+	for i: int in count:
+		# Sfasati: i mostri non respirano all'unisono.
+		_breath_time[i] = float(i) / maxf(float(count), 1.0)
 	_held.resize(count)
 	_hold_position.resize(count)
 	_dashing.resize(count)
@@ -199,6 +213,7 @@ func _process(delta: float) -> void:
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
 			var gathered: Vector2 = _tamer_pos + _offsets[i]
 			_views[i].global_position = Vector3(gathered.x, 0.0, gathered.y)
+			_animate(i, data, gathered.distance_to(_world_positions[i]), sim_delta)
 			_world_positions[i] = gathered
 			continue
 		if _held[i] == 1:
@@ -230,6 +245,7 @@ func _process(delta: float) -> void:
 		var step_x: float = world.x - _world_positions[i].x
 		if absf(step_x) > FACING_MIN_STEP:
 			_view_sprites[i].flip_h = (step_x > 0.0) != data.sprite_faces_right
+		_animate(i, data, world.distance_to(_world_positions[i]), sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	monster_positions_changed.emit(_world_positions)
@@ -535,6 +551,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range, 0, 0.0)
 				fired = true
 	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
+	if fired and anim_config != null:
+		_pop_left[i] = anim_config.attack_pop_seconds
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se
@@ -595,6 +613,8 @@ func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	else:
 		_held[monster] = 0
 	_start_cooldown(slot)
+	if anim_config != null:
+		_pop_left[monster] = anim_config.attack_pop_seconds
 	technique_launched.emit(slot, technique, _hold_position[monster], a, b, from_queue)
 
 
@@ -663,6 +683,33 @@ func _point_on_loop(distance: float) -> Vector2:
 			var b: Vector2 = _loop[(k + 1) % n]
 			return a.move_toward(b, distance - _loop_starts[k])
 	return _loop[0]
+
+
+# Muove lo sprite di un mostro: respira da fermo, saltella in cammino, si
+# gonfia quando attacca. moved = strada fatta in questo frame (unità).
+func _animate(i: int, data: MonsterData, moved: float, sim_delta: float) -> void:
+	if anim_config == null or data.sprite == null or sim_delta <= 0.0:
+		return
+	var moving: bool = moved / sim_delta > anim_config.move_min_speed
+	_move_blend[i] = move_toward(_move_blend[i], 1.0 if moving else 0.0, sim_delta / anim_config.move_blend_seconds)
+	var blend: float = _move_blend[i]
+	if blend <= 0.0:
+		_hop_phase[i] = 0.0
+	else:
+		_hop_phase[i] = fposmod(_hop_phase[i] + moved / anim_config.hop_length, 1.0)
+	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
+	_pop_left[i] = maxf(_pop_left[i] - sim_delta, 0.0)
+	var breath: float = sin(TAU * _breath_time[i]) * anim_config.breath_amount * (1.0 - blend)
+	var hop: float = sin(PI * _hop_phase[i]) * blend
+	var pop: float = 0.0
+	if _pop_left[i] > 0.0:
+		pop = sin(PI * _pop_left[i] / anim_config.attack_pop_seconds) * anim_config.attack_pop_amount
+	var sprite: Sprite3D = _view_sprites[i]
+	# I piedi restano a terra: lo sprite si allunga e si stringe attorno ai piedi.
+	var tall: float = 1.0 + breath + hop * anim_config.hop_stretch + pop
+	var wide: float = 1.0 - breath * 0.5 - hop * anim_config.hop_stretch * 0.5 + pop
+	sprite.scale = Vector3(wide, tall, 1.0)
+	sprite.position.y = hop * anim_config.hop_height * data.sprite_size / data.radius
 
 
 # Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del

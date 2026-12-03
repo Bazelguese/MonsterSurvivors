@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SpriteAnimConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sprite_anim_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+breath_amount = 0.05
+breath_seconds = 1.6
+move_min_speed = 0.4
+move_blend_seconds = 0.12
+hop_length = 1.1
+hop_height = 0.14
+hop_stretch = 0.08
+attack_pop_amount = 0.22
+attack_pop_seconds = 0.18
+hit_flash_seconds = 0.14
+hit_squash = 0.25
+tamer_hit_color = Color(1, 0.2, 0.2, 1)

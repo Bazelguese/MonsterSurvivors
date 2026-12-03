@@ -9,6 +9,7 @@
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="7"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="8"]
 [ext_resource type="Resource" path="res://data/config/camera.tres" id="9"]
+[ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="10"]
 
 [node name="Squad" type="Node3D"]
 script = ExtResource("1")
@@ -17,3 +18,4 @@ monster_scene = ExtResource("6")
 projectile_config = ExtResource("7")
 config = ExtResource("8")
 camera_config = ExtResource("9")
+anim_config = ExtResource("10")

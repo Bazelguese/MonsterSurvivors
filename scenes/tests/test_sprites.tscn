@@ -26,6 +26,7 @@
 [ext_resource type="Resource" path="res://data/monsters/kappa.tres" id="26"]
 [ext_resource type="Resource" path="res://data/monsters/driade.tres" id="27"]
 
+[ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="hit_fx"]
 [node name="TestSprites" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -59,6 +60,8 @@ horde = NodePath("../Horde")
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
 
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
+
+[node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
@@ -140,3 +143,7 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="HitEffects" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
+[connection signal="damaged" from="Tamer" to="HitEffects" method="on_tamer_damaged"]
+[connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]

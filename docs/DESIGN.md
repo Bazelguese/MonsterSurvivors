@@ -495,3 +495,8 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 - Definito che cos'è un mostro: niente HP, 6 statistiche, livello ed esperienza per mostro con profilo di crescita, fino a 4 tecniche, passive scelte a inizio run e a ogni evoluzione, evoluzione in un modo diverso per ogni mostro, secondo elemento che può arrivare evolvendo. Vedi I mostri.
 - Il roster diventa quello delle 8 linee evolutive; il tratto firma diventa una passiva; le tecniche si lanciano solo dal Focus, con una ruota a due livelli.
+
+**Nemici e colpi (2026-12-02):**
+
+- I nemici non fanno più danno continuo mentre toccano il domatore. Arrivati a toccarlo si fermano, aspettano un attimo e poi danno un colpo singolo ogni tot secondi. Se smettono di toccarlo, al prossimo arrivo aspettano di nuovo. Numeri segnaposto, per ogni nemico in `data/enemies/`: 2 di danno a colpo, un colpo al secondo, 0,4 secondi prima del primo (in media lo stesso danno di prima).
+- Gli sprite hanno un solo disegno e li anima il codice: respiro da fermi, saltello in cammino, un gonfiarsi quando attaccano, un lampo quando vengono colpiti (bianco i nemici, rosso il domatore). Riferimento indicato da Davide: *Batomon Showdown*. Numeri in `data/config/sprite_anim.tres`.
