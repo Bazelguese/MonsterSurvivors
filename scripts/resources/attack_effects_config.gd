@@ -120,3 +120,7 @@ extends Resource
 ## Una ripetizione dura al massimo tanti secondi veri (per gli effetti che
 ## restano a lungo, come esche e scudi).
 @export_range(0.2, 10.0, 0.05) var ghost_max_seconds: float = 1.5
+## Temporale: quanti fulmini fa cadere al massimo il fantasma, e quanti
+## secondi veri passano fra uno e l'altro.
+@export var ghost_bolts: int = 5
+@export var ghost_bolt_gap: float = 0.15

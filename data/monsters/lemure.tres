@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -10,6 +10,9 @@
 [ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/scintilla_a_tutti.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/temporale.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -39,11 +42,19 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 script = ExtResource("3")
 display_name = "Carica condivisa"
 description = "Quando la batteria si svuota, gli altri mostri fanno più danno per qualche secondo."
+effect = 36
+bonus = 0.3
+seconds = 4.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Pelo statico"
 description = "I nemici vicini al lemure prendono una piccola scossa ogni secondo."
+effect = 14
+interval = 1.0
+radius = 2.0
+damage = 2.0
+vfx = 5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -51,7 +62,7 @@ display_name = "Ampero"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 3
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 2
 evolution_count = 10
@@ -62,11 +73,18 @@ evolution_feat = 4
 script = ExtResource("3")
 display_name = "Scarico continuo"
 description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica."
+effect = 37
+interval = 4.0
+radius = 3.0
+damage = 8.0
+vfx_sheet = ExtResource("vfx_pulse")
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Occhio della tempesta"
 description = "Durante il Temporale gli altri mostri attaccano più in fretta."
+effect = 38
+bonus = 0.5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -74,7 +92,7 @@ display_name = "Lampuro"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 10
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 4
 evolution_level = 10
@@ -96,6 +114,11 @@ base_attack_bounces = 2
 battery_sparks = 10
 battery_focus = 10.0
 orbit_radius = 2.0
+guard_distance = 1.4
+hop_pause = 0.35
+hop_slack = 2.0
+leap_speed = 14.0
+leap_height = 1.2
 sprite = ExtResource("6")
 sprite_size = 1.1
 techniques = Array[ExtResource("4")]([])

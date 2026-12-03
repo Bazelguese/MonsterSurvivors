@@ -1,0 +1,1208 @@
+extends CanvasLayer
+## Scena di prova del passo 26g: gli stadi 2 e 3 della linea della tartaruga
+## alligatore cyborg (Ferruga → Elmuga → Fortezzuga). Squadra: la tartaruga e
+## il colibrì (serve la sua passiva In formazione, che reagisce agli scatti
+## degli alleati; Aria e Metallo non reagiscono fra loro, così i numeri del
+## danno restano esatti).
+## Porta la tartaruga allo stadio 2 (livello 5) col sistema Evoluzione vero;
+## controlla nome, tecniche e movimento; lancia la Carica d'acciaio, la prova
+## con In formazione del colibrì, poi prova Carica e tagliola e Tagliola
+## ampia. Poi la porta allo stadio 3 (livello 12), lancia Dominio minerale
+## (punte, sanguinamento, terrore dei vicini di chi muore), prova Panico senza
+## e con, la Luce esca (si ferma, attira, i terrorizzati ne scappano) e il
+## Pestone finale senza e con. Alla fine l'anteprima della mira e le 2 carte.
+## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
+## "Tartaruga stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
+## Con -- --quit-at-end si chiude da sola.
+##
+## Per avere situazioni sicure (non lasciate al caso) la prova:
+## - usa nemici di prova robusti (300 HP) e, solo per Dominio minerale, anche
+##   nemici fragili (1 HP), e aspetta di averne di tutti e due i tipi nella
+##   zona;
+## - ferma i nemici con uno stordimento senza autore quando conta dove sono;
+## - libera dai nemici i posti delle tagliole (un colpo senza autore);
+## - segue i nemici uno per uno leggendo i dati dell'orda (solo la prova lo
+##   fa: i sistemi no) per vedere chi viene tirato, chi scappa, chi è inchiodato
+##   o stordito;
+## - per non aspettare le ricariche le azzera lei (le tecniche le lancia
+##   comunque la squadra, dalla coda), e decide lei quando si accende la Luce
+##   esca (la prima: le altre arrivano da sole).
+##
+## -- --pose=1 (Carica d'acciaio, con Carica e tagliola), --pose=2 (Dominio
+## minerale) o --pose=3 (Luce esca con il Pestone finale): niente prove, solo
+## quella cosa ripetuta, per guardarla.
+
+## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
+const NUMBER_TOLERANCE: float = 0.01
+const TIME_TOLERANCE: float = 0.15
+## Per quanti secondi di gioco aspettare al massimo una ricarica o un evento.
+const WAIT_LIMIT: float = 30.0
+## I mostri della squadra.
+const TARTARUGA: int = 0
+const COLIBRI: int = 1
+## I tipi di nemico della scena: quello di prova e quello fragile.
+const PLAIN_KIND: int = 0
+const FRAGILE_KIND: int = 1
+## Il raggio dei nemici di prova (nei dati della scena).
+const ENEMY_RADIUS: float = 0.4
+## Lo stordimento senza autore che ferma i nemici, e quello corto della
+## Tagliola ampia (deve finire prima della tagliola).
+const FREEZE_SECONDS: float = 7.0
+const SHORT_FREEZE: float = 0.8
+## Un punto "è lì" se dista meno di tanto (unità).
+const SAME_POINT: float = 0.1
+## Gli HP del domatore durante le prove.
+const TAMER_HP: int = 100000
+## Un colpo che uccide di sicuro (nessun autore).
+const KILL_DAMAGE: float = 10000000.0
+## Per tenere spenta la Luce esca mentre si prova altro (secondi di cammino).
+const LURE_OFF: float = 1000.0
+## Panico: i colpi di prova (numeri diversi da tutti gli altri colpi).
+const PANIC_HIT_COLIBRI: float = 37.0
+const PANIC_HIT_TURTLE: float = 41.0
+## Luce esca: il terrore corto della seconda prova (finisce prima della luce).
+const SHORT_TERROR: float = 0.8
+## Cosa fa la prova quando la Luce esca si accende.
+const LURE_ACTION_NONE: int = 0
+const LURE_ACTION_FREEZE: int = 1
+const LURE_ACTION_TERROR: int = 2
+
+static var _quit_at_end: bool = false
+static var _pose: int = 0
+
+## Tartaruga, colibrì.
+@export var squad_members: Array[MonsterData] = []
+@export var squad: Squad
+@export var horde: Horde
+@export var combat: CombatSystem
+@export var tamer: Tamer
+@export var evolution: EvolutionSystem
+@export var effects: AttackEffects
+## Ogni quanti secondi arrivano altri nemici di prova, e quanti; solo se in
+## tutto sono meno di max_enemies.
+@export var spawn_every: float = 2.0
+@export var spawn_amount: int = 30
+@export var max_enemies: int = 150
+
+var _failures: PackedStringArray = PackedStringArray()
+var _checks: int = 0
+var _data: MonsterData
+var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()
+var _passives: Array[PassiveData] = []
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _enemy_count: int = 0
+var _time: float = 0.0
+var _spawn_left: float = 0.0
+var _spawning: bool = true
+var _label: Label
+var _current: String = ""
+var _offered: bool = false
+
+# Quello che si registra mentre si prova.
+var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b, frame]
+var _area_hits: Array = []  # dal combattimento: [tempo, forma, a, misura, colpo, frame, b]
+var _base_areas: Array = []  # dalla squadra: [tempo, forma, a, misura, colpo, frame]
+var _traps_placed: Array = []  # [tempo, frame, centro, raggio, secondi]
+var _traps_removed: Array = []  # [tempo, frame, centro]
+var _traps_sprung: Array = []  # [tempo, frame, punto]
+var _trap_counts: Array = []  # [frame, quante]
+var _wide: Array = []  # Tagliola ampia: [tempo, frame, centro, raggio]
+var _spreads: Array = []  # Dominio minerale: [tempo, frame, punto, raggio, secondi, autore]
+var _kills: Array = []  # [tempo, frame, autore, tecnica, causa, punto]
+var _ground: Array = []  # aree a terra: [tempo, frame, forma, a, misura, secondi, variante]
+var _lures: Array = []  # [tempo, frame, mostro, accesa, centro, raggio, velocità, secondi, dov'era la tartaruga]
+var _pulled: Array = []  # [tempo, frame, quanti, autore, tecnica]
+var _terrified: Array = []  # [tempo, frame, quanti, autore]
+var _stunned: Array = []  # [tempo, frame, quanti, autore]
+var _reported: Array = []  # [frame, punto, danno] dall'orda
+# In formazione: cosa fa il colibrì nel frame in cui la tartaruga lancia una
+# tecnica. slot -> [tempo, frame, scatta, è In formazione, verso dove, il
+# nemico più vicino al punto d'arrivo, punto d'arrivo].
+var _formation_probes: Dictionary = {}
+# Luce esca: cosa fa la prova quando si accende, e i nemici (indice -> punto)
+# fotografati in quel momento e quando si spegne.
+var _lure_action: int = LURE_ACTION_NONE
+var _lure_snapshot: Dictionary = {}
+var _stomp_snapshot: Dictionary = {}
+# Dov'è la tartaruga frame per frame mentre la luce è accesa.
+var _lure_track: PackedVector2Array = PackedVector2Array()
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--quit-at-end":
+			_quit_at_end = true
+		elif arg.begins_with("--pose="):
+			_pose = arg.trim_prefix("--pose=").to_int()
+	_data = squad_members[TARTARUGA]
+	_label = Label.new()
+	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.offset_right = -16.0
+	_label.offset_top = 16.0
+	_label.add_theme_font_size_override(&"font_size", 22)
+	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override(&"outline_size", 6)
+	add_child(_label)
+	squad.techniques_ready.connect(_on_techniques)
+	squad.techniques_changed.connect(_on_techniques)
+	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
+	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
+	squad.technique_launched.connect(_on_technique_launched)
+	squad.base_area_attack_fired.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, attack: AttackInfo) -> void:
+		_base_areas.append([_time, shape, a, size, attack, Engine.get_process_frames()]))
+	squad.lure_changed.connect(_on_lure_changed)
+	combat.area_damage_requested.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+		_area_hits.append([_time, shape, a, size, attack, Engine.get_process_frames(), b]))
+	combat.trap_placed.connect(func(center: Vector2, radius: float, seconds: float, _color: Color) -> void:
+		_traps_placed.append([_time, Engine.get_process_frames(), center, radius, seconds]))
+	combat.trap_removed.connect(func(center: Vector2) -> void: _traps_removed.append([_time, Engine.get_process_frames(), center]))
+	combat.trap_sprung.connect(func(point: Vector2) -> void: _traps_sprung.append([_time, Engine.get_process_frames(), point]))
+	combat.traps_changed.connect(func(count: int) -> void: _trap_counts.append([Engine.get_process_frames(), count]))
+	combat.trap_grabbed_wide.connect(func(center: Vector2, radius: float) -> void: _wide.append([_time, Engine.get_process_frames(), center, radius]))
+	combat.kill_terror_spread.connect(func(point: Vector2, radius: float, seconds: float, source: int) -> void:
+		_spreads.append([_time, Engine.get_process_frames(), point, radius, seconds, source]))
+	combat.ground_area_started.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, seconds: float, _color: Color, vfx: TechniqueData.Vfx, _sheet: VfxSheet) -> void:
+		_ground.append([_time, Engine.get_process_frames(), shape, a, size, seconds, vfx]))
+	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
+	horde.enemies_hit.connect(_on_enemies_hit)
+	horde.enemies_defeated_by.connect(_on_defeated)
+	horde.enemies_pulled.connect(func(count: int, source: int, technique: TechniqueData) -> void:
+		_pulled.append([_time, Engine.get_process_frames(), count, source, technique]))
+	horde.enemies_terrified.connect(func(count: int, source: int) -> void:
+		_terrified.append([_time, Engine.get_process_frames(), count, source]))
+	horde.enemies_stunned.connect(func(count: int, source: int) -> void:
+		_stunned.append([_time, Engine.get_process_frames(), count, source]))
+	evolution.evolution_offered.connect(func(_monster: int, _monster_data: MonsterData, _from: int, _to: int, _how: String) -> void:
+		_offered = true)
+	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
+	# Il domatore non deve morire durante le prove.
+	tamer.data.max_hp = TAMER_HP
+	tamer.on_heal_requested(1.0)
+	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	squad.on_squad_chosen(squad_members)
+	horde.spawn(spawn_amount * 2, PLAIN_KIND)
+	_spawn_left = spawn_every
+	if _pose > 0:
+		_show_pose.call_deferred()
+	else:
+		_run.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_spawn_left -= delta
+	if _spawn_left <= 0.0:
+		_spawn_left = spawn_every
+		if _spawning and _enemy_count < max_enemies:
+			horde.spawn(spawn_amount, PLAIN_KIND)
+	if tamer.hp > 0 and tamer.hp * 2 < tamer.data.max_hp:
+		tamer.on_heal_requested(1.0)
+	if squad._lure_left.size() > TARTARUGA and squad._lure_left[TARTARUGA] > 0.0:
+		_lure_track.append(_turtle_world())
+	var shown: String = _names[TARTARUGA] if _names.size() > TARTARUGA else ""
+	_label.text = "Tartaruga, stadi 2 e 3: %s\n%s\n%s\nNemici: %d" % [shown, _current, evolution.progress_text(TARTARUGA), _enemy_count]
+
+
+# --- Il giro delle prove ------------------------------------------------------
+
+func _run() -> void:
+	print("Tartaruga stadi 2-3: squadra %s, %s." % [_data.name_at(0), squad_members[COLIBRI].name_at(0)])
+	await _wait(3.0)
+	var stage_2: StageData = _data.stages[1]
+	var stage_3: StageData = _data.stages[2]
+	_check("stadio 1", "cammina verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
+	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA))
+
+	_current = "stadio 2"
+	print("Stadio 2: %s" % stage_2.display_name)
+	evolution.on_monster_level_changed(TARTARUGA, stage_2.evolution_level, 0.0, 1.0)
+	await _evolve(1, 0)
+	var charge: int = _slot_of(TARTARUGA, 2)
+	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, charge != -1 and _slot_of(TARTARUGA, 3) == -1 and _techniques[charge].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[charge].display_name if charge != -1 else "nessuna"))
+	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_2.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
+	_check("stadio 2", "cammina ancora verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
+	_check("stadio 2", "l'HUD dice Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA))
+	if charge == -1:
+		_report()
+		return
+	var trap: int = _slot_of(TARTARUGA, 0)
+	squad.set_passive(TARTARUGA, null)
+	await _test_charge(charge)
+	await _test_formation(charge)
+	await _test_charge_trap(charge, trap, stage_2.passives[0])
+	await _test_wide_trap(trap, stage_2.passives[1], false)
+	await _test_wide_trap(trap, stage_2.passives[1], true)
+
+	_current = "stadio 3"
+	print("Stadio 3: %s" % stage_3.display_name)
+	squad.set_passive(TARTARUGA, null)
+	evolution.on_monster_level_changed(TARTARUGA, stage_3.evolution_level, 0.0, 1.0)
+	await _evolve(2, 0)
+	var domain: int = _slot_of(TARTARUGA, 3)
+	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, domain != -1 and _techniques[domain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[domain].display_name if domain != -1 else "nessuna"))
+	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_3.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
+	_check("stadio 3", "si muove con la Luce esca (LURE_LIGHT)", squad._behavior(TARTARUGA) == MonsterData.Behavior.LURE_LIGHT, "movimento %d" % squad._behavior(TARTARUGA))
+	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TARTARUGA) == "", evolution.progress_text(TARTARUGA))
+	_check("stadio 3", "la prima Luce esca arriva dopo %.0f s di cammino" % _data.lure_interval, _near(squad._check_timer[TARTARUGA], _data.lure_interval) or squad._check_timer[TARTARUGA] < _data.lure_interval, "mancano %.2f s" % squad._check_timer[TARTARUGA])
+	if domain == -1:
+		_report()
+		return
+	# La Luce esca resta spenta finché non la si prova.
+	squad._check_timer[TARTARUGA] = LURE_OFF
+	squad.set_passive(TARTARUGA, null)
+	await _test_domain(domain)
+	await _test_panic(stage_3.passives[0], false)
+	await _test_panic(stage_3.passives[0], true)
+	await _test_lure(stage_3.passives[1], false)
+	await _test_lure(stage_3.passives[1], true)
+	_test_preview(charge, domain)
+	_test_cards(charge, domain)
+	# Alla fine con la seconda passiva dello stadio 3, per vederla nell'HUD.
+	squad.set_passive(TARTARUGA, stage_3.passives[1])
+	_report()
+
+
+func _report() -> void:
+	print("")
+	if _failures.is_empty():
+		print("Tartaruga stadi 2-3: tutto come previsto (%d controlli)." % _checks)
+	else:
+		print("Tartaruga stadi 2-3: qualcosa non va (%d controlli su %d):" % [_failures.size(), _checks])
+		for line: String in _failures:
+			print("  - " + line)
+	_current = "finito: %s" % ("tutto come previsto" if _failures.is_empty() else "%d problemi" % _failures.size())
+	if _quit_at_end:
+		get_tree().quit()
+
+
+# Come nel gioco: il sistema Evoluzione apre l'evoluzione (qui si aspetta che
+# la offra) e si sceglie la passiva numero pick; la Squadra cambia stadio.
+func _evolve(stage: int, pick: int) -> void:
+	await _wait_offered()
+	_check("stadio %d" % (stage + 1), "l'evoluzione parte", _offered, "")
+	_offered = false
+	evolution.on_passive_picked(pick)
+	await _wait(0.2)
+	var passive: PassiveData = _data.stages[stage].passives[pick]
+	_check("stadio %d" % (stage + 1), "passiva attiva %s" % passive.display_name, _passives.size() > TARTARUGA and _passives[TARTARUGA] == passive, "attiva: %s" % (_passives[TARTARUGA].display_name if _passives.size() > TARTARUGA and _passives[TARTARUGA] != null else "nessuna"))
+
+
+func _wait_offered(limit: float = 3.0) -> void:
+	var waited: float = 0.0
+	while not _offered and waited < limit:
+		await _wait(0.05)
+		waited += 0.05
+
+
+# Per guardare: la Carica d'acciaio (con Carica e tagliola), Dominio minerale o
+# la Luce esca col Pestone finale, ripetuti. Anche qui la tartaruga evolve col
+# sistema Evoluzione (livello 5, poi 12).
+func _show_pose() -> void:
+	evolution.on_monster_level_changed(TARTARUGA, _data.stages[1].evolution_level, 0.0, 1.0)
+	await _wait_offered()
+	_offered = false
+	evolution.on_passive_picked(0)
+	await _wait(0.2)
+	if _pose >= 2:
+		evolution.on_monster_level_changed(TARTARUGA, _data.stages[2].evolution_level, 0.0, 1.0)
+		await _wait_offered()
+		_offered = false
+		evolution.on_passive_picked(1)
+		await _wait(0.2)
+	if _pose != 3:
+		squad._check_timer[TARTARUGA] = LURE_OFF
+	# Un po' di attesa: i nemici arrivano vicino al domatore (si vedono a schermo).
+	await _wait(4.0)
+	match _pose:
+		1:
+			_current = "posa: Carica d'acciaio"
+		2:
+			_current = "posa: Dominio minerale"
+		_:
+			_current = "posa: Luce esca e Pestone finale"
+			squad._check_timer[TARTARUGA] = 0.0
+	while true:
+		match _pose:
+			1:
+				var slot: int = _slot_of(TARTARUGA, 2)
+				_ready_now(slot)
+				await _wait_free([TARTARUGA])
+				var origin: Vector2 = _turtle_world()
+				var enemy: Vector2 = horde.nearest_enemy_position(origin, 20.0)
+				var direction: Vector2 = (enemy - origin).normalized() if enemy.is_finite() and enemy.distance_to(origin) > 0.01 else Vector2.RIGHT
+				squad.on_technique_confirmed(slot, origin, origin + direction * _techniques[slot].attack_range)
+				print("posa: Carica al frame %d" % Engine.get_process_frames())
+				await _wait(2.5)
+			2:
+				var slot: int = _slot_of(TARTARUGA, 3)
+				_ready_now(slot)
+				await _wait_free([TARTARUGA])
+				_cast(slot)
+				print("posa: Dominio al frame %d" % Engine.get_process_frames())
+				await _wait(5.0)
+			_:
+				await _wait(1.0)
+
+
+# --- Carica d'acciaio -------------------------------------------------------------
+
+# Si mira una direzione: la tartaruga percorre la linea fino alla gittata alla
+# sua velocità di scatto e colpisce chi è sulla linea (il colpo arriva al
+# lancio, come Scatto di volpe). Senza Carica e tagliola niente tagliola.
+func _test_charge(slot: int) -> void:
+	var group: String = "Carica d'acciaio"
+	_current = group
+	var technique: TechniqueData = _techniques[slot]
+	_ready_now(slot)
+	await _wait_free([TARTARUGA])
+	await _wait_crowd_near_turtle(technique.attack_range * 0.8, 3)
+	_freeze()
+	await _wait(0.05)
+	var origin: Vector2 = _turtle_world()
+	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.8)
+	if not target.is_finite():
+		_check(group, "c'è un nemico a tiro", false, "")
+		return
+	var direction: Vector2 = (target - origin).normalized()
+	var end: Vector2 = origin + direction * technique.attack_range
+	var placed_before: int = _traps_placed.size()
+	_launches.erase(slot)
+	squad.on_technique_confirmed(slot, origin, end)
+	var launch: Array = await _wait_launch(slot)
+	if launch.is_empty():
+		_check(group, "parte", false, "")
+		return
+	var a: Vector2 = launch[2]
+	var b: Vector2 = launch[3]
+	_check(group, "si mira una direzione: la linea va dalla tartaruga fino alla gittata (%.1f)" % technique.attack_range, a.distance_to(origin) < 0.01 and _near(a.distance_to(b), technique.attack_range), "lunga %.2f" % a.distance_to(b))
+	var hits: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == launch[4] and (h[4] as AttackInfo).technique == technique)
+	var hit_ok: bool = hits.size() == 1
+	if hit_ok:
+		var attack: AttackInfo = hits[0][4]
+		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and attack.source == TARTARUGA
+	_check(group, "nel frame del lancio travolge chi è sulla linea (larga %.2f, danno %.1f)" % [technique.width, technique.damage], hit_ok, "%d colpi" % hits.size())
+	# Il nemico mirato (fermo) prende il danno della Carica.
+	await _wait(0.05)
+	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and _near(r[2], technique.damage))
+	_check(group, "l'orda toglie il danno al nemico sulla linea", not on_target.is_empty(), "")
+	# Corre fino in fondo alla velocità dello scatto.
+	var arrived: float = -1.0
+	var where: Vector2 = Vector2(INF, INF)
+	var waited: float = 0.0
+	while waited < 3.0:
+		if squad._dashing[TARTARUGA] == 0:
+			arrived = _time
+			where = _turtle_world()
+			break
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	var travel: float = a.distance_to(b) / technique.dash_speed
+	_check(group, "si lancia fino in fondo alla velocità %.1f (%.2f s)" % [technique.dash_speed, travel], arrived >= 0.0 and absf(arrived - launch[0] - travel) <= TIME_TOLERANCE and where.distance_to(b) < SAME_POINT, "arrivata dopo %.2f s, a %.2f dalla fine" % [arrived - launch[0], where.distance_to(b)])
+	await _wait(0.3)
+	_check(group, "senza Carica e tagliola non lascia tagliole", _traps_placed.size() == placed_before, "%d tagliole" % (_traps_placed.size() - placed_before))
+
+
+# --- In formazione (colibrì) ------------------------------------------------------
+
+# La Carica d'acciaio è uno scatto di una tecnica: il colibrì con In formazione
+# scatta nello stesso frame sul nemico più vicino al punto d'arrivo.
+func _test_formation(slot: int) -> void:
+	var formation: PassiveData = null
+	for p: PassiveData in squad_members[COLIBRI].stages[1].passives:
+		if p.effect == PassiveData.Effect.FORMATION:
+			formation = p
+	var group: String = "In formazione del colibrì"
+	_current = group
+	if formation == null:
+		_check(group, "il colibrì ha la passiva", false, "")
+		return
+	squad.set_passive(COLIBRI, formation)
+	squad._passive_timer[COLIBRI] = 0.0
+	_ready_now(slot)
+	await _wait_free([TARTARUGA, COLIBRI])
+	_freeze()
+	await _wait(0.05)
+	var origin: Vector2 = _turtle_world()
+	var technique: TechniqueData = _techniques[slot]
+	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.8)
+	if not target.is_finite():
+		_check(group, "c'è un nemico a tiro", false, "")
+		squad.set_passive(COLIBRI, null)
+		return
+	_formation_probes.erase(slot)
+	_launches.erase(slot)
+	squad.on_technique_confirmed(slot, origin, target)
+	await _wait_launch(slot)
+	var probe: Array = _formation_probes.get(slot, [])
+	_check(group, "la Carica d'acciaio conta come scatto: nello stesso frame il colibrì scatta sul nemico più vicino al punto d'arrivo", not probe.is_empty() and probe[2] and probe[3] and (probe[5] as Vector2).is_finite() and (probe[4] as Vector2).distance_to(probe[5]) < 0.001, "scatta: %s" % (str(probe[2]) if not probe.is_empty() else "?"))
+	await _wait(1.5)
+	squad.set_passive(COLIBRI, null)
+	await _wait_free([TARTARUGA, COLIBRI])
+
+
+# --- Carica e tagliola -------------------------------------------------------------
+
+# Tre tagliole a terra (il massimo); la Carica d'acciaio fino a un nemico fermo:
+# quando arriva in fondo lascia lì una tagliola della sua Tagliola, che conta
+# nel limite (sparisce la più vecchia) e scatta come le altre (inchioda).
+func _test_charge_trap(charge: int, trap: int, p: PassiveData) -> void:
+	var group: String = p.display_name
+	_current = group
+	squad.set_passive(TARTARUGA, p)
+	var trap_technique: TechniqueData = _techniques[trap]
+	var technique: TechniqueData = _techniques[charge]
+	await _wait_free([TARTARUGA])
+	await _wait_crowd_near_turtle(technique.attack_range * 0.8, 3)
+	# Nessun nemico nuovo (non fermo) finché le tagliole sono a terra.
+	_spawning = false
+	_freeze()
+	await _wait(0.05)
+	var origin: Vector2 = _turtle_world()
+	# Tre posti liberi vicino a lei, a tiro della Tagliola: chi c'era lo toglie la prova.
+	var reach: float = minf(trap_technique.attack_range * 0.7, 2.0)
+	var spots: PackedVector2Array = PackedVector2Array([origin + Vector2(reach, 0.0), origin + Vector2(-reach, 0.0), origin + Vector2(0.0, reach)])
+	for spot: Vector2 in spots:
+		_kill_around(spot, trap_technique.radius + 0.8)
+	await _wait(0.1)
+	# Il nemico dove finirà la Carica: a tiro, lontano dai tre posti.
+	var target: Vector2 = Vector2(INF, INF)
+	var skip: float = 0.0
+	while true:
+		var enemy: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.9, skip)
+		if not enemy.is_finite():
+			break
+		skip = origin.distance_to(enemy) + 0.001
+		var far: bool = true
+		for spot: Vector2 in spots:
+			far = far and enemy.distance_to(spot) > trap_technique.radius + 1.5
+		if far and enemy.distance_to(origin) > 1.5:
+			target = enemy
+			break
+	if not target.is_finite():
+		_check(group, "c'è un nemico a tiro per la Carica", false, "")
+		_spawning = true
+		return
+	var first_spot: Vector2 = spots[0]
+	for spot: Vector2 in spots:
+		_ready_now(trap)
+		await _wait_free([TARTARUGA])
+		_launches.erase(trap)
+		squad.on_technique_confirmed(trap, spot, spot)
+		await _wait_launch(trap)
+	await _wait(0.1)
+	_check(group, "prima: %d tagliole a terra (il massimo)" % trap_technique.max_active, combat._traps.size() == trap_technique.max_active, "%d a terra" % combat._traps.size())
+	var placed_before: int = _traps_placed.size()
+	_ready_now(charge)
+	await _wait_free([TARTARUGA])
+	origin = _turtle_world()
+	_launches.erase(charge)
+	squad.on_technique_confirmed(charge, origin, target)
+	var launch: Array = await _wait_launch(charge)
+	if launch.is_empty():
+		_check(group, "la Carica parte", false, "")
+		return
+	var b: Vector2 = launch[3]
+	var travel: float = (launch[1] as Vector2).distance_to(b) / technique.dash_speed
+	await _wait(travel + 0.5)
+	var placed: Array = _traps_placed.slice(placed_before)
+	_check(group, "una tagliola sola, dove finisce la Carica, quando ci arriva (%.2f s)" % travel, placed.size() == 1 and (placed[0][2] as Vector2).distance_to(b) < 0.01 and absf(placed[0][0] - launch[0] - travel) <= TIME_TOLERANCE, "%d tagliole%s" % [placed.size(), (", dopo %.2f s" % (placed[0][0] - launch[0])) if not placed.is_empty() else ""])
+	if placed.is_empty():
+		return
+	_check(group, "è una tagliola della Tagliola (raggio %.2f, resta %.0f s)" % [trap_technique.radius, trap_technique.duration], _near(placed[0][3], trap_technique.radius) and _near(placed[0][4], trap_technique.duration), "raggio %.2f, %.1f s" % [placed[0][3], placed[0][4]])
+	var oldest: Array = _traps_removed.filter(func(r: Array) -> bool: return r[1] == placed[0][1] and (r[2] as Vector2).distance_to(first_spot) < 0.01)
+	var counts: Array = _trap_counts.filter(func(c: Array) -> bool: return c[0] == placed[0][1])
+	_check(group, "conta nel limite: nello stesso frame sparisce la tagliola più vecchia e a terra restano %d" % trap_technique.max_active, oldest.size() == 1 and not counts.is_empty() and counts[counts.size() - 1][1] == trap_technique.max_active, "tolte %d, a terra %s" % [oldest.size(), str(counts[counts.size() - 1][1]) if not counts.is_empty() else "?"])
+	# Scatta sul nemico fermo che è lì: lo inchioda, come la Tagliola.
+	var sprung: Array = _traps_removed.filter(func(r: Array) -> bool: return r[1] > placed[0][1] and (r[2] as Vector2).distance_to(b) < 0.01)
+	var grab: Array = _area_hits.filter(func(h: Array) -> bool: return not sprung.is_empty() and h[5] == sprung[0][1] and (h[4] as AttackInfo).technique == trap_technique)
+	var grab_ok: bool = grab.size() == 1
+	if grab_ok:
+		var attack: AttackInfo = grab[0][4]
+		grab_ok = attack.single_target and _near(attack.pin_seconds, trap_technique.stun_seconds) and _near(attack.damage, trap_technique.damage) and attack.source == TARTARUGA and (grab[0][2] as Vector2).distance_to(b) < trap_technique.radius + 0.01
+	_check(group, "scatta sul nemico lì e lo inchioda come la Tagliola (danno %.1f, %.1f s)" % [trap_technique.damage, trap_technique.stun_seconds], not sprung.is_empty() and grab_ok, "%d scatti, %d colpi" % [sprung.size(), grab.size()])
+	squad.set_passive(TARTARUGA, null)
+	_spawning = true
+	# Le altre tagliole se ne vanno (scattano o scadono) prima della prova dopo.
+	var waited: float = 0.0
+	while not combat._traps.is_empty() and waited < trap_technique.duration + 2.0:
+		await _wait(0.1)
+		waited += 0.1
+
+
+# --- Tagliola ampia -----------------------------------------------------------------
+
+# Nemici fermi (per poco) attorno a un nemico: la Tagliola lanciata su di lui
+# scatta subito. Senza la passiva prende lui solo; con la passiva tutti quelli
+# entro il raggio della passiva, tutti col colpo intero e inchiodati: finito lo
+# stordimento restano esattamente dov'erano finché dura la tagliola.
+func _test_wide_trap(trap: int, p: PassiveData, with: bool) -> void:
+	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
+	_current = group
+	squad.set_passive(TARTARUGA, p if with else null)
+	var technique: TechniqueData = _techniques[trap]
+	var reach: float = maxf(p.radius, technique.radius)
+	_ready_now(trap)
+	await _wait_free([TARTARUGA])
+	# Un nemico a tiro con almeno altri 2 vicini (entro il raggio della passiva).
+	var target: Vector2 = Vector2(INF, INF)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and not target.is_finite():
+		var origin: Vector2 = _turtle_world()
+		var skip: float = 0.0
+		while true:
+			var enemy: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.9, skip)
+			if not enemy.is_finite():
+				break
+			skip = origin.distance_to(enemy) + 0.001
+			if _enemies_within(enemy, reach - 0.3).size() >= 3:
+				target = enemy
+				break
+		if not target.is_finite():
+			await _wait(0.1)
+			waited += 0.1
+	if not target.is_finite():
+		_check(group, "c'è un gruppo di nemici a tiro", false, "")
+		return
+	_freeze(SHORT_FREEZE)
+	var near: PackedVector2Array = _enemies_within(target, reach - 0.1)
+	var wide_before: int = _wide.size()
+	_launches.erase(trap)
+	squad.on_technique_confirmed(trap, target, target)
+	var launch: Array = await _wait_launch(trap)
+	var sprung_at: int = -1
+	var waited_spring: float = 0.0
+	while sprung_at == -1 and waited_spring < 1.0:
+		var found: Array = _traps_removed.filter(func(r: Array) -> bool: return not launch.is_empty() and r[1] >= launch[4] and (r[2] as Vector2).distance_to(target) < 0.01)
+		if not found.is_empty():
+			sprung_at = found[0][1]
+		await get_tree().process_frame
+		waited_spring += get_process_delta_time()
+	if sprung_at == -1:
+		_check(group, "la tagliola scatta", false, "")
+		return
+	await _wait(0.1)
+	# Chi ha preso il colpo nel frame dello scatto (il numero del danno della tagliola).
+	var struck: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= sprung_at and r[0] <= sprung_at + 2 and (r[1] as Vector2).distance_to(target) <= reach + ENEMY_RADIUS + 0.2 and _near(r[2], technique.damage))
+	var grab: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == sprung_at and (h[4] as AttackInfo).technique == technique)
+	if not with:
+		_check(group, "afferra un nemico solo", struck.size() == 1 and grab.size() == 1 and (grab[0][4] as AttackInfo).single_target and _wide.size() == wide_before, "%d colpiti" % struck.size())
+		await _wait(technique.stun_seconds)
+		return
+	var grab_ok: bool = grab.size() == 1
+	if grab_ok:
+		var attack: AttackInfo = grab[0][4]
+		grab_ok = not attack.single_target and grab[0][1] == TechniqueData.Shape.CIRCLE and (grab[0][2] as Vector2).distance_to(target) < 0.01 and _near(grab[0][3], reach) and _near(attack.pin_seconds, technique.stun_seconds)
+	_check(group, "scattando afferra tutti quelli entro %.1f dal suo centro, non uno solo" % reach, grab_ok and _wide.size() == wide_before + 1, "%d colpi" % grab.size())
+	var all_struck: bool = struck.size() >= 3
+	for point: Vector2 in near:
+		var hit: bool = false
+		for r: Array in struck:
+			hit = hit or (r[1] as Vector2).distance_to(point) < SAME_POINT
+		all_struck = all_struck and hit
+	_check(group, "tutti i %d nemici attorno prendono il colpo intero (%.1f)" % [near.size(), technique.damage], all_struck, "%d colpiti" % struck.size())
+	# Inchiodati: finito lo stordimento corto, restano dove sono (c'è ancora
+	# un nemico esattamente in ognuno di quei punti).
+	var pinned: PackedVector2Array = PackedVector2Array()
+	var all_pinned: bool = true
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(target) <= reach - 0.1:
+			pinned.append(horde._pos[i])
+			all_pinned = all_pinned and horde._pin_left[i] > 0.0
+	all_pinned = all_pinned and pinned.size() >= 3
+	await _wait(SHORT_FREEZE + 0.4)
+	var still: int = 0
+	for point: Vector2 in pinned:
+		if horde.nearest_enemy_position(point, 0.001).is_finite():
+			still += 1
+	_check(group, "tutti inchiodati: finito lo stordimento, i %d nemici restano esattamente dov'erano" % pinned.size(), all_pinned and still == pinned.size(), "fermi %d su %d" % [still, pinned.size()])
+	await _wait(technique.stun_seconds)
+	squad.set_passive(TARTARUGA, null)
+
+
+# --- Dominio minerale ----------------------------------------------------------------
+
+# Nemici robusti e fragili attorno a lei, fermi: le punte colpiscono il cerchio
+# attorno a lei (danno, sanguinamento), poi restano a terra e pungono a scatti.
+# Per ogni nemico ucciso dalle punte, i vicini restano terrorizzati; chi muore
+# per altro non terrorizza nessuno.
+func _test_domain(slot: int) -> void:
+	var group: String = "Dominio minerale"
+	_current = group
+	var technique: TechniqueData = _techniques[slot]
+	await _wait_free([TARTARUGA])
+	_spawning = false
+	_kill_all()
+	await _wait(0.3)
+	horde.spawn(60, PLAIN_KIND)
+	horde.spawn(60, FRAGILE_KIND)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and not _domain_crowd_ready(technique):
+		await _wait(0.1)
+		waited += 0.1
+	_check(group, "prima: nella zona ci sono almeno 3 nemici fragili e 3 robusti", _domain_crowd_ready(technique), "dopo %.1f s" % waited)
+	_freeze()
+	await _wait(0.05)
+	var origin: Vector2 = _turtle_world()
+	var kills_before: int = _kills.size()
+	var spreads_before: int = _spreads.size()
+	_ready_now(slot)
+	_launches.erase(slot)
+	squad.on_technique_confirmed(slot, origin, origin)
+	var launch: Array = await _wait_launch(slot)
+	if launch.is_empty():
+		_check(group, "parte", false, "")
+		return
+	var center: Vector2 = launch[2]
+	var first: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == launch[4] and (h[4] as AttackInfo).technique == technique)
+	var first_ok: bool = first.size() == 1 and center.distance_to(launch[1]) < 0.001
+	if first_ok:
+		var attack: AttackInfo = first[0][4]
+		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], technique.radius) and _near(attack.damage, technique.damage) and _near(attack.bleed_damage_per_second, technique.bleed_damage_per_second) and _near(attack.bleed_seconds, technique.bleed_seconds) and attack.source == TARTARUGA
+	_check(group, "senza mira: le punte colpiscono il cerchio attorno a lei (raggio %.2f, danno %.1f, sanguinamento %.1f al secondo)" % [technique.radius, technique.damage, technique.bleed_damage_per_second], first_ok, "%d colpi" % first.size())
+	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[1] == launch[4])
+	_check(group, "restano a terra %.0f s, come spuntoni" % technique.duration, ground.size() == 1 and (ground[0][3] as Vector2).distance_to(center) < 0.001 and _near(ground[0][4], technique.radius) and _near(ground[0][5], technique.duration) and ground[0][6] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
+	await _wait(technique.duration + 0.4)
+	var ticks: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] > launch[4] and (h[4] as AttackInfo).technique == technique and h[0] <= launch[0] + technique.duration + 0.05)
+	var tick_ok: bool = absi(ticks.size() - roundi(technique.duration / CombatSystem.BURN_TICK)) <= 1
+	for h: Array in ticks:
+		tick_ok = tick_ok and (h[2] as Vector2).distance_to(center) < 0.001 and _near((h[4] as AttackInfo).damage, technique.damage_per_second * CombatSystem.BURN_TICK)
+	_check(group, "pungono a scatti per %.0f s (%d scatti da %.2f)" % [technique.duration, roundi(technique.duration / CombatSystem.BURN_TICK), technique.damage_per_second * CombatSystem.BURN_TICK], tick_ok, "%d scatti" % ticks.size())
+	# Morti per le punte e terrore attorno.
+	var kills: Array = _kills.slice(kills_before)
+	var domain_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] == technique and k[4] != Horde.KILL_REACTION)
+	var other_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] != technique)
+	var spreads: Array = _spreads.slice(spreads_before)
+	_check(group, "le punte uccidono i fragili nella zona", domain_kills.size() >= 3, "%d uccisi dalle punte, %d da altri" % [domain_kills.size(), other_kills.size()])
+	var matched: bool = spreads.size() == domain_kills.size()
+	for k: Array in domain_kills:
+		var found: bool = false
+		for s: Array in spreads:
+			found = found or (s[1] == k[1] and (s[2] as Vector2).distance_to(k[5]) < 0.001 and _near(s[3], technique.kill_terror_radius) and _near(s[4], technique.kill_terror_seconds) and s[5] == TARTARUGA)
+		matched = matched and found
+	_check(group, "per ogni nemico ucciso dalle punte, nello stesso frame e dove è morto, il terrore entro %.2f per %.0f s (e per chi muore d'altro niente)" % [technique.kill_terror_radius, technique.kill_terror_seconds], matched, "%d morti dalle punte, %d terrori" % [domain_kills.size(), spreads.size()])
+	var fear: Array = _area_hits.filter(func(h: Array) -> bool:
+		var attack: AttackInfo = h[4]
+		return h[0] >= launch[0] and attack.terror_seconds > 0.0 and attack.source == TARTARUGA and attack.technique == null)
+	var fear_ok: bool = fear.size() == spreads.size()
+	for h: Array in fear:
+		var attack: AttackInfo = h[4]
+		fear_ok = fear_ok and attack.damage == 0.0 and not attack.leaves_mark and _near(h[3], technique.kill_terror_radius) and _near(attack.terror_seconds, technique.kill_terror_seconds)
+	_check(group, "il terrore è un colpo senza danno né segno, della tartaruga", fear_ok, "%d colpi" % fear.size())
+	var frames: Array = spreads.map(func(s: Array) -> int: return s[1])
+	var terrified: int = 0
+	for t: Array in _terrified:
+		if t[3] == TARTARUGA and frames.has(t[1]):
+			terrified += t[2]
+	_check(group, "i nemici vicini a chi muore restano terrorizzati", terrified >= 1, "%d terrorizzati" % terrified)
+	_spawning = true
+
+
+# Nella zona di Dominio minerale (dalla tartaruga) ci sono almeno 3 nemici
+# fragili e 3 robusti, e almeno un robusto è vicino a un fragile (dentro il
+# raggio del terrore). Legge i dati dell'orda (solo la prova).
+func _domain_crowd_ready(technique: TechniqueData) -> bool:
+	var origin: Vector2 = _turtle_world()
+	var fragile: PackedVector2Array = PackedVector2Array()
+	var plain: PackedVector2Array = PackedVector2Array()
+	for i: int in horde._count:
+		if horde._hp[i] <= 0.0 or horde._pos[i].distance_to(origin) > technique.radius - 0.5:
+			continue
+		if horde._type[i] == FRAGILE_KIND:
+			fragile.append(horde._pos[i])
+		else:
+			plain.append(horde._pos[i])
+	if fragile.size() < 3 or plain.size() < 3:
+		return false
+	for f: Vector2 in fragile:
+		for q: Vector2 in plain:
+			if f.distance_to(q) < technique.kill_terror_radius - 0.5:
+				return true
+	return false
+
+
+# --- Panico ---------------------------------------------------------------------------
+
+# Un nemico fermo terrorizzato e uno no: colpi di prova del colibrì e della
+# tartaruga. Con Panico il terrorizzato prende +bonus da tutti e due; l'altro no.
+func _test_panic(p: PassiveData, with: bool) -> void:
+	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
+	_current = group
+	squad.set_passive(TARTARUGA, p if with else null)
+	# Nemici nuovi, robusti, senza stati addosso (niente fragili né terrorizzati
+	# rimasti dalle prove di prima).
+	_spawning = false
+	_kill_all()
+	await _wait(0.2)
+	horde.spawn(40, PLAIN_KIND)
+	# Due nemici vicini al domatore, distanti fra loro almeno 1,5.
+	var scared: Vector2 = Vector2(INF, INF)
+	var calm: Vector2 = Vector2(INF, INF)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		scared = horde.nearest_enemy_position(_tamer_pos, 6.0)
+		calm = horde.nearest_enemy_position(scared, 8.0, 1.5) if scared.is_finite() else Vector2(INF, INF)
+		if scared.is_finite() and calm.is_finite():
+			break
+		await _wait(0.1)
+		waited += 0.1
+	_spawning = true
+	_freeze()
+	# Fermi: si riprendono i due punti (la folla li può aver spostati di poco).
+	if scared.is_finite() and calm.is_finite():
+		scared = horde.nearest_enemy_position(scared, 1.0)
+		calm = horde.nearest_enemy_position(calm, 1.0)
+	if not scared.is_finite() or not calm.is_finite() or scared.distance_to(calm) < 1.0:
+		_check(group, "ci sono due nemici", false, "")
+		return
+	var frame: int = Engine.get_process_frames()
+	var fear: AttackInfo = AttackInfo.new(0.0, null, false)
+	fear.leaves_mark = false
+	fear.single_target = true
+	fear.terror_seconds = 3.0
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, scared, scared, 0.05, fear)
+	_hit_one(scared, PANIC_HIT_COLIBRI, COLIBRI)
+	_hit_one(scared, PANIC_HIT_TURTLE, TARTARUGA)
+	_hit_one(calm, PANIC_HIT_COLIBRI, COLIBRI)
+	await _wait(0.1)
+	var scale: float = 1.0 + p.bonus if with else 1.0
+	var from_colibri: bool = _reported_at(frame, scared, PANIC_HIT_COLIBRI * scale)
+	var from_turtle: bool = _reported_at(frame, scared, PANIC_HIT_TURTLE * scale)
+	var calm_ok: bool = _reported_at(frame, calm, PANIC_HIT_COLIBRI)
+	if with:
+		_check(group, "il terrorizzato prende +%.0f%% dal colibrì e dalla tartaruga (%.1f e %.1f)" % [p.bonus * 100.0, PANIC_HIT_COLIBRI * scale, PANIC_HIT_TURTLE * scale], from_colibri and from_turtle, "")
+		_check(group, "chi non è terrorizzato prende il danno normale (%.1f)" % PANIC_HIT_COLIBRI, calm_ok, "")
+	else:
+		_check(group, "tutti prendono il danno normale", from_colibri and from_turtle and calm_ok, "")
+	squad.set_passive(TARTARUGA, null)
+
+
+# Un colpo di prova sul nemico in point (uno solo), di autore source.
+func _hit_one(point: Vector2, damage: float, source: int) -> void:
+	var hit: AttackInfo = AttackInfo.new(damage, null, false)
+	hit.leaves_mark = false
+	hit.single_target = true
+	hit.source = source
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.05, hit)
+
+
+# Se l'orda ha detto (da frame a poco dopo) un danno amount su un nemico in point.
+func _reported_at(frame: int, point: Vector2, amount: float) -> bool:
+	for r: Array in _reported:
+		if r[0] >= frame and r[0] <= frame + 3 and (r[1] as Vector2).distance_to(point) < SAME_POINT and _near(r[2], amount):
+			return true
+	return false
+
+
+# --- Luce esca e Pestone finale ---------------------------------------------------------
+
+# Senza Pestone: la luce si accende dove è lei; i nemici (fermi) dentro il
+# raggio vengono tirati verso di lei, quelli fuori no; lei resta ferma nel
+# mondo anche se il domatore cammina; dura lure_seconds; poi riparte e la luce
+# dopo arriva dopo lure_interval di cammino. Con Pestone: i terrorizzati ne
+# scappano e non vengono tirati; quando si spegne stordisce chi ha attorno;
+# una tecnica in coda la spegne subito (col pestone).
+func _test_lure(p: PassiveData, with: bool) -> void:
+	var group: String = "Luce esca" + (" e %s" % p.display_name if with else " (senza %s)" % p.display_name)
+	_current = group
+	squad.set_passive(TARTARUGA, p if with else null)
+	await _wait_free([TARTARUGA])
+	# Nemici nuovi (nessuno muore mentre si seguono uno per uno).
+	_spawning = false
+	_kill_all()
+	await _wait(0.2)
+	horde.spawn(80, PLAIN_KIND)
+	await _wait_crowd_near_turtle(_data.lure_radius - 0.5, 8)
+	var lures_before: int = _lures.size()
+	var stomps_before: int = _base_areas.size()
+	_lure_action = LURE_ACTION_TERROR if with else LURE_ACTION_FREEZE
+	squad._check_timer[TARTARUGA] = 0.0
+	var on: Array = await _wait_lure(lures_before, true, 2.0)
+	_lure_action = LURE_ACTION_NONE
+	if on.is_empty():
+		_check(group, "la luce si accende", false, "")
+		_spawning = true
+		return
+	var center: Vector2 = on[4]
+	print("    (luce accesa: tartaruga %s, domatore %s, %d nemici entro %.1f)" % [on[8], _tamer_pos, _enemies_within(center, _data.lure_radius).size(), _data.lure_radius])
+	if not with:
+		_check(group, "si accende dove è lei (raggio %.1f, tira a %.1f, per %.0f s)" % [_data.lure_radius, _data.lure_pull_speed, _data.lure_seconds], center.distance_to(on[8]) < SAME_POINT and _near(on[5], _data.lure_radius) and _near(on[6], _data.lure_pull_speed) and _near(on[7], _data.lure_seconds), "a %.3f da lei" % center.distance_to(on[8]))
+		_check(group, "l'orda la prende come un'area che tira e come un punto da cui scappare", horde._pulls.size() == 1 and horde._pulls[0][3] == TARTARUGA and horde._pulls[0][4] == null and horde._flee_active and horde._flee_center.distance_to(center) < 0.001, "%d aree" % horde._pulls.size())
+		_check(group, "si vede l'esca attorno a lei", _effect_at(AttackEffects.Sheet.LURE, center), "")
+		_lure_track.clear()
+		await _wait(0.8)
+		var inside: int = 0
+		var inside_ok: bool = true
+		var outside: int = 0
+		var outside_ok: bool = true
+		var worst: String = ""
+		for i: int in _lure_snapshot:
+			if i >= horde._count or horde._hp[i] <= 0.0:
+				continue
+			var before: float = (_lure_snapshot[i] as Vector2).distance_to(center)
+			var after: float = horde._pos[i].distance_to(center)
+			if before <= _data.lure_radius - 0.3:
+				inside += 1
+				if after > maxf(before - 1.0, 3.0):
+					inside_ok = false
+					worst = "da %.2f a %.2f" % [before, after]
+			elif before >= _data.lure_radius + 1.0:
+				outside += 1
+				if after < before - 0.3:
+					outside_ok = false
+		_check(group, "i %d nemici fermi dentro il raggio vengono tirati verso di lei" % inside, inside >= 3 and inside_ok, worst)
+		_check(group, "i %d nemici fermi fuori dal raggio no" % outside, outside_ok, "")
+		var pulled: int = 0
+		for e: Array in _pulled:
+			if e[0] >= on[0] and e[3] == TARTARUGA and e[4] == null:
+				pulled += e[2]
+		_check(group, "l'orda conta i tirati (una volta ciascuno, della tartaruga, senza tecnica)", pulled >= 3 and pulled <= inside + 10, "%d tirati" % pulled)
+		# Il domatore cammina: lei resta ferma nel mondo.
+		Input.action_press(&"move_right")
+		await _wait(0.8)
+		Input.action_release(&"move_right")
+		var off: Array = await _wait_lure(lures_before, false, _data.lure_seconds + 1.0)
+		# Il domatore torna dov'era.
+		Input.action_press(&"move_left")
+		await _wait(0.8)
+		Input.action_release(&"move_left")
+		var drift: float = 0.0
+		for point: Vector2 in _lure_track:
+			drift = maxf(drift, point.distance_to(center))
+		_check(group, "mentre è accesa lei sta ferma, anche col domatore che cammina", _lure_track.size() > 10 and drift < 0.001, "si è spostata di %.4f" % drift)
+		_check(group, "dura %.0f s" % _data.lure_seconds, not off.is_empty() and absf(off[0] - on[0] - _data.lure_seconds) <= TIME_TOLERANCE, "%.2f s" % ((off[0] - on[0]) if not off.is_empty() else -1.0))
+		var stomps: Array = _base_areas.slice(stomps_before).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).source == TARTARUGA and (h[4] as AttackInfo).stun_seconds > 0.0)
+		_check(group, "senza il Pestone, quando si spegne niente pestone", stomps.is_empty(), "%d pestoni" % stomps.size())
+		await _wait(0.05)
+		_check(group, "spenta: l'orda non tira più e non c'è più il punto da cui scappare", horde._pulls.is_empty() and not horde._flee_active, "")
+		_check(group, "spenta: l'esca non si vede più", not _effect_at(AttackEffects.Sheet.LURE, center), "")
+		# La luce dopo, da sola, dopo lure_interval di cammino.
+		var again: Array = await _wait_lure(lures_before, true, _data.lure_interval + 2.0, 1)
+		_check(group, "riparte e si riaccende da sola dopo %.0f s di cammino" % _data.lure_interval, not again.is_empty() and not off.is_empty() and absf(again[0] - off[0] - _data.lure_interval) <= TIME_TOLERANCE, "dopo %.2f s" % ((again[0] - off[0]) if not again.is_empty() and not off.is_empty() else -1.0))
+		await _wait_lure(lures_before, false, _data.lure_seconds + 1.0, 1)
+		_spawning = true
+		return
+	# Con il Pestone: i terrorizzati (tutti, per SHORT_TERROR) scappano e non sono tirati.
+	await _wait(0.5)
+	var fleeing: int = 0
+	var flee_ok: bool = true
+	var worst_flee: String = ""
+	for i: int in _lure_snapshot:
+		if i >= horde._count or horde._hp[i] <= 0.0:
+			continue
+		var before: float = (_lure_snapshot[i] as Vector2).distance_to(center)
+		if before > _data.lure_radius:
+			continue
+		fleeing += 1
+		var after: float = horde._pos[i].distance_to(center)
+		if after < before + 0.3:
+			flee_ok = false
+			worst_flee = "da %.2f a %.2f" % [before, after]
+	_check(group, "i %d terrorizzati vicini scappano anche dall'esca" % fleeing, fleeing >= 3 and flee_ok, worst_flee)
+	var pulled_scared: int = 0
+	for e: Array in _pulled:
+		if e[0] >= on[0] and e[0] < on[0] + SHORT_TERROR - 0.1 and e[3] == TARTARUGA:
+			pulled_scared += e[2]
+	_check(group, "finché sono terrorizzati l'esca non tira nessuno", pulled_scared == 0, "%d tirati" % pulled_scared)
+	var off_end: Array = await _wait_lure(lures_before, false, _data.lure_seconds + 1.0)
+	if off_end.is_empty():
+		_check(group, "la luce si spegne", false, "")
+		_spawning = true
+		return
+	_check_stomp(group, p, off_end, center, stomps_before)
+	await _wait(0.1)
+	var stunned_ok: bool = _stomp_snapshot.size() >= 1
+	for i: int in _stomp_snapshot:
+		stunned_ok = stunned_ok and i < horde._count and horde._status[i] & Horde.STATUS_STUN != 0 and horde._stun_left[i] <= p.stun_seconds and horde._stun_left[i] > p.stun_seconds - 0.3
+	_check(group, "i %d nemici attorno restano storditi per %.1f s" % [_stomp_snapshot.size(), p.stun_seconds], stunned_ok, "")
+	var stunned: int = 0
+	for e: Array in _stunned:
+		if e[1] >= off_end[1] and e[1] <= off_end[1] + 1 and e[3] == TARTARUGA:
+			stunned += e[2]
+	_check(group, "l'orda dice quanti ne ha storditi la tartaruga", stunned >= _stomp_snapshot.size(), "%d storditi" % stunned)
+	# Una tecnica che non la sposta (Azzannata) non spegne la luce; la Carica
+	# d'acciaio sì, subito (col pestone, dove è lei).
+	await _wait(0.5)
+	var lures_mid: int = _lures.size()
+	stomps_before = _base_areas.size()
+	squad._check_timer[TARTARUGA] = 0.0
+	var on_again: Array = await _wait_lure(lures_mid, true, 2.0)
+	await _wait(0.3)
+	var bite: int = _slot_of(TARTARUGA, 1)
+	_ready_now(bite)
+	var origin: Vector2 = _turtle_world()
+	_launches.erase(bite)
+	squad.on_technique_confirmed(bite, origin, origin + Vector2.RIGHT * _techniques[bite].attack_range)
+	var bitten: Array = await _wait_launch(bite)
+	await _wait(0.2)
+	var still_on: bool = squad._lure_left[TARTARUGA] > 0.0 and _lures.size() == lures_mid + 1
+	_check(group, "l'Azzannata (non la sposta) parte e la luce resta accesa", not on_again.is_empty() and not bitten.is_empty() and still_on, "")
+	var charge: int = _slot_of(TARTARUGA, 2)
+	_ready_now(charge)
+	await _wait_free([TARTARUGA])
+	origin = _turtle_world()
+	var asked: float = _time
+	_launches.erase(charge)
+	squad.on_technique_confirmed(charge, origin, origin + Vector2.LEFT * _techniques[charge].attack_range)
+	var off_early: Array = await _wait_lure(lures_mid, false, 1.0)
+	_check(group, "la Carica d'acciaio (la sposta) la spegne subito", not on_again.is_empty() and not off_early.is_empty() and off_early[0] - asked <= 0.1 and off_early[0] - on_again[0] < _data.lure_seconds - 0.5, "dopo %.2f s" % ((off_early[0] - asked) if not off_early.is_empty() else -1.0))
+	if not off_early.is_empty():
+		_check_stomp(group + ", spenta dalla Carica", p, off_early, origin, stomps_before)
+	await _wait_free([TARTARUGA])
+	squad._check_timer[TARTARUGA] = LURE_OFF
+	_spawning = true
+
+
+# Il Pestone finale nel frame in cui la luce si spegne: un cerchio attorno a
+# where (raggio con l'Area), che stordisce, senza danno né segno.
+func _check_stomp(group: String, p: PassiveData, off: Array, where: Vector2, from: int) -> void:
+	var radius: float = p.radius * squad._stat_multiplier(TARTARUGA, MonsterData.Stat.AREA)
+	var stomps: Array = _base_areas.slice(from).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).source == TARTARUGA and (h[4] as AttackInfo).stun_seconds > 0.0)
+	var ok: bool = stomps.size() == 1
+	if ok:
+		var attack: AttackInfo = stomps[0][4]
+		ok = stomps[0][5] == off[1] and stomps[0][1] == TechniqueData.Shape.CIRCLE and (stomps[0][2] as Vector2).distance_to(where) < 0.01 and _near(stomps[0][3], radius) and _near(attack.stun_seconds, p.stun_seconds) and attack.damage == 0.0 and not attack.leaves_mark
+	_check(group, "quando si spegne, nello stesso frame, il pestone: stordisce %.1f s entro %.2f da lei, senza danno" % [p.stun_seconds, radius], ok, "%d pestoni" % stomps.size())
+
+
+# Aspetta il lure_changed numero skip (dopo i primi from) che accende
+# (active) o spegne la luce; risponde l'evento (vuoto se non arriva).
+func _wait_lure(from: int, active: bool, limit: float, skip: int = 0) -> Array:
+	var waited: float = 0.0
+	while waited < limit:
+		var seen: int = 0
+		for k: int in range(from, _lures.size()):
+			if _lures[k][3] == active:
+				if seen == skip:
+					return _lures[k]
+				seen += 1
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return []
+
+
+# Se AttackEffects ha adesso un effetto del foglio sheet in point.
+func _effect_at(sheet: int, point: Vector2) -> bool:
+	for k: int in effects._active:
+		if effects._sheet[k] == sheet and effects._pos[k].distance_to(point) < 0.001 and effects._age[k] < effects._duration[k]:
+			return true
+	return false
+
+
+# --- Anteprima e carte --------------------------------------------------------------
+
+func _test_preview(charge: int, domain: int) -> void:
+	var group: String = "anteprima della mira"
+	var preview: AimPreview = AimPreview.new()
+	var charge_text: String = preview._detail_of(_techniques[charge])
+	var domain_text: String = preview._detail_of(_techniques[domain])
+	preview.free()
+	_check(group, "Carica d'acciaio: \"%s\"" % charge_text, charge_text.contains("scatto"), "")
+	_check(group, "Dominio minerale: \"%s\"" % domain_text, domain_text.contains("sanguina") and domain_text.contains("chi muore terrorizza i vicini"), "")
+
+
+func _test_cards(charge: int, domain: int) -> void:
+	var group: String = "carte"
+	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
+	var strong: CardData = load("res://data/cards/carica_possente.tres") as CardData
+	var wide: CardData = load("res://data/cards/dominio_esteso.tres") as CardData
+	_check(group, "%s e %s sono fra le carte del level-up" % [strong.display_name, wide.display_name], progression.cards.has(strong) and progression.cards.has(wide), "")
+	_check(group, "%s è della Carica d'acciaio, %s di Dominio minerale" % [strong.display_name, wide.display_name], strong.technique == _techniques[charge].source_file() and wide.technique == _techniques[domain].source_file(), "")
+	var damage_before: float = _techniques[charge].damage
+	var radius_before: float = _techniques[domain].radius
+	squad.on_card_applied(strong)
+	squad.on_card_applied(wide)
+	_check(group, "%s: danno della Carica %.1f → %.1f" % [strong.display_name, damage_before, damage_before * strong.multiplier], _near(_techniques[charge].damage, damage_before * strong.multiplier), "%.2f" % _techniques[charge].damage)
+	_check(group, "%s: raggio del Dominio %.2f → %.2f" % [wide.display_name, radius_before, radius_before * wide.multiplier], _near(_techniques[domain].radius, radius_before * wide.multiplier), "%.2f" % _techniques[domain].radius)
+
+
+# --- Segnali registrati --------------------------------------------------------
+
+func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_techniques = techniques
+	_owner_slots = owner_slots
+
+
+func _on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
+	var frame: int = Engine.get_process_frames()
+	_launches[slot] = [_time, origin, a, b, frame]
+	if slot >= _owner_slots.size() or _owner_slots[slot] != TARTARUGA:
+		return
+	# In formazione: cosa fa il colibrì in questo stesso frame, e qual è il
+	# nemico più vicino al punto d'arrivo della tartaruga (l'orda non si è mossa).
+	var passive: PassiveData = _passives[COLIBRI] if _passives.size() > COLIBRI else null
+	var radius: float = passive.radius if passive != null and passive.effect == PassiveData.Effect.FORMATION else 0.0
+	var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
+	_formation_probes[slot] = [_time, frame, squad._dashing[COLIBRI] == 1, squad._formation[COLIBRI] == 1, squad._dash_target[COLIBRI], horde.nearest_enemy_position(arrival, radius), arrival]
+
+
+func _on_lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, seconds: float, _color: Color) -> void:
+	_lures.append([_time, Engine.get_process_frames(), monster, active, center, radius, pull_speed, seconds, _turtle_world()])
+	if active:
+		match _lure_action:
+			LURE_ACTION_FREEZE:
+				_freeze()
+			LURE_ACTION_TERROR:
+				var fear: AttackInfo = AttackInfo.new(0.0, null, false)
+				fear.leaves_mark = false
+				fear.terror_seconds = SHORT_TERROR
+				horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, 1000.0, fear)
+		_lure_snapshot = _alive_positions()
+	else:
+		# Chi è vicino a dove si spegne (dentro il raggio del pestone, con margine).
+		_stomp_snapshot = {}
+		var stomp: PassiveData = squad._passive_with(TARTARUGA, PassiveData.Effect.FINAL_STOMP)
+		if stomp != null:
+			var reach: float = stomp.radius * squad._stat_multiplier(TARTARUGA, MonsterData.Stat.AREA) - 0.1
+			var where: Vector2 = squad._world_positions[TARTARUGA]
+			for i: int in horde._count:
+				if horde._hp[i] > 0.0 and horde._pos[i].distance_to(where) <= reach:
+					_stomp_snapshot[i] = horde._pos[i]
+
+
+func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
+	var frame: int = Engine.get_process_frames()
+	for k: int in positions.size():
+		_reported.append([frame, positions[k], amounts[k]])
+	# Si tengono solo i numeri recenti.
+	if _reported.size() > 20000:
+		_reported = _reported.slice(10000)
+
+
+func _on_defeated(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	var frame: int = Engine.get_process_frames()
+	for k: int in sources.size():
+		_kills.append([_time, frame, sources[k], techniques[k], causes[k], positions[k]])
+
+
+# --- Aiuti -----------------------------------------------------------------------
+
+func _check(group: String, what: String, ok: bool, detail: String) -> void:
+	_checks += 1
+	print("  [%s] %s: %s (%s)" % ["ok" if ok else "NO", group, what, detail])
+	if not ok:
+		_failures.append("%s: %s (%s)" % [group, what, detail])
+
+
+func _turtle_world() -> Vector2:
+	return squad._world_positions[TARTARUGA]
+
+
+# I nemici vivi, indice -> punto (dai dati dell'orda: solo la prova li legge).
+func _alive_positions() -> Dictionary:
+	var positions: Dictionary = {}
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0:
+			positions[i] = horde._pos[i]
+	return positions
+
+
+# Ferma tutti i nemici: uno stordimento senza autore, senza danno né segno.
+func _freeze(seconds: float = FREEZE_SECONDS) -> void:
+	var hold: AttackInfo = AttackInfo.new(0.0, null, false)
+	hold.leaves_mark = false
+	hold.stun_seconds = seconds
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, hold)
+
+
+# Aspetta che entro radius da point ci siano almeno count nemici.
+func _wait_crowd_around(point: Vector2, radius: float, count: int) -> void:
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and _enemies_within(point, radius).size() < count:
+		await _wait(0.1)
+		waited += 0.1
+
+
+# Aspetta che entro radius dalla tartaruga (dov'è a ogni momento: cammina) ci
+# siano almeno count nemici.
+func _wait_crowd_near_turtle(radius: float, count: int) -> void:
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and _enemies_within(_turtle_world(), radius).size() < count:
+		await _wait(0.1)
+		waited += 0.1
+
+
+# I punti dei nemici entro radius da point (come li cerca la squadra).
+func _enemies_within(point: Vector2, radius: float) -> PackedVector2Array:
+	var found: PackedVector2Array = PackedVector2Array()
+	var skip: float = 0.0
+	while found.size() < 500:
+		var enemy: Vector2 = horde.nearest_enemy_position(point, radius, skip)
+		if not enemy.is_finite():
+			break
+		found.append(enemy)
+		skip = point.distance_to(enemy) + 0.0001
+	return found
+
+
+# Toglie tutti i nemici (un colpo enorme senza autore attorno al domatore).
+func _kill_all() -> void:
+	_kill_around(_tamer_pos, 1000.0)
+
+
+# Toglie i nemici entro radius da point (un colpo senza autore).
+func _kill_around(point: Vector2, radius: float) -> void:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, radius, kill)
+
+
+func _near(value: float, expected: float) -> bool:
+	return absf(value - expected) <= NUMBER_TOLERANCE * maxf(absf(expected), 0.0001)
+
+
+func _wait(seconds: float) -> void:
+	var end: float = _time + seconds
+	while _time < end:
+		await get_tree().process_frame
+
+
+# Aspetta che la tecnica slot parta (al massimo 3 s): risponde il lancio.
+func _wait_launch(slot: int) -> Array:
+	var waited: float = 0.0
+	while not _launches.has(slot) and waited < 3.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return _launches.get(slot, [])
+
+
+# Per non aspettare la ricarica: la tecnica torna pronta subito (la lancia
+# comunque la squadra, dalla coda).
+func _ready_now(slot: int) -> void:
+	if slot >= 0 and slot < squad._cooldown_left.size():
+		squad._cooldown_left[slot] = 0.0
+
+
+# Aspetta che i mostri dati non abbiano tecniche in coda e non stiano scattando.
+func _wait_free(members: Array) -> void:
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		var free: bool = true
+		for m: int in members:
+			if squad._held[m] == 1:
+				free = false
+		if free:
+			return
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+
+
+# Lancio senza mira: in coda a Focus chiuso, così parte subito.
+func _cast(slot: int) -> void:
+	var origin: Vector2 = squad._world_positions[_owner_slots[slot]]
+	_launches.erase(slot)
+	squad.on_technique_confirmed(slot, origin, origin)
+
+
+# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
+func _slot_of(m: int, index: int) -> int:
+	var seen: int = 0
+	for slot: int in _owner_slots.size():
+		if _owner_slots[slot] == m:
+			if seen == index:
+				return slot
+			seen += 1
+	return -1
