@@ -916,6 +916,28 @@ Decisioni di Davide per la fase 2:
 - Verificato: anteprime guardate ingrandite una per una (spuntone e piuma rifatti due volte); nessun errore di script in `test_vfx` e `main`.
 - Non verificato: fps sul PC di Davide.
 
+## 2026-12-03 — Movimenti più vivi: slancio, rinculo, caduta
+
+- Chiesto da Davide: rendere più vive le animazioni di mostri e nemici (non le abilità): slancio, rinculo, caduta, con effetti, e aggiungere quello che manca. Il domatore resta com'è (deciso da lui).
+- Il disegno resta uno solo per mostro e per nemico: lo muove il codice. Tutti i numeri sono in `data/config/sprite_anim.tres` (gruppo "Slancio, rinculo, caduta").
+- Mostri (`squad.gd`): quando attaccano scattano verso il bersaglio e tornano piano, piegandosi in avanti e guardandolo; i colpi senza direzione (colpo a terra) li fanno saltare sul posto. In corsa si piegano verso dove vanno e si schiacciano quando toccano terra a ogni saltello. Da fermi, oltre a respirare, dondolano appena. Fermi in attesa di lanciare una tecnica si accucciano e tremano.
+- Nemici con sprite (`enemy_disc.gdshader`, `horde.gd`): scatto verso il domatore quando colpiscono; rinculo e piega all'indietro quando sono colpiti; corsa piegata in avanti con la schiacciata all'atterraggio. A terra non sono più schiacciati: cadono ruotando con un saltello, restano sdraiati sul fianco (dalla parte opposta al domatore) e alla fine si rialzano di scatto. I nemici a disco restano schiacciati come prima.
+- Tre effetti nuovi dal forno: `dust` (polvere sotto i mostri che corrono), `thud` (tonfo di polvere e stelline che girano sulla testa di chi va a terra), `poof` (lo sbuffo di un nemico eliminato, del colore del suo elemento). L'orda li annuncia con due segnali nuovi (`enemies_fell`, `enemies_died`), la squadra con `monster_stepped`; li disegna `AttackEffects`. Collegati in `main` e in tutte le scene di prova che hanno gli effetti.
+- Numeri cambiati: il gonfiarsi d'attacco dura di più ed è meno forte (0,28 s e 16% invece di 0,18 s e 22%) per lasciare spazio allo scatto; il lampo di chi è colpito dura 0,22 s invece di 0,14.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_vfx`, `test_knockdown`, `test_gate`, `test_contact`. Con ritagli ingranditi di fotogrammi veri: scatto e piega del mostro che attacca, polvere dei passi, lampo-schiacciata-rinculo del nemico colpito, caduta sul fianco, sbuffo di chi muore. Corretto un difetto visto nei ritagli: lo sprite sdraiato affondava nel terreno e per un fotogramma tornava in piedi.
+- Non verificato: fps sul PC di Davide (lo shader dei nemici fa qualche conto in più per ognuno); la rialzata e lo scatto dei nemici sul domatore visti solo nel filmato, non nei ritagli.
+- Limiti: i mostri della squadra non hanno "colpo subito" né "caduta" perché nel gioco non vengono mai colpiti; i nemici senza sprite (dischi) hanno solo lampo e schiacciata. Il verso del rinculo è "lontano dal domatore", non "lontano da chi ha colpito".
+
+## 2026-12-03 — Chi fluttua non alza polvere; il colpo subito si vede di più
+
+- Segnalato da Davide: alcune creature fluttuano o volano, quindi la polvere sotto i piedi non va bene; e dei nemici colpiti non si vedeva l'animazione.
+- Campo nuovo nei dati di mostri e nemici: `floats` ("sta sospeso da terra"). Chi lo ha non saltella e non alza polvere: sta sospeso e sale e scende piano, anche da fermo; quando va a terra scende mentre cade. Numeri in `data/config/sprite_anim.tres` (`float_height`, `float_bob`, `float_bob_seconds`).
+- Acceso per ora su chi usa lo sprite della medusa: `ondina`, `kappa` e il nemico `water`. Scelta mia, da confermare con Davide. Per gli 8 mostri nuovi va acceso stadio per stadio quando entrano (da `docs/MOSTRI.md`: il colibrì è sempre in volo; la medusa fluttua dallo stadio 2, allo stadio 1 è attaccata a terra).
+- Colpo subito dai nemici: c'era già (lampo, schiacciata, rinculo) ma era corto e piccolo. Ora dura 0,3 s invece di 0,22, il rinculo è quasi doppio (0,4 del lato), la piega all'indietro più forte e c'è un tremito di lato.
+- Nemici a disco (quelli senza sprite, 7 specie su 10): prima avevano solo il lampo bianco. Ora rinculano quando sono colpiti e scattano quando colpiscono, spostando tutto il disco.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
+- Non verificato: fps sul PC di Davide.
+
 ## 2026-12-03 — Focus alla Persona: camera, anteprima, cut-in, raffica
 
 - Chiesto da Davide: il Focus era noioso da guardare. Voleva la camera che rende protagonista il mostro, un'anteprima molto più chiara, un'animazione alla Persona alla chiusura e la raffica a tempo normale prima di tornare alla vista classica. Scelte sue: camera che si avvicina e si abbassa, ruota a due livelli sul lato destro, tutte e quattro le migliorie dell'anteprima, prima tutti i cut-in e poi la raffica, camera larga sulla raffica, cut-in saltabili, Focus bloccato durante la raffica, regola 4 riscritta.
@@ -928,3 +950,4 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script in `main` e in tutte le 32 scene di prova. Con immagini vere in `test_focus_camera` ed `test_elements`: ruota, camera sul mostro, mira con fantasma e riquadro, segno su un nemico che resiste, cut-in di Golem e Salamandra, raffica di tre tecniche, ritorno alla vista classica, Focus bloccato e poi riaperto.
 - Non verificato: fps sul PC di Davide; il triangolo dei deboli in un'immagine vera (nella prova nessun nemico debole era dentro l'area); il mouse sulla ruota (provato chiamando la ruota direttamente, perché qui il mouse finto non arriva).
 - Aperto: tutti i numeri sono da provare giocando (angoli, distanze, durata dei cut-in). L'HUD in basso mostra ancora i tasti 1-6 del lancio diretto, che il design ha tolto.
+- Unito con `main` (movimenti più vivi, polvere): conflitti solo di righe aggiunte in fondo, tenute tutte. La piega degli sprite dei mostri ora usa l'inclinazione attuale della camera, non quella fissa. Ricontrollate tutte le scene e le immagini di camera, cut-in e raffica.

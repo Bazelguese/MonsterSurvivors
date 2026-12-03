@@ -146,3 +146,6 @@ ghost = true
 [connection signal="technique_queue_changed" from="Squad" to="FocusCutIn" method="on_technique_queue_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="FocusCutIn" method="on_cut_in_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="TimeSystem" method="on_technique_queue_changed"]
+[connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
+[connection signal="monster_stepped" from="Squad" to="AttackEffects" method="on_monster_stepped"]
