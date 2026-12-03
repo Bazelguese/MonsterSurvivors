@@ -35,10 +35,20 @@
 [ext_resource type="Resource" path="res://data/vfx/volumes/claws3d.tres" id="v_claws3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/eye3d.tres" id="v_eye3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/pillar3d.tres" id="v_pillar3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/sweep3d.tres" id="v_sweep3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/waves3d.tres" id="v_waves3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/beam3d.tres" id="v_beam3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/thrust3d.tres" id="v_thrust3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/gaze3d.tres" id="v_gaze3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/crack3d.tres" id="v_crack3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/leaf_fan3d.tres" id="v_leaf_fan3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/feather3d.tres" id="v_feather3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spark_arc3d.tres" id="v_spark_arc3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/bite3d.tres" id="v_bite3d"]
 
 [resource]
 script = ExtResource("1")
-volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("v_slam3d"), ExtResource("v_hit3d"), ExtResource("v_dust3d"), ExtResource("v_thud3d"), ExtResource("v_poof3d"), ExtResource("v_flames3d"), ExtResource("v_spikes3d"), ExtResource("v_spike_trio3d"), ExtResource("v_mist3d"), ExtResource("v_vortex3d"), ExtResource("v_shield3d"), ExtResource("v_heal3d"), ExtResource("v_lure3d"), ExtResource("v_tail_whip3d"), ExtResource("v_leap3d"), ExtResource("v_pulse3d"), ExtResource("v_bubble3d"), ExtResource("v_rain3d"), ExtResource("v_rock_spike3d"), ExtResource("v_drill3d"), ExtResource("v_crystal_rain3d"), ExtResource("v_brambles3d"), ExtResource("v_unfurl3d"), ExtResource("v_pierce3d"), ExtResource("v_surge3d"), ExtResource("v_trap3d"), ExtResource("v_claws3d"), ExtResource("v_eye3d"), ExtResource("v_pillar3d")])
+volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("v_slam3d"), ExtResource("v_hit3d"), ExtResource("v_dust3d"), ExtResource("v_thud3d"), ExtResource("v_poof3d"), ExtResource("v_flames3d"), ExtResource("v_spikes3d"), ExtResource("v_spike_trio3d"), ExtResource("v_mist3d"), ExtResource("v_vortex3d"), ExtResource("v_shield3d"), ExtResource("v_heal3d"), ExtResource("v_lure3d"), ExtResource("v_tail_whip3d"), ExtResource("v_leap3d"), ExtResource("v_pulse3d"), ExtResource("v_bubble3d"), ExtResource("v_rain3d"), ExtResource("v_rock_spike3d"), ExtResource("v_drill3d"), ExtResource("v_crystal_rain3d"), ExtResource("v_brambles3d"), ExtResource("v_unfurl3d"), ExtResource("v_pierce3d"), ExtResource("v_surge3d"), ExtResource("v_trap3d"), ExtResource("v_claws3d"), ExtResource("v_eye3d"), ExtResource("v_pillar3d"), ExtResource("v_sweep3d"), ExtResource("v_waves3d"), ExtResource("v_beam3d"), ExtResource("v_thrust3d"), ExtResource("v_gaze3d"), ExtResource("v_crack3d"), ExtResource("v_leaf_fan3d"), ExtResource("v_feather3d"), ExtResource("v_spark_arc3d"), ExtResource("v_bite3d")])
 ramps = ExtResource("3")
 brightness = 0.8
 particle_pool = 2400

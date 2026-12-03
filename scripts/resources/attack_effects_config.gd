@@ -79,6 +79,10 @@ extends Resource
 @export var shield_volume: VfxVolume
 @export var heal_volume: VfxVolume
 @export var lure_volume: VfxVolume
+## Quelli lungo un cono o una linea: a terra resta il loro foglio piatto.
+@export var sweep_volume: VfxVolume
+@export var waves_volume: VfxVolume
+@export var beam_volume: VfxVolume
 
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.

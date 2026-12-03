@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/gaze.tres" id="ground"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+radius = 5.0
+kinds = PackedInt32Array(5, 5, 5, 5, 5, 5, 5, 5, 5, 5)
+starts = PackedVector3Array(4.272, 0.4005, -1.292, 1.91, 0.5558, -0.4204, 2.112, 0.3929, -0.5456, 2.237, 0.3858, 1.124, 1.884, 0.438, 0.5413, 4.038, 0.6853, -2.006, 4.067, 0.6308, 2.092, 3.649, 0.6737, -2.227, 3.842, 0.8632, 1.222, 2.919, 0.8356, 0.3271)
+velocities = PackedVector3Array(0, 1.011, 0, 0, 1.271, 0, 0, 1.938, 0, 0, 1.938, 0, 0, 1.049, 0, 0, 1.785, 0, 0, 1.441, 0, 0, 1.834, 0, 0, 1.415, 0, 0, 1.182, 0)
+lives = PackedFloat32Array(0.247, 0.3458, 0.293, 0.2305, 0.3207, 0.2899, 0.2852, 0.3029, 0.2281, 0.2119)
+sizes = PackedFloat32Array(2, 2, 2, 2, 2, 2, 2, 2, 2, 2)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.3678, 0.2173, 0.2309, 0.2502, 0.2176, 0.3705, 0.3744, 0.3565, 0.3419, 0.2762)
+flags = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4)
