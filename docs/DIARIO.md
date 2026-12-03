@@ -654,3 +654,10 @@ Decisioni di Davide per la fase 2:
 - Fatto, con Davide, la settima scheda in `docs/MOSTRI.md`: Campo, esca e morso; cammina lenta verso l'orda, allo stadio 3 la Luce esca la ferma e attira i nemici; morso ad arco (cono ampio e corto); 4 tecniche (Tagliola, fino a 3 a terra; Azzannata; Carica d'acciaio; Dominio minerale, con sanguinamento e terrore); 6 passive (Più tagliole, Guscio a punte, Carica e tagliola, Tagliola ampia, Panico, Pestone finale); solo Metallo; stadio 2 al livello 5, stadio 3 al livello 12, da sola; nomi Ferruga, Elmuga, Fortezzuga.
 - Aperto: codice nuovo per trappole a terra, sanguinamento (stesso meccanismo della bruciatura), stato "terrorizzato", esca che attira; l'ultima linea, il tasso.
 
+## 2026-12-03 — Scheda del tasso: Demonasso, Tessonasso, Rampasso; tutte le schede fatte
+
+- Deciso da Davide e scritto in `DESIGN.md`: la particolarità della Corruzione. Un nemico col segno di Corruzione prende più danno da tutta la squadra ma fa anche più danno al domatore; la Corruzione non fa knockdown (nessun elemento le è debole) e compensa col danno; per ora niente reazioni.
+- Fatto, con Davide, l'ottava scheda in `docs/MOSTRI.md`: Campo, la bestia che sbrana; zig-zag; graffi rapidi che corrompono; 4 tecniche (L'occhio si apre, che terrorizza; Morso sul corrotto; Artigliata; Raggio dal sottosuolo, che propaga la corruzione); 6 passive (Fame, Brivido, Divorare, Sangue cattivo, Morso mostruoso, Ruggito); stadio 2 terrorizzando N nemici, stadio 3 uccidendo N nemici corrotti o al livello 12, da solo; nomi Demonasso, Tessonasso, Rampasso.
+- Tutte e 8 le schede sono fatte. In `MOSTRI.md` c'è la tabella riassuntiva e l'elenco di quello che resta aperto e del codice nuovo che serve.
+- Aperto: quando i mostri nuovi entrano nel gioco (prima o dopo il gate della fase 2) e il piano a passi per farlo; nomi provvisori delle tecniche; reazioni della Corruzione.
+

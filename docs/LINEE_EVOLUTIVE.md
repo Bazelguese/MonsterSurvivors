@@ -613,5 +613,5 @@ Da ritoccare (stesse regole dei ritocchi del lemure):
 - [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [ ] I ritocchi segnati linea per linea (con ChatGPT o un altro programma).
-- [ ] Nomi delle creature (si decidono con le schede in `MOSTRI.md`).
+- [x] Nomi delle creature: decisi il 2026-12-02/03, uno per stadio, in `MOSTRI.md`.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).

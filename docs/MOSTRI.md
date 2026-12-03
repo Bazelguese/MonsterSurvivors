@@ -28,8 +28,28 @@ Tutti i numeri sono segnaposto.
 
 ## Le linee
 
-| Elemento | Linea | Scheda |
-| --- | --- | --- |
+Tutte e 8 le schede sono fatte (2026-12-03).
+
+| Elemento | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
+| --- | --- | --- | --- | --- |
+| Fuoco | Furetto mascherato | Scintillo, Mascardo, Fioretto | Campo | Duellista incendiario |
+| Acqua | Medusa-ciclope | Gocciolo, Efirella, Ciclomeda | Attorno | Guardiana che paralizza |
+| Terra | Talpa-geode | Ciottolo, Scavino, Drusore | Perimetro | Imboscata dal sottosuolo |
+| Natura | Lumaca-felce | Germolo, Uncinella, Selvalla | Campo | Seminatrice di rovi |
+| Aria | Colibrì-vortice | Piumetea, Spillino, Tifoclo | Perimetro | Cecchino |
+| Fulmine | Lemure catta | Voltino, Ampero, Lampuro | Attorno | Batteria della squadra |
+| Metallo | Tartaruga alligatore cyborg | Ferruga, Elmuga, Fortezzuga | Campo | Esca e morso |
+| Corruzione | Tasso degli occhi | Demonasso, Tessonasso, Rampasso | Campo | La bestia che sbrana |
+
+### Aperto su tutte le schede
+
+- Molti nomi di tecniche sono provvisori; la tecnica Temporale del lemure ha lo stesso nome della reazione Fulmine + Aria.
+- Tutti i numeri sono segnaposto.
+- Codice nuovo che serve, raccolto dalle schede: danno nel tempo addosso al nemico (bruciatura, sanguinamento), stati "terrorizzato" e "indebolito", trappole e oggetti a terra (tagliole, sfere, mine, frammenti e altri oggetti da raccogliere), evocazioni, movimenti nuovi (spirale, sottoterra, fermo e scatto, seduto che segue a balzi), colpi che trapassano con danno che cala, batteria del lemure, livello ed esperienza per mostro, evoluzione, 4 tecniche e ruota a due livelli.
+- Le reazioni della Corruzione (per ora nessuna).
+- Arte: i ritocchi segnati in `LINEE_EVOLUTIVE.md`.
+
+--- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
 | Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
 | Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
@@ -37,7 +57,7 @@ Tutti i numeri sono segnaposto.
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
 | Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
-| Corruzione | Tasso degli occhi | Fatta: Demonasso, Tessonasso, Rampasso (evoluzione e statistiche da confermare) |
+| Corruzione | Tasso degli occhi | Fatta: Demonasso, Tessonasso, Rampasso |
 
 ---
 
@@ -252,7 +272,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
 | Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
 | Passiva stadio 3 | **Ruggito**: ogni X secondi ruggisce e terrorizza i nemici vicini (X segnaposto) |
-| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 (proposta, da confermare) |
-| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** (proposta, da confermare) |
-| Evoluzione | Proposta, da confermare: **stadio 2** terrorizzando N nemici con l'occhio (per esempio 50); **stadio 3** uccidendo N nemici corrotti (per esempio 150), con un livello di riserva |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
+| Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
 
