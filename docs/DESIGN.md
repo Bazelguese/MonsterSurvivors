@@ -136,7 +136,7 @@ Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le 
 
 Quando sale di livello le sue statistiche crescono da sole, senza fermare il gioco, secondo il suo **profilo di crescita** (ogni mostro cresce di più in statistiche diverse). Il livello del giocatore resta a parte (vedi Level-up), e con le carte il giocatore può far crescere anche i mostri: spingere chi è già alto o aiutare chi è rimasto indietro.
 
-**Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3. Ogni tecnica nasce da quello che il mostro ha in quello stadio (deciso da Davide il 2026-12-02, per tutte le linee): la tecnica nuova si vede sullo sprite dell'evoluzione, per esempio il mantello di fiamme del furetto allo stadio 3.
+**Tecniche (mosse).** Deciso da Davide il 2026-12-03, al posto della regola di prima (4 tecniche fisse, una per stadio): modello **misto**. Ogni linea ha **2 mosse firma**, solo sue, che nascono da quello che il mostro ha sullo sprite; la scheda della linea dice quando si sbloccano (a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi). Tutte le altre mosse vengono da due **cataloghi** condivisi: quello dell'**elemento** e quello del **corpo** (le mosse di una parte del corpo, che prendono l'elemento del mostro). In battaglia un mostro porta **4 mosse**: a inizio run il giocatore ne sceglie almeno 2, poi ne impara altre salendo di livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta oppure si rifiuta. Le carte potenziano e personalizzano le mosse che il mostro ha già. Il metodo (vocabolario, scheda della mossa a campi fissi, cataloghi) è in `MOSSE.md`.
 
 **Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
 
@@ -147,13 +147,13 @@ Quando sale di livello le sue statistiche crescono da sole, senza fermare il gio
 - scelta del giocatore: raggiunta la condizione, l'evoluzione la fa partire il giocatore quando vuole;
 - qualcosa da raccogliere: un oggetto lasciato dall'orda o da un élite.
 
-Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), arriva la tecnica nuova, si sceglie la passiva e le statistiche fanno un salto (per esempio +20%, segnaposto).
+Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), si sceglie la passiva, le statistiche fanno un salto e, se la scheda lo dice, si sblocca una mossa firma o una mossa nuova (dal 2026-12-03 la tecnica nuova non arriva più per forza a ogni evoluzione, vedi Tecniche) (per esempio +20%, segnaposto).
 
 **Movimento.** Ogni mostro si muove da solo nella sua zona, con uno schema suo (vedi Zone di combattimento). Lo schema può cambiare con l'evoluzione, quando ha senso col disegno (deciso da Davide il 2026-12-02): per esempio la medusa saltella accanto al domatore da polipo e fa la guardia quando fluttua. La zona non cambia.
 
-**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
+**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento. Dal 2026-12-03 (vedi Tecniche) un mostro può imparare le mosse del catalogo di ognuno dei suoi elementi: col secondo elemento si apre anche il suo catalogo. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
-**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, mosse (le 2 firma e quando si sbloccano, le parti del corpo, la lista delle mosse dei cataloghi che può imparare e come; vedi `MOSSE.md`), passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ## Il roster
 
@@ -343,13 +343,13 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02; le quote fra questi quattro sono da decidere) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02; le quote sono da decidere). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
-**Limiti:** ogni mostro ha al massimo 4 tecniche, che arrivano con l'evoluzione (vedi I mostri). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Il giocatore ha 2 rimescolate per run.
+**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Il giocatore ha 2 rimescolate per run.
 
 ## Style bible e pipeline AI
 
@@ -440,7 +440,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Quale strumento è "Astra", e cosa produce davvero (frame, coerenza tra pose, licenza)?
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
-- [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
+- [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run? *(2026-12-03: il gioco finito avrà circa 50 linee evolutive complete, Davide; al lancio e meta-progressione restano aperti.)*
+- [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi).
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [ ] Le reazioni della Corruzione: per ora nessuna.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi.
@@ -500,3 +501,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 - I nemici non fanno più danno continuo mentre toccano il domatore. Arrivati a toccarlo si fermano, aspettano un attimo e poi danno un colpo singolo ogni tot secondi. Se smettono di toccarlo, al prossimo arrivo aspettano di nuovo. Numeri segnaposto, per ogni nemico in `data/enemies/`: 2 di danno a colpo, un colpo al secondo, 0,4 secondi prima del primo (in media lo stesso danno di prima).
 - Gli sprite hanno un solo disegno e li anima il codice: respiro da fermi, saltello in cammino, un gonfiarsi quando attaccano, un lampo quando vengono colpiti (bianco i nemici, rosso il domatore). Riferimento indicato da Davide: *Batomon Showdown*. Numeri in `data/config/sprite_anim.tres`.
+
+**Mosse (2026-12-03):**
+
+- Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.

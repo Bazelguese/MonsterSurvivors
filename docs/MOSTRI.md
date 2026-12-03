@@ -14,7 +14,7 @@ Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate dell
 | Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
 | Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona; lo schema di movimento può cambiare con l'evoluzione, se ha senso col disegno |
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
-| Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3 |
+| Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3. *Regola superata il 2026-12-03: ora 2 mosse firma più le mosse dei cataloghi, vedi `MOSSE.md`; le schede qui sotto sono da rileggere con quel metodo* |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
 | Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |

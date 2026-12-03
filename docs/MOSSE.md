@@ -1,0 +1,220 @@
+# Monster Survivors — Il metodo delle mosse
+
+Scritto il 2026-12-03 dopo le decisioni di Davide (il percorso è nel diario). Qui c'è il **metodo** con cui si progettano le mosse di tutti i mostri: le regole, il vocabolario comune, la scheda a campi fissi, i cataloghi. Le regole generali del mostro restano in `DESIGN.md` ("I mostri"), le schede delle linee in `MOSTRI.md`.
+
+**Mossa** e **tecnica** sono la stessa cosa: quello che il mostro lancia quando il giocatore lo decide, dal Focus. L'**attacco base** (automatico) non è una mossa: resta uno per mostro, come nelle schede.
+
+Il codice per ora non cambia: è un prototipo, e i file delle tecniche (`data/techniques/`) hanno già i campi fissi che servono. Le 8 schede di `MOSTRI.md` sono state fatte con la regola di prima (4 tecniche fisse, una per stadio) e **vanno rilette** con questo metodo; non sono ancora state toccate.
+
+Dove c'è scritto **proposta** è una mia idea da rivedere con Davide, non una decisione.
+
+---
+
+## 1. Le decisioni
+
+Tutte di Davide, il 2026-12-03.
+
+| Tema | Deciso |
+| --- | --- |
+| Modello | **Misto.** Ogni linea ha **2 mosse firma**, solo sue; tutte le altre vengono dai **cataloghi**, condivisi fra i mostri |
+| Quante linee | Il gioco finito avrà circa **50 linee evolutive complete**, a 3 stadi. Le mosse vanno pensate per reggere quel numero: con 50 linee, ogni elemento ne ha 6-12 |
+| Mosse firma | Nascono da quello che il mostro ha sullo sprite. **Quando si sbloccano lo decide la scheda di ogni linea**: a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi |
+| In battaglia | **4 mosse** per mostro |
+| Inizio run | Il giocatore sceglie **almeno 2 mosse** per mostro. *Fra quali, è ancora aperto* |
+| Carte | Durante la run le carte **potenziano e personalizzano** le mosse che il mostro ha già |
+| Mosse nuove | Si imparano **salendo di livello**, con **obiettivi secondari** o con **una carta** |
+| Posti pieni | Se il mostro ha già 4 mosse, la nuova **sostituisce una mossa a scelta**, oppure il giocatore **la rifiuta** |
+| Cataloghi | **Dell'elemento** e **del corpo** (sezione 4) |
+
+---
+
+## 2. Il vocabolario
+
+Ogni parola ha una definizione sola, e le schede usano solo queste. Se serve qualcosa di nuovo si aggiunge qui prima di usarlo in una scheda.
+
+### Mira (dove colpisce)
+
+| Mira | Cosa vuol dire | Nel codice |
+| --- | --- | --- |
+| **Linea** | Parte dal mostro e va verso il cursore | c'è (`LINE`) |
+| **Cerchio a distanza** | Un cerchio dove punta il cursore, entro la gittata | c'è (`CIRCLE`) |
+| **Cono** | Parte dal mostro, si apre verso il cursore | c'è (`CONE`) |
+| **Attorno a sé** | Un cerchio centrato sul mostro; non si mira | oggi è un cerchio con gittata zero o `NO_AIM` |
+| **Bersaglio** | Un solo nemico, quello più vicino al cursore | nuova (Colpo al cuore del colibrì) |
+| **Senza mira** | Non colpisce un'area: agisce sul mostro, sul domatore o sulla squadra (scudo, potenziamento) | c'è (`NO_AIM`) |
+
+### Effetti (cosa fa)
+
+| Effetto | Cosa vuol dire | Nel codice |
+| --- | --- | --- |
+| **Danno** | Danno a chi è nell'area | c'è |
+| **Area che resta** | L'area resta a terra per qualche secondo e fa danno a chi ci sta dentro (fuoco a terra, rovi) | c'è (Colata, Rovi) |
+| **Scatto** | Il mostro percorre la mira e colpisce chi incontra | c'è (Scatto di volpe) |
+| **Salto** | Il mostro salta su un punto e colpisce all'arrivo | nuovo (Balzo fiammante) |
+| **Respinta** | I nemici vengono spinti lontano | c'è (Marea) |
+| **Risucchio** | I nemici vengono trascinati verso un punto | c'è (Gorgo) |
+| **Esca** | Qualcosa attira i nemici verso di sé | c'è (Inganno) |
+| **Scudo** | Il domatore non prende danno per qualche secondo | c'è (Corteccia) |
+| **Cura** | Il domatore recupera vita | c'è (Fonte termale) |
+| **Potenziamento** | Per qualche secondo il mostro o la squadra attacca più in fretta, fa più danno, ricarica prima | c'è solo Inchino (carica dell'All-Out) |
+| **Trappola** | Un oggetto a terra che scatta quando un nemico lo tocca | nuovo (Tagliola) |
+| **Catena** | Il colpo salta da un nemico ai vicini | c'è come attacco base (bolla dell'Ondina) |
+| **Pioggia** | Per qualche secondo cadono colpi a caso in un'area | nuovo (Temporale, Diluvio) |
+| **Trapasso** | Il colpo attraversa i nemici; può perdere danno a ogni nemico | in parte (lo Scatto trapassa) |
+
+Una mossa ha **un effetto principale** e al massimo **uno stato** (sotto). Se ne servono di più, di solito sono due mosse.
+
+### Stati (cosa resta addosso al nemico)
+
+| Stato | Cosa vuol dire | Deciso o proposta |
+| --- | --- | --- |
+| **Segno** | Il segno dell'elemento, per 4 s; serve alle reazioni | deciso (`DESIGN.md`) |
+| **A terra** | Fermo per 2,5 s, prende +25% di danno; arriva colpendo la debolezza con una tecnica | deciso (`DESIGN.md`) |
+| **Corrotto** | Porta il segno della Corruzione: prende più danno da tutta la squadra ma fa più danno al domatore | deciso (`DESIGN.md`) |
+| **Rallentato** | Si muove più piano | in uso (Driade, Fango) |
+| **Stordito** | Fermo e non attacca, per poco tempo | in uso (Nebbia). **Proposta:** "paralizzato" (medusa) e "accecato" (Vapore) diventano tutti *stordito*: tre nomi per la stessa cosa confondono |
+| **Bloccato** | Fermo sul posto ma, se tocca il domatore, attacca | **proposta**, per Tagliola e Radici, distinto da *stordito* |
+| **Terrorizzato** | Scappa e non attacca | dalle schede (tartaruga, tasso) |
+| **Indebolito** | Prende +X% di danno da tutta la squadra | dalle schede (lumaca). **Proposta:** definirlo diverso da *corrotto* (che fa anche più danno al domatore) e dalla reazione Ruggine, oppure unirli |
+| **Danno nel tempo** | Continua a prendere danno per qualche secondo | dalle schede. **Proposta:** una sola regola, con il nome che cambia con l'elemento: *bruciatura* (Fuoco), *sanguinamento* (Metallo, Corruzione), e così via |
+
+---
+
+## 3. La scheda della mossa
+
+Ogni mossa, firma o di catalogo, si scrive con gli stessi campi, invece che a parole. Sono i campi che il codice ha già (`scripts/resources/technique_data.gd`), più quelli del metodo.
+
+| Campo | Cosa scrivere |
+| --- | --- |
+| Nome | Il nome della mossa |
+| Tipo | Firma (di quale linea), catalogo dell'elemento, catalogo del corpo |
+| Elemento | Quello della mossa. Per il catalogo del corpo: quello del mostro che la impara |
+| Parte del corpo | Solo per il catalogo del corpo (sezione 4) |
+| Mira | Una del vocabolario |
+| Effetto | Uno del vocabolario |
+| Stato | Al massimo uno, con la durata |
+| Danno · Gittata · Area · Ricarica · Durata | Su una scala da 1 a 5 (3 = media), come le statistiche dei mostri; i numeri veri si ricavano quando la mossa entra nel gioco. Le statistiche del mostro li moltiplicano (`DESIGN.md`) |
+| Potenziamenti | Cosa possono cambiare le carte (sezione 5) |
+| Note | Da dove nasce (per le firme: cosa si vede sullo sprite) |
+
+Esempio, con una mossa che c'è già nel codice (i numeri sono quelli veri di `data/techniques/scatto_di_volpe.tres`, al posto della scala da 1 a 5):
+
+| Campo | Scatto di volpe |
+| --- | --- |
+| Tipo | Catalogo dell'elemento (Fuoco), se si tiene così |
+| Mira · Effetto · Stato | Linea · Scatto · nessuno |
+| Danno · Gittata · Area · Ricarica · Durata | 16 · 10 unità · linea larga 1 unità · 6 s · — |
+| Potenziamenti | per esempio più danno, più gittata, fuoco a terra lungo la linea (stato: danno nel tempo) |
+
+---
+
+## 4. I cataloghi
+
+Due cataloghi (deciso). Una mossa di catalogo la possono imparare molti mostri; le mosse firma no.
+
+### Catalogo dell'elemento
+
+Le mosse di un elemento: le possono imparare i mostri che hanno quell'elemento, primo o secondo.
+
+**Proposta:** ogni catalogo ha 8-10 mosse e copre tutte le mire (almeno una linea, un cerchio a distanza, un cono, una attorno a sé, una senza mira), così un mostro di qualsiasi ruolo trova qualcosa. Ogni elemento ha un **carattere**, che si ricava dalle schede già fatte e dalle reazioni:
+
+| Elemento | Carattere (proposta) |
+| --- | --- |
+| Fuoco | Danno nel tempo, aree che restano a terra, scatti |
+| Acqua | Controllo (stordito, risucchio, respinta), cura e scudo |
+| Terra | Colpi pesanti ad area, colpi dal sottosuolo, rallentamento |
+| Natura | Aree che restano, rallentamento, indebolimento, cura |
+| Aria | Gittata lunga, trapasso, velocità, respinta |
+| Fulmine | Catene, piogge, potenziamenti alla squadra |
+| Metallo | Colpi singoli enormi, trappole, sanguinamento, difesa |
+| Corruzione | Corrotto, terrorizzato, danno alto; mai knockdown (`DESIGN.md`) |
+
+### Catalogo del corpo
+
+Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
+
+**Proposta di parti**, ricavate dai 16 mostri disegnati:
+
+| Parte | Chi ce l'ha, fra le 16 linee | Esempi di mossa |
+| --- | --- | --- |
+| Morso (fauci, becco) | tartaruga, tasso, barracuda, squalo, leone, furetto | morso singolo forte, morso ad arco |
+| Artigli e zampe | talpa, tasso, coniglio, sfinge, leone | graffio a raffica, crepa in linea |
+| Coda | furetto, lemure, coniglio, scarabeo | frustata attorno a sé, colpo che respinge |
+| Ali | colibrì, falena, sfinge, scarabeo | raffica di vento in cono, scatto in volo |
+| Occhi | medusa, tasso, falena | sguardo in cono che lascia uno stato |
+| Corpo e guscio | tartaruga, talpa, lombrico, scarabeo | carica, scudo, pestone attorno a sé |
+| Tentacoli e appendici | medusa, lumaca (antenne) | presa che risucchia, sferzata |
+
+**Proposta:** l'elemento aggiunge sempre lo stesso "tocco" alle mosse del corpo, così un morso di Fuoco e un morso di Metallo sono davvero diversi:
+
+| Elemento | Tocco sulle mosse del corpo (proposta) |
+| --- | --- |
+| Fuoco | danno nel tempo (bruciatura) |
+| Acqua | rallentato |
+| Terra | colpo più pesante sui nemici a terra |
+| Natura | indebolito |
+| Aria | respinta |
+| Fulmine | il colpo salta su un nemico vicino |
+| Metallo | danno nel tempo (sanguinamento) |
+| Corruzione | corrotto |
+
+### Mosse firma
+
+Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il catalogo non copre (la tagliola della tartaruga, la batteria del lemure, la trivella della talpa). La scheda della linea dice quando si sbloccano. Una mossa firma è la cosa che il giocatore ricorda di quel mostro: non deve somigliare a una mossa di catalogo.
+
+---
+
+## 5. Come si imparano, si scelgono e si potenziano
+
+- **Inizio run:** per ogni mostro il giocatore sceglie almeno 2 mosse. *Fra quali (tutte quelle dello stadio 1, firma comprese, o un gruppo proposto) è ancora aperto.*
+- **In battaglia:** 4 posti per mostro, quelli della ruota del Focus.
+- **Mosse nuove**, in tre modi:
+  - **livello**: ogni linea ha la sua lista, "al livello N può imparare questa mossa";
+  - **obiettivi secondari**: come le imprese delle evoluzioni (N knockdown, N reazioni, N nemici di un elemento...);
+  - **una carta** del level-up.
+- **Posti pieni:** la mossa nuova sostituisce una mossa a scelta, oppure si rifiuta.
+- **Carte che potenziano** (la carta "tecnica" del level-up, `DESIGN.md`). **Proposta** di cosa possono cambiare, sempre su una mossa che il mostro ha:
+  - un numero: più danno, più area, più gittata, ricarica più corta, durata più lunga;
+  - uno stato in più, se la mossa non ne ha;
+  - la forma: per esempio una linea che diventa tre linee a ventaglio, un cerchio che lascia l'area a terra.
+
+  L'esempio che c'è già in `DESIGN.md` ("Colata lascia terreno ardente per 6 s invece di 4") è del primo tipo.
+
+---
+
+## 6. Cosa deve dire la scheda di una linea
+
+Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
+
+- **le 2 mosse firma**, scritte coi campi della sezione 3, e quando si sbloccano;
+- **le parti del corpo** del mostro, stadio per stadio (decidono il catalogo del corpo);
+- **la lista di apprendimento**: quali mosse dei cataloghi può imparare e come (a che livello, con quale obiettivo).
+
+---
+
+## 7. Le passive: gli stampini (proposta)
+
+Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte alcune ripetono lo stesso schema. **Proposta:** tenere un elenco degli stampini e al massimo un paio per linea, così le altre passive nascono dal kit del mostro.
+
+| Stampino | Esempi nelle schede |
+| --- | --- |
+| Più danno ai nemici in uno stato | Veleno urticante (medusa), Spine velenose (lumaca), Panico (tartaruga), Brivido (tasso) |
+| Lo stato o il segno dura il doppio | Padrona dell'acqua (medusa), Vento che resta (colibrì), Scia lunga (lumaca), Passo ardente (furetto) |
+| Il domatore guarisce per ogni nemico... | Acqua viva (medusa), Linfa vitale (lumaca) |
+| Ogni N colpi, uno più forte | Spuntoni a grappolo (talpa), Morso mostruoso (tasso) |
+| Ogni X secondi un effetto attorno a sé | Scarico continuo (lemure), Ruggito (tasso), Gemmazione (medusa) |
+| Danno a chi sta vicino o tocca | Pelo statico (lemure), Guscio a punte (tartaruga) |
+
+---
+
+## Domande aperte
+
+- [ ] Fra quali mosse si scelgono le 2 di inizio run.
+- [ ] Le mosse firma occupano due dei 4 posti, o sono mosse come le altre che si possono anche lasciare a casa?
+- [ ] Un mostro con due elementi: le mosse del corpo prendono il primo, il secondo, o lo sceglie il giocatore quando le impara?
+- [ ] Quante mosse per ogni catalogo dell'elemento (proposta: 8-10) e quante parti del corpo.
+- [ ] Gli stati proposti: unire paralizzato, accecato e stordito; distinguere bloccato; definire indebolito; una regola sola per il danno nel tempo.
+- [ ] Il carattere degli elementi e il tocco sulle mosse del corpo (proposte delle tabelle in sezione 4).
+- [ ] Gli stampini delle passive (sezione 7).
+- [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
+- [ ] Rileggere le 8 schede di `MOSTRI.md` con questo metodo.
