@@ -10,7 +10,7 @@ extends Node3D
 ## - dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente
 ##   (lo disegna il nodo "fantasma" degli effetti, con aim_technique_changed);
 ## - i nemici dentro l'area lampeggiano (lo fa l'orda) e sopra quelli deboli
-##   all'elemento compare un triangolo giallo, sopra quelli che resistono un
+##   all'elemento brilla una stella dorata, sopra quelli che resistono un
 ##   segno grigio;
 ## - vicino al mostro, un riquadro con nome, elemento, danno e il conteggio.
 ##
@@ -304,13 +304,20 @@ func _mark_on_screen(camera: Camera3D, p: Vector2) -> Vector2:
 	return camera.unproject_position(Vector3(p.x, MARK_HEIGHT, p.y))
 
 
-# Debole: triangolo giallo che punta in basso (questa tecnica lo manda a terra).
+# Debole: una stella dorata che brilla (questa tecnica lo manda a terra).
 func _draw_weak_mark(at: Vector2) -> void:
 	var s: float = MARK_SIZE
-	var points: PackedVector2Array = PackedVector2Array([at + Vector2(-s, -s * 0.8), at + Vector2(s, -s * 0.8), at + Vector2(0.0, s * 0.9)])
-	_overlay.draw_colored_polygon(points, WEAK_COLOR)
-	points.append(points[0])
-	_overlay.draw_polyline(points, Color.BLACK, 2.5, true)
+	# Ogni stella brilla col suo tempo, dato da dove sta.
+	var twinkle: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008 + at.x * 0.05)
+	_overlay.draw_circle(at, s * 1.5, Color(WEAK_COLOR, 0.18 * twinkle))
+	_overlay.draw_circle(at, s * 0.8, Color(WEAK_COLOR, 0.35 * twinkle))
+	var long: float = s * 1.25 * twinkle
+	var thin: float = s * 0.22
+	var star: PackedVector2Array = PackedVector2Array([
+		at + Vector2(0.0, -long), at + Vector2(thin, -thin), at + Vector2(long, 0.0), at + Vector2(thin, thin),
+		at + Vector2(0.0, long), at + Vector2(-thin, thin), at + Vector2(-long, 0.0), at + Vector2(-thin, -thin)])
+	_overlay.draw_colored_polygon(star, WEAK_COLOR)
+	_overlay.draw_circle(at, s * 0.22, Color.WHITE)
 
 
 # Resiste: cerchietto grigio con una barra.
@@ -336,7 +343,7 @@ func _draw_card(camera: Camera3D) -> void:
 	if _area_active:
 		lines.append(["%d colpiti" % _enemy_count, 26, Color.WHITE])
 		if _weak_count > 0:
-			lines.append(["▼ %d a terra (deboli)" % _weak_count, 24, WEAK_COLOR])
+			lines.append(["✦ %d a terra (deboli)" % _weak_count, 24, WEAK_COLOR])
 		if _reaction_count > 0:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 24, REACT_COLOR])
 		if _resist_count > 0:
