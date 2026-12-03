@@ -11,6 +11,7 @@ cooldown = 8.0
 shape = 2
 attack_range = 5.0
 angle_degrees = 120.0
+vfx = 6
 effect = 5
 damage = 6.0
 knockback_distance = 4.0

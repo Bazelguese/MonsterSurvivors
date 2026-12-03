@@ -13,6 +13,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="90"]
 
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [node name="TestProjectiles" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -38,6 +39,8 @@ horde = NodePath("../Horde")
 [node name="CombatSystem" parent="." instance=ExtResource("90")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -69,3 +72,8 @@ horde = NodePath("../Horde")
 [connection signal="focus_changed" from="TimeSystem" to="CombatSystem" method="on_focus_changed"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]

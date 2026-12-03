@@ -1,7 +1,7 @@
 class_name CombatSystem
 extends Node3D
 ## Sistema Combattimento. Nella fase 1 applica gli effetti delle tecniche
-## quando la squadra le lancia, e disegna a terra quelli che durano nel tempo.
+## quando la squadra le lancia. Come si vedono lo decide il sistema AttackEffects.
 ## Tipi, debolezze, knockdown, classi e All-Out arriveranno nella fase 2.
 ##
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali.
@@ -17,27 +17,16 @@ signal shield_changed(active: bool)
 signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float)
 ## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
 signal tamer_heal_requested(fraction: float)
+## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
+## rovi, tempesta di una reazione): serve a chi la disegna. vfx è la variante
+## d'aspetto chiesta dalla tecnica.
+signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
-## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
-const SHIELD_RING_RADIUS: float = 1.1
-## Secondi reali per cui si vede a terra l'area di un attacco base.
-const FLASH_SECONDS: float = 0.2
-## Reazioni: per quanto si vede il lampo, quanti lampi al massimo per volta,
-## quanto è grande quello delle reazioni senza area e quanto è larga la
-## scossa a catena.
-const REACTION_FLASH_SECONDS: float = 0.45
-const MAX_REACTION_FLASHES: int = 12
-const REACTION_MARK_RADIUS: float = 0.7
-const CHAIN_WIDTH: float = 0.18
-
-@onready var _shapes: MeshInstance3D = %Shapes
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
-var _mesh: ImmediateMesh = ImmediateMesh.new()
-var _pulse: float = 0.0
 
 # A chi appartiene ogni tecnica (stesso ordine dell'elenco della squadra):
 # serve per i tratti firma che cambiano il colpo.
@@ -64,36 +53,18 @@ var _monster_count: int = 0
 # Ogni voce: [a, b, misura, colpo di uno scatto, secondi rimasti, secondi
 # dall'ultimo scatto, tipo, forma].
 var _burns: Array = []
-# Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
-# secondi reali rimasti].
-var _flashes: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
-var _decoy_color: Color = Color.WHITE
 var _shield_left: float = 0.0
-var _shield_color: Color = Color.WHITE
 var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
-var _vortex_color: Color = Color.WHITE
-
-
-func _ready() -> void:
-	_shapes.mesh = _mesh
 
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
-	_pulse += delta
 	_update_burns(sim_delta)
-	var k: int = 0
-	while k < _flashes.size():
-		_flashes[k][5] -= delta
-		if _flashes[k][5] <= 0.0:
-			_flashes.remove_at(k)
-		else:
-			k += 1
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -106,7 +77,6 @@ func _process(delta: float) -> void:
 		_vortex_left -= sim_delta
 		if _vortex_left <= 0.0:
 			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0)
-	_draw()
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -153,6 +123,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape])
+			ground_area_started.emit(technique.shape, a, b, size, technique.duration, technique.type.color, technique.vfx)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -163,27 +134,23 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			# Senza mira: cura il domatore e scotta chi gli sta attorno.
 			tamer_heal_requested.emit(technique.heal_fraction)
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
-			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.PULL:
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 			_vortex_left = technique.duration
 			_vortex_center = a
 			_vortex_radius = technique.radius
-			_vortex_color = technique.type.color
 			vortex_changed.emit(true, a, technique.radius, technique.pull_speed)
 		TechniqueData.Effect.ALLOUT_BOOST:
 			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
-			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
+			pass
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
 			_decoy_radius = technique.radius
-			_decoy_color = technique.type.color
 			decoy_changed.emit(true, a, technique.radius)
 		TechniqueData.Effect.SHIELD:
 			_shield_left = technique.duration
-			_shield_color = technique.type.color
 			shield_changed.emit(true)
 
 
@@ -191,18 +158,11 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 ## base che colpisce subito un'area. Il colpo lo prepara la squadra.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
-	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
 
 
-## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
-## hanno reagito e fa la parte delle reazioni che non riguarda i nemici.
-func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
-	var color: Color = reaction.element_a.color.lerp(reaction.element_b.color, 0.5)
-	var shown_radius: float = maxf(reaction.radius, REACTION_MARK_RADIUS)
-	for k: int in mini(positions.size(), MAX_REACTION_FLASHES):
-		_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], shown_radius, color, REACTION_FLASH_SECONDS])
-	for k: int in range(0, links.size() - 1, 2):
-		_flashes.append([TechniqueData.Shape.LINE, links[k], links[k + 1], CHAIN_WIDTH, color, REACTION_FLASH_SECONDS])
+## Da collegare al segnale reactions_triggered dell'orda: fa la parte delle
+## reazioni che non riguarda i nemici (come si vedono lo decide AttackEffects).
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
 	if reaction.heal_fraction > 0.0:
 		tamer_heal_requested.emit(reaction.heal_fraction * positions.size())
 	if reaction.storm_seconds > 0.0 and not positions.is_empty():
@@ -212,6 +172,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 			center += point
 		center /= positions.size()
 		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE])
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.storm_radius, reaction.storm_seconds, reaction.element_a.color, AttackInfo.Vfx.AUTO)
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -265,34 +226,3 @@ func _update_burns(sim_delta: float) -> void:
 			_burns.remove_at(k)
 		else:
 			k += 1
-
-
-func _draw() -> void:
-	_mesh.clear_surfaces()
-	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
-	for flash: Array in _flashes:
-		var strength: float = flash[5] / FLASH_SECONDS
-		var a: Vector2 = flash[1]
-		var b: Vector2 = flash[2]
-		if flash[0] == TechniqueData.Shape.CONE:
-			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), flash[3], flash[4], 0.5 * strength, strength)
-		elif flash[0] == TechniqueData.Shape.LINE:
-			GroundShapes.strip(_mesh, a, b, flash[3], flash[4], 0.5 * strength, strength)
-		else:
-			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
-	for burn: Array in _burns:
-		if burn[7] == TechniqueData.Shape.LINE:
-			GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
-		else:
-			GroundShapes.circle(_mesh, burn[0], burn[2], (burn[6] as TypeData).color, 0.3 + 0.2 * wave, 1.0)
-	if _decoy_left > 0.0:
-		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
-		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)
-	if _shield_left > 0.0:
-		GroundShapes.circle(_mesh, _tamer_pos, SHIELD_RING_RADIUS, _shield_color, 0.25 + 0.2 * wave, 1.0)
-	if _vortex_left > 0.0:
-		# Cerchi che si stringono verso il centro.
-		var shrink: float = 1.0 - fposmod(_pulse * 1.5, 1.0)
-		GroundShapes.circle(_mesh, _vortex_center, _vortex_radius, _vortex_color, 0.15, 0.9)
-		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * shrink, _vortex_color)
-		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * fposmod(shrink + 0.5, 1.0), _vortex_color)

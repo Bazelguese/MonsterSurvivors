@@ -37,6 +37,11 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
 
+@export_group("Aspetto")
+## Variante dell'animazione (vedi AttackInfo.Vfx). AUTO sceglie da forma ed
+## effetto. Non cambia il gioco.
+@export var vfx: AttackInfo.Vfx = AttackInfo.Vfx.AUTO
+
 @export_group("Effetto")
 @export var effect: Effect = Effect.DAMAGE
 ## Danno inflitto al lancio.

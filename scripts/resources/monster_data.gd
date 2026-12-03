@@ -51,6 +51,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 
 @export_group("Attacco base")
 @export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
+## Come si vede l'attacco base quando colpisce un'area: AUTO sceglie dalla
+## forma, oppure una variante (vedi AttackInfo.Vfx). Non cambia il gioco.
+@export var base_attack_vfx: AttackInfo.Vfx = AttackInfo.Vfx.AUTO
 @export var base_damage: float = 0.0
 ## Secondi tra un attacco base e il successivo.
 @export var base_attack_interval: float = 0.0

@@ -805,3 +805,28 @@ Decisioni di Davide per la fase 2:
 - Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
 - Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
 - Deciso da Davide: i mostri nuovi entrano nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi. Unita in `main` la pull request delle schede, su sua richiesta.
+
+## 2026-12-03 — Attacchi base animati dal codice
+
+- Chiesto da Davide: animare anche attacchi base e tecniche. Deciso con lui: animazioni fatte dal codice (niente disegni nuovi), organizzate per forma del colpo con varianti scelte nei dati, così valgono anche per i mostri delle 8 linee; prima gli attacchi base, poi le tecniche.
+- Fatto: sistema nuovo `AttackEffects` (`scripts/systems/attack_effects.gd`, scena `scenes/attack_effects.tscn`). Al posto dell'area piatta che lampeggiava: per i cerchi un'onda che corre dal centro al bordo (colpo a terra del Golem), per i coni un fronte che avanza dalla punta (Salamandra), per le linee un getto con l'anima chiara che parte, si stringe e sfuma (Kappa), e la variante "spuntoni" che escono da terra e rientrano (radice della Driade). Colore dell'elemento del colpo. Tutto in secondi di gioco.
+- Varianti nei dati: `AttackInfo.Vfx` (AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES). Ogni mostro ha `base_attack_vfx`: AUTO sceglie dalla forma; la Driade ha SPIKES. Numeri in `data/config/attack_effects.tres`, segnaposto.
+- Proiettili (colpo che vola, che insegue, che rimbalza): ora hanno una scia di 4 dischi via via più piccoli, nello stesso pool (`trail_count`, `trail_spacing`, `trail_shrink` in `data/config/projectile.tres`).
+- Scelte tecniche: gli effetti sono un pool di 48 righe di dati disegnate in un solo mesh; il combattimento non disegna più il lampo degli attacchi base (continua a farlo per tecniche e reazioni, fino al prossimo passo). `AttackEffects` è collegato in `main.tscn` e nelle 24 scene di prova che usano gli attacchi base ad area.
+- Verificato da riga di comando con Godot 4.7: nessun errore di script in `main`, `test_sprites`, `test_base_attacks`, `test_driade`, `test_kappa`, `test_projectiles`, `test_gate`, `test_techniques`. Con immagini vere: i quattro effetti e le scie fatti partire a mano, poi un filmato di `test_base_attacks` e `test_sprites`.
+- Non verificato: fps sul PC di Davide.
+- Aperto: le tecniche (prossimo passo); l'attacco base non ha un'animazione di "caricamento" prima del colpo.
+
+## 2026-12-03 — Effetti rifatti con uno shader; tecniche e reazioni animate
+
+- Davide: gli effetti del primo giro erano troppo abbozzati; li vuole fatti bene. I mostri nuovi li porta nel gioco un'altra chat: qui si continua con le tecniche di oggi, e le animazioni restano legate a forma ed effetto, non al mostro.
+- Rifatto `AttackEffects`: ogni effetto è un riquadro steso a terra (un solo MultiMesh, pool di 64) e l'aspetto lo calcola `shaders/attack_effect.gdshader`, senza immagini: fronti luminosi sfrangiati dal rumore, aloni, lampo iniziale, raggi, colori che si sommano allo sfondo. Gli spuntoni restano triangoli veri, ora con un lato in luce e uno in ombra, uscita a scatto uno dopo l'altro e crepe luminose a terra.
+- Attacchi base: onda (cerchi), ventata (coni), getto con la punta accesa (linee), spuntoni (variante).
+- Tecniche, per effetto: danno ad area = scoppio (onda, lampo, raggi, seconda onda); area che resta = fiamme che ribollono con braci, o spuntoni che restano fuori (variante SPIKES, Rovi); scatto = scia che corre col mostro; respinta = tre fronti in fila (variante WAVES, Marea); stordimento = nebbia che resta nel cono; gorgo = spirale che gira verso il centro; scudo = anello attorno al domatore, che lo segue; cura e Inchino = anelli morbidi e scintille; illusione = cerchi che corrono verso il centro. Reazioni: uno scoppio per nemico e un lampo per ogni anello della scossa a catena.
+- Varianti nei dati: `vfx` in `TechniqueData` e `base_attack_vfx` in `MonsterData` (`AttackInfo.Vfx`: AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES). Messe: Rovi SPIKES, Marea WAVES, Frana SHOCKWAVE, Driade SPIKES.
+- Tolte le vecchie forme piatte: il combattimento non disegna più niente (ha un segnale nuovo, `ground_area_started`, per le aree che restano a terra) e la mira non fa più lampeggiare l'area al lancio. Le aree in coda nel Focus e l'anteprima di mira restano com'erano.
+- Verificato da riga di comando: nessun errore di script in `main` e in 16 scene di prova. Con immagini vere: tutti gli effetti lanciati a mano, poi un filmato in cui le 12 tecniche partono una dopo l'altra in `test_base_attacks` e `test_sprites`.
+- Non verificato: fps sul PC di Davide (lo shader lavora sulla scheda video: qui non ce n'è una vera).
+- Non riuscito: vedere il reel di Instagram indicato da Davide come riferimento. Instagram lo mostra solo dopo il login; serve che Davide carichi il file del video nella chat.
+- Ambiente cloud "MonsterSurvivors": rete portata a "senza limiti" con l'ok di Davide, per provare a scaricare il video.
+- Aperto: confrontare con il riferimento di Davide; lo scudo si vede poco; niente scossa della camera né suoni.
