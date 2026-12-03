@@ -217,6 +217,8 @@ ghost = true
 [connection signal="techniques_changed" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
 [connection signal="monster_names_changed" from="Squad" to="AimPreview" method="on_monster_names_changed"]
 [connection signal="techniques_changed" from="Squad" to="AimPreview" method="on_techniques_ready"]
+[connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
+[connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
 [connection signal="spotlight_changed" from="TechniqueWheel" to="Hd2dFilter" method="on_spotlight_changed"]
@@ -230,3 +232,4 @@ ghost = true
 [connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
+[connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]

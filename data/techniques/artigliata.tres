@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/crack.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Artigliata"
+type = ExtResource("2")
+cooldown = 9.0
+shape = 0
+attack_range = 4.5
+width = 2.2
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 16.0
+bleed_damage_per_second = 4.0
+bleed_seconds = 4.0

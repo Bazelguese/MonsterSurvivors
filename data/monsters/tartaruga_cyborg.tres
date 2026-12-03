@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/carica_d_acciaio.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/dominio_minerale.tres" id="tech_4"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -39,12 +41,15 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
 display_name = "Carica e tagliola"
-description = "Dove finisce la Carica d'acciaio lascia una tagliola."
+description = "Dove finisce la Carica d'acciaio lascia una tagliola, che conta nel limite."
+effect = 39
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Tagliola ampia"
-description = "Quando una tagliola scatta, afferra tutti i nemici in una zona."
+description = "Quando una tagliola scatta, afferra tutti i nemici in una zona attorno, non uno solo."
+effect = 40
+radius = 2.2
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -52,7 +57,7 @@ display_name = "Elmuga"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 7
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 1
 evolution_level = 5
@@ -60,20 +65,25 @@ evolution_level = 5
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
 display_name = "Panico"
-description = "I nemici terrorizzati prendono più danno da tutta la squadra."
+description = "I nemici terrorizzati prendono il 40% di danno in più da tutta la squadra."
+effect = 41
+bonus = 0.4
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Pestone finale"
-description = "Quando la Luce esca si spegne, batte i pistoni e stordisce chi ha attirato."
+description = "Quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo i nemici attorno."
+effect = 42
+radius = 3.0
+stun_seconds = 1.2
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Fortezzuga"
 sprite = ExtResource("8")
 sprite_size = 2.2
-behavior = 7
-techniques = Array[ExtResource("4")]([])
+behavior = 11
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 1
 evolution_level = 12
@@ -94,6 +104,10 @@ base_attack_interval = 1.8
 base_attack_range = 2.5
 base_attack_angle_degrees = 150.0
 walk_stop_distance = 1.0
+lure_interval = 6.0
+lure_seconds = 3.0
+lure_radius = 6.0
+lure_pull_speed = 3.0
 sprite = ExtResource("6")
 sprite_size = 1.1
 techniques = Array[ExtResource("4")]([])

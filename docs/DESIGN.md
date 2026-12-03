@@ -122,7 +122,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ### Reazioni
 
-*Da riscrivere (Davide, 2026-12-03): diverse reazioni fanno quello che uno stato fa già da solo (Arroventato è la bruciatura, Fango il rallentato, Ruggine l'armatura rotta). Regola nuova: **lo stato è ciò che un elemento fa da solo, la reazione è ciò che nessuno dei due elementi può fare da solo**. Si riscrivono dopo gli stati, con l'idea del tempo; per ora restano come sono.*
+*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima.*
 
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
@@ -130,24 +130,45 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 - **L'ordine non conta:** Acqua poi Fulmine fa la stessa reazione di Fulmine poi Acqua.
 - **Debolezza e reazione sono indipendenti:** lo stesso colpo può mandare a terra (debolezza) e fare una reazione.
 
-**Le reazioni** (prima versione, nomi ed effetti da rivedere giocando):
+**Le reazioni** (2026-12-03; numeri segnaposto, da rivedere giocando):
 
-| Coppia | Reazione | Effetto |
-| --- | --- | --- |
-| Fuoco + Acqua | Vapore | Nube che acceca: i nemici dentro si fermano |
-| Fuoco + Natura | Incendio | Le fiamme saltano ai nemici vicini |
-| Fuoco + Aria | Vampata | L'area della tecnica si allarga |
-| Fuoco + Metallo | Arroventato | Danno nel tempo |
-| Acqua + Fulmine | Folgorazione | Scossa a catena tra i nemici vicini |
-| Acqua + Terra | Fango | Rallentati del 40% |
-| Acqua + Natura | Fioritura | Cura un po' il domatore |
-| Acqua + Metallo | Ruggine | Prendono +25% di danno |
-| Terra + Natura | Radici | Bloccati sul posto |
-| Terra + Aria | Tempesta di sabbia | Area che acceca e rallenta |
-| Fulmine + Metallo | Conduttore | Il fulmine rimbalza da un nemico all'altro |
-| Fulmine + Aria | Temporale | Fulmini che cadono nell'area per qualche secondo |
+| Coppia | I due tempi | Reazione | Effetto |
+| --- | --- | --- | --- |
+| Fuoco + Natura | trasformazione + crescita | Incendio | Le fiamme saltano ai nemici vicini |
+| Fuoco + Aria | trasformazione + ciò che passa | Vampata | L'area della tecnica si allarga |
+| Fuoco + Acqua | trasformazione + memoria | Vapore | Una nube che resta: dentro, i nemici perdono di vista il domatore e vagano senza meta |
+| Fuoco + Metallo | trasformazione + ciò che è fissato | Fusione | I nemici vicini restano saldati fra loro: un blocco unico, lento, che si muove insieme |
+| Fuoco + Terra | trasformazione + ciò che resta | Vetrificato | Per qualche secondo il nemico è di vetro: se un colpo lo porta sotto una soglia piccola di vita (per esempio 10%), va in frantumi |
+| Fuoco + Fulmine | trasformazione + istante | Detonazione | Tutta la bruciatura che ha addosso esplode in un colpo solo, subito, e prende anche i vicini |
+| Acqua + Metallo | memoria + ciò che è fissato | Ruggine | Il nemico invecchia: gli stati che ha addosso durano il doppio |
+| Acqua + Fulmine | memoria + istante | Corrente | A terra resta una pozza elettrica: chi la tocca prende la scossa e diventa carico |
+| Acqua + Terra | memoria + ciò che resta | Sabbie mobili | Una zona dove i nemici affondano piano: chi resta dentro perde una parte della vita massima (per esempio 20%) |
+| Acqua + Natura | memoria + crescita | Fioritura | Spuntano fiori a terra; il domatore che ci passa sopra raccoglie Focus |
+| Acqua + Aria | memoria + ciò che passa | Risacca | La tecnica torna indietro: si ripete un attimo dopo nello stesso punto, gratis |
+| Terra + Natura | ciò che resta + crescita | Radici | Il nemico diventa un albero per qualche secondo: non si muove, blocca il passaggio agli altri; quando torna libero ha perso una parte della vita massima |
+| Terra + Aria | ciò che resta + ciò che passa | Tempesta di sabbia | Un vortice che si sposta da solo sul campo e trascina i nemici che incontra |
+| Terra + Fulmine | ciò che resta + istante | Folgorite | Il fulmine si ferma nella terra e diventa un pilastro di vetro che per qualche secondo colpisce da solo i nemici vicini |
+| Terra + Metallo | ciò che resta + ciò che è fissato | Filone | I nemici uccisi in quella zona danno il doppio dell'esperienza |
+| Natura + Aria | crescita + ciò che passa | Polline | Una nube che si sparge col vento e mette il segno di Natura sui nemici attorno: prepara altre reazioni |
+| Natura + Fulmine | crescita + istante | Rigoglio | Le aree, le trappole e le evocazioni della squadra lì vicino ricominciano da capo, con la durata piena |
+| Natura + Metallo | crescita + ciò che è fissato | Innesto | Il nemico combatte per la squadra per qualche secondo |
+| Aria + Metallo | ciò che passa + ciò che è fissato | Affilatura | Per qualche secondo le tecniche costano meno Focus |
+| Fulmine + Metallo | istante + ciò che è fissato | Calamita | Il nemico diventa un magnete: i colpi dei mostri che gli passano vicino curvano su di lui |
+| Fulmine + Aria | istante + ciò che passa | Corrente ascensionale | I nemici vengono sollevati in aria: sospesi non attaccano, poi ricadono a terra (knockdown) |
 
-Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Per ora la Corruzione non ha reazioni (da confermare).
+**Le reazioni della Corruzione** deformano il tempo dell'altro elemento e sono tutte **a doppio taglio**: aiutano, ma hanno un prezzo.
+
+| Coppia | Il tempo deformato | Reazione | Effetto | Il prezzo |
+| --- | --- | --- | --- | --- |
+| Corruzione + Fuoco | una trasformazione sbagliata | Mutazione | Quando muore esplode e colpisce i vicini con una parte della loro vita massima | Prima di morire diventa più grande e più forte |
+| Corruzione + Acqua | una memoria che si perde | Oblio | Perde una parte della vita massima per ogni stato e segno che ha addosso (per esempio 8% ciascuno) | Li perde tutti: la preparazione della squadra si consuma |
+| Corruzione + Terra | ciò che resta, scarnificato | Spolpato | È fragile: ogni colpo gli toglie in più una parte della vita massima | Diventa velocissimo |
+| Corruzione + Natura | una crescita che non si ferma | Escrescenza | Una zona di escrescenze che crescono e feriscono chi ci sta dentro | Ferisce anche il domatore, se ci passa |
+| Corruzione + Aria | ciò che passa, al contrario | Ritorno | I nemici attorno tornano dov'erano qualche secondo prima, lontani dal domatore | Anche le tecniche usate in quei secondi tornano in ricarica |
+| Corruzione + Fulmine | un istante che non finisce | Fermo immagine | I nemici nella zona si fermano del tutto | Per quei secondi non prendono danno |
+| Corruzione + Metallo | un'arma che si rivolta | Proiettile vivo | Il nemico viene scagliato in linea e travolge tutti quelli che incontra | Se passa sul domatore, colpisce anche lui |
+
+**Regole per gli effetti forti** (Davide, 2026-12-03): niente reazione che elimina un nemico in un colpo; se lo fa, è solo sotto una soglia piccola di vita (Vetrificato). Gli effetti forti tolgono una **percentuale della vita massima**. **Sugli élite** questi effetti sono indeboliti: soglie e percentuali più basse, e gli effetti che li fermano o li fanno combattere per la squadra durano meno (quanto, segnaposto).
 
 ### Elementi dei mostri
 
@@ -477,7 +498,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | --- | --- | --- |
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
-| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Vincono due squadre diverse, con classi diverse, con le 8 linee nuove (riscritto da Davide il 2026-12-03: prima era "una squadra monotipo e una mista", che con mostri di un elemento solo non esiste più) |
+| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase è chiusa; non serve vincere fino a 10:00, perché i numeri sono segnaposto (alleggerito da Davide il 2026-12-03; prima: "vincono due squadre diverse, con classi diverse, con le 8 linee nuove", e ancora prima "una squadra monotipo e una mista") |
 | 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
@@ -505,7 +526,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
-- [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03). Prima di scrivere codice, un piano a passi da approvare.
+- [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **prima del gate della fase 2**, che si gioca con le 8 linee nuove (Davide, 2026-12-03: all'inizio aveva deciso "dopo il gate, giocato con i 6 mostri di oggi", poi ha riscritto il gate; vedi la tabella del piano). Prima di scrivere codice, un piano a passi da approvare.
 - [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
@@ -581,6 +602,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Elementi e stati (2026-12-03):**
 
+- Reazioni riscritte: tutte le 28 coppie reagiscono, Corruzione compresa (a doppio taglio); una reazione è ciò che nessuno dei due elementi sa fare da solo; niente eliminazioni in un colpo, solo percentuali di vita massima e soglie piccole, indebolite sugli élite. Vedi Reazioni.
 - Gli elementi hanno un significato: ogni elemento è un modo di attraversare il tempo restando sé stessi; ognuno ha il suo tempo e il suo ruolo. Vedi Elementi, "Cosa sono gli elementi".
 - Stati ripensati da capo: uno per elemento, dati solo dalle tecniche; stordito e terrorizzato sono delle mosse di controllo; tolti sanguinamento e bloccato. Vedi Elementi, "Stati".
-- Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono da riscrivere con la regola "ciò che nessuno dei due elementi fa da solo".
+- Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).

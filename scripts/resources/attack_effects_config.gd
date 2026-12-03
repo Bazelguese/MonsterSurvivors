@@ -66,6 +66,16 @@ extends Resource
 @export var dust_volume: VfxVolume
 @export var thud_volume: VfxVolume
 @export var poof_volume: VfxVolume
+## Gli effetti che restano.
+@export var flames_volume: VfxVolume
+@export var spikes_volume: VfxVolume
+## Tre spuntoni piccoli: per le file e i campi di rovi, dove se ne mettono tanti.
+@export var spike_trio_volume: VfxVolume
+@export var mist_volume: VfxVolume
+@export var vortex_volume: VfxVolume
+@export var shield_volume: VfxVolume
+@export var heal_volume: VfxVolume
+@export var lure_volume: VfxVolume
 
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
@@ -120,3 +130,7 @@ extends Resource
 ## Una ripetizione dura al massimo tanti secondi veri (per gli effetti che
 ## restano a lungo, come esche e scudi).
 @export_range(0.2, 10.0, 0.05) var ghost_max_seconds: float = 1.5
+## Temporale: quanti fulmini fa cadere al massimo il fantasma, e quanti
+## secondi veri passano fra uno e l'altro.
+@export var ghost_bolts: int = 5
+@export var ghost_bolt_gap: float = 0.15

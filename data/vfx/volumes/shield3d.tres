@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/shield3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/shield3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.4
+repeat_seconds = 0.5
+kinds = PackedInt32Array(5, 5)
+starts = PackedVector3Array(0.5587, 0.2696, -1.129, -0.9178, 0.2904, -0.8633)
+velocities = PackedVector3Array(0, 1.033, 0, 0, 1.595, 0)
+lives = PackedFloat32Array(0.5237, 0.5961)
+sizes = PackedFloat32Array(2, 2)
+ramps = PackedInt32Array(0, 0)
+steps = PackedInt32Array(7, 7)
+delays = PackedFloat32Array(0.04914, 0.2606)
+flags = PackedInt32Array(4, 4)

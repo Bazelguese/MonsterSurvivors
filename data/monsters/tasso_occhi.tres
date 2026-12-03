@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -10,6 +10,10 @@
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/artigliata.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/raggio_dal_sottosuolo.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/vfx/bite.tres" id="vfx_bite"]
+[ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -38,11 +42,16 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 script = ExtResource("3")
 display_name = "Divorare"
 description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qualche secondo; si somma."
+effect = 43
+bonus = 0.15
+count = 5
+seconds = 4.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti."
+description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti, finché sanguinano."
+effect = 44
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -50,7 +59,7 @@ display_name = "Tessonasso"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 1
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 2
 evolution_count = 50
@@ -60,12 +69,23 @@ evolution_feat = 5
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
 display_name = "Morso mostruoso"
-description = "Ogni quattro graffi, il quinto è un morso enorme ad area."
+description = "Ogni quattro graffi, il quinto è un morso enorme ad area davanti a lui."
+effect = 45
+every = 4
+radius = 3.0
+angle_degrees = 100.0
+damage_fraction = 5.0
+vfx_sheet = ExtResource("vfx_bite")
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Ruggito"
-description = "Ogni tanto ruggisce e terrorizza i nemici vicini."
+description = "Ogni 8 secondi ruggisce e terrorizza i nemici vicini."
+effect = 46
+interval = 8.0
+radius = 4.0
+seconds = 3.0
+vfx_sheet = ExtResource("vfx_pulse")
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -73,7 +93,7 @@ display_name = "Rampasso"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 1
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 2
 evolution_count = 150

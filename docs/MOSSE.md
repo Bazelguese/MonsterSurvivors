@@ -246,7 +246,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
 - [x] Quali gesti ha ogni elemento: decisi (sezione 4).
-- [ ] Riscrivere le reazioni (regola: ciò che nessuno dei due elementi fa da solo).
+- [x] Le reazioni: riscritte, tutte le 28 coppie (`DESIGN.md`, Reazioni).
 - [ ] Gli stampini delle passive (sezione 8).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).
