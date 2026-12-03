@@ -89,6 +89,141 @@ def spike(frame, x, y, height, width, lean, alpha=1.0, ramp=MAIN):
     frame.line(x, y + 1, tipx, tipy, lambda u: 6 + int(u > 0.6), ramp, alpha)
 
 
+def quad(frame, a, b, c, d, step, ramp=MAIN, alpha=1.0):
+    """Quadrilatero pieno, dai quattro angoli in giro."""
+    frame.tri(a[0], a[1], b[0], b[1], c[0], c[1], step, ramp, alpha)
+    frame.tri(a[0], a[1], c[0], c[1], d[0], d[1], step, ramp, alpha)
+
+
+def rock(frame, x, y, size, turn=0.0, alpha=1.0, ramp=MAIN, seed=7):
+    """Un masso: sagoma irregolare a spigoli, fatta di facce piatte. Quelle
+    girate verso la luce (in alto a sinistra) sono chiare, le altre in ombra."""
+    state = np.random.RandomState(seed)
+    count = 8
+    angles = [math.tau * k / count + state.uniform(-0.28, 0.28) for k in range(count)]
+    radii = [size * state.uniform(0.7, 1.08) for _ in range(count)]
+    points = [(x + math.cos(a + turn) * r, y + math.sin(a + turn) * r) for a, r in zip(angles, radii)]
+    # Il punto dove si incontrano le facce: spostato, cosi' sono tutte diverse.
+    hub = (x + math.cos(turn + 0.9) * size * 0.22, y + math.sin(turn + 0.9) * size * 0.22)
+    for k in range(count):
+        a, b = points[k], points[(k + 1) % count]
+        mid = math.atan2((a[1] + b[1]) * 0.5 - y, (a[0] + b[0]) * 0.5 - x)
+        lit = -math.cos(mid) * 0.55 - math.sin(mid) * 0.83
+        frame.tri(hub[0], hub[1], a[0], a[1], b[0], b[1], int(round(3.2 + lit * 2.2)), ramp, alpha)
+    for k in range(count):
+        a, b = points[k], points[(k + 1) % count]
+        mid = math.atan2((a[1] + b[1]) * 0.5 - y, (a[0] + b[0]) * 0.5 - x)
+        lit = -math.cos(mid) * 0.55 - math.sin(mid) * 0.83
+        frame.line(a[0], a[1], b[0], b[1], 6 if lit > 0.75 else 1, ramp, alpha)   # il contorno, chiaro in cima
+        if size >= 6 and k % 3 == 0:
+            frame.line(hub[0], hub[1], a[0], a[1], 1, ramp, alpha)                 # una spaccatura
+    if size >= 6:
+        frame.put(hub[0] - size * 0.35, hub[1] - size * 0.45, 7, ramp, alpha)
+
+
+def crystal(frame, x, y, height, width, lean=0.0, alpha=1.0, ramp=MAIN, both=False):
+    """Un cristallo: un prisma a facce lisce con la punta a piramide. Una
+    faccia in ombra, una in luce, la punta quasi bianca e un riflesso lungo
+    lo spigolo. both = con la punta anche sotto (quando e' in volo)."""
+    half = width * 0.5
+    shoulder = height * 0.6
+    ridge = -half * 0.25                       # lo spigolo tra le due facce, un po' a sinistra
+    bl, bm, br = (x - half * 0.8, y), (x + ridge, y + 1.0), (x + half * 0.8, y)
+    sx = x + lean * 0.6
+    sl, sm, sr = (sx - half, y - shoulder), (sx + ridge, y - shoulder + 1.5), (sx + half, y - shoulder)
+    tip = (x + lean, y - height)
+    if both:
+        low = (x - lean * 0.4, y + height * 0.3)
+        frame.tri(bl[0], bl[1], bm[0], bm[1], low[0], low[1], 2, ramp, alpha)
+        frame.tri(bm[0], bm[1], br[0], br[1], low[0], low[1], 4, ramp, alpha)
+    quad(frame, bl, bm, sm, sl, 3, ramp, alpha)                # faccia in ombra
+    quad(frame, bm, br, sr, sm, 5, ramp, alpha)                # faccia in luce
+    frame.tri(sl[0], sl[1], sm[0], sm[1], tip[0], tip[1], 4, ramp, alpha)
+    frame.tri(sm[0], sm[1], sr[0], sr[1], tip[0], tip[1], 6, ramp, alpha)
+    frame.line(bl[0], bl[1], sl[0], sl[1], 2, ramp, alpha)
+    frame.line(sl[0], sl[1], tip[0], tip[1], 3, ramp, alpha)
+    frame.line(br[0], br[1], sr[0], sr[1], 4, ramp, alpha)
+    frame.line(sr[0], sr[1], tip[0], tip[1], 7, ramp, alpha)
+    frame.line(sl[0], sl[1], sm[0], sm[1], 5, ramp, alpha)     # lo scalino sotto la punta
+    frame.line(sm[0], sm[1], sr[0], sr[1], 7, ramp, alpha)
+    frame.line(bm[0], bm[1], sm[0], sm[1], 6, ramp, alpha)     # lo spigolo
+    frame.line(sm[0], sm[1], tip[0], tip[1], 7, ramp, alpha)
+    # Il riflesso: una riga bianca corta sulla faccia in luce.
+    gx = (bm[0] + br[0]) * 0.5 + 0.5
+    frame.line(gx + lean * 0.15, y - shoulder * 0.3, gx + lean * 0.45, y - shoulder * 0.8, 7, ramp, alpha)
+
+
+def crag(frame, x, y, height, width, lean, alpha=1.0, ramp=MAIN):
+    """Uno spuntone di roccia: una scheggia storta, con i bordi a tacche, una
+    faccia in ombra e una in luce divise da uno spigolo, e le venature della pietra."""
+    if height < 1.0:
+        return
+    up = (y - frame.py) / height                       # 0 a terra, 1 in punta
+    half = width * 0.5
+    across = frame.px - x - lean * up
+    # I due bordi e lo spigolo, a tratti: le tacche sono dove il bordo rientra di colpo.
+    left = -half * np.interp(up, [0.0, 0.3, 0.34, 0.62, 0.66, 1.0], [1.0, 0.82, 0.6, 0.42, 0.27, 0.0])
+    right = half * np.interp(up, [0.0, 0.45, 0.5, 0.8, 0.84, 1.0], [1.0, 0.74, 0.52, 0.27, 0.14, 0.0])
+    ridge = -half * np.interp(up, [0.0, 0.5, 1.0], [0.25, 0.1, 0.0])
+    inside = (up >= 0.0) & (up <= 1.0) & (across >= left) & (across <= right)
+    shade = inside & (across < ridge)
+    sunny = inside & (across >= ridge)
+    frame.fill(shade, 2, ramp, alpha)
+    frame.fill(sunny, 4, ramp, alpha)
+    frame.fill(sunny & (across > right - 1.6) & (up < 0.9), 5, ramp, alpha)
+    # Venature: righe scure oblique, rade.
+    veins = np.mod(frame.py * 1.0 + across * 0.45, 8.0) < 1.0
+    frame.fill(shade & veins, 1, ramp, alpha)
+    frame.fill(sunny & veins, 3, ramp, alpha)
+    frame.fill(inside & (np.abs(across - ridge) <= 0.6), 6, ramp, alpha)   # lo spigolo
+    frame.fill(inside & (across < left + 1.0), 1, ramp, alpha)             # il contorno in ombra
+    frame.fill(inside & (up > 0.9), 6, ramp, alpha)
+    frame.put(x + lean, y - height, 7, ramp, alpha)
+
+
+def leaf_shape(frame, cx, cy, ux, uy, length, wide, alpha=1.0, ramp=MAIN):
+    """Una foglia vista dall'alto: ovale a punta, con la nervatura chiara e il picciolo."""
+    along = (frame.px - cx) * ux + (frame.py - cy) * uy
+    across = -(frame.px - cx) * uy + (frame.py - cy) * ux
+    v = np.clip(along / (length * 0.5), -1.0, 1.0)
+    # Piu' panciuta verso il picciolo, a punta davanti.
+    belly = wide * (1.0 - v * v) * (1.0 - 0.35 * v)
+    body = (np.abs(along) <= length * 0.5) & (np.abs(across) <= belly)
+    frame.fill(body, 3, ramp, alpha)
+    frame.fill(body & (np.abs(across) <= belly - 0.9) & (across < 0), 5, ramp, alpha)
+    frame.fill(body & (np.abs(across) <= belly - 0.9) & (across >= 0), 4, ramp, alpha)
+    if wide > 2.0:
+        # Le venature: righine oblique a intervalli.
+        veins = np.mod(along - np.abs(across) * 1.2, 3.5) < 0.9
+        frame.fill(body & veins & (np.abs(across) <= belly - 0.9), 6, ramp, alpha)
+    half = length * 0.5
+    frame.line(cx - ux * (half + 2.5), cy - uy * (half + 2.5), cx + ux * half, cy + uy * half, 7, ramp, alpha)
+
+
+def plume(frame, tip, y, length, wide, alpha=1.0, ramp=MAIN):
+    """Una piuma rivolta a destra: il calamo nudo dietro, le barbe che si
+    allargano e si chiudono a punta, la costola chiara e un paio di spacchi."""
+    start = tip - length
+    u = np.clip((frame.px - start) / length, 0.0, 1.0)      # 0 al calamo, 1 in punta
+    across = frame.py - y
+    # Larga verso il fondo, affusolata davanti; sopra un po' piu' larga che sotto.
+    vane = wide * np.clip((u - 0.16) / 0.2, 0.0, 1.0) ** 0.6 * (1.0 - u ** 2.4) ** 0.7
+    vane = np.where(across < 0, vane, vane * 0.8)
+    body = (u > 0.16) & (frame.px <= tip) & (np.abs(across) <= vane)
+    # Due spacchi tra le barbe, obliqui all'indietro.
+    split = np.zeros_like(body)
+    for at in (0.42, 0.68):
+        split |= (np.abs(frame.px - (start + length * at) + np.abs(across) * 1.3) < 0.7) & (np.abs(across) > 1.2)
+    body &= ~split
+    frame.fill(body, 3, ramp, alpha)
+    frame.fill(body & (np.abs(across) <= vane - 0.9) & (across < 0), 6, ramp, alpha)
+    frame.fill(body & (np.abs(across) <= vane - 0.9) & (across >= 0), 5, ramp, alpha)
+    # Le barbe: righine oblique appena piu' scure.
+    barbs = np.mod(frame.px + np.abs(across) * 1.3, 6.0) < 1.0
+    frame.fill(body & barbs & (np.abs(across) <= vane - 0.9) & (np.abs(across) > 1.5), 4, ramp, alpha)
+    frame.line(start - 2, y, tip + 1, y, 7, ramp, alpha)    # il calamo e la costola
+
+
 class Flecks:
     """Scintille viste dall'alto: non cadono, rallentano e si spengono."""
 
@@ -539,13 +674,13 @@ class RockSpike(Effect):
         up = min(t / 0.1, 1.0)
         grow = (1.0 + 0.3 * math.sin(up * math.pi) - (1.0 - up) ** 2) * (1.0 - 0.5 * gone)
         alpha = 1.0 - gone
-        spike(frame, -9, 1, 16 * grow, 9, -3, alpha)
-        spike(frame, 10, 2, 12 * grow, 8, 3, alpha)
-        spike(frame, 0, 3, 40 * grow, 17, 1.5, alpha)
+        crag(frame, -10, 1, 15 * grow, 10, -3, alpha)
+        crag(frame, 11, 2, 11 * grow, 9, 3, alpha)
+        crag(frame, 0, 3, 42 * grow, 20, 2.0, alpha)
         self.ps.draw(frame, "front")
         if t < 0.1:
             frame.glow(0, -8, reach * 1.6, 0.6 * (1.0 - t / 0.1))
-            star(frame, 1.5, 3 - 40 * grow, 3)
+            star(frame, 2.0, 3 - 42 * grow, 3)
 
 
 class Crack(Effect):
@@ -612,12 +747,28 @@ class Boulder(Effect):
         self.rng = Rng(223)
         self.ps = Particles(self.rng)
         self.landed = False
+        self.chunks = []
 
     def step(self, dt):
+        # I pezzi del masso: saltano via, rimbalzano una volta e restano a terra.
+        for c in self.chunks:
+            c["vy"] += GRAVITY * dt
+            c["x"] += c["vx"] * dt
+            c["y"] += c["vy"] * dt
+            c["turn"] += c["spin"] * dt
+            if c["y"] > c["ground"]:
+                c["y"] = c["ground"]
+                c["vy"] = -abs(c["vy"]) * 0.3 if abs(c["vy"]) > 60 else 0.0
+                c["vx"] *= 0.45
+                c["spin"] *= 0.3
         if self.t >= self.FALL and not self.landed:
             self.landed = True
             r = self.rng
             reach = self.RADIUS * PPU
+            for k in range(6):
+                a = -math.pi / 2 + (k - 2.5) * 0.5 + r.range(-0.15, 0.15)
+                speed = r.range(110, 190)
+                self.chunks.append({"x": r.range(-5, 5), "y": -8.0, "vx": math.cos(a) * speed, "vy": math.sin(a) * speed, "size": r.range(4.0, 7.5), "turn": r.range(0, 6), "spin": r.sign() * r.range(5, 12), "ground": r.range(-reach, reach) * 0.4, "seed": 20 + k})
             for _ in range(34):
                 a = -math.pi / 2 + r.range(-1.4, 1.4)
                 s = r.range(90, 260)
@@ -635,15 +786,9 @@ class Boulder(Effect):
             k = (t / self.FALL) ** 2
             y = -130 * (1.0 - k) - 10
             frame.disc(0, 0, reach * 0.25 + reach * 0.25 * k, 0, GREY, 0.35 + 0.4 * k, GROUND)   # l'ombra che cresce
-            frame.line(-2, y - 30, -1, y - 12, 2, MAIN, 0.6)
-            frame.line(4, y - 26, 3, y - 12, 2, MAIN, 0.6)
-            frame.disc(0, y, 16, 1, MAIN)
-            frame.disc(0, y, 14.5, 3, MAIN)
-            frame.disc(-3, y - 4, 10, 4, MAIN)
-            frame.disc(-5.5, y - 7, 5, 5, MAIN)
-            frame.put(-7, y - 9, 6, MAIN)
-            frame.line(-4, y + 2, 7, y + 9, 1, MAIN)
-            frame.line(3, y - 6, 9, y - 1, 2, MAIN)
+            for off in (-7, 1, 8):
+                frame.line(off, y - 44 - abs(off), off, y - 18, lambda u: 1 + int(u * 2.5), MAIN, 0.7)
+            rock(frame, 0, y, 17, t * 7.0)
             return
         u = t - self.FALL
         crater = 1.0 - min(max((u - 0.45) / 0.3, 0.0), 1.0)
@@ -655,6 +800,8 @@ class Boulder(Effect):
             radius = reach * (0.2 + 0.85 * ease_out(k))
             frame.ring(0, 0, radius, max(1.0, 5.0 * (1.0 - k)), 5 if k < 0.4 else 3, MAIN, min(1.0, (1.0 - k) * 1.6), half="back")
         self.ps.draw(frame, "back")
+        for c in sorted(self.chunks, key=lambda q: q["ground"]):
+            rock(frame, c["x"], c["y"] - c["size"] * 0.6, c["size"], c["turn"], crater, MAIN, c["seed"])
         self.ps.draw(frame, "front")
         if k < 1.0:
             frame.ring(0, 0, radius, max(1.0, 5.0 * (1.0 - k)), 5 if k < 0.4 else 3, MAIN, min(1.0, (1.0 - k) * 1.6), half="front")
@@ -745,9 +892,9 @@ class CrystalRain(Effect):
         r = self.rng
         reach = self.RADIUS * PPU
         self.shards = []
-        for n in range(15):
-            a, d = n * 2.39996, reach * 0.9 * math.sqrt((n + 0.5) / 15)
-            self.shards.append({"x": math.cos(a) * d, "y": math.sin(a) * d * GROUND, "at": 0.06 * n, "h": r.range(15, 24), "w": r.range(6.5, 9.5), "lean": r.range(-2, 2), "hit": False, "broke": False})
+        for n in range(11):
+            a, d = n * 2.39996, reach * 0.9 * math.sqrt((n + 0.5) / 11)
+            self.shards.append({"x": math.cos(a) * d, "y": math.sin(a) * d * GROUND, "at": 0.08 * n, "h": r.range(19, 28), "w": r.range(8.5, 11.5), "lean": r.range(-2, 2), "hit": False, "broke": False})
 
     def step(self, dt):
         r = self.rng
@@ -773,18 +920,25 @@ class CrystalRain(Effect):
             if u < 0.0:
                 continue
             if u < 0.13:
-                # In caduta: una scia chiara di traverso.
+                # In caduta: il cristallo intero, di traverso, con la scia.
                 k = u / 0.13
                 x, y = s["x"] - 26 * (1.0 - k), s["y"] - 96 * (1.0 - k)
-                frame.line(x - 5, y - 18, x, y, lambda v: 3 + int(v * 4.5), MAIN)
-                frame.glow(x, y, 5.0, 0.3)
+                frame.line(x - 7, y - s["h"] - 22, x - 1, y - s["h"], lambda v: 2 + int(v * 3.5), MAIN, 0.8)
+                crystal(frame, x, y, s["h"], s["w"], -s["h"] * 0.27, 1.0, MAIN, both=True)
+                frame.glow(x, y - s["h"] * 0.5, 7.0, 0.3)
             elif u < 0.6:
                 gone = min(max((u - 0.55) / 0.05, 0.0), 1.0)
-                spike(frame, s["x"], s["y"], s["h"], s["w"], s["lean"], 1.0 - gone)
+                # Piantato: quello grande e uno piccolo che gli spunta di fianco.
+                side = 1 if s["lean"] >= 0 else -1
+                crystal(frame, s["x"] - side * s["w"] * 0.7, s["y"] + 1, s["h"] * 0.45, s["w"] * 0.7, -side * 3.0, 1.0 - gone)
+                crystal(frame, s["x"], s["y"], s["h"], s["w"], s["lean"], 1.0 - gone)
                 if u < 0.2:
                     star(frame, s["x"] + s["lean"], s["y"] - s["h"], 3)
                     frame.glow(s["x"], s["y"] - 4, 9.0, 0.5)
                     frame.ring(s["x"], s["y"], 2 + (u - 0.13) * 90, 1.0, 6, MAIN, 1.0 - (u - 0.13) / 0.07)
+                elif int((u + s["at"]) * 14) % 5 == 0:
+                    # Ogni tanto luccica.
+                    star(frame, s["x"] + s["lean"] * 0.5 + 1, s["y"] - s["h"] * 0.7, 1)
         self.ps.draw(frame, "front")
         frame.glow(0, 0, reach, 0.12 * show, GROUND)
 
@@ -926,13 +1080,9 @@ class LeafFan(Effect):
             for j in range(1, 9):
                 if j % 2 == 0:
                     frame.put(cx - ux * j * 2.6, cy - uy * j * 2.6, 4 - j // 3, MAIN, fade * (1.0 - j / 9.0))
-            # La foglia gira: di piatto e di taglio a fotogrammi alterni.
-            flat = int((t * 16 + leaf["spin"] * 2)) % 2 == 0
-            wide = 2.6 if flat else 1.0
-            px, py = -uy, ux
-            frame.tri(cx - ux * 4, cy - uy * 4, cx + px * wide, cy + py * wide, cx + ux * 5, cy + uy * 5, 5, MAIN, fade)
-            frame.tri(cx - ux * 4, cy - uy * 4, cx - px * wide, cy - py * wide, cx + ux * 5, cy + uy * 5, 4, MAIN, fade)
-            frame.line(cx - ux * 4, cy - uy * 4, cx + ux * 5, cy + uy * 5, 7, MAIN, fade)
+            # La foglia gira su se stessa: di piatto, di tre quarti, di taglio.
+            wide = (3.6, 2.4, 1.0, 2.4)[int(t * 18 + leaf["spin"] * 4) % 4]
+            leaf_shape(frame, cx, cy, ux, uy, 13.0, wide, fade)
             frame.glow(cx, cy, 5.0, 0.18 * fade)
         if t < 0.1:
             frame.disc(3, 0, 4 * (1.0 - t / 0.1) + 2, 7, MAIN)
@@ -973,8 +1123,8 @@ class Needle(Effect):
 class Feather(Effect):
     """Piuma tagliente: una lama a forma di piuma attraversa la linea lasciando lunghe strisce d'aria."""
 
-    SIZE = (168, 32)
-    ORIGIN = (8, 16)
+    SIZE = (176, 40)
+    ORIGIN = (12, 20)
     SECONDS = 0.45
     RADIUS = 9.0
     WIDTH = 0.8
@@ -994,7 +1144,10 @@ class Feather(Effect):
         # Le strisce d'aria: lunghe, sottili, piu' chiare verso la piuma.
         for off, back, top in ((0, 110, 7), (-3, 70, 6), (3, 70, 6), (-6, 40, 4), (6, 40, 4)):
             start = max(0.0, head - back * (0.4 + 0.6 * fade))
-            frame.line(start, off, head, off, lambda u, top=top: top - 4 + int(u * 4.9), MAIN, min(1.0, fade * 1.4))
+            # Finche' c'e' la piuma, le strisce le stanno dietro.
+            end = head - 30 if t < 0.2 else head
+            if end > start:
+                frame.line(start, off, end, off, lambda u, top=top: top - 4 + int(u * 4.9), MAIN, min(1.0, fade * 1.4))
         for curl in self.curls:
             if curl["x"] < head:
                 # Riccioli d'aria che si staccano dove la piuma e' gia' passata.
@@ -1002,10 +1155,8 @@ class Feather(Effect):
                 arc(frame, curl["x"], curl["side"] * (6 + age * 5), curl["size"] * (0.5 + age), 1.0 + age * 3.0, 3.6, 1.0, 5 - int(age * 3), MAIN, (1.0 - age) * 0.9)
         if t < 0.2:
             # La piuma: un rombo allungato con la costola chiara.
-            frame.tri(head - 14, 0, head - 4, -3.4, head + 4, 0, 6, MAIN)
-            frame.tri(head - 14, 0, head - 4, 3.4, head + 4, 0, 5, MAIN)
-            frame.line(head - 14, 0, head + 4, 0, 7, MAIN)
-            frame.glow(head, 0, 10.0, 0.5)
+            plume(frame, head + 6, 0, 40.0, 6.5)
+            frame.glow(head - 14, 0, 14.0, 0.22)
         frame.glow(head * 0.6, 0, head * 0.4 + 4, 0.18 * fade, 0.25)
 
 
