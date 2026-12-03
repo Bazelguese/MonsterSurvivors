@@ -853,3 +853,8 @@ Decisioni di Davide per la fase 2:
 - Non verificato: fps sul PC di Davide. Il costo dovrebbe essere basso (un riquadro con un'immagine per effetto), ma qui non c'è una scheda video vera.
 - Limiti: proiettili, scintille dei colpi e numeri del danno sono ancora quelli di prima, non in pixel art; un effetto molto ingrandito o rimpicciolito ha pixel di grandezza diversa dagli altri; lo scoppio prende il colore dell'elemento anche per fuoco e fumo (uno scoppio di Natura è verde).
 - Aperto: il giudizio di Davide; se non basta, usare i fogli di pixelfx (serve che l'esportazione venga permessa o fatta sul suo PC).
+
+## 2026-12-03 — Davide approva gli effetti in pixel art
+
+- Deciso da Davide: gli effetti in pixel art fatti dal forno gli piacciono, la direzione resta questa. Usare direttamente pixelfx resta di riserva.
+- Prossimo, chiesto da Davide: proiettili, scintille dei colpi e numeri del danno nello stesso stile.
