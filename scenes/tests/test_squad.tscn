@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestSquad" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -30,6 +31,8 @@ debug_visible = true
 [node name="Squad" parent="." instance=ExtResource("9")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -57,3 +60,6 @@ debug_visible = true
 [connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]

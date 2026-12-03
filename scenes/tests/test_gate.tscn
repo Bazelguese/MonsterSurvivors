@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="90"]
 
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestGate" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -47,6 +48,8 @@ horde = NodePath("../Horde")
 horde = NodePath("../Horde")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -98,3 +101,6 @@ horde = NodePath("../Horde")
 [connection signal="tilt_changed" from="CameraRig" to="Projectiles" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]

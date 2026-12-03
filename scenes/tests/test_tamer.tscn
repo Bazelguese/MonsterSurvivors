@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestTamer" type="Node3D"]
 
 [node name="Arena" parent="." instance=ExtResource("1")]
@@ -11,5 +12,7 @@
 [node name="CameraRig" parent="." instance=ExtResource("2")]
 
 [node name="Tamer" parent="." instance=ExtResource("3")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]

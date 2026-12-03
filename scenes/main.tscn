@@ -34,6 +34,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="hit_fx"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -91,6 +92,8 @@ counts_for_gate = true
 ghost = true
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -248,3 +251,7 @@ ghost = true
 [connection signal="technique_queue_changed" from="Squad" to="FocusCutIn" method="on_technique_queue_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="FocusCutIn" method="on_cut_in_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="TimeSystem" method="on_technique_queue_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="spotlight_changed" from="TechniqueWheel" to="Hd2dFilter" method="on_spotlight_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
