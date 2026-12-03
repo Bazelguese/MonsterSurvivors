@@ -139,6 +139,26 @@ Le mosse di un elemento: le possono imparare i mostri che hanno quell'elemento, 
 Note: il Potenziamento della Corruzione è *a costo* (più forza in cambio di un rischio); la Protezione del Metallo è una corazza; il Potenziamento dell'Aria è lo slancio (velocità di movimento e d'attacco), quello del Fulmine accorcia le ricariche.
 
 
+### I cataloghi degli elementi
+
+Si fanno un elemento alla volta (Davide, 2026-12-03). Ogni mossa lascia lo stato del suo elemento. I numeri si scrivono **leggera, media o pesante**; quelli veri si mettono quando la mossa entra nel gioco. **I nomi sono provvisori**: la logica dei nomi è ancora da decidere.
+
+#### Fuoco (approvato da Davide il 2026-12-03)
+
+| # | Mossa (nome provvisorio) | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Fiammella | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
+| 2 | Deflagrazione | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
+| 3 | Rimbalzo di brace | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa dal Balzo fiammante del furetto, che resta lì e consuma l'ardore |
+| 4 | Scatto fiammante | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto; assorbe lo Scatto di volpe del codice |
+| 5 | Colata | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice |
+| 6 | Fiammata | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
+| 7 | Soffio | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
+| 8 | Mantice | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
+| 9 | Falò | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
+
+La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -272,4 +292,6 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
 - [x] Le 8 schede di `MOSTRI.md` riscritte con questo metodo, e passive sistemate (2026-12-03).
+- [x] Catalogo del Fuoco: approvato (sezione 4), nomi provvisori.
+- [ ] La logica dei nomi delle mosse (di catalogo e firme).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
