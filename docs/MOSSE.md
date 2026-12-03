@@ -183,6 +183,24 @@ Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezion
 | 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: finché ci sta dentro guarisce, e i nemici che entrano rallentano | Media | dal codice, spostata dal Fuoco |
 | 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Il domatore recupera la vita persa negli ultimi secondi, come se l'acqua tornasse indietro | Pesante | nuova: è la memoria dell'Acqua |
 
+#### Terra (approvato da Davide il 2026-12-03)
+
+Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le firme della talpa restano fuori (il Colpo d'artigli apre una crepa lungo una linea, la Trivella esce sotto i nemici), quindi qui le mosse fanno altro. **Nessuna mossa manda a terra direttamente** (Davide: sarebbe troppo forte): lo fanno lo sbilanciato e le debolezze, come per tutti.
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Boulder Toss** | Lancio di macigno | Colpo su un punto | Un macigno lanciato dove si mira, colpisce chi è attorno | Media | dal codice (Sasso lanciato) |
+| 2 | **Upheaval** | Sollevamento | Colpo su un punto | Un pilastro di roccia spunta sotto il punto e solleva i nemici: lo sbilanciato che lascia dura molto più a lungo | Pesante | nuova |
+| 3 | **Ground Pound** | Schianto | Salto su un punto | Il mostro salta e piomba giù: un'onda d'urto all'atterraggio | Media | nuova |
+| 4 | **Rolling Stone** | Masso che rotola | Linea lunga | Un masso rotola lungo la linea e travolge chi incontra | Media | nuova |
+| 5 | **Tremor** | Scossa | Onda attorno a sé | Il mostro batte a terra: poco danno, ma sbilancia tutti attorno | Leggera (forte di effetto) | nuova |
+| 6 | **Sinkhole** | Voragine | Area che resta | Un cerchio dove il terreno cede: chi ci passa prende danno ed è sbilanciato | Media | nuova |
+| 7 | **Crystal Shower** | Pioggia di cristalli | Pioggia | Cristalli che cadono su un'area per un attimo | Media | dal codice |
+| 8 | **Rampart** | Bastione | Barriera | Un muro di roccia dove si mira: i nemici non passano e devono girarci attorno | Leggera | nuova |
+| 9 | **Standing Stones** | Cerchio di pietre | Barriera | Un anello di pietre attorno al domatore: per qualche secondo i nemici restano fuori | Pesante | nuova |
+
+Le **barriere** vanno approfondite (Davide, 2026-12-03): come funzionano, come si comportano i nemici davanti a un muro, e i mostri e i colpi della squadra. Oggi l'orda non sa girare attorno a un ostacolo: serve codice nuovo.
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -319,5 +337,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo del Fuoco: approvato (sezione 4), con i nomi.
 - [x] Regola dei nomi delle mosse: decisa (sezione 4).
 - [x] Catalogo dell'Acqua: approvato (sezione 4).
+- [x] Catalogo della Terra: approvato (sezione 4).
+- [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
