@@ -311,17 +311,6 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	technique_queue_changed.emit(_queue_slots)
 
 
-## Da collegare al segnale technique_cast_requested della mira: lancio diretto
-## fuori dal Focus. Parte subito, senza coda e senza costo, se la tecnica è
-## pronta e il suo mostro non sta aspettando di lanciarne un'altra.
-func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
-	var monster: int = _technique_owner[slot]
-	if _run_over or _focus_active or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
-		return
-	_hold_position[monster] = _world_positions[monster]
-	_launch(slot, a, b, false)
-
-
 ## Da collegare al segnale damaged del domatore. Tratto firma del Golem: chi
 ## ha un contrattacco risponde con un'onda d'urto attorno a sé, se è pronto.
 func on_tamer_damaged(_amount: int) -> void:

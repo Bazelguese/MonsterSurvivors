@@ -30,9 +30,6 @@ signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
 ## Il giocatore ha confermato la tecnica mirata con il clic sinistro.
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
-## Lancio diretto fuori dal Focus: il giocatore ha premuto il tasto di una
-## tecnica, che va lanciata subito verso il cursore. Stessi punti di sopra.
-signal technique_cast_requested(slot: int, a: Vector2, b: Vector2)
 
 ## Il cerchio della gittata è fatto di tanti trattini quanti questi.
 const RANGE_DASHES: int = 40
@@ -115,16 +112,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_aiming()
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
 		get_viewport().set_input_as_handled()
-		return
-	# Lancio diretto: solo a Focus chiuso, tasti da 1 in su nell'ordine delle caselle.
-	if _focus_active:
-		return
-	for slot: int in _techniques.size():
-		if event.is_action_pressed(StringName("technique_%d" % (slot + 1))):
-			var target: Array = _target_for(slot)
-			technique_cast_requested.emit(slot, target[0], target[1])
-			get_viewport().set_input_as_handled()
-			return
 
 
 func _process(_delta: float) -> void:

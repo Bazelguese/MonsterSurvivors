@@ -245,7 +245,7 @@ func _build_slots() -> void:
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		panel.add_child(box)
-		box.add_child(_make_label("[%d]  %s" % [k + 1, _owners[k].display_name], 16, Color(1.0, 1.0, 1.0, 0.65)))
+		box.add_child(_make_label(_owners[k].display_name, 16, Color(1.0, 1.0, 1.0, 0.65)))
 		box.add_child(_make_label(technique.display_name, 22, Color.WHITE))
 		var cooldown: Label = _make_label("pronta", 18, Color.WHITE)
 		box.add_child(cooldown)
