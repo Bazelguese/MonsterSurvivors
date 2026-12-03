@@ -118,7 +118,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 
 @export_group("Statistiche e stadi")
 ## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
-## diventano numeri lo dice data/config/monster_stats.tres.
+## diventano numeri lo dice data/config/monster_stats.tres; le applica il
+## sistema Squadra ai numeri qui sopra e a quelli delle tecniche.
 @export_range(1, 5) var power: int = 3
 @export_range(1, 5) var attack_speed: int = 3
 @export_range(1, 5) var cooldown: int = 3

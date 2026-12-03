@@ -32,7 +32,7 @@ var _run_over: bool = false
 var _next_multiplier: float = 1.0
 # Tratto del Kappa: tutta la carica vale di più.
 var _charge_bonus: float = 0.0
-# Somma degli attacchi base dei mostri della squadra.
+# Somma degli attacchi base dei mostri della squadra, con la loro Potenza.
 var _squad_base_damage: float = 0.0
 # Secondi di gioco che mancano al colpo (0 = nessun All-Out in corso).
 var _gather_left: float = 0.0
@@ -75,10 +75,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
-## c'è in squadra, per il danno e per il tratto del Kappa.
+## c'è in squadra, per il tratto del Kappa e per gli elementi.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	var seen: Array[MonsterData] = []
-	_squad_base_damage = 0.0
 	_charge_bonus = 0.0
 	_squad_types.clear()
 	_owner_slots = owner_slots
@@ -86,7 +85,6 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		if seen.has(data):
 			continue
 		seen.append(data)
-		_squad_base_damage += data.base_damage
 		_charge_bonus = maxf(_charge_bonus, data.allout_charge_bonus)
 		for element: TypeData in [data.primary_type, data.secondary_type]:
 			if element != null and not _squad_types.has(element):
@@ -94,6 +92,14 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	_monster_count = seen.size()
 	_last_launch.resize(_monster_count)
 	_last_launch.fill(-INF)
+
+
+## Da collegare al segnale base_damages_changed della squadra: il danno
+## dell'attacco base di ogni mostro, già con la Potenza.
+func on_base_damages_changed(damages: PackedFloat32Array) -> void:
+	_squad_base_damage = 0.0
+	for damage: float in damages:
+		_squad_base_damage += damage
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.

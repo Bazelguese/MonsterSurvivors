@@ -33,6 +33,10 @@ signal technique_queued
 signal technique_unqueued
 ## Focus regalato (o ripreso, se negativo) da un tratto firma.
 signal focus_granted(amount: float)
+## Il danno dell'attacco base di ogni mostro (uno per slot), già moltiplicato
+## per la Potenza: serve all'All-Out. Parte con la squadra e di nuovo ogni volta
+## che le statistiche di un mostro cambiano.
+signal base_damages_changed(damages: PackedFloat32Array)
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
@@ -72,6 +76,9 @@ const FACING_MIN_STEP: float = 0.002
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
+## Senza, tutte le statistiche valgono 1.
+@export var stats_config: MonsterStatsConfig
 
 var _views: Array[Node3D] = []
 var _view_sprites: Array[Sprite3D] = []
@@ -92,7 +99,13 @@ var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in 
 var _pop_left: PackedFloat32Array = PackedFloat32Array()  # secondi che restano del gonfiarsi d'attacco
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
+# Sono quelle "in campo", con le statistiche del mostro già applicate: le
+# ricevono mira, ruota, HUD e combattimento, così quello che si vede in Focus
+# è quello che succede.
 var _techniques: Array[TechniqueData] = []
+# Le stesse tecniche senza statistiche: copie per questa run su cui lavorano le
+# carte di level-up. Da qui si ricalcolano quelle in campo (_refresh_technique).
+var _technique_bases: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
 var _technique_sources: Array[TechniqueData] = []  # i file da cui vengono le copie, nello stesso ordine
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
@@ -180,18 +193,22 @@ func _setup() -> void:
 		_views.append(_build_view(data))
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		for technique: TechniqueData in data.techniques:
-			# Una copia per questa run: le carte di level-up la cambiano senza
-			# toccare il file della tecnica.
+			# Copie per questa run: le carte di level-up cambiano la base senza
+			# toccare il file della tecnica; quella in campo ha anche le statistiche.
+			_technique_bases.append(technique.duplicate() as TechniqueData)
 			_techniques.append(technique.duplicate() as TechniqueData)
 			_technique_sources.append(technique)
 			_technique_owner.append(i)
 			owners.append(data)
 	_cooldown_left.resize(_techniques.size())
 	_cooldown_left.fill(0.0)
+	for slot: int in _techniques.size():
+		_refresh_technique(slot)
 	_is_set_up = true
 	_needs_placement = true
 	techniques_ready.emit(_techniques, owners, _technique_owner)
 	technique_cooldowns_changed.emit(_cooldown_left)
+	_emit_base_damages()
 
 
 func _process(delta: float) -> void:
@@ -307,7 +324,9 @@ func on_tamer_damaged(_amount: int) -> void:
 			continue
 		_counter_timer[i] = data.counter_cooldown
 		var origin: Vector2 = _world_positions[i]
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.counter_radius, AttackInfo.new(data.counter_damage, data.primary_type, false))
+		var counter_damage: float = data.counter_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
+		var counter_radius: float = data.counter_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, counter_radius, AttackInfo.new(counter_damage, data.primary_type, false))
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -318,11 +337,15 @@ func on_card_applied(card: CardData) -> void:
 	var slot: int = _technique_sources.find(card.technique)
 	if slot == -1:
 		return
-	var technique: TechniqueData = _techniques[slot]
-	if not card.property in technique:
+	var base: TechniqueData = _technique_bases[slot]
+	if not card.property in base:
 		push_warning("Carta %s: la tecnica non ha un numero che si chiama %s." % [card.display_name, card.property])
 		return
-	technique.set(card.property, card.apply_to(technique.get(card.property)))
+	# La carta cambia la base; poi quella in campo si ricalcola, così la
+	# statistica del mostro si applica una volta sola.
+	base.set(card.property, card.apply_to(base.get(card.property)))
+	_techniques[slot].set(card.property, base.get(card.property))
+	_refresh_technique(slot)
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra
@@ -397,7 +420,7 @@ func _update_guard(i: int, data: MonsterData, sim_delta: float) -> void:
 		if to_enemy.length_squared() > 0.0001:
 			direction = to_enemy
 	var target: Vector2 = direction.normalized() * data.guard_distance
-	_offsets[i] = _offsets[i].move_toward(target, data.move_speed * sim_delta)
+	_offsets[i] = _offsets[i].move_toward(target, _move_speed(i) * sim_delta)
 
 
 # ZIGZAG: va da un lato all'altro del Campo; a ogni arrivo sceglie un'altezza
@@ -409,7 +432,7 @@ func _update_zigzag(i: int, data: MonsterData, sim_delta: float) -> void:
 		_heading_right[i] = 1 - _heading_right[i]
 		waypoint = _random_field_edge_point(_heading_right[i] == 1, data.radius)
 		_waypoints[i] = waypoint
-	_offsets[i] = _step_around_circle(offset, waypoint, data.move_speed * sim_delta, _around_radius + data.radius)
+	_offsets[i] = _step_around_circle(offset, waypoint, _move_speed(i) * sim_delta, _around_radius + data.radius)
 
 
 # Un passo verso la meta senza entrare nel cerchio dell'Attorno: se il cerchio
@@ -439,7 +462,7 @@ func _step_around_circle(offset: Vector2, waypoint: Vector2, step: float, keep_o
 func _update_lunge(i: int, data: MonsterData, sim_delta: float) -> void:
 	var keep_out: float = _around_radius + data.radius
 	if _offsets[i].distance_to(_waypoints[i]) > ARRIVE_DISTANCE:
-		_offsets[i] = _step_around_circle(_offsets[i], _waypoints[i], data.move_speed * sim_delta, keep_out)
+		_offsets[i] = _step_around_circle(_offsets[i], _waypoints[i], _move_speed(i) * sim_delta, keep_out)
 		return
 	_check_timer[i] -= sim_delta
 	if _check_timer[i] > 0.0 or not _densest_group.is_finite():
@@ -475,7 +498,7 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 	var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
 	var target_pos: float = _loop_starts[side] + side_length * 0.5
 	var diff: float = fposmod(target_pos - _loop_pos[i] + _loop_length * 0.5, _loop_length) - _loop_length * 0.5
-	var step: float = data.move_speed * sim_delta
+	var step: float = _move_speed(i) * sim_delta
 	_loop_pos[i] = fposmod(_loop_pos[i] + clampf(diff, -step, step), _loop_length)
 	# Di norma sta esattamente sull'anello. Se era rimasta ferma per una tecnica
 	# e il domatore si è spostato, ci rientra correndo invece di saltarci sopra.
@@ -484,10 +507,11 @@ func _update_patrol(i: int, data: MonsterData, sim_delta: float) -> void:
 
 # ORBIT: gira in tondo attorno al domatore, alla sua distanza e alla sua velocità.
 func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
-	_orbit_angle[i] = fposmod(_orbit_angle[i] + data.move_speed / data.orbit_radius * sim_delta, TAU)
+	var speed: float = _move_speed(i)
+	_orbit_angle[i] = fposmod(_orbit_angle[i] + speed / data.orbit_radius * sim_delta, TAU)
 	var target: Vector2 = Vector2.from_angle(_orbit_angle[i]) * data.orbit_radius
 	# Di norma sta esattamente sul giro; se era ferma per una tecnica ci rientra correndo.
-	_offsets[i] = _offsets[i].move_toward(target, data.move_speed * sim_delta * 3.0 + 0.001)
+	_offsets[i] = _offsets[i].move_toward(target, speed * sim_delta * 3.0 + 0.001)
 
 
 # PLANT: sta ferma in un punto del Perimetro. A intervalli sceglie il lato con
@@ -500,65 +524,73 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 		_target_side[i] = side
 		var side_length: float = _loop[side].distance_to(_loop[(side + 1) % _loop.size()])
 		_loop_pos[i] = _loop_starts[side] + side_length * randf_range(PLANT_SIDE_MARGIN, 1.0 - PLANT_SIDE_MARGIN)
-	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), data.move_speed * sim_delta)
+	_offsets[i] = _offsets[i].move_toward(_point_on_loop(_loop_pos[i]), _move_speed(i) * sim_delta)
 
 
 # Attacco base automatico: quando il tempo di ricarica è finito e c'è un
-# bersaglio, il mostro attacca nel modo scritto nei suoi dati.
+# bersaglio, il mostro attacca nel modo scritto nei suoi dati. Le statistiche:
+# la Portata allunga la distanza a cui cerca e raggiunge il nemico, l'Area
+# allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
 	_counter_timer[i] = maxf(_counter_timer[i] - sim_delta, 0.0)
 	_attack_timer[i] -= sim_delta
 	if _attack_timer[i] > 0.0 or horde == null:
 		return
+	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
+	var area: float = _stat_multiplier(i, MonsterData.Stat.AREA)
+	var attack_range: float = data.base_attack_range * reach
+	var shot_range: float = projectile_config.attack_range * reach
 	var fired: bool = false
 	match data.base_attack_kind:
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
-			if horde.nearest_enemy_position(origin, data.base_attack_range).is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, data.base_attack_range, _base_attack(data))
+			# Il raggio è un'area: lo cambia l'Area, non la Portata.
+			var slam_radius: float = data.base_attack_range * area
+			if horde.nearest_enemy_position(origin, slam_radius).is_finite():
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			var cone_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
 			if cone_target.is_finite():
-				var far: Vector2 = origin + _direction_to(origin, cone_target) * data.base_attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, _base_attack(data))
+				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
+				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area), _base_attack(i, data))
 				fired = true
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			var jet_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
 			if jet_target.is_finite():
-				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * data.base_attack_range
-				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width, _base_attack(data))
+				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
+				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area, _base_attack(i, data))
 				fired = true
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
+			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, root_target, root_target, data.base_attack_radius, _base_attack(data))
+				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, root_target, root_target, data.base_attack_radius * area, _base_attack(i, data))
 				fired = true
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), data.base_damage, data.primary_type, true, data.base_attack_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), _base_damage(i), data.primary_type, true, attack_range, 0, 0.0)
 				fired = true
 		MonsterData.BaseAttack.BOUNCING:
-			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
+			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if bounce_target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), data.base_damage, data.primary_type, false, projectile_config.attack_range, data.base_attack_bounces, data.base_attack_range)
+				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _base_damage(i), data.primary_type, false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
 		_:
-			var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
+			var target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, target), _base_damage(i), data.primary_type, false, shot_range, 0, 0.0)
 				fired = true
-	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se
 # i dati del mostro lo dicono.
-func _base_attack(data: MonsterData) -> AttackInfo:
-	var attack: AttackInfo = AttackInfo.new(data.base_damage, data.primary_type, false)
+func _base_attack(i: int, data: MonsterData) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(_base_damage(i), data.primary_type, false)
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
 	return attack
@@ -622,6 +654,79 @@ func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 func _start_cooldown(slot: int) -> void:
 	_cooldown_left[slot] = _techniques[slot].cooldown
 	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+# --- Statistiche ------------------------------------------------------------
+
+# Il moltiplicatore corrente della statistica stat del mostro monster (1 = media).
+# È l'unico posto dove le statistiche diventano numeri: tutto il resto passa
+# di qui. Oggi conta solo il valore di partenza sulla scala da 1 a 5.
+# Qui si aggiungeranno:
+# - passo 21, la crescita per livello: ogni livello oltre il primo moltiplica
+#   per (1 + growth_main_per_level) le due statistiche del profilo
+#   (growth_main_a/b) e per (1 + growth_other_per_level) le altre;
+# - passo 25, il salto all'evoluzione: per ogni stadio oltre il primo,
+#   moltiplica per (1 + evolution_jump).
+# Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
+func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
+	if stats_config == null:
+		return 1.0
+	var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
+	var multiplier: float = stats_config.scale_multipliers[value]
+	return multiplier
+
+
+# Ricalcola tutto quello che dipende dalle statistiche di un mostro: le sue
+# tecniche in campo e il danno base che riceve l'All-Out. Attacchi base e
+# movimento leggono il moltiplicatore ogni volta: non serve ricalcolarli.
+func _refresh_monster(monster: int) -> void:
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == monster:
+			_refresh_technique(slot)
+	_emit_base_damages()
+
+
+# La tecnica in campo = la base (file + carte) per le statistiche del suo
+# mostro. Potenza: danno e danno nel tempo. Ricarica: la ricarica si divide
+# (più alta = torna prima). Portata: gittata. Area: raggio, larghezza e
+# apertura. Velocità di movimento: la velocità degli scatti.
+# Le altre voci (durata, spinta, cura...) restano quelle della base.
+func _refresh_technique(slot: int) -> void:
+	var monster: int = _technique_owner[slot]
+	var base: TechniqueData = _technique_bases[slot]
+	var live: TechniqueData = _techniques[slot]
+	var power: float = _stat_multiplier(monster, MonsterData.Stat.POWER)
+	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
+	live.damage = base.damage * power
+	live.damage_per_second = base.damage_per_second * power
+	live.cooldown = base.cooldown / _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
+	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
+	live.radius = base.radius * area
+	live.width = base.width * area
+	live.angle_degrees = _scaled_angle(base.angle_degrees, area)
+	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
+
+
+# Il danno dell'attacco base del mostro i, con la Potenza.
+func _base_damage(i: int) -> float:
+	return monsters[i].base_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
+
+
+# La velocità con cui il mostro i si sposta nella sua zona.
+func _move_speed(i: int) -> float:
+	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED)
+
+
+# L'apertura di un cono allargata dall'Area: al massimo un giro intero.
+func _scaled_angle(degrees: float, area: float) -> float:
+	return minf(degrees * area, 360.0)
+
+
+func _emit_base_damages() -> void:
+	var damages: PackedFloat32Array = PackedFloat32Array()
+	for i: int in monsters.size():
+		damages.append(_base_damage(i))
+	base_damages_changed.emit(damages)
 
 
 # --- Aiuti -----------------------------------------------------------------
