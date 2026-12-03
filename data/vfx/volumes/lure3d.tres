@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/lure3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/lure3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 3.0
+repeat_seconds = 0.5
+kinds = PackedInt32Array(1, 1, 1)
+starts = PackedVector3Array(-0.2458, 1.092, 0.02185, -0.2708, 1, -0.04241, 0.05235, 1.141, 0.07304)
+velocities = PackedVector3Array(-0.1308, 1.766, 0.08785, 0.4467, 1.77, -0.2525, 0.1278, 1.712, -0.3316)
+lives = PackedFloat32Array(0.6148, 0.5212, 0.6236)
+sizes = PackedFloat32Array(1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0)
+steps = PackedInt32Array(7, 7, 7)
+delays = PackedFloat32Array(0.08667, 0.3171, 0.1977)
+flags = PackedInt32Array(4, 4, 4)

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/vortex3d_ground.tres" id="ground"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+radius = 3.5
+repeat_seconds = 0.4
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 1, 1, 1)
+starts = PackedVector3Array(-2.344, 0.0625, 2.358, 1.852, 0.0625, 2.762, -0.582, 0.0625, -3.274, -3.285, 0.0625, -0.5151, -0.8702, 0.0625, 3.209, -3.312, 0.0625, -0.297, 3.051, 0.0625, 1.322, 2.718, 0.0625, 1.915, -0.2328, 0.125, 0.2047, -0.1576, 0.125, 0.2348, -0.2058, 0.125, -0.152)
+velocities = PackedVector3Array(-0.6712, 7.315, -2.871, -2.947, 3.968, 0.09448, 2.735, 7.27, 1.101, 1.931, 5.37, -2.228, -2.004, 5.124, -2.162, 1.78, 5.972, -2.35, -2.427, 7.308, 1.673, -2.717, 6.316, 1.144, -0.1809, 3.117, -0.1412, 0.2063, 3.637, 0.2961, -0.3411, 2.485, -0.08349)
+lives = PackedFloat32Array(0.4464, 0.4732, 0.3002, 0.3582, 0.3912, 0.3093, 0.4931, 0.388, 0.556, 0.5794, 0.4814)
+sizes = PackedFloat32Array(1, 2, 1, 2, 2, 2, 1, 2, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(6, 7, 6, 6, 7, 6, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.06241, 0.02256, 0.1217, 0.0558, 0.07987, 0.06821, 0.1218, 0.1981, 0.2187, 0.3687, 0.3315)
+flags = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4)

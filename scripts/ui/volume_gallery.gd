@@ -5,12 +5,14 @@ extends CanvasLayer
 ## Spazio: pausa. Non disegna niente lei: li chiede al sistema VolumeEffects.
 
 ## Da collegare a play di VolumeEffects.
-signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color)
+signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float)
 
 ## Da qui si leggono gli effetti da mostrare e gli elementi.
 @export var config: VolumeEffectsConfig
 ## Pausa tra una ripetizione e l'altra, in secondi.
 @export var gap_seconds: float = 1.8
+## Per quanti secondi si vedono gli effetti che restano (fiamme, scudo, gorgo).
+@export var lasting_seconds: float = 3.0
 ## Dove farli partire (x = X, y = Z del mondo).
 @export var spot: Vector2 = Vector2.ZERO
 
@@ -31,9 +33,13 @@ func _process(delta: float) -> void:
 		return
 	_wait -= delta
 	if _wait <= 0.0:
-		_wait = gap_seconds
 		var volume: VfxVolume = config.volumes[_current]
-		volume_requested.emit(volume, spot, volume.radius, config.ramps.types[_element].color)
+		# Resta, se ha un foglio con un pezzo che si ripete o cose che ripartono.
+		var lasts: bool = volume.repeat_seconds > 0.0 \
+				or (volume.ground != null and volume.ground.loop_frames > 0) or (volume.body != null and volume.body.loop_frames > 0)
+		var seconds: float = lasting_seconds if lasts else 0.0
+		_wait = gap_seconds + seconds
+		volume_requested.emit(volume, spot, volume.radius, config.ramps.types[_element].color, seconds, false, 0.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
