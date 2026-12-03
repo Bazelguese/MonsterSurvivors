@@ -44,6 +44,12 @@ extends Resource
 ## Colpo che va a segno, su un nemico o sul domatore.
 @export var hit: VfxSheet
 
+@export_group("Libreria")
+## Gli effetti fatti per una mossa precisa (stoccata, saetta, tagliola...).
+## Si usano solo quando i dati di un mostro o di una tecnica ne indicano uno
+## (campi vfx_sheet e base_attack_vfx_sheet): per usarne uno nuovo va aggiunto qui.
+@export var library: Array[VfxSheet] = []
+
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0

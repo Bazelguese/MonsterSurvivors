@@ -54,6 +54,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 ## Come si vede l'attacco base quando colpisce un'area: AUTO sceglie dalla
 ## forma, oppure una variante (vedi AttackInfo.Vfx). Non cambia il gioco.
 @export var base_attack_vfx: AttackInfo.Vfx = AttackInfo.Vfx.AUTO
+## Un effetto preciso (un file di data/vfx/) per l'attacco base ad area, al
+## posto di quello scelto dalla forma. Vuoto = decide base_attack_vfx.
+@export var base_attack_vfx_sheet: VfxSheet
 @export var base_damage: float = 0.0
 ## Secondi tra un attacco base e il successivo.
 @export var base_attack_interval: float = 0.0

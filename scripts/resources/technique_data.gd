@@ -41,6 +41,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## Variante dell'animazione (vedi AttackInfo.Vfx). AUTO sceglie da forma ed
 ## effetto. Non cambia il gioco.
 @export var vfx: AttackInfo.Vfx = AttackInfo.Vfx.AUTO
+## Un effetto preciso (un file di data/vfx/) al posto di quello scelto da
+## forma ed effetto. Vuoto = decide vfx. Non cambia il gioco.
+@export var vfx_sheet: VfxSheet
 
 @export_group("Effetto")
 @export var effect: Effect = Effect.DAMAGE

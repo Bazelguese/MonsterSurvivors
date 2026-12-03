@@ -8,6 +8,8 @@ extends Node3D
 ## la scala dell'elemento del colpo.
 ## L'effetto si sceglie da forma ed effetto del colpo; i dati di un mostro o di
 ## una tecnica possono chiederne una variante (AttackInfo.Vfx).
+## In più c'è una libreria di effetti fatti per una mossa precisa: i dati di
+## un mostro o di una tecnica ne indicano uno (vfx_sheet) e si usa quello.
 ## Gli effetti stanno in un pool creato all'avvio: gli attivi occupano i primi
 ## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
@@ -22,6 +24,8 @@ const STRIDE: int = 16
 @export var camera_config: CameraConfig
 
 var _sheets: Array[VfxSheet] = []
+# Per ogni foglio, il suo posto in _sheets.
+var _index: Dictionary[VfxSheet, int] = {}
 var _multimeshes: Array[MultiMesh] = []
 var _buffers: Array[PackedFloat32Array] = []
 var _counts: PackedInt32Array = PackedInt32Array()
@@ -48,6 +52,9 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 func _ready() -> void:
 	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
 			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit]
+	_sheets.append_array(config.library)
+	for k: int in _sheets.size():
+		_index[_sheets[k]] = k
 	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
 	_nearer_per_unit = 1.0 / tan(deg_to_rad(camera_config.tilt_degrees))
@@ -126,6 +133,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi. LINE: da a a b, size = larghezza.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if attack.vfx_sheet != null and play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
+		return
 	play(shape, a, b, size, attack.attack_type.color, attack.vfx)
 
 
@@ -139,6 +148,8 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
+		return
 	match technique.effect:
 		TechniqueData.Effect.DASH:
 			# La scia corre col mostro, poi resta un attimo.
@@ -171,7 +182,9 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 ## Da collegare al segnale ground_area_started del combattimento: un'area che
 ## resta a terra e fa danno nel tempo. Di solito brucia; con la variante
 ## SPIKES tiene fuori gli spuntoni finché dura.
-func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx) -> void:
+func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx, sheet: VfxSheet = null) -> void:
+	if sheet != null and sheet.loop_frames > 0 and play_sheet(sheet, shape, a, b, size, color, seconds):
+		return
 	if shape == TechniqueData.Shape.LINE:
 		# Una fila di fuochi lungo la linea.
 		var radius: float = size * config.strip_flame_scale
@@ -225,15 +238,58 @@ func play(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color
 					_circle(Sheet.SLAM, a, size, color)
 
 
+## Fa partire un effetto preciso della libreria. I fogli stesi a terra seguono
+## cono o linea; quelli in piedi stanno sul cerchio, o in fondo al colpo se la
+## forma non è un cerchio. seconds vale solo per i fogli che si ripetono.
+## Risponde false se il foglio non è tra quelli preparati.
+func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false) -> bool:
+	if not _index.has(sheet):
+		return false
+	var s: int = _index[sheet]
+	var lasting: float = seconds if sheet.loop_frames > 0 else 0.0
+	if sheet.flat:
+		if shape == TechniqueData.Shape.CIRCLE:
+			# Un foglio steso su un cerchio: parte dal centro, lungo quanto il raggio.
+			_spawn(s, a, Vector2.RIGHT, Vector2.ONE * maxf(size / sheet.radius, config.min_scale), color, lasting, follow, 0.0)
+		elif sheet.angle_degrees > 0.0:
+			_cone(s, a, b, size if shape == TechniqueData.Shape.CONE else sheet.angle_degrees, color)
+		else:
+			_line(s, a, b, size if shape == TechniqueData.Shape.LINE else sheet.width, color, lasting)
+	elif shape == TechniqueData.Shape.CIRCLE:
+		_circle(s, a, size, color, lasting, follow)
+	else:
+		_circle(s, b, sheet.radius, color, lasting, follow)
+	return true
+
+
+## Toglie subito tutti gli effetti in corso (serve alla galleria di prova).
+func clear() -> void:
+	_active = 0
+
+
+# Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel
+# modo solito.
+func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
+	var sheet: VfxSheet = technique.vfx_sheet
+	match technique.effect:
+		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.ALLOUT_BOOST:
+			# Sul domatore, e lo segue.
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.DAMAGE_AND_BURN:
+			if sheet.loop_frames > 0:
+				return _index.has(sheet)  # lo fa partire l'area che resta a terra
+	return play_sheet(sheet, technique.shape, a, b, size, color, technique.duration)
+
+
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura
 # quanto è disegnato. delay: parte dopo tanti secondi.
-func _circle(sheet: Sheet, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
+func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
 	var scale: float = maxf(radius / _sheets[sheet].radius, config.min_scale)
 	_spawn(sheet, center, Vector2.RIGHT, Vector2(scale, scale), color, seconds, follow, delay)
 
 
 # Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano.
-func _cone(sheet: Sheet, a: Vector2, b: Vector2, angle_degrees: float, color: Color) -> void:
+func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color) -> void:
 	var reach: Vector2 = b - a
 	var data: VfxSheet = _sheets[sheet]
 	var long: float = reach.length() / data.radius
@@ -243,7 +299,7 @@ func _cone(sheet: Sheet, a: Vector2, b: Vector2, angle_degrees: float, color: Co
 
 
 # Un effetto steso a terra lungo una linea larga "width".
-func _line(sheet: Sheet, a: Vector2, b: Vector2, width: float, color: Color, seconds: float = 0.0) -> void:
+func _line(sheet: int, a: Vector2, b: Vector2, width: float, color: Color, seconds: float = 0.0) -> void:
 	var span: Vector2 = b - a
 	if span.length_squared() < 0.0001:
 		return
@@ -263,7 +319,7 @@ func _mist(a: Vector2, b: Vector2, angle_degrees: float, color: Color, seconds: 
 
 
 # Prende un posto dal pool.
-func _spawn(sheet: Sheet, at: Vector2, direction: Vector2, scale: Vector2, color: Color, seconds: float, follow: bool, delay: float) -> void:
+func _spawn(sheet: int, at: Vector2, direction: Vector2, scale: Vector2, color: Color, seconds: float, follow: bool, delay: float) -> void:
 	if _active >= _capacity:
 		return  # pool esaurito: l'effetto si perde, non si crea niente di nuovo
 	var i: int = _active
