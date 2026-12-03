@@ -185,9 +185,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 
 ---
 
-## 5. Aria — Colibrì-vortice: Piumetea, Spillino, Tifoclo (fatta)
+## 5. Aria — Colibrì-vortice: Piumetea, Spillino, Tifoclo (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano, 2, 4, 6, fino a un anello di vento; il becco diventa un ago e poi una lancia più lunga del corpo, dal colibrì spadaccino; stadio 2 lungo e orizzontale coi nastri della coda; stadio 3 il corpo finisce in un piccolo vortice; azzurrino e bianco).
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano, 2, 4, 6, fino a un anello di vento; il becco diventa un ago e poi una lancia più lunga del corpo, dal colibrì spadaccino; stadio 2 lungo e orizzontale coi nastri della coda; stadio 3 il corpo finisce in un piccolo vortice; azzurrino e bianco). Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -196,19 +196,23 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Ruolo e zona | **Perimetro.** Cecchino: veloce, colpisce da lontano e con precisione, con colpi d'ago che trapassano; fatto per élite e nemici forti (Davide, 2026-12-02) |
 | Movimento | **Fermo e scatto**: resta sospeso in volo in un punto del bordo, e ogni tanto scatta di colpo in un altro punto, sul lato con più nemici, come i colibrì veri (Davide, 2026-12-02). Nel codice: il "si pianta e si ripianta" della Driade, con uno spostamento veloce |
 | Attacco base | **Raffica**: tre piccoli aghi d'aria rapidi verso il nemico più vicino (Davide, 2026-12-02). Nel codice: il colpo dritto di oggi, sparato tre volte di fila |
-| Tecnica 1 (stadio 1) | **Piuma tagliente** (Aria, dalle piume): si mira una direzione; una piuma dura come una lama vola in linea lunghissima, colpisce forte e trapassa tutti quelli che incontra |
-| Tecnica 2 (stadio 1) | **Frenesia d'ali** (nome provvisorio, Aria, dalle ali che battono velocissime): senza mira; per X secondi la Raffica parte molto più spesso (X e quanto, segnaposto; Davide, 2026-12-02) |
-| Tecnica 3 (stadio 2) | **Colpo al cuore** (Aria, dal becco-ago): si mira un nemico; un colpo d'ago su un solo bersaglio, con danno enorme, doppio sugli élite |
-| Tecnica 4 (stadio 3) | **Tempesta di aghi** (Aria, dall'anello di ali): senza mira; per qualche secondo spara aghi a tutti i nemici nel suo raggio, uno dopo l'altro (durata e numero segnaposto) |
+| Meccanica | **Il battito** (Davide, 2026-12-03): ogni ago a segno fa battere le ali più in fretta (si vede un alone attorno a lui). Più battito, più velocità di attacco e di movimento; se smette di colpire, cala (numeri segnaposto) |
+| Stato | Le sue **tecniche** lasciano il **confuso**, lo stato dell'Aria (`DESIGN.md`, Stati): per qualche secondo il nemico colpisce chiunque abbia vicino, anche gli altri nemici |
+| Firma 1 (stadio 1) | **Frenesia d'ali** (nome provvisorio, Aria, dalle ali che battono velocissime): senza mira; **porta il battito al massimo** (Davide, 2026-12-03) |
+| Firma 2 (stadio 2) | **Colpo al cuore** (Aria, dal becco-ago): si mira un nemico; un colpo d'ago su un solo bersaglio, con danno enorme, doppio sugli élite. **Spende tutto il battito**: più battito c'era, più danno fa. Serve anche per evolvere allo stadio 3 |
+| Parti del corpo | Ali (2, 4, 6, fino all'anello di vento); becco (ago, poi lancia) |
+| Mosse che può imparare | Dal **catalogo dell'Aria** (gesti dell'Aria adatti al cecchino): linea lunga che trapassa, colpo singolo forte, scatto, cono, risucchio, potenziamento (la **Tempesta di aghi** di prima va al catalogo dell'Aria). Dal **catalogo del corpo**: ali (la **Piuma tagliente** di prima). Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
 | Passiva stadio 1 | **Mira lontana**: i suoi colpi fanno più danno quanto più il bersaglio è lontano |
 | Passiva stadio 1 | **Preda**: ogni volta che colpisce lo stesso nemico, i colpi successivi su di lui fanno un po' di più (quanto e fino a dove, segnaposto) |
 | Passiva stadio 2 | **Vento in poppa** (nome provvisorio): +X% di velocità di movimento a sé e agli altri mostri alleati della sua stessa zona, il Perimetro (X segnaposto) |
 | Passiva stadio 2 | **In formazione** (nome provvisorio): al massimo una volta ogni X secondi, quando un altro mostro alleato fa uno scatto, il colibrì scatta anche lui sullo stesso nemico e lo attacca con la Raffica, poi torna al suo punto sul bordo. Contano solo gli scatti delle tecniche (non Fare materno, che è una passiva, né lo Slancio della lumaca, che non è uno scatto verso qualcosa); se lo scatto non ha un nemico preciso, va sul nemico più vicino al punto d'arrivo dell'alleato |
-| Passiva stadio 3 | **Occhio del ciclone**: ogni nemico ucciso dalla Tempesta di aghi la allunga di un po' (quanto, segnaposto) |
+| Passiva stadio 3 | **Turbine** (al posto di Occhio del ciclone, che allungava la Tempesta di aghi, ora di catalogo; Davide, 2026-12-03): al battito massimo, ogni Raffica spara un ago in più |
 | Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. **Evolve da solo** |
+
+*Nel gioco il colibrì ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 
