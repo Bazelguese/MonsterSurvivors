@@ -49,6 +49,18 @@ extends Resource
 ## élite e boss (deciso da Davide il 2026-12-03).
 @export_range(1, 3) var stage: int = 1
 
+@export_group("Élite")
+## Un élite (ai minuti 3, 5, 7 e 9): non nasce mai a caso con l'orda, arriva
+## solo quando lo chiede la scaletta delle ondate (WaveData.elites). Più grande,
+## con molta più vita, e non va a terra con un colpo solo: ha la barra di
+## Squilibrio (deciso da Davide il 2026-12-03: stadio 3 della linea).
+@export var elite: bool = false
+## Colpi di tecnica sulla sua debolezza che servono per mandarlo a terra (la
+## barra di Squilibrio). Dopo il knockdown la barra si riazzera.
+@export var stagger_hits: int = 0
+## Quanta parte delle spinte dei colpi subisce (1 = tutta, 0 = non si sposta).
+@export_range(0.0, 1.0, 0.05) var knockback_taken: float = 1.0
+
 
 ## Lo stadio della creatura, o null se il nemico non è una creatura.
 func stage_data() -> StageData:

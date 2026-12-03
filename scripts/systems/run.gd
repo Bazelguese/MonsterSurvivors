@@ -16,6 +16,12 @@ signal wave_changed(element: TypeData, share: float)
 ## Tra poco comincia un tratto nuovo: il suo elemento (vuoto = ondata mista) e
 ## tra quanti secondi di gioco.
 signal wave_announced(element: TypeData, seconds: float)
+## Tra poco arriva un élite: quale (la creatura della linea dell'elemento
+## dominante dell'ondata in quel momento, allo stadio 3) e tra quanti secondi
+## di gioco.
+signal elite_announced(kind: EnemyData, seconds: float)
+## È ora: l'orda faccia arrivare questo élite.
+signal elite_requested(kind: EnemyData)
 ## L'orologio è avanzato (secondi di gioco passati e durata totale).
 signal run_clock_changed(elapsed: float, duration: float)
 ## La run è finita. survived = true: tempo scaduto; false: domatore KO.
@@ -41,6 +47,13 @@ var _segment_end: float = 0.0
 var _element: TypeData
 var _next_element: TypeData
 var _next_announced: bool = false
+# L'elemento del tratto dopo può essere scelto prima del suo annuncio, se un
+# élite che arriva proprio all'inizio di quel tratto va annunciato prima.
+var _next_picked: bool = false
+# Élite: il prossimo della scaletta, se è già stato annunciato e quale sarà.
+var _next_elite: int = 0
+var _elite_announced: bool = false
+var _elite_kind: EnemyData
 var _duration: float = 0.0
 
 
@@ -60,6 +73,8 @@ func _process(delta: float) -> void:
 		run_clock_changed.emit(_elapsed, _duration)
 	if not wave.segments.is_empty():
 		_update_segment()
+	if not wave.elite_seconds.is_empty():
+		_update_elites()
 	_spawn(sim_delta)
 	if _elapsed >= _duration:
 		_end(true)
@@ -97,13 +112,59 @@ func _update_segment() -> void:
 		_segment += 1
 		_segment_end += wave.segments[_segment].seconds
 		# L'elemento era già stato scelto all'annuncio; il primo tratto lo sceglie ora.
-		_element = _next_element if _next_announced else _pick_element(wave.segments[_segment])
+		_element = _next_element if _next_picked else _pick_element(wave.segments[_segment])
 		_next_announced = false
+		_next_picked = false
 		wave_changed.emit(_element, wave.segments[_segment].dominant_share)
 	if not _next_announced and _segment < wave.segments.size() - 1 and _segment_end - _elapsed <= wave.announce_seconds:
 		_next_announced = true
-		_next_element = _pick_element(wave.segments[_segment + 1])
+		_pick_next_element()
 		wave_announced.emit(_next_element, _segment_end - _elapsed)
+
+
+# Sceglie (una volta sola) l'elemento dominante del tratto dopo.
+func _pick_next_element() -> void:
+	if not _next_picked:
+		_next_picked = true
+		_next_element = _pick_element(wave.segments[_segment + 1])
+
+
+# Élite: annuncio un po' prima, poi l'arrivo al momento giusto.
+func _update_elites() -> void:
+	while _next_elite < wave.elite_seconds.size():
+		var at: float = wave.elite_seconds[_next_elite]
+		if not _elite_announced and _elapsed >= at - wave.elite_announce_seconds:
+			_elite_announced = true
+			_elite_kind = _pick_elite(at)
+			if _elite_kind != null:
+				elite_announced.emit(_elite_kind, maxf(at - _elapsed, 0.0))
+		if _elapsed < at:
+			return
+		_next_elite += 1
+		_elite_announced = false
+		if _elite_kind != null:
+			elite_requested.emit(_elite_kind)
+		_elite_kind = null
+
+
+# L'élite che arriva al secondo "at": quello del primo elemento dominante
+# dell'ondata in quel momento; se l'ondata è mista (o non c'è un élite di
+# quell'elemento), uno a caso.
+func _pick_elite(at: float) -> EnemyData:
+	if wave.elites.is_empty():
+		return null
+	var element: TypeData = null
+	if _segment >= 0 and not wave.segments.is_empty():
+		if at < _segment_end or _segment >= wave.segments.size() - 1:
+			element = _element
+		elif at < _segment_end + wave.segments[_segment + 1].seconds:
+			_pick_next_element()
+			element = _next_element
+	if element != null:
+		for kind: EnemyData in wave.elites:
+			if not kind.types.is_empty() and kind.types[0] == element:
+				return kind
+	return wave.elites[randi() % wave.elites.size()]
 
 
 # L'elemento dominante di un tratto: uno a caso tra quelli della scaletta,

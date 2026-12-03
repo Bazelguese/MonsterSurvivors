@@ -18,6 +18,8 @@ extends Resource
 @export var focus_cost_per_technique: float = 0.0
 ## Focus ricaricato da ogni knockdown di un nemico comune.
 @export var focus_per_knockdown: float = 0.0
+## Focus ricaricato da ogni knockdown di un élite (invece di quello sopra).
+@export var focus_per_elite_knockdown: float = 0.0
 
 @export_group("Raffica")
 ## Dopo la raffica (coda vuota), quanti secondi veri prima che il Focus si

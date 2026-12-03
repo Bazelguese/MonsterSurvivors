@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fioretto corrotto (élite)"
+types = Array[ExtResource("2")]([ExtResource("3")])
+max_hp = 300.0
+move_speed = 1.6
+attack_damage = 8.0
+attack_interval = 1.2
+attack_windup = 0.6
+radius = 0.7
+color = Color(0.72, 0.36, 0.33, 1)
+ring_color = Color(0.72, 0.36, 0.33, 1)
+sprite_size = 2.8
+monster = ExtResource("4")
+stage = 3
+elite = true
+stagger_hits = 3
+knockback_taken = 0.0

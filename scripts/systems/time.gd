@@ -154,6 +154,13 @@ func on_enemies_knocked_down(count: int) -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale elite_knocked_down dell'orda: un élite a terra
+## ricarica il Focus più di un nemico comune.
+func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
+	focus = minf(focus + config.focus_per_elite_knockdown, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale run_ended del sistema Run: il gioco si ferma del
 ## tutto e il Focus non si apre più.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:

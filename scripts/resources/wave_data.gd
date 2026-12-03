@@ -3,7 +3,8 @@ extends Resource
 ## Come nascono i nemici durante una run. Un file .tres per run in data/waves/.
 ## Due modi: una scaletta a tratti (segments), con un elemento dominante che
 ## cambia; oppure, se la scaletta è vuota, una salita regolare senza elementi
-## (come nella fase 1). Élite e boss arrivano nella fase 3.
+## (come nella fase 1). Gli élite arrivano a momenti fissi (gruppo Élite);
+## i boss più avanti nella fase 3.
 
 ## Durata della run, in secondi di gioco.
 @export var duration_seconds: float = 0.0
@@ -32,3 +33,13 @@ func total_seconds() -> float:
 	for segment: WaveSegment in segments:
 		total += segment.seconds
 	return total
+
+@export_group("Élite")
+## Quando arrivano gli élite, in secondi di gioco dall'inizio della run
+## (minuti 3, 5, 7 e 9 = 180, 300, 420, 540).
+@export var elite_seconds: PackedFloat32Array = PackedFloat32Array()
+## Gli élite possibili, uno per elemento: arriva quello del primo elemento
+## dominante dell'ondata in quel momento (se l'ondata è mista, uno a caso).
+@export var elites: Array[EnemyData] = []
+## Quanti secondi di gioco prima dell'arrivo compare l'annuncio.
+@export var elite_announce_seconds: float = 0.0

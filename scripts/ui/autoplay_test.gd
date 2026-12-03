@@ -153,6 +153,10 @@ func _ready() -> void:
 	_tamer.hp_changed.connect(_on_hp_changed)
 	_run.run_clock_changed.connect(func(elapsed: float, _d: float) -> void: _run_clock = elapsed)
 	_run.run_ended.connect(_on_run_ended)
+	# Élite: quando è annunciato, quando arriva e quando va a terra.
+	_run.elite_announced.connect(func(kind: EnemyData, seconds: float) -> void: _log("élite annunciato: %s, tra %.1f s" % [kind.display_name, seconds]))
+	_run.elite_requested.connect(func(kind: EnemyData) -> void: _log("élite arrivato: %s a %.1f s di run" % [kind.display_name, _run_clock]))
+	_horde.elite_knocked_down.connect(func(id: int, _p: Vector2) -> void: _log("élite %d a terra (Squilibrio pieno)" % id))
 	_log("squadra %s, classe %s, livelli veloci %s, Focus ogni %.0f s, nemici %s, %s" % [
 		", ".join(_squad_names), _class_name,
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,

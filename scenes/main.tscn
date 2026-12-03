@@ -34,6 +34,15 @@
 [ext_resource type="Resource" path="res://data/enemies/lightning_2.tres" id="lightning_2"]
 [ext_resource type="Resource" path="res://data/enemies/metal_2.tres" id="metal_2"]
 [ext_resource type="Resource" path="res://data/enemies/corruption_2.tres" id="corruption_2"]
+[ext_resource type="Resource" path="res://data/enemies/fire_elite.tres" id="fire_elite"]
+[ext_resource type="Resource" path="res://data/enemies/water_elite.tres" id="water_elite"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="earth_elite"]
+[ext_resource type="Resource" path="res://data/enemies/nature_elite.tres" id="nature_elite"]
+[ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="air_elite"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="lightning_elite"]
+[ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="metal_elite"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="corruption_elite"]
+[ext_resource type="PackedScene" path="res://scenes/elite_bars.tscn" id="elite_bars"]
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
@@ -67,7 +76,7 @@ wait_for_start = true
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 
 [node name="Horde" parent="." instance=ExtResource("6")]
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2"), ExtResource("fire_elite"), ExtResource("water_elite"), ExtResource("earth_elite"), ExtResource("nature_elite"), ExtResource("air_elite"), ExtResource("lightning_elite"), ExtResource("metal_elite"), ExtResource("corruption_elite")])
 spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
@@ -121,6 +130,8 @@ ghost = true
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [node name="Sparkles" parent="." instance=ExtResource("sparkles")]
+
+[node name="EliteBars" parent="." instance=ExtResource("elite_bars")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -368,3 +379,10 @@ ghost = true
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
 [connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="elite_requested" from="RunSystem" to="Horde" method="on_elite_requested"]
+[connection signal="elite_announced" from="RunSystem" to="Hud" method="on_elite_announced"]
+[connection signal="elite_requested" from="RunSystem" to="Hud" method="on_elite_requested"]
+[connection signal="elite_knocked_down" from="Horde" to="TimeSystem" method="on_elite_knocked_down"]
+[connection signal="elite_knocked_down" from="Horde" to="AllOutSystem" method="on_elite_knocked_down"]
+[connection signal="elites_changed" from="Horde" to="EliteBars" method="on_elites_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="EliteBars" method="on_camera_tilt_changed"]

@@ -6,9 +6,10 @@
 script = ExtResource("1")
 display_name = "Cacciatore"
 kind = 2
-charge_text = "Carica: +4 per ogni nemico mandato a terra"
+charge_text = "Carica: +4 per ogni nemico mandato a terra, +20 per un élite a terra"
 bonus_text = "Bonus: i nemici restano a terra 3,5 s invece di 2,5"
 all_out_text = "All-Out: elimina i nemici a terra sotto il 30% degli HP"
 charge_per_knockdown = 4.0
+charge_per_elite_knockdown = 20.0
 knockdown_seconds = 3.5
 execute_hp_fraction = 0.3

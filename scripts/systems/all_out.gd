@@ -111,6 +111,13 @@ func on_enemies_knocked_down(count: int) -> void:
 		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
 
 
+## Da collegare al segnale elite_knocked_down dell'orda: per il Cacciatore un
+## élite a terra carica più di un nemico comune.
+func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
+	if _class != null and _class.kind == ClassData.Kind.HUNTER:
+		_add_charge(_class.charge_per_elite_knockdown * _active_multiplier)
+
+
 ## Da collegare al segnale technique_launched della squadra: una tecnica
 ## carica secondo la regola della classe.
 func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
