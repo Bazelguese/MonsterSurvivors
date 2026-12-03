@@ -44,6 +44,9 @@ var _squad_names: PackedStringArray = PackedStringArray()
 # run (evoluzione), già in parole.
 var _passives: PackedStringArray = PackedStringArray()
 var _passive_changes: PackedStringArray = PackedStringArray()
+# Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
+var _evolutions: PackedStringArray = PackedStringArray()
+var _run_clock: float = -1.0
 var _all_outs: int = 0
 var _level: int = 0
 var _rerolls: int = 0
@@ -170,8 +173,21 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 		return
 	for k: int in mini(names.size(), _passives.size()):
 		if names[k] != _passives[k]:
-			_passive_changes.append("%s a %s: %s" % [_monster_name(k), _clock(_real_seconds), names[k]])
+			_passive_changes.append("%s a %s: %s" % [_monster_name(k), _clock(_now()), names[k]])
 	_passives = names
+
+
+## Da collegare al segnale evolved dell'evoluzione: chi è evoluto, quando
+## (tempo della run) e come.
+func on_evolved(_monster: int, stage: int, old_name: String, new_name: String, how: String) -> void:
+	if _running:
+		_evolutions.append("%s → %s (stadio %d) a %s, %s" % [old_name, new_name, stage + 1, _clock(_now()), how])
+
+
+## Da collegare al segnale run_clock_changed del sistema Run: il tempo della
+## run, per scrivere quando succedono le cose.
+func on_run_clock_changed(elapsed: float, _duration: float) -> void:
+	_run_clock = elapsed
 
 
 ## Da collegare al segnale charge_changed del sistema All-Out: conta quante
@@ -231,6 +247,8 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Passive: %s" % ", ".join(chosen))
 		if not _passive_changes.is_empty():
 			lines.append("Passive cambiate: %s" % ", ".join(_passive_changes))
+	if not _evolutions.is_empty():
+		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":
 		lines.append("Classe: %s" % _class_name)
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
@@ -310,6 +328,11 @@ func _gate_pair(wins: Array) -> Array:
 			if wins[i][0] != wins[j][0] and wins[i][1] != wins[j][1]:
 				return [wins[i], wins[j]]
 	return []
+
+
+# Adesso: il tempo della run se si sa, altrimenti i secondi reali.
+func _now() -> float:
+	return _run_clock if _run_clock >= 0.0 else _real_seconds
 
 
 func _clock(seconds: float) -> String:

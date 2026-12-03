@@ -112,3 +112,14 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
 ## dal domatore e non attaccano (0 = no).
 @export var terror_seconds: float = 0.0
+
+## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
+## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
+## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
+## quando i segnali portano la copia in campo.
+var origin: TechniqueData
+
+
+## La tecnica del file: questa, o quella da cui è stata copiata.
+func source_file() -> TechniqueData:
+	return origin if origin != null else self

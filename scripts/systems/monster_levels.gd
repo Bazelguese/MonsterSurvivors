@@ -45,7 +45,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], _owners: Array[Monst
 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda.
-func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if _run_over or _level.is_empty():
 		return
 	var gained: PackedFloat32Array = PackedFloat32Array()

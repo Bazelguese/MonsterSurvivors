@@ -25,8 +25,9 @@ signal enemies_defeated(total: int)
 ## SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
 ## che nemico era (la sua specie: da lì elemento, e più avanti se è un élite),
 ## se portava il segno della Corruzione (1) e come è morto (KILL_HIT,
-## KILL_REACTION, KILL_OVER_TIME). Serve all'esperienza dei mostri e alle imprese.
-signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray)
+## KILL_REACTION, KILL_OVER_TIME) e dov'era (x = X, y = Z). Serve all'esperienza
+## dei mostri, alle imprese e agli oggetti che cadono (evoluzione).
+signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
 ## Dei nemici hanno preso un colpo in questo frame (al massimo
@@ -51,9 +52,10 @@ signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, d
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
 ## punti (inizio e fine di ogni salto) e l'elemento del colpo.
 signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
-## Dei nemici sono stati terrorizzati da un colpo (quanti). Servirà
-## all'impresa del tasso (passo 25).
-signal enemies_terrified(count: int)
+## Dei nemici sono stati terrorizzati da un colpo: quanti, e chi ha dato il
+## colpo (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
+## Serve all'impresa del tasso.
+signal enemies_terrified(count: int, source: int)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -201,6 +203,7 @@ var _kill_techniques: Array[TechniqueData] = []
 var _kill_kinds: Array[EnemyData] = []
 var _kill_corrupted: PackedByteArray = PackedByteArray()
 var _kill_causes: PackedByteArray = PackedByteArray()
+var _kill_positions: PackedVector2Array = PackedVector2Array()
 
 var _grid: SpatialGrid
 var _multimesh: MultiMesh
@@ -677,6 +680,7 @@ func _count_kill(i: int) -> void:
 	_kill_kinds.append(enemy_types[_type[i]])
 	_kill_corrupted.append(1 if _corruption_mark != 0 and _mark[i] == _corruption_mark else 0)
 	_kill_causes.append(_hit_cause)
+	_kill_positions.append(_pos[i])
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
 
@@ -895,7 +899,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down)
 	if terrified > 0:
-		enemies_terrified.emit(terrified)
+		enemies_terrified.emit(terrified, attack.source)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
@@ -1608,13 +1612,15 @@ func _remove_dead() -> void:
 		var kinds: Array[EnemyData] = _kill_kinds
 		var corrupted: PackedByteArray = _kill_corrupted
 		var causes: PackedByteArray = _kill_causes
+		var positions: PackedVector2Array = _kill_positions
 		# Elenchi nuovi: chi riceve il segnale può tenersi quelli vecchi.
 		_kill_sources = PackedInt32Array()
 		_kill_techniques = []
 		_kill_kinds = []
 		_kill_corrupted = PackedByteArray()
 		_kill_causes = PackedByteArray()
-		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes)
+		_kill_positions = PackedVector2Array()
+		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes, positions)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.

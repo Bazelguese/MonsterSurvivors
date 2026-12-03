@@ -432,7 +432,7 @@ func _finish_free() -> void:
 
 # --- Segnali ---------------------------------------------------------------
 
-func _on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray) -> void:
+func _on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	for k: int in sources.size():
 		_kills.append([sources[k], techniques[k], kinds[k], corrupted[k], causes[k]])
 		if _phase == Phase.FREE:

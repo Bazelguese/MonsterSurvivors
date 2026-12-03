@@ -25,6 +25,8 @@ var _run_over: bool = false
 var _waiting: bool = false
 # Fermo per la scelta di una carta di level-up.
 var _paused: bool = false
+# Fermo per la scelta della passiva di un'evoluzione.
+var _evolving: bool = false
 
 
 func _ready() -> void:
@@ -48,7 +50,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused:
+	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused and not _evolving:
 		_set_focus_active(not focus_active)
 
 
@@ -64,6 +66,13 @@ func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 ## sceglie una carta il gioco è fermo; poi riparte com'era (anche in Focus).
 func on_level_up_changed(active: bool) -> void:
 	_paused = active
+	_refresh_speed()
+
+
+## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
+## la passiva del nuovo stadio il gioco è fermo, come per le carte.
+func on_evolution_changed(active: bool) -> void:
+	_evolving = active
 	_refresh_speed()
 
 
@@ -122,7 +131,7 @@ func _set_focus_active(active: bool) -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _waiting or _run_over or _paused:
+	if _waiting or _run_over or _paused or _evolving:
 		_set_sim_speed(0.0)
 	else:
 		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)

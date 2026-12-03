@@ -31,6 +31,9 @@
 [ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="42"]
 [ext_resource type="PackedScene" path="res://scenes/level_up_screen.tscn" id="43"]
 [ext_resource type="PackedScene" path="res://scenes/monster_levels.tscn" id="44"]
+[ext_resource type="PackedScene" path="res://scenes/evolution_system.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/pickups.tscn" id="46"]
+[ext_resource type="PackedScene" path="res://scenes/evolution_screen.tscn" id="47"]
 
 [ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="hit_fx"]
 [node name="Main" type="Node3D"]
@@ -70,6 +73,10 @@ horde = NodePath("../Horde")
 
 [node name="MonsterLevels" parent="." instance=ExtResource("44")]
 
+[node name="EvolutionSystem" parent="." instance=ExtResource("45")]
+
+[node name="Pickups" parent="." instance=ExtResource("46")]
+
 [node name="AimPreview" parent="." instance=ExtResource("15")]
 
 [node name="Hud" parent="." instance=ExtResource("13")]
@@ -84,6 +91,8 @@ counts_for_gate = true
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
+
+[node name="EvolutionScreen" parent="." instance=ExtResource("47")]
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
 
@@ -236,3 +245,36 @@ counts_for_gate = true
 [connection signal="passives_changed" from="Squad" to="PlaytestLog" method="on_passives_changed"]
 [connection signal="ground_area_dropped" from="Squad" to="CombatSystem" method="on_ground_area_dropped"]
 [connection signal="technique_empowered" from="Squad" to="CombatSystem" method="on_technique_empowered"]
+
+[connection signal="techniques_ready" from="Squad" to="EvolutionSystem" method="on_techniques_ready"]
+[connection signal="level_changed" from="MonsterLevels" to="EvolutionSystem" method="on_monster_level_changed"]
+[connection signal="enemies_defeated_by" from="Horde" to="EvolutionSystem" method="on_enemies_defeated_by"]
+[connection signal="enemies_terrified" from="Horde" to="EvolutionSystem" method="on_enemies_terrified"]
+[connection signal="battery_filled" from="Squad" to="EvolutionSystem" method="on_battery_filled"]
+[connection signal="item_collected" from="Pickups" to="EvolutionSystem" method="on_item_collected"]
+[connection signal="all_out_hit" from="AllOutSystem" to="EvolutionSystem" method="on_all_out_hit"]
+[connection signal="focus_changed" from="TimeSystem" to="EvolutionSystem" method="on_focus_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="EvolutionSystem" method="on_technique_queue_changed"]
+[connection signal="level_up_changed" from="ProgressionSystem" to="EvolutionSystem" method="on_level_up_changed"]
+[connection signal="run_ended" from="RunSystem" to="EvolutionSystem" method="on_run_ended"]
+[connection signal="passive_picked" from="EvolutionScreen" to="EvolutionSystem" method="on_passive_picked"]
+[connection signal="progress_changed" from="EvolutionSystem" to="Hud" method="on_evolution_progress_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="TimeSystem" method="on_evolution_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="ProgressionSystem" method="on_evolution_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="EvolutionScreen" method="on_evolution_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="TechniqueWheel" method="on_level_up_changed"]
+[connection signal="evolution_offered" from="EvolutionSystem" to="EvolutionScreen" method="on_evolution_offered"]
+[connection signal="stage_change_requested" from="EvolutionSystem" to="Squad" method="on_stage_change_requested"]
+[connection signal="evolved" from="EvolutionSystem" to="PlaytestLog" method="on_evolved"]
+[connection signal="item_drop_requested" from="EvolutionSystem" to="Pickups" method="on_item_drop_requested"]
+[connection signal="items_cleared" from="EvolutionSystem" to="Pickups" method="on_items_cleared"]
+[connection signal="position_changed" from="Tamer" to="Pickups" method="on_tamer_position_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Pickups" method="on_sim_speed_changed"]
+[connection signal="techniques_changed" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="AimPreview" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="CombatSystem" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ProgressionSystem" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="AllOutSystem" method="on_techniques_ready"]
+[connection signal="monster_stages_changed" from="Squad" to="ProgressionSystem" method="on_monster_stages_changed"]
+[connection signal="run_clock_changed" from="RunSystem" to="PlaytestLog" method="on_run_clock_changed"]

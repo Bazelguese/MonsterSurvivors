@@ -82,7 +82,10 @@ evolution = 3
 evolution_count = 10
 fallback_level = 12
 item_name = "frammenti di cristallo"
+item_short_name = "frammenti"
 item_dropped_by = ExtResource("9")
+item_drop_chance = 0.1
+item_color = Color(0.75, 0.9, 1, 1)
 
 [resource]
 script = ExtResource("1")

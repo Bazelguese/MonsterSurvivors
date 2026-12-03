@@ -47,5 +47,12 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var fallback_level: int = 0
 ## ITEMS: che cosa si raccoglie, in parole (per esempio "frammenti di cristallo").
 @export var item_name: String = ""
+## ITEMS: il nome corto per l'HUD (per esempio "frammenti": "Frammenti 3/10").
+@export var item_short_name: String = ""
 ## ITEMS: il tipo dei nemici che li lasciano cadere.
 @export var item_dropped_by: TypeData
+## ITEMS: la probabilità che un nemico di quel tipo, sconfitto, ne lasci uno a
+## terra (0.1 = uno su dieci). Cadono solo finché servono al mostro.
+@export_range(0.0, 1.0) var item_drop_chance: float = 0.0
+## ITEMS: il colore dell'oggetto a terra.
+@export var item_color: Color = Color.WHITE

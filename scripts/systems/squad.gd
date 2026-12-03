@@ -31,6 +31,15 @@ signal battery_filled(monster: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
+## L'elenco delle tecniche è cambiato a run in corso (un mostro è evoluto e ha
+## una tecnica nuova): stesso significato di techniques_ready. Le tecniche
+## nuove vanno in fondo, così gli slot di quelle che c'erano non cambiano.
+## È un segnale a parte perché techniques_ready vuol dire "squadra nuova"
+## (i Livelli dei mostri, per esempio, ripartono da capo).
+signal techniques_changed(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
+## Lo stadio di ogni mostro (uno per slot, 0 = il primo). Parte insieme a
+## monster_names_changed.
+signal monster_stages_changed(stages: PackedInt32Array)
 ## Il nome di ogni mostro (uno per slot), quello dello stadio in cui è.
 ## Parte con la squadra e di nuovo a ogni cambio di stadio.
 signal monster_names_changed(names: PackedStringArray)
@@ -305,7 +314,6 @@ func _setup() -> void:
 	_dashing.resize(count)
 	_dash_target.resize(count)
 	_dash_speed.resize(count)
-	var owners: Array[MonsterData] = []
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
@@ -314,20 +322,10 @@ func _setup() -> void:
 		_apply_sprite(i)
 		# Per i mostri con gli stadi, le tecniche degli stadi raggiunti.
 		for technique: TechniqueData in data.techniques_at(_stage[i]):
-			# Copie per questa run: le carte di level-up cambiano la base senza
-			# toccare il file della tecnica; quella in campo ha anche le statistiche.
-			_technique_bases.append(technique.duplicate() as TechniqueData)
-			_techniques.append(technique.duplicate() as TechniqueData)
-			_technique_sources.append(technique)
-			_technique_owner.append(i)
-			owners.append(data)
-	_cooldown_left.resize(_techniques.size())
-	_cooldown_left.fill(0.0)
-	for slot: int in _techniques.size():
-		_refresh_technique(slot)
+			_add_technique(i, technique)
 	_is_set_up = true
 	_needs_placement = true
-	techniques_ready.emit(_techniques, owners, _technique_owner)
+	techniques_ready.emit(_techniques, _technique_owners(), _technique_owner)
 	passives_changed.emit(_passives)
 	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
@@ -530,8 +528,10 @@ func on_monster_leveled_up(monster: int, level: int) -> void:
 
 
 ## Porta il mostro monster allo stadio stage (0 = il primo) a run in corso:
-## cambiano sprite, grandezza, verso dello sprite e movimento. I mostri senza
-## stadi restano come sono. Lo userà l'evoluzione (passo 25).
+## cambiano sprite, grandezza, verso dello sprite e movimento, e le
+## statistiche fanno il salto dell'evoluzione (vedi _stat_multiplier). Le
+## tecniche nuove le aggiunge on_stage_change_requested. I mostri senza stadi
+## restano come sono.
 func set_stage(monster: int, stage: int) -> void:
 	var data: MonsterData = monsters[monster]
 	if data.stages.is_empty():
@@ -539,9 +539,36 @@ func set_stage(monster: int, stage: int) -> void:
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
 	_apply_sprite(monster)
 	_emit_names()
+	_refresh_monster(monster)
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
+
+
+## Da collegare al segnale stage_change_requested dell'evoluzione: il mostro
+## monster evolve allo stadio stage. Cambiano sprite, grandezza e movimento
+## (set_stage), arrivano le tecniche nuove di quello stadio (in fondo
+## all'elenco, con techniques_changed), la passiva diventa quella scelta e le
+## statistiche fanno il salto. Sopra il mostro sale il suo nome nuovo.
+func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	var data: MonsterData = monsters[monster]
+	if data.stages.is_empty() or stage <= _stage[monster] or stage >= data.stages.size():
+		return
+	var added: bool = false
+	# Gli stadi saltati (non succede nel gioco, ma per sicurezza) danno anche le loro.
+	for k: int in range(_stage[monster] + 1, stage + 1):
+		for technique: TechniqueData in data.stages[k].techniques:
+			_add_technique(monster, technique)
+			added = true
+	set_stage(monster, stage)
+	set_passive(monster, passive)
+	if added:
+		technique_cooldowns_changed.emit(_cooldown_left)
+		techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	_level_labels[monster].text = "%s!" % data.name_at(stage)
+	_level_label_left[monster] = LEVEL_LABEL_SECONDS
 
 
 # --- Comportamenti ---------------------------------------------------------
@@ -1166,8 +1193,9 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 # - le carte statistica del level-up: la loro crescita si SOMMA a quella per
 #   livello (livello 5 con +6% e una carta +10%: x1,34);
 # - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
-# Qui si aggiungerà il salto all'evoluzione (passo 25): per ogni stadio oltre
-# il primo, moltiplica per (1 + evolution_jump).
+# - il salto dell'evoluzione: ogni stadio oltre il primo aggiunge
+#   evolution_jump, che si SOMMA alla crescita di livelli e carte (livello 5
+#   con +6%, stadio 2 con +20%: x1,44).
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
@@ -1180,6 +1208,7 @@ func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 			var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
 			var growth: float = stats_config.growth_main_per_level if main else stats_config.growth_other_per_level
 			growth_sum += growth * (_level[monster] - 1)
+		growth_sum += stats_config.evolution_jump * _stage[monster]
 	growth_sum += _card_growth[monster * MonsterData.STAT_NAMES.size() + stat]
 	multiplier *= 1.0 + growth_sum
 	if not _boosts.is_empty():
@@ -1227,6 +1256,31 @@ func _refresh_technique(slot: int) -> void:
 		live.max_active += traps.count
 
 
+# Aggiunge una tecnica del mostro i in fondo all'elenco, pronta. Due copie per
+# questa run: le carte di level-up cambiano la base senza toccare il file della
+# tecnica; quella in campo ha anche le statistiche. Tutte e due sanno da che
+# file vengono (origin).
+func _add_technique(i: int, technique: TechniqueData) -> void:
+	var base: TechniqueData = technique.duplicate() as TechniqueData
+	base.origin = technique
+	var live: TechniqueData = technique.duplicate() as TechniqueData
+	live.origin = technique
+	_technique_bases.append(base)
+	_techniques.append(live)
+	_technique_sources.append(technique)
+	_technique_owner.append(i)
+	_cooldown_left.append(0.0)
+	_refresh_technique(_techniques.size() - 1)
+
+
+# Il mostro di ogni tecnica, nello stesso ordine dell'elenco.
+func _technique_owners() -> Array[MonsterData]:
+	var owners: Array[MonsterData] = []
+	for slot: int in _techniques.size():
+		owners.append(monsters[_technique_owner[slot]])
+	return owners
+
+
 # Il danno dell'attacco base del mostro i, con la Potenza.
 func _base_damage(i: int) -> float:
 	return monsters[i].base_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
@@ -1247,6 +1301,7 @@ func _emit_names() -> void:
 	for i: int in monsters.size():
 		names.append(monsters[i].name_at(_stage[i]))
 	monster_names_changed.emit(names)
+	monster_stages_changed.emit(_stage)
 	var sprites: Array[Texture2D] = []
 	for i: int in monsters.size():
 		sprites.append(_sprite(i))

@@ -148,7 +148,7 @@ func _ready() -> void:
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_hit.connect(_on_enemies_hit)
 	horde.chain_struck.connect(_on_chain_struck)
-	horde.enemies_terrified.connect(func(count: int) -> void: _cap_terrified += count if _capturing else 0)
+	horde.enemies_terrified.connect(func(count: int, _source: int) -> void: _cap_terrified += count if _capturing else 0)
 	horde.burns_ended.connect(func(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray) -> void: _burn_ends += positions.size())
 	horde.tamer_hit.connect(_on_tamer_hit)
 	tamer.hp_changed.connect(_on_tamer_hp_changed)

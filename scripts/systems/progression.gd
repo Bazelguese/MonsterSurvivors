@@ -57,6 +57,12 @@ var _monster_sprites: Array[Texture2D] = []
 var _monster_levels: PackedInt32Array = PackedInt32Array()
 var _monster_needed: PackedFloat32Array = PackedFloat32Array()
 var _levels_known: bool = false
+# Lo stadio di ogni mostro (dalla squadra): le carte di tecnica guardano le
+# tecniche degli stadi raggiunti.
+var _monster_stages: PackedInt32Array = PackedInt32Array()
+# Mentre si sceglie la passiva di un'evoluzione le carte aspettano: i livelli
+# raggiunti intanto restano da scegliere e si aprono appena l'evoluzione finisce.
+var _held_by_evolution: bool = false
 
 
 func _ready() -> void:
@@ -92,6 +98,22 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 ## stadio in cui è ogni mostro, per le carte.
 func on_monster_names_changed(names: PackedStringArray) -> void:
 	_monster_names = names
+
+
+## Da collegare al segnale monster_stages_changed della squadra: lo stadio di
+## ogni mostro, per proporre le carte delle tecniche degli stadi raggiunti.
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_monster_stages = stages.duplicate()
+
+
+## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
+## la passiva di un'evoluzione le carte non si aprono; finita l'evoluzione si
+## aprono quelle dei livelli raggiunti intanto. Le due pause vanno una dopo
+## l'altra, senza perdere niente.
+func on_evolution_changed(active: bool) -> void:
+	_held_by_evolution = active
+	if not active:
+		_open_if_pending()
 
 
 ## Da collegare al segnale monster_sprites_changed della squadra: lo sprite
@@ -170,7 +192,12 @@ func _gain(amount: float) -> void:
 		level += 1
 		_pending_levels += 1
 	xp_changed.emit(xp, _needed(), level)
-	if _pending_levels > 0 and not _choosing:
+	_open_if_pending()
+
+
+# Apre la scelta delle carte se ci sono livelli da scegliere e niente la blocca.
+func _open_if_pending() -> void:
+	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _run_over:
 		_choosing = true
 		level_up_changed.emit(true)
 		_offer_cards([])
@@ -323,12 +350,14 @@ func _make_offer(entry: Dictionary) -> CardData:
 	return offer
 
 
-# Lo slot del mostro della squadra che ha la tecnica di una carta (-1 se nessuno).
+# Lo slot del mostro della squadra che ha la tecnica di una carta (-1 se
+# nessuno): fra le tecniche degli stadi che ha raggiunto.
 func _owner_of(candidate: CardData) -> int:
 	if candidate.technique == null:
 		return -1
 	for slot: int in _squad.size():
-		if _squad[slot] != null and _squad[slot].techniques_at(0).has(candidate.technique):
+		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
+		if _squad[slot] != null and _squad[slot].techniques_at(stage).has(candidate.technique):
 			return slot
 	return -1
 
