@@ -66,17 +66,15 @@ Una mossa ha **un effetto principale** e al massimo **uno stato** (sotto). Se ne
 
 ### Stati (cosa resta addosso al nemico)
 
-| Stato | Cosa vuol dire | Deciso o proposta |
-| --- | --- | --- |
-| **Segno** | Il segno dell'elemento, per 4 s; serve alle reazioni | deciso (`DESIGN.md`) |
-| **A terra** | Fermo per 2,5 s, prende +25% di danno; arriva colpendo la debolezza con una tecnica | deciso (`DESIGN.md`) |
-| **Corrotto** | Porta il segno della Corruzione: prende più danno da tutta la squadra ma fa più danno al domatore | deciso (`DESIGN.md`) |
-| **Rallentato** | Si muove più piano | in uso (Driade, Fango) |
-| **Stordito** | Fermo e non attacca, per poco tempo | in uso (Nebbia). **Proposta:** "paralizzato" (medusa) e "accecato" (Vapore) diventano tutti *stordito*: tre nomi per la stessa cosa confondono |
-| **Bloccato** | Fermo sul posto ma, se tocca il domatore, attacca | **proposta**, per Tagliola e Radici, distinto da *stordito* |
-| **Terrorizzato** | Scappa e non attacca | dalle schede (tartaruga, tasso) |
-| **Indebolito** | Prende +X% di danno da tutta la squadra | dalle schede (lumaca). **Proposta:** definirlo diverso da *corrotto* (che fa anche più danno al domatore) e dalla reazione Ruggine, oppure unirli |
-| **Danno nel tempo** | Continua a prendere danno per qualche secondo | dalle schede. **Proposta:** una sola regola, con il nome che cambia con l'elemento: *bruciatura* (Fuoco), *sanguinamento* (Metallo, Corruzione), e così via |
+Decisi da Davide il 2026-12-03: sono in `DESIGN.md`, sezione Elementi, "Stati". In breve: li danno **solo le tecniche**, mai gli attacchi base.
+
+| Famiglia | Stati |
+| --- | --- |
+| Di tutti (regole del gioco) | Segno, A terra |
+| Uno per elemento | Fuoco: bruciatura che cresce · Acqua: rallentato · Terra: sbilanciato · Natura: indebolito (fa meno danno al domatore) · Aria: confuso · Fulmine: carico · Metallo: armatura rotta · Corruzione: corrotto |
+| Delle mosse di controllo, di qualunque elemento | Stordito, terrorizzato |
+
+Una mossa ha **un effetto principale** e al massimo **uno stato**: quello del suo elemento oppure, se è una mossa di controllo, stordito o terrorizzato.
 
 ---
 
@@ -116,18 +114,7 @@ Due cataloghi (deciso). Una mossa di catalogo la possono imparare molti mostri; 
 
 Le mosse di un elemento: le possono imparare i mostri che hanno quell'elemento, primo o secondo.
 
-**Proposta:** ogni catalogo ha 8-10 mosse e copre tutte le mire (almeno una linea, un cerchio a distanza, un cono, una attorno a sé, una senza mira), così un mostro di qualsiasi ruolo trova qualcosa. Ogni elemento ha un **carattere**, che si ricava dalle schede già fatte e dalle reazioni:
-
-| Elemento | Carattere (proposta) |
-| --- | --- |
-| Fuoco | Danno nel tempo, aree che restano a terra, scatti |
-| Acqua | Controllo (stordito, risucchio, respinta), cura e scudo |
-| Terra | Colpi pesanti ad area, colpi dal sottosuolo, rallentamento |
-| Natura | Aree che restano, rallentamento, indebolimento, cura |
-| Aria | Gittata lunga, trapasso, velocità, respinta |
-| Fulmine | Catene, piogge, potenziamenti alla squadra |
-| Metallo | Colpi singoli enormi, trappole, sanguinamento, difesa |
-| Corruzione | Corrotto, terrorizzato, danno alto; mai knockdown (`DESIGN.md`) |
+**Proposta:** ogni catalogo ha 8-10 mosse e **solo alcuni gesti** (deciso da Davide il 2026-12-03: non tutti gli elementi hanno tutti i gesti; quali, si decide dal significato dell'elemento). Il significato e il ruolo di ogni elemento sono in `DESIGN.md`, sezione Elementi, "Cosa sono gli elementi". *La tabella dei gesti per elemento è da rifare con quel significato.*
 
 ### Catalogo del corpo
 
@@ -145,18 +132,7 @@ Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si 
 | Corpo e guscio | tartaruga, talpa, lombrico, scarabeo | carica, scudo, pestone attorno a sé |
 | Tentacoli e appendici | medusa, lumaca (antenne) | presa che risucchia, sferzata |
 
-**Proposta:** l'elemento aggiunge sempre lo stesso "tocco" alle mosse del corpo, così un morso di Fuoco e un morso di Metallo sono davvero diversi:
-
-| Elemento | Tocco sulle mosse del corpo (proposta) |
-| --- | --- |
-| Fuoco | danno nel tempo (bruciatura) |
-| Acqua | rallentato |
-| Terra | colpo più pesante sui nemici a terra |
-| Natura | indebolito |
-| Aria | respinta |
-| Fulmine | il colpo salta su un nemico vicino |
-| Metallo | danno nel tempo (sanguinamento) |
-| Corruzione | corrotto |
+Le mosse del corpo lasciano lo **stato del loro elemento** (quello del mostro): un morso di Fuoco lascia la bruciatura, un morso di Metallo l'armatura rotta, un morso di Corruzione il corrotto. Così un morso di Fuoco e uno di Metallo sono davvero diversi.
 
 ### Mosse firma
 
@@ -244,8 +220,10 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Le mosse firma occupano due dei 4 posti, o sono mosse come le altre che si possono anche lasciare a casa?
 - [ ] Un mostro con due elementi: le mosse del corpo prendono il primo, il secondo, o lo sceglie il giocatore quando le impara?
 - [ ] Quante mosse per ogni catalogo dell'elemento (proposta: 8-10) e quante parti del corpo.
-- [ ] Gli stati proposti: unire paralizzato, accecato e stordito; distinguere bloccato; definire indebolito; una regola sola per il danno nel tempo.
-- [ ] Il carattere degli elementi e il tocco sulle mosse del corpo (proposte delle tabelle in sezione 4).
+- [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
+- [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
+- [ ] Quali gesti ha ogni elemento, ricavati dal suo significato.
+- [ ] Riscrivere le reazioni (regola: ciò che nessuno dei due elementi fa da solo).
 - [ ] Gli stampini delle passive (sezione 8).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).

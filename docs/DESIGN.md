@@ -50,6 +50,50 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso.
 
+### Cosa sono gli elementi
+
+*Deciso da Davide il 2026-12-03. Il contesto del gioco resta vago, ma gli elementi significano sempre la stessa cosa: da qui discendono stati, gesti delle mosse e debolezze.*
+
+**Ogni elemento è un modo di attraversare il tempo restando sé stessi.** La Corruzione è il cambiamento sbagliato: quello che toglie la forma invece di trasformarla.
+
+| Elemento | Il suo tempo | Come resta sé stesso | Ruolo delle sue mosse |
+| --- | --- | --- | --- |
+| Fulmine | L'istante | Non dando al tempo il tempo di cambiarlo | Ricariche brevi, danni ad area |
+| Fuoco | La trasformazione | Diventando altro, ma con la sua volontà | Danno che continua, aree che restano, scatti |
+| Natura | La crescita | Continuando a crescere, anche dalle ferite | Cose che si moltiplicano e durano, evocazioni |
+| Acqua | Il flusso, la memoria | Ricordando la forma che aveva | Cura e protezione, controllo |
+| Aria | Ciò che passa | Non fermandosi mai | Velocità, danni a bersaglio singolo |
+| Terra | Ciò che resta | Sopportando, senza muoversi | Il campo: terreno, colpi dal basso, knockdown |
+| Metallo | Ciò che è stato fissato, e che ferma | Restando come è stato forgiato | L'arma: colpi precisi su un punto o una linea, trappole |
+| Corruzione | Ciò che non dovrebbe succedere | Non resta: è la perdita di forma | Danno alto, a doppio taglio (mai knockdown) |
+
+Un mostro alleato di Corruzione è una creatura che usa la propria deformità invece di subirla. Niente Ghiaccio: il "fermare" è del Metallo.
+
+### Stati
+
+*Deciso da Davide il 2026-12-03. Gli stati li danno solo le **tecniche**, mai gli attacchi base (come le reazioni e il knockdown). Uno stato è diverso dal segno: un colpo di Fuoco lascia il segno di Fuoco e, se è una tecnica, la bruciatura.*
+
+**Di tutti** (regole del gioco): il **segno** (vedi Reazioni) e **a terra** (vedi Debolezze e resistenze).
+
+**Uno per elemento**, che solo le tecniche di quell'elemento danno:
+
+| Elemento | Stato | Cosa fa (numeri segnaposto) |
+| --- | --- | --- |
+| Fuoco | Bruciatura che cresce | Danno nel tempo; ogni nuova tecnica di Fuoco sullo stesso nemico la rende più forte e più lunga |
+| Acqua | Rallentato | Si muove più piano per qualche secondo |
+| Terra | Sbilanciato | Il prossimo colpo di tecnica, di qualsiasi elemento, lo manda a terra anche senza debolezza |
+| Natura | Indebolito | I suoi colpi al domatore fanno meno male |
+| Aria | Confuso | Per qualche secondo colpisce chiunque abbia vicino, anche gli altri nemici |
+| Fulmine | Carico | Il prossimo colpo che lo prende fa scattare una scarica ad area attorno a lui |
+| Metallo | Armatura rotta | Prende più danno da tutti per qualche secondo |
+| Corruzione | Corrotto | Prende più danno da tutta la squadra ma fa più danno al domatore (la particolarità della Corruzione, sopra) |
+
+**Delle mosse di controllo**, di qualunque elemento: **stordito** (fermo e non attacca, per poco) e **terrorizzato** (scappa e non attacca).
+
+Tolti: sanguinamento, indebolito come "prende più danno" (ora è l'armatura rotta del Metallo), bloccato. Lo slancio agli alleati (velocità di movimento e d'attacco) non è uno stato: è un gesto di potenziamento.
+
+*Nel codice ci sono ancora gli stati di prima (rallentato, stordito, bruciatura, sanguinamento, terrorizzato, corrotto): si cambiano quando il metodo delle mosse (`MOSSE.md`) entra nel gioco.*
+
 ### Debolezze e resistenze
 
 Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli). Le resistenze sono a specchio: se A è debole a B, B resiste ad A.
@@ -57,13 +101,15 @@ Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli
 | Elemento | Debole a | Perché | Resiste a |
 | --- | --- | --- | --- |
 | Fuoco | Acqua, Terra | spegne, soffoca | Natura, Aria, Metallo |
-| Acqua | Fulmine, Natura | folgora, assorbe | Fuoco, Metallo |
-| Terra | Natura, Aria | le radici spaccano, il vento erode | Fuoco, Fulmine |
-| Natura | Fuoco, Metallo | brucia, taglia | Acqua, Terra, Corruzione |
+| Acqua | Fulmine, Terra | folgora, fa da argine | Fuoco, Metallo |
+| Terra | Natura, Aria | le radici spaccano, il vento erode | Fuoco, Fulmine, Acqua |
+| Natura | Fuoco, Metallo | brucia, taglia | Terra, Corruzione |
 | Aria | Fulmine, Fuoco | squarcia, consuma | Terra, Corruzione |
 | Fulmine | Terra, Metallo | scarica a terra, parafulmine | Acqua, Aria |
 | Metallo | Fuoco, Acqua | fonde, arrugginisce | Natura, Fulmine |
 | Corruzione | Natura, Aria | la vita e l'aria pulita la scacciano | — |
+
+*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) c'è ancora la tabella di prima.*
 
 Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
 
@@ -75,6 +121,8 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 - **Nemico a terra:** fermo per 2,5 s e prende +25% di danno. Ogni knockdown ricarica il Focus (vedi Sistema Focus).
 
 ### Reazioni
+
+*Da riscrivere (Davide, 2026-12-03): diverse reazioni fanno quello che uno stato fa già da solo (Arroventato è la bruciatura, Fango il rallentato, Ruggine l'armatura rotta). Regola nuova: **lo stato è ciò che un elemento fa da solo, la reazione è ciò che nessuno dei due elementi può fare da solo**. Si riscrivono dopo gli stati, con l'idea del tempo; per ora restano come sono.*
 
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
@@ -530,3 +578,9 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.
 - Le firme delle 8 linee (2 per linea, con lo stadio in cui si sbloccano) e dove vanno le altre tecniche: `MOSSE.md`, sezione 7. Il lemure ha due firme nuove sulla coda-batteria, Scarica e Parafulmine (nomi provvisori).
 - Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima: il metodo delle mosse non è ancora applicato al gioco.
+
+**Elementi e stati (2026-12-03):**
+
+- Gli elementi hanno un significato: ogni elemento è un modo di attraversare il tempo restando sé stessi; ognuno ha il suo tempo e il suo ruolo. Vedi Elementi, "Cosa sono gli elementi".
+- Stati ripensati da capo: uno per elemento, dati solo dalle tecniche; stordito e terrorizzato sono delle mosse di controllo; tolti sanguinamento e bloccato. Vedi Elementi, "Stati".
+- Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono da riscrivere con la regola "ciò che nessuno dei due elementi fa da solo".
