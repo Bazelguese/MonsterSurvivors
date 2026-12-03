@@ -401,13 +401,14 @@ class Blast:
         reach = self.RADIUS * PPU
         cy = -8.0
         for _ in range(6):
-            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-14, 14), r.range(-30, -8), r.range(0.2, 0.32), r.range(reach * 0.32, reach * 0.42), WARM)
+            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-10, 10), r.range(-18, -4), r.range(0.2, 0.32), r.range(reach * 0.26, reach * 0.34), WARM)
         for _ in range(26):
             angle = r.range(-math.pi - 0.3, 0.3)
-            away = r.range(0, reach * 0.5)
-            speed = r.range(30, 150)
-            self.ps.spawn(FIRE, math.cos(angle) * away, cy + math.sin(angle) * away * 0.7, math.cos(angle) * speed, math.sin(angle) * speed * 0.7 - 30,
-                          r.range(0.45, 0.95), r.range(reach * 0.16, reach * 0.32), WARM, smokes=r.chance(0.6))
+            # La nuvola resta dentro il cerchio colpito e non sale troppo.
+            away = r.range(0, reach * 0.4)
+            speed = r.range(20, 90)
+            self.ps.spawn(FIRE, math.cos(angle) * away, cy + math.sin(angle) * away * 0.6, math.cos(angle) * speed, math.sin(angle) * speed * 0.55 - 12,
+                          r.range(0.4, 0.8), r.range(reach * 0.13, reach * 0.25), WARM, smokes=r.chance(0.6))
         for _ in range(70):
             angle = r.range(0, math.tau)
             speed = r.range(120, 380)

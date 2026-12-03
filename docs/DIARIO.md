@@ -880,3 +880,10 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script in `main` e in 6 scene di prova. Con immagini vere: scoppio guardato con Acqua, Natura e Terra; in un filmato di `test_base_attacks` e `test_sprites` i nemici davanti agli spuntoni li coprono e nessun effetto è tagliato dal pavimento.
 - Non verificato: fps sul PC di Davide.
 - Limite: un mostro che sta dentro l'area di un effetto grande ne viene coperto, anche se è nella metà più vicina alla camera.
+
+## 2026-12-03 — Effetti "volanti" più piccoli
+
+- Deciso da Davide: rimpicciolire stella dei colpi a segno, numeri del danno e nuvola dello scoppio. La luce attorno agli effetti resta com'è. Le aree a terra di cerchi, coni e linee non si toccano: sono grandi quanto l'area che fa danno.
+- Fatto: stella dell'impatto a due terzi (`hit_radius` 0,67; sulla debolezza 1,0) in `data/config/attack_effects.tres`; numeri all'80% e quelli sulla debolezza da 1,5 a 1,25 volte gli altri in `data/config/hit_effects.tres`; nel forno la nuvola dello scoppio ha palle di fuoco più piccole, che partono più vicine al centro, vanno meno lontano e salgono meno, così resta dentro il cerchio colpito.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_techniques`; anteprima dello scoppio prima e dopo; filmato di due scene di prova.
+- Non verificato: fps sul PC di Davide.
