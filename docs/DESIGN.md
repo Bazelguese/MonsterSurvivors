@@ -174,7 +174,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
 
-*Il roster è un segnaposto: i suoi elementi sono 4 degli 8 nuovi e restano validi per il prototipo. Va ripensato (niente folklore, creature basate su animali reali, 1 o 2 elementi ciascuna, vedi `AMBIENTAZIONE.md`).*
+*Il roster qui sotto è un segnaposto, ancora usato nel codice. Deciso da Davide il 2026-12-02: **il nuovo roster sono le 16 linee evolutive di `LINEE_EVOLUTIVE.md`** (8 a un elemento, 8 a due elementi, 3 stadi ciascuna). Kit (attacco base, tecniche, tratto firma), ruoli, zone e nomi sono ancora da fare; i nomi li decide Davide a parte. Come le evoluzioni funzionano nel gioco è ancora fuori dal prototipo e da decidere.*
 
 | Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
 | --- | --- | --- | --- | --- | --- |
@@ -318,7 +318,7 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 
 ## Orda, élite e patto
 
-L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-01: le versioni corrotte hanno **sprite propri, disegnati a parte** (non gli sprite dei mostri passati in uno shader), **viola** e deformate, con un dettaglio del colore del loro elemento; devono restare riconoscibili come la stessa creatura. Il lavoro sulle immagini dei mostri raddoppia, ma l'orda fa paura (vedi `AMBIENTAZIONE.md`).
+L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti lasciando un dettaglio del colore del loro elemento; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **L'orda usa tutti gli stadi** delle linee (deciso da Davide il 2026-12-02), non solo il primo. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione, **tranne un dettaglio del colore del suo elemento**, che resta (Davide, 2026-12-02); come lo fa di preciso è da progettare. Gli sprite corrotti già fatti (furetto, medusa, talpa) restano nel gioco come segnaposto finché lo shader non c'è (vedi `AMBIENTAZIONE.md`).
 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
 - **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
@@ -370,9 +370,9 @@ La difesa contro l'etichetta "slop" è la coerenza: ogni immagine generata passa
 
 **Pipeline per ogni mostro:**
 
-1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile. Per ogni mostro si genera anche la versione corrotta per l'orda, partendo dal concept carino. Prompt e lezioni delle prime prove sono in `AMBIENTAZIONE.md`.
+1. **Concept (Midjourney):** si parte da una fonte precisa, mai da "mostro carino": una creatura del folklore o un animale reale, più il materiale del tipo (brace, corteccia, pietra, acqua) e un'anatomia descritta nel dettaglio. Si usa sempre la stessa immagine di riferimento di stile. La versione corrotta per l'orda non si genera: la fa uno shader (deciso da Davide il 2026-12-02). Prompt e lezioni delle prime prove sono in `AMBIENTAZIONE.md`.
 2. **Pose (Astra o altro tool):** dal concept scelto si generano solo le 4-6 pose della tabella.
-3. **Post-processing (script, scritto una volta):** lo script `tools/sprite_pipeline.py` (da `art/concept/` ad `art/sprites/`) toglie sfondo, ombre e pezzetti staccati e riduce l'immagine a 256 px in modo liscio, con i colori originali; crea un'anteprima su fondo scuro, anche alla grandezza che lo sprite ha sullo schermo, per il controllo line-up. Nel gioco gli sprite si disegnano lisci, con le mipmap, così rimpiccioliti non tremolano. (Fino al 2026-12-01 lo script riduceva a 64 px in pixel art e alla palette fissa: Davide l'ha tolto perché cancellava occhi e dettagli e cambiava i colori.)
+3. **Post-processing (script, scritto una volta):** lo script `tools/sprite_pipeline.py` (da `art/concept/` ad `art/sprites/`) toglie sfondo, ombre e pezzetti staccati e riduce l'immagine a 256 px in modo liscio, con i colori originali, tranne le correzioni di colore scritte in `tools/sprite_retouch.json` (le immagini di partenza non si toccano); crea un'anteprima su fondo scuro, anche alla grandezza che lo sprite ha sullo schermo, per il controllo line-up. Nel gioco gli sprite si disegnano lisci, con le mipmap, così rimpiccioliti non tremolano. (Fino al 2026-12-01 lo script riduceva a 64 px in pixel art e alla palette fissa: Davide l'ha tolto perché cancellava occhi e dettagli e cambiava i colori.)
 4. **Controllo line-up:** ogni mostro nuovo si guarda affiancato a tutto il roster, in gioco e in mezzo all'orda. Se stona, si rigenera.
 5. **Controllo somiglianze:** se un design ricorda un Pokémon esistente, si scarta.
 
@@ -445,11 +445,14 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Le reazioni della Corruzione: per ora nessuna.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi.
 - [ ] Nomi ed effetti definitivi delle reazioni.
+- [x] Il nuovo roster: le 16 linee evolutive di `LINEE_EVOLUTIVE.md` (Davide, 2026-12-02). Restano da fare kit, ruoli e zone.
+- [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo).
 - [x] Il nuovo roster: le 8 linee evolutive (2026-12-02). Resta da compilare la scheda di ogni linea in `MOSTRI.md`.
 - [ ] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: prima o dopo il gate della fase 2?
 - [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
+- [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra finché Davide non decide.
 
 ## Decisioni prese durante lo sviluppo
 
