@@ -114,16 +114,17 @@ func on_xp_changed(_xp: float, _needed: float, level: int) -> void:
 
 
 ## Da collegare al segnale cards_resolved della progressione: le carte scelte
-## e quelle scartate (anche con una rimescolata) finiscono nel registro.
+## e quelle scartate (anche con una rimescolata) finiscono nel registro, con
+## il nome del mostro per le carte di un mostro.
 func on_cards_resolved(chosen: CardData, discarded: Array[CardData]) -> void:
 	if not _running:
 		return
 	if chosen != null:
-		_cards_chosen.append(chosen.display_name)
+		_cards_chosen.append(chosen.log_name())
 	else:
 		_rerolls += 1
 	for card: CardData in discarded:
-		_cards_discarded.append(card.display_name)
+		_cards_discarded.append(card.log_name())
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.

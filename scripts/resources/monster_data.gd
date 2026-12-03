@@ -25,6 +25,16 @@ enum Zone { AROUND, FIELD, PERIMETER }
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
 ## Le 6 statistiche (DESIGN.md, "I mostri").
 enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
+## I nomi delle statistiche e che cosa cambiano, nell'ordine di Stat (per le carte).
+const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento"]
+const STAT_EFFECTS: PackedStringArray = [
+	"Più danno dall'attacco base e dalle tecniche",
+	"L'attacco base parte più spesso",
+	"Le tecniche tornano prima",
+	"Zone colpite più grandi",
+	"Arriva più lontano: gittata delle tecniche e dell'attacco base",
+	"Si sposta più in fretta nella sua zona",
+]
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
 ## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).

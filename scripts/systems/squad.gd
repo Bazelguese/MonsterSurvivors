@@ -34,6 +34,9 @@ signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterD
 ## Il nome di ogni mostro (uno per slot), quello dello stadio in cui è.
 ## Parte con la squadra e di nuovo a ogni cambio di stadio.
 signal monster_names_changed(names: PackedStringArray)
+## Lo sprite di ogni mostro (uno per slot), quello dello stadio in cui è.
+## Parte insieme a monster_names_changed.
+signal monster_sprites_changed(sprites: Array[Texture2D])
 ## Dove sono i mostri nel mondo, uno per slot (x = X, y = Z), a ogni frame.
 signal monster_positions_changed(positions: PackedVector2Array)
 ## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
@@ -128,6 +131,9 @@ var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: seco
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
 var _battery: PackedInt32Array = PackedInt32Array()  # carica della batteria (attacchi lanciati)
 var _level: PackedInt32Array = PackedInt32Array()  # livello del mostro (1 = il primo)
+# Crescita data dalle carte statistica: una voce per mostro e statistica
+# (indice mostro * 6 + statistica), 0.1 = +10%. Si somma alla crescita per livello.
+var _card_growth: PackedFloat32Array = PackedFloat32Array()
 var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
 var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
@@ -231,6 +237,8 @@ func _setup() -> void:
 	_battery.fill(0)
 	_level.resize(count)
 	_level.fill(1)
+	_card_growth.resize(count * MonsterData.STAT_NAMES.size())
+	_card_growth.fill(0.0)
 	_level_label_left.resize(count)
 	_level_label_left.fill(0.0)
 	_breath_time.resize(count)
@@ -405,8 +413,15 @@ func on_tamer_damaged(_amount: int) -> void:
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
-## riguarda una tecnica di questa squadra ne cambia un numero.
+## riguarda una tecnica di questa squadra ne cambia un numero; una carta
+## statistica fa crescere una statistica di un mostro (vedi _stat_multiplier).
 func on_card_applied(card: CardData) -> void:
+	if card.kind == CardData.Kind.STAT:
+		if not _is_set_up or card.monster < 0 or card.monster >= monsters.size():
+			return
+		_card_growth[card.monster * MonsterData.STAT_NAMES.size() + card.stat] += card.stat_bonus
+		_refresh_monster(card.monster)
+		return
 	if card.kind != CardData.Kind.TECHNIQUE:
 		return
 	var slot: int = _technique_sources.find(card.technique)
@@ -1022,12 +1037,15 @@ func _start_cooldown(slot: int) -> void:
 #   growth_main_per_level alle due statistiche del profilo (growth_main_a/b)
 #   e growth_other_per_level alle altre. Le percentuali si SOMMANO livello
 #   dopo livello (al livello 11 con +6%: x1,60), non si moltiplicano;
+# - le carte statistica del level-up: la loro crescita si SOMMA a quella per
+#   livello (livello 5 con +6% e una carta +10%: x1,34);
 # - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
 # Qui si aggiungerà il salto all'evoluzione (passo 25): per ogni stadio oltre
 # il primo, moltiplica per (1 + evolution_jump).
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
+	var growth_sum: float = 0.0  # crescita da livelli e carte, che si sommano
 	if stats_config != null:
 		var data: MonsterData = monsters[monster]
 		var value: int = clampi(data.stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
@@ -1035,7 +1053,9 @@ func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 		if _level[monster] > 1:
 			var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
 			var growth: float = stats_config.growth_main_per_level if main else stats_config.growth_other_per_level
-			multiplier *= 1.0 + growth * (_level[monster] - 1)
+			growth_sum += growth * (_level[monster] - 1)
+	growth_sum += _card_growth[monster * MonsterData.STAT_NAMES.size() + stat]
+	multiplier *= 1.0 + growth_sum
 	if not _boosts.is_empty():
 		multiplier *= _boost_multiplier(monster, stat)
 	return multiplier
@@ -1096,6 +1116,10 @@ func _emit_names() -> void:
 	for i: int in monsters.size():
 		names.append(monsters[i].name_at(_stage[i]))
 	monster_names_changed.emit(names)
+	var sprites: Array[Texture2D] = []
+	for i: int in monsters.size():
+		sprites.append(_sprite(i))
+	monster_sprites_changed.emit(sprites)
 
 
 func _emit_base_damages() -> void:

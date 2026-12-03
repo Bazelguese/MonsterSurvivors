@@ -64,13 +64,23 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 			add_xp(monster, gained[monster])
 
 
+## Da collegare al segnale card_applied della progressione: le carte +1
+## livello ed esperienza fanno crescere il mostro a cui sono rivolte.
+func on_card_applied(card: CardData) -> void:
+	match card.kind:
+		CardData.Kind.LEVEL:
+			add_levels(card.monster, card.levels)
+		CardData.Kind.EXPERIENCE:
+			add_xp(card.monster, needed_for(level_of(card.monster)) * card.level_fraction)
+
+
 ## Da collegare al segnale run_ended del sistema Run: a run finita non si sale più.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 
 
 ## Dà esperienza al mostro monster; se basta sale di uno o più livelli.
-## La useranno anche le carte (passo 22).
+## La usano anche le carte esperienza.
 func add_xp(monster: int, amount: float) -> void:
 	if monster < 0 or monster >= _level.size() or amount <= 0.0:
 		return
@@ -83,7 +93,7 @@ func add_xp(monster: int, amount: float) -> void:
 
 
 ## Fa salire il mostro monster di count livelli interi: l'esperienza verso il
-## prossimo resta quella che aveva. La useranno le carte (passo 22).
+## prossimo resta quella che aveva. La usano le carte +1 livello.
 func add_levels(monster: int, count: int) -> void:
 	if monster < 0 or monster >= _level.size() or count <= 0:
 		return

@@ -9,8 +9,12 @@ signal card_picked(index: int)
 ## Il giocatore vuole altre carte.
 signal reroll_requested
 
-const CARD_SIZE: Vector2 = Vector2(440.0, 300.0)
-const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9)]
+const CARD_SIZE: Vector2 = Vector2(440.0, 360.0)
+## Il colore della riga "a chi va", per genere (CardData.Kind): tecnica,
+## reazione, domatore, livello, esperienza, statistica.
+const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9), Color(1.0, 0.88, 0.35), Color(0.65, 1.0, 0.6), Color(1.0, 0.6, 0.85)]
+## Carte di un mostro: quanto è grande il suo sprite in cima alla carta (pixel).
+const SPRITE_SIZE: float = 100.0
 
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
@@ -78,6 +82,15 @@ func _build_card(index: int, data: CardData, target: String) -> Button:
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(box)
 	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
+	# Le carte di un mostro mostrano il mostro com'è adesso.
+	if data.monster_sprite != null:
+		var picture: TextureRect = TextureRect.new()
+		picture.texture = data.monster_sprite
+		picture.custom_minimum_size = Vector2(SPRITE_SIZE, SPRITE_SIZE)
+		picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(picture)
 	box.add_child(_label(data.display_name, 34, Color.WHITE))
 	box.add_child(_label(target, 22, KIND_COLORS[data.kind]))
 	var text: Label = _label(data.description, 22, Color(1.0, 1.0, 1.0, 0.85))
