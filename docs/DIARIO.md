@@ -761,4 +761,4 @@ Decisioni di Davide per la fase 2:
 
 - Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
 - Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
-
+- Deciso da Davide: i mostri nuovi entrano nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi. Unita in `main` la pull request delle schede, su sua richiesta.

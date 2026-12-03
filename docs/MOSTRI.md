@@ -4,7 +4,7 @@ Dec 2, 2026 · @Davide
 
 Le **regole** di com'è fatto un mostro (niente HP, statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
 
-Nel codice non c'è ancora niente di questo: quando entra nel gioco è una domanda aperta in `DESIGN.md`.
+Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03), con un piano a passi da approvare.
 
 ## La scheda
 
