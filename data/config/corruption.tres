@@ -6,6 +6,7 @@
 
 [sub_resource type="Resource" id="style_a"]
 script = ExtResource("2")
+key = "A"
 display_name = "A - Viola a toni"
 description = "Sagoma viola a tre toni, contorno scuro, il dettaglio dell'elemento acceso del suo colore."
 feature_cover = 0.85
@@ -26,6 +27,7 @@ accent_detail = 0.5
 
 [sub_resource type="Resource" id="style_b"]
 script = ExtResource("2")
+key = "B"
 display_name = "B - Macchia che si muove"
 description = "Come A, con una macchia scura che scivola sul corpo, vene che pulsano e l'accento che batte con un alone."
 feature_cover = 0.85
@@ -62,6 +64,7 @@ accent_halo_blur = 1.5
 
 [sub_resource type="Resource" id="style_c"]
 script = ExtResource("2")
+key = "C"
 display_name = "C - Ombra con bordo"
 description = "Sagoma quasi nera, bordo viola acceso dal lato della luce, solo il cuore del dettaglio dell'elemento che brilla."
 feature_cover = 1.0
@@ -88,6 +91,64 @@ accent_pulse_speed = 0.6
 accent_halo = 1.0
 accent_halo_blur = 2.0
 
+[sub_resource type="Resource" id="style_d1"]
+script = ExtResource("2")
+key = "D1"
+display_name = "D1 - Velo viola leggero"
+description = "Velo viola uniforme su tutta la figura (toni di A, poco contrasto), bordo di C, accento di C un po' più tenue."
+feature_cover = 1.0
+feature_blur = 4.5
+light_slope = 0.35
+tone_contrast = 0.45
+tone_lift = -0.02
+tone_low = 0.32
+tone_high = 0.62
+tone_softness = 0.18
+body_brightness = 0.95
+outline_width = 0.008
+outline_strength = 0.6
+rim_width = 0.03
+rim_strength = 1.4
+rim_color = Color(0.75, 0.55, 1, 1)
+rim_light_side = 0.85
+accent_threshold = 0.6
+accent_softness = 0.04
+accent_glow = 1.3
+accent_detail = 0.2
+accent_pulse = 0.25
+accent_pulse_speed = 0.6
+accent_halo = 0.4
+accent_halo_blur = 2.0
+
+[sub_resource type="Resource" id="style_d2"]
+script = ExtResource("2")
+key = "D2"
+display_name = "D2 - Velo viola pieno"
+description = "Come D1 ma il velo pesa un po' di più: più chiaroscuro, sempre senza macchie forti."
+feature_cover = 1.0
+feature_blur = 4.5
+light_slope = 0.35
+tone_contrast = 0.75
+tone_lift = -0.05
+tone_low = 0.32
+tone_high = 0.62
+tone_softness = 0.12
+body_brightness = 0.95
+outline_width = 0.008
+outline_strength = 0.6
+rim_width = 0.03
+rim_strength = 1.4
+rim_color = Color(0.75, 0.55, 1, 1)
+rim_light_side = 0.85
+accent_threshold = 0.6
+accent_softness = 0.04
+accent_glow = 1.3
+accent_detail = 0.2
+accent_pulse = 0.25
+accent_pulse_speed = 0.6
+accent_halo = 0.4
+accent_halo_blur = 2.0
+
 [resource]
 script = ExtResource("1")
 horde_tones = PackedColorArray(0.1647, 0.0941, 0.251, 1, 0.3569, 0.2275, 0.549, 1, 0.6471, 0.5412, 0.8392, 1)
@@ -108,5 +169,5 @@ grey_value_floor = 0.45
 vivid_weight = 0.25
 min_score = 0.08
 mask_blur = 0.5
-styles = Array[ExtResource("2")]([SubResource("style_a"), SubResource("style_b"), SubResource("style_c")])
+styles = Array[ExtResource("2")]([SubResource("style_a"), SubResource("style_b"), SubResource("style_c"), SubResource("style_d1"), SubResource("style_d2")])
 chosen_style = 0

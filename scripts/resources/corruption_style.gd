@@ -4,6 +4,8 @@ extends Resource
 ## Lo shader è uno solo: le varianti sono solo numeri diversi. I valori veri
 ## sono in data/config/corruption.tres.
 
+## La sigla della variante (per esempio "A" o "D1"): la usa la scena di prova.
+@export var key: String = ""
 ## Nome breve da mostrare (per esempio "A - Viola a toni").
 @export var display_name: String = ""
 ## Una riga che dice com'è fatta, per la scena di prova.

@@ -4,9 +4,11 @@ extends Node3D
 ## shader, ognuna con accanto, piccolo, lo sprite carino originale. Sotto: una
 ## folla mista che cammina verso i 3 mostri della squadra, vista con la camera
 ## del gioco, per vedere come si legge in mezzo all'orda.
-## Tasti 1, 2, 3: cambiano variante. Da riga di comando: -- --variant=A|B|C.
+## Tasti 1-5: cambiano variante (nell'ordine di data/config/corruption.tres).
+## Da riga di comando: -- --variant=A|B|C|D1|D2 (la sigla della variante).
 ## Con -- --zoom (e --stage=1 o 2) mostra invece l'ingrandimento: una riga di
-## originali e sotto le tre varianti insieme, una per riga, a grandezza fissa.
+## originali e sotto le varianti insieme, una per riga, a grandezza fissa;
+## --rows=A,C,D1 sceglie quali varianti (senza: tutte).
 ## I nemici sono disegnati come nell'orda: un solo MultiMesh con lo shader dei
 ## nemici (enemy_disc.gdshader), dati per istanza, niente nodo per nemico.
 ## Numeri della corruzione: data/config/corruption.tres.
@@ -51,6 +53,7 @@ extends Node3D
 @export var zoom_sprite_size: float = 1.6
 @export var zoom_column_step: float = 1.9
 @export var zoom_row_step: float = 2.75
+## (altezza inquadrata con 4 righe: cresce con il numero delle righe).
 @export var zoom_view_height: float = 9.0
 
 const STAGES: int = 2
@@ -61,6 +64,8 @@ const MOVE_BLEND_MAX: float = 0.99
 var _style: int = 0
 var _zoom: bool = false
 var _zoom_stage: int = 1
+# Le varianti dell'ingrandimento (posizione in corruption.styles).
+var _zoom_rows: PackedInt32Array = PackedInt32Array()
 var _material: ShaderMaterial
 var _multimesh: MultiMesh
 # Tutti i materiali che seguono il tempo (nemici e ombre).
@@ -136,20 +141,33 @@ func _read_args() -> void:
 	_style = corruption.chosen_style
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--variant="):
-			var letter: String = arg.get_slice("=", 1).strip_edges().to_upper()
-			var index: int = letter.unicode_at(0) - "A".unicode_at(0) if not letter.is_empty() else 0
-			if index >= 0 and index < corruption.styles.size():
+			var index: int = _style_index(arg.get_slice("=", 1))
+			if index >= 0:
 				_style = index
+		elif arg.begins_with("--rows="):
+			for key: String in arg.get_slice("=", 1).split(","):
+				var index: int = _style_index(key)
+				if index >= 0:
+					_zoom_rows.append(index)
 		elif arg == "--zoom":
 			_zoom = true
 		elif arg.begins_with("--stage="):
 			_zoom_stage = clampi(arg.get_slice("=", 1).to_int() - 1, 0, STAGES - 1)
 
 
+# La posizione della variante con questa sigla (-1 se non c'è).
+func _style_index(key: String) -> int:
+	var wanted: String = key.strip_edges().to_upper()
+	for k: int in corruption.styles.size():
+		if corruption.styles[k].key.to_upper() == wanted:
+			return k
+	return -1
+
+
 func _apply_style() -> void:
 	corruption.apply(_material, _style)
 	var style: CorruptionStyle = corruption.styles[_style]
-	_title.text = "Variante %s   (tasti 1 / 2 / 3)\n%s" % [style.display_name, style.description]
+	_title.text = "Variante %s   (tasti da 1 a %d)\n%s" % [style.display_name, corruption.styles.size(), style.description]
 
 
 # Due finestre sullo stesso mondo: sopra la vetrina, sotto la folla con la
@@ -287,10 +305,13 @@ func _build_enemies() -> void:
 func _build_zoom() -> void:
 	var camera: Camera3D = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = zoom_view_height
+	if _zoom_rows.is_empty():
+		for k: int in corruption.styles.size():
+			_zoom_rows.append(k)
+	var rows: int = _zoom_rows.size() + 1
+	camera.size = zoom_view_height * rows / 4.0
 	camera.current = true
 	add_child(camera)
-	var rows: int = corruption.styles.size() + 1
 	# Il centro dell'inquadratura: a metà delle righe, alto mezza creatura.
 	var middle: Vector3 = zoom_center + Vector3(0.0, zoom_sprite_size * 0.5, 0.0)
 	_place_camera(camera, middle, 30.0, camera_config.tilt_degrees)
@@ -299,15 +320,15 @@ func _build_zoom() -> void:
 	layer_ui.layer = 3
 	add_child(layer_ui)
 	var title: Label = _label(layer_ui, Vector2(24.0, 8.0), 22)
-	title.text = "Ingrandimento, stadio %d: in alto gli originali, sotto le varianti A, B, C" % (_zoom_stage + 1)
+	title.text = "Ingrandimento, stadio %d: in alto gli originali, sotto le varianti" % (_zoom_stage + 1)
 	for row: int in rows:
 		var z: float = zoom_center.z + (row - (rows - 1) * 0.5) * zoom_row_step
 		var label: Label = _label(layer_ui, Vector2.ZERO, 20)
-		label.text = "Originale" if row == 0 else corruption.styles[row - 1].display_name
+		label.text = "Originale" if row == 0 else corruption.styles[_zoom_rows[row - 1]].display_name
 		var multimesh: MultiMesh = null
 		if row > 0:
 			var material: ShaderMaterial = _make_enemy_material()
-			corruption.apply(material, row - 1)
+			corruption.apply(material, _zoom_rows[row - 1])
 			multimesh = _add_multimesh(material, columns, false)
 		for column: int in columns:
 			var x: float = zoom_center.x + (column - (columns - 1) * 0.5) * zoom_column_step
