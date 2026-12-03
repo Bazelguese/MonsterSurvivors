@@ -97,6 +97,7 @@ var _hop_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto del sal
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino
 var _pop_left: PackedFloat32Array = PackedFloat32Array()  # secondi che restano del gonfiarsi d'attacco
 var _lunge_dir: PackedVector2Array = PackedVector2Array()  # verso dove scatta attaccando (zero = salta sul posto)
+var _bob_time: PackedFloat32Array = PackedFloat32Array()  # chi fluttua: a che punto dell'ondeggiata è
 var _lean: PackedFloat32Array = PackedFloat32Array()  # quanto è piegato di lato adesso (segue la corsa)
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
@@ -176,6 +177,7 @@ func _setup() -> void:
 	_pop_left.resize(count)
 	_lunge_dir.resize(count)
 	_lean.resize(count)
+	_bob_time.resize(count)
 	for i: int in count:
 		# Sfasati: i mostri non respirano all'unisono.
 		_breath_time[i] = float(i) / maxf(float(count), 1.0)
@@ -731,7 +733,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	var moving: bool = moved / sim_delta > anim_config.move_min_speed
 	_move_blend[i] = move_toward(_move_blend[i], 1.0 if moving else 0.0, sim_delta / anim_config.move_blend_seconds)
 	var blend: float = _move_blend[i]
-	if blend <= 0.0:
+	if blend <= 0.0 or data.floats:
 		_hop_phase[i] = 0.0
 	else:
 		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
@@ -763,7 +765,12 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	var lunge: Vector2 = _lunge_dir[i] * strike * anim_config.lunge_distance
 	var jump: float = strike * anim_config.attack_jump_height if _lunge_dir[i] == Vector2.ZERO else 0.0
 	# Le misure dello sprite sono in "raggi del mostro": la vista è già ingrandita.
-	sprite.position = Vector3(lunge.x + shake, hop * anim_config.hop_height * data.sprite_size + jump, lunge.y) / data.radius
+	# Chi fluttua non saltella: sta sospeso e sale e scende piano, anche da fermo.
+	var hover: float = 0.0
+	if data.floats:
+		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
+		hover = (anim_config.float_height + sin(TAU * _bob_time[i]) * anim_config.float_bob) * data.sprite_size
+	sprite.position = Vector3(lunge.x + shake, hop * anim_config.hop_height * data.sprite_size + jump + hover, lunge.y) / data.radius
 	# Piegato verso dove corre o colpisce; da fermo dondola appena.
 	var run_side: float = signf(step.x) if moving and absf(step.x) > FACING_MIN_STEP else 0.0
 	var target_lean: float = run_side * anim_config.run_lean * blend

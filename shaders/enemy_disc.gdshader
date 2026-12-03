@@ -62,6 +62,13 @@ uniform float recoil_distance = 0.0;
 uniform float hit_lean = 0.0;
 uniform float run_lean = 0.0;
 uniform float landing_squash = 0.0;
+uniform float hit_shake = 0.0;
+// Chi fluttua (uno per ogni sprite della pila: 1 = fluttua) sta sospeso e
+// ondeggia invece di saltellare.
+uniform float layer_floats[32];
+uniform float float_height = 0.0;
+uniform float float_bob = 0.0;
+uniform float float_bob_seconds = 1.0;
 
 const float FLASH_STEPS = 15.0;
 const float POP_SHIFT = 16.0;
@@ -90,20 +97,28 @@ void vertex() {
 		float far = length(to_tamer);
 		vec2 toward = far > 0.001 ? to_tamer / far : vec2(1.0, 0.0);
 		float side = toward.x >= 0.0 ? 1.0 : -1.0;
+		float floats = layer_floats[int(floor(COLOR.a * SPRITE_LAYERS_SCALE + 0.5)) - 1];
+		float grounded = 1.0 - floats;
 		float step_phase = fract(far / hop_length);
-		float hop = abs(sin(PI * far / hop_length)) * walk;
+		float hop = abs(sin(PI * far / hop_length)) * walk * grounded;
 		// Appena toccato terra (inizio e fine di ogni saltello) si schiaccia un attimo.
-		float landing = max(0.0, 1.0 - min(step_phase, 1.0 - step_phase) * 8.0) * walk * landing_squash;
+		float landing = max(0.0, 1.0 - min(step_phase, 1.0 - step_phase) * 8.0) * walk * landing_squash * grounded;
+		// Sospeso a mezz'aria, sale e scende piano; man mano che cade a terra
+		// (il riquadro si sdraia) scende anche lui.
+		float upright = 1.0 - abs(normalize(MODEL_MATRIX[1].xyz).x);
+		float hover = floats * upright * (float_height
+				+ sin(TAU * (anim_time / float_bob_seconds + float(INSTANCE_ID) * BREATH_OFFSET)) * float_bob);
 		float breath = sin(TAU * (anim_time / breath_seconds + float(INSTANCE_ID) * BREATH_OFFSET))
 				* breath_amount * (1.0 - walk);
 		float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash + pop - landing;
 		float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5 + pop + landing * 0.6;
 		// I piedi (bordo basso del riquadro) restano fermi a terra.
 		float height = VERTEX.y + 0.5;
-		VERTEX.y = height * tall - 0.5 + hop * hop_height;
+		VERTEX.y = height * tall - 0.5 + hop * hop_height + hover;
 		VERTEX.x *= wide;
 		// La testa va avanti in corsa e nello slancio, indietro quando è colpito.
-		VERTEX.x += height * side * (walk * run_lean + strike * attack_lean - hit * hit_lean);
+		VERTEX.x += height * side * (walk * run_lean + strike * attack_lean - hit * hit_lean)
+				+ sin(hit * PI * 6.0) * hit * hit_shake;
 		// Tutto lo sprite scatta verso il domatore o rincula, sul terreno.
 		vec2 shift = toward * (strike * lunge_distance - hit * recoil_distance) * length(MODEL_MATRIX[0].xyz);
 		VERTEX += (inverse(MODEL_MATRIX) * vec4(shift.x, 0.0, shift.y, 0.0)).xyz;

@@ -927,3 +927,14 @@ Decisioni di Davide per la fase 2:
 - Verificato: nessun errore di script in `main`, `test_sprites`, `test_vfx`, `test_knockdown`, `test_gate`, `test_contact`. Con ritagli ingranditi di fotogrammi veri: scatto e piega del mostro che attacca, polvere dei passi, lampo-schiacciata-rinculo del nemico colpito, caduta sul fianco, sbuffo di chi muore. Corretto un difetto visto nei ritagli: lo sprite sdraiato affondava nel terreno e per un fotogramma tornava in piedi.
 - Non verificato: fps sul PC di Davide (lo shader dei nemici fa qualche conto in più per ognuno); la rialzata e lo scatto dei nemici sul domatore visti solo nel filmato, non nei ritagli.
 - Limiti: i mostri della squadra non hanno "colpo subito" né "caduta" perché nel gioco non vengono mai colpiti; i nemici senza sprite (dischi) hanno solo lampo e schiacciata. Il verso del rinculo è "lontano dal domatore", non "lontano da chi ha colpito".
+
+## 2026-12-03 — Chi fluttua non alza polvere; il colpo subito si vede di più
+
+- Segnalato da Davide: alcune creature fluttuano o volano, quindi la polvere sotto i piedi non va bene; e dei nemici colpiti non si vedeva l'animazione.
+- Campo nuovo nei dati di mostri e nemici: `floats` ("sta sospeso da terra"). Chi lo ha non saltella e non alza polvere: sta sospeso e sale e scende piano, anche da fermo; quando va a terra scende mentre cade. Numeri in `data/config/sprite_anim.tres` (`float_height`, `float_bob`, `float_bob_seconds`).
+- Acceso per ora su chi usa lo sprite della medusa: `ondina`, `kappa` e il nemico `water`. Scelta mia, da confermare con Davide. Per gli 8 mostri nuovi va acceso stadio per stadio quando entrano (da `docs/MOSTRI.md`: il colibrì è sempre in volo; la medusa fluttua dallo stadio 2, allo stadio 1 è attaccata a terra).
+- Colpo subito dai nemici: c'era già (lampo, schiacciata, rinculo) ma era corto e piccolo. Ora dura 0,3 s invece di 0,22, il rinculo è quasi doppio (0,4 del lato), la piega all'indietro più forte e c'è un tremito di lato.
+- Nemici a disco (quelli senza sprite, 7 specie su 10): prima avevano solo il lampo bianco. Ora rinculano quando sono colpiti e scattano quando colpiscono, spostando tutto il disco.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
+- Non verificato: fps sul PC di Davide.
+

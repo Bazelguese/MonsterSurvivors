@@ -100,6 +100,8 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
+## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
+const STRIKE_PEAK: float = 0.25
 
 @export var config: HordeConfig
 @export var enemy_types: Array[EnemyData] = []
@@ -223,6 +225,8 @@ var _kind_color: PackedColorArray = PackedColorArray()  # colore del primo eleme
 var _fall_seconds: float = 0.0
 var _rise_seconds: float = 0.0
 var _fall_hop: float = 0.0
+var _recoil_distance: float = 0.0
+var _lunge_distance: float = 0.0
 var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -320,8 +324,12 @@ func _ready() -> void:
 			_reaction_of[one * ELEMENT_SLOTS + other] = k
 			_reaction_of[other * ELEMENT_SLOTS + one] = k
 	var sprite_images: Array[Image] = []
+	# Per ogni sprite della pila: 1 se quella specie fluttua (lo legge lo shader).
+	var layer_floats: PackedFloat32Array = PackedFloat32Array()
+	layer_floats.resize(MAX_SPRITE_LAYERS + 1)
 	for data: EnemyData in enemy_types:
 		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			layer_floats[sprite_images.size()] = 1.0 if data.floats else 0.0
 			sprite_images.append(_sprite_image(data.sprite))
 			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
 			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
@@ -388,6 +396,13 @@ func _ready() -> void:
 		material.set_shader_parameter(&"hit_lean", anim_config.hit_lean)
 		material.set_shader_parameter(&"run_lean", anim_config.run_lean)
 		material.set_shader_parameter(&"landing_squash", anim_config.landing_squash)
+		material.set_shader_parameter(&"hit_shake", anim_config.hit_shake)
+		material.set_shader_parameter(&"float_height", anim_config.float_height)
+		material.set_shader_parameter(&"float_bob", anim_config.float_bob)
+		material.set_shader_parameter(&"float_bob_seconds", anim_config.float_bob_seconds)
+		material.set_shader_parameter(&"layer_floats", layer_floats)
+		_recoil_distance = anim_config.recoil_distance
+		_lunge_distance = anim_config.enemy_lunge_distance
 		_fall_seconds = anim_config.fall_seconds
 		_rise_seconds = anim_config.rise_seconds
 		_fall_hop = anim_config.fall_hop
@@ -1199,7 +1214,20 @@ func _update_enemies(sim_delta: float) -> void:
 		var b: int = i * STRIDE
 		_buffer[b + 3] = p.x
 		if _kind_is_sprite[_type[i]] == 0:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
+			# I dischi non hanno le pose degli sprite: rinculano quando sono
+			# colpiti e scattano quando colpiscono, spostando tutto il disco.
+			var drawn: Vector2 = p
+			var pop_left: float = maxf(_pop_left[i] - sim_delta, 0.0)
+			_pop_left[i] = pop_left
+			if (_flash_left[i] > 0.0 or pop_left > 0.0) and dist_sq > 0.000001:
+				var done: float = 1.0 - pop_left * pop_scale
+				var strike: float = 0.0
+				if pop_left > 0.0:
+					strike = sin(done / STRIKE_PEAK * PI * 0.5) if done < STRIKE_PEAK else cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5)
+				var away: float = _flash_left[i] * flash_scale * _recoil_distance - strike * _lunge_distance
+				drawn = p + from_tamer * (away * _kind_draw_half[_type[i]] * 2.0 / sqrt(dist_sq))
+				_buffer[b + 3] = drawn.x
+			_buffer[b + 11] = drawn.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
 		elif downed:
 			# Cade ruotando con un saltello, rimbalza appena e resta sul fianco.
 			var fall: float = _down_age[i] / _fall_seconds if _fall_seconds > 0.0 else 2.0

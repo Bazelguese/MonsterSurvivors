@@ -50,6 +50,14 @@ extends Resource
 ## Mostro fermo in attesa di lanciare una tecnica: quanto si accuccia e quanto trema.
 @export_range(0.0, 0.5, 0.01) var charge_squash: float = 0.0
 @export_range(0.0, 0.2, 0.005) var charge_shake: float = 0.0
+## Colpo subito dai nemici: quanto tremano di lato mentre rinculano (quota del lato).
+@export_range(0.0, 0.3, 0.005) var hit_shake: float = 0.0
+## Chi fluttua o vola (campo "floats" nei dati): a che altezza sta sospeso e
+## di quanto sale e scende ondeggiando (quote del lato dello sprite), e quanto
+## dura un'ondeggiata.
+@export_range(0.0, 1.0, 0.01) var float_height: float = 0.0
+@export_range(0.0, 0.5, 0.01) var float_bob: float = 0.0
+@export_range(0.1, 10.0, 0.05) var float_bob_seconds: float = 1.0
 ## Nemico che va a terra: quanto ci mette a cadere, quanto a rialzarsi e
 ## quanto salta mentre cade (quota dell'altezza).
 @export_range(0.01, 2.0, 0.01) var fall_seconds: float = 0.2
