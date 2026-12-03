@@ -94,6 +94,12 @@ var _vortex_radius: float = 0.0
 var _vortex_color: Color = Color.WHITE
 # Trappole a terra. Ogni voce: [centro, raggio, colpo, secondi rimasti, tecnica, colore].
 var _traps: Array = []
+# Balzi in volo (Balzo fiammante): il colpo arriva quando il mostro atterra.
+# Ogni voce: [secondi di gioco all'atterraggio, centro, raggio, colpo, area che
+# resta a terra (come in _burns), colore].
+var _leaps: Array = []
+# L'elemento di ogni mostro (uno per slot): colora i lampi della Punizione.
+var _monster_types: Array[TypeData] = []
 
 
 func _ready() -> void:
@@ -105,6 +111,7 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
+	_update_leaps(sim_delta)
 	var k: int = 0
 	while k < _flashes.size():
 		_flashes[k][5] -= delta
@@ -158,6 +165,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if effect == PassiveData.Effect.FIRE_STEPS:
 		burn_seconds *= passive.multiplier
 	_burst_count += 1
+	# Momento eroico: la sua tecnica alla posizione giusta della raffica (la
+	# terza) fa più danno e ha l'area più grande.
+	if effect == PassiveData.Effect.HEROIC_MOMENT and _burst_count == passive.count:
+		damage_scale *= 1.0 + passive.bonus
+		size *= 1.0 + passive.area_bonus
+		if technique.shape == TechniqueData.Shape.CONE:
+			size = minf(size, 360.0)
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
@@ -185,6 +199,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
 	attack.bleed_seconds = technique.bleed_seconds
 	attack.terror_seconds = technique.terror_seconds
+	# Fiamma purificatrice: la sua bruciatura non scade più.
+	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
+		attack.burn_seconds = INF
 	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
 	# Fame: ancora più danno ai corrotti.
 	if effect == PassiveData.Effect.HUNGER:
@@ -217,6 +234,18 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
 				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
+		TechniqueData.Effect.LEAP_AND_BURN:
+			# Il mostro salta sul cerchio: colpo e fiamme quando atterra, cioè
+			# dopo il tempo che gli serve per arrivarci (la squadra lo muove
+			# alla stessa velocità, col tempo di gioco).
+			var flight: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			var ground: Array = [a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK]
+			_leaps.append([flight, a, size, attack, ground, technique.type.color])
+			# Passo ardente: la scia di fuoco lungo tutto il salto.
+			if effect == PassiveData.Effect.FIRE_STEPS:
+				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
+			if flight <= 0.0:
+				_update_leaps(0.0)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -323,14 +352,43 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		_burns.append([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK])
 
 
-## Da collegare al segnale techniques_ready della squadra.
+## Da collegare al segnale techniques_ready della squadra (e a
+## techniques_changed, quando l'evoluzione aggiunge una tecnica).
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
 	var seen: Array[MonsterData] = []
-	for owner_data: MonsterData in owners:
+	for k: int in owners.size():
+		var owner_data: MonsterData = owners[k]
 		if not seen.has(owner_data):
 			seen.append(owner_data)
+		var monster: int = owner_slots[k]
+		if monster >= _monster_types.size():
+			_monster_types.resize(monster + 1)
+		_monster_types[monster] = owner_data.primary_type
 	_monster_count = seen.size()
+
+
+## Da collegare al segnale burns_ended dell'orda. Punizione: quando una
+## bruciatura di un mostro che ha la passiva finisce (scaduta, o il nemico è
+## morto bruciando), il nemico e chi gli sta attorno prendono una quota della
+## sua vita massima. Il colpo non ha elemento (né debolezze né segno) e non
+## brucia: è del mostro che aveva messo la bruciatura.
+func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, _died: PackedByteArray, sources: PackedInt32Array) -> void:
+	var shown: int = 0
+	for k: int in positions.size():
+		var passive: PassiveData = _passive(sources[k])
+		if passive == null or passive.effect != PassiveData.Effect.PUNISHMENT:
+			continue
+		var blast: AttackInfo = AttackInfo.new(max_hps[k] * passive.bonus, null, false)
+		blast.leaves_mark = false
+		blast.can_react = false
+		blast.source = sources[k]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, blast)
+		if shown < MAX_REACTION_FLASHES:
+			shown += 1
+			var element: TypeData = _monster_types[sources[k]] if sources[k] < _monster_types.size() else null
+			var color: Color = element.color if element != null else Color.ORANGE
+			_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, REACTION_FLASH_SECONDS])
 
 
 ## Da collegare al segnale passives_changed della squadra: la passiva attiva
@@ -408,6 +466,21 @@ func _update_burns(sim_delta: float) -> void:
 			_burns.remove_at(k)
 		else:
 			k += 1
+
+
+# I balzi in volo: all'atterraggio il colpo sul cerchio, poi le fiamme a terra.
+func _update_leaps(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _leaps.size():
+		var leap: Array = _leaps[k]
+		leap[0] -= sim_delta
+		if leap[0] > 0.0:
+			k += 1
+			continue
+		_leaps.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
+		_burns.append(leap[4])
+		_flashes.append([TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], FLASH_SECONDS * 2.0])
 
 
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio

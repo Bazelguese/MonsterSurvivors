@@ -162,6 +162,7 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
 [connection signal="level_changed" from="MonsterLevels" to="Squad" method="on_monster_level_changed"]
 [connection signal="level_changed" from="MonsterLevels" to="Hud" method="on_monster_level_changed"]
 [connection signal="leveled_up" from="MonsterLevels" to="Squad" method="on_monster_leveled_up"]

@@ -46,9 +46,10 @@ signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, c
 signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int)
 ## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
-## morto mentre bruciava (1) o perché il tempo è scaduto (0). Servirà alla
-## passiva Punizione del furetto.
-signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray)
+## morto mentre bruciava (1) o perché il tempo è scaduto (0), e chi l'aveva
+## messa (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
+## Serve alla passiva Punizione del furetto.
+signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array)
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
 ## punti (inizio e fine di ogni salto) e l'elemento del colpo.
 signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
@@ -299,6 +300,7 @@ var _stunned_taken_bonus: float = 0.0
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
 var _burn_end_died: PackedByteArray = PackedByteArray()
+var _burn_end_sources: PackedInt32Array = PackedInt32Array()
 # Per trovare il gruppo più fitto: lo schermo è diviso in riquadri, e per
 # ognuno si contano i nemici e si sommano le loro posizioni.
 var _density_cols: int = 0
@@ -696,6 +698,7 @@ func _report_burn_end(i: int, died: bool) -> void:
 	_burn_end_positions.append(_pos[i])
 	_burn_end_max_hp.append(_kind_max_hp[_type[i]])
 	_burn_end_died.append(1 if died else 0)
+	_burn_end_sources.append(_burn_source[i])
 
 
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
@@ -1526,10 +1529,18 @@ func _update_enemies(sim_delta: float) -> void:
 	if damage > 0.0:
 		tamer_hit.emit(damage)
 	if not _burn_end_positions.is_empty():
-		burns_ended.emit(_burn_end_positions, _burn_end_max_hp, _burn_end_died)
-		_burn_end_positions.clear()
-		_burn_end_max_hp.clear()
-		_burn_end_died.clear()
+		# Si svuotano prima di mandarle: chi ascolta può colpire subito altri
+		# nemici che bruciano (Punizione), e quelle bruciature finite vanno
+		# nel frame dopo invece di perdersi.
+		var positions: PackedVector2Array = _burn_end_positions
+		var max_hps: PackedFloat32Array = _burn_end_max_hp
+		var died: PackedByteArray = _burn_end_died
+		var sources: PackedInt32Array = _burn_end_sources
+		_burn_end_positions = PackedVector2Array()
+		_burn_end_max_hp = PackedFloat32Array()
+		_burn_end_died = PackedByteArray()
+		_burn_end_sources = PackedInt32Array()
+		burns_ended.emit(positions, max_hps, died, sources)
 	if not _hit_positions.is_empty():
 		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
 		_hit_positions.clear()

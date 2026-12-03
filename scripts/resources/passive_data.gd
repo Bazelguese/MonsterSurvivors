@@ -46,7 +46,20 @@ extends Resource
 ## col segno della Corruzione (oltre al danno in più che prendono già).
 ## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
 ## ai nemici terrorizzati.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL }
+## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
+## FIERY_MOMENTUM: Impeto ardente (furetto). Dopo una sua tecnica che scatta o
+## che colpisce con il suo elemento, il prossimo attacco base ha +bonus di danno
+## e +reach_bonus di portata.
+## ETERNAL_BURN: Fiamma purificatrice (furetto). La bruciatura dei suoi colpi
+## non scade più: i nemici bruciano fino alla morte.
+## HEROIC_MOMENT: Momento eroico (furetto). Se la sua tecnica è la count-esima
+## della raffica uscita dalla coda del Focus (3 = la terza), fa +bonus di danno
+## e la sua area è +area_bonus più grande.
+## PUNISHMENT: Punizione (furetto). Quando una sua bruciatura finisce su un
+## nemico (scaduta, o il nemico muore mentre brucia), il nemico e chi gli sta
+## entro radius prendono bonus della sua vita massima come danno (0.1 = 10%).
+## La parte degli élite (5%) arriverà con gli élite (fase 3).
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -77,3 +90,7 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var slow_seconds: float = 0.0
 ## Quanto più lunga diventa una ricarica (0.5 = +50%).
 @export var cooldown_increase: float = 0.0
+## Portata in più, come quota (0.3 = +30%).
+@export var reach_bonus: float = 0.0
+## Area in più, come quota (0.3 = +30%): raggio, larghezza o apertura.
+@export var area_bonus: float = 0.0

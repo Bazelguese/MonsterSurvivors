@@ -158,6 +158,7 @@ var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi ch
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
 var _battery: PackedInt32Array = PackedInt32Array()  # carica della batteria (attacchi lanciati)
+var _momentum: PackedByteArray = PackedByteArray()  # Impeto ardente: 1 = il prossimo attacco base è potenziato
 var _level: PackedInt32Array = PackedInt32Array()  # livello del mostro (1 = il primo)
 # Crescita data dalle carte statistica: una voce per mostro e statistica
 # (indice mostro * 6 + statistica), 0.1 = +10%. Si somma alla crescita per livello.
@@ -196,6 +197,11 @@ var _hold_position: PackedVector2Array = PackedVector2Array()
 var _dashing: PackedByteArray = PackedByteArray()
 var _dash_target: PackedVector2Array = PackedVector2Array()
 var _dash_speed: PackedFloat32Array = PackedFloat32Array()
+# Balzi (LEAP_AND_BURN): da dove è partito e quanto in alto arriva (0 = scatto
+# a terra), e di quanto è sollevato adesso lo sprite.
+var _leap_from: PackedVector2Array = PackedVector2Array()
+var _leap_height: PackedFloat32Array = PackedFloat32Array()
+var _leap_lift: PackedFloat32Array = PackedFloat32Array()
 # Potenziamenti a tempo delle tecniche STAT_BOOST. Ogni voce: [mostro, slot
 # della tecnica, statistica, moltiplicatore, secondi di gioco rimasti].
 var _boosts: Array = []
@@ -246,6 +252,7 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	_passives[monster] = passive
 	_passive_timer[monster] = 0.0
 	_spike_count[monster] = 0
+	_momentum[monster] = 0
 	# Voltaggio elevato tolto con la batteria piena: si svuota.
 	var data: MonsterData = monsters[monster]
 	if _has_effect(old, PassiveData.Effect.HIGH_VOLTAGE) and not _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
@@ -296,6 +303,8 @@ func _setup() -> void:
 	_trail_anchor.fill(Vector2(INF, INF))
 	_battery.resize(count)
 	_battery.fill(0)
+	_momentum.resize(count)
+	_momentum.fill(0)
 	_level.resize(count)
 	_level.fill(1)
 	_card_growth.resize(count * MonsterData.STAT_NAMES.size())
@@ -314,6 +323,11 @@ func _setup() -> void:
 	_dashing.resize(count)
 	_dash_target.resize(count)
 	_dash_speed.resize(count)
+	_leap_from.resize(count)
+	_leap_height.resize(count)
+	_leap_height.fill(0.0)
+	_leap_lift.resize(count)
+	_leap_lift.fill(0.0)
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
@@ -363,9 +377,16 @@ func _process(delta: float) -> void:
 			if _dashing[i] == 1:
 				# Scatto: percorre la linea fino in fondo, poi torna libero.
 				_hold_position[i] = _hold_position[i].move_toward(_dash_target[i], _dash_speed[i] * sim_delta)
+				if _leap_height[i] > 0.0:
+					# Balzo: lo sprite sale e scende ad arco lungo la strada.
+					var total: float = _leap_from[i].distance_to(_dash_target[i])
+					var done: float = 1.0 - _hold_position[i].distance_to(_dash_target[i]) / total if total > 0.0 else 1.0
+					_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * _leap_height[i]
 				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
 					_dashing[i] = 0
 					_held[i] = 0
+					_leap_height[i] = 0.0
+					_leap_lift[i] = 0.0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
 		else:
@@ -783,6 +804,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if _attack_timer[i] > 0.0 or horde == null or _hits_left[i] > 0:
 		return
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
+	# Impeto ardente: dopo una sua tecnica, questo attacco arriva più lontano.
+	var momentum: PassiveData = _passive_with(i, PassiveData.Effect.FIERY_MOMENTUM) if _momentum[i] == 1 else null
+	if momentum != null:
+		reach *= 1.0 + momentum.reach_bonus
 	var area: float = _stat_multiplier(i, MonsterData.Stat.AREA)
 	var attack_range: float = data.base_attack_range * reach
 	var shot_range: float = projectile_config.attack_range * reach
@@ -843,6 +868,8 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		_pop_left[i] = anim_config.attack_pop_seconds
 	if fired and data.battery_sparks > 0:
 		_charge_battery(i, data)
+	if fired:
+		_momentum[i] = 0
 
 
 # BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
@@ -986,7 +1013,7 @@ func _update_spiked_shell(i: int, data: MonsterData, origin: Vector2, sim_delta:
 # Il danno di un colpo che vola verso target. Mira lontana: più danno quanto
 # più il bersaglio è lontano, tutto il bonus a full_range.
 func _shot_damage(i: int, origin: Vector2, target: Vector2, full_range: float) -> float:
-	var damage: float = _base_damage(i)
+	var damage: float = _base_damage(i) * _momentum_scale(i)
 	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
 	if far != null and full_range > 0.0:
 		damage *= 1.0 + far.bonus * minf(origin.distance_to(target) / full_range, 1.0)
@@ -1020,7 +1047,7 @@ func _nearest_enemies(point: Vector2, max_distance: float, count: int) -> Packed
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
 # brucia, fa sanguinare o terrorizza se i dati del mostro lo dicono.
 func _base_attack(i: int, data: MonsterData) -> AttackInfo:
-	var attack: AttackInfo = AttackInfo.new(_base_damage(i), data.primary_type, false)
+	var attack: AttackInfo = AttackInfo.new(_base_damage(i) * _momentum_scale(i), data.primary_type, false)
 	attack.source = i
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
@@ -1090,6 +1117,11 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	match technique.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			_start_dash(monster, b, technique.dash_speed)
+		TechniqueData.Effect.LEAP_AND_BURN:
+			# Salta sul centro del cerchio mirato, ad arco.
+			_start_dash(monster, a, technique.dash_speed)
+			_leap_from[monster] = origin
+			_leap_height[monster] = technique.leap_height
 		TechniqueData.Effect.DASH_TO_TAMER:
 			# Atterra vicino al domatore, dalla parte in cui è il mostro.
 			var side: Vector2 = origin - _tamer_pos
@@ -1116,9 +1148,26 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		cooldown_scale = 1.0 + voltage.cooldown_increase
 		technique_empowered.emit(slot, 1.0 + voltage.bonus)
 	_start_cooldown(slot, cooldown_scale)
+	# Impeto ardente: una tecnica che scatta, o che colpisce con il suo
+	# elemento, potenzia il prossimo attacco base.
+	if _passive_with(monster, PassiveData.Effect.FIERY_MOMENTUM) != null and (_moves_monster(technique) or (technique.damage > 0.0 and technique.type == monsters[monster].primary_type)):
+		_momentum[monster] = 1
 	if anim_config != null:
 		_pop_left[monster] = anim_config.attack_pop_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
+
+
+# Se la tecnica sposta il mostro (scatti e balzi).
+static func _moves_monster(technique: TechniqueData) -> bool:
+	return technique.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN]
+
+
+# Impeto ardente: quanto vale il prossimo attacco base del mostro i (1 = normale).
+func _momentum_scale(i: int) -> float:
+	if _momentum[i] == 0:
+		return 1.0
+	var momentum: PassiveData = _passive_with(i, PassiveData.Effect.FIERY_MOMENTUM)
+	return 1.0 + momentum.bonus if momentum != null else 1.0
 
 
 # Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a
@@ -1462,7 +1511,7 @@ func _animate(i: int, data: MonsterData, moved: float, sim_delta: float) -> void
 	var tall: float = 1.0 + breath + hop * anim_config.hop_stretch + pop
 	var wide: float = 1.0 - breath * 0.5 - hop * anim_config.hop_stretch * 0.5 + pop
 	sprite.scale = Vector3(wide, tall, 1.0)
-	sprite.position.y = hop * anim_config.hop_height * _sprite_size(i) / data.radius
+	sprite.position.y = hop * anim_config.hop_height * _sprite_size(i) / data.radius + _leap_lift[i] / data.radius
 
 
 # Sfera del colore del primo tipo (si vede solo se manca lo sprite), anello del

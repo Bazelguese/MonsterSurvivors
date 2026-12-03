@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/frustata_di_coda.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/balzo_fiammante.tres" id="tech_4"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -39,11 +41,15 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 script = ExtResource("3")
 display_name = "Impeto ardente"
 description = "Dopo uno scatto o il colpo diretto di una sua tecnica, la prossima stoccata ha più danno e portata."
+effect = 17
+bonus = 0.5
+reach_bonus = 0.5
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Fiamma purificatrice"
 description = "La bruciatura non svanisce più: i nemici bruciano fino alla morte."
+effect = 18
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -51,7 +57,7 @@ display_name = "Mascardo"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 5
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 1
 evolution_level = 5
@@ -60,11 +66,18 @@ evolution_level = 5
 script = ExtResource("3")
 display_name = "Momento eroico"
 description = "Se la sua tecnica è la terza della raffica nel Focus, fa più danno e più area."
+effect = 19
+bonus = 0.5
+count = 3
+area_bonus = 0.4
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Punizione"
 description = "Quando la bruciatura finisce o il nemico muore bruciando, esplode: 10% della sua vita massima (5% sugli élite) a lui e a chi gli sta attorno."
+effect = 20
+bonus = 0.1
+radius = 2.5
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -72,7 +85,7 @@ display_name = "Fioretto"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 5
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 2
 evolution_count = 1

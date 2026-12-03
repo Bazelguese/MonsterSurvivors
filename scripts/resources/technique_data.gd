@@ -31,7 +31,10 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
 ## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
 ## duration secondi; al massimo max_active a terra (Tagliola).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP }
+## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
+## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
+## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -88,6 +91,9 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export_group("Effetti delle linee")
 ## DASH_TO_TAMER: a che distanza dal domatore atterra il mostro.
 @export var dash_land_distance: float = 0.0
+## LEAP_AND_BURN: quanto in alto arriva il mostro a metà del salto, in unità
+## (solo da vedere).
+@export var leap_height: float = 0.0
 ## STAT_BOOST: quale statistica del mostro cresce e di quanto (3 = il triplo),
 ## per duration secondi di gioco.
 @export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED

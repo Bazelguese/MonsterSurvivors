@@ -150,3 +150,4 @@ horde = NodePath("../Horde")
 [connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
 [connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]

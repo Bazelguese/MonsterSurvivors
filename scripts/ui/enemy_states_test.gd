@@ -551,7 +551,7 @@ func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array,
 	_hit_amounts.append_array(amounts)
 
 
-func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray) -> void:
+func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, _sources: PackedInt32Array) -> void:
 	for k: int in positions.size():
 		_burn_ends += 1
 		_burn_end_times.append(_step_time)

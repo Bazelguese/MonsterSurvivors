@@ -79,3 +79,4 @@ horde = NodePath("../Horde")
 [connection signal="focus_changed" from="TimeSystem" to="CombatSystem" method="on_focus_changed"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]

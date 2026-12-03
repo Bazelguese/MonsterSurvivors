@@ -159,6 +159,7 @@ time_system = NodePath("../TimeSystem")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
 [connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="HitEffects" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
