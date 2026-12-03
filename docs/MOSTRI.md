@@ -92,9 +92,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 
 ---
 
-## 2. Acqua — Medusa-ciclope: Gocciolo, Efirella, Ciclomeda (fatta)
+## 2. Acqua — Medusa-ciclope: Gocciolo, Efirella, Ciclomeda (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre).
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre). Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -102,20 +102,24 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Elementi | **Solo Acqua**, in tutti e tre gli stadi: niente secondo elemento (Davide, 2026-12-02) |
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
-| Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco e **rallenta** chi è vicino. L'attacco base rallenta e basta: la paralisi viene solo dalle tecniche (Davide, 2026-12-02). Nel codice: il colpo ad area del Golem più il rallentamento |
-| Tecnica 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e paralizza (stordisce) i nemici in un cono davanti a lei. Nel codice: lo stordimento della Nebbia |
-| Tecnica 2 (stadio 1) | **Bolla sul domatore** (Acqua): avvolge il domatore in una bolla d'acqua che blocca il danno per qualche secondo. Nel codice: lo scudo della Corteccia |
-| Tecnica 3 (stadio 2) | **Gorgo** (Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara lo Sguardo paralizzante. Nel codice: il Gorgo del Kappa |
-| Tecnica 4 (stadio 3) | **Diluvio** (nome provvisorio, Acqua, dai tentacoli d'acqua): pioggia su un'area grande, poco danno, lascia il segno d'Acqua su tutti i nemici (prepara le reazioni della squadra) e cura il domatore **solo se lui è dentro l'area**: si sceglie se farla cadere attorno a sé, per curarsi, o lontano sui nemici. Durata e cura segnaposto. Si mira |
+| Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco. **Solo danno**: non rallenta più, perché gli stati li danno solo le tecniche (Davide, 2026-12-03) |
+| Meccanica | **La medusa immortale** (Davide, 2026-12-03; come la medusa vera che, ferita, torna polipo e ricresce). Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva. Poi ricresce **rifacendo le sue condizioni di evoluzione, ma più in fretta** (quanto, segnaposto). Può salvarlo di nuovo **solo dopo essere tornata allo stadio 3** |
+| Stato | Le sue **tecniche** lasciano il **rallentato**, lo stato dell'Acqua (`DESIGN.md`, Stati). Lo Sguardo stordisce: lo stordito è uno stato delle mosse di controllo, di qualunque elemento |
+| Firma 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e stordisce i nemici in un cono davanti a lei. **Più è cresciuta, più è forte** (cono più grande e stordimento più lungo agli stadi 2 e 3; numeri segnaposto) |
+| Firma 2 (stadio 2) | **Gorgo** (Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara lo Sguardo. **Più forte allo stadio 3.** Quando torna polipo lo perde, finché non torna allo stadio 2 |
+| Parti del corpo | Occhio (tutti gli stadi); tentacoli (piccoli al polipo, d'acqua che scorre allo stadio 3) |
+| Mosse che può imparare | Dal **catalogo dell'Acqua** (gesti dell'Acqua adatti alla guardiana): protezione del domatore (la **Bolla sul domatore** di prima), pioggia (il **Diluvio** di prima), onda attorno a sé, cono, linea lunga. Dal **catalogo del corpo**: occhi, tentacoli. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
 | Passiva stadio 1 | **Veleno urticante**: i nemici paralizzati (storditi) prendono +X% di danno da tutta la squadra (X segnaposto) |
 | Passiva stadio 1 | **Occhio vigile**: più nemici ci sono vicino al domatore, più spesso pulsa (Velocità d'attacco della Pulsazione) |
 | Passiva stadio 2 | **Fare materno**: quando il domatore prende danno, la medusa scatta verso il nemico che l'ha colpito e ferisce chi incontra lungo la strada. Al massimo una volta ogni X secondi (per esempio 6, segnaposto) |
 | Passiva stadio 2 | **Gemmazione**: ogni X secondi (per esempio 8, segnaposto) lascia a terra una piccola sfera che pulsa e rallenta i nemici vicini; quando finisce scoppia e li paralizza, una volta sola. Serve codice nuovo |
 | Passiva stadio 3 | **Acqua viva**: il domatore guarisce un poco per ogni nemico paralizzato dalla medusa (quanto, segnaposto) |
-| Passiva stadio 3 | **Padrona dell'acqua**: il segno d'Acqua che lascia sui nemici dura il doppio; la squadra ha più tempo per le reazioni |
+| Passiva stadio 3 | **Abbraccio** (al posto di Padrona dell'acqua; Davide, 2026-12-03): quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessun nemico può colpirlo (durata segnaposto) |
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 3 · Velocità di movimento 2 |
 | Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
+
+*Nel gioco la medusa ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 
