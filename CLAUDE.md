@@ -57,7 +57,7 @@ Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finch
 ```
 data/          file .tres (monsters/, techniques/, types/, waves/, vfx/)
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/
@@ -68,7 +68,7 @@ art/
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
   vfx/         fogli di fotogrammi degli effetti, in pixel art: li scrive il forno, non si ritoccano a mano
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py e vfx_lines.py)
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py, vfx_lines.py e vfx_volume.py)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
@@ -87,6 +87,8 @@ docs/
 ## Grafica nel prototipo
 
 **Effetti di colpi e tecniche (dal 2026-12-03):** pixel art fatta dal codice, sul modello di pixelfx indicato da Davide. Ogni effetto è una piccola simulazione scritta in `tools/vfx_bake.py` (il "forno"), che la disegna a bassa risoluzione e salva i fotogrammi in `art/vfx/` e i dati in `data/vfx/`. Il gioco (`AttackEffects`) li riproduce e li colora con la scala dell'elemento (`data/config/vfx_ramps.tres`). Gli strumenti di disegno sono in `tools/vfx_core.py`, gli effetti delle 8 linee di mostri in `tools/vfx_lines.py`; nel gioco questi ultimi stanno nella "libreria" di `data/config/attack_effects.tres` e si scelgono dai dati (`vfx_sheet` di una tecnica, `base_attack_vfx_sheet` di un mostro). Si guardano tutti in `scenes/tests/test_vfx.tscn`. Per cambiare o aggiungere un effetto si modifica il forno e si rilancia `python3 tools/vfx_bake.py --preview <cartella>`, guardando le anteprime prima di dire che va bene.
+
+**Effetti a volume vero (dal 2026-12-03, deciso da Davide: il gioco è in 2.5D):** gli effetti si stanno rifacendo perché occupino davvero lo spazio. Un effetto a volume (`VfxVolume`, in `data/vfx/volumes/`) ha tre parti: un foglio steso a terra, un foglio in piedi rivolto alla camera e un elenco di cose che volano (scintille, sassi, fuoco, fumo), mosse una per una dal sistema `VolumeEffects` con altezza, rimbalzo e ombra. Si scrivono in `tools/vfx_volume.py`. `AttackEffects` passa al sistema a volume gli effetti già convertiti (campi `*_volume` in `data/config/attack_effects.tres`: vuoto = torna il foglio piatto). Convertiti finora: scoppio, colpo a terra, colpo a segno, polvere dei passi, caduta, nemico eliminato; più sasso lanciato e fulmine, solo nella scena di prova `scenes/tests/test_vfx3d.tscn` (camera che gira, solo per le prove). Gli altri sono ancora fogli piatti.
 
 **Atmosfera (dal 2026-12-03):** stile HD-2D alla Octopath Traveler. Un filtro sullo schermo (`scenes/hd2d_filter.tscn`, numeri in `data/config/hd2d.tres`) dà sfocatura a modellino, bagliore, colori caldi e angoli scuri; in Focus la scena si scurisce attorno al mostro scelto. Scintillii in `scenes/sparkles.tscn`. L'interfaccia del Focus usa gli ornamenti di `scripts/ui/ornate_ui.gd` (blu notte, fili dorati, rombi).
 

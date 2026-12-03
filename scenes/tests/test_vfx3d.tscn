@@ -62,3 +62,4 @@ offset_bottom = 110.0
 theme_override_font_sizes/font_size = 20
 
 [connection signal="volume_requested" from="VolumeGallery" to="VolumeEffects" method="play"]
+[connection signal="facing_changed" from="OrbitCamera" to="VolumeEffects" method="on_camera_facing_changed"]

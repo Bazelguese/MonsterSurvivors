@@ -14,6 +14,8 @@ extends Resource
 @export_group("Memoria")
 ## Quante cose che volano possono esistere insieme, in tutto.
 @export var particle_pool: int = 0
+## Quanti effetti a volume possono essere in corso insieme: oltre, i nuovi si perdono.
+@export var effect_pool: int = 0
 ## Quante parti a terra o in piedi dello stesso foglio possono esistere insieme.
 @export var layer_pool: int = 0
 

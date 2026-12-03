@@ -1307,3 +1307,14 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Non verificato: fps sul PC di Davide. Il filtro legge lo schermo una trentina di volte per pixel: va ricontrollato il test dei 300 nemici (`test_gate`); se pesa, in `hd2d.tres` si abbassano sfocatura e bagliore o si spegne.
 - Aperto: lo sfondo (griglia blu) resta quello segnaposto, è dell'arte della fase 3; le caselle in basso hanno ancora la veste di prima.
 - Unito con `main` (le 8 linee: ruota e cut-in con stadi e nomi lunghi, nuova HUD per mostro, lancio diretto già tolto anche lì). Ruota e cut-in presi da `main` e rivestiti in stile Octopath; i cut-in usano sprite e nome dello stadio. I nomi lunghi delle tecniche rimpiccioliscono nel riquadro e nel cut-in. Filtro HD-2D e scintillii aggiunti anche alle scene di prova nuove. Nessun errore in `main` e nelle 47 scene di prova; immagini vere di ruota, mira, cut-in e raffica con i mostri nuovi.
+
+## 2026-12-03 — Effetti a volume: i primi nel gioco
+
+- Davide ha visto il prototipo e lo ha approvato ("mi piace tantissimo"). Passo 3 del piano, primo gruppo, e inizio del passo 4.
+- Nel frattempo la camera è stata decisa (altra chat): non ruota mai in orizzontale, in Focus si avvicina e si abbassa, e dice a tutti l'inclinazione col segnale `tilt_changed`. `VolumeEffects` ora segue quel segnale invece di leggere la camera; la camera che gira resta solo nella scena di prova (`OrbitCamera`, con un segnale suo).
+- Convertiti a volume gli effetti più frequenti: colpo a terra (`slam3d`), colpo a segno (`hit3d`, tenuto leggero: 9 cose che volano), polvere dei passi (`dust3d`), caduta (`thud3d`), nemico eliminato (`poof3d`). Con lo scoppio del prototipo (`blast3d`) sono sei.
+- Nel gioco: `AttackEffects` ha sei campi nuovi in `data/config/attack_effects.tres` (`slam_volume`, `blast_volume`, `hit_volume`, `dust_volume`, `thud_volume`, `poof_volume`). Se un campo è pieno, quell'effetto non usa più il foglio piatto: viene chiesto al sistema a volume col segnale `volume_requested`. Svuotando il campo torna il foglio di prima.
+- `VolumeEffects` aggiunto a `main` e a tutte le 40 scene di prova che hanno gli effetti (`scenes/volume_effects.tscn`), collegato a Tempo e camera. Pool portato a 2000 cose che volano.
+- Verificato: nessun errore di script in `main`, `test_vfx3d`, `test_sprites`, `test_gate`, `test_vfx`, `test_knockdown`; un filmato di `test_sprites` con gli effetti nuovi in partita.
+- Non verificato: fps sul PC di Davide. È il punto da controllare: ogni cosa che vola è mossa dal codice una per una. Prova da fare: `scenes/tests/test_gate.tscn`.
+- Restano piatti: gli effetti che durano (fiamme, gorgo, scudo, cura, esca, nebbia, spuntoni), ventate e getti (che però sono già stesi a terra) e i 26 delle linee di mostri.

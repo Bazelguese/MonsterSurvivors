@@ -344,6 +344,270 @@ class Thunder3D:
         return out
 
 
+# ---------------------------------------------------------------------------
+# Colpo a terra (attacco base a cerchio)
+# ---------------------------------------------------------------------------
+
+class SlamGround(Effect):
+    """Colpo a terra, la parte a terra: lampo, doppio anello che corre, crepe."""
+
+    SIZE = (112, 112)
+    ORIGIN = (56, 56)
+    SECONDS = 0.8
+    RADIUS = 2.2
+    FLAT = True
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        crack = 1.0 - min(max((t - 0.4) / 0.35, 0.0), 1.0)
+        state = np.random.RandomState(5)
+        for _ in range(8):
+            turn = state.uniform(0, math.tau)
+            length = reach * state.uniform(0.35, 0.7) * min(1.0, t / 0.08)
+            frame.line(0, 0, math.cos(turn) * length, math.sin(turn) * length, lambda u: 2 - int(u * 2), GREY, crack)
+        k = t / 0.4
+        if k < 1.0:
+            radius = reach * (0.2 + 0.85 * ease_out(k))
+            thick = max(1.0, 6.0 * (1.0 - k))
+            frame.ring(0, 0, radius, thick + 2, 3, MAIN, min(1.0, (1.0 - k) * 1.5), 1.0)
+            frame.ring(0, 0, radius, thick, 6 if k < 0.4 else 5, MAIN, min(1.0, (1.0 - k) * 1.8), 1.0)
+        if t < 0.05:
+            frame.disc(0, 0, reach * 0.4, 7, MAIN, 1.0, 1.0)
+            frame.glow(0, 0, reach * 1.2, 0.7)
+        frame.glow(0, 0, reach * 1.1, 0.3 * max(0.0, 1.0 - t / 0.4))
+
+
+class SlamBody(Effect):
+    """Colpo a terra, la parte in piedi: i raggi del primo istante."""
+
+    SIZE = (96, 80)
+    ORIGIN = (48, 60)
+    SECONDS = 0.15
+    RADIUS = 2.2
+
+    def draw(self, frame):
+        t = self.t
+        reach = self.RADIUS * PPU
+        if t < 0.04:
+            frame.disc(0, -3, reach * 0.3, 7, MAIN, 1.0, 0.8)
+            frame.glow(0, -3, reach * 0.9, 0.5)
+        else:
+            rays(frame, 0, -3, reach * 0.9 * (1.0 - (t - 0.04) / 0.11) + 4, 1.0 - (t - 0.04) / 0.11, 9, 9)
+
+
+class Slam3D:
+    """Colpo a terra: polvere che corre tutto attorno, sassolini e scintille che saltano."""
+
+    RADIUS = 2.2
+    GROUND = "slam3d_ground"
+    BODY = "slam3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(3)
+        out = Emitter()
+        reach = Slam3D.RADIUS * PPU
+        for k in range(22):
+            turn = math.tau * k / 22 + r.range(-0.1, 0.1)
+            speed = r.range(70, 110)
+            out.add(DUST, (math.cos(turn) * 5, 3, math.sin(turn) * 5), (math.cos(turn) * speed, 6, math.sin(turn) * speed), r.range(0.4, 0.7), r.range(3, 5), GREY)
+        for _ in range(26):
+            turn = around(r)
+            away = r.range(0, reach * 0.4)
+            lift = r.range(0.5, 1.5)
+            speed = r.range(90, 230)
+            out.add(GRIT, (math.cos(turn) * away, 1, math.sin(turn) * away), (math.cos(turn) * speed * math.cos(lift), speed * math.sin(lift), math.sin(turn) * speed * math.cos(lift)),
+                    r.range(0.4, 0.75), r.pick([1, 1, 2]), MAIN, step=r.pick([3, 4, 6]), shadow=True)
+        for _ in range(16):
+            turn = around(r)
+            lift = r.range(0.0, 1.1)
+            speed = r.range(90, 220)
+            out.add(SPARK, (0, 3, 0), (math.cos(turn) * speed * math.cos(lift), speed * math.sin(lift) * 0.6 + 50, math.sin(turn) * speed * math.cos(lift)), r.range(0.15, 0.35))
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Colpo che va a segno
+# ---------------------------------------------------------------------------
+
+class HitBody(Effect):
+    """Colpo a segno, la parte in piedi: la stella bianca di un attimo e l'anellino."""
+
+    SIZE = (48, 48)
+    ORIGIN = (24, 34)
+    SECONDS = 0.2
+    RADIUS = 1.0
+
+    def draw(self, frame):
+        t = self.t
+        cy = -9
+        k = t / 0.2
+        if k < 1.0:
+            frame.ring(0, cy, 4 + 9 * ease_out(k), max(1.0, 2.5 * (1.0 - k)), 6 if k < 0.4 else 4, MAIN, min(1.0, (1.0 - k) * 1.6), 1.0)
+        if t < 0.07:
+            arm = 11 if t < 0.035 else 7
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                frame.line(0, cy, dx * arm, cy + dy * arm, lambda u: 7 - int(u * 2.5), MAIN)
+            for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                frame.line(0, cy, dx * arm * 0.45, cy + dy * arm * 0.45, 6, MAIN)
+            frame.disc(0, cy, 3.4 if t < 0.035 else 2.2, 7, MAIN)
+            frame.glow(0, cy, 14.0, 0.7)
+        frame.glow(0, cy, 10.0, 0.3 * max(0.0, 1.0 - t / 0.2))
+
+
+class Hit3D:
+    """Colpo a segno: poche scintille che schizzano dal punto colpito e cadono. E' l'effetto piu' frequente: deve restare leggero."""
+
+    RADIUS = 1.0
+    GROUND = None
+    BODY = "hit3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(111)
+        out = Emitter()
+        for _ in range(7):
+            turn = around(r)
+            lift = r.range(-0.2, 1.2)
+            speed = r.range(90, 230)
+            out.add(SPARK, (0, 9, 0), (math.cos(turn) * speed * math.cos(lift), speed * math.sin(lift) * 0.85 + 40, math.sin(turn) * speed * math.cos(lift)), r.range(0.14, 0.3))
+        for _ in range(2):
+            out.add(EMBER, (r.range(-3, 3), 9 + r.range(-3, 3), r.range(-3, 3)), (r.range(-40, 40), r.range(10, 50), r.range(-40, 40)), r.range(0.2, 0.36), step=6, bounce=False)
+        return out
+
+
+# ---------------------------------------------------------------------------
+# Movimenti: polvere dei passi, caduta, nemico eliminato
+# ---------------------------------------------------------------------------
+
+class Dust3D:
+    """Passo: sbuffi di polvere bassi attorno ai piedi e due sassolini."""
+
+    RADIUS = 0.5
+    GROUND = None
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(301)
+        out = Emitter()
+        for k in range(6):
+            turn = math.tau * k / 6 + r.range(-0.3, 0.3)
+            speed = r.range(18, 46)
+            out.add(DUST, (math.cos(turn) * 2, 2, math.sin(turn) * 2), (math.cos(turn) * speed, r.range(4, 16), math.sin(turn) * speed), r.range(0.22, 0.38), r.range(1.8, 3.2), GREY)
+        for _ in range(3):
+            turn = around(r)
+            out.add(GRIT, (r.range(-3, 3), 1, r.range(-3, 3)), (math.cos(turn) * 30, r.range(30, 70), math.sin(turn) * 30), r.range(0.15, 0.3), 1, GREY, step=r.pick([4, 5, 6]))
+        return out
+
+
+class ThudGround(Effect):
+    """Caduta, la parte a terra: l'anello del tonfo."""
+
+    SIZE = (48, 48)
+    ORIGIN = (24, 24)
+    SECONDS = 0.3
+    RADIUS = 1.0
+    FLAT = True
+
+    def draw(self, frame):
+        k = self.t / 0.3
+        frame.ring(0, 0, 4 + 13 * ease_out(k), 2.0 * (1.0 - k) + 0.8, 4, GREY, min(1.0, (1.0 - k) * 1.6), 1.0)
+
+
+class ThudBody(Effect):
+    """Caduta, la parte in piedi: le stelline che girano sopra la testa di chi e' andato a terra."""
+
+    SIZE = (40, 40)
+    ORIGIN = (20, 34)
+    SECONDS = 1.1
+    FPS = 20
+    RADIUS = 1.0   # l'altezza del nemico
+    PREVIEW = "fire"
+
+    def draw(self, frame):
+        u = (self.t - 0.15) / 0.95
+        if not 0.0 < u < 1.0:
+            return
+        cy = -self.RADIUS * PPU * 0.78
+        fade = min(1.0, u * 6.0) * min(1.0, (1.0 - u) * 4.0)
+        stars = []
+        for n in range(3):
+            turn = math.tau * (u * 1.5 + n / 3.0)
+            stars.append((math.sin(turn), math.cos(turn) * 11.0, cy + math.sin(turn) * 3.5))
+        for depth, x, y in sorted(stars):
+            star(frame, x, y, 2 if depth > -0.2 else 1, 7 if depth > 0 else 5, MAIN, fade)
+            frame.glow(x, y, 4.0, 0.2 * fade)
+
+
+class Thud3D:
+    """Caduta: la polvere del tonfo corre a terra tutto attorno."""
+
+    RADIUS = 1.0
+    GROUND = "thud3d_ground"
+    BODY = "thud3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(302)
+        out = Emitter()
+        for k in range(10):
+            turn = math.tau * k / 10
+            out.add(DUST, (math.cos(turn) * 4, 2, math.sin(turn) * 4), (math.cos(turn) * r.range(40, 70), 4, math.sin(turn) * r.range(40, 70)), r.range(0.3, 0.5), r.range(2.5, 4), GREY)
+        return out
+
+
+class PoofBody(Effect):
+    """Nemico eliminato, la parte in piedi: il lampo, i raggi e l'anello nel punto dove stava."""
+
+    SIZE = (64, 64)
+    ORIGIN = (32, 46)
+    SECONDS = 0.3
+    RADIUS = 1.0   # l'altezza del nemico
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        cy = -self.RADIUS * PPU * 0.4
+        if t < 0.06:
+            frame.disc(0, cy, 8, 7, MAIN, 1.0, 0.9)
+            frame.glow(0, cy, 22.0, 0.8)
+        elif t < 0.16:
+            rays(frame, 0, cy, 16 * (1.0 - (t - 0.06) / 0.1) + 4, 1.0 - (t - 0.06) / 0.1, 5, 8)
+        k = t / 0.3
+        frame.ring(0, cy, 5 + 15 * ease_out(k), 2.5 * (1.0 - k) + 0.8, 6 if k < 0.4 else 4, MAIN, min(1.0, (1.0 - k) * 1.7), 1.0)
+        frame.glow(0, cy, 14.0, 0.3 * max(0.0, 1.0 - t / 0.3))
+
+
+class Poof3D:
+    """Nemico eliminato: sbuffi di fumo in ogni direzione, scintille del suo colore, stelline che salgono."""
+
+    RADIUS = 1.0
+    GROUND = None
+    BODY = "poof3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(303)
+        out = Emitter()
+        high = Poof3D.RADIUS * PPU * 0.4
+        for k in range(8):
+            turn = math.tau * k / 8 + r.range(-0.2, 0.2)
+            lift = r.range(-0.3, 0.9)
+            speed = r.range(45, 85)
+            out.add(SMOKE, (math.cos(turn) * 3, high, math.sin(turn) * 3), (math.cos(turn) * speed * math.cos(lift), speed * math.sin(lift) + 10, math.sin(turn) * speed * math.cos(lift)),
+                    r.range(0.3, 0.5), r.range(3.5, 5.5), GREY)
+        for _ in range(10):
+            turn = around(r)
+            lift = r.range(-0.2, 1.2)
+            speed = r.range(70, 190)
+            out.add(SPARK, (0, high, 0), (math.cos(turn) * speed * math.cos(lift), speed * math.sin(lift) + 30, math.sin(turn) * speed * math.cos(lift)), r.range(0.15, 0.35))
+        for _ in range(4):
+            out.add(STAR, (r.range(-8, 8), high + r.range(-4, 6), r.range(-8, 8)), (r.range(-8, 8), r.range(25, 55), r.range(-8, 8)), r.range(0.3, 0.5), 2, delay=r.range(0.05, 0.2), bounce=False)
+        return out
+
+
 VOLUME_SHEETS = {
     "blast3d_ground": BlastGround,
     "blast3d_body": BlastBody,
@@ -351,12 +615,23 @@ VOLUME_SHEETS = {
     "boulder3d_body": BoulderBody,
     "thunder3d_ground": ThunderGround,
     "thunder3d_body": ThunderBody,
+    "slam3d_ground": SlamGround,
+    "slam3d_body": SlamBody,
+    "hit3d_body": HitBody,
+    "thud3d_ground": ThudGround,
+    "thud3d_body": ThudBody,
+    "poof3d_body": PoofBody,
 }
 
 VOLUMES = {
     "blast3d": Blast3D,
     "boulder3d": Boulder3D,
     "thunder3d": Thunder3D,
+    "slam3d": Slam3D,
+    "hit3d": Hit3D,
+    "dust3d": Dust3D,
+    "thud3d": Thud3D,
+    "poof3d": Poof3D,
 }
 
 

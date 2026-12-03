@@ -20,6 +20,10 @@ extends Node3D
 ## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
 ## I fogli, nell'ordine in cui vengono preparati.
+## Un effetto rifatto a volume vero va disegnato dal sistema VolumeEffects:
+## da collegare al suo play.
+signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color)
+
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
@@ -57,6 +61,7 @@ var _nearer_per_unit: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Fantasma: la tecnica mirata e dove, e da quanto gira la ripetizione.
+var _volumes: Array[VfxVolume] = []
 var _ghost_technique: TechniqueData = null
 var _ghost_a: Vector2 = Vector2.ZERO
 var _ghost_b: Vector2 = Vector2.ZERO
@@ -68,6 +73,14 @@ func _ready() -> void:
 	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
 			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit,
 			config.dust, config.thud, config.poof]
+	# Gli effetti che hanno una versione a volume, al posto del loro foglio.
+	_volumes.resize(_sheets.size())
+	_volumes[Sheet.SLAM] = config.slam_volume
+	_volumes[Sheet.BLAST] = config.blast_volume
+	_volumes[Sheet.HIT] = config.hit_volume
+	_volumes[Sheet.DUST] = config.dust_volume
+	_volumes[Sheet.THUD] = config.thud_volume
+	_volumes[Sheet.POOF] = config.poof_volume
 	_sheets.append_array(config.library)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
@@ -478,6 +491,11 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura
 # quanto è disegnato. delay: parte dopo tanti secondi.
 func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
+	if sheet < _volumes.size() and _volumes[sheet] != null and seconds == 0.0 and not follow and delay == 0.0:
+		# Rifatto a volume vero: lo disegna il sistema VolumeEffects.
+		var volume: VfxVolume = _volumes[sheet]
+		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color)
+		return
 	var scale: float = maxf(radius / _sheets[sheet].radius, config.min_scale)
 	_spawn(sheet, center, Vector2.RIGHT, Vector2(scale, scale), color, seconds, follow, delay)
 

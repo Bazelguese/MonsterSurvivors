@@ -6,14 +6,20 @@
 [ext_resource type="Resource" path="res://data/vfx/volumes/blast3d.tres" id="4"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/boulder3d.tres" id="5"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/thunder3d.tres" id="6"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/slam3d.tres" id="v_slam3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/hit3d.tres" id="v_hit3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/dust3d.tres" id="v_dust3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/thud3d.tres" id="v_thud3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/poof3d.tres" id="v_poof3d"]
 
 [resource]
 script = ExtResource("1")
-volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6")])
+volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("v_slam3d"), ExtResource("v_hit3d"), ExtResource("v_dust3d"), ExtResource("v_thud3d"), ExtResource("v_poof3d")])
 ramps = ExtResource("3")
 brightness = 0.8
-particle_pool = 1500
-layer_pool = 24
+particle_pool = 2000
+effect_pool = 256
+layer_pool = 48
 gravity = 32.5
 spark_bounce = 0.35
 grit_bounce = 0.25

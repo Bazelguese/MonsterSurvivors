@@ -43,6 +43,9 @@ const PUFF_DRAG: float = 2.4
 const SMOKE_RISE: float = 1.0
 const DUST_RISE: float = 0.2
 const PUFF_PULL: float = 2.2
+## Quanto dura il fumo in cui finisce una palla di fuoco, in secondi di gioco.
+const SMOKE_SECONDS_MIN: float = 0.5
+const SMOKE_SECONDS_MAX: float = 0.85
 ## L'ombra di una cosa a terra: quanto è fitta, e il suo lato minimo in pixel.
 const SHADOW_DENSITY: float = 0.6
 const SHADOW_MIN_PIXELS: float = 2.0
@@ -51,6 +54,8 @@ const SHADOW_MIN_PIXELS: float = 2.0
 const MIN_TILT_SIN: float = 0.17
 
 @export var config: VolumeEffectsConfig
+## Per l'inclinazione di partenza della camera (poi arriva da tilt_changed).
+@export var camera_config: CameraConfig
 
 # I fogli di tutti gli effetti, ognuno col suo MultiMesh.
 var _sheets: Array[VfxSheet] = []
@@ -82,15 +87,22 @@ var _p_step: PackedInt32Array = PackedInt32Array()
 var _p_flags: PackedInt32Array = PackedInt32Array()
 var _p_delay: PackedFloat32Array = PackedFloat32Array()
 var _particles: int = 0
+# Per ogni effetto in corso, i secondi di gioco che gli restano.
+var _e_left: PackedFloat32Array = PackedFloat32Array()
+var _effects: int = 0
 
 var _particle_mesh: MultiMesh
 var _particle_buffer: PackedFloat32Array = PackedFloat32Array()
 var _shadow_mesh: MultiMesh
 var _shadow_buffer: PackedFloat32Array = PackedFloat32Array()
 var _sim_speed: float = 1.0
+# Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
+var _view: Basis = Basis.IDENTITY
 
 
 func _ready() -> void:
+	if camera_config != null:
+		on_camera_tilt_changed(camera_config.tilt_degrees)
 	for volume: VfxVolume in config.volumes:
 		for sheet: VfxSheet in [volume.ground, volume.body]:
 			if sheet != null and not _sheet_of.has(sheet):
@@ -110,6 +122,7 @@ func _ready() -> void:
 	_l_age.resize(_layer_capacity)
 	_l_duration.resize(_layer_capacity)
 	_l_row.resize(_layer_capacity)
+	_e_left.resize(config.effect_pool)
 	var pool: int = config.particle_pool
 	_p_kind.resize(pool)
 	_p_pos.resize(pool)
@@ -136,13 +149,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
-		return
 	var sim_delta: float = delta * _sim_speed
-	var view: Basis = camera.global_basis
-	_update_layers(sim_delta, view)
-	_update_particles(sim_delta, view)
+	var e: int = 0
+	while e < _effects:
+		_e_left[e] -= sim_delta
+		if _e_left[e] <= 0.0:
+			_effects -= 1
+			_e_left[e] = _e_left[_effects]
+		else:
+			e += 1
+	_update_layers(sim_delta, _view)
+	_update_particles(sim_delta, _view)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -150,12 +167,37 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
+## Da collegare al segnale tilt_changed della camera: la camera del gioco non
+## ruota, cambia solo inclinazione, e tutto resta rivolto verso di lei.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_view = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+
+
+## Solo per le scene di prova con una camera che gira (OrbitCamera): da che
+## parte guarda, tutta intera.
+func on_camera_facing_changed(facing: Basis) -> void:
+	_view = facing
+
+
+## Quanti effetti a volume sono in corso e quanti ce ne stanno al massimo
+## (per le scene di prova).
+func active_count() -> int:
+	return _effects
+
+
+func capacity() -> int:
+	return config.effect_pool
+
+
 ## Fa partire un effetto a volume nel punto "at" del terreno (x = X, y = Z del
 ## mondo), grande "size" unità (di solito il raggio dell'area colpita), con i
 ## colori dell'elemento più vicino a "color".
 func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
+	if _effects >= config.effect_pool:
+		return  # troppi insieme: questo si perde, non si crea niente di nuovo
 	var scale: float = size / volume.radius
 	var row: int = config.ramps.row_of(color)
+	var lasts: float = 0.0
 	for sheet: VfxSheet in [volume.ground, volume.body]:
 		if sheet != null and _sheet_of.has(sheet) and _layers < _layer_capacity:
 			var l: int = _layers
@@ -166,6 +208,7 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
 			_l_age[l] = 0.0
 			_l_duration[l] = sheet.seconds()
 			_l_row[l] = row
+			lasts = maxf(lasts, sheet.seconds())
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
 	for k: int in volume.kinds.size():
 		if _particles >= config.particle_pool:
@@ -183,12 +226,17 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]
 		_p_delay[i] = volume.delays[k]
+		# Una palla di fuoco che diventa fumo dura ancora un po' (vedi _update_particles).
+		lasts = maxf(lasts, volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
+	_e_left[_effects] = lasts
+	_effects += 1
 
 
 ## Toglie subito tutto quello che è in corso (serve alla galleria di prova).
 func clear() -> void:
 	_layers = 0
 	_particles = 0
+	_effects = 0
 
 
 func _new_multimesh(material: ShaderMaterial, count: int, colors: bool) -> MultiMesh:
@@ -297,7 +345,7 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 				# La palla di fuoco finisce in fumo: resta lì e cambia natura.
 				kind = Kind.SMOKE
 				_p_kind[i] = kind
-				life = randf_range(0.5, 0.85)
+				life = randf_range(SMOKE_SECONDS_MIN, SMOKE_SECONDS_MAX)
 				_p_max[i] = life
 				_p_size[i] *= randf_range(0.6, 0.85)
 				_p_vel[i] = Vector3(_p_vel[i].x * 0.4, _p_vel[i].y * 0.5 + SMOKE_RISE * 0.5, _p_vel[i].z * 0.4)

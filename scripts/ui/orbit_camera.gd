@@ -5,6 +5,9 @@ extends Camera3D
 ## Q ed E la avvicinano e allontanano. Con "auto" gira da sola.
 ## Non è la camera del gioco (quella è CameraRig e non ruota).
 
+## Da che parte guarda adesso: per chi deve restarle rivolto (effetti a volume).
+signal facing_changed(facing: Basis)
+
 ## Il punto del terreno che guarda.
 @export var target: Vector3 = Vector3.ZERO
 ## Inclinazione verso il basso (90 = a piombo) e i suoi limiti.
@@ -52,3 +55,4 @@ func _place() -> void:
 	var turn: float = deg_to_rad(turn_degrees)
 	var offset: Vector3 = Vector3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * distance
 	look_at_from_position(target + offset, target, Vector3.UP)
+	facing_changed.emit(global_basis)

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
@@ -70,6 +71,8 @@ time_system = NodePath("../TimeSystem")
 wheel = NodePath("../TechniqueWheel")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
 
 [node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
 ghost = true
@@ -202,3 +205,6 @@ ghost = true
 [connection signal="spotlight_changed" from="TechniqueWheel" to="Sparkles" method="on_spotlight_changed"]
 [connection signal="monster_positions_changed" from="Squad" to="Sparkles" method="on_monster_positions_changed"]
 [connection signal="technique_launched" from="Squad" to="Sparkles" method="on_technique_launched"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="VolumeEffects" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
