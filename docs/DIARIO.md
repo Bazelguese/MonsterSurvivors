@@ -951,3 +951,14 @@ Decisioni di Davide per la fase 2:
 - Non verificato: fps sul PC di Davide; il triangolo dei deboli in un'immagine vera (nella prova nessun nemico debole era dentro l'area); il mouse sulla ruota (provato chiamando la ruota direttamente, perché qui il mouse finto non arriva).
 - Aperto: tutti i numeri sono da provare giocando (angoli, distanze, durata dei cut-in). L'HUD in basso mostra ancora i tasti 1-6 del lancio diretto, che il design ha tolto.
 - Unito con `main` (movimenti più vivi, polvere): conflitti solo di righe aggiunte in fondo, tenute tutte. La piega degli sprite dei mostri ora usa l'inclinazione attuale della camera, non quella fissa. Ricontrollate tutte le scene e le immagini di camera, cut-in e raffica.
+
+## 2026-12-03 — Focus in veste Octopath, via il lancio diretto
+
+- Chiesto da Davide: togliere i tasti 1-6 dalle caselle in basso; tenere l'animo di Persona ma con lo stile di Octopath Traveler (luci, pathos, scintillii, evidenziazione). Scelte sue: tolto anche il lancio diretto (come nel design), filtro sempre attivo e più forte in Focus, nessun carattere nuovo.
+- Lancio diretto: tolti il segnale della mira, la funzione della squadra, i collegamenti, la riga dell'overlay e la scena `test_direct_cast`. Le caselle mostrano solo mostro, tecnica e stato. Il registro di playtest conta solo i lanci dalla coda.
+- Filtro HD-2D (`scripts/ui/hd2d_filter.gd`, `shaders/hd2d_filter.gdshader`, `data/config/hd2d.tres`): sta sotto l'interfaccia e ridisegna il mondo con sfocatura a modellino, bagliore, colori caldi e angoli scuri. In Focus: più forte, fascia nitida sul mostro, pozza di luce calda attorno a lui (grande quanto la gittata mentre si mira), fuori più scuro e spento. Fatto a mano, così funziona anche con il motore "Compatibility" del progetto.
+- Scintillii (`scripts/ui/sparkles.gd`, `data/config/sparkles.tres`): pulviscolo luminoso attorno al mostro in Focus, lampo con raggi dove cade ogni tecnica. Sopra i nemici deboli una stella dorata che brilla al posto del triangolo.
+- Veste Octopath (`scripts/ui/ornate_ui.gd`): pannelli blu notte, fili dorati, rombi, ombre morbide. Ruota, riquadro della mira e cut-in la usano. Il cut-in ora è una fascia orizzontale che si apre, con raggi di luce e alone dietro il mostro, scintille e nome tra fili dorati; ritmo e tempi uguali a prima.
+- Verificato da riga di comando: nessun errore di script in `main` e nelle 31 scene di prova. Con immagini vere in `test_elements`: Focus con pozza di luce e pulviscolo, mira con stelle sui deboli e riquadro ornato, cut-in di Golem e Salamandra, lampo della raffica. Video nuovo.
+- Non verificato: fps sul PC di Davide. Il filtro legge lo schermo una trentina di volte per pixel: va ricontrollato il test dei 300 nemici (`test_gate`); se pesa, in `hd2d.tres` si abbassano sfocatura e bagliore o si spegne.
+- Aperto: lo sfondo (griglia blu) resta quello segnaposto, è dell'arte della fase 3; le caselle in basso hanno ancora la veste di prima.

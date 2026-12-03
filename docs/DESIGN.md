@@ -257,13 +257,14 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
 
-**Presentazione alla Persona** (deciso da Davide il 2026-12-03, perché il Focus era noioso da guardare):
+**Presentazione alla Persona** (deciso da Davide il 2026-12-03, perché il Focus era noioso da guardare). Lo stesso giorno Davide ha chiesto di tenere l'animo di Persona (il ritmo) ma con la veste di Octopath Traveler, più adatta a un gioco 2D/3D: luci, sfocatura, scintillii, ornamenti dorati.
 
 - **Camera:** aprendo il Focus la camera si avvicina e si abbassa sul mostro scelto nella ruota (da 55° a 38°, da 18,5 a 11 unità), con il mostro a sinistra e la ruota sul lato destro dello schermo. Cambiando mostro la camera scivola sull'altro. Mentre si mira, la camera si allontana quanto basta per far vedere tutta la gittata. I passaggi vanno a tempo reale.
-- **Anteprima:** area nel colore dell'elemento con bordo spesso che pulsa; per i cerchi, una linea tratteggiata dal mostro all'area; dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente; i nemici dentro lampeggiano, con un triangolo giallo sopra quelli che andrebbero a terra e un segno grigio sopra quelli che resistono; accanto al mostro un riquadro con nome, mostro, elemento, danno, ricarica e il conteggio.
-- **Chiusura:** se in coda c'è qualcosa, il gioco si ferma e passano i cut-in, uno per tecnica in coda: una fascia diagonale nel colore dell'elemento con il mostro in grande e il nome della tecnica (circa 0,5 s l'uno). Spazio o clic li saltano.
-- **Raffica:** poi il tempo torna normale, la camera si allarga per inquadrare tutte le aree della coda, le tecniche partono in catena e, dopo l'ultima, la camera torna alla vista classica. Finché la raffica non è finita il Focus non si riapre.
-- Numeri segnaposto in `data/config/camera.tres`, `data/config/focus_cut_in.tres` e `data/config/time.tres`.
+- **Atmosfera HD-2D (sempre):** un filtro sullo schermo dà sfocatura a modellino in alto e in basso, bagliore sulle cose luminose, colori caldi e angoli scuri. In Focus si fa più forte: la scena si scurisce e perde colore attorno al mostro scelto, che resta in una pozza di luce calda con un pulviscolo luminoso che sale. Si spegne da `data/config/hd2d.tres`.
+- **Anteprima:** area nel colore dell'elemento con bordo che respira e un alone morbido; per i cerchi, una linea tratteggiata dal mostro all'area; dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente; i nemici dentro lampeggiano, con una stella dorata sopra quelli che andrebbero a terra e un segno grigio sopra quelli che resistono; accanto al mostro un riquadro ornato (pannello blu notte, fili dorati, rombi) con nome, mostro, elemento, danno, ricarica e il conteggio. Anche la ruota ha la stessa veste.
+- **Chiusura:** se in coda c'è qualcosa, il gioco si ferma e passano i cut-in, uno per tecnica in coda: si apre una fascia blu notte con fili dorati, il mostro in grande con un alone del suo elemento e raggi di luce dietro, scintille, il nome della tecnica tra due fili dorati (circa 0,5 s l'uno). Spazio o clic li saltano.
+- **Raffica:** poi il tempo torna normale, la camera si allarga per inquadrare tutte le aree della coda, le tecniche partono in catena, ognuna con un lampo di luce dove colpisce, e, dopo l'ultima, la camera torna alla vista classica. Finché la raffica non è finita il Focus non si riapre.
+- Numeri segnaposto in `data/config/camera.tres`, `focus_cut_in.tres`, `time.tres`, `hd2d.tres` e `sparkles.tres`.
 
 **Forme e valori di partenza** (roster di oggi, da sostituire; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
@@ -514,3 +515,5 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Camera che si avvicina e si abbassa sul mostro scelto, anteprima più chiara, cut-in alla chiusura e raffica inquadrata: vedi Sistema Focus, "Presentazione alla Persona".
 - La regola "camera fissa" diventa "la camera non ruota mai in orizzontale": in Focus si abbassa e gli sprite seguono la sua inclinazione.
 - La ruota a due livelli (prima il mostro, poi la tecnica) è nel codice, sul lato destro dello schermo. Scelta una tecnica e confermata, la ruota torna ai mostri sul prossimo senza tecnica in coda.
+- Veste in stile Octopath Traveler: filtro HD-2D sempre attivo (più forte in Focus), scintillii, ornamenti dorati su ruota, riquadro e cut-in. Carattere di oggi, nessun carattere nuovo.
+- Tolto dal codice il lancio diretto con i tasti 1-6, come già deciso il 2026-12-02; le caselle in basso non mostrano più i tasti.
