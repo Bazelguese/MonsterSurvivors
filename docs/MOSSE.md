@@ -4,7 +4,7 @@ Scritto il 2026-12-03 dopo le decisioni di Davide (il percorso è nel diario). Q
 
 **Mossa** e **tecnica** sono la stessa cosa: quello che il mostro lancia quando il giocatore lo decide, dal Focus. L'**attacco base** (automatico) non è una mossa: resta uno per mostro, come nelle schede.
 
-Il codice per ora non cambia: è un prototipo, e i file delle tecniche (`data/techniques/`) hanno già i campi fissi che servono. Le 8 schede di `MOSTRI.md` sono state fatte con la regola di prima (4 tecniche fisse, una per stadio) e **vanno rilette** con questo metodo; non sono ancora state toccate.
+Il codice per ora non cambia: è un prototipo, e i file delle tecniche (`data/techniques/`) hanno già i campi fissi che servono. Le 8 schede di `MOSTRI.md` sono state fatte con la regola di prima (4 tecniche fisse, una per stadio): le loro firme sono decise (sezione 7), ma le schede vanno ancora riscritte con questo metodo.
 
 Dove c'è scritto **proposta** è una mia idea da rivedere con Davide, non una decisione.
 
@@ -192,7 +192,38 @@ Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
 
 ---
 
-## 7. Le passive: gli stampini (proposta)
+## 7. Le firme delle 8 linee
+
+Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle schede di `MOSTRI.md`. Le tecniche che non sono firme vanno nei cataloghi. Le schede di `MOSTRI.md` non sono ancora state riscritte.
+
+| Linea | Firma 1 | Firma 2 | Ai cataloghi |
+| --- | --- | --- | --- |
+| Furetto (Fuoco) | **Scatto in difesa del domatore**, stadio 1 | **Balzo fiammante**, stadio 3 | Scatto fiammante → Fuoco · Frustata di coda → corpo (coda) |
+| Medusa (Acqua) | **Sguardo paralizzante**, stadio 1 | **Gorgo**, stadio 2 | Bolla sul domatore, Diluvio → Acqua |
+| Talpa-geode (Terra) | **Colpo d'artigli**, stadio 1 | **Trivella**, stadio 2 | Sasso lanciato, Pioggia di cristalli → Terra |
+| Lumaca-felce (Natura) | **Srotolata**, stadio 1 | **Ventaglio di foglie**, stadio 3 | Slancio, Campo di rovi → Natura |
+| Colibrì-vortice (Aria) | **Frenesia d'ali**, stadio 1 | **Colpo al cuore**, stadio 2 | Piuma tagliente → corpo (ali) · Tempesta di aghi → Aria |
+| Lemure (Fulmine) | **Scarica** (nuova, nome provvisorio), stadio 1 | **Parafulmine** (nuova, nome provvisorio), stadio 3 | Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale → Fulmine |
+| Tartaruga cyborg (Metallo) | **Tagliola**, stadio 1 | **Azzannata**, stadio 1 | Carica d'acciaio → corpo (corpo e guscio) · Dominio minerale → Metallo |
+| Tasso degli occhi (Corruzione) | **L'occhio si apre**, stadio 1 | **Artigliata**, stadio 2 | Morso sul corrotto → corpo (morso) · Raggio dal sottosuolo → Corruzione |
+
+Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base carica e che, piena, riempie un po' il Focus):
+
+- **Scarica** (stadio 1, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla.
+- **Parafulmine** (stadio 3, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria.
+
+**Evoluzioni legate a una mossa:** la medusa (Gorgo), il colibrì (Colpo al cuore) e il tasso (L'occhio si apre) evolvono usando una loro mossa; tutte e tre sono rimaste firme, così l'evoluzione funziona sempre.
+
+**Da sistemare quando si riscrivono le schede:**
+
+- Passive legate a una mossa che ora è di catalogo, quindi funzionano solo se il mostro la impara: **Schegge** della talpa (Pioggia di cristalli), **Corsa verde** della lumaca (Slancio), **Occhio del ciclone** del colibrì (Tempesta di aghi), **Occhio della tempesta** del lemure (Temporale; si può legare al Parafulmine), **Carica e tagliola** e **Panico** della tartaruga (Carica d'acciaio; i nemici terrorizzati del Dominio minerale). Si tengono così, si legano a una firma o si cambiano.
+- Il **Temporale** va rinominato: ha lo stesso nome della reazione Fulmine + Aria.
+- **Azzannata** (tartaruga) e **Artigliata** (tasso) sono firme, e anche il **Colpo d'artigli** della talpa: il "morso" e gli "artigli" del catalogo del corpo dovranno essere mosse diverse da queste.
+- Sono tutte di catalogo, e quindi non più esclusive, mosse che prima erano di un solo mostro: per esempio il Temporale può impararlo ogni mostro di Fulmine.
+
+---
+
+## 8. Le passive: gli stampini (proposta)
 
 Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte alcune ripetono lo stesso schema. **Proposta:** tenere un elenco degli stampini e al massimo un paio per linea, così le altre passive nascono dal kit del mostro.
 
@@ -215,6 +246,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Quante mosse per ogni catalogo dell'elemento (proposta: 8-10) e quante parti del corpo.
 - [ ] Gli stati proposti: unire paralizzato, accecato e stordito; distinguere bloccato; definire indebolito; una regola sola per il danno nel tempo.
 - [ ] Il carattere degli elementi e il tocco sulle mosse del corpo (proposte delle tabelle in sezione 4).
-- [ ] Gli stampini delle passive (sezione 7).
+- [ ] Gli stampini delle passive (sezione 8).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
-- [ ] Rileggere le 8 schede di `MOSTRI.md` con questo metodo.
+- [x] Le firme delle 8 linee: decise (sezione 7).
+- [ ] Riscrivere le 8 schede di `MOSTRI.md` con questo metodo (firme, parti del corpo, lista di apprendimento) e sistemare le passive segnate in sezione 7.
