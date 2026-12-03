@@ -90,7 +90,11 @@ var _loop_pos: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: strada 
 var _target_side: PackedInt32Array = PackedInt32Array()  # PATROL_EDGE: lato scelto
 var _check_timer: PackedFloat32Array = PackedFloat32Array()  # PATROL_EDGE: secondi al prossimo controllo
 var _attack_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo attacco base
-var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT: a che punto del giro è
+var _orbit_angle: PackedFloat32Array = PackedFloat32Array()  # ORBIT e SPIRAL: a che punto del giro è
+var _spiral_t: PackedFloat32Array = PackedFloat32Array()  # SPIRAL: 0 = bordo dell'Attorno, 1 = bordo del Campo
+var _spiral_outward: PackedByteArray = PackedByteArray()  # SPIRAL: 1 = si sta allargando
+var _hop_left: PackedFloat32Array = PackedFloat32Array()  # HOP_BESIDE: secondi che restano del balzo
+var _stage: PackedInt32Array = PackedInt32Array()  # stadio in cui è il mostro (0 = il primo)
 var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
 # Animazione degli sprite, tutta in secondi di gioco.
 var _breath_time: PackedFloat32Array = PackedFloat32Array()  # a che punto del respiro è
@@ -174,6 +178,12 @@ func _setup() -> void:
 	_check_timer.resize(count)
 	_attack_timer.resize(count)
 	_orbit_angle.resize(count)
+	_spiral_t.resize(count)
+	_spiral_outward.resize(count)
+	_hop_left.resize(count)
+	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
+	_stage.resize(count)
+	_stage.fill(0)
 	_counter_timer.resize(count)
 	_breath_time.resize(count)
 	_hop_phase.resize(count)
@@ -192,6 +202,7 @@ func _setup() -> void:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
+		_apply_sprite(i)
 		for technique: TechniqueData in data.techniques:
 			# Copie per questa run: le carte di level-up cambiano la base senza
 			# toccare il file della tecnica; quella in campo ha anche le statistiche.
@@ -243,7 +254,7 @@ func _process(delta: float) -> void:
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
 		else:
-			match data.behavior:
+			match _behavior(i):
 				MonsterData.Behavior.GUARD:
 					_update_guard(i, data, sim_delta)
 				MonsterData.Behavior.ZIGZAG:
@@ -256,12 +267,18 @@ func _process(delta: float) -> void:
 					_update_plant(i, data, sim_delta)
 				MonsterData.Behavior.LUNGE:
 					_update_lunge(i, data, sim_delta)
+				MonsterData.Behavior.SPIRAL:
+					_update_spiral(i, data, sim_delta)
+				MonsterData.Behavior.WALK_TO_HORDE:
+					_update_walk_to_horde(i, data, sim_delta)
+				MonsterData.Behavior.HOP_BESIDE:
+					_update_hop_beside(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
 		var step_x: float = world.x - _world_positions[i].x
 		if absf(step_x) > FACING_MIN_STEP:
-			_view_sprites[i].flip_h = (step_x > 0.0) != data.sprite_faces_right
+			_view_sprites[i].flip_h = (step_x > 0.0) != _faces_right(i)
 		_animate(i, data, world.distance_to(_world_positions[i]), sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
@@ -409,6 +426,20 @@ func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts
 		_side_counts[k] = side_counts[k]
 
 
+## Porta il mostro monster allo stadio stage (0 = il primo) a run in corso:
+## cambiano sprite, grandezza, verso dello sprite e movimento. I mostri senza
+## stadi restano come sono. Lo userà l'evoluzione (passo 25).
+func set_stage(monster: int, stage: int) -> void:
+	var data: MonsterData = monsters[monster]
+	if data.stages.is_empty():
+		return
+	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
+	_apply_sprite(monster)
+	if _layout_ready:
+		# Il movimento nuovo parte da dove il mostro è adesso.
+		_start_behavior(monster, false)
+
+
 # --- Comportamenti ---------------------------------------------------------
 
 # GUARD: si piazza a guard_distance dal domatore, verso il nemico più vicino.
@@ -512,6 +543,85 @@ func _update_orbit(i: int, data: MonsterData, sim_delta: float) -> void:
 	var target: Vector2 = Vector2.from_angle(_orbit_angle[i]) * data.orbit_radius
 	# Di norma sta esattamente sul giro; se era ferma per una tecnica ci rientra correndo.
 	_offsets[i] = _offsets[i].move_toward(target, speed * sim_delta * 3.0 + 0.001)
+
+
+# SPIRAL: gira attorno al domatore e intanto si allarga fino al bordo esterno
+# del Campo, poi si stringe fino al bordo dell'Attorno, e così via. Ogni
+# spiral_turns giri fa tutta la strada fra i due bordi.
+func _update_spiral(i: int, data: MonsterData, sim_delta: float) -> void:
+	var step: float = _move_speed(i) * sim_delta
+	var inner: float = _around_radius + data.radius
+	var direction: Vector2 = Vector2.from_angle(_orbit_angle[i])
+	var radius: float = lerpf(inner, _spiral_outer(direction, data.radius, inner), _spiral_t[i])
+	var turn: float = step / maxf(radius, inner)
+	_orbit_angle[i] = fposmod(_orbit_angle[i] + turn, TAU)
+	var spread: float = turn / (TAU * maxf(data.spiral_turns, 0.01))
+	if _spiral_outward[i] == 1:
+		_spiral_t[i] = minf(_spiral_t[i] + spread, 1.0)
+		if _spiral_t[i] >= 1.0:
+			_spiral_outward[i] = 0
+	else:
+		_spiral_t[i] = maxf(_spiral_t[i] - spread, 0.0)
+		if _spiral_t[i] <= 0.0:
+			_spiral_outward[i] = 1
+	direction = Vector2.from_angle(_orbit_angle[i])
+	var target: Vector2 = direction * lerpf(inner, _spiral_outer(direction, data.radius, inner), _spiral_t[i])
+	# Di norma sta esattamente sulla spirale; se era ferma per una tecnica ci rientra correndo.
+	_offsets[i] = _offsets[i].move_toward(target, step * 3.0 + 0.001)
+
+
+# SPIRAL: quanto lontano dal domatore può allargarsi nella direzione data,
+# cioè fino al bordo del Campo, rientrata di inset (mai meno di inner).
+func _spiral_outer(direction: Vector2, inset: float, inner: float) -> float:
+	var far: float = INF
+	for k: int in _field.size():
+		var hit: Variant = Geometry2D.segment_intersects_segment(Vector2.ZERO, direction * 1000.0, _field[k], _field[(k + 1) % _field.size()])
+		if hit != null:
+			far = minf(far, (hit as Vector2).length())
+	if not is_finite(far):
+		return inner
+	return maxf(far - inset, inner)
+
+
+# WALK_TO_HORDE: cammina senza pause verso il gruppo di nemici più fitto a
+# schermo e si ferma a walk_stop_distance dal suo centro; resta nel Campo e
+# non entra nell'Attorno. Senza nemici resta dov'è.
+func _update_walk_to_horde(i: int, data: MonsterData, sim_delta: float) -> void:
+	if not _densest_group.is_finite():
+		return
+	var keep_out: float = _around_radius + data.radius
+	var group: Vector2 = _densest_group - _tamer_pos
+	var to_group: Vector2 = group - _offsets[i]
+	if to_group.length() <= data.walk_stop_distance:
+		return
+	var target: Vector2 = _clamp_to_field(group - to_group.normalized() * data.walk_stop_distance, data.radius)
+	if target.length_squared() < keep_out * keep_out:
+		# Il gruppo è addosso al domatore: si ferma sul bordo del cerchio, dal suo lato.
+		var side: Vector2 = target if target.length_squared() > 0.0001 else _offsets[i]
+		target = side.normalized() * keep_out
+	_offsets[i] = _step_around_circle(_offsets[i], target, _move_speed(i) * sim_delta, keep_out)
+
+
+# HOP_BESIDE: resta accanto al domatore, a guard_distance dalla parte in cui
+# si trova. Non lo segue in modo continuo: fra un balzo e l'altro sta ferma
+# nel mondo; quando il domatore la lascia indietro di più di hop_slack salta
+# verso il suo posto, un balzo di hop_seconds alla volta con hop_pause di pausa.
+func _update_hop_beside(i: int, data: MonsterData, sim_delta: float) -> void:
+	var world: Vector2 = _world_positions[i]
+	var from_tamer: Vector2 = world - _tamer_pos
+	var side: Vector2 = from_tamer.normalized() if from_tamer.length_squared() > 0.0001 else Vector2.LEFT
+	var spot: Vector2 = _tamer_pos + side * data.guard_distance
+	if _hop_left[i] > 0.0:
+		_hop_left[i] -= sim_delta
+		world = world.move_toward(spot, _move_speed(i) * sim_delta)
+		if _hop_left[i] <= 0.0 or world.distance_to(spot) <= ARRIVE_DISTANCE:
+			_hop_left[i] = 0.0
+			_check_timer[i] = data.hop_pause
+	else:
+		_check_timer[i] -= sim_delta
+		if _check_timer[i] <= 0.0 and world.distance_to(spot) > data.hop_slack:
+			_hop_left[i] = data.hop_seconds
+	_offsets[i] = world - _tamer_pos
 
 
 # PLANT: sta ferma in un punto del Perimetro. A intervalli sceglie il lato con
@@ -733,32 +843,59 @@ func _emit_base_damages() -> void:
 
 func _place_all() -> void:
 	for i: int in monsters.size():
-		var data: MonsterData = monsters[i]
-		match data.behavior:
-			MonsterData.Behavior.GUARD:
+		_start_behavior(i, true)
+
+
+# Prepara il movimento del mostro i. place = true: lo mette anche al suo posto
+# di partenza (inizio run); false: parte da dove è (cambio di stadio).
+func _start_behavior(i: int, place: bool) -> void:
+	var data: MonsterData = monsters[i]
+	match _behavior(i):
+		MonsterData.Behavior.GUARD:
+			if place:
 				_offsets[i] = Vector2(0.0, -data.guard_distance)
-			MonsterData.Behavior.ZIGZAG:
-				_heading_right[i] = 1
+		MonsterData.Behavior.ZIGZAG:
+			_heading_right[i] = 1
+			if place:
 				_offsets[i] = _random_field_edge_point(false, data.radius)
-				_waypoints[i] = _random_field_edge_point(true, data.radius)
-			MonsterData.Behavior.PATROL_EDGE:
-				_target_side[i] = 0
-				_check_timer[i] = 0.0
-				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
+			_waypoints[i] = _random_field_edge_point(true, data.radius)
+		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.PLANT:
+			# PLANT: timer a zero, al primo frame sceglie subito dove piantarsi.
+			_target_side[i] = 0
+			_check_timer[i] = 0.0
+			_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
+			if place:
 				_offsets[i] = _point_on_loop(_loop_pos[i])
-			MonsterData.Behavior.ORBIT:
-				_orbit_angle[i] = 0.0
+		MonsterData.Behavior.ORBIT:
+			_orbit_angle[i] = 0.0 if place else _offsets[i].angle()
+			if place:
 				_offsets[i] = Vector2.from_angle(0.0) * data.orbit_radius
-			MonsterData.Behavior.LUNGE:
-				_check_timer[i] = 0.0
+		MonsterData.Behavior.LUNGE:
+			_check_timer[i] = 0.0
+			if place:
 				_offsets[i] = _clamp_to_field(Vector2(0.0, -(_around_radius + data.radius + 1.0)), data.radius)
-				_waypoints[i] = _offsets[i]
-			MonsterData.Behavior.PLANT:
-				# Timer a zero: al primo frame sceglie subito dove piantarsi.
-				_target_side[i] = 0
-				_check_timer[i] = 0.0
-				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
-				_offsets[i] = _point_on_loop(_loop_pos[i])
+			_waypoints[i] = _offsets[i]
+		MonsterData.Behavior.SPIRAL:
+			var inner: float = _around_radius + data.radius
+			_spiral_outward[i] = 1
+			if place:
+				_orbit_angle[i] = -PI * 0.5
+				_spiral_t[i] = 0.0
+				_offsets[i] = Vector2.from_angle(_orbit_angle[i]) * inner
+			else:
+				_orbit_angle[i] = _offsets[i].angle()
+				var outer: float = _spiral_outer(Vector2.from_angle(_orbit_angle[i]), data.radius, inner)
+				_spiral_t[i] = clampf(inverse_lerp(inner, outer, _offsets[i].length()), 0.0, 1.0) if outer > inner else 0.0
+		MonsterData.Behavior.WALK_TO_HORDE:
+			if place:
+				_offsets[i] = _clamp_to_field(Vector2(0.0, _around_radius + data.radius + 1.0), data.radius)
+		MonsterData.Behavior.HOP_BESIDE:
+			_hop_left[i] = 0.0
+			_check_timer[i] = 0.0
+			if place:
+				_offsets[i] = Vector2(-data.guard_distance, 0.0)
+				# Si muove nel mondo, non insieme al domatore: parte già da qui.
+				_world_positions[i] = _tamer_pos + _offsets[i]
 
 
 # Un punto a un'altezza a caso sul lato sinistro o destro del Campo,
@@ -793,7 +930,7 @@ func _point_on_loop(distance: float) -> Vector2:
 # Muove lo sprite di un mostro: respira da fermo, saltella in cammino, si
 # gonfia quando attacca. moved = strada fatta in questo frame (unità).
 func _animate(i: int, data: MonsterData, moved: float, sim_delta: float) -> void:
-	if anim_config == null or data.sprite == null or sim_delta <= 0.0:
+	if anim_config == null or _sprite(i) == null or sim_delta <= 0.0:
 		return
 	var moving: bool = moved / sim_delta > anim_config.move_min_speed
 	_move_blend[i] = move_toward(_move_blend[i], 1.0 if moving else 0.0, sim_delta / anim_config.move_blend_seconds)
@@ -814,34 +951,76 @@ func _animate(i: int, data: MonsterData, moved: float, sim_delta: float) -> void
 	var tall: float = 1.0 + breath + hop * anim_config.hop_stretch + pop
 	var wide: float = 1.0 - breath * 0.5 - hop * anim_config.hop_stretch * 0.5 + pop
 	sprite.scale = Vector3(wide, tall, 1.0)
-	sprite.position.y = hop * anim_config.hop_height * data.sprite_size / data.radius
+	sprite.position.y = hop * anim_config.hop_height * _sprite_size(i) / data.radius
 
 
-# Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del
-# secondo tipo e alone bianco a terra, che lo distingue dall'orda.
+# Sfera del colore del primo tipo (si vede solo se manca lo sprite), anello del
+# secondo tipo e alone bianco a terra, che lo distingue dall'orda. Lo sprite
+# lo mette _apply_sprite. Le 8 linee hanno un elemento solo: niente anello.
 func _build_view(data: MonsterData) -> Node3D:
 	var view: Node3D = monster_scene.instantiate()
 	view.name = data.display_name
 	view.scale = Vector3.ONE * data.radius
 	var ring: MeshInstance3D = view.get_node("Ring") as MeshInstance3D
-	var ring_material: StandardMaterial3D = StandardMaterial3D.new()
-	ring_material.albedo_color = data.secondary_type.color
-	ring.material_override = ring_material
-	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
-	if data.sprite != null:
-		# Il riquadro guarda la camera fissa con la sua stessa inclinazione e
-		# appoggia i piedi a terra; l'anello scende a terra attorno ai piedi.
-		var sprite: Sprite3D = view.get_node("Sprite") as Sprite3D
-		sprite.texture = data.sprite
-		sprite.offset = Vector2(0.0, data.sprite.get_height() * 0.5)
-		sprite.pixel_size = data.sprite_size / data.sprite.get_height() / data.radius
-		sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
-		sprite.visible = true
-		body.visible = false
-		ring.position.y = RING_GROUND_HEIGHT
+	if data.secondary_type != null:
+		var ring_material: StandardMaterial3D = StandardMaterial3D.new()
+		ring_material.albedo_color = data.secondary_type.color
+		ring.material_override = ring_material
 	else:
-		var body_material: StandardMaterial3D = StandardMaterial3D.new()
-		body_material.albedo_color = data.primary_type.color
-		body.material_override = body_material
+		ring.visible = false
+	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
+	var body_material: StandardMaterial3D = StandardMaterial3D.new()
+	body_material.albedo_color = data.primary_type.color
+	body.material_override = body_material
 	add_child(view)
 	return view
+
+
+# Mette lo sprite del mostro i (quello del suo stadio, se ha gli stadi). Il
+# riquadro guarda la camera fissa con la sua stessa inclinazione e appoggia i
+# piedi a terra; l'anello scende a terra attorno ai piedi. Senza sprite resta la sfera.
+func _apply_sprite(i: int) -> void:
+	var texture: Texture2D = _sprite(i)
+	var view: Node3D = _views[i]
+	var sprite: Sprite3D = _view_sprites[i]
+	var body: MeshInstance3D = view.get_node("Body") as MeshInstance3D
+	if texture == null:
+		sprite.visible = false
+		body.visible = true
+		return
+	sprite.texture = texture
+	sprite.offset = Vector2(0.0, texture.get_height() * 0.5)
+	sprite.pixel_size = _sprite_size(i) / texture.get_height() / monsters[i].radius
+	sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+	sprite.visible = true
+	body.visible = false
+	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
+
+
+# --- Stadio corrente ----------------------------------------------------------
+# I mostri con gli stadi prendono sprite e movimento dallo stadio in cui sono;
+# gli altri (i 6 del folklore) dai campi di sempre.
+
+func _current_stage(i: int) -> StageData:
+	var stages: Array[StageData] = monsters[i].stages
+	return null if stages.is_empty() else stages[_stage[i]]
+
+
+func _behavior(i: int) -> MonsterData.Behavior:
+	var stage: StageData = _current_stage(i)
+	return monsters[i].behavior if stage == null else stage.behavior
+
+
+func _sprite(i: int) -> Texture2D:
+	var stage: StageData = _current_stage(i)
+	return monsters[i].sprite if stage == null else stage.sprite
+
+
+func _sprite_size(i: int) -> float:
+	var stage: StageData = _current_stage(i)
+	return monsters[i].sprite_size if stage == null else stage.sprite_size
+
+
+func _faces_right(i: int) -> bool:
+	var stage: StageData = _current_stage(i)
+	return monsters[i].sprite_faces_right if stage == null else stage.sprite_faces_right

@@ -81,6 +81,7 @@ primary_type = ExtResource("5")
 zone = 1
 behavior = 1
 radius = 0.5
+move_speed = 8.0
 sprite = ExtResource("6")
 sprite_size = 1.1
 techniques = Array[ExtResource("4")]([])

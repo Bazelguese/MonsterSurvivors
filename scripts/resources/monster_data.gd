@@ -12,11 +12,14 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## tanto si ripianta (Driade).
 ## LUNGE: scatta dentro il Campo verso il gruppo di nemici più fitto, si
 ## ferma un momento e riparte (Kappa).
-## Movimenti nuovi delle 8 linee (passi 16 e 26 del piano; finché non ci sono,
-## il mostro resta fermo):
-## SPIRAL: gira a spirale attorno al domatore dentro il Campo (lumaca).
-## WALK_TO_HORDE: cammina lentamente verso l'orda (tartaruga).
-## HOP_BESIDE: resta accanto al domatore e lo segue saltellando (medusa, stadio 1).
+## Movimenti nuovi delle 8 linee:
+## SPIRAL: gira attorno al domatore a spirale dentro il Campo, allargandosi
+## fino al bordo esterno del Campo e stringendosi fino al bordo dell'Attorno
+## (lumaca).
+## WALK_TO_HORDE: cammina senza fermarsi verso il gruppo di nemici più fitto,
+## restando nel Campo (tartaruga).
+## HOP_BESIDE: resta accanto al domatore e lo segue a balzi (medusa, stadio 1).
+## Non ancora programmati (passo 26; finché non ci sono, il mostro resta fermo):
 ## UNDERGROUND_EDGE: come PATROL_EDGE, ma sottoterra (talpa, stadi 2 e 3).
 ## SIT_BESIDE: seduto accanto al domatore, lo raggiunge a balzi (lemure, stadio 3).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
@@ -105,7 +108,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var allout_charge_bonus: float = 0.0
 
 @export_group("Comportamento")
-## GUARD: distanza dal domatore a cui si piazza.
+## GUARD e HOP_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
 ## PATROL_EDGE: ogni quanti secondi ricontrolla qual è il lato con più nemici.
 @export var side_check_interval: float = 0.0
@@ -115,6 +118,18 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var replant_interval: float = 0.0
 ## LUNGE: secondi di gioco di pausa tra uno scatto e il successivo.
 @export var lunge_pause: float = 0.0
+## SPIRAL: quanti giri attorno al domatore per andare dal bordo dell'Attorno
+## al bordo esterno del Campo (e altrettanti per tornare).
+@export var spiral_turns: float = 0.0
+## WALK_TO_HORDE: a che distanza dal centro del gruppo di nemici si ferma.
+@export var walk_stop_distance: float = 0.0
+## HOP_BESIDE: quanto dura un balzo e quanto la pausa fra un balzo e l'altro,
+## in secondi di gioco. Durante il balzo va a move_speed.
+@export var hop_seconds: float = 0.0
+@export var hop_pause: float = 0.0
+## HOP_BESIDE: quanto può allontanarsi dal suo posto accanto al domatore
+## prima di saltare per tornarci.
+@export var hop_slack: float = 0.0
 
 @export_group("Statistiche e stadi")
 ## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
@@ -130,7 +145,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var growth_main_a: Stat = Stat.POWER
 @export var growth_main_b: Stat = Stat.ATTACK_SPEED
 ## I 3 stadi (nome, sprite, movimento, tecniche, passive, evoluzione). Vuoto
-## per i 6 mostri del folklore, che usano i campi qui sopra.
+## per i 6 mostri del folklore, che usano i campi qui sopra. Con gli stadi,
+## sprite, grandezza, verso dello sprite e movimento li prende la Squadra dallo
+## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
 
 
