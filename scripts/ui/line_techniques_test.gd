@@ -512,8 +512,8 @@ func _on_monster_positions_changed(positions: PackedVector2Array) -> void:
 		check.dash_min = minf(check.dash_min, positions[check.monster].distance_to(target))
 
 
-func _on_base_attack_fired(_origin: Vector2, _direction: Vector2, _damage: float, attack_type: TypeData, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
-	_count_base_shot(attack_type)
+func _on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackInfo, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
+	_count_base_shot(attack.attack_type)
 
 
 func _on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void:

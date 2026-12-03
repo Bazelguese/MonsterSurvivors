@@ -1,15 +1,14 @@
 class_name AttackInfo
 extends RefCounted
 ## Tutto quello che serve a sapere di un colpo per applicarlo ai nemici.
-## Lo prepara il combattimento e lo riceve l'orda insieme all'area colpita.
+## Lo preparano il combattimento e la squadra e lo riceve l'orda insieme
+## all'area colpita (o il colpo che vola, con hit_first_enemy).
 
 ## Autore del colpo (source): lo slot del mostro (0, 1, 2) oppure uno di questi.
 ## Nessuno: colpi senza autore (scene di prova, effetti dei sistemi).
 const SOURCE_NONE: int = -1
 ## Tutta la squadra: l'All-Out (l'esperienza si divide fra i mostri).
 const SOURCE_SQUAD: int = -2
-## Un colpo che vola (hit_first_enemy): l'orda non sa chi l'ha sparato.
-const SOURCE_SHOT: int = -3
 
 ## Danno prima di debolezze e altri moltiplicatori.
 var damage: float = 0.0
@@ -71,6 +70,13 @@ var distance_full: float = 0.0
 ## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
 ## primo colpo del lampo a catena).
 var single_target: bool = false
+## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
+## in più del precedente, fino a prey_count volte. 0 = no.
+var prey_bonus: float = 0.0
+var prey_count: int = 0
+## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
+## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
+var pin_seconds: float = 0.0
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
@@ -114,6 +120,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.single_target = single_target
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
+	copy.prey_bonus = prey_bonus
+	copy.prey_count = prey_count
+	copy.pin_seconds = pin_seconds
 	copy.source = source
 	copy.technique = technique
 	return copy

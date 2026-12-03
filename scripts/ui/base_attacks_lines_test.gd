@@ -156,8 +156,8 @@ func _owner_of_color(color: Color) -> int:
 	return -1
 
 
-func _on_base_attack_fired(_origin: Vector2, _direction: Vector2, _damage_amount: float, attack_type: TypeData, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
-	var k: int = _owner_of(attack_type)
+func _on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackInfo, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
+	var k: int = _owner_of(attack.attack_type)
 	if k != -1:
 		_count_shot(k)
 

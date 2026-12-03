@@ -113,13 +113,13 @@ func on_base_damages_changed(damages: PackedFloat32Array) -> void:
 
 
 ## Da collegare al segnale base_attack_fired della squadra.
-func on_base_attack_fired(_origin: Vector2, _direction: Vector2, damage: float, _attack_type: TypeData, homing: bool, max_range: float, bounces: int, _bounce_range: float) -> void:
+func on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackInfo, homing: bool, max_range: float, bounces: int, _bounce_range: float) -> void:
 	var kind: MonsterData.BaseAttack = MonsterData.BaseAttack.PROJECTILE
 	if homing:
 		kind = MonsterData.BaseAttack.HOMING
 	elif bounces > 0:
 		kind = MonsterData.BaseAttack.BOUNCING
-	_record(_slot_with(kind), damage, max_range, 0.0)
+	_record(_slot_with(kind), attack.damage, max_range, 0.0)
 
 
 ## Da collegare al segnale base_area_attack_fired della squadra.

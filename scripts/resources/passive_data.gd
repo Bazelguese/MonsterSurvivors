@@ -32,8 +32,8 @@ extends Resource
 ## FAR_AIM: Mira lontana (colibrì). I colpi fanno fino a +bonus di danno in più
 ## quanto più il bersaglio è lontano (tutto il bonus alla gittata massima).
 ## PREY: Preda (colibrì). Ogni colpo sullo stesso nemico fa +bonus in più del
-## precedente, fino a count volte. NON ANCORA PROGRAMMATA: gli aghi passano
-## dalla funzione di domanda hit_first_enemy, che non dice chi colpisce chi.
+## precedente, fino a count volte (poi resta lì); su un nemico nuovo riparte
+## da zero. Vale per aghi e tecniche; il conto lo tiene l'orda, nemico per nemico.
 ## EXTRA_BOUNCE: Salto in più (lemure). Il colpo che rimbalza salta count volte in più.
 ## HIGH_VOLTAGE: Voltaggio elevato (lemure). La batteria piena dà il Focus ma
 ## resta piena; la prossima tecnica del mostro la svuota, fa +bonus di danno e

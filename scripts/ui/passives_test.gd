@@ -71,7 +71,7 @@ var _empowered: Array = []  # [slot, moltiplicatore]
 var _tech_ticks: Dictionary = {}  # id del colpo -> [primo, ultimo, forma, a, b, tecnica]
 var _watched: Dictionary = {}  # id del colpo -> [posato, ultimo scatto]
 var _base_areas: Array = []  # [frame, tempo, forma, a, b, misura, colpo]
-var _shots: Array = []  # [tempo, danno, elemento, gittata, rimbalzi, distanza del bersaglio]
+var _shots: Array = []  # [tempo, danno, elemento, gittata, rimbalzi, distanza del bersaglio, colpo]
 var _trails: Array = []  # [tempo, colpo, secondi]
 var _grounds: Array = []  # [tempo, forma, a, b, misura, colpo, scatto, secondi]
 var _pulses: Array = []  # [tempo, nemici vicino al domatore]
@@ -490,23 +490,27 @@ func _test_far_aim(m: int, p: PassiveData) -> void:
 	_check(p, "l'orda: più danno ai nemici più lontani dal colibrì", total >= 3 and right == total, "%d nemici, %d giusti" % [total, right])
 
 
-# Preda: non ancora programmata (gli aghi passano da hit_first_enemy, che non
-# dice chi colpisce chi). Si controlla che non cambi niente.
+# Preda: gli aghi portano il bonus e il suo limite (senza la passiva no). Il
+# conto colpo dopo colpo sullo stesso nemico lo prova test_shots_author.
 func _test_prey(m: int, p: PassiveData) -> void:
 	var data: MonsterData = _monsters[m]
-	var plain: float = data.base_damage * squad.stats_config.scale_multipliers[data.power]
-	squad.set_passive(m, p)
-	_shots.clear()
-	await _wait(3.0)
-	var mine: int = 0
-	var right: int = 0
-	for shot: Array in _shots:
-		if shot[2] == data.primary_type:
+	for with: bool in [false, true]:
+		squad.set_passive(m, p if with else null)
+		_shots.clear()
+		await _wait(3.0)
+		var mine: int = 0
+		var right: int = 0
+		for shot: Array in _shots:
+			if shot[2] != data.primary_type:
+				continue
 			mine += 1
-			if _near(shot[1], plain):
+			var attack: AttackInfo = shot[6]
+			var bonus: float = p.bonus if with else 0.0
+			var count: int = p.count if with else 0
+			if is_equal_approx(attack.prey_bonus, bonus) and attack.prey_count == count and attack.source == m:
 				right += 1
-	print("  (Preda non è programmata: serve sapere chi colpisce chi, e gli aghi passano dalla funzione di domanda hit_first_enemy)")
-	_check(p, "effetto vuoto: gli aghi non cambiano", mine >= 3 and right == mine, "%d aghi, %d col danno di sempre" % [mine, right])
+		var tag: String = "con la passiva: gli aghi portano +%d%% a colpo, fino a %d volte" % [int(p.bonus * 100.0), p.count] if with else "senza: gli aghi non portano Preda"
+		_check(p, tag, mine >= 3 and right == mine, "%d aghi, %d giusti (autore compreso)" % [mine, right])
 
 
 # Salto in più: la scintilla rimbalza su un nemico in più.
@@ -709,11 +713,11 @@ func _on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vecto
 		_pulses.append([_time, _count_near(_tamer_pos, _pulse_watch.radius, _pulse_watch.count)])
 
 
-func _on_base_attack_fired(origin: Vector2, _direction: Vector2, damage: float, attack_type: TypeData, _homing: bool, max_range: float, bounces: int, _bounce_range: float) -> void:
+func _on_base_attack_fired(origin: Vector2, _direction: Vector2, attack: AttackInfo, _homing: bool, max_range: float, bounces: int, _bounce_range: float) -> void:
 	# Il bersaglio è il nemico più vicino a tiro: la squadra l'ha appena cercato.
 	var target: Vector2 = horde.nearest_enemy_position(origin, max_range)
 	var distance: float = origin.distance_to(target) if target.is_finite() else 0.0
-	_shots.append([_time, damage, attack_type, max_range, bounces, distance])
+	_shots.append([_time, attack.damage, attack.attack_type, max_range, bounces, distance, attack])
 
 
 func _on_trail_dropped(_a: Vector2, _b: Vector2, _width: float, attack: AttackInfo, _sting_seconds: float, seconds: float) -> void:

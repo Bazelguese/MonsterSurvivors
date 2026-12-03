@@ -9,11 +9,12 @@ extends Node3D
 ## una ogni launch_interval secondi di gioco.
 
 ## Un mostro ha lanciato un attacco base fatto di un colpo che vola (punti e
-## direzioni: x = X, y = Z del mondo). homing = true: insegue il nemico con più
-## HP a schermo. max_range: quanta strada può fare.
+## direzioni: x = X, y = Z del mondo). attack: il colpo, con il suo autore
+## (lo slot del mostro), i suoi stati e le sue passive. homing = true: insegue
+## il nemico con più HP a schermo. max_range: quanta strada può fare.
 ## bounces: quante volte rimbalza su altri nemici dopo il primo; bounce_range:
 ## quanto lontano cerca il successivo.
-signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float, bounces: int, bounce_range: float)
+signal base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo, homing: bool, max_range: float, bounces: int, bounce_range: float)
 ## Un mostro ha lanciato un attacco base che colpisce subito un'area.
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
@@ -841,7 +842,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), _base_damage(i), data.primary_type, true, attack_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), _shot_attack(i, data, _base_damage(i)), true, attack_range, 0, 0.0)
 				fired = true
 		MonsterData.BaseAttack.BOUNCING:
 			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
@@ -850,7 +851,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				var extra: PassiveData = _passive_with(i, PassiveData.Effect.EXTRA_BOUNCE)
 				if extra != null:
 					bounces += extra.count
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_damage(i, origin, bounce_target, shot_range), data.primary_type, false, shot_range, bounces, attack_range)
+				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_attack(i, data, _shot_damage(i, origin, bounce_target, shot_range)), false, shot_range, bounces, attack_range)
 				fired = true
 		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
 			# Il primo colpo parte adesso, gli altri da _update_hit_series.
@@ -861,7 +862,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		_:
 			var target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_damage(i, origin, target, shot_range), data.primary_type, false, shot_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _shot_damage(i, origin, target, shot_range)), false, shot_range, 0, 0.0)
 				fired = true
 	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _crowd_speedup(i)) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
@@ -901,7 +902,7 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 		var shot_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 		if not shot_target.is_finite():
 			return false
-		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_damage(i, origin, shot_target, shot_range), data.primary_type, false, shot_range, 0, 0.0)
+		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _shot_damage(i, origin, shot_target, shot_range)), false, shot_range, 0, 0.0)
 		return true
 	var claw_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
@@ -1064,6 +1065,19 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var thrill: PassiveData = _passive_with(i, PassiveData.Effect.THRILL)
 	if thrill != null:
 		attack.terrified_multiplier = 1.0 + thrill.bonus
+	# Preda: ogni colpo sullo stesso nemico fa più del precedente.
+	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
+	if prey != null:
+		attack.prey_bonus = prey.bonus
+		attack.prey_count = prey.count
+	return attack
+
+
+# Il colpo di un attacco base che vola (proiettile): come _base_attack, col
+# danno già calcolato alla partenza (Mira lontana compresa).
+func _shot_attack(i: int, data: MonsterData, damage: float) -> AttackInfo:
+	var attack: AttackInfo = _base_attack(i, data)
+	attack.damage = damage
 	return attack
 
 

@@ -25,7 +25,7 @@ signal leveled_up(monster: int, level: int)
 var _level: PackedInt32Array = PackedInt32Array()
 var _xp: PackedFloat32Array = PackedFloat32Array()
 var _run_over: bool = false
-## Esperienza di uccisioni senza mostro (colpi che volano, colpi senza autore):
+## Esperienza di uccisioni senza mostro (colpi senza autore):
 ## non va a nessuno. Si tiene il conto per le prove.
 var unassigned_xp: float = 0.0
 

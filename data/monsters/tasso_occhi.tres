@@ -54,6 +54,7 @@ techniques = Array[ExtResource("4")]([])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 2
 evolution_count = 50
+fallback_level = 6
 evolution_feat = 5
 
 [sub_resource type="Resource" id="passive_3_1"]

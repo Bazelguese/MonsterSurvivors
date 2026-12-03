@@ -21,8 +21,7 @@ signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int,
 signal enemies_defeated(total: int)
 ## I nemici sconfitti dall'ultimo avviso (al massimo uno a frame), uno per
 ## posto in tutti gli elenchi: chi ha dato il colpo finale (lo slot del mostro,
-## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_SHOT per i colpi che volano,
-## SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
+## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
 ## che nemico era (la sua specie: da lì elemento, e più avanti se è un élite),
 ## se portava il segno della Corruzione (1) e come è morto (KILL_HIT,
 ## KILL_REACTION, KILL_OVER_TIME) e dov'era (x = X, y = Z). Serve all'esperienza
@@ -185,6 +184,10 @@ var _burn_source: PackedInt32Array = PackedInt32Array()
 var _burn_technique: Array[TechniqueData] = []
 var _bleed_source: PackedInt32Array = PackedInt32Array()
 var _bleed_technique: Array[TechniqueData] = []
+var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora inchiodato (tagliola)
+var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Preda (fino al suo limite)
+# Quanti nemici ha terrorizzato il colpo che si sta applicando (vedi _strike).
+var _terrified_now: int = 0
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -350,6 +353,8 @@ func _ready() -> void:
 	_burn_technique.resize(config.capacity)
 	_bleed_source.resize(config.capacity)
 	_bleed_technique.resize(config.capacity)
+	_pin_left.resize(config.capacity)
+	_prey_hits.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -523,6 +528,8 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_burn_technique[i] = null
 		_bleed_source[i] = AttackInfo.SOURCE_NONE
 		_bleed_technique[i] = null
+		_pin_left[i] = 0.0
+		_prey_hits[i] = 0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -594,10 +601,12 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 
 
 ## Funzione di domanda: un cerchio (per esempio un proiettile) tocca un nemico?
-## Se sì, il più vicino al centro prende il danno e la risposta è true.
-## Il danno è moltiplicato se attack_type prende la debolezza del nemico.
+## Se sì, il più vicino al centro prende il colpo attack e la risposta è true.
+## Il colpo sa chi l'ha sparato (attack.source, attack.technique): l'uccisione
+## è sua (esperienza, imprese), e porta i suoi stati e le sue passive come i
+## colpi ad area (deciso da Davide il 2026-12-03).
 ## Guarda solo le celle della griglia attorno al punto, non tutta l'orda.
-func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type: TypeData) -> bool:
+func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
 	var head: PackedInt32Array = _grid.head
 	var next: PackedInt32Array = _grid.next
 	var cols: int = _grid.cols
@@ -617,12 +626,69 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 				j = next[j]
 	if best == -1:
 		return false
-	# Il colpo che vola non dice chi l'ha sparato: l'uccisione resta senza mostro.
-	_set_hitter(AttackInfo.SOURCE_SHOT, null)
-	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
-	if _hp[best] > 0.0:
-		_set_mark(best, _type_index.get(attack_type, 0))
+	_set_hitter(attack.source, attack.technique)
+	_terrified_now = 0
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
+	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
+	if _strike(best, attack, attack_bit, deals_damage):
+		enemies_knocked_down.emit(1)
+	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
+	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
+	if reaction != -1:
+		_mark[best] = 0
+		if _hp[best] > 0.0:
+			_write_look(best)
+		_hit_cause = KILL_REACTION
+		_resolve_reaction(_reactions[reaction], [best])
+		_hit_cause = KILL_HIT
+	elif _hp[best] > 0.0:
+		_set_mark(best, mark)
+	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
+		var away: Vector2 = _pos[best] - center
+		_knock[best] = (away.normalized() if away.length_squared() > 0.0001 else Vector2.UP) * attack.knockback
+	if _terrified_now > 0:
+		enemies_terrified.emit(_terrified_now, attack.source)
 	return true
+
+
+# Il colpo attack sul nemico i (vivo, dentro l'area): il danno coi suoi
+# moltiplicatori (terrore, distanza, corrotti, Preda), poi stati, indebolimento,
+# stati che restano e tagliola. Segno, reazioni e spinte li fa chi chiama.
+# Conta i terrorizzati in _terrified_now. Risponde true se il colpo conta come
+# knockdown.
+func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
+	var damage: float = attack.damage
+	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
+	if _status[i] & STATUS_TERROR != 0:
+		damage *= attack.terrified_multiplier
+	# Mira lontana: più lontano dal colibrì, più danno.
+	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
+		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
+	# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
+	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
+		damage *= attack.corrupted_multiplier
+	# Preda: ogni colpo su questo nemico fa un po' più del precedente.
+	if attack.prey_bonus > 0.0 and deals_damage:
+		var stacks: int = _prey_hits[i]
+		damage *= 1.0 + attack.prey_bonus * stacks
+		_prey_hits[i] = clampi(stacks + 1, 0, mini(attack.prey_count, 255))
+	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier)
+	if _hp[i] <= 0.0:
+		return knocked
+	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
+		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+	if attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0:
+		_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
+	if attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0:
+		_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
+		if attack.terror_seconds > 0.0:
+			_terrified_now += 1
+	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
+	if attack.pin_seconds > 0.0:
+		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
+		_knock[i] = Vector2.ZERO
+	return knocked
 
 
 # Toglie HP a un nemico e, se serve, lo manda a terra. Risponde true se il
@@ -818,20 +884,15 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_set_hitter(attack.source, attack.technique)
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
-	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
-	var weakens: bool = attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0
-	var far_bonus: bool = attack.distance_bonus > 0.0 and attack.distance_full > 0.0
-	var gives_lasting: bool = attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0
 	var can_react: bool = attack.can_react and mark != 0
 	# Senza danno e senza segno porta solo gli stati: nessun numero, nessun knockdown.
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
-	var corrupted_bonus: bool = attack.corrupted_multiplier != 1.0 and _corruption_mark != 0
 	# Un nemico solo: il più vicino al centro, dentro il cerchio (-1 = nessuno).
 	var only: int = _single_target(a, size) if attack.single_target else -1
 	if attack.single_target and only == -1:
 		return
 	var hit_list: PackedInt32Array = PackedInt32Array()
-	var terrified: int = 0
+	_terrified_now = 0
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
@@ -857,26 +918,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				inside = rel.length_squared() <= reach * reach
 		if not inside:
 			continue
-		var damage: float = attack.damage
-		# Brivido: i terrorizzati prendono di più dai graffi del tasso.
-		if _status[i] & STATUS_TERROR != 0:
-			damage *= attack.terrified_multiplier
-		# Mira lontana: più lontano dal colibrì, più danno.
-		if far_bonus:
-			damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
-		# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
-		if corrupted_bonus and _mark[i] == _corruption_mark:
-			damage *= attack.corrupted_multiplier
-		if deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier):
+		if _strike(i, attack, attack_bit, deals_damage):
 			knocked_down += 1
-		if gives_status and _hp[i] > 0.0:
-			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
-		if weakens and _hp[i] > 0.0:
-			_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
-		if gives_lasting and _hp[i] > 0.0:
-			_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
-			if attack.terror_seconds > 0.0:
-				terrified += 1
 		if attack.chain_jumps > 0:
 			hit_list.append(i)
 		# Reazione: la tecnica trova il segno di un altro elemento che reagisce
@@ -893,16 +936,16 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			(reacting[reaction] as Array).append(i)
 		elif mark != 0 and _hp[i] > 0.0:
 			_set_mark(i, mark)
-		if attack.knockback > 0.0 and _hp[i] > 0.0:
-			# Respinto lontano dall'origine dell'area.
+		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
+			# Respinto lontano dall'origine dell'area (chi è nella tagliola no).
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
 			_knock[i] = away * attack.knockback
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down)
-	if terrified > 0:
-		enemies_terrified.emit(terrified, attack.source)
+	if _terrified_now > 0:
+		enemies_terrified.emit(_terrified_now, attack.source)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
@@ -1182,8 +1225,18 @@ func _update_enemies(sim_delta: float) -> void:
 	var corrupted_dealt: float = _corrupted_dealt
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
+		# Inchiodato dalla tagliola: non si muove e niente lo sposta.
+		var pinned: bool = false
+		if _pin_left[i] > 0.0:
+			_pin_left[i] -= sim_delta
+			pinned = _pin_left[i] > 0.0
+			if not pinned:
+				_pin_left[i] = 0.0
 		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
 		var knock: Vector2 = _knock[i]
+		if pinned:
+			knock = Vector2.ZERO
+			_knock[i] = knock
 		var being_pushed: bool = knock != Vector2.ZERO
 		if being_pushed:
 			var pushed: Vector2 = knock.limit_length(KNOCKBACK_SPEED * sim_delta)
@@ -1195,7 +1248,7 @@ func _update_enemies(sim_delta: float) -> void:
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
 		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito.
-		var pulled: bool = vortex_active and p.distance_squared_to(vortex) <= vortex_reach_sq
+		var pulled: bool = vortex_active and not pinned and p.distance_squared_to(vortex) <= vortex_reach_sq
 		if pulled:
 			goal = vortex
 		var to_target: Vector2 = goal - p
@@ -1272,7 +1325,7 @@ func _update_enemies(sim_delta: float) -> void:
 			if gap > 0.0 and not being_pushed:
 				p += to_target * (minf(vortex_step, gap) / dist)
 				_pos[i] = p
-		elif downed:
+		elif downed or pinned:
 			pass
 		elif being_pushed or status & STATUS_STUN != 0:
 			pass  # chi è respinto o stordito non si muove da solo
@@ -1311,6 +1364,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
+		var i_pinned: bool = _pin_left[i] > 0.0
 		for k: int in 5:
 			var j: int = -1
 			match k:
@@ -1331,7 +1385,11 @@ func _update_enemies(sim_delta: float) -> void:
 					else:
 						# Esattamente sovrapposti: una direzione qualsiasi, ma stabile.
 						shove = Vector2.from_angle(float(i)) * min_dist
-					if my_dist_sq >= _dist_sq[j]:
+					var i_moves: bool = my_dist_sq >= _dist_sq[j]
+					# Se uno dei due è nella tagliola, si sposta l'altro.
+					if i_pinned != (_pin_left[j] > 0.0):
+						i_moves = not i_pinned
+					if i_moves:
 						_push[i] += shove
 					else:
 						_push[j] -= shove
@@ -1380,7 +1438,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
-		if not downed:
+		if not downed and _pin_left[i] <= 0.0:
 			p += _push[i] * push_share
 		# Il domatore è un ostacolo: nessuno gli entra dentro.
 		var from_tamer: Vector2 = p - target
@@ -1603,6 +1661,8 @@ func _remove_dead() -> void:
 		_burn_technique[i] = _burn_technique[last]
 		_bleed_source[i] = _bleed_source[last]
 		_bleed_technique[i] = _bleed_technique[last]
+		_pin_left[i] = _pin_left[last]
+		_prey_hits[i] = _prey_hits[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_attack_damage[i] = _attack_damage[last]

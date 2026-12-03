@@ -211,6 +211,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		attack.distance_bonus = passive.bonus
 		attack.distance_origin = origin
 		attack.distance_full = technique.attack_range
+	# Preda: ogni colpo sullo stesso nemico fa più del precedente (anche le tecniche).
+	if effect == PassiveData.Effect.PREY:
+		attack.prey_bonus = passive.bonus
+		attack.prey_count = passive.count
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
 	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
@@ -267,8 +271,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
+			# Il nemico preso resta inchiodato: fermo, e niente lo sposta.
 			attack.single_target = true
 			attack.stun_seconds = technique.stun_seconds
+			attack.pin_seconds = technique.stun_seconds
 			_traps.append([a, size, attack, technique.duration, technique, technique.type.color])
 			# Oltre il massimo sparisce la più vecchia di questa tecnica.
 			var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)

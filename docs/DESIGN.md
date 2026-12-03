@@ -500,3 +500,9 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 - I nemici non fanno più danno continuo mentre toccano il domatore. Arrivati a toccarlo si fermano, aspettano un attimo e poi danno un colpo singolo ogni tot secondi. Se smettono di toccarlo, al prossimo arrivo aspettano di nuovo. Numeri segnaposto, per ogni nemico in `data/enemies/`: 2 di danno a colpo, un colpo al secondo, 0,4 secondi prima del primo (in media lo stesso danno di prima).
 - Gli sprite hanno un solo disegno e li anima il codice: respiro da fermi, saltello in cammino, un gonfiarsi quando attaccano, un lampo quando vengono colpiti (bianco i nemici, rosso il domatore). Riferimento indicato da Davide: *Batomon Showdown*. Numeri in `data/config/sprite_anim.tres`.
+
+**Mostri (2026-12-03):**
+
+- I colpi che volano (gli aghi del colibrì, la scintilla che rimbalza del lemure, ogni colpo dei proiettili) sanno chi li ha sparati: il colpo finale dà l'esperienza a quel mostro, i colpi mettono gli stati della tecnica o dell'attacco e contano per le imprese dell'evoluzione, come tutti gli altri. Da qui la passiva Preda del colibrì funziona.
+- Tasso, stadio 2: resta l'impresa dei 50 nemici terrorizzati, con un livello di riserva: se non ci arriva, evolve comunque al livello 6.
+- Tagliola della tartaruga: il nemico preso resta inchiodato finché la tagliola lo tiene. Non si muove, e niente lo sposta: né la folla degli altri nemici, né le altre spinte dell'orda, né le spinte delle tecniche dei mostri.

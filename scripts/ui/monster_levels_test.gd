@@ -6,7 +6,7 @@ extends CanvasLayer
 ## normale (anche su nemici corrotti), reazione (al mostro della tecnica che
 ## l'ha fatta scattare), bruciatura e sanguinamento (a chi li ha messi, anche
 ## se dopo colpisce un altro), All-Out (divisa fra i tre), colpo che vola
-## (senza autore: a nessuno).
+## (al mostro che l'ha sparato).
 ## Seconda parte, con la squadra vera (furetto, talpa, tartaruga): fa salire
 ## i mostri di livello e misura prima e dopo danno, ricarica, area e portata,
 ## che devono crescere secondo il profilo di ogni mostro. Poi gioca da sola
@@ -97,7 +97,6 @@ var _technique_kills: PackedInt32Array = PackedInt32Array([0, 0, 0])
 var _over_time_kills: PackedInt32Array = PackedInt32Array([0, 0, 0])
 var _reaction_kills: int = 0
 var _squad_kills: int = 0
-var _shot_kills: int = 0
 var _wrong_technique_source: int = 0
 var _wrong_base_source: int = 0
 var _base_attacks_seen: int = 0
@@ -276,7 +275,8 @@ func _run_all_out() -> void:
 			_start(Phase.SHOT)
 
 
-# Colpo che vola: l'orda non sa chi l'ha sparato, l'esperienza non va a nessuno.
+# Colpo che vola: l'orda sa chi l'ha sparato (dal 2026-12-03), l'esperienza
+# va al mostro che spara (qui il secondo).
 func _run_shot() -> void:
 	match _step:
 		0:
@@ -286,13 +286,13 @@ func _run_shot() -> void:
 			for n: int in group_size:
 				var target: Vector2 = horde.nearest_enemy_position(_tamer_pos, EVERYWHERE)
 				if target.is_finite():
-					horde.hit_first_enemy(target, 0.2, EVERYWHERE, null)
+					horde.hit_first_enemy(target, 0.2, _attack(EVERYWHERE, null, 1))
 			_next(0.3)
 		1:
-			_expect_kills("colpo che vola", AttackInfo.SOURCE_SHOT, Horde.KILL_HIT, null)
-			_expect_xp_gain("colpo che vola", [0, 0, 0])
+			_expect_kills("colpo che vola", 1, Horde.KILL_HIT, null)
+			_expect_xp_gain("colpo che vola", [0, group_size, 0])
 			var lost: float = monster_levels.unassigned_xp - _unassigned_before
-			_expect(absf(lost - group_size * monster_levels.config.xp_per_enemy) < TOLERANCE, "colpo che vola: esperienza senza mostro %.2f invece di %d" % [lost, group_size])
+			_expect(absf(lost) < TOLERANCE, "colpo che vola: %.2f di esperienza senza mostro invece di 0" % lost)
 			_print_levels("Fine della prima parte")
 			_start(Phase.GROWTH)
 
@@ -419,7 +419,7 @@ func _finish_free() -> void:
 		_expect(_base_attacks_by[monster] > 0, "partita libera: %s non ha lanciato attacchi base col suo nome" % name)
 		print("Partita libera: %s: %d colpi finali d'attacco base, %d di tecnica, %d col danno nel tempo; esperienza %.2f (attesa %.2f); livello %d." % [
 			name, _base_kills[monster], _technique_kills[monster], _over_time_kills[monster], got, _expected_xp[monster], _level[monster]])
-	print("Partita libera: %d uccisioni dell'All-Out (divise), %d da reazioni, %d da colpi che volano; %d attacchi base controllati." % [_squad_kills, _reaction_kills, _shot_kills, _base_attacks_seen])
+	print("Partita libera: %d uccisioni dell'All-Out (divise), %d da reazioni; %d attacchi base controllati." % [_squad_kills, _reaction_kills, _base_attacks_seen])
 	_expect(_wrong_technique_source == 0, "partita libera: %d uccisioni di tecnica date al mostro sbagliato" % _wrong_technique_source)
 	_expect(_wrong_base_source == 0, "partita libera: %d attacchi base con l'autore sbagliato" % _wrong_base_source)
 	_expect(_base_kills[0] + _base_kills[1] + _base_kills[2] > 0, "partita libera: nessun colpo finale d'attacco base")
@@ -459,8 +459,6 @@ func _count_free_kill(source: int, technique: TechniqueData, cause: int) -> void
 		_squad_kills += 1
 		for monster: int in 3:
 			_expected_xp[monster] += xp / 3.0
-	elif source == AttackInfo.SOURCE_SHOT:
-		_shot_kills += 1
 
 
 func _on_level_changed(monster: int, level: int, xp: float, _needed: float) -> void:
