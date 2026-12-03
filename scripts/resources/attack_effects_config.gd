@@ -55,6 +55,9 @@ extends Resource
 ## Si usano solo quando i dati di un mostro o di una tecnica ne indicano uno
 ## (campi vfx_sheet e base_attack_vfx_sheet): per usarne uno nuovo va aggiunto qui.
 @export var library: Array[VfxSheet] = []
+## Per ogni effetto della libreria, nella stessa posizione, la sua versione a
+## volume vero (sistema VolumeEffects). Vuoto in quel posto = resta il foglio piatto.
+@export var library_volumes: Array[VfxVolume] = []
 
 @export_group("A volume")
 ## Gli effetti rifatti a volume vero (sistema VolumeEffects): se uno di questi
