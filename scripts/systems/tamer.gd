@@ -12,6 +12,8 @@ signal damaged(amount: int)
 @export var arena: ArenaConfig
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
+## Ombra a terra. Senza, niente ombra.
+@export var shade_config: SpriteShadeConfig
 
 @onready var _body: MeshInstance3D = $Body
 
@@ -35,8 +37,30 @@ func _ready() -> void:
 	_body_material = (_body.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	_body_color = _body_material.albedo_color
 	_body.material_override = _body_material
+	if shade_config != null:
+		_build_shadow()
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
+
+
+# L'ombra del domatore: un riquadro alto e largo come lui, dritto in piedi,
+# che lo shader stende a terra come un ovale allungato.
+func _build_shadow() -> void:
+	var body: CapsuleMesh = _body.mesh as CapsuleMesh
+	var quad: QuadMesh = QuadMesh.new()
+	quad.size = Vector2(body.radius * 2.0, body.height)
+	quad.center_offset = Vector3(0.0, body.height * 0.5, 0.0)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = load("res://shaders/sprite_shadow.gdshader") as Shader
+	material.render_priority = -1
+	shade_config.apply_shadow(material, 0.0)
+	var shadow: MeshInstance3D = MeshInstance3D.new()
+	shadow.name = "Shadow"
+	shadow.mesh = quad
+	shadow.material_override = material
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shadow.extra_cull_margin = body.height * 2.0
+	add_child(shadow)
 
 
 func _process(delta: float) -> void:

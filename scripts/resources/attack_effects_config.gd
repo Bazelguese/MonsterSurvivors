@@ -56,6 +56,17 @@ extends Resource
 ## (campi vfx_sheet e base_attack_vfx_sheet): per usarne uno nuovo va aggiunto qui.
 @export var library: Array[VfxSheet] = []
 
+@export_group("A volume")
+## Gli effetti rifatti a volume vero (sistema VolumeEffects): se uno di questi
+## campi è pieno, quell'effetto non usa più il suo foglio piatto ma viene
+## passato al sistema a volume. Vuoto = resta il foglio di prima.
+@export var slam_volume: VfxVolume
+@export var blast_volume: VfxVolume
+@export var hit_volume: VfxVolume
+@export var dust_volume: VfxVolume
+@export var thud_volume: VfxVolume
+@export var poof_volume: VfxVolume
+
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0

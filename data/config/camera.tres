@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-tilt_degrees = 55.0
+tilt_degrees = 45.0
 distance = 18.5
 fov_degrees = 40.0
 focus_tilt_degrees = 38.0
