@@ -16,5 +16,5 @@ aim_max_distance = 22.0
 burst_tilt_degrees = 48.0
 burst_margin = 2.0
 burst_max_distance = 26.0
-burst_hold_seconds = 0.5
+burst_hold_seconds = 0.9
 transition_speed = 9.0

@@ -593,7 +593,8 @@ func _update_cooldowns(sim_delta: float) -> void:
 
 # A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
 func _update_queue(sim_delta: float) -> void:
-	if _focus_active or _queue_slots.is_empty():
+	# A gioco fermo (cut-in, level-up) la coda aspetta.
+	if _focus_active or _queue_slots.is_empty() or sim_delta <= 0.0:
 		return
 	_launch_timer -= sim_delta
 	if _launch_timer > 0.0:
