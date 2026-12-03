@@ -20,10 +20,11 @@ Tutte di Davide, il 2026-12-03.
 | Quante linee | Il gioco finito avrà circa **50 linee evolutive complete**, a 3 stadi. Le mosse vanno pensate per reggere quel numero: con 50 linee, ogni elemento ne ha 6-12 |
 | Mosse firma | Nascono da quello che il mostro ha sullo sprite. **Quando si sbloccano lo decide la scheda di ogni linea**: a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi |
 | In battaglia | **4 mosse** per mostro |
-| Inizio run | Il giocatore sceglie **almeno 2 mosse** per mostro. *Fra quali, è ancora aperto* |
+| Inizio run | Il giocatore sceglie **2 mosse** per mostro dal **gruppo d'inizio della linea**: 3-4 mosse dei cataloghi scritte nella scheda (Davide, 2026-12-03). Le firme già sbloccate ci sono da sole |
+| Firme | **Fisse** (Davide, 2026-12-03): appena sbloccata, una firma prende uno dei 4 posti e non si toglie più. Così le evoluzioni e le meccaniche che passano da una firma funzionano sempre |
 | Carte | Durante la run le carte **potenziano e personalizzano** le mosse che il mostro ha già |
 | Mosse nuove | Si imparano **salendo di livello**, con **obiettivi secondari** o con **una carta** |
-| Posti pieni | Se il mostro ha già 4 mosse, la nuova **sostituisce una mossa a scelta**, oppure il giocatore **la rifiuta** |
+| Posti pieni | Se il mostro ha già 4 mosse, la nuova **sostituisce una mossa a scelta** (non una firma), oppure il giocatore **la rifiuta** |
 | Cataloghi | **Dell'elemento** e **del corpo** (sezione 4) |
 
 ---
@@ -331,13 +332,15 @@ Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il c
 
 ## 5. Come si imparano, si scelgono e si potenziano
 
-- **Inizio run:** per ogni mostro il giocatore sceglie almeno 2 mosse. *Fra quali (tutte quelle dello stadio 1, firma comprese, o un gruppo proposto) è ancora aperto.*
+- **Inizio run:** per ogni mostro il giocatore sceglie 2 mosse dal **gruppo d'inizio** della linea (3-4 mosse dei cataloghi, scritte nella scheda). Le firme già sbloccate ci sono da sole (Davide, 2026-12-03).
+- **Firme fisse:** una firma, appena sbloccata, prende un posto e non si toglie più, né si sostituisce. Restano 2 posti per i cataloghi; prima che arrivi la seconda firma, i posti liberi sono 3 (Davide, 2026-12-03).
 - **In battaglia:** 4 posti per mostro, quelli della ruota del Focus.
 - **Mosse nuove**, in tre modi:
   - **livello**: ogni linea ha la sua lista, "al livello N può imparare questa mossa";
   - **obiettivi secondari**: come le imprese delle evoluzioni (N knockdown, N reazioni, N nemici di un elemento...);
   - **una carta** del level-up.
-- **Posti pieni:** la mossa nuova sostituisce una mossa a scelta, oppure si rifiuta.
+- **Posti pieni:** la mossa nuova sostituisce una mossa a scelta (mai una firma), oppure si rifiuta.
+- **Quando arriva una firma e i posti sono pieni:** prende il posto di una mossa di catalogo a scelta del giocatore (proposta, da confermare).
 - **Carte che potenziano** (la carta "tecnica" del level-up, `DESIGN.md`). **Proposta** di cosa possono cambiare, sempre su una mossa che il mostro ha:
   - un numero: più danno, più area, più gittata, ricarica più corta, durata più lunga;
   - uno stato in più, se la mossa non ne ha;
@@ -424,8 +427,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 
 ## Domande aperte
 
-- [ ] Fra quali mosse si scelgono le 2 di inizio run.
-- [ ] Le mosse firma occupano due dei 4 posti, o sono mosse come le altre che si possono anche lasciare a casa?
+- [x] Le 2 mosse di inizio run: dal gruppo d'inizio della linea (3-4 mosse, nella scheda) (2026-12-03).
+- [x] Le firme sono fisse: occupano il loro posto appena sbloccate (2026-12-03).
 - [ ] Un mostro con due elementi: le mosse del corpo prendono il primo, il secondo, o lo sceglie il giocatore quando le impara?
 - [x] Quante mosse per catalogo: 8-9 per elemento, 2 per parte del corpo; 7 parti (2026-12-03).
 - [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
