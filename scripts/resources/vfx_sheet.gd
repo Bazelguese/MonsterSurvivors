@@ -1,0 +1,42 @@
+class_name VfxSheet
+extends Resource
+## Un effetto già disegnato, come foglio di fotogrammi in pixel art.
+## Questi file li scrive il forno (tools/vfx_bake.py) in data/vfx/: non vanno
+## ritoccati a mano, si rinforna.
+## Il foglio non contiene colori: ogni pixel dice che gradino della scala di
+## colori usare e quanta luce sommare. Il colore lo mette lo shader, con la
+## scala dell'elemento del colpo.
+
+## Il foglio: fotogrammi in griglia, da sinistra a destra e dall'alto in basso.
+@export var texture: Texture2D
+## Larghezza e altezza di un fotogramma, in pixel.
+@export var frame_size: Vector2i = Vector2i.ZERO
+## Fotogrammi per riga, e quanti in tutto.
+@export var columns: int = 1
+@export var frame_count: int = 1
+## Fotogrammi al secondo con cui è stato disegnato.
+@export var fps: float = 30.0
+## Il pixel che va messo sul punto colpito (per gli effetti in piedi è dove
+## toccano terra; per quelli stesi è da dove partono).
+@export var origin: Vector2 = Vector2.ZERO
+## Quanti pixel fa un'unità del gioco.
+@export var pixels_per_unit: float = 16.0
+## Effetti che restano: i primi intro_frames si vedono una volta, i
+## loop_frames seguenti si ripetono finché dura, gli ultimi chiudono.
+## Con loop_frames = 0 l'effetto si vede una volta sola, dall'inizio alla fine.
+@export var intro_frames: int = 0
+@export var loop_frames: int = 0
+## La misura per cui è disegnato, in unità: raggio per i cerchi, lunghezza
+## per coni e getti. Il gioco lo ingrandisce o rimpicciolisce da qui.
+@export var radius: float = 1.0
+## Steso a terra e girato nella direzione del colpo (coni, getti) invece che
+## in piedi davanti alla camera.
+@export var flat: bool = false
+## Per i coni: l'apertura per cui è disegnato. Per i getti: la larghezza.
+@export var angle_degrees: float = 0.0
+@export var width: float = 0.0
+
+
+## Quanto dura, in secondi, se si vede una volta sola.
+func seconds() -> float:
+	return frame_count / fps
