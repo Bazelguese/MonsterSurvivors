@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SpriteShadeConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sprite_shade_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+shadow_reach = Vector2(0.4, 0.7)
+shadow_color = Color(0, 0, 0.02, 0.5)
+ground_height = 0.02
+light_gain = 0.7

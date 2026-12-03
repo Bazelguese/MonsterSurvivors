@@ -16,6 +16,8 @@ extends Node3D
 @export var technique_every: float = 0.9
 
 @onready var _fx: AttackEffects = %AttackEffects
+## Gli effetti rifatti a volume vero li disegna un altro sistema: si contano insieme.
+@onready var _vol: VolumeEffects = %VolumeEffects
 @onready var _label: Label = %Report
 
 ## Gli effetti a terra che non finiscono da soli in fretta: per contarli.
@@ -52,48 +54,54 @@ func _run() -> void:
 	await _frames(2)
 	_say("Effetti degli attacchi: prova in corso...")
 	# 1. Gli aspetti dei colpi, uno per posto.
-	var start: int = _fx.active_count()
+	var start: int = _active()
 	var shown: int = _play_all_looks()
-	_check(_fx.active_count() == start + shown, "colpi partiti: %d attivi, attesi %d" % [_fx.active_count(), start + shown])
+	_check(_active() == start + shown, "colpi partiti: %d attivi, attesi %d" % [_active(), start + shown])
 	# 2. Quelli che restano a terra.
 	var lasting: int = _place_lasting()
-	_check(_fx.active_count() == start + shown + lasting, "effetti che restano: %d attivi, attesi %d" % [_fx.active_count(), start + shown + lasting])
+	_check(_active() == start + shown + lasting, "effetti che restano: %d attivi, attesi %d" % [_active(), start + shown + lasting])
 	# 3. Tempo fermo (Focus al massimo): non finisce niente.
 	_fx.on_sim_speed_changed(0.0)
+	_vol.on_sim_speed_changed(0.0)
 	await _seconds(1.5)
-	_check(_fx.active_count() == start + shown + lasting, "col tempo fermo sono finiti degli effetti (%d attivi)" % _fx.active_count())
+	_check(_active() == start + shown + lasting, "col tempo fermo sono finiti degli effetti (%d attivi)" % _active())
 	# 4. Tempo che riparte: i colpi finiscono, quelli a terra restano.
 	_fx.on_sim_speed_changed(1.0)
+	_vol.on_sim_speed_changed(1.0)
 	var settle: float = 0.0
-	while _fx.active_count() > start + lasting and settle < SHOT_SECONDS:
+	while _active() > start + lasting and settle < SHOT_SECONDS:
 		await _seconds(0.1)
 		settle += 0.1
-	_check(_fx.active_count() == start + lasting, "dopo i colpi restano %d effetti, attesi %d" % [_fx.active_count(), start + lasting])
+	_check(_active() == start + lasting, "dopo i colpi restano %d effetti, attesi %d" % [_active(), start + lasting])
 	# 5. Una tagliola tolta (scattata o di troppo) sparisce.
 	_fx.on_trap_removed(TRAP_SPOT)
 	await _frames(2)
-	_check(_fx.active_count() == start + lasting - 1, "tagliola tolta: %d attivi, attesi %d" % [_fx.active_count(), start + lasting - 1])
+	_check(_active() == start + lasting - 1, "tagliola tolta: %d attivi, attesi %d" % [_active(), start + lasting - 1])
 	# 6. Le tecniche delle linee: chi si vede al lancio aggiunge effetti,
 	# chi si vede dopo no.
 	for k: int in techniques.size():
 		var technique: TechniqueData = techniques[k]
-		var before: int = _fx.active_count()
+		var before: int = _active()
 		_launch(technique, _spot(k, techniques.size()))
-		var added: int = _fx.active_count() - before
+		var added: int = _active() - before
 		if LATE_EFFECTS.has(technique.effect):
 			_check(added == 0, "%s: al lancio non deve vedersi niente (%d effetti)" % [technique.display_name, added])
 		else:
 			_check(added > 0, "%s: al lancio non si vede niente" % technique.display_name)
 	# 7. Il pool non si allarga: oltre il massimo gli effetti si perdono.
+	# Con gli spuntoni, che sono ancora un foglio piatto, si riempie il pool di
+	# AttackEffects; con il colpo a terra quello degli effetti a volume.
 	for n: int in _fx.capacity() + 10:
+		_fx.play(TechniqueData.Shape.CIRCLE, Vector2(n * 0.01, 0.0), Vector2(n * 0.01, 0.0), 0.5, Color.WHITE, TechniqueData.Vfx.SPIKES)
+	for n: int in _vol.capacity() + 10:
 		_fx.play(TechniqueData.Shape.CIRCLE, Vector2(n * 0.01, 0.0), Vector2(n * 0.01, 0.0), 0.5, Color.WHITE, TechniqueData.Vfx.AUTO)
-	_check(_fx.active_count() == _fx.capacity(), "pool: %d attivi, massimo %d" % [_fx.active_count(), _fx.capacity()])
+	_check(_active() == _fx.capacity() + _vol.capacity(), "pool: %d attivi, massimo %d" % [_active(), _fx.capacity() + _vol.capacity()])
 	# 8. Col tempo finiscono tutti.
 	var waited: float = 0.0
-	while _fx.active_count() > 0 and waited < LONG_SECONDS:
+	while _active() > 0 and waited < LONG_SECONDS:
 		await _seconds(0.25)
 		waited += 0.25
-	_check(_fx.active_count() == 0, "dopo %.0f s restano %d effetti" % [waited, _fx.active_count()])
+	_check(_active() == 0, "dopo %.0f s restano %d effetti" % [waited, _active()])
 	_report()
 	if _quit_at_end:
 		get_tree().quit()
@@ -111,10 +119,15 @@ func _run() -> void:
 				_play_all_looks()
 
 
+# Quanti effetti sono in corso, piatti e a volume insieme.
+func _active() -> int:
+	return _fx.active_count() + _vol.active_count()
+
+
 # Tutti gli aspetti di un colpo, in fila in alto. Risponde quanti effetti ha
 # aggiunto.
 func _play_all_looks() -> int:
-	var before: int = _fx.active_count()
+	var before: int = _active()
 	var row: float = -6.0
 	var n: int = 0
 	var vfx_list: Array[TechniqueData.Vfx] = [
@@ -133,15 +146,15 @@ func _play_all_looks() -> int:
 	n += 1
 	_fx.play(TechniqueData.Shape.LINE, Vector2(-8.0 + n * 2.3, row), Vector2(-6.5 + n * 2.3, row - 1.0), 0.6, _color(n), TechniqueData.Vfx.BEAM)
 	n += 1
-	_check(_fx.active_count() - before >= n, "aspetti dei colpi: %d effetti per %d colpi" % [_fx.active_count() - before, n])
-	return _fx.active_count() - before
+	_check(_active() - before >= n, "aspetti dei colpi: %d effetti per %d colpi" % [_active() - before, n])
+	return _active() - before
 
 
 # Gli effetti che restano a terra: due tagliole, una sfera, una striscia di
 # rovi, una di fuoco, la terra smossa. Risponde quanti effetti ha aggiunto
 # (strisce e polvere sono fatte di più pezzi).
 func _place_lasting() -> int:
-	var before: int = _fx.active_count()
+	var before: int = _active()
 	var metal: Color = _color(6)
 	_fx.on_trap_placed(TRAP_SPOT, 0.8, LONG_SECONDS * 0.4, metal)
 	_fx.on_trap_placed(TRAP_SPOT + Vector2(1.8, 0.0), 0.8, LONG_SECONDS * 0.4, metal)
@@ -150,8 +163,8 @@ func _place_lasting() -> int:
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(1.0, -2.5), Vector2(4.0, -2.0), 0.9, LONG_SECONDS * 0.4, _color(3), TechniqueData.Vfx.SPIKES)
 	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(5.0, -2.0), Vector2(8.0, -2.5), 1.0, LONG_SECONDS * 0.4, _color(0), TechniqueData.Vfx.AUTO)
 	_fx.on_ground_area_started(TechniqueData.Shape.CIRCLE, Vector2(5.5, 2.5), Vector2(5.5, 2.5), 1.2, LONG_SECONDS * 0.4, _color(2), TechniqueData.Vfx.CRACKS)
-	_check(_fx.active_count() - before >= 6, "effetti che restano: %d per 6 richieste" % (_fx.active_count() - before))
-	return _fx.active_count() - before
+	_check(_active() - before >= 6, "effetti che restano: %d per 6 richieste" % (_active() - before))
+	return _active() - before
 
 
 # Fa partire una tecnica come la squadra, dal punto at.

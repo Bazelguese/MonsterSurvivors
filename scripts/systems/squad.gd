@@ -142,6 +142,8 @@ const DIRT_HEAD: float = 0.6
 const DIRT_DARKEN: float = 0.3
 const DIRT_SIDES: int = 10
 ## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
+## Quanto oltre il suo riquadro può arrivare l'ombra di un mostro, in unità.
+const SHADOW_CULL_MARGIN: float = 6.0
 const STRIKE_PEAK: float = 0.25
 ## In attesa di lanciare: quanti tremiti per ogni respiro.
 const CHARGE_SHAKES: float = 9.0
@@ -163,6 +165,8 @@ const CHARGE_SHAKES: float = 9.0
 @export var config: SquadConfig
 ## Come si muovono gli sprite (respiro, molleggio, attacco). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
+@export var shade_config: SpriteShadeConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
 ## Senza, tutte le statistiche valgono 1.
 @export var stats_config: MonsterStatsConfig
@@ -262,6 +266,11 @@ var _boosts: Array = []
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+# Ombre a terra e luce degli effetti (shade_config).
+var _shadows: Array[MeshInstance3D] = []
+var _light_spots: PackedVector3Array = PackedVector3Array()
+var _light_glows: PackedVector3Array = PackedVector3Array()
+var _lit: bool = false  # c'è una luce accesa (o va spenta al prossimo giro)
 var _camera_tilt: float = -1.0  # inclinazione della camera; -1 = quella della vista classica
 
 # Forme delle zone, ricevute dal sistema delle zone.
@@ -537,6 +546,9 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## restano rivolti alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
 	_camera_tilt = tilt_degrees
+	for shadow: MeshInstance3D in _shadows:
+		if shadow != null:
+			SpriteShadeConfig.set_tilt(shadow.material_override as ShaderMaterial, tilt_degrees)
 	for sprite: Sprite3D in _view_sprites:
 		sprite.rotation.x = deg_to_rad(-tilt_degrees)
 	for label: Label3D in _level_labels:
@@ -544,6 +556,62 @@ func on_camera_tilt_changed(tilt_degrees: float) -> void:
 
 
 # L'inclinazione della camera in questo momento (prima del primo segnale, quella classica).
+## Da collegare al segnale lights_changed degli effetti a volume: la luce di
+## scoppi e fulmini accende per un attimo i mostri vicini. spots = per ogni
+## luce dove sta (x, z del mondo) e fin dove arriva; glows = il suo colore già
+## moltiplicato per la forza del momento.
+func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
+	_light_spots = spots
+	_light_glows = glows
+	_lit = true
+
+
+# Tinge lo sprite di un mostro con la luce degli effetti vicini.
+func _light_sprite(i: int) -> void:
+	var glow: Vector3 = Vector3.ZERO
+	var at: Vector2 = _world_positions[i]
+	for k: int in _light_spots.size():
+		var spot: Vector3 = _light_spots[k]
+		if spot.z <= 0.0:
+			continue
+		var near: float = clampf(1.0 - at.distance_to(Vector2(spot.x, spot.y)) / spot.z, 0.0, 1.0)
+		glow += _light_glows[k] * (near * near)
+	glow *= shade_config.light_gain
+	_view_sprites[i].modulate = Color(1.0 + glow.x, 1.0 + glow.y, 1.0 + glow.z)
+
+
+# L'ombra a terra dello sprite del mostro i: un riquadro grande come lo sprite
+# e attaccato a lui (ne segue salti, pieghe e slanci), che lo shader stende a terra.
+func _apply_shadow(i: int, texture: Texture2D) -> void:
+	if shade_config == null:
+		return
+	while _shadows.size() <= i:
+		_shadows.append(null)
+	var sprite: Sprite3D = _view_sprites[i]
+	var shadow: MeshInstance3D = _shadows[i]
+	if shadow == null:
+		shadow = MeshInstance3D.new()
+		shadow.name = "Shadow"
+		shadow.mesh = QuadMesh.new()
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = load("res://shaders/sprite_shadow.gdshader") as Shader
+		material.render_priority = -1
+		material.set_shader_parameter(&"use_sprite", true)
+		shadow.material_override = material
+		shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# L'ombra finisce lontano dal riquadro: senza margine sparirebbe ai bordi dello schermo.
+		shadow.extra_cull_margin = SHADOW_CULL_MARGIN
+		sprite.add_child(shadow)
+		_shadows[i] = shadow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	var quad: QuadMesh = shadow.mesh as QuadMesh
+	quad.size = side
+	quad.center_offset = Vector3(0.0, side.y * 0.5, 0.0)
+	var look: ShaderMaterial = shadow.material_override as ShaderMaterial
+	look.set_shader_parameter(&"sprite", texture)
+	shade_config.apply_shadow(look, _current_tilt())
+
+
 func _current_tilt() -> float:
 	return _camera_tilt if _camera_tilt >= 0.0 else camera_config.tilt_degrees
 
@@ -1965,6 +2033,11 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	var lean: float = _lean[i] + signf(_lunge_dir[i].x) * strike * anim_config.attack_lean \
 			+ cos(TAU * _breath_time[i]) * anim_config.idle_sway * (1.0 - blend) * (1.0 - charge)
 	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), 0.0, -atan(lean))
+	if shade_config != null:
+		if i < _shadows.size() and _shadows[i] != null:
+			(_shadows[i].material_override as ShaderMaterial).set_shader_parameter(&"flip", sprite.flip_h)
+		if _lit:
+			_light_sprite(i)
 
 
 # Sfera del colore del primo tipo (si vede solo se manca lo sprite), anello del
@@ -2007,6 +2080,7 @@ func _apply_sprite(i: int) -> void:
 	sprite.rotation_degrees = Vector3(-_current_tilt(), 0.0, 0.0)
 	sprite.visible = true
 	body.visible = false
+	_apply_shadow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 

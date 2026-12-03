@@ -46,6 +46,7 @@ from PIL import Image
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_lines import LINE_EFFECTS
+from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -918,6 +919,7 @@ EFFECTS = {
 
 
 EFFECTS.update(LINE_EFFECTS)
+EFFECTS.update(VOLUME_SHEETS)
 
 
 # Quanto spazio in piu' si prova attorno al riquadro dichiarato, e quanto se
@@ -1067,6 +1069,14 @@ def main(argv):
         else:
             names.append(argv[k])
             k += 1
+    # Gli effetti a volume: di loro si scrive solo l'elenco di cio' che vola
+    # (i fogli a terra e in piedi sono effetti come gli altri).
+    for name, volume in VOLUMES.items():
+        if not names or name in names:
+            print(f"{name}: {write_volume(name, volume)} cose che volano")
+    names = [name for name in names if name not in VOLUMES]
+    if argv and not names and not preview:
+        return
     for name in names or list(EFFECTS):
         effect_class = EFFECTS[name]
         frames = bake(name, effect_class)

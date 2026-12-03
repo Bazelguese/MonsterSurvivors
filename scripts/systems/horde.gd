@@ -151,6 +151,14 @@ const FACING_MIN_SPEED: float = 0.1
 const FLASH_STEPS: float = 15.0
 const POP_SHIFT: float = 16.0
 const MOVE_BLEND_MAX: float = 0.99
+## I numeri dell'animazione che lo shader delle ombre deve avere uguali a
+## quello degli sprite (shaders/enemy_anim.gdshaderinc), più la pila degli sprite.
+const POSE_PARAMETERS: Array[StringName] = [
+	&"attack_pop_amount", &"breath_amount", &"breath_seconds", &"hop_length", &"hop_height", &"hop_stretch",
+	&"hit_squash", &"lunge_distance", &"attack_lean", &"recoil_distance", &"hit_lean", &"run_lean",
+	&"landing_squash", &"hit_shake", &"float_height", &"float_bob", &"float_bob_seconds", &"layer_floats",
+	&"sprites",
+]
 ## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
 const STRIKE_PEAK: float = 0.25
 
@@ -171,6 +179,9 @@ const STRIKE_PEAK: float = 0.25
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
+
+## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
+@export var shade_config: SpriteShadeConfig
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -370,6 +381,7 @@ var _density_count: PackedInt32Array = PackedInt32Array()
 var _density_sum: PackedVector2Array = PackedVector2Array()
 var _initial_spawn_done: bool = false
 var _material: ShaderMaterial
+var _shadow_material: ShaderMaterial  # le ombre: stesso MultiMesh, altro shader
 var _anim_time: float = 0.0  # secondi di gioco passati, per il respiro
 var _flash_seconds: float = 0.0
 var _pop_seconds: float = 0.0
@@ -535,6 +547,8 @@ func _ready() -> void:
 		var stack: Texture2DArray = Texture2DArray.new()
 		stack.create_from_images(sprite_images)
 		material.set_shader_parameter(&"sprites", stack)
+	if shade_config != null:
+		_build_shadows(material)
 
 
 # Le immagini della pila devono essere tutte nello stesso formato, con le mipmap
@@ -998,6 +1012,36 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+	if _shadow_material != null:
+		SpriteShadeConfig.set_tilt(_shadow_material, tilt_degrees)
+
+
+## Da collegare al segnale lights_changed degli effetti a volume: la luce di
+## scoppi e fulmini accende per un attimo i nemici vicini. spots = per ogni
+## luce dove sta (x, z del mondo) e fin dove arriva; glows = il suo colore già
+## moltiplicato per la forza del momento.
+func on_effect_lights_changed(spots: PackedVector3Array, glows: PackedVector3Array) -> void:
+	_material.set_shader_parameter(&"light_spots", spots)
+	_material.set_shader_parameter(&"light_glows", glows)
+
+
+# Le ombre dei nemici: un secondo disegno dello stesso MultiMesh, con uno
+# shader che stende ogni riquadro a terra. Riceve gli stessi numeri
+# dell'animazione, così l'ombra si muove come lo sprite.
+func _build_shadows(material: ShaderMaterial) -> void:
+	_shadow_material = ShaderMaterial.new()
+	_shadow_material.shader = load("res://shaders/enemy_shadow.gdshader") as Shader
+	_shadow_material.render_priority = -1
+	for parameter: StringName in POSE_PARAMETERS:
+		_shadow_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
+	shade_config.apply_shadow(_shadow_material, camera_config.tilt_degrees)
+	material.set_shader_parameter(&"light_gain", shade_config.light_gain)
+	var shadows: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	shadows.name = "Shadows"
+	shadows.multimesh = _multimesh
+	shadows.material_override = _shadow_material
+	shadows.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadows)
 
 
 ## Da collegare al segnale aim_area_changed della mira.
@@ -1610,6 +1654,9 @@ func _update_enemies(sim_delta: float) -> void:
 	_anim_time += sim_delta
 	_material.set_shader_parameter(&"anim_time", _anim_time)
 	_material.set_shader_parameter(&"tamer_position", target)
+	if _shadow_material != null:
+		_shadow_material.set_shader_parameter(&"anim_time", _anim_time)
+		_shadow_material.set_shader_parameter(&"tamer_position", target)
 	var flash_scale: float = 1.0 / _flash_seconds if _flash_seconds > 0.0 else 0.0
 	var pop_scale: float = 1.0 / _pop_seconds if _pop_seconds > 0.0 else 0.0
 	var blend_step: float = sim_delta / anim_config.move_blend_seconds if anim_config != null else 0.0

@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/orbit_camera.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/systems/volume_effects.gd" id="3"]
+[ext_resource type="Resource" path="res://data/config/volume_effects.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/ui/volume_gallery.gd" id="5"]
+[ext_resource type="Texture2D" path="res://art/sprites/talpa.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/sprites/medusa.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/sprites/furetto.png" id="8"]
+
+[node name="TestVfx3d" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="OrbitCamera" type="Camera3D" parent="."]
+current = true
+fov = 40.0
+script = ExtResource("2")
+
+[node name="VolumeEffects" type="Node3D" parent="."]
+script = ExtResource("3")
+config = ExtResource("4")
+
+[node name="Davanti" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.4, 0, 1.8)
+pixel_size = 0.006
+billboard = 1
+alpha_cut = 1
+texture_filter = 2
+offset = Vector2(0, 128)
+texture = ExtResource("6")
+
+[node name="Dietro" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.6, 0, -1.9)
+pixel_size = 0.006
+billboard = 1
+alpha_cut = 1
+texture_filter = 2
+offset = Vector2(0, 128)
+texture = ExtResource("7")
+
+[node name="DiLato" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, 0, 0.6)
+pixel_size = 0.006
+billboard = 1
+alpha_cut = 1
+texture_filter = 2
+offset = Vector2(0, 128)
+texture = ExtResource("8")
+
+[node name="VolumeGallery" type="CanvasLayer" parent="."]
+script = ExtResource("5")
+config = ExtResource("4")
+
+[node name="Hint" type="Label" parent="VolumeGallery"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 1200.0
+offset_bottom = 110.0
+theme_override_font_sizes/font_size = 20
+
+[connection signal="volume_requested" from="VolumeGallery" to="VolumeEffects" method="play"]
+[connection signal="facing_changed" from="OrbitCamera" to="VolumeEffects" method="on_camera_facing_changed"]
