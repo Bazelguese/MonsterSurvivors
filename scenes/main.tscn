@@ -214,3 +214,6 @@ counts_for_gate = true
 [connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
 [connection signal="damaged" from="Tamer" to="HitEffects" method="on_tamer_damaged"]
 [connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
+[connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
+[connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
+[connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]

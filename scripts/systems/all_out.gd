@@ -86,8 +86,8 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 			continue
 		seen.append(data)
 		_charge_bonus = maxf(_charge_bonus, data.allout_charge_bonus)
-		for element: TypeData in [data.primary_type, data.secondary_type]:
-			if element != null and not _squad_types.has(element):
+		for element: TypeData in data.elements():
+			if not _squad_types.has(element):
 				_squad_types.append(element)
 	_monster_count = seen.size()
 	_last_launch.resize(_monster_count)

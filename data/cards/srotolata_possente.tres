@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/techniques/colata.tres" id="2"]
+[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Brace lunga"
-description = "Colata: il terreno ardente dura il 50% in più"
+display_name = "Srotolata possente"
+description = "Srotolata: spinge i nemici il 50% più lontano"
 kind = 0
 technique = ExtResource("2")
-property = &"duration"
+property = &"knockback_distance"
 multiplier = 1.5
 add = 0.0

@@ -13,10 +13,14 @@ signal class_chosen(tamer_class: ClassData)
 signal squad_chosen(monsters: Array[MonsterData])
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
-const CARD_SIZE: Vector2 = Vector2(270.0, 550.0)
-## Lo sprite del mostro sulla carta: 64 px ingranditi due volte, senza sfumature.
-const SPRITE_SIZE: Vector2 = Vector2(128.0, 128.0)
+## Misure pensate per lo schermo di riferimento (1920x1080): 8 carte in fila
+## con lo spazio fra l'una e l'altra stanno in 1840 px.
+const CARD_SIZE: Vector2 = Vector2(218.0, 530.0)
+## Lo sprite dello stadio 1 sulla carta.
+const SPRITE_SIZE: Vector2 = Vector2(112.0, 112.0)
 const CLASS_CARD_SIZE: Vector2 = Vector2(590.0, 128.0)
+## I tasti delle classi, nell'ordine delle classi del roster (azioni class_1-3).
+const CLASS_KEYS: PackedStringArray = ["Z", "X", "C"]
 const SELECTED_TINT: Color = Color(1.0, 1.0, 1.0)
 const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 
@@ -65,9 +69,9 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not _open or not event is InputEventKey:
 		return
-	# Tasti 1-6: scegli o togli un mostro. 7-9: la classe. Invio: parti.
+	# Tasti 1-8: scegli o togli un mostro. Z, X, C: la classe. Invio: parti.
 	for k: int in _buttons.size():
-		if event.is_action_pressed(StringName("technique_%d" % (k + 1))):
+		if event.is_action_pressed(_pick_action(k)):
 			_toggle(k)
 	for k: int in _class_buttons.size():
 		if event.is_action_pressed(StringName("class_%d" % (k + 1))):
@@ -82,6 +86,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _open and event.is_action_pressed(&"change_squad"):
 		_ask_again = true
 		get_tree().reload_current_scene()
+
+
+# L'azione del tasto che sceglie il mostro k: i tasti 1-6 sono quelli delle
+# tecniche (technique_1-6), 7 e 8 hanno le loro (squad_pick_7-8).
+func _pick_action(k: int) -> StringName:
+	return StringName("technique_%d" % (k + 1)) if k < 6 else StringName("squad_pick_%d" % (k + 1))
 
 
 func _toggle(index: int) -> void:
@@ -163,6 +173,8 @@ func _refresh() -> void:
 		_status.text = "Mostri scelti: %d di %d%s" % [picked, roster.squad_size, "" if class_ok else "  ·  manca la classe"]
 
 
+# Una carta per mostro, con quello che ha allo stadio 1: nome, sprite,
+# elementi (una fascia colorata per elemento), ruolo, zona e tecniche.
 func _build_cards() -> void:
 	for k: int in roster.monsters.size():
 		var data: MonsterData = roster.monsters[k]
@@ -173,22 +185,26 @@ func _build_cards() -> void:
 		button.toggled.connect(_on_card_toggled.bind(k))
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
-		box.add_theme_constant_override(&"separation", 6)
+		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		box.add_theme_constant_override(&"separation", 4)
 		button.add_child(box)
-		# Due fasce con i colori dei tipi: la prima, più alta, è quella dell'attacco base.
-		box.add_child(_stripe(data.primary_type.color, 14.0))
-		box.add_child(_stripe(data.secondary_type.color, 6.0))
-		if data.sprite != null:
-			box.add_child(_portrait(data.sprite))
+		# Una fascia per elemento: la prima, più alta, è quella dell'attacco base.
+		var elements: Array[TypeData] = data.elements()
+		var element_names: PackedStringArray = PackedStringArray()
+		for e: int in elements.size():
+			box.add_child(_stripe(elements[e].color, 14.0 if e == 0 else 6.0))
+			element_names.append(elements[e].display_name)
+		var sprite: Texture2D = data.sprite_at(0)
+		if sprite != null:
+			box.add_child(_portrait(sprite))
 		box.add_child(_label("[%d]" % (k + 1), 18, Color(1.0, 1.0, 1.0, 0.55)))
-		box.add_child(_label(data.display_name, 34, Color.WHITE))
-		box.add_child(_label("%s / %s" % [data.primary_type.display_name, data.secondary_type.display_name], 22, data.primary_type.color.lightened(0.35)))
-		box.add_child(_label("Ruolo: %s" % data.role, 20, Color(1.0, 1.0, 1.0, 0.85)))
-		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 20, Color(1.0, 1.0, 1.0, 0.85)))
-		box.add_child(_label("Tecniche:", 18, Color(1.0, 1.0, 1.0, 0.55)))
+		box.add_child(_label(data.name_at(0), 30, Color.WHITE))
+		box.add_child(_label(" / ".join(element_names), 20, data.primary_type.color.lightened(0.35)))
+		box.add_child(_label("Ruolo: %s" % data.role, 17, Color(1.0, 1.0, 1.0, 0.85)))
+		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 17, Color(1.0, 1.0, 1.0, 0.85)))
+		box.add_child(_label("Tecniche:", 16, Color(1.0, 1.0, 1.0, 0.55)))
 		for technique: TechniqueData in data.techniques_at(0):
-			box.add_child(_label(technique.display_name, 22, technique.type.color.lightened(0.35)))
+			box.add_child(_label(technique.display_name, 19, technique.type.color.lightened(0.35)))
 		var spacer: Control = Control.new()
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -214,7 +230,8 @@ func _build_classes() -> void:
 		box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 		box.add_theme_constant_override(&"separation", 0)
 		button.add_child(box)
-		box.add_child(_label("[%d]  %s" % [k + 7, data.display_name], 26, Color.WHITE))
+		var key: String = CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-"
+		box.add_child(_label("[%s]  %s" % [key, data.display_name], 26, Color.WHITE))
 		for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
 			box.add_child(_label(line, 17, Color(1.0, 1.0, 1.0, 0.8)))
 		_classes.add_child(button)
@@ -244,6 +261,8 @@ func _label(text: String, size: int, color: Color) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# I testi lunghi (ruoli, nomi delle tecniche) vanno a capo dentro la carta.
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_size_override(&"font_size", size)
 	label.add_theme_color_override(&"font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE

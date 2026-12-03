@@ -157,3 +157,7 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
 [connection signal="enemies_knocked_down" from="Horde" to="AllOutSystem" method="on_enemies_knocked_down"]
 [connection signal="class_status_changed" from="AllOutSystem" to="Hud" method="on_class_status_changed"]
+[connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
+[connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
+[connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]
+[connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]

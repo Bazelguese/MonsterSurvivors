@@ -168,3 +168,6 @@ time_system = NodePath("../TimeSystem")
 [connection signal="damaged" from="Tamer" to="HitEffects" method="on_tamer_damaged"]
 [connection signal="focus_changed" from="TimeSystem" to="Hud" method="on_focus_changed"]
 [connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]
+[connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
+[connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
+[connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]

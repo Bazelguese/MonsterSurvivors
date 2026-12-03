@@ -31,6 +31,9 @@ signal battery_filled(monster: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
+## Il nome di ogni mostro (uno per slot), quello dello stadio in cui è.
+## Parte con la squadra e di nuovo a ogni cambio di stadio.
+signal monster_names_changed(names: PackedStringArray)
 ## Dove sono i mostri nel mondo, uno per slot (x = X, y = Z), a ogni frame.
 signal monster_positions_changed(positions: PackedVector2Array)
 ## Secondi di ricarica che mancano a ogni tecnica (0 = pronta), stesso ordine.
@@ -250,6 +253,7 @@ func _setup() -> void:
 	_is_set_up = true
 	_needs_placement = true
 	techniques_ready.emit(_techniques, owners, _technique_owner)
+	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
 	for i: int in count:
@@ -471,6 +475,7 @@ func set_stage(monster: int, stage: int) -> void:
 		return
 	_stage[monster] = clampi(stage, 0, data.stages.size() - 1)
 	_apply_sprite(monster)
+	_emit_names()
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
@@ -1040,6 +1045,13 @@ func _move_speed(i: int) -> float:
 # L'apertura di un cono allargata dall'Area: al massimo un giro intero.
 func _scaled_angle(degrees: float, area: float) -> float:
 	return minf(degrees * area, 360.0)
+
+
+func _emit_names() -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for i: int in monsters.size():
+		names.append(monsters[i].name_at(_stage[i]))
+	monster_names_changed.emit(names)
 
 
 func _emit_base_damages() -> void:

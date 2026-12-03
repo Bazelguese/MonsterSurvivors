@@ -5,7 +5,8 @@ extends CanvasLayer
 ## sconfitta, carte di level-up) e a fine run mostra un riepilogo, lo stampa
 ## nel pannello Output di Godot e lo aggiunge a un file. Gira a tempo reale.
 ## Tiene anche il conto delle vittorie che servono al gate della fase 2:
-## "vincono sia una squadra monotipo sia una mista, con classi diverse".
+## "vincere con due squadre diverse e con classi diverse" (due squadre sono
+## diverse se non hanno gli stessi 3 mostri).
 
 ## Il bersaglio del gate: secondi reali tra un uso del Focus e il successivo.
 const GATE_MIN_SECONDS: float = 15.0
@@ -14,6 +15,12 @@ const LOG_FOLDER: String = "user://playtest"
 const LOG_FILE: String = "user://playtest/registro.txt"
 ## Dove si ricordano, da una run all'altra, le vittorie utili al gate della fase 2.
 const GATE_FILE: String = "user://playtest/gate_fase_2.cfg"
+## Nel file: la sezione e la chiave con l'elenco delle vittorie (ognuna è
+## [squadra, classe]). Le sezioni "monotipo" e "mista" del formato vecchio
+## (vittorie coi 6 mostri del folklore) non contano più e vengono tolte.
+const GATE_SECTION: String = "vittorie"
+const GATE_KEY: String = "elenco"
+const OLD_GATE_SECTIONS: PackedStringArray = ["monotipo", "mista"]
 
 ## Se le vittorie di questa scena contano per il gate della fase 2. Acceso
 ## solo nel gioco vero: nelle scene di prova la run è più corta o non c'è.
@@ -41,8 +48,11 @@ var _cards_chosen: PackedStringArray = PackedStringArray()
 var _cards_discarded: PackedStringArray = PackedStringArray()
 var _class_name: String = ""
 var _reactions: int = 0
-# "monotipo (Fuoco)" oppure "mista": lo decide la squadra scelta.
-var _squad_kind: String = ""
+# La squadra per il gate: i nomi dei mostri (stadio 1) in ordine alfabetico,
+# così la stessa squadra scelta in un altro ordine conta come la stessa.
+var _squad_key: String = ""
+# Gli elementi della squadra, in parole (solo per il riepilogo).
+var _squad_elements: String = ""
 var _all_out_charged: int = 0
 var _all_out_was_full: bool = false
 var _wave_name: String = ""
@@ -137,18 +147,16 @@ func on_all_out_hit() -> void:
 ## finisce nel registro.
 func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_squad_names.clear()
-	# Monotipo: c'è un elemento che hanno tutti i mostri della squadra.
-	var shared: Array[TypeData] = []
-	for k: int in monsters.size():
-		var data: MonsterData = monsters[k]
-		_squad_names.append(data.display_name)
-		var own: Array[TypeData] = [data.primary_type, data.secondary_type]
-		if k == 0:
-			shared = own
-		else:
-			shared = shared.filter(func(element: TypeData) -> bool: return own.has(element))
-	shared = shared.filter(func(element: TypeData) -> bool: return element != null)
-	_squad_kind = "monotipo (%s)" % shared[0].display_name if not shared.is_empty() else "mista"
+	var elements: PackedStringArray = PackedStringArray()
+	for data: MonsterData in monsters:
+		_squad_names.append(data.name_at(0))
+		for element: TypeData in data.elements():
+			if not elements.has(element.display_name):
+				elements.append(element.display_name)
+	var sorted_names: PackedStringArray = _squad_names.duplicate()
+	sorted_names.sort()
+	_squad_key = ", ".join(sorted_names)
+	_squad_elements = ", ".join(elements)
 
 
 ## Da collegare al segnale charge_changed del sistema All-Out: conta quante
@@ -199,7 +207,7 @@ func _build_report(survived: bool, elapsed: float) -> String:
 			cause += ", durante l'ondata %s" % _wave_name
 		lines.append(cause)
 	if not _squad_names.is_empty():
-		lines.append("Squadra scelta: %s  [%s]" % [", ".join(_squad_names), _squad_kind])
+		lines.append("Squadra scelta: %s  [%s]" % [", ".join(_squad_names), _squad_elements])
 		lines.append("Squadra finale: la stessa (il patto di reclutamento è della fase 3)")
 	if _class_name != "":
 		lines.append("Classe: %s" % _class_name)
@@ -226,33 +234,60 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Carte scartate: %s" % (", ".join(_cards_discarded) if not _cards_discarded.is_empty() else "nessuna"))
 	lines.append("Nemici che hanno fatto una reazione: %d" % _reactions)
 	lines.append("Nemici sconfitti: %d" % _defeated)
-	if counts_for_gate and _class_name != "" and _squad_kind != "":
-		lines.append(_gate_line(survived))
+	if counts_for_gate and _class_name != "" and _squad_key != "":
+		lines.append_array(_gate_lines(survived))
 	return "\n".join(lines)
 
 
 # Il conto delle vittorie per il gate della fase 2, tenuto in un file tra una
-# run e l'altra: per ogni genere di squadra, con quali classi si è vinto.
-func _gate_line(survived: bool) -> String:
+# run e l'altra: ogni vittoria è una coppia [squadra, classe]. Il gate è
+# superato quando ci sono due vittorie con squadre diverse e classi diverse.
+func _gate_lines(survived: bool) -> PackedStringArray:
 	var record: ConfigFile = ConfigFile.new()
 	record.load(GATE_FILE)  # se il file non c'è ancora si parte da zero
-	var section: String = "monotipo" if _squad_kind.begins_with("monotipo") else "mista"
+	var changed: bool = false
+	for old: String in OLD_GATE_SECTIONS:
+		if record.has_section(old):
+			record.erase_section(old)
+			changed = true
+	var wins: Array = []
+	var stored: Variant = record.get_value(GATE_SECTION, GATE_KEY, [])
+	if stored is Array:
+		for entry: Variant in stored:
+			# Voci scritte male o di un formato diverso: si saltano.
+			if (entry is Array or entry is PackedStringArray) and entry.size() == 2:
+				wins.append([str(entry[0]), str(entry[1])])
 	if survived:
-		record.set_value(section, _class_name, true)
+		var win: Array = [_squad_key, _class_name]
+		if not wins.has(win):
+			wins.append(win)
+			record.set_value(GATE_SECTION, GATE_KEY, wins)
+			changed = true
+	if changed:
 		DirAccess.make_dir_recursive_absolute(LOG_FOLDER)
 		record.save(GATE_FILE)
-	var mono: PackedStringArray = record.get_section_keys("monotipo") if record.has_section("monotipo") else PackedStringArray()
-	var mixed: PackedStringArray = record.get_section_keys("mista") if record.has_section("mista") else PackedStringArray()
-	# Superato se c'è una vittoria monotipo e una mista con due classi diverse.
-	var passed: bool = false
-	for one: String in mono:
-		for other: String in mixed:
-			if one != other:
-				passed = true
-	return "Gate della fase 2: vittorie monotipo con %s; vittorie miste con %s  ->  %s" % [
-		", ".join(mono) if not mono.is_empty() else "nessuna classe",
-		", ".join(mixed) if not mixed.is_empty() else "nessuna classe",
-		"SUPERATO" if passed else "non ancora (servono una monotipo e una mista, con classi diverse)"]
+	var lines: PackedStringArray = PackedStringArray()
+	if wins.is_empty():
+		lines.append("Gate della fase 2: ancora nessuna vittoria")
+	else:
+		lines.append("Gate della fase 2, vittorie finora:")
+		for win: Array in wins:
+			lines.append("  - %s  con la classe %s" % [win[0], win[1]])
+	var pair: Array = _gate_pair(wins)
+	if pair.is_empty():
+		lines.append("Gate della fase 2: non ancora superato (servono due vittorie con squadre diverse e classi diverse)")
+	else:
+		lines.append("Gate della fase 2: SUPERATO (%s con %s; %s con %s)" % [pair[0][0], pair[0][1], pair[1][0], pair[1][1]])
+	return lines
+
+
+# Due vittorie con squadra diversa e classe diversa, se ci sono (vuoto se no).
+func _gate_pair(wins: Array) -> Array:
+	for i: int in wins.size():
+		for j: int in range(i + 1, wins.size()):
+			if wins[i][0] != wins[j][0] and wins[i][1] != wins[j][1]:
+				return [wins[i], wins[j]]
+	return []
 
 
 func _clock(seconds: float) -> String:

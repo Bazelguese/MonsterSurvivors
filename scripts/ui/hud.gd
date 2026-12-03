@@ -2,7 +2,11 @@ class_name Hud
 extends CanvasLayer
 ## HUD di gioco: la barra del Focus, un velo sullo schermo mentre il Focus è
 ## aperto e una casella per ogni tecnica della squadra, con la sua ricarica.
-## Gira a tempo reale.
+## Se in squadra c'è un mostro con la batteria (lemure), nella sua prima
+## casella c'è anche la batteria. Gira a tempo reale.
+
+## Larghezza minima di una casella delle tecniche; i nomi lunghi vanno a capo.
+const SLOT_WIDTH: float = 180.0
 
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
@@ -17,6 +21,12 @@ var _maximum: float = 1.0
 var _active: bool = false
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
+# Batteria: per ogni mostro che ce l'ha, Vector2i(carica, capienza).
+var _battery: Dictionary = {}
+var _battery_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
+var _battery_labels: Dictionary = {}  # mostro -> Label
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
@@ -162,11 +172,31 @@ func on_focus_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
+	_owner_slots = owner_slots
 	if is_node_ready():
 		_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale monster_names_changed della squadra: il nome del
+## mostro nelle caselle è quello del suo stadio.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names = names
+	if is_node_ready():
+		_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale battery_changed della squadra.
+func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
+	var known: bool = _battery.has(monster)
+	_battery[monster] = Vector2i(charge, capacity)
+	if is_node_ready():
+		if not known:
+			_build_slots()
 		_refresh()
 
 
@@ -213,6 +243,12 @@ func _refresh() -> void:
 		_xp_label.text = "Livello %d" % _xp_level
 	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
 	_class_label.text = _class_text
+	for monster: int in _battery_bars:
+		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
+		var bar: ProgressBar = _battery_bars[monster]
+		bar.max_value = maxi(battery.y, 1)
+		bar.value = battery.x
+		(_battery_labels[monster] as Label).text = "Batteria %d/%d" % [battery.x, battery.y]
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
@@ -226,11 +262,14 @@ func _refresh() -> void:
 
 
 # Una casella per tecnica: nome del mostro, nome della tecnica, ricarica.
-# Il bordo in alto ha il colore del tipo della tecnica.
+# Il bordo in alto ha il colore del tipo della tecnica. Nella prima casella di
+# un mostro con la batteria, la batteria sotto la ricarica.
 func _build_slots() -> void:
 	for child: Node in _slots.get_children():
 		child.queue_free()
 	_cooldown_labels.clear()
+	_battery_bars.clear()
+	_battery_labels.clear()
 	for k: int in _techniques.size():
 		var technique: TechniqueData = _techniques[k]
 		var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -240,17 +279,50 @@ func _build_slots() -> void:
 		style.set_content_margin_all(10.0)
 		var panel: PanelContainer = PanelContainer.new()
 		panel.add_theme_stylebox_override(&"panel", style)
-		panel.custom_minimum_size = Vector2(170.0, 0.0)
+		panel.custom_minimum_size = Vector2(SLOT_WIDTH, 0.0)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
 		panel.add_child(box)
-		box.add_child(_make_label("[%d]  %s" % [k + 1, _owners[k].display_name], 16, Color(1.0, 1.0, 1.0, 0.65)))
-		box.add_child(_make_label(technique.display_name, 22, Color.WHITE))
+		box.add_child(_make_label("[%d]  %s" % [k + 1, _monster_name(k)], 16, Color(1.0, 1.0, 1.0, 0.65)))
+		var title: Label = _make_label(technique.display_name, 20, Color.WHITE)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.custom_minimum_size = Vector2(SLOT_WIDTH - 20.0, 0.0)
+		box.add_child(title)
 		var cooldown: Label = _make_label("pronta", 18, Color.WHITE)
 		box.add_child(cooldown)
 		_cooldown_labels.append(cooldown)
+		var monster: int = _owner_slots[k] if k < _owner_slots.size() else -1
+		if _battery.has(monster) and not _battery_bars.has(monster):
+			_add_battery(box, monster, _owners[k].primary_type.color)
 		_slots.add_child(panel)
+
+
+# La batteria di un mostro: una scritta e una barretta del colore del suo elemento.
+func _add_battery(box: VBoxContainer, monster: int, color: Color) -> void:
+	var label: Label = _make_label("", 15, color.lightened(0.4))
+	box.add_child(label)
+	var bar: ProgressBar = ProgressBar.new()
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.custom_minimum_size = Vector2(0.0, 8.0)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override(&"fill", fill)
+	var back: StyleBoxFlat = StyleBoxFlat.new()
+	back.bg_color = Color(1.0, 1.0, 1.0, 0.15)
+	bar.add_theme_stylebox_override(&"background", back)
+	box.add_child(bar)
+	_battery_bars[monster] = bar
+	_battery_labels[monster] = label
+
+
+# Il nome del mostro della tecnica k: quello del suo stadio, se è arrivato.
+func _monster_name(k: int) -> String:
+	if k < _owner_slots.size() and _owner_slots[k] < _names.size():
+		return _names[_owner_slots[k]]
+	return _owners[k].display_name
 
 
 func _make_label(text: String, size: int, color: Color) -> Label:

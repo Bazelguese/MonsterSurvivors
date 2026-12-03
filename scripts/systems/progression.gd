@@ -59,8 +59,8 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		if _squad.has(data):
 			continue
 		_squad.append(data)
-		for element: TypeData in [data.primary_type, data.secondary_type]:
-			if element != null and not _squad_types.has(element):
+		for element: TypeData in data.elements():
+			if not _squad_types.has(element):
 				_squad_types.append(element)
 
 

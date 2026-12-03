@@ -48,7 +48,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var role: String = ""
 ## Il primo tipo è quello dell'attacco base e dà il colore del corpo.
 @export var primary_type: TypeData
-## Il secondo tipo dà il colore dell'anello.
+## Il secondo tipo dà il colore dell'anello. Facoltativo: le 8 linee di oggi
+## hanno un elemento solo (vuoto). Per leggerli tutti e due: elements().
 @export var secondary_type: TypeData
 @export var zone: Zone = Zone.AROUND
 @export var behavior: Behavior = Behavior.GUARD
@@ -195,6 +196,32 @@ func techniques_at(stage: int) -> Array[TechniqueData]:
 	for k: int in mini(stage + 1, stages.size()):
 		list.append_array(stages[k].techniques)
 	return list
+
+
+## Gli elementi del mostro: il primo e, se c'è, il secondo.
+func elements() -> Array[TypeData]:
+	var list: Array[TypeData] = []
+	if primary_type != null:
+		list.append(primary_type)
+	if secondary_type != null and secondary_type != primary_type:
+		list.append(secondary_type)
+	return list
+
+
+## Il nome del mostro allo stadio stage (0 = il primo): per i mostri con gli
+## stadi, quello dello stadio; per gli altri, display_name.
+func name_at(stage: int) -> String:
+	if stages.is_empty():
+		return display_name
+	return stages[clampi(stage, 0, stages.size() - 1)].display_name
+
+
+## Lo sprite del mostro allo stadio stage (0 = il primo): per i mostri con gli
+## stadi, quello dello stadio; per gli altri, sprite.
+func sprite_at(stage: int) -> Texture2D:
+	if stages.is_empty():
+		return sprite
+	return stages[clampi(stage, 0, stages.size() - 1)].sprite
 
 
 ## La statistica stat sulla scala da 1 a 5.

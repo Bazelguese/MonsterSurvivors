@@ -131,7 +131,7 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 			_record(_slot_with(MonsterData.BaseAttack.JET), attack.damage, a.distance_to(b), size)
 		_:
 			# Un cerchio: colpo a terra o radice, se la misura torna; se no è
-			# il contrattacco del Golem, che qui non si misura.
+			# un contrattacco (tratto firma), che qui non si misura.
 			for kind: MonsterData.BaseAttack in [MonsterData.BaseAttack.GROUND_SLAM, MonsterData.BaseAttack.ROOT]:
 				var slot: int = _slot_with(kind)
 				if slot != -1 and absf(size - _expected_size(slot)) < NUMBER_TOLERANCE:
@@ -264,7 +264,7 @@ func _technique_line(k: int, slot: int) -> String:
 	for j: int in k:
 		if _owner_slots[j] == slot:
 			index += 1
-	var source: TechniqueData = data.techniques[index]
+	var source: TechniqueData = data.techniques_at(0)[index]
 	var power: float = _mult(slot, MonsterData.Stat.POWER)
 	var area: float = _mult(slot, MonsterData.Stat.AREA)
 	var parts: PackedStringArray = PackedStringArray()
@@ -282,7 +282,10 @@ func _technique_line(k: int, slot: int) -> String:
 			parts.append(_check("larghezza", live.width, _with_cards(source, &"width") * area, NUMBER_TOLERANCE))
 		TechniqueData.Shape.CONE:
 			parts.append(_check("apertura", live.angle_degrees, minf(_with_cards(source, &"angle_degrees") * area, 360.0), NUMBER_TOLERANCE))
-	if source.effect == TechniqueData.Effect.DASH:
+		TechniqueData.Shape.NO_AIM:
+			if source.radius > 0.0:
+				parts.append(_check("raggio", live.radius, _with_cards(source, &"radius") * area, NUMBER_TOLERANCE))
+	if source.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER]:
 		parts.append(_check("scatto", live.dash_speed, _with_cards(source, &"dash_speed") * _mult(slot, MonsterData.Stat.MOVE_SPEED), NUMBER_TOLERANCE))
 	if source.duration > 0.0:
 		# La durata non è una statistica: cambia solo con le carte.

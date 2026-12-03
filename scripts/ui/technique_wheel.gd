@@ -22,6 +22,8 @@ const ARC_STEPS: int = 16
 ## Spazio vuoto tra due spicchi e tra due mostri, in gradi.
 const SLOT_GAP_DEGREES: float = 1.5
 const OWNER_GAP_DEGREES: float = 5.0
+## I nomi troppo lunghi per lo spicchio rimpiccioliscono fino a questa grandezza.
+const MIN_FONT_SIZE: int = 14
 
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
@@ -33,6 +35,7 @@ var _state: State = State.HIDDEN
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _focus: float = 0.0
@@ -99,6 +102,13 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_refresh()
 
 
+## Da collegare al segnale monster_names_changed della squadra: negli
+## spicchi il nome del mostro è quello del suo stadio.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names = names
+	_refresh()
+
+
 ## Da collegare al segnale technique_confirmed della mira: si torna alla ruota
 ## per scegliere la prossima.
 func on_technique_confirmed(_slot: int, _a: Vector2, _b: Vector2) -> void:
@@ -135,7 +145,7 @@ func _refresh() -> void:
 				_hint.text = "In coda: %d     Clic sinistro: scegline un'altra     Clic destro: togli l'ultima     Spazio: esci e lancia" % _queue.size()
 		State.CHOSEN:
 			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla ruota" % [
-				_techniques[_chosen].display_name, _owners[_chosen].display_name, int(time_config.focus_cost_per_technique)]
+				_techniques[_chosen].display_name, _monster_name(_chosen), int(time_config.focus_cost_per_technique)]
 	_canvas.queue_redraw()
 
 
@@ -235,13 +245,24 @@ func _draw_wheel() -> void:
 		# Testi al centro dello spicchio.
 		var middle: Vector2 = _polar((start + end) * 0.5, (INNER_RADIUS + OUTER_RADIUS) * 0.5)
 		var text_color: Color = Color.WHITE if available else Color(1.0, 1.0, 1.0, 0.45)
-		_draw_centered(font, middle + Vector2(0.0, -22.0), _owners[slot].display_name, 16, Color(text_color, text_color.a * 0.7))
-		_draw_centered(font, middle + Vector2(0.0, 6.0), technique.display_name, 24, text_color)
+		# I nomi lunghi rimpiccioliscono per stare nello spicchio.
+		var room: float = 2.0 * (INNER_RADIUS + OUTER_RADIUS) * 0.5 * sin((end - start) * 0.5) * 0.92
+		_draw_centered(font, middle + Vector2(0.0, -22.0), _monster_name(slot), 16, Color(text_color, text_color.a * 0.7), room)
+		_draw_centered(font, middle + Vector2(0.0, 6.0), technique.display_name, 24, text_color, room)
 		var status_color: Color = Color(0.6, 1.0, 0.6) if available else Color(1.0, 0.75, 0.4)
 		_draw_centered(font, middle + Vector2(0.0, 32.0), _status_of(slot), 18, status_color)
 
 
-func _draw_centered(font: Font, at: Vector2, text: String, size: int, color: Color) -> void:
+func _draw_centered(font: Font, at: Vector2, text: String, size: int, color: Color, room: float = 320.0) -> void:
 	var width: float = 320.0
+	while size > MIN_FONT_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+		size -= 1
 	_canvas.draw_string_outline(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, 6, Color(0.0, 0.0, 0.0, color.a))
 	_canvas.draw_string(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+
+
+# Il nome del mostro della tecnica slot: quello del suo stadio, se è arrivato.
+func _monster_name(slot: int) -> String:
+	if slot < _owner_slots.size() and _owner_slots[slot] < _names.size():
+		return _names[_owner_slots[slot]]
+	return _owners[slot].display_name

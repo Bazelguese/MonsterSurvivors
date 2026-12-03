@@ -47,7 +47,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.7)
 theme_override_font_sizes/font_size = 24
-text = "Clic su una carta, o tasti da 1 a 6, per mettere o togliere un mostro. Clic o tasti 7, 8, 9 per la classe del domatore."
+text = "Clic su una carta, o tasti da 1 a 8, per mettere o togliere un mostro. Clic o tasti Z, X, C per la classe del domatore."
 horizontal_alignment = 1
 
 [node name="Cards" type="HBoxContainer" parent="Screen/Layout"]
