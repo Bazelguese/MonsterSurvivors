@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Salto in più"
+description = "La scintilla dell'attacco base salta su un nemico in più."
+effect = 11
+count = 1
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Voltaggio elevato"
+description = "La batteria piena resta piena: la prossima tecnica la svuota e fa più danno, ma si ricarica più lentamente."
+effect = 12
+bonus = 0.6
+cooldown_increase = 0.5
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Voltino"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 3
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Carica condivisa"
+description = "Quando la batteria si svuota, gli altri mostri fanno più danno per qualche secondo."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Pelo statico"
+description = "I nemici vicini al lemure prendono una piccola scossa ogni secondo."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Ampero"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 3
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 2
+evolution_count = 10
+fallback_level = 6
+evolution_feat = 4
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Scarico continuo"
+description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Occhio della tempesta"
+description = "Durante il Temporale gli altri mostri attaccano più in fretta."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Lampuro"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 10
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 4
+evolution_level = 10
+
+[resource]
+script = ExtResource("1")
+display_name = "Voltino"
+role = "Batteria della squadra"
+primary_type = ExtResource("5")
+zone = 0
+behavior = 3
+radius = 0.5
+move_speed = 6.0
+base_attack_kind = 4
+base_damage = 3.0
+base_attack_interval = 1.0
+base_attack_range = 4.0
+base_attack_bounces = 2
+battery_sparks = 10
+battery_focus = 10.0
+orbit_radius = 2.0
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 3
+attack_speed = 4
+cooldown = 4
+area = 3
+reach = 3
+movement = 3
+growth_main_a = 1
+growth_main_b = 2
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

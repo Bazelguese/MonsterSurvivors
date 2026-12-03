@@ -8,13 +8,16 @@ render_mode unshaded;
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
 //   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
 //   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
-// Il quarto numero del dato extra, per 256, è un codice: i primi quattro bit
+// Il quarto numero del dato extra, per 1024, è un codice: i primi sei bit
 // sono gli stati a tempo (1 rallentato, 2 stordito, 4 prende più danno,
-// 8 danno nel tempo), il resto è il segno dell'ultimo elemento che ha colpito
-// il nemico (0 = nessuno).
+// 8 bruciatura, 16 sanguinamento, 32 terrorizzato), il resto è il segno
+// dell'ultimo elemento che ha colpito il nemico (0 = nessuno).
 // Disco: rallentato = bordo verde, prende più danno = bordo ruggine,
-// stordito = punto giallo al centro, danno nel tempo = anello arancione.
-// Sprite: una velatura dello stesso colore.
+// corrotto = bordo rosa, stordito = punto giallo al centro, bruciatura =
+// anello arancio-rosso che tremola, sanguinamento = anello rosso scuro.
+// Sprite: una velatura dello stesso colore; la bruciatura tremola, chi
+// sanguina perde gocce rosso scuro che scendono, chi è corrotto pulsa di rosa.
+// Terrorizzato: velatura pallida e un punto esclamativo bianco in alto al centro.
 // Il segno è un rombo in alto a destra, del colore dell'elemento.
 // Gli sprite non mostrano l'elemento del nemico con il colore: lo dicono uno
 // o due tondini in alto a sinistra (il secondo numero del dato extra, per
@@ -30,7 +33,18 @@ render_mode unshaded;
 const vec3 SLOW_COLOR = vec3(0.35, 1.0, 0.3);
 const vec3 STUN_COLOR = vec3(1.0, 0.95, 0.3);
 const vec3 VULNERABLE_COLOR = vec3(0.85, 0.4, 0.1);
-const vec3 BURN_COLOR = vec3(1.0, 0.55, 0.1);
+const vec3 BURN_COLOR = vec3(1.0, 0.4, 0.06);
+const vec3 BLEED_COLOR = vec3(0.45, 0.0, 0.03);
+const vec3 TERROR_VEIL = vec3(0.85, 0.9, 1.0);
+const vec3 TERROR_ICON = vec3(1.0);
+const vec3 CORRUPT_COLOR = vec3(0.95, 0.3, 0.7);
+// Gocce di sangue: quante colonne, quanto grandi, quanto veloci (giri al secondo di gioco).
+const float DROP_COLUMNS = 3.0;
+const float DROP_RADIUS = 0.035;
+const float DROP_SPEED = 0.6;
+// Tremolio della bruciatura: quanto e quanto veloce.
+const float BURN_FLICKER = 0.18;
+const float BURN_FLICKER_SPEED = 14.0;
 const float PIP_RADIUS = 0.11;
 const float PIP_ROW = 0.14;
 const float MARK_RADIUS = 0.2;
@@ -43,6 +57,8 @@ const float STATUS_VEIL = 0.35;
 uniform sampler2DArray sprites : source_color, filter_linear_mipmap;
 // I colori degli elementi, nell'ordine della tabella; il primo è "nessuno".
 uniform vec3 element_colors[9] : source_color;
+// Il numero del segno della Corruzione (0 = nessuno): chi lo porta è corrotto.
+uniform int corruption_mark = 0;
 
 // I numeri dell'animazione arrivano da data/config/sprite_anim.tres.
 uniform float anim_time = 0.0;
@@ -79,9 +95,12 @@ const float BREATH_OFFSET = 0.618;
 const float STRIKE_PEAK = 0.25;
 
 varying vec4 ring_color;
+// Un numero diverso per ogni nemico, perché tremolio e gocce non vadano all'unisono.
+varying flat float instance_seed;
 
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
+	instance_seed = float(INSTANCE_ID);
 	if (COLOR.a < 0.99) {
 		float whole = floor(INSTANCE_CUSTOM.b);
 		float hit = mod(whole, POP_SHIFT) / FLASH_STEPS;
@@ -147,14 +166,41 @@ bool diamond(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
 	return true;
 }
 
+// Il punto esclamativo del terrore, in alto al centro, con il bordo scuro.
+bool bang(vec2 uv, inout vec3 color) {
+	vec2 c = uv - vec2(0.5, 0.0);
+	float bar = max(abs(c.x) - 0.035, max(0.03 - c.y, c.y - 0.17));
+	float dot_d = length(c - vec2(0.0, 0.235)) - 0.04;
+	float d = min(bar, dot_d);
+	if (d > 0.022) {
+		return false;
+	}
+	color = d > 0.0 ? PIP_BORDER : TERROR_ICON;
+	return true;
+}
+
+// Una goccia di sangue che scende: vero se il punto è dentro una goccia.
+bool blood_drop(vec2 uv, float seed) {
+	float column = floor(uv.x * DROP_COLUMNS);
+	float x = (column + 0.5) / DROP_COLUMNS;
+	float y = 0.3 + 0.7 * fract(anim_time * DROP_SPEED + column * 0.37 + seed);
+	vec2 d = (uv - vec2(x, y)) * vec2(1.0, 0.6);
+	return length(d) < DROP_RADIUS;
+}
+
 void fragment() {
-	int code = int(ring_color.a * 256.0 + 0.5);
-	int status = code & 15;
-	int mark = code >> 4;
+	int code = int(ring_color.a * 1024.0 + 0.5);
+	int status = code & 63;
+	int mark = code >> 6;
 	bool is_sprite = COLOR.a < 0.99;
+	bool corrupted = corruption_mark > 0 && mark == corruption_mark;
+	float flicker = sin(anim_time * BURN_FLICKER_SPEED + UV.y * 12.0 + instance_seed) * BURN_FLICKER;
 	vec3 overlay = vec3(0.0);
 	bool covered = false;
-	if (mark > 0) {
+	if ((status & 32) != 0) {
+		covered = bang(UV, overlay);
+	}
+	if (mark > 0 && !covered) {
 		covered = diamond(UV, vec2(1.0 - MARK_RADIUS, MARK_RADIUS), element_colors[mark], overlay);
 	}
 	if (is_sprite && !covered) {
@@ -185,8 +231,20 @@ void fragment() {
 		if ((status & 4) != 0) {
 			color = mix(color, VULNERABLE_COLOR, STATUS_VEIL);
 		}
+		if (corrupted) {
+			color = mix(color, CORRUPT_COLOR, STATUS_VEIL * (0.75 + 0.25 * sin(anim_time * 4.0)));
+		}
 		if ((status & 8) != 0) {
-			color = mix(color, BURN_COLOR, STATUS_VEIL);
+			color = mix(color, BURN_COLOR, STATUS_VEIL + flicker);
+		}
+		if ((status & 16) != 0) {
+			color = mix(color, BLEED_COLOR, STATUS_VEIL);
+			if (blood_drop(UV, instance_seed * 0.13)) {
+				color = BLEED_COLOR;
+			}
+		}
+		if ((status & 32) != 0) {
+			color = mix(color, TERROR_VEIL, STATUS_VEIL);
 		}
 		if ((status & 2) != 0) {
 			color = mix(color, STUN_COLOR, STATUS_VEIL);
@@ -198,10 +256,16 @@ void fragment() {
 			discard;
 		}
 		vec3 body = mix(COLOR.rgb, ring_color.rgb, step(0.5, d));
-		vec3 border = (status & 1) != 0 ? SLOW_COLOR : ((status & 4) != 0 ? VULNERABLE_COLOR : body * 0.3);
+		vec3 border = (status & 1) != 0 ? SLOW_COLOR : ((status & 4) != 0 ? VULNERABLE_COLOR : (corrupted ? CORRUPT_COLOR : body * 0.3));
 		vec3 color = mix(body, border, step(0.8, d));
+		if ((status & 32) != 0) {
+			color = mix(color, TERROR_VEIL, STATUS_VEIL);
+		}
 		if ((status & 8) != 0 && d > 0.28 && d < 0.4) {
-			color = BURN_COLOR;
+			color = BURN_COLOR * (1.0 + flicker);
+		}
+		if ((status & 16) != 0 && d > 0.55 && d < 0.68) {
+			color = BLEED_COLOR;
 		}
 		if ((status & 2) != 0 && d < 0.2) {
 			color = STUN_COLOR;

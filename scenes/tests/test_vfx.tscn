@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ui/vfx_gallery.gd" id="4"]
 [ext_resource type="Resource" path="res://data/config/attack_effects.tres" id="5"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestVfx" type="Node3D"]
 
 [node name="Arena" parent="." instance=ExtResource("1")]
@@ -26,6 +27,9 @@ offset_right = 900.0
 offset_bottom = 80.0
 theme_override_font_sizes/font_size = 20
 
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
 [connection signal="sheet_requested" from="VfxGallery" to="AttackEffects" method="play_sheet"]
 [connection signal="view_requested" from="VfxGallery" to="CameraRig" method="follow_target"]
 [connection signal="clear_requested" from="VfxGallery" to="AttackEffects" method="clear"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]

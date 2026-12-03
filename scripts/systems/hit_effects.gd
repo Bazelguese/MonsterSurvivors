@@ -142,3 +142,9 @@ func _show_number(point: Vector2, amount: float, color: Color, size: float) -> v
 	_origin[k] = Vector3(point.x + randf_range(-1.0, 1.0) * config.number_spread, config.number_height, point.y)
 	_scale[k] = size * config.number_scale
 	_row[k] = config.ramps.row_of(color)
+
+
+## Da collegare al segnale tilt_changed della camera: gli sprite restano
+## rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y

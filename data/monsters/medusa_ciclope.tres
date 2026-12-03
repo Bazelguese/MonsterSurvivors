@@ -1,0 +1,138 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://bt86t0nswmyyf" path="res://art/sprites/medusa_ciclope_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/sguardo_paralizzante.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/bolla_sul_domatore.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/gorgo.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/diluvio.tres" id="tech_4"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Veleno urticante"
+description = "I nemici paralizzati prendono più danno da tutta la squadra."
+effect = 3
+bonus = 0.3
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Occhio vigile"
+description = "Più nemici ci sono vicino al domatore, più spesso pulsa."
+effect = 4
+bonus = 0.06
+count = 10
+radius = 4.0
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Gocciolo"
+sprite = ExtResource("6")
+sprite_size = 1.1
+sprite_faces_right = true
+behavior = 8
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Fare materno"
+description = "Quando il domatore prende danno, scatta verso chi l'ha colpito ferendo chi incontra (al massimo ogni qualche secondo)."
+effect = 21
+damage = 5.0
+interval = 6.0
+width = 1.0
+speed = 20.0
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Gemmazione"
+description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
+effect = 22
+seconds = 5.0
+interval = 8.0
+radius = 2.0
+slow_fraction = 0.4
+slow_seconds = 0.8
+pulse_interval = 0.5
+stun_seconds = 1.5
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Efirella"
+sprite = ExtResource("7")
+sprite_size = 1.6
+floats = true
+behavior = 0
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Acqua viva"
+description = "Il domatore guarisce un poco per ogni nemico paralizzato."
+effect = 23
+heal_fraction = 0.01
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Padrona dell'acqua"
+description = "Il segno d'Acqua che lascia dura il doppio."
+effect = 24
+multiplier = 2.0
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Ciclomeda"
+sprite = ExtResource("8")
+sprite_size = 2.2
+floats = true
+behavior = 0
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 100
+fallback_level = 10
+evolution_feat = 3
+feat_technique = ExtResource("tech_3")
+
+[resource]
+script = ExtResource("1")
+display_name = "Gocciolo"
+role = "Guardiana che paralizza"
+primary_type = ExtResource("5")
+zone = 0
+behavior = 8
+radius = 0.5
+move_speed = 14.0
+base_attack_kind = 1
+base_attack_vfx = 6
+base_damage = 2.0
+base_attack_interval = 1.5
+base_attack_range = 2.5
+base_slow_fraction = 0.4
+base_slow_seconds = 2.0
+guard_distance = 1.3
+hop_seconds = 0.18
+hop_pause = 0.14
+hop_slack = 0.4
+sprite = ExtResource("6")
+sprite_size = 1.1
+sprite_faces_right = true
+techniques = Array[ExtResource("4")]([])
+power = 2
+attack_speed = 3
+cooldown = 4
+area = 4
+reach = 3
+movement = 2
+growth_main_a = 3
+growth_main_b = 2
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

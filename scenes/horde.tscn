@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="9"]
 [ext_resource type="Resource" path="res://data/config/combat.tres" id="10"]
 [ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="11"]
+[ext_resource type="Resource" path="res://data/config/enemy_states.tres" id="12"]
 
 [sub_resource type="ShaderMaterial" id="enemy_material"]
 shader = ExtResource("7")
@@ -35,6 +36,7 @@ camera_config = ExtResource("6")
 type_chart = ExtResource("9")
 combat_config = ExtResource("10")
 anim_config = ExtResource("11")
+states_config = ExtResource("12")
 
 [node name="Sprites" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true

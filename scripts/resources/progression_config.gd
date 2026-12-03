@@ -11,11 +11,22 @@ extends Resource
 @export var cards_offered: int = 0
 ## Quante volte per run si possono rimescolare le carte proposte.
 @export var rerolls_per_run: int = 0
-## Quanto spesso esce ogni genere di carta (le tre quote fanno 1).
-@export var technique_share: float = 0.0
+## Quanto spesso esce ogni genere di carta (le tre quote fanno 1): carte di un
+## mostro, reazioni, domatore.
+@export var monster_share: float = 0.0
 @export var reaction_share: float = 0.0
 @export var tamer_share: float = 0.0
-## Quante carte può ricevere al massimo un mostro.
+## Dentro la quota delle carte di un mostro, quanto spesso esce ogni genere
+## (le quattro quote fanno 1): tecnica, statistica, +1 livello, esperienza.
+@export var monster_technique_share: float = 0.0
+@export var monster_stat_share: float = 0.0
+@export var monster_level_share: float = 0.0
+@export var monster_xp_share: float = 0.0
+## Carte +1 livello ed esperienza: il mostro più indietro esce più spesso.
+## Ogni livello di distacco dal più alto della squadra aggiunge questo al suo
+## peso (che parte da 1): con 0.25, 4 livelli indietro = il doppio.
+@export var behind_weight_per_level: float = 0.0
+## Quante carte di tecnica può ricevere al massimo un mostro.
 @export var max_cards_per_monster: int = 0
 ## Tutte le carte del gioco.
 @export var cards: Array[CardData] = []

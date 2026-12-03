@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/time_system.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestTime" type="Node3D"]
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
@@ -18,6 +19,8 @@
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="DebugOverlay" method="on_sim_speed_changed"]
@@ -25,3 +28,6 @@
 [connection signal="focus_amount_changed" from="TimeSystem" to="DebugOverlay" method="on_focus_amount_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]

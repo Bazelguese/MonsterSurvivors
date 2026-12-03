@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Colpo d'artigli"
+type = ExtResource("2")
+cooldown = 7.0
+shape = 0
+attack_range = 8.0
+width = 1.2
+effect = 0
+damage = 14.0

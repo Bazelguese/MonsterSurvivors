@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 		"Tempo di gioco: %.1f s" % _sim_seconds,
 		"",
 		"Spazio: apre / chiude il Focus",
-		"1-6: lancia una tecnica verso il cursore",
+		"In Focus: 1-3, A / D scelgono il mostro",
 		"F2: aggiunge nemici",
 		"F3: mostra / nasconde le zone",
 		"Q: All-Out a carica piena",

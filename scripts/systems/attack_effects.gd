@@ -1,13 +1,19 @@
 class_name AttackEffects
 extends Node3D
-## Sistema Effetti degli attacchi: fa vedere attacchi base, tecniche e reazioni.
-## Solo disegno: il danno lo applica l'orda.
+## Sistema Effetti degli attacchi: fa vedere attacchi base, tecniche,
+## passive e reazioni. Solo disegno: il danno lo applica l'orda, i tempi e le
+## aree li decidono squadra e combattimento (che avvisano con dei segnali).
 ## Gli effetti sono pixel art già disegnata dal forno (tools/vfx_bake.py) e
 ## salvata come fogli di fotogrammi: qui si sceglie quale foglio usare per ogni
 ## colpo, dove metterlo, quanto grande e a che fotogramma è. Il colore lo dà
 ## la scala dell'elemento del colpo.
 ## L'effetto si sceglie da forma ed effetto del colpo; i dati di un mostro o di
-## una tecnica possono chiederne una variante (AttackInfo.Vfx).
+## una tecnica possono chiederne una variante (TechniqueData.Vfx).
+## Le tecniche, gli attacchi e le passive delle 8 linee usano gli stessi fogli:
+## tagliola = scudo piccolo, sfera della Gemmazione = esca, pioggia del
+## Diluvio = nebbia d'acqua nel cerchio, terra smossa = nebbia di polvere,
+## scia di rovi = fila di spuntoni, Campo di rovi = spuntoni sparsi nel cerchio,
+## foglie del Ventaglio = getti.
 ## In più c'è una libreria di effetti fatti per una mossa precisa: i dati di
 ## un mostro o di una tecnica ne indicano uno (vfx_sheet) e si usa quello.
 ## Gli effetti stanno in un pool creato all'avvio: gli attivi occupano i primi
@@ -22,6 +28,9 @@ const STRIDE: int = 16
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
 @export var camera_config: CameraConfig
+## Acceso: questo nodo disegna solo il fantasma della mira (l'effetto della
+## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
+@export var ghost: bool = false
 
 var _sheets: Array[VfxSheet] = []
 # Per ogni foglio, il suo posto in _sheets.
@@ -47,6 +56,12 @@ var _up: Vector3 = Vector3.UP
 var _nearer_per_unit: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+# Fantasma: la tecnica mirata e dove, e da quanto gira la ripetizione.
+var _ghost_technique: TechniqueData = null
+var _ghost_a: Vector2 = Vector2.ZERO
+var _ghost_b: Vector2 = Vector2.ZERO
+var _ghost_age: float = 0.0
+var _ghost_wait: float = 0.0
 
 
 func _ready() -> void:
@@ -91,7 +106,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var sim_delta: float = delta * _sim_speed
+	# Il fantasma gira a tempo reale, come tutta l'anteprima.
+	var sim_delta: float = delta if ghost else delta * _sim_speed
+	if ghost:
+		_update_ghost(delta)
 	var i: int = 0
 	while i < _active:
 		_age[i] += sim_delta
@@ -141,7 +159,9 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 
 ## Da collegare al segnale technique_launched della squadra: ogni effetto di
 ## tecnica ha la sua animazione.
-func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+## Quello che arriva dopo il lancio (atterraggio del balzo, Trivella che
+## riemerge, cristalli, tagliole, aree a terra) lo manda il combattimento.
+func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	var color: Color = technique.type.color
 	var size: float = technique.radius
 	match technique.shape:
@@ -152,10 +172,36 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
 	match technique.effect:
-		TechniqueData.Effect.DASH:
-			# La scia corre col mostro, poi resta un attimo.
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
+			# La scia corre col mostro, poi resta un attimo (le fiamme che
+			# restano arrivano dal combattimento).
 			var travel: float = a.distance_to(b) / maxf(technique.dash_speed, 0.01)
 			_line(Sheet.BEAM, a, b, size, color, travel + config.dash_tail_seconds)
+		TechniqueData.Effect.DASH_TO_TAMER:
+			# Scatto verso il domatore, poi lo scoppio dove atterra.
+			var run: float = origin.distance_to(a) / maxf(technique.dash_speed, 0.01)
+			_line(Sheet.BEAM, origin, a, config.dash_width, color, run + config.dash_tail_seconds)
+			play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, _launch_vfx(technique))
+		TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.TRAP:
+			# Si vede all'arrivo: lo dice il combattimento. Il fantasma della
+			# mira non ha il combattimento: mostra il colpo nell'area mirata.
+			if ghost:
+				play(technique.shape, a, b, size, color, _launch_vfx(technique))
+		TechniqueData.Effect.STAT_BOOST:
+			# Potenziamento: la cura attorno al mostro.
+			_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
+		TechniqueData.Effect.NEEDLE_STORM:
+			# Tempesta di aghi: un piccolo vortice attorno al mostro finché dura
+			# (gli aghi sono proiettili: li disegna il loro sistema).
+			_circle(Sheet.VORTEX, origin, config.tamer_ring_radius, color, technique.duration)
+		TechniqueData.Effect.CHAIN:
+			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
+			_line(Sheet.BEAM, origin, a, config.chain_width, color)
+			_circle(Sheet.BLAST, a, maxf(technique.radius, config.reaction_min_radius), color)
+		TechniqueData.Effect.RAIN:
+			# Il colpo di lancio, poi la pioggia che resta nel cerchio.
+			play(technique.shape, a, b, size, color, _launch_vfx(technique))
+			_puffs(a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.STUN:
 			play(technique.shape, a, b, size, color, technique.vfx)
 			if technique.shape == TechniqueData.Shape.CONE:
@@ -174,33 +220,83 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
-			var vfx: AttackInfo.Vfx = technique.vfx
-			if vfx == AttackInfo.Vfx.AUTO or technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
-				vfx = AttackInfo.Vfx.BURST
+			var vfx: TechniqueData.Vfx = _launch_vfx(technique)
+			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+				vfx = TechniqueData.Vfx.BURST
 			play(technique.shape, a, b, size, color, vfx)
 
 
 ## Da collegare al segnale ground_area_started del combattimento: un'area che
 ## resta a terra e fa danno nel tempo. Di solito brucia; con la variante
-## SPIKES tiene fuori gli spuntoni finché dura.
-func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx, sheet: VfxSheet = null) -> void:
-	if sheet != null and sheet.loop_frames > 0 and play_sheet(sheet, shape, a, b, size, color, seconds):
+## SPIKES tiene fuori gli spuntoni finché dura (anche lungo una striscia: la
+## scia di rovi della lumaca); con CRACKS si alza la polvere (terra smossa).
+func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, effect_sheet: VfxSheet = null) -> void:
+	if effect_sheet != null and effect_sheet.loop_frames > 0 and play_sheet(effect_sheet, shape, a, b, size, color, seconds):
 		return
+	var sheet: Sheet = Sheet.FLAMES
+	if vfx == TechniqueData.Vfx.SPIKES:
+		sheet = Sheet.SPIKES
+	elif vfx == TechniqueData.Vfx.CRACKS:
+		sheet = Sheet.MIST
 	if shape == TechniqueData.Shape.LINE:
-		# Una fila di fuochi lungo la linea.
+		# Una fila di fuochi (o di spuntoni, più radi e più bassi) lungo la linea.
 		var radius: float = size * config.strip_flame_scale
-		var count: int = maxi(ceili(a.distance_to(b) / maxf(radius * 1.5, 0.1)), 1)
+		var spacing: float = radius * 1.5
+		if sheet == Sheet.SPIKES:
+			radius = size * config.strip_spike_scale
+			spacing = config.strip_spike_spacing
+		var count: int = maxi(ceili(a.distance_to(b) / maxf(spacing, 0.1)), 1)
 		for k: int in count:
-			_circle(Sheet.FLAMES, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k)
-	elif vfx == AttackInfo.Vfx.SPIKES:
-		_circle(Sheet.SPIKES, a, size, color, seconds)
+			_circle(sheet, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k)
+	elif sheet == Sheet.MIST:
+		_puffs(a, size, color, seconds)
+	elif sheet == Sheet.SPIKES and size > config.field_spike_radius * 1.5:
+		_spike_field(a, size, color, seconds)
 	else:
-		_circle(Sheet.FLAMES, a, size, color, seconds)
+		_circle(sheet, a, size, color, seconds)
+
+
+## Da collegare al segnale hit_area_shown del combattimento: un colpo che
+## arriva dopo il lancio (atterraggio, riemersione, cristallo, scheggia,
+## pulsazione o scoppio di una sfera, tagliola che scatta, Punizione).
+func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx) -> void:
+	play(shape, a, b, size, color, vfx)
+
+
+## Da collegare al segnale trap_placed del combattimento: la tagliola resta a
+## terra (uno scudo piccolo) finché scatta o scade.
+func on_trap_placed(center: Vector2, radius: float, seconds: float, color: Color) -> void:
+	_circle(Sheet.SHIELD, center, radius, color, seconds)
+
+
+## Da collegare al segnale trap_removed del combattimento.
+func on_trap_removed(center: Vector2) -> void:
+	for i: int in _active:
+		if _sheet[i] == Sheet.SHIELD and _follow[i] == 0 and _pos[i] == center:
+			_duration[i] = _age[i]  # sparisce al prossimo frame
+			return
+
+
+## Da collegare al segnale sphere_dropped della squadra (Gemmazione): la
+## sfera resta a terra finché dura; pulsazioni e scoppio li manda il
+## combattimento (hit_area_shown).
+func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, _pulse_seconds: float, seconds: float, _burst: AttackInfo) -> void:
+	var color: Color = pulse.attack_type.color if pulse.attack_type != null else Color.WHITE
+	_circle(Sheet.LURE, center, radius, color, seconds)
+
+
+## Da collegare al segnale chain_struck dell'orda: un lampo per ogni salto
+## del Lampo a catena.
+func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
+	var color: Color = attack_type.color if attack_type != null else Color.WHITE
+	for k: int in range(0, links.size() - 1, 2):
+		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
+		_circle(Sheet.BLAST, links[k + 1], config.reaction_min_radius, color)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: uno scoppio su ogni
 ## nemico che ha reagito e un lampo per ogni anello della scossa a catena.
-func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, _source: int) -> void:
 	var color: Color = reaction.element_a.color
 	var radius: float = maxf(reaction.radius, config.reaction_min_radius)
 	for k: int in mini(positions.size(), config.reaction_bursts_max):
@@ -242,20 +338,57 @@ func on_enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array,
 
 ## Fa partire l'effetto di un colpo ad area. Con vfx = AUTO, o con una variante
 ## che non c'entra con la forma, l'animazione dipende dalla forma.
-func play(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: AttackInfo.Vfx) -> void:
+func play(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx) -> void:
 	match shape:
 		TechniqueData.Shape.CONE:
-			_cone(Sheet.WAVES if vfx == AttackInfo.Vfx.WAVES else Sheet.SWEEP, a, b, size, color)
+			_cone(Sheet.WAVES if vfx == TechniqueData.Vfx.WAVES else Sheet.SWEEP, a, b, size, color)
 		TechniqueData.Shape.LINE:
 			_line(Sheet.BEAM, a, b, size, color)
 		_:
 			match vfx:
-				AttackInfo.Vfx.SPIKES:
+				TechniqueData.Vfx.SPIKES:
 					_circle(Sheet.SPIKES, a, size, color)
-				AttackInfo.Vfx.BURST:
+				TechniqueData.Vfx.BURST:
 					_circle(Sheet.BLAST, a, size, color)
+				TechniqueData.Vfx.CRACKS:
+					_circle(Sheet.MIST, a, size, color)
 				_:
 					_circle(Sheet.SLAM, a, size, color)
+
+
+## Quanti effetti sono attivi adesso, e quanti ce ne stanno al massimo (per
+## le scene di prova).
+func active_count() -> int:
+	return _active
+
+
+func capacity() -> int:
+	return _capacity
+
+
+# La variante del colpo di lancio di una tecnica: quella dei dati o, se è
+# AUTO, uno scoppio (per i cerchi; coni e linee hanno le loro).
+static func _launch_vfx(technique: TechniqueData) -> TechniqueData.Vfx:
+	return technique.vfx if technique.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.BURST
+
+
+# Sbuffi sparsi dentro un cerchio che restano seconds secondi (pioggia del
+# Diluvio, polvere della terra smossa).
+func _puffs(center: Vector2, radius: float, color: Color, seconds: float) -> void:
+	_circle(Sheet.MIST, center, radius * 0.45, color, seconds)
+	for k: int in config.mist_puffs - 1:
+		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * radius * 0.6 * sqrt((k + 0.7) / config.mist_puffs)
+		_circle(Sheet.MIST, point, radius * 0.4, color, seconds, false, -0.05 * k)
+
+
+# Un cerchio grande pieno di rovi (Campo di rovi): spuntoni piccoli sparsi su
+# una spirale che copre tutto il cerchio, che spuntano un po' sfasati.
+func _spike_field(center: Vector2, radius: float, color: Color, seconds: float) -> void:
+	var small: float = config.field_spike_radius
+	var count: int = clampi(ceili(pow(radius / small, 2.0) * 0.5), 1, maxi(config.field_spike_max, 1))
+	for k: int in count:
+		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * (radius - small * 0.5) * sqrt((k + 0.5) / count)
+		_circle(Sheet.SPIKES, point, small, color, seconds, false, -0.03 * k)
 
 
 ## Fa partire un effetto preciso della libreria. I fogli stesi a terra seguono
@@ -282,9 +415,50 @@ func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vect
 	return true
 
 
+## Da collegare al segnale aim_technique_changed della mira (solo sul nodo
+## del fantasma): technique = null quando non si mira niente.
+func on_aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
+	if not ghost:
+		return
+	var restart: bool = technique != _ghost_technique
+	_ghost_technique = technique
+	_ghost_a = a
+	_ghost_b = b
+	clear()
+	if technique == null:
+		return
+	if restart:
+		_ghost_age = 0.0
+		_ghost_wait = 0.0
+	if _ghost_wait > 0.0:
+		return
+	# Spostato il cursore: lo stesso punto dell'animazione, nel posto nuovo.
+	on_technique_launched(-1, technique, a, a, b)
+	for k: int in _active:
+		_age[k] += _ghost_age
+
+
 ## Toglie subito tutti gli effetti in corso (serve alla galleria di prova).
 func clear() -> void:
 	_active = 0
+
+
+# Il fantasma si ripete: finita l'animazione, una pausa e si ricomincia.
+func _update_ghost(delta: float) -> void:
+	if _ghost_technique == null:
+		return
+	if _ghost_wait > 0.0:
+		_ghost_wait -= delta
+		if _ghost_wait <= 0.0:
+			_ghost_wait = 0.0
+			_ghost_age = 0.0
+			on_technique_launched(-1, _ghost_technique, _ghost_a, _ghost_a, _ghost_b)
+		return
+	_ghost_age += delta
+	if _ghost_age >= config.ghost_max_seconds:
+		clear()
+	if _active == 0:
+		_ghost_wait = maxf(config.ghost_pause_seconds, 0.001)
 
 
 # Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel
@@ -419,6 +593,13 @@ func _write(k: int) -> void:
 	buffer[b + 11] = center.z
 	buffer[b + 12] = _frame(sheet, _age[k], _duration[k])
 	buffer[b + 13] = float(_row[k])
-	buffer[b + 14] = 1.0
+	buffer[b + 14] = config.ghost_visibility if ghost else 1.0
 	buffer[b + 15] = nearer
 	_buffers[s] = buffer
+
+
+## Da collegare al segnale tilt_changed della camera: gli effetti in piedi
+## restano rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_nearer_per_unit = 1.0 / tan(deg_to_rad(tilt_degrees))

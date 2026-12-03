@@ -2,12 +2,14 @@
 
 [ext_resource type="Script" path="res://scripts/resources/roster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/monsters/golem.tres" id="3"]
-[ext_resource type="Resource" path="res://data/monsters/salamandra.tres" id="4"]
-[ext_resource type="Resource" path="res://data/monsters/kitsune.tres" id="5"]
-[ext_resource type="Resource" path="res://data/monsters/ondina.tres" id="6"]
-[ext_resource type="Resource" path="res://data/monsters/driade.tres" id="7"]
-[ext_resource type="Resource" path="res://data/monsters/kappa.tres" id="8"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="4"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="5"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="6"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="7"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="8"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="9"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="10"]
 [ext_resource type="Script" path="res://scripts/resources/class_data.gd" id="20"]
 [ext_resource type="Resource" path="res://data/classes/specialista.tres" id="21"]
 [ext_resource type="Resource" path="res://data/classes/stratega.tres" id="22"]
@@ -15,6 +17,6 @@
 
 [resource]
 script = ExtResource("1")
-monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8")])
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 squad_size = 3
 classes = Array[ExtResource("20")]([ExtResource("21"), ExtResource("22"), ExtResource("23")])

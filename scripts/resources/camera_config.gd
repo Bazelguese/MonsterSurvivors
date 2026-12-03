@@ -2,10 +2,14 @@ class_name CameraConfig
 extends Resource
 ## Impostazioni della camera: angolo e distanza stanno solo qui.
 ## I valori veri sono in data/config/camera.tres.
+##
+## La camera non ruota mai in orizzontale. In Focus si avvicina e si abbassa
+## (deciso da Davide il 2026-12-03): tutti gli sprite seguono la sua inclinazione.
 
 ## Oltre questa distanza un raggio quasi orizzontale viene tagliato.
 const MAX_VIEW_DISTANCE: float = 500.0
 
+@export_group("Vista classica")
 ## Inclinazione verso il basso: 90 = dall'alto a piombo, 0 = orizzontale.
 @export_range(10.0, 90.0, 0.5, "degrees") var tilt_degrees: float = 0.0
 ## Distanza della camera dal punto che guarda (i piedi del domatore).
@@ -13,19 +17,58 @@ const MAX_VIEW_DISTANCE: float = 500.0
 ## Apertura verticale dell'obiettivo: più è alta, più si vede.
 @export_range(1.0, 120.0, 0.5, "degrees") var fov_degrees: float = 0.0
 
+@export_group("Focus: mostro in risalto")
+## Inclinazione e distanza quando la ruota è aperta su un mostro.
+@export_range(10.0, 90.0, 0.5, "degrees") var focus_tilt_degrees: float = 0.0
+@export_range(1.0, 100.0, 0.1) var focus_distance: float = 0.0
+## Dove sta il mostro sullo schermo, da sinistra (0) a destra (1): la ruota è a destra.
+@export_range(0.0, 1.0, 0.01) var focus_subject_screen_x: float = 0.5
+
+@export_group("Focus: mira")
+## Inclinazione mentre si mira una tecnica: la camera si allontana quanto
+## basta per far vedere tutta la gittata, senza superare aim_max_distance.
+@export_range(10.0, 90.0, 0.5, "degrees") var aim_tilt_degrees: float = 0.0
+## Spazio in più attorno alla gittata (in unità).
+@export_range(0.0, 20.0, 0.1) var aim_margin: float = 0.0
+@export_range(1.0, 100.0, 0.1) var aim_max_distance: float = 0.0
+
+@export_group("Raffica")
+## Inclinazione durante la raffica: la camera inquadra tutte le aree della coda.
+@export_range(10.0, 90.0, 0.5, "degrees") var burst_tilt_degrees: float = 0.0
+## Spazio in più attorno alle aree (in unità).
+@export_range(0.0, 20.0, 0.1) var burst_margin: float = 0.0
+@export_range(1.0, 100.0, 0.1) var burst_max_distance: float = 0.0
+## Secondi dopo l'ultimo colpo della raffica prima di tornare alla vista classica.
+@export_range(0.0, 5.0, 0.05) var burst_hold_seconds: float = 0.0
+
+@export_group("Passaggi")
+## Quanto in fretta la camera raggiunge la nuova inquadratura: più è alto,
+## più è svelta (9 = arriva quasi del tutto in circa 0,35 secondi).
+@export_range(0.5, 50.0, 0.1) var transition_speed: float = 1.0
+
 
 ## Posizione della camera rispetto al punto che guarda.
 func eye_offset() -> Vector3:
-	var tilt: float = deg_to_rad(tilt_degrees)
-	return Vector3(0.0, sin(tilt), cos(tilt)) * distance
+	return eye_offset_for(tilt_degrees, distance)
+
+
+## Come eye_offset, con un'inclinazione e una distanza qualsiasi.
+static func eye_offset_for(tilt_deg: float, dist: float) -> Vector3:
+	var tilt: float = deg_to_rad(tilt_deg)
+	return Vector3(0.0, sin(tilt), cos(tilt)) * dist
 
 
 ## Il punto del terreno che si vede in un punto dello schermo, relativo al
-## punto guardato (x = X del mondo, y = Z del mondo).
+## punto guardato (x = X del mondo, y = Z del mondo), nella vista classica.
 ## uv va da (0, 0) in alto a sinistra a (1, 1) in basso a destra;
 ## aspect è larghezza diviso altezza dello schermo.
 func ground_point(uv: Vector2, aspect: float) -> Vector2:
-	var tilt: float = deg_to_rad(tilt_degrees)
+	return ground_point_for(uv, aspect, tilt_degrees, distance)
+
+
+## Come ground_point, con un'inclinazione e una distanza qualsiasi.
+func ground_point_for(uv: Vector2, aspect: float, tilt_deg: float, dist: float) -> Vector2:
+	var tilt: float = deg_to_rad(tilt_deg)
 	var half_height: float = tan(deg_to_rad(fov_degrees) * 0.5)
 	var forward: Vector3 = Vector3(0.0, -sin(tilt), -cos(tilt))
 	var up: Vector3 = Vector3(0.0, cos(tilt), -sin(tilt))
@@ -33,7 +76,7 @@ func ground_point(uv: Vector2, aspect: float) -> Vector2:
 			+ Vector3.RIGHT * ((uv.x * 2.0 - 1.0) * half_height * aspect) \
 			+ up * ((1.0 - uv.y * 2.0) * half_height)
 	direction = direction.normalized()
-	var eye: Vector3 = eye_offset()
+	var eye: Vector3 = eye_offset_for(tilt_deg, dist)
 	var reach: float = MAX_VIEW_DISTANCE
 	if direction.y < -0.001:
 		reach = minf(eye.y / -direction.y, MAX_VIEW_DISTANCE)

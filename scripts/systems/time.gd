@@ -9,14 +9,24 @@ extends Node
 ## il tasto Focus lo apre e lo richiude. Finché è aperto il tempo rallenta.
 ## Aprire e chiudere è gratis: la barra si consuma solo quando si conferma
 ## una tecnica. La barra si ricarica da sola con il tempo di gioco.
+##
+## Chiusura alla Persona (chiesta da Davide il 2026-12-03): se in coda c'è
+## qualcosa, il gioco resta fermo mentre scorrono i cut-in (uno per tecnica,
+## si saltano con Spazio o col clic), poi riparte a velocità normale e parte
+## la raffica. Finché la raffica non è finita, e la camera non è tornata, il
+## Focus non si riapre.
 
 signal sim_speed_changed(sim_speed: float)
 signal focus_changed(active: bool)
 signal focus_amount_changed(amount: float, maximum: float)
+## I cut-in della chiusura del Focus sono partiti (true) o finiti (false).
+signal cut_in_changed(active: bool)
 
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
 @export var wait_for_start: bool = false
+## Durata dei cut-in. Vuoto: niente cut-in, la raffica parte subito.
+@export var cut_in: FocusCutInConfig
 
 var sim_speed: float = 1.0
 var focus: float = 0.0
@@ -25,6 +35,16 @@ var _run_over: bool = false
 var _waiting: bool = false
 # Fermo per la scelta di una carta di level-up.
 var _paused: bool = false
+# Fermo per la scelta della passiva di un'evoluzione.
+var _evolving: bool = false
+# Quante tecniche ci sono in coda (dalla squadra).
+var _queue_size: int = 0
+# Cut-in in corso: secondi veri che restano.
+var _cut_in_left: float = 0.0
+# Raffica in corso: il Focus non si riapre. _reopen_left conta i secondi veri
+# dopo che la coda si è svuotata.
+var _burst_lock: bool = false
+var _reopen_left: float = 0.0
 
 
 func _ready() -> void:
@@ -39,6 +59,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _cut_in_left > 0.0:
+		_cut_in_left -= delta
+		if _cut_in_left <= 0.0:
+			_end_cut_in()
+	if _burst_lock and _queue_size == 0 and _cut_in_left <= 0.0:
+		_reopen_left -= delta
+		if _reopen_left <= 0.0:
+			_burst_lock = false
 	# Ricarica in secondi di gioco: a Focus aperto sale più piano, così
 	# restare al rallentatore non riempie la barra.
 	var before: float = focus
@@ -48,8 +76,24 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused:
+	if _cut_in_left > 0.0:
+		# Spazio o clic saltano i cut-in.
+		if event.is_action_pressed(&"focus") or event.is_action_pressed(&"focus_confirm"):
+			_end_cut_in()
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused and not _evolving:
+		if not focus_active and _burst_lock:
+			return
 		_set_focus_active(not focus_active)
+
+
+## Da collegare al segnale technique_queue_changed della squadra: serve a
+## sapere se alla chiusura del Focus c'è una raffica da annunciare.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	_queue_size = slots.size()
+	if _burst_lock and _queue_size == 0:
+		_reopen_left = config.focus_reopen_delay
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: il tempo parte.
@@ -64,6 +108,13 @@ func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 ## sceglie una carta il gioco è fermo; poi riparte com'era (anche in Focus).
 func on_level_up_changed(active: bool) -> void:
 	_paused = active
+	_refresh_speed()
+
+
+## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
+## la passiva del nuovo stadio il gioco è fermo, come per le carte.
+func on_evolution_changed(active: bool) -> void:
+	_evolving = active
 	_refresh_speed()
 
 
@@ -89,17 +140,17 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
-## Da collegare al segnale focus_granted della squadra: Focus regalato (o
-## ripreso, se negativo) da un tratto firma.
+## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
+## del sistema All-Out: Focus regalato (o ripreso, se negativo).
 func on_focus_granted(amount: float) -> void:
 	focus = clampf(focus + amount, 0.0, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
-## terra ricarica il Focus (di più se il colpo ha un moltiplicatore).
-func on_enemies_knocked_down(count: int, focus_multiplier: float) -> void:
-	focus = minf(focus + config.focus_per_knockdown * count * focus_multiplier, config.focus_max)
+## terra ricarica il Focus.
+func on_enemies_knocked_down(count: int) -> void:
+	focus = minf(focus + config.focus_per_knockdown * count, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
@@ -107,6 +158,9 @@ func on_enemies_knocked_down(count: int, focus_multiplier: float) -> void:
 ## tutto e il Focus non si apre più.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
+	if _cut_in_left > 0.0:
+		_cut_in_left = 0.0
+		cut_in_changed.emit(false)
 	if focus_active:
 		focus_active = false
 		focus_changed.emit(false)
@@ -115,14 +169,28 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 
 func _set_focus_active(active: bool) -> void:
 	focus_active = active
+	var announce: bool = not active and _queue_size > 0
+	if announce:
+		_burst_lock = true
+		_reopen_left = config.focus_reopen_delay
+		if cut_in != null:
+			_cut_in_left = _queue_size * cut_in.seconds_each + cut_in.end_seconds
 	_refresh_speed()
 	focus_changed.emit(active)
+	if _cut_in_left > 0.0:
+		cut_in_changed.emit(true)
+
+
+func _end_cut_in() -> void:
+	_cut_in_left = 0.0
+	_refresh_speed()
+	cut_in_changed.emit(false)
 
 
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _waiting or _run_over or _paused:
+	if _waiting or _run_over or _paused or _evolving or _cut_in_left > 0.0:
 		_set_sim_speed(0.0)
 	else:
 		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)
