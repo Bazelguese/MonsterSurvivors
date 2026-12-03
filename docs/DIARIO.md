@@ -887,3 +887,15 @@ Decisioni di Davide per la fase 2:
 - Fatto: stella dell'impatto a due terzi (`hit_radius` 0,67; sulla debolezza 1,0) in `data/config/attack_effects.tres`; numeri all'80% e quelli sulla debolezza da 1,5 a 1,25 volte gli altri in `data/config/hit_effects.tres`; nel forno la nuvola dello scoppio ha palle di fuoco più piccole, che partono più vicine al centro, vanno meno lontano e salgono meno, così resta dentro il cerchio colpito.
 - Verificato: nessun errore di script in `main`, `test_sprites`, `test_techniques`; anteprima dello scoppio prima e dopo; filmato di due scene di prova.
 - Non verificato: fps sul PC di Davide.
+
+## 2026-12-03 — 26 effetti nuovi per le 8 linee di mostri
+
+- Chiesto da Davide: più effetti; farli tutti e valutarli insieme alla fine.
+- Fatto, 26 fogli nuovi dal forno, pensati sulle mosse di `docs/MOSTRI.md`. Fuoco: `thrust` (stoccata), `tail_whip` (frustata di coda), `leap` (balzo fiammante). Acqua: `pulse` (pulsazione), `gaze` (sguardo paralizzante), `bubble` (bolla), `rain` (diluvio). Terra: `rock_spike` (spuntone), `crack` (colpo d'artigli), `boulder` (sasso lanciato), `drill` (trivella), `crystal_rain` (pioggia di cristalli). Natura: `brambles` (rovi), `unfurl` (srotolata), `leaf_fan` (ventaglio di foglie). Aria: `needle` (ago, proiettile), `feather` (piuma tagliente), `pierce` (colpo al cuore). Fulmine: `spark_arc` (scintilla a catena), `thunder` (fulmine mirato), `surge` (carica). Metallo: `bite` (morso), `trap` (tagliola). Corruzione: `claws` (graffi), `eye` (l'occhio si apre), `pillar` (raggio dal sottosuolo).
+- Il forno è diviso in tre file: `tools/vfx_core.py` (strumenti di disegno), `tools/vfx_bake.py` (i 15 effetti di prima e il comando), `tools/vfx_lines.py` (i 26 nuovi). Le particelle possono avere un suolo proprio, così non si allineano tutte sulla stessa riga.
+- Nel gioco: `AttackEffects` ha una "libreria" (`library` in `data/config/attack_effects.tres`) con 25 dei 26 fogli. Un mostro o una tecnica ne sceglie uno dai dati: campi nuovi `base_attack_vfx_sheet` (mostro) e `vfx_sheet` (tecnica); vuoti = tutto come prima. Il segnale `ground_area_started` porta anche il foglio, per le aree che restano (rovi, diluvio).
+- Scena di prova nuova: `scenes/tests/test_vfx.tscn`, una galleria che fa vedere tutti gli effetti con le frecce.
+- Verificato: nessun errore di script in `test_vfx`, `main`, `test_techniques`, `test_base_attacks`; anteprime di tutti e 26 guardate una per una (rifatti trivella e tagliola, allargati i fogli di diluvio e cristalli che erano tagliati in basso); immagini vere della galleria.
+- Non verificato: fps sul PC di Davide. Nessun mostro usa ancora gli effetti nuovi: i dati dei mostri li sta portando un'altra chat.
+- Limiti: `needle` è un proiettile e i proiettili hanno ancora un solo sprite per tutti (`bolt`): per usarlo serve un campo per mostro. Gli effetti su un bersaglio solo (colpo al cuore, graffi, scintilla tra due nemici, carica sugli alleati) non hanno ancora un segnale che li faccia partire: oggi si possono usare solo su colpi ad area.
+- Aperto: la valutazione di Davide, effetto per effetto.

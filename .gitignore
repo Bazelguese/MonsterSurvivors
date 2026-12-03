@@ -2,3 +2,6 @@
 .godot/
 *.translation
 export_presets.cfg
+
+# Cache di Python
+__pycache__/
