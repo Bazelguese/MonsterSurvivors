@@ -206,3 +206,9 @@ func _release(i: int) -> void:
 	_bounce_range[i] = _bounce_range[_active]
 	_blind_left[i] = _blind_left[_active]
 	_row[i] = _row[_active]
+
+
+## Da collegare al segnale tilt_changed della camera: gli sprite restano
+## rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y

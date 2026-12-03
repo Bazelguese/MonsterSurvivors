@@ -402,3 +402,10 @@ func _write(k: int) -> void:
 	buffer[b + 14] = 1.0
 	buffer[b + 15] = nearer
 	_buffers[s] = buffer
+
+
+## Da collegare al segnale tilt_changed della camera: gli effetti in piedi
+## restano rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_nearer_per_unit = 1.0 / tan(deg_to_rad(tilt_degrees))

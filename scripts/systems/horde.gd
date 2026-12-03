@@ -599,6 +599,12 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		_write_look(i)
 
 
+## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
+## alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+
+
 ## Da collegare al segnale aim_area_changed della mira.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 ## attack_type è il tipo della tecnica mirata: serve a segnare chi è debole.

@@ -115,6 +115,7 @@ var _dash_speed: PackedFloat32Array = PackedFloat32Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+var _camera_tilt: float = -1.0  # inclinazione della camera; -1 = quella della vista classica
 
 # Forme delle zone, ricevute dal sistema delle zone.
 var _is_set_up: bool = false
@@ -254,6 +255,14 @@ func _process(delta: float) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale tilt_changed della camera: gli sprite dei mostri
+## restano rivolti alla camera anche quando in Focus si abbassa.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_camera_tilt = tilt_degrees
+	for sprite: Sprite3D in _view_sprites:
+		sprite.rotation_degrees = Vector3(-tilt_degrees, 0.0, 0.0)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.
@@ -732,7 +741,8 @@ func _build_view(data: MonsterData) -> Node3D:
 		sprite.texture = data.sprite
 		sprite.offset = Vector2(0.0, data.sprite.get_height() * 0.5)
 		sprite.pixel_size = data.sprite_size / data.sprite.get_height() / data.radius
-		sprite.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+		var tilt: float = _camera_tilt if _camera_tilt >= 0.0 else camera_config.tilt_degrees
+		sprite.rotation_degrees = Vector3(-tilt, 0.0, 0.0)
 		sprite.visible = true
 		body.visible = false
 		ring.position.y = RING_GROUND_HEIGHT

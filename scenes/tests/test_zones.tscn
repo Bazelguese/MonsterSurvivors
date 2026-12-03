@@ -34,3 +34,5 @@ debug_visible = true
 [connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="died" from="Tamer" to="DebugOverlay" method="on_tamer_died"]
+[connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
