@@ -381,7 +381,9 @@ func _test_gorgo(slot: int) -> void:
 	# vicini: il risucchio li ferma tutti alla stessa distanza dal centro, e la
 	# domanda all'orda "il più vicino oltre X" ne trova uno solo per distanza.)
 	var near_after: Vector2 = horde.nearest_enemy_position(center, GORGO_PULLED_WITHIN)
-	var left_out: Vector2 = horde.nearest_enemy_position(center, technique.radius, GORGO_PULLED_WITHIN)
+	# Si cerca solo fin dove stavano i nemici tenuti (raggio meno GORGO_KEEP_INSET):
+	# sul bordo può essere appena entrato un nemico da fuori, non ancora tirato.
+	var left_out: Vector2 = horde.nearest_enemy_position(center, technique.radius - GORGO_KEEP_INSET + 0.05, GORGO_PULLED_WITHIN)
 	_check("Gorgo", "risucchia: prima nessuno entro %.1f dal centro, dopo 1 s i %d nemici del cerchio sono tutti entro %.1f" % [GORGO_KEEP_FROM_CENTER, inside, GORGO_PULLED_WITHIN], none_near_before and near_after.is_finite() and not left_out.is_finite(), "il più vicino dopo a %.2f, il più lontano rimasto nel cerchio a %s" % [center.distance_to(near_after) if near_after.is_finite() else INF, ("%.2f" % center.distance_to(left_out)) if left_out.is_finite() else "nessuno"])
 	await _wait(technique.duration)
 	var off: Array = _vortices.filter(func(v: Array) -> bool: return v[0] >= start and not v[1])
