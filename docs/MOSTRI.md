@@ -246,7 +246,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Tecnica 2 (stadio 1) | **Morso sul corrotto** (nome provvisorio, Corruzione): un morso che fa danno doppio ai nemici già corrotti |
 | Tecnica 3 (stadio 2) | **Artigliata** (Corruzione, dagli artigli da scavo): un colpo d'artigli che squarcia il terreno davanti a sé in un'area, con sanguinamento (lo stesso della tartaruga) |
 | Tecnica 4 (stadio 3) | **Raggio dal sottosuolo** (nome provvisorio, Corruzione): mette il muso nel terreno e da un'altra parte sbuca un raggio di energia che fa danno; si mira un punto, e lì sbuca dal terreno una colonna di energia che colpisce i nemici in un cerchio; se uccide un nemico corrotto, la corruzione si propaga a X nemici vicini, che diventano corrotti (X segnaposto; Davide, 2026-12-02) |
-| Passive stadio 1 | — |
+| Passiva stadio 1 | **Fame**: il tasso fa ancora più danno ai nemici corrotti, oltre al bonus che hanno già con tutta la squadra (quanto, segnaposto) |
+| Passiva stadio 1 | **Brivido**: i nemici terrorizzati prendono più danno dai suoi graffi mentre scappano |
 | Passive stadio 2 | — |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
