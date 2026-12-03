@@ -1,0 +1,478 @@
+"""Gli effetti delle linee di mostri rifatti a volume vero, per il forno.
+
+I disegni sono quelli di tools/vfx_lines.py: qui ognuno viene diviso in due
+(la parte a terra e la parte in piedi, vedi PartFrame in vfx_core.py) e gli
+si aggiunge l'elenco delle cose che volano, scritte a mano nello spazio.
+Quelli fatti di tanti pezzi uguali (cristalli, rovi) hanno un pezzo solo come
+parte in piedi, messo in piu' punti.
+Restano fogli piatti gli effetti gia' stesi a terra lungo un cono o una linea
+(stoccata, sguardo, crepa, ventaglio, piuma, scintilla, morso) e l'ago, che e'
+un proiettile.
+"""
+
+import math
+
+import numpy as np
+
+from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
+import vfx_lines as lines
+from vfx_lines import Effect, crystal, star
+from vfx_volume import BOULDER_FALL, Emitter, around, loop_times, spiral_spots
+
+
+def part(base, which, flat_all=False):
+    """La classe che disegna una parte sola (a terra o in piedi) di un effetto delle linee."""
+    extra = {"PART": which, "FLAT_ALL": flat_all, "__doc__": base.__doc__}
+    if which == "ground":
+        # Vista dall'alto: una tela quadrata col punto d'appoggio al centro.
+        width, height = base.SIZE
+        ox, oy = base.ORIGIN
+        half = int(max(ox, width - ox, (height - oy) / GROUND, oy / GROUND if flat_all else 0) + 16)
+        extra.update({"FLAT": True, "SIZE": (half * 2, half * 2), "ORIGIN": (half, half)})
+    return type(base.__name__ + which.capitalize(), (base,), extra)
+
+
+def burst(out, rng, kind, count, height, speed, life, lift=(0.0, 1.2), delay=0.0, up=0.0, **more):
+    """Uno scoppio di cose in ogni direzione, da un punto sopra il centro."""
+    for _ in range(count):
+        turn, rise, push = around(rng), rng.range(*lift), rng.range(*speed)
+        out.add(kind, (0, height, 0), (math.cos(turn) * push * math.cos(rise), push * math.sin(rise) + up, math.sin(turn) * push * math.cos(rise)),
+                rng.range(*life), delay=delay, **more)
+
+
+def dust_ring(out, rng, count, start, speed, life, size, delay=0.0):
+    """Polvere che corre a terra tutto attorno."""
+    for k in range(count):
+        turn = math.tau * k / count + rng.range(-0.1, 0.1)
+        push = rng.range(*speed)
+        out.add(DUST, (math.cos(turn) * start, 3, math.sin(turn) * start), (math.cos(turn) * push, 5, math.sin(turn) * push), rng.range(*life), rng.range(*size), GREY, delay=delay)
+
+
+def grit_up(out, rng, count, spread, speed, life, delay=0.0, ramp=MAIN, steps=(3, 4, 5), sizes=(1, 2), lift=(0.5, 1.5)):
+    """Sassi e terra sparati in alto, che ricadono e rimbalzano."""
+    for _ in range(count):
+        turn, rise, push = around(rng), rng.range(*lift), rng.range(*speed)
+        out.add(GRIT, (rng.range(-spread, spread), 2, rng.range(-spread, spread)), (math.cos(turn) * push * math.cos(rise), push * math.sin(rise), math.sin(turn) * push * math.cos(rise)),
+                rng.range(*life), rng.pick(list(sizes)), ramp, step=rng.pick(list(steps)), delay=delay, shadow=True)
+
+
+# --- Fuoco ------------------------------------------------------------------
+
+class TailWhip3D:
+    """Frustata di coda: la mezzaluna corre a terra e accende una fiamma dopo l'altra; le braci schizzano fuori."""
+
+    RADIUS = 2.5
+    GROUND = "tail_whip3d_ground"
+    BODY = "flame3d_tongue"
+    SPOTS = [(math.cos(-math.pi / 2 + math.tau * k / 12) * 34, math.sin(-math.pi / 2 + math.tau * k / 12) * 34, 0.55, 0.025 * k, (k * 0.37) % 1.0) for k in range(12)]
+    LIGHT = (0.4, 1.4, 0.0, 0.5)
+
+    @staticmethod
+    def particles():
+        r = Rng(202)
+        out = Emitter()
+        for k in range(36):
+            turn = -math.pi / 2 + math.tau * ease_out(k / 36)
+            push = r.range(60, 190)
+            out.add(SPARK, (math.cos(turn) * 34, 3, math.sin(turn) * 34), (math.cos(turn) * push, r.range(20, 90), math.sin(turn) * push), r.range(0.15, 0.4), delay=0.3 * k / 36)
+        return out
+
+
+class Leap3D:
+    """Balzo fiammante: la cometa piomba giu'; all'urto fuoco, scintille e polvere in ogni direzione."""
+
+    RADIUS = 2.5
+    GROUND = "leap3d_ground"
+    BODY = "leap3d_body"
+    LIGHT = (0.8, 2.2, 0.16, 0.5)
+
+    @staticmethod
+    def particles():
+        r = Rng(203)
+        out = Emitter()
+        reach = Leap3D.RADIUS * PPU
+        fall = lines.Leap.FALL
+        for _ in range(12):
+            turn, away = around(r), r.range(0, reach * 0.35)
+            out.add(FIRE, (math.cos(turn) * away, r.range(4, 12), math.sin(turn) * away), (math.cos(turn) * r.range(20, 80), r.range(10, 50), math.sin(turn) * r.range(20, 80)),
+                    r.range(0.3, 0.6), r.range(reach * 0.09, reach * 0.17), WARM, delay=fall, smokes=r.chance(0.5), shadow=True)
+        burst(out, r, SPARK, 46, 5, (110, 330), (0.2, 0.5), delay=fall, up=50)
+        dust_ring(out, r, 16, 6, (70, 110), (0.4, 0.6), (3, 4.5), fall)
+        return out
+
+
+# --- Acqua ------------------------------------------------------------------
+
+class Pulse3D:
+    """Pulsazione: le onde corrono a terra, le gocce saltano tutto attorno. E' un attacco base: resta leggero."""
+
+    RADIUS = 2.2
+    GROUND = "pulse3d_ground"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(211)
+        out = Emitter()
+        for k in range(14):
+            turn = math.tau * k / 14 + r.range(-0.1, 0.1)
+            out.add(GRIT, (math.cos(turn) * 8, 2, math.sin(turn) * 8), (math.cos(turn) * r.range(60, 120), r.range(60, 150), math.sin(turn) * r.range(60, 120)),
+                    r.range(0.3, 0.55), r.pick([1, 1, 2]), MAIN, step=r.pick([6, 7, 7]), bounce=False)
+        return out
+
+
+class Bubble3D:
+    """Bolla: la sfera attorno al domatore, l'anello dove tocca terra, e bollicine che salgono."""
+
+    RADIUS = 1.4
+    GROUND = "bubble3d_ground"
+    BODY = "bubble3d_body"
+    REPEAT = 0.5
+
+    @staticmethod
+    def particles():
+        r = Rng(213)
+        out = Emitter()
+        for _ in range(2):
+            turn = around(r)
+            out.add(EMBER, (math.cos(turn) * 18, r.range(2, 10), math.sin(turn) * 18), (0, r.range(20, 36), 0), r.range(0.4, 0.7), step=7, delay=r.range(0, 0.5), bounce=False)
+        return out
+
+
+class Rain3D:
+    """Diluvio: la pioggia cade davvero dall'alto su tutta l'area; a terra i cerchi delle gocce."""
+
+    RADIUS = 4.0
+    GROUND = "rain3d_ground"
+    BODY = None
+    REPEAT = 0.25
+
+    @staticmethod
+    def particles():
+        r = Rng(214)
+        out = Emitter()
+        reach = Rain3D.RADIUS * PPU
+        for _ in range(32):
+            turn, away = around(r), math.sqrt(r.range(0, 1)) * reach * 0.95
+            # Parte da 100 pixel d'altezza e arriva a terra proprio quando finisce.
+            out.add(SPARK, (math.cos(turn) * away + 16, 100, math.sin(turn) * away), (-45, -200, 0), 0.34, step=7, delay=r.range(0, 0.25), bounce=False)
+        return out
+
+
+# --- Terra ------------------------------------------------------------------
+
+class RockSpike3D:
+    """Spuntone: la roccia esce di scatto tra terra e sassi, poi si sbriciola."""
+
+    RADIUS = 1.0
+    GROUND = "rock_spike3d_ground"
+    BODY = "rock_spike3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(221)
+        out = Emitter()
+        grit_up(out, r, 16, 7, (70, 210), (0.3, 0.6))
+        dust_ring(out, r, 8, 5, (40, 60), (0.3, 0.5), (2.5, 4))
+        for _ in range(16):
+            out.add(GRIT, (r.range(-8, 8), r.range(2, 36), r.range(-5, 5)), (r.range(-50, 50), r.range(0, 60), r.range(-50, 50)), r.range(0.25, 0.45), r.pick([1, 2]), MAIN,
+                    step=r.pick([3, 4, 5]), delay=0.48, shadow=True)
+        return out
+
+
+class Drill3D:
+    """Trivella: la punta esce girando; terra e sassi volano in alto e ricadono tutto attorno."""
+
+    RADIUS = 2.5
+    GROUND = "drill3d_ground"
+    BODY = "drill3d_body"
+    LIGHT = (0.4, 1.6, 0.15, 0.3)
+
+    @staticmethod
+    def particles():
+        r = Rng(224)
+        out = Emitter()
+        rise = lines.Drill.RISE_AT
+        grit_up(out, r, 54, 8, (180, 420), (0.5, 0.95), rise, steps=(2, 3, 4, 5), sizes=(1, 2, 2), lift=(1.0, 1.55))
+        for _ in range(10):
+            out.add(DUST, (r.range(-10, 10), r.range(2, 20), r.range(-10, 10)), (r.range(-30, 30), r.range(40, 120), r.range(-30, 30)), r.range(0.4, 0.7), r.range(4, 6.5), GREY, delay=rise + r.range(0, 0.1))
+        dust_ring(out, r, 14, 8, (70, 100), (0.4, 0.6), (3, 4.5), rise)
+        return out
+
+
+CRYSTAL_SPOTS = [(math.cos(n * 2.39996) * 56 * 0.9 * math.sqrt((n + 0.5) / 11), math.sin(n * 2.39996) * 56 * 0.9 * math.sqrt((n + 0.5) / 11), 0.65 + 0.25 * ((n * 7) % 5) / 4, 0.08 * n, 0.0) for n in range(11)]
+
+
+class CrystalOne(Effect):
+    """Un cristallo: cade di traverso con la scia, si pianta luccicando, va in pezzi."""
+
+    SIZE = (64, 136)
+    ORIGIN = (40, 124)
+    SECONDS = 0.62
+    RADIUS = 3.5
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        u = self.t
+        high, wide = 22.0, 10.0
+        if u < 0.13:
+            k = u / 0.13
+            x, y = -26 * (1.0 - k), -96 * (1.0 - k)
+            frame.line(x - 7, y - high - 22, x - 1, y - high, lambda v: 2 + int(v * 3.5), MAIN, 0.8)
+            crystal(frame, x, y, high, wide, -high * 0.27, 1.0, MAIN, both=True)
+            frame.glow(x, y - high * 0.5, 7.0, 0.3)
+            return
+        gone = min(max((u - 0.55) / 0.05, 0.0), 1.0)
+        crystal(frame, -wide * 0.7, 1, high * 0.45, wide * 0.7, -3.0, 1.0 - gone)
+        crystal(frame, 0, 0, high, wide, 1.5, 1.0 - gone)
+        if u < 0.2:
+            star(frame, 1.5, -high, 3)
+            frame.glow(0, -4, 9.0, 0.5)
+        elif int(u * 14) % 5 == 0:
+            star(frame, 2, -high * 0.7, 1)
+
+
+class CrystalRain3D:
+    """Pioggia di cristalli: cadono uno dopo l'altro, ognuno al suo posto; scintille all'urto, schegge quando si rompono."""
+
+    RADIUS = 3.5
+    GROUND = "crystal_rain3d_ground"
+    BODY = "crystal3d_one"
+    SPOTS = CRYSTAL_SPOTS
+
+    @staticmethod
+    def particles():
+        r = Rng(225)
+        out = Emitter()
+        for x, z, _, late, _ in CRYSTAL_SPOTS:
+            for _ in range(4):
+                turn = around(r)
+                out.add(SPARK, (x, 3, z), (math.cos(turn) * r.range(50, 130), r.range(40, 120), math.sin(turn) * r.range(50, 130)), r.range(0.12, 0.28), delay=late + 0.13)
+            for _ in range(5):
+                out.add(GRIT, (x + r.range(-2, 2), r.range(2, 20), z + r.range(-2, 2)), (r.range(-60, 60), r.range(10, 80), r.range(-60, 60)), r.range(0.2, 0.4), 1, MAIN,
+                        step=r.pick([5, 6, 7]), delay=late + 0.55, shadow=True)
+        return out
+
+
+# --- Natura -----------------------------------------------------------------
+
+class VineOne(Effect):
+    """Un tralcio spinoso: cresce da terra, ondeggia finche' dura, appassisce."""
+
+    SIZE = (32, 48)
+    ORIGIN = (16, 40)
+    INTRO = 0.35
+    LOOP = 0.6
+    SECONDS = 1.3
+    FPS = 20
+    RADIUS = 1.0
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        _, phase, gone = loop_times(self)
+        grown = ease_out(self.t / self.INTRO) * (1.0 - gone * 0.6)
+        alpha = 1.0 - gone
+        sway = math.sin(phase * math.tau) * 1.6
+        last = None
+        for k in range(17):
+            s = k / 16 * grown
+            x = math.sin(s * 4.8 + 1.3) * 5.0 * s + (3.0 + sway) * s * s
+            y = -s * 28.0
+            if last is not None:
+                lines.capsule(frame, last[0], last[1], x, y, 1.4 * (1.0 - s * 0.55), 2, MAIN, alpha)
+                frame.line(last[0] + 0.8, last[1], x + 0.8, y, 4, MAIN, alpha)
+                if k % 3 == 0:
+                    way = 1 if (k // 3) % 2 == 0 else -1
+                    frame.put(x + way * 2, y - 1, 5, MAIN, alpha)
+                    frame.put(x + way * 3, y - 2, 6, MAIN, alpha)
+            last = (x, y)
+        if grown > 0.5:
+            frame.put(last[0], last[1] - 1, 6, MAIN, alpha)
+
+
+class Brambles3D:
+    """Rovi: sei tralci spinosi, ognuno al suo posto, che crescono, ondeggiano e appassiscono."""
+
+    RADIUS = 1.0
+    GROUND = "brambles3d_ground"
+    BODY = "vine3d_one"
+    SPOTS = [(-11, -3, 0.9, 0.0, 0.1), (-4, 4, 1.05, 0.05, 0.6), (5, -5, 0.8, 0.1, 0.3), (11, 2, 1.0, 0.03, 0.8), (0, -2, 1.15, 0.08, 0.45), (-7, 6, 0.75, 0.12, 0.95)]
+
+    @staticmethod
+    def particles():
+        return Emitter()
+
+
+class Unfurl3D:
+    """Srotolata: la felce si srotola a terra tutto attorno; alla fine foglioline volano via."""
+
+    RADIUS = 2.5
+    GROUND = "unfurl3d_ground"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(232)
+        out = Emitter()
+        reach = Unfurl3D.RADIUS * PPU
+        for k in range(22):
+            turn = math.tau * k / 22
+            out.add(EMBER, (math.cos(turn) * reach * 0.9, 3, math.sin(turn) * reach * 0.9), (math.cos(turn) * r.range(40, 110), r.range(10, 50), math.sin(turn) * r.range(40, 110)),
+                    r.range(0.25, 0.45), step=7, delay=0.26, bounce=False)
+        return out
+
+
+# --- Aria -------------------------------------------------------------------
+
+class Pierce3D:
+    """Colpo al cuore: il mirino si stringe, l'ago trapassa, le scintille partono da tutte e due le parti."""
+
+    RADIUS = 1.0
+    GROUND = None
+    BODY = "pierce3d_body"
+    LIGHT = (0.4, 1.5, 0.14, 0.25)
+
+    @staticmethod
+    def particles():
+        r = Rng(243)
+        out = Emitter()
+        for _ in range(18):
+            way = r.sign()
+            push = r.range(80, 240)
+            out.add(SPARK, (0, 12, 0), (way * push * 0.85, way * push * 0.5 + r.range(-40, 40), r.range(-50, 50)), r.range(0.12, 0.3), delay=0.14, bounce=False)
+        return out
+
+
+# --- Fulmine ----------------------------------------------------------------
+
+class Surge3D:
+    """Carica: gli anelli corrono a terra, le scariche risalgono, le stelline salgono tutto attorno."""
+
+    RADIUS = 1.2
+    GROUND = "surge3d_ground"
+    BODY = "surge3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(253)
+        out = Emitter()
+        for _ in range(12):
+            turn, away = around(r), r.range(4, 16)
+            out.add(STAR, (math.cos(turn) * away, r.range(0, 12), math.sin(turn) * away), (r.range(-5, 5), r.range(35, 70), r.range(-5, 5)), r.range(0.4, 0.75), r.pick([1, 2, 2]),
+                    delay=r.range(0, 0.4), bounce=False)
+        return out
+
+
+# --- Metallo ----------------------------------------------------------------
+
+class Trap3D:
+    """Tagliola: aperta a terra con i denti in su, luccica finche' dura; alla fine scatta."""
+
+    RADIUS = 0.8
+    GROUND = "trap3d_ground"
+    BODY = "trap3d_body"
+
+    @staticmethod
+    def particles():
+        return Emitter()
+
+
+# --- Corruzione -------------------------------------------------------------
+
+class Claws3D:
+    """Graffi: tre unghiate nell'aria, con le scintille che cadono."""
+
+    RADIUS = 1.0
+    GROUND = None
+    BODY = "claws3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(271)
+        out = Emitter()
+        for n in range(3):
+            for _ in range(5):
+                out.add(SPARK, (-13 + n * 9, 6, r.range(-3, 3)), (-r.range(40, 140), -r.range(20, 120) + 60, r.range(-40, 40)), r.range(0.1, 0.22), delay=0.05 * n + 0.06)
+        return out
+
+
+class Eye3D:
+    """L'occhio si apre: un grande occhio sospeso che si spalanca, pulsa e si richiude."""
+
+    RADIUS = 1.2
+    GROUND = None
+    BODY = "eye3d_body"
+    LIGHT = (0.4, 2.5, 0.1, 0.6)
+
+    @staticmethod
+    def particles():
+        return Emitter()
+
+
+class Pillar3D:
+    """Raggio dal sottosuolo: il terreno si accende, la colonna sale; le braci salgono tutto attorno."""
+
+    RADIUS = 2.0
+    GROUND = "pillar3d_ground"
+    BODY = "pillar3d_body"
+    LIGHT = (0.9, 2.4, 0.2, 0.7)
+
+    @staticmethod
+    def particles():
+        r = Rng(273)
+        out = Emitter()
+        reach = Pillar3D.RADIUS * PPU
+        for _ in range(26):
+            turn, away = around(r), r.range(0.2, 0.95) * reach
+            out.add(EMBER, (math.cos(turn) * away, 2, math.sin(turn) * away), (0, r.range(40, 120), 0), r.range(0.4, 0.8), step=7, delay=r.range(0, 0.6), bounce=False)
+        burst(out, r, SPARK, 20, 4, (90, 240), (0.2, 0.4), delay=0.2, up=40)
+        return out
+
+
+LINE_VOLUME_SHEETS = {
+    "tail_whip3d_ground": part(lines.TailWhip, "ground", True),
+    "leap3d_ground": part(lines.Leap, "ground"),
+    "leap3d_body": part(lines.Leap, "body"),
+    "pulse3d_ground": part(lines.Pulse, "ground", True),
+    "bubble3d_ground": part(lines.Bubble, "ground"),
+    "bubble3d_body": part(lines.Bubble, "body"),
+    "rain3d_ground": part(lines.Rain, "ground"),
+    "rock_spike3d_ground": part(lines.RockSpike, "ground"),
+    "rock_spike3d_body": part(lines.RockSpike, "body"),
+    "drill3d_ground": part(lines.Drill, "ground"),
+    "drill3d_body": part(lines.Drill, "body"),
+    "crystal_rain3d_ground": part(lines.CrystalRain, "ground"),
+    "crystal3d_one": CrystalOne,
+    "brambles3d_ground": part(lines.Brambles, "ground"),
+    "vine3d_one": VineOne,
+    "unfurl3d_ground": part(lines.Unfurl, "ground", True),
+    "pierce3d_body": part(lines.Pierce, "body"),
+    "surge3d_ground": part(lines.Surge, "ground"),
+    "surge3d_body": part(lines.Surge, "body"),
+    "trap3d_ground": part(lines.Trap, "ground"),
+    "trap3d_body": part(lines.Trap, "body"),
+    "claws3d_body": part(lines.Claws, "body"),
+    "eye3d_body": part(lines.Eye, "body"),
+    "pillar3d_ground": part(lines.Pillar, "ground"),
+    "pillar3d_body": part(lines.Pillar, "body"),
+}
+
+# Il nome di ogni effetto a volume e' quello del foglio piatto che sostituisce, piu' "3d".
+LINE_VOLUMES = {
+    "tail_whip3d": TailWhip3D,
+    "leap3d": Leap3D,
+    "pulse3d": Pulse3D,
+    "bubble3d": Bubble3D,
+    "rain3d": Rain3D,
+    "rock_spike3d": RockSpike3D,
+    "drill3d": Drill3D,
+    "crystal_rain3d": CrystalRain3D,
+    "brambles3d": Brambles3D,
+    "unfurl3d": Unfurl3D,
+    "pierce3d": Pierce3D,
+    "surge3d": Surge3D,
+    "trap3d": Trap3D,
+    "claws3d": Claws3D,
+    "eye3d": Eye3D,
+    "pillar3d": Pillar3D,
+}

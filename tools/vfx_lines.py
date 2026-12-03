@@ -73,10 +73,16 @@ def arc(frame, cx, cy, radius, start, sweep, thick, step, ramp=MAIN, alpha=1.0, 
 def cracks(frame, seed, reach, count, alpha, ramp=GREY, bright=2):
     """Crepe a raggiera sul terreno, attorno al punto d'appoggio."""
     state = np.random.RandomState(seed)
+    # Per gli effetti a volume: le crepe sono roba a terra (vedi PartFrame).
+    grounded = hasattr(frame, "begin_ground")
+    if grounded:
+        frame.begin_ground()
     for _ in range(count):
         angle = state.uniform(0, math.tau)
         length = reach * state.uniform(0.45, 0.95)
         frame.line(0, 0, math.cos(angle) * length, math.sin(angle) * length * GROUND, lambda u: bright - int(u * 2), ramp, alpha)
+    if grounded:
+        frame.end_ground()
 
 
 def spike(frame, x, y, height, width, lean, alpha=1.0, ramp=MAIN):
@@ -246,6 +252,8 @@ class Flecks:
         self.items = [p for p in self.items if p[4] > 0.0]
 
     def draw(self, frame):
+        if getattr(frame, "no_particles", False):
+            return
         for x, y, vx, vy, life, total, delay, step, ramp in self.items:
             if delay > 0.0:
                 continue
@@ -1597,7 +1605,7 @@ class Pillar(Effect):
                     y = -((u * 240 + n * 42) % 150)
                     if -y <= top:
                         frame.ring(0, y, half + 4, 1.2, 7, MAIN, thin, 0.35)
-                frame.disc(0, 0, half * 1.5, 7, MAIN, thin, 0.5)
+                frame.disc(0, 0, half * 1.5, 7, MAIN, thin, GROUND)   # la pozza di luce a terra
                 frame.glow(0, -70, 50.0, 0.3 * thin)
             k = u / 0.35
             if k < 1.0:

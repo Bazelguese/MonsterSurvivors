@@ -197,6 +197,103 @@ class Frame:
         return np.clip(image, 0, 255).astype(np.uint8)
 
 
+class PartFrame(Frame):
+    """Un fotogramma che tiene una parte sola di un effetto disegnato alla
+    vecchia maniera (tutto in un quadro, col terreno in finta prospettiva).
+
+    Serve agli effetti a volume: lo stesso disegno viene rifatto due volte,
+    una tenendo solo cio' che sta A TERRA (anelli, dischi e luci schiacciati
+    con GROUND, le crepe) e raddrizzandolo come visto dall'alto, e una tenendo
+    solo cio' che sta IN PIEDI. Con flat_all = True tutto il disegno e' preso
+    come roba a terra (gli effetti bassi: onde, spirali, fruste).
+    Le particelle non vengono disegnate: nel gioco volano davvero."""
+
+    no_particles = True
+
+    def __init__(self, width, height, origin, part, flat_all=False):
+        super().__init__(width, height, origin)
+        self.part = part
+        self.flat_all = flat_all
+        self.skip_flames = flat_all
+        self._grounded = 0   # dentro begin_ground/end_ground: tutto e' a terra
+        self._inner = 0      # dentro un disegno gia' accettato: non si filtra due volte
+
+    def begin_ground(self):
+        self._grounded += 1
+
+    def end_ground(self):
+        self._grounded -= 1
+
+    def _is_ground(self, squash=None):
+        return self.flat_all or self._grounded > 0 or squash == GROUND
+
+    def _draw(self, is_ground, method, *args):
+        """Disegna solo se la cosa appartiene alla parte tenuta."""
+        if is_ground != (self.part == "ground"):
+            return
+        self._inner += 1
+        try:
+            method(*args)
+        finally:
+            self._inner -= 1
+
+    def _y(self, y):
+        """Raddrizza un'altezza disegnata in finta prospettiva."""
+        return y / GROUND if self.part == "ground" else y
+
+    def put(self, x, y, step, ramp=MAIN, alpha=1.0):
+        if self._inner:
+            return super().put(x, y, step, ramp, alpha)
+        self._draw(self._is_ground(), super().put, x, self._y(y), step, ramp, alpha)
+
+    def line(self, x0, y0, x1, y1, step_at, ramp=MAIN, alpha=1.0):
+        if self._inner:
+            return super().line(x0, y0, x1, y1, step_at, ramp, alpha)
+        self._draw(self._is_ground(), super().line, x0, self._y(y0), x1, self._y(y1), step_at, ramp, alpha)
+
+    def tri(self, ax, ay, bx, by, cx, cy, step, ramp=MAIN, alpha=1.0):
+        if self._inner:
+            return super().tri(ax, ay, bx, by, cx, cy, step, ramp, alpha)
+        self._draw(self._is_ground(), super().tri, ax, self._y(ay), bx, self._y(by), cx, self._y(cy), step, ramp, alpha)
+
+    def fill(self, mask, step, ramp=MAIN, alpha=1.0):
+        if self._inner:
+            return super().fill(mask, step, ramp, alpha)
+        self._draw(self._is_ground(), super().fill, mask, step, ramp, alpha)
+
+    def soft_disc(self, cx, cy, radius, step, ramp, alpha):
+        if self._inner:
+            return super().soft_disc(cx, cy, radius, step, ramp, alpha)
+        self._draw(self._is_ground(), super().soft_disc, cx, self._y(cy), radius, step, ramp, alpha)
+
+    def disc(self, cx, cy, radius, step, ramp=MAIN, alpha=1.0, squash=1.0):
+        if self._inner:
+            return super().disc(cx, cy, radius, step, ramp, alpha, squash)
+        ground = self._is_ground(squash)
+        self._draw(ground, super().disc, cx, self._y(cy) if ground else cy, radius, step, ramp, alpha, 1.0 if ground and self.part == "ground" else squash)
+
+    def ring(self, cx, cy, radius, thick, step, ramp=MAIN, alpha=1.0, squash=GROUND, half=None):
+        if self._inner:
+            return super().ring(cx, cy, radius, thick, step, ramp, alpha, squash, half)
+        ground = self._is_ground(squash)
+        if ground and self.part == "ground":
+            # Visto dall'alto l'anello e' intero e tondo: niente meta' davanti e dietro.
+            self._draw(True, super().ring, cx, self._y(cy), radius, thick, step, ramp, alpha, 1.0, None)
+        else:
+            self._draw(ground, super().ring, cx, cy, radius, thick, step, ramp, alpha, squash, half)
+
+    def polar(self, cx, cy, squash=1.0):
+        if self.part == "ground" and self._is_ground(squash):
+            return super().polar(cx, self._y(cy), 1.0)
+        return super().polar(cx, cy, squash)
+
+    def glow(self, cx, cy, radius, strength, squash=1.0):
+        ground = self._is_ground(squash)
+        if ground != (self.part == "ground"):
+            return
+        super().glow(cx, self._y(cy) if ground else cy, radius, strength, 1.0 if ground else squash)
+
+
 # ---------------------------------------------------------------------------
 # Particelle
 # ---------------------------------------------------------------------------
@@ -270,6 +367,8 @@ class Particles:
             self.spawn(SMOKE, x, y, vx, vy - 8.0, self.rng.range(0.5, 0.85), size * self.rng.range(0.6, 0.85), GREY)
 
     def draw(self, frame, layer="front"):
+        if getattr(frame, "no_particles", False):
+            return  # effetto a volume: le cose che volano le muove il gioco
         back = layer == "back"
         # Prima fumo e fiamme, poi le particelle piccole, che devono stare sopra.
         for p in sorted(self.items, key=lambda q: 0 if q.kind in (SMOKE, DUST) else 1 if q.kind == FIRE else 2):
@@ -348,6 +447,8 @@ def rays(frame, cx, cy, length, strength, rng_seed, count=10):
 def flame(frame, x, y, size, phase, heat=1.0, ramp=MAIN):
     """Una lingua di fuoco fatta di palle che salgono e si raffreddano.
     phase (0-1) la fa ribollire: e' una funzione del tempo, cosi' si puo' ripetere senza scatti."""
+    if getattr(frame, "skip_flames", False):
+        return  # effetto a volume: le fiamme sono figure a parte, in piedi
     count = 5
     for j in range(count):
         age = (phase + j / count) % 1.0

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/bubble3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/bubble3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.4
+repeat_seconds = 0.5
+kinds = PackedInt32Array(1, 1)
+starts = PackedVector3Array(0.2217, 0.5845, 1.103, -0.1986, 0.3106, -1.107)
+velocities = PackedVector3Array(0, 2.194, 0, 0, 1.39, 0)
+lives = PackedFloat32Array(0.5803, 0.5006)
+sizes = PackedFloat32Array(1, 1)
+ramps = PackedInt32Array(0, 0)
+steps = PackedInt32Array(7, 7)
+delays = PackedFloat32Array(0.3812, 0.005685)
+flags = PackedInt32Array(4, 4)

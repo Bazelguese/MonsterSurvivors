@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/brambles3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/vine3d_one.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 1.0
+body_spots = PackedVector3Array(-0.6875, -0.1875, 0.9, -0.25, 0.25, 1.05, 0.3125, -0.3125, 0.8, 0.6875, 0.125, 1, 0, -0.125, 1.15, -0.4375, 0.375, 0.75)
+body_delays = PackedFloat32Array(0, 0.05, 0.1, 0.03, 0.08, 0.12)
+body_phases = PackedFloat32Array(0.1, 0.6, 0.3, 0.8, 0.45, 0.95)
+kinds = PackedInt32Array()
+starts = PackedVector3Array()
+velocities = PackedVector3Array()
+lives = PackedFloat32Array()
+sizes = PackedFloat32Array()
+ramps = PackedInt32Array()
+steps = PackedInt32Array()
+delays = PackedFloat32Array()
+flags = PackedInt32Array()
