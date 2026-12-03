@@ -237,7 +237,7 @@ Decise da Davide il 2026-12-03. La **meccanica** è una cosa che ha solo quella 
 | Tartaruga cyborg (Metallo) | **L'esca** | L'esca attira i nemici verso di lei, lontano dal domatore; i nemici attirati sono "all'amo" | La Tagliola scatta più forte sui nemici all'amo, l'Azzannata li morde con danno enorme |
 | Tasso degli occhi (Corruzione) | **La fame** | Una fame che sale col tempo e cala quando sbrana. Più è affamato, più fa danno; ma da molto affamato esce dalla sua zona e insegue i corrotti dovunque, lasciando scoperto il domatore (doppio taglio) | Da definire come L'occhio si apre e l'Artigliata usano la fame |
 
-**Da definire nelle schede:** come ricresce la medusa e quante volte può salvare il domatore in una run; se la talpa scava già allo stadio 1 (oggi cammina in superficie) o se "sotto e sopra" arriva allo stadio 2; quale firma della lumaca fa crescere i rovi e quale li raccoglie; come le firme del tasso usano la fame. Alcune firme potrebbero cambiare per adattarsi meglio alla meccanica.
+**Dettagli decisi riscrivendo le schede** (2026-12-03, in `MOSTRI.md`): la medusa ricresce rifacendo le condizioni di evoluzione più in fretta e salva di nuovo solo dallo stadio 3; la talpa scava dallo stadio 2 e va sotto solo per spostarsi; il Ventaglio della lumaca fa crescere i rovi e la Srotolata li strappa; l'occhio del tasso fa salire la fame e l'Artigliata la sazia.
 
 ---
 
@@ -271,4 +271,5 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
-- [ ] Riscrivere le 8 schede di `MOSTRI.md` con questo metodo (firme, parti del corpo, lista di apprendimento) e sistemare le passive segnate in sezione 7.
+- [x] Le 8 schede di `MOSTRI.md` riscritte con questo metodo, e passive sistemate (2026-12-03).
+- [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.

@@ -14,7 +14,11 @@ Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate dell
 | Elementi | Il primo (quello della linea) e, se c'è, il secondo e a che stadio arriva |
 | Zona e movimento | Attorno, Campo o Perimetro, e come si muove dentro la zona; lo schema di movimento può cambiare con l'evoluzione, se ha senso col disegno |
 | Attacco base | Com'è fatto; usa sempre il primo elemento |
-| Tecniche | 2 allo stadio 1, la terza allo stadio 2, la quarta allo stadio 3. *Regola superata il 2026-12-03: ora 2 mosse firma più le mosse dei cataloghi, vedi `MOSSE.md`; le schede qui sotto sono da rileggere con quel metodo* |
+| Meccanica | La cosa che ha solo quella linea: si vede sullo sprite, cambia giocando, dà una scelta al giocatore (`MOSSE.md`, sezione 8) |
+| Stato | Quello del suo elemento, che lasciano le sue tecniche (`DESIGN.md`, Stati) |
+| Firme | 2 mosse solo sue, che usano la meccanica, e quando si sbloccano |
+| Parti del corpo | Quali ha, stadio per stadio: decidono le mosse del catalogo del corpo |
+| Mosse che può imparare | I gesti dei cataloghi (elemento e corpo) adatti a lui; le mosse precise e quando si imparano si decidono coi cataloghi |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
 | Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |
@@ -278,9 +282,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 
 ---
 
-## 8. Corruzione — Tasso degli occhi: Demonasso, Tessonasso, Rampasso (fatta)
+## 8. Corruzione — Tasso degli occhi: Demonasso, Tessonasso, Rampasso (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la striscia del muso rosa acceso, su cui si aprono occhi in più: stadio 1 cucciolo tondo con un occhio chiuso sulla fronte; stadio 2 tasso tozzo a quattro zampe, l'occhio aperto e altri sulle strisce della faccia, artigli da scavo; stadio 3 tasso grande in piedi sulle zampe dietro, bocca mostruosa spalancata, artigli enormi, tre occhi in più sulla faccia). Il tasso vero vive in tane che passano da una generazione all'altra.
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la striscia del muso rosa acceso, su cui si aprono occhi in più: stadio 1 cucciolo tondo con un occhio chiuso sulla fronte; stadio 2 tasso tozzo a quattro zampe, l'occhio aperto e altri sulle strisce della faccia, artigli da scavo; stadio 3 tasso grande in piedi sulle zampe dietro, bocca mostruosa spalancata, artigli enormi, tre occhi in più sulla faccia). Il tasso vero vive in tane che passano da una generazione all'altra. Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -289,17 +293,20 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Ruolo e zona | **Campo.** La bestia: entra nell'orda e sbrana, con artigli enormi e (allo stadio 3) la bocca mostruosa; tanto danno da vicino. Corrompe i nemici nella mischia: non fa knockdown, compensa col danno (Davide, 2026-12-02) |
 | Movimento | **Zig-zag**: attraversa il Campo da un lato all'altro cambiando altezza (Davide, 2026-12-02). Nel codice: il movimento della vecchia Salamandra |
 | Attacco base | **Graffi rapidi**: una raffica di graffi veloci sul nemico più vicino; ogni colpo lo corrompe (Davide, 2026-12-02). Nel codice: un colpo ravvicinato ripetuto (da fare) |
-| Tecnica 1 (stadio 1) | **L'occhio si apre** (Corruzione, dall'occhio sulla fronte): l'occhio si spalanca per un attimo e i nemici in un cono davanti a lui diventano **terrorizzati** (lo stesso stato del Dominio minerale della tartaruga: scappano e non attaccano). Non fa danno e non corrompe (Davide, 2026-12-02) |
-| Tecnica 2 (stadio 1) | **Morso sul corrotto** (nome provvisorio, Corruzione): un morso che fa danno doppio ai nemici già corrotti |
-| Tecnica 3 (stadio 2) | **Artigliata** (Corruzione, dagli artigli da scavo): un colpo d'artigli che squarcia il terreno davanti a sé in un'area, con sanguinamento (lo stesso della tartaruga) |
-| Tecnica 4 (stadio 3) | **Raggio dal sottosuolo** (nome provvisorio, Corruzione): mette il muso nel terreno e da un'altra parte sbuca un raggio di energia che fa danno; si mira un punto, e lì sbuca dal terreno una colonna di energia che colpisce i nemici in un cerchio; se uccide un nemico corrotto, la corruzione si propaga a X nemici vicini, che diventano corrotti (X segnaposto; Davide, 2026-12-02) |
-| Passiva stadio 1 | **Fame**: il tasso fa ancora più danno ai nemici corrotti, oltre al bonus che hanno già con tutta la squadra (quanto, segnaposto) |
+| Meccanica | **La fame** (Davide, 2026-12-03): sale col tempo (si vede) e cala quando sbrana. Più è affamato, più fa danno; ma da molto affamato **esce dalla sua zona e insegue i corrotti dovunque**, lasciando scoperto il domatore. È a doppio taglio, come tutto ciò che è Corruzione (numeri segnaposto) |
+| Stato | Le sue **tecniche** lasciano il **corrotto**, lo stato della Corruzione (`DESIGN.md`, Stati): prende più danno dalla squadra ma fa più danno al domatore. I graffi dell'attacco base lasciano il segno della Corruzione, come ogni colpo |
+| Firma 1 (stadio 1) | **L'occhio si apre** (Corruzione, dall'occhio sulla fronte): l'occhio si spalanca per un attimo e i nemici in un cono davanti a lui diventano **terrorizzati** (scappano e non attaccano). Non fa danno. **Vede le prede: fa salire la fame di colpo** (Davide, 2026-12-03). Serve anche per evolvere allo stadio 2 |
+| Firma 2 (stadio 2) | **Artigliata** (Corruzione, dagli artigli da scavo): un colpo d'artigli che squarcia il terreno davanti a sé in un'area e lascia il **corrotto** (al posto del sanguinamento). **Sazia la fame**: più fame aveva, più danno fa, poi la fame cala del tutto (Davide, 2026-12-03) |
+| Parti del corpo | Occhi (uno chiuso sulla fronte allo stadio 1, poi altri sulle strisce); artigli e zampe; morso (la bocca mostruosa allo stadio 3) |
+| Mosse che può imparare | Dal **catalogo della Corruzione** (gesti della Corruzione adatti alla bestia): colpo su un punto (il **Raggio dal sottosuolo** di prima), colpo singolo forte, cono, area che resta, catena, esca, evocazione, potenziamento a costo. Dal **catalogo del corpo**: morso (il **Morso sul corrotto** di prima), artigli, occhi. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
+| Passiva stadio 1 | **Ghiottone** (si chiamava Fame; rinominata il 2026-12-03 perché la fame ora è la meccanica): il tasso fa ancora più danno ai nemici corrotti, oltre al bonus che hanno già con tutta la squadra (quanto, segnaposto) |
 | Passiva stadio 1 | **Brivido**: i nemici terrorizzati prendono più danno dai suoi graffi mentre scappano |
 | Passiva stadio 2 | **Divorare**: ogni nemico corrotto ucciso dal tasso gli dà graffi più veloci per qualche secondo; l'effetto si somma (numeri segnaposto) |
-| Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
+| Passiva stadio 2 | **Bava corrotta** (al posto di Sangue cattivo, che usava il sanguinamento, tolto; Davide, 2026-12-03): quando è molto affamato, i nemici che graffia restano corrotti il doppio del tempo |
 | Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
 | Passiva stadio 3 | **Ruggito**: ogni X secondi ruggisce e terrorizza i nemici vicini (X segnaposto) |
 | Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50), oppure comunque al livello 6 (riserva; Davide, 2026-12-03). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
 
+*Nel gioco il tasso ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
