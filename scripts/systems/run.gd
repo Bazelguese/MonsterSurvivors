@@ -7,8 +7,9 @@ extends Node
 
 ## Chiede all'orda di far nascere dei nemici. element è l'elemento dominante
 ## del momento (vuoto = nessuno), share la parte dei nemici che deve averlo,
-## speed_multiplier quanto vanno veloci rispetto al normale.
-signal spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float)
+## speed_multiplier quanto vanno veloci rispetto al normale, stage_two_share
+## la parte che deve essere di stadio 2.
+signal spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float, stage_two_share: float)
 ## È cominciato un tratto nuovo della scaletta: il suo elemento dominante
 ## (vuoto = ondata mista) e la parte di nemici che lo ha.
 signal wave_changed(element: TypeData, share: float)
@@ -125,6 +126,7 @@ func _spawn(sim_delta: float) -> void:
 	var rate: float = 0.0
 	var share: float = 0.0
 	var speed_multiplier: float = 1.0
+	var stage_two_share: float = 0.0
 	if wave.segments.is_empty():
 		rate = lerpf(wave.spawn_per_second_start, wave.spawn_per_second_end, _elapsed / _duration)
 	elif _segment >= 0:
@@ -132,6 +134,7 @@ func _spawn(sim_delta: float) -> void:
 		rate = segment.spawn_per_second
 		share = segment.dominant_share
 		speed_multiplier = segment.enemy_speed_multiplier
+		stage_two_share = segment.stage_two_share
 	_spawn_budget += rate * sim_delta
 	var amount: int = int(_spawn_budget)
 	if amount <= 0:
@@ -140,7 +143,7 @@ func _spawn(sim_delta: float) -> void:
 	amount = mini(amount, wave.max_alive - _alive)
 	if amount > 0:
 		_alive += amount
-		spawn_requested.emit(amount, _element, share, speed_multiplier)
+		spawn_requested.emit(amount, _element, share, speed_multiplier, stage_two_share)
 
 
 func _end(survived: bool) -> void:

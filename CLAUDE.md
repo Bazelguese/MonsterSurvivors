@@ -25,21 +25,22 @@ Davide progetta, non programma. Quindi:
 
 **Fase 1 — Il cuore: Focus: chiusa il 2026-12-01.** Davide l'ha provata e l'ha dichiarata chiusa. Il gate (Focus usato ogni 15-30 s in 10 run) è stato giudicato da lui giocando, non misurato sulle 10 run; il registro di playtest per misurarlo esiste (`scripts/ui/playtest_log.gd`). Il bilanciamento per ora non interessa: è una versione di prova.
 
-**Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
+**Fase 2 — Squadra e tipi: chiusa il 2026-12-03.** Davide ha giocato partite intere con le 8 linee (ha vinto con lemure, medusa e lumaca), gli è piaciuta e l'ha dichiarata chiusa. Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
 Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.
 **I mostri nuovi** (deciso da Davide il 2026-12-02/03): le 8 linee evolutive a un elemento prendono il posto dei 6 mostri del folklore, tolti dal gioco col passo 20 (2026-12-03): da lì gli 8 sono il roster della scelta della squadra. Regole in `docs/DESIGN.md`, sezione "I mostri" (statistiche, livello del mostro, fino a 4 tecniche, passive, evoluzione); una scheda per linea in `docs/MOSTRI.md`. Le 8 linee a due elementi del secondo giro (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arrivano più avanti.
 **Seguito della fase 2** (piano a passi approvato da Davide il 2026-12-03, in `docs/DIARIO.md` alla voce "Piano: le 8 linee nel gioco"): passi 14-27, poi il gate.
 Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase 2 è chiusa. Non serve vincere fino a 10:00: i numeri sono segnaposto (prima il gate chiedeva di vincere con due squadre e due classi diverse).
 
-Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
+**Fase 3 — Élite, patto e arte. In corso dal 2026-12-03.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate (deciso da Davide il 2026-12-03): gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide il 2026-12-03): prima un piano a passi da approvare, in `docs/DIARIO.md`.
 
-- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate: i mostri sembrano della stessa mano, anche in mezzo all'orda (il gate parlava dei 6 mostri: con il roster nuovo sono 8, da confermare con Davide).
+Fase successiva:
+
 - **Poi:** decisione su pagina Steam e demo.
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
 
-Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), e gli sprite usati nel gioco come segnaposto (mostri carini, nemici corrotti). Quando una fase si chiude, aggiorna questa sezione.
+Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, demo) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), e gli sprite usati nel gioco come segnaposto (mostri carini, nemici corrotti). Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 
@@ -93,5 +94,7 @@ docs/
 **Ombre e luce sugli sprite (dal 2026-12-03):** mostri, nemici e domatore fanno ombra a terra (la loro sagoma stesa sul terreno, sempre dalla stessa parte qualunque sia l'inclinazione della camera) e si accendono per un attimo quando un effetto a volume fa luce lì vicino. Numeri in `data/config/sprite_shade.tres`. Le ombre dei nemici non costano conti in più: sono lo stesso MultiMesh dell'orda disegnato una seconda volta con lo shader `enemy_shadow`; la posa è condivisa in `shaders/enemy_anim.gdshaderinc`. La luce arriva dal segnale `lights_changed` di `VolumeEffects`.
 
 **Atmosfera (dal 2026-12-03):** stile HD-2D alla Octopath Traveler. Un filtro sullo schermo (`scenes/hd2d_filter.tscn`, numeri in `data/config/hd2d.tres`) dà sfocatura a modellino, bagliore, colori caldi e angoli scuri; in Focus la scena si scurisce attorno al mostro scelto. Scintillii in `scenes/sparkles.tscn`. L'interfaccia del Focus usa gli ornamenti di `scripts/ui/ornate_ui.gd` (blu notte, fili dorati, rombi).
+
+**Nemici corrotti (dal 2026-12-03, deciso da Davide):** i nemici sono le creature delle 8 linee (stadi 1 e 2; il 3 per élite e boss) passate nello shader della corruzione (`shaders/corruption.gdshaderinc`, numeri in `data/config/corruption.tres`): sagoma viola con un velo che si muove piano, bordo lilla e **occhi SEMPRE rossi** (mai spegnibili; occhi segnati a mano per sprite in `data/config/eyes.tres`, controllo con `python3 tools/eyes_check.py <png>`). Nessun colore dell'elemento sui nemici: lo dice l'icona sopra di loro. Un nemico è una creatura col campo `monster` + `stage` di `EnemyData`; la parte di stadio 2 cresce con la run (`stage_two_share` dei tratti delle ondate). Vetrina: `scenes/tests/test_corruption.tscn`.
 
 Forme segnaposto: capsule, sfere, quad colorati. In più, dal 2026-12-01, gli sprite di `art/sprites/` come segnaposto: ogni mostro e nemico ha un campo `sprite` nei dati; se è vuoto resta la forma colorata. Gli sprite si importano senza compressione né sfumature (`detect_3d/compress_to=0` nei file `.import`). Colori per elemento: Fuoco rosso, Acqua blu, Terra marrone/ocra, Natura verde, Aria azzurrino, Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda viola. Il domatore bianco. Gli alleati con un contorno o un alone che li distingua dall'orda.

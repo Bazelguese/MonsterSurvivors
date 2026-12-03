@@ -18,6 +18,23 @@
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="enemy_data"]
+[ext_resource type="Resource" path="res://data/enemies/fire.tres" id="fire"]
+[ext_resource type="Resource" path="res://data/enemies/fire_2.tres" id="fire_2"]
+[ext_resource type="Resource" path="res://data/enemies/water.tres" id="water"]
+[ext_resource type="Resource" path="res://data/enemies/water_2.tres" id="water_2"]
+[ext_resource type="Resource" path="res://data/enemies/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/enemies/earth_2.tres" id="earth_2"]
+[ext_resource type="Resource" path="res://data/enemies/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/enemies/nature_2.tres" id="nature_2"]
+[ext_resource type="Resource" path="res://data/enemies/air.tres" id="air"]
+[ext_resource type="Resource" path="res://data/enemies/air_2.tres" id="air_2"]
+[ext_resource type="Resource" path="res://data/enemies/lightning.tres" id="lightning"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_2.tres" id="lightning_2"]
+[ext_resource type="Resource" path="res://data/enemies/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/enemies/metal_2.tres" id="metal_2"]
+[ext_resource type="Resource" path="res://data/enemies/corruption.tres" id="corruption"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_2.tres" id="corruption_2"]
 [node name="TestGate" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -34,6 +51,7 @@ data = ExtResource("12")
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 
 [node name="Horde" parent="." instance=ExtResource("6")]
+enemy_types = Array[ExtResource("enemy_data")]([ExtResource("fire"), ExtResource("fire_2"), ExtResource("water"), ExtResource("water_2"), ExtResource("earth"), ExtResource("earth_2"), ExtResource("nature"), ExtResource("nature_2"), ExtResource("air"), ExtResource("air_2"), ExtResource("lightning"), ExtResource("lightning_2"), ExtResource("metal"), ExtResource("metal_2"), ExtResource("corruption"), ExtResource("corruption_2")])
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
 horde = NodePath("../Horde")

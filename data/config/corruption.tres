@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="CorruptionConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/corruption_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/corruption_style.gd" id="2"]
+[ext_resource type="Resource" path="res://data/config/eyes.tres" id="4"]
+
+[sub_resource type="Resource" id="style_e"]
+script = ExtResource("2")
+key = "E"
+display_name = "E - Velo che si muove"
+description = "Sagoma viola con un velo uniforme, una macchia più scura che scivola piano, vene lilla che pulsano, bordo luminoso e occhi rossi."
+feature_blur = 4.5
+light_slope = 0.35
+tone_contrast = 0.45
+tone_lift = -0.02
+tone_low = 0.32
+tone_high = 0.62
+tone_softness = 0.18
+body_brightness = 0.95
+blot_amount = 0.6
+blot_color = Color(0.2, 0.11, 0.32, 1)
+blot_scale = 2.6
+blot_speed = 0.1
+blot_threshold = 0.55
+blot_softness = 0.22
+blot_edge_color = Color(0.62, 0.48, 0.85, 1)
+blot_edge = 0.15
+vein_amount = 0.4
+vein_color = Color(0.72, 0.55, 0.95, 1)
+vein_scale = 5.0
+vein_width = 0.05
+vein_speed = 0.12
+vein_pulse_speed = 0.6
+pattern_anchor_scale = 0.25
+outline_width = 0.008
+outline_strength = 0.6
+rim_width = 0.03
+rim_strength = 1.4
+rim_color = Color(0.75, 0.55, 1, 1)
+rim_light_side = 0.85
+
+[resource]
+script = ExtResource("1")
+horde_tones = PackedColorArray(0.1647, 0.0941, 0.251, 1, 0.3569, 0.2275, 0.549, 1, 0.6471, 0.5412, 0.8392, 1)
+outline_color = Color(0.0784, 0.0471, 0.1098, 1)
+eyes = ExtResource("4")
+eye_color = Color(1, 0.1, 0.08, 1)
+eye_hot_color = Color(1, 0.65, 0.5, 1)
+eye_glow = 1.0
+eye_glow_reach = 2.0
+eye_min_radius = 0.025
+eye_mask_size = 128
+styles = Array[ExtResource("2")]([SubResource("style_e")])
+chosen_style = 0
