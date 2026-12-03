@@ -599,6 +599,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.
 - Le firme delle 8 linee (2 per linea, con lo stadio in cui si sbloccano) e dove vanno le altre tecniche: `MOSSE.md`, sezione 7. Il lemure ha due firme nuove sulla coda-batteria, Scarica e Parafulmine (nomi provvisori).
 - Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima: il metodo delle mosse non è ancora applicato al gioco.
+- Ogni linea ha una **meccanica** sua, che le due firme usano: furetto l'ardore, medusa la medusa immortale, talpa sotto e sopra, lumaca i rovi che crescono, colibrì il battito, lemure la batteria, tartaruga l'esca, tasso la fame. Vedi `MOSSE.md`, sezione 8.
 
 **Elementi e stati (2026-12-03):**
 

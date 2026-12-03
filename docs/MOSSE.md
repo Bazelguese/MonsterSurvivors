@@ -222,7 +222,26 @@ Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base car
 
 ---
 
-## 8. Le passive: gli stampini (proposta)
+## 8. La meccanica di ogni linea
+
+Decise da Davide il 2026-12-03. La **meccanica** è una cosa che ha solo quella linea: si vede sullo sprite, si carica o cambia giocando, e dà una scelta al giocatore. Il modello è la batteria del lemure. Le due firme della linea la usano e le passive ci costruiscono sopra.
+
+| Linea | Meccanica | Come funziona | Le firme |
+| --- | --- | --- | --- |
+| Furetto (Fuoco) | **L'ardore** | Ogni scatto accende la fiamma sulla maschera; da fermo si spegne piano. Più è accesa, più le sue tecniche sono forti | Il Balzo fiammante la consuma tutta per un colpo enorme; lo Scatto in difesa del domatore, essendo uno scatto, la ricarica |
+| Medusa (Acqua) | **La medusa immortale** | Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva; poi ricresce durante la run | Sguardo paralizzante e Gorgo sono più forti quanto più è cresciuta |
+| Talpa-geode (Terra) | **Sotto e sopra** | È sempre o sottoterra o fuori. Sotto non attacca, si sposta e si carica; quando esce colpisce tanto più forte quanto più è rimasta sotto | Le firme scelgono quando uscire (la Trivella esce sotto i nemici) |
+| Lumaca-felce (Natura) | **I rovi che crescono** | La scia di rovi è viva: più resta a terra, più i rovi diventano grandi e fanno male | Le firme fanno crescere di colpo tutti i rovi del campo, o li raccolgono per un colpo solo |
+| Colibrì-vortice (Aria) | **Il battito** | Ogni ago a segno fa battere le ali più in fretta: più battito, più velocità di attacco e di movimento; se smette di colpire, cala | La Frenesia d'ali lo porta al massimo, il Colpo al cuore lo spende tutto |
+| Lemure (Fulmine) | **La batteria** | La coda ad anelli si carica con l'attacco base; piena, riempie un po' il Focus | Scarica la svuota in un colpo; Parafulmine la ricarica attirando i fulmini |
+| Tartaruga cyborg (Metallo) | **L'esca** | L'esca attira i nemici verso di lei, lontano dal domatore; i nemici attirati sono "all'amo" | La Tagliola scatta più forte sui nemici all'amo, l'Azzannata li morde con danno enorme |
+| Tasso degli occhi (Corruzione) | **La fame** | Una fame che sale col tempo e cala quando sbrana. Più è affamato, più fa danno; ma da molto affamato esce dalla sua zona e insegue i corrotti dovunque, lasciando scoperto il domatore (doppio taglio) | Da definire come L'occhio si apre e l'Artigliata usano la fame |
+
+**Da definire nelle schede:** come ricresce la medusa e quante volte può salvare il domatore in una run; se la talpa scava già allo stadio 1 (oggi cammina in superficie) o se "sotto e sopra" arriva allo stadio 2; quale firma della lumaca fa crescere i rovi e quale li raccoglie; come le firme del tasso usano la fame. Alcune firme potrebbero cambiare per adattarsi meglio alla meccanica.
+
+---
+
+## 9. Le passive: gli stampini (proposta)
 
 Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte alcune ripetono lo stesso schema. **Proposta:** tenere un elenco degli stampini e al massimo un paio per linea, così le altre passive nascono dal kit del mostro.
 
@@ -247,7 +266,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
 - [x] Quali gesti ha ogni elemento: decisi (sezione 4).
 - [x] Le reazioni: riscritte, tutte le 28 coppie (`DESIGN.md`, Reazioni).
-- [ ] Gli stampini delle passive (sezione 8).
+- [ ] Gli stampini delle passive (sezione 9).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).
+- [x] La meccanica di ogni linea: decisa (sezione 8).
 - [ ] Riscrivere le 8 schede di `MOSTRI.md` con questo metodo (firme, parti del corpo, lista di apprendimento) e sistemare le passive segnate in sezione 7.
