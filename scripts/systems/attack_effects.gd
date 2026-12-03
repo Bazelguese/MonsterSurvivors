@@ -22,7 +22,7 @@ extends Node3D
 ## I fogli, nell'ordine in cui vengono preparati.
 ## Un effetto rifatto a volume vero va disegnato dal sistema VolumeEffects:
 ## da collegare al suo play.
-signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color)
+signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
@@ -81,6 +81,13 @@ func _ready() -> void:
 	_volumes[Sheet.DUST] = config.dust_volume
 	_volumes[Sheet.THUD] = config.thud_volume
 	_volumes[Sheet.POOF] = config.poof_volume
+	_volumes[Sheet.FLAMES] = config.flames_volume
+	_volumes[Sheet.SPIKES] = config.spikes_volume
+	_volumes[Sheet.MIST] = config.mist_volume
+	_volumes[Sheet.VORTEX] = config.vortex_volume
+	_volumes[Sheet.SHIELD] = config.shield_volume
+	_volumes[Sheet.HEAL] = config.heal_volume
+	_volumes[Sheet.LURE] = config.lure_volume
 	_sheets.append_array(config.library)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
@@ -276,8 +283,10 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 			radius = size * config.strip_spike_scale
 			spacing = config.strip_spike_spacing
 		var count: int = maxi(ceili(a.distance_to(b) / maxf(spacing, 0.1)), 1)
+		# In fila gli spuntoni sono tanti e piccoli: a volume bastano tre per posto.
+		var strip: VfxVolume = config.spike_trio_volume if sheet == Sheet.SPIKES else null
 		for k: int in count:
-			_circle(sheet, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k)
+			_circle(sheet, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k, strip)
 	elif sheet == Sheet.MIST:
 		_puffs(a, size, color, seconds)
 	elif sheet == Sheet.SPIKES and size > config.field_spike_radius * 1.5:
@@ -299,7 +308,7 @@ func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 ## Da collegare al segnale trap_placed del combattimento: la tagliola resta a
 ## terra (uno scudo piccolo) finché scatta o scade.
 func on_trap_placed(center: Vector2, radius: float, seconds: float, color: Color) -> void:
-	_circle(Sheet.SHIELD, center, radius, color, seconds)
+	_flat_circle(Sheet.SHIELD, center, radius, color, seconds)
 
 
 ## Da collegare al segnale trap_removed del combattimento.
@@ -434,7 +443,7 @@ func _spike_field(center: Vector2, radius: float, color: Color, seconds: float) 
 	var count: int = clampi(ceili(pow(radius / small, 2.0) * 0.5), 1, maxi(config.field_spike_max, 1))
 	for k: int in count:
 		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * (radius - small * 0.5) * sqrt((k + 0.5) / count)
-		_circle(Sheet.SPIKES, point, small, color, seconds, false, -0.03 * k)
+		_circle(Sheet.SPIKES, point, small, color, seconds, false, -0.03 * k, config.spike_trio_volume)
 
 
 ## Fa partire un effetto preciso della libreria. I fogli stesi a terra seguono
@@ -533,12 +542,23 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura
 # quanto è disegnato. delay: parte dopo tanti secondi.
-func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
-	if sheet < _volumes.size() and _volumes[sheet] != null and seconds == 0.0 and not follow and delay == 0.0:
-		# Rifatto a volume vero: lo disegna il sistema VolumeEffects.
-		var volume: VfxVolume = _volumes[sheet]
-		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color)
+func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, instead: VfxVolume = null) -> void:
+	# Gli effetti rifatti a volume vero li disegna il sistema VolumeEffects
+	# ("instead" = un effetto a volume diverso da quello solito del foglio).
+	# Il fantasma della mira no: è un'anteprima e resta coi fogli piatti.
+	var volume: VfxVolume = instead
+	if volume == null and sheet < _volumes.size():
+		volume = _volumes[sheet]
+	if volume != null and not ghost:
+		# Qui "delay" è negativo (l'effetto parte più tardi): al sistema a volume va in positivo.
+		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay)
 		return
+	_flat_circle(sheet, center, radius, color, seconds, follow, delay)
+
+
+# Un effetto in piedi disegnato col suo foglio piatto, anche se ne esiste la
+# versione a volume (la tagliola: va potuta togliere prima del tempo).
+func _flat_circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
 	var scale: float = maxf(radius / _sheets[sheet].radius, config.min_scale)
 	_spawn(sheet, center, Vector2.RIGHT, Vector2(scale, scale), color, seconds, follow, delay)
 

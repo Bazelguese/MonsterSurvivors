@@ -1403,12 +1403,26 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Non verificato: fps sul PC di Davide (a 45° si vede più terreno in profondità, quindi più nemici a schermo).
 - Da guardare giocando: mentre si mira la camera sale a 46°, cioè un filo più alta della vista normale; prima scendeva (da 55° a 46°).
 
+## 2026-12-03 — Effetti a volume: quelli che durano
+
+- Chiesto da Davide: proseguire con gli effetti che durano.
+- `VolumeEffects` ora sa tenere un effetto per i secondi che gli si chiedono: i fogli hanno inizio, parte che si ripete e chiusura; le cose che volano ripartono a ogni giro (`repeat_seconds`); l'effetto può seguire il domatore e partire in ritardo. La parte in piedi può stare in più punti (`body_spots`): ogni lingua di fuoco e ogni spuntone è una figura al suo posto, e un mostro ci può stare in mezzo.
+- Sette effetti rifatti: fiamme (`flames3d`: terra che brucia, 8 lingue di fuoco, braci e fumo), spuntoni (`spikes3d`: 9 spuntoni uno dopo l'altro; `spike_trio3d`: tre piccoli, per le file e i campi di rovi), nebbia (`mist3d`), gorgo (`vortex3d`: steso davvero a terra, con gli spruzzi dal bordo), scudo (`shield3d`: cupola e anello a terra, segue il domatore), cura (`heal3d`), esca (`lure3d`).
+- Nel gioco: otto campi nuovi `*_volume` in `data/config/attack_effects.tres`; `AttackEffects` passa al sistema a volume anche durata, "segue il domatore" e ritardo. Il domatore dice dove sta anche a `VolumeEffects` (collegato in tutte le scene).
+- Corretto un difetto della PR #58: l'anteprima fantasma della mira (un secondo `AttackEffects`) non mostrava più scoppio e colpo a terra, perché li mandava al sistema a volume a cui non è collegata. Ora il fantasma usa sempre i fogli piatti.
+- La tagliola usa ancora il foglio piatto dello scudo: va potuta togliere prima del tempo, e il sistema a volume non lo sa ancora fare.
+- Pool: fino a 128 fogli dello stesso tipo insieme (prima 48) e 2400 cose che volano (prima 2000).
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx3d`; prove automatiche di effetti (35 controlli, adeguata: ora riempie il pool piatto con i getti), lumaca (60) e medusa (55) passate; partita automatica di 45 secondi senza errori; scatti veri di tutti e otto da due angolazioni e un filmato.
+- Non verificato: fps sul PC di Davide. Un campo di rovi o una striscia di fuoco mettono in scena molte figure insieme: è il caso da provare.
+- Restano piatti: ventate e getti (già a terra), tagliola, i 26 effetti delle linee, il fantasma della mira.
+
 ## 2026-12-03 — Passo 27: gate alleggerito, partite automatiche complete
 - Partite automatiche complete (`test_autoplay` con `--mortal`, senza livelli accelerati né nemici in più, velocità normale), 7 in tutto, nessun errore di script: lumaca, colibrì, lemure con lo Stratega **vince a 10:00** (Uncinella liv. 11, Tifoclo liv. 13, Lampuro liv. 16; 75 Focus, 18 All-Out); le altre muoiono fra 1:56 e 2:47 (una arriva viva a 7:05 quando la prova si ferma). Il giocatore automatico usa bene il Focus ma porta il domatore dritto ai frammenti in mezzo all'orda e non scappa mai: le sconfitte dicono poco su una persona vera.
 - Deciso da Davide: **gate alleggerito**. Non serve vincere fino a 10:00 con due squadre e due classi (i numeri sono segnaposto): Davide gioca qualche partita intera con le 8 linee e decide lui se la fase 2 è chiusa. Aggiornati `CLAUDE.md` e la tabella del piano in `docs/DESIGN.md`.
 - Unito `main` (effetti a volume, ombre a terra, camera a 45°): conflitti solo in `data/config/attack_effects.tres` (numeri del fantasma del Temporale e volumi nuovi: tenuti tutti) e nel diario (tenute tutte le voci).
 - Aperto: i graffi del tasso usano ancora lo scoppio; il foglio `claws` è già in libreria (`base_attack_vfx_sheet`). Il tasso evolve quasi sempre col livello di riserva (nessuno lancia l'occhio abbastanza). Il gruppo 3 di `test_line_techniques` ogni tanto dà "Tagliola: il nemico preso non è rimasto fermo" quando parte dal Focus (c'era già prima del passo 26h).
 - Ricontrollo dopo l'unione: tutte le prove delle linee, evoluzione, ruota, effetti, colpi con l'autore come previsto; la scena di gioco e le 51 scene di prova partono senza errori. Con 10 prove insieme sulla macchina sono fallite una volta "In formazione: Scatto in difesa dopo 5 s" (colibrì) e "Artigliata: il nemico mirato sanguina ed è corrotto" (tasso); rilanciate 3 volte ciascuna con meno carico, passano sempre. Da rendere stabili.
+- Dopo l'unione con main (lemure, tartaruga, tasso): le tre scene di prova nuove non avevano `VolumeEffects`. Aggiunto `tools/wire_volume_effects.py`, che collega il sistema a volume a tutte le scene che hanno `AttackEffects` (si può rilanciare). La prova della tartaruga cercava l'esca tra i fogli piatti: ora la cerca anche nel sistema a volume. Passano lemure (70), tasso (64), tartaruga (67), effetti (41).
 
 ## 2026-12-03 — Fase 2 chiusa, fase 3 aperta
 - Davide ha giocato partite intere con le 8 linee (ha vinto con lemure, medusa e lumaca), gli è piaciuta e ha dichiarato **chiusa la fase 2**. Aggiornati `CLAUDE.md` (fase attuale) e `docs/DESIGN.md`.

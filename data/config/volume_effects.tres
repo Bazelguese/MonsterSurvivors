@@ -11,15 +11,23 @@
 [ext_resource type="Resource" path="res://data/vfx/volumes/dust3d.tres" id="v_dust3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/thud3d.tres" id="v_thud3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/poof3d.tres" id="v_poof3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/flames3d.tres" id="v_flames3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spikes3d.tres" id="v_spikes3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spike_trio3d.tres" id="v_spike_trio3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/mist3d.tres" id="v_mist3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/vortex3d.tres" id="v_vortex3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/shield3d.tres" id="v_shield3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/heal3d.tres" id="v_heal3d"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/lure3d.tres" id="v_lure3d"]
 
 [resource]
 script = ExtResource("1")
-volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("v_slam3d"), ExtResource("v_hit3d"), ExtResource("v_dust3d"), ExtResource("v_thud3d"), ExtResource("v_poof3d")])
+volumes = Array[ExtResource("2")]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("v_slam3d"), ExtResource("v_hit3d"), ExtResource("v_dust3d"), ExtResource("v_thud3d"), ExtResource("v_poof3d"), ExtResource("v_flames3d"), ExtResource("v_spikes3d"), ExtResource("v_spike_trio3d"), ExtResource("v_mist3d"), ExtResource("v_vortex3d"), ExtResource("v_shield3d"), ExtResource("v_heal3d"), ExtResource("v_lure3d")])
 ramps = ExtResource("3")
 brightness = 0.8
-particle_pool = 2000
+particle_pool = 2400
 effect_pool = 256
-layer_pool = 48
+layer_pool = 128
 gravity = 32.5
 spark_bounce = 0.35
 grit_bounce = 0.25
