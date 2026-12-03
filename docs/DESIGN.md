@@ -455,7 +455,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
-- [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03). Prima di scrivere codice, un piano a passi da approvare.
+- [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **prima del gate della fase 2**, che si gioca con le 8 linee nuove (Davide, 2026-12-03: all'inizio aveva deciso "dopo il gate, giocato con i 6 mostri di oggi", poi ha riscritto il gate; vedi la tabella del piano). Prima di scrivere codice, un piano a passi da approvare.
 - [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
