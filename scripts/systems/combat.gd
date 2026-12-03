@@ -14,14 +14,18 @@ signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
-## Un gorgo trascina verso il centro i nemici dentro il raggio (active = false: è finito).
-signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float)
+## Un gorgo trascina verso il centro i nemici dentro il raggio (active = false:
+## è finito). source e technique: chi l'ha lanciato (lo slot del mostro) e con
+## quale tecnica, perché l'orda conti per lui i nemici risucchiati.
+signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData)
 ## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
 signal tamer_heal_requested(fraction: float)
 ## Quante trappole (tagliole) ci sono a terra adesso.
 signal traps_changed(count: int)
 ## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
 signal trap_sprung(point: Vector2)
+## Quante sfere (Gemmazione) ci sono a terra adesso.
+signal spheres_changed(count: int)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -41,6 +45,10 @@ const CHAIN_WIDTH: float = 0.18
 const TRAP_GRAB_RADIUS: float = 0.05
 ## Raggio del segno disegnato al centro di una trappola.
 const TRAP_MARK_RADIUS: float = 0.25
+## Raggio della sfera della Gemmazione disegnata a terra.
+const SPHERE_MARK_RADIUS: float = 0.35
+## La pioggia del Diluvio cura a scatti, uno ogni tanti secondi di gioco.
+const HEAL_TICK: float = 1.0
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -92,6 +100,16 @@ var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_color: Color = Color.WHITE
+var _vortex_source: int = AttackInfo.SOURCE_NONE
+var _vortex_technique: TechniqueData
+# Piogge (Diluvio) che curano il domatore se è sotto. Ogni voce: [centro,
+# raggio, secondi rimasti, cura a scatto, secondi dall'ultimo scatto]. Il
+# danno e il segno a terra sono una voce di _burns.
+var _rains: Array = []
+# Sfere della Gemmazione. Ogni voce: [centro, raggio, colpo della pulsazione,
+# secondi fra due pulsazioni, secondi dall'ultima, secondi rimasti, colpo
+# dello scoppio, colore].
+var _spheres: Array = []
 # Trappole a terra. Ogni voce: [centro, raggio, colpo, secondi rimasti, tecnica, colore].
 var _traps: Array = []
 # Balzi in volo (Balzo fiammante): il colpo arriva quando il mostro atterra.
@@ -112,6 +130,8 @@ func _process(delta: float) -> void:
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
 	_update_leaps(sim_delta)
+	_update_rains(sim_delta)
+	_update_spheres(sim_delta)
 	var k: int = 0
 	while k < _flashes.size():
 		_flashes[k][5] -= delta
@@ -130,7 +150,7 @@ func _process(delta: float) -> void:
 	if _vortex_left > 0.0:
 		_vortex_left -= sim_delta
 		if _vortex_left <= 0.0:
-			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0)
+			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0, _vortex_source, _vortex_technique)
 	_draw()
 
 
@@ -217,6 +237,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		attack.prey_count = passive.count
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
+	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
+	if effect == PassiveData.Effect.WATER_MISTRESS:
+		attack.mark_seconds_multiplier = passive.multiplier
 	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
 	# delle trappole (le copie lo ereditano).
 	attack.source = monster
@@ -295,7 +318,16 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_vortex_center = a
 			_vortex_radius = technique.radius
 			_vortex_color = technique.type.color
-			vortex_changed.emit(true, a, technique.radius, technique.pull_speed)
+			_vortex_source = monster
+			_vortex_technique = technique
+			vortex_changed.emit(true, a, technique.radius, technique.pull_speed, monster, technique)
+		TechniqueData.Effect.RAIN:
+			# Il colpo, poi la pioggia resta a terra: danno poco a scatti e
+			# rinnova il segno; cura il domatore solo se è sotto (vedi _update_rains).
+			area_damage_requested.emit(shape, a, b, size, attack)
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
+			# Il primo scatto di cura subito.
+			_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
 		TechniqueData.Effect.ALLOUT_BOOST:
 			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
 			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
@@ -397,6 +429,28 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 			_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, REACTION_FLASH_SECONDS])
 
 
+## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
+## nemico stordito dai colpi di un mostro che ha la passiva, il domatore
+## recupera una quota dei suoi HP massimi.
+func on_enemies_stunned(count: int, source: int) -> void:
+	var passive: PassiveData = _passive(source)
+	if passive != null and passive.effect == PassiveData.Effect.LIVING_WATER and count > 0:
+		tamer_heal_requested.emit(passive.heal_fraction * count)
+
+
+## Da collegare al segnale sphere_dropped della squadra (Gemmazione): una sfera
+## a terra per seconds secondi di gioco che ogni pulse_seconds colpisce con
+## pulse (rallenta) chi le sta entro radius e, quando finisce, scoppia con
+## burst (stordisce). Si disegna col colore dell'elemento della pulsazione.
+func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo) -> void:
+	if pulse_seconds <= 0.0:
+		pulse_seconds = BURN_TICK
+	var color: Color = pulse.attack_type.color if pulse.attack_type != null else Color.WHITE
+	# La prima pulsazione subito.
+	_spheres.append([center, radius, pulse, pulse_seconds, pulse_seconds, seconds, burst, color])
+	spheres_changed.emit(_spheres.size())
+
+
 ## Da collegare al segnale passives_changed della squadra: la passiva attiva
 ## di ogni mostro (Duellista, Passo ardente, Fame e Mira lontana cambiano i
 ## colpi delle tecniche).
@@ -489,6 +543,47 @@ func _update_leaps(sim_delta: float) -> void:
 		_flashes.append([TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], FLASH_SECONDS * 2.0])
 
 
+# La pioggia del Diluvio: finché dura, a ogni scatto cura il domatore se lui
+# è dentro il cerchio.
+func _update_rains(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _rains.size():
+		var rain: Array = _rains[k]
+		rain[4] += sim_delta
+		while rain[4] >= HEAL_TICK and rain[2] > 0.0:
+			rain[4] -= HEAL_TICK
+			if _tamer_pos.distance_to(rain[0]) <= rain[1] and rain[3] > 0.0:
+				tamer_heal_requested.emit(rain[3])
+		rain[2] -= sim_delta
+		if rain[2] <= 0.0:
+			_rains.remove_at(k)
+		else:
+			k += 1
+
+
+# Le sfere della Gemmazione: pulsano a intervalli regolari e, quando il loro
+# tempo finisce, scoppiano una volta e spariscono.
+func _update_spheres(sim_delta: float) -> void:
+	var before: int = _spheres.size()
+	var k: int = 0
+	while k < _spheres.size():
+		var sphere: Array = _spheres[k]
+		sphere[4] += sim_delta
+		while sphere[4] >= sphere[3] and sphere[5] > 0.0:
+			sphere[4] -= sphere[3]
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[2])
+			_flashes.append([TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], FLASH_SECONDS])
+		sphere[5] -= sim_delta
+		if sphere[5] > 0.0:
+			k += 1
+			continue
+		_spheres.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[6])
+		_flashes.append([TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], FLASH_SECONDS * 2.0])
+	if _spheres.size() != before:
+		spheres_changed.emit(_spheres.size())
+
+
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
 # scatta su di lui (un nemico solo) e sparisce.
 func _update_traps(sim_delta: float) -> void:
@@ -529,6 +624,10 @@ func _draw() -> void:
 			GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
 		else:
 			GroundShapes.circle(_mesh, burn[0], burn[2], (burn[6] as TypeData).color, 0.3 + 0.2 * wave, 1.0)
+	for sphere: Array in _spheres:
+		# Un anello di quanto arriva, e la sfera al centro che pulsa.
+		GroundShapes.ring(_mesh, sphere[0], sphere[1], sphere[7])
+		GroundShapes.circle(_mesh, sphere[0], SPHERE_MARK_RADIUS * (0.85 + 0.3 * wave), sphere[7], 0.95, 1.0)
 	for trap: Array in _traps:
 		# Un anello del raggio in cui scatta, e un segno pieno al centro.
 		GroundShapes.ring(_mesh, trap[0], trap[1], trap[5])

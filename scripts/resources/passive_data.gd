@@ -59,7 +59,20 @@ extends Resource
 ## nemico (scaduta, o il nemico muore mentre brucia), il nemico e chi gli sta
 ## entro radius prendono bonus della sua vita massima come danno (0.1 = 10%).
 ## La parte degli élite (5%) arriverà con gli élite (fase 3).
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT }
+## MATERNAL_RUSH: Fare materno (medusa). Quando il domatore perde HP, il mostro
+## scatta alla velocità speed (segue la Velocità di movimento) verso il nemico
+## più vicino al domatore e colpisce chi incontra lungo la strada (una linea
+## larga width, che segue l'Area; danno damage, che segue la Potenza). Al
+## massimo una volta ogni interval secondi di gioco.
+## BUDDING: Gemmazione (medusa). Ogni interval secondi lascia dov'è una sfera
+## che dura seconds secondi: ogni pulse_interval secondi pulsa e rallenta i
+## nemici entro radius (toglie slow_fraction della velocità per slow_seconds);
+## quando finisce scoppia e li stordisce per stun_seconds, una volta sola.
+## LIVING_WATER: Acqua viva (medusa). Per ogni nemico che i suoi colpi
+## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
+## WATER_MISTRESS: Padrona dell'acqua (medusa). Il segno che lasciano i suoi
+## colpi dura multiplier volte tanto.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -94,3 +107,11 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var reach_bonus: float = 0.0
 ## Area in più, come quota (0.3 = +30%): raggio, larghezza o apertura.
 @export var area_bonus: float = 0.0
+## Velocità di uno scatto, in unità al secondo.
+@export var speed: float = 0.0
+## Ogni quanti secondi di gioco pulsa (Gemmazione).
+@export var pulse_interval: float = 0.0
+## Per quanti secondi di gioco stordisce.
+@export var stun_seconds: float = 0.0
+## Quota degli HP massimi del domatore che recupera (0.01 = 1%).
+@export var heal_fraction: float = 0.0

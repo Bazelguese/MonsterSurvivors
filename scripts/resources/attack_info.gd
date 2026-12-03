@@ -81,6 +81,9 @@ var pin_seconds: float = 0.0
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Quante volte più a lungo del solito dura il segno che lascia (passiva
+## Padrona dell'acqua della medusa: 2). 1 = come sempre.
+var mark_seconds_multiplier: float = 1.0
 ## Chi ha dato il colpo: serve a dare l'esperienza al mostro che dà il colpo
 ## finale (vedi le costanti SOURCE_ in cima). Le aree a terra e il danno nel
 ## tempo lo ereditano.
@@ -123,6 +126,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.prey_bonus = prey_bonus
 	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
+	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
 	copy.technique = technique
 	return copy

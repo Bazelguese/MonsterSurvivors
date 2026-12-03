@@ -169,3 +169,6 @@ horde = NodePath("../Horde")
 [connection signal="leveled_up" from="MonsterLevels" to="Hud" method="on_monster_leveled_up"]
 [connection signal="area_damage_requested" from="MonsterLevelsTest" to="Horde" method="on_area_damage_requested"]
 [connection signal="screen_damage_requested" from="MonsterLevelsTest" to="Horde" method="on_screen_damage_requested"]
+[connection signal="enemies_stunned" from="Horde" to="CombatSystem" method="on_enemies_stunned"]
+[connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
+[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]

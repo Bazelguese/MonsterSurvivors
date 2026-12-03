@@ -56,6 +56,14 @@ signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
 ## colpo (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
 ## Serve all'impresa del tasso.
 signal enemies_terrified(count: int, source: int)
+## Dei nemici sono stati storditi (paralizzati) da un colpo: quanti, e chi ha
+## dato il colpo (lo slot del mostro, o una delle costanti SOURCE_ di
+## AttackInfo). Serve alla passiva Acqua viva della medusa.
+signal enemies_stunned(count: int, source: int)
+## Dei nemici sono stati risucchiati dal gorgo per la prima volta (ognuno
+## conta una volta sola per gorgo): quanti, chi ha lanciato la tecnica e quale
+## (quella in campo della squadra). Serve all'impresa della medusa.
+signal enemies_pulled(count: int, source: int, technique: TechniqueData)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -188,6 +196,11 @@ var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco anc
 var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Preda (fino al suo limite)
 # Quanti nemici ha terrorizzato il colpo che si sta applicando (vedi _strike).
 var _terrified_now: int = 0
+# Quanti nemici ha stordito il colpo in corso (Acqua viva).
+var _stunned_now: int = 0
+# Il gorgo che risucchiava ogni nemico per ultimo (il suo numero, vedi
+# _vortex_serial): ognuno conta una volta sola per gorgo.
+var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -287,6 +300,11 @@ var _vortex_active: bool = false
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_speed: float = 0.0
+# Chi ha lanciato il gorgo e con quale tecnica, e il suo numero (cresce a
+# ogni gorgo nuovo).
+var _vortex_source: int = AttackInfo.SOURCE_NONE
+var _vortex_technique: TechniqueData
+var _vortex_serial: int = 0
 # Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
 # tartaruga allo stadio 3).
 var _flee_active: bool = false
@@ -355,6 +373,7 @@ func _ready() -> void:
 	_bleed_technique.resize(config.capacity)
 	_pin_left.resize(config.capacity)
 	_prey_hits.resize(config.capacity)
+	_pulled_serial.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -530,6 +549,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_bleed_technique[i] = null
 		_pin_left[i] = 0.0
 		_prey_hits[i] = 0
+		_pulled_serial[i] = 0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -628,6 +648,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		return false
 	_set_hitter(attack.source, attack.technique)
 	_terrified_now = 0
+	_stunned_now = 0
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
@@ -643,20 +664,22 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		_resolve_reaction(_reactions[reaction], [best])
 		_hit_cause = KILL_HIT
 	elif _hp[best] > 0.0:
-		_set_mark(best, mark)
+		_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
 		_knock[best] = (away.normalized() if away.length_squared() > 0.0001 else Vector2.UP) * attack.knockback
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
+	if _stunned_now > 0:
+		enemies_stunned.emit(_stunned_now, attack.source)
 	return true
 
 
 # Il colpo attack sul nemico i (vivo, dentro l'area): il danno coi suoi
 # moltiplicatori (terrore, distanza, corrotti, Preda), poi stati, indebolimento,
 # stati che restano e tagliola. Segno, reazioni e spinte li fa chi chiama.
-# Conta i terrorizzati in _terrified_now. Risponde true se il colpo conta come
-# knockdown.
+# Conta i terrorizzati in _terrified_now e gli storditi in _stunned_now.
+# Risponde true se il colpo conta come knockdown.
 func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
 	var damage: float = attack.damage
 	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
@@ -678,6 +701,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		return knocked
 	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
 		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if attack.stun_seconds > 0.0:
+			_stunned_now += 1
 	if attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0:
 		_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
 	if attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0:
@@ -768,11 +793,12 @@ func _report_burn_end(i: int, died: bool) -> void:
 
 
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
-# sostituisce quello che c'era e fa ripartire il tempo. Con 0 non fa niente.
-func _set_mark(i: int, mark: int) -> void:
+# sostituisce quello che c'era e fa ripartire il tempo, che dura
+# seconds_multiplier volte il solito (Padrona dell'acqua: 2). Con 0 non fa niente.
+func _set_mark(i: int, mark: int, seconds_multiplier: float = 1.0) -> void:
 	if mark == 0:
 		return
-	_mark_left[i] = type_chart.mark_seconds
+	_mark_left[i] = type_chart.mark_seconds * seconds_multiplier
 	if _mark[i] != mark:
 		_mark[i] = mark
 		_write_look(i)
@@ -893,6 +919,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		return
 	var hit_list: PackedInt32Array = PackedInt32Array()
 	_terrified_now = 0
+	_stunned_now = 0
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
 	for i: int in _count:
@@ -935,7 +962,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				reacting[reaction] = []
 			(reacting[reaction] as Array).append(i)
 		elif mark != 0 and _hp[i] > 0.0:
-			_set_mark(i, mark)
+			_set_mark(i, mark, attack.mark_seconds_multiplier)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
 			# Respinto lontano dall'origine dell'area (chi è nella tagliola no).
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
@@ -946,6 +973,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_knocked_down.emit(knocked_down)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
+	if _stunned_now > 0:
+		enemies_stunned.emit(_stunned_now, attack.source)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
@@ -1004,8 +1033,10 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 			knocked_down += 1
 		if _hp[best] > 0.0:
 			_apply_statuses(best, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+			if attack.stun_seconds > 0.0:
+				_stunned_now += 1
 			_apply_lasting(best, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
-			_set_mark(best, mark)
+			_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
@@ -1142,12 +1173,18 @@ func on_decoy_changed(active: bool, center: Vector2, radius: float) -> void:
 	_decoy_radius = radius
 
 
-## Da collegare al segnale vortex_changed del combattimento.
-func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float) -> void:
+## Da collegare al segnale vortex_changed del combattimento. source e
+## technique: chi l'ha lanciato e con quale tecnica (per enemies_pulled).
+func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData) -> void:
+	if active:
+		# Un gorgo nuovo: ogni nemico può essere contato di nuovo.
+		_vortex_serial += 1
 	_vortex_active = active
 	_vortex_center = center
 	_vortex_radius = radius
 	_vortex_speed = pull_speed
+	_vortex_source = source
+	_vortex_technique = technique
 
 
 ## Da collegare a chi muove un punto da cui i terrorizzati scappano, oltre che
@@ -1218,6 +1255,8 @@ func _update_enemies(sim_delta: float) -> void:
 	var vortex: Vector2 = _vortex_center
 	var vortex_reach_sq: float = _vortex_radius * _vortex_radius
 	var vortex_step: float = _vortex_speed * sim_delta
+	var vortex_serial: int = _vortex_serial
+	var pulled_now: int = 0
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
@@ -1251,6 +1290,10 @@ func _update_enemies(sim_delta: float) -> void:
 		var pulled: bool = vortex_active and not pinned and p.distance_squared_to(vortex) <= vortex_reach_sq
 		if pulled:
 			goal = vortex
+			# Risucchiato da questo gorgo per la prima volta: si conta.
+			if _pulled_serial[i] != vortex_serial and _hp[i] > 0.0:
+				_pulled_serial[i] = vortex_serial
+				pulled_now += 1
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
@@ -1354,6 +1397,8 @@ func _update_enemies(sim_delta: float) -> void:
 		_cell[i] = cell
 		next[i] = head[cell]
 		head[cell] = i
+	if pulled_now > 0:
+		enemies_pulled.emit(pulled_now, _vortex_source, _vortex_technique)
 
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
@@ -1663,6 +1708,7 @@ func _remove_dead() -> void:
 		_bleed_technique[i] = _bleed_technique[last]
 		_pin_left[i] = _pin_left[last]
 		_prey_hits[i] = _prey_hits[last]
+		_pulled_serial[i] = _pulled_serial[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_attack_damage[i] = _attack_damage[last]

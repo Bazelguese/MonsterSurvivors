@@ -81,6 +81,10 @@ signal technique_empowered(slot: int, damage_multiplier: float)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali) è cambiato: la statistica
 ## stat del mostro monster ora vale multiplier volte tanto (1 = finito).
 signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
+## Gemmazione (medusa): una sfera resta a terra in center per seconds secondi di
+## gioco; ogni pulse_seconds colpisce con pulse (rallenta) chi le sta entro
+## radius e, quando finisce, scoppia con burst (stordisce).
+signal sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -498,6 +502,28 @@ func on_unqueue_requested() -> void:
 	technique_queue_changed.emit(_queue_slots)
 
 
+## Da collegare al segnale damaged del domatore (ha perso HP). Fare materno:
+## il mostro che ha la passiva, se è libero e la passiva è pronta, scatta
+## verso il nemico più vicino al domatore e ferisce chi incontra lungo la strada.
+func on_tamer_damaged(_amount: int) -> void:
+	if not _is_set_up or _run_over or not _has_enemies or not _nearest_enemy.is_finite():
+		return
+	for i: int in monsters.size():
+		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
+		# Non se ha una tecnica in coda, sta già scattando o la squadra è raccolta (All-Out).
+		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0:
+			continue
+		_passive_timer[i] = rush.interval
+		var from: Vector2 = _world_positions[i]
+		var to: Vector2 = _nearest_enemy
+		var attack: AttackInfo = AttackInfo.new(rush.damage * _stat_multiplier(i, MonsterData.Stat.POWER), monsters[i].primary_type, false)
+		attack.source = i
+		if from.distance_to(to) > ARRIVE_DISTANCE:
+			base_area_attack_fired.emit(TechniqueData.Shape.LINE, from, to, rush.width * _stat_multiplier(i, MonsterData.Stat.AREA), attack)
+		_hold_position[i] = from
+		_start_dash(i, to, rush.speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED))
+
+
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
@@ -796,6 +822,10 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
 	_update_spiked_shell(i, data, origin, sim_delta)
+	_update_budding(i, data, origin, sim_delta)
+	# Fare materno: la passiva torna pronta col tempo di gioco.
+	if _passive_timer[i] > 0.0 and _passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null:
+		_passive_timer[i] -= sim_delta
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		_update_trail(i, data, origin)
 		return
@@ -1011,6 +1041,29 @@ func _update_spiked_shell(i: int, data: MonsterData, origin: Vector2, sim_delta:
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, shell.radius, spikes)
 
 
+# Gemmazione: ogni tanto lascia dov'è una sfera che pulsa e rallenta, e che
+# alla fine scoppia e stordisce. I suoi colpi sono del mostro (Acqua viva,
+# esperienza) e non lasciano il segno.
+func _update_budding(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	var budding: PassiveData = _passive_with(i, PassiveData.Effect.BUDDING)
+	if budding == null or budding.interval <= 0.0:
+		return
+	_passive_timer[i] -= sim_delta
+	if _passive_timer[i] > 0.0:
+		return
+	_passive_timer[i] = budding.interval
+	var pulse: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	pulse.leaves_mark = false
+	pulse.slow_fraction = budding.slow_fraction
+	pulse.slow_seconds = budding.slow_seconds
+	pulse.source = i
+	var burst: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	burst.leaves_mark = false
+	burst.stun_seconds = budding.stun_seconds
+	burst.source = i
+	sphere_dropped.emit(origin, budding.radius * _stat_multiplier(i, MonsterData.Stat.AREA), pulse, budding.pulse_interval, budding.seconds, burst)
+
+
 # Il danno di un colpo che vola verso target. Mira lontana: più danno quanto
 # più il bersaglio è lontano, tutto il bonus a full_range.
 func _shot_damage(i: int, origin: Vector2, target: Vector2, full_range: float) -> float:
@@ -1070,6 +1123,10 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	if prey != null:
 		attack.prey_bonus = prey.bonus
 		attack.prey_count = prey.count
+	# Padrona dell'acqua: il segno dura di più.
+	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
+	if mistress != null:
+		attack.mark_seconds_multiplier = mistress.multiplier
 	return attack
 
 

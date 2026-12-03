@@ -16,7 +16,8 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
 ## STUN: i nemici nell'area restano storditi (Nebbia).
-## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo).
+## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
+## conta i nemici risucchiati (impresa della medusa).
 ## ALLOUT_BOOST: la prossima tecnica della squadra carica di più l'All-Out (Inchino).
 ## Effetti nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
 ## DASH_AND_BURN: il mostro percorre la linea come DASH, e la linea resta a terra
@@ -34,7 +35,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
 ## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN }
+## RAIN: si mira un cerchio; colpo al lancio, poi la pioggia resta a terra
+## duration secondi come DAMAGE_AND_BURN (danno al secondo e segno del suo
+## elemento a ogni scatto) e, finché dura, cura il domatore di heal_fraction
+## al secondo solo se lui è dentro il cerchio (Diluvio).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -70,6 +75,7 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## KNOCKBACK: di quante unità vengono respinti i nemici.
 @export var knockback_distance: float = 0.0
 ## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
+## RAIN: la stessa quota, ma per ogni secondo che il domatore passa sotto la pioggia.
 @export var heal_fraction: float = 0.0
 ## STUN: per quanti secondi di gioco i nemici restano storditi.
 @export var stun_seconds: float = 0.0

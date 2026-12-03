@@ -71,3 +71,6 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
 [connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
+[connection signal="enemies_stunned" from="Horde" to="CombatSystem" method="on_enemies_stunned"]
+[connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
+[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]

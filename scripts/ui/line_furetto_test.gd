@@ -22,6 +22,18 @@ const LEAP_TIME_TOLERANCE: float = 0.06
 const WAIT_LIMIT: float = 30.0
 ## Il furetto è il primo della squadra; medusa e talpa gli altri due.
 const FERRET: int = 0
+## Frustata di coda: per quanto e fin dove restano fermi (storditi) i nemici
+## attorno al furetto mentre si conta chi resta nel cerchio.
+const FREEZE_SECONDS: float = 1.0
+const FREEZE_RADIUS: float = 12.0
+## Punizione: la bruciatura di prova del furetto, così debole che scade su
+## nemici ancora vivi (danno al secondo, secondi).
+const PROBE_BURN_DPS: float = 0.1
+const PROBE_BURN_SECONDS: float = 0.5
+## Su quanti nemici, almeno quanto lontani dal domatore e fra loro.
+const PROBE_TARGETS: int = 5
+const PROBE_MIN_DISTANCE: float = 5.0
+const PROBE_SPACING: float = 3.0
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -200,6 +212,14 @@ func _test_tail_whip(slot: int) -> void:
 		await _wait(0.1)
 		waited += 0.1
 	var start: float = _time
+	# Per contare solo chi era nel cerchio: i nemici attorno restano storditi
+	# (fermi) per un attimo, così nei 0,4 s dopo il colpo non ne entrano altri
+	# da fuori. La spinta muove anche gli storditi. Senza, con pochi nemici nel
+	# cerchio quelli che arrivano da dietro potevano far fallire la prova.
+	var freeze: AttackInfo = AttackInfo.new(0.0, null, false)
+	freeze.leaves_mark = false
+	freeze.stun_seconds = FREEZE_SECONDS
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _positions[FERRET], _positions[FERRET], FREEZE_RADIUS, freeze)
 	_cast(slot)
 	await _wait(0.05)
 	var launch: Array = _launches.get(slot, [])
@@ -402,6 +422,36 @@ func _test_punishment(p: PassiveData) -> void:
 	var others: Array = _burn_ends_by(AttackInfo.SOURCE_NONE, stranger_start, false)
 	var stray: Array = _blasts.filter(func(blast: Array) -> bool: return blast[0] >= stranger_start and blast[4] != FERRET)
 	_check(p.display_name, "con la passiva: la bruciatura di un altro finisce senza colpo", not others.is_empty() and stray.is_empty(), "%d bruciature senza autore finite, %d colpi non del furetto" % [others.size(), stray.size()])
+	# Bruciature del furetto così deboli che scadono su nemici ancora vivi: il
+	# colpo li prende di sicuro (con lo scatto vero può capitare che tutti i
+	# nemici bruciati muoiano bruciando, e allora nessuno è sicuro al centro).
+	# Una per nemico, su pochi nemici lontani dal domatore e lontani fra loro:
+	# così i colpi della Punizione non si fanno catena fra loro.
+	var probe_start: float = _time
+	var targets: PackedVector2Array = await _spread_enemies(PROBE_MIN_DISTANCE, PROBE_SPACING, PROBE_TARGETS)
+	for target: Vector2 in targets:
+		var probe: AttackInfo = AttackInfo.new(0.0, null, false)
+		probe.leaves_mark = false
+		probe.single_target = true
+		probe.burn_damage_per_second = PROBE_BURN_DPS
+		probe.burn_seconds = PROBE_BURN_SECONDS
+		probe.source = FERRET
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, target, target, 0.05, probe)
+	await _wait(PROBE_BURN_SECONDS + 0.5)
+	var probe_expired: Array = _burn_ends_by(FERRET, probe_start, false)
+	var probe_amount: float = horde.enemy_types[0].max_hp * p.bonus
+	var probe_blasts: Array = _blasts.filter(func(blast: Array) -> bool: return blast[0] >= probe_start)
+	var probe_matched: int = 0
+	for end: Array in probe_expired:
+		for blast: Array in probe_blasts:
+			if is_equal_approx(blast[0], end[0]) and (blast[1] as Vector2).is_equal_approx(end[1]) and _near(blast[3], end[2] * p.bonus):
+				probe_matched += 1
+				break
+	var probe_times: Dictionary = {}
+	for blast: Array in probe_blasts:
+		probe_times[blast[0]] = true
+	var probe_landed: int = _hits.filter(func(hit: Array) -> bool: return probe_times.has(hit[0]) and _near(hit[1], probe_amount)).size()
+	_check(p.display_name, "con la passiva: bruciature del furetto scadute su nemici vivi, un colpo per ognuna, e i nemici colpiti prendono %.1f" % probe_amount, not probe_expired.is_empty() and probe_matched == probe_expired.size() and probe_landed >= probe_expired.size(), "%d nemici bruciati, %d scadute, %d colpi nello stesso punto, %d numeri del danno da %.1f" % [targets.size(), probe_expired.size(), probe_matched, probe_landed, probe_amount])
 	for with: bool in [true, false]:
 		squad.set_passive(FERRET, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
@@ -438,7 +488,9 @@ func _test_punishment(p: PassiveData) -> void:
 		for hit: Array in _hits:
 			if blast_times.has(hit[0]) and _near(hit[1], amount):
 				landed += 1
-		_check(p.display_name, "%s: i nemici colpiti prendono %.1f" % [tag, amount], expired >= 1 and landed >= expired, "%d numeri del danno da %.1f nei frame dei colpi; %d colpi, %d per bruciature scadute" % [landed, amount, blasts.size(), expired])
+		# Almeno uno per bruciatura scaduta (quel nemico è vivo, al centro).
+		# Che ce ne sia almeno una lo controlla la bruciatura di prova qui sopra.
+		_check(p.display_name, "%s: i nemici colpiti prendono %.1f" % [tag, amount], landed >= expired, "%d numeri del danno da %.1f nei frame dei colpi; %d colpi, %d per bruciature scadute" % [landed, amount, blasts.size(), expired])
 
 
 # --- Segnali registrati --------------------------------------------------------
@@ -535,6 +587,30 @@ func _count_near(point: Vector2, radius: float) -> int:
 			break
 		found += 1
 		skip = point.distance_to(enemy) + 0.001
+	return found
+
+
+# Fino a count nemici lontani almeno min_distance dal domatore e almeno
+# spacing fra loro (aspetta al massimo WAIT_LIMIT che ce ne sia almeno uno).
+func _spread_enemies(min_distance: float, spacing: float, count: int) -> PackedVector2Array:
+	var found: PackedVector2Array = PackedVector2Array()
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		var skip: float = min_distance
+		while found.size() < count:
+			var enemy: Vector2 = horde.nearest_enemy_position(_tamer_pos, 1000.0, skip)
+			if not enemy.is_finite():
+				break
+			skip = _tamer_pos.distance_to(enemy) + 0.001
+			var apart: bool = true
+			for other: Vector2 in found:
+				apart = apart and other.distance_to(enemy) >= spacing
+			if apart:
+				found.append(enemy)
+		if not found.is_empty():
+			break
+		await _wait(0.1)
+		waited += 0.1
 	return found
 
 

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -10,6 +10,8 @@
 [ext_resource type="Texture2D" uid="uid://bt86t0nswmyyf" path="res://art/sprites/medusa_ciclope_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/techniques/sguardo_paralizzante.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/techniques/bolla_sul_domatore.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/gorgo.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/diluvio.tres" id="tech_4"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -41,11 +43,24 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 script = ExtResource("3")
 display_name = "Fare materno"
 description = "Quando il domatore prende danno, scatta verso chi l'ha colpito ferendo chi incontra (al massimo ogni qualche secondo)."
+effect = 21
+damage = 5.0
+interval = 6.0
+width = 1.0
+speed = 20.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Gemmazione"
 description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
+effect = 22
+seconds = 5.0
+interval = 8.0
+radius = 2.0
+slow_fraction = 0.4
+slow_seconds = 0.8
+pulse_interval = 0.5
+stun_seconds = 1.5
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -53,7 +68,7 @@ display_name = "Efirella"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 0
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 1
 evolution_level = 5
@@ -62,11 +77,15 @@ evolution_level = 5
 script = ExtResource("3")
 display_name = "Acqua viva"
 description = "Il domatore guarisce un poco per ogni nemico paralizzato."
+effect = 23
+heal_fraction = 0.01
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Padrona dell'acqua"
 description = "Il segno d'Acqua che lascia dura il doppio."
+effect = 24
+multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -74,12 +93,13 @@ display_name = "Ciclomeda"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 0
-techniques = Array[ExtResource("4")]([])
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 2
 evolution_count = 100
 fallback_level = 10
 evolution_feat = 3
+feat_technique = ExtResource("tech_3")
 
 [resource]
 script = ExtResource("1")
