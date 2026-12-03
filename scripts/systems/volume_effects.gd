@@ -7,6 +7,9 @@ extends Node3D
 ## - in piedi: un foglio tenuto girato verso la camera;
 ## - che vola: scintille, sassi, palle di fuoco e fumo, mossi qui uno per uno
 ##   nello spazio (altezza, caduta, rimbalzo, ombra a terra).
+## Un effetto può durare un attimo oppure restare (fiamme, scudo, gorgo): chi
+## lo chiede dice per quanti secondi; i fogli ripetono la loro parte centrale e
+## le cose che volano ripartono a ogni giro. Può anche seguire il domatore.
 ## Tutto sta in pool creati all'avvio: gli attivi occupano i primi posti degli
 ## array. I tempi sono secondi di gioco: in Focus rallenta tutto.
 
@@ -81,6 +84,9 @@ var _l_scale: PackedFloat32Array = PackedFloat32Array()
 var _l_age: PackedFloat32Array = PackedFloat32Array()
 var _l_duration: PackedFloat32Array = PackedFloat32Array()
 var _l_row: PackedInt32Array = PackedInt32Array()
+var _l_phase: PackedFloat32Array = PackedFloat32Array()  # sfasamento della parte che si ripete
+var _l_offset: PackedVector2Array = PackedVector2Array()  # dove sta rispetto al centro dell'effetto
+var _l_flags: PackedByteArray = PackedByteArray()  # 1 = resta (usa inizio, giro, chiusura), 2 = segue il domatore
 var _layers: int = 0
 var _layer_capacity: int = 0
 
@@ -97,8 +103,17 @@ var _p_step: PackedInt32Array = PackedInt32Array()
 var _p_flags: PackedInt32Array = PackedInt32Array()
 var _p_delay: PackedFloat32Array = PackedFloat32Array()
 var _particles: int = 0
-# Per ogni effetto in corso, i secondi di gioco che gli restano.
-var _e_left: PackedFloat32Array = PackedFloat32Array()
+# Gli effetti in corso: quale, dove, quanto grande, di che colore, da quanto
+# (sotto 0 = non ancora partito) e per quanto.
+var _e_volume: Array[VfxVolume] = []
+var _e_pos: PackedVector2Array = PackedVector2Array()
+var _e_scale: PackedFloat32Array = PackedFloat32Array()
+var _e_row: PackedInt32Array = PackedInt32Array()
+var _e_age: PackedFloat32Array = PackedFloat32Array()
+var _e_duration: PackedFloat32Array = PackedFloat32Array()
+var _e_follow: PackedByteArray = PackedByteArray()
+var _e_next: PackedFloat32Array = PackedFloat32Array()  # quando ripartono le cose che volano (-1 = mai)
+var _tamer_pos: Vector2 = Vector2.ZERO
 # Le luci accese: dove, fin dove, colore, forza, da quanto e per quanto.
 var _g_spot: PackedVector3Array = PackedVector3Array()
 var _g_color: PackedVector3Array = PackedVector3Array()
@@ -141,7 +156,17 @@ func _ready() -> void:
 	_l_age.resize(_layer_capacity)
 	_l_duration.resize(_layer_capacity)
 	_l_row.resize(_layer_capacity)
-	_e_left.resize(config.effect_pool)
+	_l_phase.resize(_layer_capacity)
+	_l_offset.resize(_layer_capacity)
+	_l_flags.resize(_layer_capacity)
+	_e_volume.resize(config.effect_pool)
+	_e_pos.resize(config.effect_pool)
+	_e_scale.resize(config.effect_pool)
+	_e_row.resize(config.effect_pool)
+	_e_age.resize(config.effect_pool)
+	_e_duration.resize(config.effect_pool)
+	_e_follow.resize(config.effect_pool)
+	_e_next.resize(config.effect_pool)
 	_g_spot.resize(LIGHTS)
 	_g_color.resize(LIGHTS)
 	_g_strength.resize(LIGHTS)
@@ -178,12 +203,29 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	var e: int = 0
 	while e < _effects:
-		_e_left[e] -= sim_delta
-		if _e_left[e] <= 0.0:
+		_e_age[e] += sim_delta
+		if _e_age[e] >= _e_duration[e]:
 			_effects -= 1
-			_e_left[e] = _e_left[_effects]
-		else:
-			e += 1
+			_e_volume[e] = _e_volume[_effects]
+			_e_pos[e] = _e_pos[_effects]
+			_e_scale[e] = _e_scale[_effects]
+			_e_row[e] = _e_row[_effects]
+			_e_age[e] = _e_age[_effects]
+			_e_duration[e] = _e_duration[_effects]
+			_e_follow[e] = _e_follow[_effects]
+			_e_next[e] = _e_next[_effects]
+			_e_volume[_effects] = null
+			continue
+		if _e_follow[e] == 1:
+			_e_pos[e] = _tamer_pos
+		# Un effetto che resta fa ripartire le sue cose che volano a ogni giro,
+		# ma non proprio alla fine: devono avere il tempo di spegnersi.
+		if _e_next[e] >= 0.0 and _e_age[e] >= _e_next[e]:
+			var volume: VfxVolume = _e_volume[e]
+			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
+				_emit(volume, _e_pos[e], _e_scale[e], _e_row[e], 0.0)
+			_e_next[e] += volume.repeat_seconds
+		e += 1
 	_update_lights(sim_delta)
 	_update_layers(sim_delta, _view)
 	_update_particles(sim_delta, _view)
@@ -216,26 +258,73 @@ func capacity() -> int:
 	return config.effect_pool
 
 
+## Da collegare al segnale position_changed del domatore: per gli effetti che lo seguono.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
 ## Fa partire un effetto a volume nel punto "at" del terreno (x = X, y = Z del
 ## mondo), grande "size" unità (di solito il raggio dell'area colpita), con i
 ## colori dell'elemento più vicino a "color".
-func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
+## seconds: per quanto resta (0 = dura quanto è disegnato). follow: segue il
+## domatore. delay: parte dopo tanti secondi di gioco.
+func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
 	if _effects >= config.effect_pool:
 		return  # troppi insieme: questo si perde, non si crea niente di nuovo
 	var scale: float = size / volume.radius
 	var row: int = config.ramps.row_of(color)
+	var lasting: bool = seconds > 0.0
+	var lasts: float = seconds
+	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
+	if volume.ground != null:
+		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, row, seconds, delay, 0.0, flags))
+	if volume.body != null:
+		if volume.body_spots.is_empty():
+			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, scale, row, seconds, delay, 0.0, flags))
+		for k: int in volume.body_spots.size():
+			var spot: Vector3 = volume.body_spots[k]
+			var late: float = volume.body_delays[k] if k < volume.body_delays.size() else 0.0
+			var phase: float = volume.body_phases[k] if k < volume.body_phases.size() else 0.0
+			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2(spot.x, spot.y) * scale, scale * spot.z, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
+	var repeats: bool = lasting and volume.repeat_seconds > 0.0
+	if not repeats:
+		lasts = maxf(lasts, _emit(volume, at, scale, row, delay))
+	var e: int = _effects
+	_effects += 1
+	_e_volume[e] = volume
+	_e_pos[e] = at
+	_e_scale[e] = scale
+	_e_row[e] = row
+	_e_age[e] = -delay
+	_e_duration[e] = lasts
+	_e_follow[e] = 1 if follow else 0
+	_e_next[e] = 0.0 if repeats else -1.0
+	if volume.light_strength > 0.0:
+		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
+
+
+# Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
+func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, row: int, seconds: float, delay: float, phase: float, flags: int) -> float:
+	if not _sheet_of.has(sheet) or _layers >= _layer_capacity:
+		return 0.0
+	var l: int = _layers
+	_layers += 1
+	var duration: float = seconds if flags & 1 != 0 and seconds > 0.0 else sheet.seconds()
+	_l_sheet[l] = _sheet_of[sheet]
+	_l_pos[l] = at + offset
+	_l_offset[l] = offset
+	_l_scale[l] = scale
+	_l_age[l] = -delay
+	_l_duration[l] = duration
+	_l_row[l] = row
+	_l_phase[l] = phase
+	_l_flags[l] = flags
+	return duration
+
+
+# Fa partire le cose che volano di un effetto. Risponde tra quanto finiscono.
+func _emit(volume: VfxVolume, at: Vector2, scale: float, row: int, delay: float) -> float:
 	var lasts: float = 0.0
-	for sheet: VfxSheet in [volume.ground, volume.body]:
-		if sheet != null and _sheet_of.has(sheet) and _layers < _layer_capacity:
-			var l: int = _layers
-			_layers += 1
-			_l_sheet[l] = _sheet_of[sheet]
-			_l_pos[l] = at
-			_l_scale[l] = scale
-			_l_age[l] = 0.0
-			_l_duration[l] = sheet.seconds()
-			_l_row[l] = row
-			lasts = maxf(lasts, sheet.seconds())
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
 	for k: int in volume.kinds.size():
 		if _particles >= config.particle_pool:
@@ -252,13 +341,28 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
 		_p_look[i] = row + volume.ramps[k] * RAMP_SHIFT
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]
-		_p_delay[i] = volume.delays[k]
+		_p_delay[i] = volume.delays[k] + delay
 		# Una palla di fuoco che diventa fumo dura ancora un po' (vedi _update_particles).
-		lasts = maxf(lasts, volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
-	_e_left[_effects] = lasts
-	_effects += 1
-	if volume.light_strength > 0.0:
-		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
+		lasts = maxf(lasts, delay + volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
+	return lasts
+
+
+# Quale fotogramma mostrare. I fogli degli effetti che restano hanno un
+# inizio, un pezzo che si ripete finché dura e una chiusura.
+func _frame(sheet: VfxSheet, age: float, duration: float, phase: float, lasting: bool) -> float:
+	var last: int = sheet.frame_count - 1
+	if not lasting or sheet.loop_frames <= 0:
+		return minf(floorf(age / duration * sheet.frame_count), last)
+	var intro: float = sheet.intro_frames / sheet.fps
+	var outro_frames: int = sheet.frame_count - sheet.intro_frames - sheet.loop_frames
+	var outro: float = outro_frames / sheet.fps
+	if duration < intro + outro:
+		return minf(floorf(age / duration * sheet.frame_count), last)
+	if age < intro:
+		return floorf(age * sheet.fps)
+	if age >= duration - outro:
+		return minf(sheet.intro_frames + sheet.loop_frames + floorf((age - (duration - outro)) * sheet.fps), last)
+	return sheet.intro_frames + fposmod(floorf((age - intro + phase) * sheet.fps), sheet.loop_frames)
 
 
 # Accende la luce di un effetto: prende il posto libero o quello più vicino a spegnersi.
@@ -335,7 +439,12 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			_l_age[l] = _l_age[_layers]
 			_l_duration[l] = _l_duration[_layers]
 			_l_row[l] = _l_row[_layers]
+			_l_phase[l] = _l_phase[_layers]
+			_l_offset[l] = _l_offset[_layers]
+			_l_flags[l] = _l_flags[_layers]
 		else:
+			if _l_flags[l] & 2 != 0:
+				_l_pos[l] = _tamer_pos + _l_offset[l]
 			l += 1
 	# Un foglio in piedi conta come più vicino alla camera di quanto scende
 	# sotto il suo punto d'appoggio, per non farsi tagliare dal terreno.
@@ -343,6 +452,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 	var nearer_per_unit: float = sqrt(1.0 - tilt_sin * tilt_sin) / tilt_sin
 	_sheet_counts.fill(0)
 	for k: int in _layers:
+		if _l_age[k] < 0.0:
+			continue  # non ancora partito
 		var s: int = _l_sheet[k]
 		var slot: int = _sheet_counts[s]
 		if slot >= config.layer_pool:
@@ -378,7 +489,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		buffer[b + 9] = y_axis.z * tall
 		buffer[b + 10] = z_axis.z
 		buffer[b + 11] = center.z
-		buffer[b + 12] = minf(floorf(_l_age[k] / _l_duration[k] * sheet.frame_count), sheet.frame_count - 1)
+		buffer[b + 12] = _frame(sheet, _l_age[k], _l_duration[k], _l_phase[k], _l_flags[k] & 1 != 0)
 		buffer[b + 13] = float(_l_row[k])
 		buffer[b + 14] = 1.0
 		buffer[b + 15] = nearer

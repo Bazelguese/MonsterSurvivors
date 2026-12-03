@@ -12,6 +12,19 @@ extends Resource
 ## La misura per cui è disegnato, in unità (di solito il raggio dell'area).
 @export var radius: float = 1.0
 
+@export_group("Effetti che restano")
+## Le cose che volano ripartono ogni tanti secondi finché l'effetto dura
+## (0 = partono una volta sola, all'inizio).
+@export var repeat_seconds: float = 0.0
+## La parte in piedi può essere più di una: per ogni copia dove sta rispetto
+## al centro (x e y = X e Z in unità) e quanto è grande (z, 1 = normale).
+## Vuoto = una sola, al centro.
+@export var body_spots: PackedVector3Array = PackedVector3Array()
+## Per ogni copia: dopo quanti secondi spunta, e di quanto è sfasata la sua
+## animazione che si ripete (secondi), per non andare tutte all'unisono.
+@export var body_delays: PackedFloat32Array = PackedFloat32Array()
+@export var body_phases: PackedFloat32Array = PackedFloat32Array()
+
 @export_group("Luce")
 ## La luce che l'effetto getta sulle figure vicine (mostri e nemici): quanto è
 ## forte al massimo (0 = non fa luce), fin dove arriva in unità, dopo quanti

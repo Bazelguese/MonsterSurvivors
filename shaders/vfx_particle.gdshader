@@ -75,7 +75,8 @@ void fragment() {
 		}
 		float thick = kind == SMOKE ? pow(min(1.0, left * 1.3), 1.5) * 0.8 : min(1.0, left * 1.8) * 0.75;
 		alpha = thick * clamp((1.0 - away / radius) * 3.0, 0.0, 1.0);
-		step_index = kind == SMOKE ? 2 : 4;
+		// Il fumo parte da un gradino scuro (con 7 nei dati; più alto = più chiaro, per la nebbia).
+		step_index = kind == SMOKE ? step_index - 5 : 4;
 		if (length(p - vec2(-0.15, -0.22) * radius) < radius * 0.7) {
 			step_index += 1;
 		}

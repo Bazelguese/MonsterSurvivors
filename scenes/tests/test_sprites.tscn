@@ -232,3 +232,4 @@ ghost = true
 [connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
+[connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]

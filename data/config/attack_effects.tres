@@ -50,6 +50,14 @@
 [ext_resource type="Resource" path="res://data/vfx/volumes/dust3d.tres" id="vol_dust"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/thud3d.tres" id="vol_thud"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/poof3d.tres" id="vol_poof"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/flames3d.tres" id="vol_flames"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spikes3d.tres" id="vol_spikes"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spike_trio3d.tres" id="vol_spike_trio"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/mist3d.tres" id="vol_mist"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/vortex3d.tres" id="vol_vortex"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/shield3d.tres" id="vol_shield"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/heal3d.tres" id="vol_heal"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/lure3d.tres" id="vol_lure"]
 
 [resource]
 script = ExtResource("1")
@@ -102,3 +110,11 @@ hit_volume = ExtResource("vol_hit")
 dust_volume = ExtResource("vol_dust")
 thud_volume = ExtResource("vol_thud")
 poof_volume = ExtResource("vol_poof")
+flames_volume = ExtResource("vol_flames")
+spikes_volume = ExtResource("vol_spikes")
+spike_trio_volume = ExtResource("vol_spike_trio")
+mist_volume = ExtResource("vol_mist")
+vortex_volume = ExtResource("vol_vortex")
+shield_volume = ExtResource("vol_shield")
+heal_volume = ExtResource("vol_heal")
+lure_volume = ExtResource("vol_lure")

@@ -984,10 +984,19 @@ func _wait_lure(from: int, active: bool, limit: float, skip: int = 0) -> Array:
 	return []
 
 
-# Se AttackEffects ha adesso un effetto del foglio sheet in point.
+# Se adesso si vede un effetto del foglio sheet in point: tra i fogli piatti
+# di AttackEffects oppure, se quell'effetto è stato rifatto a volume vero, tra
+# quelli del sistema VolumeEffects che gli sta accanto nella scena.
 func _effect_at(sheet: int, point: Vector2) -> bool:
 	for k: int in effects._active:
 		if effects._sheet[k] == sheet and effects._pos[k].distance_to(point) < 0.001 and effects._age[k] < effects._duration[k]:
+			return true
+	var volumes: VolumeEffects = effects.get_parent().get_node_or_null(^"VolumeEffects") as VolumeEffects
+	var volume: VfxVolume = effects._volumes[sheet] if sheet < effects._volumes.size() else null
+	if volumes == null or volume == null:
+		return false
+	for k: int in volumes._effects:
+		if volumes._e_volume[k] == volume and volumes._e_pos[k].distance_to(point) < 0.001 and volumes._e_age[k] < volumes._e_duration[k]:
 			return true
 	return false
 
