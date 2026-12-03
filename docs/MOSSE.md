@@ -155,7 +155,7 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | **Flare** | Vampata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
+| 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
 | 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
 | 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa dal Balzo fiammante del furetto, che resta lì e consuma l'ardore |
 | 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
@@ -216,6 +216,22 @@ La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumac
 | 7 | **Puffball** | Vescia | Trappola | Semina tre funghi a terra: chi li calpesta li fa scoppiare in una nube di spore | Leggera | nuova |
 | 8 | **Honeypot** | Vaso di miele | Esca | Un fiore dolcissimo dove si mira: per qualche secondo attira i nemici vicini | Media | nuova |
 | 9 | **Sproutlings** | Germogli | Evocazione | Tre germogli che combattono da soli per qualche secondo; ogni nemico che uccidono ne fa nascere un altro, fino a un massimo | Pesante | nuova |
+
+#### Aria (approvato da Davide il 2026-12-03)
+
+Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e velocità d'attacco. Le firme del colibrì restano fuori (la Frenesia d'ali porta al massimo il suo battito, il Colpo al cuore è un colpo enorme su un solo nemico): qui i potenziamenti vanno alla squadra o al domatore, e i colpi singoli sono più leggeri.
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Slipstream** | Scia di vento | Scatto in linea | Il mostro sfreccia lungo la linea e confonde chi attraversa | Media | nuova |
+| 2 | **Wind Shear** | Lama di vento | Linea lunga | Una lama d'aria sottile che trapassa tutta la fila | Leggera | nuova |
+| 3 | **Sirocco** | Scirocco | Cono | Vento caldo e soffocante: poco danno, ma confonde molto | Leggera (forte di effetto) | nuova |
+| 4 | **Headwind** | Vento contrario | Cono | Una folata che spinge indietro i nemici | Media | nuova |
+| 5 | **Needlestorm** | Tempesta di aghi | Colpo singolo | Per qualche secondo aghi a raffica sul nemico più vicino al cursore; se muore, passano al prossimo | Media | dal codice; prima colpiva a caso attorno al mostro, ma l'Aria non ha pioggia né onda (Davide, 2026-12-03) |
+| 6 | **Downdraft** | Raffica discendente | Colpo singolo forte | Una colonna d'aria piomba su un solo nemico: tanto danno | Pesante | nuova |
+| 7 | **Dust Devil** | Mulinello | Risucchio | Un mulinello dove si mira: risucchia i nemici e li fa girare finché sono confusi | Media | nuova |
+| 8 | **Second Wind** | Secondo fiato | Potenziamento | Tutta la squadra si muove e attacca più in fretta per qualche secondo | Media | dal codice (lo Slancio, dalla Natura) |
+| 9 | **Fleetfoot** | Piè veloce | Potenziamento | Il domatore corre più veloce per qualche secondo, per scappare | Leggera | nuova |
 
 ### Catalogo del corpo
 
@@ -355,6 +371,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo dell'Acqua: approvato (sezione 4).
 - [x] Catalogo della Terra: approvato (sezione 4).
 - [x] Catalogo della Natura: approvato (sezione 4).
+- [x] Catalogo dell'Aria: approvato (sezione 4).
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
