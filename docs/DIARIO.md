@@ -831,6 +831,113 @@ Decisioni di Davide per la fase 2:
 - Ambiente cloud "MonsterSurvivors": rete portata a "senza limiti" con l'ok di Davide, per provare a scaricare il video.
 - Aperto: confrontare con il riferimento di Davide; lo scudo si vede poco; niente scossa della camera né suoni.
 
+## 2026-12-03 — Il riferimento di Davide per gli effetti: pixelfx
+
+- Davide: gli effetti fatti con lo shader sono piatti e senz'anima; il riferimento era il reel `instagram.com/reel/DgTtfWuB5-a/`, che fino a qui non era stato visto.
+- Errore mio: avevo concluso che il reel chiedesse il login perché `yt-dlp` rispondeva così. Era pubblico: aprendolo con un browser (Playwright) si vede subito. Due giri di lavoro fatti senza il riferimento.
+- Fatto, perché non succeda più: `tools/video_frames.js` (apre il link come un visitatore, salva video e didascalia, fa i fogli di fotogrammi), la skill `.claude/skills/video-di-riferimento/` e una riga in `CLAUDE.md`. Provato sul reel: funziona.
+- Cosa mostra il reel: **pixelfx** di Patch (patch.gg/patch/pixel-effects, codice su github.com/patch-gg/pixelfx, licenza MIT, metodo di Hugo Duprez). 244 effetti in pixel art, ognuno un pezzetto di codice. La ricetta: le particelle si muovono a ogni frame e scattano su pixel interi; ogni pixel prende il colore da una scala corta, dallo scuro al chiaro; per sparire i pixel cadono via secondo un disegno invece di sfumare; sopra si aggiunge uno strato di bagliore. Categorie utili al gioco: fuoco, esplosioni, acqua, ghiaccio, fulmini, impatti, proiettili, natura, sacro, ombra, stati. La libreria esporta fogli di fotogrammi con un file che dice fotogrammi al secondo e punto d'appoggio, pensati anche per Godot, e ricolora ogni effetto con una scala di colori a scelta.
+- Bloccato: lanciare lo strumento di pixelfx che esporta i fogli (`node tools/render.mjs <effetto> --sheet`). Il controllo di sicurezza della sessione lo rifiuta. Il codice l'ho letto: disegna immagini e scrive file, senza rete.
+- Aperto, da decidere con Davide: usare i fogli di pixelfx nel gioco (serve che l'esportazione venga permessa, o che la faccia lui sul suo PC), oppure rifare lo stile con codice nostro in Godot seguendo la stessa ricetta.
+
+## 2026-12-03 — Effetti rifatti in pixel art, sul modello di pixelfx
+
+- Deciso da Davide: rifare lo stile con codice nostro seguendo la ricetta del riferimento; se non lo soddisfa si passa a usare direttamente gli effetti di pixelfx.
+- Come: un "forno", `tools/vfx_bake.py`. Ogni effetto è una piccola simulazione (particelle che scattano su pixel interi, colori presi da una scala corta, pixel che cadono via a scacchi invece di sfumare, uno strato di luce sopra) con le fasi del riferimento: fotogramma bianco, raggi, scintille che si allungano con la velocità e rimbalzano, palle di fuoco che si raffreddano fino al fumo, anello a terra, luce che si spegne piano. Il forno la fa girare, la disegna a 16 pixel per unità e salva un foglio di fotogrammi in `art/vfx/` più un file in `data/vfx/`. Nel gioco non gira nessuna simulazione.
+- I fogli non hanno colori: ogni pixel dice il gradino della scala e quanta luce. Il colore lo mette il gioco con la scala dell'elemento (`data/config/vfx_ramps.tres`: 8 colori per ognuno degli 8 elementi, più una scala neutra per fumo e polvere). Un effetto solo vale per tutti gli elementi.
+- 12 effetti: colpo a terra, scoppio, spuntoni, fiamme, gorgo, scudo, cura, esca, nebbia (in piedi davanti alla camera); ventata, onde, getto (stesi a terra e girati nella direzione del colpo). Quelli che restano hanno un inizio, un pezzo che si ripete finché dura e una chiusura.
+- `AttackEffects` riscritto: sceglie il foglio per ogni colpo come prima (forma, effetto, variante nei dati), lo mette in scala e mostra il fotogramma giusto. Un MultiMesh per foglio, pool creato all'avvio. Tolto lo shader di prima (`attack_effect.gdshader`).
+- Scelte tecniche: gli effetti in piedi stanno sempre sopra il resto (la loro parte bassa finirebbe sotto il pavimento); quelli stesi a terra vengono coperti dai mostri che ci stanno sopra. La striscia che brucia è una fila di fuochi; la nebbia sono 7 sbuffi dentro il cono.
+- Metodo, preso dal riferimento: infornare, guardare l'anteprima, correggere la cosa peggiore, rifare. Corretti così: il fumo che non spariva, gli spuntoni troppo sottili, il lampo della ventata troppo grosso, la luce tagliata in un rettangolo.
+- Verificato da riga di comando: nessun errore di script in `main` e in 7 scene di prova. Con immagini vere: tutti gli effetti lanciati a mano nel gioco, poi un filmato con le 12 tecniche in `test_base_attacks` e `test_sprites`.
+- Non verificato: fps sul PC di Davide. Il costo dovrebbe essere basso (un riquadro con un'immagine per effetto), ma qui non c'è una scheda video vera.
+- Limiti: proiettili, scintille dei colpi e numeri del danno sono ancora quelli di prima, non in pixel art; un effetto molto ingrandito o rimpicciolito ha pixel di grandezza diversa dagli altri; lo scoppio prende il colore dell'elemento anche per fuoco e fumo (uno scoppio di Natura è verde).
+- Aperto: il giudizio di Davide; se non basta, usare i fogli di pixelfx (serve che l'esportazione venga permessa o fatta sul suo PC).
+
+## 2026-12-03 — Davide approva gli effetti in pixel art
+
+- Deciso da Davide: gli effetti in pixel art fatti dal forno gli piacciono, la direzione resta questa. Usare direttamente pixelfx resta di riserva.
+- Prossimo, chiesto da Davide: proiettili, scintille dei colpi e numeri del danno nello stesso stile.
+
+## 2026-12-03 — Proiettili, colpi a segno e numeri del danno in pixel art
+
+- Chiesto da Davide: portare nello stile nuovo le tre cose rimaste lisce.
+- Fatto, tre fogli nuovi dal forno: `bolt` (proiettile: testa accesa e coda di fuoco che tremola, girato verso dove vola), `hit` (colpo a segno: stella bianca di un fotogramma, anellino, scintille che schizzano e cadono), `digits` (le dieci cifre, 5 x 7 pixel col contorno scuro).
+- Proiettili: non più dischi con la scia ma lo sprite `bolt`, colorato con la scala dell'elemento. Tolti lo shader `projectile_disc` e i numeri della scia; in `data/config/projectile.tres` ci sono foglio, scale e grandezza dello sprite. Le collisioni non cambiano.
+- Colpi a segno: la stella dell'impatto la disegna `AttackEffects` (un foglio in più), più grande sulla debolezza. Le vecchie scintille quadrate di `HitEffects` non ci sono più.
+- Numeri del danno: `HitEffects` ora disegna solo quelli, con le cifre a pixel in un solo MultiMesh al posto delle etichette. Saltano fuori grandi, salgono a scatti di un pixel e alla fine i pixel cadono via a scacchi invece di sfumare (aggiunto allo shader dei fogli).
+- Scelta tecnica: il materiale dei fogli lo prepara `VfxSheet.material()`, così effetti, proiettili e numeri usano lo stesso shader.
+- Verificato da riga di comando: nessun errore di script in `main` e in 6 scene di prova. Con immagini vere e un filmato di `test_sprites`: proiettili, impatti e numeri si vedono in partita.
+- Non verificato: fps sul PC di Davide.
+- Limite: impatti e numeri sono collegati in `main`, `test_sprites` e `test_contact`; nelle altre scene di prova non compaiono (era così anche prima).
+- Aperto: lo scoppio tutto del colore dell'elemento; gli effetti in piedi sempre sopra i mostri.
+
+## 2026-12-03 — Scoppio con fuoco vero; gli effetti non stanno più sempre sopra i mostri
+
+- Scoppio: prima era tutto del colore dell'elemento (uno scoppio di Natura era una nuvola verde). Ora le palle di fuoco usano una scala "del fuoco vero" uguale per tutti e diventano fumo grigio; lampo, raggi, scintille, braci e anello restano del colore dell'elemento. Nei fogli c'è una terza scala oltre a quella dell'elemento e a quella neutra (`warm` in `data/config/vfx_ramps.tres`).
+- Chi copre chi: prima gli effetti in piedi si disegnavano sempre sopra tutto, perché la loro parte bassa finiva sotto il pavimento. Ora un effetto resta dove si vede, ma per decidere chi lo copre conta come se stesse all'altezza del suo bordo più vicino alla camera: il pavimento non lo taglia, un mostro che gli sta davanti lo copre, e l'effetto copre chi gli sta dentro o dietro. I numeri del danno restano sempre sopra a tutto (shader a parte, `vfx_overlay`).
+- Il forno ha un'opzione in più per le anteprime: `--as water` colora l'anteprima con un altro elemento.
+- Verificato da riga di comando: nessun errore di script in `main` e in 6 scene di prova. Con immagini vere: scoppio guardato con Acqua, Natura e Terra; in un filmato di `test_base_attacks` e `test_sprites` i nemici davanti agli spuntoni li coprono e nessun effetto è tagliato dal pavimento.
+- Non verificato: fps sul PC di Davide.
+- Limite: un mostro che sta dentro l'area di un effetto grande ne viene coperto, anche se è nella metà più vicina alla camera.
+
+## 2026-12-03 — Effetti "volanti" più piccoli
+
+- Deciso da Davide: rimpicciolire stella dei colpi a segno, numeri del danno e nuvola dello scoppio. La luce attorno agli effetti resta com'è. Le aree a terra di cerchi, coni e linee non si toccano: sono grandi quanto l'area che fa danno.
+- Fatto: stella dell'impatto a due terzi (`hit_radius` 0,67; sulla debolezza 1,0) in `data/config/attack_effects.tres`; numeri all'80% e quelli sulla debolezza da 1,5 a 1,25 volte gli altri in `data/config/hit_effects.tres`; nel forno la nuvola dello scoppio ha palle di fuoco più piccole, che partono più vicine al centro, vanno meno lontano e salgono meno, così resta dentro il cerchio colpito.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_techniques`; anteprima dello scoppio prima e dopo; filmato di due scene di prova.
+- Non verificato: fps sul PC di Davide.
+
+## 2026-12-03 — 26 effetti nuovi per le 8 linee di mostri
+
+- Chiesto da Davide: più effetti; farli tutti e valutarli insieme alla fine.
+- Fatto, 26 fogli nuovi dal forno, pensati sulle mosse di `docs/MOSTRI.md`. Fuoco: `thrust` (stoccata), `tail_whip` (frustata di coda), `leap` (balzo fiammante). Acqua: `pulse` (pulsazione), `gaze` (sguardo paralizzante), `bubble` (bolla), `rain` (diluvio). Terra: `rock_spike` (spuntone), `crack` (colpo d'artigli), `boulder` (sasso lanciato), `drill` (trivella), `crystal_rain` (pioggia di cristalli). Natura: `brambles` (rovi), `unfurl` (srotolata), `leaf_fan` (ventaglio di foglie). Aria: `needle` (ago, proiettile), `feather` (piuma tagliente), `pierce` (colpo al cuore). Fulmine: `spark_arc` (scintilla a catena), `thunder` (fulmine mirato), `surge` (carica). Metallo: `bite` (morso), `trap` (tagliola). Corruzione: `claws` (graffi), `eye` (l'occhio si apre), `pillar` (raggio dal sottosuolo).
+- Il forno è diviso in tre file: `tools/vfx_core.py` (strumenti di disegno), `tools/vfx_bake.py` (i 15 effetti di prima e il comando), `tools/vfx_lines.py` (i 26 nuovi). Le particelle possono avere un suolo proprio, così non si allineano tutte sulla stessa riga.
+- Nel gioco: `AttackEffects` ha una "libreria" (`library` in `data/config/attack_effects.tres`) con 25 dei 26 fogli. Un mostro o una tecnica ne sceglie uno dai dati: campi nuovi `base_attack_vfx_sheet` (mostro) e `vfx_sheet` (tecnica); vuoti = tutto come prima. Il segnale `ground_area_started` porta anche il foglio, per le aree che restano (rovi, diluvio).
+- Scena di prova nuova: `scenes/tests/test_vfx.tscn`, una galleria che fa vedere tutti gli effetti con le frecce.
+- Verificato: nessun errore di script in `test_vfx`, `main`, `test_techniques`, `test_base_attacks`; anteprime di tutti e 26 guardate una per una (rifatti trivella e tagliola, allargati i fogli di diluvio e cristalli che erano tagliati in basso); immagini vere della galleria.
+- Non verificato: fps sul PC di Davide. Nessun mostro usa ancora gli effetti nuovi: i dati dei mostri li sta portando un'altra chat.
+- Limiti: `needle` è un proiettile e i proiettili hanno ancora un solo sprite per tutti (`bolt`): per usarlo serve un campo per mostro. Gli effetti su un bersaglio solo (colpo al cuore, graffi, scintilla tra due nemici, carica sugli alleati) non hanno ancora un segnale che li faccia partire: oggi si possono usare solo su colpi ad area.
+- Aperto: la valutazione di Davide, effetto per effetto.
+
+## 2026-12-03 — Effetti tagliati ai bordi: il riquadro ora si adatta da solo
+
+- Segnalato da Davide con un'immagine: le Onde erano tagliate dritte ai bordi.
+- Causa: ogni effetto è disegnato dentro un riquadro di misura fissa scritta a mano nel forno, e in 20 fogli su 41 il disegno arrivava fino al bordo (Onde, Fiamme, Esca, Scudo, Colpo a terra e diversi dei nuovi).
+- Fatto: il forno disegna ogni effetto su una tela più grande e poi la ritaglia attorno a quello che c'è davvero, con 8 pixel di margine; il punto d'appoggio si sposta di conseguenza. Rifatti tutti i fogli. Le cifre del danno restano a misura fissa (`FIT = False`).
+- Verificato: un controllo automatico su tutti i 41 fogli non trova più pixel sul bordo; nessun errore di script in `test_vfx`, `main`, `test_sprites`, `test_projectiles`; Onde e Fiamme riguardate nella pagina di prova.
+- Non verificato: fps sul PC di Davide.
+
+## 2026-12-03 — Forme vere: masso, cristalli, spuntone, foglie, piuma
+
+- Chiesto da Davide: più cura nelle forme. I cristalli erano uguali agli spuntoni e il masso era una palla.
+- Fatto, nel forno (`tools/vfx_lines.py`), cinque disegni nuovi: `rock` (masso a spigoli con facce in luce e in ombra, che ruota cadendo e si spacca in sei pezzi che rimbalzano), `crystal` (prisma a facce lisce con punta a piramide, riflesso e luccichio; in volo ha la punta anche sotto, piantato ne ha uno piccolo di fianco), `crag` (spuntone di roccia: scheggia storta con tacche, spigolo e venature), `leaf_shape` (foglia ovale a punta con nervatura e picciolo, che gira su se stessa), `plume` (piuma con calamo, costola e spacchi tra le barbe).
+- Rifatti i fogli `boulder`, `crystal_rain`, `rock_spike`, `leaf_fan`, `feather`. I cristalli sono meno (11 invece di 15) ma più grandi, per farne leggere la forma.
+- Verificato: anteprime guardate ingrandite una per una (spuntone e piuma rifatti due volte); nessun errore di script in `test_vfx` e `main`.
+- Non verificato: fps sul PC di Davide.
+
+## 2026-12-03 — Movimenti più vivi: slancio, rinculo, caduta
+
+- Chiesto da Davide: rendere più vive le animazioni di mostri e nemici (non le abilità): slancio, rinculo, caduta, con effetti, e aggiungere quello che manca. Il domatore resta com'è (deciso da lui).
+- Il disegno resta uno solo per mostro e per nemico: lo muove il codice. Tutti i numeri sono in `data/config/sprite_anim.tres` (gruppo "Slancio, rinculo, caduta").
+- Mostri (`squad.gd`): quando attaccano scattano verso il bersaglio e tornano piano, piegandosi in avanti e guardandolo; i colpi senza direzione (colpo a terra) li fanno saltare sul posto. In corsa si piegano verso dove vanno e si schiacciano quando toccano terra a ogni saltello. Da fermi, oltre a respirare, dondolano appena. Fermi in attesa di lanciare una tecnica si accucciano e tremano.
+- Nemici con sprite (`enemy_disc.gdshader`, `horde.gd`): scatto verso il domatore quando colpiscono; rinculo e piega all'indietro quando sono colpiti; corsa piegata in avanti con la schiacciata all'atterraggio. A terra non sono più schiacciati: cadono ruotando con un saltello, restano sdraiati sul fianco (dalla parte opposta al domatore) e alla fine si rialzano di scatto. I nemici a disco restano schiacciati come prima.
+- Tre effetti nuovi dal forno: `dust` (polvere sotto i mostri che corrono), `thud` (tonfo di polvere e stelline che girano sulla testa di chi va a terra), `poof` (lo sbuffo di un nemico eliminato, del colore del suo elemento). L'orda li annuncia con due segnali nuovi (`enemies_fell`, `enemies_died`), la squadra con `monster_stepped`; li disegna `AttackEffects`. Collegati in `main` e in tutte le scene di prova che hanno gli effetti.
+- Numeri cambiati: il gonfiarsi d'attacco dura di più ed è meno forte (0,28 s e 16% invece di 0,18 s e 22%) per lasciare spazio allo scatto; il lampo di chi è colpito dura 0,22 s invece di 0,14.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_vfx`, `test_knockdown`, `test_gate`, `test_contact`. Con ritagli ingranditi di fotogrammi veri: scatto e piega del mostro che attacca, polvere dei passi, lampo-schiacciata-rinculo del nemico colpito, caduta sul fianco, sbuffo di chi muore. Corretto un difetto visto nei ritagli: lo sprite sdraiato affondava nel terreno e per un fotogramma tornava in piedi.
+- Non verificato: fps sul PC di Davide (lo shader dei nemici fa qualche conto in più per ognuno); la rialzata e lo scatto dei nemici sul domatore visti solo nel filmato, non nei ritagli.
+- Limiti: i mostri della squadra non hanno "colpo subito" né "caduta" perché nel gioco non vengono mai colpiti; i nemici senza sprite (dischi) hanno solo lampo e schiacciata. Il verso del rinculo è "lontano dal domatore", non "lontano da chi ha colpito".
+
+## 2026-12-03 — Chi fluttua non alza polvere; il colpo subito si vede di più
+
+- Segnalato da Davide: alcune creature fluttuano o volano, quindi la polvere sotto i piedi non va bene; e dei nemici colpiti non si vedeva l'animazione.
+- Campo nuovo nei dati di mostri e nemici: `floats` ("sta sospeso da terra"). Chi lo ha non saltella e non alza polvere: sta sospeso e sale e scende piano, anche da fermo; quando va a terra scende mentre cade. Numeri in `data/config/sprite_anim.tres` (`float_height`, `float_bob`, `float_bob_seconds`).
+- Acceso per ora su chi usa lo sprite della medusa: `ondina`, `kappa` e il nemico `water`. Scelta mia, da confermare con Davide. Per gli 8 mostri nuovi va acceso stadio per stadio quando entrano (da `docs/MOSTRI.md`: il colibrì è sempre in volo; la medusa fluttua dallo stadio 2, allo stadio 1 è attaccata a terra).
+- Colpo subito dai nemici: c'era già (lampo, schiacciata, rinculo) ma era corto e piccolo. Ora dura 0,3 s invece di 0,22, il rinculo è quasi doppio (0,4 del lato), la piega all'indietro più forte e c'è un tremito di lato.
+- Nemici a disco (quelli senza sprite, 7 specie su 10): prima avevano solo il lampo bianco. Ora rinculano quando sono colpiti e scattano quando colpiscono, spostando tutto il disco.
+- Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
+- Non verificato: fps sul PC di Davide.
+
 ## 2026-12-03 — Il metodo delle mosse
 
 - Davide: alle schede manca un metodo (con 15 mostri di Fuoco, quali mosse prendono? le mosse hanno danno, gittata...?). Deciso da lui: modello misto (2 mosse firma per linea, sblocco deciso linea per linea; il resto dai cataloghi dell'elemento e del corpo), circa 50 linee nel gioco finito, 4 mosse in battaglia, almeno 2 scelte a inizio run, mosse nuove col livello, con obiettivi secondari o con una carta (con i posti pieni si sostituisce o si rifiuta), le carte potenziano e personalizzano le mosse.

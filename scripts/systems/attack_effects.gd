@@ -1,123 +1,123 @@
 class_name AttackEffects
 extends Node3D
-## Sistema Effetti degli attacchi: fa vedere attacchi base, tecniche e
-## reazioni (onda, ventata, getto, scoppio, spuntoni, fiamme a terra, gorgo,
-## scudo, nebbia...). Solo disegno: il danno lo applica l'orda.
-## L'animazione si sceglie per forma ed effetto; i dati di un mostro o di una
-## tecnica possono chiederne una variante (AttackInfo.Vfx).
+## Sistema Effetti degli attacchi: fa vedere attacchi base, tecniche e reazioni.
+## Solo disegno: il danno lo applica l'orda.
+## Gli effetti sono pixel art già disegnata dal forno (tools/vfx_bake.py) e
+## salvata come fogli di fotogrammi: qui si sceglie quale foglio usare per ogni
+## colpo, dove metterlo, quanto grande e a che fotogramma è. Il colore lo dà
+## la scala dell'elemento del colpo.
+## L'effetto si sceglie da forma ed effetto del colpo; i dati di un mostro o di
+## una tecnica possono chiederne una variante (AttackInfo.Vfx).
+## In più c'è una libreria di effetti fatti per una mossa precisa: i dati di
+## un mostro o di una tecnica ne indicano uno (vfx_sheet) e si usa quello.
 ## Gli effetti stanno in un pool creato all'avvio: gli attivi occupano i primi
-## posti degli array (da 0 a _active). Ognuno è un riquadro steso a terra,
-## tutti disegnati da un solo MultiMesh; l'aspetto lo calcola lo shader
-## (shaders/attack_effect.gdshader). Solo gli spuntoni sono triangoli veri.
+## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
-## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di
-## colore, 4 di dato extra.
-const STRIDE: int = 20
-## Che cosa disegna lo shader (gli stessi numeri sono nello shader).
-## SPIKES è il bagliore con le crepe: gli spuntoni sopra sono triangoli veri.
-enum Look { RING, BURST, BEAM, SPIKES, FLAMES, VORTEX, SHIELD, MIST, LURE, HEAL, WAVES }
-## Quote del riquadro occupate dall'area vera: il resto è margine per l'alone
-## (gli stessi numeri sono nello shader).
-const AREA: float = 0.85
-const BEAM_WIDTH: float = 0.3333
-const BEAM_MARGIN: float = 0.05
-const STRIP_WIDTH: float = 0.7
-## Coni: per lo shader "tutto il giro" è un'apertura più grande di così.
-const FULL_CIRCLE: float = 4.0
-## Angolo aureo: sparge gli spuntoni nel cerchio senza allinearli.
-const GOLDEN_ANGLE: float = 2.39996
-## Spuntoni: il lato in ombra è più scuro di tanto.
-const SPIKE_SHADE: float = 0.55
+## I fogli, nell'ordine in cui vengono preparati.
+enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
+
+## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
+const STRIDE: int = 16
 
 @export var config: AttackEffectsConfig
+## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
+@export var camera_config: CameraConfig
 
-@onready var _quads: MultiMeshInstance3D = %Quads
-@onready var _shapes: MeshInstance3D = %Shapes
+var _sheets: Array[VfxSheet] = []
+# Per ogni foglio, il suo posto in _sheets.
+var _index: Dictionary[VfxSheet, int] = {}
+var _multimeshes: Array[MultiMesh] = []
+var _buffers: Array[PackedFloat32Array] = []
+var _counts: PackedInt32Array = PackedInt32Array()
+var _capacity: int = 0
 
-var _look: PackedInt32Array = PackedInt32Array()
-var _a: PackedVector2Array = PackedVector2Array()
-var _b: PackedVector2Array = PackedVector2Array()
-var _size: PackedFloat32Array = PackedFloat32Array()
-var _color: PackedColorArray = PackedColorArray()
-var _age: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco passati
+var _sheet: PackedInt32Array = PackedInt32Array()
+var _pos: PackedVector2Array = PackedVector2Array()  # punto d'appoggio (x = X, y = Z del mondo)
+var _dir: PackedVector2Array = PackedVector2Array()  # verso dove guarda (effetti stesi)
+var _scale: PackedVector2Array = PackedVector2Array()  # ingrandimento in lungo e in largo
+var _age: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco passati (sotto 0 = non ancora partito)
 var _duration: PackedFloat32Array = PackedFloat32Array()
-var _seed: PackedFloat32Array = PackedFloat32Array()  # un numero a caso per colpo
-var _extra: PackedFloat32Array = PackedFloat32Array()  # il numero in più che serve allo shader
+var _row: PackedInt32Array = PackedInt32Array()  # riga della scala di colori
 var _follow: PackedByteArray = PackedByteArray()  # 1 = resta attorno al domatore
 var _active: int = 0
-var _spikes_active: int = 0
-var _multimesh: MultiMesh
-var _buffer: PackedFloat32Array = PackedFloat32Array()
-var _mesh: ImmediateMesh = ImmediateMesh.new()
+
+var _up: Vector3 = Vector3.UP
+# Un punto del terreno più in basso sullo schermo di un'unità è più vicino
+# alla camera di tanto: serve per decidere chi copre chi.
+var _nearer_per_unit: float = 0.0
 var _sim_speed: float = 1.0
-var _anim_time: float = 0.0
 var _tamer_pos: Vector2 = Vector2.ZERO
-var _material: ShaderMaterial
 
 
 func _ready() -> void:
-	_look.resize(config.pool_size)
-	_extra.resize(config.pool_size)
-	_follow.resize(config.pool_size)
-	_a.resize(config.pool_size)
-	_b.resize(config.pool_size)
-	_size.resize(config.pool_size)
-	_color.resize(config.pool_size)
-	_age.resize(config.pool_size)
-	_duration.resize(config.pool_size)
-	_seed.resize(config.pool_size)
-	_buffer.resize(config.pool_size * STRIDE)
-	_multimesh = _quads.multimesh
-	_multimesh.instance_count = 0
-	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_multimesh.use_colors = true
-	_multimesh.use_custom_data = true
-	_multimesh.instance_count = config.pool_size
-	_multimesh.visible_instance_count = 0
-	_multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))
-	_material = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
-	_material.set_shader_parameter(&"brightness", config.brightness)
-	_shapes.mesh = _mesh
+	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
+			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit,
+			config.dust, config.thud, config.poof]
+	_sheets.append_array(config.library)
+	for k: int in _sheets.size():
+		_index[_sheets[k]] = k
+	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
+	_nearer_per_unit = 1.0 / tan(deg_to_rad(camera_config.tilt_degrees))
+	_capacity = config.pool_size * _sheets.size()
+	_sheet.resize(_capacity)
+	_pos.resize(_capacity)
+	_dir.resize(_capacity)
+	_scale.resize(_capacity)
+	_age.resize(_capacity)
+	_duration.resize(_capacity)
+	_row.resize(_capacity)
+	_follow.resize(_capacity)
+	_counts.resize(_sheets.size())
+	for sheet: VfxSheet in _sheets:
+		var material: ShaderMaterial = sheet.material(config.ramps, config.brightness)
+		var quad: QuadMesh = QuadMesh.new()
+		quad.material = material
+		var multimesh: MultiMesh = MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.use_custom_data = true
+		multimesh.mesh = quad
+		multimesh.instance_count = config.pool_size
+		multimesh.visible_instance_count = 0
+		multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))
+		var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
+		node.multimesh = multimesh
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		_multimeshes.append(multimesh)
+		var buffer: PackedFloat32Array = PackedFloat32Array()
+		buffer.resize(config.pool_size * STRIDE)
+		_buffers.append(buffer)
 
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
-	_anim_time += sim_delta
-	_material.set_shader_parameter(&"anim_time", _anim_time)
 	var i: int = 0
 	while i < _active:
 		_age[i] += sim_delta
 		if _follow[i] == 1:
-			_a[i] = _tamer_pos
+			_pos[i] = _tamer_pos
 		if _age[i] >= _duration[i]:
 			# Finito: l'ultimo attivo prende il suo posto.
-			if _look[i] == Look.SPIKES:
-				_spikes_active -= 1
 			_active -= 1
-			_look[i] = _look[_active]
-			_extra[i] = _extra[_active]
-			_follow[i] = _follow[_active]
-			_a[i] = _a[_active]
-			_b[i] = _b[_active]
-			_size[i] = _size[_active]
-			_color[i] = _color[_active]
+			_sheet[i] = _sheet[_active]
+			_pos[i] = _pos[_active]
+			_dir[i] = _dir[_active]
+			_scale[i] = _scale[_active]
 			_age[i] = _age[_active]
 			_duration[i] = _duration[_active]
-			_seed[i] = _seed[_active]
+			_row[i] = _row[_active]
+			_follow[i] = _follow[_active]
 		else:
 			i += 1
+	_counts.fill(0)
 	for k: int in _active:
-		_write_quad(k)
-	_multimesh.visible_instance_count = _active
-	if _active > 0:
-		_multimesh.buffer = _buffer
-	_mesh.clear_surfaces()
-	if _spikes_active > 0:
-		_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		for k: int in _active:
-			if _look[k] == Look.SPIKES:
-				_draw_spikes(k)
-		_mesh.surface_end()
+		if _age[k] >= 0.0:
+			_write(k)
+	for s: int in _sheets.size():
+		_multimeshes[s].visible_instance_count = _counts[s]
+		if _counts[s] > 0:
+			_multimeshes[s].buffer = _buffers[s]
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -134,6 +134,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi. LINE: da a a b, size = larghezza.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if attack.vfx_sheet != null and play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
+		return
 	play(shape, a, b, size, attack.attack_type.color, attack.vfx)
 
 
@@ -147,27 +149,28 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
+		return
 	match technique.effect:
 		TechniqueData.Effect.DASH:
-			# La punta della scia corre col mostro, poi la scia sfuma.
+			# La scia corre col mostro, poi resta un attimo.
 			var travel: float = a.distance_to(b) / maxf(technique.dash_speed, 0.01)
-			var seconds: float = travel + config.dash_tail_seconds
-			_spawn(Look.BEAM, a, b, size, color, seconds, travel / seconds)
+			_line(Sheet.BEAM, a, b, size, color, travel + config.dash_tail_seconds)
 		TechniqueData.Effect.STUN:
 			play(technique.shape, a, b, size, color, technique.vfx)
 			if technique.shape == TechniqueData.Shape.CONE:
-				_spawn(Look.MIST, a, b, size, color, technique.stun_seconds, deg_to_rad(size) * 0.5)
+				_mist(a, b, size, color, technique.stun_seconds)
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			play(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, color, AttackInfo.Vfx.BURST)
-			_spawn(Look.HEAL, _tamer_pos, _tamer_pos, config.tamer_ring_radius * 1.5, Color.WHITE.lerp(color, 0.3), config.heal_seconds, 0.0, true)
+			_circle(Sheet.BLAST, _tamer_pos, technique.radius, color)
+			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.PULL:
-			_spawn(Look.VORTEX, a, a, technique.radius, color, technique.duration)
+			_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.ALLOUT_BOOST:
-			_spawn(Look.HEAL, _tamer_pos, _tamer_pos, config.tamer_ring_radius * 1.5, color, config.heal_seconds, 0.0, true)
+			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.DECOY:
-			_spawn(Look.LURE, a, a, technique.radius, color, technique.duration)
+			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:
-			_spawn(Look.SHIELD, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, 0.0, true)
+			_circle(Sheet.SHIELD, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
 		_:
 			# Danno, danno con area che resta, respinta: il colpo di lancio.
 			# Per i cerchi delle tecniche, senza variante, uno scoppio.
@@ -180,24 +183,61 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 ## Da collegare al segnale ground_area_started del combattimento: un'area che
 ## resta a terra e fa danno nel tempo. Di solito brucia; con la variante
 ## SPIKES tiene fuori gli spuntoni finché dura.
-func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx) -> void:
+func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx, sheet: VfxSheet = null) -> void:
+	if sheet != null and sheet.loop_frames > 0 and play_sheet(sheet, shape, a, b, size, color, seconds):
+		return
 	if shape == TechniqueData.Shape.LINE:
-		_spawn(Look.FLAMES, a, b, size, color, seconds, 1.0)
+		# Una fila di fuochi lungo la linea.
+		var radius: float = size * config.strip_flame_scale
+		var count: int = maxi(ceili(a.distance_to(b) / maxf(radius * 1.5, 0.1)), 1)
+		for k: int in count:
+			_circle(Sheet.FLAMES, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k)
 	elif vfx == AttackInfo.Vfx.SPIKES:
-		_spawn(Look.SPIKES, a, a, size, color, seconds)
+		_circle(Sheet.SPIKES, a, size, color, seconds)
 	else:
-		_spawn(Look.FLAMES, a, a, size, color, seconds, 0.0)
+		_circle(Sheet.FLAMES, a, size, color, seconds)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: uno scoppio su ogni
 ## nemico che ha reagito e un lampo per ogni anello della scossa a catena.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
-	var color: Color = reaction.element_a.color.lerp(reaction.element_b.color, 0.5)
+	var color: Color = reaction.element_a.color
 	var radius: float = maxf(reaction.radius, config.reaction_min_radius)
 	for k: int in mini(positions.size(), config.reaction_bursts_max):
-		_spawn(Look.BURST, positions[k], positions[k], radius, color, config.burst_seconds, FULL_CIRCLE)
+		_circle(Sheet.BLAST, positions[k], radius, color)
 	for k: int in range(0, links.size() - 1, 2):
-		_spawn(Look.BEAM, links[k], links[k + 1], config.chain_width, color, config.chain_seconds, config.beam_head_fraction)
+		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
+
+
+## Da collegare al segnale enemies_hit dell'orda: su ogni nemico colpito la
+## stella dell'impatto con le sue scintille, più grande se era la sua debolezza.
+func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.HIT, positions[k], config.hit_weak_radius if weak[k] == 1 else config.hit_radius, colors[k])
+
+
+## Da collegare al segnale damaged del domatore.
+func on_tamer_damaged(_amount: int) -> void:
+	_circle(Sheet.HIT, _tamer_pos, config.hit_radius, config.tamer_hit_color)
+
+
+## Da collegare al segnale monster_stepped della squadra: la polvere dei passi.
+func on_monster_stepped(at: Vector2) -> void:
+	_circle(Sheet.DUST, at, config.dust_radius, Color.WHITE)
+
+
+## Da collegare al segnale enemies_fell dell'orda: il tonfo e le stelline di
+## chi va a terra, grandi quanto il nemico.
+func on_enemies_fell(positions: PackedVector2Array, heights: PackedFloat32Array, _seconds: float) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.THUD, positions[k], heights[k], config.dizzy_color)
+
+
+## Da collegare al segnale enemies_died dell'orda: lo sbuffo di chi sparisce,
+## del colore del suo elemento.
+func on_enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array, colors: PackedColorArray) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.POOF, positions[k], heights[k], colors[k])
 
 
 ## Fa partire l'effetto di un colpo ad area. Con vfx = AUTO, o con una variante
@@ -205,130 +245,180 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 func play(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: AttackInfo.Vfx) -> void:
 	match shape:
 		TechniqueData.Shape.CONE:
-			var half: float = deg_to_rad(size) * 0.5
-			if vfx == AttackInfo.Vfx.WAVES:
-				_spawn(Look.WAVES, a, b, size, color, config.waves_seconds, half)
-			else:
-				_spawn(Look.RING, a, b, size, color, config.sweep_seconds, half)
+			_cone(Sheet.WAVES if vfx == AttackInfo.Vfx.WAVES else Sheet.SWEEP, a, b, size, color)
 		TechniqueData.Shape.LINE:
-			_spawn(Look.BEAM, a, b, size, color, config.beam_seconds, config.beam_head_fraction)
+			_line(Sheet.BEAM, a, b, size, color)
 		_:
 			match vfx:
 				AttackInfo.Vfx.SPIKES:
-					_spawn(Look.SPIKES, a, a, size, color, config.spikes_seconds)
+					_circle(Sheet.SPIKES, a, size, color)
 				AttackInfo.Vfx.BURST:
-					_spawn(Look.BURST, a, a, size, color, config.burst_seconds, FULL_CIRCLE)
-				AttackInfo.Vfx.WAVES:
-					_spawn(Look.WAVES, a, a, size, color, config.waves_seconds, FULL_CIRCLE)
+					_circle(Sheet.BLAST, a, size, color)
 				_:
-					_spawn(Look.RING, a, a, size, color, config.shockwave_seconds, FULL_CIRCLE)
+					_circle(Sheet.SLAM, a, size, color)
 
 
-# Prende un posto dal pool. Per i cerchi a = b = centro e size = raggio; per i
-# coni a = punta, b = centro del bordo lontano; per le linee da a a b, larghe size.
-func _spawn(look: Look, a: Vector2, b: Vector2, size: float, color: Color, seconds: float, extra: float = 0.0, follow: bool = false) -> void:
-	if _active >= config.pool_size or seconds <= 0.0:
+## Fa partire un effetto preciso della libreria. I fogli stesi a terra seguono
+## cono o linea; quelli in piedi stanno sul cerchio, o in fondo al colpo se la
+## forma non è un cerchio. seconds vale solo per i fogli che si ripetono.
+## Risponde false se il foglio non è tra quelli preparati.
+func play_sheet(sheet: VfxSheet, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false) -> bool:
+	if not _index.has(sheet):
+		return false
+	var s: int = _index[sheet]
+	var lasting: float = seconds if sheet.loop_frames > 0 else 0.0
+	if sheet.flat:
+		if shape == TechniqueData.Shape.CIRCLE:
+			# Un foglio steso su un cerchio: parte dal centro, lungo quanto il raggio.
+			_spawn(s, a, Vector2.RIGHT, Vector2.ONE * maxf(size / sheet.radius, config.min_scale), color, lasting, follow, 0.0)
+		elif sheet.angle_degrees > 0.0:
+			_cone(s, a, b, size if shape == TechniqueData.Shape.CONE else sheet.angle_degrees, color)
+		else:
+			_line(s, a, b, size if shape == TechniqueData.Shape.LINE else sheet.width, color, lasting)
+	elif shape == TechniqueData.Shape.CIRCLE:
+		_circle(s, a, size, color, lasting, follow)
+	else:
+		_circle(s, b, sheet.radius, color, lasting, follow)
+	return true
+
+
+## Toglie subito tutti gli effetti in corso (serve alla galleria di prova).
+func clear() -> void:
+	_active = 0
+
+
+# Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel
+# modo solito.
+func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
+	var sheet: VfxSheet = technique.vfx_sheet
+	match technique.effect:
+		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.ALLOUT_BOOST:
+			# Sul domatore, e lo segue.
+			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
+		TechniqueData.Effect.DAMAGE_AND_BURN:
+			if sheet.loop_frames > 0:
+				return _index.has(sheet)  # lo fa partire l'area che resta a terra
+	return play_sheet(sheet, technique.shape, a, b, size, color, technique.duration)
+
+
+# Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura
+# quanto è disegnato. delay: parte dopo tanti secondi.
+func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
+	var scale: float = maxf(radius / _sheets[sheet].radius, config.min_scale)
+	_spawn(sheet, center, Vector2.RIGHT, Vector2(scale, scale), color, seconds, follow, delay)
+
+
+# Un effetto steso a terra dentro un cono: a = punta, b = centro del bordo lontano.
+func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Color) -> void:
+	var reach: Vector2 = b - a
+	var data: VfxSheet = _sheets[sheet]
+	var long: float = reach.length() / data.radius
+	# Più largo o più stretto a seconda dell'apertura chiesta.
+	var wide: float = long * tan(deg_to_rad(angle_degrees) * 0.5) / tan(deg_to_rad(data.angle_degrees) * 0.5)
+	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, 0.0)
+
+
+# Un effetto steso a terra lungo una linea larga "width".
+func _line(sheet: int, a: Vector2, b: Vector2, width: float, color: Color, seconds: float = 0.0) -> void:
+	var span: Vector2 = b - a
+	if span.length_squared() < 0.0001:
+		return
+	var data: VfxSheet = _sheets[sheet]
+	_spawn(sheet, a, span.normalized(), Vector2(span.length() / data.radius, width / data.width), color, seconds, false, 0.0)
+
+
+# Sbuffi di nebbia sparsi dentro un cono, che partono un po' sfasati.
+func _mist(a: Vector2, b: Vector2, angle_degrees: float, color: Color, seconds: float) -> void:
+	var reach: Vector2 = b - a
+	var half: float = deg_to_rad(angle_degrees) * 0.5
+	for k: int in config.mist_puffs:
+		var away: float = sqrt((k + 0.7) / config.mist_puffs) * 0.9
+		var turn: float = half * 0.8 * sin(k * 2.39996)
+		var point: Vector2 = a + reach.rotated(turn) * away
+		_circle(Sheet.MIST, point, reach.length() * 0.3, color, seconds, false, -0.05 * k)
+
+
+# Prende un posto dal pool.
+func _spawn(sheet: int, at: Vector2, direction: Vector2, scale: Vector2, color: Color, seconds: float, follow: bool, delay: float) -> void:
+	if _active >= _capacity:
 		return  # pool esaurito: l'effetto si perde, non si crea niente di nuovo
 	var i: int = _active
 	_active += 1
-	if look == Look.SPIKES:
-		_spikes_active += 1
-	_look[i] = look
-	_a[i] = a
-	_b[i] = b
-	_size[i] = size
-	_color[i] = color
-	_age[i] = 0.0
-	_duration[i] = seconds
-	_seed[i] = randf()
-	_extra[i] = extra
+	_sheet[i] = sheet
+	_pos[i] = at
+	_dir[i] = direction
+	_scale[i] = scale
+	_age[i] = delay
+	_duration[i] = seconds if seconds > 0.0 else _sheets[sheet].seconds()
+	_row[i] = config.ramps.row_of(color)
 	_follow[i] = 1 if follow else 0
 
 
-# Scrive nel buffer il riquadro di un effetto: dove sta, quanto è grande, come
-# è girato, e i numeri che servono allo shader.
-func _write_quad(k: int) -> void:
-	var center: Vector2 = _a[k]
-	var along: Vector2 = Vector2.RIGHT
-	var length: float = _size[k] * 2.0 / AREA
-	var width: float = length
-	var look: int = _look[k]
-	var line: bool = look == Look.BEAM or (look == Look.FLAMES and _extra[k] > 0.5)
-	if line:
-		var span: Vector2 = _b[k] - _a[k]
-		along = span.normalized() if span.length_squared() > 0.000001 else Vector2.RIGHT
-		center = (_a[k] + _b[k]) * 0.5
-		length = span.length() / (1.0 - 2.0 * BEAM_MARGIN)
-		width = _size[k] / (BEAM_WIDTH if look == Look.BEAM else STRIP_WIDTH)
-	elif _a[k] != _b[k]:
-		# Cono: il riquadro è centrato sulla punta e guarda verso il bordo lontano.
-		var reach: Vector2 = _b[k] - _a[k]
-		along = reach.normalized()
-		length = reach.length() * 2.0 / AREA
-		width = length
-	# Il riquadro è steso a terra: il suo lato lungo segue "along".
-	var color: Color = _color[k]
-	var b: int = k * STRIDE
-	_buffer[b] = along.x * length
-	_buffer[b + 1] = -along.y * width
-	_buffer[b + 2] = 0.0
-	_buffer[b + 3] = center.x
-	_buffer[b + 4] = 0.0
-	_buffer[b + 5] = 0.0
-	_buffer[b + 6] = 1.0
-	_buffer[b + 7] = GroundShapes.HEIGHT
-	_buffer[b + 8] = along.y * length
-	_buffer[b + 9] = along.x * width
-	_buffer[b + 10] = 0.0
-	_buffer[b + 11] = center.y
-	_buffer[b + 12] = color.r
-	_buffer[b + 13] = color.g
-	_buffer[b + 14] = color.b
-	_buffer[b + 15] = 1.0
-	_buffer[b + 16] = float(look)
-	_buffer[b + 17] = _age[k] / _duration[k]
-	_buffer[b + 18] = _extra[k]
-	_buffer[b + 19] = _seed[k]
+# Quale fotogramma mostrare. Gli effetti che restano hanno un inizio, un
+# pezzo che si ripete finché dura e una chiusura.
+func _frame(sheet: VfxSheet, age: float, duration: float) -> float:
+	var last: int = sheet.frame_count - 1
+	if sheet.loop_frames <= 0:
+		# Una volta sola: tutti i fotogrammi, distesi sulla durata.
+		return minf(floorf(age / duration * sheet.frame_count), last)
+	var intro: float = sheet.intro_frames / sheet.fps
+	var outro_frames: int = sheet.frame_count - sheet.intro_frames - sheet.loop_frames
+	var outro: float = outro_frames / sheet.fps
+	if duration < intro + outro:
+		return minf(floorf(age / duration * sheet.frame_count), last)
+	if age < intro:
+		return floorf(age * sheet.fps)
+	if age >= duration - outro:
+		return minf(sheet.intro_frames + sheet.loop_frames + floorf((age - (duration - outro)) * sheet.fps), last)
+	return sheet.intro_frames + fposmod(floorf((age - intro) * sheet.fps), sheet.loop_frames)
 
 
-# Spuntoni: escono da terra uno dopo l'altro con un piccolo scatto oltre la
-# loro altezza, restano fuori e alla fine rientrano. Ognuno ha un lato in luce
-# e uno in ombra.
-func _draw_spikes(k: int) -> void:
-	var radius: float = _size[k]
-	var twist: float = _seed[k] * TAU
-	var left: float = _duration[k] - _age[k]
-	var lit: Color = _color[k].lerp(Color.WHITE, 0.35)
-	var dark: Color = _color[k] * SPIKE_SHADE
-	dark.a = 1.0
-	var tip_color: Color = _color[k].lerp(Color.WHITE, 0.8)
-	for n: int in config.spike_count:
-		var local: float = _age[k] - n * config.spike_stagger_seconds
-		if local <= 0.0:
-			continue
-		var grow: float = 1.0
-		if local < config.spike_rise_seconds:
-			# Esce di scatto e supera un poco la sua altezza, poi si assesta.
-			var up: float = local / config.spike_rise_seconds
-			grow = 1.0 + 0.35 * sin(up * PI) - (1.0 - up) * (1.0 - up)
-		if left < config.spike_fall_seconds:
-			grow = minf(grow, left / config.spike_fall_seconds)
-		grow = maxf(grow, 0.0)
-		var away: float = radius * 0.8 * sqrt((n + 0.5) / config.spike_count)
-		var foot: Vector2 = _a[k] + Vector2.from_angle(twist + n * GOLDEN_ANGLE) * away
-		var scale: float = 0.6 + 0.4 * absf(sin(twist * 3.0 + n * 1.7))
-		var half: float = config.spike_width * 0.5 * scale
-		var lean: float = half * 0.6 * sin(twist + n * 2.3)
-		var ground: float = GroundShapes.HEIGHT
-		var tip: Vector3 = Vector3(foot.x + lean, ground + config.spike_height * scale * grow, foot.y)
-		var middle: Vector3 = Vector3(foot.x, ground, foot.y)
-		_mesh.surface_set_color(dark)
-		_mesh.surface_add_vertex(Vector3(foot.x - half, ground, foot.y))
-		_mesh.surface_add_vertex(middle)
-		_mesh.surface_set_color(tip_color)
-		_mesh.surface_add_vertex(tip)
-		_mesh.surface_set_color(lit)
-		_mesh.surface_add_vertex(middle)
-		_mesh.surface_add_vertex(Vector3(foot.x + half, ground, foot.y))
-		_mesh.surface_set_color(tip_color)
-		_mesh.surface_add_vertex(tip)
+# Scrive nel buffer del suo foglio il riquadro di un effetto.
+func _write(k: int) -> void:
+	var s: int = _sheet[k]
+	var slot: int = _counts[s]
+	if slot >= config.pool_size:
+		return
+	_counts[s] = slot + 1
+	var sheet: VfxSheet = _sheets[s]
+	var unit: float = 1.0 / sheet.pixels_per_unit
+	var wide: float = sheet.frame_size.x * unit * _scale[k].x
+	var tall: float = sheet.frame_size.y * unit * _scale[k].y
+	# Di quanto il centro del riquadro sta lontano dal punto d'appoggio.
+	var right: float = (sheet.frame_size.x * 0.5 - sheet.origin.x) * unit * _scale[k].x
+	var above: float = (sheet.origin.y - sheet.frame_size.y * 0.5) * unit * _scale[k].y
+	var x_axis: Vector3
+	var y_axis: Vector3
+	var z_axis: Vector3
+	var nearer: float = 0.0
+	if sheet.flat:
+		# Steso a terra: il lato lungo segue la direzione del colpo.
+		x_axis = Vector3(_dir[k].x, 0.0, _dir[k].y)
+		y_axis = Vector3(_dir[k].y, 0.0, -_dir[k].x)
+		z_axis = Vector3.UP
+	else:
+		x_axis = Vector3.RIGHT
+		y_axis = _up
+		z_axis = x_axis.cross(y_axis)
+		# Quanto scende sotto il punto d'appoggio: fin lì arriva verso la camera.
+		nearer = (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y * _nearer_per_unit
+	var center: Vector3 = Vector3(_pos[k].x, GroundShapes.HEIGHT, _pos[k].y) + x_axis * right + y_axis * above
+	var buffer: PackedFloat32Array = _buffers[s]
+	var b: int = slot * STRIDE
+	buffer[b] = x_axis.x * wide
+	buffer[b + 1] = y_axis.x * tall
+	buffer[b + 2] = z_axis.x
+	buffer[b + 3] = center.x
+	buffer[b + 4] = x_axis.y * wide
+	buffer[b + 5] = y_axis.y * tall
+	buffer[b + 6] = z_axis.y
+	buffer[b + 7] = center.y
+	buffer[b + 8] = x_axis.z * wide
+	buffer[b + 9] = y_axis.z * tall
+	buffer[b + 10] = z_axis.z
+	buffer[b + 11] = center.z
+	buffer[b + 12] = _frame(sheet, _age[k], _duration[k])
+	buffer[b + 13] = float(_row[k])
+	buffer[b + 14] = 1.0
+	buffer[b + 15] = nearer
+	_buffers[s] = buffer

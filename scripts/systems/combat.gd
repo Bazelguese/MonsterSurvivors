@@ -20,7 +20,7 @@ signal tamer_heal_requested(fraction: float)
 ## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
 ## rovi, tempesta di una reazione): serve a chi la disegna. vfx è la variante
 ## d'aspetto chiesta dalla tecnica.
-signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx)
+signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: AttackInfo.Vfx, sheet: VfxSheet)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -123,7 +123,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape])
-			ground_area_started.emit(technique.shape, a, b, size, technique.duration, technique.type.color, technique.vfx)
+			ground_area_started.emit(technique.shape, a, b, size, technique.duration, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -172,7 +172,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 			center += point
 		center /= positions.size()
 		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE])
-		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.storm_radius, reaction.storm_seconds, reaction.element_a.color, AttackInfo.Vfx.AUTO)
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.storm_radius, reaction.storm_seconds, reaction.element_a.color, AttackInfo.Vfx.AUTO, null)
 
 
 ## Da collegare al segnale techniques_ready della squadra.

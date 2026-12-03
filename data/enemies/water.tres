@@ -17,5 +17,6 @@ attack_windup = 0.4
 radius = 0.4
 sprite = ExtResource("4")
 sprite_size = 1.0
+floats = true
 color = Color(0.36, 0.5, 0.74, 1)
 ring_color = Color(0.36, 0.5, 0.74, 1)

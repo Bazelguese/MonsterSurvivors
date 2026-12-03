@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/vfx_gallery.gd" id="4"]
+[ext_resource type="Resource" path="res://data/config/attack_effects.tres" id="5"]
+
+[node name="TestVfx" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("3")]
+
+[node name="VfxGallery" type="CanvasLayer" parent="."]
+script = ExtResource("4")
+config = ExtResource("5")
+
+[node name="Hint" type="Label" parent="VfxGallery"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 900.0
+offset_bottom = 80.0
+theme_override_font_sizes/font_size = 20
+
+[connection signal="sheet_requested" from="VfxGallery" to="AttackEffects" method="play_sheet"]
+[connection signal="view_requested" from="VfxGallery" to="CameraRig" method="follow_target"]
+[connection signal="clear_requested" from="VfxGallery" to="AttackEffects" method="clear"]

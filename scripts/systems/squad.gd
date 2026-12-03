@@ -36,6 +36,8 @@ signal focus_granted(amount: float)
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
+## Un mostro in corsa ha appena toccato terra dopo un saltello: per la polvere.
+signal monster_stepped(position: Vector2)
 signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
@@ -54,6 +56,10 @@ const RING_GROUND_HEIGHT: float = 0.1
 ## Gli sprite guardano verso dove va il mostro: la direzione cambia solo se in un
 ## frame si sposta in orizzontale di più di tanto (unità).
 const FACING_MIN_STEP: float = 0.002
+## Attacco: lo scatto arriva in fondo dopo questa quota del tempo, poi torna piano.
+const STRIKE_PEAK: float = 0.25
+## In attesa di lanciare: quanti tremiti per ogni respiro.
+const CHARGE_SHAKES: float = 9.0
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -90,6 +96,9 @@ var _breath_time: PackedFloat32Array = PackedFloat32Array()  # a che punto del r
 var _hop_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto del saltello è (0-1)
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino
 var _pop_left: PackedFloat32Array = PackedFloat32Array()  # secondi che restano del gonfiarsi d'attacco
+var _lunge_dir: PackedVector2Array = PackedVector2Array()  # verso dove scatta attaccando (zero = salta sul posto)
+var _bob_time: PackedFloat32Array = PackedFloat32Array()  # chi fluttua: a che punto dell'ondeggiata è
+var _lean: PackedFloat32Array = PackedFloat32Array()  # quanto è piegato di lato adesso (segue la corsa)
 
 # Le tecniche di tutta la squadra, in fila: prima quelle del primo mostro, ecc.
 var _techniques: Array[TechniqueData] = []
@@ -166,6 +175,9 @@ func _setup() -> void:
 	_hop_phase.resize(count)
 	_move_blend.resize(count)
 	_pop_left.resize(count)
+	_lunge_dir.resize(count)
+	_lean.resize(count)
+	_bob_time.resize(count)
 	for i: int in count:
 		# Sfasati: i mostri non respirano all'unisono.
 		_breath_time[i] = float(i) / maxf(float(count), 1.0)
@@ -213,7 +225,7 @@ func _process(delta: float) -> void:
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
 			var gathered: Vector2 = _tamer_pos + _offsets[i]
 			_views[i].global_position = Vector3(gathered.x, 0.0, gathered.y)
-			_animate(i, data, gathered.distance_to(_world_positions[i]), sim_delta)
+			_animate(i, data, gathered - _world_positions[i], sim_delta)
 			_world_positions[i] = gathered
 			continue
 		if _held[i] == 1:
@@ -245,7 +257,7 @@ func _process(delta: float) -> void:
 		var step_x: float = world.x - _world_positions[i].x
 		if absf(step_x) > FACING_MIN_STEP:
 			_view_sprites[i].flip_h = (step_x > 0.0) != data.sprite_faces_right
-		_animate(i, data, world.distance_to(_world_positions[i]), sim_delta)
+		_animate(i, data, world - _world_positions[i], sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
 	monster_positions_changed.emit(_world_positions)
@@ -511,6 +523,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if _attack_timer[i] > 0.0 or horde == null:
 		return
 	var fired: bool = false
+	var aim: Vector2 = Vector2.ZERO  # verso dove scatta lo sprite (zero = salta sul posto)
 	match data.base_attack_kind:
 		MonsterData.BaseAttack.GROUND_SLAM:
 			# Colpo a terra: parte se c'è almeno un nemico dentro il raggio.
@@ -523,6 +536,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * data.base_attack_range
 				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, data.base_attack_angle_degrees, _base_attack(data))
 				fired = true
+				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
 			var jet_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
@@ -530,29 +544,34 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * data.base_attack_range
 				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width, _base_attack(data))
 				fired = true
+				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range)
 			if root_target.is_finite():
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, root_target, root_target, data.base_attack_radius, _base_attack(data))
 				fired = true
+				aim = root_target - origin
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, _strongest_enemy), data.base_damage, data.primary_type, true, data.base_attack_range, 0, 0.0)
 				fired = true
+				aim = _strongest_enemy - origin
 		MonsterData.BaseAttack.BOUNCING:
 			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
 			if bounce_target.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), data.base_damage, data.primary_type, false, projectile_config.attack_range, data.base_attack_bounces, data.base_attack_range)
 				fired = true
+				aim = bounce_target - origin
 		_:
 			var target: Vector2 = horde.nearest_enemy_position(origin, projectile_config.attack_range)
 			if target.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, target), data.base_damage, data.primary_type, false, projectile_config.attack_range, 0, 0.0)
 				fired = true
+				aim = target - origin
 	_attack_timer[i] = data.base_attack_interval if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
-		_pop_left[i] = anim_config.attack_pop_seconds
+		_start_attack_pose(i, data, aim)
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se
@@ -562,6 +581,7 @@ func _base_attack(data: MonsterData) -> AttackInfo:
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
 	attack.vfx = data.base_attack_vfx
+	attack.vfx_sheet = data.base_attack_vfx_sheet
 	return attack
 
 
@@ -615,7 +635,9 @@ func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 		_held[monster] = 0
 	_start_cooldown(slot)
 	if anim_config != null:
-		_pop_left[monster] = anim_config.attack_pop_seconds
+		# Scatta verso dove ha mirato; le tecniche senza mira lo fanno saltare sul posto.
+		var aimed: Vector2 = (b if technique.shape != TechniqueData.Shape.CIRCLE else a) - _hold_position[monster]
+		_start_attack_pose(monster, monsters[monster], aimed if technique.effect != TechniqueData.Effect.DASH else Vector2.ZERO)
 	technique_launched.emit(slot, technique, _hold_position[monster], a, b, from_queue)
 
 
@@ -686,31 +708,76 @@ func _point_on_loop(distance: float) -> Vector2:
 	return _loop[0]
 
 
-# Muove lo sprite di un mostro: respira da fermo, saltella in cammino, si
-# gonfia quando attacca. moved = strada fatta in questo frame (unità).
-func _animate(i: int, data: MonsterData, moved: float, sim_delta: float) -> void:
+# Fa partire la posa d'attacco di un mostro: si gonfia e scatta verso "aim"
+# (un vettore dal mostro al bersaglio); con aim nullo salta sul posto.
+func _start_attack_pose(i: int, data: MonsterData, aim: Vector2) -> void:
+	_pop_left[i] = anim_config.attack_pop_seconds
+	if aim.length_squared() < 0.0001:
+		_lunge_dir[i] = Vector2.ZERO
+		return
+	_lunge_dir[i] = aim.normalized()
+	# Guarda il bersaglio mentre colpisce.
+	if data.sprite != null and absf(aim.x) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (aim.x > 0.0) != data.sprite_faces_right
+
+
+# Muove lo sprite di un mostro. Da fermo respira e dondola; in corsa saltella
+# piegato in avanti e si schiaccia quando tocca terra; quando attacca si
+# gonfia e scatta verso il bersaglio (o salta sul posto); fermo in attesa di
+# lanciare una tecnica si accuccia e trema. step = strada fatta in questo
+# frame (unità, x = X e y = Z del mondo).
+func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> void:
 	if anim_config == null or data.sprite == null or sim_delta <= 0.0:
 		return
+	var moved: float = step.length()
 	var moving: bool = moved / sim_delta > anim_config.move_min_speed
 	_move_blend[i] = move_toward(_move_blend[i], 1.0 if moving else 0.0, sim_delta / anim_config.move_blend_seconds)
 	var blend: float = _move_blend[i]
-	if blend <= 0.0:
+	if blend <= 0.0 or data.floats:
 		_hop_phase[i] = 0.0
 	else:
-		_hop_phase[i] = fposmod(_hop_phase[i] + moved / anim_config.hop_length, 1.0)
+		var phase: float = _hop_phase[i] + moved / anim_config.hop_length
+		if phase >= 1.0 and blend > 0.5:
+			monster_stepped.emit(_world_positions[i] + step)
+		_hop_phase[i] = fposmod(phase, 1.0)
 	_breath_time[i] = fposmod(_breath_time[i] + sim_delta / anim_config.breath_seconds, 1.0)
 	_pop_left[i] = maxf(_pop_left[i] - sim_delta, 0.0)
 	var breath: float = sin(TAU * _breath_time[i]) * anim_config.breath_amount * (1.0 - blend)
 	var hop: float = sin(PI * _hop_phase[i]) * blend
+	# Appena toccato terra (inizio e fine del saltello) si schiaccia un attimo.
+	var landing: float = maxf(0.0, 1.0 - minf(_hop_phase[i], 1.0 - _hop_phase[i]) * 8.0) * blend * anim_config.landing_squash
 	var pop: float = 0.0
+	var strike: float = 0.0
 	if _pop_left[i] > 0.0:
-		pop = sin(PI * _pop_left[i] / anim_config.attack_pop_seconds) * anim_config.attack_pop_amount
+		var left_share: float = _pop_left[i] / anim_config.attack_pop_seconds
+		pop = sin(PI * left_share) * anim_config.attack_pop_amount
+		# Scatto veloce in avanti, ritorno lento.
+		var done: float = 1.0 - left_share
+		strike = sin(done / STRIKE_PEAK * PI * 0.5) if done < STRIKE_PEAK else cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5)
+	# In attesa di lanciare: accucciato, con un tremito.
+	var charge: float = 1.0 if _held[i] == 1 and _dashing[i] == 0 else 0.0
+	var shake: float = sin(TAU * _breath_time[i] * CHARGE_SHAKES) * anim_config.charge_shake * charge
 	var sprite: Sprite3D = _view_sprites[i]
 	# I piedi restano a terra: lo sprite si allunga e si stringe attorno ai piedi.
-	var tall: float = 1.0 + breath + hop * anim_config.hop_stretch + pop
-	var wide: float = 1.0 - breath * 0.5 - hop * anim_config.hop_stretch * 0.5 + pop
+	var tall: float = 1.0 + breath + hop * anim_config.hop_stretch + pop - landing - anim_config.charge_squash * charge
+	var wide: float = 1.0 - breath * 0.5 - hop * anim_config.hop_stretch * 0.5 + pop + landing * 0.6 + anim_config.charge_squash * 0.5 * charge
 	sprite.scale = Vector3(wide, tall, 1.0)
-	sprite.position.y = hop * anim_config.hop_height * data.sprite_size / data.radius
+	var lunge: Vector2 = _lunge_dir[i] * strike * anim_config.lunge_distance
+	var jump: float = strike * anim_config.attack_jump_height if _lunge_dir[i] == Vector2.ZERO else 0.0
+	# Le misure dello sprite sono in "raggi del mostro": la vista è già ingrandita.
+	# Chi fluttua non saltella: sta sospeso e sale e scende piano, anche da fermo.
+	var hover: float = 0.0
+	if data.floats:
+		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
+		hover = (anim_config.float_height + sin(TAU * _bob_time[i]) * anim_config.float_bob) * data.sprite_size
+	sprite.position = Vector3(lunge.x + shake, hop * anim_config.hop_height * data.sprite_size + jump + hover, lunge.y) / data.radius
+	# Piegato verso dove corre o colpisce; da fermo dondola appena.
+	var run_side: float = signf(step.x) if moving and absf(step.x) > FACING_MIN_STEP else 0.0
+	var target_lean: float = run_side * anim_config.run_lean * blend
+	_lean[i] = move_toward(_lean[i], target_lean, sim_delta / anim_config.move_blend_seconds * anim_config.run_lean)
+	var lean: float = _lean[i] + signf(_lunge_dir[i].x) * strike * anim_config.attack_lean \
+			+ cos(TAU * _breath_time[i]) * anim_config.idle_sway * (1.0 - blend) * (1.0 - charge)
+	sprite.rotation = Vector3(deg_to_rad(-camera_config.tilt_degrees), 0.0, -atan(lean))
 
 
 # Sprite del mostro (o, se manca, sfera del colore del primo tipo), anello del

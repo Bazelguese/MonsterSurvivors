@@ -48,6 +48,9 @@ var weakness_pool: Array[TypeData] = []
 var execute_downed_below: float = 0.0
 ## Variante dell'animazione del colpo: non cambia il gioco.
 var vfx: Vfx = Vfx.AUTO
+## Un effetto preciso al posto di quello scelto dalla forma (deve stare nella
+## libreria di AttackEffects). Vuoto = decide vfx.
+var vfx_sheet: VfxSheet
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -67,4 +70,5 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.stun_seconds = stun_seconds
 	copy.slowed_multiplier = slowed_multiplier
 	copy.vfx = vfx
+	copy.vfx_sheet = vfx_sheet
 	return copy

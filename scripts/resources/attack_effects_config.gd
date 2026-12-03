@@ -1,55 +1,89 @@
 class_name AttackEffectsConfig
 extends Resource
-## Come si vedono colpi e tecniche: effetti a terra animati dal codice.
+## Come si vedono colpi e tecniche: effetti in pixel art già disegnati dal
+## forno (tools/vfx_bake.py), riprodotti e ricolorati dal gioco.
 ## I valori veri sono in data/config/attack_effects.tres.
 ## Tutti i tempi sono secondi di gioco: in Focus rallentano con il resto.
 
-## Quanti effetti possono esistere insieme: la memoria si prepara una volta sola.
+## Quanti effetti dello stesso tipo possono esistere insieme: la memoria si
+## prepara una volta sola.
 @export var pool_size: int = 0
-## Quanto sono luminosi tutti gli effetti (1 = normale).
-@export_range(0.1, 3.0, 0.05) var brightness: float = 1.0
+## Quanto è forte la luce che gli effetti sommano attorno a sé (1 = normale).
+@export_range(0.0, 3.0, 0.05) var brightness: float = 1.0
+## Le scale di colori degli elementi.
+@export var ramps: VfxRamps
+## Sotto questa scala un effetto non rimpicciolisce più: i pixel
+## diventerebbero più piccoli di quelli dello schermo.
+@export_range(0.1, 1.0, 0.05) var min_scale: float = 0.5
 
-@export_group("Durate")
-## Onda che si allarga dal centro al bordo (cerchi).
-@export var shockwave_seconds: float = 1.0
-## Fronte che avanza dalla punta al bordo lontano (coni).
-@export var sweep_seconds: float = 1.0
-## Più fronti in fila.
-@export var waves_seconds: float = 1.0
-## Getto lungo una linea, in tutto.
-@export var beam_seconds: float = 1.0
-## Getto: in che quota della durata la punta arriva in fondo; poi si stringe.
-@export_range(0.05, 0.95, 0.01) var beam_head_fraction: float = 0.3
-## Scoppio: onda, lampo e raggi.
-@export var burst_seconds: float = 1.0
-## Spuntoni di un colpo solo: quanto restano fuori, in tutto.
-@export var spikes_seconds: float = 1.0
-## Cura e potenziamento attorno al domatore.
-@export var heal_seconds: float = 1.0
+@export_group("Fogli")
+## Colpo a terra: attacchi base a cerchio.
+@export var slam: VfxSheet
+## Scoppio: tecniche di danno ad area, reazioni.
+@export var blast: VfxSheet
+## Spuntoni: variante per i cerchi; restano fuori se l'area dura.
+@export var spikes: VfxSheet
+## Area che brucia.
+@export var flames: VfxSheet
+## Gorgo.
+@export var vortex: VfxSheet
+## Scudo sul domatore.
+@export var shield: VfxSheet
+## Cura e potenziamenti sul domatore.
+@export var heal: VfxSheet
+## Esca dell'illusione.
+@export var lure: VfxSheet
+## Sbuffo di nebbia: se ne mettono tanti dentro il cono.
+@export var mist: VfxSheet
+## Ventata: attacchi a cono.
+@export var sweep: VfxSheet
+## Onde in fila: variante dei coni, per le respinte.
+@export var waves: VfxSheet
+## Getto: attacchi in linea, scie degli scatti, scosse a catena.
+@export var beam: VfxSheet
+## Colpo che va a segno, su un nemico o sul domatore.
+@export var hit: VfxSheet
+## Sbuffo di polvere sotto un mostro che corre, a ogni saltello.
+@export var dust: VfxSheet
+## Nemico mandato a terra: tonfo di polvere e stelline sulla testa.
+@export var thud: VfxSheet
+## Nemico eliminato: sparisce in uno sbuffo.
+@export var poof: VfxSheet
+
+@export_group("Libreria")
+## Gli effetti fatti per una mossa precisa (stoccata, saetta, tagliola...).
+## Si usano solo quando i dati di un mostro o di una tecnica ne indicano uno
+## (campi vfx_sheet e base_attack_vfx_sheet): per usarne uno nuovo va aggiunto qui.
+@export var library: Array[VfxSheet] = []
+
+@export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0
-
-@export_group("Spuntoni")
-## Quanti spuntoni.
-@export var spike_count: int = 0
-## Altezza e larghezza alla base di uno spuntone, in unità.
-@export var spike_height: float = 0.0
-@export var spike_width: float = 0.0
-## Quanto ci mette uno spuntone a uscire e a rientrare, e di quanto ognuno
-## parte dopo il precedente.
-@export var spike_rise_seconds: float = 0.1
-@export var spike_fall_seconds: float = 0.1
-@export var spike_stagger_seconds: float = 0.0
-
-@export_group("Attorno al domatore")
-## Raggio dell'anello dello scudo e del potenziamento, in unità.
+## Raggio dello scudo e del potenziamento attorno al domatore, in unità.
 @export var tamer_ring_radius: float = 0.0
+## Nebbia: quanti sbuffi dentro il cono.
+@export var mist_puffs: int = 0
+## Striscia che brucia: ogni fuoco copre questa quota della larghezza.
+@export var strip_flame_scale: float = 1.0
+
+@export_group("Colpi a segno")
+## Grandezza della stella dell'impatto (1 = come è disegnata), e quella dei
+## colpi sulla debolezza e sul domatore.
+@export var hit_radius: float = 1.0
+@export var hit_weak_radius: float = 1.0
+## Colore dell'elemento più vicino a questo: quello dei colpi presi dal domatore.
+@export var tamer_hit_color: Color = Color.WHITE
+
+@export_group("Movimenti")
+## Grandezza della polvere dei passi (1 = come è disegnata).
+@export var dust_radius: float = 1.0
+## Colore dell'elemento più vicino a questo: quello delle stelline di chi cade.
+@export var dizzy_color: Color = Color.YELLOW
 
 @export_group("Reazioni")
 ## Quanti scoppi di reazione al massimo per volta.
 @export var reaction_bursts_max: int = 0
 ## Raggio dello scoppio delle reazioni senza area, in unità.
 @export var reaction_min_radius: float = 0.0
-## Scossa a catena: larghezza e durata del lampo tra due nemici.
+## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
-@export var chain_seconds: float = 1.0

@@ -1,28 +1,14 @@
 class_name HitEffectsConfig
 extends Resource
-## Effetti dei colpi: scintille colorate e numeri del danno.
+## I numeri del danno, in pixel art. (La stella dell'impatto e le scintille
+## le disegna il sistema AttackEffects.)
 ## I valori veri sono in data/config/hit_effects.tres.
 ## Tutti i tempi sono secondi di gioco: in Focus rallentano con il resto.
 
-@export_group("Scintille")
-## Quante scintille possono esistere insieme: la memoria si prepara una volta sola.
-@export var spark_pool_size: int = 0
-## Scintille per ogni colpo.
-@export var sparks_per_hit: int = 0
-## Velocità di lato con cui schizzano via (unità al secondo).
-@export var spark_speed: float = 0.0
-## Spinta verso l'alto alla partenza (unità al secondo).
-@export var spark_lift: float = 0.0
-## Quanto in fretta ricadono (unità al secondo, ogni secondo).
-@export var spark_gravity: float = 0.0
-## Quanto dura una scintilla.
-@export var spark_seconds: float = 1.0
-## Lato di una scintilla appena nata, in unità: poi rimpicciolisce.
-@export var spark_size: float = 0.0
-## A che altezza da terra nascono.
-@export var spark_height: float = 0.0
-
-@export_group("Numeri del danno")
+## Il foglio con le dieci cifre (pixel art fatta dal forno).
+@export var digits: VfxSheet
+## Le scale di colori degli elementi: il numero prende quella del colpo.
+@export var ramps: VfxRamps
 ## Quanti numeri possono esistere insieme: se finiscono, si riusa il più vecchio.
 @export var number_pool_size: int = 0
 ## Quanti numeri nuovi al massimo in un frame (un'area può colpire decine di nemici).
@@ -35,18 +21,18 @@ extends Resource
 @export var number_height: float = 0.0
 ## Di quanto può nascere spostato di lato, a caso, in unità.
 @export var number_spread: float = 0.0
-## Grandezza del carattere (pixel) e quanto vale un pixel nel mondo (unità).
-@export var number_font_size: int = 32
-@export var number_pixel_size: float = 0.01
-## Spessore del contorno scuro, in pixel.
-@export var number_outline: int = 0
+## Quanto è grande (1 = come sono disegnate le cifre).
+@export var number_scale: float = 1.0
+## Distanza tra una cifra e la successiva, in pixel del foglio.
+@export var digit_advance: float = 6.0
 ## Appena nato è più grande di tanto (quota), poi torna normale...
 @export var number_pop: float = 0.0
 ## ...in questa quota della sua durata.
 @export_range(0.01, 1.0, 0.01) var number_pop_fraction: float = 0.2
-## Sfuma nell'ultima quota della sua durata.
+## Nell'ultima quota della sua durata i pixel cadono via a scacchi.
 @export_range(0.01, 1.0, 0.01) var number_fade_fraction: float = 0.3
 ## Un colpo sulla debolezza ha il numero più grande di tanto (1 = uguale).
 @export var weak_scale: float = 1.0
-## Colore del numero quando è il domatore a prendere il colpo.
+## Colore dell'elemento più vicino a questo: quello dei numeri quando è il
+## domatore a prendere il colpo.
 @export var tamer_color: Color = Color.WHITE
