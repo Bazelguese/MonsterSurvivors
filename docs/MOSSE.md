@@ -270,4 +270,5 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
+- [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
 - [ ] Riscrivere le 8 schede di `MOSTRI.md` con questo metodo (firme, parti del corpo, lista di apprendimento) e sistemare le passive segnate in sezione 7.

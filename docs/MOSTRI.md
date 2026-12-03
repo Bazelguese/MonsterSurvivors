@@ -61,9 +61,9 @@ Tutte e 8 le schede sono fatte (2026-12-03).
 
 ---
 
-## 1. Fuoco — Furetto mascherato: Scintillo, Mascardo, Fioretto (fatta)
+## 1. Fuoco — Furetto mascherato: Scintillo, Mascardo, Fioretto (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda, poi pizzetto e mantello di fiamme; corpo sempre lungo; un bandito o un duellista).
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda, poi pizzetto e mantello di fiamme; corpo sempre lungo; un bandito o un duellista). Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -72,20 +72,23 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Ruolo e zona | **Campo.** Duellista incendiario: entra nella mischia con scatti fiammanti, colpisce forte bersagli singoli o in fila e lascia fiamme dove passa (Davide, 2026-12-02) |
 | Movimento | **Scatti verso il gruppo di nemici più fitto**: scatta, si ferma un attimo, riparte (il movimento che oggi ha il Kappa). Le fiamme dove passa vengono solo dalle tecniche, non dal movimento né dalla stoccata (Davide, 2026-12-02) |
 | Attacco base | **Stoccata in avanti** che può colpire più nemici in fila (Davide, 2026-12-02) |
-| Bruciatura | Tutto il fuoco del furetto (tecniche e fiamme a terra) lascia una **bruciatura**: il nemico continua a bruciare per qualche secondo anche dopo esserne uscito (Davide, 2026-12-02; durata e danno segnaposto). Stato nuovo da programmare: oggi una bruciatura addosso ai nemici c'è solo con la reazione Arroventato |
-| Tecnica 1 (stadio 1) | **Scatto fiammante** (Fuoco): si mira una linea, il furetto la percorre di scatto, ferisce chi incontra e lascia una scia di fuoco a terra per qualche secondo. Nel codice: lo scatto di Scatto di volpe più il terreno ardente di Colata |
-| Tecnica 2 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo |
-| Tecnica 3 (stadio 2) | **Frustata di coda** (Fuoco, dalla metà coda in fiamme): un arco con la coda che colpisce i nemici attorno al furetto e li respinge lontano; gli fa spazio quando è sommerso. Nel codice: l'onda che respinge della Marea |
-| Tecnica 4 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra |
+| Meccanica | **L'ardore** (Davide, 2026-12-03): una fiamma sulla maschera, che si vede crescere. Si accende con gli **scatti delle tecniche** e con le **stoccate che vanno a segno**; si spegne piano quando non lo fa. Più è accesa, più le sue tecniche fanno danno (fino a +X%, segnaposto) |
+| Stato | Le sue **tecniche** lasciano la **bruciatura che cresce**, lo stato del Fuoco (`DESIGN.md`, Stati): danno nel tempo che si rafforza a ogni nuova tecnica di Fuoco. Gli attacchi base non lasciano stati |
+| Firma 1 (stadio 1) | **Scatto in difesa del domatore** (nome provvisorio, Fuoco): senza mira; il furetto scatta vicino al domatore e, dove atterra, fa un attacco ad area attorno a sé e lascia quella zona in fiamme per qualche secondo. È uno scatto: **accende l'ardore** |
+| Firma 2 (stadio 3) | **Balzo fiammante** (nome provvisorio, Fuoco, dal mantello di fiamme): si mira un punto; il furetto salta da dove si trova e ci piomba sopra, con un attacco ad area all'impatto che poi lascia fiamme a terra. **Consuma tutto l'ardore**: più era acceso, più il colpo è enorme |
+| Parti del corpo | Stadio 1: muso (morso), zampe, coda. Dallo stadio 2 la coda è in fiamme. Allo stadio 3 il mantello, che non è una parte del catalogo |
+| Mosse che può imparare | Dal **catalogo del Fuoco** (gesti del Fuoco adatti al duellista): scatto in linea (lo **Scatto fiammante** di prima), linea lunga, cono, colpo su un punto, area che resta. Dal **catalogo del corpo**: coda (la **Frustata di coda** di prima), morso. Quali mosse precise e quando si imparano (livello, obiettivo, carta): **da decidere quando si fanno i cataloghi**, alla fine delle schede (Davide, 2026-12-03) |
 | Passiva stadio 1 | **Duellista**: se la tecnica del furetto è la prima della raffica in coda nel Focus, fa +X danno (X segnaposto) |
-| Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per lo scatto fiammante (scia doppia), per lo scatto verso il domatore (scia lungo il percorso, zona in fiamme doppia) e per il balzo (scia a terra lungo tutto il salto). Non vale per gli scatti del movimento normale |
-| Passiva stadio 2 | **Impeto ardente**: dopo uno scatto di una tecnica, o dopo il colpo diretto di una sua tecnica di Fuoco, la prossima stoccata ha +X% di danno e di portata (X segnaposto). Non contano gli scatti del movimento normale né le fiamme a terra |
+| Passiva stadio 1 | **Passo ardente**: ogni volta che si sposta con una tecnica lascia una scia di fuoco lungo il percorso; il fuoco che la tecnica lascia già dura il doppio. Vale per tutte le sue tecniche che lo spostano (lo Scatto in difesa, il Balzo, e lo Scatto fiammante se lo impara). Non vale per gli scatti del movimento normale |
+| Passiva stadio 2 | **Brace viva** (al posto di Impeto ardente, che si sovrapponeva all'ardore; Davide, 2026-12-03): l'ardore non si spegne più del tutto, resta sempre almeno a metà |
 | Passiva stadio 2 | **Fiamma purificatrice**: la bruciatura non svanisce più: i nemici bruciano fino alla morte |
 | Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
 | Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 5 |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |
+
+*Nel gioco il furetto ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 
