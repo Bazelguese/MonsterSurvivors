@@ -154,9 +154,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 
 ---
 
-## 4. Natura — Lumaca-felce: Germolo, Uncinella, Selvalla (fatta)
+## 4. Natura — Lumaca-felce: Germolo, Uncinella, Selvalla (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che si srotola: spirale stretta, uncino, ventaglio di fronde; corpo a foglia con le venature, dalla lumaca di mare *Elysia chlorotica*; occhi grandi sulle antenne, che si allungano e mettono foglioline; dallo stadio 2 balze di foglia ondulate sui fianchi; sempre bassa e strisciante; stadio 3 "un piccolo bosco che cammina").
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che si srotola: spirale stretta, uncino, ventaglio di fronde; corpo a foglia con le venature, dalla lumaca di mare *Elysia chlorotica*; occhi grandi sulle antenne, che si allungano e mettono foglioline; dallo stadio 2 balze di foglia ondulate sui fianchi; sempre bassa e strisciante; stadio 3 "un piccolo bosco che cammina"). Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -165,19 +165,23 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Ruolo e zona | **Campo.** Seminatrice: si muove piano e rende il campo pericoloso per l'orda, con scie di rovi, mosse che spingono via i nemici e indebolimenti (Davide, 2026-12-02) |
 | Movimento | **A spirale** dentro il Campo: gira attorno al domatore allargandosi e stringendosi, come la sua felce. **Lascia sempre una scia di rovi** dove passa, che resta qualche secondo (Davide, 2026-12-02). Serve codice nuovo per la spirale |
 | Attacco base | **La scia di rovi**: i rovi che lascia muovendosi feriscono chi ci passa sopra; non ha un altro attacco (Davide, 2026-12-02). Per l'All-Out conta il danno dei rovi. Nel codice: il terreno ardente della Colata, lasciato dal movimento |
-| Tecnica 1 (stadio 1) | **Slancio** (Natura): senza mira; per X secondi la sua velocità di movimento triplica, e la scia di rovi copre molto più campo (X segnaposto; Davide, 2026-12-02) |
-| Tecnica 2 (stadio 1) | **Srotolata** (nome provvisorio, Natura, dalla felce a spirale): senza mira; la felce si srotola di colpo tutto attorno a lei, colpisce e spinge via i nemici (Davide, 2026-12-02). Nel codice: l'onda che respinge della Marea, in cerchio |
-| Tecnica 3 (stadio 2) | **Campo di rovi** (nome provvisorio, Natura): senza mira; il terreno attorno a lei si riempie di rovi per X di raggio, che restano X secondi, feriscono chi ci sta dentro e lo rallentano per X secondi (numeri segnaposto; Davide, 2026-12-02). Nel codice: i Rovi della Driade più il rallentamento |
-| Tecnica 4 (stadio 3) | **Ventaglio di foglie** (nome provvisorio, Natura, dalle fronde aperte): si mira un cono; lancia foglie davanti a sé. Ogni foglia spinge indietro il primo nemico che colpisce, poi va oltre e trapassa gli altri facendo sempre meno danno (numero di foglie e calo del danno segnaposto; Davide, 2026-12-02). Serve codice nuovo: colpi che trapassano con danno che cala |
-| Passiva stadio 1 | **Spine velenose**: chi passa sui suoi rovi resta indebolito per qualche secondo e prende +X% di danno da tutta la squadra (X e durata segnaposto) |
+| Meccanica | **I rovi che crescono** (Davide, 2026-12-03): la scia di rovi è viva. Più resta a terra, più i rovi diventano grandi e fanno male (fino a un massimo; numeri segnaposto) |
+| Stato | Le sue **tecniche** lasciano l'**indebolito**, lo stato della Natura (`DESIGN.md`, Stati): i colpi del nemico al domatore fanno meno male |
+| Firma 1 (stadio 1) | **Srotolata** (nome provvisorio, Natura, dalla felce a spirale): senza mira; la felce si srotola di colpo tutto attorno a lei e **strappa tutti i rovi attorno**: un'onda che colpisce e spinge via i nemici, tanto più forte quanto più i rovi strappati erano cresciuti (Davide, 2026-12-03) |
+| Firma 2 (stadio 3) | **Ventaglio di foglie** (nome provvisorio, Natura, dalle fronde aperte): si mira un cono; lancia foglie davanti a sé. Ogni foglia spinge indietro il primo nemico che colpisce, poi va oltre e trapassa gli altri facendo sempre meno danno; **dove passa fa crescere i rovi**, già grandi (Davide, 2026-12-03) |
+| Parti del corpo | Antenne (appendici, con gli occhi; mettono foglioline dallo stadio 2); corpo a foglia. La felce non è una parte del catalogo |
+| Mosse che può imparare | Dal **catalogo della Natura** (gesti della Natura adatti alla seminatrice): area che resta (il **Campo di rovi** di prima), potenziamento di sé (lo **Slancio** di prima, se lo si tiene come mossa di Natura), trappola, esca, evocazione, cono. Dal **catalogo del corpo**: appendici. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
+| Passiva stadio 1 | **Spine velenose**: chi passa sui suoi rovi resta **indebolito** per qualche secondo: i suoi colpi al domatore fanno meno male (durata segnaposto; adattata il 2026-12-03 al nuovo significato di indebolito) |
 | Passiva stadio 1 | **Scia lunga**: i rovi della scia durano il doppio |
-| Passiva stadio 2 | **Radici profonde**: i nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via |
-| Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
+| Passiva stadio 2 | **Radici profonde** (adattata il 2026-12-03): i nemici sui suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via |
+| Passiva stadio 2 | **Fiori di spine** (al posto di Corsa verde, che potenziava lo Slancio, ora di catalogo; Davide, 2026-12-03): i rovi cresciuti al massimo mettono un fiore; il primo nemico che lo calpesta lo fa scoppiare in una pioggia di spine sui nemici vicini |
 | Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
 | Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 |
 | Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+*Nel gioco la lumaca ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 
