@@ -13,6 +13,8 @@ extends CanvasLayer
 ## -- --pose=1 (Gorgo), --pose=2 (Diluvio sul domatore) o --pose=3 (sfere della
 ## Gemmazione): niente prove, solo quella cosa ripetuta, per guardarla.
 
+## Soglia dell'impresa del Gorgo usata solo in questa prova (vedi _ready).
+const FEAT_COUNT_IN_TEST: int = 100000
 ## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
 const NUMBER_TOLERANCE: float = 0.01
 const TIME_TOLERANCE: float = 0.15
@@ -107,6 +109,10 @@ func _ready() -> void:
 		elif arg.begins_with("--pose="):
 			_pose = arg.trim_prefix("--pose=").to_int()
 	_data = squad_members[MEDUSA]
+	# Solo in questa prova: soglia dell'impresa altissima, così i risucchiati
+	# veri del Gorgo non bastano mai da soli (a volte erano più di 100) e la
+	# prova "con uno in meno non evolve" resta sensata.
+	_data.stages[2].evolution_count = FEAT_COUNT_IN_TEST
 	_fire = load("res://data/types/fire.tres") as TypeData
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
