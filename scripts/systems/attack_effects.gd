@@ -89,6 +89,9 @@ func _ready() -> void:
 	_volumes[Sheet.HEAL] = config.heal_volume
 	_volumes[Sheet.LURE] = config.lure_volume
 	_sheets.append_array(config.library)
+	# Anche gli effetti della libreria possono avere la versione a volume.
+	for k: int in config.library.size():
+		_volumes.append(config.library_volumes[k] if k < config.library_volumes.size() else null)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
 	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.

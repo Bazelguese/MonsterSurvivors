@@ -305,7 +305,10 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 
 # Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
 func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, row: int, seconds: float, delay: float, phase: float, flags: int) -> float:
-	if not _sheet_of.has(sheet) or _layers >= _layer_capacity:
+	if not _sheet_of.has(sheet):
+		push_warning("VolumeEffects: il foglio %s non è preparato: l'effetto va aggiunto a 'volumes' in data/config/volume_effects.tres." % sheet.resource_path)
+		return 0.0
+	if _layers >= _layer_capacity:
 		return 0.0
 	var l: int = _layers
 	_layers += 1
