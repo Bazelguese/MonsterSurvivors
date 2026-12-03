@@ -44,6 +44,12 @@
 [ext_resource type="Resource" path="res://data/vfx/dust.tres" id="mv_dust"]
 [ext_resource type="Resource" path="res://data/vfx/thud.tres" id="mv_thud"]
 [ext_resource type="Resource" path="res://data/vfx/poof.tres" id="mv_poof"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/slam3d.tres" id="vol_slam"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/blast3d.tres" id="vol_blast"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/hit3d.tres" id="vol_hit"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/dust3d.tres" id="vol_dust"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/thud3d.tres" id="vol_thud"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/poof3d.tres" id="vol_poof"]
 
 [resource]
 script = ExtResource("1")
@@ -88,3 +94,9 @@ dizzy_color = Color(1, 0.85, 0.2, 1)
 ghost_visibility = 0.5
 ghost_pause_seconds = 0.35
 ghost_max_seconds = 1.5
+slam_volume = ExtResource("vol_slam")
+blast_volume = ExtResource("vol_blast")
+hit_volume = ExtResource("vol_hit")
+dust_volume = ExtResource("vol_dust")
+thud_volume = ExtResource("vol_thud")
+poof_volume = ExtResource("vol_poof")

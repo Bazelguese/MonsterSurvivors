@@ -1,0 +1,29 @@
+shader_type spatial;
+// L'ombra a terra di una figura sola (i mostri della squadra, il domatore):
+// un riquadro grande come la figura e messo dove sta lei, che qui viene steso
+// sul terreno a forma di ombra.
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+
+#include "res://shaders/shadow_cast.gdshaderinc"
+
+// La figura di cui fare la sagoma; senza, l'ombra è un ovale.
+uniform sampler2D sprite : filter_linear_mipmap;
+uniform bool use_sprite = false;
+uniform bool flip = false;
+
+void vertex() {
+	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world), 1.0)).xyz;
+}
+
+void fragment() {
+	if (use_sprite) {
+		if (texture(sprite, vec2(flip ? 1.0 - UV.x : UV.x, UV.y)).a < 0.5) {
+			discard;
+		}
+	} else if (length(UV * 2.0 - 1.0) > 1.0) {
+		discard;
+	}
+	ALBEDO = shadow_color.rgb;
+	ALPHA = shadow_color.a;
+}

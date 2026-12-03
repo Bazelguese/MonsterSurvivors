@@ -1250,6 +1250,21 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
 - Non verificato: fps sul PC di Davide.
 
+
+## 2026-12-03 — Prototipo: effetti a volume vero (2.5D)
+
+- Deciso da Davide: il gioco sarà in 2.5D, la camera cambierà (come non è ancora deciso) e gli effetti devono avere volume vero. Piano a passi approvato da lui; questo è il passo 1, il prototipo. Il gioco non cambia: tutto sta in una scena di prova.
+- Idea: un effetto non è più un filmato solo, disegnato per una certa inclinazione della camera, ma tre parti rimesse insieme nello spazio. A terra: un foglio visto dall'alto, steso davvero sul terreno. In piedi: un foglio tenuto girato verso la camera (lampo, saetta, masso). Che vola: scintille, sassi, palle di fuoco, fumo e polvere, mossi uno per uno nello spazio con altezza, caduta, rimbalzo e ombra a terra.
+- Forno: `tools/vfx_volume.py`. I fogli a terra e in piedi sono effetti come gli altri; delle cose che volano si scrive solo l'elenco (da dove partono, con che spinta) in `data/vfx/volumes/`.
+- Gioco: sistema nuovo `VolumeEffects` (`scripts/systems/volume_effects.gd`), con le risorse `VfxVolume` e `VolumeEffectsConfig` (`data/config/volume_effects.tres`) e due shader (`vfx_particle`, `vfx_shadow`). Le cose che volano stanno in un pool di 1500 e in un solo MultiMesh; non sfumano, cadono via a scacchi, e scrivono la profondità: mostri ed effetti si coprono a vicenda nel modo giusto.
+- Tre effetti rifatti: `blast3d` (scoppio), `boulder3d` (sasso lanciato), `thunder3d` (fulmine mirato).
+- Scena di prova: `scenes/tests/test_vfx3d.tscn`, con una camera che si gira e si inclina (`scripts/ui/orbit_camera.gd`, solo per le prove) e tre mostri fermi per vedere chi copre chi.
+- Verificato: nessun errore di script in `test_vfx3d`, `main`, `test_vfx`; scatti veri da tre angolazioni (inclinazione 28, 55 e 72 gradi, da tre lati) e un filmato con la camera che gira. Rimpicciolita la nuvola dello scoppio, che copriva i mostri.
+- Non verificato: fps sul PC di Davide con tanti effetti insieme.
+- Regola da cambiare, in attesa dell'ok di Davide: `CLAUDE.md` e `docs/DESIGN.md` dicono "camera fissa, non ruota, nessun billboard". Il prototipo gira i fogli in piedi e le cose che volano verso la camera, ma solo nella scena di prova: nel gioco non è cambiato niente.
+- Limiti del prototipo: i tre mostri della scena usano il "gira verso la camera" di Godot, solo per la prova; le cose che volano non lasciano luce attorno (la luce è solo nei fogli); gli effetti che restano (aree, scudi) non sono ancora previsti.
+- Prossimo, se Davide approva: convertire gli altri effetti a gruppi, poi collegarli al gioco.
+
 ## 2026-12-03 — Focus alla Persona: camera, anteprima, cut-in, raffica
 
 - Chiesto da Davide: il Focus era noioso da guardare. Voleva la camera che rende protagonista il mostro, un'anteprima molto più chiara, un'animazione alla Persona alla chiusura e la raffica a tempo normale prima di tornare alla vista classica. Scelte sue: camera che si avvicina e si abbassa, ruota a due livelli sul lato destro, tutte e quattro le migliorie dell'anteprima, prima tutti i cut-in e poi la raffica, camera larga sulla raffica, cut-in saltabili, Focus bloccato durante la raffica, regola 4 riscritta.
@@ -1292,6 +1307,36 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Non verificato: fps sul PC di Davide. Il filtro legge lo schermo una trentina di volte per pixel: va ricontrollato il test dei 300 nemici (`test_gate`); se pesa, in `hd2d.tres` si abbassano sfocatura e bagliore o si spegne.
 - Aperto: lo sfondo (griglia blu) resta quello segnaposto, è dell'arte della fase 3; le caselle in basso hanno ancora la veste di prima.
 - Unito con `main` (le 8 linee: ruota e cut-in con stadi e nomi lunghi, nuova HUD per mostro, lancio diretto già tolto anche lì). Ruota e cut-in presi da `main` e rivestiti in stile Octopath; i cut-in usano sprite e nome dello stadio. I nomi lunghi delle tecniche rimpiccioliscono nel riquadro e nel cut-in. Filtro HD-2D e scintillii aggiunti anche alle scene di prova nuove. Nessun errore in `main` e nelle 47 scene di prova; immagini vere di ruota, mira, cut-in e raffica con i mostri nuovi.
+
+## 2026-12-03 — Effetti a volume: i primi nel gioco
+
+- Davide ha visto il prototipo e lo ha approvato ("mi piace tantissimo"). Passo 3 del piano, primo gruppo, e inizio del passo 4.
+- Nel frattempo la camera è stata decisa (altra chat): non ruota mai in orizzontale, in Focus si avvicina e si abbassa, e dice a tutti l'inclinazione col segnale `tilt_changed`. `VolumeEffects` ora segue quel segnale invece di leggere la camera; la camera che gira resta solo nella scena di prova (`OrbitCamera`, con un segnale suo).
+- Convertiti a volume gli effetti più frequenti: colpo a terra (`slam3d`), colpo a segno (`hit3d`, tenuto leggero: 9 cose che volano), polvere dei passi (`dust3d`), caduta (`thud3d`), nemico eliminato (`poof3d`). Con lo scoppio del prototipo (`blast3d`) sono sei.
+- Nel gioco: `AttackEffects` ha sei campi nuovi in `data/config/attack_effects.tres` (`slam_volume`, `blast_volume`, `hit_volume`, `dust_volume`, `thud_volume`, `poof_volume`). Se un campo è pieno, quell'effetto non usa più il foglio piatto: viene chiesto al sistema a volume col segnale `volume_requested`. Svuotando il campo torna il foglio di prima.
+- `VolumeEffects` aggiunto a `main` e a tutte le 40 scene di prova che hanno gli effetti (`scenes/volume_effects.tscn`), collegato a Tempo e camera. Pool portato a 2000 cose che volano.
+- Verificato: nessun errore di script in `main`, `test_vfx3d`, `test_sprites`, `test_gate`, `test_vfx`, `test_knockdown`; un filmato di `test_sprites` con gli effetti nuovi in partita.
+- Non verificato: fps sul PC di Davide. È il punto da controllare: ogni cosa che vola è mossa dal codice una per una. Prova da fare: `scenes/tests/test_gate.tscn`.
+- Restano piatti: gli effetti che durano (fiamme, gorgo, scudo, cura, esca, nebbia, spuntoni), ventate e getti (che però sono già stesi a terra) e i 26 delle linee di mostri.
+
+## 2026-12-03 — Ombre a terra e luce degli effetti sugli sprite
+
+- Segnalato da Davide: gli sprite non sembrano in 2.5D. Motivo: sono figure piatte (come in ogni gioco 2.5D), ma non facevano ombra e non prendevano luce, quindi sembravano appoggiate sopra la scena. Lui ha scelto di aggiungere ombre a terra e luce dagli effetti.
+- Precisazione di Davide: l'inclinazione della camera non è ancora decisa. Per questo l'ombra non dipende dall'inclinazione: parte dai piedi e si allunga sempre dalla stessa parte sul terreno, e segue l'inclinazione che arriva dal segnale `tilt_changed`.
+- Ombre: la sagoma della figura stesa sul terreno (`shaders/shadow_cast.gdshaderinc`). Nemici: lo stesso MultiMesh dell'orda disegnato una seconda volta con lo shader `enemy_shadow`, quindi nessun conto in più nel codice; la posa (salti, rinculo, caduta) è la stessa dello sprite, messa in comune in `shaders/enemy_anim.gdshaderinc`. Mostri: un riquadro attaccato allo sprite (`sprite_shadow`), che ne segue salti, pieghe e slanci. Domatore: un ovale allungato.
+- Luce: gli effetti a volume che fanno un lampo (scoppio, colpo a terra, fulmine, sasso, nemico eliminato) accendono per un attimo mostri e nemici vicini, del colore dell'elemento. `VolumeEffects` tiene fino a 8 luci e le annuncia col segnale `lights_changed`; l'orda le passa al suo shader, la squadra schiarisce gli sprite. Forza, raggio e durata sono nei dati di ogni effetto (campo `LIGHT` nel forno).
+- Numeri in `data/config/sprite_shade.tres`: direzione e lunghezza dell'ombra, quanto è scura, quanto la luce accende le figure.
+- Verificato: nessun errore di script o di shader in `main`, `test_sprites`, `test_gate`, `test_vfx3d`, `test_squad_select`; prova automatica degli effetti (35 controlli) e del furetto (46) passate; scatti veri ingranditi: le ombre si vedono sotto nemici, dischi e mostri. Al primo tentativo erano strisce sottili e quasi invisibili: cambiate direzione e intensità.
+- Non verificato: fps sul PC di Davide (le ombre raddoppiano i riquadri dei nemici da disegnare, senza conti in più nel codice); la luce sugli sprite vista solo in mezzo alla mischia, non isolata.
+- Limiti: il domatore non prende la luce degli effetti; tante ombre sovrapposte in un mucchio di nemici si sommano e fanno una macchia più scura; gli effetti ancora piatti non fanno luce.
+
+## 2026-12-03 — Camera più in 3/4: da 55° a 45°
+
+- Chiesto da Davide: la camera più in 3/4. Gli ho mandato un confronto della stessa partita di prova a 55°, 45°, 38° e 30°; ha scelto 45°.
+- Fatto: `tilt_degrees` da 55 a 45 in `data/config/camera.tres`. Non serve altro: sprite, effetti, ombre e la zona dove nascono i nemici seguono già l'inclinazione della camera. Le altre inclinazioni restano com'erano (38° in Focus, 46° mentre si mira, 48° nella raffica). Decisione scritta in `docs/DESIGN.md`.
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_focus`; prove automatiche della ruota (48 + 54 controlli) e degli effetti (35) passate.
+- Non verificato: fps sul PC di Davide (a 45° si vede più terreno in profondità, quindi più nemici a schermo).
+- Da guardare giocando: mentre si mira la camera sale a 46°, cioè un filo più alta della vista normale; prima scendeva (da 55° a 46°).
 
 ## 2026-12-03 — Il metodo delle mosse
 

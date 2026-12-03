@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
@@ -48,6 +49,8 @@ horde = NodePath("../Horde")
 horde = NodePath("../Horde")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
@@ -118,3 +121,8 @@ horde = NodePath("../Horde")
 [connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
 [connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="VolumeEffects" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]

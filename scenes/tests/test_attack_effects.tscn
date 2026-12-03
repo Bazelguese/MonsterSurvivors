@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="3"]
@@ -55,6 +56,9 @@ unique_name_in_owner = true
 [node name="AttackEffects" parent="." instance=ExtResource("3")]
 unique_name_in_owner = true
 
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+unique_name_in_owner = true
+
 [node name="UI" type="CanvasLayer" parent="."]
 
 [node name="Report" type="Label" parent="UI"]
@@ -69,3 +73,5 @@ theme_override_font_sizes/font_size = 22
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
