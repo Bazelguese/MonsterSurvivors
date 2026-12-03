@@ -25,6 +25,31 @@ extends Resource
 @export var body_delays: PackedFloat32Array = PackedFloat32Array()
 @export var body_phases: PackedFloat32Array = PackedFloat32Array()
 
+@export_group("Pezzi che volano")
+## Un foglio piccolo (una foglia, una piuma) disegnato rivolto a destra: ogni
+## copia vola per conto suo a mezz'aria, in piedi davanti alla camera e girata
+## nel verso in cui va, con la sua ombra a terra. Vuoto = nessun pezzo.
+@export var flier: VfxSheet
+## Una riga per pezzo, come per le cose che volano: da dove parte e con che
+## spinta (unità e unità al secondo; x in lungo, y altezza, z di traverso).
+@export var flier_starts: PackedVector3Array = PackedVector3Array()
+@export var flier_velocities: PackedVector3Array = PackedVector3Array()
+## Quanto dura, dopo quanto parte (secondi di gioco), quanto è grande
+## (1 = normale) e di quanto è sfasata la sua animazione (secondi).
+@export var flier_lives: PackedFloat32Array = PackedFloat32Array()
+@export var flier_delays: PackedFloat32Array = PackedFloat32Array()
+@export var flier_sizes: PackedFloat32Array = PackedFloat32Array()
+@export var flier_phases: PackedFloat32Array = PackedFloat32Array()
+## Il pezzo è lungo quanto il colpo (una lama, un getto, un arco elettrico):
+## parte dal punto d'inizio, si allunga e si allarga come la parte a terra dei
+## coni e delle linee, e la sua animazione si vede una volta sola (o resta, se
+## l'effetto resta). Senza, è un pezzo piccolo che vola e la ripete di continuo.
+@export var flier_spans: bool = false
+## Quanto frena nell'aria (quota di velocità persa al secondo).
+@export var flier_drag: float = 0.0
+## Quanto è larga la sua ombra a terra, in pixel dell'effetto (0 = niente ombra).
+@export var flier_shadow: float = 0.0
+
 @export_group("Luce")
 ## La luce che l'effetto getta sulle figure vicine (mostri e nemici): quanto è
 ## forte al massimo (0 = non fa luce), fin dove arriva in unità, dopo quanti

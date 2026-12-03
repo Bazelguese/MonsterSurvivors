@@ -1446,3 +1446,17 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Prova automatica degli effetti: il pool piatto ora lo riempie con le tagliole, l'unica cosa rimasta piatta.
 - Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx`, `test_base_attacks`, `test_vfx3d`; scatti veri dei dieci effetti, verso destra e girati di traverso.
 - Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi molto frequenti: sono il caso da guardare.
+
+## 2026-12-03 — Effetti a volume: le foglie volano (prova)
+
+- Detto da Davide guardando il filmato dei coni e delle linee: la crepa a terra va bene, ma le foglie e le altre cose che volano non possono essere dipinte sul terreno. Deciso da lui: a terra restano solo crepa e onde d'acqua; gli altri si alzano. Prima solo le foglie, come prova.
+- Nuovo in `VolumeEffects`: i "pezzi che volano". Un effetto può avere un foglio piccolo (una foglia rivolta a destra) e un elenco di copie: ognuna parte dal suo punto, vola a mezz'aria frenando, sta in piedi davanti alla camera girata nel verso in cui va (specchiata se va a sinistra), sparisce a scacchi alla fine e ha la sua ombra a terra. Usano il pool dei fogli, niente di creato durante il gioco.
+- Ventaglio di foglie rifatto così: 9 foglie che girano su se stesse (`leaf3d_one`), più i pezzetti di foglia e uno sbuffo alla partenza. A terra non resta niente, solo le ombre.
+- Nel forno: `FLIER`, `fliers()`, `FLIER_DRAG`, `FLIER_SHADOW` in una classe di `tools/vfx_line_volumes.py`; li scrive `flier_lines` di `tools/vfx_volume.py`.
+- Davide ha visto il filmato delle foglie: "Perfetto, mi piace". Rifatti allo stesso modo gli altri sette.
+- I pezzi che volano ora stanno stesi nel verso in cui vanno, col lato largo verso la camera (prima erano girati sul piano dello schermo): così un pezzo lungo copre davvero il tratto giusto anche quando va verso la camera.
+- Secondo modo, per le cose lunghe quanto il colpo (`flier_spans`): stoccata, getto, piuma tagliente, scintilla a catena e morso riusano il disegno di prima, ma sollevato da terra lungo la direzione, con una striscia d'ombra sotto. Il morso ora chiude i denti da sopra e da sotto invece che da destra e sinistra sul pavimento. Il getto serve anche a scie degli scatti e catene tra nemici: si alzano anche quelle.
+- Ventata e sguardo: ventaglio di pezzi come le foglie (5 folate a mezzaluna; 4 onde sottili da 4 pezzi, più l'occhio che si spalanca a mezz'aria). Al primo giro erano troppo grossi, sembravano fendenti: rimpiccioliti.
+- A terra restano solo crepa e onde d'acqua, come deciso.
+- Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi frequenti: la ventata ora muove 5 pezzi in più per colpo.
+
