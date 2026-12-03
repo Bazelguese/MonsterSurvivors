@@ -167,6 +167,22 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 
 La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
 
+#### Acqua (approvato da Davide il 2026-12-03)
+
+Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezione degli altri elementi, perché è il suo ruolo.
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Water Jet** | Getto d'acqua | Linea lunga | Un getto che trapassa la fila e la rallenta | Leggera | nuova |
+| 2 | **Sea Spray** | Spruzzo di mare | Cono | Poco danno, ma rallenta molto chi è nel cono | Leggera (forte di effetto) | nuova |
+| 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che spinge lontano i nemici | Media | dal codice (la Marea dell'Ondina) |
+| 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, rallenta | Leggera | nuova |
+| 5 | **Downpour** | Acquazzone | Pioggia | Per qualche secondo cadono gocce pesanti su un'area | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
+| 6 | **Undertow** | Corrente di ritorno | Risucchio | Trascina verso il mostro i nemici attorno, per raggrupparli per gli altri | Media | nuova; diversa dal Gorgo della medusa, che li tira in un punto lontano. In italiano non "Risacca": è la reazione Acqua + Aria |
+| 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla sul domatore: per poco non prende danno | Leggera | dal codice (la Bolla sul domatore) |
+| 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: finché ci sta dentro guarisce, e i nemici che entrano rallentano | Media | dal codice, spostata dal Fuoco |
+| 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Il domatore recupera la vita persa negli ultimi secondi, come se l'acqua tornasse indietro | Pesante | nuova: è la memoria dell'Acqua |
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -302,5 +318,6 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Le 8 schede di `MOSTRI.md` riscritte con questo metodo, e passive sistemate (2026-12-03).
 - [x] Catalogo del Fuoco: approvato (sezione 4), con i nomi.
 - [x] Regola dei nomi delle mosse: decisa (sezione 4).
+- [x] Catalogo dell'Acqua: approvato (sezione 4).
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
