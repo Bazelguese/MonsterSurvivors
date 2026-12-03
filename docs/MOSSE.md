@@ -66,7 +66,7 @@ Una mossa ha **un effetto principale** e al massimo **uno stato** (sotto). Se ne
 
 ### Stati (cosa resta addosso al nemico)
 
-Decisi da Davide il 2026-12-03: sono in `DESIGN.md`, sezione Elementi, "Stati". In breve: li danno **solo le tecniche**, mai gli attacchi base.
+Decisi da Davide il 2026-12-03: sono in `DESIGN.md`, sezione Elementi, "Stati". In breve: li danno le **tecniche** (e le passive, di qualsiasi tipo), mai gli attacchi base.
 
 | Famiglia | Stati |
 | --- | --- |

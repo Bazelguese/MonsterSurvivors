@@ -71,7 +71,7 @@ Un mostro alleato di Corruzione è una creatura che usa la propria deformità in
 
 ### Stati
 
-*Deciso da Davide il 2026-12-03. Gli stati li danno solo le **tecniche**, mai gli attacchi base (come le reazioni e il knockdown). Uno stato è diverso dal segno: un colpo di Fuoco lascia il segno di Fuoco e, se è una tecnica, la bruciatura.*
+*Deciso da Davide il 2026-12-03. Gli stati li danno le **tecniche**, mai gli attacchi base (come le reazioni e il knockdown). Anche le **passive** possono dare stati, di qualsiasi tipo: sono eccezioni per definizione. Uno stato è diverso dal segno: un colpo di Fuoco lascia il segno di Fuoco e, se è una tecnica, la bruciatura.*
 
 **Di tutti** (regole del gioco): il **segno** (vedi Reazioni) e **a terra** (vedi Debolezze e resistenze).
 

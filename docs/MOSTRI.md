@@ -123,30 +123,34 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 
 ---
 
-## 3. Terra — Talpa-geode: Ciottolo, Scavino, Drusore (fatta)
+## 3. Terra — Talpa-geode: Ciottolo, Scavino, Drusore (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode; stadio 1 talpa pelosa col suo geode, muso a punta e zampe rosa; stadio 2 geode sulla schiena come uno scudo, muso a trivella, artigli con le punte di pietra; stadio 3 tutta chiusa in un geode con la corona di cristalli, la trivella è tutta la faccia, pale di pietra, occhi aperti e agguerriti). Sempre bassa a terra: vive scavando.
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode; stadio 1 talpa pelosa col suo geode, muso a punta e zampe rosa; stadio 2 geode sulla schiena come uno scudo, muso a trivella, artigli con le punte di pietra; stadio 3 tutta chiusa in un geode con la corona di cristalli, la trivella è tutta la faccia, pale di pietra, occhi aperti e agguerriti). Sempre bassa a terra: vive scavando. Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
 | Nome | **Ciottolo** (stadio 1), **Scavino** (stadio 2), **Drusore** (stadio 3, dalla "drusa", la crosta di cristalli dentro un geode). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Terra**, in tutti e tre gli stadi (Davide, 2026-12-02) |
 | Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
-| Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma sottoterra: si vede una striscia di terra smossa che avanza, e lo sprite spunta quando esce (Davide, 2026-12-02). Nel codice: il movimento della Kitsune |
-| Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto (Davide, 2026-12-02). Nel codice: la radice della Driade, senza rallentamento |
-| Tecnica 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): si mira una direzione; gli artigli aprono una crepa nel terreno lungo una linea, che colpisce tutti quelli sopra |
-| Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra, dal suo geode): si mira un punto; il sasso ci cade sopra e colpisce ad area. Nel codice: la Frana |
-| Tecnica 3 (stadio 2) | **Trivella** (Terra, dal muso a trivella): si mira un punto; la talpa scava sottoterra fin lì e riemerge sotto i nemici con un colpo forte ad area, danno doppio ai nemici già a terra; poi torna al Perimetro. Nel codice: l'Eruzione, più lo spostamento sottoterra |
-| Tecnica 4 (stadio 3) | **Pioggia di cristalli** (Terra, dalla corona di cristalli): si mira un'area grande a distanza; la corona spara tanti cristalli che la colpiscono con tanti piccoli colpi. Solo danno |
+| Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma **sottoterra**: si vede una striscia di terra smossa che avanza. Va sottoterra **solo per spostarsi** (Davide, 2026-12-03) |
+| Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto. Dallo stadio 2 **lo Spuntone la fa uscire**: attacca da fuori, poi torna sotto per spostarsi (Davide, 2026-12-03) |
+| Meccanica | **Sotto e sopra** (Davide, 2026-12-03), **dallo stadio 2**. Sottoterra si sposta e si carica; quando esce colpisce tanto più forte quanto più è rimasta sotto (la carica la spende il colpo dell'uscita: lo Spuntone o una firma) |
+| Stato | Le sue **tecniche** lasciano lo **sbilanciato**, lo stato della Terra (`DESIGN.md`, Stati): il prossimo colpo di tecnica, di qualsiasi elemento, manda il nemico a terra anche senza debolezza |
+| Firma 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): si mira una direzione; gli artigli aprono una crepa nel terreno lungo una linea, che colpisce tutti quelli sopra. **Dallo stadio 2**, lanciato da sotto, la fa uscire e la crepa è più forte con la carica |
+| Firma 2 (stadio 2) | **Trivella** (Terra, dal muso a trivella): si mira un punto; la talpa scava sottoterra fin lì e riemerge sotto i nemici con un colpo forte ad area, danno doppio ai nemici già a terra; **spende tutta la carica**; poi torna al Perimetro |
+| Parti del corpo | Zampe e artigli (tutti gli stadi); muso (a punta allo stadio 1, a trivella dal 2); corpo e guscio (il geode, che la chiude tutta allo stadio 3); cristalli (la corona, allo stadio 3) |
+| Mosse che può imparare | Dal **catalogo della Terra** (gesti della Terra adatti all'imboscata): colpo su un punto (il **Sasso lanciato** di prima), pioggia (la **Pioggia di cristalli** di prima), salto, onda attorno a sé, area che resta, barriera. Dal **catalogo del corpo**: artigli, corpo e guscio. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
 | Passiva stadio 1 | **Spuntoni a grappolo**: ogni tre Spuntoni, il quarto spunta sotto tre nemici invece che sotto uno solo |
 | Passiva stadio 1 | **Terreno franoso**: dove colpisce lo Spuntone resta terra smossa che rallenta i nemici per qualche secondo (durata segnaposto) |
-| Passiva stadio 2 | **Riemersione**: ogni volta che esce dal terreno, col movimento o con la Trivella, fa uno Spuntone attorno a sé |
+| Passiva stadio 2 | **Riemersione** (adattata al 2026-12-03): ogni volta che esce dal terreno, lo Spuntone dell'uscita colpisce anche tutti i nemici attorno al punto d'uscita |
 | Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
 | Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
-| Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
+| Passiva stadio 3 | **Gallerie profonde** (al posto di Schegge, che potenziava la Pioggia di cristalli, ora di catalogo; Davide, 2026-12-03): sottoterra la carica cresce il doppio più in fretta, così anche spostamenti brevi danno uscite forti |
 | Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 |
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
+
+*Le passive possono dare qualsiasi stato (Davide, 2026-12-03): il Terreno franoso continua a rallentare. Nel gioco la talpa ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 
