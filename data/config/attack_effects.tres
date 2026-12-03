@@ -1,28 +1,42 @@
 [gd_resource type="Resource" script_class="AttackEffectsConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/attack_effects_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/slam.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/blast.tres" id="4"]
+[ext_resource type="Resource" path="res://data/vfx/spikes.tres" id="5"]
+[ext_resource type="Resource" path="res://data/vfx/flames.tres" id="6"]
+[ext_resource type="Resource" path="res://data/vfx/vortex.tres" id="7"]
+[ext_resource type="Resource" path="res://data/vfx/shield.tres" id="8"]
+[ext_resource type="Resource" path="res://data/vfx/heal.tres" id="9"]
+[ext_resource type="Resource" path="res://data/vfx/lure.tres" id="10"]
+[ext_resource type="Resource" path="res://data/vfx/mist.tres" id="11"]
+[ext_resource type="Resource" path="res://data/vfx/sweep.tres" id="12"]
+[ext_resource type="Resource" path="res://data/vfx/waves.tres" id="13"]
+[ext_resource type="Resource" path="res://data/vfx/beam.tres" id="14"]
 
 [resource]
 script = ExtResource("1")
-pool_size = 64
-brightness = 1.0
-shockwave_seconds = 0.45
-sweep_seconds = 0.4
-waves_seconds = 0.8
-beam_seconds = 0.4
-beam_head_fraction = 0.3
-burst_seconds = 0.6
-spikes_seconds = 0.8
-heal_seconds = 0.9
-dash_tail_seconds = 0.3
-spike_count = 8
-spike_height = 1.4
-spike_width = 0.42
-spike_rise_seconds = 0.14
-spike_fall_seconds = 0.2
-spike_stagger_seconds = 0.03
+pool_size = 32
+brightness = 0.8
+ramps = ExtResource("2")
+min_scale = 0.5
+slam = ExtResource("3")
+blast = ExtResource("4")
+spikes = ExtResource("5")
+flames = ExtResource("6")
+vortex = ExtResource("7")
+shield = ExtResource("8")
+heal = ExtResource("9")
+lure = ExtResource("10")
+mist = ExtResource("11")
+sweep = ExtResource("12")
+waves = ExtResource("13")
+beam = ExtResource("14")
+dash_tail_seconds = 0.25
 tamer_ring_radius = 1.4
+mist_puffs = 7
+strip_flame_scale = 0.75
 reaction_bursts_max = 12
-reaction_min_radius = 0.7
-chain_width = 0.5
-chain_seconds = 0.45
+reaction_min_radius = 1.0
+chain_width = 0.6
