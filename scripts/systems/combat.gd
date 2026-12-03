@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	var size: float = technique.radius
 	# Le senza mira che hanno un'area la fanno a cerchio attorno ad a (il mostro,
 	# o dove atterra, o il primo nemico del lampo).
@@ -145,7 +145,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	var effect: PassiveData.Effect = passive.effect if passive != null else PassiveData.Effect.NONE
 	var damage_scale: float = 1.0
 	# Duellista: la prima tecnica della raffica uscita dalla coda, se è sua, vale di più.
-	if from_queue and _burst_first_pending:
+	if _burst_first_pending:
 		_burst_first_pending = false
 		if effect == PassiveData.Effect.DUELIST:
 			damage_scale *= 1.0 + passive.bonus
@@ -157,8 +157,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	var burn_seconds: float = technique.duration
 	if effect == PassiveData.Effect.FIRE_STEPS:
 		burn_seconds *= passive.multiplier
-	if from_queue:
-		_burst_count += 1
+	_burst_count += 1
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
@@ -171,7 +170,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				damage_scale *= 1.0 + _class.series_damage_bonus_per_step * _series_step
 			ClassData.Kind.STRATEGIST:
 				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
-				if from_queue and _monster_count > 1 and _burst_count == _monster_count:
+				if _monster_count > 1 and _burst_count == _monster_count:
 					damage_scale *= 1.0 + _class.burst_last_damage_bonus
 	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
 	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)

@@ -36,8 +36,7 @@ var _focus_seconds: float = 0.0
 var _openings: int = 0
 var _useful_openings: int = 0  # aperture con almeno una tecnica confermata
 var _queued_in_this_opening: int = 0
-var _from_queue: int = 0
-var _direct: int = 0
+var _launched: int = 0
 var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
@@ -98,13 +97,9 @@ func on_technique_unqueued() -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra.
-func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, from_queue: bool) -> void:
-	if not _running:
-		return
-	if from_queue:
-		_from_queue += 1
-	else:
-		_direct += 1
+func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _running:
+		_launched += 1
 
 
 ## Da collegare al segnale enemies_defeated dell'orda.
@@ -253,7 +248,7 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	var share: float = 100.0 * _focus_seconds / maxf(_real_seconds, 0.001)
 	var per_minute: float = _openings / maxf(_real_seconds / 60.0, 0.001)
 	lines.append("Tempo con il Focus aperto: %.0f%% della run, %.1f aperture al minuto" % [share, per_minute])
-	lines.append("Tecniche lanciate: %d dalla coda del Focus, %d con i tasti" % [_from_queue, _direct])
+	lines.append("Tecniche lanciate (dalla coda del Focus): %d" % _launched)
 	lines.append("All-Out: caricato %d volte, lanciato %d" % [_all_out_charged, _all_outs])
 	if _level > 0:
 		lines.append("Livello raggiunto: %d, rimescolate usate: %d" % [_level, _rerolls])

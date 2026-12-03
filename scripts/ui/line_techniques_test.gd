@@ -3,7 +3,9 @@ extends CanvasLayer
 ## Mette in squadra tre mostri (Tab passa al gruppo successivo; da riga di
 ## comando -- --group=2), fa arrivare nemici e lancia da sola le 6 tecniche
 ## della squadra, una dopo l'altra (P ferma e riavvia il lancio automatico).
-## Si possono lanciare anche a mano: tasti 1-6 fuori dal Focus, o dal Focus.
+## Si possono lanciare anche a mano, dal Focus (Spazio, poi 1-3 o A / D per
+## il mostro e clic sulla tecnica). Il lancio automatico mette la tecnica in
+## coda a Focus chiuso, così parte subito (il lancio diretto non c'è più).
 ## Ogni lancio, automatico o a mano, viene controllato: area e statistiche,
 ## danno, stati portati sul nemico, e quello che fa di speciale la tecnica
 ## (scatto arrivato, scudo, velocità, raffica, catena, tagliola, corrotti,
@@ -104,6 +106,7 @@ var _trap_count: int = 0
 var _focus_step: int = 0
 var _focus_wait: float = 0.0
 var _focus_queued: int = 0
+var _round_slots: PackedInt32Array = PackedInt32Array()  # messe in coda dal giro di Focus, non ancora partite
 
 
 func _ready() -> void:
@@ -203,8 +206,9 @@ func _process(delta: float) -> void:
 
 # --- Lancio automatico ------------------------------------------------------
 
-# Lancia la tecnica di turno, come il tasto del lancio diretto, appena c'è un
-# nemico a tiro (o dopo wait_for_target secondi). Se è in ricarica passa oltre.
+# Lancia la tecnica di turno appena c'è un nemico a tiro (o dopo
+# wait_for_target secondi): la mette in coda a Focus chiuso, quindi parte
+# subito, come una raffica di una tecnica sola. Se è in ricarica passa oltre.
 func _try_auto_cast(sim_delta: float) -> void:
 	var slot: int = _next_slot
 	var technique: TechniqueData = _techniques[slot]
@@ -220,7 +224,7 @@ func _try_auto_cast(sim_delta: float) -> void:
 	var target: Array = _aim(technique, origin, nearest)
 	if technique.corrupted_damage_multiplier != 1.0:
 		_corrupt_around(target[1], technique.attack_range)
-	squad.on_technique_cast_requested(slot, target[0], target[1])
+	squad.on_technique_confirmed(slot, target[0], target[1])
 	_waited = 0.0
 	_cast_left = cast_every
 	_next_slot = (_next_slot + 1) % _techniques.size()
@@ -247,6 +251,7 @@ func _update_focus_round(delta: float) -> void:
 							continue
 						var target: Array = _aim(_techniques[slot], origin, nearest)
 						squad.on_technique_confirmed(slot, target[0], target[1])
+						_round_slots.append(slot)
 						_focus_queued += 1
 						break
 				print("t=%5.1f s  Focus aperto dalla prova: %d tecniche in coda." % [_time, _focus_queued])
@@ -330,7 +335,7 @@ func _test_trap_limit() -> void:
 		_max_traps_seen = 0
 		for k: int in technique.max_active + 1:
 			var far: Vector2 = FAR_AWAY + Vector2(k * 3.0, 0.0)
-			combat.on_technique_launched(slot, technique, far, far, far, false)
+			combat.on_technique_launched(slot, technique, far, far, far)
 		var ok: bool = _trap_count == technique.max_active and _max_traps_seen <= technique.max_active
 		print("%s: posate %d tagliole lontano, a terra ne restano %d (al massimo %d): %s." % [technique.display_name, technique.max_active + 1, _trap_count, technique.max_active, "ok" if ok else "NO"])
 		if not ok:
@@ -339,7 +344,7 @@ func _test_trap_limit() -> void:
 
 # --- Cosa succede a ogni lancio ------------------------------------------------
 
-func _before_launch(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+func _before_launch(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	_capturing = true
 	_cap_areas.clear()
 	_cap_links = 0
@@ -348,8 +353,12 @@ func _before_launch(_slot: int, _technique: TechniqueData, _origin: Vector2, _a:
 	_cap_traps = -1
 
 
-func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool) -> void:
+func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	_capturing = false
+	# Partita dal giro di Focus della prova, o dal lancio automatico?
+	var from_queue: bool = _round_slots.has(slot)
+	if from_queue:
+		_round_slots.remove_at(_round_slots.find(slot))
 	var monster: int = _owner_slots[slot]
 	var check: Dictionary = {
 		"slot": slot, "monster": monster, "time": _time, "origin": origin, "a": a, "b": b,
@@ -633,7 +642,7 @@ func _finish(check: Dictionary) -> void:
 				_expect(attack != null and attack.terror_seconds > 0.0 and check.terrified > 0, "nessun nemico terrorizzato", problems)
 				_expect(attack != null and not attack.leaves_mark and check.zero_hits == 0, "il colpo corrompe o fa danno", problems)
 	var ok: bool = problems.is_empty()
-	var how: String = "dal Focus" if check.from_queue else "lancio diretto"
+	var how: String = "dal Focus" if check.from_queue else "automatico"
 	print("t=%5.1f s  %s (%s, %s): %s%s" % [check.time, technique.display_name, _monsters[check.monster].display_name, how, "ok" if ok else "NO", ("; " + "; ".join(notes)) if not notes.is_empty() else ""])
 	for problem: String in problems:
 		print("    problema: %s" % problem)
@@ -819,5 +828,5 @@ func _update_label() -> void:
 		lines.append("%d  %s (%s) - %s - %s   %s" % [slot + 1, technique.display_name, _monsters[_owner_slots[slot]].display_name, EFFECT_NAMES[technique.effect], ready, marks[_status[slot]]])
 	lines.append("Tagliole a terra: %d   Nemici: %d" % [_trap_count, _enemy_count])
 	lines.append("")
-	lines.append("Lancio automatico: %s (P)   Tab: altro gruppo   1-6: lancia a mano   Spazio: Focus   WASD: muovi il domatore" % ("sì" if _auto else "no"))
+	lines.append("Lancio automatico: %s (P)   Tab: altro gruppo   Spazio: Focus (1-3 o A / D, clic)   WASD: muovi il domatore" % ("sì" if _auto else "no"))
 	_label.text = "\n".join(lines)

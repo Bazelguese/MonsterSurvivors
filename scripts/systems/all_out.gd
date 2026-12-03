@@ -113,7 +113,7 @@ func on_enemies_knocked_down(count: int) -> void:
 
 ## Da collegare al segnale technique_launched della squadra: una tecnica
 ## carica secondo la regola della classe.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	var gain: float = 0.0
 	if _class == null:
 		gain = config.charge_per_technique

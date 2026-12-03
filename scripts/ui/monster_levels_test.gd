@@ -405,7 +405,8 @@ func _cast_next() -> void:
 			var direction: Vector2 = toward - origin
 			direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
 			b = origin + direction * technique.attack_range
-	squad.on_technique_cast_requested(slot, a, b)
+	# In coda a Focus chiuso: parte subito (il lancio diretto non c'è più).
+	squad.on_technique_confirmed(slot, a, b)
 
 
 func _finish_free() -> void:

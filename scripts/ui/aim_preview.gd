@@ -16,10 +16,8 @@ extends Node3D
 signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack_type: TypeData)
 ## Il giocatore ha confermato la tecnica mirata con il clic sinistro.
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
+## Le tecniche si lanciano solo così, dal Focus (il lancio diretto non c'è più).
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
-## Lancio diretto fuori dal Focus: il giocatore ha premuto il tasto di una
-## tecnica, che va lanciata subito verso il cursore. Stessi punti di sopra.
-signal technique_cast_requested(slot: int, a: Vector2, b: Vector2)
 
 ## Il cerchio della gittata è fatto di tanti trattini quanti questi.
 const RANGE_DASHES: int = 40
@@ -54,7 +52,6 @@ var _aim_b: Vector2 = Vector2.ZERO
 # (ogni voce: [slot, a, b, secondi rimasti]).
 var _queued: Dictionary = {}
 var _flashes: Array = []
-var _focus_active: bool = false
 
 
 func _ready() -> void:
@@ -77,16 +74,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_aiming()
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
 		get_viewport().set_input_as_handled()
-		return
-	# Lancio diretto: solo a Focus chiuso, tasti da 1 in su nell'ordine delle caselle.
-	if _focus_active:
-		return
-	for slot: int in _techniques.size():
-		if event.is_action_pressed(StringName("technique_%d" % (slot + 1))):
-			var target: Array = _target_for(slot)
-			technique_cast_requested.emit(slot, target[0], target[1])
-			get_viewport().set_input_as_handled()
-			return
 
 
 func _process(delta: float) -> void:
@@ -137,11 +124,6 @@ func _target_for(slot: int) -> Array:
 	return [monster, monster]
 
 
-## Da collegare al segnale focus_changed del sistema Tempo.
-func on_focus_changed(active: bool) -> void:
-	_focus_active = active
-
-
 ## Da collegare al segnale techniques_ready della squadra.
 func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
@@ -167,7 +149,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra: l'area lampeggia.
-func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
 	_flashes.append([slot, a, b, FLASH_SECONDS])
 
 

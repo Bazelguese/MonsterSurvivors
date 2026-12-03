@@ -581,7 +581,7 @@ func _test_more_traps(m: int, p: PassiveData) -> void:
 		_traps_max = 0
 		for k: int in 7:
 			var far: Vector2 = FAR_AWAY + Vector2(k * 3.0, 0.0)
-			combat.on_technique_launched(slot, technique, far, far, far, false)
+			combat.on_technique_launched(slot, technique, far, far, far)
 		var expected: int = _monsters[m].techniques_at(0)[_technique_index(slot)].max_active + (p.count if with else 0)
 		_check(p, "%s: al massimo %d tagliole a terra" % ["con la passiva" if with else "senza", expected], _traps_max == expected and technique.max_active == expected, "posate 7, al massimo %d insieme" % _traps_max)
 
@@ -681,7 +681,7 @@ func _on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monst
 	_owner_slots = owner_slots
 
 
-func _on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+func _on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	if slot < _cooldowns.size():
 		_launch_cooldowns[slot] = _cooldowns[slot]
 
@@ -929,11 +929,12 @@ func _focus_round(slots: Array) -> Dictionary:
 	return _launch_attacks.duplicate()
 
 
-# Lancio diretto, verso il nemico più vicino.
+# Lancio verso il nemico più vicino: in coda a Focus chiuso, così parte subito
+# (il lancio diretto non c'è più).
 func _cast(slot: int) -> void:
 	_launch_attacks.erase(slot)
 	var aim: Array = _aim(slot)
-	squad.on_technique_cast_requested(slot, aim[0], aim[1])
+	squad.on_technique_confirmed(slot, aim[0], aim[1])
 
 
 func _aim(slot: int) -> Array:

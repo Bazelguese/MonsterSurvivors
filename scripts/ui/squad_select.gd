@@ -103,10 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_tree().reload_current_scene()
 
 
-# L'azione del tasto che sceglie il mostro k: i tasti 1-6 sono quelli delle
-# tecniche (technique_1-6), 7 e 8 hanno le loro (squad_pick_7-8).
+# L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
 func _pick_action(k: int) -> StringName:
-	return StringName("technique_%d" % (k + 1)) if k < 6 else StringName("squad_pick_%d" % (k + 1))
+	return StringName("pick_%d" % (k + 1))
 
 
 func _toggle(index: int) -> void:
@@ -158,7 +157,7 @@ func _confirm() -> void:
 	_emit_choice(picked, picked_class)
 
 
-# La squadra va sempre nell'ordine del roster, così i tasti delle tecniche
+# La squadra va sempre nell'ordine del roster, così i tasti 1, 2, 3 del Focus
 # non dipendono dall'ordine dei clic.
 func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 	if picked_class >= 0 and picked_class < roster.classes.size():

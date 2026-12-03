@@ -55,8 +55,8 @@ signal focus_granted(amount: float)
 signal base_damages_changed(damages: PackedFloat32Array)
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
-## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
-signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool)
+## Le tecniche partono solo dalla coda del Focus.
+signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
 ## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
 ## la squadra e di nuovo ogni volta che una cambia (set_passive).
 signal passives_changed(passives: Array[PassiveData])
@@ -426,17 +426,6 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	_hold_position[monster] = _world_positions[monster]
 	technique_queued.emit()
 	technique_queue_changed.emit(_queue_slots)
-
-
-## Da collegare al segnale technique_cast_requested della mira: lancio diretto
-## fuori dal Focus. Parte subito, senza coda e senza costo, se la tecnica è
-## pronta e il suo mostro non sta aspettando di lanciarne un'altra.
-func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
-	var monster: int = _technique_owner[slot]
-	if _run_over or _focus_active or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
-		return
-	_hold_position[monster] = _world_positions[monster]
-	_launch(slot, a, b, false)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -1041,11 +1030,12 @@ func _update_cooldowns(sim_delta: float) -> void:
 
 
 # A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
+# L'attesa scorre sempre, così una tecnica che entra in coda a Focus chiuso
+# (succede solo nelle scene di prova) parte subito se l'ultima è partita da più
+# di launch_interval.
 func _update_queue(sim_delta: float) -> void:
-	if _focus_active or _queue_slots.is_empty():
-		return
-	_launch_timer -= sim_delta
-	if _launch_timer > 0.0:
+	_launch_timer = maxf(_launch_timer - sim_delta, 0.0)
+	if _focus_active or _queue_slots.is_empty() or _launch_timer > 0.0:
 		return
 	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
@@ -1055,14 +1045,14 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
 	technique_queue_changed.emit(_queue_slots)
-	_launch(slot, a, b, true)
+	_launch(slot, a, b)
 
 
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
 # Le senza mira partono dal mostro (a = b = dov'è), tranne lo scatto verso il
 # domatore (a = b = dove atterra) e il lampo a catena (a = b = il primo nemico).
-func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
+func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	var origin: Vector2 = _hold_position[monster]
@@ -1101,7 +1091,7 @@ func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 	_start_cooldown(slot, cooldown_scale)
 	if anim_config != null:
 		_pop_left[monster] = anim_config.attack_pop_seconds
-	technique_launched.emit(slot, technique, origin, a, b, from_queue)
+	technique_launched.emit(slot, technique, origin, a, b)
 
 
 # Scatto: il mostro resta "tenuto" ancora un attimo, il tempo di arrivare a

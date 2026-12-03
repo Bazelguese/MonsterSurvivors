@@ -35,9 +35,9 @@ func _input(event: InputEvent) -> void:
 	if not _open or not event is InputEventKey:
 		return
 	for k: int in _count:
-		if event.is_action_pressed(StringName("technique_%d" % (k + 1))):
+		if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
 			card_picked.emit(k)
-	if event.is_action_pressed(&"technique_4"):
+	if event.is_action_pressed(&"pick_4"):
 		_ask_reroll()
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()

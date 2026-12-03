@@ -89,5 +89,5 @@ text = "Inizia la run"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 22
-text = "Durante la run: R ricomincia con la stessa squadra, la stessa classe e le stesse passive, C torna a questa schermata."
+text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe e le stesse passive, C torna a questa schermata."
 horizontal_alignment = 1
