@@ -1217,6 +1217,29 @@ def lasting_lines(volume):
     return lines
 
 
+def flier_lines(volume):
+    """Le righe dei pezzi che volano (foglie, piume): piccoli fogli in piedi che si muovono a mezz'aria."""
+    if not getattr(volume, "FLIER", None):
+        return []
+    items = volume.fliers()
+    unit = 1.0 / PPU
+
+    def floats(values):
+        return ", ".join(f"{v:.4g}" for v in values)
+
+    return [
+        "flier_starts = PackedVector3Array(" + floats(c * unit for i in items for c in i[0]) + ")",
+        "flier_velocities = PackedVector3Array(" + floats(c * unit for i in items for c in i[1]) + ")",
+        "flier_lives = PackedFloat32Array(" + floats(i[2] for i in items) + ")",
+        "flier_delays = PackedFloat32Array(" + floats(i[3] for i in items) + ")",
+        "flier_sizes = PackedFloat32Array(" + floats(i[4] for i in items) + ")",
+        "flier_phases = PackedFloat32Array(" + floats(i[5] for i in items) + ")",
+        f"flier_spans = {'true' if getattr(volume, 'SPANS', False) else 'false'}",
+        f"flier_drag = {float(getattr(volume, 'FLIER_DRAG', 0.0))}",
+        f"flier_shadow = {float(getattr(volume, 'FLIER_SHADOW', 0.0))}",
+    ]
+
+
 def light_lines(volume):
     """Le righe della luce di un effetto, se ne fa."""
     light = getattr(volume, "LIGHT", None)
@@ -1240,7 +1263,7 @@ def write_volume(name, volume):
         '[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]',
     ]
     parts = []
-    for key, sheet in (("ground", volume.GROUND), ("body", volume.BODY)):
+    for key, sheet in (("ground", volume.GROUND), ("body", volume.BODY), ("flier", getattr(volume, "FLIER", None))):
         if sheet:
             lines.append(f'[ext_resource type="Resource" path="res://data/vfx/{sheet}.tres" id="{key}"]')
             parts.append(f'{key} = ExtResource("{key}")')
@@ -1249,6 +1272,7 @@ def write_volume(name, volume):
         f"radius = {float(volume.RADIUS)}",
         *light_lines(volume),
         *lasting_lines(volume),
+        *flier_lines(volume),
         "kinds = PackedInt32Array(" + ", ".join(str(i[0]) for i in items) + ")",
         "starts = PackedVector3Array(" + floats(c * unit for i in items for c in i[1]) + ")",
         "velocities = PackedVector3Array(" + floats(c * unit for i in items for c in i[2]) + ")",

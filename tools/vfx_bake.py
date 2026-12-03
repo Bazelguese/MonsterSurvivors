@@ -775,6 +775,18 @@ class Beam:
         frame.glow(head * 0.5, 0, head * 0.6 + 4, 0.22 * tail, 0.25)
 
 
+class BeamStood(Beam):
+    """Lo stesso getto, ma da tenere sollevato da terra lungo il colpo, col lato
+    largo verso la camera (vedi SPANS in vfx_line_volumes.py). Le scintille ai
+    lati le fa il gioco, una per una."""
+
+    FLAT = False
+
+    def __init__(self):
+        super().__init__()
+        self.flecks = []
+
+
 class Hit:
     """Colpo che va a segno: una stella bianca di un fotogramma, un anellino, scintille che schizzano e cadono."""
 
@@ -919,6 +931,7 @@ EFFECTS = {
 }
 
 
+EFFECTS["beam3d_one"] = BeamStood
 EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)

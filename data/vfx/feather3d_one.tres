@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxSheet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/vfx/feather3d_one.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_size = Vector2i(204, 46)
+columns = 10
+frame_count = 14
+fps = 30.0
+origin = Vector2(44, 26)
+pixels_per_unit = 16.0
+intro_frames = 0
+loop_frames = 0
+radius = 9.0
+flat = false
+angle_degrees = 0.0
+width = 0.8
