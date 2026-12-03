@@ -14,10 +14,11 @@
 [ext_resource type="Resource" path="res://data/vfx/sweep.tres" id="12"]
 [ext_resource type="Resource" path="res://data/vfx/waves.tres" id="13"]
 [ext_resource type="Resource" path="res://data/vfx/beam.tres" id="14"]
+[ext_resource type="Resource" path="res://data/vfx/hit.tres" id="15"]
 
 [resource]
 script = ExtResource("1")
-pool_size = 32
+pool_size = 48
 brightness = 0.8
 ramps = ExtResource("2")
 min_scale = 0.5
@@ -33,6 +34,7 @@ mist = ExtResource("11")
 sweep = ExtResource("12")
 waves = ExtResource("13")
 beam = ExtResource("14")
+hit = ExtResource("15")
 dash_tail_seconds = 0.25
 tamer_ring_radius = 1.4
 mist_puffs = 7
@@ -40,3 +42,6 @@ strip_flame_scale = 0.75
 reaction_bursts_max = 12
 reaction_min_radius = 1.0
 chain_width = 0.6
+hit_radius = 1.0
+hit_weak_radius = 1.5
+tamer_hit_color = Color(0.9, 0.25, 0.2, 1)

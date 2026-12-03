@@ -3,18 +3,13 @@
 [ext_resource type="Script" path="res://scripts/systems/projectiles.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/camera.tres" id="3"]
-[ext_resource type="Shader" path="res://shaders/projectile_disc.gdshader" id="4"]
-
-[sub_resource type="ShaderMaterial" id="projectile_material"]
-shader = ExtResource("4")
 
 [sub_resource type="QuadMesh" id="projectile_quad"]
-material = SubResource("projectile_material")
 
 [sub_resource type="MultiMesh" id="projectile_multimesh"]
 resource_local_to_scene = true
 transform_format = 1
-use_colors = true
+use_custom_data = true
 mesh = SubResource("projectile_quad")
 
 [node name="Projectiles" type="Node3D"]
@@ -25,3 +20,4 @@ camera_config = ExtResource("3")
 [node name="Sprites" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true
 multimesh = SubResource("projectile_multimesh")
+cast_shadow = 0

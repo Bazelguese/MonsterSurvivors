@@ -858,3 +858,16 @@ Decisioni di Davide per la fase 2:
 
 - Deciso da Davide: gli effetti in pixel art fatti dal forno gli piacciono, la direzione resta questa. Usare direttamente pixelfx resta di riserva.
 - Prossimo, chiesto da Davide: proiettili, scintille dei colpi e numeri del danno nello stesso stile.
+
+## 2026-12-03 — Proiettili, colpi a segno e numeri del danno in pixel art
+
+- Chiesto da Davide: portare nello stile nuovo le tre cose rimaste lisce.
+- Fatto, tre fogli nuovi dal forno: `bolt` (proiettile: testa accesa e coda di fuoco che tremola, girato verso dove vola), `hit` (colpo a segno: stella bianca di un fotogramma, anellino, scintille che schizzano e cadono), `digits` (le dieci cifre, 5 x 7 pixel col contorno scuro).
+- Proiettili: non più dischi con la scia ma lo sprite `bolt`, colorato con la scala dell'elemento. Tolti lo shader `projectile_disc` e i numeri della scia; in `data/config/projectile.tres` ci sono foglio, scale e grandezza dello sprite. Le collisioni non cambiano.
+- Colpi a segno: la stella dell'impatto la disegna `AttackEffects` (un foglio in più), più grande sulla debolezza. Le vecchie scintille quadrate di `HitEffects` non ci sono più.
+- Numeri del danno: `HitEffects` ora disegna solo quelli, con le cifre a pixel in un solo MultiMesh al posto delle etichette. Saltano fuori grandi, salgono a scatti di un pixel e alla fine i pixel cadono via a scacchi invece di sfumare (aggiunto allo shader dei fogli).
+- Scelta tecnica: il materiale dei fogli lo prepara `VfxSheet.material()`, così effetti, proiettili e numeri usano lo stesso shader.
+- Verificato da riga di comando: nessun errore di script in `main` e in 6 scene di prova. Con immagini vere e un filmato di `test_sprites`: proiettili, impatti e numeri si vedono in partita.
+- Non verificato: fps sul PC di Davide.
+- Limite: impatti e numeri sono collegati in `main`, `test_sprites` e `test_contact`; nelle altre scene di prova non compaiono (era così anche prima).
+- Aperto: lo scoppio tutto del colore dell'elemento; gli effetti in piedi sempre sopra i mostri.

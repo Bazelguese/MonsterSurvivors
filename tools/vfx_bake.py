@@ -210,7 +210,8 @@ class Frame:
         # si vedrebbe tagliata in un rettangolo.
         ys, xs = np.mgrid[0:self.h, 0:self.w]
         edge = np.minimum(np.minimum(xs, self.w - 1 - xs), np.minimum(ys, self.h - 1 - ys)).astype(np.float32)
-        out[..., 1] = np.clip(self.light * np.clip(edge / LIGHT_MARGIN, 0.0, 1.0) ** 2 * 255.0, 0, 255)
+        margin = min(LIGHT_MARGIN, min(self.w, self.h) * 0.35)
+        out[..., 1] = np.clip(self.light * np.clip(edge / margin, 0.0, 1.0) ** 2 * 255.0, 0, 255)
         out[..., 2] = np.clip(self.cover * 255.0, 0, 255)
         return out
 
@@ -1108,6 +1109,131 @@ class Beam:
         frame.glow(head * 0.5, 0, head * 0.6 + 4, 0.22 * tail, 0.25)
 
 
+class Hit:
+    """Colpo che va a segno: una stella bianca di un fotogramma, un anellino, scintille che schizzano e cadono."""
+
+    SIZE = (64, 56)
+    ORIGIN = (32, 40)
+    SECONDS = 0.4
+    FPS = 30
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.rng = Rng(111)
+        self.ps = Particles(self.rng)
+        self.t = 0.0
+        r = self.rng
+        for _ in range(14):
+            angle = r.range(0, math.tau)
+            speed = r.range(90, 230)
+            self.ps.spawn(SPARK, 0, -9, math.cos(angle) * speed, math.sin(angle) * speed * 0.85 - 40, r.range(0.14, 0.34))
+        for _ in range(5):
+            self.ps.spawn(EMBER, r.range(-3, 3), -9 + r.range(-3, 3), r.range(-40, 40), -r.range(10, 50), r.range(0.2, 0.36), step=6, floor=False)
+
+    def update(self, dt):
+        self.t += dt
+        self.ps.update(dt)
+
+    def draw(self, frame):
+        t = self.t
+        cy = -9
+        k = t / 0.2
+        if k < 1.0:
+            frame.ring(0, cy, 4 + 9 * ease_out(k), max(1.0, 2.5 * (1.0 - k)), 6 if k < 0.4 else 4, MAIN, min(1.0, (1.0 - k) * 1.6), squash=1.0)
+        self.ps.draw(frame, "front")
+        if t < 0.07:
+            # La stella dell'impatto: quattro punte lunghe e quattro corte.
+            arm = 11 if t < 0.035 else 7
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                frame.line(0, cy, dx * arm, cy + dy * arm, lambda u: 7 - int(u * 2.5), MAIN)
+            for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                frame.line(0, cy, dx * arm * 0.45, cy + dy * arm * 0.45, 6, MAIN)
+            frame.disc(0, cy, 3.4 if t < 0.035 else 2.2, 7, MAIN)
+            frame.glow(0, cy, 14.0, 0.7)
+        frame.glow(0, cy, 10.0, 0.3 * max(0.0, 1.0 - t / 0.25))
+
+
+class Bolt:
+    """Proiettile, rivolto a destra: una testa accesa e una coda di fuoco che tremola. Si ripete."""
+
+    SIZE = (40, 16)
+    ORIGIN = (30, 8)
+    INTRO = 0.0
+    LOOP = 0.4
+    SECONDS = 0.4
+    FPS = 20
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.t = 0.0
+        r = Rng(121)
+        self.sparks = [{"phase": r.range(0, 1), "y": r.range(-3, 3), "speed": r.range(14, 26)} for _ in range(7)]
+
+    def update(self, dt):
+        self.t += dt
+
+    def draw(self, frame):
+        phase = (self.t % self.LOOP) / self.LOOP
+        # La coda: palle sempre piu' piccole e fredde, che ondeggiano.
+        for j in range(7):
+            back = j / 6.0
+            wave = math.sin((phase + back * 0.9) * math.tau) * 1.4 * back
+            x = -3.0 - back * 19.0
+            radius = 3.4 * (1.0 - back * 0.8)
+            frame.disc(x, wave, radius, 5 - int(back * 3.5), MAIN, 1.0 - back * 0.45)
+            frame.disc(x + 1, wave, radius * 0.55, 6 - int(back * 3.0), MAIN, 1.0 - back * 0.5)
+        for spark in self.sparks:
+            age = (phase + spark["phase"]) % 1.0
+            frame.put(-4 - age * spark["speed"], spark["y"] * (1.0 + age), 7 - int(age * 3.5), MAIN, 1.0 - age)
+        frame.disc(0, 0, 4.0, 5, MAIN)
+        frame.disc(0, 0, 3.0, 6, MAIN)
+        frame.disc(0.5, 0, 2.0, 7, MAIN)
+        frame.glow(-2, 0, 9.0, 0.45)
+
+
+# Le cifre dei numeri del danno: 5 x 7 pixel, piu' il contorno scuro.
+DIGITS = [
+    ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+]
+
+
+class Digits:
+    """Le dieci cifre, una per fotogramma: chiare sopra, piu' scure sotto, con il contorno."""
+
+    SIZE = (8, 10)
+    ORIGIN = (4, 9)
+    SECONDS = 10.0
+    FPS = 1
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.digit = 0
+        self.t = 0.0
+
+    def update(self, dt):
+        self.t += dt
+        self.digit = min(int(self.t + 0.5), 9)
+
+    def draw(self, frame):
+        rows = DIGITS[self.digit]
+        cells = [(x, y) for y in range(7) for x in range(5) if rows[y][x] == "1"]
+        for x, y in cells:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    frame.put(x - 2.5 + dx, y - 7.5 + dy, 0, GREY)
+        for x, y in cells:
+            frame.put(x - 2.5, y - 7.5, 6 if y < 2 else 5 if y < 5 else 4, MAIN)
+
+
 EFFECTS = {
     "blast": Blast,
     "slam": Slam,
@@ -1121,6 +1247,9 @@ EFFECTS = {
     "sweep": Sweep,
     "waves": Waves,
     "beam": Beam,
+    "hit": Hit,
+    "bolt": Bolt,
+    "digits": Digits,
 }
 
 
