@@ -1329,3 +1329,11 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato: nessun errore di script o di shader in `main`, `test_sprites`, `test_gate`, `test_vfx3d`, `test_squad_select`; prova automatica degli effetti (35 controlli) e del furetto (46) passate; scatti veri ingranditi: le ombre si vedono sotto nemici, dischi e mostri. Al primo tentativo erano strisce sottili e quasi invisibili: cambiate direzione e intensità.
 - Non verificato: fps sul PC di Davide (le ombre raddoppiano i riquadri dei nemici da disegnare, senza conti in più nel codice); la luce sugli sprite vista solo in mezzo alla mischia, non isolata.
 - Limiti: il domatore non prende la luce degli effetti; tante ombre sovrapposte in un mucchio di nemici si sommano e fanno una macchia più scura; gli effetti ancora piatti non fanno luce.
+
+## 2026-12-03 — Camera più in 3/4: da 55° a 45°
+
+- Chiesto da Davide: la camera più in 3/4. Gli ho mandato un confronto della stessa partita di prova a 55°, 45°, 38° e 30°; ha scelto 45°.
+- Fatto: `tilt_degrees` da 55 a 45 in `data/config/camera.tres`. Non serve altro: sprite, effetti, ombre e la zona dove nascono i nemici seguono già l'inclinazione della camera. Le altre inclinazioni restano com'erano (38° in Focus, 46° mentre si mira, 48° nella raffica). Decisione scritta in `docs/DESIGN.md`.
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_focus`; prove automatiche della ruota (48 + 54 controlli) e degli effetti (35) passate.
+- Non verificato: fps sul PC di Davide (a 45° si vede più terreno in profondità, quindi più nemici a schermo).
+- Da guardare giocando: mentre si mira la camera sale a 46°, cioè un filo più alta della vista normale; prima scendeva (da 55° a 46°).
