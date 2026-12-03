@@ -95,6 +95,11 @@ signal burrow_changed(monster: int, underground: bool, position: Vector2)
 signal needle_storm_changed(monster: int, seconds_left: float)
 ## Un mostro in corsa ha appena toccato terra dopo un saltello: per la polvere.
 signal monster_stepped(position: Vector2)
+## La Luce esca del mostro monster (movimento LURE_LIGHT, tartaruga allo
+## stadio 3) si è accesa (active) o spenta, in center: per seconds secondi di
+## gioco i nemici entro radius sono tirati verso di lei a pull_speed (i
+## terrorizzati ne scappano). color: il colore della luce, per chi la disegna.
+signal lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, seconds: float, color: Color)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -269,6 +274,11 @@ var _boosts: Array = []
 var _sit_leap: PackedByteArray = PackedByteArray()
 var _sit_from: PackedVector2Array = PackedVector2Array()
 var _sit_to: PackedVector2Array = PackedVector2Array()
+# LURE_LIGHT (tartaruga, Luce esca): secondi di gioco che restano alla luce
+# accesa (0 = spenta) e dove si è fermata ad accenderla. Il cammino fra una
+# luce e l'altra lo conta _check_timer.
+var _lure_left: PackedFloat32Array = PackedFloat32Array()
+var _lure_center: PackedVector2Array = PackedVector2Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -422,6 +432,9 @@ func _setup() -> void:
 	_sit_leap.fill(0)
 	_sit_from.resize(count)
 	_sit_to.resize(count)
+	_lure_left.resize(count)
+	_lure_left.fill(0.0)
+	_lure_center.resize(count)
 	_dirt_anchor.resize(count)
 	_dirt_anchor.fill(Vector2(INF, INF))
 	for i: int in count:
@@ -460,6 +473,16 @@ func _process(delta: float) -> void:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
+		# La Luce esca scorre anche se il mostro aspetta di lanciare una
+		# tecnica (resta fermo lì); si spegne prima se deve spostarsi (uno
+		# scatto, la raccolta dell'All-Out).
+		if _lure_left[i] > 0.0:
+			if _dashing[i] == 1 or _gather_left > 0.0 or _behavior(i) != MonsterData.Behavior.LURE_LIGHT:
+				_end_lure(i, _world_positions[i])
+			else:
+				_lure_left[i] -= sim_delta
+				if _lure_left[i] <= 0.0:
+					_end_lure(i, _lure_center[i])
 		if _gather_left > 0.0 and _held[i] == 0:
 			# All-Out: tutti attorno al domatore, a cerchio; niente attacchi base intanto.
 			var spot: Vector2 = Vector2.from_angle(TAU * i / monsters.size() - PI * 0.5) * GATHER_DISTANCE
@@ -526,6 +549,8 @@ func _process(delta: float) -> void:
 					_update_spiral(i, data, sim_delta)
 				MonsterData.Behavior.WALK_TO_HORDE:
 					_update_walk_to_horde(i, data, sim_delta)
+				MonsterData.Behavior.LURE_LIGHT:
+					_update_lure_light(i, data, sim_delta)
 				MonsterData.Behavior.HOP_BESIDE:
 					_update_hop_beside(i, data, sim_delta)
 				MonsterData.Behavior.SIT_BESIDE:
@@ -955,6 +980,50 @@ func _update_walk_to_horde(i: int, data: MonsterData, sim_delta: float) -> void:
 		var side: Vector2 = target if target.length_squared() > 0.0001 else _offsets[i]
 		target = side.normalized() * keep_out
 	_offsets[i] = _step_around_circle(_offsets[i], target, _move_speed(i) * sim_delta, keep_out)
+
+
+# LURE_LIGHT (Luce esca): cammina come WALK_TO_HORDE; ogni lure_interval
+# secondi di cammino si ferma (ferma nel mondo) e accende l'esca-luce per
+# lure_seconds: l'orda tira verso di lei i nemici vicini. Quando la luce si
+# spegne riparte (il tempo della luce scorre in _process; Pestone finale:
+# vedi _end_lure).
+func _update_lure_light(i: int, data: MonsterData, sim_delta: float) -> void:
+	if _lure_left[i] > 0.0:
+		_offsets[i] = _lure_center[i] - _tamer_pos
+		return
+	_update_walk_to_horde(i, data, sim_delta)
+	_check_timer[i] -= sim_delta
+	if _check_timer[i] <= 0.0 and data.lure_seconds > 0.0:
+		_check_timer[i] = data.lure_interval
+		_lure_left[i] = data.lure_seconds
+		_lure_center[i] = _tamer_pos + _offsets[i]
+		lure_changed.emit(i, true, _lure_center[i], data.lure_radius, data.lure_pull_speed, data.lure_seconds, _lure_color(i))
+
+
+# Spegne la Luce esca del mostro i (finita, o interrotta), che adesso è in
+# where. Pestone finale: stordisce per un attimo i nemici attorno a lei
+# (nessun danno, nessun segno).
+func _end_lure(i: int, where: Vector2) -> void:
+	_lure_left[i] = 0.0
+	var data: MonsterData = monsters[i]
+	lure_changed.emit(i, false, _lure_center[i], data.lure_radius, 0.0, 0.0, _lure_color(i))
+	var stomp: PassiveData = _passive_with(i, PassiveData.Effect.FINAL_STOMP)
+	if stomp == null:
+		return
+	var attack: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+	attack.leaves_mark = false
+	attack.stun_seconds = stomp.stun_seconds
+	attack.source = i
+	attack.vfx = stomp.vfx if stomp.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.SHOCKWAVE
+	attack.vfx_sheet = stomp.vfx_sheet
+	var radius: float = stomp.radius * _stat_multiplier(i, MonsterData.Stat.AREA)
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, where, where, radius, attack)
+
+
+# Il colore della Luce esca del mostro i: quello del suo elemento.
+func _lure_color(i: int) -> Color:
+	var element: TypeData = monsters[i].primary_type
+	return element.color if element != null else Color.WHITE
 
 
 # HOP_BESIDE: resta accanto al domatore, a guard_distance dalla parte in cui
@@ -1817,6 +1886,7 @@ func _refresh_technique(slot: int) -> void:
 	live.angle_degrees = _scaled_angle(base.angle_degrees, area)
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
+	live.kill_terror_radius = base.kill_terror_radius * area
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
@@ -1968,7 +2038,9 @@ func _start_behavior(i: int, place: bool) -> void:
 				_orbit_angle[i] = _offsets[i].angle()
 				var outer: float = _spiral_outer(Vector2.from_angle(_orbit_angle[i]), data.radius, inner)
 				_spiral_t[i] = clampf(inverse_lerp(inner, outer, _offsets[i].length()), 0.0, 1.0) if outer > inner else 0.0
-		MonsterData.Behavior.WALK_TO_HORDE:
+		MonsterData.Behavior.WALK_TO_HORDE, MonsterData.Behavior.LURE_LIGHT:
+			# LURE_LIGHT: la prima luce dopo lure_interval secondi di cammino.
+			_check_timer[i] = data.lure_interval
 			if place:
 				_offsets[i] = _clamp_to_field(Vector2(0.0, _around_radius + data.radius + 1.0), data.radius)
 		MonsterData.Behavior.HOP_BESIDE, MonsterData.Behavior.SIT_BESIDE:

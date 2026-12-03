@@ -163,3 +163,5 @@ evolution = NodePath("../EvolutionSystem")
 [connection signal="tilt_changed" from="CameraRig" to="HitEffects" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
+[connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]

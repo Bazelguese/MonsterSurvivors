@@ -10,7 +10,8 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## DAMAGE: danno nell'area (Frana, Eruzione).
 ## DAMAGE_AND_BURN: danno, poi l'area resta a terra e fa danno nel tempo
 ## (Colata: terreno ardente; Rovi).
-## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe).
+## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe,
+## Carica d'acciaio della tartaruga).
 ## DECOY: un'illusione attira i nemici (Inganno).
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
@@ -194,6 +195,12 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
+## Dominio minerale (tartaruga): quando un nemico muore per questa tecnica
+## (un suo colpo, anche dell'area che resta a terra, o il sanguinamento che ha
+## messo), i nemici entro kill_terror_radius da lui (segue l'Area) restano
+## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
+@export var kill_terror_radius: float = 0.0
+@export var kill_terror_seconds: float = 0.0
 
 @export_group("Stati sul nemico")
 ## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo

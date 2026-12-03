@@ -10,7 +10,8 @@ extends Node3D
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
 ## cristalli e le loro schegge, le foglie del Ventaglio di foglie e i fulmini
-## del Temporale.
+## del Temporale. Le morti (Dominio minerale, Linfa vitale, Semi) arrivano col
+## segnale enemies_defeated_by dell'orda.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -60,6 +61,12 @@ signal seed_planted(center: Vector2, radius: float, seconds: float)
 ## Temporale (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
 ## attorno al domatore (center, raggio radius); on_enemy = è caduto su un nemico.
 signal bolt_fell(point: Vector2, on_enemy: bool, center: Vector2, radius: float)
+## Dominio minerale: un nemico è morto per la tecnica in point, e i nemici
+## entro radius da lì sono stati terrorizzati per seconds secondi di gioco.
+signal kill_terror_spread(point: Vector2, radius: float, seconds: float, source: int)
+## Tagliola ampia: la tagliola scattata in center ha afferrato tutti i nemici
+## entro radius (non uno solo).
+signal trap_grabbed_wide(center: Vector2, radius: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -93,6 +100,9 @@ const LEAF_PUSH_OFFSET: float = 0.02
 ## cerchio non c'è nessuno cade sul punto.
 const BOLT_TRIES: int = 12
 const BOLT_SNAP: float = 2.0
+## Dominio minerale: quante ondate di terrore si fanno vedere al massimo per
+## volta (le altre terrorizzano lo stesso).
+const MAX_TERROR_SHOWN: int = 12
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -167,6 +177,12 @@ var _seeds_left: PackedFloat32Array = PackedFloat32Array()
 # cerchio attorno al domatore, raggio di un fulmine, colore, variante
 # d'aspetto, foglio della libreria].
 var _bolt_rains: Array = []
+# Carica e tagliola: tagliole che aspettano che lo scatto arrivi in fondo. Ogni
+# voce: [secondi di gioco all'arrivo, dove, mostro].
+var _charge_traps: Array = []
+# Le tecniche in campo della squadra e il mostro di ognuna (stesso ordine):
+# Carica e tagliola usa la Tagliola del suo mostro.
+var _live_techniques: Array[TechniqueData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -178,6 +194,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
+	_update_charge_traps(sim_delta)
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
 	_update_bolt_rains(sim_delta)
@@ -250,58 +267,20 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
 				if _monster_count > 1 and _burst_count == _monster_count:
 					damage_scale *= 1.0 + _class.burst_last_damage_bonus
-	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
-	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)
-	# Solo il colpo di lancio fa scattare le reazioni (le copie usate per il
-	# danno nel tempo non lo ereditano).
-	attack.can_react = true
-	attack.downed_multiplier = technique.downed_damage_multiplier
-	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
-	# portano a ogni scatto, perché le loro copie li ereditano).
-	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
-	attack.burn_seconds = technique.burn_seconds
-	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
-	attack.bleed_seconds = technique.bleed_seconds
-	attack.terror_seconds = technique.terror_seconds
-	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
-	attack.slow_fraction = technique.slow_fraction
-	attack.slow_seconds = technique.slow_seconds
-	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
-	if effect == PassiveData.Effect.DEEP_ROOTS:
-		attack.root_slowed_seconds = passive.seconds
-	# Fiamma purificatrice: la sua bruciatura non scade più.
-	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
-		attack.burn_seconds = INF
-	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
-	# Fame: ancora più danno ai corrotti.
-	if effect == PassiveData.Effect.HUNGER:
-		attack.corrupted_multiplier *= 1.0 + passive.bonus
-	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
-	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
-		attack.distance_bonus = passive.bonus
-		attack.distance_origin = origin
-		attack.distance_full = technique.attack_range
-	# Preda: ogni colpo sullo stesso nemico fa più del precedente (anche le tecniche).
-	if effect == PassiveData.Effect.PREY:
-		attack.prey_bonus = passive.bonus
-		attack.prey_count = passive.count
-	attack.leaves_mark = technique.leaves_mark
-	attack.can_react = technique.leaves_mark
-	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
-	attack.single_target = technique.single_target
-	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
-	if effect == PassiveData.Effect.WATER_MISTRESS:
-		attack.mark_seconds_multiplier = passive.multiplier
-	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
-	# delle trappole (le copie lo ereditano).
-	attack.source = monster
-	attack.technique = technique
+	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(shape, a, b, size, attack)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
+			# Carica e tagliola: dove finisce lo scatto, quando ci arriva, una
+			# tagliola della sua Tagliola (la squadra lo muove alla stessa velocità).
+			if effect == PassiveData.Effect.CHARGE_TRAP and technique.effect == TechniqueData.Effect.DASH:
+				var run: float = origin.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+				_charge_traps.append([run, b, monster])
+				if run <= 0.0:
+					_update_charge_traps(0.0)
 		TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
@@ -368,20 +347,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
-			# Il nemico preso resta inchiodato: fermo, e niente lo sposta.
-			attack.single_target = true
-			attack.stun_seconds = technique.stun_seconds
-			attack.pin_seconds = technique.stun_seconds
-			_traps.append([a, size, attack, technique.duration, technique, technique.type.color])
-			trap_placed.emit(a, size, technique.duration, technique.type.color)
-			# Oltre il massimo sparisce la più vecchia di questa tecnica.
-			var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
-			if technique.max_active > 0 and mine.size() > technique.max_active:
-				_traps.erase(mine[0])
-				trap_removed.emit(mine[0][0])
-			if horde == null:
-				push_warning("Trappola senza orda collegata al combattimento: non scatterà.")
-			traps_changed.emit(_traps.size())
+			_place_trap(a, size, technique, attack)
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			# Senza mira: cura il domatore e scotta chi gli sta attorno.
 			tamer_heal_requested.emit(technique.heal_fraction)
@@ -414,6 +380,60 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.SHIELD:
 			_shield_left = technique.duration
 			shield_changed.emit(true)
+
+
+# Il colpo di lancio della tecnica technique del mostro monster (passiva
+# attiva: passive, può essere vuota), con il danno per damage_scale (bonus di
+# raffica, classe e Voltaggio elevato). origin: da dove parte (Mira lontana).
+func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveData, damage_scale: float, origin: Vector2) -> AttackInfo:
+	var effect: PassiveData.Effect = passive.effect if passive != null else PassiveData.Effect.NONE
+	# Le tecniche possono mandare a terra chi è debole; gli attacchi base no.
+	var attack: AttackInfo = AttackInfo.new(technique.damage * damage_scale, technique.type, true)
+	# Solo il colpo di lancio fa scattare le reazioni (le copie usate per il
+	# danno nel tempo non lo ereditano).
+	attack.can_react = true
+	attack.downed_multiplier = technique.downed_damage_multiplier
+	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
+	# portano a ogni scatto, perché le loro copie li ereditano).
+	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
+	attack.burn_seconds = technique.burn_seconds
+	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
+	attack.bleed_seconds = technique.bleed_seconds
+	attack.terror_seconds = technique.terror_seconds
+	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
+	attack.slow_fraction = technique.slow_fraction
+	attack.slow_seconds = technique.slow_seconds
+	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
+	if effect == PassiveData.Effect.DEEP_ROOTS:
+		attack.root_slowed_seconds = passive.seconds
+	# Fiamma purificatrice: la sua bruciatura non scade più.
+	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
+		attack.burn_seconds = INF
+	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
+	# Fame: ancora più danno ai corrotti.
+	if effect == PassiveData.Effect.HUNGER:
+		attack.corrupted_multiplier *= 1.0 + passive.bonus
+	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
+	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
+		attack.distance_bonus = passive.bonus
+		attack.distance_origin = origin
+		attack.distance_full = technique.attack_range
+	# Preda: ogni colpo sullo stesso nemico fa più del precedente (anche le tecniche).
+	if effect == PassiveData.Effect.PREY:
+		attack.prey_bonus = passive.bonus
+		attack.prey_count = passive.count
+	attack.leaves_mark = technique.leaves_mark
+	attack.can_react = technique.leaves_mark
+	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
+	attack.single_target = technique.single_target
+	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
+	if effect == PassiveData.Effect.WATER_MISTRESS:
+		attack.mark_seconds_multiplier = passive.multiplier
+	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
+	# delle trappole (le copie lo ereditano).
+	attack.source = monster
+	attack.technique = technique
+	return attack
 
 
 ## Da collegare al segnale base_area_attack_fired della squadra: un attacco
@@ -452,8 +472,9 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 
 ## Da collegare al segnale techniques_ready della squadra (e a
 ## techniques_changed, quando l'evoluzione aggiunge una tecnica).
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
+	_live_techniques = techniques
 	var seen: Array[MonsterData] = []
 	for k: int in owners.size():
 		var owner_data: MonsterData = owners[k]
@@ -498,7 +519,14 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## reazioni né il danno nel tempo).
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	var heal: float = 0.0
+	var terror_shown: int = 0
 	for k: int in sources.size():
+		# Dominio minerale: chi muore per le punte (colpo o sanguinamento)
+		# terrorizza chi gli sta attorno.
+		var technique: TechniqueData = techniques[k]
+		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
+			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
+			terror_shown += 1
 		if causes[k] != Horde.KILL_HIT:
 			continue
 		var passive: PassiveData = _passive(sources[k])
@@ -512,6 +540,21 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 			_plant_seed(positions[k], sources[k], passive)
 	if heal > 0.0:
 		tamer_heal_requested.emit(heal)
+
+
+# Dominio minerale: un nemico è morto in point per la tecnica: i nemici entro
+# il suo raggio restano terrorizzati (un colpo senza danno né segno, del
+# mostro della tecnica). show: farlo vedere (onde dal punto).
+func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show: bool) -> void:
+	var fear: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+	fear.leaves_mark = false
+	fear.can_react = false
+	fear.terror_seconds = technique.kill_terror_seconds
+	fear.source = source
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, technique.kill_terror_radius, fear)
+	if show:
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, technique.kill_terror_radius, technique.type.color, TechniqueData.Vfx.WAVES, null)
+	kill_terror_spread.emit(point, technique.kill_terror_radius, technique.kill_terror_seconds, source)
 
 
 ## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
@@ -879,8 +922,52 @@ func _update_spheres(sim_delta: float) -> void:
 		spheres_changed.emit(_spheres.size())
 
 
+# Posa una trappola (tagliola) della tecnica technique in center, col colpo
+# attack: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
+# sposta) per il suo stordimento. Oltre il massimo della tecnica sparisce la
+# più vecchia.
+func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo) -> void:
+	attack.single_target = true
+	attack.stun_seconds = technique.stun_seconds
+	attack.pin_seconds = technique.stun_seconds
+	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color])
+	trap_placed.emit(center, radius, technique.duration, technique.type.color)
+	var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
+	if technique.max_active > 0 and mine.size() > technique.max_active:
+		_traps.erase(mine[0])
+		trap_removed.emit(mine[0][0])
+	if horde == null:
+		push_warning("Trappola senza orda collegata al combattimento: non scatterà.")
+	traps_changed.emit(_traps.size())
+
+
+# Carica e tagliola: quando lo scatto arriva in fondo, lì una tagliola della
+# Tagliola del mostro (i numeri di quella in campo, senza bonus di raffica né
+# di classe: non è un lancio). Senza la Tagliola non succede niente.
+func _update_charge_traps(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _charge_traps.size():
+		var pending: Array = _charge_traps[k]
+		pending[0] -= sim_delta
+		if pending[0] > 0.0:
+			k += 1
+			continue
+		_charge_traps.remove_at(k)
+		var monster: int = pending[2]
+		var trap: TechniqueData = null
+		for slot: int in mini(_live_techniques.size(), _owner_slots.size()):
+			if _owner_slots[slot] == monster and _live_techniques[slot].effect == TechniqueData.Effect.TRAP:
+				trap = _live_techniques[slot]
+				break
+		if trap == null:
+			continue
+		var attack: AttackInfo = _technique_attack(trap, monster, _passive(monster), 1.0, pending[1])
+		_place_trap(pending[1], trap.radius, trap, attack)
+
+
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
-# scatta su di lui (un nemico solo) e sparisce.
+# scatta su di lui (un nemico solo) e sparisce. Tagliola ampia: afferra tutti
+# quelli attorno.
 func _update_traps(sim_delta: float) -> void:
 	var before: int = _traps.size()
 	var k: int = 0
@@ -889,8 +976,17 @@ func _update_traps(sim_delta: float) -> void:
 		trap[3] -= sim_delta
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, trap[2])
-			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
+			var attack: AttackInfo = trap[2]
+			var wide: PassiveData = _passive(attack.source)
+			if wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
+				var reach: float = maxf(wide.radius, trap[1])
+				attack.single_target = false
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, trap[5], TechniqueData.Vfx.SPIKES, null)
+				trap_grabbed_wide.emit(trap[0], reach)
+			else:
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
 			_traps.remove_at(k)
 			trap_removed.emit(trap[0])
 			trap_sprung.emit(victim)

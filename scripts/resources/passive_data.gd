@@ -120,7 +120,19 @@ extends Resource
 ## STORM_EYE: Occhio della tempesta (lemure). Mentre dura il suo Temporale
 ## (tecnica BOLT_RAIN), gli altri mostri della squadra hanno +bonus di
 ## Velocità d'attacco.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE }
+## CHARGE_TRAP: Carica e tagliola (tartaruga). Dove finisce una sua tecnica
+## DASH (Carica d'acciaio), quando arriva, lascia una tagliola della sua
+## tecnica TRAP (Tagliola), con i suoi numeri; conta nel limite delle tagliole.
+## WIDE_TRAP: Tagliola ampia (tartaruga). Quando una sua tagliola scatta,
+## afferra tutti i nemici entro radius dal centro della tagliola (almeno il
+## raggio della tagliola), non uno solo: tutti prendono il colpo e restano
+## inchiodati.
+## PANIC: Panico (tartaruga). I nemici terrorizzati prendono +bonus di danno da
+## tutto (da tutta la squadra), finché sono terrorizzati.
+## FINAL_STOMP: Pestone finale (tartaruga). Quando la sua Luce esca (movimento
+## LURE_LIGHT) si spegne, stordisce per stun_seconds i nemici entro radius da
+## lei (segue l'Area). Niente danno.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

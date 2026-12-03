@@ -423,6 +423,8 @@ func _detail_of(technique: TechniqueData) -> String:
 		parts.append("sanguina")
 	if technique.terror_seconds > 0.0:
 		parts.append("terrore")
+	if technique.kill_terror_seconds > 0.0:
+		parts.append("chi muore terrorizza i vicini")
 	if technique.slow_fraction > 0.0:
 		parts.append("rallenta")
 	parts.append("ricarica %s s" % _number(technique.cooldown))

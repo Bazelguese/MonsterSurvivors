@@ -27,7 +27,11 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## più di hop_slack, lo raggiunge con un balzo solo ad arco (leap_speed,
 ## leap_height) e si risiede; fra un balzo e l'altro almeno hop_pause
 ## (lemure, stadio 3).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
+## LURE_LIGHT: come WALK_TO_HORDE, ma ogni lure_interval secondi di cammino si
+## ferma per lure_seconds e accende l'esca-luce: i nemici entro lure_radius da
+## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
+## lure_pull_speed (tartaruga, stadio 3: Luce esca).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
 ## Le 6 statistiche (DESIGN.md, "I mostri").
 enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
 ## I nomi delle statistiche e che cosa cambiano, nell'ordine di Stat (per le carte).
@@ -161,7 +165,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## SPIRAL: quanti giri attorno al domatore per andare dal bordo dell'Attorno
 ## al bordo esterno del Campo (e altrettanti per tornare).
 @export var spiral_turns: float = 0.0
-## WALK_TO_HORDE: a che distanza dal centro del gruppo di nemici si ferma.
+## WALK_TO_HORDE e LURE_LIGHT: a che distanza dal centro del gruppo di nemici si ferma.
 @export var walk_stop_distance: float = 0.0
 ## HOP_BESIDE: quanto dura un balzo e quanto la pausa fra un balzo e l'altro,
 ## in secondi di gioco. Durante il balzo va a move_speed. SIT_BESIDE usa solo
@@ -175,6 +179,13 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## movimento) e quanto in alto arriva a metà balzo (unità, solo da vedere).
 @export var leap_speed: float = 0.0
 @export var leap_height: float = 0.0
+## LURE_LIGHT: secondi di cammino fra una Luce esca e l'altra, quanto dura
+## (secondi di gioco), quanto lontano attira (unità) e a che velocità tira i
+## nemici verso di sé (unità al secondo).
+@export var lure_interval: float = 0.0
+@export var lure_seconds: float = 0.0
+@export var lure_radius: float = 0.0
+@export var lure_pull_speed: float = 0.0
 
 @export_group("Statistiche e stadi")
 ## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come

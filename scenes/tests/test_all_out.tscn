@@ -212,3 +212,5 @@ ghost = true
 [connection signal="monster_names_changed" from="Squad" to="AimPreview" method="on_monster_names_changed"]
 [connection signal="techniques_changed" from="Squad" to="AimPreview" method="on_techniques_ready"]
 [connection signal="technique_queue_changed" from="Squad" to="TimeSystem" method="on_technique_queue_changed"]
+[connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
+[connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]

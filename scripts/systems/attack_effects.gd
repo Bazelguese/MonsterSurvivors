@@ -305,6 +305,19 @@ func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, _pulse
 	_circle(Sheet.LURE, center, radius, color, seconds)
 
 
+## Da collegare al segnale lure_changed della squadra (Luce esca della
+## tartaruga): l'esca (anelli che vanno verso il centro) finché è accesa; si
+## spegne quando lei la spegne (il Pestone finale arriva come colpo ad area).
+func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float, _pull_speed: float, seconds: float, color: Color) -> void:
+	if active:
+		_circle(Sheet.LURE, center, radius, color, seconds)
+		return
+	for i: int in _active:
+		if _sheet[i] == Sheet.LURE and _follow[i] == 0 and _pos[i] == center:
+			_duration[i] = minf(_duration[i], _age[i])  # sparisce al prossimo frame
+			return
+
+
 ## Da collegare al segnale chain_struck dell'orda: un lampo per ogni salto
 ## del Lampo a catena.
 func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
