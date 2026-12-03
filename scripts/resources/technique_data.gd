@@ -47,7 +47,13 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## cristalli, sparsi su tutto il cerchio; ognuno colpisce il nemico più
 ## vicino al punto in cui cade, se ce n'è uno entro hit_radius (Pioggia di
 ## cristalli). Solo danno.
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN }
+## LEAF_FAN: si mira un cono; partono hits foglie, una per direzione, sparse
+## su tutta l'apertura. Ogni foglia vola fino alla gittata: il primo nemico
+## che incontra (centro entro hit_radius dalla sua strada) prende il danno
+## pieno ed è spinto indietro di knockback_distance; poi la foglia va oltre e
+## trapassa gli altri, ognuno con pierce_falloff volte il danno del
+## precedente, al massimo pierce_max (Ventaglio di foglie).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -142,10 +148,21 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
+## LEAF_FAN: quante foglie partono.
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
-## nemico per essere colpito, in unità (segue l'Area).
+## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
+## alla strada di una foglia deve passare il centro di un nemico.
 @export var hit_radius: float = 0.0
+## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
+## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,
+## prende il danno pieno.
+@export var pierce_falloff: float = 1.0
+## LEAF_FAN: quanti nemici al massimo trapassa una foglia dopo il primo.
+@export var pierce_max: int = 0
+## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
+## passive Linfa vitale e Semi, come chi muore sulla sua scia.
+@export var thorns: bool = false
 
 @export_group("Stati sul nemico")
 ## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
@@ -158,6 +175,11 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
 ## dal domatore e non attaccano (0 = no).
 @export var terror_seconds: float = 0.0
+## Rallenta i nemici colpiti (anche dall'area che resta a terra, a ogni
+## scatto): quota di velocità tolta (0.4 = il 40%) e per quanti secondi di
+## gioco (0 = no). Campo di rovi.
+@export var slow_fraction: float = 0.0
+@export var slow_seconds: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la

@@ -179,6 +179,7 @@ var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco d
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
 var _slow_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora rallentato
 var _slow_factor: PackedFloat32Array = PackedFloat32Array()  # quota di velocità che gli resta
+var _slow_source: PackedInt32Array = PackedInt32Array()  # chi l'ha rallentato per ultimo (Radici profonde)
 var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora stordito
 # Il segno: l'elemento dell'ultimo colpo preso (0 = nessuno, poi il numero
 # dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
@@ -362,6 +363,7 @@ func _ready() -> void:
 	_move_blend.resize(config.capacity)
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
+	_slow_source.resize(config.capacity)
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
@@ -544,6 +546,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_flash_left[i] = 0.0
 		_move_blend[i] = 0.0
 		_slow_left[i] = 0.0
+		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
 		_bleed_left[i] = 0.0
@@ -672,7 +675,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
-		_knock[best] = (away.normalized() if away.length_squared() > 0.0001 else Vector2.UP) * attack.knockback
+		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
@@ -719,6 +722,17 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
 		_knock[i] = Vector2.ZERO
 	return knocked
+
+
+# Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
+# Radici profonde: se il colpo ce l'ha e il nemico è rallentato da un colpo
+# dello stesso autore (i rovi della lumaca), resta invece inchiodato sul posto.
+func _push_away(i: int, away: Vector2, attack: AttackInfo) -> void:
+	if attack.root_slowed_seconds > 0.0 and _status[i] & STATUS_SLOW != 0 and _slow_source[i] == attack.source and attack.source >= 0:
+		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds)
+		_knock[i] = Vector2.ZERO
+		return
+	_knock[i] = away * attack.knockback
 
 
 # Toglie HP a un nemico e, se serve, lo manda a terra. Risponde true se il
@@ -822,6 +836,7 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		else:
 			_slow_factor[i] = factor
 			_slow_left[i] = slow_seconds
+		_slow_source[i] = _hit_source
 		updated |= STATUS_SLOW
 	if stun_seconds > 0.0:
 		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
@@ -973,7 +988,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
 			# Respinto lontano dall'origine dell'area (chi è nella tagliola no).
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
-			_knock[i] = away * attack.knockback
+			_push_away(i, away, attack)
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 	if knocked_down > 0:
@@ -1701,6 +1716,7 @@ func _remove_dead() -> void:
 		_move_blend[i] = _move_blend[last]
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
+		_slow_source[i] = _slow_source[last]
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]

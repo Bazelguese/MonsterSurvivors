@@ -12,7 +12,8 @@ extends Node3D
 ## Le tecniche, gli attacchi e le passive delle 8 linee usano gli stessi fogli:
 ## tagliola = scudo piccolo, sfera della Gemmazione = esca, pioggia del
 ## Diluvio = nebbia d'acqua nel cerchio, terra smossa = nebbia di polvere,
-## scia di rovi = fila di spuntoni.
+## scia di rovi = fila di spuntoni, Campo di rovi = spuntoni sparsi nel cerchio,
+## foglie del Ventaglio = getti.
 ## Gli effetti stanno in un pool creato all'avvio: gli attivi occupano i primi
 ## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
@@ -230,6 +231,8 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 			_circle(sheet, a.lerp(b, (k + 0.5) / count), radius, color, seconds, false, -0.04 * k)
 	elif sheet == Sheet.MIST:
 		_puffs(a, size, color, seconds)
+	elif sheet == Sheet.SPIKES and size > config.field_spike_radius * 1.5:
+		_spike_field(a, size, color, seconds)
 	else:
 		_circle(sheet, a, size, color, seconds)
 
@@ -326,6 +329,16 @@ func _puffs(center: Vector2, radius: float, color: Color, seconds: float) -> voi
 	for k: int in config.mist_puffs - 1:
 		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * radius * 0.6 * sqrt((k + 0.7) / config.mist_puffs)
 		_circle(Sheet.MIST, point, radius * 0.4, color, seconds, false, -0.05 * k)
+
+
+# Un cerchio grande pieno di rovi (Campo di rovi): spuntoni piccoli sparsi su
+# una spirale che copre tutto il cerchio, che spuntano un po' sfasati.
+func _spike_field(center: Vector2, radius: float, color: Color, seconds: float) -> void:
+	var small: float = config.field_spike_radius
+	var count: int = clampi(ceili(pow(radius / small, 2.0) * 0.5), 1, maxi(config.field_spike_max, 1))
+	for k: int in count:
+		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * (radius - small * 0.5) * sqrt((k + 0.5) / count)
+		_circle(Sheet.SPIKES, point, small, color, seconds, false, -0.03 * k)
 
 
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura

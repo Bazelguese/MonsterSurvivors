@@ -77,6 +77,10 @@ var prey_count: int = 0
 ## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
+## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
+## spingere via, se è rallentato da un colpo dello stesso autore (i suoi
+## rovi), resta invece inchiodato sul posto per tanti secondi di gioco. 0 = no.
+var root_slowed_seconds: float = 0.0
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
@@ -128,6 +132,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.prey_bonus = prey_bonus
 	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
+	copy.root_slowed_seconds = root_slowed_seconds
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
 	copy.technique = technique

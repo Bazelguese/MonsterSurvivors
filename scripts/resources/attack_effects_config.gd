@@ -57,6 +57,11 @@ extends Resource
 ## larghezza, e fra un ciuffo e l'altro ci sono tante unità.
 @export var strip_spike_scale: float = 1.0
 @export var strip_spike_spacing: float = 1.0
+## Un cerchio di spuntoni a terra più grande di field_spike_radius (Campo di
+## rovi) si riempie di tanti spuntoni piccoli, di questo raggio, sparsi su
+## tutto il cerchio; al massimo field_spike_max.
+@export var field_spike_radius: float = 1.0
+@export var field_spike_max: int = 1
 
 @export_group("Reazioni")
 ## Quanti scoppi di reazione al massimo per volta.

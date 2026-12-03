@@ -206,6 +206,7 @@ stat_card = ExtResource("62")
 [connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
 [connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]
 [connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
+[connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
 [connection signal="enemies_defeated_by" from="Horde" to="MonsterLevels" method="on_enemies_defeated_by"]
 [connection signal="techniques_ready" from="Squad" to="MonsterLevels" method="on_techniques_ready"]
 [connection signal="run_ended" from="RunSystem" to="MonsterLevels" method="on_run_ended"]

@@ -84,7 +84,20 @@ extends Resource
 ## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
 ## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
 ## entro radius con damage_fraction del danno del cristallo.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS }
+## DEEP_ROOTS: Radici profonde (lumaca). I nemici rallentati dai suoi colpi (i
+## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
+## inchiodati sul posto per seconds secondi.
+## GREEN_RUN: Corsa verde (lumaca). Le sue tecniche STAT_BOOST (Slancio)
+## durano multiplier volte tanto e, finché dura il potenziamento, la sua scia
+## è +area_bonus più larga.
+## LIFE_SAP: Linfa vitale (lumaca). Per ogni nemico che muore sui suoi rovi
+## (scia, Campo di rovi, cerchi di Semi) il domatore recupera heal_fraction
+## dei suoi HP massimi.
+## SEEDS: Semi (lumaca). Dove un nemico muore sui suoi rovi nasce un cerchio
+## di rovi di raggio radius che resta seconds secondi e punge chi ci sta
+## sopra ogni interval secondi con damage di danno; al massimo count cerchi
+## insieme.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

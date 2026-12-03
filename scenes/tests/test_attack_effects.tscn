@@ -28,6 +28,8 @@
 [ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="t19"]
 [ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="t20"]
 [ext_resource type="Resource" path="res://data/techniques/trivella.tres" id="t21"]
+[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="t22"]
+[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="t23"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="y0"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="y1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="y2"]
@@ -39,7 +41,7 @@
 
 [node name="TestAttackEffects" type="Node3D"]
 script = ExtResource("4")
-techniques = Array[ExtResource("5")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21")])
+techniques = Array[ExtResource("5")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23")])
 colors = Array[ExtResource("6")]([ExtResource("y0"), ExtResource("y1"), ExtResource("y2"), ExtResource("y3"), ExtResource("y4"), ExtResource("y5"), ExtResource("y6"), ExtResource("y7")])
 
 [node name="Arena" parent="." instance=ExtResource("1")]

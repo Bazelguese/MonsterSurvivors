@@ -107,6 +107,7 @@ tamer = NodePath("../Tamer")
 [connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
+[connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
 [connection signal="base_attack_fired" from="Squad" to="Projectiles" method="on_base_attack_fired"]
 [connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
 [connection signal="techniques_ready" from="Squad" to="CombatSystem" method="on_techniques_ready"]

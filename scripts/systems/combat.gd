@@ -9,7 +9,7 @@ extends Node3D
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
-## cristalli e le loro schegge.
+## cristalli e le loro schegge, e le foglie del Ventaglio di foglie.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -48,6 +48,11 @@ signal trap_placed(center: Vector2, radius: float, seconds: float, color: Color)
 ## La trappola posata in center non c'è più (scattata, scaduta o tolta perché
 ## ce n'erano troppe).
 signal trap_removed(center: Vector2)
+## Una foglia del Ventaglio di foglie è volata da start a end; hits: i nemici
+## che ha preso, in ordine (il primo è quello spinto, gli altri trapassati).
+signal leaf_flew(start: Vector2, end: Vector2, hits: PackedVector2Array)
+## Semi: è nato un cerchio di rovi dove un nemico è morto sui rovi della lumaca.
+signal seed_planted(center: Vector2, radius: float, seconds: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -68,6 +73,12 @@ const SHARD_LINE_WIDTH: float = 0.12
 ## Le schegge cercano i nemici vicini saltando chi è più vicino dell'ultimo
 ## trovato più tanto (unità), come fa la squadra per i nemici più vicini.
 const NEAREST_STEP: float = 0.001
+## Ventaglio di foglie: la strada di una foglia si guarda a passi lunghi
+## questa quota della sua larghezza (hit_radius), così nessun nemico le
+## sfugge. Il colpo che spinge il primo nemico parte da così poco dietro di
+## lui, lungo la foglia, perché la spinta vada nel verso della foglia.
+const LEAF_STEP_FRACTION: float = 0.75
+const LEAF_PUSH_OFFSET: float = 0.02
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -132,6 +143,11 @@ var _leaps: Array = []
 var _crystal_rains: Array = []
 # L'elemento di ogni mostro (uno per slot): colora gli scoppi della Punizione.
 var _monster_types: Array[TypeData] = []
+# I dati di ogni mostro (uno per slot): per sapere se il suo attacco base è
+# la scia di rovi (Linfa vitale, Semi).
+var _monster_data: Array[MonsterData] = []
+# Semi: i secondi che restano a ogni cerchio di rovi nato (per il massimo).
+var _seeds_left: PackedFloat32Array = PackedFloat32Array()
 
 
 func _process(delta: float) -> void:
@@ -142,6 +158,7 @@ func _process(delta: float) -> void:
 	_update_crystal_rains(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
+	_update_seeds(sim_delta)
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -221,6 +238,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
 	attack.bleed_seconds = technique.bleed_seconds
 	attack.terror_seconds = technique.terror_seconds
+	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
+	attack.slow_fraction = technique.slow_fraction
+	attack.slow_seconds = technique.slow_seconds
+	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
+	if effect == PassiveData.Effect.DEEP_ROOTS:
+		attack.root_slowed_seconds = passive.seconds
 	# Fiamma purificatrice: la sua bruciatura non scade più.
 	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
 		attack.burn_seconds = INF
@@ -288,6 +311,11 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			var shards: PassiveData = passive if effect == PassiveData.Effect.SHARDS else null
 			_crystal_rains.append([a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, shards, technique.type.color])
 			_update_crystal_rains(0.0)
+		TechniqueData.Effect.LEAF_FAN:
+			# Le foglie: ognuna spinge il primo nemico e trapassa gli altri.
+			attack.knockback = technique.knockback_distance
+			attack.single_target = true
+			_throw_leaves(a, b, size, technique, attack)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -399,7 +427,9 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		var monster: int = owner_slots[k]
 		if monster >= _monster_types.size():
 			_monster_types.resize(monster + 1)
+			_monster_data.resize(monster + 1)
 		_monster_types[monster] = owner_data.primary_type
+		_monster_data[monster] = owner_data
 	_monster_count = seen.size()
 
 
@@ -424,6 +454,29 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 			var element: TypeData = _monster_types[sources[k]] if sources[k] < _monster_types.size() else null
 			var color: Color = element.color if element != null else Color.ORANGE
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, TechniqueData.Vfx.BURST)
+
+
+## Da collegare al segnale enemies_defeated_by dell'orda. Per i nemici morti
+## sui rovi di un mostro (la sua scia, il Campo di rovi, i cerchi di Semi):
+## con Linfa vitale il domatore recupera una quota dei suoi HP massimi per
+## ognuno; con Semi lì nasce un cerchio di rovi. Contano solo i colpi (non le
+## reazioni né il danno nel tempo).
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	var heal: float = 0.0
+	for k: int in sources.size():
+		if causes[k] != Horde.KILL_HIT:
+			continue
+		var passive: PassiveData = _passive(sources[k])
+		if passive == null or not (passive.effect == PassiveData.Effect.LIFE_SAP or passive.effect == PassiveData.Effect.SEEDS):
+			continue
+		if not _on_thorns(sources[k], techniques[k]):
+			continue
+		if passive.effect == PassiveData.Effect.LIFE_SAP:
+			heal += passive.heal_fraction
+		else:
+			_plant_seed(positions[k], sources[k], passive)
+	if heal > 0.0:
+		tamer_heal_requested.emit(heal)
 
 
 ## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
@@ -508,6 +561,100 @@ func _add_fire_steps(from: Vector2, to: Vector2, passive: PassiveData, attack: A
 		return
 	var tick: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
 	_add_burn([from, to, passive.width, tick, seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# Se un colpo del mostro monster con la tecnica technique (vuota = attacco
+# base) è dei suoi rovi: il Campo di rovi, o la scia (il suo attacco base,
+# se è la scia; anche i cerchi di Semi, che non hanno tecnica).
+func _on_thorns(monster: int, technique: TechniqueData) -> bool:
+	if technique != null:
+		return technique.thorns
+	var data: MonsterData = _monster_data[monster] if monster >= 0 and monster < _monster_data.size() else null
+	return data != null and data.base_attack_kind == MonsterData.BaseAttack.TRAIL
+
+
+# Semi: un cerchio di rovi dove è morto il nemico, del mostro che ha la
+# passiva (le sue uccisioni lì sopra contano come sui suoi rovi). Al massimo
+# count cerchi insieme.
+func _plant_seed(center: Vector2, monster: int, passive: PassiveData) -> void:
+	if _seeds_left.size() >= passive.count:
+		return
+	var element: TypeData = _monster_types[monster] if monster < _monster_types.size() else null
+	var sting: AttackInfo = AttackInfo.new(passive.damage, element, false)
+	sting.source = monster
+	sting.vfx = TechniqueData.Vfx.SPIKES
+	var tick: float = passive.interval if passive.interval > 0.0 else BURN_TICK
+	_add_burn([center, center, passive.radius, sting, passive.seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], TechniqueData.Vfx.SPIKES)
+	_seeds_left.append(passive.seconds)
+	seed_planted.emit(center, passive.radius, passive.seconds)
+
+
+# I cerchi di Semi scadono col tempo di gioco (il danno lo fa la loro voce in _burns).
+func _update_seeds(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _seeds_left.size():
+		_seeds_left[k] -= sim_delta
+		if _seeds_left[k] <= 0.0:
+			_seeds_left.remove_at(k)
+		else:
+			k += 1
+
+
+# Ventaglio di foglie: hits foglie sparse su tutta l'apertura del cono (a =
+# punta, b = centro del bordo lontano, angle = apertura in gradi). Solo la
+# prima foglia porta il colpo di lancio (fa reagire); le altre una copia.
+func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo) -> void:
+	var reach: Vector2 = b - a
+	var length: float = reach.length()
+	if length <= 0.0001:
+		return
+	var count: int = maxi(technique.hits, 1)
+	var half: float = deg_to_rad(angle_degrees) * 0.5
+	var color: Color = technique.type.color
+	for k: int in count:
+		var turn: float = 0.0 if count == 1 else lerpf(-half, half, float(k) / (count - 1))
+		var direction: Vector2 = (reach / length).rotated(turn)
+		var leaf: AttackInfo = attack if k == 0 else attack.with_damage(attack.damage)
+		var hits: PackedVector2Array = _fly_leaf(a, direction, length, technique, leaf) if horde != null else PackedVector2Array()
+		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM)
+		leaf_flew.emit(a, a + direction * length, hits)
+
+
+# Una foglia da start verso direction per length unità: si guarda la sua
+# strada a passi, chiedendo all'orda i nemici vicini a ogni passo. Il primo
+# che incontra prende il colpo pieno e la spinta (all'indietro, nel verso
+# della foglia); i successivi, sempre meno danno e nessuna spinta. Risponde i
+# punti dei nemici presi, in ordine.
+func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: TechniqueData, first: AttackInfo) -> PackedVector2Array:
+	var hits: PackedVector2Array = PackedVector2Array()
+	var reach: float = technique.hit_radius
+	var step: float = maxf(reach * LEAF_STEP_FRACTION, 0.05)
+	var most: int = technique.pierce_max + 1
+	var damage: float = first.damage
+	var t: float = 0.0
+	while t <= length + step and hits.size() < most:
+		var point: Vector2 = start + direction * minf(t, length)
+		var skip: float = 0.0
+		while hits.size() < most:
+			var enemy: Vector2 = horde.nearest_enemy_position(point, reach, skip)
+			if not enemy.is_finite():
+				break
+			skip = point.distance_to(enemy) + NEAREST_STEP
+			var along: float = (enemy - start).dot(direction)
+			if hits.has(enemy) or along < 0.0 or along > length:
+				continue
+			if hits.is_empty():
+				var push_from: Vector2 = enemy - direction * LEAF_PUSH_OFFSET
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, first)
+			else:
+				damage *= technique.pierce_falloff
+				var piece: AttackInfo = first.with_damage(damage)
+				piece.knockback = 0.0
+				piece.root_slowed_seconds = 0.0
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, enemy, enemy, TRAP_GRAB_RADIUS, piece)
+			hits.append(enemy)
+		t += step
+	return hits
 
 
 # Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna.

@@ -1050,6 +1050,10 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 	if travelled < step:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
+	# Corsa verde: finché dura lo Slancio la scia è più larga.
+	var green_run: PassiveData = _passive_with(i, PassiveData.Effect.GREEN_RUN)
+	if green_run != null and _is_boosted(i):
+		width *= 1.0 + green_run.area_bonus
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
 	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
@@ -1349,14 +1353,19 @@ func _start_dash(monster: int, target: Vector2, speed: float) -> void:
 # secondi di gioco. Rilanciata mentre dura, riparte da capo (non si somma a sé
 # stessa). Passa da _stat_multiplier, quindi si somma a livelli ed evoluzione.
 func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
+	var seconds: float = technique.duration
+	# Corsa verde: lo Slancio dura di più.
+	var green_run: PassiveData = _passive_with(monster, PassiveData.Effect.GREEN_RUN)
+	if green_run != null:
+		seconds *= green_run.multiplier
 	var renewed: bool = false
 	for boost: Array in _boosts:
 		if boost[1] == slot:
 			boost[3] = technique.boost_multiplier
-			boost[4] = technique.duration
+			boost[4] = seconds
 			renewed = true
 	if not renewed:
-		_boosts.append([monster, slot, technique.boost_stat, technique.boost_multiplier, technique.duration])
+		_boosts.append([monster, slot, technique.boost_stat, technique.boost_multiplier, seconds])
 		if technique.boost_stat == MonsterData.Stat.ATTACK_SPEED:
 			# L'attesa per il prossimo attacco base si accorcia subito.
 			_attack_timer[monster] /= maxf(technique.boost_multiplier, 0.01)
@@ -1376,6 +1385,14 @@ func _update_boosts(sim_delta: float) -> void:
 		_boosts.remove_at(k)
 		_refresh_monster(boost[0])
 		boost_changed.emit(boost[0], boost[2], _boost_multiplier(boost[0], boost[2]))
+
+
+# Se il mostro ha adesso un potenziamento a tempo (Slancio, Frenesia d'ali).
+func _is_boosted(monster: int) -> bool:
+	for boost: Array in _boosts:
+		if boost[0] == monster:
+			return true
+	return false
 
 
 # Quanto vale in più adesso la statistica stat del mostro per i potenziamenti
