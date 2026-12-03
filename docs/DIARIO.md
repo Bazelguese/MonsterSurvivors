@@ -1513,3 +1513,9 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - A terra restano solo crepa e onde d'acqua, come deciso.
 - Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi frequenti: la ventata ora muove 5 pezzi in più per colpo.
 
+
+## 2026-12-03 — Piano degli élite approvato
+- Davide ha approvato il piano degli élite (passi E1-E6, voce "Piano: gli élite"), con queste decisioni:
+  - **Creatura:** l'élite è la creatura della linea dell'elemento dominante dell'ondata in quel momento, allo **stadio 3**, più grande, viola con occhi rossi (lo stadio 3 dell'orda è solo per élite e boss).
+  - **Attacchi telegrafati:** l'élite usa contro il domatore **le tecniche della sua linea** (per esempio il furetto il Balzo fiammante, la medusa il Gorgo), con l'area segnata a terra un attimo prima; diversi per ogni creatura.
+  - **Sconfitto, finché il patto non c'è:** resta a terra 8 s (lì arriverà il patto), poi sparisce; dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
