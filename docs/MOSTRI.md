@@ -247,9 +247,9 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 
 ---
 
-## 7. Metallo — Tartaruga alligatore cyborg: Ferruga, Elmuga, Fortezzuga (fatta)
+## 7. Metallo — Tartaruga alligatore cyborg: Ferruga, Elmuga, Fortezzuga (riscritta col metodo delle mosse, 2026-12-03)
 
-Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa macchina; sempre a terra a quattro zampe, cresce in peso e in metallo; stadio 1 tonda e piccola con un bullone, becco a uncino ed esca a verme sulla lingua; stadio 2 lunga e bassa, pinne d'acciaio alte, testa in un elmo con un solo occhio meccanico, coda lunga a segmenti; stadio 3 cupola enorme di punte, mascella a tagliola spalancata, esca-luce su un cavo, pistoni sulle zampe; luci bianche). La tartaruga alligatore vera attira i pesci muovendo l'esca sulla lingua a bocca aperta.
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa macchina; sempre a terra a quattro zampe, cresce in peso e in metallo; stadio 1 tonda e piccola con un bullone, becco a uncino ed esca a verme sulla lingua; stadio 2 lunga e bassa, pinne d'acciaio alte, testa in un elmo con un solo occhio meccanico, coda lunga a segmenti; stadio 3 cupola enorme di punte, mascella a tagliola spalancata, esca-luce su un cavo, pistoni sulle zampe; luci bianche). La tartaruga alligatore vera attira i pesci muovendo l'esca sulla lingua a bocca aperta. Metodo delle mosse: `MOSSE.md`.
 
 | Voce | Deciso |
 | --- | --- |
@@ -258,19 +258,23 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Ruolo e zona | **Campo.** L'esca e il morso: attira i nemici verso di sé con l'esca, togliendoli dal domatore, e li morde con la tagliola, con colpi lenti ma enormi (Davide, 2026-12-02) |
 | Movimento | **Stadi 1 e 2:** cammina lentamente verso l'orda, senza attirare nessuno: negli stadi 1 e 2 l'esca arriva dalle tecniche. **Stadio 3, Luce esca:** cammina come prima, ma ogni tanto si ferma per X secondi e con l'esca-luce **attira davvero** i nemici vicini verso di sé; lo fa da sola, non è una tecnica (numeri segnaposto; Davide, 2026-12-02) |
 | Attacco base | **Morso ad arco**: morde davanti a sé in un cono ampio ma corto, prendendo più nemici insieme (Davide, 2026-12-02). Nel codice: il cono della vecchia Salamandra, più largo e più corto |
-| Tecnica 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): lascia a terra una tagliola, che resta X secondi se nessuno la calpesta; il primo nemico che la calpesta resta immobilizzato per X secondi e prende danno nel tempo, come un sanguinamento (numeri segnaposto; Davide, 2026-12-02). Si mira un punto vicino a lei e la tagliola viene lanciata lì. Al massimo 3 tagliole a terra insieme (il limite può cambiare, per esempio con le carte). Serve codice nuovo: trappole a terra e danno nel tempo addosso al nemico (lo stesso che serve per la bruciatura del furetto). Il nemico preso resta **inchiodato** (Davide, 2026-12-03): finché la tagliola lo tiene non si muove, e niente lo sposta, né la folla degli altri nemici né le altre spinte dell'orda (il gorgo); nemmeno le spinte delle tecniche dei mostri (per esempio la Frustata di coda). Sono gli altri nemici a girargli attorno |
-| Tecnica 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, danno doppio ai nemici a terra. Nel codice: il danno doppio dell'Eruzione |
-| Tecnica 3 (stadio 2) | **Carica d'acciaio** (Metallo, dalle pinne d'acciaio): si mira una direzione; si lancia in avanti con le pinne abbassate e travolge chi incontra. Nel codice: lo scatto di Scatto di volpe |
-| Tecnica 4 (stadio 3) | **Dominio minerale** (Metallo, dalla cupola di punte): la zona attorno a lei si riempie di punte di metallo che si alzano dal terreno e feriscono tutti i nemici, con sanguinamento; se un nemico muore, quelli vicini diventano **terrorizzati** e scappano sia dall'esca-luce sia dal domatore (Davide, 2026-12-02). Si terrorizzano i nemici vicini a un nemico ucciso dalle punte. Un nemico terrorizzato per X secondi scappa e basta: non attacca (X segnaposto). Serve codice nuovo: lo stato "terrorizzato" |
+| Meccanica | **L'esca** (Davide, 2026-12-03): attira i nemici verso di lei, lontano dal domatore; i nemici attirati sono **all'amo** (per qualche secondo; segnaposto). L'esca vera arriva **solo allo stadio 3**, con la Luce esca del movimento; agli stadi 1 e 2 un nemico è all'amo solo se l'ha presa una tagliola |
+| Stato | Le sue **tecniche** lasciano l'**armatura rotta**, lo stato del Metallo (`DESIGN.md`, Stati): il nemico prende più danno da tutti per qualche secondo. Il sanguinamento è stato tolto |
+| Firma 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): si mira un punto vicino a lei e una tagliola viene lanciata lì; resta X secondi se nessuno la calpesta. Il primo nemico che la calpesta resta inchiodato finché la tagliola lo tiene, prende l'armatura rotta ed è **all'amo**; scatta più forte su chi era già all'amo. Al massimo 3 tagliole a terra (numeri segnaposto) |
+| Firma 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, con **danno enorme sui nemici all'amo** (al posto del danno doppio sui nemici a terra; 2026-12-03) |
+| Parti del corpo | Morso (becco a uncino, poi la mascella a tagliola); corpo e guscio (guscio rivettato, poi la cupola di punte); zampe (coi pistoni allo stadio 3) |
+| Mosse che può imparare | Dal **catalogo del Metallo** (gesti del Metallo adatti a esca e morso): scatto (la **Carica d'acciaio** di prima, come mossa del corpo o del Metallo), trappola, barriera, protezione del domatore, colpo singolo forte, linea lunga (il **Dominio minerale** di prima va al catalogo del Metallo). Dal **catalogo del corpo**: morso, corpo e guscio. Quali mosse precise e quando: **da decidere coi cataloghi**, alla fine delle schede |
 | Passiva stadio 1 | **Più tagliole**: può tenere 5 tagliole a terra invece di 3 |
 | Passiva stadio 1 | **Guscio a punte**: i nemici che la toccano prendono danno |
-| Passiva stadio 2 | **Carica e tagliola**: dove finisce la Carica d'acciaio lascia una tagliola a terra, che conta nel limite |
+| Passiva stadio 2 | **Esca nelle tagliole** (al posto di Carica e tagliola, che usava la Carica d'acciaio, ora di catalogo; Davide, 2026-12-03): ogni tagliola a terra attira un poco i nemici vicini, come una piccola esca |
 | Passiva stadio 2 | **Tagliola ampia** (nome provvisorio): quando una tagliola scatta, afferra tutti i nemici in una zona attorno a sé, non uno solo (Davide, 2026-12-02; grandezza della zona segnaposto) |
-| Passiva stadio 3 | **Panico**: i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
+| Passiva stadio 3 | **Panico** (tenuta il 2026-12-03: il terrore può arrivare da qualunque mossa di controllo): i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
 | Passiva stadio 3 | **Pestone finale**: quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo tutti i nemici attorno a sé |
 | Statistiche (scala 1-5, 3 = media) | Potenza 5 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 1 · Velocità di movimento 1 |
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+*Nel gioco la tartaruga ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
 
 ---
 

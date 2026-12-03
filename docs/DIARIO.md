@@ -1455,3 +1455,4 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Poi: riscritta la scheda della lumaca (i rovi che crescono; il Ventaglio fa crescere i rovi, la Srotolata li strappa e colpisce più forte; Corsa verde diventa Fiori di spine; Spine velenose e Radici profonde adattate alle regole nuove).
 - Poi: riscritta la scheda del colibrì (il battito; Frenesia d'ali lo porta al massimo, Colpo al cuore lo spende; Occhio del ciclone diventa Turbine).
 - Poi: riscritta la scheda del lemure (firme Scarica e Parafulmine sulla batteria; Occhio della tempesta legata alla batteria piena; il Temporale di catalogo cambierà nome).
+- Poi: riscritta la scheda della tartaruga (l'esca solo dallo stadio 3, prima all'amo solo con le tagliole; Tagliola con armatura rotta al posto del sanguinamento; Azzannata enorme sui nemici all'amo; Carica e tagliola diventa Esca nelle tagliole; Panico resta).
