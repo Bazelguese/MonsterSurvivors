@@ -1,19 +1,19 @@
 class_name FocusCutIn
 extends CanvasLayer
-## I cut-in alla chiusura del Focus, in stile Persona: per ogni tecnica in
-## coda, una dopo l'altra, una fascia diagonale nel colore dell'elemento
-## attraversa lo schermo, con il mostro in grande e il nome della tecnica.
+## I cut-in alla chiusura del Focus: ritmo alla Persona, veste alla Octopath.
+## Per ogni tecnica in coda, una dopo l'altra, si apre una fascia scura con
+## fili dorati, il mostro in grande tra raggi di luce e il nome della tecnica.
 ## Il gioco intanto è fermo (lo decide il sistema Tempo, che dice quando
 ## cominciano e quando finiscono). Gira a tempo reale. Solo disegno.
 ## Tempi e misure in data/config/focus_cut_in.tres.
 
-## Quante strisce di velocità passano sulla fascia.
-const SPEED_LINES: int = 14
-## Il nero dietro la fascia sporge di tanto (pixel), il bianco del bordo è spesso tanto.
-const SHADOW_OFFSET: float = 26.0
-const EDGE_WIDTH: float = 7.0
-## Inclinazione delle scritte (spostamento orizzontale per pixel di altezza).
-const TEXT_SKEW: float = -0.22
+## Quanti raggi di luce dietro il mostro e quante scintille sulla fascia.
+const RAYS: int = 14
+const SPARKS: int = 26
+## Quanto sfuma la fascia sopra e sotto, in pixel.
+const FADE_HEIGHT: float = 40.0
+## Il colore della fascia.
+const BAND_COLOR: Color = Color(0.06, 0.08, 0.15)
 
 @export var config: FocusCutInConfig
 
@@ -86,78 +86,107 @@ func _draw_cut_ins() -> void:
 	_draw_one(view, _techniques[slot], _owners[slot], stage, local, index)
 
 
-# Un cut-in, a "t" secondi dal suo inizio.
+# Un cut-in, a "t" secondi dal suo inizio. Ritmo alla Persona, veste alla
+# Octopath (chiesto da Davide il 2026-12-03): la fascia scura si apre come un
+# sipario, dietro il mostro si accendono raggi di luce, scintille passano sulla
+# fascia, il nome compare tra due fili dorati.
 func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, stage: int, t: float, index: int) -> void:
 	var slide: float = config.slide_seconds
 	var enter: float = _ease_out(clampf(t / slide, 0.0, 1.0))
 	var leave: float = clampf((t - (config.seconds_each - slide)) / slide, 0.0, 1.0)
-	leave = leave * leave
-	# A cut-in pari la fascia entra da sinistra, a cut-in dispari da destra.
+	var shown: float = enter * (1.0 - leave)
+	# A cut-in pari il mostro sta a sinistra, a cut-in dispari a destra.
 	var side: float = -1.0 if index % 2 == 0 else 1.0
-	var shift: float = (1.0 - enter) * side * view.x + leave * -side * view.x
 	var color: Color = technique.type.color
-	var center: Vector2 = view * 0.5 + Vector2(shift, 0.0)
-	var angle: float = deg_to_rad(config.band_angle_degrees)
-	var half: float = config.band_height * 0.5
-	var length: float = view.length() * 1.5
-	# Ombra nera, fascia, bordi bianchi.
-	_canvas.draw_set_transform(center + Vector2(0.0, SHADOW_OFFSET), angle, Vector2.ONE)
-	_canvas.draw_rect(Rect2(-length * 0.5, -half, length, config.band_height), Color(0.02, 0.02, 0.04, 0.95))
-	_canvas.draw_set_transform(center, angle, Vector2.ONE)
-	_canvas.draw_rect(Rect2(-length * 0.5, -half, length, config.band_height), color.darkened(0.15))
-	_canvas.draw_rect(Rect2(-length * 0.5, -half - EDGE_WIDTH, length, EDGE_WIDTH), Color.WHITE)
-	_canvas.draw_rect(Rect2(-length * 0.5, half, length, EDGE_WIDTH), Color.WHITE)
-	# Strisce di velocità che scorrono sulla fascia.
-	for k: int in SPEED_LINES:
-		var row: float = -half + config.band_height * (k + 0.5) / SPEED_LINES
-		var run: float = fposmod(_time * 2600.0 * (1.0 + 0.37 * (k % 3)) + k * 397.0, length) - length * 0.5
-		var streak: float = 120.0 + 90.0 * (k % 4)
-		_canvas.draw_rect(Rect2(run * -side, row, streak, 3.0), Color(1.0, 1.0, 1.0, 0.22))
+	var light: Color = color.lerp(Color.WHITE, 0.55)
+	var middle: float = view.y * 0.5
+	var half: float = config.band_height * 0.5 * enter
+	_canvas.draw_set_transform(view * 0.5, deg_to_rad(config.band_angle_degrees), Vector2.ONE)
+	var left: float = -view.x
+	var right: float = view.x
+	# La fascia: blu notte, un po' più chiara al centro, sfuma sopra e sotto.
+	var edge: Color = Color(BAND_COLOR, 0.95 * (1.0 - leave))
+	var core: Color = Color(BAND_COLOR.lightened(0.12), 0.95 * (1.0 - leave))
+	_band(left, right, -half, 0.0, edge, core)
+	_band(left, right, 0.0, half, core, edge)
+	_band(left, right, -half - FADE_HEIGHT, -half, Color(BAND_COLOR, 0.0), edge)
+	_band(left, right, half, half + FADE_HEIGHT, edge, Color(BAND_COLOR, 0.0))
+	# Un velo del colore dell'elemento dal lato del mostro verso il centro.
+	var veil: PackedVector2Array = PackedVector2Array([Vector2(side * view.x, -half), Vector2(0.0, -half), Vector2(0.0, half), Vector2(side * view.x, half)])
+	_canvas.draw_polygon(veil, PackedColorArray([Color(color, 0.6 * shown), Color(color, 0.0), Color(color, 0.0), Color(color, 0.6 * shown)]))
+	# Fili dorati sopra e sotto.
+	OrnateUi.rule(_canvas, Vector2(0.0, -half), view.x * 0.48, Color(OrnateUi.GOLD, shown))
+	OrnateUi.rule(_canvas, Vector2(0.0, half), view.x * 0.48, Color(OrnateUi.GOLD, shown))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# Il mostro in grande, dal lato da cui entra la fascia, che arriva un
-	# attimo dopo e sborda sopra la fascia.
-	var portrait_enter: float = _ease_out(clampf((t - slide * 0.4) / slide, 0.0, 1.0))
-	var portrait_x: float = view.x * (0.5 + 0.27 * side) + (1.0 - portrait_enter) * side * view.x * 0.5 + shift
-	_draw_portrait(owner, stage, Vector2(portrait_x, view.y * 0.5 + config.band_height * 0.45), side)
-	# Le scritte, inclinate, dal lato opposto.
+	# Raggi di luce che girano piano dietro il mostro.
+	var portrait_enter: float = _ease_out(clampf((t - slide * 0.3) / slide, 0.0, 1.0))
+	var portrait_x: float = view.x * (0.5 + 0.26 * side) + (1.0 - portrait_enter) * side * 140.0
+	var heart: Vector2 = Vector2(portrait_x, middle - config.portrait_height * 0.1)
+	for k: int in RAYS:
+		var angle: float = TAU * k / RAYS + _time * 0.35 * -side
+		var long: float = config.portrait_height * (0.9 if k % 2 == 0 else 0.6)
+		var spread: float = 0.05 if k % 2 == 0 else 0.03
+		var tip_a: Vector2 = heart + Vector2.from_angle(angle - spread) * long
+		var tip_b: Vector2 = heart + Vector2.from_angle(angle + spread) * long
+		_canvas.draw_polygon(PackedVector2Array([heart, tip_a, tip_b]), PackedColorArray([Color(light, 0.32 * shown), Color(light, 0.0), Color(light, 0.0)]))
+	OrnateUi.halo(_canvas, heart, config.portrait_height * 0.45, Color(light, 0.9 * shown))
+	_draw_portrait(owner, stage, Vector2(portrait_x, middle + config.band_height * 0.42), side, color, portrait_enter * (1.0 - leave))
+	# Scintille che passano sulla fascia.
+	for k: int in SPARKS:
+		var phase: float = float(k) * 12.9898
+		var run: float = fposmod(_time * (90.0 + fmod(phase, 70.0)) + fmod(phase * 37.0, view.x), view.x)
+		var x: float = run if side > 0.0 else view.x - run
+		var y: float = middle + (fmod(phase * 7.3, 2.0) - 1.0) * half * 0.9
+		var twinkle: float = 0.5 + 0.5 * sin(_time * 8.0 + phase)
+		var spark: Color = Color(OrnateUi.GOLD.lerp(Color.WHITE, 0.4), twinkle * shown)
+		_canvas.draw_circle(Vector2(x, y), 6.0, Color(spark, spark.a * 0.2))
+		_canvas.draw_circle(Vector2(x, y), 1.8, spark)
+	# Le scritte, dal lato opposto: compaiono salendo un poco.
 	var font: Font = ThemeDB.fallback_font
-	var text_x: float = view.x * (0.5 - 0.06 * side) + shift - (1.0 - portrait_enter) * side * 300.0
-	var align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_RIGHT if side > 0.0 else HORIZONTAL_ALIGNMENT_LEFT
-	var box: float = view.x * 0.55
-	var left: float = text_x - box if side > 0.0 else text_x
-	_skewed_text(font, Vector2(left, view.y * 0.5 - 18.0), box, align, technique.display_name, config.title_size, Color.WHITE, 12)
-	var subtitle: String = "%s  ·  %s" % [owner.name_at(stage).to_upper(), technique.type.display_name.to_upper()]
-	_skewed_text(font, Vector2(left, view.y * 0.5 + 44.0), box, align, subtitle, int(config.title_size * 0.42), Color(0.05, 0.05, 0.08), 0)
+	var text_alpha: float = clampf((t - slide * 0.5) / slide, 0.0, 1.0) * (1.0 - leave)
+	var rise: float = (1.0 - text_alpha) * 14.0
+	var box: float = view.x * 0.5
+	var text_center: float = view.x * (0.5 - 0.2 * side)
+	var x_left: float = text_center - box * 0.5
+	var title_size: int = OrnateUi.fit_size(font, technique.display_name, config.title_size, box)
+	OrnateUi.text(_canvas, font, Vector2(x_left, middle - 8.0 + rise), technique.display_name, HORIZONTAL_ALIGNMENT_CENTER, box, title_size, Color(OrnateUi.TEXT, text_alpha))
+	OrnateUi.rule(_canvas, Vector2(text_center, middle + 18.0 + rise), box * 0.36, Color(OrnateUi.GOLD, text_alpha))
+	var subtitle: String = "%s  ·  %s" % [owner.name_at(stage), technique.type.display_name]
+	OrnateUi.text(_canvas, font, Vector2(x_left, middle + 58.0 + rise), subtitle, HORIZONTAL_ALIGNMENT_CENTER, box, int(config.title_size * 0.36), Color(OrnateUi.GOLD, text_alpha))
+
+
+# Un rettangolo da left a right e da top a bottom (coordinate della fascia),
+# con un colore in alto e uno in basso.
+func _band(left: float, right: float, top: float, bottom: float, top_color: Color, bottom_color: Color = Color(0, 0, 0, -1)) -> void:
+	var low: Color = top_color if bottom_color.a < 0.0 else bottom_color
+	_canvas.draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(right, top), Vector2(right, bottom), Vector2(left, bottom)]),
+			PackedColorArray([top_color, top_color, low, low]))
 
 
 # Lo sprite del mostro, alto quanto il ritratto, con i piedi in "feet",
-# girato verso il centro dello schermo. Senza sprite: un cerchio del suo colore.
-func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float) -> void:
+# girato verso il centro dello schermo, con un alone del colore
+# dell'elemento. Senza sprite: un cerchio del suo colore.
+func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float, color: Color, alpha: float) -> void:
 	var tall: float = config.portrait_height
 	var texture: Texture2D = owner.sprite_at(stage)
 	if texture == null:
-		_canvas.draw_circle(feet - Vector2(0.0, tall * 0.4), tall * 0.35, owner.primary_type.color)
+		_canvas.draw_circle(feet - Vector2(0.0, tall * 0.4), tall * 0.35, Color(owner.primary_type.color, alpha))
 		return
 	var faces_right: bool = owner.sprite_faces_right
 	if not owner.stages.is_empty():
 		faces_right = owner.stages[clampi(stage, 0, owner.stages.size() - 1)].sprite_faces_right
 	var wide: float = tall * texture.get_width() / texture.get_height()
-	# Guarda verso il centro: chi entra da sinistra guarda a destra.
+	# Guarda verso il centro: chi sta a sinistra guarda a destra.
 	var look_right: bool = side < 0.0
 	var flip: float = 1.0 if look_right == faces_right else -1.0
 	_canvas.draw_set_transform(feet, 0.0, Vector2(flip, 1.0))
 	var rect: Rect2 = Rect2(-wide * 0.5, -tall, wide, tall)
-	# Sagoma nera dietro, spostata: lo stacca dalla fascia.
-	_canvas.draw_texture_rect(texture, Rect2(rect.position + Vector2(14.0 * flip, 10.0), rect.size), false, Color(0.0, 0.0, 0.0, 0.85))
-	_canvas.draw_texture_rect(texture, rect, false)
-	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
-func _skewed_text(font: Font, at: Vector2, width: float, align: HorizontalAlignment, text: String, size: int, color: Color, outline: int) -> void:
-	_canvas.draw_set_transform_matrix(Transform2D(Vector2(1.0, 0.0), Vector2(TEXT_SKEW, 1.0), at))
-	if outline > 0:
-		_canvas.draw_string_outline(font, Vector2.ZERO, text, align, width, size, outline, Color.BLACK)
-	_canvas.draw_string(font, Vector2.ZERO, text, align, width, size, color)
+	# Alone: la sagoma più grande, del colore dell'elemento, trasparente.
+	for k: int in 3:
+		var grow: float = 1.0 + 0.025 * (k + 1)
+		var halo_rect: Rect2 = Rect2(-wide * 0.5 * grow, -tall * grow, wide * grow, tall * grow)
+		_canvas.draw_texture_rect(texture, halo_rect, false, Color(color.lerp(Color.WHITE, 0.5), 0.22 * alpha))
+	_canvas.draw_texture_rect(texture, rect, false, Color(1.0, 1.0, 1.0, alpha))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

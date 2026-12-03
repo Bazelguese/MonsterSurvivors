@@ -20,6 +20,7 @@
 [ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="33"]
 [ext_resource type="PackedScene" path="res://scenes/evolution_system.tscn" id="45"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 
 [sub_resource type="Resource" id="test_enemy"]
 script = ExtResource("22")
@@ -102,6 +103,8 @@ effects = NodePath("../AttackEffects")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
 [connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
@@ -183,3 +186,4 @@ effects = NodePath("../AttackEffects")
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
 [connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
 [connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]

@@ -738,13 +738,24 @@ func _test_panic(p: PassiveData, with: bool) -> void:
 	_kill_all()
 	await _wait(0.2)
 	horde.spawn(40, PLAIN_KIND)
-	await _wait_crowd_around(_tamer_pos, 6.0, 3)
+	# Due nemici vicini al domatore, distanti fra loro almeno 1,5.
+	var scared: Vector2 = Vector2(INF, INF)
+	var calm: Vector2 = Vector2(INF, INF)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		scared = horde.nearest_enemy_position(_tamer_pos, 6.0)
+		calm = horde.nearest_enemy_position(scared, 8.0, 1.5) if scared.is_finite() else Vector2(INF, INF)
+		if scared.is_finite() and calm.is_finite():
+			break
+		await _wait(0.1)
+		waited += 0.1
 	_spawning = true
 	_freeze()
-	await _wait(0.05)
-	var scared: Vector2 = horde.nearest_enemy_position(_tamer_pos, 6.0)
-	var calm: Vector2 = horde.nearest_enemy_position(scared, 6.0, 1.5) if scared.is_finite() else Vector2(INF, INF)
-	if not scared.is_finite() or not calm.is_finite():
+	# Fermi: si riprendono i due punti (la folla li può aver spostati di poco).
+	if scared.is_finite() and calm.is_finite():
+		scared = horde.nearest_enemy_position(scared, 1.0)
+		calm = horde.nearest_enemy_position(calm, 1.0)
+	if not scared.is_finite() or not calm.is_finite() or scared.distance_to(calm) < 1.0:
 		_check(group, "ci sono due nemici", false, "")
 		return
 	var frame: int = Engine.get_process_frames()

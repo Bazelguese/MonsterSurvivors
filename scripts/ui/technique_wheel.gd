@@ -483,8 +483,8 @@ func _draw_wheel() -> void:
 			var status: Array = _monster_status(k)
 			available = status[1]
 			highlighted = k == _current
-			var text_color: Color = Color.WHITE if available else Color(1.0, 1.0, 1.0, 0.55)
-			lines = [["[%d]" % (k + 1), 20, Color(text_color, text_color.a * 0.75)],
+			var text_color: Color = OrnateUi.TEXT if available else Color(OrnateUi.TEXT, 0.55)
+			lines = [["[%d]" % (k + 1), 20, Color(OrnateUi.GOLD, text_color.a)],
 					[_name_of_monster(k), 28, text_color],
 					[status[0], 18, Color(0.6, 1.0, 0.6) if available else (Color(0.6, 0.9, 1.0) if _monster_is_queued(k) else Color(1.0, 0.75, 0.4))]]
 			if k < _battery.size() and _battery[k].y > 0:
@@ -496,27 +496,42 @@ func _draw_wheel() -> void:
 			color = technique.type.color
 			available = _is_available(slot)
 			highlighted = k == _hovered and available
-			var text_color: Color = Color.WHITE if available else Color(1.0, 1.0, 1.0, 0.45)
-			lines = [[technique.type.display_name, 16, Color(text_color, text_color.a * 0.7)],
+			var text_color: Color = OrnateUi.TEXT if available else Color(OrnateUi.TEXT, 0.45)
+			lines = [[technique.type.display_name, 16, Color(OrnateUi.GOLD, text_color.a)],
 					[technique.display_name, 24, text_color],
 					[_technique_status(slot), 18, Color(0.6, 1.0, 0.6) if available else (Color(0.6, 0.9, 1.0) if _queue.has(slot) else Color(1.0, 0.75, 0.4))]]
-		# Spicchio.
+		# Spicchio blu notte (veste Octopath, 2026-12-03); quello in evidenza si
+		# accende del colore dell'elemento, più forte verso l'esterno. Sui mostri
+		# si mette in evidenza anche uno che non ha niente da lanciare (si possono
+		# vedere le sue tecniche), ma più tenue.
 		var points: PackedVector2Array = PackedVector2Array()
+		var colors: PackedColorArray = PackedColorArray()
+		var inner: Color = OrnateUi.PANEL
+		var outer: Color = OrnateUi.PANEL
+		if highlighted:
+			var strength: float = 1.0 if available else 0.5
+			inner = Color(color.darkened(0.55), 0.85)
+			outer = Color(color.lerp(Color.WHITE, 0.1), 0.75 * strength)
+		elif not available:
+			inner = Color(0.08, 0.08, 0.1, 0.8)
+			outer = inner
 		for step: int in ARC_STEPS + 1:
 			points.append(_polar(lerpf(start, end, float(step) / ARC_STEPS), OUTER_RADIUS))
+			colors.append(outer)
 		for step: int in ARC_STEPS + 1:
 			points.append(_polar(lerpf(end, start, float(step) / ARC_STEPS), INNER_RADIUS))
-		var fill: Color = Color(0.0, 0.0, 0.0, 0.6)
-		# Sui mostri si mette in evidenza anche uno che non ha niente da
-		# lanciare (si possono vedere le sue tecniche), ma più tenue.
+			colors.append(inner)
+		_canvas.draw_polygon(points, colors)
+		# Filo dorato sui due archi; quello in evidenza ha anche un alone fuori.
+		var gold: Color = OrnateUi.GOLD if available else Color(OrnateUi.GOLD_DIM, 0.4)
 		if highlighted:
-			fill = Color(color, 0.55 if available else 0.3)
-		elif not available:
-			fill = Color(0.12, 0.12, 0.12, 0.75)
-		_canvas.draw_colored_polygon(points, fill)
-		# Bordo esterno del colore dell'elemento.
-		var edge: Color = color if available else Color(color, 0.3)
-		_canvas.draw_arc(_center(), OUTER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, edge, 9.0 if highlighted else 5.0, true)
+			for glow: int in 3:
+				_canvas.draw_arc(_center(), OUTER_RADIUS + 4.0 + glow * 4.0, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(color.lerp(Color.WHITE, 0.4), 0.28 - glow * 0.08), 4.0, true)
+		_canvas.draw_arc(_center(), OUTER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, gold, 2.0, true)
+		_canvas.draw_arc(_center(), OUTER_RADIUS - 6.0, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(gold, gold.a * 0.5), 1.0, true)
+		_canvas.draw_arc(_center(), INNER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(gold, gold.a * 0.7), 1.5, true)
+		# Un rombo del colore dell'elemento in cima allo spicchio.
+		OrnateUi.diamond(_canvas, _polar((start + end) * 0.5, OUTER_RADIUS), 7.0 if highlighted else 5.0, color.lerp(Color.WHITE, 0.2) if available else Color(color, 0.35))
 		# Testi al centro dello spicchio; i nomi lunghi rimpiccioliscono.
 		var middle: Vector2 = _polar((start + end) * 0.5, (INNER_RADIUS + OUTER_RADIUS) * 0.5)
 		var room: float = minf(2.0 * (INNER_RADIUS + OUTER_RADIUS) * 0.5 * sin(minf(end - start, PI) * 0.5) * 0.92, OUTER_RADIUS - INNER_RADIUS + 60.0)
@@ -524,7 +539,10 @@ func _draw_wheel() -> void:
 		for line: int in lines.size():
 			_draw_centered(font, middle + Vector2(0.0, offsets[line]), lines[line][0], lines[line][1], lines[line][2], room)
 	if _state == State.MONSTERS:
-		_draw_centered(font, _center() + Vector2(0.0, 8.0), "Mostro", 24, Color.WHITE, 2.0 * INNER_RADIUS - 30.0)
+		_canvas.draw_circle(_center(), INNER_RADIUS - 8.0, OrnateUi.PANEL)
+		_canvas.draw_arc(_center(), INNER_RADIUS - 8.0, 0.0, TAU, 48, OrnateUi.GOLD_DIM, 1.0, true)
+		_draw_centered(font, _center() + Vector2(0.0, 8.0), "Mostro", 24, OrnateUi.TEXT, 2.0 * INNER_RADIUS - 30.0)
+		OrnateUi.rule(_canvas, _center() + Vector2(0.0, 26.0), 60.0, OrnateUi.GOLD)
 
 
 # Al livello delle tecniche, nel buco della ruota: il tasto e il nome del
@@ -533,8 +551,9 @@ func _draw_center_title() -> void:
 	var font: Font = ThemeDB.fallback_font
 	var data: MonsterData = _monsters[_current] if _current < _monsters.size() else null
 	var color: Color = data.primary_type.color.lightened(0.35) if data != null and data.primary_type != null else Color.WHITE
-	_canvas.draw_circle(_center(), INNER_RADIUS - 8.0, Color(0.0, 0.0, 0.0, 0.55))
-	_canvas.draw_arc(_center(), INNER_RADIUS - 8.0, 0.0, TAU, 48, color, 4.0, true)
+	_canvas.draw_circle(_center(), INNER_RADIUS - 8.0, OrnateUi.PANEL)
+	_canvas.draw_arc(_center(), INNER_RADIUS - 8.0, 0.0, TAU, 48, OrnateUi.GOLD, 1.5, true)
+	_canvas.draw_arc(_center(), INNER_RADIUS - 14.0, 0.0, TAU, 48, Color(color, 0.7), 2.0, true)
 	_draw_centered(font, _center() + Vector2(0.0, -14.0), "[%d]" % (_current + 1), 20, Color(1.0, 1.0, 1.0, 0.75), 2.0 * INNER_RADIUS - 30.0)
 	_draw_centered(font, _center() + Vector2(0.0, 16.0), _name_of_monster(_current), 24, color, 2.0 * INNER_RADIUS - 30.0)
 	_draw_centered(font, _center() + Vector2(0.0, 42.0), "A  <     >  D", 16, Color(1.0, 1.0, 1.0, 0.6), 2.0 * INNER_RADIUS - 30.0)
@@ -544,5 +563,4 @@ func _draw_centered(font: Font, at: Vector2, text: String, size: int, color: Col
 	var width: float = 320.0
 	while size > MIN_FONT_SIZE and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 		size -= 1
-	_canvas.draw_string_outline(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, 6, Color(0.0, 0.0, 0.0, color.a))
-	_canvas.draw_string(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+	OrnateUi.text(_canvas, font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
