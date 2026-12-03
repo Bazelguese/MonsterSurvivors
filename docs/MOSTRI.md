@@ -250,7 +250,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Passiva stadio 1 | **Brivido**: i nemici terrorizzati prendono più danno dai suoi graffi mentre scappano |
 | Passiva stadio 2 | **Divorare**: ogni nemico corrotto ucciso dal tasso gli dà graffi più veloci per qualche secondo; l'effetto si somma (numeri segnaposto) |
 | Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
-| Passive stadio 3 | — |
+| Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
+| Passiva stadio 3 | **Ruggito**: ogni X secondi ruggisce e terrorizza i nemici vicini (X segnaposto) |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
 | Evoluzione | — |
