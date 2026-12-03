@@ -43,6 +43,12 @@ extends Resource
 @export var beam: VfxSheet
 ## Colpo che va a segno, su un nemico o sul domatore.
 @export var hit: VfxSheet
+## Sbuffo di polvere sotto un mostro che corre, a ogni saltello.
+@export var dust: VfxSheet
+## Nemico mandato a terra: tonfo di polvere e stelline sulla testa.
+@export var thud: VfxSheet
+## Nemico eliminato: sparisce in uno sbuffo.
+@export var poof: VfxSheet
 
 @export_group("Libreria")
 ## Gli effetti fatti per una mossa precisa (stoccata, saetta, tagliola...).
@@ -67,6 +73,12 @@ extends Resource
 @export var hit_weak_radius: float = 1.0
 ## Colore dell'elemento più vicino a questo: quello dei colpi presi dal domatore.
 @export var tamer_hit_color: Color = Color.WHITE
+
+@export_group("Movimenti")
+## Grandezza della polvere dei passi (1 = come è disegnata).
+@export var dust_radius: float = 1.0
+## Colore dell'elemento più vicino a questo: quello delle stelline di chi cade.
+@export var dizzy_color: Color = Color.YELLOW
 
 @export_group("Reazioni")
 ## Quanti scoppi di reazione al massimo per volta.

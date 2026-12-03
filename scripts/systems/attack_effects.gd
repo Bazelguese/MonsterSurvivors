@@ -14,7 +14,7 @@ extends Node3D
 ## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
 ## I fogli, nell'ordine in cui vengono preparati.
-enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT }
+enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
@@ -51,7 +51,8 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
-			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit]
+			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit,
+			config.dust, config.thud, config.poof]
 	_sheets.append_array(config.library)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
@@ -218,6 +219,25 @@ func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array,
 ## Da collegare al segnale damaged del domatore.
 func on_tamer_damaged(_amount: int) -> void:
 	_circle(Sheet.HIT, _tamer_pos, config.hit_radius, config.tamer_hit_color)
+
+
+## Da collegare al segnale monster_stepped della squadra: la polvere dei passi.
+func on_monster_stepped(at: Vector2) -> void:
+	_circle(Sheet.DUST, at, config.dust_radius, Color.WHITE)
+
+
+## Da collegare al segnale enemies_fell dell'orda: il tonfo e le stelline di
+## chi va a terra, grandi quanto il nemico.
+func on_enemies_fell(positions: PackedVector2Array, heights: PackedFloat32Array, _seconds: float) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.THUD, positions[k], heights[k], config.dizzy_color)
+
+
+## Da collegare al segnale enemies_died dell'orda: lo sbuffo di chi sparisce,
+## del colore del suo elemento.
+func on_enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array, colors: PackedColorArray) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.POOF, positions[k], heights[k], colors[k])
 
 
 ## Fa partire l'effetto di un colpo ad area. Con vfx = AUTO, o con una variante
