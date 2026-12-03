@@ -17,7 +17,10 @@
 // 5. l'accento: dove la maschera dell'elemento è accesa (vedi
 //    CorruptionConfig.accent_mask) torna il colore dell'elemento, preso dalla
 //    sua scala; può pulsare e avere un alone;
-// 6. il contorno scuro, sopra tutto.
+// 6. gli occhi rossi, sopra il velo e sopra l'accento: SEMPRE, in ogni
+//    variante e stadio (deciso da Davide il 2026-12-03), nessun numero li
+//    spegne; dove sono lo dice la maschera degli occhi (CorruptionConfig.eye_mask);
+// 7. il contorno scuro, sopra tutto.
 
 uniform bool corruption_on = false;
 // Le maschere dell'accento, una per sprite, nello stesso ordine della pila.
@@ -28,6 +31,11 @@ uniform vec3 corruption_outline : source_color;
 uniform vec3 accent_dark[9] : source_color;
 uniform vec3 accent_mid[9] : source_color;
 uniform vec3 accent_light[9] : source_color;
+// Le maschere degli occhi, una per sprite, nello stesso ordine della pila.
+uniform sampler2DArray eye_masks : hint_default_black, filter_linear_mipmap;
+uniform vec3 eye_color : source_color = vec3(1.0, 0.1, 0.08);
+uniform vec3 eye_hot_color : source_color = vec3(1.0, 0.65, 0.5);
+uniform float eye_glow = 1.0;
 
 uniform float feature_cover = 0.0;
 uniform float feature_blur = 0.0;
@@ -179,6 +187,12 @@ vec3 corrupted_color(vec2 uv, float layer, vec4 texel, int element, float mirror
 		lit_tone /= max(1.0, max(lit_tone.r, max(lit_tone.g, lit_tone.b)));
 		color = mix(color, lit_tone, accent);
 	}
-	color = mix(color, corruption_outline, clamp(edge * outline_strength, 0.0, 1.0));
+	// 6. Gli occhi rossi, sempre.
+	float eye = texture(eye_masks, vec3(uv, layer)).r;
+	float eye_core = smoothstep(0.45, 0.55, eye);
+	float eye_hot = smoothstep(0.78, 0.95, eye);
+	color += eye_color * smoothstep(0.0, 0.5, eye) * (1.0 - eye_core) * max(eye_glow, 0.0);
+	color = mix(color, mix(eye_color, eye_hot_color, eye_hot), eye_core);
+	color = mix(color, corruption_outline, clamp(edge * outline_strength, 0.0, 1.0) * (1.0 - eye_core));
 	return color;
 }

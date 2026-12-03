@@ -1,0 +1,159 @@
+[gd_resource type="Resource" script_class="EyeMap" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/eye_map.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/sprite_eyes.gd" id="2"]
+[ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="s0"]
+[ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="s1"]
+[ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="s2"]
+[ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="s3"]
+[ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="s4"]
+[ext_resource type="Texture2D" uid="uid://bt86t0nswmyyf" path="res://art/sprites/medusa_ciclope_3.png" id="s5"]
+[ext_resource type="Texture2D" uid="uid://yresv22ta35k" path="res://art/sprites/talpa_geode_1.png" id="s6"]
+[ext_resource type="Texture2D" uid="uid://ceh2gvh6u7702" path="res://art/sprites/talpa_geode_2.png" id="s7"]
+[ext_resource type="Texture2D" uid="uid://b4kvb8o1lkut5" path="res://art/sprites/talpa_geode_3.png" id="s8"]
+[ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="s9"]
+[ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="s10"]
+[ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="s11"]
+[ext_resource type="Texture2D" uid="uid://c53fd4yngdpaq" path="res://art/sprites/colibri_vortice_1.png" id="s12"]
+[ext_resource type="Texture2D" uid="uid://6gxuhj2j6tbo" path="res://art/sprites/colibri_vortice_2.png" id="s13"]
+[ext_resource type="Texture2D" uid="uid://dno46g4toyerv" path="res://art/sprites/colibri_vortice_3.png" id="s14"]
+[ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="s15"]
+[ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="s16"]
+[ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="s17"]
+[ext_resource type="Texture2D" uid="uid://c04p5pg54m8wg" path="res://art/sprites/tartaruga_cyborg_1.png" id="s18"]
+[ext_resource type="Texture2D" uid="uid://c8fnddtcegaq4" path="res://art/sprites/tartaruga_cyborg_2.png" id="s19"]
+[ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="s20"]
+[ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="s21"]
+[ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="s22"]
+[ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="s23"]
+
+[sub_resource type="Resource" id="e0"]
+script = ExtResource("2")
+sprite = ExtResource("s0")
+eyes = PackedVector3Array(0.225, 0.41, 0.045, 0.053, 0.396, 0.025)
+
+[sub_resource type="Resource" id="e1"]
+script = ExtResource("2")
+sprite = ExtResource("s1")
+eyes = PackedVector3Array(0.183, 0.707, 0.035, 0.043, 0.69, 0.02)
+
+[sub_resource type="Resource" id="e2"]
+script = ExtResource("2")
+sprite = ExtResource("s2")
+eyes = PackedVector3Array(0.05, 0.595, 0.016, 0.165, 0.607, 0.022)
+note = "Occhi socchiusi e piccoli, sotto la fronte."
+
+[sub_resource type="Resource" id="e3"]
+script = ExtResource("2")
+sprite = ExtResource("s3")
+eyes = PackedVector3Array(0.6, 0.45, 0.1)
+
+[sub_resource type="Resource" id="e4"]
+script = ExtResource("2")
+sprite = ExtResource("s4")
+eyes = PackedVector3Array(0.42, 0.44, 0.09)
+
+[sub_resource type="Resource" id="e5"]
+script = ExtResource("2")
+sprite = ExtResource("s5")
+eyes = PackedVector3Array(0.375, 0.33, 0.09)
+
+[sub_resource type="Resource" id="e6"]
+script = ExtResource("2")
+sprite = ExtResource("s6")
+eyes = PackedVector3Array(0.4, 0.315, 0.035)
+note = "Occhio chiuso (una fessura scura); ne ho segnato uno solo."
+
+[sub_resource type="Resource" id="e7"]
+script = ExtResource("2")
+sprite = ExtResource("s7")
+eyes = PackedVector3Array(0.32, 0.515, 0.03)
+note = "Occhio non chiaro: ho segnato la fessura scura sul muso."
+
+[sub_resource type="Resource" id="e8"]
+script = ExtResource("2")
+sprite = ExtResource("s8")
+eyes = PackedVector3Array(0.21, 0.47, 0.04, 0.355, 0.5, 0.045)
+
+[sub_resource type="Resource" id="e9"]
+script = ExtResource("2")
+sprite = ExtResource("s9")
+eyes = PackedVector3Array(0.094, 0.52, 0.06, 0.31, 0.58, 0.07)
+
+[sub_resource type="Resource" id="e10"]
+script = ExtResource("2")
+sprite = ExtResource("s10")
+eyes = PackedVector3Array(0.135, 0.55, 0.045, 0.33, 0.56, 0.045)
+note = "Gli occhi sono le bacche arancio sulle antenne."
+
+[sub_resource type="Resource" id="e11"]
+script = ExtResource("2")
+sprite = ExtResource("s11")
+eyes = PackedVector3Array(0.1, 0.54, 0.045, 0.29, 0.56, 0.045)
+note = "Gli occhi sono le bacche rosse sulle antenne."
+
+[sub_resource type="Resource" id="e12"]
+script = ExtResource("2")
+sprite = ExtResource("s12")
+eyes = PackedVector3Array(0.56, 0.45, 0.04)
+
+[sub_resource type="Resource" id="e13"]
+script = ExtResource("2")
+sprite = ExtResource("s13")
+eyes = PackedVector3Array(0.354, 0.63, 0.025)
+
+[sub_resource type="Resource" id="e14"]
+script = ExtResource("2")
+sprite = ExtResource("s14")
+eyes = PackedVector3Array(0.354, 0.48, 0.02)
+
+[sub_resource type="Resource" id="e15"]
+script = ExtResource("2")
+sprite = ExtResource("s15")
+eyes = PackedVector3Array(0.23, 0.33, 0.04, 0.385, 0.33, 0.045)
+
+[sub_resource type="Resource" id="e16"]
+script = ExtResource("2")
+sprite = ExtResource("s16")
+eyes = PackedVector3Array(0.135, 0.68, 0.03, 0.235, 0.68, 0.035)
+
+[sub_resource type="Resource" id="e17"]
+script = ExtResource("2")
+sprite = ExtResource("s17")
+eyes = PackedVector3Array(0.404, 0.475, 0.022, 0.513, 0.475, 0.028)
+
+[sub_resource type="Resource" id="e18"]
+script = ExtResource("2")
+sprite = ExtResource("s18")
+eyes = PackedVector3Array(0.27, 0.49, 0.04)
+
+[sub_resource type="Resource" id="e19"]
+script = ExtResource("2")
+sprite = ExtResource("s19")
+eyes = PackedVector3Array(0.23, 0.59, 0.035)
+
+[sub_resource type="Resource" id="e20"]
+script = ExtResource("2")
+sprite = ExtResource("s20")
+eyes = PackedVector3Array(0.3, 0.527, 0.025)
+note = "La sfera bianca sul filo davanti alla bocca non l'ho segnata come occhio."
+
+[sub_resource type="Resource" id="e21"]
+script = ExtResource("2")
+sprite = ExtResource("s21")
+eyes = PackedVector3Array(0.2375, 0.34, 0.03, 0.117, 0.446, 0.03, 0.3875, 0.4875, 0.04, 0.2, 0.57, 0.03)
+note = "Quattro anelli scuri con un punto grigio: li ho presi tutti per occhi; il più basso potrebbe essere il naso."
+
+[sub_resource type="Resource" id="e22"]
+script = ExtResource("2")
+sprite = ExtResource("s22")
+eyes = PackedVector3Array(0.156, 0.385, 0.03, 0.31, 0.48, 0.03, 0.215, 0.517, 0.03, 0.42, 0.42, 0.03)
+
+[sub_resource type="Resource" id="e23"]
+script = ExtResource("2")
+sprite = ExtResource("s23")
+eyes = PackedVector3Array(0.234, 0.113, 0.025, 0.271, 0.214, 0.02, 0.354, 0.199, 0.018, 0.44, 0.199, 0.018)
+
+[resource]
+script = ExtResource("1")
+sprites = Array[ExtResource("2")]([SubResource("e0"), SubResource("e1"), SubResource("e2"), SubResource("e3"), SubResource("e4"), SubResource("e5"), SubResource("e6"), SubResource("e7"), SubResource("e8"), SubResource("e9"), SubResource("e10"), SubResource("e11"), SubResource("e12"), SubResource("e13"), SubResource("e14"), SubResource("e15"), SubResource("e16"), SubResource("e17"), SubResource("e18"), SubResource("e19"), SubResource("e20"), SubResource("e21"), SubResource("e22"), SubResource("e23")])

@@ -51,6 +51,28 @@ extends Resource
 ## Quanto si sfuma la maschera con i vicini (0 = niente).
 @export_range(0.0, 1.0, 0.05) var mask_blur: float = 0.5
 
+@export_group("Occhi")
+## Gli occhi dei nemici sono SEMPRE rossi, in tutte le varianti e in tutti gli
+## stadi, anche élite e boss (deciso da Davide il 2026-12-03): qui ci sono solo
+## il rosso e il suo bagliore, non c'è un modo per spegnerli. Dove sono gli
+## occhi di ogni sprite: eyes (data/config/eyes.tres).
+@export var eyes: EyeMap
+## Il rosso degli occhi e il colore del loro centro, più acceso.
+@export var eye_color: Color = Color(1.0, 0.1, 0.08)
+@export var eye_hot_color: Color = Color(1.0, 0.65, 0.5)
+## Forza del bagliore attorno agli occhi (il rosso dell'occhio c'è sempre).
+@export_range(0.0, 3.0, 0.05) var eye_glow: float = 1.0
+## Fin dove arriva il bagliore, in raggi dell'occhio.
+@export_range(1.0, 4.0, 0.1) var eye_glow_reach: float = 2.0
+## Raggio minimo di un occhio (quota del lato dello sprite): gli occhi piccoli
+## si allargano fin qui, perché si vedano anche in mezzo all'orda.
+@export_range(0.0, 0.1, 0.005) var eye_min_radius: float = 0.025
+## Lato della maschera degli occhi in pixel.
+@export var eye_mask_size: int = 128
+## L'accento dell'elemento non va sugli occhi: si tiene lontano da loro di
+## tanti raggi (sugli occhi vince il rosso, l'accento resta altrove).
+@export_range(1.0, 3.0, 0.1) var eye_accent_margin: float = 1.5
+
 @export_group("Varianti")
 @export var styles: Array[CorruptionStyle] = []
 ## La variante usata nel gioco (posizione in styles).
@@ -58,7 +80,9 @@ extends Resource
 
 
 ## La maschera dell'accento di uno sprite il cui elemento ha il colore element.
+## I punti vicini agli occhi non contano: l'accento va altrove.
 func accent_mask(texture: Texture2D, element: Color) -> Image:
+	var eye_points: PackedVector3Array = eyes.eyes_for(texture) if eyes != null else PackedVector3Array()
 	var image: Image = texture.get_image()
 	if image.is_compressed():
 		image.decompress()
@@ -77,7 +101,7 @@ func accent_mask(texture: Texture2D, element: Color) -> Image:
 		for x: int in n:
 			var c: Color = image.get_pixel(x, y)
 			alpha[y * n + x] = c.a
-			if c.a < 0.05:
+			if c.a < 0.05 or _near_eye(Vector2((x + 0.5) / n, (y + 0.5) / n), eye_points, eye_accent_margin):
 				continue
 			var pure: Color = Color(minf(c.r / c.a, 1.0), minf(c.g / c.a, 1.0), minf(c.b / c.a, 1.0))
 			raw[y * n + x] = _score(pure, element, grey_element) * minf(c.a * 2.0, 1.0)
@@ -105,6 +129,35 @@ func accent_mask(texture: Texture2D, element: Color) -> Image:
 		for x: int in n:
 			var v: float = clampf(score[y * n + x] / threshold * 0.5, 0.0, 1.0)
 			mask.set_pixel(x, y, Color(v, v, v))
+	mask.generate_mipmaps()
+	return mask
+
+
+# Vero se il punto (coordinate dello sprite) sta entro margin raggi da un occhio.
+func _near_eye(point: Vector2, eye_points: PackedVector3Array, margin: float) -> bool:
+	for eye: Vector3 in eye_points:
+		if point.distance_to(Vector2(eye.x, eye.y)) < maxf(eye.z, eye_min_radius) * margin:
+			return true
+	return false
+
+
+## La maschera degli occhi di uno sprite: 1 al centro di un occhio, 0,5 sul
+## bordo, poi scende a 0 fino a eye_glow_reach raggi (il bagliore).
+func eye_mask(texture: Texture2D) -> Image:
+	var eye_points: PackedVector3Array = eyes.eyes_for(texture) if eyes != null else PackedVector3Array()
+	var n: int = eye_mask_size
+	var mask: Image = Image.create(n, n, false, Image.FORMAT_L8)
+	for y: int in n:
+		for x: int in n:
+			var point: Vector2 = Vector2((x + 0.5) / n, (y + 0.5) / n)
+			var best: float = 0.0
+			for eye: Vector3 in eye_points:
+				var radius: float = maxf(eye.z, eye_min_radius)
+				var d: float = point.distance_to(Vector2(eye.x, eye.y)) / radius
+				var v: float = 0.5 + 0.5 * (1.0 - d) if d < 1.0 \
+						else 0.5 * maxf(0.0, 1.0 - (d - 1.0) / maxf(eye_glow_reach - 1.0, 0.01))
+				best = maxf(best, v)
+			mask.set_pixel(x, y, Color(best, best, best))
 	mask.generate_mipmaps()
 	return mask
 
@@ -148,6 +201,10 @@ func apply_elements(material: ShaderMaterial, elements: Array[TypeData]) -> void
 func apply(material: ShaderMaterial, index: int = -1) -> void:
 	var style: CorruptionStyle = styles[chosen_style if index < 0 else index]
 	material.set_shader_parameter(&"corruption_on", true)
+	# Gli occhi rossi non dipendono dalla variante: ci sono sempre.
+	material.set_shader_parameter(&"eye_color", eye_color)
+	material.set_shader_parameter(&"eye_hot_color", eye_hot_color)
+	material.set_shader_parameter(&"eye_glow", eye_glow)
 	material.set_shader_parameter(&"horde_tones", horde_tones)
 	material.set_shader_parameter(&"corruption_outline", outline_color)
 	material.set_shader_parameter(&"feature_cover", style.feature_cover)

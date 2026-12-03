@@ -6,7 +6,7 @@ extends Node3D
 ## del gioco, per vedere come si legge in mezzo all'orda.
 ## Tasti 1-5: cambiano variante (nell'ordine di data/config/corruption.tres).
 ## Da riga di comando: -- --variant=A|B|C|D1|D2 (la sigla della variante).
-## Con -- --zoom (e --stage=1 o 2) mostra invece l'ingrandimento: una riga di
+## Con -- --zoom (e --stage=1, 2, 3 o più stadi: --stage=1,2,3) mostra invece l'ingrandimento: una riga di
 ## originali e sotto le varianti insieme, una per riga, a grandezza fissa;
 ## --rows=A,C,D1 sceglie quali varianti (senza: tutte).
 ## I nemici sono disegnati come nell'orda: un solo MultiMesh con lo shader dei
@@ -56,14 +56,18 @@ extends Node3D
 ## (altezza inquadrata con 4 righe o meno: con più righe cresce).
 @export var zoom_view_height: float = 9.0
 
+# L'orda usa gli stadi 1 e 2; la pila ha anche lo stadio 3 (élite e boss).
 const STAGES: int = 2
+const STACK_STAGES: int = 3
 const SPRITE_TINT: float = 0.5
 const LAYER_STEP: float = 1.0 / 32.0
 const MOVE_BLEND_MAX: float = 0.99
 
 var _style: int = 0
 var _zoom: bool = false
-var _zoom_stage: int = 1
+# Gli stadi dell'ingrandimento (0 = primo): per ognuno una riga di originali
+# e una per variante.
+var _zoom_stages: PackedInt32Array = PackedInt32Array([1])
 # Le varianti dell'ingrandimento (posizione in corruption.styles).
 var _zoom_rows: PackedInt32Array = PackedInt32Array()
 var _material: ShaderMaterial
@@ -72,6 +76,7 @@ var _multimesh: MultiMesh
 var _timed: Array[ShaderMaterial] = []
 var _stack: Texture2DArray
 var _accent_stack: Texture2DArray
+var _eye_stack: Texture2DArray
 var _floats: PackedFloat32Array = PackedFloat32Array()
 var _element_colors: PackedColorArray = PackedColorArray()
 var _elements: Array[TypeData] = []
@@ -152,7 +157,9 @@ func _read_args() -> void:
 		elif arg == "--zoom":
 			_zoom = true
 		elif arg.begins_with("--stage="):
-			_zoom_stage = clampi(arg.get_slice("=", 1).to_int() - 1, 0, STAGES - 1)
+			_zoom_stages = PackedInt32Array()
+			for part: String in arg.get_slice("=", 1).split(","):
+				_zoom_stages.append(clampi(part.to_int() - 1, 0, STACK_STAGES - 1))
 
 
 # La posizione della variante con questa sigla (-1 se non c'è).
@@ -209,7 +216,8 @@ func _place_camera(camera: Camera3D, target: Vector3, distance: float, tilt_degr
 	camera.rotation = Vector3(-tilt, 0.0, 0.0)
 
 
-# La pila degli sprite (8 linee x stadi 1 e 2) e le maschere dell'accento.
+# La pila degli sprite (8 linee x stadi 1, 2 e 3), le maschere dell'accento
+# e quelle degli occhi. Controlla che ogni sprite abbia gli occhi segnati.
 func _build_stack() -> void:
 	_elements = type_chart.elements()
 	_element_colors = PackedColorArray([Color.BLACK])
@@ -217,14 +225,19 @@ func _build_stack() -> void:
 		_element_colors.append(element.color)
 	var images: Array[Image] = []
 	var masks: Array[Image] = []
+	var eye_masks: Array[Image] = []
+	var without_eyes: PackedStringArray = PackedStringArray()
 	_floats.resize(32)
 	for monster: MonsterData in roster.monsters:
 		var element_index: int = _elements.find(monster.primary_type) + 1
-		for stage_index: int in STAGES:
+		for stage_index: int in STACK_STAGES:
 			var stage: StageData = monster.stages[stage_index]
 			_floats[images.size()] = 1.0 if stage.floats else 0.0
 			images.append(_sprite_image(stage.sprite))
 			masks.append(corruption.accent_mask(stage.sprite, monster.primary_type.color))
+			eye_masks.append(corruption.eye_mask(stage.sprite))
+			if corruption.eyes == null or corruption.eyes.eyes_for(stage.sprite).is_empty():
+				without_eyes.append(stage.sprite.resource_path.get_file())
 			_layer_size.append(stage.sprite_size)
 			_layer_element.append(element_index / 256.0)
 			_layer_faces_right.append(1 if stage.sprite_faces_right else 0)
@@ -232,6 +245,14 @@ func _build_stack() -> void:
 	_stack.create_from_images(images)
 	_accent_stack = Texture2DArray.new()
 	_accent_stack.create_from_images(masks)
+	_eye_stack = Texture2DArray.new()
+	_eye_stack.create_from_images(eye_masks)
+	# Controllo: gli occhi dei nemici sono sempre rossi, quindi ogni sprite
+	# deve averli segnati in data/config/eyes.tres.
+	if without_eyes.is_empty():
+		print("Occhi: tutti i %d sprite hanno almeno un occhio segnato." % images.size())
+	else:
+		push_error("Occhi: sprite senza occhi segnati in data/config/eyes.tres: %s" % ", ".join(without_eyes))
 
 
 # Un materiale dei nemici come quello dell'orda, con la pila e le maschere.
@@ -240,6 +261,7 @@ func _make_enemy_material() -> ShaderMaterial:
 	material.shader = enemy_shader
 	material.set_shader_parameter(&"sprites", _stack)
 	material.set_shader_parameter(&"accents", _accent_stack)
+	material.set_shader_parameter(&"eye_masks", _eye_stack)
 	material.set_shader_parameter(&"element_colors", _element_colors)
 	material.set_shader_parameter(&"show_element_pips", false)
 	material.set_shader_parameter(&"layer_floats", _floats)
@@ -286,16 +308,19 @@ func _add_multimesh(material: ShaderMaterial, count: int, with_shadows: bool) ->
 # Vetrina e folla: un solo MultiMesh, come l'orda.
 func _build_enemies() -> void:
 	_material = _make_enemy_material()
-	var gallery_count: int = _layer_size.size()
+	var columns: int = roster.monsters.size()
+	var gallery_count: int = columns * STAGES
 	_multimesh = _add_multimesh(_material, gallery_count + crowd_size, true)
 	# Vetrina: riga dello stadio 1 dietro, dello stadio 2 davanti.
-	for layer: int in gallery_count:
-		var spot: Vector2 = _gallery_spot(layer / STAGES, layer % STAGES)
-		_write_enemy(_multimesh, layer, spot, layer, false, 0.0, _layer_size[layer])
-	# Folla mista.
+	for k: int in gallery_count:
+		var column: int = k / STAGES
+		var stage_index: int = k % STAGES
+		var layer: int = column * STACK_STAGES + stage_index
+		_write_enemy(_multimesh, k, _gallery_spot(column, stage_index), layer, false, 0.0, _layer_size[layer])
+	# Folla mista, stadi 1 e 2.
 	for k: int in crowd_size:
 		_crowd_pos.append(_random_crowd_spot(false))
-		_crowd_layer.append(_rng.randi_range(0, gallery_count - 1))
+		_crowd_layer.append(_rng.randi_range(0, columns - 1) * STACK_STAGES + _rng.randi_range(0, STAGES - 1))
 		_crowd_speed.append(crowd_speed * _rng.randf_range(0.7, 1.3))
 	_update_crowd(0.0)
 
@@ -308,7 +333,9 @@ func _build_zoom() -> void:
 	if _zoom_rows.is_empty():
 		for k: int in corruption.styles.size():
 			_zoom_rows.append(k)
-	var rows: int = _zoom_rows.size() + 1
+	# Per ogni stadio: la riga degli originali e una per variante.
+	var per_stage: int = _zoom_rows.size() + 1
+	var rows: int = per_stage * _zoom_stages.size()
 	camera.size = zoom_view_height * maxf(rows / 4.0, 1.0)
 	camera.current = true
 	add_child(camera)
@@ -320,21 +347,30 @@ func _build_zoom() -> void:
 	layer_ui.layer = 3
 	add_child(layer_ui)
 	var title: Label = _label(layer_ui, Vector2(24.0, 8.0), 22)
-	title.text = "Ingrandimento, stadio %d: in alto gli originali, sotto le varianti" % (_zoom_stage + 1)
+	var stage_names: PackedStringArray = PackedStringArray()
+	for stage_index: int in _zoom_stages:
+		stage_names.append(str(stage_index + 1))
+	title.text = "Ingrandimento, stadio %s: per ogni stadio gli originali e sotto le varianti" % ", ".join(stage_names)
+	var materials: Array[ShaderMaterial] = []
+	for style_index: int in _zoom_rows:
+		var material: ShaderMaterial = _make_enemy_material()
+		corruption.apply(material, style_index)
+		materials.append(material)
 	for row: int in rows:
+		var stage_index: int = _zoom_stages[row / per_stage]
+		var kind: int = row % per_stage
 		var z: float = zoom_center.z + (row - (rows - 1) * 0.5) * zoom_row_step
 		var label: Label = _label(layer_ui, Vector2.ZERO, 20)
-		label.text = "Originale" if row == 0 else corruption.styles[_zoom_rows[row - 1]].display_name
+		label.text = ("Originale" if kind == 0 else corruption.styles[_zoom_rows[kind - 1]].display_name) \
+				+ "  (stadio %d)" % (stage_index + 1)
 		var multimesh: MultiMesh = null
-		if row > 0:
-			var material: ShaderMaterial = _make_enemy_material()
-			corruption.apply(material, _zoom_rows[row - 1])
-			multimesh = _add_multimesh(material, columns, false)
+		if kind > 0:
+			multimesh = _add_multimesh(materials[kind - 1], columns, false)
 		for column: int in columns:
 			var x: float = zoom_center.x + (column - (columns - 1) * 0.5) * zoom_column_step
-			var layer: int = column * STAGES + _zoom_stage
-			if row == 0:
-				var stage: StageData = roster.monsters[column].stages[_zoom_stage]
+			var layer: int = column * STACK_STAGES + stage_index
+			if kind == 0:
+				var stage: StageData = roster.monsters[column].stages[stage_index]
 				var sprite: Sprite3D = _make_sprite(stage.sprite, zoom_sprite_size, stage.sprite_faces_right)
 				sprite.position = Vector3(x, 0.0, z)
 				add_child(sprite)
@@ -367,7 +403,7 @@ func _random_crowd_spot(on_edge: bool) -> Vector2:
 
 
 func _update_crowd(delta: float) -> void:
-	var first: int = _layer_size.size()
+	var first: int = roster.monsters.size() * STAGES
 	for k: int in crowd_size:
 		var p: Vector2 = _crowd_pos[k]
 		var to_center: Vector2 = -p
