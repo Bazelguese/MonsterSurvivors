@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="ProjectileConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/projectile_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/bolt.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -9,6 +11,7 @@ speed = 14.0
 attack_range = 9.0
 radius = 0.2
 flight_height = 0.5
-trail_count = 4
-trail_spacing = 0.22
-trail_shrink = 0.78
+sheet = ExtResource("2")
+ramps = ExtResource("3")
+sprite_scale = 1.0
+brightness = 0.8

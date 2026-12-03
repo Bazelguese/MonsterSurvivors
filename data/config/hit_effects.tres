@@ -1,28 +1,23 @@
 [gd_resource type="Resource" script_class="HitEffectsConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/hit_effects_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/digits.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
-spark_pool_size = 600
-sparks_per_hit = 6
-spark_speed = 5.0
-spark_lift = 5.0
-spark_gravity = 14.0
-spark_seconds = 0.4
-spark_size = 0.3
-spark_height = 0.6
+digits = ExtResource("2")
+ramps = ExtResource("3")
 number_pool_size = 40
 numbers_per_frame = 8
 number_seconds = 0.7
 number_rise = 0.9
-number_height = 1.1
+number_height = 1.2
 number_spread = 0.3
-number_font_size = 48
-number_pixel_size = 0.012
-number_outline = 14
-number_pop = 0.7
-number_pop_fraction = 0.25
+number_scale = 0.8
+digit_advance = 6.0
+number_pop = 0.6
+number_pop_fraction = 0.2
 number_fade_fraction = 0.35
-weak_scale = 1.5
-tamer_color = Color(1, 0.25, 0.25, 1)
+weak_scale = 1.25
+tamer_color = Color(0.9, 0.25, 0.2, 1)

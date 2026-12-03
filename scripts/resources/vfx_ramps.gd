@@ -11,6 +11,8 @@ const STEPS: int = 8
 @export var ramps: Array[PackedColorArray] = []
 ## La scala neutra: fumo, polvere, pietra. Uguale per tutti gli elementi.
 @export var grey: PackedColorArray = PackedColorArray()
+## La scala del fuoco vero: le fiamme di uno scoppio, di qualunque elemento sia.
+@export var warm: PackedColorArray = PackedColorArray()
 
 
 ## La riga della scala più vicina a un colore (i colpi arrivano col colore
@@ -25,3 +27,29 @@ func row_of(color: Color) -> int:
 			best_distance = distance
 			best = k
 	return best
+
+
+## Tutte le scale in fila, come le vuole lo shader.
+func shader_ramps() -> PackedVector3Array:
+	var colors: PackedVector3Array = PackedVector3Array()
+	for ramp: PackedColorArray in ramps:
+		for k: int in STEPS:
+			colors.append(Vector3(ramp[k].r, ramp[k].g, ramp[k].b))
+	return colors
+
+
+## La scala neutra, come la vuole lo shader.
+func shader_grey() -> PackedVector3Array:
+	return _as_vectors(grey)
+
+
+## La scala del fuoco vero, come la vuole lo shader.
+func shader_warm() -> PackedVector3Array:
+	return _as_vectors(warm)
+
+
+func _as_vectors(ramp: PackedColorArray) -> PackedVector3Array:
+	var colors: PackedVector3Array = PackedVector3Array()
+	for k: int in STEPS:
+		colors.append(Vector3(ramp[k].r, ramp[k].g, ramp[k].b))
+	return colors

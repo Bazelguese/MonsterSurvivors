@@ -41,6 +41,8 @@ extends Resource
 @export var waves: VfxSheet
 ## Getto: attacchi in linea, scie degli scatti, scosse a catena.
 @export var beam: VfxSheet
+## Colpo che va a segno, su un nemico o sul domatore.
+@export var hit: VfxSheet
 
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
@@ -62,6 +64,14 @@ extends Resource
 ## tutto il cerchio; al massimo field_spike_max.
 @export var field_spike_radius: float = 1.0
 @export var field_spike_max: int = 1
+
+@export_group("Colpi a segno")
+## Grandezza della stella dell'impatto (1 = come è disegnata), e quella dei
+## colpi sulla debolezza e sul domatore.
+@export var hit_radius: float = 1.0
+@export var hit_weak_radius: float = 1.0
+## Colore dell'elemento più vicino a questo: quello dei colpi presi dal domatore.
+@export var tamer_hit_color: Color = Color.WHITE
 
 @export_group("Reazioni")
 ## Quanti scoppi di reazione al massimo per volta.

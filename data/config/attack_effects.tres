@@ -14,6 +14,7 @@
 [ext_resource type="Resource" path="res://data/vfx/sweep.tres" id="12"]
 [ext_resource type="Resource" path="res://data/vfx/waves.tres" id="13"]
 [ext_resource type="Resource" path="res://data/vfx/beam.tres" id="14"]
+[ext_resource type="Resource" path="res://data/vfx/hit.tres" id="15"]
 
 [resource]
 script = ExtResource("1")
@@ -33,6 +34,7 @@ mist = ExtResource("11")
 sweep = ExtResource("12")
 waves = ExtResource("13")
 beam = ExtResource("14")
+hit = ExtResource("15")
 dash_tail_seconds = 0.25
 dash_width = 0.9
 tamer_ring_radius = 1.4
@@ -45,3 +47,6 @@ field_spike_max = 12
 reaction_bursts_max = 12
 reaction_min_radius = 1.0
 chain_width = 0.6
+hit_radius = 0.67
+hit_weak_radius = 1.0
+tamer_hit_color = Color(0.9, 0.25, 0.2, 1)

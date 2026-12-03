@@ -7,7 +7,7 @@ extends Node3D
 
 signal active_count_changed(active: int, pool_size: int)
 
-## Numeri per proiettile nel buffer del MultiMesh: 12 di posizione/forma + 4 di colore.
+## Numeri per proiettile nel buffer del MultiMesh: 12 di posizione/forma + 4 di dato extra.
 const STRIDE: int = 16
 ## Un colpo che insegue comincia a cercare il contatto a questa distanza dal bersaglio.
 const HOMING_HIT_DISTANCE: float = 1.0
@@ -32,6 +32,7 @@ var _homing: PackedByteArray = PackedByteArray()  # 1 = insegue il bersaglio
 var _bounces_left: PackedInt32Array = PackedInt32Array()
 var _bounce_range: PackedFloat32Array = PackedFloat32Array()
 var _blind_left: PackedFloat32Array = PackedFloat32Array()  # strada da fare prima di poter colpire
+var _row: PackedInt32Array = PackedInt32Array()  # riga della scala di colori del suo elemento
 # Il bersaglio dei colpi che inseguono: il nemico con più HP a schermo.
 var _has_target: bool = false
 var _target: Vector2 = Vector2.ZERO
@@ -39,7 +40,8 @@ var _active: int = 0
 
 var _multimesh: MultiMesh
 var _buffer: PackedFloat32Array = PackedFloat32Array()
-var _quad_basis: Basis = Basis.IDENTITY
+var _up: Vector3 = Vector3.UP  # il "su" degli sprite, inclinato come la camera
+var _anim_time: float = 0.0  # secondi di gioco passati, per far tremolare la coda
 var _sim_speed: float = 1.0
 
 
@@ -52,15 +54,17 @@ func _ready() -> void:
 	_bounces_left.resize(config.pool_size)
 	_bounce_range.resize(config.pool_size)
 	_blind_left.resize(config.pool_size)
-	# Dopo i proiettili, nel buffer, stanno i dischi delle loro scie.
-	_buffer.resize(config.pool_size * (1 + config.trail_count) * STRIDE)
-	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
-	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
+	_row.resize(config.pool_size)
+	_buffer.resize(config.pool_size * STRIDE)
+	# Sprite rivolti alla camera fissa: stessa inclinazione, nessun billboard.
+	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
 	_multimesh = _sprites.multimesh
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_multimesh.use_colors = true
-	_multimesh.instance_count = config.pool_size * (1 + config.trail_count)
+	_multimesh.use_colors = false
+	_multimesh.use_custom_data = true
+	(_multimesh.mesh as PrimitiveMesh).material = config.sheet.material(config.ramps, config.brightness)
+	_multimesh.instance_count = config.pool_size
 	_multimesh.visible_instance_count = 0
 	_multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))
 	active_count_changed.emit(_active, config.pool_size)
@@ -107,12 +111,10 @@ func _process(delta: float) -> void:
 		if hit or _range_left[i] <= 0.0:
 			_release(i)  # al posto i arriva un altro proiettile: non si avanza
 		else:
-			var b: int = i * STRIDE
-			_buffer[b + 3] = _pos[i].x
-			_buffer[b + 11] = _pos[i].y
 			i += 1
-	_write_trails()
-	_multimesh.visible_instance_count = _active * (1 + config.trail_count)
+	_anim_time += sim_delta
+	_write_sprites()
+	_multimesh.visible_instance_count = _active
 	if _active > 0:
 		_multimesh.buffer = _buffer
 	if _active != before:
@@ -135,24 +137,7 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInf
 	_bounce_range[i] = bounce_range
 	_blind_left[i] = 0.0
 	_attack[i] = attack
-	var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
-	var b: int = i * STRIDE
-	_buffer[b] = _quad_basis.x.x
-	_buffer[b + 1] = _quad_basis.y.x
-	_buffer[b + 2] = _quad_basis.z.x
-	_buffer[b + 3] = origin.x
-	_buffer[b + 4] = _quad_basis.x.y
-	_buffer[b + 5] = _quad_basis.y.y
-	_buffer[b + 6] = _quad_basis.z.y
-	_buffer[b + 7] = config.flight_height
-	_buffer[b + 8] = _quad_basis.x.z
-	_buffer[b + 9] = _quad_basis.y.z
-	_buffer[b + 10] = _quad_basis.z.z
-	_buffer[b + 11] = origin.y
-	_buffer[b + 12] = color.r
-	_buffer[b + 13] = color.g
-	_buffer[b + 14] = color.b
-	_buffer[b + 15] = color.a
+	_row[i] = config.ramps.row_of(attack.attack_type.color if attack.attack_type != null else Color.WHITE)
 	active_count_changed.emit(_active, config.pool_size)
 
 
@@ -169,34 +154,41 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
-# La scia: dietro ogni proiettile, dischi via via più piccoli. Si riscrivono
-# tutti a ogni frame, nei posti del buffer dopo quelli dei proiettili attivi.
-func _write_trails() -> void:
-	var row: int = _active
+# Scrive nel buffer lo sprite di ogni proiettile attivo: sta davanti alla
+# camera, girato verso dove vola, e la coda tremola col tempo di gioco.
+func _write_sprites() -> void:
+	var sheet: VfxSheet = config.sheet
+	var unit: float = config.sprite_scale / sheet.pixels_per_unit
+	var wide: float = sheet.frame_size.x * unit
+	var tall: float = sheet.frame_size.y * unit
+	# Di quanto il centro dello sprite sta dietro la testa del proiettile.
+	var back: float = (sheet.frame_size.x * 0.5 - sheet.origin.x) * unit
+	var frame: float = floorf(_anim_time * sheet.fps)
 	for i: int in _active:
-		var source: int = i * STRIDE
-		var size: float = 1.0
-		for g: int in config.trail_count:
-			size *= config.trail_shrink
-			var behind: Vector2 = _pos[i] - _dir[i] * (config.trail_spacing * (g + 1))
-			var b: int = row * STRIDE
-			_buffer[b] = _quad_basis.x.x * size
-			_buffer[b + 1] = _quad_basis.y.x * size
-			_buffer[b + 2] = _quad_basis.z.x * size
-			_buffer[b + 3] = behind.x
-			_buffer[b + 4] = _quad_basis.x.y * size
-			_buffer[b + 5] = _quad_basis.y.y * size
-			_buffer[b + 6] = _quad_basis.z.y * size
-			_buffer[b + 7] = config.flight_height
-			_buffer[b + 8] = _quad_basis.x.z * size
-			_buffer[b + 9] = _quad_basis.y.z * size
-			_buffer[b + 10] = _quad_basis.z.z * size
-			_buffer[b + 11] = behind.y
-			_buffer[b + 12] = _buffer[source + 12]
-			_buffer[b + 13] = _buffer[source + 13]
-			_buffer[b + 14] = _buffer[source + 14]
-			_buffer[b + 15] = _buffer[source + 15]
-			row += 1
+		# La direzione a terra, vista sul piano dello sprite.
+		var seen: Vector2 = Vector2(_dir[i].x, _dir[i].y * _up.z)
+		seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
+		var x_axis: Vector3 = Vector3.RIGHT * seen.x + _up * seen.y
+		var y_axis: Vector3 = Vector3.RIGHT * -seen.y + _up * seen.x
+		var center: Vector3 = Vector3(_pos[i].x, config.flight_height, _pos[i].y) + x_axis * back
+		var b: int = i * STRIDE
+		_buffer[b] = x_axis.x * wide
+		_buffer[b + 1] = y_axis.x * tall
+		_buffer[b + 2] = 0.0
+		_buffer[b + 3] = center.x
+		_buffer[b + 4] = x_axis.y * wide
+		_buffer[b + 5] = y_axis.y * tall
+		_buffer[b + 6] = 0.0
+		_buffer[b + 7] = center.y
+		_buffer[b + 8] = x_axis.z * wide
+		_buffer[b + 9] = y_axis.z * tall
+		_buffer[b + 10] = 1.0
+		_buffer[b + 11] = center.z
+		# Ognuno parte da un fotogramma diverso, per non tremolare all'unisono.
+		_buffer[b + 12] = fposmod(frame + i * 3.0, sheet.frame_count)
+		_buffer[b + 13] = float(_row[i])
+		_buffer[b + 14] = 1.0
+		_buffer[b + 15] = 0.0
 
 
 # Rimette il proiettile i nel pool: l'ultimo attivo prende il suo posto.
@@ -213,7 +205,4 @@ func _release(i: int) -> void:
 	_bounces_left[i] = _bounces_left[_active]
 	_bounce_range[i] = _bounce_range[_active]
 	_blind_left[i] = _blind_left[_active]
-	var from: int = _active * STRIDE
-	var to: int = i * STRIDE
-	for k: int in STRIDE:
-		_buffer[to + k] = _buffer[from + k]
+	_row[i] = _row[_active]

@@ -20,7 +20,8 @@ colpo (data/config/vfx_ramps.tres), cosi' ogni effetto vale per gli 8 elementi.
 Come sono scritti i pixel nel PNG (senza trasparenza, per non farli toccare
 dall'importazione di Godot):
 - rosso: gradino della scala (0-7) per 16, piu' 128 se la scala e' quella
-  neutra (fumo, polvere, pietra) invece di quella dell'elemento;
+  neutra (fumo, polvere, pietra) o piu' 8 se e' quella del fuoco vero,
+  invece di quella dell'elemento;
 - verde: luce da sommare (0-255);
 - blu: quanto e' coperto il pixel (0 = vuoto, 255 = pieno).
 
@@ -31,6 +32,7 @@ Uso:
     python3 tools/vfx_bake.py                  tutti gli effetti
     python3 tools/vfx_bake.py blast spikes     solo quelli nominati
     python3 tools/vfx_bake.py --preview DIR    in piu', anteprime colorate in DIR
+    python3 tools/vfx_bake.py blast --preview DIR --as water    anteprima con un altro elemento
 
 Serve Python 3 con Pillow e numpy.
 """
@@ -61,6 +63,7 @@ LIGHT_MARGIN = 28.0
 
 MAIN = 0  # scala dell'elemento
 GREY = 1  # scala neutra
+WARM = 2  # scala del fuoco vero, uguale per tutti gli elementi
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.float32) / 16.0 + 1.0 / 32.0
 
@@ -72,6 +75,10 @@ PREVIEW_RAMPS = {
     "earth": ["#1a120c", "#322418", "#523a22", "#765430", "#9c7440", "#c49a5c", "#e4c088", "#fff0cc"],
 }
 PREVIEW_GREY = ["#16141c", "#24212c", "#36323f", "#4c4756", "#676170", "#88818f", "#aea7b4", "#dcd6de"]
+
+
+# Per le anteprime: con --as si forza l'elemento con cui colorarle.
+PREVIEW_AS = None
 
 
 def hex_rgb(text):
@@ -205,17 +212,19 @@ class Frame:
 
     def encoded(self):
         out = np.zeros((self.h, self.w, 3), dtype=np.uint8)
-        out[..., 0] = np.where(self.cover > 0.0, self.step * 16 + self.ramp * 128, 0)
+        marker = np.where(self.ramp == GREY, 128, np.where(self.ramp == WARM, 8, 0))
+        out[..., 0] = np.where(self.cover > 0.0, self.step * 16 + marker, 0)
         # La luce si spegne verso i bordi del fotogramma, altrimenti nel gioco
         # si vedrebbe tagliata in un rettangolo.
         ys, xs = np.mgrid[0:self.h, 0:self.w]
         edge = np.minimum(np.minimum(xs, self.w - 1 - xs), np.minimum(ys, self.h - 1 - ys)).astype(np.float32)
-        out[..., 1] = np.clip(self.light * np.clip(edge / LIGHT_MARGIN, 0.0, 1.0) ** 2 * 255.0, 0, 255)
+        margin = min(LIGHT_MARGIN, min(self.w, self.h) * 0.35)
+        out[..., 1] = np.clip(self.light * np.clip(edge / margin, 0.0, 1.0) ** 2 * 255.0, 0, 255)
         out[..., 2] = np.clip(self.cover * 255.0, 0, 255)
         return out
 
-    def preview(self, ramp, grey, background):
-        colors = np.stack([ramp, grey])  # [scala, gradino, rgb]
+    def preview(self, ramp, grey, warm, background):
+        colors = np.stack([ramp, grey, warm])  # [scala, gradino, rgb]
         rgb = colors[self.ramp, self.step]
         cover = self.cover[..., None]
         image = background * (1.0 - cover) + rgb * cover
@@ -375,7 +384,8 @@ def rays(frame, cx, cy, length, strength, rng_seed, count=10):
 # ---------------------------------------------------------------------------
 
 class Blast:
-    """Scoppio: lampo bianco, palle di fuoco che diventano fumo, scintille, braci, anello a terra."""
+    """Scoppio: lampo bianco, palle di fuoco che diventano fumo, scintille, braci, anello a terra.
+    Fuoco e fumo sono veri per ogni elemento; lampo, raggi, scintille e anello hanno il colore dell'elemento."""
 
     SIZE = (176, 144)
     ORIGIN = (88, 112)
@@ -391,13 +401,14 @@ class Blast:
         reach = self.RADIUS * PPU
         cy = -8.0
         for _ in range(6):
-            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-14, 14), r.range(-30, -8), r.range(0.2, 0.32), r.range(reach * 0.32, reach * 0.42))
+            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-10, 10), r.range(-18, -4), r.range(0.2, 0.32), r.range(reach * 0.26, reach * 0.34), WARM)
         for _ in range(26):
             angle = r.range(-math.pi - 0.3, 0.3)
-            away = r.range(0, reach * 0.5)
-            speed = r.range(30, 150)
-            self.ps.spawn(FIRE, math.cos(angle) * away, cy + math.sin(angle) * away * 0.7, math.cos(angle) * speed, math.sin(angle) * speed * 0.7 - 30,
-                          r.range(0.45, 0.95), r.range(reach * 0.16, reach * 0.32), smokes=r.chance(0.6))
+            # La nuvola resta dentro il cerchio colpito e non sale troppo.
+            away = r.range(0, reach * 0.4)
+            speed = r.range(20, 90)
+            self.ps.spawn(FIRE, math.cos(angle) * away, cy + math.sin(angle) * away * 0.6, math.cos(angle) * speed, math.sin(angle) * speed * 0.55 - 12,
+                          r.range(0.4, 0.8), r.range(reach * 0.13, reach * 0.25), WARM, smokes=r.chance(0.6))
         for _ in range(70):
             angle = r.range(0, math.tau)
             speed = r.range(120, 380)
@@ -1108,6 +1119,131 @@ class Beam:
         frame.glow(head * 0.5, 0, head * 0.6 + 4, 0.22 * tail, 0.25)
 
 
+class Hit:
+    """Colpo che va a segno: una stella bianca di un fotogramma, un anellino, scintille che schizzano e cadono."""
+
+    SIZE = (64, 56)
+    ORIGIN = (32, 40)
+    SECONDS = 0.4
+    FPS = 30
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.rng = Rng(111)
+        self.ps = Particles(self.rng)
+        self.t = 0.0
+        r = self.rng
+        for _ in range(14):
+            angle = r.range(0, math.tau)
+            speed = r.range(90, 230)
+            self.ps.spawn(SPARK, 0, -9, math.cos(angle) * speed, math.sin(angle) * speed * 0.85 - 40, r.range(0.14, 0.34))
+        for _ in range(5):
+            self.ps.spawn(EMBER, r.range(-3, 3), -9 + r.range(-3, 3), r.range(-40, 40), -r.range(10, 50), r.range(0.2, 0.36), step=6, floor=False)
+
+    def update(self, dt):
+        self.t += dt
+        self.ps.update(dt)
+
+    def draw(self, frame):
+        t = self.t
+        cy = -9
+        k = t / 0.2
+        if k < 1.0:
+            frame.ring(0, cy, 4 + 9 * ease_out(k), max(1.0, 2.5 * (1.0 - k)), 6 if k < 0.4 else 4, MAIN, min(1.0, (1.0 - k) * 1.6), squash=1.0)
+        self.ps.draw(frame, "front")
+        if t < 0.07:
+            # La stella dell'impatto: quattro punte lunghe e quattro corte.
+            arm = 11 if t < 0.035 else 7
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                frame.line(0, cy, dx * arm, cy + dy * arm, lambda u: 7 - int(u * 2.5), MAIN)
+            for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+                frame.line(0, cy, dx * arm * 0.45, cy + dy * arm * 0.45, 6, MAIN)
+            frame.disc(0, cy, 3.4 if t < 0.035 else 2.2, 7, MAIN)
+            frame.glow(0, cy, 14.0, 0.7)
+        frame.glow(0, cy, 10.0, 0.3 * max(0.0, 1.0 - t / 0.25))
+
+
+class Bolt:
+    """Proiettile, rivolto a destra: una testa accesa e una coda di fuoco che tremola. Si ripete."""
+
+    SIZE = (40, 16)
+    ORIGIN = (30, 8)
+    INTRO = 0.0
+    LOOP = 0.4
+    SECONDS = 0.4
+    FPS = 20
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.t = 0.0
+        r = Rng(121)
+        self.sparks = [{"phase": r.range(0, 1), "y": r.range(-3, 3), "speed": r.range(14, 26)} for _ in range(7)]
+
+    def update(self, dt):
+        self.t += dt
+
+    def draw(self, frame):
+        phase = (self.t % self.LOOP) / self.LOOP
+        # La coda: palle sempre piu' piccole e fredde, che ondeggiano.
+        for j in range(7):
+            back = j / 6.0
+            wave = math.sin((phase + back * 0.9) * math.tau) * 1.4 * back
+            x = -3.0 - back * 19.0
+            radius = 3.4 * (1.0 - back * 0.8)
+            frame.disc(x, wave, radius, 5 - int(back * 3.5), MAIN, 1.0 - back * 0.45)
+            frame.disc(x + 1, wave, radius * 0.55, 6 - int(back * 3.0), MAIN, 1.0 - back * 0.5)
+        for spark in self.sparks:
+            age = (phase + spark["phase"]) % 1.0
+            frame.put(-4 - age * spark["speed"], spark["y"] * (1.0 + age), 7 - int(age * 3.5), MAIN, 1.0 - age)
+        frame.disc(0, 0, 4.0, 5, MAIN)
+        frame.disc(0, 0, 3.0, 6, MAIN)
+        frame.disc(0.5, 0, 2.0, 7, MAIN)
+        frame.glow(-2, 0, 9.0, 0.45)
+
+
+# Le cifre dei numeri del danno: 5 x 7 pixel, piu' il contorno scuro.
+DIGITS = [
+    ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+]
+
+
+class Digits:
+    """Le dieci cifre, una per fotogramma: chiare sopra, piu' scure sotto, con il contorno."""
+
+    SIZE = (8, 10)
+    ORIGIN = (4, 9)
+    SECONDS = 10.0
+    FPS = 1
+    RADIUS = 1.0
+
+    def __init__(self):
+        self.digit = 0
+        self.t = 0.0
+
+    def update(self, dt):
+        self.t += dt
+        self.digit = min(int(self.t + 0.5), 9)
+
+    def draw(self, frame):
+        rows = DIGITS[self.digit]
+        cells = [(x, y) for y in range(7) for x in range(5) if rows[y][x] == "1"]
+        for x, y in cells:
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    frame.put(x - 2.5 + dx, y - 7.5 + dy, 0, GREY)
+        for x, y in cells:
+            frame.put(x - 2.5, y - 7.5, 6 if y < 2 else 5 if y < 5 else 4, MAIN)
+
+
 EFFECTS = {
     "blast": Blast,
     "slam": Slam,
@@ -1121,6 +1257,9 @@ EFFECTS = {
     "sweep": Sweep,
     "waves": Waves,
     "beam": Beam,
+    "hit": Hit,
+    "bolt": Bolt,
+    "digits": Digits,
 }
 
 
@@ -1204,10 +1343,11 @@ def save_preview(directory, name, effect_class, frames):
     """Anteprime colorate: una striscia di fotogrammi ingranditi e una GIF."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    ramp = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS[getattr(effect_class, "PREVIEW", "fire")]])
+    ramp = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS[PREVIEW_AS or getattr(effect_class, "PREVIEW", "fire")]])
+    warm = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS["fire"]])
     grey = np.stack([hex_rgb(c) for c in PREVIEW_GREY])
     background = np.array([28, 32, 41], dtype=np.float32)
-    images = [Image.fromarray(frame.preview(ramp, grey, background), "RGB") for frame in frames]
+    images = [Image.fromarray(frame.preview(ramp, grey, warm, background), "RGB") for frame in frames]
     width, height = effect_class.SIZE
     picked = [images[int(k * (len(images) - 1) / 11)] for k in range(12)]
     strip = Image.new("RGB", (width * 4 * 2, height * 3 * 2))
@@ -1225,6 +1365,10 @@ def main(argv):
     while k < len(argv):
         if argv[k] == "--preview":
             preview = argv[k + 1]
+            k += 2
+        elif argv[k] == "--as":
+            global PREVIEW_AS
+            PREVIEW_AS = argv[k + 1]
             k += 2
         else:
             names.append(argv[k])

@@ -297,3 +297,5 @@ counts_for_gate = true
 [connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
 [connection signal="trap_placed" from="CombatSystem" to="AttackEffects" method="on_trap_placed"]
 [connection signal="trap_removed" from="CombatSystem" to="AttackEffects" method="on_trap_removed"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="damaged" from="Tamer" to="AttackEffects" method="on_tamer_damaged"]
