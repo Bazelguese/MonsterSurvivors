@@ -1513,3 +1513,12 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - A terra restano solo crepa e onde d'acqua, come deciso.
 - Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi frequenti: la ventata ora muove 5 pezzi in più per colpo.
 
+
+## 2026-12-03 — Focus: lista al posto della ruota, mostro in risalto, tempo al 10%
+
+- Chiesto da Davide: il mostro scelto in Focus più in risalto; la ruota troppo ingombrante, da migliorare nell'uso e nelle informazioni, sempre dicendo cosa c'è in coda; il tempo in Focus al 10%. Scelte sue: lista in stile Octopath, Focus subito sulle tecniche, W/S e rotella, tasti Q E R F, striscia di 3 caselle per la coda, contorno luminoso e particelle dell'elemento.
+- Tempo in Focus: `focus_speed` da 0,15 a 0,1 in `data/config/time.tres`.
+- Lista (`scripts/ui/technique_wheel.gd`, stesso nome e stessi segnali di prima): schede dei mostri, righe con tasto, elemento, nome e stato, dati della tecnica evidenziata in fondo, striscia della coda sotto. Ferma a destra del punto in cui la camera mette il mostro, così non scappa sotto il mouse. Tasti nuovi nel progetto: `focus_technique_1-4` (Q E R F) e `focus_accept` (Invio). Invio conferma perché E è la seconda tecnica. Descrizione delle tecniche spostata in `scripts/ui/technique_info.gd`, condivisa con la mira.
+- Risalto: contorno luminoso dietro lo sprite del mostro in risalto (`shaders/sprite_glow.gdshader`, `data/config/focus_glow.tres`, lo mette la squadra); particelle per elemento (`MoteStyle`, otto stili in `data/config/sparkles.tres`).
+- Prova della ruota (`test_wheel_two_levels`) riscritta per la lista: 114 controlli su due squadre, tutto come previsto. La scena che gioca da sola (`test_autoplay`) mette in coda le tecniche con la lista. Nessun errore in `main` e nelle 52 scene di prova. Immagini vere di lista, coda, contorno e particelle; video.
+- Non verificato: fps sul PC di Davide.
