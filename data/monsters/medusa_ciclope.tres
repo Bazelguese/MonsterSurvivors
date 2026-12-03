@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://bt86t0nswmyyf" path="res://art/sprites/medusa_ciclope_3.png" id="8"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Veleno urticante"
+description = "I nemici paralizzati prendono più danno da tutta la squadra."
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Occhio vigile"
+description = "Più nemici ci sono vicino al domatore, più spesso pulsa."
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Gocciolo"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 8
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Fare materno"
+description = "Quando il domatore prende danno, scatta verso chi l'ha colpito ferendo chi incontra (al massimo ogni qualche secondo)."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Gemmazione"
+description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Efirella"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 0
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Acqua viva"
+description = "Il domatore guarisce un poco per ogni nemico paralizzato."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Padrona dell'acqua"
+description = "Il segno d'Acqua che lascia dura il doppio."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Ciclomeda"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 0
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 100
+fallback_level = 10
+evolution_feat = 3
+
+[resource]
+script = ExtResource("1")
+display_name = "Gocciolo"
+role = "Guardiana che paralizza"
+primary_type = ExtResource("5")
+zone = 0
+behavior = 8
+radius = 0.5
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 2
+attack_speed = 3
+cooldown = 4
+area = 4
+reach = 3
+movement = 2
+growth_main_a = 3
+growth_main_b = 2
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

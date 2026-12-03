@@ -845,3 +845,11 @@ Decisioni di Davide sul piano:
 
 Nota: in questa sessione Godot non è installato e l'esecuzione del programma scaricato non è stata permessa; finché non si risolve, le verifiche da riga di comando non si possono fare.
 
+## 2026-12-03 — Passo 14: i dati nuovi del mostro
+
+- Fatto: `MonsterData` ha le 6 statistiche (scala da 1 a 5), il profilo di crescita (due statistiche) e i 3 stadi; i movimenti nuovi sono nell'elenco (spirale, cammino verso l'orda, saltelli accanto al domatore, sottoterra, seduto), ma non ancora programmati. Risorse nuove: `StageData` (nome, sprite, grandezza, movimento, tecniche, passive, condizione di evoluzione con impresa, oggetti e livello di riserva), `PassiveData` (per ora nome e descrizione), `MonsterStatsConfig` con i numeri in `data/config/monster_stats.tres` (moltiplicatori della scala, crescita per livello, salto all'evoluzione: segnaposto).
+- Fatto: gli 8 file in `data/monsters/` (furetto mascherato, medusa-ciclope, talpa-geode, lumaca-felce, colibrì-vortice, lemure, tartaruga cyborg, tasso degli occhi), presi dalle schede di `docs/MOSTRI.md`. Tecniche e attacchi base arrivano nei passi 15-19. Nel gioco non cambia niente: il roster è ancora quello dei 6 vecchi.
+- Scena di prova: `scenes/tests/test_monster_data.tscn` mostra le 8 linee coi 3 stadi, e all'avvio controlla che ogni linea sia completa.
+- Verificato con Godot 4.7 da riga di comando: "Dati dei mostri: tutto a posto (8 linee)"; la scena, disegnata su uno schermo virtuale, si legge; la scena di gioco e le 31 scene di prova partono senza errori di script.
+- Aperto: da che parte guardano gli sprite delle linee (`sprite_faces_right`) va controllato quando si muoveranno nel gioco; la medusa evolve "risucchiando nemici col Gorgo", che verrà collegato alla sua tecnica.
+

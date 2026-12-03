@@ -1,0 +1,51 @@
+class_name StageData
+extends Resource
+## Uno dei 3 stadi di un mostro (vedi DESIGN.md, "I mostri", e una scheda per
+## linea in MOSTRI.md). Il mostro ne ha tre in MonsterData.stages.
+
+## Come si passa a questo stadio dal precedente. Lo stadio 1 usa NONE.
+## LEVEL: al livello evolution_level del mostro.
+## FEAT: un'impresa (evolution_feat, evolution_count volte); se il mostro arriva
+## a fallback_level senza averla compiuta, evolve lo stesso (0 = nessuna riserva).
+## ITEMS: raccogliere evolution_count oggetti; con riserva come FEAT.
+## ALL_OUT_AFTER_LEVEL: al primo All-Out lanciato dopo il livello evolution_level.
+enum Evolution { NONE, LEVEL, FEAT, ITEMS, ALL_OUT_AFTER_LEVEL }
+## Le imprese possibili.
+## ELITE_FINAL_BLOW: dare il colpo finale a un élite.
+## TECHNIQUE_KILLS: sconfiggere nemici con feat_technique.
+## TECHNIQUE_PULLS: risucchiare nemici con feat_technique.
+## BATTERY_FULL: riempire la batteria (lemure).
+## ENEMIES_TERRIFIED: terrorizzare nemici.
+## CORRUPTED_KILLS: sconfiggere nemici corrotti.
+enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FULL, ENEMIES_TERRIFIED, CORRUPTED_KILLS }
+
+## Il nome del mostro a questo stadio.
+@export var display_name: String = ""
+@export var sprite: Texture2D
+## Lato del riquadro dello sprite, in unità (gli stadi crescono: 70%, 100%, 140%).
+@export var sprite_size: float = 0.0
+## Da che parte guarda il disegno. Spento = guarda a sinistra (la regola dei prompt).
+@export var sprite_faces_right: bool = false
+## Come si muove nella sua zona a questo stadio.
+@export var behavior: MonsterData.Behavior = MonsterData.Behavior.GUARD
+## Le tecniche che arrivano con questo stadio (2 allo stadio 1, poi una).
+@export var techniques: Array[TechniqueData] = []
+## Le 2 passive fra cui si sceglie a questo stadio.
+@export var passives: Array[PassiveData] = []
+
+@export_group("Evoluzione")
+@export var evolution: Evolution = Evolution.NONE
+## LEVEL e ALL_OUT_AFTER_LEVEL: il livello del mostro.
+@export var evolution_level: int = 0
+## FEAT: quale impresa.
+@export var evolution_feat: Feat = Feat.NONE
+## FEAT: la tecnica che conta (TECHNIQUE_KILLS, TECHNIQUE_PULLS).
+@export var feat_technique: TechniqueData
+## FEAT e ITEMS: quante volte.
+@export var evolution_count: int = 0
+## FEAT e ITEMS: il livello di riserva (0 = nessuno).
+@export var fallback_level: int = 0
+## ITEMS: che cosa si raccoglie, in parole (per esempio "frammenti di cristallo").
+@export var item_name: String = ""
+## ITEMS: il tipo dei nemici che li lasciano cadere.
+@export var item_dropped_by: TypeData

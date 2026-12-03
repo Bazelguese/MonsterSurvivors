@@ -12,7 +12,16 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## tanto si ripianta (Driade).
 ## LUNGE: scatta dentro il Campo verso il gruppo di nemici più fitto, si
 ## ferma un momento e riparte (Kappa).
-enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE }
+## Movimenti nuovi delle 8 linee (passi 16 e 26 del piano; finché non ci sono,
+## il mostro resta fermo):
+## SPIRAL: gira a spirale attorno al domatore dentro il Campo (lumaca).
+## WALK_TO_HORDE: cammina lentamente verso l'orda (tartaruga).
+## HOP_BESIDE: resta accanto al domatore e lo segue saltellando (medusa, stadio 1).
+## UNDERGROUND_EDGE: come PATROL_EDGE, ma sottoterra (talpa, stadi 2 e 3).
+## SIT_BESIDE: seduto accanto al domatore, lo raggiunge a balzi (lemure, stadio 3).
+enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
+## Le 6 statistiche (DESIGN.md, "I mostri").
+enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
 ## GROUND_SLAM: colpo a terra che prende tutti quelli attorno al mostro (Golem).
@@ -106,3 +115,37 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 @export var replant_interval: float = 0.0
 ## LUNGE: secondi di gioco di pausa tra uno scatto e il successivo.
 @export var lunge_pause: float = 0.0
+
+@export_group("Statistiche e stadi")
+## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
+## diventano numeri lo dice data/config/monster_stats.tres.
+@export_range(1, 5) var power: int = 3
+@export_range(1, 5) var attack_speed: int = 3
+@export_range(1, 5) var cooldown: int = 3
+@export_range(1, 5) var area: int = 3
+@export_range(1, 5) var reach: int = 3
+@export_range(1, 5) var movement: int = 3
+## Il profilo di crescita: le due statistiche che crescono di più a ogni livello.
+@export var growth_main_a: Stat = Stat.POWER
+@export var growth_main_b: Stat = Stat.ATTACK_SPEED
+## I 3 stadi (nome, sprite, movimento, tecniche, passive, evoluzione). Vuoto
+## per i 6 mostri del folklore, che usano i campi qui sopra.
+@export var stages: Array[StageData] = []
+
+
+## La statistica stat sulla scala da 1 a 5.
+func stat_value(stat: Stat) -> int:
+	match stat:
+		Stat.POWER:
+			return power
+		Stat.ATTACK_SPEED:
+			return attack_speed
+		Stat.COOLDOWN:
+			return cooldown
+		Stat.AREA:
+			return area
+		Stat.REACH:
+			return reach
+		_:
+			return movement
+

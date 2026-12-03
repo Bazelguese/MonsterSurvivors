@@ -1,0 +1,94 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://c53fd4yngdpaq" path="res://art/sprites/colibri_vortice_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://6gxuhj2j6tbo" path="res://art/sprites/colibri_vortice_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://dno46g4toyerv" path="res://art/sprites/colibri_vortice_3.png" id="8"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Mira lontana"
+description = "I suoi colpi fanno più danno quanto più il bersaglio è lontano."
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Preda"
+description = "Ogni colpo sullo stesso nemico fa un po' più danno del precedente."
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Piumetea"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 4
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Vento in poppa"
+description = "Lui e gli altri mostri del Perimetro si muovono più veloci."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "In formazione"
+description = "Ogni tanto, quando un alleato scatta con una tecnica, scatta anche lui sullo stesso nemico e lo colpisce con la Raffica."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Spillino"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 4
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Occhio del ciclone"
+description = "Ogni nemico ucciso dalla Tempesta di aghi la allunga."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Vento che resta"
+description = "Il segno d'Aria che lascia dura il doppio."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Tifoclo"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 4
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 15
+fallback_level = 13
+evolution_feat = 2
+
+[resource]
+script = ExtResource("1")
+display_name = "Piumetea"
+role = "Cecchino"
+primary_type = ExtResource("5")
+zone = 2
+behavior = 4
+radius = 0.5
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 3
+attack_speed = 4
+cooldown = 3
+area = 2
+reach = 5
+movement = 4
+growth_main_a = 1
+growth_main_b = 0
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

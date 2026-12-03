@@ -1,0 +1,92 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://c04p5pg54m8wg" path="res://art/sprites/tartaruga_cyborg_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://c8fnddtcegaq4" path="res://art/sprites/tartaruga_cyborg_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="8"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Più tagliole"
+description = "Può tenere 5 tagliole a terra invece di 3."
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Guscio a punte"
+description = "I nemici che la toccano prendono danno."
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Ferruga"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 7
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Carica e tagliola"
+description = "Dove finisce la Carica d'acciaio lascia una tagliola."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Tagliola ampia"
+description = "Quando una tagliola scatta, afferra tutti i nemici in una zona."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Elmuga"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 7
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Panico"
+description = "I nemici terrorizzati prendono più danno da tutta la squadra."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Pestone finale"
+description = "Quando la Luce esca si spegne, batte i pistoni e stordisce chi ha attirato."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Fortezzuga"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 7
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 1
+evolution_level = 12
+
+[resource]
+script = ExtResource("1")
+display_name = "Ferruga"
+role = "Esca e morso"
+primary_type = ExtResource("5")
+zone = 1
+behavior = 7
+radius = 0.5
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 5
+attack_speed = 2
+cooldown = 3
+area = 3
+reach = 1
+movement = 1
+growth_main_a = 0
+growth_main_b = 3
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
