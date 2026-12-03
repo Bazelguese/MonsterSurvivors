@@ -149,7 +149,7 @@ Si fanno un elemento alla volta (Davide, 2026-12-03). Ogni mossa lascia lo stato
 2. **Parola dell'elemento + forma del colpo** (Lava Flow, Flame Lance): la seconda parola dice il gesto.
 3. **Un modo di dire con l'elemento dentro** (Powder Keg, Fan the Flames): per le mosse che hanno un trucco.
 
-Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai documenti.
+Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai documenti, e non deve coincidere con il nome di una reazione.
 
 #### Fuoco (approvato da Davide il 2026-12-03)
 
@@ -163,7 +163,7 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 | 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
 | 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
 | 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
-| 9 | **Wildfire** | Incendio | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
+| 9 | **Wildfire** | Rogo | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
 
 La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
 
