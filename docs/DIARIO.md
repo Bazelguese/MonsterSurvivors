@@ -1436,6 +1436,17 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx3d`, `test_vfx`; prove automatiche di effetti (41), colibrì (53), lemure (70), tasso (64), talpa (76), furetto (46), medusa (55), lumaca (60), tartaruga (67) passate; partita automatica di 45 s senza errori; scatti veri di tutti e 16 e un filmato.
 - Non verificato: fps sul PC di Davide; i tre ritocchi finali (colonna, cristalli, pioggia) li ho rifatti dopo gli scatti e non riguardati.
 
+## 2026-12-03 — Effetti a volume: quelli lungo un cono o una linea
+
+- Chiesto da Davide: proseguire con gli effetti lungo cono e linea.
+- `VolumeEffects` ora sa dare una direzione a un effetto: la parte a terra è girata da quella parte e può essere allungata e allargata in modo diverso (come facevano già i fogli piatti di coni e linee); le cose che volano sono scritte per un effetto rivolto a destra e vengono girate nella direzione del colpo. Altezza e grandezza delle cose che volano seguono la larghezza, non la lunghezza.
+- Dieci effetti: ventata, onde e getto (quelli di base, usati da attacchi base e scie) e i sette delle linee (stoccata, sguardo paralizzante, colpo d'artigli, ventaglio di foglie, piuma tagliente, scintilla a catena, morso). A terra resta il foglio piatto di prima; in più scintille, schegge, gocce, polvere e riccioli d'aria che partono lungo il colpo.
+- Nel gioco: campi `sweep_volume`, `waves_volume`, `beam_volume` e i posti prima vuoti di `library_volumes` in `data/config/attack_effects.tres`. Il segnale `volume_requested` porta anche direzione e allargamento.
+- Con questo ogni effetto di colpi e tecniche passa dal sistema a volume, tranne l'ago (proiettile), la tagliola del gioco e il fantasma della mira.
+- Prova automatica degli effetti: il pool piatto ora lo riempie con le tagliole, l'unica cosa rimasta piatta.
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx`, `test_base_attacks`, `test_vfx3d`; scatti veri dei dieci effetti, verso destra e girati di traverso.
+- Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi molto frequenti: sono il caso da guardare.
+
 ## 2026-12-03 — Il metodo delle mosse
 
 - Davide: alle schede manca un metodo (con 15 mostri di Fuoco, quali mosse prendono? le mosse hanno danno, gittata...?). Deciso da lui: modello misto (2 mosse firma per linea, sblocco deciso linea per linea; il resto dai cataloghi dell'elemento e del corpo), circa 50 linee nel gioco finito, 4 mosse in battaglia, almeno 2 scelte a inizio run, mosse nuove col livello, con obiettivi secondari o con una carta (con i posti pieni si sostituisce o si rifiuta), le carte potenziano e personalizzano le mosse.

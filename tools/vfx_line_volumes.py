@@ -5,9 +5,9 @@ I disegni sono quelli di tools/vfx_lines.py: qui ognuno viene diviso in due
 si aggiunge l'elenco delle cose che volano, scritte a mano nello spazio.
 Quelli fatti di tanti pezzi uguali (cristalli, rovi) hanno un pezzo solo come
 parte in piedi, messo in piu' punti.
-Restano fogli piatti gli effetti gia' stesi a terra lungo un cono o una linea
-(stoccata, sguardo, crepa, ventaglio, piuma, scintilla, morso) e l'ago, che e'
-un proiettile.
+Gli effetti lungo un cono o una linea tengono a terra il loro foglio piatto
+(il gioco lo gira e lo allunga) e ci aggiungono le cose che volano.
+Resta com'era solo l'ago, che e' un proiettile.
 """
 
 import math
@@ -429,6 +429,223 @@ class Pillar3D:
         return out
 
 
+# ---------------------------------------------------------------------------
+# Effetti lungo un cono o una linea
+#
+# La parte a terra e' il foglio piatto che c'era gia' (visto dall'alto,
+# rivolto a destra): il gioco lo gira nella direzione del colpo e lo allunga.
+# Qui si aggiungono solo le cose che volano, scritte per un effetto rivolto a
+# destra: x in lungo dalla punta, z di traverso, h in alto.
+# ---------------------------------------------------------------------------
+
+def cone_point(rng, angle_degrees, reach, near=0.1, far=1.0):
+    """Un punto a caso dentro un cono rivolto a destra: (direzione x, direzione z, distanza)."""
+    turn = rng.range(-1.0, 1.0) * math.radians(angle_degrees) * 0.5 * 0.9
+    return math.cos(turn), math.sin(turn), rng.range(near, far) * reach
+
+
+class Sweep3D:
+    """Ventata: scintille sparate in avanti dentro il cono, e la polvere che il fronte si lascia dietro."""
+
+    RADIUS = 5.0
+    GROUND = "sweep"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(91)
+        out = Emitter()
+        reach = Sweep3D.RADIUS * PPU
+        for _ in range(20):
+            dx, dz, _ = cone_point(r, 70.0, reach)
+            push = r.range(150, 330)
+            out.add(SPARK, (3, 4, 0), (dx * push, r.range(30, 90), dz * push), r.range(0.2, 0.42), delay=r.range(0, 0.1))
+        for _ in range(8):
+            dx, dz, away = cone_point(r, 70.0, reach, 0.3)
+            out.add(DUST, (dx * away, 3, dz * away), (dx * 40, r.range(4, 12), dz * 40), r.range(0.3, 0.45), r.range(2.5, 4), GREY, delay=away / reach * 0.3)
+        return out
+
+
+class Waves3D:
+    """Onde: dietro ogni fronte le gocce saltano."""
+
+    RADIUS = 6.0
+    GROUND = "waves"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(92)
+        out = Emitter()
+        reach = Waves3D.RADIUS * PPU
+        for front in range(3):
+            for _ in range(9):
+                dx, dz, away = cone_point(r, 80.0, reach, 0.25)
+                out.add(GRIT, (dx * away, 2, dz * away), (dx * r.range(30, 70), r.range(60, 130), dz * r.range(30, 70)), r.range(0.3, 0.5), r.pick([1, 1, 2]), MAIN,
+                        step=r.pick([6, 7, 7]), delay=front * 0.11 + away / reach * 0.45, bounce=False)
+        return out
+
+
+class Beam3D:
+    """Getto: scintille che schizzano ai lati mentre la punta corre lungo la linea."""
+
+    RADIUS = 7.0
+    GROUND = "beam"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(93)
+        out = Emitter()
+        length = Beam3D.RADIUS * PPU
+        for _ in range(20):
+            x = r.range(4, length)
+            out.add(SPARK, (x, 4, r.range(-3, 3)), (r.range(40, 130), r.range(30, 90), r.sign() * r.range(40, 120)), r.range(0.15, 0.35), delay=x / length * 0.135)
+        for _ in range(8):
+            x = r.range(4, length)
+            out.add(GRIT, (x, 2, r.range(-4, 4)), (r.range(10, 60), r.range(60, 140), r.sign() * r.range(20, 70)), r.range(0.3, 0.5), 1, MAIN, step=r.pick([5, 6, 7]), delay=x / length * 0.135, shadow=True)
+        return out
+
+
+class Thrust3D:
+    """Stoccata: le scintille partono di lato lungo l'affondo."""
+
+    RADIUS = 3.0
+    GROUND = "thrust"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(201)
+        out = Emitter()
+        for _ in range(14):
+            x = r.range(6, 44)
+            out.add(SPARK, (x, 5, r.range(-2, 2)), (r.range(60, 160), r.range(20, 70), r.sign() * r.range(30, 110)), r.range(0.1, 0.22), delay=x / 480.0)
+        return out
+
+
+class Gaze3D:
+    """Sguardo paralizzante: stelline che si accendono a mezz'aria dove gli archi sono passati."""
+
+    RADIUS = 5.0
+    GROUND = "gaze"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(212)
+        out = Emitter()
+        reach = Gaze3D.RADIUS * PPU
+        for _ in range(10):
+            dx, dz, away = cone_point(r, 70.0, reach, 0.3, 0.95)
+            out.add(STAR, (dx * away, r.range(6, 14), dz * away), (0, r.range(16, 34), 0), r.range(0.2, 0.35), 2, delay=0.1 + away / reach * 0.3, bounce=False)
+        return out
+
+
+class Crack3D:
+    """Colpo d'artigli: dalla crepa schizzano schegge e si alza la polvere, man mano che corre."""
+
+    RADIUS = 6.0
+    GROUND = "crack"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(222)
+        out = Emitter()
+        length = Crack3D.RADIUS * PPU
+        for _ in range(22):
+            x = r.range(2, length)
+            out.add(GRIT, (x, 2, r.range(-2, 2)), (r.range(-20, 40), r.range(70, 190), r.sign() * r.range(30, 110)), r.range(0.3, 0.55), r.pick([1, 1, 2]), MAIN,
+                    step=r.pick([4, 5, 6]), delay=x / length * 0.2, shadow=True)
+        for _ in range(8):
+            x = r.range(4, length)
+            out.add(DUST, (x, 3, r.range(-3, 3)), (0, r.range(6, 16), r.sign() * r.range(15, 35)), r.range(0.3, 0.5), r.range(2.5, 4), GREY, delay=x / length * 0.2)
+        return out
+
+
+class LeafFan3D:
+    """Ventaglio di foglie: pezzetti di foglia che volteggiano dietro le foglie taglienti."""
+
+    RADIUS = 6.0
+    GROUND = "leaf_fan"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(233)
+        out = Emitter()
+        reach = LeafFan3D.RADIUS * PPU
+        for _ in range(16):
+            dx, dz, away = cone_point(r, 60.0, reach, 0.2, 0.9)
+            out.add(EMBER, (dx * away, r.range(3, 9), dz * away), (dx * r.range(40, 90), r.range(10, 40), dz * r.range(40, 90)), r.range(0.3, 0.5), step=7,
+                    delay=away / reach * 0.3, bounce=False)
+        return out
+
+
+class Feather3D:
+    """Piuma tagliente: riccioli d'aria che si staccano ai lati dove la piuma e' passata."""
+
+    RADIUS = 9.0
+    GROUND = "feather"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(242)
+        out = Emitter()
+        length = Feather3D.RADIUS * PPU
+        for _ in range(12):
+            x, side = r.range(8, length), r.sign()
+            out.add(DUST, (x, 4, side * 5), (r.range(10, 30), r.range(4, 10), side * r.range(20, 40)), r.range(0.28, 0.42), r.range(2.2, 3.5), MAIN, delay=x / length * 0.16)
+        for _ in range(8):
+            x = r.range(8, length)
+            out.add(SPARK, (x, 5, 0), (r.range(80, 160), r.range(10, 50), r.sign() * r.range(20, 70)), r.range(0.1, 0.2), delay=x / length * 0.16, bounce=False)
+        return out
+
+
+class SparkArc3D:
+    """Scintilla a catena: ai due capi dell'arco le scintille schizzano via."""
+
+    RADIUS = 3.0
+    GROUND = "spark_arc"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(251)
+        out = Emitter()
+        length = SparkArc3D.RADIUS * PPU
+        for x in (0.0, length):
+            for _ in range(6):
+                turn = around(r)
+                out.add(SPARK, (x, 5, 0), (math.cos(turn) * r.range(50, 130), r.range(30, 90), math.sin(turn) * r.range(50, 130)), r.range(0.1, 0.22))
+        return out
+
+
+class Bite3D:
+    """Morso: dove i denti battono, scintille e schegge in ogni direzione."""
+
+    RADIUS = 2.5
+    GROUND = "bite"
+    BODY = None
+
+    @staticmethod
+    def particles():
+        r = Rng(261)
+        out = Emitter()
+        middle = Bite3D.RADIUS * PPU * 0.5
+        snap = lines.Bite.SNAP
+        for _ in range(16):
+            turn = around(r)
+            out.add(SPARK, (middle + r.range(-12, 12), 5, 0), (math.cos(turn) * r.range(60, 170), r.range(30, 110), math.sin(turn) * r.range(60, 170)), r.range(0.12, 0.26), delay=snap)
+        for _ in range(6):
+            turn = around(r)
+            out.add(GRIT, (middle + r.range(-10, 10), 3, 0), (math.cos(turn) * r.range(30, 80), r.range(60, 130), math.sin(turn) * r.range(30, 80)), r.range(0.3, 0.45), 1, GREY,
+                    step=r.pick([4, 5, 6]), delay=snap, shadow=True)
+        return out
+
+
 LINE_VOLUME_SHEETS = {
     "tail_whip3d_ground": part(lines.TailWhip, "ground", True),
     "leap3d_ground": part(lines.Leap, "ground"),
@@ -475,4 +692,14 @@ LINE_VOLUMES = {
     "claws3d": Claws3D,
     "eye3d": Eye3D,
     "pillar3d": Pillar3D,
+    "sweep3d": Sweep3D,
+    "waves3d": Waves3D,
+    "beam3d": Beam3D,
+    "thrust3d": Thrust3D,
+    "gaze3d": Gaze3D,
+    "crack3d": Crack3D,
+    "leaf_fan3d": LeafFan3D,
+    "feather3d": Feather3D,
+    "spark_arc3d": SparkArc3D,
+    "bite3d": Bite3D,
 }

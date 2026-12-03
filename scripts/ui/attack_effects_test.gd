@@ -89,10 +89,10 @@ func _run() -> void:
 		else:
 			_check(added > 0, "%s: al lancio non si vede niente" % technique.display_name)
 	# 7. Il pool non si allarga: oltre il massimo gli effetti si perdono.
-	# Con i getti, che sono ancora fogli piatti, si riempie il pool di
+	# Con le tagliole, che restano fogli piatti, si riempie il pool di
 	# AttackEffects; con il colpo a terra quello degli effetti a volume.
 	for n: int in _fx.capacity() + 10:
-		_fx.play(TechniqueData.Shape.LINE, Vector2(n * 0.01, 0.0), Vector2(n * 0.01 + 1.5, 0.0), 0.6, Color.WHITE, TechniqueData.Vfx.BEAM)
+		_fx.on_trap_placed(Vector2(n * 0.01, 3.0), 0.5, LONG_SECONDS, Color.WHITE)
 	for n: int in _vol.capacity() + 10:
 		_fx.play(TechniqueData.Shape.CIRCLE, Vector2(n * 0.01, 0.0), Vector2(n * 0.01, 0.0), 0.5, Color.WHITE, TechniqueData.Vfx.AUTO)
 	_check(_active() == _fx.capacity() + _vol.capacity(), "pool: %d attivi, massimo %d" % [_active(), _fx.capacity() + _vol.capacity()])
