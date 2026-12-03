@@ -240,7 +240,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Nome | — |
 | Elementi | **Solo Corruzione** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** La bestia: entra nell'orda e sbrana, con artigli enormi e (allo stadio 3) la bocca mostruosa; tanto danno da vicino. Corrompe i nemici nella mischia: non fa knockdown, compensa col danno (Davide, 2026-12-02) |
-| Movimento | — |
+| Movimento | **Zig-zag**: attraversa il Campo da un lato all'altro cambiando altezza (Davide, 2026-12-02). Nel codice: il movimento della vecchia Salamandra |
 | Attacco base | — |
 | Tecnica 1 (stadio 1) | — |
 | Tecnica 2 (stadio 1) | — |
