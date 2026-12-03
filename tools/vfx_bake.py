@@ -920,24 +920,60 @@ EFFECTS = {
 EFFECTS.update(LINE_EFFECTS)
 
 
+# Quanto spazio in piu' si prova attorno al riquadro dichiarato, e quanto se
+# ne lascia attorno a cio' che e' stato disegnato davvero.
+FIT_PAD = 64
+FIT_MARGIN = 8
+
+
 def bake(name, effect_class):
-    """Fa girare un effetto e ne restituisce i fotogrammi."""
+    """Fa girare un effetto e ne restituisce i fotogrammi.
+
+    Il riquadro si adatta da solo: l'effetto viene disegnato su una tela piu'
+    grande di quella dichiarata (SIZE) e poi ritagliato attorno a quello che
+    c'e' davvero, cosi' niente resta tagliato ai bordi. Con FIT = False il
+    riquadro resta quello dichiarato (le cifre)."""
     effect = effect_class()
     width, height = effect_class.SIZE
+    fit = getattr(effect_class, "FIT", True)
+    pad = FIT_PAD if fit else 0
+    origin = (effect_class.ORIGIN[0] + pad, effect_class.ORIGIN[1] + pad)
     count = int(round(effect_class.SECONDS * effect_class.FPS))
     steps_per_frame = SIM_HZ // effect_class.FPS
     frames = []
     for _ in range(count):
-        frame = Frame(width, height, effect_class.ORIGIN)
+        frame = Frame(width + pad * 2, height + pad * 2, origin)
         effect.draw(frame)
         frames.append(frame)
         for _ in range(steps_per_frame):
             effect.update(1.0 / SIM_HZ)
-    return frames
+    if not fit:
+        return frames
+    used = np.zeros_like(frames[0].cover, dtype=bool)
+    for frame in frames:
+        used |= frame.cover > 0.0
+    ys, xs = np.nonzero(used)
+    left = max(int(xs.min()) - FIT_MARGIN, 0)
+    top = max(int(ys.min()) - FIT_MARGIN, 0)
+    right = min(int(xs.max()) + 1 + FIT_MARGIN, used.shape[1])
+    bottom = min(int(ys.max()) + 1 + FIT_MARGIN, used.shape[0])
+    # Misure pari: il centro del riquadro cade tra due pixel.
+    right += (right - left) % 2
+    bottom += (bottom - top) % 2
+    cut = []
+    for frame in frames:
+        small = Frame(right - left, bottom - top, (origin[0] - left, origin[1] - top))
+        for field in ("step", "ramp", "cover", "light"):
+            source = getattr(frame, field)
+            target = getattr(small, field)
+            piece = source[top:bottom, left:right]
+            target[:piece.shape[0], :piece.shape[1]] = piece
+        cut.append(small)
+    return cut
 
 
 def save_sheet(name, effect_class, frames):
-    width, height = effect_class.SIZE
+    width, height = frames[0].w, frames[0].h
     columns = min(len(frames), max(1, 2048 // width))
     rows = (len(frames) + columns - 1) // columns
     sheet = np.zeros((rows * height, columns * width, 3), dtype=np.uint8)
@@ -947,7 +983,7 @@ def save_sheet(name, effect_class, frames):
     SHEET_DIR.mkdir(parents=True, exist_ok=True)
     Image.fromarray(sheet, "RGB").save(SHEET_DIR / f"{name}.png")
     write_import(name)
-    write_data(name, effect_class, len(frames), columns)
+    write_data(name, effect_class, frames, columns)
     return columns
 
 
@@ -963,12 +999,13 @@ def write_import(name):
         "process/premult_alpha=false\ndetect_3d/compress_to=0\n")
 
 
-def write_data(name, effect_class, count, columns):
+def write_data(name, effect_class, frames, columns):
     """Il file che dice al gioco come riprodurre il foglio."""
     fps = effect_class.FPS
     intro = int(round(getattr(effect_class, "INTRO", 0.0) * fps))
     loop = int(round(getattr(effect_class, "LOOP", 0.0) * fps))
-    width, height = effect_class.SIZE
+    width, height = frames[0].w, frames[0].h
+    count = len(frames)
     lines = [
         '[gd_resource type="Resource" script_class="VfxSheet" format=3]',
         "",
@@ -982,7 +1019,7 @@ def write_data(name, effect_class, count, columns):
         f"columns = {columns}",
         f"frame_count = {count}",
         f"fps = {float(fps)}",
-        f"origin = Vector2({effect_class.ORIGIN[0]}, {effect_class.ORIGIN[1]})",
+        f"origin = Vector2({frames[0].ox}, {frames[0].oy})",
         f"pixels_per_unit = {float(PPU)}",
         f"intro_frames = {intro}",
         f"loop_frames = {loop}",
@@ -1005,7 +1042,7 @@ def save_preview(directory, name, effect_class, frames):
     grey = np.stack([hex_rgb(c) for c in PREVIEW_GREY])
     background = np.array([28, 32, 41], dtype=np.float32)
     images = [Image.fromarray(frame.preview(ramp, grey, warm, background), "RGB") for frame in frames]
-    width, height = effect_class.SIZE
+    width, height = frames[0].w, frames[0].h
     picked = [images[int(k * (len(images) - 1) / 11)] for k in range(12)]
     strip = Image.new("RGB", (width * 4 * 2, height * 3 * 2))
     for k, image in enumerate(picked):

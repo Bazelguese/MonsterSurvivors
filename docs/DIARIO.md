@@ -899,3 +899,11 @@ Decisioni di Davide per la fase 2:
 - Non verificato: fps sul PC di Davide. Nessun mostro usa ancora gli effetti nuovi: i dati dei mostri li sta portando un'altra chat.
 - Limiti: `needle` è un proiettile e i proiettili hanno ancora un solo sprite per tutti (`bolt`): per usarlo serve un campo per mostro. Gli effetti su un bersaglio solo (colpo al cuore, graffi, scintilla tra due nemici, carica sugli alleati) non hanno ancora un segnale che li faccia partire: oggi si possono usare solo su colpi ad area.
 - Aperto: la valutazione di Davide, effetto per effetto.
+
+## 2026-12-03 — Effetti tagliati ai bordi: il riquadro ora si adatta da solo
+
+- Segnalato da Davide con un'immagine: le Onde erano tagliate dritte ai bordi.
+- Causa: ogni effetto è disegnato dentro un riquadro di misura fissa scritta a mano nel forno, e in 20 fogli su 41 il disegno arrivava fino al bordo (Onde, Fiamme, Esca, Scudo, Colpo a terra e diversi dei nuovi).
+- Fatto: il forno disegna ogni effetto su una tela più grande e poi la ritaglia attorno a quello che c'è davvero, con 8 pixel di margine; il punto d'appoggio si sposta di conseguenza. Rifatti tutti i fogli. Le cifre del danno restano a misura fissa (`FIT = False`).
+- Verificato: un controllo automatico su tutti i 41 fogli non trova più pixel sul bordo; nessun errore di script in `test_vfx`, `main`, `test_sprites`, `test_projectiles`; Onde e Fiamme riguardate nella pagina di prova.
+- Non verificato: fps sul PC di Davide.
