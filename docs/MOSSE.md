@@ -201,6 +201,22 @@ Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le f
 
 Le **barriere** vanno approfondite (Davide, 2026-12-03): come funzionano, come si comportano i nemici davanti a un muro, e i mostri e i colpi della squadra. Oggi l'orda non sa girare attorno a un ostacolo: serve codice nuovo.
 
+#### Natura (approvato da Davide il 2026-12-03)
+
+La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumaca restano fuori (la Srotolata strappa i rovi, il Ventaglio di foglie spinge e fa crescere i rovi), e i rovi che crescono col tempo sono la sua meccanica: restano solo suoi. Lo **Slancio** del codice passa al catalogo dell'**Aria** (Davide, 2026-12-03): il potenziamento di velocità è dell'Aria, la Natura non ha quel gesto.
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Spore Burst** | Sbuffo di spore | Cono | Poco danno, ma indebolisce molto chi è nel cono | Leggera (forte di effetto) | nuova |
+| 2 | **Thorn Volley** | Raffica di spine | Cono | Una raffica di spine davanti a sé | Media | nuova |
+| 3 | **Bloom** | Sboccio | Onda attorno a sé | Un anello di petali si apre attorno al mostro e si allarga piano | Leggera | nuova; in italiano non "Fioritura": è la reazione Acqua + Natura |
+| 4 | **Bramble Patch** | Roveto | Area che resta | Un cerchio di rovi che ferisce chi ci sta dentro | Media | dal codice (Campo di rovi) |
+| 5 | **Fairy Ring** | Cerchio delle fate | Area che resta | Un cerchio di funghi che dura a lungo: poco danno, ma indebolisce chi ci entra | Leggera | nuova |
+| 6 | **Flytrap** | Pianta carnivora | Trappola | Una pianta a terra si chiude sul primo nemico che la tocca: tanto danno e lo tiene fermo (**stordito**, è una mossa di controllo); poi si riapre per il prossimo | Media | nuova |
+| 7 | **Puffball** | Vescia | Trappola | Semina tre funghi a terra: chi li calpesta li fa scoppiare in una nube di spore | Leggera | nuova |
+| 8 | **Honeypot** | Vaso di miele | Esca | Un fiore dolcissimo dove si mira: per qualche secondo attira i nemici vicini | Media | nuova |
+| 9 | **Sproutlings** | Germogli | Evocazione | Tre germogli che combattono da soli per qualche secondo; ogni nemico che uccidono ne fa nascere un altro, fino a un massimo | Pesante | nuova |
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -262,7 +278,7 @@ Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle sched
 | Furetto (Fuoco) | **Scatto in difesa del domatore**, stadio 1 | **Balzo fiammante**, stadio 3 | Scatto fiammante → Fuoco · Frustata di coda → corpo (coda) |
 | Medusa (Acqua) | **Sguardo paralizzante**, stadio 1 | **Gorgo**, stadio 2 | Bolla sul domatore, Diluvio → Acqua |
 | Talpa-geode (Terra) | **Colpo d'artigli**, stadio 1 | **Trivella**, stadio 2 | Sasso lanciato, Pioggia di cristalli → Terra |
-| Lumaca-felce (Natura) | **Srotolata**, stadio 1 | **Ventaglio di foglie**, stadio 3 | Slancio, Campo di rovi → Natura |
+| Lumaca-felce (Natura) | **Srotolata**, stadio 1 | **Ventaglio di foglie**, stadio 3 | Campo di rovi → Natura · Slancio → Aria (Davide, 2026-12-03) |
 | Colibrì-vortice (Aria) | **Frenesia d'ali**, stadio 1 | **Colpo al cuore**, stadio 2 | Piuma tagliente → corpo (ali) · Tempesta di aghi → Aria |
 | Lemure (Fulmine) | **Scarica** (nuova, nome provvisorio), stadio 1 | **Parafulmine** (nuova, nome provvisorio), stadio 3 | Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale → Fulmine |
 | Tartaruga cyborg (Metallo) | **Tagliola**, stadio 1 | **Azzannata**, stadio 1 | Carica d'acciaio → corpo (corpo e guscio) · Dominio minerale → Metallo |
@@ -338,6 +354,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Regola dei nomi delle mosse: decisa (sezione 4).
 - [x] Catalogo dell'Acqua: approvato (sezione 4).
 - [x] Catalogo della Terra: approvato (sezione 4).
+- [x] Catalogo della Natura: approvato (sezione 4).
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
