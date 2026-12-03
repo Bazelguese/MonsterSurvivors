@@ -182,3 +182,6 @@ ghost = true
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
 [connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
 [connection signal="monster_stages_changed" from="Squad" to="TechniqueWheel" method="on_monster_stages_changed"]
+[connection signal="spotlight_changed" from="TechniqueWheel" to="Squad" method="on_spotlight_changed"]
+[connection signal="techniques_ready" from="Squad" to="Sparkles" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="Sparkles" method="on_techniques_ready"]

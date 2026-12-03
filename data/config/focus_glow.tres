@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="FocusGlowConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/focus_glow_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+width = 0.05
+strength = 1.0
+whiten = 0.15
+pulse_hz = 0.8
+pulse_amount = 0.35
+fade_speed = 6.0
