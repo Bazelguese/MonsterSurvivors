@@ -1,0 +1,36 @@
+{
+ "_spiegazione": ["Correzioni applicate da tools/sprite_pipeline.py prima di fare gli sprite; le immagini di art/concept/ restano come sono.",
+  "La chiave e' il nome del file in art/concept/ senza .png.",
+  "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); con erase: true li cancella col colore dello sfondo. Potrebbe anche cambiarne il colore (set_hue, set_sat, sat_mul, val_mul, val_add, val_curve), ma per decisione di Davide del 2026-12-02 i colori per ora non si toccano: si toglie solo lo sfondo.",
+  "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo); oppure {recover_body: true} per riprendere le parti chiare senza contorno che il ritaglio normale prende per sfondo (la cresta del lemure 2, i getti dello squalo 2), con shadow_band (0-1) per dire fin dove arriva l'ombra a terra (di solito 0.12 dell'altezza, dai piedi in su) e shadow_under (0-1: un'ombra ha poco corpo sotto di se', di solito meno di 0.4 delle sue colonne); 0 e 0 se l'immagine non ha ombra a terra.",
+  "clear: elenco di zone chiare da togliere, indicate da Davide: {max_dist, box}. Si toglie ogni zona chiara che in media si scosta dallo sfondo meno di max_dist (e, se c'e' box, ha il centro nel riquadro [x0, y0, x1, y1] in frazioni dell'immagine).",
+  "soft: {solid_dist, min_alpha} per le parti semitrasparenti fuori dal corpo (gli sbuffi di sabbia della sfinge 3): ogni pixel fuori dal corpo diventa trasparente quanto somiglia allo sfondo; il colore pieno della parte e' la mediana dei pixel che si scostano dallo sfondo piu' di solid_dist; sotto min_alpha il pixel e' trasparente del tutto; reach e' fin dove arrivano dal corpo (frazione dell'immagine)."],
+ "lemure_2": {
+  "cut": {"recover_body": true}
+ },
+ "squalo_2": {
+  "cut": {"recover_body": true}
+ },
+ "sfinge_3": {
+  "soft": {"solid_dist": 40, "min_alpha": 0.1, "reach": 0.06},
+  "clear": [{"max_dist": 12, "box": [0.45, 0.62, 0.55, 0.72]}, {"max_dist": 18, "box": [0.76, 0.17, 0.86, 0.21]},
+            {"max_dist": 12, "box": [0.54, 0.16, 0.57, 0.19]}, {"max_dist": 12, "box": [0.67, 0.06, 0.70, 0.09]}]
+ },
+ "sfinge_2": {
+  "clear": [{"max_dist": 6}]
+ },
+ "scarabeo_3": {
+  "clear": [{"max_dist": 20}]
+ },
+ "coniglio_3": {
+  "clear": [{"max_dist": 6}]
+ },
+ "leone_3": {
+  "cut": {"mode": "color", "threshold": 6, "erode": 1}
+ },
+ "lombrico_2": {
+  "colors": [
+   {"hue": [190, 230], "sat": [0.25, 1], "erase": true}
+  ]
+ }
+}

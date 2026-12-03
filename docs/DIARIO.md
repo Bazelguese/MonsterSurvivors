@@ -600,6 +600,102 @@ Decisioni di Davide per la fase 2:
 - Cosa dicono queste run, da segnalare a Davide (i numeri non sono stati toccati): si può vincere sia con una squadra monotipo sia con una mista, quindi il gate è alla portata; chi lancia tutto e ha l'Ondina che cura arriva in fondo quasi a HP pieni, anche stando fermo; lo Stratega carica l'All-Out molto più in fretta delle altre classi (uno ogni 12 secondi contro uno ogni 30-60); senza cure, col Cacciatore, la stessa condotta non basta; chi non fa niente dura poco più di due minuti. In nessuna run ci sono stati errori di script, e i level-up arrivano a 13-15 in 10 minuti.
 - Aperto: le run vere di Davide; la fase 2 si chiude solo quando lo dice lui.
 
+## 2026-12-02 — Versioni corrotte con uno shader
+
+- Deciso da Davide: le versioni corrotte (orda ed élite) le fa uno shader sugli sprite dei mostri, non immagini generate a parte; cambia la decisione del 2026-12-01. Scritto in `docs/DESIGN.md` (orda e pipeline), `docs/AMBIENTAZIONE.md` ("Orda: horror") e `docs/LINEE_EVOLUTIVE.md` (regola 11; le idee per le corrotte di ogni linea diventano spunti per lo shader). Lo shader non esiste ancora: cosa fa oltre al viola è da progettare; gli sprite corrotti già fatti restano segnaposto.
+- Prossimo: altri mostri.
+
+## 2026-12-02 — Secondo giro: mostri a doppio elemento
+
+- Decisioni di Davide: altri 8 mostri, ognuno con due elementi fin dall'inizio; per ogni linea 3 proposte di Claude e scelta di Davide. Primo: falena Corruzione / Fuoco ispirata alla leggenda del Mothman (eccezione voluta da Davide alla regola "niente folklore"), con evoluzione umanoide.
+- Fatto: sezione 9 in `docs/LINEE_EVOLUTIVE.md` (nuovo capitolo "Secondo giro"): bruco con fiammella in testa e occhi rosa; crisalide mezza schiusa in piedi (niente bozzolo fermo, difficile da animare); umanoide alto con ali di fuoco e due enormi occhi rosa. Somiglianze da controllare: Volcarona, Larvesta, Frosmoth, Venomoth, Dustox.
+- Aperto: come si scelgono le coppie di elementi delle altre 7.
+- Poi, da Davide: lo stadio 2 della falena "viene male" come crisalide mezza schiusa; ora è un bozzolo chiuso con i due occhi rosa che guardano fuori da una crepa e fiammelle in cima.
+
+## 2026-12-02 — Falena: forme scelte; si passa a Terra / Aria
+
+- Fatto: i 3 stadi della falena (Corruzione / Fuoco) generati e scelti da Davide, in `art/concept/falena_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: stadi 1 e 2 quasi neri; lilla negli occhi finti delle ali.
+- Davide è passato alla coppia Terra / Aria: le coppie proposte da Claude si usano.
+
+## 2026-12-02 — Secondo giro: ganga delle tempeste (Terra / Aria)
+
+- Scelta di Davide tra tre proposte (termitaio che respira, gerboa-vela, ganga): la ganga. Sezione 12 di `docs/LINEE_EVOLUTIVE.md`: come la ganga vera porta l'acqua nelle piume del petto, la nostra porta sabbia; pulcino a terra, uccello che corre e plana col petto gonfio, uccello in volo che fa cadere una tempesta di sabbia. Becco e artigli di pietra. Somiglianze da controllare: Doduo, Swablu, Hippowdon, Sandaconda; diversa dal colibrì-vortice.
+- Poi, da Davide: ganga scartata, al suo posto una sfinge (eccezione alla regola "niente folklore", come la falena). Sezione 12 riscritta: leone di arenaria vivo, consumato dal vento, con ali di vento e piume; accucciata, seduta nella posa della sfinge, in piedi con le ali aperte. Muso da leone e copricapo a strisce ocra (non oro e blu: il blu è dell'Acqua).
+- Poi, da Davide: stadio 1 e 2 della sfinge uscivano identici. Stadio 1 ora un blocco di arenaria grezzo con solo la testa da cucciolo scolpita, senza ali né copricapo: la sfinge cresce come una statua (cominciata, finita, svegliata).
+
+## 2026-12-02 — Sfinge: forme scelte
+
+- Fatto: i 3 stadi della sfinge (Terra / Aria) generati e scelti da Davide, in `art/concept/sfinge_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: blu sulle zampe dello stadio 1; copricapo arancio acceso; ali dello stadio 3 simili a nuvole.
+- Prossimo: Acqua / Fulmine.
+
+## 2026-12-02 — Secondo giro: barracuda-railgun (Acqua / Fulmine)
+
+- Davide ha proposto un pesce unito a un'arma elettrica (anguilla con bobina di Tesla, fucile di Gauss, barracuda-railgun) al posto delle tre proposte di Claude. Sezione 11 di `docs/LINEE_EVOLUTIVE.md`: barracuda con anelli elettrici gialli come le bobine di un fucile di Gauss (due, poi una fila), e allo stadio 3 mascelle a rotaie come un railgun con una palla d'acqua e fulmine caricata in mezzo. Sempre in aria senza zampe. Somiglianze alte: Arrokuda e Barraskewda.
+
+## 2026-12-02 — Barracuda-railgun: forme scelte
+
+- Fatto: i 3 stadi del barracuda (Acqua / Fulmine) generati e scelti da Davide, in `art/concept/barracuda_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: stadi 2 e 3 lunghi e sottili, a schermo sembrano più piccoli (da compensare con `sprite_size` quando entreranno nel gioco); anelli color rame allo stadio 2.
+- Prossimo: Fuoco / Metallo.
+
+## 2026-12-02 — Secondo giro: scarabeo cacciaincendi (Fuoco / Metallo)
+
+- Scelta di Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Sezione 10 di `docs/LINEE_EVOLUTIVE.md`: dallo scarabeo dei fuochi vero (sente gli incendi a chilometri); guscio d'acciaio con due macchie-sensore, poi armatura dai bordi roventi, poi elitre aperte come porte di una fornace con ali di metallo arroventato. Niente corno, pinze, verde. Somiglianze da controllare: Heracross, Pinsir, Scizor, Volcarona, Durant.
+- Poi, da Davide: allo stadio 3 dello scarabeo le ali si aprivano nel verso sbagliato (davanti, come ante: colpa del paragone "porte di una fornace" nel prompt) e la fiamma doveva avere una forma. Ora le elitre si alzano e si aprono di lato, e dalla schiena sboccia una fiamma a forma di giglio (il giglio di fuoco vero fiorisce solo dopo gli incendi).
+
+## 2026-12-02 — Scarabeo cacciaincendi: forme scelte
+
+- Fatto: i 3 stadi dello scarabeo (Fuoco / Metallo) generati e scelti da Davide, in `art/concept/scarabeo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: più di sei zampe negli stadi 2 e 3; fiamma dello stadio 3 senza forma di giglio; molto scuro.
+- Prossimo: Natura / Corruzione.
+
+## 2026-12-02 — Secondo giro: coniglio dalla maschera (Natura / Corruzione)
+
+- Idea di Davide: "qualcosa come il coniglio di Donnie Darko". Sezione 13 di `docs/LINEE_EVOLUTIVE.md`: si prende l'atmosfera, non il personaggio del film; maschera di corteccia (Natura) con occhi rosa (Corruzione) e un sorriso inciso; coniglietto seduto, coniglio allampanato in piedi con rametti dalle orecchie, umanoide alto con orecchie a rami fioriti rosa. Esclusi dai prompt argento, metallo, teschio, costume.
+- Poi, da Davide: niente macchie rosa sul pelo del coniglio, ma artigli rosa (messi in tutti e tre gli stadi); allo stadio 3 una coda di scheletro allungata con un pungiglione da scorpione. Somiglianze in più: Gligar, Skorupi, Drapion, Cubone.
+
+## 2026-12-02 — Coniglio dalla maschera: forme scelte
+
+- Fatto: i 3 stadi del coniglio (Natura / Corruzione) generati e scelti da Davide, in `art/concept/coniglio_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocco annotato: allo stadio 3 occhi, sorriso, artigli e pungiglione arancio-rosso invece che rosa.
+- Prossimo: Aria / Natura.
+
+## 2026-12-02 — Secondo giro: leone dente di leone (Aria / Natura)
+
+- Idea di Davide: un leone d'aria come il dente di leone. Sezione 14 di `docs/LINEE_EVOLUTIVE.md`: la criniera segue la vita del fiore (bocciolo verde, soffione bianco, semi che volano via col vento), corpo di foglie a denti (dandelion viene da "dent de lion", per il bordo delle foglie). Saltato il fiore giallo (colore del Fulmine). Somiglianze da controllare: Litleo, Pyroar, Cottonee, Whimsicott, Jumpluff, Shaymin.
+
+## 2026-12-02 — Leone dente di leone: forme scelte, stadio 3 da rifare
+
+- Fatto: i 3 stadi del leone (Aria / Natura) in `art/concept/leone_1.png`, `_2`, `_3`, sprite in `art/sprites/` (importati con le mipmap). Problema: allo stadio 3 la criniera ha quasi lo stesso colore dello sfondo (238 contro 233) e il vento interrompe il contorno, così lo script la toglie con lo sfondo. Annotato in `docs/LINEE_EVOLUTIVE.md` il prompt per rigenerarlo con criniera azzurrina e contorno chiuso, e la regola: niente parti grandi bianche senza contorno. Ritocco: bordo rosso della criniera allo stadio 2.
+- Prossimo: Fulmine / Terra.
+
+## 2026-12-02 — Secondo giro: lombrico-folgorite (Fulmine / Terra)
+
+- Scelta di Davide tra tre proposte (lombrico-folgorite, bombo-tempesta, ragno-aquilone). Sezione 15 di `docs/LINEE_EVOLUTIVE.md`: il lombrico (animale dato per scontato) i cui anelli diventano tubi di folgorite (la sabbia fusa dal fulmine) con le scariche dentro; arrotolato, disteso a S, ritto. Ocra e marrone, non rosa; vetro color sabbia con contorno scuro. Somiglianze da controllare: Onix, Steelix, Silicobra, Sandaconda.
+
+## 2026-12-02 — Lombrico-folgorite: forme scelte
+
+- Fatto: i 3 stadi del lombrico (Fulmine / Terra) generati e scelti da Davide, in `art/concept/lombrico_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Ritocchi annotati: pozza azzurra sotto lo stadio 2 (resta nello sprite); vetro arancio-rosso allo stadio 3.
+- Prossimo: Metallo / Acqua.
+
+## 2026-12-02 — Secondo giro: squalo martello-incudine (Metallo / Acqua)
+
+- Scelta di Davide tra quattro proposte (squalo martello, granchio blindato, paguro del relitto, canocchia). Sezione 16 di `docs/LINEE_EVOLUTIVE.md`: la testa a T dello squalo martello (che il martello grande usa per schiacciare le razze sul fondo) diventa un martello d'acciaio e poi un'incudine; sempre in aria, occhi alle punte della testa. Grigio acciaio e blu, niente ruggine. Somiglianze da controllare: Garchomp, Gible, Sharpedo. Con questa le 8 linee del secondo giro hanno tutte la loro idea.
+- Poi, da Davide: lo squalo è metallico e ha due turbo dietro gli occhi, come i martelli a reazione della fantascienza. Scelto da Claude: i turbo sparano getti d'acqua (la spinta è dell'Acqua, la macchina del Metallo) e crescono stadio dopo stadio (sfiati, turbine, reattori); il corpo diventa sempre più metallico.
+
+## 2026-12-02 — Squalo martello-incudine: forme scelte; secondo giro finito
+
+- Fatto: i 3 stadi dello squalo (Metallo / Acqua) generati e scelti da Davide, in `art/concept/squalo_1.png`, `_2`, `_3`, sprite da 256 px in `art/sprites/` (importati con le mipmap). Annotati: getti d'acqua chiari dello stadio 2 tolti dallo script (si faranno con gli effetti); piastre malva allo stadio 1; occhi rossi allo stadio 3.
+- Secondo giro finito: falena, scarabeo, barracuda, sfinge, coniglio, leone, lombrico, squalo. In tutto 16 linee evolutive (48 stadi) più i 9 concept delle prime prove. Resta da rigenerare lo stadio 3 del leone; i ritocchi sono segnati linea per linea in `docs/LINEE_EVOLUTIVE.md`.
+
+## 2026-12-02 — Nuovo roster, orda e shader: decisioni di Davide
+
+- Le 16 linee evolutive sono il nuovo roster; l'orda usa tutti e tre gli stadi; lo shader della corruzione copre le fattezze (resta la sagoma); i nomi li decide Davide a parte. Scritto in `docs/DESIGN.md` (nota sul roster, orda, domande aperte), `docs/AMBIENTAZIONE.md` e `docs/LINEE_EVOLUTIVE.md`.
+- Non toccato il codice: i 6 mostri segnaposto restano finché non si fanno kit, ruoli e zone delle nuove linee. Aperto: se resta il dettaglio del colore dell'elemento sui nemici coperti dallo shader; come funzionano le evoluzioni nel gioco.
+- Poi, da Davide: con lo shader che copre le fattezze, il dettaglio del colore dell'elemento sui nemici resta. Scritto nei tre documenti.
+
+## 2026-12-02 — Ritocchi di colore fatti dallo script
+
+- Davide ha chiesto di fare i ritocchi senza ChatGPT. `tools/sprite_pipeline.py` ora legge `tools/sprite_retouch.json`: per ogni immagine cambia i colori scelti (tinta, saturazione, luminosità, eventualmente in un riquadro) o cancella una parte, prima di fare lo sprite; i concept restano intatti. Fatti 29 sprite (elenco in `LINEE_EVOLUTIVE.md`, "Ritocchi fatti dallo script"). Lo stadio 3 del leone ora ha la testa grazie a un ritaglio "a colore" e non va più rigenerato. Gli altri sprite sono identici a prima (controllato pixel per pixel); progetto ricaricato in Godot e tutte le scene avviate senza errori.
+- Aperto: i ritocchi di forma (ciuffo di fuoco del furetto, faccia nera e scintille del lemure, sagoma della talpa-geode 2 e 3, più alcuni facoltativi) vanno rigenerati.
+
 ## 2026-12-02 — Che cos'è un mostro: bozza
 
 - Deciso da Davide: le 8 linee evolutive sostituiscono i 6 mostri del folklore, evolvono durante la run, elementi da decidere mostro per mostro; ma prima si definisce che cos'è un mostro, poi una linea alla volta. Scartata la mia prima proposta di nomi e ruoli per tutte e 8 (troppo in fretta, dava per scontate le regole).
@@ -645,3 +741,17 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando: nessun errore di script in `main`, `test_sprites`, `test_gate`, `test_contact`, `test_knockdown`, `test_run`, `test_reactions`. Con tre colpi finti e immagini vere: 12 scintille attive che spariscono entro 0,4 secondi; numeri 4, 13 e 30 nei tre colori, il terzo (debolezza) più grande.
 - Non verificato: fps sul PC di Davide con tanti colpi insieme. Il danno nel tempo (bruciatura) non fa né numeri né lampo.
 - Aperto: da guardare con Davide grandezza e durata di tutto; i numeri coprono le scintille; un cerchio d'impatto non è stato chiesto.
+
+## 2026-12-02 — Colori annullati; lo script toglie solo lo sfondo
+
+- Deciso da Davide: annullati i ritocchi di colore fatti dallo script (si valutano più avanti); lo script deve solo togliere ogni traccia dello sfondo. Tolti i cambi di colore da `tools/sprite_retouch.json`: gli sprite hanno di nuovo i colori originali (controllato pixel per pixel).
+- Fatto in `tools/sprite_pipeline.py`: per tutti gli sprite si tolgono i buchi chiusi del colore dello sfondo anche piccoli, con la loro sfumatura (tasso 2, leone 1, coniglio 3, lumaca-felce 3, sfinge 3, barracuda 3, talpa evoluta e corrotta); per lemure 2 (cresta) e squalo 2 (getti) lo script riprende le parti chiare senza contorno tolte come sfondo. Restano il ritaglio "a colore" del leone 3 e la pozza tolta del lombrico 2. Progetto ricaricato in Godot, scene principali senza errori.
+- Aperto: buchi di sfondo sotto i 50 pixel (qualche fessura nelle ali della sfinge 3); pezzi staccati piccoli che spariscono; la differenza sul roster (8 o 16 linee).
+
+## 2026-12-02 — Bordi degli sprite rifiniti sull'immagine grande
+
+- Davide: in alcuni sprite dettagli cancellati o sfumati male, e "non sembrano scontornate bene". Fatto: il bordo si rifinisce sull'immagine originale (non più a scalini da 512 px), con pixel a metà trasparenza ripuliti dal colore dello sfondo (niente alone chiaro); le tasche di sfondo chiuse dal contorno scuro diventano trasparenti, le parti chiare del corpo restano. Rifatti tutti i 57 sprite; Godot ricaricato, scene principali senza errori.
+- Aperto: Davide deve indicare quali dettagli erano cancellati e dove (forse i pezzi staccati piccoli che lo script toglie: sassolini, gocce, semi, scintille).
+- Poi, da Davide (immagini segnate): spazi bianchi rimasti in scarabeo 3, coniglio 3, sfinge 2 e 3; sbuffi di sabbia scomparsi nella sfinge 3. Sistemati con eccezioni per immagine in `tools/sprite_retouch.json` ("clear" per le zone chiare da togliere; ripresa del corpo senza ombra a terra per la sfinge 3). Una regola per tutti avrebbe tolto anche il bianco degli occhi del furetto e pezzi di criniera del leone, provato su tutti gli sprite.
+- Poi, da Davide: gli sbuffi di sabbia della sfinge 3 vanno morbidi come nell'originale. Fatto con l'eccezione "soft" in `tools/sprite_retouch.json`: fuori dal corpo ogni pixel diventa trasparente quanto somiglia allo sfondo (sabbia semitrasparente), solo vicino al corpo. Ora ci sono tutti e quattro gli sbuffi.
+- Poi, da Davide: tolto lo spazio bianco-lilla fra due piume dell'ala della sfinge 3 (era sfondo), più due puntini di sfondo vicini; resta la macchia chiara dell'ala, che è un riflesso.
