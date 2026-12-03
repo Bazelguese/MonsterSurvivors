@@ -189,6 +189,23 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			size = technique.width
 		TechniqueData.Shape.CONE:
 			size = technique.angle_degrees
+	match technique.effect:
+		TechniqueData.Effect.SQUAD_BOOST:
+			# Scintilla a tutti: la carica sul mostro (il suo foglio, o la
+			# cura) e un anello attorno al domatore, perché vale per tutti.
+			if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, origin, origin, config.tamer_ring_radius, color):
+				_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
+			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
+			return
+		TechniqueData.Effect.BOLT_RAIN:
+			# Temporale: un lampo dal mostro che chiama il fulmine; i fulmini
+			# arrivano dal combattimento. Il fantasma della mira non ha il
+			# combattimento: fa cadere qualche fulmine nel cerchio attorno al
+			# domatore.
+			_circle(Sheet.BLAST, origin, config.tamer_ring_radius, color)
+			if ghost:
+				_ghost_bolts(technique, color)
+			return
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
 	match technique.effect:
@@ -280,8 +297,11 @@ func on_ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, 
 
 ## Da collegare al segnale hit_area_shown del combattimento: un colpo che
 ## arriva dopo il lancio (atterraggio, riemersione, cristallo, scheggia,
-## pulsazione o scoppio di una sfera, tagliola che scatta, Punizione).
-func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx) -> void:
+## pulsazione o scoppio di una sfera, tagliola che scatta, Punizione, fulmine
+## del Temporale). sheet: un effetto preciso della libreria, se c'è.
+func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
+	if sheet != null and play_sheet(sheet, shape, a, b, size, color):
+		return
 	play(shape, a, b, size, color, vfx)
 
 
@@ -305,6 +325,19 @@ func on_trap_removed(center: Vector2) -> void:
 func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, _pulse_seconds: float, seconds: float, _burst: AttackInfo) -> void:
 	var color: Color = pulse.attack_type.color if pulse.attack_type != null else Color.WHITE
 	_circle(Sheet.LURE, center, radius, color, seconds)
+
+
+## Da collegare al segnale lure_changed della squadra (Luce esca della
+## tartaruga): l'esca (anelli che vanno verso il centro) finché è accesa; si
+## spegne quando lei la spegne (il Pestone finale arriva come colpo ad area).
+func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float, _pull_speed: float, seconds: float, color: Color) -> void:
+	if active:
+		_circle(Sheet.LURE, center, radius, color, seconds)
+		return
+	for i: int in _active:
+		if _sheet[i] == Sheet.LURE and _follow[i] == 0 and _pos[i] == center:
+			_duration[i] = minf(_duration[i], _age[i])  # sparisce al prossimo frame
+			return
 
 
 ## Da collegare al segnale chain_struck dell'orda: un lampo per ogni salto
@@ -481,6 +514,16 @@ func _update_ghost(delta: float) -> void:
 		clear()
 	if _active == 0:
 		_ghost_wait = maxf(config.ghost_pause_seconds, 0.001)
+
+
+# Il fantasma del Temporale: qualche fulmine (il foglio della tecnica, o uno
+# scoppio) sparso nel cerchio attorno al domatore, uno dopo l'altro.
+func _ghost_bolts(technique: TechniqueData, color: Color) -> void:
+	var sheet: int = _index[technique.vfx_sheet] if technique.vfx_sheet != null and _index.has(technique.vfx_sheet) else Sheet.BLAST
+	var count: int = clampi(technique.hits, 1, config.ghost_bolts)
+	for k: int in count:
+		var point: Vector2 = _tamer_pos + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
+		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
 
 
 # Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel

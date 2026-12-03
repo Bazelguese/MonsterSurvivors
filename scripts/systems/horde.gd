@@ -236,8 +236,8 @@ var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Pre
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
 var _stunned_now: int = 0
-# Il gorgo che risucchiava ogni nemico per ultimo (il suo numero, vedi
-# _vortex_serial): ognuno conta una volta sola per gorgo.
+# L'area che tirava ogni nemico per ultimo (il suo numero, vedi _pulls):
+# ognuno conta una volta sola per gorgo.
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
@@ -345,16 +345,14 @@ var _kind_element_code: PackedFloat32Array = PackedFloat32Array()
 var _decoy_active: bool = false
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
-# Gorgo che trascina i nemici: chi è dentro il raggio viene tirato al centro.
-var _vortex_active: bool = false
-var _vortex_center: Vector2 = Vector2.ZERO
-var _vortex_radius: float = 0.0
-var _vortex_speed: float = 0.0
-# Chi ha lanciato il gorgo e con quale tecnica, e il suo numero (cresce a
-# ogni gorgo nuovo).
-var _vortex_source: int = AttackInfo.SOURCE_NONE
-var _vortex_technique: TechniqueData
-var _vortex_serial: int = 0
+# Aree che tirano i nemici verso il centro: il gorgo (Gorgo della medusa, dal
+# combattimento) e la Luce esca (tartaruga, dalla squadra). Chi è dentro il
+# raggio viene tirato al centro. Ogni voce: [centro, raggio, velocità, chi
+# l'ha fatta, con quale tecnica (vuota per la Luce esca), il suo numero
+# (cresce a ogni area nuova), 1 se i terrorizzati non ne sono tirati]. Ce ne
+# può essere una per autore e tecnica.
+var _pulls: Array = []
+var _pull_serial: int = 0
 # Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
 # tartaruga allo stadio 3).
 var _flee_active: bool = false
@@ -367,6 +365,12 @@ var _terror_speed: float = 1.0
 # Passiva Veleno urticante (medusa): quanto danno in più prendono gli storditi
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _stunned_taken_bonus: float = 0.0
+# Passiva Panico (tartaruga): quanto danno in più prendono i terrorizzati
+# (0.3 = +30%; 0 = nessuno), da qualunque colpo.
+var _terrified_taken_bonus: float = 0.0
+# Passiva Sangue cattivo (tasso): per ogni mostro (slot), 1 se chi sanguina per
+# una sua tecnica resta corrotto finché sanguina.
+var _bad_blood: PackedByteArray = PackedByteArray()
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -861,6 +865,8 @@ func _taken_multiplier(i: int) -> float:
 		multiplier *= 1.0 + _vuln_bonus[i]
 	if _stunned_taken_bonus > 0.0 and _status[i] & STATUS_STUN != 0:
 		multiplier *= 1.0 + _stunned_taken_bonus
+	if _terrified_taken_bonus > 0.0 and _status[i] & STATUS_TERROR != 0:
+		multiplier *= 1.0 + _terrified_taken_bonus
 	if _corruption_mark != 0 and _mark[i] == _corruption_mark:
 		multiplier *= _corrupted_taken
 	return multiplier
@@ -1002,12 +1008,19 @@ func _apply_vulnerable(i: int, bonus: float, seconds: float) -> void:
 
 
 ## Da collegare al segnale passives_changed della squadra: le passive che
-## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi).
+## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
+## Panico: i terrorizzati) e Sangue cattivo (chi sanguina resta corrotto).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stunned_taken_bonus = 0.0
+	_terrified_taken_bonus = 0.0
+	_bad_blood.resize(passives.size())
+	for k: int in passives.size():
+		_bad_blood[k] = 1 if passives[k] != null and passives[k].effect == PassiveData.Effect.BAD_BLOOD else 0
 	for passive: PassiveData in passives:
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
+		elif passive != null and passive.effect == PassiveData.Effect.PANIC:
+			_terrified_taken_bonus = maxf(_terrified_taken_bonus, passive.bonus)
 ## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
 ## alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
@@ -1349,20 +1362,33 @@ func on_decoy_changed(active: bool, center: Vector2, radius: float) -> void:
 ## Da collegare al segnale vortex_changed del combattimento. source e
 ## technique: chi l'ha lanciato e con quale tecnica (per enemies_pulled).
 func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData) -> void:
+	_set_pull(active, center, radius, pull_speed, source, technique, false)
+
+
+## Da collegare al segnale lure_changed della squadra: la Luce esca del mostro
+## monster (tartaruga allo stadio 3). Finché è accesa tira verso di lei i
+## nemici entro radius, come il gorgo (con enemies_pulled, senza tecnica);
+## i terrorizzati invece ne scappano, oltre che dal domatore.
+func on_lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, _seconds: float, _color: Color) -> void:
+	_set_pull(active, center, radius, pull_speed, monster, null, true)
+	on_flee_point_changed(active, center)
+
+
+# Accende (o cambia) o spegne l'area che tira di source con technique.
+func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData, spares_terrified: bool) -> void:
+	for k: int in _pulls.size():
+		if _pulls[k][3] == source and _pulls[k][4] == technique:
+			_pulls.remove_at(k)
+			break
 	if active:
-		# Un gorgo nuovo: ogni nemico può essere contato di nuovo.
-		_vortex_serial += 1
-	_vortex_active = active
-	_vortex_center = center
-	_vortex_radius = radius
-	_vortex_speed = pull_speed
-	_vortex_source = source
-	_vortex_technique = technique
+		# Un'area nuova: ogni nemico può essere contato di nuovo.
+		_pull_serial += 1
+		_pulls.append([center, radius, pull_speed, source, technique, _pull_serial, 1 if spares_terrified else 0])
 
 
-## Da collegare a chi muove un punto da cui i terrorizzati scappano, oltre che
-## dal domatore (esca-luce della tartaruga allo stadio 3). Oggi lo usa solo la
-## scena di prova.
+## Punto da cui i terrorizzati scappano, oltre che dal domatore: l'esca-luce
+## della tartaruga allo stadio 3 (lo accende on_lure_changed) e la scena di
+## prova degli stati.
 func on_flee_point_changed(active: bool, center: Vector2) -> void:
 	_flee_active = active
 	_flee_center = center
@@ -1424,12 +1450,11 @@ func _update_enemies(sim_delta: float) -> void:
 	var decoy_active: bool = _decoy_active
 	var decoy: Vector2 = _decoy_center
 	var decoy_reach_sq: float = _decoy_radius * _decoy_radius
-	var vortex_active: bool = _vortex_active
-	var vortex: Vector2 = _vortex_center
-	var vortex_reach_sq: float = _vortex_radius * _vortex_radius
-	var vortex_step: float = _vortex_speed * sim_delta
-	var vortex_serial: int = _vortex_serial
-	var pulled_now: int = 0
+	var pulls: Array = _pulls
+	var pull_count: int = pulls.size()
+	var pulled_now: PackedInt32Array = PackedInt32Array()
+	pulled_now.resize(pull_count)
+	var vortex_step: float = 0.0
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
@@ -1459,14 +1484,25 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
-		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito.
-		var pulled: bool = vortex_active and not pinned and p.distance_squared_to(vortex) <= vortex_reach_sq
-		if pulled:
-			goal = vortex
-			# Risucchiato da questo gorgo per la prima volta: si conta.
-			if _pulled_serial[i] != vortex_serial and _hp[i] > 0.0:
-				_pulled_serial[i] = vortex_serial
-				pulled_now += 1
+		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito
+		# (la Luce esca non i terrorizzati). Se ce n'è più d'uno, il primo.
+		var pulled: bool = false
+		if pull_count > 0 and not pinned:
+			for k: int in pull_count:
+				var pull: Array = pulls[k]
+				var reach: float = pull[1]
+				if p.distance_squared_to(pull[0]) > reach * reach:
+					continue
+				if pull[6] == 1 and _status[i] & STATUS_TERROR != 0:
+					continue
+				pulled = true
+				goal = pull[0]
+				vortex_step = (pull[2] as float) * sim_delta
+				# Tirato da quest'area per la prima volta: si conta.
+				if _pulled_serial[i] != pull[5] and _hp[i] > 0.0:
+					_pulled_serial[i] = pull[5]
+					pulled_now[k] += 1
+				break
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
 		var gap: float = dist - (_radius[i] + tamer_radius)
@@ -1503,6 +1539,14 @@ func _update_enemies(sim_delta: float) -> void:
 					_burn_left[i] -= sim_delta
 					dot += _burn_dps[i]
 				if status & STATUS_BLEED != 0:
+					# Sangue cattivo: chi sanguina per una tecnica del mostro
+					# che ha la passiva resta corrotto finché sanguina.
+					var bleeder: int = _bleed_source[i]
+					if corruption_mark != 0 and _bleed_technique[i] != null and bleeder >= 0 and bleeder < _bad_blood.size() and _bad_blood[bleeder] == 1 and _hp[i] > 0.0:
+						_mark_left[i] = maxf(_mark_left[i], _bleed_left[i])
+						if _mark[i] != corruption_mark:
+							_mark[i] = corruption_mark
+							_write_look(i)
 					_bleed_left[i] -= sim_delta
 					dot += _bleed_dps[i]
 					if _bleed_left[i] <= 0.0:
@@ -1572,8 +1616,9 @@ func _update_enemies(sim_delta: float) -> void:
 		_cell[i] = cell
 		next[i] = head[cell]
 		head[cell] = i
-	if pulled_now > 0:
-		enemies_pulled.emit(pulled_now, _vortex_source, _vortex_technique)
+	for k: int in pull_count:
+		if pulled_now[k] > 0:
+			enemies_pulled.emit(pulled_now[k], pulls[k][3], pulls[k][4])
 
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.

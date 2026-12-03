@@ -30,7 +30,7 @@ Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi co
 Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.
 **I mostri nuovi** (deciso da Davide il 2026-12-02/03): le 8 linee evolutive a un elemento prendono il posto dei 6 mostri del folklore, tolti dal gioco col passo 20 (2026-12-03): da lì gli 8 sono il roster della scelta della squadra. Regole in `docs/DESIGN.md`, sezione "I mostri" (statistiche, livello del mostro, fino a 4 tecniche, passive, evoluzione); una scheda per linea in `docs/MOSTRI.md`. Le 8 linee a due elementi del secondo giro (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arrivano più avanti.
 **Seguito della fase 2** (piano a passi approvato da Davide il 2026-12-03, in `docs/DIARIO.md` alla voce "Piano: le 8 linee nel gioco"): passi 14-27, poi il gate.
-Gate per passare alla fase 3 (riscritto da Davide il 2026-12-03): vincere con due squadre diverse e con classi diverse, giocando con le 8 linee nuove. "Vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
+Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase 2 è chiusa. Non serve vincere fino a 10:00: i numeri sono segnaposto (prima il gate chiedeva di vincere con due squadre e due classi diverse).
 
 Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
