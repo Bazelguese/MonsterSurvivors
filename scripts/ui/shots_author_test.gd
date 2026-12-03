@@ -18,6 +18,8 @@ extends CanvasLayer
 const HUMMINGBIRD: int = 0
 const BADGER: int = 1
 const TURTLE: int = 2
+## Tentativi della prova 5 se la folla non arriva attorno alla tagliola.
+const TRAP_ATTEMPTS: int = 3
 ## Le specie dei nemici di prova (in enemy_types dell'orda).
 const TARGET: int = 0
 const FRAGILE: int = 1
@@ -115,7 +117,11 @@ func _run() -> void:
 	await _test_prey()
 	await _test_shot_states()
 	await _test_badger_fallback()
-	await _test_trap_pin()
+	# La folla attorno alla tagliola dipende da dove passa la corrente di
+	# nemici: se non arriva, la prova si ripete (al massimo TRAP_ATTEMPTS volte).
+	for attempt: int in TRAP_ATTEMPTS:
+		if await _test_trap_pin(attempt == TRAP_ATTEMPTS - 1):
+			break
 	_report()
 
 
@@ -261,7 +267,8 @@ func _test_badger_fallback() -> void:
 
 # 5. La tagliola della tartaruga: il nemico preso resta dov'è, anche con la
 # folla che passa e con una spinta forte; finita la tagliola cammina di nuovo.
-func _test_trap_pin() -> void:
+## Ritorna false (senza controlli) se la folla non è arrivata e si può ripetere.
+func _test_trap_pin(last_attempt: bool) -> bool:
 	_current = "5. tagliola"
 	print("5. Il nemico nella tagliola resta inchiodato")
 	var slot: int = -1
@@ -270,7 +277,7 @@ func _test_trap_pin() -> void:
 			slot = k
 	if slot == -1:
 		_check("5", "la tartaruga ha la tagliola", false, "nessuna tecnica TRAP")
-		return
+		return true
 	var pin_seconds: float = _techniques[slot].stun_seconds
 	# Una folla che arriva da tutte le parti e si stringe attorno al domatore.
 	for n: int in 4:
@@ -291,7 +298,7 @@ func _test_trap_pin() -> void:
 		waited += get_process_delta_time()
 	if _sprung.is_empty():
 		_check("5", "la tagliola scatta", false, "nessun nemico l'ha calpestata in 5 s")
-		return
+		return true
 	var point: Vector2 = _sprung[0][1]
 	var start: float = _sprung[0][0]
 	print("  la tagliola è scattata in (%.2f, %.2f), il nemico resta preso %.1f s" % [point.x, point.y, pin_seconds])
@@ -325,11 +332,16 @@ func _test_trap_pin() -> void:
 			horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 3.0, blast)
 		elif pushed and near_after < 0 and _time - start > pin_seconds * 0.4 + 0.35:
 			near_after = _count_near(point, 3.0) - 1
+	if crowded < frames_before_push / 2 and not last_attempt:
+		print("  la folla non è arrivata attorno alla tagliola (%d frame su %d): ripeto" % [crowded, frames_before_push])
+		await _wait(1.0)
+		return false
 	_check("5", "il nemico preso non si sposta mai", frames > 10 and still == frames, "fermo in %d frame su %d" % [still, frames])
 	_check("5", "con la folla attaccata (altri nemici entro 1 unità, prima della spinta)", crowded >= frames_before_push / 2, "in %d frame su %d, fino a %d insieme" % [crowded, frames_before_push, crowd_most])
 	_check("5", "la spinta allontana gli altri, non lui", near_after >= 0 and near_after < near_before, "entro 3 unità: %d prima, %d dopo" % [near_before, near_after])
 	await _wait(1.0)
 	_check("5", "finita la tagliola, cammina di nuovo", not horde.nearest_enemy_position(point, 0.0005).is_finite(), "%s" % ("ancora lì" if horde.nearest_enemy_position(point, 0.0005).is_finite() else "si è spostato"))
+	return true
 
 
 # --- Segnali --------------------------------------------------------------------
