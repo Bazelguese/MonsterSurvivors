@@ -40,6 +40,11 @@ extends Resource
 @export var flier_delays: PackedFloat32Array = PackedFloat32Array()
 @export var flier_sizes: PackedFloat32Array = PackedFloat32Array()
 @export var flier_phases: PackedFloat32Array = PackedFloat32Array()
+## Il pezzo è lungo quanto il colpo (una lama, un getto, un arco elettrico):
+## parte dal punto d'inizio, si allunga e si allarga come la parte a terra dei
+## coni e delle linee, e la sua animazione si vede una volta sola (o resta, se
+## l'effetto resta). Senza, è un pezzo piccolo che vola e la ripete di continuo.
+@export var flier_spans: bool = false
 ## Quanto frena nell'aria (quota di velocità persa al secondo).
 @export var flier_drag: float = 0.0
 ## Quanto è larga la sua ombra a terra, in pixel dell'effetto (0 = niente ombra).

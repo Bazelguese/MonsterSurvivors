@@ -1234,6 +1234,7 @@ def flier_lines(volume):
         "flier_delays = PackedFloat32Array(" + floats(i[3] for i in items) + ")",
         "flier_sizes = PackedFloat32Array(" + floats(i[4] for i in items) + ")",
         "flier_phases = PackedFloat32Array(" + floats(i[5] for i in items) + ")",
+        f"flier_spans = {'true' if getattr(volume, 'SPANS', False) else 'false'}",
         f"flier_drag = {float(getattr(volume, 'FLIER_DRAG', 0.0))}",
         f"flier_shadow = {float(getattr(volume, 'FLIER_SHADOW', 0.0))}",
     ]

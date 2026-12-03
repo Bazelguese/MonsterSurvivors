@@ -13,8 +13,10 @@ extends Node3D
 ## Un effetto può avere una direzione (i coni e le linee): la parte a terra è
 ## girata da quella parte e allungata o allargata quanto serve, e le cose che
 ## volano partono lungo quella direzione.
-## Un effetto può avere anche dei pezzi che volano (foglie, piume): piccoli
+## Un effetto può avere anche dei pezzi che volano (foglie, folate): piccoli
 ## fogli in piedi che si muovono a mezz'aria, ognuno con la sua ombra a terra.
+## Oppure un pezzo lungo quanto il colpo (una lama, un getto): sta sollevato
+## da terra lungo la direzione, col lato largo verso la camera.
 ## Tutto sta in pool creati all'avvio: gli attivi occupano i primi posti degli
 ## array. I tempi sono secondi di gioco: in Focus rallenta tutto.
 
@@ -35,10 +37,12 @@ const SHEET_STRIDE: int = 16
 const FLAG_SMOKES: int = 1
 const FLAG_SHADOW: int = 2
 const FLAG_NO_BOUNCE: int = 4
-## Nei fogli in corso: 1 = resta, 2 = segue il domatore, 4 = è un pezzo che vola.
+## Nei fogli in corso: 1 = resta, 2 = segue il domatore, 4 = è un pezzo che
+## vola, 8 = è un pezzo lungo quanto il colpo.
 const LAYER_LASTS: int = 1
 const LAYER_FOLLOWS: int = 2
 const LAYER_FLIES: int = 4
+const LAYER_SPANS: int = 8
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
 ## Quante luci di effetti possono essere accese insieme (quante ne leggono gli shader).
@@ -326,7 +330,7 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 			var offset: Vector2 = direction * (spot.x * scale) + sideways * (spot.y * across)
 			lasts = maxf(lasts, _add_layer(volume.body, at, offset, across * spot.z, across * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
 	if volume.flier != null:
-		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, delay))
+		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
 	if not repeats:
 		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay))
@@ -374,11 +378,12 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, acr
 	return duration
 
 
-# Fa partire i pezzi che volano di un effetto (foglie, piume). Come per le cose
-# che volano, le misure sono scritte per un effetto rivolto a destra e qui si
-# girano; altezza e grandezza seguono l'ingrandimento di traverso.
-# Risponde tra quanto finisce l'ultimo.
-func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float) -> float:
+# Fa partire i pezzi che volano di un effetto (foglie, folate, lame). Come per
+# le cose che volano, le misure sono scritte per un effetto rivolto a destra e
+# qui si girano; altezza e grandezza seguono l'ingrandimento di traverso.
+# Un pezzo lungo quanto il colpo si allunga invece come la parte a terra, e
+# resta quanto l'effetto. Risponde tra quanto finisce l'ultimo.
+func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, seconds: float, delay: float, flags: int) -> float:
 	var lasts: float = 0.0
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
@@ -387,16 +392,23 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 		var start: Vector3 = volume.flier_starts[k]
 		var push: Vector3 = volume.flier_velocities[k]
 		var from: Vector3 = along * start.x + up * start.y + side * start.z
-		var size: float = across * volume.flier_sizes[k]
+		var size: float = volume.flier_sizes[k]
 		var late: float = delay + volume.flier_delays[k]
-		if _add_layer(volume.flier, at, Vector2(from.x, from.z), size, size, direction, row, volume.flier_lives[k], late, volume.flier_phases[k], LAYER_LASTS | LAYER_FLIES) <= 0.0:
+		var duration: float = 0.0
+		if volume.flier_spans:
+			duration = _add_layer(volume.flier, at, Vector2(from.x, from.z), scale * size, across * size, direction, row, maxf(seconds - volume.flier_delays[k], 0.0), late,
+					volume.flier_phases[k], flags | LAYER_FLIES | LAYER_SPANS)
+		else:
+			duration = _add_layer(volume.flier, at, Vector2(from.x, from.z), across * size, across * size, direction, row, volume.flier_lives[k], late,
+					volume.flier_phases[k], LAYER_LASTS | LAYER_FLIES)
+		if duration <= 0.0:
 			continue
 		var l: int = _layers - 1
 		_l_lift[l] = from.y
 		_l_vel[l] = along * push.x + up * push.y + side * push.z
 		_l_drag[l] = volume.flier_drag
 		_l_shadow[l] = volume.flier_shadow
-		lasts = maxf(lasts, late + volume.flier_lives[k])
+		lasts = maxf(lasts, volume.flier_delays[k] + duration)
 	return lasts
 
 
@@ -577,20 +589,37 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		var frame: float = 0.0
 		var shown: float = 1.0
 		if flies:
-			# Girato nel verso in cui lo si vede andare; se va verso sinistra è
-			# specchiato, non capovolto.
-			var seen: Vector2 = Vector2(_l_vel[k].dot(view.x), _l_vel[k].dot(view.y))
-			if seen.length_squared() > 0.0001:
-				var heading: Vector2 = seen.normalized()
-				x_axis = view.x * heading.x + view.y * heading.y
-				y_axis = (view.y * heading.x - view.x * heading.y) * (1.0 if heading.x >= 0.0 else -1.0)
-			nearer = 0.0
-			frame = fposmod(floorf((_l_age[k] + _l_phase[k]) * sheet.fps), sheet.frame_count)
-			shown = minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
-			if _l_shadow[k] > 0.0 and _l_lift[k] < config.shadow_height and _flier_shadows < config.particle_pool:
-				_write_shadow(_flier_shadows, _l_pos[k].x, _l_pos[k].y, _l_shadow[k], unit_across * sheet.pixels_per_unit / PIXELS_PER_UNIT,
-						SHADOW_DENSITY * (1.0 - _l_lift[k] / config.shadow_height) * shown)
-				_flier_shadows += 1
+			# Steso lungo il verso in cui va (o lungo il colpo, se sta fermo), col
+			# lato largo girato verso la camera e mai capovolto.
+			var aim: Vector3 = _l_vel[k]
+			if aim.length_squared() < 0.0001:
+				aim = Vector3(_l_dir[k].x, 0.0, _l_dir[k].y)
+			x_axis = aim.normalized()
+			y_axis = view.z.cross(x_axis)
+			y_axis = y_axis.normalized() if y_axis.length_squared() > 0.0001 else view.y
+			if y_axis.dot(view.y) < 0.0:
+				y_axis = -y_axis
+			z_axis = view.z
+			# Se la sua parte bassa finirebbe sotto il pavimento, conta come più vicino.
+			var below: float = (sheet.frame_size.y - sheet.origin.y) * unit_across * y_axis.y - _l_lift[k]
+			nearer = maxf(below, 0.0) / maxf(y_axis.y, MIN_TILT_SIN) * nearer_per_unit
+			var faint: float = 1.0 - _l_lift[k] / config.shadow_height
+			var on_ground: Vector2 = Vector2(x_axis.x, x_axis.z)
+			if _l_flags[k] & LAYER_SPANS != 0:
+				frame = _frame(sheet, _l_age[k], _l_duration[k], _l_phase[k], _l_flags[k] & LAYER_LASTS != 0)
+				if _l_shadow[k] > 0.0 and faint > 0.0 and _flier_shadows < config.particle_pool:
+					# L'ombra: una striscia a terra sotto tutta la sua lunghezza, che si dirada verso la fine.
+					var reach: Vector2 = on_ground * (sheet.radius * _l_scale[k])
+					_write_shadow(_flier_shadows, _l_pos[k].x + reach.x * 0.5, _l_pos[k].y + reach.y * 0.5, reach, Vector2(-on_ground.y, on_ground.x) * (_l_shadow[k] * unit_across),
+							Vector2(sheet.radius * sheet.pixels_per_unit, _l_shadow[k]), SHADOW_DENSITY * faint * minf((1.0 - _l_age[k] / _l_duration[k]) * 2.0, 1.0))
+					_flier_shadows += 1
+			else:
+				frame = fposmod(floorf((_l_age[k] + _l_phase[k]) * sheet.fps), sheet.frame_count)
+				shown = minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
+				if _l_shadow[k] > 0.0 and faint > 0.0 and _flier_shadows < config.particle_pool:
+					var wide: float = _l_shadow[k] * unit_across
+					_write_shadow(_flier_shadows, _l_pos[k].x, _l_pos[k].y, Vector2(wide, 0.0), Vector2(0.0, -wide), Vector2(_l_shadow[k], _l_shadow[k]), SHADOW_DENSITY * faint * shown)
+					_flier_shadows += 1
 		else:
 			frame = _frame(sheet, _l_age[k], _l_duration[k], _l_phase[k], _l_flags[k] & LAYER_LASTS != 0)
 		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT + _l_lift[k], _l_pos[k].y) \
@@ -764,7 +793,8 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 		_particle_buffer[b + 19] = float(_p_step[i])
 		if _p_flags[i] & FLAG_SHADOW != 0 and p.y < config.shadow_height and shadows < config.particle_pool:
 			# L'ombra: stesa a terra sotto di lei, più rada quanto più è in alto.
-			_write_shadow(shadows, p.x, p.z, maxf(wide, SHADOW_MIN_PIXELS), pixel,
+			var side: float = maxf(wide, SHADOW_MIN_PIXELS)
+			_write_shadow(shadows, p.x, p.z, Vector2(side * pixel, 0.0), Vector2(0.0, -side * pixel), Vector2(side, side),
 					SHADOW_DENSITY * (1.0 - maxf(p.y, 0.0) / config.shadow_height) * minf(1.0, left * 3.0))
 			shadows += 1
 		i += 1
@@ -776,24 +806,25 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 		_shadow_mesh.buffer = _shadow_buffer
 
 
-# Scrive un'ombra a terra: un ovale largo "side" pixel grandi "pixel" unità,
-# fitto quanto dice "density" (0-1).
-func _write_shadow(slot: int, x: float, z: float, side: float, pixel: float, density: float) -> void:
+# Scrive un'ombra a terra: un ovale con il centro in (x, z), lungo "long" e
+# largo "wide" (unità del mondo, X e Z), fatto di "dims" pixel e fitto quanto
+# dice "density" (0-1).
+func _write_shadow(slot: int, x: float, z: float, long: Vector2, wide: Vector2, dims: Vector2, density: float) -> void:
 	var s: int = slot * STRIDE
-	_shadow_buffer[s] = side * pixel
-	_shadow_buffer[s + 1] = 0.0
+	_shadow_buffer[s] = long.x
+	_shadow_buffer[s + 1] = wide.x
 	_shadow_buffer[s + 2] = 0.0
 	_shadow_buffer[s + 3] = x
 	_shadow_buffer[s + 4] = 0.0
 	_shadow_buffer[s + 5] = 0.0
 	_shadow_buffer[s + 6] = 1.0
 	_shadow_buffer[s + 7] = config.floor_height * 0.5
-	_shadow_buffer[s + 8] = 0.0
-	_shadow_buffer[s + 9] = -side * pixel
+	_shadow_buffer[s + 8] = long.y
+	_shadow_buffer[s + 9] = wide.y
 	_shadow_buffer[s + 10] = 0.0
 	_shadow_buffer[s + 11] = z
-	_shadow_buffer[s + 12] = side
-	_shadow_buffer[s + 13] = side
+	_shadow_buffer[s + 12] = dims.x
+	_shadow_buffer[s + 13] = dims.y
 	_shadow_buffer[s + 14] = density
 	_shadow_buffer[s + 15] = 1.0
 	_shadow_buffer[s + 16] = 0.0

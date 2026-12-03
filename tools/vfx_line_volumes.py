@@ -16,7 +16,7 @@ import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 import vfx_lines as lines
-from vfx_lines import Effect, crystal, leaf_shape, star
+from vfx_lines import Effect, Flecks, crystal, leaf_shape, star
 from vfx_volume import BOULDER_FALL, Emitter, around, loop_times, spiral_spots
 
 
@@ -444,12 +444,80 @@ def cone_point(rng, angle_degrees, reach, near=0.1, far=1.0):
     return math.cos(turn), math.sin(turn), rng.range(near, far) * reach
 
 
+def stood(base, bare=False):
+    """Lo stesso disegno di un effetto steso lungo il colpo, ma da tenere
+    sollevato da terra col lato largo verso la camera (un pezzo lungo quanto il
+    colpo: vedi SPANS). Con bare=True senza le sue scintille viste dall'alto:
+    quelle le fa il gioco, una per una."""
+    changes = {"FLAT": False}
+    if bare:
+        changes["setup"] = lambda self: setattr(self, "flecks", Flecks())
+    return type(base.__name__ + "Stood", (base,), changes)
+
+
+def lifted(height):
+    """La riga di un pezzo lungo quanto il colpo: fermo all'inizio, sollevato di "height" pixel."""
+    return [((0, height, 0), (0, 0, 0), 0.0, 0.0, 1.0, 0.0)]
+
+
+def fan(rng, reach, angle_degrees, count, seconds, drag, height, near=8.0, delay=(0.0, 0.0), far=(0.9, 1.0), size=(1.0, 1.0)):
+    """Pezzi che partono a ventaglio dentro un cono rivolto a destra e frenano
+    fino in fondo: una riga per pezzo (vedi fliers)."""
+    half = math.radians(angle_degrees) * 0.5
+    # Con questo freno, in "seconds" un pezzo fa questa quota della spinta iniziale.
+    glide = (1.0 - math.exp(-drag * seconds)) / drag
+    out = []
+    for k in range(count):
+        turn = -half * 0.9 + half * 1.8 * k / (count - 1)
+        speed = (reach * rng.range(*far) - near) / glide
+        ux, uz = math.cos(turn), math.sin(turn)
+        out.append(((ux * near, rng.range(*height), uz * near), (ux * speed, rng.range(-6, 10), uz * speed), seconds, rng.range(*delay), rng.range(*size), rng.range(0, 0.2)))
+    return out
+
+
+def crescent(frame, radius, half, bands):
+    """Una mezzaluna rivolta a destra col bordo davanti nell'origine, che si
+    assottiglia verso le punte. bands: (spessore, gradino, quanto si vede), dal piu' largo."""
+    dist, angle = frame.polar(-radius, 0)
+    taper = np.maximum(np.cos(np.clip(angle / half, -1.0, 1.0) * math.pi * 0.5), 0.0) ** 0.6
+    behind = radius - dist
+    inside = (np.abs(angle) <= half) & (behind >= 0)
+    for thick, step, alpha in bands:
+        frame.fill(inside & (behind < thick * taper + 0.3), step, MAIN, alpha)
+
+
+class GustOne(Effect):
+    """Una folata, rivolta a destra: una mezzaluna d'aria col bordo chiaro davanti e le strisce che si lascia dietro. Si ripete."""
+
+    SIZE = (56, 44)
+    ORIGIN = (44, 22)
+    SECONDS = 0.15
+    FPS = 20
+    RADIUS = 1.0
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        n = int(self.t * self.FPS + 0.5) % 3
+        crescent(frame, 13.0, 0.85, ((5.5, 3, 0.55), (3.6, 4, 0.8), (2.3, 5, 1.0), (1.2, 6, 1.0), (0.5, 7, 1.0)))
+        for k, off in enumerate((-7, -2, 3, 7)):
+            start = -18 - ((k * 5 + n * 4) % 8)
+            frame.line(start, off, start + 9, off, lambda u: 2 + int(u * 2.9), MAIN, 0.55)
+        frame.glow(-3, 0, 8.0, 0.16)
+
+
 class Sweep3D:
-    """Ventata: scintille sparate in avanti dentro il cono, e la polvere che il fronte si lascia dietro."""
+    """Ventata: folate d'aria che partono a ventaglio a mezz'aria, con le scintille sparate in avanti e la polvere che alzano da terra."""
 
     RADIUS = 5.0
-    GROUND = "sweep"
+    GROUND = None
     BODY = None
+    FLIER = "gust3d_one"
+    FLIER_DRAG = 4.0
+    FLIER_SHADOW = 9.0
+
+    @staticmethod
+    def fliers():
+        return fan(Rng(91), Sweep3D.RADIUS * PPU, 70.0, 5, 0.45, Sweep3D.FLIER_DRAG, (10, 13), delay=(0.0, 0.05), far=(0.88, 1.0), size=(0.9, 1.15))
 
     @staticmethod
     def particles():
@@ -459,7 +527,7 @@ class Sweep3D:
         for _ in range(20):
             dx, dz, _ = cone_point(r, 70.0, reach)
             push = r.range(150, 330)
-            out.add(SPARK, (3, 4, 0), (dx * push, r.range(30, 90), dz * push), r.range(0.2, 0.42), delay=r.range(0, 0.1))
+            out.add(SPARK, (3, r.range(6, 16), 0), (dx * push, r.range(10, 70), dz * push), r.range(0.2, 0.42), delay=r.range(0, 0.1))
         for _ in range(8):
             dx, dz, away = cone_point(r, 70.0, reach, 0.3)
             out.add(DUST, (dx * away, 3, dz * away), (dx * 40, r.range(4, 12), dz * 40), r.range(0.3, 0.45), r.range(2.5, 4), GREY, delay=away / reach * 0.3)
@@ -487,11 +555,19 @@ class Waves3D:
 
 
 class Beam3D:
-    """Getto: scintille che schizzano ai lati mentre la punta corre lungo la linea."""
+    """Getto: corre a mezz'aria lungo la linea, con la sua ombra a terra; le scintille schizzano ai lati e qualche scheggia cade."""
 
     RADIUS = 7.0
-    GROUND = "beam"
+    GROUND = None
     BODY = None
+    FLIER = "beam3d_one"
+    SPANS = True
+    FLIER_SHADOW = 7.0
+    LIFT = 10
+
+    @staticmethod
+    def fliers():
+        return lifted(Beam3D.LIFT)
 
     @staticmethod
     def particles():
@@ -500,19 +576,27 @@ class Beam3D:
         length = Beam3D.RADIUS * PPU
         for _ in range(20):
             x = r.range(4, length)
-            out.add(SPARK, (x, 4, r.range(-3, 3)), (r.range(40, 130), r.range(30, 90), r.sign() * r.range(40, 120)), r.range(0.15, 0.35), delay=x / length * 0.135)
+            out.add(SPARK, (x, Beam3D.LIFT, r.range(-3, 3)), (r.range(40, 130), r.range(10, 80), r.sign() * r.range(40, 120)), r.range(0.15, 0.35), delay=x / length * 0.135)
         for _ in range(8):
             x = r.range(4, length)
-            out.add(GRIT, (x, 2, r.range(-4, 4)), (r.range(10, 60), r.range(60, 140), r.sign() * r.range(20, 70)), r.range(0.3, 0.5), 1, MAIN, step=r.pick([5, 6, 7]), delay=x / length * 0.135, shadow=True)
+            out.add(GRIT, (x, Beam3D.LIFT, r.range(-4, 4)), (r.range(10, 60), r.range(30, 90), r.sign() * r.range(20, 70)), r.range(0.3, 0.5), 1, MAIN, step=r.pick([5, 6, 7]), delay=x / length * 0.135, shadow=True)
         return out
 
 
 class Thrust3D:
-    """Stoccata: le scintille partono di lato lungo l'affondo."""
+    """Stoccata: la lama affonda a mezz'aria, con la sua ombra a terra; le scintille partono di lato."""
 
     RADIUS = 3.0
-    GROUND = "thrust"
+    GROUND = None
     BODY = None
+    FLIER = "thrust3d_one"
+    SPANS = True
+    FLIER_SHADOW = 6.0
+    LIFT = 10
+
+    @staticmethod
+    def fliers():
+        return lifted(Thrust3D.LIFT)
 
     @staticmethod
     def particles():
@@ -520,16 +604,62 @@ class Thrust3D:
         out = Emitter()
         for _ in range(14):
             x = r.range(6, 44)
-            out.add(SPARK, (x, 5, r.range(-2, 2)), (r.range(60, 160), r.range(20, 70), r.sign() * r.range(30, 110)), r.range(0.1, 0.22), delay=x / 480.0)
+            out.add(SPARK, (x, Thrust3D.LIFT + r.range(-2, 2), r.range(-2, 2)), (r.range(60, 160), r.range(0, 60), r.sign() * r.range(30, 110)), r.range(0.1, 0.22), delay=x / 480.0)
         return out
 
 
+class GazeOne(Effect):
+    """Un'onda dello sguardo, rivolta a destra: un arco sottile col filo chiaro davanti, che tremola. Si ripete."""
+
+    SIZE = (40, 48)
+    ORIGIN = (32, 24)
+    SECONDS = 0.1
+    FPS = 20
+    RADIUS = 1.0
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        n = int(self.t * self.FPS + 0.5) % 2
+        crescent(frame, 15.0, 0.75, ((2.4, 4, 0.7), (0.8 + 0.4 * n, 7 - n, 1.0)))
+        frame.glow(-2, 0, 7.0, 0.12)
+
+
+class GazeEye(Effect):
+    """L'occhio che si spalanca da dove parte lo sguardo, a mezz'aria."""
+
+    SIZE = (48, 48)
+    ORIGIN = (24, 40)
+    SECONDS = 0.3
+    RADIUS = 5.0
+    PREVIEW = "water"
+    HEIGHT = 13
+
+    def draw(self, frame):
+        t = self.t
+        wide = min(t / 0.06, 1.0) * (1.0 - max(t - 0.2, 0.0) / 0.1)
+        frame.disc(0, -self.HEIGHT, 6 * wide, 6, MAIN, 1.0, 0.75)
+        frame.disc(0, -self.HEIGHT, 3 * wide, 7, MAIN)
+        frame.glow(0, -self.HEIGHT, 16.0, 0.6 * wide)
+
+
 class Gaze3D:
-    """Sguardo paralizzante: stelline che si accendono a mezz'aria dove gli archi sono passati."""
+    """Sguardo paralizzante: un occhio si spalanca e quattro onde sottili partono a ventaglio a mezz'aria; dove passano si accendono stelline."""
 
     RADIUS = 5.0
-    GROUND = "gaze"
-    BODY = None
+    GROUND = None
+    BODY = "gaze3d_eye"
+    FLIER = "gaze3d_one"
+    FLIER_DRAG = 4.0
+    FLIER_SHADOW = 7.0
+
+    @staticmethod
+    def fliers():
+        r = Rng(212)
+        out = []
+        for wave in range(4):
+            late = wave * 0.08
+            out += fan(r, Gaze3D.RADIUS * PPU, 70.0, 4, 0.36, Gaze3D.FLIER_DRAG, (12, 14), delay=(late, late), far=(0.95, 1.0))
+        return out
 
     @staticmethod
     def particles():
@@ -598,19 +728,7 @@ class LeafFan3D:
     @staticmethod
     def fliers():
         """Una riga per foglia: da dove parte e con che spinta (pixel, per un effetto rivolto a destra: in lungo, altezza, di traverso), durata, ritardo, grandezza, sfasamento."""
-        r = Rng(233)
-        reach = LeafFan3D.RADIUS * PPU
-        half = math.radians(LeafFan3D.ANGLE) * 0.5
-        # Con questo freno, in SECONDS una foglia fa questa quota della spinta iniziale.
-        glide = (1.0 - math.exp(-LeafFan3D.FLIER_DRAG * LeafFan3D.SECONDS)) / LeafFan3D.FLIER_DRAG
-        out = []
-        for k in range(9):
-            turn = -half * 0.9 + half * 1.8 * k / 8
-            near = 8.0
-            speed = (reach * r.range(0.88, 1.0) - near) / glide
-            ux, uz = math.cos(turn), math.sin(turn)
-            out.append(((ux * near, r.range(9, 14), uz * near), (ux * speed, r.range(-6, 10), uz * speed), LeafFan3D.SECONDS, r.range(0, 0.08), r.range(0.9, 1.1), r.range(0, 0.2)))
-        return out
+        return fan(Rng(233), LeafFan3D.RADIUS * PPU, LeafFan3D.ANGLE, 9, LeafFan3D.SECONDS, LeafFan3D.FLIER_DRAG, (9, 14), delay=(0.0, 0.08), far=(0.88, 1.0), size=(0.9, 1.1))
 
     @staticmethod
     def particles():
@@ -629,11 +747,19 @@ class LeafFan3D:
 
 
 class Feather3D:
-    """Piuma tagliente: riccioli d'aria che si staccano ai lati dove la piuma e' passata."""
+    """Piuma tagliente: la piuma attraversa la linea a mezz'aria con le sue strisce d'aria e l'ombra a terra; ai lati si staccano riccioli."""
 
     RADIUS = 9.0
-    GROUND = "feather"
+    GROUND = None
     BODY = None
+    FLIER = "feather3d_one"
+    SPANS = True
+    FLIER_SHADOW = 6.0
+    LIFT = 11
+
+    @staticmethod
+    def fliers():
+        return lifted(Feather3D.LIFT)
 
     @staticmethod
     def particles():
@@ -642,19 +768,28 @@ class Feather3D:
         length = Feather3D.RADIUS * PPU
         for _ in range(12):
             x, side = r.range(8, length), r.sign()
-            out.add(DUST, (x, 4, side * 5), (r.range(10, 30), r.range(4, 10), side * r.range(20, 40)), r.range(0.28, 0.42), r.range(2.2, 3.5), MAIN, delay=x / length * 0.16)
+            out.add(DUST, (x, Feather3D.LIFT, side * 5), (r.range(10, 30), r.range(4, 10), side * r.range(20, 40)), r.range(0.28, 0.42), r.range(2.2, 3.5), MAIN, delay=x / length * 0.16)
         for _ in range(8):
             x = r.range(8, length)
-            out.add(SPARK, (x, 5, 0), (r.range(80, 160), r.range(10, 50), r.sign() * r.range(20, 70)), r.range(0.1, 0.2), delay=x / length * 0.16, bounce=False)
+            out.add(SPARK, (x, Feather3D.LIFT, 0), (r.range(80, 160), r.range(10, 50), r.sign() * r.range(20, 70)), r.range(0.1, 0.2), delay=x / length * 0.16, bounce=False)
         return out
 
 
 class SparkArc3D:
-    """Scintilla a catena: ai due capi dell'arco le scintille schizzano via."""
+    """Scintilla a catena: l'arco elettrico salta a mezz'aria tra i due punti; ai due capi le scintille schizzano via."""
 
     RADIUS = 3.0
-    GROUND = "spark_arc"
+    GROUND = None
     BODY = None
+    FLIER = "spark_arc3d_one"
+    SPANS = True
+    FLIER_SHADOW = 5.0
+    LIFT = 12
+    LIGHT = (0.5, 1.0, 0.0, 0.27)
+
+    @staticmethod
+    def fliers():
+        return lifted(SparkArc3D.LIFT)
 
     @staticmethod
     def particles():
@@ -664,16 +799,24 @@ class SparkArc3D:
         for x in (0.0, length):
             for _ in range(6):
                 turn = around(r)
-                out.add(SPARK, (x, 5, 0), (math.cos(turn) * r.range(50, 130), r.range(30, 90), math.sin(turn) * r.range(50, 130)), r.range(0.1, 0.22))
+                out.add(SPARK, (x, SparkArc3D.LIFT, 0), (math.cos(turn) * r.range(50, 130), r.range(30, 90), math.sin(turn) * r.range(50, 130)), r.range(0.1, 0.22))
         return out
 
 
 class Bite3D:
-    """Morso: dove i denti battono, scintille e schegge in ogni direzione."""
+    """Morso: due file di denti si chiudono di scatto a mezz'aria, una da sopra e una da sotto; dove battono, scintille e schegge in ogni direzione."""
 
     RADIUS = 2.5
-    GROUND = "bite"
+    GROUND = None
     BODY = None
+    FLIER = "bite3d_one"
+    SPANS = True
+    FLIER_SHADOW = 10.0
+    LIFT = 14
+
+    @staticmethod
+    def fliers():
+        return lifted(Bite3D.LIFT)
 
     @staticmethod
     def particles():
@@ -683,10 +826,10 @@ class Bite3D:
         snap = lines.Bite.SNAP
         for _ in range(16):
             turn = around(r)
-            out.add(SPARK, (middle + r.range(-12, 12), 5, 0), (math.cos(turn) * r.range(60, 170), r.range(30, 110), math.sin(turn) * r.range(60, 170)), r.range(0.12, 0.26), delay=snap)
+            out.add(SPARK, (middle + r.range(-12, 12), Bite3D.LIFT, 0), (math.cos(turn) * r.range(60, 170), r.range(30, 110), math.sin(turn) * r.range(60, 170)), r.range(0.12, 0.26), delay=snap)
         for _ in range(6):
             turn = around(r)
-            out.add(GRIT, (middle + r.range(-10, 10), 3, 0), (math.cos(turn) * r.range(30, 80), r.range(60, 130), math.sin(turn) * r.range(30, 80)), r.range(0.3, 0.45), 1, GREY,
+            out.add(GRIT, (middle + r.range(-10, 10), Bite3D.LIFT, 0), (math.cos(turn) * r.range(30, 80), r.range(60, 130), math.sin(turn) * r.range(30, 80)), r.range(0.3, 0.45), 1, GREY,
                     step=r.pick([4, 5, 6]), delay=snap, shadow=True)
         return out
 
@@ -718,6 +861,13 @@ LINE_VOLUME_SHEETS = {
     "pillar3d_ground": part(lines.Pillar, "ground"),
     "pillar3d_body": part(lines.Pillar, "body"),
     "leaf3d_one": LeafOne,
+    "gust3d_one": GustOne,
+    "gaze3d_one": GazeOne,
+    "gaze3d_eye": GazeEye,
+    "thrust3d_one": stood(lines.Thrust, True),
+    "feather3d_one": stood(lines.Feather),
+    "spark_arc3d_one": stood(lines.SparkArc),
+    "bite3d_one": stood(lines.Bite, True),
 }
 
 # Il nome di ogni effetto a volume e' quello del foglio piatto che sostituisce, piu' "3d".

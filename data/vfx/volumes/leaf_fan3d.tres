@@ -13,6 +13,7 @@ flier_lives = PackedFloat32Array(0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45, 0.45,
 flier_delays = PackedFloat32Array(0.07198, 0.07684, 0.05835, 0.0201, 0.03761, 0.01829, 0.04395, 0.04505, 0.03076)
 flier_sizes = PackedFloat32Array(0.9698, 0.9694, 1.055, 1.008, 0.9298, 1.026, 0.9929, 1.078, 1.044)
 flier_phases = PackedFloat32Array(0.02968, 0.0764, 0.1139, 0.01186, 0.01401, 0.04716, 0.1135, 0.03808, 0.1724)
+flier_spans = false
 flier_drag = 4.0
 flier_shadow = 9.0
 kinds = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 6, 6, 6, 6, 6)
