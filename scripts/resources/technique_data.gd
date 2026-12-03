@@ -49,6 +49,22 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## cristalli). Solo danno.
 enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN }
 
+## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
+## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
+## usano i dati delle tecniche, dei mostri e dei colpi).
+## AUTO: dipende dalla forma (cerchio = onda, cono = ventata, linea = getto).
+## SHOCKWAVE: onda che si allarga dal centro. SWEEP: fronte che avanza nel cono.
+## BEAM: getto che corre lungo la linea. SPIKES: spuntoni che escono da terra.
+## BURST: scoppio, cioè onda, lampo e raggi dal centro.
+## WAVES: più fronti uno dietro l'altro.
+## CRACKS: crepe luminose a terra, senza spuntoni (terra smossa della talpa).
+## Le linee hanno una sola animazione (BEAM); i coni SWEEP o WAVES; i cerchi
+## SHOCKWAVE, BURST, SPIKES, WAVES o CRACKS. Una variante che non c'entra con
+## la forma vale AUTO. Per le aree che restano a terra: SPIKES = spuntoni
+## fuori finché durano (anche lungo una striscia), CRACKS = crepe, il resto
+## brucia.
+enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
+
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
 @export var type: TypeData
@@ -68,6 +84,11 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
+
+@export_group("Aspetto")
+## Variante dell'animazione (vedi Vfx qui sopra). AUTO sceglie da forma ed
+## effetto. Non cambia il gioco.
+@export var vfx: Vfx = Vfx.AUTO
 
 @export_group("Effetto")
 @export var effect: Effect = Effect.DAMAGE

@@ -56,7 +56,7 @@ Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finch
 ```
 data/          file .tres (monsters/, techniques/, types/, waves/)
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/

@@ -88,6 +88,7 @@ behavior = 7
 radius = 0.5
 move_speed = 4.0
 base_attack_kind = 2
+base_attack_vfx = 2
 base_damage = 9.0
 base_attack_interval = 1.8
 base_attack_range = 2.5

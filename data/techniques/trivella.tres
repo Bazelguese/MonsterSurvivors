@@ -11,6 +11,7 @@ cooldown = 10.0
 shape = 1
 attack_range = 12.0
 radius = 2.5
+vfx = 4
 effect = 17
 damage = 16.0
 downed_damage_multiplier = 2.0

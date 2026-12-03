@@ -25,6 +25,7 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="41"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="42"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="43"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 
 [sub_resource type="Resource" id="test_enemy"]
 script = ExtResource("22")
@@ -101,6 +102,8 @@ horde = NodePath("../Horde")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
@@ -161,7 +164,6 @@ horde = NodePath("../Horde")
 [connection signal="enemies_defeated_by" from="Horde" to="MonsterLevels" method="on_enemies_defeated_by"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
-[connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]
 [connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
 [connection signal="level_changed" from="MonsterLevels" to="Squad" method="on_monster_level_changed"]
 [connection signal="level_changed" from="MonsterLevels" to="Hud" method="on_monster_level_changed"]
@@ -173,3 +175,14 @@ horde = NodePath("../Horde")
 [connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]
+[connection signal="sphere_dropped" from="Squad" to="AttackEffects" method="on_sphere_dropped"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="chain_struck" from="Horde" to="AttackEffects" method="on_chain_struck"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="trap_placed" from="CombatSystem" to="AttackEffects" method="on_trap_placed"]
+[connection signal="trap_removed" from="CombatSystem" to="AttackEffects" method="on_trap_removed"]

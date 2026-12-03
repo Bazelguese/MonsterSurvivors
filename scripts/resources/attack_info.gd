@@ -91,6 +91,8 @@ var source: int = SOURCE_NONE
 ## La tecnica del colpo (quella in campo della squadra); vuota per gli
 ## attacchi base e l'All-Out. Serve alle imprese (passo 25).
 var technique: TechniqueData
+## Variante dell'animazione del colpo (vedi TechniqueData.Vfx): non cambia il gioco.
+var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -129,4 +131,5 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
 	copy.technique = technique
+	copy.vfx = vfx
 	return copy

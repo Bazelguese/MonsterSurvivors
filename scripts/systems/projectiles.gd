@@ -52,14 +52,15 @@ func _ready() -> void:
 	_bounces_left.resize(config.pool_size)
 	_bounce_range.resize(config.pool_size)
 	_blind_left.resize(config.pool_size)
-	_buffer.resize(config.pool_size * STRIDE)
+	# Dopo i proiettili, nel buffer, stanno i dischi delle loro scie.
+	_buffer.resize(config.pool_size * (1 + config.trail_count) * STRIDE)
 	# Quad rivolti alla camera fissa, grandi quanto il diametro del proiettile.
 	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)) * (config.radius * 2.0)
 	_multimesh = _sprites.multimesh
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_colors = true
-	_multimesh.instance_count = config.pool_size
+	_multimesh.instance_count = config.pool_size * (1 + config.trail_count)
 	_multimesh.visible_instance_count = 0
 	_multimesh.custom_aabb = AABB(Vector3(-1000.0, -10.0, -1000.0), Vector3(2000.0, 20.0, 2000.0))
 	active_count_changed.emit(_active, config.pool_size)
@@ -110,7 +111,8 @@ func _process(delta: float) -> void:
 			_buffer[b + 3] = _pos[i].x
 			_buffer[b + 11] = _pos[i].y
 			i += 1
-	_multimesh.visible_instance_count = _active
+	_write_trails()
+	_multimesh.visible_instance_count = _active * (1 + config.trail_count)
 	if _active > 0:
 		_multimesh.buffer = _buffer
 	if _active != before:
@@ -165,6 +167,36 @@ func on_threat_updated(_has_enemies: bool, _nearest_to_tamer: Vector2, _side_cou
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+# La scia: dietro ogni proiettile, dischi via via più piccoli. Si riscrivono
+# tutti a ogni frame, nei posti del buffer dopo quelli dei proiettili attivi.
+func _write_trails() -> void:
+	var row: int = _active
+	for i: int in _active:
+		var source: int = i * STRIDE
+		var size: float = 1.0
+		for g: int in config.trail_count:
+			size *= config.trail_shrink
+			var behind: Vector2 = _pos[i] - _dir[i] * (config.trail_spacing * (g + 1))
+			var b: int = row * STRIDE
+			_buffer[b] = _quad_basis.x.x * size
+			_buffer[b + 1] = _quad_basis.y.x * size
+			_buffer[b + 2] = _quad_basis.z.x * size
+			_buffer[b + 3] = behind.x
+			_buffer[b + 4] = _quad_basis.x.y * size
+			_buffer[b + 5] = _quad_basis.y.y * size
+			_buffer[b + 6] = _quad_basis.z.y * size
+			_buffer[b + 7] = config.flight_height
+			_buffer[b + 8] = _quad_basis.x.z * size
+			_buffer[b + 9] = _quad_basis.y.z * size
+			_buffer[b + 10] = _quad_basis.z.z * size
+			_buffer[b + 11] = behind.y
+			_buffer[b + 12] = _buffer[source + 12]
+			_buffer[b + 13] = _buffer[source + 13]
+			_buffer[b + 14] = _buffer[source + 14]
+			_buffer[b + 15] = _buffer[source + 15]
+			row += 1
 
 
 # Rimette il proiettile i nel pool: l'ultimo attivo prende il suo posto.

@@ -1106,6 +1106,7 @@ func _fire_spikes(i: int, data: MonsterData, origin: Vector2, target: Vector2, a
 			slow.slow_fraction = ground.slow_fraction
 			slow.slow_seconds = ground.slow_seconds
 			slow.source = i
+			slow.vfx = TechniqueData.Vfx.CRACKS  # si vede come crepe a terra
 			ground_area_dropped.emit(TechniqueData.Shape.CIRCLE, point, point, radius, slow, ground.interval, ground.seconds)
 
 
@@ -1124,6 +1125,7 @@ func _update_spiked_shell(i: int, data: MonsterData, origin: Vector2, sim_delta:
 	_passive_timer[i] = shell.interval
 	var spikes: AttackInfo = AttackInfo.new(shell.damage * _stat_multiplier(i, MonsterData.Stat.POWER), data.primary_type, false)
 	spikes.source = i
+	spikes.vfx = TechniqueData.Vfx.SPIKES  # si vede come spuntoni attorno al guscio
 	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, shell.radius, spikes)
 
 
@@ -1191,6 +1193,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	attack.source = i
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
+	attack.vfx = data.base_attack_vfx
 	var power: float = _stat_multiplier(i, MonsterData.Stat.POWER)
 	attack.burn_damage_per_second = data.base_burn_damage_per_second * power
 	attack.burn_seconds = data.base_burn_seconds

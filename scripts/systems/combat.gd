@@ -1,7 +1,9 @@
 class_name CombatSystem
 extends Node3D
-## Sistema Combattimento. Nella fase 1 applica gli effetti delle tecniche
-## quando la squadra le lancia, e disegna a terra quelli che durano nel tempo.
+## Sistema Combattimento. Applica gli effetti delle tecniche quando la
+## squadra le lancia, e tiene quelli che durano nel tempo (aree a terra,
+## trappole, sfere, balzi...). Come si vedono lo decide il sistema
+## AttackEffects: qui non si disegna niente, si avvisa con dei segnali.
 ## Tipi, debolezze, knockdown, classi e All-Out arriveranno nella fase 2.
 ##
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
@@ -32,32 +34,34 @@ signal spheres_changed(count: int)
 ## del nemico che ha colpito (NO_ENEMY dell'orda se non ha colpito nessuno).
 ## shards: i punti dei nemici presi dalle sue schegge (passiva Schegge).
 signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
+## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
+## scia della lumaca, terra smossa, tempesta di una reazione): serve a chi la
+## disegna. vfx è la variante d'aspetto chiesta (TechniqueData.Vfx).
+signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx)
+## Un colpo ad area che non arriva col lancio della tecnica ma dopo
+## (atterraggio del balzo, Trivella che riemerge, cristalli e schegge,
+## pulsazioni e scoppio delle sfere, trappola che scatta, Punizione): serve a
+## chi lo disegna. Stesse misure di area_damage_requested.
+signal hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
+## Una trappola è stata posata a terra (resta al massimo seconds secondi di gioco).
+signal trap_placed(center: Vector2, radius: float, seconds: float, color: Color)
+## La trappola posata in center non c'è più (scattata, scaduta o tolta perché
+## ce n'erano troppe).
+signal trap_removed(center: Vector2)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
-## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
-const SHIELD_RING_RADIUS: float = 1.1
-## Secondi reali per cui si vede a terra l'area di un attacco base.
-const FLASH_SECONDS: float = 0.2
-## Reazioni: per quanto si vede il lampo, quanti lampi al massimo per volta,
-## quanto è grande quello delle reazioni senza area e quanto è larga la
-## scossa a catena.
-const REACTION_FLASH_SECONDS: float = 0.45
-const MAX_REACTION_FLASHES: int = 12
-const REACTION_MARK_RADIUS: float = 0.7
-const CHAIN_WIDTH: float = 0.18
+## Punizione: quanti scoppi si fanno vedere al massimo per volta.
+const MAX_PUNISHMENT_SHOWN: int = 12
 ## Una trappola che scatta afferra il nemico più vicino entro questo raggio
 ## dal punto in cui è lui (un nemico solo).
 const TRAP_GRAB_RADIUS: float = 0.05
-## Raggio del segno disegnato al centro di una trappola.
-const TRAP_MARK_RADIUS: float = 0.25
-## Raggio della sfera della Gemmazione disegnata a terra.
-const SPHERE_MARK_RADIUS: float = 0.35
 ## La pioggia del Diluvio cura a scatti, uno ogni tanti secondi di gioco.
 const HEAL_TICK: float = 1.0
 ## Pioggia di cristalli: i cristalli cadono su una spirale che copre il cerchio
 ## in modo uniforme (angolo d'oro fra uno e il successivo). Il lampo di ogni
-## cristallo e la larghezza delle linee delle schegge (solo da vedere).
+## cristallo e la larghezza delle linee delle schegge (solo da vedere: le
+## disegna AttackEffects).
 const GOLDEN_ANGLE: float = 2.39996323
 const CRYSTAL_FLASH_RADIUS: float = 0.45
 const SHARD_LINE_WIDTH: float = 0.12
@@ -69,12 +73,8 @@ const NEAREST_STEP: float = 0.001
 ## restano a terra e non scattano.
 @export var horde: Horde
 
-@onready var _shapes: MeshInstance3D = %Shapes
-
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
-var _mesh: ImmediateMesh = ImmediateMesh.new()
-var _pulse: float = 0.0
 
 # Lo slot del mostro di ogni tecnica (stesso ordine dell'elenco della
 # squadra): è l'autore dei suoi colpi (esperienza) e dice di chi è la passiva.
@@ -102,19 +102,13 @@ var _monster_count: int = 0
 # scia della lumaca). Ogni voce: [a, b, misura, colpo di uno scatto, secondi
 # rimasti, secondi dall'ultimo scatto, tipo, forma, secondi fra due scatti].
 var _burns: Array = []
-# Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
-# secondi reali rimasti].
-var _flashes: Array = []
 var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
-var _decoy_color: Color = Color.WHITE
 var _shield_left: float = 0.0
-var _shield_color: Color = Color.WHITE
 var _vortex_left: float = 0.0
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
-var _vortex_color: Color = Color.WHITE
 var _vortex_source: int = AttackInfo.SOURCE_NONE
 var _vortex_technique: TechniqueData
 # Piogge (Diluvio) che curano il domatore se è sotto. Ogni voce: [centro,
@@ -123,42 +117,31 @@ var _vortex_technique: TechniqueData
 var _rains: Array = []
 # Sfere della Gemmazione. Ogni voce: [centro, raggio, colpo della pulsazione,
 # secondi fra due pulsazioni, secondi dall'ultima, secondi rimasti, colpo
-# dello scoppio, colore].
+# dello scoppio, colore (per chi le disegna)].
 var _spheres: Array = []
 # Trappole a terra. Ogni voce: [centro, raggio, colpo, secondi rimasti, tecnica, colore].
 var _traps: Array = []
 # Balzi in volo (Balzo fiammante) e scavi (Trivella): il colpo arriva quando il
 # mostro atterra o riemerge. Ogni voce: [secondi di gioco all'arrivo, centro,
-# raggio, colpo, area che resta a terra (come in _burns; vuota = nessuna), colore].
+# raggio, colpo, area che resta a terra (come in _burns; vuota = nessuna), colore,
+# variante d'aspetto del colpo all'arrivo].
 var _leaps: Array = []
 # Piogge di cristalli. Ogni voce: [centro, raggio, raggio di un cristallo, colpo
 # di lancio, cristalli in tutto, cristalli già caduti, secondi fra due,
 # secondi al prossimo, passiva Schegge del mostro (o null), colore].
 var _crystal_rains: Array = []
-# L'elemento di ogni mostro (uno per slot): colora i lampi della Punizione.
+# L'elemento di ogni mostro (uno per slot): colora gli scoppi della Punizione.
 var _monster_types: Array[TypeData] = []
-
-
-func _ready() -> void:
-	_shapes.mesh = _mesh
 
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
-	_pulse += delta
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
-	var k: int = 0
-	while k < _flashes.size():
-		_flashes[k][5] -= delta
-		if _flashes[k][5] <= 0.0:
-			_flashes.remove_at(k)
-		else:
-			k += 1
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -171,7 +154,6 @@ func _process(delta: float) -> void:
 		_vortex_left -= sim_delta
 		if _vortex_left <= 0.0:
 			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0, _vortex_source, _vortex_technique)
-	_draw()
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -274,9 +256,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK])
-			if technique.shape == TechniqueData.Shape.NO_AIM:
-				_flashes.append([shape, a, b, size, technique.type.color, FLASH_SECONDS * 2.0])
+			_add_burn([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx)
 			# Passo ardente: lo scatto verso il domatore lascia la scia lungo il
 			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
@@ -287,7 +267,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# alla stessa velocità, col tempo di gioco).
 			var flight: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
 			var ground: Array = [a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK]
-			_leaps.append([flight, a, size, attack, ground, technique.type.color])
+			_leaps.append([flight, a, size, attack, ground, technique.type.color, _landing_vfx(technique)])
 			# Passo ardente: la scia di fuoco lungo tutto il salto.
 			if effect == PassiveData.Effect.FIRE_STEPS:
 				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
@@ -298,7 +278,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# dopo il tempo che gli serve per arrivarci (come il balzo). Nessuna
 			# area a terra.
 			var dig: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
-			_leaps.append([dig, a, size, attack, [], technique.type.color])
+			_leaps.append([dig, a, size, attack, [], technique.type.color, _landing_vfx(technique)])
 			if dig <= 0.0:
 				_update_leaps(0.0)
 		TechniqueData.Effect.CRYSTAL_RAIN:
@@ -314,18 +294,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(shape, a, b, size, attack)
-			if technique.shape == TechniqueData.Shape.NO_AIM:
-				_flashes.append([shape, a, b, size, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.STAT_BOOST:
-			# Il potenziamento lo tiene la squadra: qui solo un lampo attorno al mostro.
-			_flashes.append([TechniqueData.Shape.CIRCLE, origin, origin, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
+			# Il potenziamento lo tiene la squadra (come si vede: AttackEffects).
+			pass
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
 			attack.single_target = true
 			attack.chain_jumps = technique.chain_jumps
 			attack.chain_range = technique.chain_range
-			if a != origin:
-				_flashes.append([TechniqueData.Shape.LINE, origin, a, CHAIN_WIDTH * 1.5, technique.type.color, REACTION_FLASH_SECONDS])
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
@@ -334,10 +310,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			attack.stun_seconds = technique.stun_seconds
 			attack.pin_seconds = technique.stun_seconds
 			_traps.append([a, size, attack, technique.duration, technique, technique.type.color])
+			trap_placed.emit(a, size, technique.duration, technique.type.color)
 			# Oltre il massimo sparisce la più vecchia di questa tecnica.
 			var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
 			if technique.max_active > 0 and mine.size() > technique.max_active:
 				_traps.erase(mine[0])
+				trap_removed.emit(mine[0][0])
 			if horde == null:
 				push_warning("Trappola senza orda collegata al combattimento: non scatterà.")
 			traps_changed.emit(_traps.size())
@@ -345,44 +323,41 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Senza mira: cura il domatore e scotta chi gli sta attorno.
 			tamer_heal_requested.emit(technique.heal_fraction)
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
-			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, technique.type.color, FLASH_SECONDS * 2.0])
 		TechniqueData.Effect.PULL:
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 			_vortex_left = technique.duration
 			_vortex_center = a
 			_vortex_radius = technique.radius
-			_vortex_color = technique.type.color
 			_vortex_source = monster
 			_vortex_technique = technique
 			vortex_changed.emit(true, a, technique.radius, technique.pull_speed, monster, technique)
 		TechniqueData.Effect.RAIN:
 			# Il colpo, poi la pioggia resta a terra: danno poco a scatti e
 			# rinnova il segno; cura il domatore solo se è sotto (vedi _update_rains).
+			# La pioggia la disegna AttackEffects dal lancio della tecnica.
 			area_damage_requested.emit(shape, a, b, size, attack)
 			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
 			# Il primo scatto di cura subito.
 			_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
 		TechniqueData.Effect.ALLOUT_BOOST:
 			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
-			_flashes.append([TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, SHIELD_RING_RADIUS, technique.type.color, FLASH_SECONDS * 2.0])
+			pass
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
 			_decoy_radius = technique.radius
-			_decoy_color = technique.type.color
 			decoy_changed.emit(true, a, technique.radius)
 		TechniqueData.Effect.SHIELD:
 			_shield_left = technique.duration
-			_shield_color = technique.type.color
 			shield_changed.emit(true)
 
 
 ## Da collegare al segnale base_area_attack_fired della squadra: un attacco
-## base che colpisce subito un'area. Il colpo lo prepara la squadra.
+## base che colpisce subito un'area. Il colpo lo prepara la squadra (come si
+## vede lo decide AttackEffects, collegato allo stesso segnale).
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
-	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
 
 
 ## Da collegare al segnale trail_dropped della squadra: un pezzo di scia
@@ -392,25 +367,12 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 	if sting_seconds <= 0.0:
 		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
 		sting_seconds = BURN_TICK
-	_burns.append([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds])
+	_add_burn([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds], attack.vfx)
 
 
-## Da collegare al segnale chain_struck dell'orda: si vedono i salti del lampo.
-func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
-	var color: Color = attack_type.color if attack_type != null else Color.WHITE
-	for k: int in range(0, links.size() - 1, 2):
-		_flashes.append([TechniqueData.Shape.LINE, links[k], links[k + 1], CHAIN_WIDTH * 1.5, color, REACTION_FLASH_SECONDS])
-
-
-## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
-## hanno reagito e fa la parte delle reazioni che non riguarda i nemici.
-func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int) -> void:
-	var color: Color = reaction.element_a.color.lerp(reaction.element_b.color, 0.5)
-	var shown_radius: float = maxf(reaction.radius, REACTION_MARK_RADIUS)
-	for k: int in mini(positions.size(), MAX_REACTION_FLASHES):
-		_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], shown_radius, color, REACTION_FLASH_SECONDS])
-	for k: int in range(0, links.size() - 1, 2):
-		_flashes.append([TechniqueData.Shape.LINE, links[k], links[k + 1], CHAIN_WIDTH, color, REACTION_FLASH_SECONDS])
+## Da collegare al segnale reactions_triggered dell'orda: fa la parte delle
+## reazioni che non riguarda i nemici (come si vedono lo decide AttackEffects).
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
 	if reaction.heal_fraction > 0.0:
 		tamer_heal_requested.emit(reaction.heal_fraction * positions.size())
 	if reaction.storm_seconds > 0.0 and not positions.is_empty():
@@ -422,7 +384,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		# La tempesta è del mostro della tecnica che ha fatto scattare la reazione.
 		var storm: AttackInfo = AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false)
 		storm.source = source
-		_burns.append([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK])
+		_add_burn([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
 
 
 ## Da collegare al segnale techniques_ready della squadra (e a
@@ -457,11 +419,11 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 		blast.can_react = false
 		blast.source = sources[k]
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, blast)
-		if shown < MAX_REACTION_FLASHES:
+		if shown < MAX_PUNISHMENT_SHOWN:
 			shown += 1
 			var element: TypeData = _monster_types[sources[k]] if sources[k] < _monster_types.size() else null
 			var color: Color = element.color if element != null else Color.ORANGE
-			_flashes.append([TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, REACTION_FLASH_SECONDS])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, TechniqueData.Vfx.BURST)
 
 
 ## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
@@ -476,7 +438,8 @@ func on_enemies_stunned(count: int, source: int) -> void:
 ## Da collegare al segnale sphere_dropped della squadra (Gemmazione): una sfera
 ## a terra per seconds secondi di gioco che ogni pulse_seconds colpisce con
 ## pulse (rallenta) chi le sta entro radius e, quando finisce, scoppia con
-## burst (stordisce). Si disegna col colore dell'elemento della pulsazione.
+## burst (stordisce). La sfera la disegna AttackEffects (collegato allo stesso
+## segnale); qui si avvisa di ogni pulsazione e dello scoppio.
 func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo) -> void:
 	if pulse_seconds <= 0.0:
 		pulse_seconds = BURN_TICK
@@ -502,12 +465,12 @@ func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 
 ## Da collegare al segnale ground_area_dropped della squadra: un'area che resta
 ## a terra per seconds secondi di gioco e colpisce chi ci sta sopra con attack
-## ogni tick_seconds (terra smossa di Terreno franoso). Si disegna col colore
-## dell'elemento del colpo.
+## ogni tick_seconds (terra smossa di Terreno franoso). Si vede col colore
+## dell'elemento del colpo e con la sua variante d'aspetto.
 func on_ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, tick_seconds: float, seconds: float) -> void:
 	if tick_seconds <= 0.0:
 		tick_seconds = BURN_TICK
-	_burns.append([a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick_seconds])
+	_add_burn([a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick_seconds], attack.vfx)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: quando il Focus si
@@ -544,7 +507,21 @@ func _add_fire_steps(from: Vector2, to: Vector2, passive: PassiveData, attack: A
 	if from.distance_to(to) <= 0.0001:
 		return
 	var tick: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
-	_burns.append([from, to, passive.width, tick, seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK])
+	_add_burn([from, to, passive.width, tick, seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna.
+func _add_burn(burn: Array, vfx: TechniqueData.Vfx) -> void:
+	_burns.append(burn)
+	var element: TypeData = burn[6]
+	var color: Color = element.color if element != null else Color.WHITE
+	ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, vfx)
+
+
+# Come si vede il colpo all'arrivo di un balzo o di uno scavo: la variante
+# della tecnica, oppure uno scoppio.
+static func _landing_vfx(technique: TechniqueData) -> TechniqueData.Vfx:
+	return technique.vfx if technique.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.BURST
 
 
 # Un'area a terra dura un certo tempo di gioco e colpisce a scatti regolari.
@@ -574,9 +551,9 @@ func _update_leaps(sim_delta: float) -> void:
 			continue
 		_leaps.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6])
 		if not (leap[4] as Array).is_empty():
-			_burns.append(leap[4])
-		_flashes.append([TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], FLASH_SECONDS * 2.0])
+			_add_burn(leap[4], TechniqueData.Vfx.AUTO)
 
 
 # Le piogge di cristalli: a ogni intervallo cade il cristallo successivo, sul
@@ -610,7 +587,7 @@ func _drop_crystal(rain: Array) -> void:
 	var color: Color = rain[9]
 	var victim: Vector2 = horde.nearest_enemy_position(point, rain[2]) if horde != null else Horde.NO_ENEMY
 	var shard_points: PackedVector2Array = PackedVector2Array()
-	_flashes.append([TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, FLASH_SECONDS])
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO)
 	if victim.is_finite():
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
 		var shards: PassiveData = rain[8]
@@ -627,7 +604,7 @@ func _drop_crystal(rain: Array) -> void:
 				skip = victim.distance_to(next) + NEAREST_STEP
 			for target: Vector2 in shard_points:
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, piece)
-				_flashes.append([TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, FLASH_SECONDS])
+				hit_area_shown.emit(TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, TechniqueData.Vfx.BEAM)
 	crystal_fell.emit(point, victim, shard_points)
 
 
@@ -660,14 +637,14 @@ func _update_spheres(sim_delta: float) -> void:
 		while sphere[4] >= sphere[3] and sphere[5] > 0.0:
 			sphere[4] -= sphere[3]
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[2])
-			_flashes.append([TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], FLASH_SECONDS])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.SHOCKWAVE)
 		sphere[5] -= sim_delta
 		if sphere[5] > 0.0:
 			k += 1
 			continue
 		_spheres.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[6])
-		_flashes.append([TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], FLASH_SECONDS * 2.0])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.BURST)
 	if _spheres.size() != before:
 		spheres_changed.emit(_spheres.size())
 
@@ -683,51 +660,15 @@ func _update_traps(sim_delta: float) -> void:
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, trap[2])
-			_flashes.append([TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], FLASH_SECONDS * 2.0])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES)
 			_traps.remove_at(k)
+			trap_removed.emit(trap[0])
 			trap_sprung.emit(victim)
 		elif trap[3] <= 0.0:
 			_traps.remove_at(k)
+			trap_removed.emit(trap[0])
 		else:
 			k += 1
 	if _traps.size() != before:
 		traps_changed.emit(_traps.size())
 
-
-func _draw() -> void:
-	_mesh.clear_surfaces()
-	var wave: float = 0.5 + 0.5 * sin(_pulse * 8.0)
-	for flash: Array in _flashes:
-		var strength: float = flash[5] / FLASH_SECONDS
-		var a: Vector2 = flash[1]
-		var b: Vector2 = flash[2]
-		if flash[0] == TechniqueData.Shape.CONE:
-			GroundShapes.sector(_mesh, a, (b - a).normalized(), a.distance_to(b), flash[3], flash[4], 0.5 * strength, strength)
-		elif flash[0] == TechniqueData.Shape.LINE:
-			GroundShapes.strip(_mesh, a, b, flash[3], flash[4], 0.5 * strength, strength)
-		else:
-			GroundShapes.circle(_mesh, a, flash[3], flash[4], 0.45 * strength, strength)
-	for burn: Array in _burns:
-		if burn[7] == TechniqueData.Shape.LINE:
-			GroundShapes.strip(_mesh, burn[0], burn[1], burn[2], (burn[6] as TypeData).color, 0.35 + 0.25 * wave, 1.0)
-		else:
-			GroundShapes.circle(_mesh, burn[0], burn[2], (burn[6] as TypeData).color, 0.3 + 0.2 * wave, 1.0)
-	for sphere: Array in _spheres:
-		# Un anello di quanto arriva, e la sfera al centro che pulsa.
-		GroundShapes.ring(_mesh, sphere[0], sphere[1], sphere[7])
-		GroundShapes.circle(_mesh, sphere[0], SPHERE_MARK_RADIUS * (0.85 + 0.3 * wave), sphere[7], 0.95, 1.0)
-	for trap: Array in _traps:
-		# Un anello del raggio in cui scatta, e un segno pieno al centro.
-		GroundShapes.ring(_mesh, trap[0], trap[1], trap[5])
-		GroundShapes.circle(_mesh, trap[0], TRAP_MARK_RADIUS, trap[5], 0.9, 1.0)
-	if _decoy_left > 0.0:
-		GroundShapes.circle(_mesh, _decoy_center, _decoy_radius, _decoy_color, 0.12 + 0.1 * wave, 0.9)
-		GroundShapes.circle(_mesh, _decoy_center, 0.5, _decoy_color, 0.8, 1.0)
-	if _shield_left > 0.0:
-		GroundShapes.circle(_mesh, _tamer_pos, SHIELD_RING_RADIUS, _shield_color, 0.25 + 0.2 * wave, 1.0)
-	if _vortex_left > 0.0:
-		# Cerchi che si stringono verso il centro.
-		var shrink: float = 1.0 - fposmod(_pulse * 1.5, 1.0)
-		GroundShapes.circle(_mesh, _vortex_center, _vortex_radius, _vortex_color, 0.15, 0.9)
-		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * shrink, _vortex_color)
-		GroundShapes.ring(_mesh, _vortex_center, _vortex_radius * fposmod(shrink + 0.5, 1.0), _vortex_color)

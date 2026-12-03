@@ -84,6 +84,9 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 
 @export_group("Attacco base")
 @export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
+## Come si vede l'attacco base quando colpisce un'area: AUTO sceglie dalla
+## forma, oppure una variante (vedi TechniqueData.Vfx). Non cambia il gioco.
+@export var base_attack_vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
 ## Danno di un colpo. BURST e CLAWS: di ognuno dei colpi. TRAIL: di ogni
 ## puntura della scia. È anche il danno base che conta per l'All-Out.
 @export var base_damage: float = 0.0

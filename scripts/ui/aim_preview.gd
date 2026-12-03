@@ -26,8 +26,6 @@ const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
 ## Le aree già in coda si vedono più tenui di quella che si sta mirando.
 const QUEUED_FADE: float = 0.55
-## Secondi reali per cui un'area lampeggia quando la sua tecnica parte.
-const FLASH_SECONDS: float = 0.35
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _count_label: Label = %Count
@@ -48,10 +46,8 @@ var _mesh: ImmediateMesh = ImmediateMesh.new()
 var _aim_ready: bool = false
 var _aim_a: Vector2 = Vector2.ZERO
 var _aim_b: Vector2 = Vector2.ZERO
-# Aree delle tecniche in coda (slot -> [a, b]) e di quelle appena partite
-# (ogni voce: [slot, a, b, secondi rimasti]).
+# Aree delle tecniche in coda (slot -> [a, b]).
 var _queued: Dictionary = {}
-var _flashes: Array = []
 
 
 func _ready() -> void:
@@ -78,7 +74,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_mesh.clear_surfaces()
-	_draw_queued_and_flashes(delta)
+	_draw_queued()
 	if _chosen == -1:
 		return
 	var technique: TechniqueData = _techniques[_chosen]
@@ -148,11 +144,6 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 			_queued.erase(slot)
 
 
-## Da collegare al segnale technique_launched della squadra: l'area lampeggia.
-func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
-	_flashes.append([slot, a, b, FLASH_SECONDS])
-
-
 ## Da collegare al segnale choice_cancelled della ruota.
 func on_choice_cancelled() -> void:
 	_stop_aiming()
@@ -185,19 +176,11 @@ func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2,
 	aim_area_changed.emit(active, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
-# Le aree in coda restano a terra, tenui; quelle appena partite lampeggiano.
-func _draw_queued_and_flashes(delta: float) -> void:
+# Le aree in coda restano a terra, tenui. Quando partono, l'effetto lo
+# disegna il sistema AttackEffects.
+func _draw_queued() -> void:
 	for slot: int in _queued:
 		_draw_technique_area(slot, _queued[slot][0], _queued[slot][1], QUEUED_FADE)
-	var k: int = 0
-	while k < _flashes.size():
-		var flash: Array = _flashes[k]
-		flash[3] -= delta
-		if flash[3] <= 0.0:
-			_flashes.remove_at(k)
-			continue
-		_draw_technique_area(flash[0], flash[1], flash[2], 1.0 + 2.0 * flash[3] / FLASH_SECONDS)
-		k += 1
 
 
 func _draw_technique_area(slot: int, a: Vector2, b: Vector2, strength: float) -> void:
