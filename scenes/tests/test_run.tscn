@@ -56,6 +56,9 @@ horde = NodePath("../Horde")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
+[node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
+ghost = true
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
@@ -152,3 +155,7 @@ horde = NodePath("../Horde")
 [connection signal="tilt_changed" from="CameraRig" to="Projectiles" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="aim_technique_changed" from="AimPreview" to="AimGhost" method="on_aim_technique_changed"]
+[connection signal="position_changed" from="Tamer" to="AimGhost" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AimGhost" method="on_camera_tilt_changed"]
+[connection signal="aim_marks_changed" from="Horde" to="AimPreview" method="on_aim_marks_changed"]

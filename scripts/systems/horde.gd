@@ -18,6 +18,9 @@ signal enemies_knocked_down(count: int, focus_multiplier: float)
 ## piedi), quanti le resistono e quanti farebbero una reazione (portano il
 ## segno di un elemento che reagisce con quello della tecnica).
 signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
+## Durante la mira, a ogni frame: dove sono (x = X, y = Z) i nemici mirati che
+## andrebbero a terra e quelli che resistono. Finita la mira, due elenchi vuoti.
+signal aim_marks_changed(weak: PackedVector2Array, resist: PackedVector2Array)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -48,6 +51,10 @@ const NO_ENEMY: Vector2 = Vector2(INF, INF)
 const AIM_HIGHLIGHT: float = 0.35
 const AIM_HIGHLIGHT_WEAK: float = 0.9
 const AIM_HIGHLIGHT_RESIST: float = 0.12
+## I nemici mirati lampeggiano: la schiaritura scende fino a questa quota e
+## risale, tante volte al secondo (tempo reale, come tutta l'anteprima).
+const AIM_PULSE_LOW: float = 0.35
+const AIM_PULSE_HZ: float = 2.5
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
 const STATE_DOWNED: int = 1
@@ -1056,6 +1063,9 @@ func _update_enemies(sim_delta: float) -> void:
 	var aimed_resist: int = 0
 	var aimed_react: int = 0
 	var aim_row: int = _aim_mark
+	var aim_pulse: float = lerpf(AIM_PULSE_LOW, 1.0, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ))
+	var weak_marks: PackedVector2Array = PackedVector2Array()
+	var resist_marks: PackedVector2Array = PackedVector2Array()
 	_anim_time += sim_delta
 	_material.set_shader_parameter(&"anim_time", _anim_time)
 	_material.set_shader_parameter(&"tamer_position", target)
@@ -1153,10 +1163,13 @@ func _update_enemies(sim_delta: float) -> void:
 				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
 					aimed_weak += 1
 					highlight = AIM_HIGHLIGHT_WEAK
+					weak_marks.append(p)
 				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
 					highlight = AIM_HIGHLIGHT_RESIST
+					resist_marks.append(p)
+				highlight *= aim_pulse
 				color = color.lerp(Color.WHITE, highlight)
 				ring = ring.lerp(Color.WHITE, highlight)
 			_buffer[b + 12] = color.r
@@ -1201,6 +1214,8 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
+	if paint:
+		aim_marks_changed.emit(weak_marks, resist_marks)
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed

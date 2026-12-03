@@ -72,3 +72,6 @@ chain_width = 0.6
 hit_radius = 0.67
 hit_weak_radius = 1.0
 tamer_hit_color = Color(0.9, 0.25, 0.2, 1)
+ghost_visibility = 0.5
+ghost_pause_seconds = 0.35
+ghost_max_seconds = 1.5
