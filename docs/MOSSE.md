@@ -114,7 +114,30 @@ Due cataloghi (deciso). Una mossa di catalogo la possono imparare molti mostri; 
 
 Le mosse di un elemento: le possono imparare i mostri che hanno quell'elemento, primo o secondo.
 
-**Proposta:** ogni catalogo ha 8-10 mosse e **solo alcuni gesti** (deciso da Davide il 2026-12-03: non tutti gli elementi hanno tutti i gesti; quali, si decide dal significato dell'elemento). Il significato e il ruolo di ogni elemento sono in `DESIGN.md`, sezione Elementi, "Cosa sono gli elementi". *La tabella dei gesti per elemento è da rifare con quel significato.*
+**Proposta:** ogni catalogo ha 8-10 mosse e **solo alcuni gesti** (deciso da Davide il 2026-12-03: non tutti gli elementi hanno tutti i gesti; quali, si decide dal significato dell'elemento). Il significato e il ruolo di ogni elemento sono in `DESIGN.md`, sezione Elementi, "Cosa sono gli elementi". **I gesti di ogni elemento** (decisi da Davide il 2026-12-03, dal significato degli elementi). I gesti sono 17: i 15 ricavati dalle mosse di oggi più **Evocazione** (qualcosa che resta sul campo e combatte da solo, dalla Natura) e **Barriera** (un muro che ferma i nemici, da Terra e Metallo). Ogni elemento ne ha 6-8; ogni gesto è in almeno due elementi.
+
+| Gesto | Fuoco | Acqua | Terra | Natura | Aria | Fulmine | Metallo | Corruzione |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1. Colpo su un punto | ● |  | ● |  |  | ● |  | ● |
+| 2. Salto su un punto | ● |  | ● |  |  |  |  |  |
+| 3. Scatto in linea | ● |  |  |  | ● | ● | ● |  |
+| 4. Linea lunga | ● | ● | ● |  | ● |  | ● |  |
+| 5. Cono davanti | ● | ● |  | ● | ● |  |  | ● |
+| 6. Onda attorno a sé |  | ● | ● | ● |  | ● |  |  |
+| 7. Colpo singolo forte |  |  |  |  | ● |  | ● | ● |
+| 8. Area che resta | ● |  | ● | ● |  |  |  | ● |
+| 9. Pioggia |  | ● | ● |  |  | ● |  |  |
+| 10. Catena |  |  |  |  |  | ● |  | ● |
+| 11. Risucchio |  | ● |  |  | ● |  |  |  |
+| 12. Trappola |  |  |  | ● |  |  | ● |  |
+| 13. Esca |  |  |  | ● |  |  |  | ● |
+| 14. Protezione del domatore |  | ● |  |  |  |  | ● |  |
+| 15. Potenziamento |  |  |  |  | ● | ● |  | ● |
+| 16. Evocazione (nuovo) |  |  |  | ● |  |  |  | ● |
+| 17. Barriera (nuovo) |  |  | ● |  |  |  | ● |  |
+
+Note: il Potenziamento della Corruzione è *a costo* (più forza in cambio di un rischio); la Protezione del Metallo è una corazza; il Potenziamento dell'Aria è lo slancio (velocità di movimento e d'attacco), quello del Fulmine accorcia le ricariche.
+
 
 ### Catalogo del corpo
 
@@ -222,7 +245,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Quante mosse per ogni catalogo dell'elemento (proposta: 8-10) e quante parti del corpo.
 - [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
-- [ ] Quali gesti ha ogni elemento, ricavati dal suo significato.
+- [x] Quali gesti ha ogni elemento: decisi (sezione 4).
 - [ ] Riscrivere le reazioni (regola: ciò che nessuno dei due elementi fa da solo).
 - [ ] Gli stampini delle passive (sezione 8).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
