@@ -208,3 +208,4 @@ horde = NodePath("../Horde")
 [connection signal="enemies_stunned" from="Horde" to="CombatSystem" method="on_enemies_stunned"]
 [connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
+[connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]

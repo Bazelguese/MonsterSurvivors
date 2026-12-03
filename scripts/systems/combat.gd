@@ -5,7 +5,9 @@ extends Node3D
 ## Tipi, debolezze, knockdown, classi e All-Out arriveranno nella fase 2.
 ##
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
-## domanda all'orda: se un nemico è sopra una trappola (nearest_enemy_position).
+## domanda all'orda: qual è il nemico più vicino a un punto
+## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
+## cristalli e le loro schegge.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -26,6 +28,10 @@ signal traps_changed(count: int)
 signal trap_sprung(point: Vector2)
 ## Quante sfere (Gemmazione) ci sono a terra adesso.
 signal spheres_changed(count: int)
+## Un cristallo della Pioggia di cristalli è caduto in point; hit = il punto
+## del nemico che ha colpito (NO_ENEMY dell'orda se non ha colpito nessuno).
+## shards: i punti dei nemici presi dalle sue schegge (passiva Schegge).
+signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -49,6 +55,15 @@ const TRAP_MARK_RADIUS: float = 0.25
 const SPHERE_MARK_RADIUS: float = 0.35
 ## La pioggia del Diluvio cura a scatti, uno ogni tanti secondi di gioco.
 const HEAL_TICK: float = 1.0
+## Pioggia di cristalli: i cristalli cadono su una spirale che copre il cerchio
+## in modo uniforme (angolo d'oro fra uno e il successivo). Il lampo di ogni
+## cristallo e la larghezza delle linee delle schegge (solo da vedere).
+const GOLDEN_ANGLE: float = 2.39996323
+const CRYSTAL_FLASH_RADIUS: float = 0.45
+const SHARD_LINE_WIDTH: float = 0.12
+## Le schegge cercano i nemici vicini saltando chi è più vicino dell'ultimo
+## trovato più tanto (unità), come fa la squadra per i nemici più vicini.
+const NEAREST_STEP: float = 0.001
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -112,10 +127,14 @@ var _rains: Array = []
 var _spheres: Array = []
 # Trappole a terra. Ogni voce: [centro, raggio, colpo, secondi rimasti, tecnica, colore].
 var _traps: Array = []
-# Balzi in volo (Balzo fiammante): il colpo arriva quando il mostro atterra.
-# Ogni voce: [secondi di gioco all'atterraggio, centro, raggio, colpo, area che
-# resta a terra (come in _burns), colore].
+# Balzi in volo (Balzo fiammante) e scavi (Trivella): il colpo arriva quando il
+# mostro atterra o riemerge. Ogni voce: [secondi di gioco all'arrivo, centro,
+# raggio, colpo, area che resta a terra (come in _burns; vuota = nessuna), colore].
 var _leaps: Array = []
+# Piogge di cristalli. Ogni voce: [centro, raggio, raggio di un cristallo, colpo
+# di lancio, cristalli in tutto, cristalli già caduti, secondi fra due,
+# secondi al prossimo, passiva Schegge del mostro (o null), colore].
+var _crystal_rains: Array = []
 # L'elemento di ogni mostro (uno per slot): colora i lampi della Punizione.
 var _monster_types: Array[TypeData] = []
 
@@ -130,6 +149,7 @@ func _process(delta: float) -> void:
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
 	_update_leaps(sim_delta)
+	_update_crystal_rains(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	var k: int = 0
@@ -273,6 +293,21 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
 			if flight <= 0.0:
 				_update_leaps(0.0)
+		TechniqueData.Effect.BURROW:
+			# Il mostro va sotto terra fino al cerchio: il colpo quando riemerge,
+			# dopo il tempo che gli serve per arrivarci (come il balzo). Nessuna
+			# area a terra.
+			var dig: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			_leaps.append([dig, a, size, attack, [], technique.type.color])
+			if dig <= 0.0:
+				_update_leaps(0.0)
+		TechniqueData.Effect.CRYSTAL_RAIN:
+			# I cristalli cadono a intervalli regolari per duration secondi; il
+			# primo subito. Solo il primo fa reagire (è il colpo di lancio).
+			var count: int = maxi(technique.hits, 1)
+			var shards: PassiveData = passive if effect == PassiveData.Effect.SHARDS else null
+			_crystal_rains.append([a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, shards, technique.type.color])
+			_update_crystal_rains(0.0)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -539,8 +574,61 @@ func _update_leaps(sim_delta: float) -> void:
 			continue
 		_leaps.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
-		_burns.append(leap[4])
+		if not (leap[4] as Array).is_empty():
+			_burns.append(leap[4])
 		_flashes.append([TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], FLASH_SECONDS * 2.0])
+
+
+# Le piogge di cristalli: a ogni intervallo cade il cristallo successivo, sul
+# punto successivo della spirale. Colpisce il nemico più vicino al punto, se
+# ce n'è uno entro il raggio del cristallo (un colpo solo, su di lui); con
+# Schegge si spezza e colpisce i nemici più vicini a lui.
+func _update_crystal_rains(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _crystal_rains.size():
+		var rain: Array = _crystal_rains[k]
+		rain[7] -= sim_delta
+		while rain[7] <= 0.0 and rain[5] < rain[4]:
+			rain[7] += rain[6]
+			_drop_crystal(rain)
+			rain[5] += 1
+		if rain[5] >= rain[4]:
+			_crystal_rains.remove_at(k)
+		else:
+			k += 1
+
+
+func _drop_crystal(rain: Array) -> void:
+	var n: int = rain[5]
+	var count: int = rain[4]
+	var center: Vector2 = rain[0]
+	var point: Vector2 = center + Vector2.from_angle(GOLDEN_ANGLE * n) * (rain[1] as float) * sqrt((n + 0.5) / count)
+	var launch: AttackInfo = rain[3]
+	# Il primo cristallo è il colpo di lancio (fa reagire); gli altri sono copie.
+	var crystal: AttackInfo = launch if n == 0 else launch.with_damage(launch.damage)
+	crystal.single_target = true
+	var color: Color = rain[9]
+	var victim: Vector2 = horde.nearest_enemy_position(point, rain[2]) if horde != null else Horde.NO_ENEMY
+	var shard_points: PackedVector2Array = PackedVector2Array()
+	_flashes.append([TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, FLASH_SECONDS])
+	if victim.is_finite():
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
+		var shards: PassiveData = rain[8]
+		if shards != null and shards.count > 0:
+			var piece: AttackInfo = launch.with_damage(launch.damage * shards.damage_fraction)
+			piece.single_target = true
+			# I più vicini al nemico colpito (lui escluso), entro il raggio.
+			var skip: float = NEAREST_STEP
+			while shard_points.size() < shards.count:
+				var next: Vector2 = horde.nearest_enemy_position(victim, shards.radius, skip)
+				if not next.is_finite():
+					break
+				shard_points.append(next)
+				skip = victim.distance_to(next) + NEAREST_STEP
+			for target: Vector2 in shard_points:
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, piece)
+				_flashes.append([TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, FLASH_SECONDS])
+	crystal_fell.emit(point, victim, shard_points)
 
 
 # La pioggia del Diluvio: finché dura, a ogni scatto cura il domatore se lui

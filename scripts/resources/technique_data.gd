@@ -39,7 +39,15 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## duration secondi come DAMAGE_AND_BURN (danno al secondo e segno del suo
 ## elemento a ogni scatto) e, finché dura, cura il domatore di heal_fraction
 ## al secondo solo se lui è dentro il cerchio (Diluvio).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN }
+## BURROW: si mira un cerchio; il mostro ci va sottoterra alla velocità
+## dash_speed e, quando riemerge, colpisce il cerchio (danno per
+## downed_damage_multiplier sui nemici già a terra); poi torna nella sua zona
+## (Trivella).
+## CRYSTAL_RAIN: si mira un cerchio; in duration secondi ci cadono hits
+## cristalli, sparsi su tutto il cerchio; ognuno colpisce il nemico più
+## vicino al punto in cui cade, se ce n'è uno entro hit_radius (Pioggia di
+## cristalli). Solo danno.
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -112,6 +120,11 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
+## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
+@export var hits: int = 0
+## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
+## nemico per essere colpito, in unità (segue l'Area).
+@export var hit_radius: float = 0.0
 
 @export_group("Stati sul nemico")
 ## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo

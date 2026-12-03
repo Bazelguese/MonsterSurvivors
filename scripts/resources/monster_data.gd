@@ -19,8 +19,10 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## WALK_TO_HORDE: cammina senza fermarsi verso il gruppo di nemici più fitto,
 ## restando nel Campo (tartaruga).
 ## HOP_BESIDE: resta accanto al domatore e lo segue a balzi (medusa, stadio 1).
-## Non ancora programmati (passo 26; finché non ci sono, il mostro resta fermo):
-## UNDERGROUND_EDGE: come PATROL_EDGE, ma sottoterra (talpa, stadi 2 e 3).
+## UNDERGROUND_EDGE: come PATROL_EDGE, ma sottoterra (talpa, stadi 2 e 3):
+## mentre si sposta lungo l'anello è sotto terra (si vede solo la terra
+## smossa), quando si ferma spunta fuori.
+## Non ancora programmato (passo 26; finché non c'è, il mostro resta fermo):
 ## SIT_BESIDE: seduto accanto al domatore, lo raggiunge a balzi (lemure, stadio 3).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
 ## Le 6 statistiche (DESIGN.md, "I mostri").
@@ -132,8 +134,12 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export_group("Comportamento")
 ## GUARD e HOP_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
-## PATROL_EDGE: ogni quanti secondi ricontrolla qual è il lato con più nemici.
+## PATROL_EDGE e UNDERGROUND_EDGE: ogni quanti secondi ricontrolla qual è il
+## lato con più nemici.
 @export var side_check_interval: float = 0.0
+## UNDERGROUND_EDGE: quanti secondi di gioco resta fuori, fermo, dopo essere
+## riemerso con la Trivella, prima di tornare sottoterra verso il suo posto.
+@export var surface_seconds: float = 0.0
 ## ORBIT: distanza dal domatore a cui gira.
 @export var orbit_radius: float = 0.0
 ## PLANT: ogni quanti secondi di gioco si ripianta.

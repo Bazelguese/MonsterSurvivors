@@ -162,3 +162,4 @@ tamer = NodePath("../Tamer")
 [connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="enemies_pulled" from="Horde" to="EvolutionSystem" method="on_enemies_pulled"]
+[connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]

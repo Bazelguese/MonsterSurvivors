@@ -72,7 +72,19 @@ extends Resource
 ## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
 ## WATER_MISTRESS: Padrona dell'acqua (medusa). Il segno che lasciano i suoi
 ## colpi dura multiplier volte tanto.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS }
+## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
+## movimento sottoterra o con la Trivella) fa uno Spuntone attorno a sé: un
+## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
+## QUICK_DIG: Scavo rapido (talpa). Ogni nemico colpito dalla sua Trivella
+## (tecnica BURROW) toglie seconds secondi alla ricarica di tutte le sue
+## tecniche; contano al massimo count nemici per colpo.
+## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
+## invece del più vicino (vedi Squadra: oggi il più forte a schermo, se è a
+## tiro); +bonus di danno sugli élite (arriverà con gli élite, fase 3).
+## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
+## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
+## entro radius con damage_fraction del danno del cristallo.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -115,3 +127,5 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var stun_seconds: float = 0.0
 ## Quota degli HP massimi del domatore che recupera (0.01 = 1%).
 @export var heal_fraction: float = 0.0
+## Quota del danno di un colpo (0.5 = metà): quanto fanno le schegge.
+@export var damage_fraction: float = 0.0

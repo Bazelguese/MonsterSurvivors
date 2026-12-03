@@ -85,6 +85,9 @@ signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
 ## gioco; ogni pulse_seconds colpisce con pulse (rallenta) chi le sta entro
 ## radius e, quando finisce, scoppia con burst (stordisce).
 signal sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_seconds: float, seconds: float, burst: AttackInfo)
+## Il mostro monster è andato sotto terra (underground = true) o è riemerso,
+## nel punto position del mondo (talpa: movimento UNDERGROUND_EDGE e Trivella).
+signal burrow_changed(monster: int, underground: bool, position: Vector2)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -116,6 +119,19 @@ const LEVEL_LABEL_RISE: float = 1.2
 const LEVEL_LABEL_FONT_SIZE: int = 56
 const LEVEL_LABEL_PIXEL_SIZE: float = 0.012
 const LEVEL_LABEL_COLOR: Color = Color(1.0, 0.88, 0.35)
+## Sotto terra (UNDERGROUND_EDGE): il mostro va sotto quando in un frame si
+## sposta nella sua zona di più di tanto (unità). Mentre è sotto lascia una
+## striscia di terra smossa: un mucchietto ogni DIRT_STEP di strada, che
+## sparisce in DIRT_SECONDS secondi di gioco; DIRT_RADIUS è il mucchietto,
+## DIRT_HEAD quello sopra il mostro, DIRT_DARKEN quanto è più scura del colore
+## dell'elemento. Solo da vedere.
+const BURROW_MIN_STEP: float = 0.0005
+const DIRT_STEP: float = 0.45
+const DIRT_SECONDS: float = 0.7
+const DIRT_RADIUS: float = 0.35
+const DIRT_HEAD: float = 0.6
+const DIRT_DARKEN: float = 0.3
+const DIRT_SIDES: int = 10
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -207,6 +223,15 @@ var _dash_speed: PackedFloat32Array = PackedFloat32Array()
 var _leap_from: PackedVector2Array = PackedVector2Array()
 var _leap_height: PackedFloat32Array = PackedFloat32Array()
 var _leap_lift: PackedFloat32Array = PackedFloat32Array()
+# Sotto terra (talpa): 1 = è sotto; 1 = lo scatto in corso è sotto terra
+# (Trivella); secondi che resta ancora fuori, fermo, dopo la Trivella.
+var _underground: PackedByteArray = PackedByteArray()
+var _burrow_dash: PackedByteArray = PackedByteArray()
+var _surface_left: PackedFloat32Array = PackedFloat32Array()
+# La terra smossa: mucchietti a terra. Ogni voce: [punto, secondi rimasti, colore].
+var _dirt: Array = []
+var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
+var _dirt_mesh: ImmediateMesh = ImmediateMesh.new()
 # Potenziamenti a tempo delle tecniche STAT_BOOST. Ogni voce: [mostro, slot
 # della tecnica, statistica, moltiplicatore, secondi di gioco rimasti].
 var _boosts: Array = []
@@ -234,6 +259,18 @@ var _densest_group: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
+	# La terra smossa dei mostri sotto terra, disegnata a terra.
+	var dirt_view: MeshInstance3D = MeshInstance3D.new()
+	dirt_view.name = "Dirt"
+	dirt_view.mesh = _dirt_mesh
+	dirt_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var dirt_material: StandardMaterial3D = StandardMaterial3D.new()
+	dirt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dirt_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dirt_material.vertex_color_use_as_albedo = true
+	dirt_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dirt_view.material_override = dirt_material
+	add_child(dirt_view)
 	if not wait_for_choice:
 		_setup()
 
@@ -333,6 +370,14 @@ func _setup() -> void:
 	_leap_height.fill(0.0)
 	_leap_lift.resize(count)
 	_leap_lift.fill(0.0)
+	_underground.resize(count)
+	_underground.fill(0)
+	_burrow_dash.resize(count)
+	_burrow_dash.fill(0)
+	_surface_left.resize(count)
+	_surface_left.fill(0.0)
+	_dirt_anchor.resize(count)
+	_dirt_anchor.fill(Vector2(INF, INF))
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
@@ -375,9 +420,11 @@ func _process(delta: float) -> void:
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
 			var gathered: Vector2 = _tamer_pos + _offsets[i]
 			_views[i].global_position = Vector3(gathered.x, 0.0, gathered.y)
+			_set_underground(i, false, gathered)
 			_animate(i, data, gathered.distance_to(_world_positions[i]), sim_delta)
 			_world_positions[i] = gathered
 			continue
+		var offset_before: Vector2 = _offsets[i]
 		if _held[i] == 1:
 			if _dashing[i] == 1:
 				# Scatto: percorre la linea fino in fondo, poi torna libero.
@@ -392,6 +439,17 @@ func _process(delta: float) -> void:
 					_held[i] = 0
 					_leap_height[i] = 0.0
 					_leap_lift[i] = 0.0
+					if _burrow_dash[i] == 1:
+						# Trivella: riemerge e resta fuori un momento, poi torna al suo posto.
+						_burrow_dash[i] = 0
+						_surface_left[i] = data.surface_seconds
+						if _surface_left[i] > 0.0:
+							_held[i] = 1
+			elif _surface_left[i] > 0.0:
+				_surface_left[i] -= sim_delta
+				if _surface_left[i] <= 0.0:
+					_surface_left[i] = 0.0
+					_held[i] = 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
 		else:
@@ -400,7 +458,7 @@ func _process(delta: float) -> void:
 					_update_guard(i, data, sim_delta)
 				MonsterData.Behavior.ZIGZAG:
 					_update_zigzag(i, data, sim_delta)
-				MonsterData.Behavior.PATROL_EDGE:
+				MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE:
 					_update_patrol(i, data, sim_delta)
 				MonsterData.Behavior.ORBIT:
 					_update_orbit(i, data, sim_delta)
@@ -416,6 +474,7 @@ func _process(delta: float) -> void:
 					_update_hop_beside(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
 		var step_x: float = world.x - _world_positions[i].x
 		if absf(step_x) > FACING_MIN_STEP:
@@ -423,6 +482,7 @@ func _process(delta: float) -> void:
 		_animate(i, data, world.distance_to(_world_positions[i]), sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	_update_dirt(sim_delta)
 	monster_positions_changed.emit(_world_positions)
 
 
@@ -522,6 +582,27 @@ func on_tamer_damaged(_amount: int) -> void:
 			base_area_attack_fired.emit(TechniqueData.Shape.LINE, from, to, rush.width * _stat_multiplier(i, MonsterData.Stat.AREA), attack)
 		_hold_position[i] = from
 		_start_dash(i, to, rush.speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED))
+
+
+## Da collegare al segnale enemies_struck dell'orda: count nemici hanno preso
+## il colpo di lancio della tecnica technique del mostro source. Scavo rapido:
+## se è la Trivella (BURROW) di un mostro che ha la passiva, ogni nemico
+## colpito toglie secondi alla ricarica di tutte le sue tecniche.
+func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
+	if not _is_set_up or source < 0 or source >= monsters.size() or technique == null or count <= 0:
+		return
+	var dig: PassiveData = _passive_with(source, PassiveData.Effect.QUICK_DIG)
+	if dig == null or technique.effect != TechniqueData.Effect.BURROW:
+		return
+	var counted: int = mini(count, dig.count) if dig.count > 0 else count
+	var cut: float = dig.seconds * counted
+	var changed: bool = false
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == source and _cooldown_left[slot] > 0.0:
+			_cooldown_left[slot] = maxf(_cooldown_left[slot] - cut, 0.0)
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -867,6 +948,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
+			# Occhi aperti: sotto il nemico con più vita. L'orda dice solo qual
+			# è il più forte a schermo: se è a tiro si colpisce lui, altrimenti
+			# il più vicino (vedi PassiveData.OPEN_EYES).
+			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null and _strongest_enemy.is_finite() and origin.distance_to(_strongest_enemy) <= attack_range:
+				root_target = _strongest_enemy
 			if root_target.is_finite():
 				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
 				fired = true
@@ -1193,6 +1279,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_start_dash(monster, a, technique.dash_speed)
 			_leap_from[monster] = origin
 			_leap_height[monster] = technique.leap_height
+		TechniqueData.Effect.BURROW:
+			# Trivella: va sotto terra fino al centro del cerchio mirato.
+			_start_dash(monster, a, technique.dash_speed)
+			_burrow_dash[monster] = 1
 		TechniqueData.Effect.DASH_TO_TAMER:
 			# Atterra vicino al domatore, dalla parte in cui è il mostro.
 			var side: Vector2 = origin - _tamer_pos
@@ -1230,7 +1320,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 
 # Se la tecnica sposta il mostro (scatti e balzi).
 static func _moves_monster(technique: TechniqueData) -> bool:
-	return technique.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN]
+	return technique.effect in [TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER, TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW]
 
 
 # Impeto ardente: quanto vale il prossimo attacco base del mostro i (1 = normale).
@@ -1246,6 +1336,8 @@ func _momentum_scale(i: int) -> float:
 func _start_dash(monster: int, target: Vector2, speed: float) -> void:
 	_held[monster] = 1
 	_dashing[monster] = 1
+	_burrow_dash[monster] = 0
+	_surface_left[monster] = 0.0
 	_dash_target[monster] = target
 	_dash_speed[monster] = speed
 
@@ -1366,6 +1458,7 @@ func _refresh_technique(slot: int) -> void:
 	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.radius = base.radius * area
 	live.width = base.width * area
+	live.hit_radius = base.hit_radius * area
 	live.angle_degrees = _scaled_angle(base.angle_degrees, area)
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
@@ -1490,13 +1583,16 @@ func _start_behavior(i: int, place: bool) -> void:
 			if place:
 				_offsets[i] = _random_field_edge_point(false, data.radius)
 			_waypoints[i] = _random_field_edge_point(true, data.radius)
-		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.PLANT:
+		MonsterData.Behavior.PATROL_EDGE, MonsterData.Behavior.UNDERGROUND_EDGE, MonsterData.Behavior.PLANT:
 			# PLANT: timer a zero, al primo frame sceglie subito dove piantarsi.
-			_target_side[i] = 0
 			_check_timer[i] = 0.0
-			_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
 			if place:
+				_target_side[i] = 0
+				_loop_pos[i] = _loop_starts[0] + _loop[0].distance_to(_loop[1]) * 0.5
 				_offsets[i] = _point_on_loop(_loop_pos[i])
+			else:
+				# Cambio di stadio: riparte dal punto dell'anello più vicino a dov'è.
+				_loop_pos[i] = _nearest_loop_distance(_offsets[i])
 		MonsterData.Behavior.ORBIT:
 			_orbit_angle[i] = 0.0 if place else _offsets[i].angle()
 			if place:
@@ -1545,6 +1641,22 @@ func _busiest_side(current: int) -> int:
 	for k: int in 4:
 		if _side_counts[k] > _side_counts[best]:
 			best = k
+	return best
+
+
+# La strada lungo l'anello del Perimetro del punto dell'anello più vicino a point.
+func _nearest_loop_distance(point: Vector2) -> float:
+	var best: float = 0.0
+	var best_sq: float = INF
+	var n: int = _loop.size()
+	for k: int in n:
+		var a: Vector2 = _loop[k]
+		var b: Vector2 = _loop[(k + 1) % n]
+		var on_side: Vector2 = Geometry2D.get_closest_point_to_segment(point, a, b)
+		var dist_sq: float = on_side.distance_squared_to(point)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = _loop_starts[k] + a.distance_to(on_side)
 	return best
 
 
@@ -1626,6 +1738,84 @@ func _apply_sprite(i: int) -> void:
 	sprite.visible = true
 	body.visible = false
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
+
+
+# --- Sotto terra (talpa) -------------------------------------------------------
+
+# Decide se il mostro i è sotto terra in questo frame: durante la Trivella sì;
+# col movimento UNDERGROUND_EDGE, quando si sposta nella sua zona; fermo, o
+# tenuto fermo da una tecnica in coda, no. A gioco fermo resta com'è.
+func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_delta: float) -> void:
+	if sim_delta <= 0.0:
+		return
+	var under: bool = false
+	if _held[i] == 1:
+		under = _dashing[i] == 1 and _burrow_dash[i] == 1
+	elif _behavior(i) == MonsterData.Behavior.UNDERGROUND_EDGE:
+		under = offset_before.distance_to(_offsets[i]) > BURROW_MIN_STEP
+	_set_underground(i, under, world)
+	if under:
+		# La terra smossa: un mucchietto ogni tanto di strada.
+		var anchor: Vector2 = _dirt_anchor[i]
+		if not anchor.is_finite() or anchor.distance_to(world) >= DIRT_STEP:
+			_dirt.append([world, DIRT_SECONDS, _dirt_color(i)])
+			_dirt_anchor[i] = world
+
+
+# Manda il mostro i sotto terra o lo fa riemergere in world. Sotto terra non si
+# vede (solo la terra smossa). Riemersione: quando esce fa uno Spuntone attorno a sé.
+func _set_underground(i: int, under: bool, world: Vector2) -> void:
+	if under == (_underground[i] == 1):
+		return
+	_underground[i] = 1 if under else 0
+	_views[i].visible = not under
+	_dirt_anchor[i] = Vector2(INF, INF)
+	burrow_changed.emit(i, under, world)
+	if under:
+		return
+	var resurface: PassiveData = _passive_with(i, PassiveData.Effect.RESURFACE)
+	if resurface != null:
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, world, world, resurface.radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, monsters[i]))
+		if anim_config != null:
+			_pop_left[i] = anim_config.attack_pop_seconds
+
+
+func _dirt_color(i: int) -> Color:
+	var element: TypeData = monsters[i].primary_type
+	var color: Color = element.color if element != null else Color(0.5, 0.35, 0.2)
+	return color.darkened(DIRT_DARKEN)
+
+
+# La terra smossa: i mucchietti svaniscono col tempo di gioco; sopra ogni
+# mostro sotto terra un mucchio più grande. Tutto in una superficie sola.
+func _update_dirt(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _dirt.size():
+		_dirt[k][1] -= sim_delta
+		if _dirt[k][1] <= 0.0:
+			_dirt.remove_at(k)
+		else:
+			k += 1
+	_dirt_mesh.clear_surfaces()
+	var any_under: bool = _underground.has(1)
+	if _dirt.is_empty() and not any_under:
+		return
+	_dirt_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for mound: Array in _dirt:
+		var left: float = mound[1] / DIRT_SECONDS
+		_add_mound(mound[0], DIRT_RADIUS * (0.6 + 0.4 * left), Color(mound[2], 0.75 * left))
+	for i: int in _underground.size():
+		if _underground[i] == 1:
+			_add_mound(_world_positions[i], DIRT_HEAD, Color(_dirt_color(i), 0.95))
+	_dirt_mesh.surface_end()
+
+
+func _add_mound(center: Vector2, radius: float, color: Color) -> void:
+	_dirt_mesh.surface_set_color(color)
+	for k: int in DIRT_SIDES:
+		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center))
+		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * k / DIRT_SIDES) * radius))
+		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * (k + 1) / DIRT_SIDES) * radius))
 
 
 # --- Passive -----------------------------------------------------------------

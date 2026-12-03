@@ -64,6 +64,11 @@ signal enemies_stunned(count: int, source: int)
 ## conta una volta sola per gorgo): quanti, chi ha lanciato la tecnica e quale
 ## (quella in campo della squadra). Serve all'impresa della medusa.
 signal enemies_pulled(count: int, source: int, technique: TechniqueData)
+## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
+## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
+## l'ha lanciata e quale (quella in campo della squadra). Serve alla passiva
+## Scavo rapido della talpa (Trivella).
+signal enemies_struck(count: int, source: int, technique: TechniqueData)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -918,6 +923,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	if attack.single_target and only == -1:
 		return
 	var hit_list: PackedInt32Array = PackedInt32Array()
+	var struck: int = 0
 	_terrified_now = 0
 	_stunned_now = 0
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
@@ -945,6 +951,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				inside = rel.length_squared() <= reach * reach
 		if not inside:
 			continue
+		struck += 1
 		if _strike(i, attack, attack_bit, deals_damage):
 			knocked_down += 1
 		if attack.chain_jumps > 0:
@@ -975,6 +982,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
+	if struck > 0 and attack.technique != null and attack.can_react:
+		enemies_struck.emit(struck, attack.source, attack.technique)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:

@@ -22,10 +22,27 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La medusa è l'unica della squadra.
 const MEDUSA: int = 0
-## Gorgo: quanti nemici almeno nel cerchio prima di lanciarlo, e di quanto
-## almeno si stringono attorno al centro (0.9 = la distanza media cala del 10%).
+## Gorgo: quanti nemici almeno nel cerchio per sceglierlo come centro.
 const GORGO_MIN_INSIDE: int = 4
-const GORGO_SHRINK: float = 0.9
+## Gorgo, preparazione della prova: nel cerchio restano solo pochi nemici
+## sparsi (da 3 a 6, lontani almeno 2 dal centro e 1 fra loro: gli altri
+## vengono tolti, fino a 1 oltre il bordo; i tenuti stanno almeno 0,3 dentro
+## il bordo, così nessuno li tocca da fuori) e tutti quelli attorno restano fermi (storditi) per 2 s,
+## così nessuno entra camminando e la folla non impedisce di stringersi. Il
+## centro è lontano almeno 4,5 dal domatore (la folla attaccata a lui resta fuori).
+const GORGO_KEEP_MIN: int = 3
+const GORGO_KEEP_MAX: int = 6
+const GORGO_KEEP_FROM_CENTER: float = 2.0
+## Gorgo: dopo 1 s tutti i nemici rimasti nel cerchio devono stare entro
+## tanto dal centro (il risucchio li ferma a 0,8: raggio del nemico più
+## quello del domatore, come quando arrivano su di lui).
+const GORGO_PULLED_WITHIN: float = 1.6
+const GORGO_KEEP_SPACING: float = 1.0
+const GORGO_FROM_TAMER: float = 4.5
+const GORGO_KEEP_INSET: float = 0.3
+const GORGO_CLEAR_MARGIN: float = 1.0
+const GORGO_HOLD_MARGIN: float = 3.0
+const GORGO_HOLD_SECONDS: float = 2.0
 ## Guardia: quante volte si guarda dov'è la medusa, quanto può scostarsi dalla
 ## direzione del nemico più vicino (gradi) e dalla sua distanza dal domatore.
 const GUARD_SAMPLES: int = 20
@@ -335,9 +352,19 @@ func _test_gorgo(slot: int) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
 	await _wait_ready([slot])
-	var center: Vector2 = await _gorgo_center(technique)
+	var center: Vector2 = await _gorgo_center(technique, GORGO_FROM_TAMER, true)
+	# Nel cerchio solo pochi nemici sparsi, e fermi tutti quelli attorno (vedi
+	# GORGO_KEEP_MIN): si misura solo il risucchio, non quanto è fitta la folla.
+	var kept: PackedVector2Array = _sparse_in_circle(center, technique.radius)
+	_clear_circle_except(center, technique.radius + GORGO_CLEAR_MARGIN, kept)
+	var hold: AttackInfo = AttackInfo.new(0.0, null, false)
+	hold.leaves_mark = false
+	hold.stun_seconds = GORGO_HOLD_SECONDS
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, technique.radius + GORGO_HOLD_MARGIN, hold)
+	await get_tree().process_frame
 	var inside: int = _count_near(center, technique.radius)
-	var spread_before: float = _mean_distance(center, inside)
+	_check("Gorgo", "preparazione: nel cerchio restano %d-%d nemici sparsi" % [GORGO_KEEP_MIN, GORGO_KEEP_MAX], kept.size() >= GORGO_KEEP_MIN and inside == kept.size(), "tenuti %d, nel cerchio %d" % [kept.size(), inside])
+	var none_near_before: bool = not horde.nearest_enemy_position(center, GORGO_KEEP_FROM_CENTER - 0.01).is_finite()
 	var progress_before: int = _pulled_progress()
 	var start: float = _time
 	_cast_at(slot, center)
@@ -348,11 +375,14 @@ func _test_gorgo(slot: int) -> void:
 	var vortex_ok: bool = on.size() == 1 and (on[0][2] as Vector2).distance_to(center) < 0.01 and _near(on[0][3], technique.radius) and _near(on[0][4], technique.pull_speed) and on[0][5] == MEDUSA and (on[0][6] as TechniqueData) == technique
 	_check("Gorgo", "il gorgo si accende sul centro, raggio %.2f, velocità %.1f, della medusa e del suo Gorgo" % [technique.radius, technique.pull_speed], vortex_ok, "%d accesi" % on.size())
 	await _wait(1.0)
-	# I nemici più vicini al centro, tanti quanti erano nel cerchio: dopo il
-	# risucchio stanno più stretti (contare quelli vicinissimi al centro non
-	# basta: se erano già fitti, di più non ce ne stanno).
-	var spread_after: float = _mean_distance(center, inside)
-	_check("Gorgo", "risucchia: dopo 1 s i %d nemici più vicini al centro sono più stretti (distanza media meno del %.0f%%)" % [inside, GORGO_SHRINK * 100.0], spread_after < spread_before * GORGO_SHRINK, "distanza media dal centro prima %.2f, dopo %.2f" % [spread_before, spread_after])
+	# Prima nessuno entro GORGO_KEEP_FROM_CENTER dal centro; dopo 1 s c'è
+	# qualcuno entro GORGO_PULLED_WITHIN e più nessuno fra lì e il bordo: sono
+	# stati trascinati tutti. (Non si misura con la distanza media dei più
+	# vicini: il risucchio li ferma tutti alla stessa distanza dal centro, e la
+	# domanda all'orda "il più vicino oltre X" ne trova uno solo per distanza.)
+	var near_after: Vector2 = horde.nearest_enemy_position(center, GORGO_PULLED_WITHIN)
+	var left_out: Vector2 = horde.nearest_enemy_position(center, technique.radius, GORGO_PULLED_WITHIN)
+	_check("Gorgo", "risucchia: prima nessuno entro %.1f dal centro, dopo 1 s i %d nemici del cerchio sono tutti entro %.1f" % [GORGO_KEEP_FROM_CENTER, inside, GORGO_PULLED_WITHIN], none_near_before and near_after.is_finite() and not left_out.is_finite(), "il più vicino dopo a %.2f, il più lontano rimasto nel cerchio a %s" % [center.distance_to(near_after) if near_after.is_finite() else INF, ("%.2f" % center.distance_to(left_out)) if left_out.is_finite() else "nessuno"])
 	await _wait(technique.duration)
 	var off: Array = _vortices.filter(func(v: Array) -> bool: return v[0] >= start and not v[1])
 	var lasted: float = off[0][0] - on[0][0] if not off.is_empty() and not on.is_empty() else -1.0
@@ -365,7 +395,7 @@ func _test_gorgo(slot: int) -> void:
 		total += pull[1]
 		all_mine = all_mine and pull[2] == MEDUSA and pull[3] != null and (pull[3] as TechniqueData).source_file() == source
 		in_time = in_time and not off.is_empty() and pull[0] <= off[0][0] + 0.001
-	_check("Gorgo", "l'orda conta i risucchiati, della medusa col Gorgo, solo finché il gorgo è acceso", total >= 1 and all_mine and in_time, "%d risucchiati in %d avvisi" % [total, mine.size()])
+	_check("Gorgo", "l'orda conta i risucchiati (almeno i %d del cerchio), della medusa col Gorgo, solo finché il gorgo è acceso" % inside, total >= maxi(inside, 1) and all_mine and in_time, "%d risucchiati in %d avvisi" % [total, mine.size()])
 	# Contati a ogni frame sarebbero migliaia: una volta per gorgo, non più
 	# dei nemici che possono esserci in campo intanto.
 	var most: int = max_enemies + spawn_amount * ceili(technique.duration / spawn_every)
@@ -466,16 +496,21 @@ func _test_maternal_rush(p: PassiveData) -> void:
 	_check(p.display_name, "con la passiva: dalla medusa verso il nemico che tocca il domatore", (rush[2] as Vector2).distance_to(_position_at(rush[0])) < 0.5 and end.distance_to(_tamer_pos) <= RUSH_END_NEAR_TAMER, "parte a %.2f dalla medusa, finisce a %.2f dal domatore" % [(rush[2] as Vector2).distance_to(_position_at(rush[0])), end.distance_to(_tamer_pos)])
 	var travel: float = (rush[2] as Vector2).distance_to(end) / (p.speed * squad._stat_multiplier(MEDUSA, MonsterData.Stat.MOVE_SPEED)) if p.speed > 0.0 else 0.0
 	# Quanto si avvicina al fondo dello scatto nel tempo del viaggio (con un
-	# po' di margine per i frame lenti).
+	# po' di margine per i frame lenti). Lo scatto è stato visto appena partito
+	# (la prova guarda ogni 0,1 s): prima si aspetta che il viaggio finisca.
+	await _wait(maxf(rush[0] + travel + RUSH_TIME_SLACK - _time, 0.0))
 	var closest: float = INF
 	var closest_at: float = -1.0
+	var trace: PackedStringArray = PackedStringArray()
 	for entry: Array in _position_log:
 		if entry[0] >= rush[0] and entry[0] <= rush[0] + travel + RUSH_TIME_SLACK:
 			var gap: float = (entry[1] as Vector2).distance_to(end)
+			if trace.size() < 6:
+				trace.append("%.3f s: %.2f" % [entry[0] - rush[0], gap])
 			if gap < closest:
 				closest = gap
 				closest_at = entry[0] - rush[0]
-	_check(p.display_name, "con la passiva: la medusa arriva in fondo allo scatto (viaggio di %.2f s)" % travel, closest <= RUSH_ARRIVE, "al più vicino a %.2f, dopo %.2f s" % [closest, closest_at])
+	_check(p.display_name, "con la passiva: la medusa arriva in fondo allo scatto (viaggio di %.2f s)" % travel, closest <= RUSH_ARRIVE, "al più vicino a %.2f, dopo %.2f s; distanze dal fondo: %s" % [closest, closest_at, ", ".join(trace)])
 	# Al massimo una volta ogni interval secondi, anche se il domatore viene colpito.
 	await _wait(p.interval + 3.0)
 	rushes = _rushes_since(start)
@@ -719,20 +754,23 @@ func _position_at(time: float) -> Vector2:
 	return found
 
 
-# Un centro per il Gorgo a tiro della medusa, su un nemico lontano almeno 3
-# dal domatore che ne ha attorno almeno GORGO_MIN_INSIDE dentro il raggio.
-func _gorgo_center(technique: TechniqueData) -> Vector2:
+# Un centro per il Gorgo a tiro della medusa, su un nemico lontano almeno
+# from_tamer dal domatore che ne ha attorno almeno GORGO_MIN_INSIDE dentro il
+# raggio (con sparse: e almeno GORGO_KEEP_MIN da tenere, vedi _sparse_in_circle).
+func _gorgo_center(technique: TechniqueData, from_tamer: float = 3.0, sparse: bool = false) -> Vector2:
 	var waited: float = 0.0
 	var best: Vector2 = Vector2.INF
 	while waited < WAIT_LIMIT:
 		var origin: Vector2 = _positions[MEDUSA]
-		var skip: float = 3.0
+		var skip: float = from_tamer
 		while true:
 			var enemy: Vector2 = horde.nearest_enemy_position(_tamer_pos, 1000.0, skip)
-			if not enemy.is_finite() or origin.distance_to(enemy) > technique.attack_range:
+			if not enemy.is_finite() or _tamer_pos.distance_to(enemy) > origin.distance_to(_tamer_pos) + technique.attack_range:
 				break
 			skip = _tamer_pos.distance_to(enemy) + 0.001
-			if _count_near(enemy, technique.radius) >= GORGO_MIN_INSIDE:
+			if origin.distance_to(enemy) > technique.attack_range:
+				continue
+			if _count_near(enemy, technique.radius) >= GORGO_MIN_INSIDE and (not sparse or _sparse_in_circle(enemy, technique.radius).size() >= GORGO_KEEP_MIN):
 				best = enemy
 				break
 		if best.is_finite():
@@ -767,19 +805,47 @@ func _spread_enemies(min_distance: float, spacing: float, count: int) -> PackedV
 	return found
 
 
-# La distanza media da point dei count nemici più vicini a lui.
-func _mean_distance(point: Vector2, count: int) -> float:
-	var total: float = 0.0
-	var found: int = 0
-	var skip: float = 0.0
-	while found < count:
-		var enemy: Vector2 = horde.nearest_enemy_position(point, 1000.0, skip)
+# Fino a GORGO_KEEP_MAX nemici dentro il cerchio, lontani almeno
+# GORGO_KEEP_FROM_CENTER dal centro e GORGO_KEEP_SPACING fra loro.
+func _sparse_in_circle(center: Vector2, radius: float) -> PackedVector2Array:
+	var kept: PackedVector2Array = PackedVector2Array()
+	var skip: float = GORGO_KEEP_FROM_CENTER
+	while kept.size() < GORGO_KEEP_MAX:
+		var enemy: Vector2 = horde.nearest_enemy_position(center, radius - GORGO_KEEP_INSET, skip)
 		if not enemy.is_finite():
 			break
-		found += 1
-		skip = point.distance_to(enemy) + 0.001
-		total += point.distance_to(enemy)
-	return total / found if found > 0 else INF
+		skip = center.distance_to(enemy) + 0.001
+		var apart: bool = true
+		for other: Vector2 in kept:
+			apart = apart and other.distance_to(enemy) >= GORGO_KEEP_SPACING
+		if apart:
+			kept.append(enemy)
+	return kept
+
+
+# Toglie (un colpo enorme senza autore, uno per nemico) tutti i nemici entro
+# radius da center, tranne quelli nei punti di keep. Tutto nello stesso frame:
+# nessuno si muove nel frattempo.
+func _clear_circle_except(center: Vector2, radius: float, keep: PackedVector2Array) -> void:
+	# Più passate: due nemici alla stessa distanza dal centro, la prima volta,
+	# ne lascerebbero uno (l'orda risponde con uno solo); i tolti non contano più.
+	for pass_number: int in 5:
+		var doomed: PackedVector2Array = PackedVector2Array()
+		var skip: float = 0.0
+		while doomed.size() < 2000:
+			var enemy: Vector2 = horde.nearest_enemy_position(center, radius, skip)
+			if not enemy.is_finite():
+				break
+			skip = center.distance_to(enemy) + 0.0001
+			if not keep.has(enemy):
+				doomed.append(enemy)
+		if doomed.is_empty():
+			return
+		for point: Vector2 in doomed:
+			var kill: AttackInfo = AttackInfo.new(1000000.0, null, false)
+			kill.leaves_mark = false
+			kill.single_target = true
+			horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.01, kill)
 
 
 # Quanti nemici entro radius da point (come li conta la squadra).

@@ -71,3 +71,4 @@ horde = NodePath("../Horde")
 [connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
 [connection signal="threat_updated" from="Horde" to="Squad" method="on_threat_updated"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
+[connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
