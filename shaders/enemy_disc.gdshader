@@ -61,8 +61,8 @@ uniform vec3 element_colors[9] : source_color;
 uniform int corruption_mark = 0;
 
 #include "res://shaders/enemy_anim.gdshaderinc"
-// La corruzione (viola, fattezze coperte, accento dell'elemento): spenta finché
-// qualcuno non accende corruption_on (vedi CorruptionConfig).
+// La corruzione (sagoma viola con gli occhi rossi): spenta finché qualcuno non
+// accende corruption_on (l'orda la accende con CorruptionConfig).
 #include "res://shaders/corruption.gdshaderinc"
 // I tondini degli elementi in alto a sinistra sugli sprite.
 uniform bool show_element_pips = true;
@@ -179,8 +179,7 @@ void fragment() {
 		}
 		vec3 body = texel.rgb;
 		if (corruption_on) {
-			int element = int(ring_color.g * 256.0 + 0.5) & 15;
-			body = corrupted_color(vec2(u, UV.y), layer, texel, element, ring_color.r > 0.5 ? -1.0 : 1.0, instance_seed, corruption_anchor);
+			body = corrupted_color(vec2(u, UV.y), layer, ring_color.r > 0.5 ? -1.0 : 1.0, corruption_anchor);
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		vec3 color = light > 1.0 ? mix(body, vec3(1.0), light - 1.0) : body * light;

@@ -18,6 +18,7 @@ seconds = 60.0
 spawn_per_second = 1.0
 dominant_share = 1.0
 enemy_speed_multiplier = 0.8
+stage_two_share = 0.0
 
 [sub_resource type="Resource" id="seg_1"]
 script = ExtResource("2")
@@ -25,6 +26,7 @@ seconds = 60.0
 spawn_per_second = 1.5
 dominant_share = 1.0
 enemy_speed_multiplier = 0.8
+stage_two_share = 0.0
 
 [sub_resource type="Resource" id="seg_2"]
 script = ExtResource("2")
@@ -32,6 +34,7 @@ seconds = 60.0
 spawn_per_second = 2.5
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.1
 
 [sub_resource type="Resource" id="seg_3"]
 script = ExtResource("2")
@@ -39,6 +42,7 @@ seconds = 60.0
 spawn_per_second = 3.0
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.2
 
 [sub_resource type="Resource" id="seg_4"]
 script = ExtResource("2")
@@ -46,6 +50,7 @@ seconds = 60.0
 spawn_per_second = 3.5
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.3
 
 [sub_resource type="Resource" id="seg_5"]
 script = ExtResource("2")
@@ -53,6 +58,7 @@ seconds = 60.0
 spawn_per_second = 4.0
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.4
 
 [sub_resource type="Resource" id="seg_6"]
 script = ExtResource("2")
@@ -60,6 +66,7 @@ seconds = 60.0
 spawn_per_second = 4.5
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.5
 
 [sub_resource type="Resource" id="seg_7"]
 script = ExtResource("2")
@@ -67,6 +74,7 @@ seconds = 60.0
 spawn_per_second = 5.0
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.55
 
 [sub_resource type="Resource" id="seg_8"]
 script = ExtResource("2")
@@ -74,6 +82,7 @@ seconds = 60.0
 spawn_per_second = 5.5
 dominant_share = 0.7
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.6
 
 [sub_resource type="Resource" id="seg_9"]
 script = ExtResource("2")
@@ -81,6 +90,7 @@ seconds = 60.0
 spawn_per_second = 8.0
 dominant_share = 0.0
 enemy_speed_multiplier = 1.0
+stage_two_share = 0.65
 
 [resource]
 script = ExtResource("1")

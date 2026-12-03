@@ -26,6 +26,14 @@
 [ext_resource type="Resource" path="res://data/enemies/lightning.tres" id="51"]
 [ext_resource type="Resource" path="res://data/enemies/metal.tres" id="52"]
 [ext_resource type="Resource" path="res://data/enemies/corruption.tres" id="53"]
+[ext_resource type="Resource" path="res://data/enemies/fire_2.tres" id="fire_2"]
+[ext_resource type="Resource" path="res://data/enemies/water_2.tres" id="water_2"]
+[ext_resource type="Resource" path="res://data/enemies/earth_2.tres" id="earth_2"]
+[ext_resource type="Resource" path="res://data/enemies/nature_2.tres" id="nature_2"]
+[ext_resource type="Resource" path="res://data/enemies/air_2.tres" id="air_2"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_2.tres" id="lightning_2"]
+[ext_resource type="Resource" path="res://data/enemies/metal_2.tres" id="metal_2"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_2.tres" id="corruption_2"]
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
@@ -59,7 +67,7 @@ wait_for_start = true
 [node name="CombatZones" parent="." instance=ExtResource("8")]
 
 [node name="Horde" parent="." instance=ExtResource("6")]
-enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53")])
+enemy_types = Array[ExtResource("19")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53"), ExtResource("fire_2"), ExtResource("water_2"), ExtResource("earth_2"), ExtResource("nature_2"), ExtResource("air_2"), ExtResource("lightning_2"), ExtResource("metal_2"), ExtResource("corruption_2")])
 spawn_initial = false
 
 [node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]

@@ -12,3 +12,6 @@ extends Resource
 @export var dominant_share: float = 0.0
 ## Moltiplicatore della velocità dei nemici nati in questo tratto (1 = normale).
 @export var enemy_speed_multiplier: float = 1.0
+## Quanta parte dei nemici che nascono è di stadio 2 (le creature più grosse):
+## 0 = nessuno, 0.5 = metà. Cresce andando avanti nella run (Davide, 2026-12-03).
+@export_range(0.0, 1.0, 0.05) var stage_two_share: float = 0.0

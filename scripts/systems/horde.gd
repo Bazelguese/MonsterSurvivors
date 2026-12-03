@@ -182,6 +182,9 @@ const STRIKE_PEAK: float = 0.25
 
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
 @export var shade_config: SpriteShadeConfig
+## La corruzione: i nemici con uno sprite diventano sagome viola con gli occhi
+## rossi (shaders/corruption.gdshaderinc). Senza, gli sprite restano come sono.
+@export var corruption: CorruptionConfig
 
 @onready var _sprites: MultiMeshInstance3D = %Sprites
 
@@ -327,8 +330,12 @@ var _kind_weak_bits: PackedInt32Array = PackedInt32Array()
 var _kind_resist_bits: PackedInt32Array = PackedInt32Array()
 var _kind_max_hp: PackedFloat32Array = PackedFloat32Array()
 # Per ogni elemento, le specie che lo hanno come primo elemento: serve alle
-# ondate con un elemento dominante.
+# ondate con un elemento dominante. Quelle di stadio 2 o più a parte, perché
+# le ondate dicono quanta parte dei nemici deve essere di stadio 2.
 var _kinds_by_element: Dictionary = {}
+var _stage_two_by_element: Dictionary = {}
+var _base_kinds: PackedInt32Array = PackedInt32Array()
+var _stage_two_kinds: PackedInt32Array = PackedInt32Array()
 # Per quanto restano a terra i nemici: la regola normale, o quella della classe.
 var _knockdown_seconds: float = 0.0
 # Il numero di ogni elemento nella tabella, da 1 (0 = nessuno): serve ai segni.
@@ -463,20 +470,23 @@ func _ready() -> void:
 			_reaction_of[one * ELEMENT_SLOTS + other] = k
 			_reaction_of[other * ELEMENT_SLOTS + one] = k
 	var sprite_images: Array[Image] = []
+	var sprite_textures: Array[Texture2D] = []
 	# Per ogni sprite della pila: 1 se quella specie fluttua (lo legge lo shader).
 	var layer_floats: PackedFloat32Array = PackedFloat32Array()
 	layer_floats.resize(MAX_SPRITE_LAYERS + 1)
 	for data: EnemyData in enemy_types:
-		if data.sprite != null and sprite_images.size() < MAX_SPRITE_LAYERS:
-			layer_floats[sprite_images.size()] = 1.0 if data.floats else 0.0
-			sprite_images.append(_sprite_image(data.sprite))
+		var texture: Texture2D = data.draw_sprite()
+		if texture != null and sprite_images.size() < MAX_SPRITE_LAYERS:
+			layer_floats[sprite_images.size()] = 1.0 if data.is_floating() else 0.0
+			sprite_images.append(_sprite_image(texture))
+			sprite_textures.append(texture)
 			var code: float = sprite_images.size() * SPRITE_LAYER_STEP
 			var tint: Color = Color(SPRITE_TINT, SPRITE_TINT, SPRITE_TINT, code)
 			_type_colors.append(tint)
 			_ring_colors.append(tint)
 			_kind_draw_half.append(data.sprite_size * 0.5)
 			_kind_is_sprite.append(1)
-			_kind_faces_right.append(1 if data.sprite_faces_right else 0)
+			_kind_faces_right.append(1 if data.draws_facing_right() else 0)
 		else:
 			_type_colors.append(data.color)
 			_ring_colors.append(data.ring_color)
@@ -494,10 +504,16 @@ func _ready() -> void:
 		_kind_weak_bits.append(weak_bits)
 		_kind_resist_bits.append(resist_bits)
 		_kind_max_hp.append(data.max_hp)
+		var kind_index: int = _kind_weak_bits.size() - 1
+		var by_element: Dictionary = _stage_two_by_element if data.stage >= 2 else _kinds_by_element
+		if data.stage >= 2:
+			_stage_two_kinds.append(kind_index)
+		else:
+			_base_kinds.append(kind_index)
 		if data.types.size() > 0:
-			var same: PackedInt32Array = _kinds_by_element.get(data.types[0], PackedInt32Array())
-			same.append(_kind_weak_bits.size() - 1)
-			_kinds_by_element[data.types[0]] = same
+			var same: PackedInt32Array = by_element.get(data.types[0], PackedInt32Array())
+			same.append(kind_index)
+			by_element[data.types[0]] = same
 		var first: int = _type_index.get(data.types[0], 0) if data.types.size() > 0 else 0
 		var second: int = _type_index.get(data.types[1], 0) if data.types.size() > 1 else 0
 		_kind_element_code.append((first + second * 16) / 256.0)
@@ -551,6 +567,16 @@ func _ready() -> void:
 		var stack: Texture2DArray = Texture2DArray.new()
 		stack.create_from_images(sprite_images)
 		material.set_shader_parameter(&"sprites", stack)
+		# La corruzione, con gli occhi rossi: una maschera degli occhi per sprite,
+		# nello stesso ordine della pila.
+		if corruption != null:
+			var eye_masks: Array[Image] = []
+			for texture: Texture2D in sprite_textures:
+				eye_masks.append(corruption.eye_mask(texture))
+			var eye_stack: Texture2DArray = Texture2DArray.new()
+			eye_stack.create_from_images(eye_masks)
+			material.set_shader_parameter(&"eye_masks", eye_stack)
+			corruption.apply(material)
 	if shade_config != null:
 		_build_shadows(material)
 
@@ -584,24 +610,36 @@ func _process(delta: float) -> void:
 ## Fa nascere dei nemici appena fuori dallo schermo. Con type_index = -1 ogni
 ## nemico è di una specie a caso tra quelle di enemy_types.
 func spawn(amount: int, type_index: int = -1) -> void:
-	_spawn_many(amount, type_index, null, 0.0, 1.0)
+	# Senza specie data, una qualsiasi fra tutte (stadio 2 compreso, nella sua proporzione).
+	var stage_two_share: float = float(_stage_two_kinds.size()) / maxi(enemy_types.size(), 1)
+	_spawn_many(amount, type_index, null, 0.0, 1.0, stage_two_share)
 
 
 # Fa nascere dei nemici. La specie è type_index se è dato; altrimenti, con la
 # probabilità "share", una specie dell'elemento dato (se ce n'è una), e per il
-# resto una qualsiasi.
-func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, speed_multiplier: float) -> void:
+# resto una qualsiasi. Con la probabilità "stage_two_share" si sceglie fra le
+# specie di stadio 2 (se ci sono), altrimenti fra le altre.
+func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, speed_multiplier: float, stage_two_share: float) -> void:
 	if _spawn_outline.is_empty():
 		push_warning("Orda: non so ancora cosa inquadra la camera, non posso far nascere nemici.")
 		return
 	var of_element: PackedInt32Array = _kinds_by_element.get(element, PackedInt32Array())
+	var two_of_element: PackedInt32Array = _stage_two_by_element.get(element, PackedInt32Array())
 	var free_slots: int = config.capacity - _count
 	for n: int in mini(amount, free_slots):
 		var kind: int = type_index
-		if kind < 0 and not of_element.is_empty() and randf() < share:
-			kind = of_element[randi() % of_element.size()]
+		var stage_two: bool = randf() < stage_two_share
+		if kind < 0 and randf() < share:
+			var pool: PackedInt32Array = two_of_element if stage_two and not two_of_element.is_empty() else of_element
+			if pool.is_empty():
+				pool = two_of_element
+			if not pool.is_empty():
+				kind = pool[randi() % pool.size()]
 		if kind < 0:
-			kind = randi() % enemy_types.size()
+			var pool: PackedInt32Array = _stage_two_kinds if stage_two and not _stage_two_kinds.is_empty() else _base_kinds
+			if pool.is_empty():
+				pool = _stage_two_kinds
+			kind = pool[randi() % pool.size()]
 		var data: EnemyData = enemy_types[kind]
 		var limit: float = arena.size * 0.5 - data.radius
 		var i: int = _count
@@ -1348,8 +1386,9 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.
-func on_spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float) -> void:
-	_spawn_many(amount, -1, element, share, speed_multiplier)
+## stage_two_share: la parte dei nemici di stadio 2 (0 se il segnale non lo dice).
+func on_spawn_requested(amount: int, element: TypeData, share: float, speed_multiplier: float, stage_two_share: float = 0.0) -> void:
+	_spawn_many(amount, -1, element, share, speed_multiplier, stage_two_share)
 
 
 ## Da collegare al segnale decoy_changed del combattimento.

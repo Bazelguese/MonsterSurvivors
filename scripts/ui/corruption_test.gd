@@ -4,11 +4,14 @@ extends Node3D
 ## shader, ognuna con accanto, piccolo, lo sprite carino originale. Sotto: una
 ## folla mista che cammina verso i 3 mostri della squadra, vista con la camera
 ## del gioco, per vedere come si legge in mezzo all'orda.
-## Tasti 1-5: cambiano variante (nell'ordine di data/config/corruption.tres).
-## Da riga di comando: -- --variant=A|B|C|D1|D2 (la sigla della variante).
-## Con -- --zoom (e --stage=1, 2, 3 o più stadi: --stage=1,2,3) mostra invece l'ingrandimento: una riga di
-## originali e sotto le varianti insieme, una per riga, a grandezza fissa;
-## --rows=A,C,D1 sceglie quali varianti (senza: tutte).
+## La variante del gioco è E (sagoma viola, velo che si muove, occhi rossi);
+## le prove A, B, C, D1 e D2 sono state tolte quando Davide ha scelto E.
+## Se in data/config/corruption.tres se ne aggiungono altre: tasti 1, 2, ...
+## e -- --variant=<sigla>.
+## Con -- --zoom (e --stage=1, 2, 3 o più stadi: --stage=1,2,3) mostra invece
+## l'ingrandimento: per ogni stadio una riga di originali e sotto le varianti,
+## a grandezza fissa; --rows=E sceglie quali varianti (senza: tutte).
+## All'avvio controlla che ogni sprite abbia almeno un occhio segnato.
 ## I nemici sono disegnati come nell'orda: un solo MultiMesh con lo shader dei
 ## nemici (enemy_disc.gdshader), dati per istanza, niente nodo per nemico.
 ## Numeri della corruzione: data/config/corruption.tres.
@@ -75,7 +78,6 @@ var _multimesh: MultiMesh
 # Tutti i materiali che seguono il tempo (nemici e ombre).
 var _timed: Array[ShaderMaterial] = []
 var _stack: Texture2DArray
-var _accent_stack: Texture2DArray
 var _eye_stack: Texture2DArray
 var _floats: PackedFloat32Array = PackedFloat32Array()
 var _element_colors: PackedColorArray = PackedColorArray()
@@ -216,15 +218,13 @@ func _place_camera(camera: Camera3D, target: Vector3, distance: float, tilt_degr
 	camera.rotation = Vector3(-tilt, 0.0, 0.0)
 
 
-# La pila degli sprite (8 linee x stadi 1, 2 e 3), le maschere dell'accento
-# e quelle degli occhi. Controlla che ogni sprite abbia gli occhi segnati.
+# La pila degli sprite (8 linee x stadi 1, 2 e 3) e le maschere degli occhi. Controlla che ogni sprite abbia gli occhi segnati.
 func _build_stack() -> void:
 	_elements = type_chart.elements()
 	_element_colors = PackedColorArray([Color.BLACK])
 	for element: TypeData in _elements:
 		_element_colors.append(element.color)
 	var images: Array[Image] = []
-	var masks: Array[Image] = []
 	var eye_masks: Array[Image] = []
 	var without_eyes: PackedStringArray = PackedStringArray()
 	_floats.resize(32)
@@ -234,7 +234,6 @@ func _build_stack() -> void:
 			var stage: StageData = monster.stages[stage_index]
 			_floats[images.size()] = 1.0 if stage.floats else 0.0
 			images.append(_sprite_image(stage.sprite))
-			masks.append(corruption.accent_mask(stage.sprite, monster.primary_type.color))
 			eye_masks.append(corruption.eye_mask(stage.sprite))
 			if corruption.eyes == null or corruption.eyes.eyes_for(stage.sprite).is_empty():
 				without_eyes.append(stage.sprite.resource_path.get_file())
@@ -243,8 +242,6 @@ func _build_stack() -> void:
 			_layer_faces_right.append(1 if stage.sprite_faces_right else 0)
 	_stack = Texture2DArray.new()
 	_stack.create_from_images(images)
-	_accent_stack = Texture2DArray.new()
-	_accent_stack.create_from_images(masks)
 	_eye_stack = Texture2DArray.new()
 	_eye_stack.create_from_images(eye_masks)
 	# Controllo: gli occhi dei nemici sono sempre rossi, quindi ogni sprite
@@ -260,14 +257,13 @@ func _make_enemy_material() -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 	material.shader = enemy_shader
 	material.set_shader_parameter(&"sprites", _stack)
-	material.set_shader_parameter(&"accents", _accent_stack)
 	material.set_shader_parameter(&"eye_masks", _eye_stack)
 	material.set_shader_parameter(&"element_colors", _element_colors)
-	material.set_shader_parameter(&"show_element_pips", false)
+	# Come nel gioco: l'elemento si legge dall'icona sopra il nemico.
+	material.set_shader_parameter(&"show_element_pips", true)
 	material.set_shader_parameter(&"layer_floats", _floats)
 	material.set_shader_parameter(&"tamer_position", Vector2.ZERO)
 	_set_pose_parameters(material)
-	corruption.apply_elements(material, _elements)
 	_timed.append(material)
 	return material
 

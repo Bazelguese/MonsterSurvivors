@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Medusa corrotta (stadio 2)"
+types = Array[ExtResource("2")]([ExtResource("3")])
+max_hp = 22.0
+move_speed = 2.2
+attack_damage = 3.5
+attack_interval = 1.0
+attack_windup = 0.4
+radius = 0.55
+color = Color(0.36, 0.5, 0.74, 1)
+ring_color = Color(0.36, 0.5, 0.74, 1)
+sprite_size = 1.35
+monster = ExtResource("4")
+stage = 2

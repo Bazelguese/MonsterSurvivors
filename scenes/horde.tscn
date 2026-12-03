@@ -13,6 +13,7 @@
 [ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="11"]
 [ext_resource type="Resource" path="res://data/config/enemy_states.tres" id="12"]
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
+[ext_resource type="Resource" path="res://data/config/corruption.tres" id="corruption"]
 
 [sub_resource type="ShaderMaterial" id="enemy_material"]
 shader = ExtResource("7")
@@ -39,6 +40,7 @@ combat_config = ExtResource("10")
 anim_config = ExtResource("11")
 states_config = ExtResource("12")
 shade_config = ExtResource("shade")
+corruption = ExtResource("corruption")
 
 [node name="Sprites" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true
