@@ -1,155 +1,36 @@
 {
  "_spiegazione": ["Correzioni applicate da tools/sprite_pipeline.py prima di fare gli sprite; le immagini di art/concept/ restano come sono.",
   "La chiave e' il nome del file in art/concept/ senza .png.",
-  "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); poi li cambia con set_hue, set_sat, sat_mul, val_mul, val_add, val_curve (luminosita' rimappata per punti [[prima, dopo], ...], per schiarire gli scuri lasciando nero il contorno), oppure li cancella col colore dello sfondo con erase: true.",
-  "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo)."],
- "leone_3": {
-  "cut": {"mode": "color", "threshold": 6, "erode": 1}
- },
- "talpa_geode_1": {
-  "colors": [
-   {"hue": [300, 15], "sat": [0.45, 1], "sat_mul": 0.45}
-  ]
- },
- "talpa_geode_3": {
-  "colors": [
-   {"hue": [190, 230], "sat": [0.2, 1], "set_hue": 30},
-   {"hue": [340, 27], "sat": [0.45, 1], "set_hue": 30, "sat_mul": 0.7, "val_mul": 0.65}
-  ]
- },
- "medusa_ciclope_2": {
-  "colors": [
-   {"hue": [300, 360], "sat": [0.04, 1], "val": [0.45, 1], "set_hue": 205, "sat_mul": 0.5}
-  ]
- },
- "lumaca_felce_2": {
-  "colors": [
-   {"hue": [5, 40], "sat": [0.25, 1], "val": [0.78, 1], "box": [0.14, 0.36, 0.42, 0.52], "set_hue": 45, "set_sat": 0.13, "val_curve": [[0, 0], [0.78, 0.8], [1, 0.97]]},
-   {"hue": [5, 40], "sat": [0.25, 1], "val": [0, 0.78], "box": [0.14, 0.36, 0.42, 0.52], "set_hue": 25, "set_sat": 0.55, "val_mul": 0.35}
-  ]
- },
- "lumaca_felce_3": {
-  "colors": [
-   {"hue": [330, 20], "sat": [0.05, 0.75], "val": [0.6, 1], "box": [0.08, 0.4, 0.42, 0.6], "set_hue": 45, "set_sat": 0.13, "val_curve": [[0, 0], [0.6, 0.8], [1, 0.97]]},
-   {"hue": [330, 20], "sat": [0.75, 1], "box": [0.08, 0.4, 0.42, 0.6], "set_hue": 25, "set_sat": 0.55, "val_mul": 0.35}
-  ]
- },
- "colibri_vortice_3": {
-  "colors": [
-   {"hue": [235, 300], "sat": [0.15, 1], "set_hue": 205}
-  ]
- },
+  "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); con erase: true li cancella col colore dello sfondo. Potrebbe anche cambiarne il colore (set_hue, set_sat, sat_mul, val_mul, val_add, val_curve), ma per decisione di Davide del 2026-12-02 i colori per ora non si toccano: si toglie solo lo sfondo.",
+  "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo); oppure {recover_body: true} per riprendere le parti chiare senza contorno che il ritaglio normale prende per sfondo (la cresta del lemure 2, i getti dello squalo 2), con shadow_band (0-1) per dire fin dove arriva l'ombra a terra (di solito 0.12 dell'altezza, dai piedi in su) e shadow_under (0-1: un'ombra ha poco corpo sotto di se', di solito meno di 0.4 delle sue colonne); 0 e 0 se l'immagine non ha ombra a terra.",
+  "clear: elenco di zone chiare da togliere, indicate da Davide: {max_dist, box}. Si toglie ogni zona chiara che in media si scosta dallo sfondo meno di max_dist (e, se c'e' box, ha il centro nel riquadro [x0, y0, x1, y1] in frazioni dell'immagine).",
+  "soft: {solid_dist, min_alpha} per le parti semitrasparenti fuori dal corpo (gli sbuffi di sabbia della sfinge 3): ogni pixel fuori dal corpo diventa trasparente quanto somiglia allo sfondo; il colore pieno della parte e' la mediana dei pixel che si scostano dallo sfondo piu' di solid_dist; sotto min_alpha il pixel e' trasparente del tutto; reach e' fin dove arrivano dal corpo (frazione dell'immagine)."],
  "lemure_2": {
-  "colors": [
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.12, 0.12], [0.55, 0.8], [1, 1]]}
-  ]
+  "cut": {"recover_body": true}
  },
- "tartaruga_cyborg_1": {
-  "colors": [
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.1, 0.1], [0.35, 0.52], [1, 1]]}
-  ]
- },
- "tartaruga_cyborg_2": {
-  "colors": [
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.1, 0.1], [0.35, 0.52], [1, 1]]}
-  ]
- },
- "tartaruga_cyborg_3": {
-  "colors": [
-   {"hue": [345, 15], "sat": [0.5, 1], "set_sat": 0.05, "val_mul": 0.45},
-   {"hue": [40, 65], "sat": [0.4, 1], "set_sat": 0.05, "val_mul": 0.85},
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.1, 0.1], [0.35, 0.52], [1, 1]]}
-  ]
- },
- "furetto_mascherato_2": {
-  "colors": [
-   {"hue": [230, 300], "sat": [0.15, 1], "set_hue": 35}
-  ]
- },
- "furetto_mascherato_3": {
-  "colors": [
-   {"hue": [180, 230], "sat": [0.15, 1], "set_hue": 35}
-  ]
- },
- "tasso_occhi_1": {
-  "colors": [
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.06, 0.06], [0.25, 0.4], [1, 1]]}
-  ]
- },
- "tasso_occhi_2": {
-  "colors": [
-   {"hue": [340, 30], "sat": [0.55, 1], "val": [0.35, 1], "set_hue": 328}
-  ]
- },
- "tasso_occhi_3": {
-  "colors": [
-   {"hue": [340, 30], "sat": [0.55, 1], "val": [0.35, 1], "set_hue": 328},
-   {"sat": [0, 0.45], "val_curve": [[0, 0], [0.04, 0.04], [0.2, 0.38], [1, 1]]}
-  ]
- },
- "falena_1": {
-  "colors": [
-   {"val_curve": [[0, 0], [0.12, 0.12], [0.3, 0.47], [1, 1]]}
-  ]
- },
- "falena_2": {
-  "colors": [
-   {"val_curve": [[0, 0], [0.03, 0.03], [0.12, 0.27], [1, 1]]}
-  ]
- },
- "falena_3": {
-  "colors": [
-   {"hue": [220, 320], "sat": [0.04, 0.6], "val": [0.68, 1], "set_hue": 40, "set_sat": 0.14}
-  ]
- },
- "sfinge_1": {
-  "colors": [
-   {"hue": [190, 230], "sat": [0.3, 1], "set_hue": 28, "sat_mul": 0.7}
-  ]
- },
- "sfinge_2": {
-  "colors": [
-   {"hue": [15, 35], "sat": [0.6, 1], "set_hue": 38, "sat_mul": 0.6}
-  ]
+ "squalo_2": {
+  "cut": {"recover_body": true}
  },
  "sfinge_3": {
-  "colors": [
-   {"hue": [15, 35], "sat": [0.6, 1], "set_hue": 38, "sat_mul": 0.6}
-  ]
+  "soft": {"solid_dist": 40, "min_alpha": 0.1, "reach": 0.06},
+  "clear": [{"max_dist": 12, "box": [0.45, 0.62, 0.55, 0.72]}, {"max_dist": 18, "box": [0.76, 0.17, 0.86, 0.21]},
+            {"max_dist": 12, "box": [0.54, 0.16, 0.57, 0.19]}, {"max_dist": 12, "box": [0.67, 0.06, 0.70, 0.09]}]
  },
- "barracuda_2": {
-  "colors": [
-   {"hue": [25, 50], "sat": [0.35, 1], "set_hue": 52, "sat_mul": 1.2, "val_mul": 1.15}
-  ]
+ "sfinge_2": {
+  "clear": [{"max_dist": 6}]
+ },
+ "scarabeo_3": {
+  "clear": [{"max_dist": 20}]
  },
  "coniglio_3": {
-  "colors": [
-   {"hue": [0, 25], "sat": [0.55, 1], "set_hue": 330}
-  ]
+  "clear": [{"max_dist": 6}]
  },
- "leone_2": {
-  "colors": [
-   {"hue": [345, 15], "sat": [0.5, 1], "set_hue": 110, "val_mul": 0.6}
-  ]
+ "leone_3": {
+  "cut": {"mode": "color", "threshold": 6, "erode": 1}
  },
  "lombrico_2": {
   "colors": [
    {"hue": [190, 230], "sat": [0.25, 1], "erase": true}
-  ]
- },
- "lombrico_3": {
-  "colors": [
-   {"hue": [0, 30], "sat": [0.5, 1], "val": [0.6, 1], "set_hue": 42}
-  ]
- },
- "squalo_1": {
-  "colors": [
-   {"hue": [300, 350], "sat": [0.1, 1], "set_sat": 0}
-  ]
- },
- "squalo_3": {
-  "colors": [
-   {"hue": [340, 20], "sat": [0.45, 1], "val": [0.3, 1], "set_hue": 195}
   ]
  }
 }

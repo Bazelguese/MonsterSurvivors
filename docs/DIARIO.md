@@ -713,6 +713,20 @@ Decisioni di Davide per la fase 2:
 - Nomi cercati sul web: nessun mostro con questi nomi trovato, ricerca non esaustiva.
 - Aperto: la bruciatura e diverse tecniche e passive chiedono codice nuovo (scatto con scia, balzo, stato "in fiamme", raffica con posizione in coda); le altre 7 linee.
 
+## 2026-12-02 — Colori annullati; lo script toglie solo lo sfondo
+
+- Deciso da Davide: annullati i ritocchi di colore fatti dallo script (si valutano più avanti); lo script deve solo togliere ogni traccia dello sfondo. Tolti i cambi di colore da `tools/sprite_retouch.json`: gli sprite hanno di nuovo i colori originali (controllato pixel per pixel).
+- Fatto in `tools/sprite_pipeline.py`: per tutti gli sprite si tolgono i buchi chiusi del colore dello sfondo anche piccoli, con la loro sfumatura (tasso 2, leone 1, coniglio 3, lumaca-felce 3, sfinge 3, barracuda 3, talpa evoluta e corrotta); per lemure 2 (cresta) e squalo 2 (getti) lo script riprende le parti chiare senza contorno tolte come sfondo. Restano il ritaglio "a colore" del leone 3 e la pozza tolta del lombrico 2. Progetto ricaricato in Godot, scene principali senza errori.
+- Aperto: buchi di sfondo sotto i 50 pixel (qualche fessura nelle ali della sfinge 3); pezzi staccati piccoli che spariscono; la differenza sul roster (8 o 16 linee).
+
+## 2026-12-02 — Bordi degli sprite rifiniti sull'immagine grande
+
+- Davide: in alcuni sprite dettagli cancellati o sfumati male, e "non sembrano scontornate bene". Fatto: il bordo si rifinisce sull'immagine originale (non più a scalini da 512 px), con pixel a metà trasparenza ripuliti dal colore dello sfondo (niente alone chiaro); le tasche di sfondo chiuse dal contorno scuro diventano trasparenti, le parti chiare del corpo restano. Rifatti tutti i 57 sprite; Godot ricaricato, scene principali senza errori.
+- Aperto: Davide deve indicare quali dettagli erano cancellati e dove (forse i pezzi staccati piccoli che lo script toglie: sassolini, gocce, semi, scintille).
+- Poi, da Davide (immagini segnate): spazi bianchi rimasti in scarabeo 3, coniglio 3, sfinge 2 e 3; sbuffi di sabbia scomparsi nella sfinge 3. Sistemati con eccezioni per immagine in `tools/sprite_retouch.json` ("clear" per le zone chiare da togliere; ripresa del corpo senza ombra a terra per la sfinge 3). Una regola per tutti avrebbe tolto anche il bianco degli occhi del furetto e pezzi di criniera del leone, provato su tutti gli sprite.
+- Poi, da Davide: gli sbuffi di sabbia della sfinge 3 vanno morbidi come nell'originale. Fatto con l'eccezione "soft" in `tools/sprite_retouch.json`: fuori dal corpo ogni pixel diventa trasparente quanto somiglia allo sfondo (sabbia semitrasparente), solo vicino al corpo. Ora ci sono tutti e quattro gli sbuffi.
+- Poi, da Davide: tolto lo spazio bianco-lilla fra due piume dell'ala della sfinge 3 (era sfondo), più due puntini di sfondo vicini; resta la macchia chiara dell'ala, che è un riflesso.
+
 ## 2026-12-02 — Scheda della medusa: Gocciolo, Efirella, Ciclomeda
 
 - Fatto, con Davide, la seconda scheda in `docs/MOSTRI.md`: Attorno, guardiana che paralizza; da polipo saltella accanto al domatore, dallo stadio 2 fa la guardia; Pulsazione che rallenta (la paralisi solo dalle tecniche); 4 tecniche (Sguardo paralizzante, Bolla sul domatore, Gorgo, Diluvio che segna d'Acqua e cura il domatore se è dentro); 6 passive (Veleno urticante, Occhio vigile, Fare materno, Gemmazione, Acqua viva, Padrona dell'acqua); solo Acqua; stadio 2 al livello 5, stadio 3 con N nemici risucchiati dal Gorgo o al livello 10, da sola; statistiche e profilo di crescita; nomi Gocciolo, Efirella, Ciclomeda.
