@@ -11,5 +11,6 @@ cooldown = 9.0
 shape = 1
 attack_range = 9.0
 radius = 3.0
+vfx = 1
 effect = 0
 damage = 12.0

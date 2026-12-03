@@ -74,3 +74,6 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
 [connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]

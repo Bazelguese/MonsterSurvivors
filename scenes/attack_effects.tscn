@@ -2,9 +2,22 @@
 
 [ext_resource type="Script" path="res://scripts/systems/attack_effects.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/attack_effects.tres" id="2"]
+[ext_resource type="Shader" path="res://shaders/attack_effect.gdshader" id="3"]
 
-[sub_resource type="StandardMaterial3D" id="effect_material"]
-transparency = 1
+[sub_resource type="ShaderMaterial" id="quad_material"]
+shader = ExtResource("3")
+
+[sub_resource type="QuadMesh" id="effect_quad"]
+material = SubResource("quad_material")
+
+[sub_resource type="MultiMesh" id="effect_multimesh"]
+resource_local_to_scene = true
+transform_format = 1
+use_colors = true
+use_custom_data = true
+mesh = SubResource("effect_quad")
+
+[sub_resource type="StandardMaterial3D" id="spike_material"]
 shading_mode = 0
 vertex_color_use_as_albedo = true
 cull_mode = 2
@@ -13,7 +26,12 @@ cull_mode = 2
 script = ExtResource("1")
 config = ExtResource("2")
 
+[node name="Quads" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+multimesh = SubResource("effect_multimesh")
+cast_shadow = 0
+
 [node name="Shapes" type="MeshInstance3D" parent="."]
 unique_name_in_owner = true
-material_override = SubResource("effect_material")
+material_override = SubResource("spike_material")
 cast_shadow = 0

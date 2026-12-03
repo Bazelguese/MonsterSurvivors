@@ -816,3 +816,17 @@ Decisioni di Davide per la fase 2:
 - Verificato da riga di comando con Godot 4.7: nessun errore di script in `main`, `test_sprites`, `test_base_attacks`, `test_driade`, `test_kappa`, `test_projectiles`, `test_gate`, `test_techniques`. Con immagini vere: i quattro effetti e le scie fatti partire a mano, poi un filmato di `test_base_attacks` e `test_sprites`.
 - Non verificato: fps sul PC di Davide.
 - Aperto: le tecniche (prossimo passo); l'attacco base non ha un'animazione di "caricamento" prima del colpo.
+
+## 2026-12-03 — Effetti rifatti con uno shader; tecniche e reazioni animate
+
+- Davide: gli effetti del primo giro erano troppo abbozzati; li vuole fatti bene. I mostri nuovi li porta nel gioco un'altra chat: qui si continua con le tecniche di oggi, e le animazioni restano legate a forma ed effetto, non al mostro.
+- Rifatto `AttackEffects`: ogni effetto è un riquadro steso a terra (un solo MultiMesh, pool di 64) e l'aspetto lo calcola `shaders/attack_effect.gdshader`, senza immagini: fronti luminosi sfrangiati dal rumore, aloni, lampo iniziale, raggi, colori che si sommano allo sfondo. Gli spuntoni restano triangoli veri, ora con un lato in luce e uno in ombra, uscita a scatto uno dopo l'altro e crepe luminose a terra.
+- Attacchi base: onda (cerchi), ventata (coni), getto con la punta accesa (linee), spuntoni (variante).
+- Tecniche, per effetto: danno ad area = scoppio (onda, lampo, raggi, seconda onda); area che resta = fiamme che ribollono con braci, o spuntoni che restano fuori (variante SPIKES, Rovi); scatto = scia che corre col mostro; respinta = tre fronti in fila (variante WAVES, Marea); stordimento = nebbia che resta nel cono; gorgo = spirale che gira verso il centro; scudo = anello attorno al domatore, che lo segue; cura e Inchino = anelli morbidi e scintille; illusione = cerchi che corrono verso il centro. Reazioni: uno scoppio per nemico e un lampo per ogni anello della scossa a catena.
+- Varianti nei dati: `vfx` in `TechniqueData` e `base_attack_vfx` in `MonsterData` (`AttackInfo.Vfx`: AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES). Messe: Rovi SPIKES, Marea WAVES, Frana SHOCKWAVE, Driade SPIKES.
+- Tolte le vecchie forme piatte: il combattimento non disegna più niente (ha un segnale nuovo, `ground_area_started`, per le aree che restano a terra) e la mira non fa più lampeggiare l'area al lancio. Le aree in coda nel Focus e l'anteprima di mira restano com'erano.
+- Verificato da riga di comando: nessun errore di script in `main` e in 16 scene di prova. Con immagini vere: tutti gli effetti lanciati a mano, poi un filmato in cui le 12 tecniche partono una dopo l'altra in `test_base_attacks` e `test_sprites`.
+- Non verificato: fps sul PC di Davide (lo shader lavora sulla scheda video: qui non ce n'è una vera).
+- Non riuscito: vedere il reel di Instagram indicato da Davide come riferimento. Instagram lo mostra solo dopo il login; serve che Davide carichi il file del video nella chat.
+- Ambiente cloud "MonsterSurvivors": rete portata a "senza limiti" con l'ok di Davide, per provare a scaricare il video.
+- Aperto: confrontare con il riferimento di Davide; lo scudo si vede poco; niente scossa della camera né suoni.

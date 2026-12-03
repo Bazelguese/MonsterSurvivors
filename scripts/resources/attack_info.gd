@@ -7,7 +7,12 @@ extends RefCounted
 ## AUTO: dipende dalla forma (cerchio = onda, cono = ventata, linea = getto).
 ## SHOCKWAVE: onda che si allarga dal centro. SWEEP: fronte che avanza nel cono.
 ## BEAM: getto che corre lungo la linea. SPIKES: spuntoni che escono da terra.
-enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES }
+## BURST: scoppio, cioè onda, lampo e raggi dal centro.
+## WAVES: più fronti uno dietro l'altro.
+## Le linee hanno una sola animazione (BEAM); i coni SWEEP o WAVES; i cerchi
+## SHOCKWAVE, BURST, SPIKES o WAVES. Una variante che non c'entra con la forma
+## vale AUTO.
+enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES }
 
 ## Danno prima di debolezze e altri moltiplicatori.
 var damage: float = 0.0
