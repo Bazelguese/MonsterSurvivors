@@ -264,6 +264,24 @@ Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, 
 | 8 | **Parry** | Parata | Protezione del domatore | Il domatore para il prossimo colpo e lo restituisce a chi l'ha dato | Leggera | nuova |
 | 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno e armatura rotta | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
 
+#### Corruzione (approvato da Davide il 2026-12-03)
+
+Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le firme del tasso restano fuori (l'occhio terrorizza e fa salire la fame, l'Artigliata la sazia). Ogni mossa paga un prezzo: quasi tutte solo col **corrotto**, che è già a doppio taglio; quattro hanno un prezzo in più (Davide, 2026-12-03).
+
+| # | Nome | Italiano | Gesto | Cosa fa | Il prezzo | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Grave Burst** | Scoppio dalla fossa | Colpo su un punto | Un'esplosione esce dal terreno dove si mira; se uccide, corrompe i nemici vicini | il corrotto | Pesante | dal codice (Raggio dal sottosuolo) |
+| 2 | **Miasma** | Miasma | Cono | Poco danno, ma corrompe tutti quelli nel cono | il corrotto | Leggera (forte di effetto) | nuova |
+| 3 | **Wither** | Avvizzimento | Colpo singolo forte | Un nemico solo perde una parte della sua vita massima, meno sugli élite | il corrotto | Pesante | nuova |
+| 4 | **Blight** | Piaga | Area che resta | Un'area che fa tanto danno e corrompe chi ci sta dentro | i nemici dentro si muovono più in fretta | Media | nuova |
+| 5 | **Contagion** | Contagio | Catena | Il corrotto salta da un nemico ai vicini | il corrotto | Media | nuova |
+| 6 | **False Idol** | Falso idolo | Esca | Un idolo deforme dove si mira attira i nemici vicini; chi lo tocca diventa corrotto | il corrotto | Media | nuova |
+| 7 | **Shadow Brood** | Covata | Evocazione | Una covata di piccole creature deformi che sbranano i nemici per qualche secondo | costa un po' di vita al domatore | Pesante | nuova |
+| 8 | **Bloodlust** | Sete di sangue | Potenziamento a costo | Per qualche secondo la squadra fa molto più danno | intanto il domatore prende più danno | Media | nuova |
+| 9 | **Borrowed Time** | Tempo in prestito | Potenziamento a costo | La prossima tecnica della squadra non costa Focus ("prendi ora, paghi dopo": il tempo, come il significato degli elementi) | quella dopo costa il doppio | Media | nuova |
+
+**Tutti gli 8 cataloghi degli elementi sono fatti** (71 mosse). Manca il catalogo del corpo.
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -405,6 +423,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo dell'Aria: approvato (sezione 4).
 - [x] Catalogo del Fulmine: approvato (sezione 4).
 - [x] Catalogo del Metallo: approvato (sezione 4).
+- [x] Catalogo della Corruzione: approvato (sezione 4). Tutti gli 8 cataloghi degli elementi sono fatti.
+- [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta).
