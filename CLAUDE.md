@@ -77,7 +77,8 @@ docs/
 - **Compiti piccoli.** Un sistema o una funzione alla volta. Prima di iniziare un compito grande, scrivi un piano a passi e aspetta l'ok.
 - **Scena di test** per ogni sistema nuovo, in `scenes/tests/`, prima di collegarlo al gioco.
 - **Overlay di debug** sempre attivo in sviluppo: fps, numero di nemici, Focus, carica dell'All-Out (quando esisteranno).
-- **Verifica prima di dire "fatto".** Se l'eseguibile di Godot è disponibile da riga di comando, aprilo in modalità headless per controllare che il progetto si carichi senza errori di script. Se non puoi verificarlo, dillo.
+- **Verifica prima di dire "fatto".** Apri il progetto con Godot in modalità headless per controllare che si carichi senza errori di script. Se non puoi verificarlo, dillo.
+- **Godot: autorizzazione permanente.** Davide ha autorizzato una volta per tutte Claude a scaricare Godot 4.7 dal sito ufficiale (GitHub di godotengine) e a eseguirlo da riga di comando, in ogni sessione. **Non chiederlo mai più.** Si usa `tools/godot.sh` (lo scarica la prima volta), per esempio `tools/godot.sh --headless --path . --import`.
 - **Git**: un commit per ogni compito che funziona, con un messaggio chiaro in italiano. Se qualcosa si rompe si torna indietro.
 - **Diario**: a fine compito aggiungi due righe in `docs/DIARIO.md` (data, cosa è stato fatto, cosa resta aperto).
 
