@@ -286,6 +286,7 @@ counts_for_gate = true
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="enemies_pulled" from="Horde" to="EvolutionSystem" method="on_enemies_pulled"]
 [connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
+[connection signal="enemies_defeated_by" from="Horde" to="Squad" method="on_enemies_defeated_by"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
 [connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
 [connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]

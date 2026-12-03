@@ -174,6 +174,10 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 		TechniqueData.Effect.STAT_BOOST:
 			# Potenziamento: la cura attorno al mostro.
 			_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
+		TechniqueData.Effect.NEEDLE_STORM:
+			# Tempesta di aghi: un piccolo vortice attorno al mostro finché dura
+			# (gli aghi sono proiettili: li disegna il loro sistema).
+			_circle(Sheet.VORTEX, origin, config.tamer_ring_radius, color, technique.duration)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
 			_line(Sheet.BEAM, origin, a, config.chain_width, color)

@@ -53,7 +53,12 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## pieno ed è spinto indietro di knockback_distance; poi la foglia va oltre e
 ## trapassa gli altri, ognuno con pierce_falloff volte il danno del
 ## precedente, al massimo pierce_max (Ventaglio di foglie).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN }
+## NEEDLE_STORM: senza mira; per duration secondi il mostro spara hits aghi
+## (colpi che volano, danno damage ognuno), a intervalli regolari, ai nemici
+## entro attack_range da lui, uno dopo l'altro: ogni ago va al nemico più
+## vicino oltre quello dell'ago prima, e finito il giro si riparte dal più
+## vicino. Lo tiene la squadra, che sa dov'è il mostro (Tempesta di aghi).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -79,8 +84,8 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
-## Gittata in unità: fin dove arriva dal mostro. NO_AIM la usa solo CHAIN
-## (fin dove cerca il primo nemico).
+## Gittata in unità: fin dove arriva dal mostro. NO_AIM la usano solo CHAIN
+## (fin dove cerca il primo nemico) e NEEDLE_STORM (fin dove cerca i nemici).
 @export var attack_range: float = 0.0
 ## LINE: larghezza della linea, in unità.
 @export var width: float = 0.0
@@ -151,7 +156,8 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
-## LEAF_FAN: quante foglie partono.
+## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
+## secondi (uno ogni duration / hits).
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
 ## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
@@ -163,6 +169,12 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 @export var pierce_falloff: float = 1.0
 ## LEAF_FAN: quanti nemici al massimo trapassa una foglia dopo il primo.
 @export var pierce_max: int = 0
+## Colpisce un nemico solo: il più vicino al centro del cerchio mirato, se
+## è dentro (Colpo al cuore: si mira un nemico).
+@export var single_target: bool = false
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Gli élite sono
+## della fase 3: oggi nessuno lo legge.
+@export var elite_damage_multiplier: float = 1.0
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false

@@ -263,6 +263,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		attack.prey_count = passive.count
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
+	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
+	attack.single_target = technique.single_target
 	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
 	if effect == PassiveData.Effect.WATER_MISTRESS:
 		attack.mark_seconds_multiplier = passive.multiplier
@@ -323,8 +325,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(shape, a, b, size, attack)
-		TechniqueData.Effect.STAT_BOOST:
-			# Il potenziamento lo tiene la squadra (come si vede: AttackEffects).
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM:
+			# Il potenziamento e la Tempesta di aghi li tiene la squadra, che
+			# sa dov'è il mostro (come si vedono: AttackEffects e i proiettili).
 			pass
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.

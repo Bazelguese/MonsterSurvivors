@@ -158,6 +158,7 @@ pickups = NodePath("../Pickups")
 [connection signal="enemies_pulled" from="Horde" to="EvolutionSystem" method="on_enemies_pulled"]
 [connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
 [connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
+[connection signal="enemies_defeated_by" from="Horde" to="Squad" method="on_enemies_defeated_by"]
 [connection signal="enemies_defeated_by" from="Horde" to="EvolutionSystem" method="on_enemies_defeated_by"]
 [connection signal="item_drop_requested" from="EvolutionSystem" to="Pickups" method="on_item_drop_requested"]
 [connection signal="items_cleared" from="EvolutionSystem" to="Pickups" method="on_items_cleared"]

@@ -70,8 +70,8 @@ extends Resource
 ## quando finisce scoppia e li stordisce per stun_seconds, una volta sola.
 ## LIVING_WATER: Acqua viva (medusa). Per ogni nemico che i suoi colpi
 ## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
-## WATER_MISTRESS: Padrona dell'acqua (medusa). Il segno che lasciano i suoi
-## colpi dura multiplier volte tanto.
+## WATER_MISTRESS: Padrona dell'acqua (medusa) e Vento che resta (colibrì). Il
+## segno che lasciano i suoi colpi dura multiplier volte tanto.
 ## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
 ## movimento sottoterra o con la Trivella) fa uno Spuntone attorno a sé: un
 ## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
@@ -97,7 +97,20 @@ extends Resource
 ## di rovi di raggio radius che resta seconds secondi e punge chi ci sta
 ## sopra ogni interval secondi con damage di danno; al massimo count cerchi
 ## insieme.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS }
+## TAILWIND: Vento in poppa (colibrì). Lui e gli altri mostri della squadra
+## della sua stessa zona (il Perimetro) hanno +bonus di velocità di movimento
+## (anche negli scatti delle tecniche).
+## FORMATION: In formazione (colibrì). Quando un altro mostro della squadra fa
+## uno scatto con una tecnica (scatti, balzi e Trivella: le tecniche che lo
+## spostano), il mostro scatta alla velocità speed (segue la Velocità di
+## movimento) sul nemico più vicino al punto d'arrivo dell'alleato, entro
+## radius da lì; arrivato, lo attacca con il suo attacco base (la Raffica) e
+## resta lì finché la Raffica finisce, poi torna al suo posto nella zona. Al
+## massimo una volta ogni interval secondi di gioco.
+## CYCLONE_EYE: Occhio del ciclone (colibrì). Ogni nemico ucciso dalla sua
+## Tempesta di aghi (tecnica NEEDLE_STORM) la allunga di seconds secondi;
+## contano al massimo count uccisioni per Tempesta.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

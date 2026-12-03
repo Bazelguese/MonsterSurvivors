@@ -9,7 +9,8 @@ extends Node3D
 ## una ogni launch_interval secondi di gioco.
 
 ## Un mostro ha lanciato un attacco base fatto di un colpo che vola (punti e
-## direzioni: x = X, y = Z del mondo). attack: il colpo, con il suo autore
+## direzioni: x = X, y = Z del mondo), o un ago della Tempesta di aghi (allora
+## attack.technique è la tecnica). attack: il colpo, con il suo autore
 ## (lo slot del mostro), i suoi stati e le sue passive. homing = true: insegue
 ## il nemico con più HP a schermo. max_range: quanta strada può fare.
 ## bounces: quante volte rimbalza su altri nemici dopo il primo; bounce_range:
@@ -88,6 +89,9 @@ signal sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_s
 ## Il mostro monster è andato sotto terra (underground = true) o è riemerso,
 ## nel punto position del mondo (talpa: movimento UNDERGROUND_EDGE e Trivella).
 signal burrow_changed(monster: int, underground: bool, position: Vector2)
+## La Tempesta di aghi del mostro monster è partita o si è allungata (Occhio
+## del ciclone): durerà ancora seconds_left secondi di gioco. 0 = è finita.
+signal needle_storm_changed(monster: int, seconds_left: float)
 
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
@@ -112,6 +116,9 @@ const TRAIL_MAX_JUMP_STEPS: float = 4.0
 ## Per trovare i nemici più vicini uno dopo l'altro (Spuntoni a grappolo,
 ## Occhio vigile) si salta chi è più vicino dell'ultimo trovato più tanto (unità).
 const NEAREST_STEP: float = 0.001
+## Tempesta di aghi: margine sui tempi degli aghi (secondi), perché l'ultimo
+## non parta per un arrotondamento proprio quando la tempesta finisce.
+const STORM_EPSILON: float = 0.0001
 ## Scritta "Liv. N!" quando un mostro sale di livello: quanti secondi reali
 ## resta, di quanto sale sopra lo sprite (unità), grandezza e colore.
 const LEVEL_LABEL_SECONDS: float = 1.3
@@ -232,6 +239,14 @@ var _surface_left: PackedFloat32Array = PackedFloat32Array()
 var _dirt: Array = []
 var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
 var _dirt_mesh: ImmediateMesh = ImmediateMesh.new()
+# In formazione (colibrì): 1 = lo scatto in corso è quello della passiva, e
+# all'arrivo parte la Raffica.
+var _formation: PackedByteArray = PackedByteArray()
+# Tempeste di aghi (NEEDLE_STORM) in corso. Ogni voce: [mostro, slot della
+# tecnica, secondi passati, secondi che dura in tutto, secondi fra due aghi,
+# aghi già fatti partire (o saltati), distanza dell'ultimo nemico preso,
+# uccisioni contate da Occhio del ciclone].
+var _storms: Array = []
 # Potenziamenti a tempo delle tecniche STAT_BOOST. Ogni voce: [mostro, slot
 # della tecnica, statistica, moltiplicatore, secondi di gioco rimasti].
 var _boosts: Array = []
@@ -300,7 +315,9 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	if _has_effect(old, PassiveData.Effect.HIGH_VOLTAGE) and not _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
 		_battery[monster] = 0
 		battery_changed.emit(monster, 0, data.battery_sparks)
-	_refresh_monster(monster)
+	# Tutti, non solo lui: Vento in poppa cambia anche gli altri della sua zona.
+	for m: int in monsters.size():
+		_refresh_monster(m)
 	passives_changed.emit(_passives)
 
 
@@ -376,6 +393,8 @@ func _setup() -> void:
 	_burrow_dash.fill(0)
 	_surface_left.resize(count)
 	_surface_left.fill(0.0)
+	_formation.resize(count)
+	_formation.fill(0)
 	_dirt_anchor.resize(count)
 	_dirt_anchor.fill(Vector2(INF, INF))
 	for i: int in count:
@@ -445,7 +464,16 @@ func _process(delta: float) -> void:
 						_surface_left[i] = data.surface_seconds
 						if _surface_left[i] > 0.0:
 							_held[i] = 1
+					elif _formation[i] == 1:
+						# In formazione: arrivato sul nemico, parte subito la
+						# Raffica; resta lì finché finisce, poi torna al suo posto.
+						_formation[i] = 0
+						_attack_timer[i] = 0.0
+						_surface_left[i] = data.base_attack_hits * _hit_gap(i, data)
+						if _surface_left[i] > 0.0:
+							_held[i] = 1
 			elif _surface_left[i] > 0.0:
+				# Fermo ancora un momento (Trivella, In formazione).
 				_surface_left[i] -= sim_delta
 				if _surface_left[i] <= 0.0:
 					_surface_left[i] = 0.0
@@ -482,6 +510,7 @@ func _process(delta: float) -> void:
 		_animate(i, data, world.distance_to(_world_positions[i]), sim_delta)
 		_world_positions[i] = world
 		_update_base_attack(i, data, world, sim_delta)
+	_update_storms(sim_delta)
 	_update_dirt(sim_delta)
 	monster_positions_changed.emit(_world_positions)
 
@@ -603,6 +632,26 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 			changed = true
 	if changed:
 		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Da collegare al segnale enemies_defeated_by dell'orda. Occhio del ciclone:
+## ogni nemico ucciso da un ago della Tempesta di aghi di un mostro che ha la
+## passiva la allunga (contano i colpi, non le reazioni né il danno nel tempo).
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+	if _storms.is_empty():
+		return
+	for k: int in sources.size():
+		var technique: TechniqueData = techniques[k]
+		if technique == null or technique.effect != TechniqueData.Effect.NEEDLE_STORM or causes[k] != Horde.KILL_HIT:
+			continue
+		for storm: Array in _storms:
+			if storm[0] != sources[k] or _techniques[storm[1]] != technique:
+				continue
+			var eye: PassiveData = _passive_with(storm[0], PassiveData.Effect.CYCLONE_EYE)
+			if eye != null and (eye.count <= 0 or storm[7] < eye.count):
+				storm[7] += 1
+				storm[3] += eye.seconds
+				needle_storm_changed.emit(storm[0], storm[3] - storm[2])
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -904,8 +953,8 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
 	_update_spiked_shell(i, data, origin, sim_delta)
 	_update_budding(i, data, origin, sim_delta)
-	# Fare materno: la passiva torna pronta col tempo di gioco.
-	if _passive_timer[i] > 0.0 and _passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null:
+	# Fare materno e In formazione: la passiva torna pronta col tempo di gioco.
+	if _passive_timer[i] > 0.0 and (_passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null or _passive_with(i, PassiveData.Effect.FORMATION) != null):
 		_passive_timer[i] -= sim_delta
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		_update_trail(i, data, origin)
@@ -1306,6 +1355,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 					b = first
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
+		TechniqueData.Effect.NEEDLE_STORM:
+			_start_storm(monster, slot, technique)
 	# Voltaggio elevato: con la batteria piena la tecnica la svuota, fa più
 	# danno e si ricarica più lentamente.
 	var cooldown_scale: float = 1.0
@@ -1323,6 +1374,12 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_momentum[monster] = 1
 	if anim_config != null:
 		_pop_left[monster] = anim_config.attack_pop_seconds
+	# In formazione: uno scatto di una tecnica fa scattare chi ha la passiva,
+	# sul nemico più vicino al punto d'arrivo (nessuna tecnica ha un nemico
+	# preciso: scatti, balzo e Trivella vanno a un punto).
+	if _moves_monster(technique):
+		var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
+		_start_formation(monster, arrival)
 	technique_launched.emit(slot, technique, origin, a, b)
 
 
@@ -1345,9 +1402,99 @@ func _start_dash(monster: int, target: Vector2, speed: float) -> void:
 	_held[monster] = 1
 	_dashing[monster] = 1
 	_burrow_dash[monster] = 0
+	_formation[monster] = 0
 	_surface_left[monster] = 0.0
 	_dash_target[monster] = target
 	_dash_speed[monster] = speed
+
+
+# In formazione: l'alleato ally ha fatto uno scatto che arriva in arrival. Chi
+# ha la passiva (libero, non raccolto per l'All-Out, passiva pronta) scatta
+# sul nemico più vicino a quel punto, se ce n'è uno entro il raggio della
+# passiva; all'arrivo la Raffica (vedi _process).
+func _start_formation(ally: int, arrival: Vector2) -> void:
+	if horde == null or _run_over or _gather_left > 0.0:
+		return
+	for j: int in monsters.size():
+		var formation: PassiveData = _passive_with(j, PassiveData.Effect.FORMATION)
+		if j == ally or formation == null or _passive_timer[j] > 0.0 or _held[j] == 1:
+			continue
+		var target: Vector2 = horde.nearest_enemy_position(arrival, formation.radius)
+		if not target.is_finite():
+			continue
+		_passive_timer[j] = formation.interval
+		_hold_position[j] = _world_positions[j]
+		_start_dash(j, target, formation.speed * _stat_multiplier(j, MonsterData.Stat.MOVE_SPEED))
+		_formation[j] = 1
+
+
+# Tempesta di aghi: per duration secondi di gioco il mostro spara hits aghi,
+# il primo subito. Rilanciata mentre dura, riparte da capo.
+func _start_storm(monster: int, slot: int, technique: TechniqueData) -> void:
+	for storm: Array in _storms:
+		if storm[1] == slot:
+			_storms.erase(storm)
+			break
+	var interval: float = technique.duration / maxi(technique.hits, 1)
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, 0.0, 0])
+	needle_storm_changed.emit(monster, technique.duration)
+
+
+# Le tempeste scorrono col tempo di gioco. A ogni intervallo un ago, dal punto
+# in cui è il mostro adesso, al nemico più vicino oltre quello dell'ago prima
+# (entro la gittata della tecnica); finito il giro riparte dal più vicino.
+# Senza nemici a tiro quell'ago salta. Solo il primo ago fa reagire.
+func _update_storms(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _storms.size():
+		var storm: Array = _storms[k]
+		var monster: int = storm[0]
+		var technique: TechniqueData = _techniques[storm[1]]
+		storm[2] += sim_delta
+		while storm[5] * storm[4] <= storm[2] and storm[5] * storm[4] < storm[3] - STORM_EPSILON:
+			_fire_needle(monster, technique, storm)
+			storm[5] += 1
+		if storm[2] >= storm[3]:
+			_storms.remove_at(k)
+			needle_storm_changed.emit(monster, 0.0)
+		else:
+			k += 1
+
+
+# Un ago della Tempesta: un colpo che vola, della tecnica, dal mostro i.
+func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
+	if horde == null:
+		return
+	var origin: Vector2 = _world_positions[i]
+	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range, storm[6])
+	if not target.is_finite():
+		target = horde.nearest_enemy_position(origin, technique.attack_range)
+	if not target.is_finite():
+		return
+	storm[6] = origin.distance_to(target) + NEAREST_STEP
+	var damage: float = technique.damage
+	# Mira lontana: come per gli aghi della Raffica, il danno si calcola alla partenza.
+	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
+	if far != null and technique.attack_range > 0.0:
+		damage *= 1.0 + far.bonus * minf(origin.distance_to(target) / technique.attack_range, 1.0)
+	var attack: AttackInfo = AttackInfo.new(damage, technique.type, true)
+	attack.source = i
+	attack.technique = technique
+	attack.leaves_mark = technique.leaves_mark
+	attack.can_react = technique.leaves_mark and storm[5] == 0
+	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
+	if prey != null:
+		attack.prey_bonus = prey.bonus
+		attack.prey_count = prey.count
+	# Vento che resta (come Padrona dell'acqua): il segno dura di più.
+	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
+	if mistress != null:
+		attack.mark_seconds_multiplier = mistress.multiplier
+	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la Portata).
+	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
+	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, technique.attack_range), 0, 0.0)
+	if anim_config != null:
+		_pop_left[i] = anim_config.attack_pop_seconds
 
 
 # Potenziamento a tempo: la statistica della tecnica vale di più per duration
@@ -1425,7 +1572,8 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 #   dopo livello (al livello 11 con +6%: x1,60), non si moltiplicano;
 # - le carte statistica del level-up: la loro crescita si SOMMA a quella per
 #   livello (livello 5 con +6% e una carta +10%: x1,34);
-# - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
+# - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali);
+# - Vento in poppa (colibrì), sulla Velocità di movimento della sua zona.
 # - il salto dell'evoluzione: ogni stadio oltre il primo aggiunge
 #   evolution_jump, che si SOMMA alla crescita di livelli e carte (livello 5
 #   con +6%, stadio 2 con +20%: x1,44).
@@ -1446,6 +1594,19 @@ func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	multiplier *= 1.0 + growth_sum
 	if not _boosts.is_empty():
 		multiplier *= _boost_multiplier(monster, stat)
+	if stat == MonsterData.Stat.MOVE_SPEED:
+		multiplier *= _tailwind(monster)
+	return multiplier
+
+
+# Vento in poppa: quanto più veloce si muove il mostro monster perché un
+# mostro della sua stessa zona (lui compreso) ha la passiva (1 = niente).
+func _tailwind(monster: int) -> float:
+	var multiplier: float = 1.0
+	for j: int in mini(_passives.size(), monsters.size()):
+		var wind: PassiveData = _passive_with(j, PassiveData.Effect.TAILWIND)
+		if wind != null and monsters[j].zone == monsters[monster].zone:
+			multiplier *= 1.0 + wind.bonus
 	return multiplier
 
 
