@@ -60,7 +60,7 @@ Cercato il 2026-12-01. **Attenzione:** le pagine della documentazione di Midjour
 4. **Se uno stadio cambia troppo poco** rispetto al precedente (successo allo stadio 3 della talpa): i riferimenti pesano più del prompt. Si rigenera senza immagini di riferimento, solo con `--sref`, e col prompt che comincia da quello che cambia. Più il cambio è grande, meno riferimenti.
 5. Mandami i 3 PNG scelti: li passo dallo script e ti preparo l'anteprima a 64 px, con i 3 stadi affiancati, per vedere se si leggono come la stessa creatura.
 
-**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); i ritocchi di colore li fa lo script (vedi "Ritocchi fatti dallo script", in fondo), restano quelli di forma.
+**Una linea alla volta** (deciso da Davide il 2026-12-01). Si parte dal **lemure** (sezione 6): animale nuovo, dice se una creatura mai provata regge i 3 stadi. Seconda: la **talpa** (sezione 3), fatta. Terza: la **medusa** (sezione 2), fatta. Quarta: la **lumaca** (sezione 4), fatta. Quinta: la **tartaruga alligatore cyborg** (sezione 7), al posto dell'istrice scartato, fatta. Sesta: il **colibrì** (sezione 5), fatta. Settima: il **furetto** (sezione 1), fatta. Ottava e ultima: il **tasso** (sezione 8), fatta. **Tutte e 8 le linee sono fatte** (2026-12-02); restano i ritocchi (i colori si valutano più avanti, vedi "Sfondo tolto dallo script; colori annullati", in fondo).
 
 `[LINK_STILE]` = link Midjourney del **furetto evoluto** (il riferimento di stile scelto). Non è ancora annotato nel progetto: quando me lo mandi lo scrivo qui e in `AMBIENTAZIONE.md`.
 
@@ -987,7 +987,7 @@ adult air nature lion monster, large majestic lion with a leafy green body, a hu
 
 **Regola per tutte le linee:** niente parti grandi bianche o grigio chiaro senza contorno scuro, perché lo sfondo dei prompt è grigio chiaro.
 
-Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco). Fatto dallo script (2026-12-02).
+Da ritoccare: **stadio 2, il bordo rosso della criniera** (il rosso è del Fuoco). Fatto dallo script e annullato il 2026-12-02: i colori si valutano più avanti.
 
 ```text
 Change only the red outline around the white mane: make it dark green or dark grey. Do not change anything else.
@@ -1121,29 +1121,26 @@ Da sapere e da ritoccare:
 
 ---
 
-## Ritocchi fatti dallo script (2026-12-02)
+## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
-Davide ha chiesto di farli senza passare da ChatGPT. **I colori si possono cambiare con lo script, le forme no.** Le immagini di `art/concept/` restano quelle di Midjourney: le correzioni sono scritte in `tools/sprite_retouch.json` e `tools/sprite_pipeline.py` le applica ogni volta che rifà gli sprite. Per toglierne una basta cancellarla da quel file e rifare gli sprite. Il ritaglio si decide sempre sull'immagine originale, così un colore schiarito non viene scambiato per sfondo.
+Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
 
-**Fatti** (29 sprite):
+**Correzioni del ritaglio:**
 
-| Linea | Correzione |
-|---|---|
-| Leone | stadio 3: ritaglio "a colore", la criniera chiara resta; stadio 2: bordo rosso della criniera verde scuro |
-| Talpa-geode | stadio 1: zampe e naso rosa spento; stadio 3: corpo da blu a ocra e marrone, crepe rosse e arancioni marrone scuro |
-| Medusa-ciclope | stadio 2: bordi rosa azzurro chiaro (il ritocco delle ombre degli stadi 1 e 3 non serve più) |
-| Lumaca-felce | stadi 2 e 3: occhi crema con pupilla marrone, come lo stadio 1 |
-| Colibrì-vortice | stadio 3: ombre lilla del corpo e del vento azzurrine |
-| Lemure | stadio 2: pelo grigio scuro schiarito |
-| Tartaruga cyborg | stadi 1, 2, 3: schiariti (il contorno resta nero); stadio 3: bocca grigio scuro, artigli grigio chiaro |
-| Furetto mascherato | stadio 2: ombre lilla del pelo beige; stadio 3: ombre grigio-azzurre beige |
-| Tasso degli occhi | stadi 2 e 3: strisce e occhi rosa acceso; stadi 1 e 3: pelo nero schiarito a grigio scuro |
-| Falena | stadi 1 e 2: corpo schiarito; stadio 3: bianco lilla degli occhi sulle ali crema |
-| Sfinge | stadio 1: zampe e ombre blu ocra; stadi 2 e 3: copricapo arancio color sabbia |
-| Barracuda-railgun | stadio 2: anelli rame giallo acceso |
-| Coniglio | stadio 3: occhi, sorriso, artigli e pungiglione rosa acceso |
-| Lombrico-folgorite | stadio 2: pozza azzurra tolta; stadio 3: vetro arancio e rosso color sabbia e giallo |
-| Squalo martello-incudine | stadio 1: piastre malva grigio acciaio; stadio 3: occhi rossi azzurri |
+| Sprite | Problema | Correzione |
+|---|---|---|
+| Tasso 2, leone 1, coniglio 3, lumaca-felce 3, sfinge 3, barracuda 3, talpa evoluta, talpa corrotta | zone di sfondo chiuse dentro la creatura (fra una zampa e la pancia, fra due fulmini) restavano nello sprite | per tutti gli sprite: i buchi chiusi del colore dello sfondo, anche piccoli, si tolgono insieme alla loro sfumatura chiara |
+| Lemure 2 | la cresta di pelo chiaro, senza contorno, era tolta come sfondo | per questa immagine lo script riprende le parti chiare senza contorno che non stanno all'altezza dei piedi (lì c'è l'ombra) |
+| Squalo 2 | i getti d'acqua chiari erano tolti come sfondo | come il lemure 2 |
+| Scarabeo 3, coniglio 3, sfinge 2, sfinge 3 | spazi bianchi di sfondo rimasti, segnati da Davide (fra antenna e ala, sulla gamba, fra le zampe) | tolti con l'eccezione "clear" (zone chiare da togliere, con un riquadro dove serve) |
+| Sfinge 3 | gli sbuffi di sabbia, segnati da Davide, erano tolti, poi ripresi ma ruvidi | morbidi come nell'originale (Davide): fuori dal corpo ogni pixel è trasparente quanto somiglia allo sfondo (eccezione "soft"), solo vicino al corpo |
+| Sfinge 3 | uno spazio bianco-lilla fra due piume dell'ala, più due puntini di sfondo nell'ala | tolti con l'eccezione "clear" (Davide: "sì, toglilo") |
+| Leone 3 | la criniera, quasi del colore dello sfondo, era tolta | ritaglio "a colore" (già dal 2026-12-02) |
+| Lombrico 2 | la pozza azzurra sotto il corpo restava | la pozza si cancella prima del ritaglio (è terreno, non creatura) |
+
+**Bordi (2026-12-02, dopo un'osservazione di Davide: "non sembrano scontornate bene"):** lo script decideva cos'è sfondo sull'immagine ridotta a 512 px e riportava la scelta sull'originale (circa 2000 px), così il bordo veniva a scalini e restavano puntini e filini chiari. Ora la fascia del bordo si rifinisce sull'originale: ogni pixel è trasparente, pieno o a metà secondo quanto somiglia allo sfondo, e il colore dei pixel a metà si ripulisce dallo sfondo, così non resta l'alone chiaro. Le tasche di sfondo chiuse dal contorno scuro (fra le foglie della felce, fra le gambe del coniglio, fra le piume della sfinge) diventano trasparenti; le parti chiare del corpo (piume, criniera, occhi, riflessi) restano, perché confinano col resto del corpo e non solo col contorno.
+
+**Limiti:** la ripresa delle parti chiare non è accesa per tutti perché su altre immagini riprenderebbe pezzi d'ombra e polvere; si accende immagine per immagine. I pezzi staccati piccoli (scintille, gocce, semi) spariscono ancora.
 
 **Da fare ancora, perché cambiano la forma** (rigenerare con Midjourney o ritoccare con ChatGPT, con le richieste scritte nelle sezioni delle linee):
 
@@ -1163,8 +1160,9 @@ Davide ha chiesto di farli senza passare da ChatGPT. **I colori si possono cambi
 - [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
 - [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo): ancora fuori dal prototipo.
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
-- [x] I ritocchi di colore e lo stadio 3 del leone: **fatti dallo script** (2026-12-02), vedi "Ritocchi fatti dallo script".
-- [ ] I ritocchi di forma (elenco in "Ritocchi fatti dallo script"): da rigenerare o da fare con ChatGPT o un altro programma; quasi tutti facoltativi.
+- [x] Lo sfondo negli sprite (buchi rimasti, parti del corpo tolte, stadio 3 del leone): **sistemato dallo script** (2026-12-02).
+- [ ] I ritocchi di colore: fatti e poi annullati da Davide il 2026-12-02, **da valutare in un altro momento**.
+- [ ] I ritocchi di forma (elenco in "Sfondo tolto dallo script; colori annullati"): da rigenerare o da fare con ChatGPT o un altro programma; quasi tutti facoltativi.
 - [x] Le 8 linee diventano il nuovo roster al posto dei 6 nomi del folklore? Sì, deciso da Davide il 2026-12-02 (`DESIGN.md`, "Il roster"); le schede di gioco sono in `MOSTRI.md`.
 - [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra (e in `DESIGN.md`) finché Davide non decide.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
