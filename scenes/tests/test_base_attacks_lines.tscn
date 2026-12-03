@@ -119,7 +119,6 @@ horde = NodePath("../Horde")
 [connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="died" from="Tamer" to="DebugOverlay" method="on_tamer_died"]
-[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="damaged" from="Tamer" to="HitEffects" method="on_tamer_damaged"]
 [connection signal="layout_changed" from="CombatZones" to="Squad" method="on_layout_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]

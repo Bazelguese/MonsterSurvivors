@@ -6,7 +6,8 @@ extends CanvasLayer
 ## della sua esperienza (se nella scena ci sono i Livelli dei mostri); quando
 ## sale di livello la scritta diventa "Liv. N!" per un attimo.
 ## Se in squadra c'è un mostro con la batteria (lemure), nella sua prima
-## casella c'è anche la batteria. Gira a tempo reale.
+## casella c'è anche la batteria. Sotto il livello, piccolo, il nome della sua
+## passiva attiva. Gira a tempo reale.
 
 ## Larghezza minima di una casella delle tecniche; i nomi lunghi vanno a capo.
 const SLOT_WIDTH: float = 180.0
@@ -38,6 +39,7 @@ var _levels: Dictionary = {}
 var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
 var _level_labels: Dictionary = {}  # mostro -> Label
 var _level_up_left: Dictionary = {}  # mostro -> secondi reali di "Liv. N!" che restano
+var _passive_names: PackedStringArray = PackedStringArray()  # passiva attiva di ogni mostro ("" = nessuna)
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
@@ -207,6 +209,17 @@ func on_monster_names_changed(names: PackedStringArray) -> void:
 		_refresh()
 
 
+## Da collegare al segnale passives_changed della squadra: il nome della
+## passiva attiva di ogni mostro, nella sua prima casella.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passive_names.clear()
+	for passive: PassiveData in passives:
+		_passive_names.append(passive.display_name if passive != null else "")
+	if is_node_ready():
+		_build_slots()
+		_refresh()
+
+
 ## Da collegare al segnale battery_changed della squadra.
 func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	var known: bool = _battery.has(monster)
@@ -306,6 +319,7 @@ func _build_slots() -> void:
 	_battery_labels.clear()
 	_level_bars.clear()
 	_level_labels.clear()
+	var passive_shown: Dictionary = {}
 	for k: int in _techniques.size():
 		var technique: TechniqueData = _techniques[k]
 		var style: StyleBoxFlat = StyleBoxFlat.new()
@@ -332,6 +346,12 @@ func _build_slots() -> void:
 		var monster: int = _owner_slots[k] if k < _owner_slots.size() else -1
 		if _levels.has(monster) and not _level_bars.has(monster):
 			_add_level(box, monster, _owners[k].primary_type.color)
+		if monster >= 0 and monster < _passive_names.size() and _passive_names[monster] != "" and not passive_shown.has(monster):
+			passive_shown[monster] = true
+			var passive: Label = _make_label(_passive_names[monster], 14, Color(0.85, 0.8, 1.0, 0.9))
+			passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			passive.custom_minimum_size = Vector2(SLOT_WIDTH - 20.0, 0.0)
+			box.add_child(passive)
 		if _battery.has(monster) and not _battery_bars.has(monster):
 			_add_battery(box, monster, _owners[k].primary_type.color)
 		_slots.add_child(panel)

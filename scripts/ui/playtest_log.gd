@@ -41,6 +41,10 @@ var _direct: int = 0
 var _defeated: int = 0
 
 var _squad_names: PackedStringArray = PackedStringArray()
+# Le passive: quella scelta per ogni mostro a inizio run, e i cambi durante la
+# run (evoluzione), già in parole.
+var _passives: PackedStringArray = PackedStringArray()
+var _passive_changes: PackedStringArray = PackedStringArray()
 var _all_outs: int = 0
 var _level: int = 0
 var _rerolls: int = 0
@@ -160,6 +164,21 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_squad_elements = ", ".join(elements)
 
 
+## Da collegare al segnale passives_changed della squadra: la prima volta sono
+## le passive scelte; dopo, ogni passiva cambiata finisce fra i cambi.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	var names: PackedStringArray = PackedStringArray()
+	for passive: PassiveData in passives:
+		names.append(passive.display_name if passive != null else "nessuna")
+	if _passives.is_empty():
+		_passives = names
+		return
+	for k: int in mini(names.size(), _passives.size()):
+		if names[k] != _passives[k]:
+			_passive_changes.append("%s a %s: %s" % [_monster_name(k), _clock(_real_seconds), names[k]])
+	_passives = names
+
+
 ## Da collegare al segnale charge_changed del sistema All-Out: conta quante
 ## volte la carica è arrivata in cima.
 func on_all_out_charge_changed(charge: float, maximum: float, _next_multiplier: float) -> void:
@@ -210,6 +229,13 @@ func _build_report(survived: bool, elapsed: float) -> String:
 	if not _squad_names.is_empty():
 		lines.append("Squadra scelta: %s  [%s]" % [", ".join(_squad_names), _squad_elements])
 		lines.append("Squadra finale: la stessa (il patto di reclutamento è della fase 3)")
+	if not _passives.is_empty():
+		var chosen: PackedStringArray = PackedStringArray()
+		for k: int in _passives.size():
+			chosen.append("%s (%s)" % [_passives[k], _monster_name(k)])
+		lines.append("Passive: %s" % ", ".join(chosen))
+		if not _passive_changes.is_empty():
+			lines.append("Passive cambiate: %s" % ", ".join(_passive_changes))
 	if _class_name != "":
 		lines.append("Classe: %s" % _class_name)
 	lines.append("Durata reale: %s" % _clock(_real_seconds))
@@ -294,6 +320,11 @@ func _gate_pair(wins: Array) -> Array:
 func _clock(seconds: float) -> String:
 	var whole: int = int(seconds)
 	return "%d:%02d" % [whole / 60, whole % 60]
+
+
+# Il nome del mostro k della squadra (stadio 1), o il suo numero se non si sa.
+func _monster_name(k: int) -> String:
+	return _squad_names[k] if k < _squad_names.size() else "mostro %d" % (k + 1)
 
 
 # Aggiunge il riepilogo in fondo al file del registro, così le run si accumulano.

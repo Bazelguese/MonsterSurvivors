@@ -98,7 +98,7 @@ func _ready() -> void:
 	horde.enemies_defeated.connect(_on_enemies_defeated)
 	horde.enemies_hit.connect(_on_enemies_hit)
 	horde.burns_ended.connect(_on_burns_ended)
-	horde.enemies_knocked_down.connect(func(count: int, _multiplier: float) -> void: _knockdowns += count)
+	horde.enemies_knocked_down.connect(func(count: int) -> void: _knockdowns += count)
 	horde.tamer_hit.connect(_on_tamer_hit)
 	horde.threat_updated.connect(_on_threat_updated)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))

@@ -15,11 +15,17 @@
 script = ExtResource("3")
 display_name = "Veleno urticante"
 description = "I nemici paralizzati prendono più danno da tutta la squadra."
+effect = 3
+bonus = 0.3
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Occhio vigile"
 description = "Più nemici ci sono vicino al domatore, più spesso pulsa."
+effect = 4
+bonus = 0.06
+count = 10
+radius = 4.0
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

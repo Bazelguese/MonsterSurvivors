@@ -89,17 +89,17 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
-## Da collegare al segnale focus_granted della squadra: Focus regalato (o
-## ripreso, se negativo) da un tratto firma.
+## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
+## del sistema All-Out: Focus regalato (o ripreso, se negativo).
 func on_focus_granted(amount: float) -> void:
 	focus = clampf(focus + amount, 0.0, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
-## terra ricarica il Focus (di più se il colpo ha un moltiplicatore).
-func on_enemies_knocked_down(count: int, focus_multiplier: float) -> void:
-	focus = minf(focus + config.focus_per_knockdown * count * focus_multiplier, config.focus_max)
+## terra ricarica il Focus.
+func on_enemies_knocked_down(count: int) -> void:
+	focus = minf(focus + config.focus_per_knockdown * count, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 

@@ -16,11 +16,19 @@
 script = ExtResource("3")
 display_name = "Spuntoni a grappolo"
 description = "Ogni quattro Spuntoni, uno spunta sotto tre nemici."
+effect = 5
+every = 4
+count = 3
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Terreno franoso"
 description = "Dove colpisce lo Spuntone resta terra smossa che rallenta."
+effect = 6
+seconds = 3.0
+interval = 0.25
+slow_fraction = 0.4
+slow_seconds = 0.5
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

@@ -47,7 +47,7 @@ signal technique_queue_changed(slots: PackedInt32Array)
 signal technique_queued
 ## Una tecnica è stata tolta dalla coda prima di partire: il costo torna indietro.
 signal technique_unqueued
-## Focus regalato (o ripreso, se negativo) da un tratto firma.
+## Focus regalato dalla batteria piena (lemure).
 signal focus_granted(amount: float)
 ## Il danno dell'attacco base di ogni mostro (uno per slot), già moltiplicato
 ## per la Potenza: serve all'All-Out. Parte con la squadra e di nuovo ogni volta
@@ -57,6 +57,17 @@ signal base_damages_changed(damages: PackedFloat32Array)
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## from_queue = true se arriva dalla coda del Focus, false se lanciata con un tasto.
 signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, from_queue: bool)
+## La passiva attiva di ogni mostro (una per slot; vuota = nessuna). Parte con
+## la squadra e di nuovo ogni volta che una cambia (set_passive).
+signal passives_changed(passives: Array[PassiveData])
+## Un'area resta a terra per seconds secondi di gioco e colpisce chi ci sta
+## sopra con attack ogni tick_seconds (Terreno franoso: terra smossa che
+## rallenta). CIRCLE: a = b = centro, size = raggio.
+signal ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, tick_seconds: float, seconds: float)
+## La tecnica slot sta per partire potenziata: il suo danno vale
+## damage_multiplier volte tanto (Voltaggio elevato). Arriva appena prima di
+## technique_launched.
+signal technique_empowered(slot: int, damage_multiplier: float)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali) è cambiato: la statistica
 ## stat del mostro monster ora vale multiplier volte tanto (1 = finito).
 signal boost_changed(monster: int, stat: MonsterData.Stat, multiplier: float)
@@ -81,6 +92,9 @@ const FACING_MIN_STEP: float = 0.002
 ## (raccolta dell'All-Out, cambio di posto), la scia riparte da dove è senza
 ## disegnare il salto.
 const TRAIL_MAX_JUMP_STEPS: float = 4.0
+## Per trovare i nemici più vicini uno dopo l'altro (Spuntoni a grappolo,
+## Occhio vigile) si salta chi è più vicino dell'ultimo trovato più tanto (unità).
+const NEAREST_STEP: float = 0.001
 ## Scritta "Liv. N!" quando un mostro sale di livello: quanti secondi reali
 ## resta, di quanto sale sopra lo sprite (unità), grandezza e colore.
 const LEVEL_LABEL_SECONDS: float = 1.3
@@ -125,7 +139,12 @@ var _spiral_t: PackedFloat32Array = PackedFloat32Array()  # SPIRAL: 0 = bordo de
 var _spiral_outward: PackedByteArray = PackedByteArray()  # SPIRAL: 1 = si sta allargando
 var _hop_left: PackedFloat32Array = PackedFloat32Array()  # HOP_BESIDE: secondi che restano del balzo
 var _stage: PackedInt32Array = PackedInt32Array()  # stadio in cui è il mostro (0 = il primo)
-var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
+# Passive: quella attiva di ogni mostro (vuota = nessuna), quelle scelte prima
+# che la squadra sia pronta, e i loro contatori.
+var _passives: Array[PassiveData] = []
+var _chosen_passives: Array[PassiveData] = []
+var _passive_timer: PackedFloat32Array = PackedFloat32Array()  # Guscio a punte: secondi al prossimo colpo
+var _spike_count: PackedInt32Array = PackedInt32Array()  # Spuntoni a grappolo: Spuntoni lanciati
 var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi che restano dell'attacco in corso
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
@@ -158,7 +177,6 @@ var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioc
 var _queue_slots: PackedInt32Array = PackedInt32Array()
 var _queue_a: PackedVector2Array = PackedVector2Array()
 var _queue_b: PackedVector2Array = PackedVector2Array()
-var _queue_bonus: PackedFloat32Array = PackedFloat32Array()  # Focus regalato quando è entrata
 var _focus_active: bool = false
 var _run_over: bool = false
 var _launch_timer: float = 0.0
@@ -200,6 +218,34 @@ func _ready() -> void:
 		_setup()
 
 
+## Da collegare al segnale passives_chosen della schermata di scelta, che
+## arriva prima di squad_chosen: la passiva scelta per ogni mostro, nello
+## stesso ordine della squadra.
+func on_passives_chosen(passives: Array[PassiveData]) -> void:
+	if _is_set_up:
+		return
+	_chosen_passives = passives
+
+
+## Cambia la passiva attiva del mostro monster a run in corso (null = nessuna).
+## Ne ha una sola: quella nuova prende il posto della vecchia. La userà
+## l'evoluzione (passo 25), quando si sceglie fra le passive del nuovo stadio.
+func set_passive(monster: int, passive: PassiveData) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	var old: PassiveData = _passives[monster]
+	_passives[monster] = passive
+	_passive_timer[monster] = 0.0
+	_spike_count[monster] = 0
+	# Voltaggio elevato tolto con la batteria piena: si svuota.
+	var data: MonsterData = monsters[monster]
+	if _has_effect(old, PassiveData.Effect.HIGH_VOLTAGE) and not _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
+		_battery[monster] = 0
+		battery_changed.emit(monster, 0, data.battery_sparks)
+	_refresh_monster(monster)
+	passives_changed.emit(_passives)
+
+
 ## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
 ## diventa quella scelta dal giocatore.
 func on_squad_chosen(chosen: Array[MonsterData]) -> void:
@@ -227,7 +273,13 @@ func _setup() -> void:
 	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
 	_stage.resize(count)
 	_stage.fill(0)
-	_counter_timer.resize(count)
+	_passives.resize(count)
+	for i: int in count:
+		_passives[i] = _chosen_passives[i] if i < _chosen_passives.size() else null
+	_passive_timer.resize(count)
+	_passive_timer.fill(0.0)
+	_spike_count.resize(count)
+	_spike_count.fill(0)
 	_hits_left.resize(count)
 	_hits_left.fill(0)
 	_hit_timer.resize(count)
@@ -276,6 +328,7 @@ func _setup() -> void:
 	_is_set_up = true
 	_needs_placement = true
 	techniques_ready.emit(_techniques, owners, _technique_owner)
+	passives_changed.emit(_passives)
 	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
@@ -366,20 +419,12 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
 		return
-	# Tratto firma dell'Ondina: ogni tecnica messa in coda dopo una delle sue
-	# ricarica un po' di Focus (una volta sola, anche se in coda ce ne sono due).
-	var bonus: float = 0.0
-	for queued: int in _queue_slots:
-		bonus = maxf(bonus, monsters[_technique_owner[queued]].focus_per_later_technique)
 	_queue_slots.append(slot)
 	_queue_a.append(a)
 	_queue_b.append(b)
-	_queue_bonus.append(bonus)
 	_held[monster] = 1
 	_hold_position[monster] = _world_positions[monster]
 	technique_queued.emit()
-	if bonus > 0.0:
-		focus_granted.emit(bonus)
 	technique_queue_changed.emit(_queue_slots)
 
 
@@ -392,24 +437,6 @@ func on_technique_cast_requested(slot: int, a: Vector2, b: Vector2) -> void:
 		return
 	_hold_position[monster] = _world_positions[monster]
 	_launch(slot, a, b, false)
-
-
-## Da collegare al segnale damaged del domatore. Tratto firma del Golem: chi
-## ha un contrattacco risponde con un'onda d'urto attorno a sé, se è pronto.
-func on_tamer_damaged(_amount: int) -> void:
-	if not _is_set_up or _run_over:
-		return
-	for i: int in monsters.size():
-		var data: MonsterData = monsters[i]
-		if data.counter_cooldown <= 0.0 or _counter_timer[i] > 0.0 or _gather_left > 0.0:
-			continue
-		_counter_timer[i] = data.counter_cooldown
-		var origin: Vector2 = _world_positions[i]
-		var counter_damage: float = data.counter_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
-		var counter_radius: float = data.counter_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-		var counter: AttackInfo = AttackInfo.new(counter_damage, data.primary_type, false)
-		counter.source = i
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, counter_radius, counter)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -454,15 +481,10 @@ func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
 		return
 	var last: int = _queue_slots.size() - 1
-	var bonus: float = _queue_bonus[last]
 	_held[_technique_owner[_queue_slots[last]]] = 0
 	_queue_slots.remove_at(last)
 	_queue_a.remove_at(last)
 	_queue_b.remove_at(last)
-	_queue_bonus.remove_at(last)
-	# Prima si riprende il regalo, poi torna il costo: così a Focus pieno il conto torna.
-	if bonus > 0.0:
-		focus_granted.emit(-bonus)
 	technique_unqueued.emit()
 	technique_queue_changed.emit(_queue_slots)
 
@@ -735,7 +757,7 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # la Portata allunga la distanza a cui cerca e raggiunge il nemico, l'Area
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	_counter_timer[i] = maxf(_counter_timer[i] - sim_delta, 0.0)
+	_update_spiked_shell(i, data, origin, sim_delta)
 	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
 		_update_trail(i, data, origin)
 		return
@@ -774,7 +796,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
-				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, root_target, root_target, data.base_attack_radius * area, _base_attack(i, data))
+				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
 				fired = true
 		MonsterData.BaseAttack.HOMING:
 			if _strongest_enemy.is_finite():
@@ -783,7 +805,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.BOUNCING:
 			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if bounce_target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _base_damage(i), data.primary_type, false, shot_range, data.base_attack_bounces, attack_range)
+				var bounces: int = data.base_attack_bounces
+				var extra: PassiveData = _passive_with(i, PassiveData.Effect.EXTRA_BOUNCE)
+				if extra != null:
+					bounces += extra.count
+				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _shot_damage(i, origin, bounce_target, shot_range), data.primary_type, false, shot_range, bounces, attack_range)
 				fired = true
 		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
 			# Il primo colpo parte adesso, gli altri da _update_hit_series.
@@ -794,9 +820,9 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		_:
 			var target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if target.is_finite():
-				base_attack_fired.emit(origin, _direction_to(origin, target), _base_damage(i), data.primary_type, false, shot_range, 0, 0.0)
+				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_damage(i, origin, target, shot_range), data.primary_type, false, shot_range, 0, 0.0)
 				fired = true
-	_attack_timer[i] = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _crowd_speedup(i)) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 	if fired and data.battery_sparks > 0:
@@ -832,7 +858,7 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 		var shot_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 		if not shot_target.is_finite():
 			return false
-		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _base_damage(i), data.primary_type, false, shot_range, 0, 0.0)
+		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_damage(i, origin, shot_target, shot_range), data.primary_type, false, shot_range, 0, 0.0)
 		return true
 	var claw_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
@@ -865,21 +891,114 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
-	trail_dropped.emit(anchor, origin, width, _base_attack(i, data), sting, data.base_trail_seconds)
+	var attack: AttackInfo = _base_attack(i, data)
+	var seconds: float = data.base_trail_seconds
+	# Scia lunga: i rovi durano di più.
+	var long_trail: PassiveData = _passive_with(i, PassiveData.Effect.LONG_TRAIL)
+	if long_trail != null:
+		seconds *= long_trail.multiplier
+	# Spine velenose: chi è punto resta indebolito.
+	var thorns: PassiveData = _passive_with(i, PassiveData.Effect.WEAKENING_THORNS)
+	if thorns != null:
+		attack.vulnerable_bonus = thorns.bonus
+		attack.vulnerable_seconds = thorns.seconds
+	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
 	_trail_anchor[i] = origin
 
 
 # Batteria: ogni attacco base lanciato la carica di 1. Piena, regala il suo
-# Focus e si svuota.
+# Focus e si svuota. Con Voltaggio elevato resta piena (e non si carica più)
+# finché una tecnica del mostro non la svuota (vedi _launch).
 func _charge_battery(i: int, data: MonsterData) -> void:
+	var high_voltage: bool = _passive_with(i, PassiveData.Effect.HIGH_VOLTAGE) != null
+	if high_voltage and _battery[i] >= data.battery_sparks:
+		return
 	_battery[i] += 1
 	if _battery[i] >= data.battery_sparks:
 		battery_changed.emit(i, data.battery_sparks, data.battery_sparks)
 		battery_filled.emit(i)
 		if data.battery_focus != 0.0:
 			focus_granted.emit(data.battery_focus)
+		if high_voltage:
+			return
 		_battery[i] = 0
 	battery_changed.emit(i, _battery[i], data.battery_sparks)
+
+
+# Lo Spuntone (ROOT) sotto il nemico più vicino, target. Spuntoni a grappolo:
+# ogni tanti, spunta sotto più nemici. Terreno franoso: dove colpisce resta
+# terra smossa che rallenta.
+func _fire_spikes(i: int, data: MonsterData, origin: Vector2, target: Vector2, attack_range: float, radius: float) -> void:
+	var targets: PackedVector2Array = PackedVector2Array([target])
+	var cluster: PassiveData = _passive_with(i, PassiveData.Effect.CLUSTER_SPIKES)
+	if cluster != null and cluster.every > 0:
+		_spike_count[i] += 1
+		if _spike_count[i] >= cluster.every:
+			_spike_count[i] = 0
+			targets = _nearest_enemies(origin, attack_range, maxi(cluster.count, 1))
+	var ground: PassiveData = _passive_with(i, PassiveData.Effect.LOOSE_GROUND)
+	for point: Vector2 in targets:
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, point, point, radius, _base_attack(i, data))
+		if ground != null:
+			# Un colpo senza danno e senza segno: porta solo il rallentamento.
+			var slow: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
+			slow.leaves_mark = false
+			slow.slow_fraction = ground.slow_fraction
+			slow.slow_seconds = ground.slow_seconds
+			slow.source = i
+			ground_area_dropped.emit(TechniqueData.Shape.CIRCLE, point, point, radius, slow, ground.interval, ground.seconds)
+
+
+# Guscio a punte: ogni tanto i nemici che toccano il mostro prendono danno.
+# Se nessuno lo tocca riprova poco dopo.
+func _update_spiked_shell(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	var shell: PassiveData = _passive_with(i, PassiveData.Effect.SPIKED_SHELL)
+	if shell == null or horde == null or shell.interval <= 0.0:
+		return
+	_passive_timer[i] -= sim_delta
+	if _passive_timer[i] > 0.0:
+		return
+	if not horde.nearest_enemy_position(origin, shell.radius).is_finite():
+		_passive_timer[i] = RETRY_INTERVAL
+		return
+	_passive_timer[i] = shell.interval
+	var spikes: AttackInfo = AttackInfo.new(shell.damage * _stat_multiplier(i, MonsterData.Stat.POWER), data.primary_type, false)
+	spikes.source = i
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, shell.radius, spikes)
+
+
+# Il danno di un colpo che vola verso target. Mira lontana: più danno quanto
+# più il bersaglio è lontano, tutto il bonus a full_range.
+func _shot_damage(i: int, origin: Vector2, target: Vector2, full_range: float) -> float:
+	var damage: float = _base_damage(i)
+	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
+	if far != null and full_range > 0.0:
+		damage *= 1.0 + far.bonus * minf(origin.distance_to(target) / full_range, 1.0)
+	return damage
+
+
+# Occhio vigile: quanto più in fretta parte l'attacco base, secondo quanti
+# nemici sono vicino al domatore adesso (1 = come sempre).
+func _crowd_speedup(i: int) -> float:
+	var watch: PassiveData = _passive_with(i, PassiveData.Effect.CROWD_PULSE)
+	if watch == null or horde == null:
+		return 1.0
+	return 1.0 + watch.bonus * _nearest_enemies(_tamer_pos, watch.radius, watch.count).size()
+
+
+# Le posizioni dei nemici più vicini a point entro max_distance, dal più
+# vicino, al massimo count. Usa la funzione di domanda dell'orda saltando ogni
+# volta quelli già trovati.
+func _nearest_enemies(point: Vector2, max_distance: float, count: int) -> PackedVector2Array:
+	var found: PackedVector2Array = PackedVector2Array()
+	var skip: float = 0.0
+	while found.size() < count:
+		var enemy: Vector2 = horde.nearest_enemy_position(point, max_distance, skip)
+		if not enemy.is_finite():
+			break
+		found.append(enemy)
+		skip = point.distance_to(enemy) + NEAREST_STEP
+	return found
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
@@ -895,6 +1014,13 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	attack.bleed_damage_per_second = data.base_bleed_damage_per_second * power
 	attack.bleed_seconds = data.base_bleed_seconds
 	attack.terror_seconds = data.base_terror_seconds
+	# Fame: più danno ai corrotti. Brivido: più danno ai terrorizzati.
+	var hunger: PassiveData = _passive_with(i, PassiveData.Effect.HUNGER)
+	if hunger != null:
+		attack.corrupted_multiplier = 1.0 + hunger.bonus
+	var thrill: PassiveData = _passive_with(i, PassiveData.Effect.THRILL)
+	if thrill != null:
+		attack.terrified_multiplier = 1.0 + thrill.bonus
 	return attack
 
 
@@ -928,7 +1054,6 @@ func _update_queue(sim_delta: float) -> void:
 	_queue_slots.remove_at(0)
 	_queue_a.remove_at(0)
 	_queue_b.remove_at(0)
-	_queue_bonus.remove_at(0)
 	technique_queue_changed.emit(_queue_slots)
 	_launch(slot, a, b, true)
 
@@ -963,7 +1088,17 @@ func _launch(slot: int, a: Vector2, b: Vector2, from_queue: bool) -> void:
 					b = first
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
-	_start_cooldown(slot)
+	# Voltaggio elevato: con la batteria piena la tecnica la svuota, fa più
+	# danno e si ricarica più lentamente.
+	var cooldown_scale: float = 1.0
+	var voltage: PassiveData = _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE)
+	var sparks: int = monsters[monster].battery_sparks
+	if voltage != null and sparks > 0 and _battery[monster] >= sparks:
+		_battery[monster] = 0
+		battery_changed.emit(monster, 0, sparks)
+		cooldown_scale = 1.0 + voltage.cooldown_increase
+		technique_empowered.emit(slot, 1.0 + voltage.bonus)
+	_start_cooldown(slot, cooldown_scale)
 	if anim_config != null:
 		_pop_left[monster] = anim_config.attack_pop_seconds
 	technique_launched.emit(slot, technique, origin, a, b, from_queue)
@@ -1021,9 +1156,10 @@ func _boost_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	return multiplier
 
 
-# Fa partire la ricarica di una tecnica appena lanciata.
-func _start_cooldown(slot: int) -> void:
-	_cooldown_left[slot] = _techniques[slot].cooldown
+# Fa partire la ricarica di una tecnica appena lanciata (scale: quanto più
+# lunga del solito, per Voltaggio elevato).
+func _start_cooldown(slot: int, scale: float = 1.0) -> void:
+	_cooldown_left[slot] = _techniques[slot].cooldown * scale
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -1094,6 +1230,11 @@ func _refresh_technique(slot: int) -> void:
 	live.angle_degrees = _scaled_angle(base.angle_degrees, area)
 	live.dash_speed = base.dash_speed * _stat_multiplier(monster, MonsterData.Stat.MOVE_SPEED)
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
+	# Più tagliole: più trappole a terra insieme.
+	live.max_active = base.max_active
+	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
+	if traps != null and base.effect == TechniqueData.Effect.TRAP:
+		live.max_active += traps.count
 
 
 # Il danno dell'attacco base del mostro i, con la Potenza.
@@ -1320,6 +1461,18 @@ func _apply_sprite(i: int) -> void:
 	sprite.visible = true
 	body.visible = false
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
+
+
+# --- Passive -----------------------------------------------------------------
+
+# La passiva attiva del mostro i, se fa effect; altrimenti null.
+func _passive_with(i: int, effect: PassiveData.Effect) -> PassiveData:
+	var passive: PassiveData = _passives[i] if i < _passives.size() else null
+	return passive if _has_effect(passive, effect) else null
+
+
+static func _has_effect(passive: PassiveData, effect: PassiveData.Effect) -> bool:
+	return passive != null and passive.effect == effect
 
 
 # --- Stadio corrente ----------------------------------------------------------

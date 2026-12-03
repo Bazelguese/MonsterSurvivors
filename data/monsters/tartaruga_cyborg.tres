@@ -15,11 +15,17 @@
 script = ExtResource("3")
 display_name = "Più tagliole"
 description = "Può tenere 5 tagliole a terra invece di 3."
+effect = 13
+count = 2
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Guscio a punte"
 description = "I nemici che la toccano prendono danno."
+effect = 14
+damage = 4.0
+interval = 0.5
+radius = 0.9
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

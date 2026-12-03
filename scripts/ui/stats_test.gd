@@ -131,7 +131,7 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 			_record(_slot_with(MonsterData.BaseAttack.JET), attack.damage, a.distance_to(b), size)
 		_:
 			# Un cerchio: colpo a terra o radice, se la misura torna; se no è
-			# un contrattacco (tratto firma), che qui non si misura.
+			# un altro colpo (per esempio di una passiva), che qui non si misura.
 			for kind: MonsterData.BaseAttack in [MonsterData.BaseAttack.GROUND_SLAM, MonsterData.BaseAttack.ROOT]:
 				var slot: int = _slot_with(kind)
 				if slot != -1 and absf(size - _expected_size(slot)) < NUMBER_TOLERANCE:

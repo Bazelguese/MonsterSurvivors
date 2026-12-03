@@ -166,7 +166,6 @@ horde = NodePath("../Horde")
 [connection signal="all_out_hit" from="AllOutSystem" to="PlaytestLog" method="on_all_out_hit"]
 [connection signal="focus_granted" from="AllOutSystem" to="TimeSystem" method="on_focus_granted"]
 [connection signal="focus_changed" from="TimeSystem" to="CombatSystem" method="on_focus_changed"]
-[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]

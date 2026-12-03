@@ -15,11 +15,16 @@
 script = ExtResource("3")
 display_name = "Duellista"
 description = "Se la sua tecnica è la prima della raffica nel Focus, fa più danno."
+effect = 1
+bonus = 0.4
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Passo ardente"
 description = "Ogni scatto delle sue tecniche lascia una scia di fuoco; il fuoco che già lasciano dura il doppio."
+effect = 2
+multiplier = 2.0
+width = 0.8
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

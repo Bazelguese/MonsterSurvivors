@@ -15,11 +15,16 @@
 script = ExtResource("3")
 display_name = "Spine velenose"
 description = "Chi passa sui suoi rovi resta indebolito e prende più danno da tutta la squadra."
+effect = 7
+bonus = 0.2
+seconds = 3.0
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Scia lunga"
 description = "I rovi della scia durano il doppio."
+effect = 8
+multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

@@ -2,9 +2,78 @@ class_name PassiveData
 extends Resource
 ## Una passiva di un mostro: un effetto sempre acceso, che non si lancia e non è
 ## una statistica. Ogni stadio di un mostro ne offre 2 fra cui scegliere (vedi
-## DESIGN.md, "I mostri"). Per ora solo nome e descrizione: gli effetti
-## arrivano con il passo 23 del piano.
+## DESIGN.md, "I mostri"); il mostro ne ha una sola attiva alla volta. Prende
+## il posto del vecchio tratto firma. La applicano i sistemi che la riguardano
+## (Squadra, Combattimento, Orda), che la ricevono col segnale passives_changed
+## della Squadra.
+
+## Che cosa fa. Fra parentesi i numeri che usa (gli altri restano a 0).
+## NONE: niente (passiva non ancora programmata).
+## DUELIST: Duellista (furetto). Se la sua tecnica è la prima della raffica
+## uscita dalla coda del Focus, fa +bonus di danno.
+## FIRE_STEPS: Passo ardente (furetto). Il fuoco che le sue tecniche lasciano a
+## terra dura multiplier volte tanto; ogni scatto delle sue tecniche lascia
+## lungo il percorso una scia di fuoco larga width, col danno al secondo e la
+## bruciatura della tecnica, che dura quanto il suo fuoco.
+## STUNNED_TAKE_MORE: Veleno urticante (medusa). I nemici storditi prendono
+## +bonus di danno da tutto.
+## CROWD_PULSE: Occhio vigile (medusa). L'attacco base parte più spesso: +bonus
+## di velocità d'attacco per ogni nemico entro radius dal domatore, contati
+## fino a count.
+## CLUSTER_SPIKES: Spuntoni a grappolo (talpa). Ogni every Spuntoni, l'ultimo
+## spunta sotto count nemici (i più vicini a tiro) invece che sotto uno.
+## LOOSE_GROUND: Terreno franoso (talpa). Dove colpisce lo Spuntone resta per
+## seconds secondi terra smossa (grande come lo Spuntone) che rallenta chi ci
+## sta sopra: toglie slow_fraction della velocità, rinnovata ogni interval
+## secondi per slow_seconds.
+## WEAKENING_THORNS: Spine velenose (lumaca). Chi è punto dai rovi della scia
+## resta indebolito per seconds secondi: prende +bonus di danno da tutto.
+## LONG_TRAIL: Scia lunga (lumaca). I rovi della scia durano multiplier volte tanto.
+## FAR_AIM: Mira lontana (colibrì). I colpi fanno fino a +bonus di danno in più
+## quanto più il bersaglio è lontano (tutto il bonus alla gittata massima).
+## PREY: Preda (colibrì). Ogni colpo sullo stesso nemico fa +bonus in più del
+## precedente, fino a count volte. NON ANCORA PROGRAMMATA: gli aghi passano
+## dalla funzione di domanda hit_first_enemy, che non dice chi colpisce chi.
+## EXTRA_BOUNCE: Salto in più (lemure). Il colpo che rimbalza salta count volte in più.
+## HIGH_VOLTAGE: Voltaggio elevato (lemure). La batteria piena dà il Focus ma
+## resta piena; la prossima tecnica del mostro la svuota, fa +bonus di danno e
+## la sua ricarica dura +cooldown_increase di più.
+## MORE_TRAPS: Più tagliole (tartaruga). Le sue trappole a terra possono essere
+## count in più.
+## SPIKED_SHELL: Guscio a punte (tartaruga). Ogni interval secondi i nemici
+## entro radius da lei prendono damage di danno (segue la Potenza).
+## HUNGER: Fame (tasso). Tutti i suoi colpi fanno +bonus di danno ai nemici
+## col segno della Corruzione (oltre al danno in più che prendono già).
+## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
+## ai nemici terrorizzati.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
 @export_multiline var description: String = ""
+
+@export_group("Effetto")
+@export var effect: Effect = Effect.NONE
+## Danno in più, come quota (0.3 = +30%).
+@export var bonus: float = 0.0
+## Per quanto si moltiplica una durata (2 = il doppio).
+@export var multiplier: float = 1.0
+## Quanti (nemici, salti, trappole...).
+@export var count: int = 0
+## Ogni quanti (Spuntoni).
+@export var every: int = 0
+## Secondi di gioco che dura l'effetto.
+@export var seconds: float = 0.0
+## Ogni quanti secondi di gioco si ripete.
+@export var interval: float = 0.0
+## Raggio, in unità.
+@export var radius: float = 0.0
+## Larghezza, in unità.
+@export var width: float = 0.0
+## Danno di un colpo.
+@export var damage: float = 0.0
+## Rallentamento: quota di velocità tolta (0.4 = il 40%) e per quanti secondi.
+@export var slow_fraction: float = 0.0
+@export var slow_seconds: float = 0.0
+## Quanto più lunga diventa una ricarica (0.5 = +50%).
+@export var cooldown_increase: float = 0.0

@@ -30,8 +30,6 @@ var _focus_active: bool = false
 var _run_over: bool = false
 # Quanto vale la prossima tecnica (Inchino del Kappa: 2).
 var _next_multiplier: float = 1.0
-# Tratto del Kappa: tutta la carica vale di più.
-var _charge_bonus: float = 0.0
 # Somma degli attacchi base dei mostri della squadra, con la loro Potenza.
 var _squad_base_damage: float = 0.0
 # Secondi di gioco che mancano al colpo (0 = nessun All-Out in corso).
@@ -75,17 +73,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
-## c'è in squadra, per il tratto del Kappa e per gli elementi.
+## c'è in squadra, per gli elementi.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	var seen: Array[MonsterData] = []
-	_charge_bonus = 0.0
 	_squad_types.clear()
 	_owner_slots = owner_slots
 	for data: MonsterData in owners:
 		if seen.has(data):
 			continue
 		seen.append(data)
-		_charge_bonus = maxf(_charge_bonus, data.allout_charge_bonus)
 		for element: TypeData in data.elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
@@ -110,7 +106,7 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: per il Cacciatore
 ## ogni nemico mandato a terra carica.
-func on_enemies_knocked_down(count: int, _focus_multiplier: float) -> void:
+func on_enemies_knocked_down(count: int) -> void:
 	if _class != null and _class.kind == ClassData.Kind.HUNTER:
 		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
 
@@ -176,7 +172,7 @@ func _add_charge(amount: float) -> void:
 	if _gather_left > 0.0:
 		return  # durante l'All-Out la carica non sale
 	var was_full: bool = charge >= config.charge_max
-	charge = minf(charge + amount * (1.0 + _charge_bonus), config.charge_max)
+	charge = minf(charge + amount, config.charge_max)
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 	if not was_full and charge >= config.charge_max:
 		focus_granted.emit(config.focus_on_ready)

@@ -15,11 +15,16 @@
 script = ExtResource("3")
 display_name = "Mira lontana"
 description = "I suoi colpi fanno più danno quanto più il bersaglio è lontano."
+effect = 9
+bonus = 0.5
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Preda"
 description = "Ogni colpo sullo stesso nemico fa un po' più danno del precedente."
+effect = 10
+bonus = 0.05
+count = 10
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

@@ -4,18 +4,28 @@ extends CanvasLayer
 ## mostro del roster, se ne scelgono tanti quanti ne chiede il roster.
 ## Finché è aperta ferma tutti i tasti del gioco.
 ##
+## Sotto le carte, per ogni mostro scelto, le 2 passive del suo stadio 1: una
+## è già scelta (la prima, o quella dell'ultima volta), clic per cambiarla.
+##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa
-## squadra e la stessa classe, C riporta qui.
+## squadra, la stessa classe e le stesse passive, C riporta qui.
 
 ## La classe del domatore è stata scelta. Parte subito prima di squad_chosen.
 signal class_chosen(tamer_class: ClassData)
+## Le passive scelte, una per mostro nell'ordine della squadra. Parte subito
+## prima di squad_chosen.
+signal passives_chosen(passives: Array[PassiveData])
 ## La squadra è stata scelta: la run può partire.
 signal squad_chosen(monsters: Array[MonsterData])
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## Misure pensate per lo schermo di riferimento (1920x1080): 8 carte in fila
 ## con lo spazio fra l'una e l'altra stanno in 1840 px.
-const CARD_SIZE: Vector2 = Vector2(218.0, 530.0)
+const CARD_SIZE: Vector2 = Vector2(218.0, 500.0)
+## Una passiva da scegliere, e l'altezza della fila delle passive (resta la
+## stessa anche quando è vuota, così la schermata non salta).
+const PASSIVE_SIZE: Vector2 = Vector2(290.0, 96.0)
+const PASSIVE_ROW_HEIGHT: float = 128.0
 ## Lo sprite dello stadio 1 sulla carta.
 const SPRITE_SIZE: Vector2 = Vector2(112.0, 112.0)
 const CLASS_CARD_SIZE: Vector2 = Vector2(590.0, 128.0)
@@ -29,6 +39,7 @@ const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
 @onready var _cards: HBoxContainer = %Cards
+@onready var _passives: HBoxContainer = %Passives
 @onready var _classes: HBoxContainer = %Classes
 @onready var _status: Label = %Status
 @onready var _start: Button = %Start
@@ -36,6 +47,9 @@ const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
 static var _remembered: PackedInt32Array = PackedInt32Array()
 static var _remembered_class: int = -1
+# La passiva scelta per ogni mostro: indice nel roster -> indice della passiva
+# fra quelle del suo stadio 1. Chi non c'è ha la prima.
+static var _remembered_passives: Dictionary = {}
 static var _ask_again: bool = true
 
 var _buttons: Array[Button] = []
@@ -48,6 +62,7 @@ func _ready() -> void:
 	_title.text = "Scegli %d mostri%s" % [roster.squad_size, "" if roster.classes.is_empty() else " e una classe"]
 	_build_cards()
 	_build_classes()
+	_passives.custom_minimum_size = Vector2(0.0, PASSIVE_ROW_HEIGHT)
 	_start.pressed.connect(_confirm)
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
 	if _remembered.size() == roster.squad_size and class_known and not _ask_again:
@@ -149,9 +164,27 @@ func _emit_choice(picked: PackedInt32Array, picked_class: int) -> void:
 	if picked_class >= 0 and picked_class < roster.classes.size():
 		class_chosen.emit(roster.classes[picked_class])
 	var chosen: Array[MonsterData] = []
+	var passives: Array[PassiveData] = []
 	for index: int in picked:
 		chosen.append(roster.monsters[index])
+		passives.append(_picked_passive(index))
+	passives_chosen.emit(passives)
 	squad_chosen.emit(chosen)
+
+
+# La passiva scelta per il mostro index del roster (null se non ne ha).
+func _picked_passive(index: int) -> PassiveData:
+	var options: Array[PassiveData] = roster.monsters[index].passives_at(0)
+	if options.is_empty():
+		return null
+	return options[clampi(_remembered_passives.get(index, 0), 0, options.size() - 1)]
+
+
+# Clic su una passiva: diventa quella del mostro index (una sola per mostro).
+func _pick_passive(index: int, choice: int) -> void:
+	_remembered_passives[index] = choice
+	# Dopo: il pulsante cliccato sta ancora mandando il suo segnale.
+	_refresh.call_deferred()
 
 
 func _refresh() -> void:
@@ -162,6 +195,7 @@ func _refresh() -> void:
 		_buttons[k].modulate = SELECTED_TINT if chosen else IDLE_TINT
 	for button: Button in _class_buttons:
 		button.modulate = SELECTED_TINT if button.button_pressed else IDLE_TINT
+	_build_passives()
 	var class_ok: bool = roster.classes.is_empty() or _selected_class() != -1
 	var ready_to_go: bool = picked == roster.squad_size and class_ok
 	_start.disabled = not ready_to_go
@@ -214,6 +248,54 @@ func _build_cards() -> void:
 		_cards.add_child(button)
 		_buttons.append(button)
 		_marks.append(mark)
+
+
+# La fila delle passive: per ogni mostro scelto, nell'ordine del roster, il
+# suo nome e le sue 2 passive (nome e frase); quella scelta è accesa.
+func _build_passives() -> void:
+	for child: Node in _passives.get_children():
+		_passives.remove_child(child)
+		child.queue_free()
+	var picked: PackedInt32Array = _selected()
+	if picked.is_empty():
+		var hint: Label = _label("Qui, per ogni mostro scelto, sceglierai la sua passiva: un effetto sempre acceso.", 20, Color(1.0, 1.0, 1.0, 0.5))
+		hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+		hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_passives.add_child(hint)
+		return
+	for index: int in picked:
+		var data: MonsterData = roster.monsters[index]
+		var column: VBoxContainer = VBoxContainer.new()
+		column.add_theme_constant_override(&"separation", 4)
+		column.add_child(_label("Passiva di %s" % data.name_at(0), 19, data.primary_type.color.lightened(0.35)))
+		var row: HBoxContainer = HBoxContainer.new()
+		row.add_theme_constant_override(&"separation", 8)
+		column.add_child(row)
+		var options: Array[PassiveData] = data.passives_at(0)
+		var current: int = clampi(_remembered_passives.get(index, 0), 0, maxi(options.size() - 1, 0))
+		for choice: int in options.size():
+			row.add_child(_passive_button(options[choice], choice == current, index, choice))
+		_passives.add_child(column)
+
+
+func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int) -> Button:
+	var button: Button = Button.new()
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = PASSIVE_SIZE
+	button.set_pressed_no_signal(chosen)
+	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
+	button.pressed.connect(_pick_passive.bind(index, choice))
+	var box: VBoxContainer = VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+	box.add_theme_constant_override(&"separation", 2)
+	button.add_child(box)
+	box.add_child(_label(passive.display_name, 20, Color(0.55, 1.0, 0.6) if chosen else Color.WHITE))
+	var text: Label = _label(passive.description, 14, Color(1.0, 1.0, 1.0, 0.85))
+	text.custom_minimum_size = Vector2(PASSIVE_SIZE.x - 16.0, 0.0)
+	box.add_child(text)
+	return button
 
 
 # Una carta per classe: nome e le tre righe scritte nei suoi dati.

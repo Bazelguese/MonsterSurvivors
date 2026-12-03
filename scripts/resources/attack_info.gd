@@ -20,8 +20,6 @@ var attack_type: TypeData
 var can_knock_down: bool = false
 ## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2).
 var downed_multiplier: float = 1.0
-## Quanto Focus in più dà ogni knockdown di questo colpo (tratto della Salamandra: 2).
-var knockdown_focus_multiplier: float = 1.0
 ## Di quante unità respinge i nemici colpiti, lontano dall'origine dell'area
 ## (0 = non respinge).
 var knockback: float = 0.0
@@ -31,8 +29,6 @@ var slow_fraction: float = 0.0
 var slow_seconds: float = 0.0
 ## Per quanti secondi di gioco stordisce i nemici colpiti (0 = non stordisce).
 var stun_seconds: float = 0.0
-## Moltiplicatore del danno sui nemici rallentati (tratto della Driade: 1.15).
-var slowed_multiplier: float = 1.0
 ## Se può far scattare le reazioni sui nemici segnati da un altro elemento.
 ## Vero solo per il colpo di lancio di una tecnica: non per gli attacchi base
 ## né per il danno che una tecnica continua a fare dopo.
@@ -59,6 +55,19 @@ var corrupted_multiplier: float = 1.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
+## Moltiplicatore del danno sui nemici terrorizzati (passiva Brivido del tasso).
+var terrified_multiplier: float = 1.0
+## Indebolisce i nemici colpiti: per vulnerable_seconds secondi di gioco
+## prendono +vulnerable_bonus di danno da tutto (passiva Spine velenose della
+## lumaca; lo stesso stato della reazione Ruggine). 0 = no.
+var vulnerable_bonus: float = 0.0
+var vulnerable_seconds: float = 0.0
+## Più danno quanto più il nemico è lontano da distance_origin: fino a
+## +distance_bonus alla distanza distance_full (passiva Mira lontana del
+## colibrì). 0 = no.
+var distance_bonus: float = 0.0
+var distance_origin: Vector2 = Vector2.ZERO
+var distance_full: float = 0.0
 ## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
 ## primo colpo del lampo a catena).
 var single_target: bool = false
@@ -85,18 +94,22 @@ func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_do
 func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier
-	copy.knockdown_focus_multiplier = knockdown_focus_multiplier
 	copy.knockback = knockback
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
-	copy.slowed_multiplier = slowed_multiplier
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
 	copy.bleed_damage_per_second = bleed_damage_per_second
 	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
 	copy.corrupted_multiplier = corrupted_multiplier
+	copy.terrified_multiplier = terrified_multiplier
+	copy.vulnerable_bonus = vulnerable_bonus
+	copy.vulnerable_seconds = vulnerable_seconds
+	copy.distance_bonus = distance_bonus
+	copy.distance_origin = distance_origin
+	copy.distance_full = distance_full
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
 	copy.chain_jumps = chain_jumps

@@ -15,11 +15,15 @@
 script = ExtResource("3")
 display_name = "Fame"
 description = "Fa ancora più danno ai nemici corrotti."
+effect = 15
+bonus = 0.3
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Brivido"
 description = "I nemici terrorizzati prendono più danno dai suoi graffi."
+effect = 16
+bonus = 0.4
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

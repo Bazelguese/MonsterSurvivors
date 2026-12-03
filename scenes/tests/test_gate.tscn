@@ -77,6 +77,5 @@ horde = NodePath("../Horde")
 [connection signal="trail_dropped" from="Squad" to="CombatSystem" method="on_trail_dropped"]
 [connection signal="threat_updated" from="Horde" to="Projectiles" method="on_threat_updated"]
 [connection signal="focus_changed" from="TimeSystem" to="CombatSystem" method="on_focus_changed"]
-[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="chain_struck" from="Horde" to="CombatSystem" method="on_chain_struck"]

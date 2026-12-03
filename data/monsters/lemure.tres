@@ -15,11 +15,16 @@
 script = ExtResource("3")
 display_name = "Salto in più"
 description = "La scintilla dell'attacco base salta su un nemico in più."
+effect = 11
+count = 1
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Voltaggio elevato"
 description = "La batteria piena resta piena: la prossima tecnica la svuota e fa più danno, ma si ricarica più lentamente."
+effect = 12
+bonus = 0.6
+cooldown_increase = 0.5
 
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")

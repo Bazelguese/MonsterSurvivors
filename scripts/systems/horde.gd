@@ -10,9 +10,8 @@ extends Node3D
 signal enemy_count_changed(count: int)
 ## Quanti nemici sono dentro il terreno inquadrato dalla camera.
 signal on_screen_count_changed(count: int)
-## Dei nemici sono stati mandati a terra da una tecnica. focus_multiplier è
-## quello del colpo (di norma 1).
-signal enemies_knocked_down(count: int, focus_multiplier: float)
+## Dei nemici sono stati mandati a terra da una tecnica.
+signal enemies_knocked_down(count: int)
 ## Quanti nemici sono dentro l'area che il giocatore sta mirando; quanti di
 ## loro andrebbero a terra (deboli all'elemento della tecnica e ancora in
 ## piedi), quanti le resistono e quanti farebbero una reazione (portano il
@@ -290,6 +289,9 @@ var _corruption_mark: int = 0
 var _corrupted_taken: float = 1.0
 var _corrupted_dealt: float = 1.0
 var _terror_speed: float = 1.0
+# Passiva Veleno urticante (medusa): quanto danno in più prendono gli storditi
+# (0.3 = +30%; 0 = nessuno), da qualunque colpo.
+var _stunned_taken_bonus: float = 0.0
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -658,6 +660,8 @@ func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
 	if _status[i] & STATUS_VULNERABLE != 0:
 		multiplier *= 1.0 + _vuln_bonus[i]
+	if _stunned_taken_bonus > 0.0 and _status[i] & STATUS_STUN != 0:
+		multiplier *= 1.0 + _stunned_taken_bonus
 	if _corruption_mark != 0 and _mark[i] == _corruption_mark:
 		multiplier *= _corrupted_taken
 	return multiplier
@@ -751,6 +755,27 @@ func _apply_lasting(i: int, burn_dps: float, burn_seconds: float, bleed_dps: flo
 		_write_look(i)
 
 
+# Indebolisce un nemico: per seconds secondi di gioco prende +bonus di danno
+# da tutto. Chi è già indebolito tiene il bonus più forte e la durata più lunga.
+func _apply_vulnerable(i: int, bonus: float, seconds: float) -> void:
+	var status: int = _status[i]
+	var already: bool = status & STATUS_VULNERABLE != 0
+	_vuln_bonus[i] = maxf(_vuln_bonus[i], bonus) if already else bonus
+	_vuln_left[i] = maxf(_vuln_left[i], seconds) if already else seconds
+	if not already:
+		_status[i] = status | STATUS_VULNERABLE
+		_write_look(i)
+
+
+## Da collegare al segnale passives_changed della squadra: le passive che
+## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi).
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_stunned_taken_bonus = 0.0
+	for passive: PassiveData in passives:
+		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
+			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
+
+
 ## Da collegare al segnale aim_area_changed della mira.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 ## attack_type è il tipo della tecnica mirata: serve a segnare chi è debole.
@@ -787,6 +812,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
+	var weakens: bool = attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0
+	var far_bonus: bool = attack.distance_bonus > 0.0 and attack.distance_full > 0.0
 	var gives_lasting: bool = attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0
 	var can_react: bool = attack.can_react and mark != 0
 	# Senza danno e senza segno porta solo gli stati: nessun numero, nessun knockdown.
@@ -824,8 +851,12 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if not inside:
 			continue
 		var damage: float = attack.damage
-		if _status[i] & STATUS_SLOW != 0:
-			damage *= attack.slowed_multiplier
+		# Brivido: i terrorizzati prendono di più dai graffi del tasso.
+		if _status[i] & STATUS_TERROR != 0:
+			damage *= attack.terrified_multiplier
+		# Mira lontana: più lontano dal colibrì, più danno.
+		if far_bonus:
+			damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
 		# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
 		if corrupted_bonus and _mark[i] == _corruption_mark:
 			damage *= attack.corrupted_multiplier
@@ -833,6 +864,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			knocked_down += 1
 		if gives_status and _hp[i] > 0.0:
 			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if weakens and _hp[i] > 0.0:
+			_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
 		if gives_lasting and _hp[i] > 0.0:
 			_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
 			if attack.terror_seconds > 0.0:
@@ -860,7 +893,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+		enemies_knocked_down.emit(knocked_down)
 	if terrified > 0:
 		enemies_terrified.emit(terrified)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
@@ -986,15 +1019,8 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 			return
 	if reaction.stun_seconds > 0.0 or reaction.slow_seconds > 0.0:
 		_apply_statuses(i, reaction.slow_fraction, reaction.slow_seconds, reaction.stun_seconds)
-	var status: int = _status[i]
-	var updated: int = status
 	if reaction.vulnerable_seconds > 0.0:
-		_vuln_bonus[i] = maxf(_vuln_bonus[i], reaction.vulnerable_bonus) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_bonus
-		_vuln_left[i] = maxf(_vuln_left[i], reaction.vulnerable_seconds) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_seconds
-		updated |= STATUS_VULNERABLE
-	if updated != status:
-		_status[i] = updated
-		_write_look(i)
+		_apply_vulnerable(i, reaction.vulnerable_bonus, reaction.vulnerable_seconds)
 	# Arroventato: il suo danno nel tempo è una bruciatura.
 	if reaction.burn_seconds > 0.0:
 		_apply_lasting(i, reaction.burn_damage_per_second, reaction.burn_seconds, 0.0, 0.0, 0.0)
@@ -1051,7 +1077,7 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 		if _apply_damage(i, attack.damage, bit, attack.can_knock_down, attack.downed_multiplier):
 			knocked_down += 1
 	if knocked_down > 0:
-		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
+		enemies_knocked_down.emit(knocked_down)
 
 
 ## Da collegare al segnale spawn_requested del sistema Run.

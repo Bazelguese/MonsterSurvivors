@@ -33,7 +33,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Title" type="Label" parent="Screen/Layout"]
@@ -47,13 +47,19 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.7)
 theme_override_font_sizes/font_size = 24
-text = "Clic su una carta, o tasti da 1 a 8, per mettere o togliere un mostro. Clic o tasti Z, X, C per la classe del domatore."
+text = "Clic su una carta, o tasti da 1 a 8, per mettere o togliere un mostro. Clic sulla passiva di ogni mostro. Clic o tasti Z, X, C per la classe."
 horizontal_alignment = 1
 
 [node name="Cards" type="HBoxContainer" parent="Screen/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Passives" type="HBoxContainer" parent="Screen/Layout"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 24
 alignment = 1
 
 [node name="Classes" type="HBoxContainer" parent="Screen/Layout"]
@@ -83,5 +89,5 @@ text = "Inizia la run"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 22
-text = "Durante la run: R ricomincia con la stessa squadra e la stessa classe, C torna a questa schermata."
+text = "Durante la run: R ricomincia con la stessa squadra, la stessa classe e le stesse passive, C torna a questa schermata."
 horizontal_alignment = 1

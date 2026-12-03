@@ -53,16 +53,15 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 var _pulse: float = 0.0
 
-# A chi appartiene ogni tecnica (stesso ordine dell'elenco della squadra):
-# serve per i tratti firma che cambiano il colpo.
-var _owners: Array[MonsterData] = []
-# Lo slot del mostro di ogni tecnica: è l'autore dei suoi colpi (esperienza).
+# Lo slot del mostro di ogni tecnica (stesso ordine dell'elenco della
+# squadra): è l'autore dei suoi colpi (esperienza) e dice di chi è la passiva.
 var _owner_slots: PackedInt32Array = PackedInt32Array()
-
-# Il tratto della Driade: quanto danno in più fanno le tecniche ai rallentati.
-var _slowed_multiplier: float = 1.0
-# Il tratto della Kitsune: quanto vale in più la prima tecnica di una raffica.
-var _first_in_burst_multiplier: float = 1.0
+# La passiva attiva di ogni mostro (uno per slot; vuota = nessuna).
+var _passives: Array[PassiveData] = []
+# Voltaggio elevato: la tecnica che sta per partire con la batteria piena
+# (-1 = nessuna) e quanto vale il suo danno.
+var _empowered_slot: int = -1
+var _empowered_multiplier: float = 1.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
 # La classe del domatore (vuota = nessun bonus di classe).
@@ -141,11 +140,23 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			size = technique.angle_degrees
 		TechniqueData.Shape.NO_AIM:
 			shape = TechniqueData.Shape.CIRCLE
-	# La prima tecnica della raffica uscita dalla coda vale di più (Kitsune).
+	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE
+	var passive: PassiveData = _passive(monster)
+	var effect: PassiveData.Effect = passive.effect if passive != null else PassiveData.Effect.NONE
 	var damage_scale: float = 1.0
+	# Duellista: la prima tecnica della raffica uscita dalla coda, se è sua, vale di più.
 	if from_queue and _burst_first_pending:
 		_burst_first_pending = false
-		damage_scale = _first_in_burst_multiplier
+		if effect == PassiveData.Effect.DUELIST:
+			damage_scale *= 1.0 + passive.bonus
+	# Voltaggio elevato: la tecnica che ha svuotato la batteria piena.
+	if slot == _empowered_slot:
+		damage_scale *= _empowered_multiplier
+		_empowered_slot = -1
+	# Passo ardente: il fuoco che la tecnica lascia a terra dura di più.
+	var burn_seconds: float = technique.duration
+	if effect == PassiveData.Effect.FIRE_STEPS:
+		burn_seconds *= passive.multiplier
 	if from_queue:
 		_burst_count += 1
 	if _class != null:
@@ -168,9 +179,6 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	# danno nel tempo non lo ereditano).
 	attack.can_react = true
 	attack.downed_multiplier = technique.downed_damage_multiplier
-	attack.slowed_multiplier = _slowed_multiplier
-	if slot < _owners.size():
-		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
 	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
 	# portano a ogni scatto, perché le loro copie li ereditano).
 	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
@@ -179,22 +187,37 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	attack.bleed_seconds = technique.bleed_seconds
 	attack.terror_seconds = technique.terror_seconds
 	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
+	# Fame: ancora più danno ai corrotti.
+	if effect == PassiveData.Effect.HUNGER:
+		attack.corrupted_multiplier *= 1.0 + passive.bonus
+	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
+	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
+		attack.distance_bonus = passive.bonus
+		attack.distance_origin = origin
+		attack.distance_full = technique.attack_range
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
 	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
 	# delle trappole (le copie lo ereditano).
-	attack.source = _owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE
+	attack.source = monster
 	attack.technique = technique
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(shape, a, b, size, attack)
+			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
+			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
+				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
 		TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK])
 			if technique.shape == TechniqueData.Shape.NO_AIM:
 				_flashes.append([shape, a, b, size, technique.type.color, FLASH_SECONDS * 2.0])
+			# Passo ardente: lo scatto verso il domatore lascia la scia lungo il
+			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
+			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
+				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -303,18 +326,36 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 
 ## Da collegare al segnale techniques_ready della squadra.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
-	_owners = owners
 	_owner_slots = owner_slots
-	_slowed_multiplier = 1.0
-	_first_in_burst_multiplier = 1.0
 	var seen: Array[MonsterData] = []
 	for owner_data: MonsterData in owners:
 		if not seen.has(owner_data):
 			seen.append(owner_data)
 	_monster_count = seen.size()
-	for owner_data: MonsterData in owners:
-		_slowed_multiplier = maxf(_slowed_multiplier, 1.0 + owner_data.slowed_technique_damage_bonus)
-		_first_in_burst_multiplier = maxf(_first_in_burst_multiplier, 1.0 + owner_data.first_in_burst_damage_bonus)
+
+
+## Da collegare al segnale passives_changed della squadra: la passiva attiva
+## di ogni mostro (Duellista, Passo ardente, Fame e Mira lontana cambiano i
+## colpi delle tecniche).
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passives = passives
+
+
+## Da collegare al segnale technique_empowered della squadra, che arriva
+## appena prima che la tecnica parta (Voltaggio elevato).
+func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
+	_empowered_slot = slot
+	_empowered_multiplier = damage_multiplier
+
+
+## Da collegare al segnale ground_area_dropped della squadra: un'area che resta
+## a terra per seconds secondi di gioco e colpisce chi ci sta sopra con attack
+## ogni tick_seconds (terra smossa di Terreno franoso). Si disegna col colore
+## dell'elemento del colpo.
+func on_ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, tick_seconds: float, seconds: float) -> void:
+	if tick_seconds <= 0.0:
+		tick_seconds = BURN_TICK
+	_burns.append([a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick_seconds])
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: quando il Focus si
@@ -337,6 +378,21 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+# La passiva del mostro monster (vuota se non ne ha o se non è un mostro).
+func _passive(monster: int) -> PassiveData:
+	return _passives[monster] if monster >= 0 and monster < _passives.size() else null
+
+
+# Passo ardente: una scia di fuoco lungo il percorso di uno scatto, da from a
+# to, larga quanto dice la passiva, col danno al secondo e la bruciatura della
+# tecnica; dura quanto il fuoco della tecnica.
+func _add_fire_steps(from: Vector2, to: Vector2, passive: PassiveData, attack: AttackInfo, technique: TechniqueData, damage_scale: float, seconds: float) -> void:
+	if from.distance_to(to) <= 0.0001:
+		return
+	var tick: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+	_burns.append([from, to, passive.width, tick, seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK])
 
 
 # Un'area a terra dura un certo tempo di gioco e colpisce a scatti regolari.
