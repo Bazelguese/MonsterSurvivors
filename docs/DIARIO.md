@@ -907,3 +907,11 @@ Decisioni di Davide per la fase 2:
 - Fatto: il forno disegna ogni effetto su una tela più grande e poi la ritaglia attorno a quello che c'è davvero, con 8 pixel di margine; il punto d'appoggio si sposta di conseguenza. Rifatti tutti i fogli. Le cifre del danno restano a misura fissa (`FIT = False`).
 - Verificato: un controllo automatico su tutti i 41 fogli non trova più pixel sul bordo; nessun errore di script in `test_vfx`, `main`, `test_sprites`, `test_projectiles`; Onde e Fiamme riguardate nella pagina di prova.
 - Non verificato: fps sul PC di Davide.
+
+## 2026-12-03 — Forme vere: masso, cristalli, spuntone, foglie, piuma
+
+- Chiesto da Davide: più cura nelle forme. I cristalli erano uguali agli spuntoni e il masso era una palla.
+- Fatto, nel forno (`tools/vfx_lines.py`), cinque disegni nuovi: `rock` (masso a spigoli con facce in luce e in ombra, che ruota cadendo e si spacca in sei pezzi che rimbalzano), `crystal` (prisma a facce lisce con punta a piramide, riflesso e luccichio; in volo ha la punta anche sotto, piantato ne ha uno piccolo di fianco), `crag` (spuntone di roccia: scheggia storta con tacche, spigolo e venature), `leaf_shape` (foglia ovale a punta con nervatura e picciolo, che gira su se stessa), `plume` (piuma con calamo, costola e spacchi tra le barbe).
+- Rifatti i fogli `boulder`, `crystal_rain`, `rock_spike`, `leaf_fan`, `feather`. I cristalli sono meno (11 invece di 15) ma più grandi, per farne leggere la forma.
+- Verificato: anteprime guardate ingrandite una per una (spuntone e piuma rifatti due volte); nessun errore di script in `test_vfx` e `main`.
+- Non verificato: fps sul PC di Davide.
