@@ -757,3 +757,8 @@ Decisioni di Davide per la fase 2:
 - Tutte e 8 le schede sono fatte. In `MOSTRI.md` c'è la tabella riassuntiva e l'elenco di quello che resta aperto e del codice nuovo che serve.
 - Aperto: quando i mostri nuovi entrano nel gioco (prima o dopo il gate della fase 2) e il piano a passi per farlo; nomi provvisori delle tecniche; reazioni della Corruzione.
 
+## 2026-12-03 — Roster: per ora le 8 linee a un elemento
+
+- Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
+- Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
+
