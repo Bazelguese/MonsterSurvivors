@@ -57,12 +57,12 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## BEAM: getto che corre lungo la linea. SPIKES: spuntoni che escono da terra.
 ## BURST: scoppio, cioè onda, lampo e raggi dal centro.
 ## WAVES: più fronti uno dietro l'altro.
-## CRACKS: crepe luminose a terra, senza spuntoni (terra smossa della talpa).
+## CRACKS: terra smossa, polvere che si alza da terra (Terreno franoso della talpa).
 ## Le linee hanno una sola animazione (BEAM); i coni SWEEP o WAVES; i cerchi
 ## SHOCKWAVE, BURST, SPIKES, WAVES o CRACKS. Una variante che non c'entra con
 ## la forma vale AUTO. Per le aree che restano a terra: SPIKES = spuntoni
-## fuori finché durano (anche lungo una striscia), CRACKS = crepe, il resto
-## brucia.
+## fuori finché durano (anche lungo una striscia), CRACKS = polvere, il
+## resto brucia.
 enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 
 @export var display_name: String = ""

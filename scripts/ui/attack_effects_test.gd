@@ -4,6 +4,7 @@ extends Node3D
 ## 8 linee una per una, e controlla che il sistema li tenga e li tolga come
 ## deve: quanti effetti sono attivi, che col tempo fermo (sim_speed 0) non
 ## finiscano, che una tagliola tolta sparisca, che il pool non si allarghi.
+## Gli effetti sono i fogli in pixel art di main (tools/vfx_bake.py).
 ## Scrive il resoconto nel pannello Output; poi ripete la vetrina all'infinito
 ## per guardarla. -- --quit-at-end: esce dopo il resoconto.
 
@@ -19,6 +20,8 @@ extends Node3D
 
 ## Gli effetti a terra che non finiscono da soli in fretta: per contarli.
 const LONG_SECONDS: float = 30.0
+## Quanto può durare al massimo un colpo che non resta (fumo compreso).
+const SHOT_SECONDS: float = 6.0
 ## Vetrina: dove partono le tecniche (davanti alla camera, in basso).
 const SHOWCASE_SPOT: Vector2 = Vector2(-2.5, 2.0)
 ## Dove sta la prima tagliola.
@@ -61,7 +64,10 @@ func _run() -> void:
 	_check(_fx.active_count() == start + shown + lasting, "col tempo fermo sono finiti degli effetti (%d attivi)" % _fx.active_count())
 	# 4. Tempo che riparte: i colpi finiscono, quelli a terra restano.
 	_fx.on_sim_speed_changed(1.0)
-	await _seconds(1.5)
+	var settle: float = 0.0
+	while _fx.active_count() > start + lasting and settle < SHOT_SECONDS:
+		await _seconds(0.1)
+		settle += 0.1
 	_check(_fx.active_count() == start + lasting, "dopo i colpi restano %d effetti, attesi %d" % [_fx.active_count(), start + lasting])
 	# 5. Una tagliola tolta (scattata o di troppo) sparisce.
 	_fx.on_trap_removed(TRAP_SPOT)
@@ -79,9 +85,9 @@ func _run() -> void:
 		else:
 			_check(added > 0, "%s: al lancio non si vede niente" % technique.display_name)
 	# 7. Il pool non si allarga: oltre il massimo gli effetti si perdono.
-	for n: int in _fx.config.pool_size + 10:
-		_fx.play(TechniqueData.Shape.CIRCLE, Vector2(n * 0.1, 0.0), Vector2(n * 0.1, 0.0), 0.5, Color.WHITE, TechniqueData.Vfx.AUTO)
-	_check(_fx.active_count() == _fx.config.pool_size, "pool: %d attivi, massimo %d" % [_fx.active_count(), _fx.config.pool_size])
+	for n: int in _fx.capacity() + 10:
+		_fx.play(TechniqueData.Shape.CIRCLE, Vector2(n * 0.01, 0.0), Vector2(n * 0.01, 0.0), 0.5, Color.WHITE, TechniqueData.Vfx.AUTO)
+	_check(_fx.active_count() == _fx.capacity(), "pool: %d attivi, massimo %d" % [_fx.active_count(), _fx.capacity()])
 	# 8. Col tempo finiscono tutti.
 	var waited: float = 0.0
 	while _fx.active_count() > 0 and waited < LONG_SECONDS:
@@ -105,8 +111,10 @@ func _run() -> void:
 				_play_all_looks()
 
 
-# Tutti gli aspetti di un colpo, in fila in alto. Risponde quanti sono.
+# Tutti gli aspetti di un colpo, in fila in alto. Risponde quanti effetti ha
+# aggiunto.
 func _play_all_looks() -> int:
+	var before: int = _fx.active_count()
 	var row: float = -6.0
 	var n: int = 0
 	var vfx_list: Array[TechniqueData.Vfx] = [
@@ -125,21 +133,25 @@ func _play_all_looks() -> int:
 	n += 1
 	_fx.play(TechniqueData.Shape.LINE, Vector2(-8.0 + n * 2.3, row), Vector2(-6.5 + n * 2.3, row - 1.0), 0.6, _color(n), TechniqueData.Vfx.BEAM)
 	n += 1
-	return n
+	_check(_fx.active_count() - before >= n, "aspetti dei colpi: %d effetti per %d colpi" % [_fx.active_count() - before, n])
+	return _fx.active_count() - before
 
 
 # Gli effetti che restano a terra: due tagliole, una sfera, una striscia di
-# rovi, una di fuoco, la terra smossa. Risponde quanti sono.
+# rovi, una di fuoco, la terra smossa. Risponde quanti effetti ha aggiunto
+# (strisce e polvere sono fatte di più pezzi).
 func _place_lasting() -> int:
+	var before: int = _fx.active_count()
 	var metal: Color = _color(6)
-	_fx.on_trap_placed(TRAP_SPOT, 0.8, LONG_SECONDS * 0.2, metal)
-	_fx.on_trap_placed(TRAP_SPOT + Vector2(1.8, 0.0), 0.8, LONG_SECONDS * 0.2, metal)
+	_fx.on_trap_placed(TRAP_SPOT, 0.8, LONG_SECONDS * 0.4, metal)
+	_fx.on_trap_placed(TRAP_SPOT + Vector2(1.8, 0.0), 0.8, LONG_SECONDS * 0.4, metal)
 	var pulse: AttackInfo = AttackInfo.new(0.0, colors[1] if colors.size() > 1 else null, false)
-	_fx.on_sphere_dropped(Vector2(-1.5, -2.5), 1.4, pulse, 1.0, LONG_SECONDS * 0.2, pulse)
-	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(1.0, -2.5), Vector2(4.0, -2.0), 0.9, LONG_SECONDS * 0.2, _color(3), TechniqueData.Vfx.SPIKES)
-	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(5.0, -2.0), Vector2(8.0, -2.5), 1.0, LONG_SECONDS * 0.2, _color(0), TechniqueData.Vfx.AUTO)
-	_fx.on_ground_area_started(TechniqueData.Shape.CIRCLE, Vector2(5.5, 2.5), Vector2(5.5, 2.5), 1.2, LONG_SECONDS * 0.2, _color(2), TechniqueData.Vfx.CRACKS)
-	return 6
+	_fx.on_sphere_dropped(Vector2(-1.5, -2.5), 1.4, pulse, 1.0, LONG_SECONDS * 0.4, pulse)
+	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(1.0, -2.5), Vector2(4.0, -2.0), 0.9, LONG_SECONDS * 0.4, _color(3), TechniqueData.Vfx.SPIKES)
+	_fx.on_ground_area_started(TechniqueData.Shape.LINE, Vector2(5.0, -2.0), Vector2(8.0, -2.5), 1.0, LONG_SECONDS * 0.4, _color(0), TechniqueData.Vfx.AUTO)
+	_fx.on_ground_area_started(TechniqueData.Shape.CIRCLE, Vector2(5.5, 2.5), Vector2(5.5, 2.5), 1.2, LONG_SECONDS * 0.4, _color(2), TechniqueData.Vfx.CRACKS)
+	_check(_fx.active_count() - before >= 6, "effetti che restano: %d per 6 richieste" % (_fx.active_count() - before))
+	return _fx.active_count() - before
 
 
 # Fa partire una tecnica come la squadra, dal punto at.

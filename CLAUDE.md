@@ -17,6 +17,7 @@ Davide progetta, non programma. Quindi:
 - Alla fine di ogni compito digli **esattamente come provarlo** in Godot: quale scena aprire, quali tasti premere, cosa dovrebbe vedere.
 - Prima di una decisione che cambia il design o l'architettura, chiedi. Per i dettagli tecnici interni decidi tu e spiega in una riga cosa hai scelto.
 - Se qualcosa non funziona e lui ti descrive un problema, chiedi i messaggi di errore dal pannello Output/Debugger di Godot.
+- **Quando manda un link a un video** (reel di Instagram, TikTok, trailer): guardalo subito con `node tools/video_frames.js <link> <cartella>` e leggi i fotogrammi, prima di rispondere e senza chiedergli di scaricarlo. I dettagli sono nella skill `video-di-riferimento` (`.claude/skills/`). Non usare `yt-dlp` né `curl` su Instagram: dicono "serve il login" anche per i video pubblici.
 
 ## Fase attuale
 
@@ -54,7 +55,7 @@ Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finch
 ## Struttura delle cartelle
 
 ```
-data/          file .tres (monsters/, techniques/, types/, waves/)
+data/          file .tres (monsters/, techniques/, types/, waves/, vfx/)
 scripts/
   systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
@@ -65,8 +66,9 @@ scenes/
 art/
   concept/     immagini di concept da Midjourney (Godot non le importa)
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
+  vfx/         fogli di fotogrammi degli effetti, in pixel art: li scrive il forno, non si ritoccano a mano
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py)
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
@@ -83,5 +85,7 @@ docs/
 - **Diario**: a fine compito aggiungi due righe in `docs/DIARIO.md` (data, cosa è stato fatto, cosa resta aperto).
 
 ## Grafica nel prototipo
+
+**Effetti di colpi e tecniche (dal 2026-12-03):** pixel art fatta dal codice, sul modello di pixelfx indicato da Davide. Ogni effetto è una piccola simulazione scritta in `tools/vfx_bake.py` (il "forno"), che la disegna a bassa risoluzione e salva i fotogrammi in `art/vfx/` e i dati in `data/vfx/`. Il gioco (`AttackEffects`) li riproduce e li colora con la scala dell'elemento (`data/config/vfx_ramps.tres`). Per cambiare o aggiungere un effetto si modifica il forno e si rilancia `python3 tools/vfx_bake.py --preview <cartella>`, guardando le anteprime prima di dire che va bene.
 
 Forme segnaposto: capsule, sfere, quad colorati. In più, dal 2026-12-01, gli sprite di `art/sprites/` come segnaposto: ogni mostro e nemico ha un campo `sprite` nei dati; se è vuoto resta la forma colorata. Gli sprite si importano senza compressione né sfumature (`detect_3d/compress_to=0` nei file `.import`). Colori per elemento: Fuoco rosso, Acqua blu, Terra marrone/ocra, Natura verde, Aria azzurrino, Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda viola. Il domatore bianco. Gli alleati con un contorno o un alone che li distingua dall'orda.
