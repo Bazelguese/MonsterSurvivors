@@ -12,6 +12,15 @@ extends Resource
 ## La misura per cui è disegnato, in unità (di solito il raggio dell'area).
 @export var radius: float = 1.0
 
+@export_group("Luce")
+## La luce che l'effetto getta sulle figure vicine (mostri e nemici): quanto è
+## forte al massimo (0 = non fa luce), fin dove arriva in unità, dopo quanti
+## secondi di gioco si accende e in quanti si spegne.
+@export var light_strength: float = 0.0
+@export var light_reach: float = 0.0
+@export var light_delay: float = 0.0
+@export var light_seconds: float = 0.0
+
 @export_group("Cose che volano")
 ## Una riga per ogni scintilla, sasso, palla di fuoco o sbuffo: l'indice è lo
 ## stesso in tutti gli elenchi. Posizioni e spinte in unità (y = altezza).

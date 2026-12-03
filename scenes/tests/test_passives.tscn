@@ -166,3 +166,5 @@ tamer = NodePath("../Tamer")
 [connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]

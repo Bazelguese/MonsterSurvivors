@@ -111,6 +111,8 @@ class Blast3D:
     """Scoppio: palle di fuoco che salgono e diventano fumo, scintille e sassi in ogni direzione."""
 
     RADIUS = 2.5
+    # La luce sulle figure vicine: forza, fin dove arriva (in raggi dell'effetto), ritardo e durata.
+    LIGHT = (0.9, 2.3, 0.0, 0.5)
     GROUND = "blast3d_ground"
     BODY = "blast3d_body"
 
@@ -224,6 +226,8 @@ class Boulder3D:
     """Sasso lanciato: all'urto pezzi di roccia e sassolini schizzano in ogni direzione, la polvere corre a terra."""
 
     RADIUS = 2.5
+    # La luce sulle figure vicine: forza, fin dove arriva (in raggi dell'effetto), ritardo e durata.
+    LIGHT = (0.45, 1.6, BOULDER_FALL, 0.3)
     GROUND = "boulder3d_ground"
     BODY = "boulder3d_body"
 
@@ -323,6 +327,8 @@ class Thunder3D:
     """Fulmine mirato: dal punto colpito le scintille schizzano in ogni direzione e rimbalzano."""
 
     RADIUS = 2.2
+    # La luce sulle figure vicine: forza, fin dove arriva (in raggi dell'effetto), ritardo e durata.
+    LIGHT = (1.0, 2.3, 0.0, 0.4)
     GROUND = "thunder3d_ground"
     BODY = "thunder3d_body"
 
@@ -400,6 +406,8 @@ class Slam3D:
     """Colpo a terra: polvere che corre tutto attorno, sassolini e scintille che saltano."""
 
     RADIUS = 2.2
+    # La luce sulle figure vicine: forza, fin dove arriva (in raggi dell'effetto), ritardo e durata.
+    LIGHT = (0.5, 1.6, 0.0, 0.3)
     GROUND = "slam3d_ground"
     BODY = "slam3d_body"
 
@@ -584,6 +592,8 @@ class Poof3D:
     """Nemico eliminato: sbuffi di fumo in ogni direzione, scintille del suo colore, stelline che salgono."""
 
     RADIUS = 1.0
+    # La luce sulle figure vicine: forza, fin dove arriva (in raggi dell'effetto), ritardo e durata.
+    LIGHT = (0.35, 1.6, 0.0, 0.25)
     GROUND = None
     BODY = "poof3d_body"
 
@@ -635,6 +645,15 @@ VOLUMES = {
 }
 
 
+def light_lines(volume):
+    """Le righe della luce di un effetto, se ne fa."""
+    light = getattr(volume, "LIGHT", None)
+    if not light:
+        return []
+    strength, reach, delay, seconds = light
+    return [f"light_strength = {float(strength)}", f"light_reach = {float(reach) * float(volume.RADIUS)}", f"light_delay = {float(delay)}", f"light_seconds = {float(seconds)}"]
+
+
 def write_volume(name, volume):
     """Il file che dice al gioco come rimettere insieme un effetto a volume."""
     items = volume.particles().items
@@ -656,6 +675,7 @@ def write_volume(name, volume):
     lines += ["", "[resource]", 'script = ExtResource("1")'] + parts
     lines += [
         f"radius = {float(volume.RADIUS)}",
+        *light_lines(volume),
         "kinds = PackedInt32Array(" + ", ".join(str(i[0]) for i in items) + ")",
         "starts = PackedVector3Array(" + floats(c * unit for i in items for c in i[1]) + ")",
         "velocities = PackedVector3Array(" + floats(c * unit for i in items for c in i[2]) + ")",

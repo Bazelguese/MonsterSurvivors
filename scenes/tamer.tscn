@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/config/tamer.tres" id="2"]
 [ext_resource type="Resource" path="res://data/config/arena.tres" id="3"]
 [ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="4"]
+[ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
 
 [sub_resource type="StandardMaterial3D" id="body_material"]
 albedo_color = Color(1, 1, 1, 1)
@@ -18,6 +19,7 @@ script = ExtResource("1")
 data = ExtResource("2")
 arena = ExtResource("3")
 anim_config = ExtResource("4")
+shade_config = ExtResource("shade")
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)

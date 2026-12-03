@@ -11,6 +11,12 @@ extends Node3D
 ## array. I tempi sono secondi di gioco: in Focus rallenta tutto.
 
 ## Che cosa può volare. Lo stesso ordine del forno (tools/vfx_core.py).
+## La luce degli effetti in corso è cambiata: per chi disegna figure che la
+## devono prendere (orda, squadra). Sempre LIGHTS voci: spots = dove sta la luce
+## (x, z del mondo) e fin dove arriva (0 = spenta); glows = il suo colore già
+## moltiplicato per la forza del momento.
+signal lights_changed(spots: PackedVector3Array, glows: PackedVector3Array)
+
 enum Kind { SPARK, EMBER, FIRE, SMOKE, GRIT, STAR, DUST }
 
 ## Numeri per istanza nei buffer dei MultiMesh: 12 di posizione/forma, poi
@@ -21,6 +27,10 @@ const SHEET_STRIDE: int = 16
 const FLAG_SMOKES: int = 1
 const FLAG_SHADOW: int = 2
 const FLAG_NO_BOUNCE: int = 4
+## Quante luci di effetti possono essere accese insieme (quante ne leggono gli shader).
+const LIGHTS: int = 8
+## Il gradino della scala dell'elemento con cui si colora la luce.
+const LIGHT_STEP: int = 5
 ## Quanti pixel dell'effetto fa un'unità del gioco.
 const PIXELS_PER_UNIT: float = 16.0
 ## La scala neutra e la sua posizione nel numero che va allo shader.
@@ -89,6 +99,15 @@ var _p_delay: PackedFloat32Array = PackedFloat32Array()
 var _particles: int = 0
 # Per ogni effetto in corso, i secondi di gioco che gli restano.
 var _e_left: PackedFloat32Array = PackedFloat32Array()
+# Le luci accese: dove, fin dove, colore, forza, da quanto e per quanto.
+var _g_spot: PackedVector3Array = PackedVector3Array()
+var _g_color: PackedVector3Array = PackedVector3Array()
+var _g_strength: PackedFloat32Array = PackedFloat32Array()
+var _g_age: PackedFloat32Array = PackedFloat32Array()
+var _g_seconds: PackedFloat32Array = PackedFloat32Array()
+var _g_spots_out: PackedVector3Array = PackedVector3Array()
+var _g_glows_out: PackedVector3Array = PackedVector3Array()
+var _g_lit: bool = false
 var _effects: int = 0
 
 var _particle_mesh: MultiMesh
@@ -123,6 +142,13 @@ func _ready() -> void:
 	_l_duration.resize(_layer_capacity)
 	_l_row.resize(_layer_capacity)
 	_e_left.resize(config.effect_pool)
+	_g_spot.resize(LIGHTS)
+	_g_color.resize(LIGHTS)
+	_g_strength.resize(LIGHTS)
+	_g_age.resize(LIGHTS)
+	_g_seconds.resize(LIGHTS)
+	_g_spots_out.resize(LIGHTS)
+	_g_glows_out.resize(LIGHTS)
 	var pool: int = config.particle_pool
 	_p_kind.resize(pool)
 	_p_pos.resize(pool)
@@ -158,6 +184,7 @@ func _process(delta: float) -> void:
 			_e_left[e] = _e_left[_effects]
 		else:
 			e += 1
+	_update_lights(sim_delta)
 	_update_layers(sim_delta, _view)
 	_update_particles(sim_delta, _view)
 
@@ -230,6 +257,43 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color) -> void:
 		lasts = maxf(lasts, volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
 	_e_left[_effects] = lasts
 	_effects += 1
+	if volume.light_strength > 0.0:
+		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
+
+
+# Accende la luce di un effetto: prende il posto libero o quello più vicino a spegnersi.
+func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume) -> void:
+	var slot: int = 0
+	var least: float = INF
+	for k: int in LIGHTS:
+		var left: float = _g_seconds[k] - _g_age[k]
+		if left < least:
+			least = left
+			slot = k
+	_g_spot[slot] = Vector3(at.x, at.y, reach)
+	_g_color[slot] = Vector3(color.r, color.g, color.b)
+	_g_strength[slot] = volume.light_strength
+	_g_age[slot] = -volume.light_delay
+	_g_seconds[slot] = volume.light_seconds
+
+
+# Fa spegnere piano le luci e avvisa chi le disegna, finché ce n'è una accesa
+# (e una volta ancora dopo, per spegnerle tutte).
+func _update_lights(sim_delta: float) -> void:
+	var any: bool = false
+	for k: int in LIGHTS:
+		var glow: float = 0.0
+		if _g_age[k] < _g_seconds[k]:
+			_g_age[k] += sim_delta
+			any = true
+			if _g_age[k] >= 0.0 and _g_age[k] < _g_seconds[k]:
+				var left: float = 1.0 - _g_age[k] / _g_seconds[k]
+				glow = _g_strength[k] * left * left
+		_g_spots_out[k] = _g_spot[k] if glow > 0.0 else Vector3.ZERO
+		_g_glows_out[k] = _g_color[k] * glow
+	if any or _g_lit:
+		lights_changed.emit(_g_spots_out, _g_glows_out)
+	_g_lit = any
 
 
 ## Toglie subito tutto quello che è in corso (serve alla galleria di prova).
@@ -237,6 +301,7 @@ func clear() -> void:
 	_layers = 0
 	_particles = 0
 	_effects = 0
+	_g_seconds.fill(0.0)
 
 
 func _new_multimesh(material: ShaderMaterial, count: int, colors: bool) -> MultiMesh:

@@ -237,3 +237,5 @@ ghost = true
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="VolumeEffects" method="on_sim_speed_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]

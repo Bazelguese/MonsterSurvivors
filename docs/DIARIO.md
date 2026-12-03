@@ -1318,3 +1318,14 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Verificato: nessun errore di script in `main`, `test_vfx3d`, `test_sprites`, `test_gate`, `test_vfx`, `test_knockdown`; un filmato di `test_sprites` con gli effetti nuovi in partita.
 - Non verificato: fps sul PC di Davide. È il punto da controllare: ogni cosa che vola è mossa dal codice una per una. Prova da fare: `scenes/tests/test_gate.tscn`.
 - Restano piatti: gli effetti che durano (fiamme, gorgo, scudo, cura, esca, nebbia, spuntoni), ventate e getti (che però sono già stesi a terra) e i 26 delle linee di mostri.
+
+## 2026-12-03 — Ombre a terra e luce degli effetti sugli sprite
+
+- Segnalato da Davide: gli sprite non sembrano in 2.5D. Motivo: sono figure piatte (come in ogni gioco 2.5D), ma non facevano ombra e non prendevano luce, quindi sembravano appoggiate sopra la scena. Lui ha scelto di aggiungere ombre a terra e luce dagli effetti.
+- Precisazione di Davide: l'inclinazione della camera non è ancora decisa. Per questo l'ombra non dipende dall'inclinazione: parte dai piedi e si allunga sempre dalla stessa parte sul terreno, e segue l'inclinazione che arriva dal segnale `tilt_changed`.
+- Ombre: la sagoma della figura stesa sul terreno (`shaders/shadow_cast.gdshaderinc`). Nemici: lo stesso MultiMesh dell'orda disegnato una seconda volta con lo shader `enemy_shadow`, quindi nessun conto in più nel codice; la posa (salti, rinculo, caduta) è la stessa dello sprite, messa in comune in `shaders/enemy_anim.gdshaderinc`. Mostri: un riquadro attaccato allo sprite (`sprite_shadow`), che ne segue salti, pieghe e slanci. Domatore: un ovale allungato.
+- Luce: gli effetti a volume che fanno un lampo (scoppio, colpo a terra, fulmine, sasso, nemico eliminato) accendono per un attimo mostri e nemici vicini, del colore dell'elemento. `VolumeEffects` tiene fino a 8 luci e le annuncia col segnale `lights_changed`; l'orda le passa al suo shader, la squadra schiarisce gli sprite. Forza, raggio e durata sono nei dati di ogni effetto (campo `LIGHT` nel forno).
+- Numeri in `data/config/sprite_shade.tres`: direzione e lunghezza dell'ombra, quanto è scura, quanto la luce accende le figure.
+- Verificato: nessun errore di script o di shader in `main`, `test_sprites`, `test_gate`, `test_vfx3d`, `test_squad_select`; prova automatica degli effetti (35 controlli) e del furetto (46) passate; scatti veri ingranditi: le ombre si vedono sotto nemici, dischi e mostri. Al primo tentativo erano strisce sottili e quasi invisibili: cambiate direzione e intensità.
+- Non verificato: fps sul PC di Davide (le ombre raddoppiano i riquadri dei nemici da disegnare, senza conti in più nel codice); la luce sugli sprite vista solo in mezzo alla mischia, non isolata.
+- Limiti: il domatore non prende la luce degli effetti; tante ombre sovrapposte in un mucchio di nemici si sommano e fanno una macchia più scura; gli effetti ancora piatti non fanno luce.

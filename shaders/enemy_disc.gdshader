@@ -60,41 +60,17 @@ uniform vec3 element_colors[9] : source_color;
 // Il numero del segno della Corruzione (0 = nessuno): chi lo porta è corrotto.
 uniform int corruption_mark = 0;
 
-// I numeri dell'animazione arrivano da data/config/sprite_anim.tres.
-uniform float anim_time = 0.0;
-uniform vec2 tamer_position = vec2(0.0);
-uniform float breath_amount = 0.0;
-uniform float breath_seconds = 1.0;
-uniform float hop_length = 1.0;
-uniform float hop_height = 0.0;
-uniform float hop_stretch = 0.0;
-uniform float hit_squash = 0.0;
-uniform float attack_pop_amount = 0.0;
-// Slancio di chi colpisce, rinculo di chi è colpito, piega in corsa e
-// schiacciata quando tocca terra (quote del lato dello sprite).
-uniform float lunge_distance = 0.0;
-uniform float attack_lean = 0.0;
-uniform float recoil_distance = 0.0;
-uniform float hit_lean = 0.0;
-uniform float run_lean = 0.0;
-uniform float landing_squash = 0.0;
-uniform float hit_shake = 0.0;
-// Chi fluttua (uno per ogni sprite della pila: 1 = fluttua) sta sospeso e
-// ondeggia invece di saltellare.
-uniform float layer_floats[32];
-uniform float float_height = 0.0;
-uniform float float_bob = 0.0;
-uniform float float_bob_seconds = 1.0;
+#include "res://shaders/enemy_anim.gdshaderinc"
 
-const float FLASH_STEPS = 15.0;
-const float POP_SHIFT = 16.0;
-const float MOVE_BLEND_MAX = 0.99;
-// Ogni nemico respira con un ritardo diverso, per non andare all'unisono.
-const float BREATH_OFFSET = 0.618;
-// Lo slancio arriva in fondo dopo questa quota del tempo, poi torna indietro piano.
-const float STRIKE_PEAK = 0.25;
+// La luce degli effetti a volume: per ognuna dove sta sul terreno (x, z) e fin
+// dove arriva, e il suo colore già moltiplicato per la forza del momento.
+const int LIGHTS = 8;
+uniform vec3 light_spots[8];
+uniform vec3 light_glows[8];
+uniform float light_gain = 0.0;
 
 varying vec4 ring_color;
+varying vec3 lit;
 // Un numero diverso per ogni nemico, perché tremolio e gocce non vadano all'unisono.
 varying flat float instance_seed;
 
@@ -102,46 +78,16 @@ void vertex() {
 	ring_color = INSTANCE_CUSTOM;
 	instance_seed = float(INSTANCE_ID);
 	if (COLOR.a < 0.99) {
-		float whole = floor(INSTANCE_CUSTOM.b);
-		float hit = mod(whole, POP_SHIFT) / FLASH_STEPS;
-		float pop_left = floor(whole / POP_SHIFT) / FLASH_STEPS;
-		float pop = sin(PI * pop_left) * attack_pop_amount;
-		// Scatto in avanti veloce, ritorno lento.
-		float done = 1.0 - pop_left;
-		float strike = pop_left <= 0.0 ? 0.0
-				: (done < STRIKE_PEAK ? sin(done / STRIKE_PEAK * PI * 0.5) : cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5));
-		float walk = fract(INSTANCE_CUSTOM.b) / MOVE_BLEND_MAX;
-		vec3 origin = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-		vec2 to_tamer = tamer_position - origin.xz;
-		float far = length(to_tamer);
-		vec2 toward = far > 0.001 ? to_tamer / far : vec2(1.0, 0.0);
-		float side = toward.x >= 0.0 ? 1.0 : -1.0;
-		float floats = layer_floats[int(floor(COLOR.a * SPRITE_LAYERS_SCALE + 0.5)) - 1];
-		float grounded = 1.0 - floats;
-		float step_phase = fract(far / hop_length);
-		float hop = abs(sin(PI * far / hop_length)) * walk * grounded;
-		// Appena toccato terra (inizio e fine di ogni saltello) si schiaccia un attimo.
-		float landing = max(0.0, 1.0 - min(step_phase, 1.0 - step_phase) * 8.0) * walk * landing_squash * grounded;
-		// Sospeso a mezz'aria, sale e scende piano; man mano che cade a terra
-		// (il riquadro si sdraia) scende anche lui.
-		float upright = 1.0 - abs(normalize(MODEL_MATRIX[1].xyz).x);
-		float hover = floats * upright * (float_height
-				+ sin(TAU * (anim_time / float_bob_seconds + float(INSTANCE_ID) * BREATH_OFFSET)) * float_bob);
-		float breath = sin(TAU * (anim_time / breath_seconds + float(INSTANCE_ID) * BREATH_OFFSET))
-				* breath_amount * (1.0 - walk);
-		float tall = 1.0 + breath + hop * hop_stretch - hit * hit_squash + pop - landing;
-		float wide = 1.0 - breath * 0.5 - hop * hop_stretch * 0.5 + hit * hit_squash * 0.5 + pop + landing * 0.6;
-		// I piedi (bordo basso del riquadro) restano fermi a terra.
-		float height = VERTEX.y + 0.5;
-		VERTEX.y = height * tall - 0.5 + hop * hop_height + hover;
-		VERTEX.x *= wide;
-		// La testa va avanti in corsa e nello slancio, indietro quando è colpito.
-		VERTEX.x += height * side * (walk * run_lean + strike * attack_lean - hit * hit_lean)
-				+ sin(hit * PI * 6.0) * hit * hit_shake;
-		// Tutto lo sprite scatta verso il domatore o rincula, sul terreno.
-		vec2 shift = toward * (strike * lunge_distance - hit * recoil_distance) * length(MODEL_MATRIX[0].xyz);
-		VERTEX += (inverse(MODEL_MATRIX) * vec4(shift.x, 0.0, shift.y, 0.0)).xyz;
+		VERTEX = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
+	// La luce degli effetti vicini (scoppi, fulmini) accende lo sprite per un attimo.
+	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	lit = vec3(0.0);
+	for (int k = 0; k < LIGHTS; k++) {
+		float near = clamp(1.0 - distance(base.xz, light_spots[k].xy) / max(light_spots[k].z, 0.001), 0.0, 1.0);
+		lit += light_glows[k] * near * near;
+	}
+	lit *= light_gain;
 }
 
 // Un tondino con il bordo scuro: risponde quanto è coperto il punto (0 o 1)
@@ -272,4 +218,5 @@ void fragment() {
 		}
 		ALBEDO = color;
 	}
+	ALBEDO += lit;
 }
