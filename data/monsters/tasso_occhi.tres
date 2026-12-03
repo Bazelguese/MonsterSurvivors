@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Fame"
+description = "Fa ancora più danno ai nemici corrotti."
+effect = 15
+bonus = 0.3
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Brivido"
+description = "I nemici terrorizzati prendono più danno dai suoi graffi."
+effect = 16
+bonus = 0.4
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Demonasso"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 1
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Divorare"
+description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qualche secondo; si somma."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Sangue cattivo"
+description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Tessonasso"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 1
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 2
+evolution_count = 50
+fallback_level = 6
+evolution_feat = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Morso mostruoso"
+description = "Ogni quattro graffi, il quinto è un morso enorme ad area."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Ruggito"
+description = "Ogni tanto ruggisce e terrorizza i nemici vicini."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Rampasso"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 1
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 150
+fallback_level = 12
+evolution_feat = 6
+
+[resource]
+script = ExtResource("1")
+display_name = "Demonasso"
+role = "La bestia che sbrana"
+primary_type = ExtResource("5")
+zone = 1
+behavior = 1
+radius = 0.5
+move_speed = 8.0
+base_attack_kind = 8
+base_attack_vfx = 5
+base_damage = 2.0
+base_attack_interval = 1.1
+base_attack_range = 2.5
+base_attack_radius = 0.6
+base_attack_hits = 4
+base_hit_gap = 0.1
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 4
+attack_speed = 5
+cooldown = 3
+area = 2
+reach = 1
+movement = 4
+growth_main_a = 1
+growth_main_b = 0
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

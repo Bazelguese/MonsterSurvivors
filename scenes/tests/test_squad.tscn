@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/run_system.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 
 [node name="TestSquad" type="Node3D"]
 
@@ -31,6 +32,8 @@ debug_visible = true
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
@@ -50,10 +53,24 @@ debug_visible = true
 [connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
 [connection signal="threat_updated" from="Horde" to="Squad" method="on_threat_updated"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
+[connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
+[connection signal="enemies_defeated_by" from="Horde" to="Squad" method="on_enemies_defeated_by"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]
+[connection signal="sphere_dropped" from="Squad" to="AttackEffects" method="on_sphere_dropped"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="chain_struck" from="Horde" to="AttackEffects" method="on_chain_struck"]
+[connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
+[connection signal="monster_stepped" from="Squad" to="AttackEffects" method="on_monster_stepped"]
 [connection signal="monster_positions_changed" from="Squad" to="CameraRig" method="on_monster_positions_changed"]
 [connection signal="techniques_ready" from="Squad" to="CameraRig" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="CameraRig" method="on_techniques_ready"]
 [connection signal="technique_queue_changed" from="Squad" to="CameraRig" method="on_technique_queue_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]

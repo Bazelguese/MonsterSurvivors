@@ -29,10 +29,8 @@ signal aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b:
 signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
 ## Il giocatore ha confermato la tecnica mirata con il clic sinistro.
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
+## Le tecniche si lanciano solo così, dal Focus (il lancio diretto non c'è più).
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
-## Lancio diretto fuori dal Focus: il giocatore ha premuto il tasto di una
-## tecnica, che va lanciata subito verso il cursore. Stessi punti di sopra.
-signal technique_cast_requested(slot: int, a: Vector2, b: Vector2)
 
 ## Il cerchio della gittata è fatto di tanti trattini quanti questi.
 const RANGE_DASHES: int = 40
@@ -71,6 +69,7 @@ const MOVE_EPSILON: float = 0.01
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
 var _monster_positions: PackedVector2Array = PackedVector2Array()
 var _chosen: int = -1
 var _mouse_position: Vector2 = Vector2.ZERO
@@ -92,7 +91,6 @@ var _ghost_a: Vector2 = Vector2.ZERO
 var _ghost_b: Vector2 = Vector2.ZERO
 # Aree delle tecniche in coda (slot -> [a, b]).
 var _queued: Dictionary = {}
-var _focus_active: bool = false
 
 
 func _ready() -> void:
@@ -115,16 +113,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_stop_aiming()
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
 		get_viewport().set_input_as_handled()
-		return
-	# Lancio diretto: solo a Focus chiuso, tasti da 1 in su nell'ordine delle caselle.
-	if _focus_active:
-		return
-	for slot: int in _techniques.size():
-		if event.is_action_pressed(StringName("technique_%d" % (slot + 1))):
-			var target: Array = _target_for(slot)
-			technique_cast_requested.emit(slot, target[0], target[1])
-			get_viewport().set_input_as_handled()
-			return
 
 
 func _process(_delta: float) -> void:
@@ -179,16 +167,17 @@ func _target_for(slot: int) -> Array:
 	return [monster, monster]
 
 
-## Da collegare al segnale focus_changed del sistema Tempo.
-func on_focus_changed(active: bool) -> void:
-	_focus_active = active
-
-
 ## Da collegare al segnale techniques_ready della squadra.
 func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
 	_owner_slots = owner_slots
+
+
+## Da collegare al segnale monster_names_changed della squadra: nel riquadro
+## il nome del mostro è quello del suo stadio.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names = names
 
 
 ## Da collegare al segnale monster_positions_changed della squadra.
@@ -342,10 +331,19 @@ func _draw_card(camera: Camera3D) -> void:
 	var font: Font = ThemeDB.fallback_font
 	var lines: Array = []  # [testo, grandezza, colore]
 	lines.append([technique.display_name, 34, Color.WHITE])
-	lines.append(["%s · %s" % [owner.display_name, technique.type.display_name], 20, technique.type.color.lerp(Color.WHITE, 0.35)])
-	var detail: String = _detail_of(technique)
-	if detail != "":
-		lines.append([detail, 20, Color(0.9, 0.9, 0.9)])
+	var owner_name: String = _names[_owner_slots[_chosen]] if _owner_slots[_chosen] < _names.size() else owner.display_name
+	lines.append(["%s · %s" % [owner_name, technique.type.display_name], 20, technique.type.color.lerp(Color.WHITE, 0.35)])
+	# La riga dei dati va a capo tra un dato e l'altro se non ci sta.
+	var row: String = ""
+	for part: String in _detail_of(technique).split(" · ", false):
+		var longer: String = part if row == "" else row + " · " + part
+		if row != "" and font.get_string_size(longer, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x > CARD_WIDTH - 30.0:
+			lines.append([row, 20, Color(0.9, 0.9, 0.9)])
+			row = part
+		else:
+			row = longer
+	if row != "":
+		lines.append([row, 20, Color(0.9, 0.9, 0.9)])
 	if _area_active:
 		lines.append(["%d colpiti" % _enemy_count, 26, Color.WHITE])
 		if _weak_count > 0:
@@ -399,8 +397,28 @@ func _detail_of(technique: TechniqueData) -> String:
 			parts.append("scudo per %s s" % _number(technique.duration))
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
-		TechniqueData.Effect.DASH:
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
+		TechniqueData.Effect.LEAP_AND_BURN:
+			parts.append("balzo")
+		TechniqueData.Effect.BURROW:
+			parts.append("sotto terra")
+		TechniqueData.Effect.CHAIN:
+			parts.append("salta %d volte" % technique.chain_jumps)
+		TechniqueData.Effect.TRAP:
+			parts.append("tagliola")
+		TechniqueData.Effect.STAT_BOOST:
+			parts.append("potenzia per %s s" % _number(technique.duration))
+		TechniqueData.Effect.NEEDLE_STORM:
+			parts.append("aghi per %s s" % _number(technique.duration))
+	if technique.burn_damage_per_second > 0.0:
+		parts.append("brucia")
+	if technique.bleed_damage_per_second > 0.0:
+		parts.append("sanguina")
+	if technique.terror_seconds > 0.0:
+		parts.append("terrore")
+	if technique.slow_fraction > 0.0:
+		parts.append("rallenta")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

@@ -428,7 +428,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | --- | --- | --- |
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
-| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
+| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Vincono due squadre diverse, con classi diverse, con le 8 linee nuove (riscritto da Davide il 2026-12-03: prima era "una squadra monotipo e una mista", che con mostri di un elemento solo non esiste più) |
 | 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
@@ -451,7 +451,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [ ] Le reazioni della Corruzione: per ora nessuna.
-- [ ] Come ripensare la classe Specialista con gli 8 elementi.
+- [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
@@ -509,6 +509,11 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I nemici non fanno più danno continuo mentre toccano il domatore. Arrivati a toccarlo si fermano, aspettano un attimo e poi danno un colpo singolo ogni tot secondi. Se smettono di toccarlo, al prossimo arrivo aspettano di nuovo. Numeri segnaposto, per ogni nemico in `data/enemies/`: 2 di danno a colpo, un colpo al secondo, 0,4 secondi prima del primo (in media lo stesso danno di prima).
 - Gli sprite hanno un solo disegno e li anima il codice: respiro da fermi, saltello in cammino, un gonfiarsi quando attaccano, un lampo quando vengono colpiti (bianco i nemici, rosso il domatore). Riferimento indicato da Davide: *Batomon Showdown*. Numeri in `data/config/sprite_anim.tres`.
 
+**Mostri (2026-12-03):**
+
+- I colpi che volano (gli aghi del colibrì, la scintilla che rimbalza del lemure, ogni colpo dei proiettili) sanno chi li ha sparati: il colpo finale dà l'esperienza a quel mostro, i colpi mettono gli stati della tecnica o dell'attacco e contano per le imprese dell'evoluzione, come tutti gli altri. Da qui la passiva Preda del colibrì funziona.
+- Tasso, stadio 2: resta l'impresa dei 50 nemici terrorizzati, con un livello di riserva: se non ci arriva, evolve comunque al livello 6.
+- Tagliola della tartaruga: il nemico preso resta inchiodato finché la tagliola lo tiene. Non si muove, e niente lo sposta: né la folla degli altri nemici, né le altre spinte dell'orda, né le spinte delle tecniche dei mostri.
 **Focus alla Persona (2026-12-03):**
 
 - Camera che si avvicina e si abbassa sul mostro scelto, anteprima più chiara, cut-in alla chiusura e raffica inquadrata: vedi Sistema Focus, "Presentazione alla Persona".

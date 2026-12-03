@@ -2,14 +2,15 @@
 
 [ext_resource type="Script" path="res://scripts/systems/squad.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/monsters/golem.tres" id="3"]
-[ext_resource type="Resource" path="res://data/monsters/salamandra.tres" id="4"]
-[ext_resource type="Resource" path="res://data/monsters/kitsune.tres" id="5"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="4"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/monster.tscn" id="6"]
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="7"]
 [ext_resource type="Resource" path="res://data/config/squad.tres" id="8"]
 [ext_resource type="Resource" path="res://data/config/camera.tres" id="9"]
 [ext_resource type="Resource" path="res://data/config/sprite_anim.tres" id="10"]
+[ext_resource type="Resource" path="res://data/config/monster_stats.tres" id="11"]
 
 [node name="Squad" type="Node3D"]
 script = ExtResource("1")
@@ -19,3 +20,4 @@ projectile_config = ExtResource("7")
 config = ExtResource("8")
 camera_config = ExtResource("9")
 anim_config = ExtResource("10")
+stats_config = ExtResource("11")

@@ -26,8 +26,8 @@ const BOUNCE_CLEARANCE: float = 0.7
 var _pos: PackedVector2Array = PackedVector2Array()  # x = X del mondo, y = Z del mondo
 var _dir: PackedVector2Array = PackedVector2Array()
 var _range_left: PackedFloat32Array = PackedFloat32Array()
-var _damage: PackedFloat32Array = PackedFloat32Array()
-var _attack_type: Array[TypeData] = []
+# Il colpo di ogni proiettile: danno, elemento, chi l'ha sparato, stati.
+var _attack: Array[AttackInfo] = []
 var _homing: PackedByteArray = PackedByteArray()  # 1 = insegue il bersaglio
 var _bounces_left: PackedInt32Array = PackedInt32Array()
 var _bounce_range: PackedFloat32Array = PackedFloat32Array()
@@ -49,8 +49,7 @@ func _ready() -> void:
 	_pos.resize(config.pool_size)
 	_dir.resize(config.pool_size)
 	_range_left.resize(config.pool_size)
-	_damage.resize(config.pool_size)
-	_attack_type.resize(config.pool_size)
+	_attack.resize(config.pool_size)
 	_homing.resize(config.pool_size)
 	_bounces_left.resize(config.pool_size)
 	_bounce_range.resize(config.pool_size)
@@ -96,7 +95,7 @@ func _process(delta: float) -> void:
 		var hit: bool = false
 		for s: int in steps:
 			_pos[i] += step
-			if can_hit and horde != null and horde.hit_first_enemy(_pos[i], config.radius, _damage[i], _attack_type[i]):
+			if can_hit and horde != null and horde.hit_first_enemy(_pos[i], config.radius, _attack[i]):
 				hit = true
 				break
 		_range_left[i] -= move
@@ -123,7 +122,9 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale base_attack_fired della squadra.
-func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, attack_type: TypeData, homing: bool, max_range: float, bounces: int, bounce_range: float) -> void:
+## Il colpo (attack) lo riceve l'orda quando il proiettile tocca un nemico:
+## così sa chi l'ha sparato. I rimbalzi usano lo stesso colpo.
+func on_base_attack_fired(origin: Vector2, direction: Vector2, attack: AttackInfo, homing: bool, max_range: float, bounces: int, bounce_range: float) -> void:
 	if _active >= config.pool_size:
 		return  # pool esaurito: il colpo si perde, non si crea niente di nuovo
 	var i: int = _active
@@ -135,9 +136,8 @@ func on_base_attack_fired(origin: Vector2, direction: Vector2, damage: float, at
 	_bounces_left[i] = bounces
 	_bounce_range[i] = bounce_range
 	_blind_left[i] = 0.0
-	_damage[i] = damage
-	_attack_type[i] = attack_type
-	_row[i] = config.ramps.row_of(attack_type.color)
+	_attack[i] = attack
+	_row[i] = config.ramps.row_of(attack.attack_type.color if attack.attack_type != null else Color.WHITE)
 	active_count_changed.emit(_active, config.pool_size)
 
 
@@ -195,12 +195,12 @@ func _write_sprites() -> void:
 func _release(i: int) -> void:
 	_active -= 1
 	if i == _active:
+		_attack[i] = null
 		return
 	_pos[i] = _pos[_active]
 	_dir[i] = _dir[_active]
 	_range_left[i] = _range_left[_active]
-	_damage[i] = _damage[_active]
-	_attack_type[i] = _attack_type[_active]
+	_attack[i] = _attack[_active]
 	_homing[i] = _homing[_active]
 	_bounces_left[i] = _bounces_left[_active]
 	_bounce_range[i] = _bounce_range[_active]

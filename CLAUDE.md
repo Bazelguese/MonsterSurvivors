@@ -27,12 +27,14 @@ Davide progetta, non programma. Quindi:
 
 **Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
-Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`. I 6 mostri hanno ancora solo Fuoco, Acqua, Terra e Natura.
-Gate per passare alla fase 3: vincono sia una squadra monotipo sia una mista, con classi diverse. Nella fase 2 "vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
+Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.
+**I mostri nuovi** (deciso da Davide il 2026-12-02/03): le 8 linee evolutive a un elemento prendono il posto dei 6 mostri del folklore, tolti dal gioco col passo 20 (2026-12-03): da lì gli 8 sono il roster della scelta della squadra. Regole in `docs/DESIGN.md`, sezione "I mostri" (statistiche, livello del mostro, fino a 4 tecniche, passive, evoluzione); una scheda per linea in `docs/MOSTRI.md`. Le 8 linee a due elementi del secondo giro (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arrivano più avanti.
+**Seguito della fase 2** (piano a passi approvato da Davide il 2026-12-03, in `docs/DIARIO.md` alla voce "Piano: le 8 linee nel gioco"): passi 14-27, poi il gate.
+Gate per passare alla fase 3 (riscritto da Davide il 2026-12-03): vincere con due squadre diverse e con classi diverse, giocando con le 8 linee nuove. "Vincere" vuol dire sopravvivere fino a 10:00, perché il boss è della fase 3.
 
 Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
 
-- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui 6 mostri, style bible applicata. Gate: i 6 mostri sembrano della stessa mano, anche in mezzo all'orda.
+- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate: i mostri sembrano della stessa mano, anche in mezzo all'orda (il gate parlava dei 6 mostri: con il roster nuovo sono 8, da confermare con Davide).
 - **Poi:** decisione su pagina Steam e demo.
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
@@ -47,7 +49,7 @@ Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finch
 4. **Camera che non ruota, sprite come quad rivolti alla camera.** La camera non ruota mai in orizzontale; in Focus si avvicina e si abbassa, e tutti gli sprite seguono la sua inclinazione (segnale `tilt_changed` della camera). Nessun billboard. *Deciso da Davide il 2026-12-03.*
 5. **Proiettili in un pool**: creati all'avvio e riutilizzati, mai istanziati e distrutti a ogni colpo.
 6. **Un sistema per file.** I sistemi comunicano tramite segnali, non leggendo le variabili l'uno dell'altro.
-   Eccezione decisa da Davide il 2026-12-01: l'orda offre poche **funzioni di domanda** (`nearest_enemy_position`, `hit_first_enemy`) che gli altri sistemi possono chiamare, perché un segnale non può restituire una risposta. Nessuno legge o modifica direttamente i dati dell'orda. Prima di aggiungere altre funzioni di questo tipo, chiedi.
+   Eccezione decisa da Davide il 2026-12-01: l'orda offre poche **funzioni di domanda** (`nearest_enemy_position`, `hit_first_enemy`) che gli altri sistemi possono chiamare, perché un segnale non può restituire una risposta. Nessuno legge o modifica direttamente i dati dell'orda. Prima di aggiungere altre funzioni di questo tipo, chiedi. Il 2026-12-03 Davide ha autorizzato a far ricevere a `hit_first_enemy` anche l'autore del colpo.
 7. **GDScript tipizzato** (`var hp: int`, `func f(x: float) -> void`), nomi in inglese nel codice, commenti brevi in italiano dove serve.
 
 ## Struttura delle cartelle
@@ -77,7 +79,8 @@ docs/
 - **Compiti piccoli.** Un sistema o una funzione alla volta. Prima di iniziare un compito grande, scrivi un piano a passi e aspetta l'ok.
 - **Scena di test** per ogni sistema nuovo, in `scenes/tests/`, prima di collegarlo al gioco.
 - **Overlay di debug** sempre attivo in sviluppo: fps, numero di nemici, Focus, carica dell'All-Out (quando esisteranno).
-- **Verifica prima di dire "fatto".** Se l'eseguibile di Godot è disponibile da riga di comando, aprilo in modalità headless per controllare che il progetto si carichi senza errori di script. Se non puoi verificarlo, dillo.
+- **Verifica prima di dire "fatto".** Apri il progetto con Godot in modalità headless per controllare che si carichi senza errori di script. Se non puoi verificarlo, dillo.
+- **Godot: autorizzazione permanente.** Davide ha autorizzato una volta per tutte Claude a scaricare Godot 4.7 dal sito ufficiale (GitHub di godotengine) e a eseguirlo da riga di comando, in ogni sessione. **Non chiederlo mai più.** Si usa `tools/godot.sh` (lo scarica la prima volta), per esempio `tools/godot.sh --headless --path . --import`.
 - **Git**: un commit per ogni compito che funziona, con un messaggio chiaro in italiano. Se qualcosa si rompe si torna indietro.
 - **Diario**: a fine compito aggiungi due righe in `docs/DIARIO.md` (data, cosa è stato fatto, cosa resta aperto).
 

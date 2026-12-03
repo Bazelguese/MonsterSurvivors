@@ -1,0 +1,119 @@
+class_name MonsterLevels
+extends Node
+## Sistema Livelli dei mostri: ogni mostro della squadra ha un livello suo,
+## che sale con l'esperienza dei nemici che sconfigge (DESIGN.md, "I mostri",
+## "Livello del mostro"):
+## - colpo normale, tecnica, aree a terra e danno nel tempo: al mostro che ha
+##   dato il colpo finale (o che ha messo il danno nel tempo);
+## - reazione: al mostro della tecnica che l'ha fatta scattare;
+## - All-Out: divisa in parti uguali fra i mostri della squadra.
+## Chi dà il colpo finale lo dice l'orda (enemies_defeated_by). I colpi che
+## volano (aghi, colpo che rimbalza) non hanno autore: quelle uccisioni non
+## danno esperienza ai mostri.
+##
+## Il livello viene solo annunciato: le statistiche le fa crescere la squadra.
+## Il livello del giocatore è a parte (sistema Progressione).
+
+## Esperienza o livello di un mostro cambiati: livello, esperienza verso il
+## prossimo e quanta ne serve. Parte con la squadra (tutti al livello 1).
+signal level_changed(monster: int, level: int, xp: float, needed: float)
+## Il mostro è salito di livello (una volta per livello, anche se ne prende due insieme).
+signal leveled_up(monster: int, level: int)
+
+@export var config: MonsterLevelsConfig
+
+var _level: PackedInt32Array = PackedInt32Array()
+var _xp: PackedFloat32Array = PackedFloat32Array()
+var _run_over: bool = false
+## Esperienza di uccisioni senza mostro (colpi senza autore):
+## non va a nessuno. Si tiene il conto per le prove.
+var unassigned_xp: float = 0.0
+
+
+## Da collegare al segnale techniques_ready della squadra: da qui si sa quanti
+## mostri ci sono (gli slot delle tecniche vanno da 0 al numero dei mostri - 1).
+func on_techniques_ready(_techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	var count: int = 0
+	for slot: int in owner_slots:
+		count = maxi(count, slot + 1)
+	_level.resize(count)
+	_level.fill(1)
+	_xp.resize(count)
+	_xp.fill(0.0)
+	for monster: int in count:
+		level_changed.emit(monster, 1, 0.0, needed_for(1))
+
+
+## Da collegare al segnale enemies_defeated_by dell'orda.
+func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+	if _run_over or _level.is_empty():
+		return
+	var gained: PackedFloat32Array = PackedFloat32Array()
+	gained.resize(_level.size())
+	gained.fill(0.0)
+	for source: int in sources:
+		if source >= 0 and source < _level.size():
+			gained[source] += config.xp_per_enemy
+		elif source == AttackInfo.SOURCE_SQUAD:
+			for monster: int in _level.size():
+				gained[monster] += config.xp_per_enemy / _level.size()
+		else:
+			unassigned_xp += config.xp_per_enemy
+	for monster: int in _level.size():
+		if gained[monster] > 0.0:
+			add_xp(monster, gained[monster])
+
+
+## Da collegare al segnale card_applied della progressione: le carte +1
+## livello ed esperienza fanno crescere il mostro a cui sono rivolte.
+func on_card_applied(card: CardData) -> void:
+	match card.kind:
+		CardData.Kind.LEVEL:
+			add_levels(card.monster, card.levels)
+		CardData.Kind.EXPERIENCE:
+			add_xp(card.monster, needed_for(level_of(card.monster)) * card.level_fraction)
+
+
+## Da collegare al segnale run_ended del sistema Run: a run finita non si sale più.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	_run_over = true
+
+
+## Dà esperienza al mostro monster; se basta sale di uno o più livelli.
+## La usano anche le carte esperienza.
+func add_xp(monster: int, amount: float) -> void:
+	if monster < 0 or monster >= _level.size() or amount <= 0.0:
+		return
+	_xp[monster] += amount
+	var before: int = _level[monster]
+	while _xp[monster] >= needed_for(_level[monster]):
+		_xp[monster] -= needed_for(_level[monster])
+		_level[monster] += 1
+	_announce(monster, before)
+
+
+## Fa salire il mostro monster di count livelli interi: l'esperienza verso il
+## prossimo resta quella che aveva. La usano le carte +1 livello.
+func add_levels(monster: int, count: int) -> void:
+	if monster < 0 or monster >= _level.size() or count <= 0:
+		return
+	var before: int = _level[monster]
+	_level[monster] += count
+	_xp[monster] = minf(_xp[monster], needed_for(_level[monster]) - 0.001)
+	_announce(monster, before)
+
+
+## Il livello del mostro monster (1 se non c'è).
+func level_of(monster: int) -> int:
+	return _level[monster] if monster >= 0 and monster < _level.size() else 1
+
+
+## Esperienza che serve per passare dal livello level al successivo.
+func needed_for(level: int) -> float:
+	return config.first_level_xp + config.xp_growth_per_level * (level - 1)
+
+
+func _announce(monster: int, before: int) -> void:
+	for level: int in range(before + 1, _level[monster] + 1):
+		leveled_up.emit(monster, level)
+	level_changed.emit(monster, _level[monster], _xp[monster], needed_for(_level[monster]))

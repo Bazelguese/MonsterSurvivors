@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/ui/attack_effects_test.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="6"]
+[ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="t0"]
+[ext_resource type="Resource" path="res://data/techniques/balzo_fiammante.tres" id="t1"]
+[ext_resource type="Resource" path="res://data/techniques/bolla_sul_domatore.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/techniques/colpo_d_artigli.tres" id="t3"]
+[ext_resource type="Resource" path="res://data/techniques/diluvio.tres" id="t4"]
+[ext_resource type="Resource" path="res://data/techniques/frenesia_d_ali.tres" id="t5"]
+[ext_resource type="Resource" path="res://data/techniques/frustata_di_coda.tres" id="t6"]
+[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="t7"]
+[ext_resource type="Resource" path="res://data/techniques/gorgo.tres" id="t8"]
+[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="t9"]
+[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="t10"]
+[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="t11"]
+[ext_resource type="Resource" path="res://data/techniques/pioggia_di_cristalli.tres" id="t12"]
+[ext_resource type="Resource" path="res://data/techniques/piuma_tagliente.tres" id="t13"]
+[ext_resource type="Resource" path="res://data/techniques/sasso_lanciato.tres" id="t14"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="t15"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="t16"]
+[ext_resource type="Resource" path="res://data/techniques/sguardo_paralizzante.tres" id="t17"]
+[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="t18"]
+[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="t19"]
+[ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="t20"]
+[ext_resource type="Resource" path="res://data/techniques/trivella.tres" id="t21"]
+[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="t22"]
+[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="t23"]
+[ext_resource type="Resource" path="res://data/techniques/colpo_al_cuore.tres" id="t24"]
+[ext_resource type="Resource" path="res://data/techniques/tempesta_di_aghi.tres" id="t25"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="y0"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="y1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="y2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="y3"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="y4"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="y5"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="y6"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="y7"]
+
+[node name="TestAttackEffects" type="Node3D"]
+script = ExtResource("4")
+techniques = Array[ExtResource("5")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8"), ExtResource("t9"), ExtResource("t10"), ExtResource("t11"), ExtResource("t12"), ExtResource("t13"), ExtResource("t14"), ExtResource("t15"), ExtResource("t16"), ExtResource("t17"), ExtResource("t18"), ExtResource("t19"), ExtResource("t20"), ExtResource("t21"), ExtResource("t22"), ExtResource("t23"), ExtResource("t24"), ExtResource("t25")])
+colors = Array[ExtResource("6")]([ExtResource("y0"), ExtResource("y1"), ExtResource("y2"), ExtResource("y3"), ExtResource("y4"), ExtResource("y5"), ExtResource("y6"), ExtResource("y7")])
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+unique_name_in_owner = true
+
+[node name="AttackEffects" parent="." instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Report" type="Label" parent="UI"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 900.0
+offset_bottom = 60.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]

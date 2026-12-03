@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Scatto in difesa del domatore"
+type = ExtResource("2")
+cooldown = 10.0
+shape = 3
+radius = 2.5
+effect = 11
+damage = 10.0
+duration = 3.0
+damage_per_second = 4.0
+dash_speed = 45.0
+dash_land_distance = 1.8
+burn_damage_per_second = 3.0
+burn_seconds = 3.0
