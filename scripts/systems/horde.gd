@@ -20,6 +20,14 @@ signal enemies_knocked_down(count: int, focus_multiplier: float)
 signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
+## I nemici sconfitti dall'ultimo avviso (al massimo uno a frame), uno per
+## posto in tutti gli elenchi: chi ha dato il colpo finale (lo slot del mostro,
+## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_SHOT per i colpi che volano,
+## SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
+## che nemico era (la sua specie: da lì elemento, e più avanti se è un élite),
+## se portava il segno della Corruzione (1) e come è morto (KILL_HIT,
+## KILL_REACTION, KILL_OVER_TIME). Serve all'esperienza dei mostri e alle imprese.
+signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
 signal tamer_hit(damage: float)
 ## Dei nemici hanno preso un colpo in questo frame (al massimo
@@ -31,9 +39,11 @@ signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, c
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
 ## tra quelli a schermo e dov'è il centro del gruppo più fitto a schermo
 ## (NO_ENEMY tutti e due se a schermo non c'è nessuno).
-## Dei nemici hanno reagito: quale reazione, dov'erano, e i tratti della
-## scossa a catena (a coppie di punti: inizio e fine di ogni salto).
-signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array)
+## Dei nemici hanno reagito: quale reazione, dov'erano, i tratti della
+## scossa a catena (a coppie di punti: inizio e fine di ogni salto) e chi ha
+## lanciato la tecnica che l'ha fatta scattare (lo slot del mostro, o una
+## delle costanti SOURCE_ di AttackInfo).
+signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int)
 ## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
 ## morto mentre bruciava (1) o perché il tempo è scaduto (0). Servirà alla
@@ -62,6 +72,11 @@ const AIM_HIGHLIGHT_RESIST: float = 0.12
 ## Stati di un nemico.
 const STATE_NORMAL: int = 0
 const STATE_DOWNED: int = 1
+## Come è morto un nemico (enemies_defeated_by): un colpo (anche le aree a
+## terra, la catena e l'All-Out), una reazione, il danno nel tempo.
+const KILL_HIT: int = 0
+const KILL_REACTION: int = 1
+const KILL_OVER_TIME: int = 2
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
@@ -162,6 +177,12 @@ var _burn_dps: PackedFloat32Array = PackedFloat32Array()
 var _bleed_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di sanguinamento
 var _bleed_dps: PackedFloat32Array = PackedFloat32Array()
 var _terror_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora terrorizzato
+# Chi ha messo bruciatura e sanguinamento (l'ultimo che li ha messi o rinnovati):
+# il colpo finale del danno nel tempo è suo.
+var _burn_source: PackedInt32Array = PackedInt32Array()
+var _burn_technique: Array[TechniqueData] = []
+var _bleed_source: PackedInt32Array = PackedInt32Array()
+var _bleed_technique: Array[TechniqueData] = []
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -170,6 +191,17 @@ var _count: int = 0
 # dove vengono tolti tutti insieme: così la griglia resta valida nel frattempo.
 var _dead_pending: int = 0
 var _defeated_total: int = 0
+# Chi sta colpendo adesso: lo mette ogni colpo che arriva (aree, colpi che
+# volano, All-Out) e lo leggono uccisioni, reazioni e danno nel tempo messo.
+var _hit_source: int = AttackInfo.SOURCE_NONE
+var _hit_technique: TechniqueData
+var _hit_cause: int = KILL_HIT
+# Le uccisioni da annunciare con enemies_defeated_by (stesso ordine).
+var _kill_sources: PackedInt32Array = PackedInt32Array()
+var _kill_techniques: Array[TechniqueData] = []
+var _kill_kinds: Array[EnemyData] = []
+var _kill_corrupted: PackedByteArray = PackedByteArray()
+var _kill_causes: PackedByteArray = PackedByteArray()
 
 var _grid: SpatialGrid
 var _multimesh: MultiMesh
@@ -307,6 +339,10 @@ func _ready() -> void:
 	_bleed_left.resize(config.capacity)
 	_bleed_dps.resize(config.capacity)
 	_terror_left.resize(config.capacity)
+	_burn_source.resize(config.capacity)
+	_burn_technique.resize(config.capacity)
+	_bleed_source.resize(config.capacity)
+	_bleed_technique.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -476,6 +512,10 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_burn_left[i] = 0.0
 		_bleed_left[i] = 0.0
 		_terror_left[i] = 0.0
+		_burn_source[i] = AttackInfo.SOURCE_NONE
+		_burn_technique[i] = null
+		_bleed_source[i] = AttackInfo.SOURCE_NONE
+		_bleed_technique[i] = null
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -570,6 +610,8 @@ func hit_first_enemy(center: Vector2, radius: float, damage: float, attack_type:
 				j = next[j]
 	if best == -1:
 		return false
+	# Il colpo che vola non dice chi l'ha sparato: l'uccisione resta senza mostro.
+	_set_hitter(AttackInfo.SOURCE_SHOT, null)
 	_apply_damage(best, damage, _type_bit.get(attack_type, 0), false, 1.0)
 	if _hp[best] > 0.0:
 		_set_mark(best, _type_index.get(attack_type, 0))
@@ -626,8 +668,20 @@ func _taken_multiplier(i: int) -> float:
 func _count_kill(i: int) -> void:
 	_dead_pending += 1
 	_defeated_total += 1
+	_kill_sources.append(_hit_source)
+	_kill_techniques.append(_hit_technique)
+	_kill_kinds.append(enemy_types[_type[i]])
+	_kill_corrupted.append(1 if _corruption_mark != 0 and _mark[i] == _corruption_mark else 0)
+	_kill_causes.append(_hit_cause)
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
+
+
+# Chi sta colpendo adesso (vedi _hit_source): un colpo normale.
+func _set_hitter(source: int, technique: TechniqueData) -> void:
+	_hit_source = source
+	_hit_technique = technique
+	_hit_cause = KILL_HIT
 
 
 func _report_burn_end(i: int, died: bool) -> void:
@@ -679,11 +733,15 @@ func _apply_lasting(i: int, burn_dps: float, burn_seconds: float, bleed_dps: flo
 		var burning: bool = status & STATUS_BURN != 0
 		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) if burning else burn_dps
 		_burn_left[i] = maxf(_burn_left[i], burn_seconds) if burning else burn_seconds
+		_burn_source[i] = _hit_source
+		_burn_technique[i] = _hit_technique
 		updated |= STATUS_BURN
 	if bleed_seconds > 0.0 and bleed_dps > 0.0:
 		var bleeding: bool = status & STATUS_BLEED != 0
 		_bleed_dps[i] = maxf(_bleed_dps[i], bleed_dps) if bleeding else bleed_dps
 		_bleed_left[i] = maxf(_bleed_left[i], bleed_seconds) if bleeding else bleed_seconds
+		_bleed_source[i] = _hit_source
+		_bleed_technique[i] = _hit_technique
 		updated |= STATUS_BLEED
 	if terror_seconds > 0.0:
 		_terror_left[i] = maxf(_terror_left[i], terror_seconds) if status & STATUS_TERROR != 0 else terror_seconds
@@ -725,6 +783,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
+	_set_hitter(attack.source, attack.technique)
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
@@ -804,8 +863,11 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_knocked_down.emit(knocked_down, attack.knockdown_focus_multiplier)
 	if terrified > 0:
 		enemies_terrified.emit(terrified)
+	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
+	_hit_cause = KILL_REACTION
 	for key: int in reacting:
 		_resolve_reaction(_reactions[key], reacting[key])
+	_hit_cause = KILL_HIT
 
 
 # Il nemico vivo più vicino al punto, dentro il cerchio di raggio radius (col
@@ -913,7 +975,7 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 				links.append(_pos[best])
 				current = _pos[best]
 				_apply_damage(best, reaction.chain_damage, 0, false, 1.0)
-	reactions_triggered.emit(reaction, positions, links)
+	reactions_triggered.emit(reaction, positions, links, _hit_source)
 
 
 # Gli effetti di una reazione su un nemico vivo.
@@ -962,6 +1024,7 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 ## Da collegare al segnale screen_damage_requested del sistema All-Out: toglie
 ## HP a ogni nemico dentro il terreno inquadrato.
 func on_screen_damage_requested(attack: AttackInfo) -> void:
+	_set_hitter(attack.source, attack.technique)
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
 	# Stratega: tra gli elementi della squadra, per ogni nemico si usa quello a cui è debole.
@@ -1145,7 +1208,13 @@ func _update_enemies(sim_delta: float) -> void:
 				if _hp[i] > 0.0:
 					_hp[i] -= dot * _taken_multiplier(i) * sim_delta
 					if _hp[i] <= 0.0:
+						# Il colpo finale è di chi ha messo il danno più forte.
+						var burn_wins: bool = status & STATUS_BURN != 0 and (status & STATUS_BLEED == 0 or _burn_dps[i] >= _bleed_dps[i])
+						_hit_source = _burn_source[i] if burn_wins else _bleed_source[i]
+						_hit_technique = _burn_technique[i] if burn_wins else _bleed_technique[i]
+						_hit_cause = KILL_OVER_TIME
 						_count_kill(i)
+						_hit_cause = KILL_HIT
 				if status & STATUS_BURN != 0 and _burn_left[i] <= 0.0:
 					kept &= ~STATUS_BURN
 					if _hp[i] > 0.0:
@@ -1489,6 +1558,10 @@ func _remove_dead() -> void:
 		_bleed_left[i] = _bleed_left[last]
 		_bleed_dps[i] = _bleed_dps[last]
 		_terror_left[i] = _terror_left[last]
+		_burn_source[i] = _burn_source[last]
+		_burn_technique[i] = _burn_technique[last]
+		_bleed_source[i] = _bleed_source[last]
+		_bleed_technique[i] = _bleed_technique[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_attack_damage[i] = _attack_damage[last]
@@ -1503,6 +1576,19 @@ func _remove_dead() -> void:
 	_dead_pending = 0
 	enemy_count_changed.emit(_count)
 	enemies_defeated.emit(_defeated_total)
+	if not _kill_sources.is_empty():
+		var sources: PackedInt32Array = _kill_sources
+		var techniques: Array[TechniqueData] = _kill_techniques
+		var kinds: Array[EnemyData] = _kill_kinds
+		var corrupted: PackedByteArray = _kill_corrupted
+		var causes: PackedByteArray = _kill_causes
+		# Elenchi nuovi: chi riceve il segnale può tenersi quelli vecchi.
+		_kill_sources = PackedInt32Array()
+		_kill_techniques = []
+		_kill_kinds = []
+		_kill_corrupted = PackedByteArray()
+		_kill_causes = PackedByteArray()
+		enemies_defeated_by.emit(sources, techniques, kinds, corrupted, causes)
 
 
 # Un punto a caso sul contorno allargato dello schermo, relativo al domatore.

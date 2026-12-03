@@ -132,7 +132,7 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 
 
 ## Da collegare al segnale reactions_triggered dell'orda.
-func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
+func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
 	if _running:
 		_reactions += positions.size()
 

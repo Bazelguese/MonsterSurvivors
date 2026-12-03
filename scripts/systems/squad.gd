@@ -78,6 +78,13 @@ const FACING_MIN_STEP: float = 0.002
 ## (raccolta dell'All-Out, cambio di posto), la scia riparte da dove è senza
 ## disegnare il salto.
 const TRAIL_MAX_JUMP_STEPS: float = 4.0
+## Scritta "Liv. N!" quando un mostro sale di livello: quanti secondi reali
+## resta, di quanto sale sopra lo sprite (unità), grandezza e colore.
+const LEVEL_LABEL_SECONDS: float = 1.3
+const LEVEL_LABEL_RISE: float = 1.2
+const LEVEL_LABEL_FONT_SIZE: int = 56
+const LEVEL_LABEL_PIXEL_SIZE: float = 0.012
+const LEVEL_LABEL_COLOR: Color = Color(1.0, 0.88, 0.35)
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -120,6 +127,9 @@ var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi ch
 var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
 var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
 var _battery: PackedInt32Array = PackedInt32Array()  # carica della batteria (attacchi lanciati)
+var _level: PackedInt32Array = PackedInt32Array()  # livello del mostro (1 = il primo)
+var _level_labels: Array[Label3D] = []  # la scritta "Liv. N!" sopra ogni mostro
+var _level_label_left: PackedFloat32Array = PackedFloat32Array()  # secondi reali che restano
 # Animazione degli sprite, tutta in secondi di gioco.
 var _breath_time: PackedFloat32Array = PackedFloat32Array()  # a che punto del respiro è
 var _hop_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto del saltello è (0-1)
@@ -219,6 +229,10 @@ func _setup() -> void:
 	_trail_anchor.fill(Vector2(INF, INF))
 	_battery.resize(count)
 	_battery.fill(0)
+	_level.resize(count)
+	_level.fill(1)
+	_level_label_left.resize(count)
+	_level_label_left.fill(0.0)
 	_breath_time.resize(count)
 	_hop_phase.resize(count)
 	_move_blend.resize(count)
@@ -235,6 +249,7 @@ func _setup() -> void:
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
+		_level_labels.append(_build_level_label())
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		_apply_sprite(i)
 		# Per i mostri con gli stadi, le tecniche degli stadi raggiunti.
@@ -264,6 +279,7 @@ func _setup() -> void:
 func _process(delta: float) -> void:
 	if not _layout_ready or not _is_set_up:
 		return
+	_update_level_labels(delta)
 	if _needs_placement:
 		_needs_placement = false
 		_place_all()
@@ -383,7 +399,9 @@ func on_tamer_damaged(_amount: int) -> void:
 		var origin: Vector2 = _world_positions[i]
 		var counter_damage: float = data.counter_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
 		var counter_radius: float = data.counter_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, counter_radius, AttackInfo.new(counter_damage, data.primary_type, false))
+		var counter: AttackInfo = AttackInfo.new(counter_damage, data.primary_type, false)
+		counter.source = i
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, counter_radius, counter)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -464,6 +482,25 @@ func on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts
 	_densest_group = densest_on_screen
 	for k: int in 4:
 		_side_counts[k] = side_counts[k]
+
+
+## Da collegare al segnale level_changed dei Livelli dei mostri: il mostro
+## monster è al livello level, e le sue statistiche crescono secondo il suo
+## profilo (vedi _stat_multiplier).
+func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: float) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size() or _level[monster] == level:
+		return
+	_level[monster] = level
+	_refresh_monster(monster)
+
+
+## Da collegare al segnale leveled_up dei Livelli dei mostri: sopra il mostro
+## sale per un attimo la scritta "Liv. N!". Il gioco non si ferma.
+func on_monster_leveled_up(monster: int, level: int) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	_level_labels[monster].text = "Liv. %d!" % level
+	_level_label_left[monster] = LEVEL_LABEL_SECONDS
 
 
 ## Porta il mostro monster allo stadio stage (0 = il primo) a run in corso:
@@ -834,6 +871,7 @@ func _charge_battery(i: int, data: MonsterData) -> void:
 # brucia, fa sanguinare o terrorizza se i dati del mostro lo dicono.
 func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(_base_damage(i), data.primary_type, false)
+	attack.source = i
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
 	var power: float = _stat_multiplier(i, MonsterData.Stat.POWER)
@@ -978,20 +1016,26 @@ func _start_cooldown(slot: int) -> void:
 
 # Il moltiplicatore corrente della statistica stat del mostro monster (1 = media).
 # È l'unico posto dove le statistiche diventano numeri: tutto il resto passa
-# di qui. Oggi contano il valore di partenza sulla scala da 1 a 5 e i
-# potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
-# Qui si aggiungeranno:
-# - passo 21, la crescita per livello: ogni livello oltre il primo moltiplica
-#   per (1 + growth_main_per_level) le due statistiche del profilo
-#   (growth_main_a/b) e per (1 + growth_other_per_level) le altre;
-# - passo 25, il salto all'evoluzione: per ogni stadio oltre il primo,
-#   moltiplica per (1 + evolution_jump).
+# di qui. Contano:
+# - il valore di partenza sulla scala da 1 a 5;
+# - la crescita per livello: ogni livello oltre il primo aggiunge
+#   growth_main_per_level alle due statistiche del profilo (growth_main_a/b)
+#   e growth_other_per_level alle altre. Le percentuali si SOMMANO livello
+#   dopo livello (al livello 11 con +6%: x1,60), non si moltiplicano;
+# - i potenziamenti a tempo delle tecniche (Slancio, Frenesia d'ali).
+# Qui si aggiungerà il salto all'evoluzione (passo 25): per ogni stadio oltre
+# il primo, moltiplica per (1 + evolution_jump).
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
 	if stats_config != null:
-		var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
+		var data: MonsterData = monsters[monster]
+		var value: int = clampi(data.stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
 		multiplier = stats_config.scale_multipliers[value]
+		if _level[monster] > 1:
+			var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
+			var growth: float = stats_config.growth_main_per_level if main else stats_config.growth_other_per_level
+			multiplier *= 1.0 + growth * (_level[monster] - 1)
 	if not _boosts.is_empty():
 		multiplier *= _boost_multiplier(monster, stat)
 	return multiplier
@@ -1062,6 +1106,41 @@ func _emit_base_damages() -> void:
 
 
 # --- Aiuti -----------------------------------------------------------------
+
+# La scritta "Liv. N!" di un mostro: nascosta finché non sale di livello.
+# Guarda la camera fissa con la sua inclinazione, come i numeri del danno.
+func _build_level_label() -> Label3D:
+	var label: Label3D = Label3D.new()
+	label.font_size = LEVEL_LABEL_FONT_SIZE
+	label.pixel_size = LEVEL_LABEL_PIXEL_SIZE
+	label.outline_size = 12
+	label.modulate = LEVEL_LABEL_COLOR
+	label.outline_modulate = Color.BLACK
+	label.shaded = false
+	label.no_depth_test = true
+	label.render_priority = 10
+	label.outline_render_priority = 9
+	label.rotation_degrees = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+	label.visible = false
+	add_child(label)
+	return label
+
+
+# La scritta sale sopra lo sprite e svanisce, a tempo reale: si legge anche in Focus.
+func _update_level_labels(delta: float) -> void:
+	for i: int in _level_labels.size():
+		var label: Label3D = _level_labels[i]
+		if _level_label_left[i] <= 0.0:
+			label.visible = false
+			continue
+		_level_label_left[i] -= delta
+		var done: float = 1.0 - maxf(_level_label_left[i], 0.0) / LEVEL_LABEL_SECONDS
+		var world: Vector2 = _world_positions[i]
+		label.position = Vector3(world.x, _sprite_size(i) + LEVEL_LABEL_RISE * done, world.y)
+		label.modulate.a = clampf((1.0 - done) * 3.0, 0.0, 1.0)
+		label.outline_modulate.a = label.modulate.a
+		label.visible = true
+
 
 func _place_all() -> void:
 	for i: int in monsters.size():

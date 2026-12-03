@@ -3,6 +3,14 @@ extends RefCounted
 ## Tutto quello che serve a sapere di un colpo per applicarlo ai nemici.
 ## Lo prepara il combattimento e lo riceve l'orda insieme all'area colpita.
 
+## Autore del colpo (source): lo slot del mostro (0, 1, 2) oppure uno di questi.
+## Nessuno: colpi senza autore (scene di prova, effetti dei sistemi).
+const SOURCE_NONE: int = -1
+## Tutta la squadra: l'All-Out (l'esperienza si divide fra i mostri).
+const SOURCE_SQUAD: int = -2
+## Un colpo che vola (hit_first_enemy): l'orda non sa chi l'ha sparato.
+const SOURCE_SHOT: int = -3
+
 ## Danno prima di debolezze e altri moltiplicatori.
 var damage: float = 0.0
 ## Tipo del colpo: decide chi è debole.
@@ -58,6 +66,13 @@ var single_target: bool = false
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Chi ha dato il colpo: serve a dare l'esperienza al mostro che dà il colpo
+## finale (vedi le costanti SOURCE_ in cima). Le aree a terra e il danno nel
+## tempo lo ereditano.
+var source: int = SOURCE_NONE
+## La tecnica del colpo (quella in campo della squadra); vuota per gli
+## attacchi base e l'All-Out. Serve alle imprese (passo 25).
+var technique: TechniqueData
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -86,4 +101,6 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.single_target = single_target
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
+	copy.source = source
+	copy.technique = technique
 	return copy

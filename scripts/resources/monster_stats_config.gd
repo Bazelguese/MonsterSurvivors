@@ -7,7 +7,8 @@ extends Resource
 ## 3 è la media e vale 1.
 @export var scale_multipliers: PackedFloat32Array = PackedFloat32Array()
 ## Di quanto cresce, a ogni livello del mostro, una statistica del suo profilo
-## (0.06 = +6%) e una delle altre.
+## (0.06 = +6%) e una delle altre. Le percentuali si sommano livello dopo
+## livello: al livello 11, +60% e +20%.
 @export var growth_main_per_level: float = 0.0
 @export var growth_other_per_level: float = 0.0
 ## Il salto di tutte le statistiche quando il mostro evolve (0.2 = +20%).

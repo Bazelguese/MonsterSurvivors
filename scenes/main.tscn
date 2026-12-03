@@ -30,6 +30,7 @@
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
 [ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="42"]
 [ext_resource type="PackedScene" path="res://scenes/level_up_screen.tscn" id="43"]
+[ext_resource type="PackedScene" path="res://scenes/monster_levels.tscn" id="44"]
 
 [ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="hit_fx"]
 [node name="Main" type="Node3D"]
@@ -66,6 +67,8 @@ horde = NodePath("../Horde")
 [node name="AllOutSystem" parent="." instance=ExtResource("41")]
 
 [node name="ProgressionSystem" parent="." instance=ExtResource("42")]
+
+[node name="MonsterLevels" parent="." instance=ExtResource("44")]
 
 [node name="AimPreview" parent="." instance=ExtResource("15")]
 
@@ -217,3 +220,10 @@ counts_for_gate = true
 [connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
 [connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
 [connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]
+[connection signal="enemies_defeated_by" from="Horde" to="MonsterLevels" method="on_enemies_defeated_by"]
+[connection signal="techniques_ready" from="Squad" to="MonsterLevels" method="on_techniques_ready"]
+[connection signal="run_ended" from="RunSystem" to="MonsterLevels" method="on_run_ended"]
+[connection signal="level_changed" from="MonsterLevels" to="Squad" method="on_monster_level_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="Hud" method="on_monster_level_changed"]
+[connection signal="leveled_up" from="MonsterLevels" to="Squad" method="on_monster_leveled_up"]
+[connection signal="leveled_up" from="MonsterLevels" to="Hud" method="on_monster_leveled_up"]

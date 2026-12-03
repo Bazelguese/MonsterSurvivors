@@ -56,6 +56,8 @@ var _pulse: float = 0.0
 # A chi appartiene ogni tecnica (stesso ordine dell'elenco della squadra):
 # serve per i tratti firma che cambiano il colpo.
 var _owners: Array[MonsterData] = []
+# Lo slot del mostro di ogni tecnica: è l'autore dei suoi colpi (esperienza).
+var _owner_slots: PackedInt32Array = PackedInt32Array()
 
 # Il tratto della Driade: quanto danno in più fanno le tecniche ai rallentati.
 var _slowed_multiplier: float = 1.0
@@ -179,6 +181,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark
+	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
+	# delle trappole (le copie lo ereditano).
+	attack.source = _owner_slots[slot] if slot < _owner_slots.size() else AttackInfo.SOURCE_NONE
+	attack.technique = technique
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -274,7 +280,7 @@ func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
 
 ## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
 ## hanno reagito e fa la parte delle reazioni che non riguarda i nemici.
-func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int) -> void:
 	var color: Color = reaction.element_a.color.lerp(reaction.element_b.color, 0.5)
 	var shown_radius: float = maxf(reaction.radius, REACTION_MARK_RADIUS)
 	for k: int in mini(positions.size(), MAX_REACTION_FLASHES):
@@ -289,12 +295,16 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		for point: Vector2 in positions:
 			center += point
 		center /= positions.size()
-		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK])
+		# La tempesta è del mostro della tecnica che ha fatto scattare la reazione.
+		var storm: AttackInfo = AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false)
+		storm.source = source
+		_burns.append([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK])
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owners = owners
+	_owner_slots = owner_slots
 	_slowed_multiplier = 1.0
 	_first_in_burst_multiplier = 1.0
 	var seen: Array[MonsterData] = []

@@ -195,6 +195,8 @@ func _hit() -> void:
 	# vale di più su chi è già a terra. Ogni classe lo cambia a modo suo.
 	var attack: AttackInfo = AttackInfo.new(_squad_base_damage * config.damage_multiplier, null, false)
 	attack.downed_multiplier = config.downed_multiplier
+	# Di tutta la squadra: l'esperienza dei nemici che uccide si divide fra i mostri.
+	attack.source = AttackInfo.SOURCE_SQUAD
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:
