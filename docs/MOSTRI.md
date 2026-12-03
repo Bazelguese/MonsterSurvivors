@@ -37,7 +37,7 @@ Tutti i numeri sono segnaposto.
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
 | Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
-| Corruzione | Tasso degli occhi | In corso |
+| Corruzione | Tasso degli occhi | Fatta: Demonasso, Tessonasso, Rampasso (evoluzione e statistiche da confermare) |
 
 ---
 
@@ -231,13 +231,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 
 ---
 
-## 8. Corruzione — Tasso degli occhi (in corso)
+## 8. Corruzione — Tasso degli occhi: Demonasso, Tessonasso, Rampasso (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la striscia del muso rosa acceso, su cui si aprono occhi in più: stadio 1 cucciolo tondo con un occhio chiuso sulla fronte; stadio 2 tasso tozzo a quattro zampe, l'occhio aperto e altri sulle strisce della faccia, artigli da scavo; stadio 3 tasso grande in piedi sulle zampe dietro, bocca mostruosa spalancata, artigli enormi, tre occhi in più sulla faccia). Il tasso vero vive in tane che passano da una generazione all'altra.
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
+| Nome | **Demonasso** (stadio 1), **Tessonasso** (stadio 2), **Rampasso** (stadio 3). Cercati il 2026-12-03: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
 | Elementi | **Solo Corruzione** (le 8 linee hanno un elemento solo) |
 | Ruolo e zona | **Campo.** La bestia: entra nell'orda e sbrana, con artigli enormi e (allo stadio 3) la bocca mostruosa; tanto danno da vicino. Corrompe i nemici nella mischia: non fa knockdown, compensa col danno (Davide, 2026-12-02) |
 | Movimento | **Zig-zag**: attraversa il Campo da un lato all'altro cambiando altezza (Davide, 2026-12-02). Nel codice: il movimento della vecchia Salamandra |
@@ -252,7 +252,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
 | Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
 | Passiva stadio 3 | **Ruggito**: ogni X secondi ruggisce e terrorizza i nemici vicini (X segnaposto) |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | — |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 (proposta, da confermare) |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** (proposta, da confermare) |
+| Evoluzione | Proposta, da confermare: **stadio 2** terrorizzando N nemici con l'occhio (per esempio 50); **stadio 3** uccidendo N nemici corrotti (per esempio 150), con un livello di riserva |
 
