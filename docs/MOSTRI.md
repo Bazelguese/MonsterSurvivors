@@ -248,7 +248,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Tecnica 4 (stadio 3) | **Raggio dal sottosuolo** (nome provvisorio, Corruzione): mette il muso nel terreno e da un'altra parte sbuca un raggio di energia che fa danno; si mira un punto, e lì sbuca dal terreno una colonna di energia che colpisce i nemici in un cerchio; se uccide un nemico corrotto, la corruzione si propaga a X nemici vicini, che diventano corrotti (X segnaposto; Davide, 2026-12-02) |
 | Passiva stadio 1 | **Fame**: il tasso fa ancora più danno ai nemici corrotti, oltre al bonus che hanno già con tutta la squadra (quanto, segnaposto) |
 | Passiva stadio 1 | **Brivido**: i nemici terrorizzati prendono più danno dai suoi graffi mentre scappano |
-| Passive stadio 2 | — |
+| Passiva stadio 2 | **Divorare**: ogni nemico corrotto ucciso dal tasso gli dà graffi più veloci per qualche secondo; l'effetto si somma (numeri segnaposto) |
+| Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
 | Passive stadio 3 | — |
 | Statistiche (scala 1-5, 3 = media) | — |
 | Profilo di crescita | — |
