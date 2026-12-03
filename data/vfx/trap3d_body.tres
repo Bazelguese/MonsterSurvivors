@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxSheet" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/vfx/trap3d_body.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+texture = ExtResource("2")
+frame_size = Vector2i(50, 64)
+columns = 23
+frame_count = 23
+fps = 20.0
+origin = Vector2(24, 47)
+pixels_per_unit = 16.0
+intro_frames = 4
+loop_frames = 12
+radius = 0.8
+flat = false
+angle_degrees = 0.0
+width = 0.0

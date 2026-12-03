@@ -1424,6 +1424,28 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Ricontrollo dopo l'unione: tutte le prove delle linee, evoluzione, ruota, effetti, colpi con l'autore come previsto; la scena di gioco e le 51 scene di prova partono senza errori. Con 10 prove insieme sulla macchina sono fallite una volta "In formazione: Scatto in difesa dopo 5 s" (colibrì) e "Artigliata: il nemico mirato sanguina ed è corrotto" (tasso); rilanciate 3 volte ciascuna con meno carico, passano sempre. Da rendere stabili.
 - Dopo l'unione con main (lemure, tartaruga, tasso): le tre scene di prova nuove non avevano `VolumeEffects`. Aggiunto `tools/wire_volume_effects.py`, che collega il sistema a volume a tutte le scene che hanno `AttackEffects` (si può rilanciare). La prova della tartaruga cercava l'esca tra i fogli piatti: ora la cerca anche nel sistema a volume. Passano lemure (70), tasso (64), tartaruga (67), effetti (41).
 
+## 2026-12-03 — Effetti a volume: quelli delle linee di mostri
+
+- Chiesto da Davide: proseguire con gli effetti delle linee.
+- Per non ridisegnarli da capo: un fotogramma "a parti" (`PartFrame` in `tools/vfx_core.py`) rifà lo stesso disegno due volte, una tenendo solo ciò che sta a terra (raddrizzato come visto dall'alto) e una solo ciò che sta in piedi. Le cose che volano sono riscritte a mano nello spazio, in `tools/vfx_line_volumes.py`.
+- 16 effetti convertiti: frustata di coda (la mezzaluna a terra accende 12 fiamme una dopo l'altra), balzo fiammante, pulsazione, bolla, diluvio (la pioggia cade davvero dall'alto), spuntone, trivella, pioggia di cristalli (11 cristalli, ognuno al suo posto), rovi (6 tralci), srotolata, colpo al cuore, carica, tagliola, graffi, occhio, raggio dal sottosuolo. Con sasso lanciato e fulmine mirato del prototipo sono 18.
+- Nel gioco: `library_volumes` in `data/config/attack_effects.tres`, nello stesso ordine di `library`; chi usa un foglio della libreria ottiene da solo la versione a volume. Oggi li usano lemure e tasso (pulsazione), Colpo al cuore, Raggio dal sottosuolo, Scintilla a tutti, Temporale.
+- Restano piatti i 7 effetti già stesi a terra lungo un cono o una linea (stoccata, sguardo, crepa, ventaglio, piuma, scintilla, morso): il sistema a volume non sa ancora girare un effetto in una direzione. E l'ago, che è un proiettile.
+- `VolumeEffects` avvisa nel pannello Output se gli si chiede un effetto che non è nel suo elenco `volumes`.
+- Ritocchi dopo aver guardato gli scatti: la base bianca della colonna era un ovale in piedi (ora è a terra), cristalli più piccoli, pioggia più fitta.
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx3d`, `test_vfx`; prove automatiche di effetti (41), colibrì (53), lemure (70), tasso (64), talpa (76), furetto (46), medusa (55), lumaca (60), tartaruga (67) passate; partita automatica di 45 s senza errori; scatti veri di tutti e 16 e un filmato.
+- Non verificato: fps sul PC di Davide; i tre ritocchi finali (colonna, cristalli, pioggia) li ho rifatti dopo gli scatti e non riguardati.
+
+## 2026-12-03 — Effetti a volume: quelli lungo un cono o una linea
+
+- Chiesto da Davide: proseguire con gli effetti lungo cono e linea.
+- `VolumeEffects` ora sa dare una direzione a un effetto: la parte a terra è girata da quella parte e può essere allungata e allargata in modo diverso (come facevano già i fogli piatti di coni e linee); le cose che volano sono scritte per un effetto rivolto a destra e vengono girate nella direzione del colpo. Altezza e grandezza delle cose che volano seguono la larghezza, non la lunghezza.
+- Dieci effetti: ventata, onde e getto (quelli di base, usati da attacchi base e scie) e i sette delle linee (stoccata, sguardo paralizzante, colpo d'artigli, ventaglio di foglie, piuma tagliente, scintilla a catena, morso). A terra resta il foglio piatto di prima; in più scintille, schegge, gocce, polvere e riccioli d'aria che partono lungo il colpo.
+- Nel gioco: campi `sweep_volume`, `waves_volume`, `beam_volume` e i posti prima vuoti di `library_volumes` in `data/config/attack_effects.tres`. Il segnale `volume_requested` porta anche direzione e allargamento.
+- Con questo ogni effetto di colpi e tecniche passa dal sistema a volume, tranne l'ago (proiettile), la tagliola del gioco e il fantasma della mira.
+- Prova automatica degli effetti: il pool piatto ora lo riempie con le tagliole, l'unica cosa rimasta piatta.
+- Verificato: nessun errore in `main`, `test_sprites`, `test_gate`, `test_vfx`, `test_base_attacks`, `test_vfx3d`; scatti veri dei dieci effetti, verso destra e girati di traverso.
+- Non verificato: fps sul PC di Davide. Ventata e getto sono attacchi base, quindi molto frequenti: sono il caso da guardare.
 ## 2026-12-03 — Fase 2 chiusa, fase 3 aperta
 - Davide ha giocato partite intere con le 8 linee (ha vinto con lemure, medusa e lumaca), gli è piaciuta e ha dichiarato **chiusa la fase 2**. Aggiornati `CLAUDE.md` (fase attuale) e `docs/DESIGN.md`.
 - **Fase 3 — Élite, patto e arte** aperta. Gate deciso da Davide: gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide): sotto il piano a passi, da approvare.

@@ -47,6 +47,7 @@ from PIL import Image
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_lines import LINE_EFFECTS
 from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
+from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -920,6 +921,8 @@ EFFECTS = {
 
 EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
+EFFECTS.update(LINE_VOLUME_SHEETS)
+VOLUMES.update(LINE_VOLUMES)
 
 
 # Quanto spazio in piu' si prova attorno al riquadro dichiarato, e quanto se
@@ -944,7 +947,11 @@ def bake(name, effect_class):
     steps_per_frame = SIM_HZ // effect_class.FPS
     frames = []
     for _ in range(count):
-        frame = Frame(width + pad * 2, height + pad * 2, origin)
+        part = getattr(effect_class, "PART", None)
+        if part:
+            frame = PartFrame(width + pad * 2, height + pad * 2, origin, part, getattr(effect_class, "FLAT_ALL", False))
+        else:
+            frame = Frame(width + pad * 2, height + pad * 2, origin)
         effect.draw(frame)
         frames.append(frame)
         for _ in range(steps_per_frame):
@@ -954,6 +961,8 @@ def bake(name, effect_class):
     used = np.zeros_like(frames[0].cover, dtype=bool)
     for frame in frames:
         used |= frame.cover > 0.0
+    if not used.any():
+        return []   # una parte vuota (per esempio un effetto senza niente a terra)
     ys, xs = np.nonzero(used)
     left = max(int(xs.min()) - FIT_MARGIN, 0)
     top = max(int(ys.min()) - FIT_MARGIN, 0)
@@ -1080,6 +1089,9 @@ def main(argv):
     for name in names or list(EFFECTS):
         effect_class = EFFECTS[name]
         frames = bake(name, effect_class)
+        if not frames:
+            print(f"{name}: VUOTO, non salvato")
+            continue
         columns = save_sheet(name, effect_class, frames)
         if preview:
             save_preview(preview, name, effect_class, frames)

@@ -22,7 +22,7 @@ extends Node3D
 ## I fogli, nell'ordine in cui vengono preparati.
 ## Un effetto rifatto a volume vero va disegnato dal sistema VolumeEffects:
 ## da collegare al suo play.
-signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float)
+signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float, direction: Vector2, across: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
@@ -88,7 +88,13 @@ func _ready() -> void:
 	_volumes[Sheet.SHIELD] = config.shield_volume
 	_volumes[Sheet.HEAL] = config.heal_volume
 	_volumes[Sheet.LURE] = config.lure_volume
+	_volumes[Sheet.SWEEP] = config.sweep_volume
+	_volumes[Sheet.WAVES] = config.waves_volume
+	_volumes[Sheet.BEAM] = config.beam_volume
 	_sheets.append_array(config.library)
+	# Anche gli effetti della libreria possono avere la versione a volume.
+	for k: int in config.library.size():
+		_volumes.append(config.library_volumes[k] if k < config.library_volumes.size() else null)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
 	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
@@ -551,7 +557,7 @@ func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: 
 		volume = _volumes[sheet]
 	if volume != null and not ghost:
 		# Qui "delay" è negativo (l'effetto parte più tardi): al sistema a volume va in positivo.
-		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay)
+		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay, Vector2.RIGHT, 0.0)
 		return
 	_flat_circle(sheet, center, radius, color, seconds, follow, delay)
 
@@ -570,6 +576,11 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	var long: float = reach.length() / data.radius
 	# Più largo o più stretto a seconda dell'apertura chiesta.
 	var wide: float = long * tan(deg_to_rad(angle_degrees) * 0.5) / tan(deg_to_rad(data.angle_degrees) * 0.5)
+	var volume: VfxVolume = _volumes[sheet] if sheet < _volumes.size() else null
+	if volume != null and not ghost and reach.length_squared() > 0.0001:
+		# Rifatto a volume vero: il sistema VolumeEffects lo gira e lo allarga.
+		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, 0.0, reach.normalized(), wide)
+		return
 	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, 0.0)
 
 
@@ -579,6 +590,10 @@ func _line(sheet: int, a: Vector2, b: Vector2, width: float, color: Color, secon
 	if span.length_squared() < 0.0001:
 		return
 	var data: VfxSheet = _sheets[sheet]
+	var volume: VfxVolume = _volumes[sheet] if sheet < _volumes.size() else null
+	if volume != null and not ghost:
+		volume_requested.emit(volume, a, span.length(), color, seconds, false, 0.0, span.normalized(), width / data.width)
+		return
 	_spawn(sheet, a, span.normalized(), Vector2(span.length() / data.radius, width / data.width), color, seconds, false, 0.0)
 
 

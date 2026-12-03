@@ -10,6 +10,9 @@ extends Node3D
 ## Un effetto può durare un attimo oppure restare (fiamme, scudo, gorgo): chi
 ## lo chiede dice per quanti secondi; i fogli ripetono la loro parte centrale e
 ## le cose che volano ripartono a ogni giro. Può anche seguire il domatore.
+## Un effetto può avere una direzione (i coni e le linee): la parte a terra è
+## girata da quella parte e allungata o allargata quanto serve, e le cose che
+## volano partono lungo quella direzione.
 ## Tutto sta in pool creati all'avvio: gli attivi occupano i primi posti degli
 ## array. I tempi sono secondi di gioco: in Focus rallenta tutto.
 
@@ -87,6 +90,8 @@ var _l_row: PackedInt32Array = PackedInt32Array()
 var _l_phase: PackedFloat32Array = PackedFloat32Array()  # sfasamento della parte che si ripete
 var _l_offset: PackedVector2Array = PackedVector2Array()  # dove sta rispetto al centro dell'effetto
 var _l_flags: PackedByteArray = PackedByteArray()  # 1 = resta (usa inizio, giro, chiusura), 2 = segue il domatore
+var _l_dir: PackedVector2Array = PackedVector2Array()  # verso dove guarda (fogli stesi a terra)
+var _l_across: PackedFloat32Array = PackedFloat32Array()  # ingrandimento di traverso (in lungo è _l_scale)
 var _layers: int = 0
 var _layer_capacity: int = 0
 
@@ -113,6 +118,8 @@ var _e_age: PackedFloat32Array = PackedFloat32Array()
 var _e_duration: PackedFloat32Array = PackedFloat32Array()
 var _e_follow: PackedByteArray = PackedByteArray()
 var _e_next: PackedFloat32Array = PackedFloat32Array()  # quando ripartono le cose che volano (-1 = mai)
+var _e_dir: PackedVector2Array = PackedVector2Array()
+var _e_across: PackedFloat32Array = PackedFloat32Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Le luci accese: dove, fin dove, colore, forza, da quanto e per quanto.
 var _g_spot: PackedVector3Array = PackedVector3Array()
@@ -159,6 +166,8 @@ func _ready() -> void:
 	_l_phase.resize(_layer_capacity)
 	_l_offset.resize(_layer_capacity)
 	_l_flags.resize(_layer_capacity)
+	_l_dir.resize(_layer_capacity)
+	_l_across.resize(_layer_capacity)
 	_e_volume.resize(config.effect_pool)
 	_e_pos.resize(config.effect_pool)
 	_e_scale.resize(config.effect_pool)
@@ -167,6 +176,8 @@ func _ready() -> void:
 	_e_duration.resize(config.effect_pool)
 	_e_follow.resize(config.effect_pool)
 	_e_next.resize(config.effect_pool)
+	_e_dir.resize(config.effect_pool)
+	_e_across.resize(config.effect_pool)
 	_g_spot.resize(LIGHTS)
 	_g_color.resize(LIGHTS)
 	_g_strength.resize(LIGHTS)
@@ -214,6 +225,8 @@ func _process(delta: float) -> void:
 			_e_duration[e] = _e_duration[_effects]
 			_e_follow[e] = _e_follow[_effects]
 			_e_next[e] = _e_next[_effects]
+			_e_dir[e] = _e_dir[_effects]
+			_e_across[e] = _e_across[_effects]
 			_e_volume[_effects] = null
 			continue
 		if _e_follow[e] == 1:
@@ -223,7 +236,7 @@ func _process(delta: float) -> void:
 		if _e_next[e] >= 0.0 and _e_age[e] >= _e_next[e]:
 			var volume: VfxVolume = _e_volume[e]
 			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
-				_emit(volume, _e_pos[e], _e_scale[e], _e_row[e], 0.0)
+				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0)
 			_e_next[e] += volume.repeat_seconds
 		e += 1
 	_update_lights(sim_delta)
@@ -268,27 +281,34 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## colori dell'elemento più vicino a "color".
 ## seconds: per quanto resta (0 = dura quanto è disegnato). follow: segue il
 ## domatore. delay: parte dopo tanti secondi di gioco.
-func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0) -> void:
+## direction: per coni e linee, verso dove va (da "at", la punta o l'inizio);
+## "size" è allora la lunghezza. across: quanto è allargato di traverso
+## rispetto a com'è disegnato (0 = quanto in lungo).
+func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, direction: Vector2 = Vector2.RIGHT, across: float = 0.0) -> void:
 	if _effects >= config.effect_pool:
 		return  # troppi insieme: questo si perde, non si crea niente di nuovo
 	var scale: float = size / volume.radius
+	if across <= 0.0:
+		across = scale
+	var sideways: Vector2 = Vector2(-direction.y, direction.x)
 	var row: int = config.ramps.row_of(color)
 	var lasting: bool = seconds > 0.0
 	var lasts: float = seconds
 	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
 	if volume.ground != null:
-		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, row, seconds, delay, 0.0, flags))
+		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	if volume.body != null:
 		if volume.body_spots.is_empty():
-			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, scale, row, seconds, delay, 0.0, flags))
+			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2.ZERO, across, across, direction, row, seconds, delay, 0.0, flags))
 		for k: int in volume.body_spots.size():
 			var spot: Vector3 = volume.body_spots[k]
 			var late: float = volume.body_delays[k] if k < volume.body_delays.size() else 0.0
 			var phase: float = volume.body_phases[k] if k < volume.body_phases.size() else 0.0
-			lasts = maxf(lasts, _add_layer(volume.body, at, Vector2(spot.x, spot.y) * scale, scale * spot.z, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
+			var offset: Vector2 = direction * (spot.x * scale) + sideways * (spot.y * across)
+			lasts = maxf(lasts, _add_layer(volume.body, at, offset, across * spot.z, across * spot.z, direction, row, maxf(seconds - late, 0.0), delay + late, phase, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
 	if not repeats:
-		lasts = maxf(lasts, _emit(volume, at, scale, row, delay))
+		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay))
 	var e: int = _effects
 	_effects += 1
 	_e_volume[e] = volume
@@ -299,13 +319,18 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	_e_duration[e] = lasts
 	_e_follow[e] = 1 if follow else 0
 	_e_next[e] = 0.0 if repeats else -1.0
+	_e_dir[e] = direction
+	_e_across[e] = across
 	if volume.light_strength > 0.0:
 		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
 
 
 # Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
-func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, row: int, seconds: float, delay: float, phase: float, flags: int) -> float:
-	if not _sheet_of.has(sheet) or _layers >= _layer_capacity:
+func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, across: float, direction: Vector2, row: int, seconds: float, delay: float, phase: float, flags: int) -> float:
+	if not _sheet_of.has(sheet):
+		push_warning("VolumeEffects: il foglio %s non è preparato: l'effetto va aggiunto a 'volumes' in data/config/volume_effects.tres." % sheet.resource_path)
+		return 0.0
+	if _layers >= _layer_capacity:
 		return 0.0
 	var l: int = _layers
 	_layers += 1
@@ -314,6 +339,8 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, row
 	_l_pos[l] = at + offset
 	_l_offset[l] = offset
 	_l_scale[l] = scale
+	_l_across[l] = across
+	_l_dir[l] = direction
 	_l_age[l] = -delay
 	_l_duration[l] = duration
 	_l_row[l] = row
@@ -323,21 +350,30 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, row
 
 
 # Fa partire le cose che volano di un effetto. Risponde tra quanto finiscono.
-func _emit(volume: VfxVolume, at: Vector2, scale: float, row: int, delay: float) -> float:
+# Le loro misure sono scritte per un effetto rivolto a destra: x in lungo,
+# z di traverso. Qui si girano nella direzione dell'effetto; altezza e
+# grandezza seguono l'ingrandimento di traverso (un effetto più lungo non deve
+# fare scintille più grosse).
+func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float) -> float:
 	var lasts: float = 0.0
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
+	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
+	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
+	var up: Vector3 = Vector3.UP * across
 	for k: int in volume.kinds.size():
 		if _particles >= config.particle_pool:
 			break  # pool esaurito: il resto si perde, non si crea niente di nuovo
 		var i: int = _particles
 		_particles += 1
 		_p_kind[i] = volume.kinds[k]
-		_p_pos[i] = origin + volume.starts[k] * scale
-		_p_vel[i] = volume.velocities[k] * scale
+		var start: Vector3 = volume.starts[k]
+		var push: Vector3 = volume.velocities[k]
+		_p_pos[i] = origin + along * start.x + up * start.y + side * start.z
+		_p_vel[i] = along * push.x + up * push.y + side * push.z
 		_p_life[i] = volume.lives[k]
 		_p_max[i] = volume.lives[k]
 		_p_size[i] = volume.sizes[k]
-		_p_pixel[i] = scale / PIXELS_PER_UNIT
+		_p_pixel[i] = across / PIXELS_PER_UNIT
 		_p_look[i] = row + volume.ramps[k] * RAMP_SHIFT
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]
@@ -442,6 +478,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			_l_phase[l] = _l_phase[_layers]
 			_l_offset[l] = _l_offset[_layers]
 			_l_flags[l] = _l_flags[_layers]
+			_l_dir[l] = _l_dir[_layers]
+			_l_across[l] = _l_across[_layers]
 		else:
 			if _l_flags[l] & 2 != 0:
 				_l_pos[l] = _tamer_pos + _l_offset[l]
@@ -460,21 +498,24 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			continue
 		_sheet_counts[s] = slot + 1
 		var sheet: VfxSheet = _sheets[s]
+		# In lungo e di traverso un foglio steso può essere ingrandito in modo diverso.
 		var unit: float = _l_scale[k] / sheet.pixels_per_unit
-		var x_axis: Vector3 = Vector3.RIGHT
-		var y_axis: Vector3 = Vector3.FORWARD
+		var unit_across: float = _l_across[k] / sheet.pixels_per_unit
+		# Steso a terra: il lato lungo segue la direzione dell'effetto.
+		var x_axis: Vector3 = Vector3(_l_dir[k].x, 0.0, _l_dir[k].y)
+		var y_axis: Vector3 = Vector3(_l_dir[k].y, 0.0, -_l_dir[k].x)
 		var z_axis: Vector3 = Vector3.UP
 		var nearer: float = 0.0
 		if not sheet.flat:
 			x_axis = view.x
 			y_axis = view.y
 			z_axis = view.z
-			nearer = (sheet.frame_size.y - sheet.origin.y) * unit * nearer_per_unit
+			nearer = (sheet.frame_size.y - sheet.origin.y) * unit_across * nearer_per_unit
 		var center: Vector3 = Vector3(_l_pos[k].x, GroundShapes.HEIGHT, _l_pos[k].y) \
 				+ x_axis * ((sheet.frame_size.x * 0.5 - sheet.origin.x) * unit) \
-				+ y_axis * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit)
+				+ y_axis * ((sheet.origin.y - sheet.frame_size.y * 0.5) * unit_across)
 		var wide: float = sheet.frame_size.x * unit
-		var tall: float = sheet.frame_size.y * unit
+		var tall: float = sheet.frame_size.y * unit_across
 		var buffer: PackedFloat32Array = _sheet_buffers[s]
 		var b: int = slot * SHEET_STRIDE
 		buffer[b] = x_axis.x * wide
