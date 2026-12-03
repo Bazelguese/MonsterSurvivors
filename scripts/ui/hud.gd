@@ -1,8 +1,20 @@
 class_name Hud
 extends CanvasLayer
 ## HUD di gioco: la barra del Focus, un velo sullo schermo mentre il Focus è
-## aperto e una casella per ogni tecnica della squadra, con la sua ricarica.
-## Gira a tempo reale.
+## aperto e una casella per ogni mostro della squadra: il tasto che lo sceglie
+## nella ruota del Focus ([1], [2], [3]) col suo nome, e sotto le sue tecniche
+## (da 1 a 4) con la loro ricarica. Nella casella ci sono anche il livello e la
+## barretta dell'esperienza (se nella scena ci sono i Livelli dei mostri;
+## quando sale di livello la scritta diventa "Liv. N!" per un attimo), il nome
+## della passiva attiva, a che punto è l'evoluzione ("Evolve: Liv. 5",
+## "Frammenti 3/10 · o Liv. 12") e, per il lemure, la batteria. Gira a tempo reale.
+
+## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
+const PANEL_WIDTH: float = 330.0
+## Per quanti secondi la scritta del livello resta accesa dopo una salita.
+const LEVEL_UP_SECONDS: float = 1.3
+const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
+const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
 
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
@@ -17,6 +29,21 @@ var _maximum: float = 1.0
 var _active: bool = false
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni mostro
+# Batteria: per ogni mostro che ce l'ha, Vector2i(carica, capienza).
+var _battery: Dictionary = {}
+var _battery_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
+var _battery_labels: Dictionary = {}  # mostro -> Label
+# Livello di ogni mostro: Vector3(livello, esperienza, quanta ne serve).
+var _levels: Dictionary = {}
+var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
+var _level_labels: Dictionary = {}  # mostro -> Label
+var _level_up_left: Dictionary = {}  # mostro -> secondi reali di "Liv. N!" che restano
+var _passive_names: PackedStringArray = PackedStringArray()  # passiva attiva di ogni mostro ("" = nessuna)
+# Evoluzione: mostro -> testo ("" = stadio finale), e le scritte nelle caselle.
+var _evolution_texts: Dictionary = {}
+var _evolution_labels: Dictionary = {}
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
@@ -76,6 +103,12 @@ func _process(delta: float) -> void:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
 		_reaction_label.modulate.a = clampf(_reaction_left / 0.4, 0.0, 1.0)
+	if not _level_up_left.is_empty():
+		for monster: int in _level_up_left.keys():
+			_level_up_left[monster] -= delta
+			if _level_up_left[monster] <= 0.0:
+				_level_up_left.erase(monster)
+		_refresh_levels()
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		_flash.visible = _flash_left > 0.0
@@ -92,7 +125,7 @@ func on_all_out_charge_changed(charge: float, maximum: float, next_multiplier: f
 
 ## Da collegare al segnale reactions_triggered dell'orda: scrive per un attimo
 ## il nome della reazione e quanti nemici l'hanno fatta.
-func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array) -> void:
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
 	_reaction_label.text = "%s  x%d" % [reaction.display_name, positions.size()]
 	_reaction_label.add_theme_color_override(&"font_color", reaction.element_a.color.lerp(reaction.element_b.color, 0.5).lightened(0.3))
 	_reaction_left = REACTION_SECONDS
@@ -162,12 +195,70 @@ func on_focus_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
+	_owner_slots = owner_slots
 	if is_node_ready():
 		_build_slots()
 		_refresh()
+
+
+## Da collegare al segnale monster_names_changed della squadra: il nome del
+## mostro nelle caselle è quello del suo stadio.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names = names
+	if is_node_ready():
+		_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale passives_changed della squadra: il nome della
+## passiva attiva di ogni mostro, nella sua prima casella.
+func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_passive_names.clear()
+	for passive: PassiveData in passives:
+		_passive_names.append(passive.display_name if passive != null else "")
+	if is_node_ready():
+		_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale progress_changed dell'evoluzione: a che punto è il
+## mostro verso il prossimo stadio, sotto la passiva.
+func on_evolution_progress_changed(monster: int, text: String) -> void:
+	var known: bool = _evolution_texts.has(monster)
+	_evolution_texts[monster] = text
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale battery_changed della squadra.
+func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
+	var known: bool = _battery.has(monster)
+	_battery[monster] = Vector2i(charge, capacity)
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale level_changed dei Livelli dei mostri.
+func on_monster_level_changed(monster: int, level: int, xp: float, needed: float) -> void:
+	var known: bool = _levels.has(monster)
+	_levels[monster] = Vector3(level, xp, needed)
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh()
+
+
+## Da collegare al segnale leveled_up dei Livelli dei mostri: la scritta del
+## livello si accende per un attimo.
+func on_monster_leveled_up(monster: int, _level: int) -> void:
+	_level_up_left[monster] = LEVEL_UP_SECONDS
 
 
 ## Da collegare al segnale technique_cooldowns_changed della squadra.
@@ -213,9 +304,24 @@ func _refresh() -> void:
 		_xp_label.text = "Livello %d" % _xp_level
 	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
 	_class_label.text = _class_text
+	_refresh_levels()
+	for monster: int in _evolution_labels:
+		var evolution: Label = _evolution_labels[monster]
+		var text: String = _evolution_texts.get(monster, "")
+		evolution.text = text
+		evolution.visible = text != ""
+		evolution.add_theme_color_override(&"font_color", LEVEL_UP_COLOR if text.ends_with("!") else EVOLUTION_COLOR)
+	for monster: int in _battery_bars:
+		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
+		var bar: ProgressBar = _battery_bars[monster]
+		bar.max_value = maxi(battery.y, 1)
+		bar.value = battery.x
+		(_battery_labels[monster] as Label).text = "Batteria %d/%d" % [battery.x, battery.y]
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
+		if label == null:
+			continue
 		var place: int = _queue.find(k)
 		if place != -1:
 			label.text = "in coda (%d)" % (place + 1)
@@ -225,32 +331,159 @@ func _refresh() -> void:
 			label.modulate = Color(0.6, 1.0, 0.6) if left <= 0.0 else Color(1.0, 0.75, 0.4)
 
 
-# Una casella per tecnica: nome del mostro, nome della tecnica, ricarica.
-# Il bordo in alto ha il colore del tipo della tecnica.
+# Una casella per mostro: in alto il tasto che lo sceglie nella ruota del
+# Focus e il nome, poi livello, passiva e batteria, e sotto una riga per ogni
+# sua tecnica (da 1 a 4): quadratino del colore del tipo, nome, ricarica.
+# Il bordo in alto ha il colore dell'elemento del mostro.
 func _build_slots() -> void:
 	for child: Node in _slots.get_children():
 		child.queue_free()
 	_cooldown_labels.clear()
+	_cooldown_labels.resize(_techniques.size())
+	_battery_bars.clear()
+	_battery_labels.clear()
+	_level_bars.clear()
+	_level_labels.clear()
+	_evolution_labels.clear()
+	# I mostri nell'ordine della squadra, con le loro tecniche.
+	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
-		var technique: TechniqueData = _techniques[k]
+		var who: int = _owner_slots[k] if k < _owner_slots.size() else 0
+		if not order.has(who):
+			order.append(who)
+	for monster: int in order:
+		var data: MonsterData = null
+		for k: int in _techniques.size():
+			if _owner_slots[k] == monster:
+				data = _owners[k]
+				break
+		var color: Color = data.primary_type.color if data.primary_type != null else Color.WHITE
 		var style: StyleBoxFlat = StyleBoxFlat.new()
 		style.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-		style.border_color = technique.type.color
+		style.border_color = color
 		style.border_width_top = 6
 		style.set_content_margin_all(10.0)
 		var panel: PanelContainer = PanelContainer.new()
 		panel.add_theme_stylebox_override(&"panel", style)
-		panel.custom_minimum_size = Vector2(170.0, 0.0)
+		panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
 		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_theme_constant_override(&"separation", 3)
 		panel.add_child(box)
-		box.add_child(_make_label(_owners[k].display_name, 16, Color(1.0, 1.0, 1.0, 0.65)))
-		box.add_child(_make_label(technique.display_name, 22, Color.WHITE))
-		var cooldown: Label = _make_label("pronta", 18, Color.WHITE)
-		box.add_child(cooldown)
-		_cooldown_labels.append(cooldown)
+		# In alto il tasto e il nome, e a destra il livello.
+		var header: HBoxContainer = HBoxContainer.new()
+		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(header)
+		var title: Label = _make_label("[%d]  %s" % [monster + 1, _name_of(monster, data)], 20, color.lightened(0.45))
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.custom_minimum_size = Vector2(PANEL_WIDTH - 110.0, 0.0)
+		header.add_child(title)
+		if _levels.has(monster):
+			_add_level(header, box, monster, color)
+		if monster < _passive_names.size() and _passive_names[monster] != "":
+			var passive: Label = _make_label(_passive_names[monster], 14, Color(0.85, 0.8, 1.0, 0.9))
+			passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			passive.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
+			box.add_child(passive)
+		if _evolution_texts.has(monster):
+			var evolution: Label = _make_label("", 14, EVOLUTION_COLOR)
+			evolution.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			evolution.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			evolution.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
+			box.add_child(evolution)
+			_evolution_labels[monster] = evolution
+		if _battery.has(monster):
+			_add_battery(box, monster, color)
+		for k: int in _techniques.size():
+			if _owner_slots[k] == monster:
+				box.add_child(_technique_row(k))
 		_slots.add_child(panel)
+
+
+# La riga di una tecnica nella casella del suo mostro.
+func _technique_row(k: int) -> HBoxContainer:
+	var technique: TechniqueData = _techniques[k]
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override(&"separation", 8)
+	var swatch: ColorRect = ColorRect.new()
+	swatch.color = technique.type.color
+	swatch.custom_minimum_size = Vector2(12.0, 12.0)
+	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(swatch)
+	var title: Label = _make_label(technique.display_name, 18, Color.WHITE)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.custom_minimum_size = Vector2(PANEL_WIDTH - 140.0, 0.0)
+	row.add_child(title)
+	var cooldown: Label = _make_label("pronta", 16, Color.WHITE)
+	cooldown.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cooldown.custom_minimum_size = Vector2(90.0, 0.0)
+	row.add_child(cooldown)
+	_cooldown_labels[k] = cooldown
+	return row
+
+
+# Il livello di un mostro: una scritta e una barretta dell'esperienza.
+# La scritta va nella riga del nome (header), la barretta sotto.
+func _add_level(header: HBoxContainer, box: VBoxContainer, monster: int, color: Color) -> void:
+	var label: Label = _make_label("", 16, Color(1.0, 1.0, 1.0, 0.85))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	header.add_child(label)
+	var bar: ProgressBar = _thin_bar(color.lightened(0.25))
+	bar.custom_minimum_size = Vector2(0.0, 6.0)
+	box.add_child(bar)
+	_level_bars[monster] = bar
+	_level_labels[monster] = label
+
+
+func _refresh_levels() -> void:
+	for monster: int in _level_bars:
+		var info: Vector3 = _levels.get(monster, Vector3(1.0, 0.0, 1.0))
+		var bar: ProgressBar = _level_bars[monster]
+		bar.max_value = maxf(info.z, 0.001)
+		bar.value = info.y
+		var label: Label = _level_labels[monster]
+		var flashing: bool = _level_up_left.has(monster)
+		label.text = "Liv. %d%s" % [int(info.x), "!" if flashing else ""]
+		label.add_theme_color_override(&"font_color", LEVEL_UP_COLOR if flashing else Color(1.0, 1.0, 1.0, 0.85))
+
+
+# Una barretta sottile del colore dato su fondo chiaro trasparente.
+func _thin_bar(color: Color) -> ProgressBar:
+	var bar: ProgressBar = ProgressBar.new()
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.custom_minimum_size = Vector2(0.0, 8.0)
+	var fill: StyleBoxFlat = StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override(&"fill", fill)
+	var back: StyleBoxFlat = StyleBoxFlat.new()
+	back.bg_color = Color(1.0, 1.0, 1.0, 0.15)
+	bar.add_theme_stylebox_override(&"background", back)
+	return bar
+
+
+# La batteria di un mostro: una scritta e una barretta del colore del suo elemento.
+func _add_battery(box: VBoxContainer, monster: int, color: Color) -> void:
+	var label: Label = _make_label("", 15, color.lightened(0.4))
+	box.add_child(label)
+	var bar: ProgressBar = _thin_bar(color)
+	box.add_child(bar)
+	_battery_bars[monster] = bar
+	_battery_labels[monster] = label
+
+
+# Il nome del mostro monster: quello del suo stadio, se è arrivato.
+func _name_of(monster: int, data: MonsterData) -> String:
+	if monster < _names.size():
+		return _names[monster]
+	return data.display_name
 
 
 func _make_label(text: String, size: int, color: Color) -> Label:

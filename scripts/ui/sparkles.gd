@@ -76,7 +76,7 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 
 
 ## Da collegare al segnale technique_launched della squadra: un lampo dove colpisce.
-func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void:
 	var at: Vector2 = origin
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:

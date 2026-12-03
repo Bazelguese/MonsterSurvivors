@@ -1,0 +1,126 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://c53fd4yngdpaq" path="res://art/sprites/colibri_vortice_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://6gxuhj2j6tbo" path="res://art/sprites/colibri_vortice_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://dno46g4toyerv" path="res://art/sprites/colibri_vortice_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/piuma_tagliente.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/frenesia_d_ali.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/colpo_al_cuore.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/tempesta_di_aghi.tres" id="tech_4"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Mira lontana"
+description = "I suoi colpi fanno più danno quanto più il bersaglio è lontano."
+effect = 9
+bonus = 0.5
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Preda"
+description = "Ogni colpo sullo stesso nemico fa un po' più danno del precedente."
+effect = 10
+bonus = 0.05
+count = 10
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Piumetea"
+sprite = ExtResource("6")
+sprite_size = 1.1
+floats = true
+behavior = 4
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Vento in poppa"
+description = "Lui e gli altri mostri del Perimetro si muovono più veloci."
+effect = 33
+bonus = 0.25
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "In formazione"
+description = "Ogni tanto, quando un alleato scatta con una tecnica, scatta anche lui sullo stesso nemico e lo colpisce con la Raffica."
+effect = 34
+interval = 5.0
+radius = 6.0
+speed = 40.0
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Spillino"
+sprite = ExtResource("7")
+sprite_size = 1.6
+floats = true
+behavior = 4
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Occhio del ciclone"
+description = "Ogni nemico ucciso dalla Tempesta di aghi la allunga."
+effect = 35
+seconds = 0.2
+count = 20
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Vento che resta"
+description = "Il segno d'Aria che lascia dura il doppio."
+effect = 24
+multiplier = 2.0
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Tifoclo"
+sprite = ExtResource("8")
+sprite_size = 2.2
+floats = true
+behavior = 4
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 15
+fallback_level = 13
+evolution_feat = 2
+feat_technique = ExtResource("tech_3")
+
+[resource]
+script = ExtResource("1")
+display_name = "Piumetea"
+role = "Cecchino"
+primary_type = ExtResource("5")
+zone = 2
+floats = true
+behavior = 4
+radius = 0.5
+move_speed = 24.0
+base_attack_kind = 7
+base_damage = 3.0
+base_attack_interval = 1.3
+base_attack_hits = 3
+base_hit_gap = 0.12
+replant_interval = 6.0
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 3
+attack_speed = 4
+cooldown = 3
+area = 2
+reach = 5
+movement = 4
+growth_main_a = 1
+growth_main_b = 0
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

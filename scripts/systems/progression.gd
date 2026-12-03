@@ -2,11 +2,19 @@ class_name ProgressionSystem
 extends Node
 ## Sistema Progressione: esperienza, livelli e carte di level-up.
 ## Ogni nemico sconfitto dà esperienza. A ogni livello il gioco si ferma e
-## vengono proposte delle carte: se ne sceglie una, che fa crescere una
-## tecnica, una reazione o il domatore. Si può rimescolare poche volte per run.
+## vengono proposte delle carte: se ne sceglie una. Si può rimescolare poche
+## volte per run. Le carte (DESIGN.md, "Level-up"):
+## - di un mostro della squadra: una sua tecnica, una sua statistica, +1
+##   livello o un po' di esperienza. Le carte generiche (statistica, livello,
+##   esperienza) sono un file solo per genere: il mostro lo sceglie la
+##   progressione quando le propone, una carta per mostro, e per livello ed
+##   esperienza il mostro più indietro esce più spesso;
+## - di una reazione coi due elementi in squadra;
+## - del domatore.
 ##
 ## La carta scelta viene solo annunciata con un segnale: a cambiare il numero
-## ci pensa il sistema che lo possiede (squadra, orda, domatore, tempo).
+## ci pensa il sistema che lo possiede (squadra, livelli dei mostri, orda,
+## domatore, tempo).
 
 ## L'esperienza è cambiata: quanta ce n'è, quanta ne serve per il prossimo
 ## livello, e il livello attuale.
@@ -14,13 +22,17 @@ signal xp_changed(xp: float, needed: float, level: int)
 ## La scelta delle carte è aperta (il gioco deve fermarsi) o si è chiusa.
 signal level_up_changed(active: bool)
 ## Le carte tra cui scegliere, con per ognuna a chi è rivolta (in parole), e
-## quante rimescolate restano.
+## quante rimescolate restano. Le carte di un mostro sono copie che dicono a
+## quale mostro vanno (CardData.monster, nome, sprite e livello).
 signal cards_offered(level: int, cards: Array[CardData], targets: PackedStringArray, rerolls_left: int)
 ## Una carta è stata scelta: chi possiede il numero che cambia lo cambia.
 signal card_applied(card: CardData)
 ## Com'è finita una proposta: la carta scelta (vuota se si è rimescolato) e
 ## quelle scartate. Serve al registro di playtest.
 signal cards_resolved(chosen: CardData, discarded: Array[CardData])
+
+## Quanti generi di carta ci sono (CardData.Kind).
+const KIND_COUNT: int = 6
 
 @export var config: ProgressionConfig
 
@@ -33,10 +45,24 @@ var _choosing: bool = false
 var _offer: Array[CardData] = []
 var _rerolls_left: int = 0
 var _run_over: bool = false
-# La squadra: i mostri, i loro elementi e quante carte ha già preso ognuno.
+# La squadra, uno per slot, e gli elementi che ci sono.
 var _squad: Array[MonsterData] = []
 var _squad_types: Array[TypeData] = []
+# Quante carte di tecnica ha già preso ogni slot.
 var _cards_taken: Dictionary = {}
+# Come appare ogni mostro adesso (dalla squadra) e il suo livello (dai Livelli
+# dei mostri). Senza i Livelli dei mostri non escono carte livello ed esperienza.
+var _monster_names: PackedStringArray = PackedStringArray()
+var _monster_sprites: Array[Texture2D] = []
+var _monster_levels: PackedInt32Array = PackedInt32Array()
+var _monster_needed: PackedFloat32Array = PackedFloat32Array()
+var _levels_known: bool = false
+# Lo stadio di ogni mostro (dalla squadra): le carte di tecnica guardano le
+# tecniche degli stadi raggiunti.
+var _monster_stages: PackedInt32Array = PackedInt32Array()
+# Mentre si sceglie la passiva di un'evoluzione le carte aspettano: i livelli
+# raggiunti intanto restano da scegliere e si aprono appena l'evoluzione finisce.
+var _held_by_evolution: bool = false
 
 
 func _ready() -> void:
@@ -51,17 +77,62 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
-## c'è in squadra, per proporre solo le carte che servono a qualcuno.
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+## c'è in squadra (e in che slot), per proporre solo le carte che servono a qualcuno.
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_squad.clear()
 	_squad_types.clear()
-	for data: MonsterData in owners:
-		if _squad.has(data):
+	for k: int in owners.size():
+		var slot: int = owner_slots[k]
+		while _squad.size() <= slot:
+			_squad.append(null)
+		_squad[slot] = owners[k]
+	for data: MonsterData in _squad:
+		if data == null:
 			continue
-		_squad.append(data)
-		for element: TypeData in [data.primary_type, data.secondary_type]:
-			if element != null and not _squad_types.has(element):
+		for element: TypeData in data.elements():
+			if not _squad_types.has(element):
 				_squad_types.append(element)
+
+
+## Da collegare al segnale monster_names_changed della squadra: i nomi dello
+## stadio in cui è ogni mostro, per le carte.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_monster_names = names
+
+
+## Da collegare al segnale monster_stages_changed della squadra: lo stadio di
+## ogni mostro, per proporre le carte delle tecniche degli stadi raggiunti.
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_monster_stages = stages.duplicate()
+
+
+## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
+## la passiva di un'evoluzione le carte non si aprono; finita l'evoluzione si
+## aprono quelle dei livelli raggiunti intanto. Le due pause vanno una dopo
+## l'altra, senza perdere niente.
+func on_evolution_changed(active: bool) -> void:
+	_held_by_evolution = active
+	if not active:
+		_open_if_pending()
+
+
+## Da collegare al segnale monster_sprites_changed della squadra: lo sprite
+## dello stadio in cui è ogni mostro, per le carte.
+func on_monster_sprites_changed(sprites: Array[Texture2D]) -> void:
+	_monster_sprites = sprites
+
+
+## Da collegare al segnale level_changed dei Livelli dei mostri: il livello di
+## ogni mostro, per scriverlo sulle carte e per aiutare chi è indietro.
+func on_monster_level_changed(monster: int, monster_level: int, _xp: float, needed: float) -> void:
+	if monster < 0:
+		return
+	if _monster_levels.size() <= monster:
+		_monster_levels.resize(monster + 1)
+		_monster_needed.resize(monster + 1)
+	_monster_levels[monster] = monster_level
+	_monster_needed[monster] = needed
+	_levels_known = true
 
 
 ## Da collegare al segnale enemies_defeated dell'orda.
@@ -81,9 +152,8 @@ func on_card_picked(index: int) -> void:
 	for k: int in _offer.size():
 		if k != index:
 			discarded.append(_offer[k])
-	var owner_data: MonsterData = _owner_of(chosen)
-	if owner_data != null:
-		_cards_taken[owner_data] = _cards_taken.get(owner_data, 0) + 1
+	if chosen.kind == CardData.Kind.TECHNIQUE and chosen.monster >= 0:
+		_cards_taken[chosen.monster] = _cards_taken.get(chosen.monster, 0) + 1
 	card_applied.emit(chosen)
 	cards_resolved.emit(chosen, discarded)
 	_pending_levels -= 1
@@ -122,7 +192,12 @@ func _gain(amount: float) -> void:
 		level += 1
 		_pending_levels += 1
 	xp_changed.emit(xp, _needed(), level)
-	if _pending_levels > 0 and not _choosing:
+	_open_if_pending()
+
+
+# Apre la scelta delle carte se ci sono livelli da scegliere e niente la blocca.
+func _open_if_pending() -> void:
+	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _run_over:
 		_choosing = true
 		level_up_changed.emit(true)
 		_offer_cards([])
@@ -145,79 +220,179 @@ func _offer_cards(avoid: Array[CardData]) -> void:
 	cards_offered.emit(level - _pending_levels + 1, _offer, targets, _rerolls_left)
 
 
+
+
 # Le carte da proporre: per ognuna prima si tira a sorte il genere, con le
-# quote dei dati, poi una carta di quel genere tra quelle che hanno senso
-# per questa squadra. Niente doppioni nella stessa proposta.
+# quote dei dati, poi una carta di quel genere tra quelle che hanno senso per
+# questa squadra (pesate: per livello ed esperienza il mostro più indietro
+# pesa di più). Niente doppioni nella stessa proposta: la stessa carta allo
+# stesso mostro esce una volta sola (la stessa carta generica può uscire per
+# due mostri diversi, così si sceglie chi aiutare).
 func _draw(avoid: Array[CardData]) -> Array[CardData]:
-	var pools: Array = [[], [], []]
-	var fallback: Array = [[], [], []]
-	for candidate: CardData in config.cards:
-		if not _is_available(candidate):
-			continue
-		if avoid.has(candidate):
-			(fallback[candidate.kind] as Array).append(candidate)
-		else:
-			(pools[candidate.kind] as Array).append(candidate)
-	var shares: Array[float] = [config.technique_share, config.reaction_share, config.tamer_share]
+	var pools: Array = []
+	var fallback: Array = []
+	for kind: int in KIND_COUNT:
+		pools.append([])
+		fallback.append([])
+	for candidate: Dictionary in _candidates():
+		var thrown: bool = false
+		for old: CardData in avoid:
+			if old.source() == candidate.card and old.monster == candidate.monster:
+				thrown = true
+				break
+		var target: Array = fallback[candidate.card.kind] if thrown else pools[candidate.card.kind]
+		target.append(candidate)
+	var shares: PackedFloat32Array = _kind_shares()
 	var drawn: Array[CardData] = []
 	for n: int in config.cards_offered:
 		var total: float = 0.0
-		for kind: int in 3:
+		for kind: int in KIND_COUNT:
 			if not (pools[kind] as Array).is_empty():
 				total += shares[kind]
 		if total <= 0.0:
 			# Finite le carte nuove: si ripesca tra quelle appena buttate.
 			pools = fallback
-			fallback = [[], [], []]
-			for kind: int in 3:
+			fallback = []
+			for kind: int in KIND_COUNT:
+				fallback.append([])
 				if not (pools[kind] as Array).is_empty():
 					total += shares[kind]
 			if total <= 0.0:
 				break
 		var roll: float = randf() * total
-		for kind: int in 3:
-			var pool: Array = pools[kind]
-			if pool.is_empty():
+		var picked_kind: int = -1
+		for kind: int in KIND_COUNT:
+			if (pools[kind] as Array).is_empty() or shares[kind] <= 0.0:
 				continue
+			picked_kind = kind
 			roll -= shares[kind]
-			if roll <= 0.0 or kind == 2:
-				drawn.append(pool.pop_at(randi() % pool.size()))
+			if roll <= 0.0:
 				break
-	# Se l'ultimo genere era vuoto il giro sopra può non aver pescato: si riempie con quel che resta.
-	for kind: int in 3:
+		drawn.append(_make_offer(_pick_weighted(pools[picked_kind])))
+	# Se le quote dei generi rimasti erano zero il giro sopra si ferma: si riempie con quel che resta.
+	for kind: int in KIND_COUNT:
 		var rest: Array = pools[kind]
 		while drawn.size() < config.cards_offered and not rest.is_empty():
-			drawn.append(rest.pop_at(randi() % rest.size()))
+			drawn.append(_make_offer(_pick_weighted(rest)))
 	return drawn
 
 
-# Una carta ha senso per questa squadra?
-func _is_available(candidate: CardData) -> bool:
-	match candidate.kind:
-		CardData.Kind.TECHNIQUE:
-			var owner_data: MonsterData = _owner_of(candidate)
-			return owner_data != null and _cards_taken.get(owner_data, 0) < config.max_cards_per_monster
-		CardData.Kind.REACTION:
-			return candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b)
-	return true
+# Quanto spesso esce ogni genere (CardData.Kind), sul totale delle carte.
+func _kind_shares() -> PackedFloat32Array:
+	var shares: PackedFloat32Array = PackedFloat32Array()
+	shares.resize(KIND_COUNT)
+	shares[CardData.Kind.TECHNIQUE] = config.monster_share * config.monster_technique_share
+	shares[CardData.Kind.REACTION] = config.reaction_share
+	shares[CardData.Kind.TAMER] = config.tamer_share
+	shares[CardData.Kind.LEVEL] = config.monster_share * config.monster_level_share
+	shares[CardData.Kind.EXPERIENCE] = config.monster_share * config.monster_xp_share
+	shares[CardData.Kind.STAT] = config.monster_share * config.monster_stat_share
+	return shares
 
 
-# Il mostro della squadra che ha la tecnica di una carta (vuoto se nessuno).
-func _owner_of(candidate: CardData) -> MonsterData:
-	if candidate.kind != CardData.Kind.TECHNIQUE or candidate.technique == null:
-		return null
-	for data: MonsterData in _squad:
-		if data.techniques.has(candidate.technique):
-			return data
-	return null
+# Tutte le carte che hanno senso adesso, ognuna col suo mostro (-1 se non è
+# la carta di un mostro) e il suo peso: {card, monster, weight}.
+func _candidates() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	var top_level: int = 1
+	for monster_level: int in _monster_levels:
+		top_level = maxi(top_level, monster_level)
+	for candidate: CardData in config.cards:
+		match candidate.kind:
+			CardData.Kind.TECHNIQUE:
+				var slot: int = _owner_of(candidate)
+				if slot != -1 and _cards_taken.get(slot, 0) < config.max_cards_per_monster:
+					list.append({card = candidate, monster = slot, weight = 1.0})
+			CardData.Kind.REACTION:
+				if candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b):
+					list.append({card = candidate, monster = -1, weight = 1.0})
+			CardData.Kind.TAMER:
+				list.append({card = candidate, monster = -1, weight = 1.0})
+			CardData.Kind.LEVEL, CardData.Kind.EXPERIENCE:
+				if not _levels_known:
+					continue
+				for slot: int in _squad.size():
+					if _squad[slot] != null:
+						var behind: int = top_level - _level_of(slot)
+						list.append({card = candidate, monster = slot, weight = 1.0 + config.behind_weight_per_level * behind})
+			CardData.Kind.STAT:
+				for slot: int in _squad.size():
+					if _squad[slot] != null:
+						list.append({card = candidate, monster = slot, weight = 1.0})
+	return list
+
+
+# Toglie da pool una voce a caso, secondo i pesi, e la restituisce.
+func _pick_weighted(pool: Array) -> Dictionary:
+	var total: float = 0.0
+	for entry: Dictionary in pool:
+		total += entry.weight
+	var roll: float = randf() * total
+	for k: int in pool.size():
+		roll -= pool[k].weight
+		if roll <= 0.0:
+			return pool.pop_at(k)
+	return pool.pop_back()
+
+
+# La carta da mostrare: per le carte di un mostro, una copia che dice a chi
+# va (e, per la statistica, quale statistica cresce); le altre restano il file.
+func _make_offer(entry: Dictionary) -> CardData:
+	var card: CardData = entry.card
+	var slot: int = entry.monster
+	if slot < 0:
+		return card
+	var offer: CardData = card.make_offer(slot, _name_of(slot), _sprite_of(slot), _level_of(slot))
+	if card.kind == CardData.Kind.STAT:
+		offer.stat = (randi() % MonsterData.STAT_NAMES.size()) as MonsterData.Stat
+		offer.display_name = "%s +%d%%" % [MonsterData.STAT_NAMES[offer.stat], roundi(card.stat_bonus * 100.0)]
+		offer.description = MonsterData.STAT_EFFECTS[offer.stat]
+	return offer
+
+
+# Lo slot del mostro della squadra che ha la tecnica di una carta (-1 se
+# nessuno): fra le tecniche degli stadi che ha raggiunto.
+func _owner_of(candidate: CardData) -> int:
+	if candidate.technique == null:
+		return -1
+	for slot: int in _squad.size():
+		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
+		if _squad[slot] != null and _squad[slot].techniques_at(stage).has(candidate.technique):
+			return slot
+	return -1
+
+
+func _name_of(slot: int) -> String:
+	if slot < _monster_names.size():
+		return _monster_names[slot]
+	return _squad[slot].name_at(0)
+
+
+func _sprite_of(slot: int) -> Texture2D:
+	if slot < _monster_sprites.size():
+		return _monster_sprites[slot]
+	return _squad[slot].sprite_at(0)
+
+
+func _level_of(slot: int) -> int:
+	return _monster_levels[slot] if slot < _monster_levels.size() else 1
 
 
 # A chi è rivolta una carta, in parole, per la schermata.
 func _target_text(candidate: CardData) -> String:
+	var who: String = ""
+	if candidate.monster >= 0:
+		who = "%s  ·  Liv. %d" % [candidate.monster_name, candidate.monster_level] if _levels_known else candidate.monster_name
 	match candidate.kind:
 		CardData.Kind.TECHNIQUE:
-			var owner_data: MonsterData = _owner_of(candidate)
-			return "%s  ·  %s" % [owner_data.display_name if owner_data != null else "?", candidate.technique.display_name]
+			return "%s  ·  %s" % [who, candidate.technique.display_name]
+		CardData.Kind.LEVEL:
+			return "%s  ·  Liv. %d → %d" % [candidate.monster_name, candidate.monster_level, candidate.monster_level + candidate.levels]
+		CardData.Kind.EXPERIENCE:
+			var amount: float = _monster_needed[candidate.monster] * candidate.level_fraction if candidate.monster < _monster_needed.size() else 0.0
+			return "%s  ·  +%d esperienza" % [who, roundi(amount)]
+		CardData.Kind.STAT:
+			return who
 		CardData.Kind.REACTION:
 			return "Reazione  ·  %s" % candidate.reaction.display_name
 	return "Domatore"

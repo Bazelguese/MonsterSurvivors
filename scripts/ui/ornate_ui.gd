@@ -46,6 +46,14 @@ static func halo(canvas: CanvasItem, at: Vector2, radius: float, color: Color) -
 		canvas.draw_circle(at, radius * share, Color(color, color.a * 0.14 * (k + 1) / 5.0))
 
 
+## La grandezza più vicina a "size" con cui il testo sta in "width" pixel
+## (non sotto "smallest"): i nomi lunghi rimpiccioliscono invece di tagliarsi.
+static func fit_size(font: Font, value: String, size: int, width: float, smallest: int = 12) -> int:
+	while size > smallest and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
+
+
 ## Testo con un'ombra morbida sotto, invece del contorno nero.
 static func text(canvas: CanvasItem, font: Font, at: Vector2, value: String, align: HorizontalAlignment, width: float, size: int, color: Color) -> void:
 	canvas.draw_string(font, at + Vector2(2.0, 3.0), value, align, width, size, Color(SHADOW, SHADOW.a * color.a))

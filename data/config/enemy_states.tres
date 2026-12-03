@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="EnemyStatesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_states_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+corruption_element = ExtResource("2")
+corrupted_damage_taken_bonus = 0.25
+corrupted_damage_dealt_bonus = 0.25
+terror_speed_multiplier = 1.2

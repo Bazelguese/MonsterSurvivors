@@ -21,6 +21,9 @@ const BAND_COLOR: Color = Color(0.06, 0.08, 0.15)
 
 var _techniques: Array[TechniqueData] = []
 var _owners: Array[MonsterData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+# Lo stadio di ogni mostro (uno per slot della squadra): sprite e nome sono i suoi.
+var _stages: PackedInt32Array = PackedInt32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 # La coda fotografata alla chiusura del Focus: è quella che viene annunciata.
 var _shown: PackedInt32Array = PackedInt32Array()
@@ -40,10 +43,16 @@ func _process(delta: float) -> void:
 	_canvas.queue_redraw()
 
 
-## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners
+	_owner_slots = owner_slots
+
+
+## Da collegare al segnale monster_stages_changed della squadra.
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages
 
 
 ## Da collegare al segnale technique_queue_changed della squadra.
@@ -71,14 +80,17 @@ func _draw_cut_ins() -> void:
 	var slot: int = _shown[index]
 	if slot >= _techniques.size():
 		return
-	_draw_one(view, _techniques[slot], _owners[slot], local, index)
+	var stage: int = 0
+	if slot < _owner_slots.size() and _owner_slots[slot] < _stages.size():
+		stage = _stages[_owner_slots[slot]]
+	_draw_one(view, _techniques[slot], _owners[slot], stage, local, index)
 
 
 # Un cut-in, a "t" secondi dal suo inizio. Ritmo alla Persona, veste alla
 # Octopath (chiesto da Davide il 2026-12-03): la fascia scura si apre come un
 # sipario, dietro il mostro si accendono raggi di luce, scintille passano sulla
 # fascia, il nome compare tra due fili dorati.
-func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, t: float, index: int) -> void:
+func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, stage: int, t: float, index: int) -> void:
 	var slide: float = config.slide_seconds
 	var enter: float = _ease_out(clampf(t / slide, 0.0, 1.0))
 	var leave: float = clampf((t - (config.seconds_each - slide)) / slide, 0.0, 1.0)
@@ -118,7 +130,7 @@ func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, t: f
 		var tip_b: Vector2 = heart + Vector2.from_angle(angle + spread) * long
 		_canvas.draw_polygon(PackedVector2Array([heart, tip_a, tip_b]), PackedColorArray([Color(light, 0.32 * shown), Color(light, 0.0), Color(light, 0.0)]))
 	OrnateUi.halo(_canvas, heart, config.portrait_height * 0.45, Color(light, 0.9 * shown))
-	_draw_portrait(owner, Vector2(portrait_x, middle + config.band_height * 0.42), side, color, portrait_enter * (1.0 - leave))
+	_draw_portrait(owner, stage, Vector2(portrait_x, middle + config.band_height * 0.42), side, color, portrait_enter * (1.0 - leave))
 	# Scintille che passano sulla fascia.
 	for k: int in SPARKS:
 		var phase: float = float(k) * 12.9898
@@ -136,9 +148,10 @@ func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, t: f
 	var box: float = view.x * 0.5
 	var text_center: float = view.x * (0.5 - 0.2 * side)
 	var x_left: float = text_center - box * 0.5
-	OrnateUi.text(_canvas, font, Vector2(x_left, middle - 8.0 + rise), technique.display_name, HORIZONTAL_ALIGNMENT_CENTER, box, config.title_size, Color(OrnateUi.TEXT, text_alpha))
+	var title_size: int = OrnateUi.fit_size(font, technique.display_name, config.title_size, box)
+	OrnateUi.text(_canvas, font, Vector2(x_left, middle - 8.0 + rise), technique.display_name, HORIZONTAL_ALIGNMENT_CENTER, box, title_size, Color(OrnateUi.TEXT, text_alpha))
 	OrnateUi.rule(_canvas, Vector2(text_center, middle + 18.0 + rise), box * 0.36, Color(OrnateUi.GOLD, text_alpha))
-	var subtitle: String = "%s  ·  %s" % [owner.display_name, technique.type.display_name]
+	var subtitle: String = "%s  ·  %s" % [owner.name_at(stage), technique.type.display_name]
 	OrnateUi.text(_canvas, font, Vector2(x_left, middle + 58.0 + rise), subtitle, HORIZONTAL_ALIGNMENT_CENTER, box, int(config.title_size * 0.36), Color(OrnateUi.GOLD, text_alpha))
 
 
@@ -153,16 +166,19 @@ func _band(left: float, right: float, top: float, bottom: float, top_color: Colo
 # Lo sprite del mostro, alto quanto il ritratto, con i piedi in "feet",
 # girato verso il centro dello schermo, con un alone del colore
 # dell'elemento. Senza sprite: un cerchio del suo colore.
-func _draw_portrait(owner: MonsterData, feet: Vector2, side: float, color: Color, alpha: float) -> void:
+func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float, color: Color, alpha: float) -> void:
 	var tall: float = config.portrait_height
-	if owner.sprite == null:
+	var texture: Texture2D = owner.sprite_at(stage)
+	if texture == null:
 		_canvas.draw_circle(feet - Vector2(0.0, tall * 0.4), tall * 0.35, Color(owner.primary_type.color, alpha))
 		return
-	var texture: Texture2D = owner.sprite
+	var faces_right: bool = owner.sprite_faces_right
+	if not owner.stages.is_empty():
+		faces_right = owner.stages[clampi(stage, 0, owner.stages.size() - 1)].sprite_faces_right
 	var wide: float = tall * texture.get_width() / texture.get_height()
 	# Guarda verso il centro: chi sta a sinistra guarda a destra.
 	var look_right: bool = side < 0.0
-	var flip: float = 1.0 if look_right == owner.sprite_faces_right else -1.0
+	var flip: float = 1.0 if look_right == faces_right else -1.0
 	_canvas.draw_set_transform(feet, 0.0, Vector2(flip, 1.0))
 	var rect: Rect2 = Rect2(-wide * 0.5, -tall, wide, tall)
 	# Alone: la sagoma più grande, del colore dell'elemento, trasparente.

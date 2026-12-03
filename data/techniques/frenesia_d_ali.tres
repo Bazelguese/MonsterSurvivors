@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Frenesia d'ali"
+type = ExtResource("2")
+cooldown = 12.0
+shape = 3
+effect = 12
+duration = 4.0
+boost_stat = 1
+boost_multiplier = 2.5

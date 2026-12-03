@@ -35,6 +35,8 @@ var _run_over: bool = false
 var _waiting: bool = false
 # Fermo per la scelta di una carta di level-up.
 var _paused: bool = false
+# Fermo per la scelta della passiva di un'evoluzione.
+var _evolving: bool = false
 # Quante tecniche ci sono in coda (dalla squadra).
 var _queue_size: int = 0
 # Cut-in in corso: secondi veri che restano.
@@ -80,7 +82,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused:
+	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused and not _evolving:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -109,6 +111,13 @@ func on_level_up_changed(active: bool) -> void:
 	_refresh_speed()
 
 
+## Da collegare al segnale evolution_changed dell'evoluzione: mentre si sceglie
+## la passiva del nuovo stadio il gioco è fermo, come per le carte.
+func on_evolution_changed(active: bool) -> void:
+	_evolving = active
+	_refresh_speed()
+
+
 ## Da collegare al segnale card_applied della progressione: le carte del
 ## domatore che riguardano il Focus (massimo, ricarica).
 func on_card_applied(card: CardData) -> void:
@@ -131,17 +140,17 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
-## Da collegare al segnale focus_granted della squadra: Focus regalato (o
-## ripreso, se negativo) da un tratto firma.
+## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
+## del sistema All-Out: Focus regalato (o ripreso, se negativo).
 func on_focus_granted(amount: float) -> void:
 	focus = clampf(focus + amount, 0.0, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: ogni nemico mandato a
-## terra ricarica il Focus (di più se il colpo ha un moltiplicatore).
-func on_enemies_knocked_down(count: int, focus_multiplier: float) -> void:
-	focus = minf(focus + config.focus_per_knockdown * count * focus_multiplier, config.focus_max)
+## terra ricarica il Focus.
+func on_enemies_knocked_down(count: int) -> void:
+	focus = minf(focus + config.focus_per_knockdown * count, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
@@ -181,7 +190,7 @@ func _end_cut_in() -> void:
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _waiting or _run_over or _paused or _cut_in_left > 0.0:
+	if _waiting or _run_over or _paused or _evolving or _cut_in_left > 0.0:
 		_set_sim_speed(0.0)
 	else:
 		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)

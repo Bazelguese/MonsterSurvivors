@@ -16,9 +16,65 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
 ## STUN: i nemici nell'area restano storditi (Nebbia).
-## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo).
+## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
+## conta i nemici risucchiati (impresa della medusa).
 ## ALLOUT_BOOST: la prossima tecnica della squadra carica di più l'All-Out (Inchino).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST }
+## Effetti nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
+## DASH_AND_BURN: il mostro percorre la linea come DASH, e la linea resta a terra
+## in fiamme come DAMAGE_AND_BURN (Scatto fiammante).
+## DASH_TO_TAMER: senza mira; il mostro scatta a dash_land_distance dal domatore
+## (dalla sua parte), colpisce in un cerchio di raggio radius dove atterra e lo
+## lascia a terra come DAMAGE_AND_BURN (Scatto in difesa del domatore).
+## STAT_BOOST: senza mira; per duration secondi la statistica boost_stat del
+## mostro vale boost_multiplier volte tanto (Slancio, Frenesia d'ali).
+## CHAIN: senza mira; un lampo colpisce il nemico più vicino entro la gittata e
+## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
+## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
+## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
+## duration secondi; al massimo max_active a terra (Tagliola).
+## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
+## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
+## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
+## RAIN: si mira un cerchio; colpo al lancio, poi la pioggia resta a terra
+## duration secondi come DAMAGE_AND_BURN (danno al secondo e segno del suo
+## elemento a ogni scatto) e, finché dura, cura il domatore di heal_fraction
+## al secondo solo se lui è dentro il cerchio (Diluvio).
+## BURROW: si mira un cerchio; il mostro ci va sottoterra alla velocità
+## dash_speed e, quando riemerge, colpisce il cerchio (danno per
+## downed_damage_multiplier sui nemici già a terra); poi torna nella sua zona
+## (Trivella).
+## CRYSTAL_RAIN: si mira un cerchio; in duration secondi ci cadono hits
+## cristalli, sparsi su tutto il cerchio; ognuno colpisce il nemico più
+## vicino al punto in cui cade, se ce n'è uno entro hit_radius (Pioggia di
+## cristalli). Solo danno.
+## LEAF_FAN: si mira un cono; partono hits foglie, una per direzione, sparse
+## su tutta l'apertura. Ogni foglia vola fino alla gittata: il primo nemico
+## che incontra (centro entro hit_radius dalla sua strada) prende il danno
+## pieno ed è spinto indietro di knockback_distance; poi la foglia va oltre e
+## trapassa gli altri, ognuno con pierce_falloff volte il danno del
+## precedente, al massimo pierce_max (Ventaglio di foglie).
+## NEEDLE_STORM: senza mira; per duration secondi il mostro spara hits aghi
+## (colpi che volano, danno damage ognuno), a intervalli regolari, ai nemici
+## entro attack_range da lui, uno dopo l'altro: ogni ago va al nemico più
+## vicino oltre quello dell'ago prima, e finito il giro si riparte dal più
+## vicino. Lo tiene la squadra, che sa dov'è il mostro (Tempesta di aghi).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM }
+
+## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
+## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
+## usano i dati delle tecniche, dei mostri e dei colpi).
+## AUTO: dipende dalla forma (cerchio = onda, cono = ventata, linea = getto).
+## SHOCKWAVE: onda che si allarga dal centro. SWEEP: fronte che avanza nel cono.
+## BEAM: getto che corre lungo la linea. SPIKES: spuntoni che escono da terra.
+## BURST: scoppio, cioè onda, lampo e raggi dal centro.
+## WAVES: più fronti uno dietro l'altro.
+## CRACKS: terra smossa, polvere che si alza da terra (Terreno franoso della talpa).
+## Le linee hanno una sola animazione (BEAM); i coni SWEEP o WAVES; i cerchi
+## SHOCKWAVE, BURST, SPIKES, WAVES o CRACKS. Una variante che non c'entra con
+## la forma vale AUTO. Per le aree che restano a terra: SPIKES = spuntoni
+## fuori finché durano (anche lungo una striscia), CRACKS = polvere, il
+## resto brucia.
+enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
@@ -28,19 +84,22 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
-## Gittata in unità: fin dove arriva dal mostro. Non usata da NO_AIM.
+## Gittata in unità: fin dove arriva dal mostro. NO_AIM la usano solo CHAIN
+## (fin dove cerca il primo nemico) e NEEDLE_STORM (fin dove cerca i nemici).
 @export var attack_range: float = 0.0
 ## LINE: larghezza della linea, in unità.
 @export var width: float = 0.0
-## CIRCLE: raggio del cerchio, in unità.
+## CIRCLE: raggio del cerchio, in unità. NO_AIM con un'area (KNOCKBACK,
+## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
+## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
 
 @export_group("Aspetto")
-## Variante dell'animazione (vedi AttackInfo.Vfx). AUTO sceglie da forma ed
+## Variante dell'animazione (vedi Vfx qui sopra). AUTO sceglie da forma ed
 ## effetto. Non cambia il gioco.
-@export var vfx: AttackInfo.Vfx = AttackInfo.Vfx.AUTO
+@export var vfx: Vfx = Vfx.AUTO
 ## Un effetto preciso (un file di data/vfx/) al posto di quello scelto da
 ## forma ed effetto. Vuoto = decide vfx. Non cambia il gioco.
 @export var vfx_sheet: VfxSheet
@@ -49,7 +108,8 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var effect: Effect = Effect.DAMAGE
 ## Danno inflitto al lancio.
 @export var damage: float = 0.0
-## Durata in secondi dell'effetto che resta (area a terra, illusione, scudo, gorgo).
+## Durata in secondi dell'effetto che resta (area a terra, illusione, scudo,
+## gorgo, potenziamento, trappola che nessuno calpesta).
 @export var duration: float = 0.0
 ## DAMAGE_AND_BURN: danno al secondo dell'area che resta a terra.
 @export var damage_per_second: float = 0.0
@@ -58,6 +118,7 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## KNOCKBACK: di quante unità vengono respinti i nemici.
 @export var knockback_distance: float = 0.0
 ## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
+## RAIN: la stessa quota, ma per ogni secondo che il domatore passa sotto la pioggia.
 @export var heal_fraction: float = 0.0
 ## STUN: per quanti secondi di gioco i nemici restano storditi.
 @export var stun_seconds: float = 0.0
@@ -68,3 +129,80 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
+## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
+## corrotto: 2; 1 = nessuno). Si somma al danno in più che i corrotti prendono già.
+@export var corrupted_damage_multiplier: float = 1.0
+## Se il colpo lascia il segno del suo elemento (e quindi può far scattare
+## reazioni). Spento: L'occhio si apre, che non corrompe; un colpo senza danno e
+## senza segno porta solo gli stati.
+@export var leaves_mark: bool = true
+
+@export_group("Effetti delle linee")
+## DASH_TO_TAMER: a che distanza dal domatore atterra il mostro.
+@export var dash_land_distance: float = 0.0
+## LEAP_AND_BURN: quanto in alto arriva il mostro a metà del salto, in unità
+## (solo da vedere).
+@export var leap_height: float = 0.0
+## STAT_BOOST: quale statistica del mostro cresce e di quanto (3 = il triplo),
+## per duration secondi di gioco.
+@export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED
+@export var boost_multiplier: float = 1.0
+## CHAIN: quante volte il lampo salta dopo il primo nemico.
+@export var chain_jumps: int = 0
+## CHAIN: fin dove cerca il nemico successivo a ogni salto, in unità (segue
+## la Portata).
+@export var chain_range: float = 0.0
+## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
+## una in più sparisce la più vecchia (una passiva lo porterà a 5).
+@export var max_active: int = 0
+## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
+## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
+## secondi (uno ogni duration / hits).
+@export var hits: int = 0
+## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
+## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
+## alla strada di una foglia deve passare il centro di un nemico.
+@export var hit_radius: float = 0.0
+## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
+## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,
+## prende il danno pieno.
+@export var pierce_falloff: float = 1.0
+## LEAF_FAN: quanti nemici al massimo trapassa una foglia dopo il primo.
+@export var pierce_max: int = 0
+## Colpisce un nemico solo: il più vicino al centro del cerchio mirato, se
+## è dentro (Colpo al cuore: si mira un nemico).
+@export var single_target: bool = false
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Gli élite sono
+## della fase 3: oggi nessuno lo legge.
+@export var elite_damage_multiplier: float = 1.0
+## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
+## passive Linfa vitale e Semi, come chi muore sulla sua scia.
+@export var thorns: bool = false
+
+@export_group("Stati sul nemico")
+## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
+## che resta addosso ai nemici colpiti, e per quanti secondi di gioco
+## (0 = niente). Il danno al secondo segue la Potenza del mostro.
+@export var burn_damage_per_second: float = 0.0
+@export var burn_seconds: float = 0.0
+@export var bleed_damage_per_second: float = 0.0
+@export var bleed_seconds: float = 0.0
+## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
+## dal domatore e non attaccano (0 = no).
+@export var terror_seconds: float = 0.0
+## Rallenta i nemici colpiti (anche dall'area che resta a terra, a ogni
+## scatto): quota di velocità tolta (0.4 = il 40%) e per quanti secondi di
+## gioco (0 = no). Campo di rovi.
+@export var slow_fraction: float = 0.0
+@export var slow_seconds: float = 0.0
+
+## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
+## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
+## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
+## quando i segnali portano la copia in campo.
+var origin: TechniqueData
+
+
+## La tecnica del file: questa, o quella da cui è stata copiata.
+func source_file() -> TechniqueData:
+	return origin if origin != null else self

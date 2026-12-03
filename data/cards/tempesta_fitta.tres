@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/techniques/tempesta_di_aghi.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tempesta fitta"
+description = "Tempesta di aghi: 4 aghi in più nello stesso tempo"
+kind = 0
+technique = ExtResource("2")
+property = &"hits"
+multiplier = 1.0
+add = 4.0

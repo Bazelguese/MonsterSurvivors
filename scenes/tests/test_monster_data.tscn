@@ -1,0 +1,49 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/monster_data_test.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="4"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="5"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="6"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="7"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="8"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="9"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="10"]
+
+[node name="TestMonsterData" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1")
+monsters = Array[ExtResource("2")]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.08, 0.11, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="List" type="VBoxContainer" parent="Scroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 28
