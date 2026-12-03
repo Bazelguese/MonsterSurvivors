@@ -1,0 +1,64 @@
+class_name TechniqueInfo
+extends RefCounted
+## Le parole che descrivono una tecnica, dai suoi dati (danno, effetto,
+## ricarica): le usano il riquadro della mira e la lista del Focus.
+
+
+## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
+static func describe(technique: TechniqueData) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	if technique.damage > 0.0:
+		parts.append("Danno %s" % _number(technique.damage))
+	if technique.damage_per_second > 0.0:
+		parts.append("%s al secondo" % _number(technique.damage_per_second))
+	match technique.effect:
+		TechniqueData.Effect.STUN:
+			parts.append("stordisce %s s" % _number(technique.stun_seconds))
+		TechniqueData.Effect.KNOCKBACK:
+			parts.append("respinge")
+		TechniqueData.Effect.PULL:
+			parts.append("attira")
+		TechniqueData.Effect.DECOY:
+			parts.append("esca per %s s" % _number(technique.duration))
+		TechniqueData.Effect.SHIELD:
+			parts.append("scudo per %s s" % _number(technique.duration))
+		TechniqueData.Effect.HEAL_AND_SCALD:
+			parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
+			parts.append("scatto")
+		TechniqueData.Effect.LEAP_AND_BURN:
+			parts.append("balzo")
+		TechniqueData.Effect.BURROW:
+			parts.append("sotto terra")
+		TechniqueData.Effect.CHAIN:
+			parts.append("salta %d volte" % technique.chain_jumps)
+		TechniqueData.Effect.TRAP:
+			parts.append("tagliola")
+		TechniqueData.Effect.STAT_BOOST:
+			parts.append("potenzia per %s s" % _number(technique.duration))
+		TechniqueData.Effect.NEEDLE_STORM:
+			parts.append("aghi per %s s" % _number(technique.duration))
+		TechniqueData.Effect.SQUAD_BOOST:
+			parts.append("squadra x%s %s per %s s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower(), _number(technique.duration)])
+			if technique.recharge_speed > 1.0:
+				parts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+		TechniqueData.Effect.BOLT_RAIN:
+			parts.append("%d fulmini in %s s attorno al domatore" % [technique.hits, _number(technique.duration)])
+	if technique.burn_damage_per_second > 0.0:
+		parts.append("brucia")
+	if technique.bleed_damage_per_second > 0.0:
+		parts.append("sanguina")
+	if technique.terror_seconds > 0.0:
+		parts.append("terrore")
+	if technique.kill_terror_seconds > 0.0:
+		parts.append("chi muore terrorizza i vicini")
+	if technique.kill_corrupt_count > 0:
+		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
+	if technique.slow_fraction > 0.0:
+		parts.append("rallenta")
+	parts.append("ricarica %s s" % _number(technique.cooldown))
+	return " · ".join(parts)
+
+
+static func _number(value: float) -> String:
+	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value

@@ -1,5 +1,10 @@
 extends CanvasLayer
-## Scena di prova del passo 24: la ruota del Focus a due livelli.
+## Scena di prova del passo 24: la ruota del Focus a due livelli. Dal
+## 2026-12-03 la ruota è una lista in stile Octopath (chiesto da Davide): il
+## Focus si apre già sulle tecniche del primo mostro libero, le schede in alto
+## cambiano mostro, Q E R F scelgono una tecnica, W/S e la rotella scorrono le
+## righe e Invio sceglie quella evidenziata; il clic destro sulla lista toglie
+## l'ultima dalla coda; R non fa ripartire la run. La prova controlla anche questo.
 ## Gioca da sola premendo i tasti e cliccando come farebbe il giocatore
 ## (Spazio, 1-3, A e D, clic sugli spicchi, clic destro) e controlla che:
 ## la ruota si apra sui mostri; 1, 2, 3, A e D e il clic scelgano il mostro
@@ -128,22 +133,23 @@ func _run() -> void:
 	await _hold(KEY_D, 0.3)
 	_check("Fuori dal Focus D tenuto premuto muove il domatore (come sempre)", _tamer_moves > moves_out, "nessuno spostamento")
 
-	# 2. Spazio: la ruota si apre sui mostri.
+	# 2. Spazio: la lista si apre già sulle tecniche del primo mostro libero.
 	await _key(KEY_SPACE)
+	await _wait(0.4)  # il pannello raggiunge il suo posto accanto al mostro
 	var shown: Dictionary = wheel.shown()
-	_check("Spazio apre il Focus e la ruota sui 3 mostri", _focus_active and shown.level == "monsters" and shown.visible and shown.sectors == _names(), "Focus %s, ruota %s %s" % [_focus_active, shown.level, shown.sectors])
-	_check("La camera va sul primo mostro libero", _spotlight == 0, "mostro in risalto %d" % _spotlight)
+	_check_monster("Spazio apre il Focus e la lista sulle tecniche del primo mostro", 0)
+	_check("La lista ha una scheda per mostro e la coda vuota", (shown.tabs as PackedStringArray).size() == 3 and (shown.queue as PackedStringArray).is_empty(), "schede %s, coda %s" % [shown.tabs, shown.queue])
 	var view_width: float = get_viewport().get_visible_rect().size.x
-	_check("La ruota sta sul lato destro dello schermo", wheel.sector_center(0).x > view_width * 0.5 and wheel.sector_center(1).x > view_width * 0.5 and wheel.sector_center(2).x > view_width * 0.5, "spicchi a x %.0f, %.0f, %.0f" % [wheel.sector_center(0).x, wheel.sector_center(1).x, wheel.sector_center(2).x])
+	_check("La lista sta a destra del mostro inquadrato, non al centro", wheel.sector_center(0).x > view_width * 0.3, "righe a x %.0f" % wheel.sector_center(0).x)
 
-	# 3. A Focus aperto D (tenuto premuto) apre il primo mostro e non muove il domatore.
+	# 3. A Focus aperto D (tenuto premuto) passa al mostro dopo e non muove il domatore.
 	var moves: int = _tamer_moves
 	await _hold(KEY_D, 0.5)
-	_check_monster("D senza un mostro aperto apre il primo", 0)
+	_check_monster("D passa al mostro dopo", 1)
 	_check("A Focus aperto D tenuto premuto non muove il domatore", _tamer_moves == moves, "%d spostamenti" % (_tamer_moves - moves))
 	moves = _tamer_moves
 	await _hold(KEY_A, 0.5)
-	_check_monster("A passa al mostro prima (dal primo all'ultimo)", 2)
+	_check_monster("A torna al mostro prima", 0)
 	_check("A Focus aperto A tenuto premuto non muove il domatore", _tamer_moves == moves, "%d spostamenti" % (_tamer_moves - moves))
 
 	# 4. Tasti 1, 2, 3: ogni mostro con le sue tecniche.
@@ -160,19 +166,42 @@ func _run() -> void:
 	await _key(KEY_A)
 	_check_monster("A dal primo al terzo", 2)
 
-	# 6. Clic destro dalle tecniche ai mostri; poi A e D ripartono dall'ultimo aperto.
+	# 6. Clic destro con la coda vuota: la lista resta dov'è.
 	await _right_click()
-	shown = wheel.shown()
-	_check("Clic destro dalle tecniche torna ai mostri", shown.level == "monsters" and _selected == -1, "ruota %s, mostro %d" % [shown.level, _selected])
-	await _key(KEY_A)
-	_check_monster("Sui mostri A apre quello prima dell'ultimo aperto", 1)
-	await _right_click()
+	_check_monster("Clic destro con la coda vuota non cambia niente", 2)
 
-	# 7. Clic sugli spicchi dei mostri.
+	# 7. Clic sulle schede dei mostri.
 	for m: int in 3:
-		await _click(wheel.sector_center(m))
-		_check_monster("Clic sullo spicchio di %s" % _monsters[m].display_name, m)
+		await _click(wheel.tab_center(m))
+		_check_monster("Clic sulla scheda di %s" % _monsters[m].display_name, m)
+
+	# 7b. Tasti della lista: Q ed E scelgono la prima e la seconda tecnica; S e W
+	# (e la rotella) spostano la riga evidenziata e Invio la sceglie; R non fa
+	# ripartire la run.
+	await _key(KEY_1)
+	var first: PackedInt32Array = _slots_of(0)
+	for j: int in mini(first.size(), 2):
+		var before_key: int = _chosen.size()
+		await _key([KEY_Q, KEY_E][j])
+		shown = wheel.shown()
+		_check("%s: il tasto %s sceglie %s e va in mira" % [_monsters[0].display_name, ["Q", "E"][j], _techniques[first[j]].display_name], _chosen.size() == before_key + 1 and _chosen[-1] == first[j] and shown.level == "aiming", "scelte %s, menu %s" % [_chosen, shown.level])
 		await _right_click()
+	var row: int = wheel.shown().cursor
+	await _key(KEY_S)
+	_check("S sposta la riga evidenziata in giù", wheel.shown().cursor == (row + 1) % first.size(), "riga %d dopo %d" % [wheel.shown().cursor, row])
+	await _key(KEY_W)
+	_check("W la riporta su", wheel.shown().cursor == row, "riga %d invece di %d" % [wheel.shown().cursor, row])
+	await _wheel_scroll(MOUSE_BUTTON_WHEEL_DOWN)
+	_check("La rotella in giù sposta la riga evidenziata", wheel.shown().cursor == (row + 1) % first.size(), "riga %d dopo %d" % [wheel.shown().cursor, row])
+	var before_enter: int = _chosen.size()
+	await _key(KEY_ENTER)
+	_check("Invio sceglie la riga evidenziata", _chosen.size() == before_enter + 1 and _chosen[-1] == first[(row + 1) % first.size()] and wheel.shown().level == "aiming", "scelte %s" % _chosen)
+	await _right_click()
+	if first.size() < 3:
+		var before_r: int = _chosen.size()
+		await _key(KEY_R)
+		await _wait(0.3)
+		_check("R senza terza tecnica: niente scelto e la run non riparte", _chosen.size() == before_r and _focus_active and wheel.shown().level == "techniques" and is_inside_tree(), "scelte %s, Focus %s" % [_chosen, _focus_active])
 
 	# 8. Clic su ogni tecnica: va in mira; clic destro torna alle tecniche.
 	for m: int in 3:
@@ -188,7 +217,6 @@ func _run() -> void:
 			await _right_click()
 			shown = wheel.shown()
 			_check("%s: clic destro dalla mira torna alle sue tecniche" % _monsters[m].display_name, shown.level == "techniques" and shown.monster == m and _cancelled == cancelled + 1, "ruota %s, mostro %d" % [shown.level, shown.monster])
-		await _right_click()
 
 	# 9. Conferma: in coda, costa Focus, la ruota torna ai mostri.
 	var last: int = 2
@@ -199,7 +227,7 @@ func _run() -> void:
 	shown = wheel.shown()
 	_check("Confermata: %s in coda" % _techniques[last_slots[-1]].display_name, _queue == PackedInt32Array([last_slots[-1]]), "coda %s" % _queue)
 	_check("Confermata: costa %d Focus" % int(time_system.config.focus_cost_per_technique), absf(focus_before - _focus - time_system.config.focus_cost_per_technique) < 1.0, "Focus da %.1f a %.1f" % [focus_before, _focus])
-	_check("Confermata: la ruota torna ai mostri, %s in coda" % _monsters[last].display_name, shown.level == "monsters" and (shown.status[last] as String).begins_with("in coda") and not shown.available[last], "ruota %s, %s" % [shown.level, shown.status])
+	_check("Confermata: la lista passa al prossimo mostro libero, %s in coda" % _monsters[last].display_name, shown.level == "techniques" and shown.monster == 0 and (shown.tabs[last] as String).contains("in coda") and (shown.queue as PackedStringArray).size() == 1, "menu %s, mostro %d, schede %s, coda %s" % [shown.level, shown.monster, shown.tabs, shown.queue])
 
 	# 10. Un mostro con una tecnica in coda non ne accetta un'altra.
 	await _key(KEY_1 + last)
@@ -209,11 +237,10 @@ func _run() -> void:
 	await _click(wheel.sector_center(0))
 	_check("%s con una tecnica in coda: il clic non sceglie niente" % _monsters[last].display_name, _chosen.size() == chosen_before and wheel.shown().level == "techniques", "scelte %s" % _chosen)
 
-	# 11. Clic destro sui mostri: toglie l'ultima dalla coda e restituisce il Focus.
-	await _right_click()
+	# 11. Clic destro sulla lista: toglie l'ultima dalla coda e restituisce il Focus.
 	focus_before = _focus
 	await _right_click()
-	_check("Clic destro sui mostri toglie l'ultima dalla coda", _queue.is_empty() and wheel.shown().level == "monsters", "coda %s" % _queue)
+	_check("Clic destro sulla lista toglie l'ultima dalla coda", _queue.is_empty() and wheel.shown().level == "techniques" and (wheel.shown().queue as PackedStringArray).is_empty(), "coda %s" % _queue)
 	_check("Tolta dalla coda: il Focus torna", absf(_focus - focus_before - time_system.config.focus_cost_per_technique) < 1.0, "Focus da %.1f a %.1f" % [focus_before, _focus])
 
 	# 12. Una raffica: una tecnica per mostro (la seconda dal mostro accanto con D),
@@ -222,8 +249,7 @@ func _run() -> void:
 	await _key(KEY_1)
 	await _queue_technique(0, 0)
 	expected.append(_slots_of(0)[0])
-	await _key(KEY_D)
-	_check_monster("Dopo una conferma D apre il mostro dopo quello appena usato", 1)
+	_check_monster("Dopo una conferma la lista passa da sola al mostro dopo", 1)
 	await _queue_technique(1, _slots_of(1).size() - 1)
 	expected.append(_slots_of(1)[-1])
 	await _key(KEY_3)
@@ -250,7 +276,7 @@ func _run() -> void:
 	time_system.on_focus_granted(-time_system.config.focus_max)
 	await _key(KEY_SPACE)
 	shown = wheel.shown()
-	_check("Barra vuota: nessun mostro ha qualcosa da lanciare", shown.level == "monsters" and not shown.available.has(true), "%s" % shown.status)
+	_check("Barra vuota: nessuna tecnica si può scegliere", shown.level == "techniques" and not shown.available.has(true), "%s" % shown.status)
 	await _key(KEY_3)
 	var ready_sector: int = -1
 	for j: int in _slots_of(2).size():
@@ -285,7 +311,7 @@ func _queue_technique(monster: int, j: int) -> void:
 	await _click(wheel.sector_center(j))
 	await _wait(0.1)  # la mira prepara l'area al frame dopo
 	await _click(aim_point)
-	if wheel.shown().level != "monsters":
+	if wheel.shown().level != "techniques" or _queue.find(_slots_of(monster)[j]) == -1:
 		_problems.append("%s: la tecnica %d non è entrata in coda." % [_monsters[monster].display_name, j + 1])
 
 
@@ -316,7 +342,7 @@ func _finish() -> void:
 			push_error(problem)
 		print(verdict)
 	_results.append(verdict)
-	_label.text = verdict + "\nSpazio: Focus   1-3, A / D: mostro   clic: tecnica e mira   clic destro: indietro"
+	_label.text = verdict + "\nSpazio: Focus   1-3, A / D: mostro   Q E R F, W / S + Invio, clic: tecnica   clic destro: indietro / togli"
 	var groups: int = int(squads.size() / 3.0)
 	if not _single and _group + 1 < groups:
 		_group += 1
@@ -386,6 +412,16 @@ func _click(at: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 		event.global_position = at
 		get_viewport().push_input(event, true)
 		await _frames(2)
+
+
+func _wheel_scroll(button: MouseButton) -> void:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = true
+	event.position = wheel.sector_center(0)
+	event.global_position = event.position
+	get_viewport().push_input(event, true)
+	await _frames(2)
 
 
 func _right_click() -> void:
