@@ -20,7 +20,8 @@ colpo (data/config/vfx_ramps.tres), cosi' ogni effetto vale per gli 8 elementi.
 Come sono scritti i pixel nel PNG (senza trasparenza, per non farli toccare
 dall'importazione di Godot):
 - rosso: gradino della scala (0-7) per 16, piu' 128 se la scala e' quella
-  neutra (fumo, polvere, pietra) invece di quella dell'elemento;
+  neutra (fumo, polvere, pietra) o piu' 8 se e' quella del fuoco vero,
+  invece di quella dell'elemento;
 - verde: luce da sommare (0-255);
 - blu: quanto e' coperto il pixel (0 = vuoto, 255 = pieno).
 
@@ -31,6 +32,7 @@ Uso:
     python3 tools/vfx_bake.py                  tutti gli effetti
     python3 tools/vfx_bake.py blast spikes     solo quelli nominati
     python3 tools/vfx_bake.py --preview DIR    in piu', anteprime colorate in DIR
+    python3 tools/vfx_bake.py blast --preview DIR --as water    anteprima con un altro elemento
 
 Serve Python 3 con Pillow e numpy.
 """
@@ -61,6 +63,7 @@ LIGHT_MARGIN = 28.0
 
 MAIN = 0  # scala dell'elemento
 GREY = 1  # scala neutra
+WARM = 2  # scala del fuoco vero, uguale per tutti gli elementi
 
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.float32) / 16.0 + 1.0 / 32.0
 
@@ -72,6 +75,10 @@ PREVIEW_RAMPS = {
     "earth": ["#1a120c", "#322418", "#523a22", "#765430", "#9c7440", "#c49a5c", "#e4c088", "#fff0cc"],
 }
 PREVIEW_GREY = ["#16141c", "#24212c", "#36323f", "#4c4756", "#676170", "#88818f", "#aea7b4", "#dcd6de"]
+
+
+# Per le anteprime: con --as si forza l'elemento con cui colorarle.
+PREVIEW_AS = None
 
 
 def hex_rgb(text):
@@ -205,7 +212,8 @@ class Frame:
 
     def encoded(self):
         out = np.zeros((self.h, self.w, 3), dtype=np.uint8)
-        out[..., 0] = np.where(self.cover > 0.0, self.step * 16 + self.ramp * 128, 0)
+        marker = np.where(self.ramp == GREY, 128, np.where(self.ramp == WARM, 8, 0))
+        out[..., 0] = np.where(self.cover > 0.0, self.step * 16 + marker, 0)
         # La luce si spegne verso i bordi del fotogramma, altrimenti nel gioco
         # si vedrebbe tagliata in un rettangolo.
         ys, xs = np.mgrid[0:self.h, 0:self.w]
@@ -215,8 +223,8 @@ class Frame:
         out[..., 2] = np.clip(self.cover * 255.0, 0, 255)
         return out
 
-    def preview(self, ramp, grey, background):
-        colors = np.stack([ramp, grey])  # [scala, gradino, rgb]
+    def preview(self, ramp, grey, warm, background):
+        colors = np.stack([ramp, grey, warm])  # [scala, gradino, rgb]
         rgb = colors[self.ramp, self.step]
         cover = self.cover[..., None]
         image = background * (1.0 - cover) + rgb * cover
@@ -376,7 +384,8 @@ def rays(frame, cx, cy, length, strength, rng_seed, count=10):
 # ---------------------------------------------------------------------------
 
 class Blast:
-    """Scoppio: lampo bianco, palle di fuoco che diventano fumo, scintille, braci, anello a terra."""
+    """Scoppio: lampo bianco, palle di fuoco che diventano fumo, scintille, braci, anello a terra.
+    Fuoco e fumo sono veri per ogni elemento; lampo, raggi, scintille e anello hanno il colore dell'elemento."""
 
     SIZE = (176, 144)
     ORIGIN = (88, 112)
@@ -392,13 +401,13 @@ class Blast:
         reach = self.RADIUS * PPU
         cy = -8.0
         for _ in range(6):
-            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-14, 14), r.range(-30, -8), r.range(0.2, 0.32), r.range(reach * 0.32, reach * 0.42))
+            self.ps.spawn(FIRE, r.range(-3, 3), cy + r.range(-3, 3), r.range(-14, 14), r.range(-30, -8), r.range(0.2, 0.32), r.range(reach * 0.32, reach * 0.42), WARM)
         for _ in range(26):
             angle = r.range(-math.pi - 0.3, 0.3)
             away = r.range(0, reach * 0.5)
             speed = r.range(30, 150)
             self.ps.spawn(FIRE, math.cos(angle) * away, cy + math.sin(angle) * away * 0.7, math.cos(angle) * speed, math.sin(angle) * speed * 0.7 - 30,
-                          r.range(0.45, 0.95), r.range(reach * 0.16, reach * 0.32), smokes=r.chance(0.6))
+                          r.range(0.45, 0.95), r.range(reach * 0.16, reach * 0.32), WARM, smokes=r.chance(0.6))
         for _ in range(70):
             angle = r.range(0, math.tau)
             speed = r.range(120, 380)
@@ -1333,10 +1342,11 @@ def save_preview(directory, name, effect_class, frames):
     """Anteprime colorate: una striscia di fotogrammi ingranditi e una GIF."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    ramp = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS[getattr(effect_class, "PREVIEW", "fire")]])
+    ramp = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS[PREVIEW_AS or getattr(effect_class, "PREVIEW", "fire")]])
+    warm = np.stack([hex_rgb(c) for c in PREVIEW_RAMPS["fire"]])
     grey = np.stack([hex_rgb(c) for c in PREVIEW_GREY])
     background = np.array([28, 32, 41], dtype=np.float32)
-    images = [Image.fromarray(frame.preview(ramp, grey, background), "RGB") for frame in frames]
+    images = [Image.fromarray(frame.preview(ramp, grey, warm, background), "RGB") for frame in frames]
     width, height = effect_class.SIZE
     picked = [images[int(k * (len(images) - 1) / 11)] for k in range(12)]
     strip = Image.new("RGB", (width * 4 * 2, height * 3 * 2))
@@ -1354,6 +1364,10 @@ def main(argv):
     while k < len(argv):
         if argv[k] == "--preview":
             preview = argv[k + 1]
+            k += 2
+        elif argv[k] == "--as":
+            global PREVIEW_AS
+            PREVIEW_AS = argv[k + 1]
             k += 2
         else:
             names.append(argv[k])

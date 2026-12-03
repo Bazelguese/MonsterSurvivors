@@ -38,6 +38,9 @@ var _follow: PackedByteArray = PackedByteArray()  # 1 = resta attorno al domator
 var _active: int = 0
 
 var _up: Vector3 = Vector3.UP
+# Un punto del terreno più in basso sullo schermo di un'unità è più vicino
+# alla camera di tanto: serve per decidere chi copre chi.
+var _nearer_per_unit: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 
@@ -47,6 +50,7 @@ func _ready() -> void:
 			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit]
 	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
+	_nearer_per_unit = 1.0 / tan(deg_to_rad(camera_config.tilt_degrees))
 	_capacity = config.pool_size * _sheets.size()
 	_sheet.resize(_capacity)
 	_pos.resize(_capacity)
@@ -310,6 +314,7 @@ func _write(k: int) -> void:
 	var x_axis: Vector3
 	var y_axis: Vector3
 	var z_axis: Vector3
+	var nearer: float = 0.0
 	if sheet.flat:
 		# Steso a terra: il lato lungo segue la direzione del colpo.
 		x_axis = Vector3(_dir[k].x, 0.0, _dir[k].y)
@@ -319,6 +324,8 @@ func _write(k: int) -> void:
 		x_axis = Vector3.RIGHT
 		y_axis = _up
 		z_axis = x_axis.cross(y_axis)
+		# Quanto scende sotto il punto d'appoggio: fin lì arriva verso la camera.
+		nearer = (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y * _nearer_per_unit
 	var center: Vector3 = Vector3(_pos[k].x, GroundShapes.HEIGHT, _pos[k].y) + x_axis * right + y_axis * above
 	var buffer: PackedFloat32Array = _buffers[s]
 	var b: int = slot * STRIDE
@@ -337,5 +344,5 @@ func _write(k: int) -> void:
 	buffer[b + 12] = _frame(sheet, _age[k], _duration[k])
 	buffer[b + 13] = float(_row[k])
 	buffer[b + 14] = 1.0
-	buffer[b + 15] = 0.0
+	buffer[b + 15] = nearer
 	_buffers[s] = buffer
