@@ -248,6 +248,22 @@ L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le rica
 | 7 | **Quick Charge** | Ricarica rapida | Potenziamento | Per qualche secondo le tecniche della squadra si ricaricano più in fretta | Media | dal codice (Scintilla a tutti), **solo le ricariche**: attaccare più in fretta è di Second Wind dell'Aria (Davide, 2026-12-03) |
 | 8 | **Overclock** | Sovraccarico | Potenziamento | La prossima tecnica della squadra si ricarica subito | Pesante | nuova |
 
+#### Metallo (approvato da Davide il 2026-12-03)
+
+Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, trappole. Le firme della tartaruga restano fuori (la Tagliola inchioda e mette all'amo, l'Azzannata è il morso enorme); la Carica d'acciaio è nel catalogo del corpo. Le protezioni si distinguono da quelle dell'Acqua: Bubble Guard annulla tutto il danno per un attimo, Ironclad lo riduce per più tempo.
+
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Bayonet Charge** | Carica alla baionetta | Scatto in linea | Il mostro scatta lungo la linea e rompe l'armatura a chi incontra | Media | nuova |
+| 2 | **Railshot** | Colpo di rotaia | Linea lunga | Un proiettile d'acciaio velocissimo che trapassa tutta la fila | Media | nuova |
+| 3 | **Coup de Grâce** | Colpo di grazia | Colpo singolo forte | Un colpo su un solo nemico; se ha poca vita, sotto una soglia piccola, lo finisce subito (la regola dei colpi che uccidono delle reazioni: soglia piccola, più debole sugli élite; Davide, 2026-12-03) | Pesante | nuova |
+| 4 | **Can Opener** | Apriscatole | Colpo singolo | Poco danno, ma l'armatura rotta che lascia è forte e lunga | Leggera (forte di effetto) | nuova |
+| 5 | **Caltrops** | Triboli | Trappola | Sparge triboli dove si mira: chi ci passa prende danno e armatura rotta | Leggera | nuova |
+| 6 | **Tripwire** | Filo d'inciampo | Trappola | Un filo teso dal mostro al cursore: il primo nemico che lo tocca fa scattare lame su tutto il filo | Media | nuova |
+| 7 | **Ironclad** | Corazzato | Protezione del domatore | Il domatore prende meno danno per qualche secondo | Media | nuova |
+| 8 | **Parry** | Parata | Protezione del domatore | Il domatore para il prossimo colpo e lo restituisce a chi l'ha dato | Leggera | nuova |
+| 9 | **Hedgehog** | Riccio | Barriera | Un anello di spuntoni d'acciaio attorno al mostro: i nemici non passano, e chi li tocca prende danno e armatura rotta | Pesante | dal codice (Dominio minerale), ora barriera: niente terrore quando uccide né sanguinamento (Davide, 2026-12-03). Il Panico della tartaruga funziona con qualunque mossa di controllo |
+
 ### Catalogo del corpo
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
@@ -388,6 +404,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo della Natura: approvato (sezione 4).
 - [x] Catalogo dell'Aria: approvato (sezione 4).
 - [x] Catalogo del Fulmine: approvato (sezione 4).
+- [x] Catalogo del Metallo: approvato (sezione 4).
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta).
