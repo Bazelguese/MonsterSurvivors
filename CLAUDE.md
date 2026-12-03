@@ -25,21 +25,22 @@ Davide progetta, non programma. Quindi:
 
 **Fase 1 — Il cuore: Focus: chiusa il 2026-12-01.** Davide l'ha provata e l'ha dichiarata chiusa. Il gate (Focus usato ogni 15-30 s in 10 run) è stato giudicato da lui giocando, non misurato sulle 10 run; il registro di playtest per misurarlo esiste (`scripts/ui/playtest_log.gd`). Il bilanciamento per ora non interessa: è una versione di prova.
 
-**Fase 2 — Squadra e tipi. In corso.** Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
+**Fase 2 — Squadra e tipi: chiusa il 2026-12-03.** Davide ha giocato partite intere con le 8 linee (ha vinto con lemure, medusa e lumaca), gli è piaciuta e l'ha dichiarata chiusa. Piano a passi approvato da Davide il 2026-12-01: è in `docs/DIARIO.md`, alla voce "Piano della fase 2", con le decisioni prese e le domande aperte. Tratti firma, numeri e contenuti sono segnaposto: non serve rifinirli.
 Contenuto: elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento, ognuno con il suo attacco base (deciso da Davide il 2026-12-01).
 Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo: sono in `docs/DESIGN.md`, sezione "Elementi, debolezze e reazioni". Nel codice ci sono dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.
 **I mostri nuovi** (deciso da Davide il 2026-12-02/03): le 8 linee evolutive a un elemento prendono il posto dei 6 mostri del folklore, tolti dal gioco col passo 20 (2026-12-03): da lì gli 8 sono il roster della scelta della squadra. Regole in `docs/DESIGN.md`, sezione "I mostri" (statistiche, livello del mostro, fino a 4 tecniche, passive, evoluzione); una scheda per linea in `docs/MOSTRI.md`. Le 8 linee a due elementi del secondo giro (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arrivano più avanti.
 **Seguito della fase 2** (piano a passi approvato da Davide il 2026-12-03, in `docs/DIARIO.md` alla voce "Piano: le 8 linee nel gioco"): passi 14-27, poi il gate.
 Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase 2 è chiusa. Non serve vincere fino a 10:00: i numeri sono segnaposto (prima il gate chiedeva di vincere con due squadre e due classi diverse).
 
-Fase successiva, dal piano del prototipo in `docs/DESIGN.md`:
+**Fase 3 — Élite, patto e arte. In corso dal 2026-12-03.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate (deciso da Davide il 2026-12-03): gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide il 2026-12-03): prima un piano a passi da approvare, in `docs/DIARIO.md`.
 
-- **Fase 3 — Élite, patto e arte.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate: i mostri sembrano della stessa mano, anche in mezzo all'orda (il gate parlava dei 6 mostri: con il roster nuovo sono 8, da confermare con Davide).
+Fase successiva:
+
 - **Poi:** decisione su pagina Steam e demo.
 
 Le decisioni prese da Davide durante lo sviluppo (Focus a interruttore, costo per tecnica, numeri delle tecniche e altre) sono scritte in `docs/DESIGN.md`: nelle sezioni che toccano e in fondo, in "Decisioni prese durante lo sviluppo".
 
-Non implementare sistemi delle fasi successive (élite, patto, boss, arte) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), e gli sprite usati nel gioco come segnaposto (mostri carini, nemici corrotti). Quando una fase si chiude, aggiorna questa sezione.
+Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, demo) finché Davide non dice che la fase in corso è chiusa. Eccezione approvata da Davide il 2026-12-01: script di post-processing degli sprite e palette (`tools/`, `art/`), e gli sprite usati nel gioco come segnaposto (mostri carini, nemici corrotti). Quando una fase si chiude, aggiorna questa sezione.
 
 ## Regole di architettura (non negoziabili)
 

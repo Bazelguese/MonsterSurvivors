@@ -1409,3 +1409,17 @@ Nota: in questa sessione Godot non è installato e l'esecuzione del programma sc
 - Unito `main` (effetti a volume, ombre a terra, camera a 45°): conflitti solo in `data/config/attack_effects.tres` (numeri del fantasma del Temporale e volumi nuovi: tenuti tutti) e nel diario (tenute tutte le voci).
 - Aperto: i graffi del tasso usano ancora lo scoppio; il foglio `claws` è già in libreria (`base_attack_vfx_sheet`). Il tasso evolve quasi sempre col livello di riserva (nessuno lancia l'occhio abbastanza). Il gruppo 3 di `test_line_techniques` ogni tanto dà "Tagliola: il nemico preso non è rimasto fermo" quando parte dal Focus (c'era già prima del passo 26h).
 - Ricontrollo dopo l'unione: tutte le prove delle linee, evoluzione, ruota, effetti, colpi con l'autore come previsto; la scena di gioco e le 51 scene di prova partono senza errori. Con 10 prove insieme sulla macchina sono fallite una volta "In formazione: Scatto in difesa dopo 5 s" (colibrì) e "Artigliata: il nemico mirato sanguina ed è corrotto" (tasso); rilanciate 3 volte ciascuna con meno carico, passano sempre. Da rendere stabili.
+
+## 2026-12-03 — Fase 2 chiusa, fase 3 aperta
+- Davide ha giocato partite intere con le 8 linee (ha vinto con lemure, medusa e lumaca), gli è piaciuta e ha dichiarato **chiusa la fase 2**. Aggiornati `CLAUDE.md` (fase attuale) e `docs/DESIGN.md`.
+- **Fase 3 — Élite, patto e arte** aperta. Gate deciso da Davide: gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide): sotto il piano a passi, da approvare.
+
+## 2026-12-03 — Piano: gli élite (da approvare)
+Dal design (`docs/DESIGN.md`, "Orda, élite e patto" e "Elementi"): ai minuti 3, 5, 7 e 9 arriva un élite, una creatura del roster più grande, con HP alti e una barra di Squilibrio da 3 colpi di tecnica sulla debolezza; attacchi telegrafati, da schivare. Knockdown di un élite: +25 Focus, +20 All-Out al Cacciatore. Sconfitto resta a terra 8 s (lì arriverà il patto, passo successivo della fase 3).
+
+E1. Dati e arrivo: l'élite è un nemico nei dati (`EnemyData` con i campi dell'élite: HP, grandezza, Squilibrio) e nella scaletta delle ondate (minuti 3, 5, 7, 9). Vive negli array dell'orda come gli altri (regola 3), più grande; annuncio prima che arrivi. Scena di prova.
+E2. Squilibrio e knockdown: 3 colpi di tecnica sulla debolezza lo mandano a terra; Focus +25, Cacciatore +20; barra della vita e dello Squilibrio sopra di lui (l'orda la annuncia con un segnale).
+E3. Attacchi telegrafati: si vedono arrivare (area segnata a terra, carica) e si schivano col domatore.
+E4. Quello che aspettava gli élite: impresa del furetto (colpo finale a un élite), Colpo al cuore doppio, Punizione al 5%, Occhi aperti; l'élite nell'HUD e nell'anteprima della mira.
+E5. Élite sconfitto: resta a terra 8 s (aggancio per il patto), poi sparisce; cosa lascia.
+E6. Prova di tutto in partita: partite automatiche, video, diario.
