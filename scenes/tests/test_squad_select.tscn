@@ -34,6 +34,8 @@
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
 [node name="TestSquadSelect" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -88,6 +90,10 @@ ghost = true
 
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
 
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[node name="Sparkles" parent="." instance=ExtResource("sparkles")]
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
@@ -140,6 +146,7 @@ ghost = true
 [connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
 [connection signal="decoy_changed" from="CombatSystem" to="Horde" method="on_decoy_changed"]
 [connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="AimPreview" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="RunSystem" method="on_sim_speed_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="RunSystem" method="on_enemy_count_changed"]
 [connection signal="died" from="Tamer" to="RunSystem" method="on_tamer_died"]
@@ -278,3 +285,11 @@ ghost = true
 [connection signal="monster_names_changed" from="Squad" to="AimPreview" method="on_monster_names_changed"]
 [connection signal="techniques_changed" from="Squad" to="AimPreview" method="on_techniques_ready"]
 [connection signal="technique_queue_changed" from="Squad" to="TimeSystem" method="on_technique_queue_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="spotlight_changed" from="TechniqueWheel" to="Hd2dFilter" method="on_spotlight_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Sparkles" method="on_focus_changed"]
+[connection signal="spotlight_changed" from="TechniqueWheel" to="Sparkles" method="on_spotlight_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Sparkles" method="on_monster_positions_changed"]
+[connection signal="technique_launched" from="Squad" to="Sparkles" method="on_technique_launched"]

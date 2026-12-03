@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SparklesConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sparkles_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+mote_count = 46
+mote_radius = 3.2
+mote_height = 2.6
+mote_rise = 0.35
+mote_lifetime = 2.6
+mote_size = 4.2
+mote_color = Color(1, 0.9, 0.62, 1)
+fade_speed = 4.0
+flash_seconds = 0.45
+flash_radius = 170.0
+flash_rays = 10
+flash_whiten = 0.55

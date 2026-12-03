@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="32"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="33"]
 [ext_resource type="Texture2D" uid="uid://bso31jkdft0lm" path="res://art/sprites/furetto_corrotto.png" id="34"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 
 [sub_resource type="Resource" id="test_disc"]
 script = ExtResource("22")
@@ -85,6 +86,8 @@ type_chart = ExtResource("30")
 states_config = ExtResource("31")
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]

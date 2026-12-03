@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hd2d_filter.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/hd2d.tres" id="2"]
+[ext_resource type="Shader" path="res://shaders/hd2d_filter.gdshader" id="3"]
+
+[sub_resource type="ShaderMaterial" id="filter_material"]
+shader = ExtResource("3")
+
+[node name="Hd2dFilter" type="CanvasLayer"]
+layer = 1
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="Screen" type="ColorRect" parent="."]
+unique_name_in_owner = true
+material = SubResource("filter_material")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
