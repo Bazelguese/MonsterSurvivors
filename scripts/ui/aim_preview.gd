@@ -44,7 +44,10 @@ const AIM_FILL_LOW: float = 0.28
 const AIM_FILL_HIGH: float = 0.45
 const AIM_BORDER_LOW: float = 0.16
 const AIM_BORDER_HIGH: float = 0.3
-const AIM_PULSE_HZ: float = 1.6
+const AIM_PULSE_HZ: float = 0.9
+## L'alone attorno al bordo dell'area mirata: quanti strati e quanto si vede il primo.
+const GLOW_LAYERS: int = 3
+const GLOW_ALPHA: float = 0.16
 ## Linea dal mostro al centro dell'area: spessore e trattini (in unità).
 const LEAD_WIDTH: float = 0.1
 const LEAD_DASH: float = 0.5
@@ -256,18 +259,26 @@ func _draw_queued() -> void:
 
 func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float) -> void:
 	var color: Color = technique.type.color
-	var outline: Color = Color(color.lerp(Color.WHITE, 0.25), OUTLINE_ALPHA * strength)
+	var outline: Color = Color(color.lerp(Color.WHITE, 0.35), OUTLINE_ALPHA * strength)
+	var edge: PackedVector2Array
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			GroundShapes.circle(_mesh, a, technique.radius, color, fill, 0.0)
-			GroundShapes.band(_mesh, GroundShapes.circle_points(a, technique.radius), true, border, outline)
+			edge = GroundShapes.circle_points(a, technique.radius)
 		TechniqueData.Shape.LINE:
 			GroundShapes.strip(_mesh, a, b, technique.width, color, fill, 0.0)
-			GroundShapes.band(_mesh, GroundShapes.strip_points(a, b, technique.width), true, border, outline)
+			edge = GroundShapes.strip_points(a, b, technique.width)
 		TechniqueData.Shape.CONE:
 			var reach: float = a.distance_to(b)
 			GroundShapes.sector(_mesh, a, (b - a).normalized(), reach, technique.angle_degrees, color, fill, 0.0)
-			GroundShapes.band(_mesh, GroundShapes.sector_points(a, (b - a).normalized(), reach, technique.angle_degrees), true, border, outline)
+			edge = GroundShapes.sector_points(a, (b - a).normalized(), reach, technique.angle_degrees)
+		_:
+			return
+	# L'area mirata ha un alone morbido attorno al bordo, che respira col bordo.
+	if strength >= 1.0:
+		for glow: int in range(GLOW_LAYERS, 0, -1):
+			GroundShapes.band(_mesh, edge, true, border * (1.0 + glow * 2.0), Color(color.lerp(Color.WHITE, 0.5), GLOW_ALPHA / glow))
+	GroundShapes.band(_mesh, edge, true, border, outline)
 
 
 # Linea tratteggiata dal mostro al bordo dell'area mirata.
@@ -335,8 +346,8 @@ func _draw_card(camera: Camera3D) -> void:
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var font: Font = ThemeDB.fallback_font
 	var lines: Array = []  # [testo, grandezza, colore]
-	lines.append([technique.display_name, 34, Color.WHITE])
-	lines.append(["%s · %s" % [owner.display_name, technique.type.display_name], 20, technique.type.color.lerp(Color.WHITE, 0.35)])
+	lines.append([technique.display_name, 34, OrnateUi.TEXT])
+	lines.append(["%s · %s" % [owner.display_name, technique.type.display_name], 20, OrnateUi.GOLD])
 	var detail: String = _detail_of(technique)
 	if detail != "":
 		lines.append([detail, 20, Color(0.9, 0.9, 0.9)])
@@ -348,7 +359,7 @@ func _draw_card(camera: Camera3D) -> void:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 24, REACT_COLOR])
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 22, RESIST_COLOR])
-	var height: float = 20.0
+	var height: float = 30.0
 	for line: Array in lines:
 		height += (line[1] as int) + 10.0
 	var on_screen: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y))
@@ -361,16 +372,18 @@ func _draw_card(camera: Camera3D) -> void:
 	x = clampf(x, 16.0, view.x - CARD_WIDTH - 16.0)
 	y = clampf(y, 80.0, view.y - height - 140.0)
 	var rect: Rect2 = Rect2(x, y, CARD_WIDTH, height)
-	_overlay.draw_rect(rect, Color(0.0, 0.0, 0.0, 0.72))
-	_overlay.draw_rect(Rect2(x, y, 8.0, height), technique.type.color)
-	_overlay.draw_rect(rect, Color(technique.type.color, 0.9), false, 2.0)
-	var line_y: float = y + 12.0
-	for line: Array in lines:
+	OrnateUi.panel(_overlay, rect, technique.type.color)
+	var line_y: float = y + 14.0
+	for k: int in lines.size():
+		var line: Array = lines[k]
 		var size: int = line[1]
 		line_y += size
-		_overlay.draw_string_outline(font, Vector2(x + 22.0, line_y), line[0], HORIZONTAL_ALIGNMENT_LEFT, CARD_WIDTH - 30.0, size, 5, Color.BLACK)
-		_overlay.draw_string(font, Vector2(x + 22.0, line_y), line[0], HORIZONTAL_ALIGNMENT_LEFT, CARD_WIDTH - 30.0, size, line[2])
+		OrnateUi.text(_overlay, font, Vector2(x + 22.0, line_y), line[0], HORIZONTAL_ALIGNMENT_LEFT, CARD_WIDTH - 30.0, size, line[2])
 		line_y += 10.0
+		# Un filo dorato sotto la riga di mostro ed elemento.
+		if k == 1:
+			OrnateUi.rule(_overlay, Vector2(x + CARD_WIDTH * 0.5, line_y), CARD_WIDTH * 0.42, OrnateUi.GOLD)
+			line_y += 8.0
 
 
 # Una riga con quello che fa la tecnica, dai suoi dati.

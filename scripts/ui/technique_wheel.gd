@@ -386,34 +386,50 @@ func _draw_wheel() -> void:
 			status = _technique_status(slot)
 		var start: float = k * slice_angle + gap
 		var end: float = (k + 1) * slice_angle - gap
-		# Spicchio.
+		# Spicchio scuro; quello in evidenza si accende del colore dell'elemento,
+		# più forte verso l'esterno.
 		var points: PackedVector2Array = PackedVector2Array()
+		var colors: PackedColorArray = PackedColorArray()
+		var inner: Color = OrnateUi.PANEL
+		var outer: Color = OrnateUi.PANEL
+		if highlighted:
+			inner = Color(color.darkened(0.55), 0.85)
+			outer = Color(color.lerp(Color.WHITE, 0.1), 0.75)
+		elif not available:
+			inner = Color(0.08, 0.08, 0.1, 0.8)
+			outer = inner
 		for step: int in ARC_STEPS + 1:
 			points.append(_polar(lerpf(start, end, float(step) / ARC_STEPS), OUTER_RADIUS))
+			colors.append(outer)
 		for step: int in ARC_STEPS + 1:
 			points.append(_polar(lerpf(end, start, float(step) / ARC_STEPS), INNER_RADIUS))
-		var fill: Color = Color(0.0, 0.0, 0.0, 0.6)
+			colors.append(inner)
+		_canvas.draw_polygon(points, colors)
+		# Filo dorato sui due archi; quello in evidenza ha anche un alone fuori.
+		var gold: Color = OrnateUi.GOLD if available else OrnateUi.GOLD_DIM * Color(1.0, 1.0, 1.0, 0.5)
 		if highlighted:
-			fill = Color(color, 0.55)
-		elif not available:
-			fill = Color(0.12, 0.12, 0.12, 0.75)
-		_canvas.draw_colored_polygon(points, fill)
-		# Bordo esterno del colore dell'elemento.
-		var edge: Color = color if available else Color(color, 0.3)
-		_canvas.draw_arc(_center(), OUTER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, edge, 9.0 if highlighted else 5.0, true)
+			for glow: int in 3:
+				_canvas.draw_arc(_center(), OUTER_RADIUS + 4.0 + glow * 4.0, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(color.lerp(Color.WHITE, 0.4), 0.28 - glow * 0.08), 4.0, true)
+		_canvas.draw_arc(_center(), OUTER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, gold, 2.0, true)
+		_canvas.draw_arc(_center(), OUTER_RADIUS - 6.0, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(gold, gold.a * 0.5), 1.0, true)
+		_canvas.draw_arc(_center(), INNER_RADIUS, start - PI * 0.5, end - PI * 0.5, ARC_STEPS, Color(gold, gold.a * 0.7), 1.5, true)
+		# Un rombo del colore dell'elemento in cima allo spicchio.
+		OrnateUi.diamond(_canvas, _polar((start + end) * 0.5, OUTER_RADIUS), 7.0 if highlighted else 5.0, color.lerp(Color.WHITE, 0.2) if available else Color(color, 0.35))
 		# Testi al centro dello spicchio.
 		var middle: Vector2 = _polar((start + end) * 0.5, (INNER_RADIUS + OUTER_RADIUS) * 0.5)
-		var text_color: Color = Color.WHITE if available else Color(1.0, 1.0, 1.0, 0.45)
-		_draw_centered(font, middle + Vector2(0.0, -24.0), top_text, 16, Color(text_color, text_color.a * 0.7))
+		var text_color: Color = OrnateUi.TEXT if available else Color(OrnateUi.TEXT, 0.4)
+		_draw_centered(font, middle + Vector2(0.0, -24.0), top_text, 16, Color(OrnateUi.GOLD, text_color.a))
 		_draw_centered(font, middle + Vector2(0.0, 6.0), main_text, 24, text_color)
-		var status_color: Color = Color(0.6, 1.0, 0.6) if available else Color(1.0, 0.75, 0.4)
+		var status_color: Color = Color(0.75, 0.95, 0.7) if available else Color(0.95, 0.75, 0.5, 0.85)
 		_draw_centered(font, middle + Vector2(0.0, 32.0), status, 18, status_color)
-	# Al centro: che cosa si sta scegliendo.
+	# Al centro: un disco scuro con il filo dorato e che cosa si sta scegliendo.
+	_canvas.draw_circle(_center(), INNER_RADIUS - 8.0, OrnateUi.PANEL)
+	_canvas.draw_arc(_center(), INNER_RADIUS - 8.0, 0.0, TAU, 48, OrnateUi.GOLD_DIM, 1.0, true)
 	var title: String = "Mostro" if _state == State.MONSTERS else _monsters[_current].display_name
-	_draw_centered(font, _center() + Vector2(0.0, 8.0), title, 24, Color.WHITE)
+	_draw_centered(font, _center() + Vector2(0.0, 8.0), title, 24, OrnateUi.TEXT)
+	OrnateUi.rule(_canvas, _center() + Vector2(0.0, 26.0), 60.0, OrnateUi.GOLD)
 
 
 func _draw_centered(font: Font, at: Vector2, text: String, size: int, color: Color) -> void:
 	var width: float = 320.0
-	_canvas.draw_string_outline(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, 6, Color(0.0, 0.0, 0.0, color.a))
-	_canvas.draw_string(font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
+	OrnateUi.text(_canvas, font, at - Vector2(width * 0.5, 0.0), text, HORIZONTAL_ALIGNMENT_CENTER, width, size, color)
