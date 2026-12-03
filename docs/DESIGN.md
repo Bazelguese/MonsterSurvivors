@@ -257,6 +257,15 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.
 5. All'uscita (di nuovo Spazio) le tecniche partono in sequenza, a 0,25 s l'una dall'altra, nell'ordine della coda.
 
+**Presentazione alla Persona** (deciso da Davide il 2026-12-03, perché il Focus era noioso da guardare). Lo stesso giorno Davide ha chiesto di tenere l'animo di Persona (il ritmo) ma con la veste di Octopath Traveler, più adatta a un gioco 2D/3D: luci, sfocatura, scintillii, ornamenti dorati.
+
+- **Camera:** aprendo il Focus la camera si avvicina e si abbassa sul mostro scelto nella ruota (da 55° a 38°, da 18,5 a 11 unità), con il mostro a sinistra e la ruota sul lato destro dello schermo. Cambiando mostro la camera scivola sull'altro. Mentre si mira, la camera si allontana quanto basta per far vedere tutta la gittata. I passaggi vanno a tempo reale.
+- **Atmosfera HD-2D (sempre):** un filtro sullo schermo dà sfocatura a modellino in alto e in basso, bagliore sulle cose luminose, colori caldi e angoli scuri. In Focus si fa più forte: la scena si scurisce e perde colore attorno al mostro scelto, che resta in una pozza di luce calda con un pulviscolo luminoso che sale. Si spegne da `data/config/hd2d.tres`.
+- **Anteprima:** area nel colore dell'elemento con bordo che respira e un alone morbido; per i cerchi, una linea tratteggiata dal mostro all'area; dentro l'area si ripete l'effetto vero della tecnica, mezzo trasparente; i nemici dentro lampeggiano, con una stella dorata sopra quelli che andrebbero a terra e un segno grigio sopra quelli che resistono; accanto al mostro un riquadro ornato (pannello blu notte, fili dorati, rombi) con nome, mostro, elemento, danno, ricarica e il conteggio. Anche la ruota ha la stessa veste.
+- **Chiusura:** se in coda c'è qualcosa, il gioco si ferma e passano i cut-in, uno per tecnica in coda: si apre una fascia blu notte con fili dorati, il mostro in grande con un alone del suo elemento e raggi di luce dietro, scintille, il nome della tecnica tra due fili dorati (circa 0,5 s l'uno). Spazio o clic li saltano.
+- **Raffica:** poi il tempo torna normale, la camera si allarga per inquadrare tutte le aree della coda, le tecniche partono in catena, ognuna con un lampo di luce dove colpisce, e, dopo l'ultima, la camera torna alla vista classica. Finché la raffica non è finita il Focus non si riapre.
+- Numeri segnaposto in `data/config/camera.tres`, `focus_cut_in.tres`, `time.tres`, `hd2d.tres` e `sparkles.tres`.
+
 **Forme e valori di partenza** (roster di oggi, da sostituire; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
 | Tecnica | Mostro | Tipo | Forma | Dimensione | Gittata |
@@ -387,7 +396,7 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 - **Dati come Resource (.tres):** ogni mostro, tecnica, tratto, tipo e ondata è un file di dati. Per aggiungere un mostro si crea un file, non si scrive codice.
 - **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,15 in Focus) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
 - **L'orda non è fatta di nodi:** i nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo, disegnati con un `MultiMeshInstance3D`. Le collisioni passano da una griglia spaziale, non dalla fisica. Obiettivo: 300 nemici a 60 fps su un PC medio.
-- **Sprite rivolti alla camera fissa:** con la camera che non ruota, gli sprite sono quad orientati verso di lei. Niente billboard, quindi niente problemi noti di ombre e ordinamento.
+- **Sprite rivolti alla camera:** la camera non ruota mai in orizzontale, quindi gli sprite sono quad orientati verso di lei. In Focus la camera si abbassa e gli sprite seguono la sua inclinazione (deciso da Davide il 2026-12-03). Niente billboard, quindi niente problemi noti di ombre e ordinamento.
 - **Proiettili in un pool:** creati all'inizio e riutilizzati, mai istanziati e distrutti a ogni colpo.
 
 **I sistemi:**
@@ -420,7 +429,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | --- | --- | --- |
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
-| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento. | Vincono sia una squadra monotipo sia una mista, con classi diverse |
+| 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Vincono due squadre diverse, con classi diverse, con le 8 linee nuove (riscritto da Davide il 2026-12-03: prima era "una squadra monotipo e una mista", che con mostri di un elemento solo non esiste più) |
 | 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
@@ -444,7 +453,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi).
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [ ] Le reazioni della Corruzione: per ora nessuna.
-- [ ] Come ripensare la classe Specialista con gli 8 elementi.
+- [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
@@ -502,7 +511,21 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - I nemici non fanno più danno continuo mentre toccano il domatore. Arrivati a toccarlo si fermano, aspettano un attimo e poi danno un colpo singolo ogni tot secondi. Se smettono di toccarlo, al prossimo arrivo aspettano di nuovo. Numeri segnaposto, per ogni nemico in `data/enemies/`: 2 di danno a colpo, un colpo al secondo, 0,4 secondi prima del primo (in media lo stesso danno di prima).
 - Gli sprite hanno un solo disegno e li anima il codice: respiro da fermi, saltello in cammino, un gonfiarsi quando attaccano, un lampo quando vengono colpiti (bianco i nemici, rosso il domatore). Riferimento indicato da Davide: *Batomon Showdown*. Numeri in `data/config/sprite_anim.tres`.
 
+**Mostri (2026-12-03):**
+
+- I colpi che volano (gli aghi del colibrì, la scintilla che rimbalza del lemure, ogni colpo dei proiettili) sanno chi li ha sparati: il colpo finale dà l'esperienza a quel mostro, i colpi mettono gli stati della tecnica o dell'attacco e contano per le imprese dell'evoluzione, come tutti gli altri. Da qui la passiva Preda del colibrì funziona.
+- Tasso, stadio 2: resta l'impresa dei 50 nemici terrorizzati, con un livello di riserva: se non ci arriva, evolve comunque al livello 6.
+- Tagliola della tartaruga: il nemico preso resta inchiodato finché la tagliola lo tiene. Non si muove, e niente lo sposta: né la folla degli altri nemici, né le altre spinte dell'orda, né le spinte delle tecniche dei mostri.
+**Focus alla Persona (2026-12-03):**
+
+- Camera che si avvicina e si abbassa sul mostro scelto, anteprima più chiara, cut-in alla chiusura e raffica inquadrata: vedi Sistema Focus, "Presentazione alla Persona".
+- La regola "camera fissa" diventa "la camera non ruota mai in orizzontale": in Focus si abbassa e gli sprite seguono la sua inclinazione.
+- La ruota a due livelli (prima il mostro, poi la tecnica) è nel codice, sul lato destro dello schermo. Scelta una tecnica e confermata, la ruota torna ai mostri sul prossimo senza tecnica in coda.
+- Veste in stile Octopath Traveler: filtro HD-2D sempre attivo (più forte in Focus), scintillii, ornamenti dorati su ruota, riquadro e cut-in. Carattere di oggi, nessun carattere nuovo.
+- Tolto dal codice il lancio diretto con i tasti 1-6, come già deciso il 2026-12-02; le caselle in basso non mostrano più i tasti.
+
 **Mosse (2026-12-03):**
 
 - Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.
 - Le firme delle 8 linee (2 per linea, con lo stadio in cui si sbloccano) e dove vanno le altre tecniche: `MOSSE.md`, sezione 7. Il lemure ha due firme nuove sulla coda-batteria, Scarica e Parafulmine (nomi provvisori).
+- Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima: il metodo delle mosse non è ancora applicato al gioco.

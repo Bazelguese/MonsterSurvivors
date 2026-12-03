@@ -1,0 +1,157 @@
+class_name PassiveData
+extends Resource
+## Una passiva di un mostro: un effetto sempre acceso, che non si lancia e non è
+## una statistica. Ogni stadio di un mostro ne offre 2 fra cui scegliere (vedi
+## DESIGN.md, "I mostri"); il mostro ne ha una sola attiva alla volta. Prende
+## il posto del vecchio tratto firma. La applicano i sistemi che la riguardano
+## (Squadra, Combattimento, Orda), che la ricevono col segnale passives_changed
+## della Squadra.
+
+## Che cosa fa. Fra parentesi i numeri che usa (gli altri restano a 0).
+## NONE: niente (passiva non ancora programmata).
+## DUELIST: Duellista (furetto). Se la sua tecnica è la prima della raffica
+## uscita dalla coda del Focus, fa +bonus di danno.
+## FIRE_STEPS: Passo ardente (furetto). Il fuoco che le sue tecniche lasciano a
+## terra dura multiplier volte tanto; ogni scatto delle sue tecniche lascia
+## lungo il percorso una scia di fuoco larga width, col danno al secondo e la
+## bruciatura della tecnica, che dura quanto il suo fuoco.
+## STUNNED_TAKE_MORE: Veleno urticante (medusa). I nemici storditi prendono
+## +bonus di danno da tutto.
+## CROWD_PULSE: Occhio vigile (medusa). L'attacco base parte più spesso: +bonus
+## di velocità d'attacco per ogni nemico entro radius dal domatore, contati
+## fino a count.
+## CLUSTER_SPIKES: Spuntoni a grappolo (talpa). Ogni every Spuntoni, l'ultimo
+## spunta sotto count nemici (i più vicini a tiro) invece che sotto uno.
+## LOOSE_GROUND: Terreno franoso (talpa). Dove colpisce lo Spuntone resta per
+## seconds secondi terra smossa (grande come lo Spuntone) che rallenta chi ci
+## sta sopra: toglie slow_fraction della velocità, rinnovata ogni interval
+## secondi per slow_seconds.
+## WEAKENING_THORNS: Spine velenose (lumaca). Chi è punto dai rovi della scia
+## resta indebolito per seconds secondi: prende +bonus di danno da tutto.
+## LONG_TRAIL: Scia lunga (lumaca). I rovi della scia durano multiplier volte tanto.
+## FAR_AIM: Mira lontana (colibrì). I colpi fanno fino a +bonus di danno in più
+## quanto più il bersaglio è lontano (tutto il bonus alla gittata massima).
+## PREY: Preda (colibrì). Ogni colpo sullo stesso nemico fa +bonus in più del
+## precedente, fino a count volte (poi resta lì); su un nemico nuovo riparte
+## da zero. Vale per aghi e tecniche; il conto lo tiene l'orda, nemico per nemico.
+## EXTRA_BOUNCE: Salto in più (lemure). Il colpo che rimbalza salta count volte in più.
+## HIGH_VOLTAGE: Voltaggio elevato (lemure). La batteria piena dà il Focus ma
+## resta piena; la prossima tecnica del mostro la svuota, fa +bonus di danno e
+## la sua ricarica dura +cooldown_increase di più.
+## MORE_TRAPS: Più tagliole (tartaruga). Le sue trappole a terra possono essere
+## count in più.
+## SPIKED_SHELL: Guscio a punte (tartaruga). Ogni interval secondi i nemici
+## entro radius da lei prendono damage di danno (segue la Potenza).
+## HUNGER: Fame (tasso). Tutti i suoi colpi fanno +bonus di danno ai nemici
+## col segno della Corruzione (oltre al danno in più che prendono già).
+## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
+## ai nemici terrorizzati.
+## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
+## FIERY_MOMENTUM: Impeto ardente (furetto). Dopo una sua tecnica che scatta o
+## che colpisce con il suo elemento, il prossimo attacco base ha +bonus di danno
+## e +reach_bonus di portata.
+## ETERNAL_BURN: Fiamma purificatrice (furetto). La bruciatura dei suoi colpi
+## non scade più: i nemici bruciano fino alla morte.
+## HEROIC_MOMENT: Momento eroico (furetto). Se la sua tecnica è la count-esima
+## della raffica uscita dalla coda del Focus (3 = la terza), fa +bonus di danno
+## e la sua area è +area_bonus più grande.
+## PUNISHMENT: Punizione (furetto). Quando una sua bruciatura finisce su un
+## nemico (scaduta, o il nemico muore mentre brucia), il nemico e chi gli sta
+## entro radius prendono bonus della sua vita massima come danno (0.1 = 10%).
+## La parte degli élite (5%) arriverà con gli élite (fase 3).
+## MATERNAL_RUSH: Fare materno (medusa). Quando il domatore perde HP, il mostro
+## scatta alla velocità speed (segue la Velocità di movimento) verso il nemico
+## più vicino al domatore e colpisce chi incontra lungo la strada (una linea
+## larga width, che segue l'Area; danno damage, che segue la Potenza). Al
+## massimo una volta ogni interval secondi di gioco.
+## BUDDING: Gemmazione (medusa). Ogni interval secondi lascia dov'è una sfera
+## che dura seconds secondi: ogni pulse_interval secondi pulsa e rallenta i
+## nemici entro radius (toglie slow_fraction della velocità per slow_seconds);
+## quando finisce scoppia e li stordisce per stun_seconds, una volta sola.
+## LIVING_WATER: Acqua viva (medusa). Per ogni nemico che i suoi colpi
+## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
+## WATER_MISTRESS: Padrona dell'acqua (medusa) e Vento che resta (colibrì). Il
+## segno che lasciano i suoi colpi dura multiplier volte tanto.
+## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
+## movimento sottoterra o con la Trivella) fa uno Spuntone attorno a sé: un
+## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
+## QUICK_DIG: Scavo rapido (talpa). Ogni nemico colpito dalla sua Trivella
+## (tecnica BURROW) toglie seconds secondi alla ricarica di tutte le sue
+## tecniche; contano al massimo count nemici per colpo.
+## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
+## invece del più vicino (vedi Squadra: oggi il più forte a schermo, se è a
+## tiro); +bonus di danno sugli élite (arriverà con gli élite, fase 3).
+## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
+## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
+## entro radius con damage_fraction del danno del cristallo.
+## DEEP_ROOTS: Radici profonde (lumaca). I nemici rallentati dai suoi colpi (i
+## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
+## inchiodati sul posto per seconds secondi.
+## GREEN_RUN: Corsa verde (lumaca). Le sue tecniche STAT_BOOST (Slancio)
+## durano multiplier volte tanto e, finché dura il potenziamento, la sua scia
+## è +area_bonus più larga.
+## LIFE_SAP: Linfa vitale (lumaca). Per ogni nemico che muore sui suoi rovi
+## (scia, Campo di rovi, cerchi di Semi) il domatore recupera heal_fraction
+## dei suoi HP massimi.
+## SEEDS: Semi (lumaca). Dove un nemico muore sui suoi rovi nasce un cerchio
+## di rovi di raggio radius che resta seconds secondi e punge chi ci sta
+## sopra ogni interval secondi con damage di danno; al massimo count cerchi
+## insieme.
+## TAILWIND: Vento in poppa (colibrì). Lui e gli altri mostri della squadra
+## della sua stessa zona (il Perimetro) hanno +bonus di velocità di movimento
+## (anche negli scatti delle tecniche).
+## FORMATION: In formazione (colibrì). Quando un altro mostro della squadra fa
+## uno scatto con una tecnica (scatti, balzi e Trivella: le tecniche che lo
+## spostano), il mostro scatta alla velocità speed (segue la Velocità di
+## movimento) sul nemico più vicino al punto d'arrivo dell'alleato, entro
+## radius da lì; arrivato, lo attacca con il suo attacco base (la Raffica) e
+## resta lì finché la Raffica finisce, poi torna al suo posto nella zona. Al
+## massimo una volta ogni interval secondi di gioco.
+## CYCLONE_EYE: Occhio del ciclone (colibrì). Ogni nemico ucciso dalla sua
+## Tempesta di aghi (tecnica NEEDLE_STORM) la allunga di seconds secondi;
+## contano al massimo count uccisioni per Tempesta.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE }
+
+@export var display_name: String = ""
+## La frase che si legge quando si sceglie la passiva.
+@export_multiline var description: String = ""
+
+@export_group("Effetto")
+@export var effect: Effect = Effect.NONE
+## Danno in più, come quota (0.3 = +30%).
+@export var bonus: float = 0.0
+## Per quanto si moltiplica una durata (2 = il doppio).
+@export var multiplier: float = 1.0
+## Quanti (nemici, salti, trappole...).
+@export var count: int = 0
+## Ogni quanti (Spuntoni).
+@export var every: int = 0
+## Secondi di gioco che dura l'effetto.
+@export var seconds: float = 0.0
+## Ogni quanti secondi di gioco si ripete.
+@export var interval: float = 0.0
+## Raggio, in unità.
+@export var radius: float = 0.0
+## Larghezza, in unità.
+@export var width: float = 0.0
+## Danno di un colpo.
+@export var damage: float = 0.0
+## Rallentamento: quota di velocità tolta (0.4 = il 40%) e per quanti secondi.
+@export var slow_fraction: float = 0.0
+@export var slow_seconds: float = 0.0
+## Quanto più lunga diventa una ricarica (0.5 = +50%).
+@export var cooldown_increase: float = 0.0
+## Portata in più, come quota (0.3 = +30%).
+@export var reach_bonus: float = 0.0
+## Area in più, come quota (0.3 = +30%): raggio, larghezza o apertura.
+@export var area_bonus: float = 0.0
+## Velocità di uno scatto, in unità al secondo.
+@export var speed: float = 0.0
+## Ogni quanti secondi di gioco pulsa (Gemmazione).
+@export var pulse_interval: float = 0.0
+## Per quanti secondi di gioco stordisce.
+@export var stun_seconds: float = 0.0
+## Quota degli HP massimi del domatore che recupera (0.01 = 1%).
+@export var heal_fraction: float = 0.0
+## Quota del danno di un colpo (0.5 = metà): quanto fanno le schegge.
+@export var damage_fraction: float = 0.0

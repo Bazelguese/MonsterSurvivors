@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
 
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [node name="TestHorde" type="Node3D"]
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]
@@ -21,6 +22,8 @@
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
 
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
@@ -32,3 +35,7 @@
 [connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
 [connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="CameraRig" method="on_focus_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]

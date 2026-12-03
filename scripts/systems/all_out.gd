@@ -30,9 +30,7 @@ var _focus_active: bool = false
 var _run_over: bool = false
 # Quanto vale la prossima tecnica (Inchino del Kappa: 2).
 var _next_multiplier: float = 1.0
-# Tratto del Kappa: tutta la carica vale di più.
-var _charge_bonus: float = 0.0
-# Somma degli attacchi base dei mostri della squadra.
+# Somma degli attacchi base dei mostri della squadra, con la loro Potenza.
 var _squad_base_damage: float = 0.0
 # Secondi di gioco che mancano al colpo (0 = nessun All-Out in corso).
 var _gather_left: float = 0.0
@@ -75,25 +73,29 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
-## c'è in squadra, per il danno e per il tratto del Kappa.
+## c'è in squadra, per gli elementi.
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	var seen: Array[MonsterData] = []
-	_squad_base_damage = 0.0
-	_charge_bonus = 0.0
 	_squad_types.clear()
 	_owner_slots = owner_slots
 	for data: MonsterData in owners:
 		if seen.has(data):
 			continue
 		seen.append(data)
-		_squad_base_damage += data.base_damage
-		_charge_bonus = maxf(_charge_bonus, data.allout_charge_bonus)
-		for element: TypeData in [data.primary_type, data.secondary_type]:
-			if element != null and not _squad_types.has(element):
+		for element: TypeData in data.elements():
+			if not _squad_types.has(element):
 				_squad_types.append(element)
 	_monster_count = seen.size()
 	_last_launch.resize(_monster_count)
 	_last_launch.fill(-INF)
+
+
+## Da collegare al segnale base_damages_changed della squadra: il danno
+## dell'attacco base di ogni mostro, già con la Potenza.
+func on_base_damages_changed(damages: PackedFloat32Array) -> void:
+	_squad_base_damage = 0.0
+	for damage: float in damages:
+		_squad_base_damage += damage
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.
@@ -104,14 +106,14 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 
 ## Da collegare al segnale enemies_knocked_down dell'orda: per il Cacciatore
 ## ogni nemico mandato a terra carica.
-func on_enemies_knocked_down(count: int, _focus_multiplier: float) -> void:
+func on_enemies_knocked_down(count: int) -> void:
 	if _class != null and _class.kind == ClassData.Kind.HUNTER:
 		_add_charge(_class.charge_per_knockdown * count * _active_multiplier)
 
 
 ## Da collegare al segnale technique_launched della squadra: una tecnica
 ## carica secondo la regola della classe.
-func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2, _from_queue: bool) -> void:
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	var gain: float = 0.0
 	if _class == null:
 		gain = config.charge_per_technique
@@ -170,7 +172,7 @@ func _add_charge(amount: float) -> void:
 	if _gather_left > 0.0:
 		return  # durante l'All-Out la carica non sale
 	var was_full: bool = charge >= config.charge_max
-	charge = minf(charge + amount * (1.0 + _charge_bonus), config.charge_max)
+	charge = minf(charge + amount, config.charge_max)
 	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 	if not was_full and charge >= config.charge_max:
 		focus_granted.emit(config.focus_on_ready)
@@ -189,6 +191,8 @@ func _hit() -> void:
 	# vale di più su chi è già a terra. Ogni classe lo cambia a modo suo.
 	var attack: AttackInfo = AttackInfo.new(_squad_base_damage * config.damage_multiplier, null, false)
 	attack.downed_multiplier = config.downed_multiplier
+	# Di tutta la squadra: l'esperienza dei nemici che uccide si divide fra i mostri.
+	attack.source = AttackInfo.SOURCE_SQUAD
 	if _class != null:
 		match _class.kind:
 			ClassData.Kind.SPECIALIST:

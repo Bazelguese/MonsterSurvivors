@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Lezione"
+description = "Esperienza pari a metà di quella che gli serve per salire di livello"
+kind = 4
+level_fraction = 0.5

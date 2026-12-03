@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Diluvio"
+type = ExtResource("2")
+cooldown = 14.0
+shape = 1
+attack_range = 8.0
+radius = 4.5
+vfx = 6
+effect = 16
+damage = 3.0
+duration = 5.0
+damage_per_second = 1.0
+heal_fraction = 0.02

@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="tech_4"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Spine velenose"
+description = "Chi passa sui suoi rovi resta indebolito e prende più danno da tutta la squadra."
+effect = 7
+bonus = 0.2
+seconds = 3.0
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Scia lunga"
+description = "I rovi della scia durano il doppio."
+effect = 8
+multiplier = 2.0
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Germolo"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 6
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Radici profonde"
+description = "I nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
+effect = 29
+seconds = 1.0
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Corsa verde"
+description = "Lo Slancio dura di più e, finché dura, la scia di rovi è più larga."
+effect = 30
+multiplier = 1.5
+area_bonus = 1.0
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Uncinella"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 6
+techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Linfa vitale"
+description = "Il domatore guarisce un poco per ogni nemico che muore sui suoi rovi."
+effect = 31
+heal_fraction = 0.005
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Semi"
+description = "Dove un nemico muore sui suoi rovi nasce un piccolo cerchio di rovi."
+effect = 32
+count = 12
+seconds = 3.0
+interval = 0.5
+radius = 1.2
+damage = 2.0
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Selvalla"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 6
+techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 1
+evolution_level = 12
+
+[resource]
+script = ExtResource("1")
+display_name = "Germolo"
+role = "Seminatrice di rovi"
+primary_type = ExtResource("5")
+zone = 1
+behavior = 6
+radius = 0.5
+move_speed = 5.0
+base_attack_kind = 9
+base_attack_vfx = 4
+base_damage = 2.0
+base_attack_interval = 0.5
+base_attack_width = 1.0
+base_trail_seconds = 3.0
+base_trail_step = 0.8
+spiral_turns = 1.5
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 2
+attack_speed = 3
+cooldown = 3
+area = 5
+reach = 2
+movement = 2
+growth_main_a = 3
+growth_main_b = 0
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])

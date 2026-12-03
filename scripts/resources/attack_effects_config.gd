@@ -59,12 +59,23 @@ extends Resource
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0
+## Scatto senza una linea mirata (verso il domatore): larghezza della scia, in unità.
+@export var dash_width: float = 0.0
 ## Raggio dello scudo e del potenziamento attorno al domatore, in unità.
 @export var tamer_ring_radius: float = 0.0
 ## Nebbia: quanti sbuffi dentro il cono.
 @export var mist_puffs: int = 0
 ## Striscia che brucia: ogni fuoco copre questa quota della larghezza.
 @export var strip_flame_scale: float = 1.0
+## Striscia di spuntoni (scia di rovi): ogni ciuffo copre questa quota della
+## larghezza, e fra un ciuffo e l'altro ci sono tante unità.
+@export var strip_spike_scale: float = 1.0
+@export var strip_spike_spacing: float = 1.0
+## Un cerchio di spuntoni a terra più grande di field_spike_radius (Campo di
+## rovi) si riempie di tanti spuntoni piccoli, di questo raggio, sparsi su
+## tutto il cerchio; al massimo field_spike_max.
+@export var field_spike_radius: float = 1.0
+@export var field_spike_max: int = 1
 
 @export_group("Colpi a segno")
 ## Grandezza della stella dell'impatto (1 = come è disegnata), e quella dei
@@ -87,3 +98,14 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+
+@export_group("Fantasma della mira")
+## Il fantasma: mentre si mira una tecnica in Focus, il suo effetto si ripete
+## dentro l'area, mezzo trasparente. Quanto si vede (1 = tutto; sotto 1 i
+## pixel cadono via a scacchi).
+@export_range(0.05, 1.0, 0.05) var ghost_visibility: float = 0.5
+## Pausa tra una ripetizione e l'altra, in secondi veri.
+@export_range(0.0, 3.0, 0.05) var ghost_pause_seconds: float = 0.0
+## Una ripetizione dura al massimo tanti secondi veri (per gli effetti che
+## restano a lungo, come esche e scudi).
+@export_range(0.2, 10.0, 0.05) var ghost_max_seconds: float = 1.5

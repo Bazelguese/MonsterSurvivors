@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MonsterLevelsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_levels_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+xp_per_enemy = 1.0
+first_level_xp = 15.0
+xp_growth_per_level = 8.0

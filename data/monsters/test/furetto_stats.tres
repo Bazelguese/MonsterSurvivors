@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
+[ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="8"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="tech_2"]
+
+[sub_resource type="Resource" id="passive_1_1"]
+script = ExtResource("3")
+display_name = "Duellista"
+description = "Se la sua tecnica è la prima della raffica nel Focus, fa più danno."
+
+[sub_resource type="Resource" id="passive_1_2"]
+script = ExtResource("3")
+display_name = "Passo ardente"
+description = "Ogni scatto delle sue tecniche lascia una scia di fuoco; il fuoco che già lasciano dura il doppio."
+
+[sub_resource type="Resource" id="stage_1"]
+script = ExtResource("2")
+display_name = "Scintillo (prova)"
+sprite = ExtResource("6")
+sprite_size = 1.1
+behavior = 5
+techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+
+[sub_resource type="Resource" id="passive_2_1"]
+script = ExtResource("3")
+display_name = "Impeto ardente"
+description = "Dopo uno scatto o il colpo diretto di una sua tecnica, la prossima stoccata ha più danno e portata."
+
+[sub_resource type="Resource" id="passive_2_2"]
+script = ExtResource("3")
+display_name = "Fiamma purificatrice"
+description = "La bruciatura non svanisce più: i nemici bruciano fino alla morte."
+
+[sub_resource type="Resource" id="stage_2"]
+script = ExtResource("2")
+display_name = "Mascardo"
+sprite = ExtResource("7")
+sprite_size = 1.6
+behavior = 5
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+evolution = 1
+evolution_level = 5
+
+[sub_resource type="Resource" id="passive_3_1"]
+script = ExtResource("3")
+display_name = "Momento eroico"
+description = "Se la sua tecnica è la terza della raffica nel Focus, fa più danno e più area."
+
+[sub_resource type="Resource" id="passive_3_2"]
+script = ExtResource("3")
+display_name = "Punizione"
+description = "Quando la bruciatura finisce o il nemico muore bruciando, esplode: 10% della sua vita massima (5% sugli élite) a lui e a chi gli sta attorno."
+
+[sub_resource type="Resource" id="stage_3"]
+script = ExtResource("2")
+display_name = "Fioretto"
+sprite = ExtResource("8")
+sprite_size = 2.2
+behavior = 5
+techniques = Array[ExtResource("4")]([])
+passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+evolution = 2
+evolution_count = 1
+fallback_level = 12
+evolution_feat = 1
+
+[resource]
+script = ExtResource("1")
+display_name = "Scintillo (prova)"
+role = "Duellista incendiario"
+primary_type = ExtResource("5")
+zone = 1
+behavior = 5
+radius = 0.5
+move_speed = 12.0
+base_attack_kind = 6
+base_attack_vfx = 3
+base_damage = 5.0
+base_attack_interval = 0.9
+base_attack_range = 2.5
+base_attack_width = 0.7
+lunge_pause = 1.0
+sprite = ExtResource("6")
+sprite_size = 1.1
+techniques = Array[ExtResource("4")]([])
+power = 1
+attack_speed = 5
+cooldown = 1
+area = 5
+reach = 1
+movement = 5
+growth_main_a = 1
+growth_main_b = 0
+stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
