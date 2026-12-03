@@ -141,21 +141,29 @@ Note: il Potenziamento della Corruzione è *a costo* (più forza in cambio di un
 
 ### I cataloghi degli elementi
 
-Si fanno un elemento alla volta (Davide, 2026-12-03). Ogni mossa lascia lo stato del suo elemento. I numeri si scrivono **leggera, media o pesante**; quelli veri si mettono quando la mossa entra nel gioco. **I nomi sono provvisori**: la logica dei nomi è ancora da decidere.
+Si fanno un elemento alla volta (Davide, 2026-12-03). Ogni mossa lascia lo stato del suo elemento. I numeri si scrivono **leggera, media o pesante**; quelli veri si mettono quando la mossa entra nel gioco.
+
+**I nomi** (regola decisa da Davide il 2026-12-03, guardando Pokémon, Temtem, Coromon e Cassette Beasts): in **inglese**, perché il gioco uscirà soprattutto in inglese; al massimo due o tre parole, da capire al volo durante il Focus. Si fanno in uno di tre modi:
+
+1. **Una parola che dice l'azione dell'elemento** (Flare, Wildfire): per le mosse semplici.
+2. **Parola dell'elemento + forma del colpo** (Lava Flow, Flame Lance): la seconda parola dice il gesto.
+3. **Un modo di dire con l'elemento dentro** (Powder Keg, Fan the Flames): per le mosse che hanno un trucco.
+
+Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai documenti.
 
 #### Fuoco (approvato da Davide il 2026-12-03)
 
-| # | Mossa (nome provvisorio) | Gesto | Cosa fa | Numeri | Da dove viene |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Fiammella | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
-| 2 | Deflagrazione | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
-| 3 | Rimbalzo di brace | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa dal Balzo fiammante del furetto, che resta lì e consuma l'ardore |
-| 4 | Scatto fiammante | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto; assorbe lo Scatto di volpe del codice |
-| 5 | Colata | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice |
-| 6 | Fiammata | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
-| 7 | Soffio | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
-| 8 | Mantice | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
-| 9 | Falò | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
+| # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Flare** | Vampata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
+| 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
+| 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa dal Balzo fiammante del furetto, che resta lì e consuma l'ardore |
+| 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
+| 5 | **Lava Flow** | Colata lavica | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice (Colata) |
+| 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
+| 7 | **Hot Breath** | Fiato rovente | Cono | Un soffio di fiamme corto davanti a sé | Leggera | nuova |
+| 8 | **Fan the Flames** | Soffiare sul fuoco | Cono | Quasi niente danno, ma la bruciatura dei nemici nel cono cresce di molto | Leggera (forte di effetto) | nuova |
+| 9 | **Wildfire** | Incendio | Area che resta | Un cerchio di fuoco che resta e si allarga piano mentre brucia | Pesante | nuova |
 
 La **Fonte termale** del codice (cura il domatore e scotta chi gli sta attorno) passa al catalogo dell'**Acqua** (Davide, 2026-12-03): il Fuoco non protegge.
 
@@ -292,6 +300,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
 - [x] Le 8 schede di `MOSTRI.md` riscritte con questo metodo, e passive sistemate (2026-12-03).
-- [x] Catalogo del Fuoco: approvato (sezione 4), nomi provvisori.
-- [ ] La logica dei nomi delle mosse (di catalogo e firme).
+- [x] Catalogo del Fuoco: approvato (sezione 4), con i nomi.
+- [x] Regola dei nomi delle mosse: decisa (sezione 4).
+- [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta). Il Temporale del catalogo del Fulmine cambia nome.
