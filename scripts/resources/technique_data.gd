@@ -58,7 +58,17 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## entro attack_range da lui, uno dopo l'altro: ogni ago va al nemico più
 ## vicino oltre quello dell'ago prima, e finito il giro si riparte dal più
 ## vicino. Lo tiene la squadra, che sa dov'è il mostro (Tempesta di aghi).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM }
+## SQUAD_BOOST: senza mira; per duration secondi la statistica boost_stat di
+## tutti i mostri della squadra (lui compreso) vale boost_multiplier volte
+## tanto, e le ricariche delle loro tecniche scorrono recharge_speed volte più
+## in fretta. Lo tiene la squadra (Scintilla a tutti).
+## BOLT_RAIN: senza mira; per duration secondi cadono hits fulmini, a
+## intervalli regolari (il primo subito), a caso sui nemici dentro il cerchio
+## di raggio radius attorno al domatore (che lo segue se si sposta); ogni
+## fulmine colpisce un cerchio di raggio hit_radius (Temporale del lemure; nel
+## codice BOLT_RAIN, per non confonderlo con la reazione Temporale, la
+## "tempesta" delle reazioni).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -92,6 +102,7 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## CIRCLE: raggio del cerchio, in unità. NO_AIM con un'area (KNOCKBACK,
 ## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
 ## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
+## BOLT_RAIN: il cerchio attorno al domatore in cui cadono i fulmini.
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
@@ -144,9 +155,12 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## (solo da vedere).
 @export var leap_height: float = 0.0
 ## STAT_BOOST: quale statistica del mostro cresce e di quanto (3 = il triplo),
-## per duration secondi di gioco.
+## per duration secondi di gioco. SQUAD_BOOST: lo stesso, per tutta la squadra.
 @export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED
 @export var boost_multiplier: float = 1.0
+## SQUAD_BOOST: quante volte più in fretta scorrono le ricariche delle
+## tecniche della squadra mentre dura (1.5 = +50%; 1 = come sempre).
+@export var recharge_speed: float = 1.0
 ## CHAIN: quante volte il lampo salta dopo il primo nemico.
 @export var chain_jumps: int = 0
 ## CHAIN: fin dove cerca il nemico successivo a ogni salto, in unità (segue
@@ -157,11 +171,13 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 @export var max_active: int = 0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
 ## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
-## secondi (uno ogni duration / hits).
+## secondi (uno ogni duration / hits). BOLT_RAIN: quanti fulmini cadono in
+## duration secondi (danno di ognuno: damage).
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
 ## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
-## alla strada di una foglia deve passare il centro di un nemico.
+## alla strada di una foglia deve passare il centro di un nemico. BOLT_RAIN:
+## il raggio del cerchio colpito da ogni fulmine (segue l'Area).
 @export var hit_radius: float = 0.0
 ## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
 ## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,

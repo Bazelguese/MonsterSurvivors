@@ -9,7 +9,8 @@ extends Node3D
 ## Non tocca mai direttamente orda o domatore: chiede con dei segnali. Unica
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
-## cristalli e le loro schegge, e le foglie del Ventaglio di foglie.
+## cristalli e le loro schegge, le foglie del Ventaglio di foglie e i fulmini
+## del Temporale.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -41,9 +42,11 @@ signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
 signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 ## Un colpo ad area che non arriva col lancio della tecnica ma dopo
 ## (atterraggio del balzo, Trivella che riemerge, cristalli e schegge,
-## pulsazioni e scoppio delle sfere, trappola che scatta, Punizione): serve a
-## chi lo disegna. Stesse misure di area_damage_requested.
-signal hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx)
+## pulsazioni e scoppio delle sfere, trappola che scatta, Punizione, fulmini
+## del Temporale): serve a chi lo disegna. Stesse misure di
+## area_damage_requested. sheet, se c'è, è un effetto preciso della libreria
+## di AttackEffects (il fulmine del Temporale).
+signal hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 ## Una trappola è stata posata a terra (resta al massimo seconds secondi di gioco).
 signal trap_placed(center: Vector2, radius: float, seconds: float, color: Color)
 ## La trappola posata in center non c'è più (scattata, scaduta o tolta perché
@@ -54,6 +57,9 @@ signal trap_removed(center: Vector2)
 signal leaf_flew(start: Vector2, end: Vector2, hits: PackedVector2Array)
 ## Semi: è nato un cerchio di rovi dove un nemico è morto sui rovi della lumaca.
 signal seed_planted(center: Vector2, radius: float, seconds: float)
+## Temporale (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
+## attorno al domatore (center, raggio radius); on_enemy = è caduto su un nemico.
+signal bolt_fell(point: Vector2, on_enemy: bool, center: Vector2, radius: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -80,6 +86,13 @@ const NEAREST_STEP: float = 0.001
 ## lui, lungo la foglia, perché la spinta vada nel verso della foglia.
 const LEAF_STEP_FRACTION: float = 0.75
 const LEAF_PUSH_OFFSET: float = 0.02
+## Temporale: quante volte un fulmine prova un punto a caso nel cerchio per
+## trovarci vicino (entro BOLT_SNAP volte il raggio del fulmine) un nemico che
+## sia dentro il cerchio. Se non lo trova prende il nemico più vicino all'ultimo
+## punto provato, se è dentro il cerchio, poi il più vicino al domatore; se nel
+## cerchio non c'è nessuno cade sul punto.
+const BOLT_TRIES: int = 12
+const BOLT_SNAP: float = 2.0
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -149,6 +162,16 @@ var _monster_types: Array[TypeData] = []
 var _monster_data: Array[MonsterData] = []
 # Semi: i secondi che restano a ogni cerchio di rovi nato (per il massimo).
 var _seeds_left: PackedFloat32Array = PackedFloat32Array()
+# Temporali (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
+# tutto, fulmini già caduti, secondi fra due, secondi al prossimo, raggio del
+# cerchio attorno al domatore, raggio di un fulmine, colore, variante
+# d'aspetto, foglio della libreria].
+var _bolt_rains: Array = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
 
 
 func _process(delta: float) -> void:
@@ -157,6 +180,7 @@ func _process(delta: float) -> void:
 	_update_traps(sim_delta)
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
+	_update_bolt_rains(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
@@ -325,10 +349,17 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(shape, a, b, size, attack)
-		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM:
-			# Il potenziamento e la Tempesta di aghi li tiene la squadra, che
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST:
+			# I potenziamenti e la Tempesta di aghi li tiene la squadra, che
 			# sa dov'è il mostro (come si vedono: AttackEffects e i proiettili).
 			pass
+		TechniqueData.Effect.BOLT_RAIN:
+			# Temporale: i fulmini cadono a intervalli regolari per duration
+			# secondi attorno al domatore; il primo subito. Solo il primo fa
+			# reagire (è il colpo di lancio).
+			var bolts: int = maxi(technique.hits, 1)
+			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet])
+			_update_bolt_rains(0.0)
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
 			attack.single_target = true
@@ -457,7 +488,7 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 			shown += 1
 			var element: TypeData = _monster_types[sources[k]] if sources[k] < _monster_types.size() else null
 			var color: Color = element.color if element != null else Color.ORANGE
-			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, TechniqueData.Vfx.BURST)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, positions[k], positions[k], passive.radius, color, TechniqueData.Vfx.BURST, null)
 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda. Per i nemici morti
@@ -620,7 +651,7 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 		var direction: Vector2 = (reach / length).rotated(turn)
 		var leaf: AttackInfo = attack if k == 0 else attack.with_damage(attack.damage)
 		var hits: PackedVector2Array = _fly_leaf(a, direction, length, technique, leaf) if horde != null else PackedVector2Array()
-		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM)
+		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM, null)
 		leaf_flew.emit(a, a + direction * length, hits)
 
 
@@ -703,7 +734,7 @@ func _update_leaps(sim_delta: float) -> void:
 			continue
 		_leaps.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
-		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], null)
 		if not (leap[4] as Array).is_empty():
 			_add_burn(leap[4], TechniqueData.Vfx.AUTO)
 
@@ -739,7 +770,7 @@ func _drop_crystal(rain: Array) -> void:
 	var color: Color = rain[9]
 	var victim: Vector2 = horde.nearest_enemy_position(point, rain[2]) if horde != null else Horde.NO_ENEMY
 	var shard_points: PackedVector2Array = PackedVector2Array()
-	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO, null)
 	if victim.is_finite():
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
 		var shards: PassiveData = rain[8]
@@ -756,8 +787,55 @@ func _drop_crystal(rain: Array) -> void:
 				skip = victim.distance_to(next) + NEAREST_STEP
 			for target: Vector2 in shard_points:
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, piece)
-				hit_area_shown.emit(TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, TechniqueData.Vfx.BEAM)
+				hit_area_shown.emit(TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, TechniqueData.Vfx.BEAM, null)
 	crystal_fell.emit(point, victim, shard_points)
+
+
+# I Temporali: a ogni intervallo cade il fulmine successivo, attorno al
+# domatore dov'è adesso.
+func _update_bolt_rains(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _bolt_rains.size():
+		var storm: Array = _bolt_rains[k]
+		storm[4] -= sim_delta
+		while storm[4] <= 0.0 and storm[2] < storm[1]:
+			storm[4] += storm[3]
+			_drop_bolt(storm)
+			storm[2] += 1
+		if storm[2] >= storm[1]:
+			_bolt_rains.remove_at(k)
+		else:
+			k += 1
+
+
+# Un fulmine del Temporale: un punto a caso nel cerchio attorno al domatore e
+# un nemico lì vicino, dentro il cerchio (vedi BOLT_TRIES). Colpisce un
+# piccolo cerchio attorno a lui; senza nemici nel cerchio cade sul punto a caso.
+func _drop_bolt(storm: Array) -> void:
+	var center: Vector2 = _tamer_pos
+	var radius: float = storm[5]
+	var target: Vector2 = Horde.NO_ENEMY
+	var point: Vector2 = center
+	var snap: float = (storm[6] as float) * BOLT_SNAP
+	for attempt: int in BOLT_TRIES:
+		point = center + Vector2.from_angle(_rng.randf() * TAU) * radius * sqrt(_rng.randf())
+		var near: Vector2 = horde.nearest_enemy_position(point, snap) if horde != null else Horde.NO_ENEMY
+		if near.is_finite() and near.distance_to(center) <= radius:
+			target = near
+			break
+	if not target.is_finite() and horde != null:
+		target = horde.nearest_enemy_position(point, radius * 2.0)
+		if not target.is_finite() or target.distance_to(center) > radius:
+			target = horde.nearest_enemy_position(center, radius)
+	var on_enemy: bool = target.is_finite()
+	if on_enemy:
+		point = target
+	var launch: AttackInfo = storm[0]
+	# Il primo fulmine è il colpo di lancio (fa reagire); gli altri sono copie.
+	var bolt: AttackInfo = launch if storm[2] == 0 else launch.with_damage(launch.damage)
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], storm[8], storm[9])
+	bolt_fell.emit(point, on_enemy, center, radius)
 
 
 # La pioggia del Diluvio: finché dura, a ogni scatto cura il domatore se lui
@@ -789,14 +867,14 @@ func _update_spheres(sim_delta: float) -> void:
 		while sphere[4] >= sphere[3] and sphere[5] > 0.0:
 			sphere[4] -= sphere[3]
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[2])
-			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.SHOCKWAVE)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.SHOCKWAVE, null)
 		sphere[5] -= sim_delta
 		if sphere[5] > 0.0:
 			k += 1
 			continue
 		_spheres.remove_at(k)
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[6])
-		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.BURST)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, sphere[0], sphere[0], sphere[1], sphere[7], TechniqueData.Vfx.BURST, null)
 	if _spheres.size() != before:
 		spheres_changed.emit(_spheres.size())
 
@@ -812,7 +890,7 @@ func _update_traps(sim_delta: float) -> void:
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, trap[2])
-			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
 			_traps.remove_at(k)
 			trap_removed.emit(trap[0])
 			trap_sprung.emit(victim)

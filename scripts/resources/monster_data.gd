@@ -22,8 +22,11 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## UNDERGROUND_EDGE: come PATROL_EDGE, ma sottoterra (talpa, stadi 2 e 3):
 ## mentre si sposta lungo l'anello è sotto terra (si vede solo la terra
 ## smossa), quando si ferma spunta fuori.
-## Non ancora programmato (passo 26; finché non c'è, il mostro resta fermo):
-## SIT_BESIDE: seduto accanto al domatore, lo raggiunge a balzi (lemure, stadio 3).
+## SIT_BESIDE: seduto accanto al domatore, a guard_distance dalla parte in cui
+## si trova; sta fermo nel mondo e, quando il domatore lo lascia indietro di
+## più di hop_slack, lo raggiunge con un balzo solo ad arco (leap_speed,
+## leap_height) e si risiede; fra un balzo e l'altro almeno hop_pause
+## (lemure, stadio 3).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE }
 ## Le 6 statistiche (DESIGN.md, "I mostri").
 enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
@@ -141,7 +144,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var battery_focus: float = 0.0
 
 @export_group("Comportamento")
-## GUARD e HOP_BESIDE: distanza dal domatore a cui si piazza.
+## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
 ## PATROL_EDGE e UNDERGROUND_EDGE: ogni quanti secondi ricontrolla qual è il
 ## lato con più nemici.
@@ -161,12 +164,17 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## WALK_TO_HORDE: a che distanza dal centro del gruppo di nemici si ferma.
 @export var walk_stop_distance: float = 0.0
 ## HOP_BESIDE: quanto dura un balzo e quanto la pausa fra un balzo e l'altro,
-## in secondi di gioco. Durante il balzo va a move_speed.
+## in secondi di gioco. Durante il balzo va a move_speed. SIT_BESIDE usa solo
+## la pausa.
 @export var hop_seconds: float = 0.0
 @export var hop_pause: float = 0.0
-## HOP_BESIDE: quanto può allontanarsi dal suo posto accanto al domatore
-## prima di saltare per tornarci.
+## HOP_BESIDE e SIT_BESIDE: quanto può allontanarsi dal suo posto accanto al
+## domatore prima di saltare per tornarci.
 @export var hop_slack: float = 0.0
+## SIT_BESIDE: velocità del balzo (unità al secondo; segue la Velocità di
+## movimento) e quanto in alto arriva a metà balzo (unità, solo da vedere).
+@export var leap_speed: float = 0.0
+@export var leap_height: float = 0.0
 
 @export_group("Statistiche e stadi")
 ## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come

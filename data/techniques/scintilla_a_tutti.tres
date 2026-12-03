@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/surge.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Scintilla a tutti"
+type = ExtResource("2")
+cooldown = 16.0
+shape = 3
+vfx_sheet = ExtResource("3")
+effect = 21
+duration = 5.0
+boost_stat = 1
+boost_multiplier = 1.5
+recharge_speed = 1.5

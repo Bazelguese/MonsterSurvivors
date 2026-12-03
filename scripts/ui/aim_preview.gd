@@ -411,6 +411,12 @@ func _detail_of(technique: TechniqueData) -> String:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
 			parts.append("aghi per %s s" % _number(technique.duration))
+		TechniqueData.Effect.SQUAD_BOOST:
+			parts.append("squadra x%s %s per %s s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower(), _number(technique.duration)])
+			if technique.recharge_speed > 1.0:
+				parts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+		TechniqueData.Effect.BOLT_RAIN:
+			parts.append("%d fulmini in %s s attorno al domatore" % [technique.hits, _number(technique.duration)])
 	if technique.burn_damage_per_second > 0.0:
 		parts.append("brucia")
 	if technique.bleed_damage_per_second > 0.0:
