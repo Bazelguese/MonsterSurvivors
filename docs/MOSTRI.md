@@ -4,7 +4,7 @@ Dec 2, 2026 · @Davide
 
 Le **regole** di com'è fatto un mostro (niente HP, statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
 
-Nel codice non c'è ancora niente di questo: quando entra nel gioco è una domanda aperta in `DESIGN.md`.
+Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03), con un piano a passi da approvare.
 
 ## La scheda
 
@@ -22,20 +22,42 @@ Nel codice non c'è ancora niente di questo: quando entra nel gioco è una doman
 
 Regola per tutte le linee (Davide, 2026-12-02): **ogni tecnica nasce da quello che il mostro ha in quello stadio**. Le 2 tecniche iniziali vengono dallo stadio 1, la terza da quello che compare allo stadio 2, la quarta da quello che compare allo stadio 3: la tecnica nuova si vede sullo sprite.
 
+**Le 8 linee hanno un elemento solo** (Davide, 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
+
 Tutti i numeri sono segnaposto.
 
 ## Le linee
 
-| Elemento | Linea | Scheda |
-| --- | --- | --- |
+Tutte e 8 le schede sono fatte (2026-12-03).
+
+| Elemento | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
+| --- | --- | --- | --- | --- |
+| Fuoco | Furetto mascherato | Scintillo, Mascardo, Fioretto | Campo | Duellista incendiario |
+| Acqua | Medusa-ciclope | Gocciolo, Efirella, Ciclomeda | Attorno | Guardiana che paralizza |
+| Terra | Talpa-geode | Ciottolo, Scavino, Drusore | Perimetro | Imboscata dal sottosuolo |
+| Natura | Lumaca-felce | Germolo, Uncinella, Selvalla | Campo | Seminatrice di rovi |
+| Aria | Colibrì-vortice | Piumetea, Spillino, Tifoclo | Perimetro | Cecchino |
+| Fulmine | Lemure catta | Voltino, Ampero, Lampuro | Attorno | Batteria della squadra |
+| Metallo | Tartaruga alligatore cyborg | Ferruga, Elmuga, Fortezzuga | Campo | Esca e morso |
+| Corruzione | Tasso degli occhi | Demonasso, Tessonasso, Rampasso | Campo | La bestia che sbrana |
+
+### Aperto su tutte le schede
+
+- Molti nomi di tecniche sono provvisori; la tecnica Temporale del lemure ha lo stesso nome della reazione Fulmine + Aria.
+- Tutti i numeri sono segnaposto.
+- Codice nuovo che serve, raccolto dalle schede: danno nel tempo addosso al nemico (bruciatura, sanguinamento), stati "terrorizzato" e "indebolito", trappole e oggetti a terra (tagliole, sfere, mine, frammenti e altri oggetti da raccogliere), evocazioni, movimenti nuovi (spirale, sottoterra, fermo e scatto, seduto che segue a balzi), colpi che trapassano con danno che cala, batteria del lemure, livello ed esperienza per mostro, evoluzione, 4 tecniche e ruota a due livelli.
+- Le reazioni della Corruzione (per ora nessuna).
+- Arte: i ritocchi segnati in `LINEE_EVOLUTIVE.md`.
+
+--- | --- | --- |
 | Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
-| Acqua | Medusa-ciclope | In corso |
-| Terra | Talpa-geode | — |
-| Natura | Lumaca-felce | — |
-| Aria | Colibrì-vortice | — |
-| Fulmine | Lemure catta | — |
-| Metallo | Tartaruga alligatore cyborg | — |
-| Corruzione | Tasso degli occhi | — |
+| Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
+| Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
+| Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
+| Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
+| Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
+| Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
+| Corruzione | Tasso degli occhi | Fatta: Demonasso, Tessonasso, Rampasso |
 
 ---
 
@@ -67,24 +89,190 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 
 ---
 
-## 2. Acqua — Medusa-ciclope (in corso)
+## 2. Acqua — Medusa-ciclope: Gocciolo, Efirella, Ciclomeda (fatta)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre stadi; stadio 1 polipo attaccato a terra su un piede a ventosa, stadio 2 efira a stella che fluttua piatta, stadio 3 medusa alta coi tentacoli d'acqua che scorre).
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | — |
-| Elementi | Acqua; secondo elemento: — |
+| Nome | **Gocciolo** (stadio 1), **Efirella** (stadio 2), **Ciclomeda** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Acqua**, in tutti e tre gli stadi: niente secondo elemento (Davide, 2026-12-02) |
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
 | Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco e **rallenta** chi è vicino. L'attacco base rallenta e basta: la paralisi viene solo dalle tecniche (Davide, 2026-12-02). Nel codice: il colpo ad area del Golem più il rallentamento |
 | Tecnica 1 (stadio 1) | **Sguardo paralizzante** (Acqua, dall'occhio): l'occhio si spalanca e paralizza (stordisce) i nemici in un cono davanti a lei. Nel codice: lo stordimento della Nebbia |
 | Tecnica 2 (stadio 1) | **Bolla sul domatore** (Acqua): avvolge il domatore in una bolla d'acqua che blocca il danno per qualche secondo. Nel codice: lo scudo della Corteccia |
-| Tecnica 3 (stadio 2) | — |
-| Tecnica 4 (stadio 3) | — |
-| Passive stadio 1 | — |
-| Passive stadio 2 | — |
-| Passive stadio 3 | — |
-| Statistiche (scala 1-5, 3 = media) | — |
-| Profilo di crescita | — |
-| Evoluzione | — |
+| Tecnica 3 (stadio 2) | **Gorgo** (Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara lo Sguardo paralizzante. Nel codice: il Gorgo del Kappa |
+| Tecnica 4 (stadio 3) | **Diluvio** (nome provvisorio, Acqua, dai tentacoli d'acqua): pioggia su un'area grande, poco danno, lascia il segno d'Acqua su tutti i nemici (prepara le reazioni della squadra) e cura il domatore **solo se lui è dentro l'area**: si sceglie se farla cadere attorno a sé, per curarsi, o lontano sui nemici. Durata e cura segnaposto. Si mira |
+| Passiva stadio 1 | **Veleno urticante**: i nemici paralizzati (storditi) prendono +X% di danno da tutta la squadra (X segnaposto) |
+| Passiva stadio 1 | **Occhio vigile**: più nemici ci sono vicino al domatore, più spesso pulsa (Velocità d'attacco della Pulsazione) |
+| Passiva stadio 2 | **Fare materno**: quando il domatore prende danno, la medusa scatta verso il nemico che l'ha colpito e ferisce chi incontra lungo la strada. Al massimo una volta ogni X secondi (per esempio 6, segnaposto) |
+| Passiva stadio 2 | **Gemmazione**: ogni X secondi (per esempio 8, segnaposto) lascia a terra una piccola sfera che pulsa e rallenta i nemici vicini; quando finisce scoppia e li paralizza, una volta sola. Serve codice nuovo |
+| Passiva stadio 3 | **Acqua viva**: il domatore guarisce un poco per ogni nemico paralizzato dalla medusa (quanto, segnaposto) |
+| Passiva stadio 3 | **Padrona dell'acqua**: il segno d'Acqua che lascia sui nemici dura il doppio; la squadra ha più tempo per le reazioni |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 3 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici col Gorgo, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
+
+---
+
+## 3. Terra — Talpa-geode: Ciottolo, Scavino, Drusore (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode; stadio 1 talpa pelosa col suo geode, muso a punta e zampe rosa; stadio 2 geode sulla schiena come uno scudo, muso a trivella, artigli con le punte di pietra; stadio 3 tutta chiusa in un geode con la corona di cristalli, la trivella è tutta la faccia, pale di pietra, occhi aperti e agguerriti). Sempre bassa a terra: vive scavando.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Ciottolo** (stadio 1), **Scavino** (stadio 2), **Drusore** (stadio 3, dalla "drusa", la crosta di cristalli dentro un geode). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Terra**, in tutti e tre gli stadi (Davide, 2026-12-02) |
+| Ruolo e zona | **Perimetro.** Imboscata dal sottosuolo: scava lungo il bordo dove entra l'orda e spunta da sotto i nemici appena arrivano, con danno ad area dal basso (Davide, 2026-12-02) |
+| Movimento | **Stadio 1:** cammina in superficie lungo il bordo, verso il lato con più nemici (il cucciolo non ha ancora la trivella). **Stadi 2 e 3:** stesso giro, ma sottoterra: si vede una striscia di terra smossa che avanza, e lo sprite spunta quando esce (Davide, 2026-12-02). Nel codice: il movimento della Kitsune |
+| Attacco base | **Spuntone**: una punta di pietra spunta dal terreno sotto il nemico più vicino e colpisce lui e chi gli sta accanto (Davide, 2026-12-02). Nel codice: la radice della Driade, senza rallentamento |
+| Tecnica 1 (stadio 1) | **Colpo d'artigli** (Terra, dalle zampe enormi): si mira una direzione; gli artigli aprono una crepa nel terreno lungo una linea, che colpisce tutti quelli sopra |
+| Tecnica 2 (stadio 1) | **Sasso lanciato** (Terra, dal suo geode): si mira un punto; il sasso ci cade sopra e colpisce ad area. Nel codice: la Frana |
+| Tecnica 3 (stadio 2) | **Trivella** (Terra, dal muso a trivella): si mira un punto; la talpa scava sottoterra fin lì e riemerge sotto i nemici con un colpo forte ad area, danno doppio ai nemici già a terra; poi torna al Perimetro. Nel codice: l'Eruzione, più lo spostamento sottoterra |
+| Tecnica 4 (stadio 3) | **Pioggia di cristalli** (Terra, dalla corona di cristalli): si mira un'area grande a distanza; la corona spara tanti cristalli che la colpiscono con tanti piccoli colpi. Solo danno |
+| Passiva stadio 1 | **Spuntoni a grappolo**: ogni tre Spuntoni, il quarto spunta sotto tre nemici invece che sotto uno solo |
+| Passiva stadio 1 | **Terreno franoso**: dove colpisce lo Spuntone resta terra smossa che rallenta i nemici per qualche secondo (durata segnaposto) |
+| Passiva stadio 2 | **Riemersione**: ogni volta che esce dal terreno, col movimento o con la Trivella, fa uno Spuntone attorno a sé |
+| Passiva stadio 2 | **Scavo rapido**: ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche (di quanto, segnaposto) |
+| Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
+| Passiva stadio 3 | **Schegge**: ogni cristallo della Pioggia che colpisce un nemico si spezza in schegge che colpiscono i nemici vicini |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
+
+---
+
+## 4. Natura — Lumaca-felce: Germolo, Uncinella, Selvalla (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che si srotola: spirale stretta, uncino, ventaglio di fronde; corpo a foglia con le venature, dalla lumaca di mare *Elysia chlorotica*; occhi grandi sulle antenne, che si allungano e mettono foglioline; dallo stadio 2 balze di foglia ondulate sui fianchi; sempre bassa e strisciante; stadio 3 "un piccolo bosco che cammina").
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Germolo** (stadio 1), **Uncinella** (stadio 2), **Selvalla** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Natura** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | **Campo.** Seminatrice: si muove piano e rende il campo pericoloso per l'orda, con scie di rovi, mosse che spingono via i nemici e indebolimenti (Davide, 2026-12-02) |
+| Movimento | **A spirale** dentro il Campo: gira attorno al domatore allargandosi e stringendosi, come la sua felce. **Lascia sempre una scia di rovi** dove passa, che resta qualche secondo (Davide, 2026-12-02). Serve codice nuovo per la spirale |
+| Attacco base | **La scia di rovi**: i rovi che lascia muovendosi feriscono chi ci passa sopra; non ha un altro attacco (Davide, 2026-12-02). Per l'All-Out conta il danno dei rovi. Nel codice: il terreno ardente della Colata, lasciato dal movimento |
+| Tecnica 1 (stadio 1) | **Slancio** (Natura): senza mira; per X secondi la sua velocità di movimento triplica, e la scia di rovi copre molto più campo (X segnaposto; Davide, 2026-12-02) |
+| Tecnica 2 (stadio 1) | **Srotolata** (nome provvisorio, Natura, dalla felce a spirale): senza mira; la felce si srotola di colpo tutto attorno a lei, colpisce e spinge via i nemici (Davide, 2026-12-02). Nel codice: l'onda che respinge della Marea, in cerchio |
+| Tecnica 3 (stadio 2) | **Campo di rovi** (nome provvisorio, Natura): senza mira; il terreno attorno a lei si riempie di rovi per X di raggio, che restano X secondi, feriscono chi ci sta dentro e lo rallentano per X secondi (numeri segnaposto; Davide, 2026-12-02). Nel codice: i Rovi della Driade più il rallentamento |
+| Tecnica 4 (stadio 3) | **Ventaglio di foglie** (nome provvisorio, Natura, dalle fronde aperte): si mira un cono; lancia foglie davanti a sé. Ogni foglia spinge indietro il primo nemico che colpisce, poi va oltre e trapassa gli altri facendo sempre meno danno (numero di foglie e calo del danno segnaposto; Davide, 2026-12-02). Serve codice nuovo: colpi che trapassano con danno che cala |
+| Passiva stadio 1 | **Spine velenose**: chi passa sui suoi rovi resta indebolito per qualche secondo e prende +X% di danno da tutta la squadra (X e durata segnaposto) |
+| Passiva stadio 1 | **Scia lunga**: i rovi della scia durano il doppio |
+| Passiva stadio 2 | **Radici profonde**: i nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via |
+| Passiva stadio 2 | **Corsa verde**: lo Slancio dura di più e, mentre è attivo, la scia di rovi è più larga |
+| Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
+| Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+---
+
+## 5. Aria — Colibrì-vortice: Piumetea, Spillino, Tifoclo (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano, 2, 4, 6, fino a un anello di vento; il becco diventa un ago e poi una lancia più lunga del corpo, dal colibrì spadaccino; stadio 2 lungo e orizzontale coi nastri della coda; stadio 3 il corpo finisce in un piccolo vortice; azzurrino e bianco).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Piumetea** (stadio 1), **Spillino** (stadio 2), **Tifoclo** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Aria** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | **Perimetro.** Cecchino: veloce, colpisce da lontano e con precisione, con colpi d'ago che trapassano; fatto per élite e nemici forti (Davide, 2026-12-02) |
+| Movimento | **Fermo e scatto**: resta sospeso in volo in un punto del bordo, e ogni tanto scatta di colpo in un altro punto, sul lato con più nemici, come i colibrì veri (Davide, 2026-12-02). Nel codice: il "si pianta e si ripianta" della Driade, con uno spostamento veloce |
+| Attacco base | **Raffica**: tre piccoli aghi d'aria rapidi verso il nemico più vicino (Davide, 2026-12-02). Nel codice: il colpo dritto di oggi, sparato tre volte di fila |
+| Tecnica 1 (stadio 1) | **Piuma tagliente** (Aria, dalle piume): si mira una direzione; una piuma dura come una lama vola in linea lunghissima, colpisce forte e trapassa tutti quelli che incontra |
+| Tecnica 2 (stadio 1) | **Frenesia d'ali** (nome provvisorio, Aria, dalle ali che battono velocissime): senza mira; per X secondi la Raffica parte molto più spesso (X e quanto, segnaposto; Davide, 2026-12-02) |
+| Tecnica 3 (stadio 2) | **Colpo al cuore** (Aria, dal becco-ago): si mira un nemico; un colpo d'ago su un solo bersaglio, con danno enorme, doppio sugli élite |
+| Tecnica 4 (stadio 3) | **Tempesta di aghi** (Aria, dall'anello di ali): senza mira; per qualche secondo spara aghi a tutti i nemici nel suo raggio, uno dopo l'altro (durata e numero segnaposto) |
+| Passiva stadio 1 | **Mira lontana**: i suoi colpi fanno più danno quanto più il bersaglio è lontano |
+| Passiva stadio 1 | **Preda**: ogni volta che colpisce lo stesso nemico, i colpi successivi su di lui fanno un po' di più (quanto e fino a dove, segnaposto) |
+| Passiva stadio 2 | **Vento in poppa** (nome provvisorio): +X% di velocità di movimento a sé e agli altri mostri alleati della sua stessa zona, il Perimetro (X segnaposto) |
+| Passiva stadio 2 | **In formazione** (nome provvisorio): al massimo una volta ogni X secondi, quando un altro mostro alleato fa uno scatto, il colibrì scatta anche lui sullo stesso nemico e lo attacca con la Raffica, poi torna al suo punto sul bordo. Contano solo gli scatti delle tecniche (non Fare materno, che è una passiva, né lo Slancio della lumaca, che non è uno scatto verso qualcosa); se lo scatto non ha un nemico preciso, va sul nemico più vicino al punto d'arrivo dell'alleato |
+| Passiva stadio 3 | **Occhio del ciclone**: ogni nemico ucciso dalla Tempesta di aghi la allunga di un po' (quanto, segnaposto) |
+| Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici col Colpo al cuore (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. **Evolve da solo** |
+
+---
+
+## 6. Fulmine — Lemure catta: Voltino, Ampero, Lampuro (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che si accende di giallo stadio dopo stadio; stadio 1 palla di pelo seduta sulla coda, anelli spenti e una scintilla; stadio 2 a quattro zampe con la coda alzata, pelo ritto per l'elettricità statica, accesi gli anelli verso la punta; stadio 3 seduto dritto a braccia aperte come i lemuri che prendono il sole, coda come un'antenna tutta accesa con una palla di scintille: chiama il fulmine).
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Voltino** (stadio 1), **Ampero** (stadio 2), **Lampuro** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Fulmine** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | **Attorno.** Batteria della squadra: un misto di danno e potenziamenti agli alleati (Davide, 2026-12-02) |
+| Movimento | **Stadi 1 e 2:** gira in tondo attorno al domatore. **Stadio 3:** si siede accanto al domatore a braccia aperte; quando il domatore si allontana lo raggiunge con un balzo e si risiede (Davide, 2026-12-02). Nel codice: l'orbita dell'Ondina; lo stadio 3 è nuovo |
+| Attacco base | **Scintilla a catena con la batteria**: una scintilla colpisce il nemico più vicino e salta su altri due vicini; ogni colpo accende un po' la coda-batteria, e quando la batteria è piena (per esempio dopo 10 colpi) riempie un po' la barra del Focus (per esempio +10) e si svuota (numeri segnaposto; Davide, 2026-12-02). Nel codice: la bolla che rimbalza dell'Ondina, più il contatore della batteria (nuovo) |
+| Tecnica 1 (stadio 1) | **Fulmine mirato** (nome provvisorio, Fulmine, dalla scintilla in punta alla coda): si mira un punto; un fulmine ci cade sopra e colpisce ad area. Nel codice: la Frana |
+| Tecnica 2 (stadio 1) | **Lampo a catena** (nome provvisorio, Fulmine): senza mira; un lampo colpisce il nemico più vicino e poi salta su un altro nemico, per X volte (X segnaposto; Davide, 2026-12-02). Più forte e più lungo della catena dell'attacco base |
+| Tecnica 3 (stadio 2) | **Scintilla a tutti** (nome provvisorio, Fulmine, dal pelo elettrico): senza mira; per qualche secondo tutti gli alleati attaccano più in fretta e le loro tecniche si ricaricano prima (numeri segnaposto) |
+| Tecnica 4 (stadio 3) | **Temporale** (Fulmine, dalla coda-antenna): senza mira; per qualche secondo fulmini cadono a caso sui nemici in una grande area attorno al domatore (durata e numero segnaposto) |
+| Passiva stadio 1 | **Salto in più**: la scintilla dell'attacco base salta su un nemico in più |
+| Passiva stadio 1 | **Voltaggio elevato**: con questa passiva la batteria piena dà il Focus ma resta piena; la prossima tecnica del lemure la svuota e fa +X% di danno, però la sua ricarica dura X% di più (X segnaposto) |
+| Passiva stadio 2 | **Carica condivisa**: quando la batteria si svuota, gli altri mostri fanno +X% di danno per qualche secondo (numeri segnaposto) |
+| Passiva stadio 2 | **Pelo statico**: i nemici vicino al lemure prendono una piccola scossa ogni secondo |
+| Passiva stadio 3 | **Scarico continuo**: ogni X secondi scarica attorno a sé un cerchio di energia elettrica che fa danno e poi scompare (X segnaposto; Davide, 2026-12-02) |
+| Passiva stadio 3 | **Occhio della tempesta**: durante il Temporale gli altri mostri attaccano più in fretta |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** |
+| Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10), oppure comunque al livello 6 (riserva). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
+
+---
+
+## 7. Metallo — Tartaruga alligatore cyborg: Ferruga, Elmuga, Fortezzuga (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa macchina; sempre a terra a quattro zampe, cresce in peso e in metallo; stadio 1 tonda e piccola con un bullone, becco a uncino ed esca a verme sulla lingua; stadio 2 lunga e bassa, pinne d'acciaio alte, testa in un elmo con un solo occhio meccanico, coda lunga a segmenti; stadio 3 cupola enorme di punte, mascella a tagliola spalancata, esca-luce su un cavo, pistoni sulle zampe; luci bianche). La tartaruga alligatore vera attira i pesci muovendo l'esca sulla lingua a bocca aperta.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Ferruga** (stadio 1), **Elmuga** (stadio 2), **Fortezzuga** (stadio 3). Cercati il 2026-12-02: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Metallo** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | **Campo.** L'esca e il morso: attira i nemici verso di sé con l'esca, togliendoli dal domatore, e li morde con la tagliola, con colpi lenti ma enormi (Davide, 2026-12-02) |
+| Movimento | **Stadi 1 e 2:** cammina lentamente verso l'orda, senza attirare nessuno: negli stadi 1 e 2 l'esca arriva dalle tecniche. **Stadio 3, Luce esca:** cammina come prima, ma ogni tanto si ferma per X secondi e con l'esca-luce **attira davvero** i nemici vicini verso di sé; lo fa da sola, non è una tecnica (numeri segnaposto; Davide, 2026-12-02) |
+| Attacco base | **Morso ad arco**: morde davanti a sé in un cono ampio ma corto, prendendo più nemici insieme (Davide, 2026-12-02). Nel codice: il cono della vecchia Salamandra, più largo e più corto |
+| Tecnica 1 (stadio 1) | **Tagliola** (Metallo, dal becco a uncino): lascia a terra una tagliola, che resta X secondi se nessuno la calpesta; il primo nemico che la calpesta resta immobilizzato per X secondi e prende danno nel tempo, come un sanguinamento (numeri segnaposto; Davide, 2026-12-02). Si mira un punto vicino a lei e la tagliola viene lanciata lì. Al massimo 3 tagliole a terra insieme (il limite può cambiare, per esempio con le carte). Serve codice nuovo: trappole a terra e danno nel tempo addosso al nemico (lo stesso che serve per la bruciatura del furetto) |
+| Tecnica 2 (stadio 1) | **Azzannata** (Metallo, dal becco a uncino): un morso singolo enorme davanti a sé, danno doppio ai nemici a terra. Nel codice: il danno doppio dell'Eruzione |
+| Tecnica 3 (stadio 2) | **Carica d'acciaio** (Metallo, dalle pinne d'acciaio): si mira una direzione; si lancia in avanti con le pinne abbassate e travolge chi incontra. Nel codice: lo scatto di Scatto di volpe |
+| Tecnica 4 (stadio 3) | **Dominio minerale** (Metallo, dalla cupola di punte): la zona attorno a lei si riempie di punte di metallo che si alzano dal terreno e feriscono tutti i nemici, con sanguinamento; se un nemico muore, quelli vicini diventano **terrorizzati** e scappano sia dall'esca-luce sia dal domatore (Davide, 2026-12-02). Si terrorizzano i nemici vicini a un nemico ucciso dalle punte. Un nemico terrorizzato per X secondi scappa e basta: non attacca (X segnaposto). Serve codice nuovo: lo stato "terrorizzato" |
+| Passiva stadio 1 | **Più tagliole**: può tenere 5 tagliole a terra invece di 3 |
+| Passiva stadio 1 | **Guscio a punte**: i nemici che la toccano prendono danno |
+| Passiva stadio 2 | **Carica e tagliola**: dove finisce la Carica d'acciaio lascia una tagliola a terra, che conta nel limite |
+| Passiva stadio 2 | **Tagliola ampia** (nome provvisorio): quando una tagliola scatta, afferra tutti i nemici in una zona attorno a sé, non uno solo (Davide, 2026-12-02; grandezza della zona segnaposto) |
+| Passiva stadio 3 | **Panico**: i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
+| Passiva stadio 3 | **Pestone finale**: quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo tutti i nemici attorno a sé |
+| Statistiche (scala 1-5, 3 = media) | Potenza 5 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 1 · Velocità di movimento 1 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
+| Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
+
+---
+
+## 8. Corruzione — Tasso degli occhi: Demonasso, Tessonasso, Rampasso (fatta)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la striscia del muso rosa acceso, su cui si aprono occhi in più: stadio 1 cucciolo tondo con un occhio chiuso sulla fronte; stadio 2 tasso tozzo a quattro zampe, l'occhio aperto e altri sulle strisce della faccia, artigli da scavo; stadio 3 tasso grande in piedi sulle zampe dietro, bocca mostruosa spalancata, artigli enormi, tre occhi in più sulla faccia). Il tasso vero vive in tane che passano da una generazione all'altra.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | **Demonasso** (stadio 1), **Tessonasso** (stadio 2), **Rampasso** (stadio 3). Cercati il 2026-12-03: nessun mostro con questi nomi trovato; la ricerca non è esaustiva |
+| Elementi | **Solo Corruzione** (le 8 linee hanno un elemento solo) |
+| Ruolo e zona | **Campo.** La bestia: entra nell'orda e sbrana, con artigli enormi e (allo stadio 3) la bocca mostruosa; tanto danno da vicino. Corrompe i nemici nella mischia: non fa knockdown, compensa col danno (Davide, 2026-12-02) |
+| Movimento | **Zig-zag**: attraversa il Campo da un lato all'altro cambiando altezza (Davide, 2026-12-02). Nel codice: il movimento della vecchia Salamandra |
+| Attacco base | **Graffi rapidi**: una raffica di graffi veloci sul nemico più vicino; ogni colpo lo corrompe (Davide, 2026-12-02). Nel codice: un colpo ravvicinato ripetuto (da fare) |
+| Tecnica 1 (stadio 1) | **L'occhio si apre** (Corruzione, dall'occhio sulla fronte): l'occhio si spalanca per un attimo e i nemici in un cono davanti a lui diventano **terrorizzati** (lo stesso stato del Dominio minerale della tartaruga: scappano e non attaccano). Non fa danno e non corrompe (Davide, 2026-12-02) |
+| Tecnica 2 (stadio 1) | **Morso sul corrotto** (nome provvisorio, Corruzione): un morso che fa danno doppio ai nemici già corrotti |
+| Tecnica 3 (stadio 2) | **Artigliata** (Corruzione, dagli artigli da scavo): un colpo d'artigli che squarcia il terreno davanti a sé in un'area, con sanguinamento (lo stesso della tartaruga) |
+| Tecnica 4 (stadio 3) | **Raggio dal sottosuolo** (nome provvisorio, Corruzione): mette il muso nel terreno e da un'altra parte sbuca un raggio di energia che fa danno; si mira un punto, e lì sbuca dal terreno una colonna di energia che colpisce i nemici in un cerchio; se uccide un nemico corrotto, la corruzione si propaga a X nemici vicini, che diventano corrotti (X segnaposto; Davide, 2026-12-02) |
+| Passiva stadio 1 | **Fame**: il tasso fa ancora più danno ai nemici corrotti, oltre al bonus che hanno già con tutta la squadra (quanto, segnaposto) |
+| Passiva stadio 1 | **Brivido**: i nemici terrorizzati prendono più danno dai suoi graffi mentre scappano |
+| Passiva stadio 2 | **Divorare**: ogni nemico corrotto ucciso dal tasso gli dà graffi più veloci per qualche secondo; l'effetto si somma (numeri segnaposto) |
+| Passiva stadio 2 | **Sangue cattivo**: i nemici che sanguinano per l'Artigliata diventano anche corrotti, e restano corrotti finché sanguinano |
+| Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
+| Passiva stadio 3 | **Ruggito**: ogni X secondi ruggisce e terrorizza i nemici vicini (X segnaposto) |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
+| Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
+

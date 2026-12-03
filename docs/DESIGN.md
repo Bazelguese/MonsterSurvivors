@@ -48,7 +48,7 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento; la sua particolarità è ancora da decidere.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso.
 
 ### Debolezze e resistenze
 
@@ -99,7 +99,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 | Fulmine + Metallo | Conduttore | Il fulmine rimbalza da un nemico all'altro |
 | Fulmine + Aria | Temporale | Fulmini che cadono nell'area per qualche secondo |
 
-Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Le reazioni della Corruzione dipendono dalla sua particolarità, ancora da decidere.
+Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Per ora la Corruzione non ha reazioni (da confermare).
 
 ### Elementi dei mostri
 
@@ -151,13 +151,13 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Movimento.** Ogni mostro si muove da solo nella sua zona, con uno schema suo (vedi Zone di combattimento). Lo schema può cambiare con l'evoluzione, quando ha senso col disegno (deciso da Davide il 2026-12-02): per esempio la medusa saltella accanto al domatore da polipo e fa la guardia quando fluttua. La zona non cambia.
 
-**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento.
+**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
 **La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ## Il roster
 
-Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINEE_EVOLUTIVE.md`, una per elemento, al posto dei 6 mostri del folklore. Le linee si definiscono una alla volta (scheda in `MOSTRI.md`).
+Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINEE_EVOLUTIVE.md`, una per elemento, al posto dei 6 mostri del folklore. Le linee si definiscono una alla volta (scheda in `MOSTRI.md`): tutte e 8 le schede sono fatte (2026-12-03). Le 8 linee a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) arriveranno più avanti (Davide, 2026-12-03).
 
 | Elemento | Linea |
 | --- | --- |
@@ -174,7 +174,7 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
 
-*Il roster qui sotto è un segnaposto, ancora usato nel codice. Deciso da Davide il 2026-12-02: **il nuovo roster sono le 16 linee evolutive di `LINEE_EVOLUTIVE.md`** (8 a un elemento, 8 a due elementi, 3 stadi ciascuna). Kit (attacco base, tecniche, tratto firma), ruoli, zone e nomi sono ancora da fare; i nomi li decide Davide a parte. Come le evoluzioni funzionano nel gioco è ancora fuori dal prototipo e da decidere.*
+*Il roster qui sotto è un segnaposto, ancora usato nel codice. Il nuovo roster è quello scritto sopra: le 8 linee a un elemento. Le 8 linee a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) arriveranno più avanti (deciso da Davide il 2026-12-03).*
 
 | Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
 | --- | --- | --- | --- | --- | --- |
@@ -441,17 +441,17 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
-- [ ] La particolarità della Corruzione e le sue reazioni.
+- [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
+- [ ] Le reazioni della Corruzione: per ora nessuna.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi.
 - [ ] Nomi ed effetti definitivi delle reazioni.
-- [x] Il nuovo roster: le 16 linee evolutive di `LINEE_EVOLUTIVE.md` (Davide, 2026-12-02). Restano da fare kit, ruoli e zone.
-- [ ] Come funzionano le evoluzioni nel gioco (quando e come un mostro passa allo stadio successivo).
-- [x] Il nuovo roster: le 8 linee evolutive (2026-12-02). Resta da compilare la scheda di ogni linea in `MOSTRI.md`.
-- [ ] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: prima o dopo il gate della fase 2?
+- [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
+- [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
+- [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03). Prima di scrivere codice, un piano a passi da approvare.
 - [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
-- [ ] **Da chiarire con Davide:** due sessioni del 2026-12-02 hanno scritto il roster in due modi: "le 8 linee evolutive" (sessione delle schede di `MOSTRI.md`) e "le 16 linee evolutive", cioè le 8 a un elemento più le 8 a due elementi del secondo giro (sessione delle linee evolutive). Sono rimaste entrambe le righe qui sopra finché Davide non decide.
+- [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 
 ## Decisioni prese durante lo sviluppo
 

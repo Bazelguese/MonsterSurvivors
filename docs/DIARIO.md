@@ -726,3 +726,53 @@ Decisioni di Davide per la fase 2:
 - Poi, da Davide (immagini segnate): spazi bianchi rimasti in scarabeo 3, coniglio 3, sfinge 2 e 3; sbuffi di sabbia scomparsi nella sfinge 3. Sistemati con eccezioni per immagine in `tools/sprite_retouch.json` ("clear" per le zone chiare da togliere; ripresa del corpo senza ombra a terra per la sfinge 3). Una regola per tutti avrebbe tolto anche il bianco degli occhi del furetto e pezzi di criniera del leone, provato su tutti gli sprite.
 - Poi, da Davide: gli sbuffi di sabbia della sfinge 3 vanno morbidi come nell'originale. Fatto con l'eccezione "soft" in `tools/sprite_retouch.json`: fuori dal corpo ogni pixel diventa trasparente quanto somiglia allo sfondo (sabbia semitrasparente), solo vicino al corpo. Ora ci sono tutti e quattro gli sbuffi.
 - Poi, da Davide: tolto lo spazio bianco-lilla fra due piume dell'ala della sfinge 3 (era sfondo), più due puntini di sfondo vicini; resta la macchia chiara dell'ala, che è un riflesso.
+
+## 2026-12-02 — Scheda della medusa: Gocciolo, Efirella, Ciclomeda
+
+- Fatto, con Davide, la seconda scheda in `docs/MOSTRI.md`: Attorno, guardiana che paralizza; da polipo saltella accanto al domatore, dallo stadio 2 fa la guardia; Pulsazione che rallenta (la paralisi solo dalle tecniche); 4 tecniche (Sguardo paralizzante, Bolla sul domatore, Gorgo, Diluvio che segna d'Acqua e cura il domatore se è dentro); 6 passive (Veleno urticante, Occhio vigile, Fare materno, Gemmazione, Acqua viva, Padrona dell'acqua); solo Acqua; stadio 2 al livello 5, stadio 3 con N nemici risucchiati dal Gorgo o al livello 10, da sola; statistiche e profilo di crescita; nomi Gocciolo, Efirella, Ciclomeda.
+- Regola nuova per tutte le linee, scritta anche in `DESIGN.md`: lo schema di movimento può cambiare con l'evoluzione, la zona no.
+- Unita in `main` la pull request #42 (design dei mostri e scheda del furetto), su richiesta di Davide.
+- Aperto: codice nuovo per Gemmazione (sfere a terra) e per Fare materno (scatto verso chi colpisce il domatore); le altre 6 linee.
+
+## 2026-12-02 — Scheda della talpa: Ciottolo, Scavino, Drusore
+
+- Fatto, con Davide, la terza scheda in `docs/MOSTRI.md`: Perimetro, imboscata dal sottosuolo; da cucciolo cammina lungo il bordo, dallo stadio 2 ci scava sotto (striscia di terra smossa); Spuntone sotto il nemico più vicino; 4 tecniche (Colpo d'artigli in linea, Sasso lanciato, Trivella, Pioggia di cristalli); 6 passive (Spuntoni a grappolo, Terreno franoso, Riemersione, Scavo rapido, Occhi aperti, Schegge); solo Terra; stadio 2 al livello 5, stadio 3 con N frammenti di cristallo raccolti o al livello 12, da sola; nomi Ciottolo, Scavino, Drusore.
+- Regola nuova, scritta anche in `DESIGN.md`: le 8 linee hanno un elemento solo; il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
+- Statistiche e profilo di crescita confermati da Davide.
+- Aperto: codice nuovo per oggetti da raccogliere (frammenti), movimento sottoterra, mine e schegge; le altre 5 linee.
+
+## 2026-12-02 — Scheda della lumaca: Germolo, Uncinella, Selvalla
+
+- Fatto, con Davide, la quarta scheda in `docs/MOSTRI.md`: Campo, seminatrice; gira a spirale attorno al domatore e lascia sempre una scia di rovi, che è il suo attacco base; 4 tecniche (Slancio, Srotolata, Campo di rovi, Ventaglio di foglie); 6 passive (Spine velenose, Scia lunga, Radici profonde, Corsa verde, Linfa vitale, Semi); solo Natura; stadio 2 al livello 5, stadio 3 al livello 12; nomi Germolo, Uncinella, Selvalla.
+- Statistiche ed evoluzione automatica confermate da Davide.
+- Aperto: codice nuovo per la spirale, la scia lasciata dal movimento, le foglie che trapassano con danno che cala; le altre 4 linee.
+
+## 2026-12-02 — Scheda del colibrì: Piumetea, Spillino, Tifoclo
+
+- Fatto, con Davide, la quinta scheda in `docs/MOSTRI.md`: Perimetro, cecchino; sta fermo in volo e scatta da un punto all'altro del bordo; Raffica di tre aghi; 4 tecniche (Piuma tagliente, Frenesia d'ali, Colpo al cuore, Tempesta di aghi); 6 passive (Mira lontana, Preda, Vento in poppa, In formazione, Occhio del ciclone, Vento che resta); solo Aria; stadio 2 al livello 5, stadio 3 con N nemici uccisi col Colpo al cuore o al livello 13; nomi Piumetea, Spillino, Tifoclo.
+- Statistiche ed evoluzione automatica confermate; il nome Piumetea è scritto così apposta.
+- Aperto: codice nuovo per la raffica, il movimento fermo-e-scatto, In formazione (reazione agli scatti degli alleati); le altre 3 linee.
+
+## 2026-12-02 — Scheda del lemure: Voltino, Ampero, Lampuro
+
+- Fatto, con Davide, la sesta scheda in `docs/MOSTRI.md`: Attorno, batteria della squadra, danno e potenziamenti; gira attorno al domatore, allo stadio 3 gli si siede accanto; scintilla a catena che carica la batteria, che piena riempie un po' il Focus; 4 tecniche (Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale); 6 passive (Salto in più, Voltaggio elevato, Carica condivisa, Pelo statico, Scarico continuo, Occhio della tempesta); solo Fulmine; stadio 2 dopo N batterie piene, stadio 3 al primo All-Out dopo il livello 10; nomi Voltino, Ampero, Lampuro.
+- Statistiche confermate; riserva dello stadio 2 al livello 6.
+- Aperto: la tecnica Temporale ha lo stesso nome della reazione Fulmine + Aria; codice nuovo per la batteria, il lemure seduto che segue a balzi, lo scarico continuo; le altre 2 linee.
+
+## 2026-12-02 — Scheda della tartaruga: Ferruga, Elmuga, Fortezzuga
+
+- Fatto, con Davide, la settima scheda in `docs/MOSTRI.md`: Campo, esca e morso; cammina lenta verso l'orda, allo stadio 3 la Luce esca la ferma e attira i nemici; morso ad arco (cono ampio e corto); 4 tecniche (Tagliola, fino a 3 a terra; Azzannata; Carica d'acciaio; Dominio minerale, con sanguinamento e terrore); 6 passive (Più tagliole, Guscio a punte, Carica e tagliola, Tagliola ampia, Panico, Pestone finale); solo Metallo; stadio 2 al livello 5, stadio 3 al livello 12, da sola; nomi Ferruga, Elmuga, Fortezzuga.
+- Aperto: codice nuovo per trappole a terra, sanguinamento (stesso meccanismo della bruciatura), stato "terrorizzato", esca che attira; l'ultima linea, il tasso.
+
+## 2026-12-03 — Scheda del tasso: Demonasso, Tessonasso, Rampasso; tutte le schede fatte
+
+- Deciso da Davide e scritto in `DESIGN.md`: la particolarità della Corruzione. Un nemico col segno di Corruzione prende più danno da tutta la squadra ma fa anche più danno al domatore; la Corruzione non fa knockdown (nessun elemento le è debole) e compensa col danno; per ora niente reazioni.
+- Fatto, con Davide, l'ottava scheda in `docs/MOSTRI.md`: Campo, la bestia che sbrana; zig-zag; graffi rapidi che corrompono; 4 tecniche (L'occhio si apre, che terrorizza; Morso sul corrotto; Artigliata; Raggio dal sottosuolo, che propaga la corruzione); 6 passive (Fame, Brivido, Divorare, Sangue cattivo, Morso mostruoso, Ruggito); stadio 2 terrorizzando N nemici, stadio 3 uccidendo N nemici corrotti o al livello 12, da solo; nomi Demonasso, Tessonasso, Rampasso.
+- Tutte e 8 le schede sono fatte. In `MOSTRI.md` c'è la tabella riassuntiva e l'elenco di quello che resta aperto e del codice nuovo che serve.
+- Aperto: quando i mostri nuovi entrano nel gioco (prima o dopo il gate della fase 2) e il piano a passi per farlo; nomi provvisori delle tecniche; reazioni della Corruzione.
+
+## 2026-12-03 — Roster: per ora le 8 linee a un elemento
+
+- Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
+- Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
+- Deciso da Davide: i mostri nuovi entrano nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi. Unita in `main` la pull request delle schede, su sua richiesta.
