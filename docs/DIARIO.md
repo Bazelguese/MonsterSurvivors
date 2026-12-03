@@ -830,3 +830,12 @@ Decisioni di Davide per la fase 2:
 - Non riuscito: vedere il reel di Instagram indicato da Davide come riferimento. Instagram lo mostra solo dopo il login; serve che Davide carichi il file del video nella chat.
 - Ambiente cloud "MonsterSurvivors": rete portata a "senza limiti" con l'ok di Davide, per provare a scaricare il video.
 - Aperto: confrontare con il riferimento di Davide; lo scudo si vede poco; niente scossa della camera né suoni.
+
+## 2026-12-03 — Il riferimento di Davide per gli effetti: pixelfx
+
+- Davide: gli effetti fatti con lo shader sono piatti e senz'anima; il riferimento era il reel `instagram.com/reel/DgTtfWuB5-a/`, che fino a qui non era stato visto.
+- Errore mio: avevo concluso che il reel chiedesse il login perché `yt-dlp` rispondeva così. Era pubblico: aprendolo con un browser (Playwright) si vede subito. Due giri di lavoro fatti senza il riferimento.
+- Fatto, perché non succeda più: `tools/video_frames.js` (apre il link come un visitatore, salva video e didascalia, fa i fogli di fotogrammi), la skill `.claude/skills/video-di-riferimento/` e una riga in `CLAUDE.md`. Provato sul reel: funziona.
+- Cosa mostra il reel: **pixelfx** di Patch (patch.gg/patch/pixel-effects, codice su github.com/patch-gg/pixelfx, licenza MIT, metodo di Hugo Duprez). 244 effetti in pixel art, ognuno un pezzetto di codice. La ricetta: le particelle si muovono a ogni frame e scattano su pixel interi; ogni pixel prende il colore da una scala corta, dallo scuro al chiaro; per sparire i pixel cadono via secondo un disegno invece di sfumare; sopra si aggiunge uno strato di bagliore. Categorie utili al gioco: fuoco, esplosioni, acqua, ghiaccio, fulmini, impatti, proiettili, natura, sacro, ombra, stati. La libreria esporta fogli di fotogrammi con un file che dice fotogrammi al secondo e punto d'appoggio, pensati anche per Godot, e ricolora ogni effetto con una scala di colori a scelta.
+- Bloccato: lanciare lo strumento di pixelfx che esporta i fogli (`node tools/render.mjs <effetto> --sheet`). Il controllo di sicurezza della sessione lo rifiuta. Il codice l'ho letto: disegna immagini e scrive file, senza rete.
+- Aperto, da decidere con Davide: usare i fogli di pixelfx nel gioco (serve che l'esportazione venga permessa, o che la faccia lui sul suo PC), oppure rifare lo stile con codice nostro in Godot seguendo la stessa ricetta.
