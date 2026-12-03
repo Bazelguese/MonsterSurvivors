@@ -300,6 +300,29 @@ Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si 
 
 Le mosse del corpo lasciano lo **stato del loro elemento** (quello del mostro): un morso di Fuoco lascia la bruciatura, un morso di Metallo l'armatura rotta, un morso di Corruzione il corrotto. Così un morso di Fuoco e uno di Metallo sono davvero diversi.
 
+#### Le mosse del corpo (approvate da Davide il 2026-12-03)
+
+Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dal mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
+
+| Parte | Nome | Italiano | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- |
+| Morso | **Snap** | Schiocco | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
+| Morso | **Chomp** | Morso | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato del mostro (un morso di Fuoco su chi brucia) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
+| Artigli e zampe | **Flurry** | Raffica di graffi | Graffi a raffica sul nemico più vicino | Leggera | nuova |
+| Artigli e zampe | **Rend** | Squarcio | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
+| Coda | **Whiplash** | Colpo di frusta | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
+| Coda | **Tail Sweep** | Spazzata di coda | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
+| Ali | **Wing Buffet** | Colpo d'ali | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
+| Ali | **Feather Dart** | Dardo di piuma | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
+| Occhi | **Evil Eye** | Malocchio | Uno sguardo su un nemico solo: lo stato del mostro dura il doppio | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
+| Occhi | **Eye Beam** | Raggio dagli occhi | Un raggio sottile in linea lunga | Media | nuova |
+| Corpo e guscio | **Bodyguard** | Guardia del corpo | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
+| Corpo e guscio | **Battering Ram** | Ariete | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
+| Tentacoli e appendici | **Tangle** | Groviglio | I tentacoli si allungano in cono e trattengono tutti per un attimo (**stordito**, è una mossa di controllo) | Leggera | nuova |
+| Tentacoli e appendici | **Grapple** | Presa | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro | Media | nuova |
+
+Le linee del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) potranno portare parti nuove: si aggiungono qui quando arrivano.
+
 ### Mosse firma
 
 Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il catalogo non copre (la tagliola della tartaruga, la batteria del lemure, la trivella della talpa). La scheda della linea dice quando si sbloccano. Una mossa firma è la cosa che il giocatore ricorda di quel mostro: non deve somigliare a una mossa di catalogo.
@@ -404,7 +427,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Fra quali mosse si scelgono le 2 di inizio run.
 - [ ] Le mosse firma occupano due dei 4 posti, o sono mosse come le altre che si possono anche lasciare a casa?
 - [ ] Un mostro con due elementi: le mosse del corpo prendono il primo, il secondo, o lo sceglie il giocatore quando le impara?
-- [ ] Quante mosse per ogni catalogo dell'elemento (proposta: 8-10) e quante parti del corpo.
+- [x] Quante mosse per catalogo: 8-9 per elemento, 2 per parte del corpo; 7 parti (2026-12-03).
 - [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
 - [x] Quali gesti ha ogni elemento: decisi (sezione 4).
@@ -424,7 +447,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo del Fulmine: approvato (sezione 4).
 - [x] Catalogo del Metallo: approvato (sezione 4).
 - [x] Catalogo della Corruzione: approvato (sezione 4). Tutti gli 8 cataloghi degli elementi sono fatti.
+- [x] Catalogo del corpo: approvato (sezione 4), 14 mosse su 7 parti.
 - [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
-- [ ] I cataloghi: le mosse precise di ogni elemento e di ogni parte del corpo, e quando ogni mostro le impara (livello, obiettivo, carta).
+- [ ] Quando ogni mostro impara le mosse dei cataloghi (livello, obiettivo, carta): la lista di apprendimento di ogni linea. I cataloghi sono fatti.
