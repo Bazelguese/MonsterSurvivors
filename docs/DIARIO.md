@@ -938,3 +938,17 @@ Decisioni di Davide per la fase 2:
 - Verificato: nessun errore di script in `main`, `test_sprites`, `test_knockdown`, `test_gate`, `test_contact`; nessun errore dello shader a schermo.
 - Non verificato: fps sul PC di Davide.
 
+
+## 2026-12-03 — Prototipo: effetti a volume vero (2.5D)
+
+- Deciso da Davide: il gioco sarà in 2.5D, la camera cambierà (come non è ancora deciso) e gli effetti devono avere volume vero. Piano a passi approvato da lui; questo è il passo 1, il prototipo. Il gioco non cambia: tutto sta in una scena di prova.
+- Idea: un effetto non è più un filmato solo, disegnato per una certa inclinazione della camera, ma tre parti rimesse insieme nello spazio. A terra: un foglio visto dall'alto, steso davvero sul terreno. In piedi: un foglio tenuto girato verso la camera (lampo, saetta, masso). Che vola: scintille, sassi, palle di fuoco, fumo e polvere, mossi uno per uno nello spazio con altezza, caduta, rimbalzo e ombra a terra.
+- Forno: `tools/vfx_volume.py`. I fogli a terra e in piedi sono effetti come gli altri; delle cose che volano si scrive solo l'elenco (da dove partono, con che spinta) in `data/vfx/volumes/`.
+- Gioco: sistema nuovo `VolumeEffects` (`scripts/systems/volume_effects.gd`), con le risorse `VfxVolume` e `VolumeEffectsConfig` (`data/config/volume_effects.tres`) e due shader (`vfx_particle`, `vfx_shadow`). Le cose che volano stanno in un pool di 1500 e in un solo MultiMesh; non sfumano, cadono via a scacchi, e scrivono la profondità: mostri ed effetti si coprono a vicenda nel modo giusto.
+- Tre effetti rifatti: `blast3d` (scoppio), `boulder3d` (sasso lanciato), `thunder3d` (fulmine mirato).
+- Scena di prova: `scenes/tests/test_vfx3d.tscn`, con una camera che si gira e si inclina (`scripts/ui/orbit_camera.gd`, solo per le prove) e tre mostri fermi per vedere chi copre chi.
+- Verificato: nessun errore di script in `test_vfx3d`, `main`, `test_vfx`; scatti veri da tre angolazioni (inclinazione 28, 55 e 72 gradi, da tre lati) e un filmato con la camera che gira. Rimpicciolita la nuvola dello scoppio, che copriva i mostri.
+- Non verificato: fps sul PC di Davide con tanti effetti insieme.
+- Regola da cambiare, in attesa dell'ok di Davide: `CLAUDE.md` e `docs/DESIGN.md` dicono "camera fissa, non ruota, nessun billboard". Il prototipo gira i fogli in piedi e le cose che volano verso la camera, ma solo nella scena di prova: nel gioco non è cambiato niente.
+- Limiti del prototipo: i tre mostri della scena usano il "gira verso la camera" di Godot, solo per la prova; le cose che volano non lasciano luce attorno (la luce è solo nei fogli); gli effetti che restano (aree, scudi) non sono ancora previsti.
+- Prossimo, se Davide approva: convertire gli altri effetti a gruppi, poi collegarli al gioco.
