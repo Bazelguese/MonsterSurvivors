@@ -40,3 +40,19 @@ extends Resource
 ## Quanto dura, in secondi, se si vede una volta sola.
 func seconds() -> float:
 	return frame_count / fps
+
+
+## Il materiale che riproduce questo foglio con le scale di colori date.
+## Gli effetti stesi a terra vengono coperti dai mostri; quelli in piedi
+## stanno sempre sopra.
+func material(ramps: VfxRamps, brightness: float) -> ShaderMaterial:
+	var made: ShaderMaterial = ShaderMaterial.new()
+	made.shader = load("res://shaders/vfx_flat.gdshader" if flat else "res://shaders/vfx_upright.gdshader") as Shader
+	made.render_priority = 0 if flat else 1
+	made.set_shader_parameter(&"sheet", texture)
+	made.set_shader_parameter(&"grid", Vector2(columns, ceili(float(frame_count) / columns)))
+	made.set_shader_parameter(&"frame_px", Vector2(frame_size))
+	made.set_shader_parameter(&"ramps", ramps.shader_ramps())
+	made.set_shader_parameter(&"grey", ramps.shader_grey())
+	made.set_shader_parameter(&"brightness", brightness)
+	return made

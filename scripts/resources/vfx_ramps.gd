@@ -25,3 +25,20 @@ func row_of(color: Color) -> int:
 			best_distance = distance
 			best = k
 	return best
+
+
+## Tutte le scale in fila, come le vuole lo shader.
+func shader_ramps() -> PackedVector3Array:
+	var colors: PackedVector3Array = PackedVector3Array()
+	for ramp: PackedColorArray in ramps:
+		for k: int in STEPS:
+			colors.append(Vector3(ramp[k].r, ramp[k].g, ramp[k].b))
+	return colors
+
+
+## La scala neutra, come la vuole lo shader.
+func shader_grey() -> PackedVector3Array:
+	var colors: PackedVector3Array = PackedVector3Array()
+	for k: int in STEPS:
+		colors.append(Vector3(grey[k].r, grey[k].g, grey[k].b))
+	return colors

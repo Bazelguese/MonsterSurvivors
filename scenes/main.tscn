@@ -218,3 +218,5 @@ counts_for_gate = true
 [connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
 [connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
 [connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="damaged" from="Tamer" to="AttackEffects" method="on_tamer_damaged"]

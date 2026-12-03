@@ -12,12 +12,10 @@ extends Node3D
 ## posti degli array (da 0 a _active). Ogni foglio ha il suo MultiMesh.
 
 ## I fogli, nell'ordine in cui vengono preparati.
-enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM }
+enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT }
 
 ## Numeri per effetto nel buffer del MultiMesh: 12 di posizione/forma, 4 di dato extra.
 const STRIDE: int = 16
-const UPRIGHT_SHADER: Shader = preload("res://shaders/vfx_upright.gdshader")
-const FLAT_SHADER: Shader = preload("res://shaders/vfx_flat.gdshader")
 
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
@@ -46,17 +44,9 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
-			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam]
+			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit]
 	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
 	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
-	var ramp_colors: PackedVector3Array = PackedVector3Array()
-	for ramp: PackedColorArray in config.ramps.ramps:
-		for k: int in VfxRamps.STEPS:
-			ramp_colors.append(Vector3(ramp[k].r, ramp[k].g, ramp[k].b))
-	var grey_colors: PackedVector3Array = PackedVector3Array()
-	for k: int in VfxRamps.STEPS:
-		var grey: Color = config.ramps.grey[k]
-		grey_colors.append(Vector3(grey.r, grey.g, grey.b))
 	_capacity = config.pool_size * _sheets.size()
 	_sheet.resize(_capacity)
 	_pos.resize(_capacity)
@@ -68,15 +58,7 @@ func _ready() -> void:
 	_follow.resize(_capacity)
 	_counts.resize(_sheets.size())
 	for sheet: VfxSheet in _sheets:
-		var material: ShaderMaterial = ShaderMaterial.new()
-		material.shader = FLAT_SHADER if sheet.flat else UPRIGHT_SHADER
-		# Prima quelli stesi a terra, poi quelli in piedi.
-		material.render_priority = 0 if sheet.flat else 1
-		material.set_shader_parameter(&"sheet", sheet.texture)
-		material.set_shader_parameter(&"grid", Vector2(sheet.columns, ceili(float(sheet.frame_count) / sheet.columns)))
-		material.set_shader_parameter(&"ramps", ramp_colors)
-		material.set_shader_parameter(&"grey", grey_colors)
-		material.set_shader_parameter(&"brightness", config.brightness)
+		var material: ShaderMaterial = sheet.material(config.ramps, config.brightness)
 		var quad: QuadMesh = QuadMesh.new()
 		quad.material = material
 		var multimesh: MultiMesh = MultiMesh.new()
@@ -207,6 +189,18 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		_circle(Sheet.BLAST, positions[k], radius, color)
 	for k: int in range(0, links.size() - 1, 2):
 		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
+
+
+## Da collegare al segnale enemies_hit dell'orda: su ogni nemico colpito la
+## stella dell'impatto con le sue scintille, più grande se era la sua debolezza.
+func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray) -> void:
+	for k: int in positions.size():
+		_circle(Sheet.HIT, positions[k], config.hit_weak_radius if weak[k] == 1 else config.hit_radius, colors[k])
+
+
+## Da collegare al segnale damaged del domatore.
+func on_tamer_damaged(_amount: int) -> void:
+	_circle(Sheet.HIT, _tamer_pos, config.hit_radius, config.tamer_hit_color)
 
 
 ## Fa partire l'effetto di un colpo ad area. Con vfx = AUTO, o con una variante
