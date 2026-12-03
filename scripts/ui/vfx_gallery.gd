@@ -30,7 +30,8 @@ var _paused: bool = false
 
 func _ready() -> void:
 	_sheets = [config.slam, config.blast, config.spikes, config.flames, config.vortex, config.shield,
-			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit]
+			config.heal, config.lure, config.mist, config.sweep, config.waves, config.beam, config.hit,
+			config.dust, config.thud, config.poof]
 	_sheets.append_array(config.library)
 	# Si parte dai nuovi.
 	_current = _sheets.size() - config.library.size()

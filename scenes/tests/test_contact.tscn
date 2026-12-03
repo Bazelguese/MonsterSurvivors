@@ -51,3 +51,5 @@
 [connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
 [connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
 [connection signal="damaged" from="Tamer" to="AttackEffects" method="on_tamer_damaged"]
+[connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]

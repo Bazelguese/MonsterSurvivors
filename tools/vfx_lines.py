@@ -1608,6 +1608,108 @@ class Pillar(Effect):
         frame.glow(0, 0, reach * 1.1, 0.3 * warm * fade, GROUND)
 
 
+# ---------------------------------------------------------------------------
+# Movimenti di mostri e nemici
+# ---------------------------------------------------------------------------
+
+class Dust(Effect):
+    """Passo: lo sbuffo di polvere di chi tocca terra correndo."""
+
+    SIZE = (40, 28)
+    ORIGIN = (20, 20)
+    SECONDS = 0.4
+    RADIUS = 0.5
+
+    def setup(self):
+        r = Rng(301)
+        self.ps = Particles(r)
+        for side in (-1, 1):
+            for k in range(3):
+                self.ps.spawn(DUST, side * (2 + k), -1, side * r.range(18, 46), -r.range(4, 16), r.range(0.22, 0.38), r.range(1.8, 3.2), GREY, floor=False)
+        for _ in range(4):
+            self.ps.spawn(GRIT, r.range(-3, 3), -1, r.range(-40, 40), -r.range(30, 70), r.range(0.15, 0.3), 1, GREY, step=r.pick([4, 5, 6]))
+
+    def draw(self, frame):
+        self.ps.draw(frame, "front")
+
+
+class Thud(Effect):
+    """Caduta: il nemico va a terra. Un tonfo di polvere, e le stelline che gli girano sulla testa."""
+
+    SIZE = (64, 64)
+    ORIGIN = (32, 44)
+    SECONDS = 1.1
+    FPS = 20
+    RADIUS = 1.0   # l'altezza del nemico: le stelline girano appena sopra
+    PREVIEW = "fire"
+
+    def setup(self):
+        r = Rng(302)
+        self.ps = Particles(r)
+        for k in range(10):
+            a = math.tau * k / 10
+            self.ps.spawn(DUST, math.cos(a) * 4, math.sin(a) * 3, math.cos(a) * r.range(40, 70), math.sin(a) * 40 * GROUND - 4, r.range(0.3, 0.5), r.range(2.5, 4), GREY, back=math.sin(a) < 0, floor=False)
+
+    def draw(self, frame):
+        t = self.t
+        k = t / 0.3
+        if k < 1.0:
+            frame.ring(0, 0, 4 + 13 * ease_out(k), 2.0 * (1.0 - k) + 0.8, 4, GREY, min(1.0, (1.0 - k) * 1.6))
+        self.ps.draw(frame, "back")
+        self.ps.draw(frame, "front")
+        # Le stelline: compaiono dopo il tonfo, fanno un giro e mezzo e si spengono.
+        u = (t - 0.15) / 0.95
+        if 0.0 < u < 1.0:
+            cy = -self.RADIUS * PPU * 0.78
+            fade = min(1.0, u * 6.0) * min(1.0, (1.0 - u) * 4.0)
+            stars = []
+            for n in range(3):
+                a = math.tau * (u * 1.5 + n / 3.0)
+                stars.append((math.sin(a), math.cos(a) * 11.0, cy + math.sin(a) * 3.5))
+            for depth, x, y in sorted(stars):
+                arm = 2 if depth > -0.2 else 1      # piu' piccole quando passano dietro
+                star(frame, x, y, arm, 7 if depth > 0 else 5, MAIN, fade)
+                frame.glow(x, y, 4.0, 0.2 * fade)
+
+
+class Poof(Effect):
+    """Nemico eliminato: sparisce in uno sbuffo, con un lampo, scintille del suo colore e fumo che sale."""
+
+    SIZE = (72, 72)
+    ORIGIN = (36, 52)
+    SECONDS = 0.55
+    RADIUS = 1.0   # l'altezza del nemico
+    PREVIEW = "nature"
+
+    def setup(self):
+        r = Rng(303)
+        self.ps = Particles(r, floor=None)
+        cy = -self.RADIUS * PPU * 0.4
+        for k in range(8):
+            a = math.tau * k / 8 + r.range(-0.2, 0.2)
+            self.ps.spawn(SMOKE, math.cos(a) * 3, cy + math.sin(a) * 3, math.cos(a) * r.range(45, 85), math.sin(a) * r.range(35, 65) - 10, r.range(0.3, 0.5), r.range(3.5, 5.5), GREY)
+        for _ in range(12):
+            a = r.range(0, math.tau)
+            s = r.range(70, 190)
+            self.ps.spawn(SPARK, 0, cy, math.cos(a) * s, math.sin(a) * s - 30, r.range(0.15, 0.35), floor=False)
+        for _ in range(4):
+            self.ps.spawn(STAR, r.range(-8, 8), cy + r.range(-6, 4), r.range(-8, 8), -r.range(25, 55), r.range(0.3, 0.5), 2, delay=r.range(0.05, 0.2))
+
+    def draw(self, frame):
+        t = self.t
+        cy = -self.RADIUS * PPU * 0.4
+        self.ps.draw(frame, "front")
+        if t < 0.06:
+            frame.disc(0, cy, 8, 7, MAIN, 1.0, 0.9)
+            frame.glow(0, cy, 22.0, 0.8)
+        elif t < 0.16:
+            rays(frame, 0, cy, 16 * (1.0 - (t - 0.06) / 0.1) + 4, 1.0 - (t - 0.06) / 0.1, 5, 8)
+        k = t / 0.3
+        if k < 1.0:
+            frame.ring(0, cy, 5 + 15 * ease_out(k), 2.5 * (1.0 - k) + 0.8, 6 if k < 0.4 else 4, MAIN, min(1.0, (1.0 - k) * 1.7), 1.0)
+        frame.glow(0, cy, 14.0, 0.3 * max(0.0, 1.0 - t / 0.3))
+
+
 LINE_EFFECTS = {
     "thrust": Thrust,
     "tail_whip": TailWhip,
@@ -1635,4 +1737,7 @@ LINE_EFFECTS = {
     "claws": Claws,
     "eye": Eye,
     "pillar": Pillar,
+    "dust": Dust,
+    "thud": Thud,
+    "poof": Poof,
 }
