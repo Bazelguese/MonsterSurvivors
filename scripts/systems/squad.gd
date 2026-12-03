@@ -18,6 +18,16 @@ signal base_attack_fired(origin: Vector2, direction: Vector2, damage: float, att
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi.
 signal base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Un mostro con la scia (lumaca) ha posato un pezzo di scia a terra, da a a b,
+## largo width: resta seconds secondi di gioco e punge con attack chi ci sta
+## sopra, ogni sting_seconds secondi di gioco.
+signal trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, sting_seconds: float, seconds: float)
+## La batteria del mostro monster (lemure) è cambiata: carica attuale e
+## massima. Parte con la squadra; quando si riempie arriva prima con
+## charge = capacity, poi di nuovo vuota.
+signal battery_changed(monster: int, charge: int, capacity: int)
+## La batteria del mostro monster si è riempita (e ha regalato il suo Focus).
+signal battery_filled(monster: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -58,6 +68,10 @@ const RING_GROUND_HEIGHT: float = 0.1
 ## Gli sprite guardano verso dove va il mostro: la direzione cambia solo se in un
 ## frame si sposta in orizzontale di più di tanto (unità).
 const FACING_MIN_STEP: float = 0.002
+## Scia: se il mostro in un frame salta più lontano di tanti pezzi di scia
+## (raccolta dell'All-Out, cambio di posto), la scia riparte da dove è senza
+## disegnare il salto.
+const TRAIL_MAX_JUMP_STEPS: float = 4.0
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -96,6 +110,10 @@ var _spiral_outward: PackedByteArray = PackedByteArray()  # SPIRAL: 1 = si sta a
 var _hop_left: PackedFloat32Array = PackedFloat32Array()  # HOP_BESIDE: secondi che restano del balzo
 var _stage: PackedInt32Array = PackedInt32Array()  # stadio in cui è il mostro (0 = il primo)
 var _counter_timer: PackedFloat32Array = PackedFloat32Array()  # secondi al prossimo contrattacco possibile
+var _hits_left: PackedInt32Array = PackedInt32Array()  # BURST e CLAWS: colpi che restano dell'attacco in corso
+var _hit_timer: PackedFloat32Array = PackedFloat32Array()  # BURST e CLAWS: secondi al prossimo colpo
+var _trail_anchor: PackedVector2Array = PackedVector2Array()  # TRAIL: dove comincia il pezzo di scia in corso
+var _battery: PackedInt32Array = PackedInt32Array()  # carica della batteria (attacchi lanciati)
 # Animazione degli sprite, tutta in secondi di gioco.
 var _breath_time: PackedFloat32Array = PackedFloat32Array()  # a che punto del respiro è
 var _hop_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto del saltello è (0-1)
@@ -185,6 +203,13 @@ func _setup() -> void:
 	_stage.resize(count)
 	_stage.fill(0)
 	_counter_timer.resize(count)
+	_hits_left.resize(count)
+	_hits_left.fill(0)
+	_hit_timer.resize(count)
+	_trail_anchor.resize(count)
+	_trail_anchor.fill(Vector2(INF, INF))
+	_battery.resize(count)
+	_battery.fill(0)
 	_breath_time.resize(count)
 	_hop_phase.resize(count)
 	_move_blend.resize(count)
@@ -220,6 +245,9 @@ func _setup() -> void:
 	techniques_ready.emit(_techniques, owners, _technique_owner)
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
+	for i: int in count:
+		if monsters[i].battery_sparks > 0:
+			battery_changed.emit(i, 0, monsters[i].battery_sparks)
 
 
 func _process(delta: float) -> void:
@@ -643,8 +671,13 @@ func _update_plant(i: int, data: MonsterData, sim_delta: float) -> void:
 # allarga le zone colpite, la Velocità d'attacco accorcia l'intervallo.
 func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
 	_counter_timer[i] = maxf(_counter_timer[i] - sim_delta, 0.0)
+	if data.base_attack_kind == MonsterData.BaseAttack.TRAIL:
+		_update_trail(i, data, origin)
+		return
+	_update_hit_series(i, data, origin, sim_delta)
 	_attack_timer[i] -= sim_delta
-	if _attack_timer[i] > 0.0 or horde == null:
+	# Un attacco a più colpi finisce prima che parta il successivo.
+	if _attack_timer[i] > 0.0 or horde == null or _hits_left[i] > 0:
 		return
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	var area: float = _stat_multiplier(i, MonsterData.Stat.AREA)
@@ -687,6 +720,12 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if bounce_target.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, bounce_target), _base_damage(i), data.primary_type, false, shot_range, data.base_attack_bounces, attack_range)
 				fired = true
+		MonsterData.BaseAttack.BURST, MonsterData.BaseAttack.CLAWS:
+			# Il primo colpo parte adesso, gli altri da _update_hit_series.
+			if _repeat_hit(i, data, origin):
+				fired = true
+				_hits_left[i] = data.base_attack_hits - 1
+				_hit_timer[i] = _hit_gap(i, data)
 		_:
 			var target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 			if target.is_finite():
@@ -695,6 +734,87 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	_attack_timer[i] = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
+	if fired and data.battery_sparks > 0:
+		_charge_battery(i, data)
+
+
+# BURST e CLAWS: i colpi dopo il primo, uno ogni _hit_gap secondi di gioco.
+# Ogni colpo cerca di nuovo il nemico più vicino; se non ce n'è più nessuno a
+# tiro, l'attacco finisce lì.
+func _update_hit_series(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
+	if _hits_left[i] <= 0 or horde == null:
+		return
+	_hit_timer[i] -= sim_delta
+	if _hit_timer[i] > 0.0:
+		return
+	if _repeat_hit(i, data, origin):
+		_hits_left[i] -= 1
+		_hit_timer[i] = _hit_gap(i, data)
+		if anim_config != null:
+			_pop_left[i] = anim_config.attack_pop_seconds
+	else:
+		_hits_left[i] = 0
+
+
+# Un colpo di BURST (un ago dritto verso il nemico più vicino, gittata del
+# proiettile per la Portata) o di CLAWS (un graffio: un piccolo cerchio sul
+# nemico più vicino entro base_attack_range per la Portata; l'Area lo allarga).
+# Risponde false se non c'è nessuno a tiro.
+func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
+	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
+	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
+		var shot_range: float = projectile_config.attack_range * reach
+		var shot_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
+		if not shot_target.is_finite():
+			return false
+		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _base_damage(i), data.primary_type, false, shot_range, 0, 0.0)
+		return true
+	var claw_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range * reach)
+	if not claw_target.is_finite():
+		return false
+	var claw_radius: float = data.base_attack_radius * _stat_multiplier(i, MonsterData.Stat.AREA)
+	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, claw_target, claw_target, claw_radius, _base_attack(i, data))
+	return true
+
+
+# Secondi di gioco fra un colpo e l'altro di BURST e CLAWS: la Velocità
+# d'attacco li accorcia come accorcia l'intervallo fra un attacco e l'altro.
+func _hit_gap(i: int, data: MonsterData) -> float:
+	return data.base_hit_gap / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
+
+
+# TRAIL: ogni base_trail_step di strada fatta nel mondo posa un pezzo di scia
+# fra dove era e dove è. L'Area allarga la scia, la Velocità d'attacco la fa
+# pungere più spesso, la Potenza fa più danno a ogni puntura. Fermo (tecnica
+# in coda) non lascia niente.
+func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
+	var anchor: Vector2 = _trail_anchor[i]
+	var step: float = data.base_trail_step
+	if step <= 0.0:
+		return
+	var travelled: float = anchor.distance_to(origin) if anchor.is_finite() else INF
+	if travelled > step * TRAIL_MAX_JUMP_STEPS:
+		_trail_anchor[i] = origin
+		return
+	if travelled < step:
+		return
+	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
+	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
+	trail_dropped.emit(anchor, origin, width, _base_attack(i, data), sting, data.base_trail_seconds)
+	_trail_anchor[i] = origin
+
+
+# Batteria: ogni attacco base lanciato la carica di 1. Piena, regala il suo
+# Focus e si svuota.
+func _charge_battery(i: int, data: MonsterData) -> void:
+	_battery[i] += 1
+	if _battery[i] >= data.battery_sparks:
+		battery_changed.emit(i, data.battery_sparks, data.battery_sparks)
+		battery_filled.emit(i)
+		if data.battery_focus != 0.0:
+			focus_granted.emit(data.battery_focus)
+		_battery[i] = 0
+	battery_changed.emit(i, _battery[i], data.battery_sparks)
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se

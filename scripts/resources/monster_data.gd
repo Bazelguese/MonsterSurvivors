@@ -34,7 +34,14 @@ enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
 ## ROOT: una radice sotto il nemico più vicino, che ferisce e rallenta (Driade).
 ## JET: un getto in linea retta verso il nemico più vicino, che colpisce
 ## tutti quelli sulla linea (Kappa).
-enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
+## Attacchi nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
+## BURST: base_attack_hits colpi dritti, uno dopo l'altro, verso il nemico più
+## vicino (colibrì, Raffica).
+## CLAWS: base_attack_hits colpi ravvicinati, uno dopo l'altro, sul nemico più
+## vicino: ognuno è un piccolo cerchio attorno a lui (tasso, graffi rapidi).
+## TRAIL: nessun colpo; mentre si muove lascia a terra una scia che resta
+## base_trail_seconds e punge chi ci passa sopra (lumaca, scia di rovi).
+enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BURST, CLAWS, TRAIL }
 
 @export var display_name: String = ""
 ## Il ruolo in squadra, in parole: si legge nella schermata di scelta.
@@ -63,26 +70,43 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET }
 
 @export_group("Attacco base")
 @export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
+## Danno di un colpo. BURST e CLAWS: di ognuno dei colpi. TRAIL: di ogni
+## puntura della scia. È anche il danno base che conta per l'All-Out.
 @export var base_damage: float = 0.0
-## Secondi tra un attacco base e il successivo.
+## Secondi tra un attacco base e il successivo. TRAIL: ogni quanto pungono i
+## pezzi di scia.
 @export var base_attack_interval: float = 0.0
 ## Portata in unità. GROUND_SLAM: raggio del colpo. CONE: lunghezza del cono.
 ## HOMING: strada massima del colpo. BOUNCING: quanto lontano cerca il nemico
-## successivo a ogni rimbalzo. ROOT: fin dove cerca il nemico più vicino.
-## JET: lunghezza del getto. PROJECTILE non la usa.
+## successivo a ogni rimbalzo. ROOT e CLAWS: fin dove cerca il nemico più
+## vicino. JET: lunghezza del getto. PROJECTILE, BURST e TRAIL non la usano.
 @export var base_attack_range: float = 0.0
-## JET: larghezza del getto, in unità.
+## JET: larghezza del getto. TRAIL: larghezza della scia. In unità.
 @export var base_attack_width: float = 0.0
-## ROOT: raggio della radice, in unità.
+## ROOT: raggio della radice. CLAWS: raggio di ogni graffio. In unità.
 @export var base_attack_radius: float = 0.0
-## ROOT: quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
-## secondi di gioco.
+## Quanta velocità toglie ai nemici colpiti (0.3 = il 30%) e per quanti
+## secondi di gioco (ROOT, GROUND_SLAM e gli altri attacchi ad area; 0 = non
+## rallenta).
 @export var base_slow_fraction: float = 0.0
 @export var base_slow_seconds: float = 0.0
+## BURST e CLAWS: quanti colpi fa ogni attacco, e quanti secondi di gioco
+## passano fra un colpo e il successivo (la Velocità d'attacco li accorcia).
+@export var base_attack_hits: int = 1
+@export var base_hit_gap: float = 0.0
+## TRAIL: quanti secondi di gioco resta a terra ogni pezzo di scia, e ogni
+## quanta strada (unità) il mostro ne posa uno nuovo.
+@export var base_trail_seconds: float = 0.0
+@export var base_trail_step: float = 0.0
 ## BOUNCING: quante volte rimbalza dopo il primo nemico colpito.
 @export var base_attack_bounces: int = 0
 ## CONE: apertura del cono, in gradi.
 @export var base_attack_angle_degrees: float = 0.0
+## Batteria (lemure): ogni attacco base lanciato la carica di 1; dopo
+## battery_sparks attacchi è piena, regala battery_focus di Focus e si svuota
+## (0 = nessuna batteria).
+@export var battery_sparks: int = 0
+@export var battery_focus: float = 0.0
 
 @export_group("Tratto firma")
 ## Salamandra: quanto Focus in più danno i knockdown delle sue tecniche

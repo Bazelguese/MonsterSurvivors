@@ -139,6 +139,7 @@ horde = NodePath("../Horde")
 [connection signal="techniques_ready" from="Squad" to="CombatSystem" method="on_techniques_ready"]
 [connection signal="enemies_knocked_down" from="Horde" to="TimeSystem" method="on_enemies_knocked_down"]
 [connection signal="base_area_attack_fired" from="Squad" to="CombatSystem" method="on_base_area_attack_fired"]
+[connection signal="trail_dropped" from="Squad" to="CombatSystem" method="on_trail_dropped"]
 [connection signal="threat_updated" from="Horde" to="Projectiles" method="on_threat_updated"]
 [connection signal="focus_granted" from="Squad" to="TimeSystem" method="on_focus_granted"]
 [connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]

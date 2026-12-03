@@ -60,9 +60,9 @@ var _series_step: int = 0
 var _burst_count: int = 0
 var _monster_count: int = 0
 
-# Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi).
-# Ogni voce: [a, b, misura, colpo di uno scatto, secondi rimasti, secondi
-# dall'ultimo scatto, tipo, forma].
+# Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi,
+# scia della lumaca). Ogni voce: [a, b, misura, colpo di uno scatto, secondi
+# rimasti, secondi dall'ultimo scatto, tipo, forma, secondi fra due scatti].
 var _burns: Array = []
 # Lampi degli attacchi base ad area. Ogni voce: [forma, a, b, misura, colore,
 # secondi reali rimasti].
@@ -152,7 +152,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape])
+			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, technique.shape, BURN_TICK])
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -194,6 +194,16 @@ func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector
 	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
 
 
+## Da collegare al segnale trail_dropped della squadra: un pezzo di scia
+## (rovi della lumaca) resta a terra per seconds secondi di gioco e punge chi
+## ci sta sopra ogni sting_seconds, con lo stesso meccanismo del terreno ardente.
+func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, sting_seconds: float, seconds: float) -> void:
+	if sting_seconds <= 0.0:
+		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
+		sting_seconds = BURN_TICK
+	_burns.append([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds])
+
+
 ## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici
 ## hanno reagito e fa la parte delle reazioni che non riguarda i nemici.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array) -> void:
@@ -211,7 +221,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		for point: Vector2 in positions:
 			center += point
 		center /= positions.size()
-		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE])
+		_burns.append([center, center, reaction.storm_radius, AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false), reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK])
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -258,8 +268,8 @@ func _update_burns(sim_delta: float) -> void:
 		var burn: Array = _burns[k]
 		burn[4] -= sim_delta
 		burn[5] += sim_delta
-		while burn[5] >= BURN_TICK:
-			burn[5] -= BURN_TICK
+		while burn[5] >= burn[8]:
+			burn[5] -= burn[8]
 			area_damage_requested.emit(burn[7], burn[0], burn[1], burn[2], burn[3])
 		if burn[4] <= 0.0:
 			_burns.remove_at(k)
