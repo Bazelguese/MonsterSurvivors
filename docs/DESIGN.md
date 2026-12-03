@@ -48,7 +48,7 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano.
 
 ### Cosa sono gli elementi
 
