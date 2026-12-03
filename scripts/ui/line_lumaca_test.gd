@@ -144,7 +144,7 @@ func _ready() -> void:
 	horde.enemies_defeated_by.connect(_on_defeated)
 	horde.enemies_hit.connect(_on_enemies_hit)
 	combat.area_damage_requested.connect(_on_area_damage_requested)
-	combat.ground_area_started.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, seconds: float, _color: Color, vfx: TechniqueData.Vfx) -> void: _ground.append([_time, shape, a, size, seconds, vfx]))
+	combat.ground_area_started.connect(func(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, seconds: float, _color: Color, vfx: TechniqueData.Vfx, _sheet: VfxSheet) -> void: _ground.append([_time, shape, a, size, seconds, vfx]))
 	combat.leaf_flew.connect(_on_leaf)
 	combat.seed_planted.connect(func(center: Vector2, radius: float, seconds: float) -> void: _seeds.append([_time, center, radius, seconds, Engine.get_process_frames()]))
 	combat.tamer_heal_requested.connect(func(fraction: float) -> void: _heals.append([_time, fraction, Engine.get_process_frames()]))

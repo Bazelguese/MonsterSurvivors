@@ -15,6 +15,32 @@
 [ext_resource type="Resource" path="res://data/vfx/waves.tres" id="13"]
 [ext_resource type="Resource" path="res://data/vfx/beam.tres" id="14"]
 [ext_resource type="Resource" path="res://data/vfx/hit.tres" id="15"]
+[ext_resource type="Resource" path="res://data/vfx/thrust.tres" id="lib_thrust"]
+[ext_resource type="Resource" path="res://data/vfx/tail_whip.tres" id="lib_tail_whip"]
+[ext_resource type="Resource" path="res://data/vfx/leap.tres" id="lib_leap"]
+[ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="lib_pulse"]
+[ext_resource type="Resource" path="res://data/vfx/gaze.tres" id="lib_gaze"]
+[ext_resource type="Resource" path="res://data/vfx/bubble.tres" id="lib_bubble"]
+[ext_resource type="Resource" path="res://data/vfx/rain.tres" id="lib_rain"]
+[ext_resource type="Resource" path="res://data/vfx/rock_spike.tres" id="lib_rock_spike"]
+[ext_resource type="Resource" path="res://data/vfx/crack.tres" id="lib_crack"]
+[ext_resource type="Resource" path="res://data/vfx/boulder.tres" id="lib_boulder"]
+[ext_resource type="Resource" path="res://data/vfx/drill.tres" id="lib_drill"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_rain.tres" id="lib_crystal_rain"]
+[ext_resource type="Resource" path="res://data/vfx/brambles.tres" id="lib_brambles"]
+[ext_resource type="Resource" path="res://data/vfx/unfurl.tres" id="lib_unfurl"]
+[ext_resource type="Resource" path="res://data/vfx/leaf_fan.tres" id="lib_leaf_fan"]
+[ext_resource type="Resource" path="res://data/vfx/feather.tres" id="lib_feather"]
+[ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="lib_pierce"]
+[ext_resource type="Resource" path="res://data/vfx/spark_arc.tres" id="lib_spark_arc"]
+[ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="lib_thunder"]
+[ext_resource type="Resource" path="res://data/vfx/surge.tres" id="lib_surge"]
+[ext_resource type="Resource" path="res://data/vfx/bite.tres" id="lib_bite"]
+[ext_resource type="Resource" path="res://data/vfx/trap.tres" id="lib_trap"]
+[ext_resource type="Resource" path="res://data/vfx/claws.tres" id="lib_claws"]
+[ext_resource type="Resource" path="res://data/vfx/eye.tres" id="lib_eye"]
+[ext_resource type="Resource" path="res://data/vfx/pillar.tres" id="lib_pillar"]
+[ext_resource type="Script" path="res://scripts/resources/vfx_sheet.gd" id="vfx_sheet"]
 
 [resource]
 script = ExtResource("1")
@@ -35,6 +61,7 @@ sweep = ExtResource("12")
 waves = ExtResource("13")
 beam = ExtResource("14")
 hit = ExtResource("15")
+library = Array[ExtResource("vfx_sheet")]([ExtResource("lib_thrust"), ExtResource("lib_tail_whip"), ExtResource("lib_leap"), ExtResource("lib_pulse"), ExtResource("lib_gaze"), ExtResource("lib_bubble"), ExtResource("lib_rain"), ExtResource("lib_rock_spike"), ExtResource("lib_crack"), ExtResource("lib_boulder"), ExtResource("lib_drill"), ExtResource("lib_crystal_rain"), ExtResource("lib_brambles"), ExtResource("lib_unfurl"), ExtResource("lib_leaf_fan"), ExtResource("lib_feather"), ExtResource("lib_pierce"), ExtResource("lib_spark_arc"), ExtResource("lib_thunder"), ExtResource("lib_surge"), ExtResource("lib_bite"), ExtResource("lib_trap"), ExtResource("lib_claws"), ExtResource("lib_eye"), ExtResource("lib_pillar")])
 dash_tail_seconds = 0.25
 dash_width = 0.9
 tamer_ring_radius = 1.4

@@ -95,6 +95,9 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## Variante dell'animazione (vedi Vfx qui sopra). AUTO sceglie da forma ed
 ## effetto. Non cambia il gioco.
 @export var vfx: Vfx = Vfx.AUTO
+## Un effetto preciso (un file di data/vfx/) al posto di quello scelto da
+## forma ed effetto. Vuoto = decide vfx. Non cambia il gioco.
+@export var vfx_sheet: VfxSheet
 
 @export_group("Effetto")
 @export var effect: Effect = Effect.DAMAGE

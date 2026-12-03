@@ -36,8 +36,9 @@ signal spheres_changed(count: int)
 signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
 ## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
 ## scia della lumaca, terra smossa, tempesta di una reazione): serve a chi la
-## disegna. vfx è la variante d'aspetto chiesta (TechniqueData.Vfx).
-signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx)
+## disegna. vfx è la variante d'aspetto chiesta (TechniqueData.Vfx); sheet, se
+## c'è, un effetto preciso della libreria di AttackEffects.
+signal ground_area_started(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 ## Un colpo ad area che non arriva col lancio della tecnica ma dopo
 ## (atterraggio del balzo, Trivella che riemerge, cristalli e schegge,
 ## pulsazioni e scoppio delle sfere, trappola che scatta, Punizione): serve a
@@ -279,7 +280,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_add_burn([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx)
+			_add_burn([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
 			# Passo ardente: lo scatto verso il domatore lascia la scia lungo il
 			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
@@ -395,7 +396,7 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 	if sting_seconds <= 0.0:
 		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
 		sting_seconds = BURN_TICK
-	_add_burn([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds], attack.vfx)
+	_add_burn([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds], attack.vfx, attack.vfx_sheet)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: fa la parte delle
@@ -523,7 +524,7 @@ func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 func on_ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, tick_seconds: float, seconds: float) -> void:
 	if tick_seconds <= 0.0:
 		tick_seconds = BURN_TICK
-	_add_burn([a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick_seconds], attack.vfx)
+	_add_burn([a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick_seconds], attack.vfx, attack.vfx_sheet)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: quando il Focus si
@@ -657,12 +658,13 @@ func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: Tec
 	return hits
 
 
-# Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna.
-func _add_burn(burn: Array, vfx: TechniqueData.Vfx) -> void:
+# Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna
+# (sheet: un effetto preciso della libreria, se c'è).
+func _add_burn(burn: Array, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
 	_burns.append(burn)
 	var element: TypeData = burn[6]
 	var color: Color = element.color if element != null else Color.WHITE
-	ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, vfx)
+	ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, vfx, sheet)
 
 
 # Come si vede il colpo all'arrivo di un balzo o di uno scavo: la variante

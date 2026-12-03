@@ -97,6 +97,9 @@ var source: int = SOURCE_NONE
 var technique: TechniqueData
 ## Variante dell'animazione del colpo (vedi TechniqueData.Vfx): non cambia il gioco.
 var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
+## Un effetto preciso al posto di quello scelto dalla forma (deve stare nella
+## libreria di AttackEffects). Vuoto = decide vfx.
+var vfx_sheet: VfxSheet
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -137,4 +140,5 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.source = source
 	copy.technique = technique
 	copy.vfx = vfx
+	copy.vfx_sheet = vfx_sheet
 	return copy

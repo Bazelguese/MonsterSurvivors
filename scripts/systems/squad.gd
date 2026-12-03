@@ -1204,6 +1204,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	attack.bleed_damage_per_second = data.base_bleed_damage_per_second * power
 	attack.bleed_seconds = data.base_bleed_seconds
 	attack.terror_seconds = data.base_terror_seconds
+	attack.vfx_sheet = data.base_attack_vfx_sheet
 	# Fame: più danno ai corrotti. Brivido: più danno ai terrorizzati.
 	var hunger: PassiveData = _passive_with(i, PassiveData.Effect.HUNGER)
 	if hunger != null:
