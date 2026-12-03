@@ -42,6 +42,8 @@ extends Resource
 @export var blot_speed: float = 0.1
 ## Quanta parte del corpo è macchiata (più alto = meno macchie).
 @export_range(0.0, 1.0, 0.01) var blot_threshold: float = 0.55
+## Quanto è sfumato il bordo della macchia (più alto = più morbido).
+@export_range(0.0, 0.5, 0.01) var blot_softness: float = 0.06
 ## Il bordo della macchia, più chiaro.
 @export var blot_edge_color: Color = Color.WHITE
 @export_range(0.0, 1.0, 0.05) var blot_edge: float = 0.0
@@ -51,6 +53,11 @@ extends Resource
 @export var vein_scale: float = 6.0
 @export_range(0.0, 0.5, 0.01) var vein_width: float = 0.06
 @export var vein_speed: float = 0.05
+## Da dove parte il disegno di macchia e vene per ogni nemico: più di 0 =
+## dalla sua posizione nel mondo, moltiplicata per questo numero (stabile: il
+## disegno scorre piano mentre il nemico cammina e non salta quando altri
+## muoiono); 0 = dal numero del nemico nel MultiMesh (salta quando cambia).
+@export var pattern_anchor_scale: float = 0.0
 
 @export_group("Contorno e bordo luminoso")
 ## Il contorno scuro: spessore (quota del lato dello sprite) e forza.

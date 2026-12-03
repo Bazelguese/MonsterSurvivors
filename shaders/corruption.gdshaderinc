@@ -44,6 +44,8 @@ uniform vec3 blot_color : source_color = vec3(0.0);
 uniform float blot_scale = 3.0;
 uniform float blot_speed = 0.1;
 uniform float blot_threshold = 0.55;
+// Quanto è sfumato il bordo della macchia (più alto = più morbido).
+uniform float blot_softness = 0.06;
 uniform vec3 blot_edge_color : source_color = vec3(1.0);
 uniform float blot_edge = 0.0;
 uniform float vein_amount = 0.0;
@@ -51,6 +53,11 @@ uniform vec3 vein_color : source_color = vec3(1.0);
 uniform float vein_scale = 6.0;
 uniform float vein_width = 0.06;
 uniform float vein_speed = 0.05;
+// Da dove parte il disegno di macchia e vene per ogni nemico. Più di 0: dalla
+// sua posizione nel mondo (per questo numero), che è stabile e cambia piano
+// mentre cammina, così il disegno scorre senza salti anche quando altri nemici
+// muoiono. 0: dal numero del nemico nel MultiMesh (salta quando cambia).
+uniform float pattern_anchor_scale = 0.0;
 
 uniform float outline_width = 0.0;
 uniform float outline_strength = 0.0;
@@ -98,8 +105,8 @@ float corruption_fbm(vec2 p) {
 // Il colore corrotto di un punto dello sprite. uv è già specchiato come lo
 // sprite; mirror vale -1 se lo sprite è specchiato (la luce resta in alto a
 // sinistra sullo schermo); element è il primo elemento del nemico (0 = nessuno);
-// seed è un numero diverso per ogni nemico.
-vec3 corrupted_color(vec2 uv, float layer, vec4 texel, int element, float mirror, float seed) {
+// seed è un numero diverso per ogni nemico; anchor è dove sta nel mondo (x, z).
+vec3 corrupted_color(vec2 uv, float layer, vec4 texel, int element, float mirror, float seed, vec2 anchor) {
 	// 1. Luce del corpo, con le fattezze coperte.
 	float sharp = dot(texel.rgb, CORRUPTION_LUMA);
 	vec4 soft = textureLod(sprites, vec3(uv, layer), feature_blur);
@@ -113,18 +120,24 @@ vec3 corrupted_color(vec2 uv, float layer, vec4 texel, int element, float mirror
 	color = mix(color, horde_tones[2], smoothstep(tone_high - tone_softness, tone_high + tone_softness, lum));
 	color *= body_brightness;
 	// Il battito dell'accento (e delle vene).
-	float beat = 0.5 + 0.5 * sin(TAU * anim_time * accent_pulse_speed + seed * 2.39);
+	// Il punto di partenza del disegno di questo nemico, e il disegno guarda lo
+	// schermo (non si capovolge quando il nemico si gira).
+	bool anchored = pattern_anchor_scale > 0.0;
+	vec2 offset = anchored ? anchor * pattern_anchor_scale : vec2(seed * 3.17);
+	float phase = anchored ? dot(anchor, vec2(0.37, 0.61)) : seed * 2.39;
+	vec2 pattern_uv = vec2(mirror > 0.0 ? uv.x : 1.0 - uv.x, uv.y);
+	float beat = 0.5 + 0.5 * sin(TAU * anim_time * accent_pulse_speed + phase);
 	// 3. Macchia che si muove e vene.
 	if (blot_amount > 0.0) {
 		vec2 drift = vec2(anim_time * blot_speed, -anim_time * blot_speed * 0.7);
-		float n = corruption_fbm(uv * blot_scale + drift + seed * 3.17);
-		float blot = smoothstep(blot_threshold, blot_threshold + 0.06, n);
+		float n = corruption_fbm(pattern_uv * blot_scale + drift + offset);
+		float blot = smoothstep(blot_threshold - blot_softness * 0.5, blot_threshold + blot_softness, n);
 		float rim_of_blot = 1.0 - smoothstep(0.0, 0.035, abs(n - blot_threshold));
 		color = mix(color, blot_color, blot * blot_amount);
 		color = mix(color, blot_edge_color, rim_of_blot * blot_edge);
 	}
 	if (vein_amount > 0.0) {
-		float v = corruption_noise(uv * vein_scale + seed * 5.1 + vec2(0.0, anim_time * vein_speed));
+		float v = corruption_noise(pattern_uv * vein_scale + offset * 1.6 + 11.0 + vec2(0.0, anim_time * vein_speed));
 		float vein = 1.0 - smoothstep(vein_width * 0.5, vein_width, abs(v - 0.5));
 		color = mix(color, vein_color * (0.6 + 0.6 * beat), vein * vein_amount);
 	}

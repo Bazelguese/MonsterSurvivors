@@ -53,7 +53,7 @@ extends Node3D
 @export var zoom_sprite_size: float = 1.6
 @export var zoom_column_step: float = 1.9
 @export var zoom_row_step: float = 2.75
-## (altezza inquadrata con 4 righe: cresce con il numero delle righe).
+## (altezza inquadrata con 4 righe o meno: con più righe cresce).
 @export var zoom_view_height: float = 9.0
 
 const STAGES: int = 2
@@ -309,7 +309,7 @@ func _build_zoom() -> void:
 		for k: int in corruption.styles.size():
 			_zoom_rows.append(k)
 	var rows: int = _zoom_rows.size() + 1
-	camera.size = zoom_view_height * rows / 4.0
+	camera.size = zoom_view_height * maxf(rows / 4.0, 1.0)
 	camera.current = true
 	add_child(camera)
 	# Il centro dell'inquadratura: a metà delle righe, alto mezza creatura.

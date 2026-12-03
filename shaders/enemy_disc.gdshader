@@ -78,6 +78,8 @@ varying vec4 ring_color;
 varying vec3 lit;
 // Un numero diverso per ogni nemico, perché tremolio e gocce non vadano all'unisono.
 varying flat float instance_seed;
+// Dove sta il nemico nel mondo (x, z): punto di partenza stabile per la corruzione.
+varying vec2 corruption_anchor;
 
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
@@ -87,6 +89,7 @@ void vertex() {
 	}
 	// La luce degli effetti vicini (scoppi, fulmini) accende lo sprite per un attimo.
 	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	corruption_anchor = base.xz;
 	lit = vec3(0.0);
 	for (int k = 0; k < LIGHTS; k++) {
 		float near = clamp(1.0 - distance(base.xz, light_spots[k].xy) / max(light_spots[k].z, 0.001), 0.0, 1.0);
@@ -177,7 +180,7 @@ void fragment() {
 		vec3 body = texel.rgb;
 		if (corruption_on) {
 			int element = int(ring_color.g * 256.0 + 0.5) & 15;
-			body = corrupted_color(vec2(u, UV.y), layer, texel, element, ring_color.r > 0.5 ? -1.0 : 1.0, instance_seed);
+			body = corrupted_color(vec2(u, UV.y), layer, texel, element, ring_color.r > 0.5 ? -1.0 : 1.0, instance_seed, corruption_anchor);
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		vec3 color = light > 1.0 ? mix(body, vec3(1.0), light - 1.0) : body * light;
