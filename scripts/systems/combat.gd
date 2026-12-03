@@ -147,6 +147,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	attack.slowed_multiplier = _slowed_multiplier
 	if slot < _owners.size():
 		attack.knockdown_focus_multiplier = _owners[slot].knockdown_focus_multiplier
+	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
+	# portano a ogni scatto, perché le loro copie li ereditano).
+	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
+	attack.burn_seconds = technique.burn_seconds
+	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
+	attack.bleed_seconds = technique.bleed_seconds
+	attack.terror_seconds = technique.terror_seconds
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			area_damage_requested.emit(technique.shape, a, b, size, attack)

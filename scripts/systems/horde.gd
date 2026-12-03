@@ -34,6 +34,11 @@ signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, c
 ## Dei nemici hanno reagito: quale reazione, dov'erano, e i tratti della
 ## scossa a catena (a coppie di punti: inizio e fine di ogni salto).
 signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array)
+## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
+## massima di quei nemici, e se la bruciatura è finita perché il nemico è
+## morto mentre bruciava (1) o perché il tempo è scaduto (0). Servirà alla
+## passiva Punizione del furetto.
+signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
@@ -59,13 +64,17 @@ const STATUS_SLOW: int = 1
 const STATUS_STUN: int = 2
 ## Più danno subito, per un po' (reazione Ruggine).
 const STATUS_VULNERABLE: int = 4
-## Danno che continua nel tempo (reazione Arroventato).
+## Bruciatura: danno che continua nel tempo (fuoco del furetto, reazione Arroventato).
 const STATUS_BURN: int = 8
-## Il dato che dice allo shader stati e segno: stati nei primi quattro bit,
+## Sanguinamento: danno che continua nel tempo (tartaruga, tasso).
+const STATUS_BLEED: int = 16
+## Terrorizzato: scappa dal domatore (e dal punto da cui fuggire) e non attacca.
+const STATUS_TERROR: int = 32
+## Il dato che dice allo shader stati e segno: stati nei primi sei bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
 ## diviso per questo numero.
-const LOOK_CODE_SCALE: float = 256.0
-const LOOK_MARK_STEP: int = 16
+const LOOK_CODE_SCALE: float = 1024.0
+const LOOK_MARK_STEP: int = 64
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
 ## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
@@ -103,6 +112,9 @@ const MOVE_BLEND_MAX: float = 0.99
 @export var combat_config: CombatConfig
 ## Come si muovono gli sprite (respiro, molleggio, lampo). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
+## Corruzione e terrore. Senza, la Corruzione non cambia il danno e i
+## terrorizzati scappano alla loro velocità.
+@export var states_config: EnemyStatesConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
 @export var spawn_initial: bool = true
@@ -141,6 +153,9 @@ var _vuln_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco in
 var _vuln_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto in più (0.25 = +25%)
 var _burn_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di danno nel tempo
 var _burn_dps: PackedFloat32Array = PackedFloat32Array()
+var _bleed_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di sanguinamento
+var _bleed_dps: PackedFloat32Array = PackedFloat32Array()
+var _terror_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora terrorizzato
 var _cell: PackedInt32Array = PackedInt32Array()
 var _push: PackedVector2Array = PackedVector2Array()
 var _dist_sq: PackedFloat32Array = PackedFloat32Array()
@@ -228,6 +243,19 @@ var _vortex_active: bool = false
 var _vortex_center: Vector2 = Vector2.ZERO
 var _vortex_radius: float = 0.0
 var _vortex_speed: float = 0.0
+# Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
+# tartaruga allo stadio 3).
+var _flee_active: bool = false
+var _flee_center: Vector2 = Vector2.ZERO
+# Corruzione: il numero del suo segno (0 = nessuno) e i due moltiplicatori.
+var _corruption_mark: int = 0
+var _corrupted_taken: float = 1.0
+var _corrupted_dealt: float = 1.0
+var _terror_speed: float = 1.0
+# Le bruciature finite in questo frame, da comunicare tutte insieme.
+var _burn_end_positions: PackedVector2Array = PackedVector2Array()
+var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
+var _burn_end_died: PackedByteArray = PackedByteArray()
 # Per trovare il gruppo più fitto: lo schermo è diviso in riquadri, e per
 # ognuno si contano i nemici e si sommano le loro posizioni.
 var _density_cols: int = 0
@@ -270,6 +298,9 @@ func _ready() -> void:
 	_vuln_bonus.resize(config.capacity)
 	_burn_left.resize(config.capacity)
 	_burn_dps.resize(config.capacity)
+	_bleed_left.resize(config.capacity)
+	_bleed_dps.resize(config.capacity)
+	_terror_left.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
 	_dist_sq.resize(config.capacity)
@@ -282,6 +313,11 @@ func _ready() -> void:
 		_type_index[elements[k]] = k + 1
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
+	if states_config != null:
+		_corruption_mark = _type_index.get(states_config.corruption_element, 0)
+		_corrupted_taken = 1.0 + states_config.corrupted_damage_taken_bonus
+		_corrupted_dealt = 1.0 + states_config.corrupted_damage_dealt_bonus
+		_terror_speed = states_config.terror_speed_multiplier
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
@@ -345,6 +381,7 @@ func _ready() -> void:
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
+	material.set_shader_parameter(&"corruption_mark", _corruption_mark)
 	_material = material
 	if anim_config != null:
 		_flash_seconds = anim_config.hit_flash_seconds
@@ -430,6 +467,9 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_move_blend[i] = 0.0
 		_slow_left[i] = 0.0
 		_stun_left[i] = 0.0
+		_burn_left[i] = 0.0
+		_bleed_left[i] = 0.0
+		_terror_left[i] = 0.0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
 		_speed[i] = data.move_speed * speed_multiplier
@@ -545,8 +585,7 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		damage *= type_chart.resistance_multiplier
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
-	if _status[i] & STATUS_VULNERABLE != 0:
-		damage *= 1.0 + _vuln_bonus[i]
+	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
 	_flash_left[i] = _flash_seconds
 	if _hit_positions.size() < config.hit_reports_per_frame:
@@ -556,14 +595,39 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		_hit_weak.append(1 if weak else 0)
 	var knocked: bool = weak and can_knock_down and not already_down
 	if _hp[i] <= 0.0:
-		_dead_pending += 1
-		_defeated_total += 1
+		_count_kill(i)
 		return knocked and combat_config.knockdown_counts_on_kill
 	if knocked:
 		_state[i] = STATE_DOWNED
 		_down_left[i] = _knockdown_seconds
 		_write_look(i)
 	return knocked
+
+
+# Quanto più danno prende il nemico i per i suoi stati: Ruggine e segno della
+# Corruzione. Vale per i colpi e per il danno nel tempo.
+func _taken_multiplier(i: int) -> float:
+	var multiplier: float = 1.0
+	if _status[i] & STATUS_VULNERABLE != 0:
+		multiplier *= 1.0 + _vuln_bonus[i]
+	if _corruption_mark != 0 and _mark[i] == _corruption_mark:
+		multiplier *= _corrupted_taken
+	return multiplier
+
+
+# Un nemico è appena arrivato a 0 HP: si conta, e se stava bruciando la sua
+# bruciatura finisce qui.
+func _count_kill(i: int) -> void:
+	_dead_pending += 1
+	_defeated_total += 1
+	if _status[i] & STATUS_BURN != 0:
+		_report_burn_end(i, true)
+
+
+func _report_burn_end(i: int, died: bool) -> void:
+	_burn_end_positions.append(_pos[i])
+	_burn_end_max_hp.append(_kind_max_hp[_type[i]])
+	_burn_end_died.append(1 if died else 0)
 
 
 # Lascia su un nemico il segno di un elemento (il suo numero nella tabella):
@@ -594,6 +658,30 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 	if stun_seconds > 0.0:
 		_stun_left[i] = maxf(_stun_left[i], stun_seconds) if status & STATUS_STUN != 0 else stun_seconds
 		updated |= STATUS_STUN
+	if updated != status:
+		_status[i] = updated
+		_write_look(i)
+
+
+# Mette o rinnova gli stati che restano addosso: bruciatura, sanguinamento
+# (danno al secondo e secondi; INF = per sempre) e terrore (secondi). Chi ha
+# già lo stato tiene il danno più forte e la durata più lunga.
+func _apply_lasting(i: int, burn_dps: float, burn_seconds: float, bleed_dps: float, bleed_seconds: float, terror_seconds: float) -> void:
+	var status: int = _status[i]
+	var updated: int = status
+	if burn_seconds > 0.0 and burn_dps > 0.0:
+		var burning: bool = status & STATUS_BURN != 0
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) if burning else burn_dps
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds) if burning else burn_seconds
+		updated |= STATUS_BURN
+	if bleed_seconds > 0.0 and bleed_dps > 0.0:
+		var bleeding: bool = status & STATUS_BLEED != 0
+		_bleed_dps[i] = maxf(_bleed_dps[i], bleed_dps) if bleeding else bleed_dps
+		_bleed_left[i] = maxf(_bleed_left[i], bleed_seconds) if bleeding else bleed_seconds
+		updated |= STATUS_BLEED
+	if terror_seconds > 0.0:
+		_terror_left[i] = maxf(_terror_left[i], terror_seconds) if status & STATUS_TERROR != 0 else terror_seconds
+		updated |= STATUS_TERROR
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
@@ -633,6 +721,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		return
 	var mark: int = _type_index.get(attack.attack_type, 0)
 	var gives_status: bool = attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0
+	var gives_lasting: bool = attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0
 	var can_react: bool = attack.can_react and mark != 0
 	# Chi ha reagito, reazione per reazione: si risolve tutto alla fine.
 	var reacting: Dictionary = {}
@@ -664,6 +753,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			knocked_down += 1
 		if gives_status and _hp[i] > 0.0:
 			_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if gives_lasting and _hp[i] > 0.0:
+			_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
 		# Reazione: la tecnica trova il segno di un altro elemento che reagisce
 		# col suo. Il segno si consuma, e vale anche se il colpo ha ucciso.
 		var reaction: int = _reaction_of[_mark[i] * ELEMENT_SLOTS + mark] if can_react and _mark[i] != 0 else -1
@@ -752,13 +843,12 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 		_vuln_bonus[i] = maxf(_vuln_bonus[i], reaction.vulnerable_bonus) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_bonus
 		_vuln_left[i] = maxf(_vuln_left[i], reaction.vulnerable_seconds) if status & STATUS_VULNERABLE != 0 else reaction.vulnerable_seconds
 		updated |= STATUS_VULNERABLE
-	if reaction.burn_seconds > 0.0:
-		_burn_dps[i] = maxf(_burn_dps[i], reaction.burn_damage_per_second) if status & STATUS_BURN != 0 else reaction.burn_damage_per_second
-		_burn_left[i] = maxf(_burn_left[i], reaction.burn_seconds) if status & STATUS_BURN != 0 else reaction.burn_seconds
-		updated |= STATUS_BURN
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
+	# Arroventato: il suo danno nel tempo è una bruciatura.
+	if reaction.burn_seconds > 0.0:
+		_apply_lasting(i, reaction.burn_damage_per_second, reaction.burn_seconds, 0.0, 0.0, 0.0)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -802,8 +892,7 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 		if attack.execute_downed_below > 0.0 and _state[i] == STATE_DOWNED \
 				and _hp[i] < _kind_max_hp[_type[i]] * attack.execute_downed_below:
 			_hp[i] = 0.0
-			_dead_pending += 1
-			_defeated_total += 1
+			_count_kill(i)
 			continue
 		var bit: int = attack_bit
 		if pool_bits != 0:
@@ -833,6 +922,14 @@ func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed:
 	_vortex_center = center
 	_vortex_radius = radius
 	_vortex_speed = pull_speed
+
+
+## Da collegare a chi muove un punto da cui i terrorizzati scappano, oltre che
+## dal domatore (esca-luce della tartaruga allo stadio 3). Oggi lo usa solo la
+## scena di prova.
+func on_flee_point_changed(active: bool, center: Vector2) -> void:
+	_flee_active = active
+	_flee_center = center
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -895,6 +992,11 @@ func _update_enemies(sim_delta: float) -> void:
 	var vortex: Vector2 = _vortex_center
 	var vortex_reach_sq: float = _vortex_radius * _vortex_radius
 	var vortex_step: float = _vortex_speed * sim_delta
+	var flee_active: bool = _flee_active
+	var flee: Vector2 = _flee_center
+	var terror_speed: float = _terror_speed
+	var corruption_mark: int = _corruption_mark
+	var corrupted_dealt: float = _corrupted_dealt
 	for i: int in _count:
 		var p: Vector2 = _pos[i]
 		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
@@ -942,15 +1044,29 @@ func _update_enemies(sim_delta: float) -> void:
 				_vuln_left[i] -= sim_delta
 				if _vuln_left[i] <= 0.0:
 					kept &= ~STATUS_VULNERABLE
-			if status & STATUS_BURN != 0:
-				_burn_left[i] -= sim_delta
+			if status & (STATUS_BURN | STATUS_BLEED) != 0:
+				# Danno nel tempo: continua ovunque sia il nemico.
+				var dot: float = 0.0
+				if status & STATUS_BURN != 0:
+					_burn_left[i] -= sim_delta
+					dot += _burn_dps[i]
+				if status & STATUS_BLEED != 0:
+					_bleed_left[i] -= sim_delta
+					dot += _bleed_dps[i]
+					if _bleed_left[i] <= 0.0:
+						kept &= ~STATUS_BLEED
 				if _hp[i] > 0.0:
-					_hp[i] -= _burn_dps[i] * sim_delta
+					_hp[i] -= dot * _taken_multiplier(i) * sim_delta
 					if _hp[i] <= 0.0:
-						_dead_pending += 1
-						_defeated_total += 1
-				if _burn_left[i] <= 0.0:
+						_count_kill(i)
+				if status & STATUS_BURN != 0 and _burn_left[i] <= 0.0:
 					kept &= ~STATUS_BURN
+					if _hp[i] > 0.0:
+						_report_burn_end(i, false)
+			if status & STATUS_TERROR != 0:
+				_terror_left[i] -= sim_delta
+				if _terror_left[i] <= 0.0:
+					kept &= ~STATUS_TERROR
 			if kept != status:
 				status = kept
 				_status[i] = kept
@@ -969,8 +1085,23 @@ func _update_enemies(sim_delta: float) -> void:
 				_pos[i] = p
 		elif downed:
 			pass
-		elif gap > 0.0 and not being_pushed and status & STATUS_STUN == 0:
-			# Chi è stordito non avanza; chi è rallentato avanza più piano.
+		elif being_pushed or status & STATUS_STUN != 0:
+			pass  # chi è respinto o stordito non si muove da solo
+		elif status & STATUS_TERROR != 0:
+			# Terrorizzato: scappa dal domatore e, se c'è, dal punto da cui fuggire.
+			var away: Vector2 = p - target
+			away = away / away.length() if away.length_squared() > 0.000001 else Vector2.from_angle(float(i))
+			if flee_active:
+				var from_flee: Vector2 = p - flee
+				if from_flee.length_squared() > 0.000001:
+					var both: Vector2 = away + from_flee.normalized()
+					# Proprio in mezzo ai due: scappa di lato.
+					away = both.normalized() if both.length_squared() > 0.0001 else away.orthogonal()
+			v = away * (speed * terror_speed)
+			p += v * sim_delta
+			_pos[i] = p
+		elif gap > 0.0:
+			# Chi è rallentato avanza più piano.
 			v = to_target * (speed / dist)
 			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
@@ -1073,11 +1204,12 @@ func _update_enemies(sim_delta: float) -> void:
 				p = target + Vector2.from_angle(float(i)) * contact
 			dist_sq = contact * contact
 		var reach: float = contact + CONTACT_TOLERANCE
-		if dist_sq <= reach * reach and not downed and _status[i] & STATUS_STUN == 0:
+		if dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
 			# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
+			# Chi è terrorizzato non attacca; chi è corrotto colpisce più forte.
 			var wait: float = _attack_timer[i] - sim_delta
 			if wait <= 0.0:
-				damage += _attack_damage[i]
+				damage += _attack_damage[i] * (corrupted_dealt if corruption_mark != 0 and _mark[i] == corruption_mark else 1.0)
 				wait = _attack_interval[i]
 				_pop_left[i] = _pop_seconds
 			_attack_timer[i] = wait
@@ -1207,6 +1339,11 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	if not _burn_end_positions.is_empty():
+		burns_ended.emit(_burn_end_positions, _burn_end_max_hp, _burn_end_died)
+		_burn_end_positions.clear()
+		_burn_end_max_hp.clear()
+		_burn_end_died.clear()
 	if not _hit_positions.is_empty():
 		enemies_hit.emit(_hit_positions, _hit_amounts, _hit_colors, _hit_weak)
 		_hit_positions.clear()
@@ -1262,6 +1399,9 @@ func _remove_dead() -> void:
 		_vuln_bonus[i] = _vuln_bonus[last]
 		_burn_left[i] = _burn_left[last]
 		_burn_dps[i] = _burn_dps[last]
+		_bleed_left[i] = _bleed_left[last]
+		_bleed_dps[i] = _bleed_dps[last]
+		_terror_left[i] = _terror_left[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
 		_attack_damage[i] = _attack_damage[last]

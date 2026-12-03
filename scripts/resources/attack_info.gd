@@ -35,6 +35,16 @@ var weakness_pool: Array[TypeData] = []
 ## All-Out del Cacciatore: i nemici a terra con meno di questa quota di HP
 ## vengono eliminati subito (0 = no).
 var execute_downed_below: float = 0.0
+## Stati che restano addosso al nemico colpito, anche fuori dall'area.
+## Bruciatura e sanguinamento: danno al secondo e per quanti secondi di gioco
+## (0 = niente; INF = per sempre, finché il nemico muore).
+var burn_damage_per_second: float = 0.0
+var burn_seconds: float = 0.0
+var bleed_damage_per_second: float = 0.0
+var bleed_seconds: float = 0.0
+## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
+## non attacca (0 = no).
+var terror_seconds: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -53,4 +63,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
 	copy.slowed_multiplier = slowed_multiplier
+	copy.burn_damage_per_second = burn_damage_per_second
+	copy.burn_seconds = burn_seconds
+	copy.bleed_damage_per_second = bleed_damage_per_second
+	copy.bleed_seconds = bleed_seconds
+	copy.terror_seconds = terror_seconds
 	return copy

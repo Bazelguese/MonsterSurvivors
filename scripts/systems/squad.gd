@@ -817,12 +817,18 @@ func _charge_battery(i: int, data: MonsterData) -> void:
 	battery_changed.emit(i, _battery[i], data.battery_sparks)
 
 
-# Il colpo di un attacco base ad area: non manda mai a terra, e rallenta se
-# i dati del mostro lo dicono.
+# Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
+# brucia, fa sanguinare o terrorizza se i dati del mostro lo dicono.
 func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(_base_damage(i), data.primary_type, false)
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
+	var power: float = _stat_multiplier(i, MonsterData.Stat.POWER)
+	attack.burn_damage_per_second = data.base_burn_damage_per_second * power
+	attack.burn_seconds = data.base_burn_seconds
+	attack.bleed_damage_per_second = data.base_bleed_damage_per_second * power
+	attack.bleed_seconds = data.base_bleed_seconds
+	attack.terror_seconds = data.base_terror_seconds
 	return attack
 
 
@@ -929,6 +935,8 @@ func _refresh_technique(slot: int) -> void:
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power
 	live.damage_per_second = base.damage_per_second * power
+	live.burn_damage_per_second = base.burn_damage_per_second * power
+	live.bleed_damage_per_second = base.bleed_damage_per_second * power
 	live.cooldown = base.cooldown / _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.radius = base.radius * area

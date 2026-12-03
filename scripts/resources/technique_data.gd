@@ -60,3 +60,15 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 @export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
+
+@export_group("Stati sul nemico")
+## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
+## che resta addosso ai nemici colpiti, e per quanti secondi di gioco
+## (0 = niente). Il danno al secondo segue la Potenza del mostro.
+@export var burn_damage_per_second: float = 0.0
+@export var burn_seconds: float = 0.0
+@export var bleed_damage_per_second: float = 0.0
+@export var bleed_seconds: float = 0.0
+## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
+## dal domatore e non attaccano (0 = no).
+@export var terror_seconds: float = 0.0
