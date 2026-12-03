@@ -22,7 +22,7 @@ signal tamer_heal_requested(fraction: float)
 const BURN_TICK: float = 0.25
 ## Raggio dell'anello disegnato attorno al domatore mentre ha lo scudo.
 const SHIELD_RING_RADIUS: float = 1.1
-## Secondi reali per cui si vede a terra l'area di un attacco base.
+## Secondi reali di un lampo a terra (gli attacchi base li disegna AttackEffects).
 const FLASH_SECONDS: float = 0.2
 ## Reazioni: per quanto si vede il lampo, quanti lampi al massimo per volta,
 ## quanto è grande quello delle reazioni senza area e quanto è larga la
@@ -191,7 +191,6 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 ## base che colpisce subito un'area. Il colpo lo prepara la squadra.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	area_damage_requested.emit(shape, a, b, size, attack)
-	_flashes.append([shape, a, b, size, attack.attack_type.color, FLASH_SECONDS])
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: mostra dove i nemici

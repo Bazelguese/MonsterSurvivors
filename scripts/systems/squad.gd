@@ -561,6 +561,7 @@ func _base_attack(data: MonsterData) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(data.base_damage, data.primary_type, false)
 	attack.slow_fraction = data.base_slow_fraction
 	attack.slow_seconds = data.base_slow_seconds
+	attack.vfx = data.base_attack_vfx
 	return attack
 
 

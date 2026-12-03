@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/enemies/earth.tres" id="22"]
 [ext_resource type="Resource" path="res://data/enemies/water.tres" id="23"]
 
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [node name="TestBaseAttacks" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -56,6 +57,8 @@ horde = NodePath("../Horde")
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -137,3 +140,5 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="Hud" method="on_reactions_triggered"]
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]

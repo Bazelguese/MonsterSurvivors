@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="AttackEffectsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/attack_effects_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+pool_size = 48
+fill_alpha = 0.35
+edge_whiten = 0.55
+shockwave_seconds = 0.35
+shockwave_band = 0.3
+sweep_seconds = 0.3
+sweep_band = 0.3
+beam_seconds = 0.35
+beam_head_fraction = 0.3
+beam_core = 0.4
+spikes_seconds = 0.7
+spike_count = 6
+spike_height = 1.3
+spike_width = 0.4
+spike_rise_fraction = 0.15
+spike_fall_fraction = 0.3

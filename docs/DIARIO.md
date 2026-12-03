@@ -805,3 +805,14 @@ Decisioni di Davide per la fase 2:
 - Unito `main` nel ramo delle schede: c'erano il secondo giro di 8 linee a due elementi e la scritta "il roster sono le 16 linee", con la nota "da chiarire con Davide". Conflitto solo nelle domande aperte di `LINEE_EVOLUTIVE.md`, tenute tutte e due le versioni.
 - Deciso da Davide: **per ora il roster sono le 8 linee a un elemento**; le 8 a due elementi arriveranno più avanti. Sistemati `DESIGN.md` (roster, domande aperte), `LINEE_EVOLUTIVE.md` e `AMBIENTAZIONE.md`, comprese le righe che dicevano le evoluzioni "fuori dal prototipo" (sono nel design dal 2026-12-02).
 - Deciso da Davide: i mostri nuovi entrano nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi. Unita in `main` la pull request delle schede, su sua richiesta.
+
+## 2026-12-03 — Attacchi base animati dal codice
+
+- Chiesto da Davide: animare anche attacchi base e tecniche. Deciso con lui: animazioni fatte dal codice (niente disegni nuovi), organizzate per forma del colpo con varianti scelte nei dati, così valgono anche per i mostri delle 8 linee; prima gli attacchi base, poi le tecniche.
+- Fatto: sistema nuovo `AttackEffects` (`scripts/systems/attack_effects.gd`, scena `scenes/attack_effects.tscn`). Al posto dell'area piatta che lampeggiava: per i cerchi un'onda che corre dal centro al bordo (colpo a terra del Golem), per i coni un fronte che avanza dalla punta (Salamandra), per le linee un getto con l'anima chiara che parte, si stringe e sfuma (Kappa), e la variante "spuntoni" che escono da terra e rientrano (radice della Driade). Colore dell'elemento del colpo. Tutto in secondi di gioco.
+- Varianti nei dati: `AttackInfo.Vfx` (AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES). Ogni mostro ha `base_attack_vfx`: AUTO sceglie dalla forma; la Driade ha SPIKES. Numeri in `data/config/attack_effects.tres`, segnaposto.
+- Proiettili (colpo che vola, che insegue, che rimbalza): ora hanno una scia di 4 dischi via via più piccoli, nello stesso pool (`trail_count`, `trail_spacing`, `trail_shrink` in `data/config/projectile.tres`).
+- Scelte tecniche: gli effetti sono un pool di 48 righe di dati disegnate in un solo mesh; il combattimento non disegna più il lampo degli attacchi base (continua a farlo per tecniche e reazioni, fino al prossimo passo). `AttackEffects` è collegato in `main.tscn` e nelle 24 scene di prova che usano gli attacchi base ad area.
+- Verificato da riga di comando con Godot 4.7: nessun errore di script in `main`, `test_sprites`, `test_base_attacks`, `test_driade`, `test_kappa`, `test_projectiles`, `test_gate`, `test_techniques`. Con immagini vere: i quattro effetti e le scie fatti partire a mano, poi un filmato di `test_base_attacks` e `test_sprites`.
+- Non verificato: fps sul PC di Davide.
+- Aperto: le tecniche (prossimo passo); l'attacco base non ha un'animazione di "caricamento" prima del colpo.

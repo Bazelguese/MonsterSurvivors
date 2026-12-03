@@ -31,6 +31,7 @@
 [ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="42"]
 [ext_resource type="PackedScene" path="res://scenes/level_up_screen.tscn" id="43"]
 
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [node name="TestSquadSelect" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -75,6 +76,8 @@ horde = NodePath("../Horde")
 [node name="LevelUpScreen" parent="." instance=ExtResource("43")]
 
 [node name="SquadSelect" parent="." instance=ExtResource("40")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -199,3 +202,5 @@ horde = NodePath("../Horde")
 [connection signal="charge_changed" from="AllOutSystem" to="PlaytestLog" method="on_all_out_charge_changed"]
 [connection signal="wave_changed" from="RunSystem" to="PlaytestLog" method="on_wave_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="PlaytestLog" method="on_enemy_count_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
