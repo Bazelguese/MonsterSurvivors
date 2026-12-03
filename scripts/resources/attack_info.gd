@@ -3,6 +3,17 @@ extends RefCounted
 ## Tutto quello che serve a sapere di un colpo per applicarlo ai nemici.
 ## Lo prepara il combattimento e lo riceve l'orda insieme all'area colpita.
 
+## Come si vede un colpo ad area (lo disegna il sistema AttackEffects).
+## AUTO: dipende dalla forma (cerchio = onda, cono = ventata, linea = getto).
+## SHOCKWAVE: onda che si allarga dal centro. SWEEP: fronte che avanza nel cono.
+## BEAM: getto che corre lungo la linea. SPIKES: spuntoni che escono da terra.
+## BURST: scoppio, cioè onda, lampo e raggi dal centro.
+## WAVES: più fronti uno dietro l'altro.
+## Le linee hanno una sola animazione (BEAM); i coni SWEEP o WAVES; i cerchi
+## SHOCKWAVE, BURST, SPIKES o WAVES. Una variante che non c'entra con la forma
+## vale AUTO.
+enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES }
+
 ## Danno prima di debolezze e altri moltiplicatori.
 var damage: float = 0.0
 ## Tipo del colpo: decide chi è debole.
@@ -35,6 +46,8 @@ var weakness_pool: Array[TypeData] = []
 ## All-Out del Cacciatore: i nemici a terra con meno di questa quota di HP
 ## vengono eliminati subito (0 = no).
 var execute_downed_below: float = 0.0
+## Variante dell'animazione del colpo: non cambia il gioco.
+var vfx: Vfx = Vfx.AUTO
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -53,4 +66,5 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
 	copy.slowed_multiplier = slowed_multiplier
+	copy.vfx = vfx
 	return copy

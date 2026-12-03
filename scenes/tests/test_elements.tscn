@@ -28,6 +28,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/all_out_system.tscn" id="41"]
 
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [node name="TestElements" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -64,6 +65,8 @@ horde = NodePath("../Horde")
 [node name="PlaytestLog" parent="." instance=ExtResource("17")]
 
 [node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -111,7 +114,6 @@ horde = NodePath("../Horde")
 [connection signal="technique_queue_changed" from="Squad" to="TechniqueWheel" method="on_technique_queue_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="AimPreview" method="on_technique_queue_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="Hud" method="on_technique_queue_changed"]
-[connection signal="technique_launched" from="Squad" to="AimPreview" method="on_technique_launched"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="CombatSystem" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="CombatSystem" method="on_tamer_position_changed"]
 [connection signal="technique_launched" from="Squad" to="CombatSystem" method="on_technique_launched"]
@@ -159,3 +161,9 @@ horde = NodePath("../Horde")
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
 [connection signal="enemies_knocked_down" from="Horde" to="AllOutSystem" method="on_enemies_knocked_down"]
 [connection signal="class_status_changed" from="AllOutSystem" to="Hud" method="on_class_status_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
