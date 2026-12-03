@@ -54,6 +54,8 @@ const TAMER_CLEARANCE: float = 1.5
 ## lumaca per il Campo di rovi, per quanti secondi si guarda.
 const FRAGILE_COUNT: int = 40
 const FIELD_MIN_INSIDE: int = 2
+## Tentativi della prova di Radici profonde se la folla non è adatta.
+const DEEP_ROOTS_ATTEMPTS: int = 3
 const KILL_WINDOW: float = 4.0
 ## Quante uccisioni almeno sui rovi (e fuori) per dire che la prova vale.
 const MIN_THORN_KILLS: int = 3
@@ -200,8 +202,12 @@ func _run() -> void:
 		return
 	squad.set_passive(LUMACA, null)
 	await _test_field(field)
-	await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], false)
-	await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], true)
+	# Quanti nemici capitano dentro e fuori dal Campo dipende da dove è la
+	# folla: se manca uno dei due gruppi la prova si ripete (DEEP_ROOTS_ATTEMPTS).
+	for with: bool in [false, true]:
+		for attempt: int in DEEP_ROOTS_ATTEMPTS:
+			if await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
+				break
 	await _test_green_run(_slot_of(LUMACA, 0), stage_2.passives[1])
 
 	_current = "stadio 3"
@@ -334,7 +340,8 @@ func _test_field(slot: int) -> void:
 # rallenta quelli dentro (da lei); poi la Srotolata li spinge. Con la passiva,
 # chi è dentro il Campo resta dov'è (inchiodato), chi è fuori (rallentato ma
 # non da lei) vola via; senza, volano via tutti.
-func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool) -> void:
+## Ritorna false (senza controlli) se dentro o fuori dal Campo non c'è nessuno e si può ripetere.
+func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_attempt: bool) -> bool:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(LUMACA, p if with else null)
@@ -356,7 +363,7 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool) -> voi
 	var launch: Array = _launches.get(field, [])
 	if _sweep_probe.is_empty() or launch.is_empty() or launch[0] < start:
 		_check(group, "Campo di rovi e Srotolata partono", false, "")
-		return
+		return true
 	await _wait(0.4)
 	var field_center: Vector2 = launch[2]
 	var field_reach: float = _techniques[field].radius + ENEMY_RADIUS
@@ -378,6 +385,10 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool) -> voi
 			outside += 1
 			outside_stayed += 1 if stayed else 0
 	var detail: String = "nel Campo %d (restano %d), fuori %d (restano %d)" % [inside, inside_stayed, outside, outside_stayed]
+	if (inside < 2 or outside < 1) and not last_attempt:
+		print("  %s: folla non adatta (%s), ripeto" % [group, detail])
+		await _wait(FREEZE_SECONDS)
+		return false
 	if with:
 		_check(group, "i nemici rallentati dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= 2 and inside_stayed == inside, detail)
 		# Un nemico spinto può atterrare proprio dove ne stava un altro più
@@ -386,6 +397,7 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool) -> voi
 		_check(group, "quelli rallentati da altri (non dai suoi rovi) volano via lo stesso", outside >= 1 and outside_stayed * 10 <= outside, detail)
 	else:
 		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli rallentati dal Campo", inside >= 2 and inside + outside >= 3 and (inside_stayed + outside_stayed) * 10 <= inside + outside, detail)
+	return true
 
 
 # --- Corsa verde ---------------------------------------------------------------

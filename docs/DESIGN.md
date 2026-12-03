@@ -396,7 +396,11 @@ I sistemi si alimentano a vicenda: le debolezze danno Focus, il Focus permette d
 
 ## Orda, élite e patto
 
-L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti lasciando un dettaglio del colore del loro elemento; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **L'orda usa tutti gli stadi** delle linee (deciso da Davide il 2026-12-02), non solo il primo. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione, **tranne un dettaglio del colore del suo elemento**, che resta (Davide, 2026-12-02); come lo fa di preciso è da progettare. Gli sprite corrotti già fatti (furetto, medusa, talpa) restano nel gioco come segnaposto finché lo shader non c'è (vedi `AMBIENTAZIONE.md`).
+L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 forme generiche da sciame. Deciso da Davide il 2026-12-02 (cambia la decisione del 2026-12-01 sugli sprite corrotti disegnati a parte): le versioni corrotte sono **gli sprite dei mostri passati in uno shader**, che li rende **viola** e corrotti; restano riconoscibili come la stessa creatura perché sono la stessa immagine. Non si generano immagini per i nemici: il lavoro sulle immagini va tutto sui mostri. **Lo shader copre le fattezze** (deciso da Davide il 2026-12-02): della creatura resta la sagoma, i dettagli (faccia, occhi, colori) sono coperti dalla corruzione.
+
+**Solo viola e occhi rossi** (deciso da Davide il 2026-12-03, cambia la decisione del 2026-12-02 che lasciava "un dettaglio del colore dell'elemento"): sui nemici restano solo il viola (un velo uniforme che si muove piano dentro, senza mai scoprire il mostro, e un bordo che prende luce) e **gli occhi, SEMPRE rossi** in tutti gli stadi, anche élite e boss, senza opzioni per spegnerli. L'elemento di un nemico si riconosce dall'icona sopra di lui e dall'ondata. Lo shader è in `shaders/corruption.gdshaderinc`, i numeri in `data/config/corruption.tres`, gli occhi di ogni sprite in `data/config/eyes.tres`.
+
+**Stadi nell'orda** (deciso da Davide il 2026-12-02, precisato il 2026-12-03): l'orda normale usa gli stadi 1 e 2 delle linee; andando avanti nella run cresce la parte di nemici di stadio 2 (un numero per tratto della scaletta, nei dati delle ondate). Lo stadio 3 resta per élite e boss. Gli sprite corrotti delle prime prove (furetto, medusa, talpa) sono usciti dal gioco il 2026-12-03.
 
 - **Densità obiettivo:** 200-300 nemici a schermo nei picchi.
 - **Ondate tipizzate:** dal minuto 2 c'è sempre un elemento dominante (uno degli 8), che cambia ogni 60 s. Il cambio è annunciato 5 s prima con un'icona, così il giocatore può prepararsi.
@@ -499,7 +503,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
 | 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase è chiusa; non serve vincere fino a 10:00, perché i numeri sono segnaposto (alleggerito da Davide il 2026-12-03; prima: "vincono due squadre diverse, con classi diverse, con le 8 linee nuove", e ancora prima "una squadra monotipo e una mista") |
-| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sui 6 mostri, style bible applicata. | I 6 mostri sembrano della stessa mano, anche in mezzo all'orda |
+| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sugli 8 mostri del roster, style bible applicata. | Gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda (deciso da Davide il 2026-12-03; prima: "i 6 mostri") |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
 
@@ -527,7 +531,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
 - [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **prima del gate della fase 2**, che si gioca con le 8 linee nuove (Davide, 2026-12-03: all'inizio aveva deciso "dopo il gate, giocato con i 6 mostri di oggi", poi ha riscritto il gate; vedi la tabella del piano). Prima di scrivere codice, un piano a passi da approvare.
-- [ ] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8?
+- [x] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8? Sì: gli 8 mostri in tutti e 3 gli stadi (Davide, 2026-12-03).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).

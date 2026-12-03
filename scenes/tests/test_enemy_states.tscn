@@ -14,7 +14,7 @@
 [ext_resource type="Resource" path="res://data/config/enemy_states.tres" id="31"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="32"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="33"]
-[ext_resource type="Texture2D" uid="uid://bso31jkdft0lm" path="res://art/sprites/furetto_corrotto.png" id="34"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="34"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 
 [sub_resource type="Resource" id="test_disc"]
@@ -42,8 +42,9 @@ attack_windup = 0.3
 radius = 0.4
 color = Color(0.85, 0.3, 0.25, 1)
 ring_color = Color(0.85, 0.3, 0.25, 1)
-sprite = ExtResource("34")
 sprite_size = 1.0
+monster = ExtResource("34")
+stage = 1
 
 [sub_resource type="Resource" id="test_horde_config"]
 script = ExtResource("23")

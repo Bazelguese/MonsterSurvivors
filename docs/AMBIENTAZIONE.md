@@ -24,7 +24,7 @@ Niente folklore: le creature non vengono da leggende (scelta di Davide). Il rost
 
 Deciso da Davide il 2026-12-01: 8 elementi, con debolezze, resistenze e reazioni descritte in `DESIGN.md`, sezione "Elementi, debolezze e reazioni". Qui solo l'aspetto.
 
-**L'orda è viola** (deciso da Davide). Una creatura corrotta resta viola nel complesso e tiene un dettaglio del colore del suo elemento, così nelle ondate si capisce di che elemento è; sopra i nemici c'è anche l'icona dell'elemento.
+**L'orda è viola** (deciso da Davide). Una creatura corrotta è viola con gli occhi rossi; di che elemento è lo dicono l'icona sopra di lei e l'ondata. *(Prima teneva anche un dettaglio del colore del suo elemento: tolto da Davide il 2026-12-03.)*
 
 | Elemento | Colore | Squadra (carina) — proposta | Orda (corrotta) — proposta |
 | --- | --- | --- | --- |
@@ -62,9 +62,11 @@ Deciso da Davide il 2026-12-02: **le versioni corrotte le fa uno shader** sugli 
 
 - Non si generano immagini per i nemici: le immagini sono solo dei mostri carini.
 - La versione corrotta è riconoscibile per forza come la stessa creatura (è la stessa immagine), così gli élite si leggono e il patto ha senso.
-- Lo shader rende la creatura viola e **ne copre le fattezze** (deciso da Davide il 2026-12-02): resta la sagoma, faccia, occhi e colori sono coperti dalla corruzione, tranne un dettaglio del colore dell'elemento, che resta (Davide, 2026-12-02). Come di preciso è da progettare; le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` sono spunti per lo shader o per gli effetti.
-- **L'orda usa tutti e tre gli stadi** di ogni linea (deciso da Davide il 2026-12-02).
-- Gli sprite corrotti già fatti (furetto, medusa, talpa delle prime prove) restano nel gioco come segnaposto finché lo shader non c'è.
+- Lo shader rende la creatura viola e **ne copre le fattezze** (deciso da Davide il 2026-12-02): resta la sagoma, faccia, occhi e colori sono coperti dalla corruzione. *(Il 2026-12-02 restava anche un dettaglio del colore dell'elemento: tolto da Davide il 2026-12-03, vedi sotto.)* Le idee "per la versione corrotta" scritte linea per linea in `LINEE_EVOLUTIVE.md` restano spunti per gli effetti.
+- **Solo viola e occhi rossi** (deciso da Davide il 2026-12-03): sui nemici non resta nessun colore dell'elemento. La creatura è una sagoma viola, coperta da un velo uniforme che si muove piano dentro (una macchia più scura che scivola e vene lilla che pulsano, senza mai scoprire il mostro), con un bordo lilla che prende luce. L'elemento del nemico si riconosce dall'icona sopra di lui e dall'ondata. Scelta fra cinque prove (A, B, C, D, E): è la E.
+- **Gli occhi dei nemici sono SEMPRE rossi** (deciso da Davide il 2026-12-03): in tutti gli stadi, anche élite e boss; nessuna opzione li spegne o ne cambia il colore. Gli occhi di ogni sprite sono segnati a mano in `data/config/eyes.tres`.
+- **L'orda usa tutti e tre gli stadi** di ogni linea (deciso da Davide il 2026-12-02). *Precisato il 2026-12-03: l'orda normale usa gli stadi 1 e 2, e andando avanti nella run cresce la parte di stadio 2; lo stadio 3 resta per élite e boss.*
+- Gli sprite corrotti delle prime prove (furetto, medusa, talpa) sono usciti dal gioco il 2026-12-03, quando lo shader è entrato nell'orda; i file restano in `art/sprites/`.
 
 Sangue e gore: **gli sprite generati restano senza sangue; sangue, schizzi e pezzi sono effetti in codice** (particelle e shader), perché le regole di Midjourney vietano il gore, e nella loro definizione rientrano sangue, corpi mutilati e arti staccati ([linee guida della community](https://docs.midjourney.com/docs/community-guidelines)).
 

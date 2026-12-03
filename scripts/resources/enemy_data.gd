@@ -1,6 +1,10 @@
 class_name EnemyData
 extends Resource
 ## Dati di un tipo di nemico dell'orda. Un file .tres per tipo in data/enemies/.
+## Un nemico può essere la versione corrotta di una creatura del roster
+## (monster + stage): allora sprite, verso e "fluttua" si prendono dallo
+## stadio di quella linea, e lo shader della corruzione lo fa viola con gli
+## occhi rossi. Senza creatura resta un disco dei colori qui sotto.
 
 @export var display_name: String = ""
 ## I tipi del nemico: nessuno, uno o due. Decidono a quali colpi è debole.
@@ -22,15 +26,50 @@ extends Resource
 ## Colore della fascia esterna: quello del secondo tipo. Con un tipo solo va
 ## messo uguale a "color".
 @export var ring_color: Color = Color.WHITE
-## Sprite della versione corrotta (64x64, da art/sprites/). Se manca, il nemico
-## è disegnato come un disco dei colori sopra.
+## Sprite del nemico, se non è una creatura del roster (da art/sprites/).
+## Se manca anche la creatura, il nemico è disegnato come un disco dei colori sopra.
 @export var sprite: Texture2D
 ## Lato del riquadro dello sprite, in unità: lo sprite appoggia i piedi a terra.
-## Non cambia le collisioni, che usano "radius".
+## Non cambia le collisioni, che usano "radius". Vale anche per le creature
+## (il nemico ha la sua grandezza, non quella del mostro della squadra).
 @export var sprite_size: float = 0.0
 ## Da che parte guarda il disegno: gli sprite si specchiano per guardare verso
-## dove vanno. Spento = guarda a sinistra (la regola dei prompt).
+## dove vanno. Spento = guarda a sinistra (la regola dei prompt). Per le
+## creature si prende dallo stadio.
 @export var sprite_faces_right: bool = false
 ## Sta sospeso da terra: fluttua, vola o galleggia. Invece di saltellare
-## ondeggia a mezz'aria, e non alza polvere quando si muove.
+## ondeggia a mezz'aria, e non alza polvere quando si muove. Per le creature
+## si prende dallo stadio.
 @export var floats: bool = false
+
+@export_group("Creatura")
+## La linea di mostri di cui il nemico è la versione corrotta (vuoto = nessuna).
+@export var monster: MonsterData
+## Lo stadio di quella linea (1, 2 o 3). L'orda normale usa 1 e 2; il 3 è per
+## élite e boss (deciso da Davide il 2026-12-03).
+@export_range(1, 3) var stage: int = 1
+
+
+## Lo stadio della creatura, o null se il nemico non è una creatura.
+func stage_data() -> StageData:
+	if monster == null or monster.stages.is_empty():
+		return null
+	return monster.stages[clampi(stage - 1, 0, monster.stages.size() - 1)]
+
+
+## Lo sprite da disegnare: quello dello stadio della creatura, se c'è.
+func draw_sprite() -> Texture2D:
+	var from_stage: StageData = stage_data()
+	return from_stage.sprite if from_stage != null else sprite
+
+
+## Vero se il disegno guarda a destra.
+func draws_facing_right() -> bool:
+	var from_stage: StageData = stage_data()
+	return from_stage.sprite_faces_right if from_stage != null else sprite_faces_right
+
+
+## Vero se il nemico sta sospeso da terra.
+func is_floating() -> bool:
+	var from_stage: StageData = stage_data()
+	return from_stage.floats if from_stage != null else floats

@@ -3,10 +3,11 @@
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="4"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Sciame d'Aria"
+display_name = "Colibrì corrotto"
 types = Array[ExtResource("2")]([ExtResource("3")])
 max_hp = 10.0
 move_speed = 2.5
@@ -16,3 +17,6 @@ attack_windup = 0.4
 radius = 0.4
 color = Color(0.555, 0.69, 0.775, 1)
 ring_color = Color(0.555, 0.69, 0.775, 1)
+sprite_size = 1.0
+monster = ExtResource("4")
+stage = 1

@@ -1157,7 +1157,7 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 - [x] Quali stadi usa l'orda? **Tutti e tre** (Davide, 2026-12-02).
 - [x] Cosa fa lo shader della corruzione? **Copre le fattezze**: resta la sagoma (Davide, 2026-12-02). Come di preciso è da progettare.
 - [x] Nomi delle creature: **li decide Davide a parte**, con le schede in `MOSTRI.md`.
-- [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro.
+- [x] Il dettaglio del colore dell'elemento sui nemici resta anche con lo shader che copre le fattezze (Davide, 2026-12-02); in più c'è l'icona dell'elemento sopra di loro. *Cambiato il 2026-12-03 (Davide): sui nemici solo viola e occhi rossi, l'elemento lo dice l'icona.*
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (`DESIGN.md`, "I mostri"; ogni linea in `MOSTRI.md`).
 - [ ] La grandezza degli stadi nel gioco (70%, 100%, 140%) è un segnaposto: va provata quando le evoluzioni entreranno nel gioco.
 - [x] Lo sfondo negli sprite (buchi rimasti, parti del corpo tolte, stadio 3 del leone): **sistemato dallo script** (2026-12-02).
