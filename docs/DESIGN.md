@@ -234,7 +234,7 @@ Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zon
 
 ## Sistema Focus
 
-Il tasto Focus (Spazio) apre e richiude il Focus: non va tenuto premuto. Finché è aperto il tempo scende al 15%, ma non si ferma mai. Aprire e chiudere è gratis: il Focus è una barra da 100 che si spende confermando le tecniche e si guadagna giocando bene.
+Il tasto Focus (Spazio) apre e richiude il Focus: non va tenuto premuto. Finché è aperto il tempo scende al 10% (deciso da Davide il 2026-12-03, prima era il 15%), ma non si ferma mai. Aprire e chiudere è gratis: il Focus è una barra da 100 che si spende confermando le tecniche e si guadagna giocando bene.
 
 **Consumo e ricarica (valori di partenza):**
 
@@ -251,7 +251,7 @@ Il tasto Focus (Spazio) apre e richiude il Focus: non va tenuto premuto. Finché
 
 Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Bureau.
 
-1. Premi Focus (Spazio): il tempo scende al 15% (The Bureau lo porta al 10%, da provare entrambi) e compare una ruota con le 6 tecniche dei 3 mostri. *Con il roster nuovo (2026-12-02) la ruota diventa a due livelli: si apre sui 3 mostri e, scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, o passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo).* Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus.
+1. Premi Focus (Spazio): il tempo scende al 10% (provato prima il 15%; il 10% è quello di The Bureau, scelto da Davide il 2026-12-03) e compare una ruota con le 6 tecniche dei 3 mostri. *Con il roster nuovo (2026-12-02) la ruota diventa a due livelli: si apre sui 3 mostri e, scelto un mostro, mostra le sue tecniche (fino a 4). Il mostro si sceglie cliccandolo nella ruota, coi tasti 1, 2 e 3, o passando al mostro accanto con A e D (a Focus aperto il domatore sta fermo).* Ripremendo Spazio senza aver scelto niente si esce senza spendere Focus.
 2. Scegli una tecnica con il clic sinistro: compaiono la **gittata**, un cerchio tratteggiato centrato sul mostro da cui parte la tecnica, e l'**area**, piena, che segue il cursore. Se il cursore va oltre la gittata, l'area si ferma sul bordo in quella direzione. Coni e linee partono dal mostro e si orientano verso il cursore.
 3. Conferma con il clic sinistro: la tecnica va in coda (massimo 3, una per mostro), costa 25 Focus e **il mostro resta fermo dov'è finché non la lancia**, così la gittata vista in Focus resta vera. La ruota si riapre per sceglierne un'altra. Il clic destro a tecnica scelta torna alla ruota; a ruota aperta toglie dalla coda l'ultima tecnica e restituisce il suo Focus.
 4. Qui si può anche riposizionare un mostro dentro la sua zona, per 15 Focus.

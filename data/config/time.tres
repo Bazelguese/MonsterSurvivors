@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 normal_speed = 1.0
-focus_speed = 0.15
+focus_speed = 0.1
 focus_max = 100.0
 focus_start = 100.0
 focus_regen_per_second = 1.0
