@@ -128,6 +128,16 @@ func on_pact_changed(active: bool) -> void:
 	_refresh_speed()
 
 
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "il
+## Focus massimo scende" (FOCUS_MAX). La barra non supera il nuovo massimo.
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.FOCUS_MAX:
+		return
+	config.focus_max = maxf(config.focus_max - offer.amount, 0.0)
+	focus = minf(focus, config.focus_max)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale card_applied della progressione: le carte del
 ## domatore che riguardano il Focus (massimo, ricarica).
 func on_card_applied(card: CardData) -> void:

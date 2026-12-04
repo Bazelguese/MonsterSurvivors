@@ -411,6 +411,12 @@ func on_enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array,
 		_circle(Sheet.POOF, positions[k], heights[k], colors[k])
 
 
+## Da collegare al segnale elite_purified dell'orda: l'élite del patto,
+## tornato carino, sparisce in una luce con le scintille (non con lo sbuffo).
+func on_elite_purified(_id: int, position: Vector2, _height: float) -> void:
+	_circle(Sheet.HEAL, position, config.purify_radius, config.purify_color, 0.0, false, 0.0, config.purify_volume)
+
+
 ## Fa partire l'effetto di un colpo ad area. Con vfx = AUTO, o con una variante
 ## che non c'entra con la forma, l'animazione dipende dalla forma.
 func play(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx) -> void:

@@ -108,6 +108,10 @@ signal elite_knocked_down(id: int, position: Vector2)
 signal elite_defeated(id: int, position: Vector2, kind: EnemyData, source: int, seconds: float)
 ## L'élite sconfitto è sparito (con lo sbuffo, come i comuni). Una volta sola.
 signal elite_removed(id: int, position: Vector2)
+## Patto fatto: l'élite sconfitto id ha finito di purificarsi (la corruzione è
+## svanita, è tornato carino) ed è sparito in una luce, in position (il centro
+## del corpo sdraiato, alto height). Arriva subito prima del suo elite_removed.
+signal elite_purified(id: int, position: Vector2, height: float)
 ## A ogni frame, finché c'è almeno un élite sconfitto a terra (e una volta con
 ## elenchi vuoti quando non ce n'è più): numero, dove sta il suo corpo
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
@@ -277,6 +281,9 @@ var _elite_id: PackedInt32Array = PackedInt32Array()  # numero dell'élite, -1 p
 # Un élite sconfitto resta negli array con vita 0, sdraiato, per questi secondi
 # di gioco (vedi _begin_defeat): nessuno lo colpisce, lo mira o lo urta.
 var _defeat_left: PackedFloat32Array = PackedFloat32Array()
+# 1 = élite sconfitto col patto fatto: si sta purificando (_defeat_left conta
+# i secondi che restano della purificazione) e poi sparisce in una luce.
+var _purifying: PackedByteArray = PackedByteArray()
 # Quanti nemici ha terrorizzato il colpo che si sta applicando (vedi _strike).
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
@@ -391,6 +398,10 @@ var _defeat_sources: PackedInt32Array = PackedInt32Array()
 var _defeat_seconds: PackedFloat32Array = PackedFloat32Array()
 var _removed_ids: PackedInt32Array = PackedInt32Array()
 var _removed_positions: PackedVector2Array = PackedVector2Array()
+# Élite purificati e spariti in questo frame, da annunciare alla fine.
+var _purified_ids: PackedInt32Array = PackedInt32Array()
+var _purified_positions: PackedVector2Array = PackedVector2Array()
+var _purified_heights: PackedFloat32Array = PackedFloat32Array()
 var _float_height: float = 0.0
 # Per ogni elemento, le specie che lo hanno come primo elemento: serve alle
 # ondate con un elemento dominante. Quelle di stadio 2 o più a parte, perché
@@ -506,6 +517,7 @@ func _ready() -> void:
 	_stagger.resize(config.capacity)
 	_elite_id.resize(config.capacity)
 	_defeat_left.resize(config.capacity)
+	_purifying.resize(config.capacity)
 	_pulled_serial.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
@@ -757,6 +769,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_stagger[i] = 0
 		_elite_id[i] = -1
 		_defeat_left[i] = 0.0
+		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
@@ -1083,7 +1096,12 @@ func _end_defeat(i: int) -> void:
 	_defeat_left[i] = 0.0
 	_dead_pending += 1
 	var body: Vector2 = _lying_center(i)
-	if _died_positions.size() < config.hit_reports_per_frame:
+	if _purifying[i] == 1:
+		# Patto fatto: è tornato carino e se ne va in una luce, non con lo sbuffo.
+		_purified_ids.append(_elite_id[i])
+		_purified_positions.append(body)
+		_purified_heights.append(_kind_draw_half[_type[i]] * 2.0 * LYING_HEIGHT)
+	elif _died_positions.size() < config.hit_reports_per_frame:
 		_died_positions.append(body)
 		_died_heights.append(_kind_draw_half[_type[i]] * 2.0)
 		_died_colors.append(_kind_color[_type[i]])
@@ -1627,7 +1645,7 @@ func _report_elites() -> void:
 	var lying_total: PackedFloat32Array = PackedFloat32Array()
 	if _elites_alive > 0:
 		for i: int in _count:
-			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0:
+			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0 or _purifying[i] == 1:
 				continue
 			var kind: int = _type[i]
 			lying_ids.append(_elite_id[i])
@@ -1639,6 +1657,44 @@ func _report_elites() -> void:
 	if not lying_ids.is_empty() or _defeated_shown:
 		_defeated_shown = not lying_ids.is_empty()
 		defeated_elites_changed.emit(lying_ids, lying_positions, lying_heights, lying_left, lying_total)
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: l'élite elite_id
+## torna carino. Invece di restare a terra il tempo che gli resta si purifica
+## in purify_seconds di gioco (CorruptionConfig): la corruzione (velo viola,
+## occhi rossi) svanisce, si vede lo sprite vero che si schiarisce, e sparisce
+## in una luce (elite_purified, poi elite_removed come sempre). Il segno
+## "SCONFITTO" se ne va subito.
+func on_pact_accepted(elite_id: int, _kind: EnemyData, _offer: PactOfferData, _slot: int) -> void:
+	for i: int in _count:
+		if _elite_id[i] != elite_id or _defeat_left[i] <= 0.0 or _purifying[i] == 1:
+			continue
+		_purifying[i] = 1
+		var seconds: float = corruption.purify_seconds if corruption != null else 0.0
+		if seconds > 0.0:
+			_defeat_left[i] = seconds
+		else:
+			_end_defeat(i)
+		return
+
+
+# Il colore dell'élite i che si purifica: il quarto numero del dato extra,
+# negativo, dice allo shader quanto è svanita la corruzione (nella prima parte
+# del tempo, purify_fade_share); poi la tinta sale oltre il normale e lo
+# sprite si schiarisce fino quasi al bianco (purify_glow).
+func _write_purify(i: int, b: int) -> void:
+	var total: float = corruption.purify_seconds if corruption != null else 0.0
+	var done: float = clampf(1.0 - _defeat_left[i] / total, 0.0, 1.0) if total > 0.0 else 1.0
+	var share: float = clampf(corruption.purify_fade_share, 0.01, 1.0) if corruption != null else 1.0
+	var fade: float = smoothstep(0.0, 1.0, clampf(done / share, 0.0, 1.0))
+	var glow: float = clampf((done - share) / maxf(1.0 - share, 0.001), 0.0, 1.0)
+	if corruption != null:
+		glow *= corruption.purify_glow
+	var tint: float = _type_colors[_type[i]].r * (1.0 + glow)
+	_buffer[b + 12] = tint
+	_buffer[b + 13] = tint
+	_buffer[b + 14] = tint
+	_buffer[b + 19] = -fade
 
 
 ## Da collegare al segnale attack_telegraphed di EliteAttacks (insieme ad
@@ -2244,6 +2300,8 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
+		if _purifying[i] == 1:
+			_write_purify(i, b)
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
@@ -2317,6 +2375,15 @@ func _update_enemies(sim_delta: float) -> void:
 		_defeat_seconds = PackedFloat32Array()
 		for k: int in ids.size():
 			elite_defeated.emit(ids[k], positions[k], kinds[k], sources[k], seconds[k])
+	if not _purified_ids.is_empty():
+		var clean_ids: PackedInt32Array = _purified_ids
+		var clean_positions: PackedVector2Array = _purified_positions
+		var clean_heights: PackedFloat32Array = _purified_heights
+		_purified_ids = PackedInt32Array()
+		_purified_positions = PackedVector2Array()
+		_purified_heights = PackedFloat32Array()
+		for k: int in clean_ids.size():
+			elite_purified.emit(clean_ids[k], clean_positions[k], clean_heights[k])
 	if not _removed_ids.is_empty():
 		var gone_ids: PackedInt32Array = _removed_ids
 		var gone_positions: PackedVector2Array = _removed_positions
@@ -2379,6 +2446,7 @@ func _remove_dead() -> void:
 		_stagger[i] = _stagger[last]
 		_elite_id[i] = _elite_id[last]
 		_defeat_left[i] = _defeat_left[last]
+		_purifying[i] = _purifying[last]
 		_pulled_serial[i] = _pulled_serial[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]

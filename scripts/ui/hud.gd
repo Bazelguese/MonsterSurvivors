@@ -93,6 +93,11 @@ var _elite_element: TypeData
 const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
 var _warning_label: Label
 var _warnings: Dictionary = {}  # numero dell'attacco -> nome della tecnica
+# Patto della rinuncia: l'avviso "level-up saltato", per qualche secondo vero.
+const NOTICE_SECONDS: float = 2.5
+const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.45)
+var _notice_label: Label
+var _notice_left: float = 0.0
 
 
 ## L'annuncio di un élite: pannello ornato al centro dello schermo, in alto.
@@ -132,6 +137,10 @@ func _process(delta: float) -> void:
 		_update_elite_banner(delta)
 	if _warning_label.visible:
 		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		_notice_label.visible = _notice_left > 0.0
+		_notice_label.modulate.a = clampf(_notice_left / 0.5, 0.0, 1.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -244,6 +253,21 @@ func on_elite_attack_landed(attack: int, _elite: int, _technique: TechniqueData,
 func on_elite_attack_cancelled(attack: int, _elite: int) -> void:
 	_warnings.erase(attack)
 	_refresh_warning()
+
+
+## Da collegare al segnale level_up_skipped della progressione (Patto della
+## rinuncia): un avviso breve al centro, il gioco non si ferma.
+func on_level_up_skipped(level: int, reason: String) -> void:
+	var why: String = "  ·  %s" % reason if reason != "" else ""
+	_notice_label.text = "Livello %d  ·  scelta delle carte saltata%s" % [level, why]
+	_notice_left = NOTICE_SECONDS
+	_notice_label.modulate.a = 1.0
+	_notice_label.visible = true
+
+
+## Per le prove: l'avviso a schermo del level-up saltato ("" se è spento).
+func notice() -> String:
+	return _notice_label.text if _notice_label != null and _notice_label.visible else ""
 
 
 ## Per le prove: la scritta dell'attacco di un élite in carica ("" se è spenta).
@@ -360,6 +384,13 @@ func on_evolution_progress_changed(monster: int, text: String) -> void:
 ## Da collegare al segnale battery_changed della squadra.
 func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	var known: bool = _battery.has(monster)
+	if capacity <= 0:
+		# Il mostro non ha più la batteria (patto: al suo posto ne è entrato un altro).
+		_battery.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
 	_battery[monster] = Vector2i(charge, capacity)
 	if is_node_ready():
 		if not known:
@@ -698,6 +729,17 @@ func _build_all_out() -> void:
 	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
 	add_child(_reaction_label)
+	_notice_label = _make_label("", 32, NOTICE_COLOR)
+	_notice_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_notice_label.add_theme_constant_override(&"outline_size", 10)
+	_notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notice_label.offset_left = -600.0
+	_notice_label.offset_right = 600.0
+	# Sotto l'avviso degli attacchi degli élite.
+	_notice_label.offset_top = 306.0
+	_notice_label.offset_bottom = 350.0
+	_notice_label.visible = false
+	add_child(_notice_label)
 	_elite_banner = EliteBanner.new()
 	_elite_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_elite_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
