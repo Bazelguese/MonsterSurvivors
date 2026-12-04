@@ -1614,3 +1614,27 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Fatto: prima di ogni colpo una carica (`windup_seconds` 0,45 s in `time.tres`, gioco fermo, nuovo segnale `windup_changed` del Tempo): primo piano basso sul mostro (30°, 7 unità che si avvicinano del 15%) che si accende del suo contorno. Al lancio, con FOLLOW la camera corre in 0,4 s dal mostro all'area e si allarga; con CUT stacca netto (anche sul primo piano). Si sceglie con `burst_style` in `camera.tres`. Colpi a 0,18 s di gioco, così il colpo dopo parte appena finita la sua carica. Corretto anche il primo piano che finiva in cima allo schermo.
 - Video delle due versioni mandati a Davide; per ora è acceso FOLLOW. Da scegliere.
 - Davide ha scelto "zoom e segui" (FOLLOW), già acceso. Scritto in `docs/DESIGN.md`.
+
+## Piano: camera che gira nel Focus e nella raffica (2026-12-04, da approvare)
+
+Chiesto da Davide: la camera può girare anche a destra e sinistra, solo nel Focus e nella raffica; nel gioco normale resta com'è. Oggi la regola 4 di `CLAUDE.md` lo vieta, e tutti i sistemi girano i loro sprite solo in su e in giù (seguono l'inclinazione con `tilt_changed`).
+
+Cosa ho controllato nel codice:
+- girano gli sprite solo con l'inclinazione: squadra (sprite, contorno luminoso, scritte del livello, ombre), orda (i quad del MultiMesh e le ombre), proiettili, numeri dei danni, effetti delle tecniche (anche lo spostamento "più vicino alla camera"), barre degli élite, etichette delle zone di prova;
+- già pronti: gli effetti a volume (accettano la direzione intera della camera, la usa la scena di prova `test_vfx3d`); la mira col mouse, le scritte della regia e la pozza di luce (usano la camera vera);
+- da sistemare: le ombre (lo shader `shadow_cast` conosce solo l'inclinazione); destra e sinistra dei mostri (oggi in base al mondo, non allo schermo); le inquadrature della camera (fatte senza rotazione); nel Focus il mostro messo a sinistra dello schermo (oggi spostando la camera verso est, non verso la destra dello schermo).
+- non cambia: la nascita dei nemici fuori schermo usa sempre la vista classica; nel Focus il domatore non si muove.
+
+Passi:
+1. **Camera.** CameraRig impara a girare (nuovo segnale `turn_changed`, gradi), sempre a 0 nella vista classica e con passaggi morbidi. Inquadrature calcolate con la rotazione. Una funzione unica in `CameraConfig` dà a tutti la direzione degli sprite. A fine passo nel gioco non cambia niente (la rotazione è 0 ovunque).
+2. **Sprite che seguono.** Tutti i sistemi dell'elenco sopra girano i loro sprite anche di lato; destra e sinistra dei mostri e dei nemici rispetto allo schermo. Scena di prova nuova `test_camera_turn.tscn`: la camera gira avanti e indietro su squadra, orda, effetti, proiettili, numeri e barre; immagini per controllare che tutto resti rivolto alla camera.
+3. **Ombre.** Lo shader delle ombre impara la rotazione.
+4. **Regia della raffica.** Durante la carica la camera gira attorno al mostro di qualche grado (a un colpo da un lato, al colpo dopo dall'altro), nel viaggio verso l'area torna verso il centro, al ritorno alla vista classica è a 0. Numeri in `camera.tres`. Video.
+5. **Regia del Focus.** Scegliendo un mostro la camera gli gira un po' attorno, dal lato da cui sta rispetto al domatore; mirando resta girata. La lista resta ferma dov'è sullo schermo. Video.
+6. **Chiusura.** Regola 4 in `CLAUDE.md` e `DESIGN.md`; tutte le scene senza errori; prova della lista (114 controlli); partita che gioca da sola; diario; PR.
+
+Domande per Davide (con la mia proposta):
+- Quanto può girare al massimo? Proposta: 20 gradi (di più gli sprite piatti si notano).
+- Ombre: fisse nel mondo, cioè girano sullo schermo con la camera come sotto un sole vero (proposta), oppure sempre dalla stessa parte dello schermo?
+- Nella raffica il domatore si può muovere: i tasti restano legati al mondo (W va sempre "su" nella vista classica: proposta, con 20 gradi si sente poco) o seguono la camera?
+- Nel Focus la camera gira quando scegli un mostro (proposta) e resta così mentre miri, o gira anche mentre miri?
