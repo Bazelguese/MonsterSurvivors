@@ -1197,16 +1197,19 @@ Un appoggio vero: in natura esistono **cubi di metallo quasi perfetti dentro la 
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Uno scorpioncino basso | Uno scorpione con qualche blocco attaccato sopra | Uno scorpione massiccio, chele e coda fatte di blocchi |
-| **Terra** | Corpo di placche di pietra ocra e marrone, chele tozze | Corpo di pietra | Corpo di pietra quasi coperto; pezzi di roccia marrone attaccati ai cubi |
-| **Metallo** | — | Pochi cubi d'acciaio grigio lucido attaccati al dorso e alle chele, ognuno mezzo incastrato in un sasso | Un'armatura di cubi d'acciaio con la loro roccia: le chele sono grappoli di cubi, la coda alzata finisce in un grappolo di cubi |
-| **Racconto** | Un sasso con le chele | Comincia ad attirare il metallo | Si è tirato addosso mezza miniera |
+| **Sagoma** | Uno scorpioncino basso | Uno scorpione coperto di cubi, coda che finisce in un grappolo di cubi | Una megamacchina: corpo enorme e squadrato, chele lunghissime, in fondo alla coda una palla chiodata gigante |
+| **Terra** | Corpo di placche di pietra ocra e marrone, chele tozze | Roccia color rame fra i cubi, zampe grigio scuro | Roccia color rame incastrata fra le lastre e nelle chele |
+| **Metallo** | — | Cubi d'acciaio grigio lucido mezzi incastrati nella roccia, su dorso, chele e coda | Lastre d'acciaio rivettate, pistoni nelle giunture delle zampe, chele lunghe fatte di cubi e roccia, palla d'acciaio e roccia coperta di grossi chiodi |
+| **Racconto** | Un sasso con le chele | Comincia ad attirare il metallo | Si è tirato addosso tutta la miniera, macchine comprese |
 
 - **Il metallo arriva allo stadio 2**, come già scritto nella tabella del terzo giro.
 - **Acciaio grigio, non oro**: la pirite vera è dorata, ma il giallo è del Fulmine (nei `--no`).
 - **Niente parola "calamita" nei prompt** (regola 3: Midjourney disegnerebbe la calamita a ferro di cavallo). Si dice che i cubi gli stanno attaccati addosso.
 - **Somiglianze** (controllate il 2026-12-04): **Probopass** (Pokémon Roccia/Acciaio magnetico: [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Probopass_(Pok%C3%A9mon))) ha l'idea vicina, ma l'aspetto è un grosso naso rosso calamitato, baffi di sabbia di ferro e tre "mini-nasi" staccati che comanda a distanza: da evitare naso rosso, baffi scuri e pezzi che volano staccati (nei `--no` *red*; i cubi sono attaccati, non fluttuano). Menasting di Palworld ([pagina](https://palworld.wiki.gg/wiki/Menasting): scorpione Buio/Terra, corazza scura, fiamme blu, pungiglione a spada): da evitare corazza scura con fiamme blu. Skorupi e Drapion (scorpioni viola).
 - Lo stadio 1 è già fatto (immagine scelta da Davide: scorpione di pietra con un masso sul dorso).
+- **Stadio 2 scelto da Davide** il 2026-12-04: cubi d'acciaio grigio-blu e roccia color rame, zampe grigio scuro.
+- **Stadio 3 (idea di Davide, 2026-12-04):** la forma cambia. La palla in fondo alla coda diventa chiodata e molto grossa, le chele diventano lunghe e fatte di metallo e roccia, il corpo diventa una **megamacchina**: l'aria delle macchine giganti che scavano le miniere, le megastrutture. Per la regola 3 il prompt non dice "macchina": dice i pezzi (lastre d'acciaio rivettate, pistoni nelle giunture, mole enorme) e mette *robot* e *vehicle* nei `--no`, così resta una creatura.
+- **Il colore resta quello dello stadio 2** (acciaio grigio-blu, roccia color rame): il rame non è nei `--no`.
 
 **Stadio 1** (senza riferimenti; già generato)
 
@@ -1220,13 +1223,13 @@ baby earth scorpion monster, small scorpion made of ochre and brown stone plates
 young earth metal scorpion monster, scorpion with a body of ochre and brown stone plates, a few shiny grey steel cubes stuck onto its back and pincers, each steel cube still half embedded in a chunk of brown rock, a curled stone tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, red, magnet, floating pieces --sref [LINK_STILE]
 ```
 
-**Stadio 3** (senza riferimenti)
+**Stadio 3** (con Edit Model: stadio 1 e stadio 2 come riferimenti, come per le altre linee)
 
 ```text
-adult earth metal scorpion monster, large heavy scorpion covered in an armor of many shiny grey steel cubes stuck onto its stone body, most cubes still half embedded in chunks of brown rock, its two big pincers are clusters of steel cubes and rock, its raised tail ends in a cluster of steel cubes, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, red, magnet, floating pieces, stinger --sref [LINK_STILE]
+adult earth metal scorpion monster, colossal heavy scorpion with a massive blocky body of thick riveted grey steel plates with chunks of copper-brown rock wedged between them, steel pistons in its leg joints, two very long pincers built from grey steel cubes and copper-brown rock, its raised tail ends in a huge round ball of steel and rock covered in big steel spikes, small head, large body, menacing, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, red, magnet, floating pieces, robot, vehicle, wheels, stinger --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** si capisce che i cubi gli sono attaccati addosso e non sono il suo corpo? Ogni cubo ha il suo pezzo di roccia? Allo stadio 3 le chele sono grappoli di cubi? I cubi sono grigi e non dorati? Se i cubi vengono fuori come scatole o casse, si toglie *cubes* e si scrive *square blocks of steel*.
+**Cosa guardare nei risultati (stadio 3):** è ancora uno scorpione o è diventato un robot o un veicolo? La palla chiodata in fondo alla coda è grossa? Le chele sono lunghe e fatte di cubi e roccia? Si sente la mole (corpo enorme, testa piccola)? Colori come lo stadio 2? Se esce un robot, si tolgono *riveted* e *pistons* e si lascia solo *massive blocky body of grey steel plates*.
 
 ---
 
