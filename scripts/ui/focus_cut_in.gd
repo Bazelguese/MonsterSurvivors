@@ -197,9 +197,9 @@ func _draw_group(view: Vector2, t: float) -> void:
 	if t < 0.08:
 		_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 1.0, 1.0, 0.45 * (1.0 - t / 0.08)))
 	var n: int = _shown.size()
-	# Le fasce coprono lo schermo con un po' di margine per la pendenza.
-	var left_edge: float = -GROUP_SLANT * 0.5
-	var width: float = (view.x + GROUP_SLANT) / n
+	# Le fasce si dividono lo schermo in parti uguali (misurate a metà altezza);
+	# la prima e l'ultima si allungano oltre il bordo per coprire la pendenza.
+	var width: float = view.x / n
 	var font: Font = ThemeDB.fallback_font
 	for k: int in n:
 		var slot: int = _shown[k]
@@ -215,8 +215,8 @@ func _draw_group(view: Vector2, t: float) -> void:
 		# Dall'alto le pari, dal basso le dispari; all'uscita proseguono.
 		var from_top: float = -1.0 if k % 2 == 0 else 1.0
 		var shift: float = (1.0 - enter) * from_top * view.y - leave * from_top * view.y
-		var x0: float = left_edge + width * k
-		var x1: float = x0 + width
+		var x0: float = width * k - (GROUP_SLANT if k == 0 else 0.0)
+		var x1: float = width * (k + 1) + (GROUP_SLANT if k == n - 1 else 0.0)
 		var top: float = shift
 		var bottom: float = view.y + shift
 		# La fascia: parallelogramma che pende, col bordo in cima spostato a destra.
@@ -225,7 +225,7 @@ func _draw_group(view: Vector2, t: float) -> void:
 		var deep: Color = Color(BAND_COLOR.lerp(color, 0.25), 0.96)
 		var bright: Color = Color(color.darkened(0.15), 0.96)
 		_canvas.draw_polygon(quad, PackedColorArray([deep, deep, bright, bright]))
-		var middle: Vector2 = Vector2((x0 + x1) * 0.5, view.y * 0.5 + shift)
+		var middle: Vector2 = Vector2(width * (k + 0.5), view.y * 0.5 + shift)
 		# Raggi dell'elemento che girano dietro il mostro.
 		var heart: Vector2 = middle + Vector2(0.0, -view.y * 0.06)
 		var reach: float = minf(width, view.y) * 0.7
