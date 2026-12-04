@@ -429,6 +429,8 @@ Il mostro reclutato prende una passiva a caso fra quelle del suo stadio (vedi I 
 
 Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite sconfitto (non in Focus, né con carte o evoluzioni a schermo; con più élite a terra vale il più vicino); il reclutato è della linea dell'élite e riparte dallo **stadio 1**, al livello del mostro che sostituisce (o al livello 1 col Patto puro), e se il livello basta evolve subito; le 3 offerte si pescano a caso da un elenco di 6 (Patto del sangue: HP massimi −20%, si può prendere più volte; della rinuncia: salti la prossima scelta di level-up; puro: gratis ma al livello 1; della mente: Focus massimo −20; del compagno: il mostro col livello più alto fra gli altri due perde 2 livelli, lo stadio resta; della furia: carica dell'All-Out a zero); si può reclutare una linea già in squadra. L'élite si purifica: il velo viola e **gli occhi rossi svaniscono** (unica eccezione alla regola degli occhi sempre rossi, perché in quel momento torna alleato), poi sparisce in una luce da cui esce il nuovo mostro.
 
+**Mentre la scelta del patto è aperta il gioco è fermo**, come per le carte del level-up: si fermano l'orda, il domatore e anche gli 8 s dell'élite a terra. Se si rifiuta, l'élite resta a terra col tempo che gli restava (approvato da Davide nel piano del patto, passo P1; scritto qui su sua richiesta il 2026-12-04).
+
 Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
 
 ## Level-up
@@ -615,6 +617,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Raffica un colpo alla volta (Davide, 2026-12-04):** la camera segue ogni colpo invece di inquadrarli tutti insieme; colpi a 0,7 s invece di 0,25 s; colpo fermo a ogni impatto; contorno su chi lancia. Il ritorno alla vista normale resta com'era. Numeri in `data/config/camera.tres` (`shot_hold_seconds`, `burst_hold_seconds`), `squad.tres` (`launch_interval`), `time.tres` (`hit_stop_seconds`, `hit_stop_speed`), `focus_glow.tres` (`launch_seconds`).
 - Veste in stile Octopath Traveler: filtro HD-2D sempre attivo (più forte in Focus), scintillii, ornamenti dorati su ruota, riquadro e cut-in. Carattere di oggi, nessun carattere nuovo.
 - Tolto dal codice il lancio diretto con i tasti 1-6, come già deciso il 2026-12-02; le caselle in basso non mostrano più i tasti.
+- **Patto a gioco fermo (Davide, 2026-12-04):** mentre la scelta del patto è aperta il gioco è fermo, compreso il conto alla rovescia dell'élite a terra; rifiutando, l'élite resta a terra col tempo che gli restava. Vedi Orda, élite e patto.
 
 **Mosse (2026-12-03):**
 
