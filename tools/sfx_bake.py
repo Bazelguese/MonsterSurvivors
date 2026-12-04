@@ -526,6 +526,142 @@ def reaction():
     return finish(room(pop + boom + sparkle * 0.4, size=1.0, mix=0.25, tail=0.3))
 
 
+# ---------------------------------------------------------------------------
+# Interfaccia (passo S3): scelta della squadra, level-up e carte, evoluzione,
+# oggetti raccolti, mostro che sale di livello. Tutti sul canale Interfaccia.
+
+
+def soft_lead(freq, t):
+    """Una voce morbida da fanfara (dente di sega addolcito)."""
+    return lowpass(saw(freq, t, harmonics=10), 2500.0)
+
+
+def note(freq, length, decay, voice="bell"):
+    t = seconds(length)
+    if voice == "lead":
+        return soft_lead(freq, t) * envelope(t, 0.01, decay) * fade_out(t, 0.05)
+    return bell(freq, t, decay) * envelope(t, 0.002, decay) * fade_out(t, 0.05)
+
+
+def melody(total, notes):
+    """notes: (quando, frequenza, durata, decadimento, voce, volume)."""
+    out = np.zeros(int(total * RATE))
+    for at, f, length, decay, voice, gain in notes:
+        out += place(total, note(f, length, decay, voice) * gain, at)
+    return out
+
+
+def ui_select():
+    """Un mostro (o una classe) scelto nella schermata della squadra: un clic che sale."""
+    t = seconds(0.12)
+    tick = sine(glide(t, 900.0, 1500.0)) * envelope(t, 0.001, 0.03)
+    return finish(tick + highpass(noise(t.size, 101), 3000.0) * envelope(t, 0.0005, 0.004) * 0.4)
+
+
+def ui_deselect():
+    """Un mostro tolto dalla squadra: un clic che scende."""
+    t = seconds(0.12)
+    tick = sine(glide(t, 1200.0, 700.0)) * envelope(t, 0.001, 0.03)
+    return finish(tick + highpass(noise(t.size, 102), 3000.0) * envelope(t, 0.0005, 0.004) * 0.4)
+
+
+def ui_refuse():
+    """Scelta rifiutata (squadra gia' piena): due note basse e opache."""
+    t = seconds(0.09)
+    a = lowpass(square(196.0, t), 900.0) * envelope(t, 0.003, 0.05) * fade_out(t, 0.03)
+    return finish(mix(place(0.25, a, 0.0), place(0.25, a, 0.11)))
+
+
+def run_start():
+    """La squadra e' scelta, si parte: un colpo di gong e un soffio che sale."""
+    t = seconds(1.6)
+    gong = bell(98.0, t, 0.9, ((1.0, 1.0), (1.48, 0.5), (2.03, 0.4), (2.74, 0.25), (3.76, 0.15))) * envelope(t, 0.003, 0.6)
+    rise = lowpass(noise(t.size, 103), glide(t, 300.0, 5000.0)) * place(1.6, swell(seconds(0.6), 0.85, 2.0), 0.0)[: t.size]
+    chord = melody(1.6, [(0.45, 392.0, 1.1, 0.5, "lead", 0.35), (0.45, 493.88, 1.1, 0.5, "lead", 0.3), (0.45, 587.33, 1.1, 0.5, "lead", 0.3)])
+    return finish(room(gong * 0.8 + rise * 0.5 + chord, size=1.3, mix=0.3, tail=0.5))
+
+
+def level_up():
+    """Level-up del domatore: una fanfara corta (sol-do-mi, poi sol lungo)."""
+    notes = [(0.0, 392.0, 0.12, 0.08, "lead", 0.7), (0.1, 523.25, 0.12, 0.08, "lead", 0.7),
+             (0.2, 659.25, 0.12, 0.08, "lead", 0.7), (0.3, 783.99, 0.8, 0.35, "lead", 0.9),
+             (0.3, 1567.98, 0.8, 0.3, "bell", 0.25), (0.3, 392.0, 0.8, 0.35, "lead", 0.4)]
+    t = seconds(1.2)
+    shimmer = highpass(noise(t.size, 104), 7000.0) * place(1.2, swell(seconds(0.8), 0.2), 0.3)[: t.size] * 0.12
+    return finish(room(melody(1.2, notes) + shimmer, size=1.0, mix=0.3, tail=0.4))
+
+
+def cards_dealt():
+    """Le carte arrivano sul tavolo: tre fruscii di carta, uno dopo l'altro."""
+    out = np.zeros(int(0.45 * RATE))
+    for i in range(3):
+        ft = seconds(0.12)
+        flick = bandpass(noise(ft.size, 105 + i), 1500.0, 7000.0) * swell(ft, 0.25, 1.5)
+        out += place(0.45, flick * (0.8 + 0.1 * i), 0.09 * i)
+    return finish(out)
+
+
+def card_chosen():
+    """Una carta scelta: un tocco morbido e due note che salgono."""
+    t = seconds(0.1)
+    thump = sine(glide(t, 300.0, 120.0)) * envelope(t, 0.001, 0.03)
+    notes = melody(0.8, [(0.02, 659.25, 0.5, 0.2, "bell", 0.8), (0.11, 880.0, 0.6, 0.3, "bell", 0.9)])
+    return finish(room(place(0.8, thump * 0.6, 0.0) + notes, size=0.9, mix=0.25, tail=0.3))
+
+
+def reroll():
+    """Rimescolata: il mazzo che frulla tra le dita."""
+    t = seconds(0.5)
+    rng = np.random.default_rng(106)
+    out = np.zeros_like(t)
+    flick_t = seconds(0.012)
+    flick = bandpass(noise(flick_t.size, 107), 2000.0, 8000.0) * np.exp(-flick_t / 0.003)
+    at = 0.0
+    while at < 0.42:
+        i = int(at * RATE)
+        out[i : i + flick.size] += flick * rng.uniform(0.5, 1.0)
+        at += 0.018 + 0.03 * (at / 0.42) ** 2  # rallenta verso la fine
+    return finish(out * swell(t, 0.3, 0.7))
+
+
+def evolution_start():
+    """Inizia un'evoluzione: un luccichio che sale e si gonfia."""
+    t = seconds(1.6)
+    rise = glide(t, 220.0, 880.0)
+    pad = np.zeros_like(t)
+    for detune in (1.0, 1.005, 0.995, 1.5):
+        pad += saw(rise * detune, harmonics=8)
+    pad = lowpass(pad, glide(t, 500.0, 4000.0)) * curve(t, 0.1, 1.0, 1.5) * fade_out(t, 0.12)
+    sparkle = np.zeros_like(t)
+    rng = np.random.default_rng(108)
+    for start in np.linspace(0.1, 1.4, 14):
+        f = rng.choice([1318.5, 1567.98, 1760.0, 2093.0, 2637.0])
+        st = seconds(0.3)
+        sparkle += place(1.6, bell(f, st, 0.1) * envelope(st, 0.002, 0.08) * rng.uniform(0.3, 0.7), start)[: t.size]
+    return finish(room(pad * 0.6 + sparkle * 0.4, size=1.2, mix=0.35, tail=0.5))
+
+
+def evolution_done():
+    """Evoluzione fatta: un accordo pieno di campane e uno sbuffo di luce."""
+    t = seconds(1.6)
+    burst = lowpass(noise(t.size, 109), glide(t, 8000.0, 1000.0)) * envelope(t, 0.003, 0.15)
+    chord = melody(1.6, [(0.0, 523.25, 1.6, 0.6, "bell", 0.6), (0.0, 659.25, 1.6, 0.6, "bell", 0.5),
+                         (0.0, 783.99, 1.6, 0.6, "bell", 0.5), (0.0, 1046.5, 1.6, 0.5, "bell", 0.4),
+                         (0.0, 261.63, 1.6, 0.7, "lead", 0.5)])
+    return finish(room(chord + burst * 0.6, size=1.4, mix=0.35, tail=0.6))
+
+
+def item_pickup():
+    """Un oggetto (frammento) raccolto: un 'pling' brillante."""
+    return finish(room(melody(0.35, [(0.0, 1567.98, 0.25, 0.08, "bell", 0.8), (0.06, 2093.0, 0.3, 0.12, "bell", 1.0)]), size=0.6, mix=0.2, tail=0.2))
+
+
+def monster_level_up():
+    """Un mostro sale di livello: due note veloci che salgono."""
+    return finish(room(melody(0.45, [(0.0, 783.99, 0.2, 0.08, "lead", 0.7), (0.08, 1174.66, 0.35, 0.15, "lead", 0.8),
+                                     (0.08, 2349.32, 0.3, 0.1, "bell", 0.2)]), size=0.7, mix=0.25, tail=0.2))
+
+
 SOUNDS = {
     "focus_open": focus_open,
     "focus_close": focus_close,
@@ -555,6 +691,18 @@ SOUNDS = {
     "hit": hit,
     "hit_weak": hit_weak,
     "reaction": reaction,
+    "ui_select": ui_select,
+    "ui_deselect": ui_deselect,
+    "ui_refuse": ui_refuse,
+    "run_start": run_start,
+    "level_up": level_up,
+    "cards_dealt": cards_dealt,
+    "card_chosen": card_chosen,
+    "reroll": reroll,
+    "evolution_start": evolution_start,
+    "evolution_done": evolution_done,
+    "item_pickup": item_pickup,
+    "monster_level_up": monster_level_up,
 }
 
 

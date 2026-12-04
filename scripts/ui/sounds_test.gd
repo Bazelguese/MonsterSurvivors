@@ -23,8 +23,14 @@ extends Control
 ##     più secchi se c'è un nemico debole; le reazioni suonano;
 ## 11. in Focus i suoni del Mondo vanno più lenti e gravi (focus_world_pitch),
 ##     anche quelli che stavano già suonando, e tornano normali alla chiusura;
-## 12. i lettori sono sempre quelli creati all'avvio;
-## 13. nella scena di gioco il sistema Suoni c'è ed è collegato.
+## 12. interfaccia (passo S3): la schermata della squadra (quella vera)
+##     manda scelta, tolto e rifiutato, e ognuno suona il suo; si parte;
+##     level-up; carte distribuite, scelte, rimescolate (e le carte nuove
+##     della rimescolata non suonano due volte); evoluzione che inizia e
+##     finisce; oggetto raccolto; mostro che sale di livello; tutti
+##     sull'Interfaccia (non si ovattano né rallentano in Focus);
+## 13. i lettori sono sempre quelli creati all'avvio;
+## 14. nella scena di gioco il sistema Suoni c'è ed è collegato.
 ##
 ## Poi la scena resta aperta con un pulsante per ogni suono, per ascoltarli.
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
@@ -54,7 +60,18 @@ const MAIN_WIRES: Array = [
 	["Squad", "technique_launched", "on_technique_launched"],
 	["Horde", "enemies_hit", "on_enemies_hit"],
 	["Horde", "reactions_triggered", "on_reactions_triggered"],
+	["SquadSelect", "choice_changed", "on_squad_choice_changed"],
+	["SquadSelect", "choice_refused", "on_squad_choice_refused"],
+	["SquadSelect", "squad_chosen", "on_squad_chosen"],
+	["ProgressionSystem", "level_up_changed", "on_level_up_changed"],
+	["ProgressionSystem", "cards_offered", "on_cards_offered"],
+	["ProgressionSystem", "cards_resolved", "on_cards_resolved"],
+	["EvolutionSystem", "evolution_offered", "on_evolution_offered"],
+	["EvolutionSystem", "evolved", "on_evolved"],
+	["Pickups", "item_collected", "on_item_collected"],
+	["MonsterLevels", "leveled_up", "on_monster_leveled_up"],
 ]
+const SQUAD_SELECT_SCENE: String = "res://scenes/squad_select.tscn"
 ## Il suono più lungo del Mondo (per vederlo rallentare mentre suona).
 const LONG_WORLD_SOUND: String = "res://data/sounds/technique_corruption.tres"
 
@@ -211,6 +228,7 @@ func _run_checks() -> void:
 
 	await _check_hits_and_techniques(config)
 	await _check_focus_pitch(config)
+	await _check_interface(config)
 
 	group = "lettori"
 	_check(group, "i lettori sono sempre i %d creati all'avvio" % config.voices, voices_at_start == config.voices and _voices() == config.voices, "%d all'avvio, %d ora" % [voices_at_start, _voices()])
@@ -315,6 +333,81 @@ func _check_focus_pitch(config: SoundsConfig) -> void:
 	_sounds.stop_all()
 
 
+func _check_interface(config: SoundsConfig) -> void:
+	var group: String = "squadra"
+	_sounds.stop_all()
+	var screen: Node = (load(SQUAD_SELECT_SCENE) as PackedScene).instantiate()
+	add_child(screen)
+	screen.choice_changed.connect(_sounds.on_squad_choice_changed)
+	screen.choice_refused.connect(_sounds.on_squad_choice_refused)
+	await _frames(2)
+	var size: int = screen.roster.squad_size
+	var select_before: int = _count(config.ui_select)
+	screen._toggle(0)
+	_check(group, "scegliendo un mostro suona la scelta", _count(config.ui_select) == select_before + 1, "")
+	var deselect_before: int = _count(config.ui_deselect)
+	screen._toggle(0)
+	_check(group, "togliendolo suona il tolto", _count(config.ui_deselect) == deselect_before + 1, "")
+	for k: int in size:
+		screen._toggle(k)
+	_sounds.stop_all()
+	var refuse_before: int = _count(config.ui_refuse)
+	screen._toggle(size)
+	_check(group, "con la squadra piena un mostro in più suona il rifiuto", _count(config.ui_refuse) == refuse_before + 1 and screen._selected().size() == size, "")
+	_sounds.stop_all()
+	var class_before: int = _count(config.ui_select)
+	screen._pick_class(0)
+	_check(group, "scegliendo una classe suona la scelta", _count(config.ui_select) == class_before + 1, "")
+	screen.queue_free()
+	var start_before: int = _count(config.run_start)
+	var empty_squad: Array[MonsterData] = []
+	_sounds.on_squad_chosen(empty_squad)
+	_check(group, "squadra scelta: si parte", _count(config.run_start) == start_before + 1, "")
+
+	group = "carte"
+	_sounds.stop_all()
+	var level_before: int = _count(config.level_up)
+	_sounds.on_level_up_changed(false)
+	_check(group, "la scelta delle carte che si chiude non suona", _count(config.level_up) == level_before, "")
+	_sounds.on_level_up_changed(true)
+	_check(group, "level-up: suona la fanfara", _count(config.level_up) == level_before + 1, "")
+	var no_cards: Array[CardData] = []
+	var deal_before: int = _count(config.cards_dealt)
+	_sounds.on_cards_offered(2, no_cards, PackedStringArray(), 2)
+	_check(group, "arrivano le carte: suonano", _count(config.cards_dealt) == deal_before + 1, "")
+	var reroll_before: int = _count(config.reroll)
+	_sounds.stop_all()
+	_sounds.on_cards_resolved(null, no_cards)
+	_sounds.on_cards_offered(2, no_cards, PackedStringArray(), 1)
+	_check(group, "rimescolata: suona il mazzo, e le carte nuove non suonano di nuovo", _count(config.reroll) == reroll_before + 1 and _count(config.cards_dealt) == deal_before + 1, "")
+	var chosen_before: int = _count(config.card_chosen)
+	_sounds.on_cards_resolved(CardData.new(), no_cards)
+	_check(group, "carta scelta: suona", _count(config.card_chosen) == chosen_before + 1, "")
+	_sounds.stop_all()
+	_sounds.on_cards_offered(3, no_cards, PackedStringArray(), 1)
+	_check(group, "le carte del livello dopo suonano di nuovo", _count(config.cards_dealt) == deal_before + 2, "")
+
+	group = "progressi"
+	_sounds.stop_all()
+	var evo_before: int = _count(config.evolution_start)
+	var done_before: int = _count(config.evolution_done)
+	_sounds.on_evolution_offered(0, null, 1, 2, "")
+	_sounds.on_evolved(0, 2, "a", "b", "")
+	_check(group, "evoluzione: suonano l'inizio e la fine", _count(config.evolution_start) == evo_before + 1 and _count(config.evolution_done) == done_before + 1, "")
+	var item_before: int = _count(config.item_pickup)
+	_sounds.on_item_collected(0)
+	_check(group, "oggetto raccolto: suona", _count(config.item_pickup) == item_before + 1, "")
+	var mlv_before: int = _count(config.monster_level_up)
+	_sounds.on_monster_leveled_up(1, 3)
+	_check(group, "un mostro sale di livello: suona", _count(config.monster_level_up) == mlv_before + 1, "")
+	var all_ui: bool = true
+	for sound: SoundData in [config.ui_select, config.ui_deselect, config.ui_refuse, config.run_start, config.level_up, config.cards_dealt,
+			config.card_chosen, config.reroll, config.evolution_start, config.evolution_done, config.item_pickup, config.monster_level_up]:
+		all_ui = all_ui and sound != null and sound.channel == SoundData.Channel.UI
+	_check(group, "i suoni dell'interfaccia stanno sull'Interfaccia", all_ui, "")
+	_sounds.stop_all()
+
+
 func _check_main_scene(group: String) -> void:
 	var state: SceneState = (load("res://scenes/main.tscn") as PackedScene).get_state()
 	var has_node: bool = false
@@ -373,6 +466,10 @@ func _all_sounds() -> Array:
 		list.append(["attack " + element_set.element.display_name, element_set.attack])
 		list.append(["technique " + element_set.element.display_name, element_set.technique])
 	list.append_array([["neutral_attack", c.neutral_attack], ["hit", c.hit], ["hit_weak", c.hit_weak], ["reaction", c.reaction]])
+	list.append_array([["ui_select", c.ui_select], ["ui_deselect", c.ui_deselect], ["ui_refuse", c.ui_refuse],
+		["run_start", c.run_start], ["level_up", c.level_up], ["cards_dealt", c.cards_dealt],
+		["card_chosen", c.card_chosen], ["reroll", c.reroll], ["evolution_start", c.evolution_start],
+		["evolution_done", c.evolution_done], ["item_pickup", c.item_pickup], ["monster_level_up", c.monster_level_up]])
 	return list
 
 

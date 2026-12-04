@@ -58,3 +58,29 @@ extends Resource
 @export var hit_weak: SoundData
 ## Una reazione fra due elementi.
 @export var reaction: SoundData
+
+@export_group("Interfaccia")
+## Schermata della squadra: un mostro, una classe o una passiva scelti.
+@export var ui_select: SoundData
+## Schermata della squadra: un mostro tolto.
+@export var ui_deselect: SoundData
+## Schermata della squadra: scelta rifiutata (squadra già piena).
+@export var ui_refuse: SoundData
+## La squadra è scelta: si parte.
+@export var run_start: SoundData
+## Level-up del domatore (si apre la scelta delle carte).
+@export var level_up: SoundData
+## Arrivano le carte da scegliere.
+@export var cards_dealt: SoundData
+## Una carta scelta.
+@export var card_chosen: SoundData
+## Rimescolata delle carte (arrivano le nuove senza il suono di cards_dealt).
+@export var reroll: SoundData
+## Si apre la scelta di un'evoluzione.
+@export var evolution_start: SoundData
+## Il mostro è evoluto.
+@export var evolution_done: SoundData
+## Un oggetto (frammento) raccolto.
+@export var item_pickup: SoundData
+## Un mostro sale di livello.
+@export var monster_level_up: SoundData

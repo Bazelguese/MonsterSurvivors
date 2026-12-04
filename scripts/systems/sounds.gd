@@ -46,6 +46,8 @@ var _all_out_full: bool = false
 # Cut-in: quanti ne restano da suonare e fra quanti secondi veri il prossimo.
 var _cut_ins_left: int = 0
 var _cut_in_timer: float = 0.0
+# Dopo una rimescolata le carte nuove arrivano senza il loro suono.
+var _skip_next_deal: bool = false
 
 
 func _ready() -> void:
@@ -233,6 +235,65 @@ func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array,
 func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
 	if not positions.is_empty():
 		play(config.reaction)
+
+
+## Da collegare al segnale choice_changed della schermata della squadra.
+func on_squad_choice_changed(added: bool) -> void:
+	play(config.ui_select if added else config.ui_deselect)
+
+
+## Da collegare al segnale choice_refused della schermata della squadra.
+func on_squad_choice_refused() -> void:
+	play(config.ui_refuse)
+
+
+## Da collegare al segnale squad_chosen della schermata della squadra.
+func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
+	play(config.run_start)
+
+
+## Da collegare al segnale level_up_changed della progressione.
+func on_level_up_changed(active: bool) -> void:
+	if active:
+		play(config.level_up)
+
+
+## Da collegare al segnale cards_offered della progressione.
+func on_cards_offered(_level: int, _cards: Array[CardData], _targets: PackedStringArray, _rerolls_left: int) -> void:
+	if _skip_next_deal:
+		_skip_next_deal = false
+		return
+	play(config.cards_dealt)
+
+
+## Da collegare al segnale cards_resolved della progressione: carta scelta,
+## oppure (chosen vuoto) rimescolata.
+func on_cards_resolved(chosen: CardData, _discarded: Array[CardData]) -> void:
+	if chosen != null:
+		play(config.card_chosen)
+	else:
+		play(config.reroll)
+		_skip_next_deal = true
+
+
+## Da collegare al segnale evolution_offered dell'evoluzione.
+func on_evolution_offered(_monster: int, _data: MonsterData, _from_stage: int, _to_stage: int, _how: String) -> void:
+	play(config.evolution_start)
+
+
+## Da collegare al segnale evolved dell'evoluzione.
+func on_evolved(_monster: int, _stage: int, _old_name: String, _new_name: String, _how: String) -> void:
+	play(config.evolution_done)
+
+
+## Da collegare al segnale item_collected degli oggetti a terra.
+func on_item_collected(_monster: int) -> void:
+	play(config.item_pickup)
+
+
+## Da collegare al segnale leveled_up dei livelli dei mostri.
+func on_monster_leveled_up(_monster: int, _level: int) -> void:
+	play(config.monster_level_up)
 
 
 # --- Interno --------------------------------------------------------------

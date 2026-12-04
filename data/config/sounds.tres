@@ -22,6 +22,18 @@
 [ext_resource type="Resource" path="res://data/sounds/hit.tres" id="x_hit"]
 [ext_resource type="Resource" path="res://data/sounds/hit_weak.tres" id="x_hit_weak"]
 [ext_resource type="Resource" path="res://data/sounds/reaction.tres" id="x_reaction"]
+[ext_resource type="Resource" path="res://data/sounds/ui_select.tres" id="ui_ui_select"]
+[ext_resource type="Resource" path="res://data/sounds/ui_deselect.tres" id="ui_ui_deselect"]
+[ext_resource type="Resource" path="res://data/sounds/ui_refuse.tres" id="ui_ui_refuse"]
+[ext_resource type="Resource" path="res://data/sounds/run_start.tres" id="ui_run_start"]
+[ext_resource type="Resource" path="res://data/sounds/level_up.tres" id="ui_level_up"]
+[ext_resource type="Resource" path="res://data/sounds/cards_dealt.tres" id="ui_cards_dealt"]
+[ext_resource type="Resource" path="res://data/sounds/card_chosen.tres" id="ui_card_chosen"]
+[ext_resource type="Resource" path="res://data/sounds/reroll.tres" id="ui_reroll"]
+[ext_resource type="Resource" path="res://data/sounds/evolution_start.tres" id="ui_evolution_start"]
+[ext_resource type="Resource" path="res://data/sounds/evolution_done.tres" id="ui_evolution_done"]
+[ext_resource type="Resource" path="res://data/sounds/item_pickup.tres" id="ui_item_pickup"]
+[ext_resource type="Resource" path="res://data/sounds/monster_level_up.tres" id="ui_monster_level_up"]
 
 [resource]
 script = ExtResource("1")
@@ -48,3 +60,15 @@ neutral_attack = ExtResource("x_attack_neutral")
 hit = ExtResource("x_hit")
 hit_weak = ExtResource("x_hit_weak")
 reaction = ExtResource("x_reaction")
+ui_select = ExtResource("ui_ui_select")
+ui_deselect = ExtResource("ui_ui_deselect")
+ui_refuse = ExtResource("ui_ui_refuse")
+run_start = ExtResource("ui_run_start")
+level_up = ExtResource("ui_level_up")
+cards_dealt = ExtResource("ui_cards_dealt")
+card_chosen = ExtResource("ui_card_chosen")
+reroll = ExtResource("ui_reroll")
+evolution_start = ExtResource("ui_evolution_start")
+evolution_done = ExtResource("ui_evolution_done")
+item_pickup = ExtResource("ui_item_pickup")
+monster_level_up = ExtResource("ui_monster_level_up")
