@@ -41,7 +41,7 @@ Ogni parola ha una definizione sola, e le schede usano solo queste. Se serve qua
 | **Cerchio a distanza** | Un cerchio dove punta il cursore, entro la gittata | c'è (`CIRCLE`) |
 | **Cono** | Parte dal mostro, si apre verso il cursore | c'è (`CONE`) |
 | **Attorno a sé** | Un cerchio centrato sul mostro; non si mira | oggi è un cerchio con gittata zero o `NO_AIM` |
-| **Bersaglio** | Un solo nemico, quello più vicino al cursore | nuova (Colpo al cuore del colibrì) |
+| **Bersaglio** | Un solo nemico, quello più vicino al cursore | nuova (Heartpiercer del colibrì) |
 | **Senza mira** | Non colpisce un'area: agisce sul mostro, sul domatore o sulla squadra (scudo, potenziamento) | c'è (`NO_AIM`) |
 
 ### Effetti (cosa fa)
@@ -51,14 +51,14 @@ Ogni parola ha una definizione sola, e le schede usano solo queste. Se serve qua
 | **Danno** | Danno a chi è nell'area | c'è |
 | **Area che resta** | L'area resta a terra per qualche secondo e fa danno a chi ci sta dentro (fuoco a terra, rovi) | c'è (Colata, Rovi) |
 | **Scatto** | Il mostro percorre la mira e colpisce chi incontra | c'è (Scatto di volpe) |
-| **Salto** | Il mostro salta su un punto e colpisce all'arrivo | nuovo (Balzo fiammante) |
+| **Salto** | Il mostro salta su un punto e colpisce all'arrivo | nuovo (Flèche) |
 | **Respinta** | I nemici vengono spinti lontano | c'è (Marea) |
-| **Risucchio** | I nemici vengono trascinati verso un punto | c'è (Gorgo) |
+| **Risucchio** | I nemici vengono trascinati verso un punto | c'è (Maelstrom) |
 | **Esca** | Qualcosa attira i nemici verso di sé | c'è (Inganno) |
 | **Scudo** | Il domatore non prende danno per qualche secondo | c'è (Corteccia) |
 | **Cura** | Il domatore recupera vita | c'è (Fonte termale) |
 | **Potenziamento** | Per qualche secondo il mostro o la squadra attacca più in fretta, fa più danno, ricarica prima | c'è solo Inchino (carica dell'All-Out) |
-| **Trappola** | Un oggetto a terra che scatta quando un nemico lo tocca | nuovo (Tagliola) |
+| **Trappola** | Un oggetto a terra che scatta quando un nemico lo tocca | nuovo (Bear Trap) |
 | **Catena** | Il colpo salta da un nemico ai vicini | c'è come attacco base (bolla dell'Ondina) |
 | **Pioggia** | Per qualche secondo cadono colpi a caso in un'area | nuovo (Temporale, Diluvio) |
 | **Trapasso** | Il colpo attraversa i nemici; può perdere danno a ogni nemico | in parte (lo Scatto trapassa) |
@@ -159,7 +159,7 @@ Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai document
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | **Flare** | Fiammata | Colpo su un punto | Una piccola esplosione dove si mira | Leggera | nuova |
 | 2 | **Powder Keg** | Polveriera | Colpo su un punto | Un'esplosione grande che scoppia un attimo dopo: va mirata dove i nemici saranno | Pesante | nuova |
-| 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa dal Balzo fiammante del furetto, che resta lì e consuma l'ardore |
+| 3 | **Hot Hop** | Saltello rovente | Salto su un punto | Salta sul punto, colpisce all'arrivo e torna dov'era | Media | nuova; diversa da Flèche del furetto, che resta lì e consuma l'ardore |
 | 4 | **Blaze Trail** | Scia ardente | Scatto in linea | Percorre la linea, ferisce chi incontra e lascia una scia di fuoco | Media | dalla scheda del furetto (Scatto fiammante); assorbe lo Scatto di volpe del codice |
 | 5 | **Lava Flow** | Colata lavica | Linea lunga | Una linea di fuoco che resta a terra e brucia chi ci passa | Media | dal codice (Colata) |
 | 6 | **Flame Lance** | Lancia di fuoco | Linea lunga | Un getto rapido che trapassa tutta la fila e non resta a terra | Leggera | nuova |
@@ -180,14 +180,14 @@ Il flusso e la memoria: cura, protezione e controllo. Ha più mosse di protezion
 | 3 | **Rogue Wave** | Onda anomala | Cono | Un'onda larga che spinge lontano i nemici | Media | dal codice (la Marea dell'Ondina) |
 | 4 | **Ripple** | Increspatura | Onda attorno a sé | Un anello d'acqua attorno al mostro: piccolo danno, rallenta | Leggera | nuova |
 | 5 | **Downpour** | Acquazzone | Pioggia | Per qualche secondo cadono gocce pesanti su un'area | Media | dal codice (il Diluvio), senza la cura del domatore: un effetto principale per mossa |
-| 6 | **Undertow** | Corrente di ritorno | Risucchio | Trascina verso il mostro i nemici attorno, per raggrupparli per gli altri | Media | nuova; diversa dal Gorgo della medusa, che li tira in un punto lontano. In italiano non "Risacca": è la reazione Acqua + Aria |
+| 6 | **Undertow** | Corrente di ritorno | Risucchio | Trascina verso il mostro i nemici attorno, per raggrupparli per gli altri | Media | nuova; diversa da Maelstrom della medusa, che li tira in un punto lontano. In italiano non "Risacca": è la reazione Acqua + Aria |
 | 7 | **Bubble Guard** | Bolla protettiva | Protezione del domatore | Una bolla sul domatore: per poco non prende danno | Leggera | dal codice (la Bolla sul domatore) |
 | 8 | **Hot Spring** | Fonte termale | Protezione del domatore | Una pozza sotto il domatore: finché ci sta dentro guarisce, e i nemici che entrano rallentano | Media | dal codice, spostata dal Fuoco |
 | 9 | **Ebb Tide** | Riflusso | Protezione del domatore | Il domatore recupera la vita persa negli ultimi secondi, come se l'acqua tornasse indietro | Pesante | nuova: è la memoria dell'Acqua |
 
 #### Terra (approvato da Davide il 2026-12-03)
 
-Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le firme della talpa restano fuori (il Colpo d'artigli apre una crepa lungo una linea, la Trivella esce sotto i nemici), quindi qui le mosse fanno altro. **Nessuna mossa manda a terra direttamente** (Davide: sarebbe troppo forte): lo fanno lo sbilanciato e le debolezze, come per tutti.
+Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le firme della talpa restano fuori (Fault Line apre una crepa lungo una linea, Undermine esce sotto i nemici), quindi qui le mosse fanno altro. **Nessuna mossa manda a terra direttamente** (Davide: sarebbe troppo forte): lo fanno lo sbilanciato e le debolezze, come per tutti.
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -212,14 +212,14 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - **Élite e boss si comportano come l'orda** (Davide): si fermano e la colpiscono. Colpendo più forte, la rompono prima.
 - Rampart si mette **di traverso** rispetto alla direzione della mira, come una T.
 - Quando nasce un anello, i nemici già dentro vengono **spinti fuori**.
-- Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, il Gorgo...) si ferma lì e non la attraversa.
+- Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
 - **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
 
 Nel codice serve tutto nuovo: oggi l'orda va dritta verso il domatore (o verso un'esca o un gorgo) e non conosce ostacoli.
 
 #### Natura (approvato da Davide il 2026-12-03)
 
-La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumaca restano fuori (la Srotolata strappa i rovi, il Ventaglio di foglie spinge e fa crescere i rovi), e i rovi che crescono col tempo sono la sua meccanica: restano solo suoi. Lo **Slancio** del codice passa al catalogo dell'**Aria** (Davide, 2026-12-03): il potenziamento di velocità è dell'Aria, la Natura non ha quel gesto.
+La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumaca restano fuori (Unfurl strappa i rovi, Frond Fan spinge e fa crescere i rovi), e i rovi che crescono col tempo sono la sua meccanica: restano solo suoi. Lo **Slancio** del codice passa al catalogo dell'**Aria** (Davide, 2026-12-03): il potenziamento di velocità è dell'Aria, la Natura non ha quel gesto.
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -235,7 +235,7 @@ La crescita: cose che si moltiplicano e durano, evocazioni. Le firme della lumac
 
 #### Aria (approvato da Davide il 2026-12-03)
 
-Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e velocità d'attacco. Le firme del colibrì restano fuori (la Frenesia d'ali porta al massimo il suo battito, il Colpo al cuore è un colpo enorme su un solo nemico): qui i potenziamenti vanno alla squadra o al domatore, e i colpi singoli sono più leggeri.
+Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e velocità d'attacco. Le firme del colibrì restano fuori (Wing Frenzy porta al massimo il suo battito, Heartpiercer è un colpo enorme su un solo nemico): qui i potenziamenti vanno alla squadra o al domatore, e i colpi singoli sono più leggeri.
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ Ciò che passa: velocità, colpi su un nemico solo, potenziamenti di movimento e
 
 #### Fulmine (approvato da Davide il 2026-12-03)
 
-L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le ricariche. Le firme del lemure restano fuori (la Scarica svuota la batteria, il Parafulmine attira i fulmini su di lui). **Otto mosse** invece di nove: i suoi gesti sono più stretti (Davide, 2026-12-03).
+L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le ricariche. Le firme del lemure restano fuori (Blow a Fuse svuota la batteria, Stormcatcher attira i fulmini su di lui). **Otto mosse** invece di nove: i suoi gesti sono più stretti (Davide, 2026-12-03).
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -266,7 +266,7 @@ L'istante: ricariche brevi, danni ad area. Il suo potenziamento accorcia le rica
 
 #### Metallo (approvato da Davide il 2026-12-03)
 
-Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, trappole. Le firme della tartaruga restano fuori (la Tagliola inchioda e mette all'amo, l'Azzannata è il morso enorme); la Carica d'acciaio è nel catalogo del corpo. Le protezioni si distinguono da quelle dell'Acqua: Bubble Guard annulla tutto il danno per un attimo, Ironclad lo riduce per più tempo.
+Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, trappole. Le firme della tartaruga restano fuori (Bear Trap inchioda e mette all'amo, Clamp Down è il morso enorme); la Carica d'acciaio è nel catalogo del corpo. Le protezioni si distinguono da quelle dell'Acqua: Bubble Guard annulla tutto il danno per un attimo, Ironclad lo riduce per più tempo.
 
 | # | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -282,7 +282,7 @@ Ciò che è fissato e che ferma: l'arma, colpi precisi su un punto o una linea, 
 
 #### Corruzione (approvato da Davide il 2026-12-03)
 
-Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le firme del tasso restano fuori (l'occhio terrorizza e fa salire la fame, l'Artigliata la sazia). Ogni mossa paga un prezzo: quasi tutte solo col **corrotto**, che è già a doppio taglio; quattro hanno un prezzo in più (Davide, 2026-12-03).
+Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le firme del tasso restano fuori (l'occhio terrorizza e fa salire la fame, Ravage la sazia). Ogni mossa paga un prezzo: quasi tutte solo col **corrotto**, che è già a doppio taglio; quattro hanno un prezzo in più (Davide, 2026-12-03).
 
 | # | Nome | Italiano | Gesto | Cosa fa | Il prezzo | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -381,29 +381,31 @@ Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
 
 Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle schede di `MOSTRI.md`. Le tecniche che non sono firme vanno nei cataloghi. Le schede di `MOSTRI.md` non sono ancora state riscritte.
 
+**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice le tecniche hanno ancora i nomi italiani.
+
 | Linea | Firma 1 | Firma 2 | Ai cataloghi |
 | --- | --- | --- | --- |
-| Furetto (Fuoco) | **Scatto in difesa del domatore**, stadio 1 | **Balzo fiammante**, stadio 3 | Scatto fiammante → Fuoco · Frustata di coda → corpo (coda) |
-| Medusa (Acqua) | **Sguardo paralizzante**, stadio 1 | **Gorgo**, stadio 2 | Bolla sul domatore, Diluvio → Acqua |
-| Talpa-geode (Terra) | **Colpo d'artigli**, stadio 1 | **Trivella**, stadio 2 | Sasso lanciato, Pioggia di cristalli → Terra |
-| Lumaca-felce (Natura) | **Srotolata**, stadio 1 | **Ventaglio di foglie**, stadio 3 | Campo di rovi → Natura · Slancio → Aria (Davide, 2026-12-03) |
-| Colibrì-vortice (Aria) | **Frenesia d'ali**, stadio 1 | **Colpo al cuore**, stadio 2 | Piuma tagliente → corpo (ali) · Tempesta di aghi → Aria |
-| Lemure (Fulmine) | **Scarica** (nuova, nome provvisorio), stadio 1 | **Parafulmine** (nuova, nome provvisorio), stadio 3 | Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale → Fulmine |
-| Tartaruga cyborg (Metallo) | **Tagliola**, stadio 1 | **Azzannata**, stadio 1 | Carica d'acciaio → corpo (corpo e guscio) · Dominio minerale → Metallo |
-| Tasso degli occhi (Corruzione) | **L'occhio si apre**, stadio 1 | **Artigliata**, stadio 2 | Morso sul corrotto → corpo (morso) · Raggio dal sottosuolo → Corruzione |
+| Furetto (Fuoco) | **Riposte**, stadio 1 | **Flèche**, stadio 3 | Scatto fiammante → Fuoco · Frustata di coda → corpo (coda) |
+| Medusa (Acqua) | **Transfix**, stadio 1 | **Maelstrom**, stadio 2 | Bolla sul domatore, Diluvio → Acqua |
+| Talpa-geode (Terra) | **Fault Line**, stadio 1 | **Undermine**, stadio 2 | Sasso lanciato, Pioggia di cristalli → Terra |
+| Lumaca-felce (Natura) | **Unfurl**, stadio 1 | **Frond Fan**, stadio 3 | Campo di rovi → Natura · Slancio → Aria (Davide, 2026-12-03) |
+| Colibrì-vortice (Aria) | **Wing Frenzy**, stadio 1 | **Heartpiercer**, stadio 2 | Piuma tagliente → corpo (ali) · Tempesta di aghi → Aria |
+| Lemure (Fulmine) | **Blow a Fuse** (nuova), stadio 1 | **Stormcatcher** (nuova), stadio 3 | Fulmine mirato, Lampo a catena, Scintilla a tutti, Temporale → Fulmine |
+| Tartaruga cyborg (Metallo) | **Bear Trap**, stadio 1 | **Clamp Down**, stadio 1 | Carica d'acciaio → corpo (corpo e guscio) · Dominio minerale → Metallo |
+| Tasso degli occhi (Corruzione) | **Third Eye**, stadio 1 | **Ravage**, stadio 2 | Morso sul corrotto → corpo (morso) · Raggio dal sottosuolo → Corruzione |
 
 Le due firme nuove del lemure usano la sua coda-batteria (che l'attacco base carica e che, piena, riempie un po' il Focus):
 
-- **Scarica** (stadio 1, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla.
-- **Parafulmine** (stadio 3, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria.
+- **Blow a Fuse** (stadio 1, dalla scintilla in punta alla coda): svuota la batteria in un colpo solo; più è carica, più fa danno e più è grande l'area. Il giocatore sceglie se tenere la batteria per il Focus o scaricarla.
+- **Stormcatcher** (stadio 3, dalla coda-antenna): per qualche secondo il lemure attira i fulmini su di sé; colpiscono i nemici attorno a lui e ogni colpo ricarica la batteria.
 
-**Evoluzioni legate a una mossa:** la medusa (Gorgo), il colibrì (Colpo al cuore) e il tasso (L'occhio si apre) evolvono usando una loro mossa; tutte e tre sono rimaste firme, così l'evoluzione funziona sempre.
+**Evoluzioni legate a una mossa:** la medusa (Maelstrom), il colibrì (Heartpiercer) e il tasso (Third Eye) evolvono usando una loro mossa; tutte e tre sono rimaste firme, così l'evoluzione funziona sempre.
 
 **Da sistemare quando si riscrivono le schede:**
 
-- Passive legate a una mossa che ora è di catalogo, quindi funzionano solo se il mostro la impara: **Schegge** della talpa (Pioggia di cristalli), **Corsa verde** della lumaca (Slancio), **Occhio del ciclone** del colibrì (Tempesta di aghi), **Occhio della tempesta** del lemure (Temporale; si può legare al Parafulmine), **Carica e tagliola** e **Panico** della tartaruga (Carica d'acciaio; i nemici terrorizzati del Dominio minerale). Si tengono così, si legano a una firma o si cambiano.
+- Passive legate a una mossa che ora è di catalogo, quindi funzionano solo se il mostro la impara: **Schegge** della talpa (Pioggia di cristalli), **Corsa verde** della lumaca (Slancio), **Occhio del ciclone** del colibrì (Tempesta di aghi), **Occhio della tempesta** del lemure (Temporale; si può legare a Stormcatcher), **Carica e tagliola** e **Panico** della tartaruga (Carica d'acciaio; i nemici terrorizzati del Dominio minerale). Si tengono così, si legano a una firma o si cambiano.
 - Il **Temporale** è stato rinominato: nel catalogo del Fulmine è **Thunderhead** (Davide, 2026-12-03).
-- **Azzannata** (tartaruga) e **Artigliata** (tasso) sono firme, e anche il **Colpo d'artigli** della talpa: il "morso" e gli "artigli" del catalogo del corpo dovranno essere mosse diverse da queste.
+- **Clamp Down** (tartaruga) e **Ravage** (tasso) sono firme, e anche **Fault Line** della talpa: il "morso" e gli "artigli" del catalogo del corpo dovranno essere mosse diverse da queste.
 - Sono tutte di catalogo, e quindi non più esclusive, mosse che prima erano di un solo mostro: per esempio il Temporale può impararlo ogni mostro di Fulmine.
 
 ---
@@ -414,16 +416,16 @@ Decise da Davide il 2026-12-03. La **meccanica** è una cosa che ha solo quella 
 
 | Linea | Meccanica | Come funziona | Le firme |
 | --- | --- | --- | --- |
-| Furetto (Fuoco) | **L'ardore** | Ogni scatto accende la fiamma sulla maschera; da fermo si spegne piano. Più è accesa, più le sue tecniche sono forti | Il Balzo fiammante la consuma tutta per un colpo enorme; lo Scatto in difesa del domatore, essendo uno scatto, la ricarica |
-| Medusa (Acqua) | **La medusa immortale** | Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva; poi ricresce durante la run | Sguardo paralizzante e Gorgo sono più forti quanto più è cresciuta |
-| Talpa-geode (Terra) | **Sotto e sopra** | È sempre o sottoterra o fuori. Sotto non attacca, si sposta e si carica; quando esce colpisce tanto più forte quanto più è rimasta sotto | Le firme scelgono quando uscire (la Trivella esce sotto i nemici) |
+| Furetto (Fuoco) | **L'ardore** | Ogni scatto accende la fiamma sulla maschera; da fermo si spegne piano. Più è accesa, più le sue tecniche sono forti | Flèche la consuma tutta per un colpo enorme; Riposte, essendo uno scatto, la ricarica |
+| Medusa (Acqua) | **La medusa immortale** | Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva; poi ricresce durante la run | Transfix e Maelstrom sono più forti quanto più è cresciuta |
+| Talpa-geode (Terra) | **Sotto e sopra** | È sempre o sottoterra o fuori. Sotto non attacca, si sposta e si carica; quando esce colpisce tanto più forte quanto più è rimasta sotto | Le firme scelgono quando uscire (Undermine esce sotto i nemici) |
 | Lumaca-felce (Natura) | **I rovi che crescono** | La scia di rovi è viva: più resta a terra, più i rovi diventano grandi e fanno male | Le firme fanno crescere di colpo tutti i rovi del campo, o li raccolgono per un colpo solo |
-| Colibrì-vortice (Aria) | **Il battito** | Ogni ago a segno fa battere le ali più in fretta: più battito, più velocità di attacco e di movimento; se smette di colpire, cala | La Frenesia d'ali lo porta al massimo, il Colpo al cuore lo spende tutto |
-| Lemure (Fulmine) | **La batteria** | La coda ad anelli si carica con l'attacco base; piena, riempie un po' il Focus | Scarica la svuota in un colpo; Parafulmine la ricarica attirando i fulmini |
-| Tartaruga cyborg (Metallo) | **L'esca** | L'esca attira i nemici verso di lei, lontano dal domatore; i nemici attirati sono "all'amo" | La Tagliola scatta più forte sui nemici all'amo, l'Azzannata li morde con danno enorme |
-| Tasso degli occhi (Corruzione) | **La fame** | Una fame che sale col tempo e cala quando sbrana. Più è affamato, più fa danno; ma da molto affamato esce dalla sua zona e insegue i nemici non ancora corrotti, dovunque, lasciando scoperto il domatore (doppio taglio) | Da definire come L'occhio si apre e l'Artigliata usano la fame |
+| Colibrì-vortice (Aria) | **Il battito** | Ogni ago a segno fa battere le ali più in fretta: più battito, più velocità di attacco e di movimento; se smette di colpire, cala | Wing Frenzy lo porta al massimo, Heartpiercer lo spende tutto |
+| Lemure (Fulmine) | **La batteria** | La coda ad anelli si carica con l'attacco base; piena, riempie un po' il Focus | Blow a Fuse la svuota in un colpo; Stormcatcher la ricarica attirando i fulmini |
+| Tartaruga cyborg (Metallo) | **L'esca** | L'esca attira i nemici verso di lei, lontano dal domatore; i nemici attirati sono "all'amo" | Bear Trap scatta più forte sui nemici all'amo, Clamp Down li morde con danno enorme |
+| Tasso degli occhi (Corruzione) | **La fame** | Una fame che sale col tempo e cala quando sbrana. Più è affamato, più fa danno; ma da molto affamato esce dalla sua zona e insegue i nemici non ancora corrotti, dovunque, lasciando scoperto il domatore (doppio taglio) | Da definire come Third Eye e Ravage usano la fame |
 
-**Dettagli decisi riscrivendo le schede** (2026-12-03, in `MOSTRI.md`): la medusa ricresce rifacendo le condizioni di evoluzione più in fretta e salva di nuovo solo dallo stadio 3; la talpa scava dallo stadio 2 e va sotto solo per spostarsi; il Ventaglio della lumaca fa crescere i rovi e la Srotolata li strappa; l'occhio del tasso fa salire la fame e l'Artigliata la sazia.
+**Dettagli decisi riscrivendo le schede** (2026-12-03, in `MOSTRI.md`): la medusa ricresce rifacendo le condizioni di evoluzione più in fretta e salva di nuovo solo dallo stadio 3; la talpa scava dallo stadio 2 e va sotto solo per spostarsi; Frond Fan della lumaca fa crescere i rovi e Unfurl li strappa; l'occhio del tasso fa salire la fame e Ravage la sazia.
 
 ---
 
@@ -472,5 +474,5 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Le barriere: decise (sezione 4, "Le barriere"; 2026-12-04).
 - [x] I nomi dei mostri restano come sono (Scintillo, Gocciolo...), anche nel gioco in inglese: non si adattano (Davide, 2026-12-04).
 - [x] Le mosse firma si chiamano in inglese, con la stessa regola dei cataloghi (Davide, 2026-12-04).
-- [ ] I nomi inglesi delle 16 firme.
+- [x] I nomi inglesi delle 16 firme (sezione 7; 2026-12-04).
 - [x] Le liste di apprendimento delle 8 linee (gruppo d'inizio, mosse a livello, mosse da obiettivo), nelle schede di `MOSTRI.md` (2026-12-04). Regola emersa linea per linea: fra le mosse di catalogo, tocca la meccanica della linea solo quella che fa davvero la stessa cosa dell'attacco base o della firma (Needlestorm per il battito, Forked Lightning per la batteria, Chomp per la fame); le altre no.

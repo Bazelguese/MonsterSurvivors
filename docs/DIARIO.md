@@ -1563,3 +1563,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Con Davide, le barriere (`docs/MOSSE.md`, sezione 4): fermano solo i nemici; il nemico si ferma e la colpisce finché non si rompe (hanno una vita), durano a tempo ma si rompono prima; gli anelli restano dove nascono; élite e boss come l'orda. Codice da fare: oggi l'orda non conosce ostacoli.
 - Da Davide: i nomi dei mostri restano come sono, anche nel gioco in inglese. Aperto: i nomi delle mosse firma.
 - Da Davide: anche le mosse firma si chiamano in inglese, con la regola dei cataloghi. Aperto: i nomi delle 16 firme.
+- Con Davide: i nomi inglesi delle 16 firme (Riposte, Flèche, Transfix, Maelstrom, Fault Line, Undermine, Unfurl, Frond Fan, Wing Frenzy, Heartpiercer, Blow a Fuse, Stormcatcher, Bear Trap, Clamp Down, Third Eye, Ravage), sostituiti in `docs/MOSSE.md` e `docs/MOSTRI.md`; ogni firma nella sua scheda dice come si chiamava prima. Il codice ha ancora i nomi italiani.
