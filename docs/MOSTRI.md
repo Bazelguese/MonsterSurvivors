@@ -17,7 +17,7 @@ Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate dell
 | Meccanica | La cosa che ha solo quella linea: si vede sullo sprite, cambia giocando, dà una scelta al giocatore (`MOSSE.md`, sezione 8) |
 | Stato | Quello del suo elemento, che lasciano le sue tecniche (`DESIGN.md`, Stati) |
 | Firme | 2 mosse solo sue, che usano la meccanica, e quando si sbloccano |
-| Parti del corpo | Quali ha, stadio per stadio: decidono le mosse del catalogo del corpo |
+| Parti del corpo | Quali ha, stadio per stadio: decidono le mosse del catalogo del corpo. Per un mostro con due elementi, l'elemento di ogni parte come si vede nel disegno (se non ne ha uno chiaro, il primo; `MOSSE.md`, Catalogo del corpo) |
 | Mosse che può imparare | I gesti dei cataloghi (elemento e corpo) adatti a lui; le mosse precise e quando si imparano si decidono coi cataloghi |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
 | Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |

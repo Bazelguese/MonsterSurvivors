@@ -88,7 +88,7 @@ Ogni mossa, firma o di catalogo, si scrive con gli stessi campi, invece che a pa
 | --- | --- |
 | Nome | Il nome della mossa |
 | Tipo | Firma (di quale linea), catalogo dell'elemento, catalogo del corpo |
-| Elemento | Quello della mossa. Per il catalogo del corpo: quello del mostro che la impara |
+| Elemento | Quello della mossa. Per il catalogo del corpo: quello della parte del corpo del mostro che la impara (sezione 4, Catalogo del corpo) |
 | Parte del corpo | Solo per il catalogo del corpo (sezione 4) |
 | Mira | Una del vocabolario |
 | Effetto | Uno del vocabolario |
@@ -302,6 +302,8 @@ Ciò che non dovrebbe succedere: danno alto, a doppio taglio, mai knockdown. Le 
 
 Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si vede sullo sprite), e **prendono l'elemento del mostro**. Così la regola "ogni mossa nasce dallo sprite" vale anche per il catalogo.
 
+**Mostri con due elementi** (Davide, 2026-12-04): **decide la parte del corpo, dal disegno.** Se nello sprite la parte ha un elemento, le sue mosse prendono quello: le ali di fuoco della falena (Corruzione / Fuoco) fanno mosse di Fuoco, i suoi occhi rosa mosse di Corruzione; le ali della sfinge (Terra / Aria) sono d'Aria; gli artigli rosa del coniglio (Natura / Corruzione) sono di Corruzione. Se la parte non ha un elemento chiaro, le sue mosse prendono il **primo elemento**. La scheda del mostro scrive l'elemento accanto a ogni parte. **Se una parte cambia elemento evolvendo** (per esempio ali che si accendono di fuoco allo stadio 2), le sue mosse cambiano elemento insieme al disegno.
+
 **Proposta di parti**, ricavate dai 16 mostri disegnati:
 
 | Parte | Chi ce l'ha, fra le 16 linee | Esempi di mossa |
@@ -314,23 +316,23 @@ Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si 
 | Corpo e guscio | tartaruga, talpa, lombrico, scarabeo | carica, scudo, pestone attorno a sé |
 | Tentacoli e appendici | medusa, lumaca (antenne) | presa che risucchia, sferzata |
 
-Le mosse del corpo lasciano lo **stato del loro elemento** (quello del mostro): un morso di Fuoco lascia la bruciatura, un morso di Metallo l'armatura rotta, un morso di Corruzione il corrotto. Così un morso di Fuoco e uno di Metallo sono davvero diversi.
+Le mosse del corpo lasciano lo **stato del loro elemento** (quello della parte; per un mostro a un elemento, il suo): un morso di Fuoco lascia la bruciatura, un morso di Metallo l'armatura rotta, un morso di Corruzione il corrotto. Così un morso di Fuoco e uno di Metallo sono davvero diversi.
 
 #### Le mosse del corpo (approvate da Davide il 2026-12-03)
 
-Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dal mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
+Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dalla parte del corpo del mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
 
 | Parte | Nome | Italiano | Cosa fa | Numeri | Da dove viene |
 | --- | --- | --- | --- | --- | --- |
 | Morso | **Snap** | Schiocco | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
-| Morso | **Chomp** | Morso | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato del mostro (un morso di Fuoco su chi brucia) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
+| Morso | **Chomp** | Morso | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
 | Artigli e zampe | **Flurry** | Raffica di graffi | Graffi a raffica sul nemico più vicino | Leggera | nuova |
 | Artigli e zampe | **Rend** | Squarcio | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
 | Coda | **Whiplash** | Colpo di frusta | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
 | Coda | **Tail Sweep** | Spazzata di coda | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
 | Ali | **Wing Buffet** | Colpo d'ali | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
 | Ali | **Feather Dart** | Dardo di piuma | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
-| Occhi | **Evil Eye** | Malocchio | Uno sguardo su un nemico solo: lo stato del mostro dura il doppio | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
+| Occhi | **Evil Eye** | Malocchio | Uno sguardo su un nemico solo: lo stato della mossa dura il doppio (con due elementi, quello della parte) | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
 | Occhi | **Eye Beam** | Raggio dagli occhi | Un raggio sottile in linea lunga | Media | nuova |
 | Corpo e guscio | **Bodyguard** | Guardia del corpo | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
 | Corpo e guscio | **Battering Ram** | Ariete | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
@@ -452,7 +454,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 
 - [x] Le 2 mosse di inizio run: dal gruppo d'inizio della linea (3-4 mosse, nella scheda) (2026-12-03).
 - [x] Le firme sono fisse: occupano il loro posto appena sbloccate (2026-12-03).
-- [ ] Un mostro con due elementi: le mosse del corpo prendono il primo, il secondo, o lo sceglie il giocatore quando le impara?
+- [x] Un mostro con due elementi: le mosse del corpo prendono l'elemento della parte nel disegno, altrimenti il primo; cambiano se la parte cambia evolvendo (sezione 4, Catalogo del corpo; 2026-12-04).
 - [x] Quante mosse per catalogo: 8-9 per elemento, 2 per parte del corpo; 7 parti (2026-12-03).
 - [x] Gli stati: decisi (`DESIGN.md`, Elementi, "Stati").
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
