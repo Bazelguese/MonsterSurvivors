@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=40 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=42 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 [ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="m1_3"]
 
+[ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="m3_static_pulse"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 3
@@ -52,6 +54,7 @@ planned_name = "Quick Charge"
 
 [sub_resource type="Resource" id="start_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_static_pulse")
 planned_name = "Static Pulse"
 
 [sub_resource type="Resource" id="level_1"]
@@ -61,6 +64,7 @@ level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_whiplash")
 planned_name = "Whiplash"
 level = 6
 

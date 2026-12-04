@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 
+[ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="m3_miasma"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -49,10 +51,12 @@ planned_name = "Grave Burst"
 
 [sub_resource type="Resource" id="start_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_miasma")
 planned_name = "Miasma"
 
 [sub_resource type="Resource" id="start_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_rend")
 planned_name = "Rend"
 
 [sub_resource type="Resource" id="start_4"]

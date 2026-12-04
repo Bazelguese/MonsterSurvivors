@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=39 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=41 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 [ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="m1_3"]
 
+[ext_resource type="Resource" path="res://data/moves/air/wind_shear.tres" id="m3_wind_shear"]
+[ext_resource type="Resource" path="res://data/moves/air/slipstream.tres" id="m3_slipstream"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 4
@@ -38,6 +40,7 @@ planned_name = "Heartpiercer"
 
 [sub_resource type="Resource" id="start_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_wind_shear")
 planned_name = "Wind Shear"
 
 [sub_resource type="Resource" id="start_2"]
@@ -52,6 +55,7 @@ planned_name = "Feather Dart"
 
 [sub_resource type="Resource" id="start_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_slipstream")
 planned_name = "Slipstream"
 
 [sub_resource type="Resource" id="level_1"]
