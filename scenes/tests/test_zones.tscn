@@ -41,3 +41,5 @@ debug_visible = true
 [connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="CameraRig" method="on_windup_changed"]

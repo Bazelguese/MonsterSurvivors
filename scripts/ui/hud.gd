@@ -16,6 +16,10 @@ const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
 
+## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
+const SLOTS_SLIDE_DISTANCE: float = 60.0
+const SLOTS_SLIDE_SECONDS: float = 0.2
+
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
 @onready var _veil: ColorRect = %FocusVeil
@@ -118,6 +122,11 @@ class EliteBanner extends Control:
 		var line_size: int = OrnateUi.fit_size(font, line, 24, size.x - 40.0)
 		OrnateUi.text(self, font, Vector2(0.0, 96.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, line_size, accent.lightened(0.45))
 
+
+var _slots_tween: Tween = null
+var _camera_busy: bool = false
+var _slots_hidden: bool = false
+var _slots_home: float = -1.0
 
 func _ready() -> void:
 	_build_slots()
@@ -358,6 +367,29 @@ func on_focus_amount_changed(amount: float, maximum: float) -> void:
 func on_focus_changed(active: bool) -> void:
 	_active = active
 	_refresh()
+	_slide_slots(_active or _camera_busy)
+
+
+## Da collegare al segnale view_mode_changed della camera: le caselle restano
+## via anche nella raffica, finché la camera non è tornata alla vista classica.
+func on_view_mode_changed(mode: int) -> void:
+	_camera_busy = mode != CameraRig.Mode.CLASSIC
+	_slide_slots(_active or _camera_busy)
+
+
+# In Focus le caselle dei mostri scivolano via (deciso da Davide il
+# 2026-12-04: le stesse informazioni sono nella lista del Focus); fuori tornano.
+func _slide_slots(hidden: bool) -> void:
+	if not is_node_ready() or hidden == _slots_hidden:
+		return
+	_slots_hidden = hidden
+	if _slots_tween != null:
+		_slots_tween.kill()
+	if _slots_home < 0.0:
+		_slots_home = _slots.position.y
+	_slots_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slots_tween.tween_property(_slots, "modulate:a", 0.0 if hidden else 1.0, SLOTS_SLIDE_SECONDS)
+	_slots_tween.tween_property(_slots, "position:y", _slots_home + (SLOTS_SLIDE_DISTANCE if hidden else 0.0), SLOTS_SLIDE_SECONDS)
 
 
 ## Da collegare al segnale techniques_ready della squadra.

@@ -7,7 +7,7 @@ extends Node3D
 ## 1. i dati: le 6 offerte approvate, il raggio, quante se ne pescano, il
 ##    tasto del patto nella mappa (E, usato solo lì);
 ## 2. "E · Patto" compare solo vicino a un élite sconfitto a terra: non con
-##    l'élite vivo, non da lontano, non in Focus; il tasto da lontano non apre;
+##    l'élite vivo, non da lontano, non in Focus né nella raffica; il tasto da lontano non apre;
 ## 3. il tasto apre la schermata e ferma il gioco (tempo, conto alla rovescia
 ##    dell'élite, domatore); la creatura che torna è lo stadio 1 della linea;
 ##    3 offerte diverse dall'elenco;
@@ -60,6 +60,7 @@ const SETTLE: float = 0.4
 @onready var _bars: EliteBars = $EliteBars
 @onready var _tamer: Tamer = $Tamer
 @onready var _pact: PactSystem = $PactSystem
+@onready var _camera: CameraRig = $CameraRig
 @onready var _screen: PactScreen = $PactScreen
 
 var _quit_at_end: bool = false
@@ -167,14 +168,19 @@ func _test_data() -> void:
 	_check(group, "se ne pescano 3, nel raggio di %.1f" % _config.radius, _config.offer_count == 3 and _config.radius > 0.0, "")
 	var pact_keys: Array[int] = []
 	var shared: PackedStringArray = PackedStringArray()
+	var in_focus_only: PackedStringArray = PackedStringArray()
 	for action: StringName in InputMap.get_actions():
 		for event: InputEvent in InputMap.action_get_events(action):
 			if event is InputEventKey and (event as InputEventKey).physical_keycode == KEY_E:
 				if action == &"pact":
 					pact_keys.append(KEY_E)
+				elif action == &"focus_technique_2":
+					in_focus_only.append(action)
 				elif not String(action).begins_with("ui_"):
 					shared.append(action)
-	_check(group, "il tasto del patto è E, nella mappa dei tasti, e nessun'altra azione lo usa", pact_keys.size() == 1 and shared.is_empty(), "altre: %s" % ", ".join(shared))
+	# E serve anche alla seconda tecnica della lista del Focus (Q E R F): lì il
+	# patto non si apre mai, quindi i due usi non si incontrano.
+	_check(group, "il tasto del patto è E, nella mappa dei tasti; fuori dal Focus nessun'altra azione lo usa", pact_keys.size() == 1 and shared.is_empty() and in_focus_only.size() == 1, "altre: %s; solo in Focus: %s" % [", ".join(shared), ", ".join(in_focus_only)])
 
 
 # 2. "E · Patto" solo vicino e solo con l'élite a terra. Restituisce il numero
@@ -221,6 +227,16 @@ func _test_prompt() -> int:
 	await _key(KEY_SPACE)
 	await _until(func() -> bool: return not _time_system.focus_active and _pact.prompt_id() == id)
 	_check(group, "fuori dal Focus torna", _pact.prompt_id() == id and not _bars.shown_prompt().is_empty(), "")
+	# Nella raffica dopo il Focus (camera in BURST, bande nere) nemmeno: la
+	# camera lo dice col suo segnale, qui lo si manda a mano.
+	_camera.view_mode_changed.emit(CameraRig.Mode.BURST)
+	await _frames(3)
+	_check(group, "nella raffica dopo il Focus \"E · Patto\" sparisce", _pact.prompt_id() == -1 and _bars.shown_prompt().is_empty(), "")
+	await _key(KEY_E)
+	_check(group, "nella raffica il tasto non apre la schermata", not _pact.is_open(), "")
+	_camera.view_mode_changed.emit(CameraRig.Mode.CLASSIC)
+	await _frames(3)
+	_check(group, "tornata la camera classica torna", _pact.prompt_id() == id and not _bars.shown_prompt().is_empty(), "")
 	return id
 
 

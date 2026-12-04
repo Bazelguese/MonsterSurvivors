@@ -5,8 +5,8 @@ extends Node
 ## del gioco cambiato):
 ## - sceglie squadra e classe nella schermata di scelta (tasti 1-8, Z X C, Invio);
 ## - ogni tanto apre il Focus (Spazio), per ogni mostro sceglie una tecnica
-##   pronta (la più nuova) cliccando sulla ruota e la mira sui nemici, poi
-##   chiude il Focus e la coda parte;
+##   pronta (la più nuova) nella lista del Focus (tasto del mostro, poi clic
+##   sulla riga) e la mira sui nemici, poi chiude il Focus e la coda parte;
 ## - lancia l'All-Out (Q) quando è pieno;
 ## - sceglie sempre la prima carta del level-up e la prima passiva
 ##   dell'evoluzione (tasto 1), dopo averle lasciate a schermo un attimo;

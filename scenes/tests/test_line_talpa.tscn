@@ -201,3 +201,8 @@ pickups = NodePath("../Pickups")
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
 [connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
+[connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
+[connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]

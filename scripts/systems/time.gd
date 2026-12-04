@@ -21,6 +21,9 @@ signal focus_changed(active: bool)
 signal focus_amount_changed(amount: float, maximum: float)
 ## I cut-in della chiusura del Focus sono partiti (true) o finiti (false).
 signal cut_in_changed(active: bool)
+## Nella raffica, la carica prima di un colpo è cominciata (true) o finita
+## (false): il gioco è fermo e la camera è sul mostro che sta per lanciare.
+signal windup_changed(active: bool)
 
 @export var config: TimeConfig
 ## Se partire fermi, in attesa della schermata di scelta della squadra.
@@ -46,6 +49,10 @@ var _cut_in_left: float = 0.0
 # Raffica in corso: il Focus non si riapre. _reopen_left conta i secondi veri
 # dopo che la coda si è svuotata.
 var _burst_lock: bool = false
+# Colpo fermo: secondi veri in cui, nella raffica, il gioco quasi si ferma
+# sul colpo appena partito.
+var _hit_stop_left: float = 0.0
+var _windup_left: float = 0.0  # secondi veri di carica che restano
 var _reopen_left: float = 0.0
 
 
@@ -61,6 +68,17 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hit_stop_left > 0.0:
+		_hit_stop_left -= delta
+		if _hit_stop_left <= 0.0:
+			_hit_stop_left = 0.0
+			_refresh_speed()
+			# Finito il ralenti, se c'è un altro colpo comincia la sua carica.
+			_start_windup()
+	if _windup_left > 0.0:
+		_windup_left -= delta
+		if _windup_left <= 0.0:
+			_end_windup()
 	if _cut_in_left > 0.0:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
@@ -195,6 +213,8 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	if _cut_in_left > 0.0:
 		_cut_in_left = 0.0
 		cut_in_changed.emit(false)
+	if _windup_left > 0.0:
+		_end_windup()
 	if focus_active:
 		focus_active = false
 		focus_changed.emit(false)
@@ -208,24 +228,55 @@ func _set_focus_active(active: bool) -> void:
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
-			_cut_in_left = _queue_size * cut_in.seconds_each + cut_in.end_seconds
+			_cut_in_left = cut_in.pause_seconds(_queue_size)
 	_refresh_speed()
 	focus_changed.emit(active)
 	if _cut_in_left > 0.0:
 		cut_in_changed.emit(true)
+	elif announce:
+		_start_windup()
 
 
 func _end_cut_in() -> void:
 	_cut_in_left = 0.0
 	_refresh_speed()
 	cut_in_changed.emit(false)
+	_start_windup()
+
+
+# La carica del prossimo colpo della raffica, se ce n'è uno.
+func _start_windup() -> void:
+	if not _burst_lock or focus_active or _run_over or _queue_size == 0 or config.windup_seconds <= 0.0 or _windup_left > 0.0:
+		return
+	_windup_left = config.windup_seconds
+	_refresh_speed()
+	windup_changed.emit(true)
+
+
+func _end_windup() -> void:
+	_windup_left = 0.0
+	_refresh_speed()
+	windup_changed.emit(false)
+
+
+## Da collegare al segnale technique_launched della squadra: nella raffica,
+## a ogni colpo il gioco quasi si ferma per un attimo (colpo fermo, deciso da
+## Davide il 2026-12-04), così si vede bene chi colpisce.
+func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if not _burst_lock or focus_active or config.hit_stop_seconds <= 0.0:
+		return
+	# L'ultimo colpo della raffica (coda già vuota) ha un colpo fermo più lungo.
+	_hit_stop_left = config.finale_hit_stop_seconds if _queue_size == 0 else config.hit_stop_seconds
+	_refresh_speed()
 
 
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _waiting or _run_over or _paused or _evolving or _pact or _cut_in_left > 0.0:
+	if _waiting or _run_over or _paused or _evolving or _pact or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
 		_set_sim_speed(0.0)
+	elif _hit_stop_left > 0.0 and not focus_active:
+		_set_sim_speed(config.hit_stop_speed)
 	else:
 		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)
 

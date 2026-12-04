@@ -45,7 +45,7 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ## Regole di architettura (non negoziabili)
 
 1. **I dati stanno fuori dal codice.** Mostri, tecniche, tratti, tipi e ondate sono `Resource` personalizzate salvate come file `.tres` in `data/`. Per aggiungere un mostro si crea un file di dati, non si scrive codice. I numeri di bilanciamento non vanno mai scritti dentro gli script.
-2. **Il tempo del gioco non è il tempo del motore.** Un sistema Tempo possiede `sim_speed` (1.0 normale, 0.15 in Focus). Orda, proiettili, cooldown ed effetti moltiplicano il loro delta per `sim_speed`. UI, cursore e anteprime usano il delta reale. Non usare mai `Engine.time_scale`.
+2. **Il tempo del gioco non è il tempo del motore.** Un sistema Tempo possiede `sim_speed` (1.0 normale, 0.1 in Focus: deciso da Davide il 2026-12-03, prima era 0.15). Orda, proiettili, cooldown ed effetti moltiplicano il loro delta per `sim_speed`. UI, cursore e anteprime usano il delta reale. Non usare mai `Engine.time_scale`.
 3. **L'orda non è fatta di nodi.** I nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo e disegnati con un `MultiMeshInstance3D`. Collisioni tramite griglia spaziale, non tramite la fisica di Godot. Niente nodo per nemico.
 4. **Camera che non ruota, sprite come quad rivolti alla camera.** La camera non ruota mai in orizzontale; in Focus si avvicina e si abbassa, e tutti gli sprite seguono la sua inclinazione (segnale `tilt_changed` della camera). Nessun billboard. *Deciso da Davide il 2026-12-03.*
 5. **Proiettili in un pool**: creati all'avvio e riutilizzati, mai istanziati e distrutti a ogni colpo.

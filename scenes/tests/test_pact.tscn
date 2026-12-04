@@ -169,6 +169,7 @@ horde = NodePath("../Horde")
 [connection signal="position_changed" from="Tamer" to="PactSystem" method="on_tamer_position_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="PactSystem" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="PactSystem" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="PactSystem" method="on_view_mode_changed"]
 [connection signal="prompt_changed" from="PactSystem" to="EliteBars" method="on_pact_prompt_changed"]
 [connection signal="pact_changed" from="PactSystem" to="TimeSystem" method="on_pact_changed"]
 [connection signal="pact_changed" from="PactSystem" to="PactScreen" method="on_pact_changed"]

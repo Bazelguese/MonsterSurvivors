@@ -3,7 +3,7 @@ extends Node3D
 ## scenes/tests/test_pact_recruit.tscn. Sistemi veri come nella scena di
 ## gioco: Orda, Tempo, Squadra, Colpi che volano, Combattimento, Livelli dei
 ## mostri, Evoluzione, Oggetti a terra, Progressione, All-Out, barre degli
-## élite, mira, ruota, effetti, HUD, Patto e la sua schermata. Il patto si fa
+## élite, mira, lista del Focus, effetti, HUD, Patto e la sua schermata. Il patto si fa
 ## coi tasti veri (E, poi 1 per l'offerta, poi il tasto del mostro da lasciare);
 ## per avere l'offerta voluta, solo qui l'elenco da cui si pesca ha quella sola.
 ## Le schermate dell'evoluzione non ci sono: quando un'evoluzione si apre la
@@ -24,7 +24,8 @@ extends Node3D
 ##    (il più alto fra gli altri due): da 6 a 4, senza perdere lo stadio;
 ## 6. Patto della furia: la medusa lascia il posto al tasso; All-Out a zero;
 ## 7. doppione: il tasso lascia il posto a un altro colibrì (due colibrì).
-## Per ognuno: linea, stadio, livello, passiva, tecniche, ruota, HUD, carte,
+## Per ognuno: linea, stadio, livello, passiva, tecniche, la lista del Focus
+## aperta davvero (scheda, righe, contorno luminoso), HUD, carte,
 ## evoluzione, combattimento, mira, sprite, ombra e inclinazione; il mostro
 ## lasciato non c'è più da nessuna parte; il costo col numero dei dati (e gli
 ## altri costi no); l'élite si purifica in purify_seconds e sparisce una volta
@@ -43,6 +44,9 @@ extends Node3D
 ##                   ci va camminando coi tasti, "E · Patto", le 3 offerte vere
 ##                   pescate dai dati, chi lasciare, la purificazione e il
 ##                   nuovo mostro che combatte)
+##   --pose=3        niente controlli: la tartaruga al posto del colibrì entra
+##                   al 12 ed evolve due volte (4 tecniche), poi si apre il
+##                   Focus sulla sua scheda nella lista
 
 const FURETTO: int = 0
 const TALPA: int = 1
@@ -400,7 +404,7 @@ func _case_duplicate(offer: PactOfferData) -> void:
 	for k: int in first.size():
 		separate = separate and not second.has(first[k]) and _techniques[first[k]] != _techniques[second[k]]
 	_check(group, "ognuno ha le sue tecniche (copie diverse)", separate, "%s / %s" % [first, second])
-	_check(group, "ruota: tutti e due hanno le loro tecniche", _wheel._monster_techniques.size() > COLIBRI and _wheel._monster_techniques[FURETTO] == first and _wheel._monster_techniques[COLIBRI] == second, "")
+	_check(group, "lista del Focus: tutti e due hanno le loro tecniche", _wheel._monster_techniques.size() > COLIBRI and _wheel._monster_techniques[FURETTO] == first and _wheel._monster_techniques[COLIBRI] == second, "")
 	_check(group, "combattimento e All-Out contano 3 mostri", _combat._monster_count == 3 and _all_out._monster_count == 3, "%d e %d" % [_combat._monster_count, _all_out._monster_count])
 	# Le carte di tecnica: una per ognuno dei due, e ognuna cambia solo la sua copia.
 	var card: CardData = _technique_card_for(line.techniques_at(0))
@@ -550,7 +554,8 @@ func _check_recruit(group: String, result: Dictionary, line: MonsterData, level:
 	for technique: TechniqueData in wanted_techniques:
 		techniques_ok = techniques_ok and sources.has(technique)
 	_check(group, "le sue tecniche: %s" % ", ".join(sources.map(func(t: TechniqueData) -> String: return t.display_name)), techniques_ok, "")
-	_check(group, "ruota: il mostro nuovo con le sue %d tecniche" % wanted_techniques.size(), _wheel._monsters.size() > slot and _wheel._monsters[slot] == line and _wheel._monster_techniques[slot].size() == wanted_techniques.size() and _wheel._names[slot] == line.name_at(stage), "")
+	_check(group, "lista del Focus: il mostro nuovo con le sue %d tecniche" % wanted_techniques.size(), _wheel._monsters.size() > slot and _wheel._monsters[slot] == line and _wheel._monster_techniques[slot].size() == wanted_techniques.size() and _wheel._names[slot] == line.name_at(stage), "")
+	await _check_focus_list(group, slot, line, stage, wanted_techniques)
 	_check(group, "HUD: nome e passiva", _hud._names.size() > slot and _hud._names[slot] == line.name_at(stage) and passive != null and _hud._passive_names[slot] == passive.display_name and _hud._levels.has(slot) and (_hud._levels[slot] as Vector3).x == level, "")
 	_check(group, "evoluzione, combattimento, mira e patto lo conoscono", _evolution._squad[slot] == line and _evolution._stage[slot] == stage and _combat._monster_data[slot] == line and _aim._owners == _owners and _screen._monsters[slot] == line, "")
 	var sprite: Sprite3D = _squad._view_sprites[slot]
@@ -566,7 +571,7 @@ func _check_recruit(group: String, result: Dictionary, line: MonsterData, level:
 			if entry.card.kind == CardData.Kind.TECHNIQUE and _line_has_technique(old, entry.card.technique):
 				cards_ok = false
 		var gone: bool = not _owners.has(old) and not _wheel._monsters.has(old) and not _evolution._squad.has(old) and not _combat._monster_data.has(old) and not _aim._owners.has(old) and not _screen._monsters.has(old)
-		_check(group, "%s non c'è più da nessuna parte (squadra, ruota, HUD, evoluzione, combattimento, mira)" % old.display_name, gone and hud_names, "")
+		_check(group, "%s non c'è più da nessuna parte (squadra, lista del Focus, HUD, evoluzione, combattimento, mira)" % old.display_name, gone and hud_names, "")
 		_check(group, "nessuna carta per le tecniche di %s" % old.display_name, cards_ok, "")
 	# L'élite.
 	_check(group, "il segno \"SCONFITTO\" sparisce subito", result.get("sign_gone", false), "")
@@ -616,6 +621,34 @@ func _check_other_costs(group: String, before: Dictionary, effect: PactOfferData
 	_check(group, "gli altri costi non si applicano", problems.is_empty(), ", ".join(problems))
 
 
+# La lista del Focus vera (Spazio, poi il tasto del mostro): la scheda del
+# mostro nuovo col nome del suo stadio, le sue tecniche nelle righe, e il
+# contorno luminoso sul suo sprite nuovo. Poi si richiude il Focus (coda vuota).
+func _check_focus_list(group: String, slot: int, line: MonsterData, stage: int, wanted: Array[TechniqueData]) -> void:
+	await _until(func() -> bool: return not _time_system.focus_active and _time_system.sim_speed > 0.0)
+	await _key(KEY_SPACE)
+	await _until(func() -> bool: return _wheel.shown()["level"] == "techniques")
+	await _key((KEY_1 + slot) as Key)
+	await _until(func() -> bool: return _wheel.shown()["current"] == slot)
+	await _frames(20)
+	var shown: Dictionary = _wheel.shown()
+	var names: PackedStringArray = PackedStringArray()
+	for technique: TechniqueData in wanted:
+		names.append(technique.display_name)
+	var rows: PackedStringArray = shown["sectors"]
+	var rows_ok: bool = rows.size() == names.size()
+	for name: String in names:
+		rows_ok = rows_ok and rows.has(name)
+	var tab: String = (shown["tabs"] as PackedStringArray)[slot] if slot < (shown["tabs"] as PackedStringArray).size() else ""
+	_check(group, "lista del Focus: la scheda %d è \"%s\"" % [slot + 1, tab], shown["level"] == "techniques" and shown["current"] == slot and tab.begins_with(line.name_at(stage)), "")
+	_check(group, "lista del Focus: le sue %d righe %s" % [rows.size(), ", ".join(rows)], rows_ok, "attese %s" % ", ".join(names))
+	var glows: Array[MeshInstance3D] = _squad._glows
+	var glow: MeshInstance3D = glows[slot] if slot < glows.size() else null
+	_check(group, "lista del Focus: il contorno luminoso è sullo sprite nuovo, acceso", glow != null and is_instance_valid(glow) and glow.get_parent() == _squad._view_sprites[slot] and glow.visible, "")
+	await _key(KEY_SPACE)
+	await _until(func() -> bool: return not _time_system.focus_active and _time_system.sim_speed > 0.0)
+
+
 # --- Posa -----------------------------------------------------------------------
 
 func _play_pose() -> void:
@@ -626,6 +659,21 @@ func _play_pose() -> void:
 		await _slow_pact()
 		return
 	var offers: Dictionary = _offers_by_effect()
+	if _pose == 3:
+		# La tartaruga entra al 12 ed evolve due volte: stadio 3, 4 tecniche.
+		_levels.add_levels(COLIBRI, 11)
+		await _settle_evolutions()
+		await _do_pact(METAL_ELITE, offers[PactOfferData.Effect.MAX_HP_SHARE], COLIBRI)
+		await _wait(1.0)
+		await _key(KEY_SPACE)
+		await _wait(0.6)
+		await _key((KEY_1 + COLIBRI) as Key)
+		await _wait(1.0)
+		print("Posa 3: lista del Focus su %s: %s" % [_names[COLIBRI] if COLIBRI < _names.size() else "?", _wheel.shown()])
+		await _wait(1.5)
+		if _quit_at_end:
+			get_tree().quit()
+		return
 	await _do_pact(METAL_ELITE, offers[PactOfferData.Effect.RECRUIT_LEVEL], COLIBRI)
 
 

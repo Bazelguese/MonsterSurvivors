@@ -28,3 +28,18 @@ extends Resource
 ## Dopo la raffica (coda vuota), quanti secondi veri prima che il Focus si
 ## possa riaprire: il tempo che la camera torni alla vista classica.
 @export_range(0.0, 5.0, 0.05) var focus_reopen_delay: float = 0.0
+## Ralenti sul colpo (era il colpo fermo; ralenti deciso da Davide il
+## 2026-12-04 perché la tecnica si vedesse): a ogni colpo della raffica il
+## gioco va a questa velocità per tanti secondi veri (0 secondi = niente).
+@export_range(0.0, 1.0, 0.01) var hit_stop_seconds: float = 0.0
+@export_range(0.0, 1.0, 0.01) var hit_stop_speed: float = 0.0
+## Il ralenti dell'ultimo colpo della raffica, più lungo (secondi veri).
+@export_range(0.0, 2.0, 0.01) var finale_hit_stop_seconds: float = 0.0
+
+## Carica prima di ogni colpo della raffica (2026-12-04, Davide: il mostro e la
+## sua mossa devono essere protagonisti): il gioco si ferma per tanti secondi
+## veri mentre la camera è in primo piano sul mostro che sta per lanciare
+## (0 = niente carica). Il colpo parte appena finisce: launch_interval in
+## squad.tres deve essere appena più lungo del ralenti (hit_stop_seconds per
+## hit_stop_speed), così il colpo dopo non parte durante il ralenti.
+@export_range(0.0, 2.0, 0.01) var windup_seconds: float = 0.0

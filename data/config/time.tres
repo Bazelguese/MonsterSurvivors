@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 normal_speed = 1.0
-focus_speed = 0.15
+focus_speed = 0.1
 focus_max = 100.0
 focus_start = 100.0
 focus_regen_per_second = 1.0
@@ -14,3 +14,7 @@ focus_per_knockdown = 5.0
 focus_per_elite_knockdown = 25.0
 focus_per_elite_defeat = 50.0
 focus_reopen_delay = 0.9
+hit_stop_seconds = 0.55
+hit_stop_speed = 0.3
+finale_hit_stop_seconds = 0.8
+windup_seconds = 0.45

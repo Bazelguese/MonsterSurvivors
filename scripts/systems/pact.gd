@@ -39,6 +39,8 @@ var _done: Dictionary = {}  # numero -> true: patto già fatto (non si rifà)
 var _tamer: Vector2 = Vector2.ZERO
 var _sim_speed: float = 1.0
 var _focus_active: bool = false
+# La camera non è nella vista classica: Focus o raffica (bande nere).
+var _cinematic: bool = false
 var _prompt_id: int = -1
 var _step: Step = Step.CLOSED
 var _open_id: int = -1
@@ -95,6 +97,13 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale focus_changed del sistema Tempo.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
+
+
+## Da collegare al segnale view_mode_changed della camera: durante la raffica
+## dopo il Focus (cariche, ralenti, bande nere) il patto non si apre; torna
+## quando la camera è di nuovo classica.
+func on_view_mode_changed(mode: int) -> void:
+	_cinematic = mode != CameraRig.Mode.CLASSIC
 
 
 ## Da collegare al segnale offer_picked della schermata del patto.
@@ -182,7 +191,7 @@ func _close() -> void:
 # può aprire adesso.
 func _refresh_prompt() -> void:
 	var best: int = -1
-	if _step == Step.CLOSED and _sim_speed > 0.0 and not _focus_active:
+	if _step == Step.CLOSED and _sim_speed > 0.0 and not _focus_active and not _cinematic:
 		var best_distance: float = config.radius
 		for id: int in _bodies:
 			if not _kinds.has(id) or _done.has(id):
