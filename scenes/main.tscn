@@ -536,3 +536,4 @@ ghost = true
 [connection signal="attack_telegraphed" from="EliteAttacks" to="Sounds" method="on_elite_attack_telegraphed"]
 [connection signal="attack_landed" from="EliteAttacks" to="Sounds" method="on_elite_attack_landed"]
 [connection signal="elite_knocked_down" from="Horde" to="Sounds" method="on_elite_knocked_down"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]

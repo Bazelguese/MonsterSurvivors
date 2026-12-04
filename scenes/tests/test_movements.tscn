@@ -124,3 +124,4 @@ horde = NodePath("../Horde")
 [connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
