@@ -15,3 +15,5 @@ charge_radius = 2.0
 corrupted_damage_taken_bonus = 0.25
 corrupted_damage_dealt_bonus = 0.25
 terror_speed_multiplier = 1.2
+lure_hook_seconds = 4.0
+hooked_color = Color(1, 0.55, 0.1, 1)

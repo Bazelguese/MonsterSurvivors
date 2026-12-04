@@ -45,7 +45,8 @@ enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, 
 ## Lista da obiettivo: le mosse i cui colpi contano per l'obiettivo, oltre a
 ## quello che l'obiettivo dice da sé. BRAMBLE_KILLS: i rovi della scia (il suo
 ## attacco base) contano sempre, e in più quelli di queste mosse (la lumaca:
-## Bramble Patch).
+## Bramble Patch). HOOKED_CLAMP_BITES: contano solo i colpi di queste mosse
+## (la tartaruga: Clamp Down).
 @export var goal_techniques: Array[TechniqueData] = []
 
 

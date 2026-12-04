@@ -81,6 +81,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.ENEMIES_CONFUSED,
 	MoveEntry.Goal.ENEMIES_CHARGED,
 	MoveEntry.Goal.ARDOR_MAXED,
+	MoveEntry.Goal.HOOKED_CLAMP_BITES,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -95,6 +96,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.ENEMIES_CONFUSED: "Confondi",
 	MoveEntry.Goal.ENEMIES_CHARGED: "Carica",
 	MoveEntry.Goal.ARDOR_MAXED: "Ardore al massimo",
+	MoveEntry.Goal.HOOKED_CLAMP_BITES: "Morsi all'amo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -338,6 +340,17 @@ func on_battery_filled(monster: int) -> void:
 ## l'ardore arriva al massimo.
 func on_ardor_maxed(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.ARDOR_MAXED, 1)
+
+
+## Da collegare al segnale hooked_struck dell'orda (passo M15): nemici all'amo
+## presi da una tecnica. Contano per l'obiettivo della tartaruga solo quelli
+## presi dalle mosse della riga (MoveEntry.goal_techniques: Clamp Down).
+func on_hooked_struck(count: int, source: int, technique: TechniqueData) -> void:
+	if technique == null or source < 0 or source >= _squad.size() or _squad[source] == null:
+		return
+	var entry: MoveEntry = _goal_entry(source, MoveEntry.Goal.HOOKED_CLAMP_BITES)
+	if entry != null and entry.goal_techniques.has(technique.source_file()):
+		_count_goal(source, MoveEntry.Goal.HOOKED_CLAMP_BITES, count)
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

@@ -41,3 +41,13 @@ extends Resource
 @export_group("Terrore")
 ## Velocità con cui scappa un nemico terrorizzato, rispetto alla sua (1 = la stessa).
 @export var terror_speed_multiplier: float = 1.0
+
+@export_group("All'amo")
+## All'amo (l'esca della tartaruga, passo M15): chi è tirato dalla Luce esca
+## resta all'amo finché la luce lo tira e per tanti secondi di gioco dopo.
+## (Quanto resta all'amo chi è preso da Bear Trap lo dice la mossa:
+## TechniqueData.hook_seconds.)
+@export var lure_hook_seconds: float = 0.0
+## Il colore della sua tessera sotto i piedi (gli altri stati hanno quello
+## dell'elemento: all'amo non è lo stato di un elemento).
+@export var hooked_color: Color = Color.WHITE

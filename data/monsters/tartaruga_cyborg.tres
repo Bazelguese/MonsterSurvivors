@@ -17,6 +17,7 @@
 
 [ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="m3_caltrops"]
 [ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m3_can_opener"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m15_1"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -96,6 +97,7 @@ planned_name = "Coup de Grâce"
 goal = 15
 goal_count = 50
 goal_text = "nemici all'amo morsi da Clamp Down"
+goal_techniques = Array[ExtResource("m15_1")]([ExtResource("tech_2")])
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -125,9 +127,10 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
-display_name = "Carica e tagliola"
-description = "Dove finisce Battering Ram lascia una tagliola di Bear Trap, che conta nel limite."
+display_name = "Esca nelle tagliole"
+description = "Ogni tagliola a terra attira un poco i nemici vicini, come una piccola esca."
 effect = 39
+radius = 3.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")

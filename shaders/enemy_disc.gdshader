@@ -8,11 +8,13 @@ render_mode unshaded;
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
 //   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
 //   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
-// Il quarto numero del dato extra, per 16384, è un codice: i primi dieci bit
+// Il quarto numero del dato extra, per 32768, è un codice: i primi undici bit
 // sono gli stati a tempo (1 rallentato, 2 stordito, 4 armatura rotta,
 // 8 bruciatura, 16 sbilanciato, 32 terrorizzato, 64 indebolito, 128 confuso,
-// 256 carico, 512 corrotto), il resto è il segno dell'ultimo elemento che ha
-// colpito il nemico (0 = nessuno).
+// 256 carico, 512 corrotto, 1024 all'amo), il resto è il segno dell'ultimo
+// elemento che ha colpito il nemico (0 = nessuno). All'amo (l'esca della
+// tartaruga) non è lo stato di un elemento: la sua tessera è tonda, del
+// colore hooked_color dei numeri degli stati.
 // Gli stati si vedono come tessere quadrate in fila sotto i piedi, una per
 // stato, del colore dell'elemento che ce l'ha come stato (state_colors; lo
 // stordito bianco): lo sprite resta com'è, quindi niente colore
@@ -39,12 +41,14 @@ render_mode unshaded;
 const vec3 STUN_COLOR = vec3(0.95);
 const vec3 TERROR_ICON = vec3(1.0);
 // Gli stati: quanti bit, quali non hanno la tessera (il terrore ha il "!"),
-// e i bit di bruciatura e carico (che si muovono).
-const int STATUS_BITS = 10;
+// i bit di bruciatura e carico (che si muovono) e quello di all'amo (che non
+// è lo stato di un elemento: la sua tessera è tonda).
+const int STATUS_BITS = 11;
 const int STATUS_STUN_BIT = 2;
 const int STATUS_BURN_BIT = 8;
 const int STATUS_TERROR_BIT = 32;
 const int STATUS_CHARGED_BIT = 256;
+const int STATUS_HOOKED_BIT = 1024;
 // Le tessere degli stati: metà lato, distanza fra due centri (con tanti stati
 // si stringono per stare nel riquadro: al massimo TILE_ROW_WIDTH in tutto),
 // altezza della fila (in quota del riquadro, dall'alto), quanto lampeggia il carico.
@@ -69,7 +73,7 @@ uniform sampler2DArray sprites : source_color, filter_linear_mipmap;
 uniform vec3 element_colors[9] : source_color;
 // Il colore della tessera di ogni stato, un posto per bit (lo mette l'orda:
 // il colore dell'elemento che ce l'ha come stato).
-uniform vec3 state_colors[10] : source_color;
+uniform vec3 state_colors[11] : source_color;
 
 #include "res://shaders/enemy_anim.gdshaderinc"
 // La corruzione (sagoma viola con gli occhi rossi): spenta finché qualcuno non
@@ -217,7 +221,7 @@ bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
 		}
 		vec2 offset = abs(uv - vec2(first + step * float(index), row)) / icon_scale;
 		index += 1;
-		float d = max(offset.x, offset.y);
+		float d = bit == STATUS_HOOKED_BIT ? length(offset) : max(offset.x, offset.y);
 		if (d > half_side) {
 			continue;
 		}
@@ -241,9 +245,9 @@ void fragment() {
 		}
 	}
 	float purify = clamp(-ring_color.a, 0.0, 1.0);
-	int code = int(max(ring_color.a, 0.0) * 16384.0 + 0.5);
-	int status = code & 1023;
-	int mark = code >> 10;
+	int code = int(max(ring_color.a, 0.0) * 32768.0 + 0.5);
+	int status = code & 2047;
+	int mark = code >> 11;
 	bool is_sprite = COLOR.a < 0.99;
 	float flicker = sin(anim_time * BURN_FLICKER_SPEED + instance_seed) * BURN_FLICKER;
 	vec3 overlay = vec3(0.0);
