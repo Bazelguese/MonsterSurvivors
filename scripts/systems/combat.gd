@@ -449,6 +449,9 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
 	attack.slow_fraction = technique.slow_fraction
 	attack.slow_seconds = technique.slow_seconds
+	# Armatura rotta (Can Opener, Caltrops): anche l'area a terra la porta.
+	attack.vulnerable_bonus = technique.armor_break_bonus
+	attack.vulnerable_seconds = technique.armor_break_seconds
 	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
 	if effect == PassiveData.Effect.DEEP_ROOTS:
 		attack.root_slowed_seconds = passive.seconds
