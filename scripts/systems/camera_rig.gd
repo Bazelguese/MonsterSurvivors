@@ -75,6 +75,7 @@ var _phase_time: float = 0.0
 var _launched: int = 0  # colpi già partiti in questa raffica
 var _snap: bool = false  # al prossimo fotogramma la camera salta senza passaggio
 var _finale_left: float = 0.0
+var _launch_from: Vector2 = Vector2.ZERO  # dov'era il mostro quando il colpo è partito
 var _spot_sent: bool = false  # se c'è un colpo annunciato con shot_framed
 var _owner_slots: PackedInt32Array = PackedInt32Array()  # di chi è ogni tecnica
 var _hold_left: float = 0.0
@@ -252,6 +253,7 @@ func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector
 		return
 	_shot_index = index
 	_launched += 1
+	_launch_from = _shot_monster_now()
 	_strike = true
 	_phase_time = 0.0
 	_snap = config.burst_style == CameraConfig.BurstStyle.CUT
@@ -308,7 +310,7 @@ func _burst_target() -> Array:
 	# La camera guarda proprio il mostro (un po' dietro i piedi, così al centro
 	# dello schermo c'è il corpo): da vicino e da basso, centrare l'area nel
 	# terreno visto lo spingerebbe in cima allo schermo.
-	var subject: Vector2 = _shot_monsters[_shot_index] + Vector2(0.0, -WINDUP_LIFT)
+	var subject: Vector2 = _shot_monster_now() + Vector2(0.0, -WINDUP_LIFT)
 	var close_view: Array = [subject - _tamer, config.windup_tilt_degrees, close_distance]
 	if not _strike:
 		return close_view
@@ -320,6 +322,17 @@ func _burst_target() -> Array:
 	return [(close_view[0] as Vector2).lerp(wide_view[0], share), lerpf(close_view[1], wide_view[1], share), lerpf(close_view[2], wide_view[2], share)]
 
 
+# Dov'è adesso il mostro del colpo inquadrato: in carica la sua posizione di
+# questo momento; partito il colpo, quella da cui è partito.
+func _shot_monster_now() -> Vector2:
+	if _strike:
+		return _launch_from
+	var slot: int = _shots[_shot_index]
+	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
+		return _monster_positions[_owner_slots[slot]]
+	return _shot_monsters[_shot_index]
+
+
 # Dice agli altri cosa inquadra adesso la raffica: in carica il mostro, poi
 # tutto il colpo.
 func _send_spot() -> void:
@@ -329,7 +342,7 @@ func _send_spot() -> void:
 	if _strike:
 		shot_framed.emit(_shot_points[_shot_index], _shot_pads[_shot_index])
 	else:
-		shot_framed.emit(PackedVector2Array([_shot_monsters[_shot_index]]), WINDUP_PAD)
+		shot_framed.emit(PackedVector2Array([_shot_monster_now()]), WINDUP_PAD)
 
 
 # La distanza più corta (tra min e max) da cui, con quell'inclinazione, si
