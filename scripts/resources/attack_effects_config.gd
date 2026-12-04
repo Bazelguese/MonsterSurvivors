@@ -84,6 +84,13 @@ extends Resource
 @export var waves_volume: VfxVolume
 @export var beam_volume: VfxVolume
 
+@export_group("Gerarchia")
+## Quanta forza hanno gli effetti degli attacchi base rispetto a quelli delle
+## tecniche (1 = uguali). Sotto 1 i fogli si diradano a scacchi, partono meno
+## cose che volano e fanno meno luce: partono di continuo e non devono
+## coprire i mostri né gridare quanto una tecnica scelta in Focus.
+@export_range(0.1, 1.0, 0.05) var base_attack_strength: float = 1.0
+
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0
