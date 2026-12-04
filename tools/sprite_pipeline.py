@@ -372,6 +372,46 @@ def refine_edge(shape: Image.Image, full: Image.Image, fg: np.ndarray, clear: li
     return Image.fromarray(out, "RGBA")
 
 
+def fill_from_neighbors(rgba: Image.Image, op: dict) -> Image.Image:
+    """Ripara i puntini chiari rimasti dentro una creatura (riflessi o sfondo fra rami fitti) e i
+    bordi sporchi delle tasche tolte: nel riquadro box, ogni pixel chiaro e poco saturo (sat sotto
+    max_sat, val sopra min_val) e ogni pixel mezzo trasparente non scuro e poco saturo (sat sotto
+    rim_sat, val sopra rim_val) prende il colore medio dei vicini buoni, come se il disegno continuasse.
+    La trasparenza resta com'e'; il contorno scuro non si tocca."""
+    a = np.asarray(rgba, dtype=np.float64)
+    rgb, alpha = a[..., :3], a[..., 3] / 255
+    hsv = rgb_to_hsv(rgb / 255)
+    h, w = alpha.shape
+    box = np.zeros((h, w), dtype=bool)
+    x0, y0, x1, y1 = op.get("box", [0, 0, 1, 1])
+    box[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = True
+    light = (hsv[..., 1] < op.get("max_sat", 0.15)) & (hsv[..., 2] > op.get("min_val", 0.7))
+    rim = (alpha < 0.99) & (hsv[..., 1] < op.get("rim_sat", 0.3)) & (hsv[..., 2] > op.get("rim_val", 0.35))
+    todo = box & (alpha > 0) & (light | rim)
+    good = (alpha >= 0.99) & ~todo & ~light
+    color = rgb.copy()
+    for _ in range(op.get("steps", 60)):
+        if not todo.any():
+            break
+        total = np.zeros_like(color)
+        count = np.zeros((h, w))
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            g = np.roll(good, (dy, dx), axis=(0, 1))
+            total += np.roll(color, (dy, dx), axis=(0, 1)) * g[..., None]
+            count += g
+        ready = todo & (count > 0)
+        color[ready] = total[ready] / count[ready][:, None]
+        good |= ready
+        todo &= ~ready
+    if "solid_from" in op:
+        # I pixel mezzo trasparenti scelti, sul fondo scuro, sembrano macchie grigie: diventano
+        # pieni (dalla soglia in su) o del tutto trasparenti (sotto).
+        part = box & rim
+        alpha[part] = (alpha[part] >= op["solid_from"]).astype(np.float64)
+    out = np.dstack([color, alpha * 255]).round().astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
 def process(path: Path, rules: dict) -> Image.Image:
     original = Image.open(path).convert("RGB")
     ops = rules.get("colors", [])
@@ -388,6 +428,8 @@ def process(path: Path, rules: dict) -> Image.Image:
         fg = cut_out(np.asarray(small, dtype=np.float64), bool(cut.get("recover_body")),
                      cut.get("shadow_band", SHADOW_BAND), cut.get("shadow_under", SHADOW_UNDER))
     rgba = refine_edge(shape, full, fg, rules.get("clear", []), rules.get("soft"))
+    for op in rules.get("fill", []):
+        rgba = fill_from_neighbors(rgba, op)
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
