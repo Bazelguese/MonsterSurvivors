@@ -263,8 +263,9 @@ func _run() -> void:
 	await _wait(0.2)
 	_check("Spazio chiude il Focus: partono i cut-in, gioco fermo, niente lanciato", not _focus_active and _cut_in and _cut_ins == cut_ins + 1 and time_system.sim_speed == 0.0 and _launched.is_empty(), "cut-in %s, velocità %.2f, partite %s" % [_cut_in, time_system.sim_speed, _launched])
 	await _key(KEY_SPACE)
-	_check("Spazio salta i cut-in e il gioco riparte", not _cut_in and time_system.sim_speed > 0.0 and not _focus_active, "cut-in %s, velocità %.2f, Focus %s" % [_cut_in, time_system.sim_speed, _focus_active])
-	await _wait(squad.config.launch_interval * 3.0 + 0.6)
+	# Dal 2026-12-04 prima di ogni colpo c'è la carica, a gioco fermo.
+	_check("Spazio salta i cut-in e parte la raffica (prima la carica)", not _cut_in and (time_system.sim_speed > 0.0 or time_system._windup_left > 0.0) and not _focus_active, "cut-in %s, velocità %.2f, Focus %s" % [_cut_in, time_system.sim_speed, _focus_active])
+	await _wait((time_system.config.windup_seconds + time_system.config.hit_stop_seconds + squad.config.launch_interval) * 3.0 + 0.6)
 	_check("Dopo i cut-in le 3 tecniche partono in ordine", _launched == expected and _queue.is_empty(), "partite %s invece di %s" % [_launched, expected])
 	# Finita la raffica, la camera torna classica e il Focus si riapre dopo un attimo.
 	await _wait(time_system.config.focus_reopen_delay + 0.2)
