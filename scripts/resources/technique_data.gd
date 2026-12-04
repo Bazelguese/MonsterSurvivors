@@ -196,8 +196,8 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var dash_speed: float = 0.0
 ## Moltiplicatore del danno sui nemici che hanno già lo stato del suo
 ## elemento (TypeData.element_state: un morso di Fuoco su chi brucia, uno di
-## Corruzione su chi porta il segno della Corruzione). Chomp: 2; 1 = nessuno.
-## Si somma al danno in più che i corrotti prendono già.
+## Corruzione su chi è corrotto). Chomp: 2; 1 = nessuno. Si somma al danno in
+## più che i corrotti prendono già.
 @export var state_damage_multiplier: float = 1.0
 ## Se il colpo lascia il segno del suo elemento (e quindi può far scattare
 ## reazioni). Spento: L'occhio si apre, che non corrompe; un colpo senza danno e
@@ -271,41 +271,61 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
 ## Dominio minerale (tartaruga): quando un nemico muore per questa tecnica
-## (un suo colpo, anche dell'area che resta a terra, o il sanguinamento che ha
-## messo), i nemici entro kill_terror_radius da lui (segue l'Area) restano
+## (un suo colpo, anche dell'area che resta a terra), i nemici entro kill_terror_radius da lui (segue l'Area) restano
 ## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
 @export var kill_terror_radius: float = 0.0
 @export var kill_terror_seconds: float = 0.0
-## Raggio dal sottosuolo (tasso): quando un suo colpo uccide un nemico che
-## portava il segno della Corruzione, il segno dell'elemento della tecnica (la
-## Corruzione) passa ai kill_corrupt_count nemici più vicini a lui, entro
-## kill_corrupt_radius (segue l'Area): diventano corrotti (0 = no).
+## Grave Burst (tasso): quando un suo colpo uccide un nemico, il segno e lo
+## stato dell'elemento della tecnica (il corrotto) passano ai
+## kill_corrupt_count nemici più vicini a lui, entro kill_corrupt_radius
+## (segue l'Area). 0 = no.
 @export var kill_corrupt_count: int = 0
 @export var kill_corrupt_radius: float = 0.0
 
 @export_group("Stati sul nemico")
-## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
-## che resta addosso ai nemici colpiti, e per quanti secondi di gioco
-## (0 = niente). Il danno al secondo segue la Potenza del mostro.
+## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
+## mosse del corpo quello della parte): fill_states lo mette sul colpo. I
+## numeri sono quelli della mossa, se li ha (una mossa "forte di effetto"),
+## altrimenti quelli dell'elemento (TypeData.state_seconds e state_amount).
+## Vale solo il gruppo dello stato del suo elemento: i numeri degli altri stati
+## non si usano (le mosse del corpo cambiano elemento con chi le usa, quindi
+## possono averne più d'uno). Spento: la mossa non lascia lo stato del suo
+## elemento (mosse di controllo, che stordiscono o terrorizzano, e tecniche di
+## prova).
+@export var leaves_element_state: bool = true
+## Bruciatura che cresce (Fuoco): danno al secondo (segue la Potenza del
+## mostro) e per quanti secondi di gioco. Ogni nuova tecnica di Fuoco sullo
+## stesso nemico la fa crescere (data/config/enemy_states.tres).
 @export var burn_damage_per_second: float = 0.0
 @export var burn_seconds: float = 0.0
-@export var bleed_damage_per_second: float = 0.0
-@export var bleed_seconds: float = 0.0
-## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
-## dal domatore e non attaccano (0 = no).
-@export var terror_seconds: float = 0.0
-## Rallenta i nemici colpiti (anche dall'area che resta a terra, a ogni
-## scatto): quota di velocità tolta (0.4 = il 40%) e per quanti secondi di
-## gioco (0 = no). Campo di rovi.
+## Rallentato (Acqua): quota di velocità tolta (0.4 = il 40%) e per quanti
+## secondi di gioco. Anche l'area che resta a terra lo porta a ogni scatto.
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
-## Armatura rotta, lo stato del Metallo (nel codice è il "prende più danno"
-## della reazione Ruggine): i nemici colpiti prendono +armor_break_bonus di
-## danno da tutto (0.5 = +50%) per armor_break_seconds secondi di gioco
-## (0 = no). Anche l'area che resta a terra lo porta a ogni scatto. Chi ce
-## l'ha già tiene il più forte e il più lungo (Can Opener, Caltrops).
+## Sbilanciato (Terra): per quanti secondi di gioco il prossimo colpo di
+## tecnica, di qualsiasi elemento, lo manda a terra anche senza debolezza.
+@export var unbalance_seconds: float = 0.0
+## Indebolito (Natura): quota di danno in meno che fa al domatore (0.3 = -30%)
+## e per quanti secondi di gioco.
+@export var weaken_fraction: float = 0.0
+@export var weaken_seconds: float = 0.0
+## Confuso (Aria): per quanti secondi di gioco colpisce chi ha vicino, anche
+## gli altri nemici.
+@export var confuse_seconds: float = 0.0
+## Carico (Fulmine): per quanti secondi di gioco resta carico; il prossimo
+## colpo che lo prende fa scattare la scarica attorno a lui.
+@export var charge_seconds: float = 0.0
+## Armatura rotta (Metallo): danno in più preso da tutti (0.5 = +50%) e per
+## quanti secondi di gioco. Chi ce l'ha già tiene il più forte e il più lungo.
 @export var armor_break_bonus: float = 0.0
 @export var armor_break_seconds: float = 0.0
+## Corrotto (Corruzione): per quanti secondi di gioco resta corrotto (prende
+## più danno dalla squadra e ne fa di più al domatore).
+@export var corrupt_seconds: float = 0.0
+## Mosse di controllo, di qualunque elemento: per quanti secondi di gioco i
+## nemici colpiti restano terrorizzati (scappano dal domatore e non
+## attaccano). 0 = no. Lo stordito lo dà stun_seconds (effetto STUN e trappole).
+@export var terror_seconds: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
@@ -328,3 +348,45 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 		if part_type != null:
 			return part_type
 	return type
+
+
+## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
+## non ne lascia (leaves_element_state spento, o elemento senza stato).
+func element_state() -> TypeData.ElementState:
+	if not leaves_element_state or type == null:
+		return TypeData.ElementState.NONE
+	return type.element_state
+
+
+## Mette sul colpo attack gli stati di questa mossa: quello del suo elemento
+## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
+## terrore delle mosse di controllo. damage_scale moltiplica il danno della
+## bruciatura (bonus di raffica, classe, Voltaggio elevato). Lo usano il
+## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm).
+func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
+	var seconds: float = type.state_seconds if type != null else 0.0
+	var amount: float = type.state_amount if type != null else 0.0
+	match element_state():
+		TypeData.ElementState.BURN:
+			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale
+			attack.burn_seconds = burn_seconds if burn_seconds > 0.0 else seconds
+			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
+			attack.burn_grows = true
+		TypeData.ElementState.SLOW:
+			attack.slow_fraction = slow_fraction if slow_fraction > 0.0 else amount
+			attack.slow_seconds = slow_seconds if slow_seconds > 0.0 else seconds
+		TypeData.ElementState.UNBALANCED:
+			attack.unbalance_seconds = unbalance_seconds if unbalance_seconds > 0.0 else seconds
+		TypeData.ElementState.WEAKENED:
+			attack.weaken_fraction = weaken_fraction if weaken_fraction > 0.0 else amount
+			attack.weaken_seconds = weaken_seconds if weaken_seconds > 0.0 else seconds
+		TypeData.ElementState.CONFUSED:
+			attack.confuse_seconds = confuse_seconds if confuse_seconds > 0.0 else seconds
+		TypeData.ElementState.CHARGED:
+			attack.charge_seconds = charge_seconds if charge_seconds > 0.0 else seconds
+		TypeData.ElementState.ARMOR_BROKEN:
+			attack.armor_break_bonus = armor_break_bonus if armor_break_bonus > 0.0 else amount
+			attack.armor_break_seconds = armor_break_seconds if armor_break_seconds > 0.0 else seconds
+		TypeData.ElementState.CORRUPTED:
+			attack.corrupt_seconds = corrupt_seconds if corrupt_seconds > 0.0 else seconds
+	attack.terror_seconds = terror_seconds

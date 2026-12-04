@@ -418,7 +418,7 @@ func _numbers_of(slot: int, stat: MonsterData.Stat, numbers: Dictionary) -> Pack
 	var props: PackedStringArray = []
 	match stat:
 		MonsterData.Stat.POWER:
-			props = ["damage", "damage_per_second", "burn_damage_per_second", "bleed_damage_per_second"]
+			props = ["damage", "damage_per_second", "burn_damage_per_second"]
 			list.append("base_damage/%d" % slot)
 		MonsterData.Stat.COOLDOWN:
 			props = ["cooldown"]
@@ -444,7 +444,7 @@ func _numbers_of(slot: int, stat: MonsterData.Stat, numbers: Dictionary) -> Pack
 func _snapshot() -> Dictionary:
 	var numbers: Dictionary = {}
 	for k: int in _live.size():
-		for prop: String in ["damage", "damage_per_second", "burn_damage_per_second", "bleed_damage_per_second", "cooldown", "radius", "width", "angle_degrees", "attack_range", "chain_range", "dash_speed"]:
+		for prop: String in ["damage", "damage_per_second", "burn_damage_per_second", "cooldown", "radius", "width", "angle_degrees", "attack_range", "chain_range", "dash_speed"]:
 			numbers["%d/%s" % [k, prop]] = float(_live[k].get(prop))
 	for i: int in _base_damages.size():
 		numbers["base_damage/%d" % i] = _base_damages[i]

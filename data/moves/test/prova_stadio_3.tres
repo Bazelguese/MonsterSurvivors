@@ -13,3 +13,4 @@ attack_range = 9.0
 radius = 2.0
 effect = 0
 damage = 10.0
+leaves_element_state = false

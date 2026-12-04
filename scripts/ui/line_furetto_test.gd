@@ -245,13 +245,16 @@ func _test_tail_whip(slot: int) -> void:
 	_check("Frustata di coda", "cerchio attorno al furetto, raggio %.2f (base %.2f per l'Area)" % [technique.radius, source.radius], hit[2] == TechniqueData.Shape.CIRCLE and (hit[3] as Vector2).distance_to(origin) < 0.01 and _near(hit[1], technique.radius), "forma %d, centro a %.2f, raggio %.2f" % [hit[2], (hit[3] as Vector2).distance_to(origin), hit[1]])
 	_check("Frustata di coda", "danno %.2f, Fuoco" % technique.damage, _near(attack.damage, technique.damage) and attack.attack_type == source.type, "danno %.2f" % attack.damage)
 	_check("Frustata di coda", "respinge di %.1f" % technique.knockback_distance, _near(attack.knockback, technique.knockback_distance) and attack.knockback > 0.0, "spinta %.2f" % attack.knockback)
-	_check("Frustata di coda", "brucia: %.2f al secondo per %.1f s" % [technique.burn_damage_per_second, technique.burn_seconds], attack.burn_seconds > 0.0 and _near(attack.burn_seconds, source.burn_seconds) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second), "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
+	# Dal passo M19 la mossa del corpo lascia lo stato dell'elemento della coda
+	# (il Fuoco, per il furetto) coi numeri del Fuoco: il file non ne ha di suoi.
+	var burn_for: float = source.burn_seconds if source.burn_seconds > 0.0 else technique.type.state_seconds
+	_check("Frustata di coda", "brucia (lo stato della coda di Fuoco): %.2f al secondo per %.1f s" % [technique.burn_damage_per_second, burn_for], attack.burn_seconds > 0.0 and _near(attack.burn_seconds, burn_for) and _near(attack.burn_damage_per_second, technique.burn_damage_per_second) and technique.burn_damage_per_second > 0.0, "%.2f per %.2f s" % [attack.burn_damage_per_second, attack.burn_seconds])
 	await _wait(0.4)
 	var after: int = _count_near(origin, technique.radius)
 	_check("Frustata di coda", "fa spazio: meno della metà dei nemici restano nel cerchio", before >= 4 and after * 2 <= before, "prima %d, dopo 0,4 s %d" % [before, after])
-	await _wait(technique.burn_seconds + 0.5)
+	await _wait(burn_for + 0.5)
 	var ended: int = _burn_ends_by(FERRET, start, false).size()
-	_check("Frustata di coda", "le bruciature messe sui nemici finiscono dopo %.1f s" % technique.burn_seconds, ended >= 1, "%d bruciature del furetto finite" % ended)
+	_check("Frustata di coda", "le bruciature messe sui nemici finiscono dopo %.1f s" % burn_for, ended >= 1, "%d bruciature del furetto finite" % ended)
 
 
 # Balzo fiammante: si mira un cerchio, il furetto ci salta sopra ad arco e,

@@ -629,11 +629,11 @@ func _test_rain(slot: int, passive: PassiveData) -> void:
 	var react_count: int = 0
 	for hit: Array in crystal_hits:
 		var attack: AttackInfo = hit[4]
-		states_ok = states_ok and attack.single_target and _near(hit[3], CombatSystem.TRAP_GRAB_RADIUS) and attack.attack_type == source.type and attack.source == TALPA and attack.burn_seconds == 0.0 and attack.bleed_seconds == 0.0 and attack.stun_seconds == 0.0 and attack.slow_seconds == 0.0 and attack.terror_seconds == 0.0 and attack.knockback == 0.0
+		states_ok = states_ok and attack.single_target and _near(hit[3], CombatSystem.TRAP_GRAB_RADIUS) and attack.attack_type == source.type and attack.source == TALPA and attack.burn_seconds == 0.0 and attack.stun_seconds == 0.0 and attack.slow_seconds == 0.0 and attack.terror_seconds == 0.0 and attack.knockback == 0.0 and _near(attack.unbalance_seconds, source.type.state_seconds) and attack.unbalance_seconds > 0.0
 		if attack.can_react:
 			react_count += 1
 	_check(group, "%d cristalli su %d colpiscono un nemico entro %.2f dal punto in cui cadono (base %.2f per l'Area)" % [landed.size(), fell.size(), technique.hit_radius, source.hit_radius], landed.size() >= 1 and near_ok and crystal_hits.size() == landed.size(), "%d colpi da %.2f" % [crystal_hits.size(), technique.damage])
-	_check(group, "ogni cristallo: %.2f di Terra a un nemico solo, della talpa, solo danno (nessuno stato)" % technique.damage, states_ok, "")
+	_check(group, "ogni cristallo: %.2f di Terra a un nemico solo, della talpa, danno e sbilanciato (lo stato della Terra, %.1f s)" % [technique.damage, source.type.state_seconds], states_ok, "")
 	var first_hit: bool = (fell[0][2] as Vector2).is_finite()
 	_check(group, "solo il primo cristallo può far reagire", react_count == (1 if first_hit else 0), "%d colpi che fanno reagire (il primo %s)" % [react_count, "ha colpito" if first_hit else "a vuoto"])
 	var shard_total: int = 0

@@ -9,5 +9,5 @@ script = ExtResource("1")
 display_name = "Ruggine"
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-vulnerable_bonus = 0.25
-vulnerable_seconds = 5.0
+armor_break_bonus = 0.25
+armor_break_seconds = 5.0

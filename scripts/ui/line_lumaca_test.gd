@@ -18,8 +18,10 @@ extends CanvasLayer
 ##   servono nemici che muoiono (Linfa vitale, Semi);
 ## - prima delle spinte ferma tutti i nemici con uno stordimento senza autore
 ##   (la spinta muove anche gli storditi), così nessuno entra o esce camminando;
-## - per Radici profonde li rallenta anche tutti, senza autore: solo quelli che
-##   poi rallenta il Campo di rovi sono "rallentati da lei"; e lì toglie tutti
+## - per Radici profonde li indebolisce anche tutti, senza autore: solo quelli
+##   che poi indebolisce il Campo di rovi sono "indeboliti da lei" (dal passo
+##   M19 il Campo lascia l'indebolito, lo stato della Natura, al posto del
+##   rallentato); e lì toglie tutti
 ##   i nemici e ne mette di nuovi a mano, pochi e distanziati: un gruppo dentro
 ##   il Campo e uno fuori, tutti sotto la Srotolata.
 ##
@@ -330,7 +332,8 @@ func _show_pose() -> void:
 
 # Senza mira: rovi attorno a lei per un raggio (che segue l'Area), un colpo al
 # lancio, poi restano a terra duration secondi pungendo a scatti chi ci sta
-# dentro; ogni colpo rallenta. Si vedono come spuntoni a terra.
+# dentro; ogni colpo indebolisce (lo stato della Natura, coi suoi numeri).
+# Si vedono come spuntoni a terra.
 func _test_field(slot: int) -> void:
 	var group: String = "Campo di rovi"
 	_current = group
@@ -350,16 +353,18 @@ func _test_field(slot: int) -> void:
 	_check(group, "senza mira: il cerchio è attorno a lei, raggio %.2f (base %.1f per l'Area)" % [technique.radius, source.radius], (launch[2] as Vector2).distance_to(center) < 0.001 and _near(technique.radius, source.radius * area), "a %.3f da lei" % (launch[2] as Vector2).distance_to(center))
 	var first: Array = hits[0]
 	var attack: AttackInfo = first[4]
-	_check(group, "colpo al lancio: %.2f di Natura nel cerchio, della lumaca, fa reagire, rallenta del %.0f%% per %.1f s" % [technique.damage, source.slow_fraction * 100.0, source.slow_seconds], first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and _near(attack.slow_fraction, source.slow_fraction) and _near(attack.slow_seconds, source.slow_seconds) and attack.knockback == 0.0, "danno %.2f, rallenta %.2f per %.2f" % [attack.damage, attack.slow_fraction, attack.slow_seconds])
+	var weaken: float = source.type.state_amount
+	var weaken_for: float = source.type.state_seconds
+	_check(group, "colpo al lancio: %.2f di Natura nel cerchio, della lumaca, fa reagire, indebolisce (-%.0f%% al domatore) per %.1f s, non rallenta" % [technique.damage, weaken * 100.0, weaken_for], first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and _near(attack.weaken_fraction, weaken) and _near(attack.weaken_seconds, weaken_for) and attack.slow_seconds == 0.0 and attack.knockback == 0.0, "danno %.2f, indebolisce %.2f per %.2f, rallenta per %.2f" % [attack.damage, attack.weaken_fraction, attack.weaken_seconds, attack.slow_seconds])
 	var ticks: Array = hits.slice(1)
 	var expected_ticks: int = roundi(technique.duration / CombatSystem.BURN_TICK)
 	var tick_damage: float = technique.damage_per_second * CombatSystem.BURN_TICK
 	var ticks_ok: bool = absi(ticks.size() - expected_ticks) <= 1
 	for tick: Array in ticks:
 		var sting: AttackInfo = tick[4]
-		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius) and _near(sting.damage, tick_damage) and sting.source == LUMACA and not sting.can_react and _near(sting.slow_fraction, source.slow_fraction) and _near(sting.slow_seconds, source.slow_seconds)
+		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius) and _near(sting.damage, tick_damage) and sting.source == LUMACA and not sting.can_react and _near(sting.weaken_fraction, weaken) and _near(sting.weaken_seconds, weaken_for)
 	var span: float = (ticks[ticks.size() - 1][0] - launch[0]) if not ticks.is_empty() else 0.0
-	_check(group, "poi resta %.1f s: %d punture da %.2f (%.2f al secondo), che rallentano anche loro" % [technique.duration, expected_ticks, tick_damage, technique.damage_per_second], ticks_ok and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s" % [ticks.size(), span])
+	_check(group, "poi resta %.1f s: %d punture da %.2f (%.2f al secondo), che indeboliscono anche loro" % [technique.duration, expected_ticks, tick_damage, technique.damage_per_second], ticks_ok and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s" % [ticks.size(), span])
 	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[0] >= start and (g[2] as Vector2).distance_to(center) < 0.001)
 	_check(group, "a terra si vedono gli spuntoni (SPIKES) nel cerchio per %.1f s" % technique.duration, ground.size() == 1 and ground[0][1] == TechniqueData.Shape.CIRCLE and _near(ground[0][3], technique.radius) and _near(ground[0][4], technique.duration) and ground[0][5] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
 	_check(group, "sono i suoi rovi (contano per Linfa vitale e Semi)", source.thorns and technique.thorns, "")
@@ -367,10 +372,10 @@ func _test_field(slot: int) -> void:
 
 # --- Radici profonde -----------------------------------------------------------
 
-# Nemici nuovi messi a mano, fermi (storditi) e rallentati senza autore; il
-# Campo di rovi rallenta quelli dentro (da lei); poi la Srotolata li spinge.
+# Nemici nuovi messi a mano, fermi (storditi) e indeboliti senza autore; il
+# Campo di rovi indebolisce quelli dentro (da lei); poi la Srotolata li spinge.
 # Con la passiva, chi è dentro il Campo resta dov'è (inchiodato), chi è fuori
-# (rallentato ma non da lei) vola via; senza, volano via tutti.
+# (indebolito ma non da lei) vola via; senza, volano via tutti.
 # Niente lasciato al caso: prima si tolgono tutti i nemici e si fermano i
 # rinforzi (i nemici vecchi, consumati dalla scia e dalle prove di prima, a
 # volte morivano sui rovi proprio durante la prova: il loro posto restava
@@ -416,8 +421,8 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 	var inside_count: int = mini(inside_spots.size(), spawned)
 	for k: int in inside_count:
 		_place_enemy(k, inside_spots[k])
-	# Tutti fermi e rallentati senza autore (anche quelli che aspettano dove
-	# sono nati di andare fuori dal Campo); poi il Campo rallenta quelli dentro.
+	# Tutti fermi e indeboliti senza autore (anche quelli che aspettano dove
+	# sono nati di andare fuori dal Campo); poi il Campo indebolisce quelli dentro.
 	_freeze(true)
 	var frozen_frame: int = Engine.get_process_frames()
 	var ticked: bool = false
@@ -487,10 +492,10 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 	var detail: String = "nel Campo %d (restano %d), fuori %d (restano %d)" % [inside, inside_stayed, outside, outside_stayed]
 	_check(group, "sotto la Srotolata ci sono proprio i nemici messi a mano, nessuno sui bordi", inside == inside_count and outside == outside_count and others == 0 and probe_center.distance_to(sweep_center) < 0.01, "%s, sui bordi %d; centro a %.3f da dove era la lumaca" % [detail, others, probe_center.distance_to(sweep_center)])
 	if with:
-		_check(group, "i nemici rallentati dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= DEEP_ROOTS_MIN_SIDE and inside_stayed == inside, detail)
-		_check(group, "quelli rallentati da altri (non dai suoi rovi) volano via lo stesso", outside >= DEEP_ROOTS_MIN_SIDE and outside_stayed == 0, detail)
+		_check(group, "i nemici indeboliti dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= DEEP_ROOTS_MIN_SIDE and inside_stayed == inside, detail)
+		_check(group, "quelli indeboliti da altri (non dai suoi rovi) volano via lo stesso", outside >= DEEP_ROOTS_MIN_SIDE and outside_stayed == 0, detail)
 	else:
-		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli rallentati dal Campo", inside >= DEEP_ROOTS_MIN_SIDE and outside >= DEEP_ROOTS_MIN_SIDE and inside_stayed + outside_stayed == 0, detail)
+		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli indeboliti dal Campo", inside >= DEEP_ROOTS_MIN_SIDE and outside >= DEEP_ROOTS_MIN_SIDE and inside_stayed + outside_stayed == 0, detail)
 	_end_deep_roots()
 	return true
 
@@ -936,8 +941,9 @@ func _freeze(slow: bool) -> void:
 	hold.leaves_mark = false
 	hold.stun_seconds = FREEZE_SECONDS
 	if slow:
-		hold.slow_fraction = FREEZE_SLOW
-		hold.slow_seconds = FREEZE_SECONDS
+		# Indeboliti senza autore (Radici profonde guarda chi li ha indeboliti).
+		hold.weaken_fraction = FREEZE_SLOW
+		hold.weaken_seconds = FREEZE_SECONDS
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, hold)
 
 

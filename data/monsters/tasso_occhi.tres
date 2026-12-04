@@ -133,8 +133,9 @@ seconds = 4.0
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per Ravage diventano anche corrotti, finché sanguinano."
+description = "Il corrotto che lasciano le sue tecniche dura il doppio."
 effect = 44
+multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")

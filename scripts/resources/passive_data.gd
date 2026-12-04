@@ -27,7 +27,8 @@ extends Resource
 ## sta sopra: toglie slow_fraction della velocità, rinnovata ogni interval
 ## secondi per slow_seconds.
 ## WEAKENING_THORNS: Spine velenose (lumaca). Chi è punto dai rovi della scia
-## resta indebolito per seconds secondi: prende +bonus di danno da tutto.
+## resta indebolito per seconds secondi: fa bonus di danno in meno al domatore
+## (0.2 = -20%).
 ## LONG_TRAIL: Scia lunga (lumaca). I rovi della scia durano multiplier volte tanto.
 ## FAR_AIM: Mira lontana (colibrì). I colpi fanno fino a +bonus di danno in più
 ## quanto più il bersaglio è lontano (tutto il bonus alla gittata massima).
@@ -44,7 +45,7 @@ extends Resource
 ## interval secondi i nemici entro radius da lei prendono damage di danno
 ## (segue la Potenza); se nessuno è vicino, riprova poco dopo.
 ## HUNGER: Fame (tasso). Tutti i suoi colpi fanno +bonus di danno ai nemici
-## col segno della Corruzione (oltre al danno in più che prendono già).
+## corrotti (oltre al danno in più che prendono già).
 ## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
 ## ai nemici terrorizzati.
 ## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
@@ -85,7 +86,7 @@ extends Resource
 ## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
 ## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
 ## entro radius con damage_fraction del danno del cristallo.
-## DEEP_ROOTS: Radici profonde (lumaca). I nemici rallentati dai suoi colpi (i
+## DEEP_ROOTS: Radici profonde (lumaca). I nemici indeboliti dai suoi colpi (i
 ## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
 ## inchiodati sul posto per seconds secondi.
 ## GREEN_RUN: Corsa verde (lumaca). I potenziamenti delle sue tecniche
@@ -132,14 +133,14 @@ extends Resource
 ## FINAL_STOMP: Pestone finale (tartaruga). Quando la sua Luce esca (movimento
 ## LURE_LIGHT) si spegne, stordisce per stun_seconds i nemici entro radius da
 ## lei (segue l'Area). Niente danno.
-## DEVOUR: Divorare (tasso). Ogni nemico col segno della Corruzione ucciso da
+## DEVOUR: Divorare (tasso). Ogni nemico corrotto ucciso da
 ## lui (qualunque colpo) gli dà +bonus di Velocità d'attacco (graffi più
 ## veloci) per seconds secondi di gioco; ogni uccisione è un potenziamento a
 ## sé, che si moltiplica con gli altri, al massimo count insieme (con uno in
 ## più si rinnova quello che finisce prima).
-## BAD_BLOOD: Sangue cattivo (tasso). I nemici che sanguinano per una sua
-## tecnica (l'Artigliata) hanno il segno della Corruzione finché sanguinano:
-## se lo perdono (reazione, segno di un altro elemento) torna subito.
+## BAD_BLOOD: Sangue cattivo (tasso). Il corrotto che lasciano le sue
+## tecniche dura multiplier volte tanto (adattata al passo M19, quando il
+## sanguinamento è stato tolto; la sostituisce Bava corrotta col passo M17).
 ## MONSTROUS_BITE: Morso mostruoso (tasso). Dopo every graffi del suo attacco
 ## base, il colpo dopo è un morso: un cono davanti a lui verso il nemico più
 ## vicino, lungo radius (segue l'Area) e aperto angle_degrees, con

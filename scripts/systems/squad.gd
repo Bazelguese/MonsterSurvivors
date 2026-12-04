@@ -1892,11 +1892,11 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 	var long_trail: PassiveData = _passive_with(i, PassiveData.Effect.LONG_TRAIL)
 	if long_trail != null:
 		seconds *= long_trail.multiplier
-	# Spine velenose: chi è punto resta indebolito.
+	# Spine velenose: chi è punto resta indebolito (fa meno danno al domatore).
 	var thorns: PassiveData = _passive_with(i, PassiveData.Effect.WEAKENING_THORNS)
 	if thorns != null:
-		attack.vulnerable_bonus = thorns.bonus
-		attack.vulnerable_seconds = thorns.seconds
+		attack.weaken_fraction = thorns.bonus
+		attack.weaken_seconds = thorns.seconds
 	trail_dropped.emit(anchor, origin, width, attack, sting, seconds)
 	_trail_anchor[i] = origin
 
@@ -2083,7 +2083,7 @@ func _nearest_enemies(point: Vector2, max_distance: float, count: int) -> Packed
 
 
 # Il colpo di un attacco base ad area: non manda mai a terra, e rallenta,
-# brucia, fa sanguinare o terrorizza se i dati del mostro lo dicono.
+# brucia o terrorizza se i dati del mostro lo dicono.
 func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(_base_damage(i) * _momentum_scale(i), data.primary_type, false)
 	attack.source = i
@@ -2093,8 +2093,6 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	var power: float = _stat_multiplier(i, MonsterData.Stat.POWER)
 	attack.burn_damage_per_second = data.base_burn_damage_per_second * power
 	attack.burn_seconds = data.base_burn_seconds
-	attack.bleed_damage_per_second = data.base_bleed_damage_per_second * power
-	attack.bleed_seconds = data.base_bleed_seconds
 	attack.terror_seconds = data.base_terror_seconds
 	attack.vfx_sheet = data.base_attack_vfx_sheet
 	# Fame: più danno ai corrotti. Brivido: più danno ai terrorizzati.
@@ -2370,6 +2368,8 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	attack.elite_multiplier = technique.elite_damage_multiplier
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark and storm[5] == 0
+	# Lo stato del suo elemento (Needlestorm: il confuso).
+	technique.fill_states(attack)
 	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
 	if prey != null:
 		attack.prey_bonus = prey.bonus
@@ -2561,8 +2561,12 @@ func _refresh_technique(slot: int) -> void:
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power
 	live.damage_per_second = base.damage_per_second * power
-	live.burn_damage_per_second = base.burn_damage_per_second * power
-	live.bleed_damage_per_second = base.bleed_damage_per_second * power
+	# La bruciatura (lo stato del Fuoco) segue la Potenza: quella della mossa o,
+	# se non ne ha, quella del suo elemento (TechniqueData.fill_states).
+	var burn_dps: float = base.burn_damage_per_second
+	if burn_dps <= 0.0 and element != null and element.element_state == TypeData.ElementState.BURN:
+		burn_dps = element.state_amount
+	live.burn_damage_per_second = burn_dps * power
 	live.cooldown = base.cooldown / _stat_multiplier(monster, MonsterData.Stat.COOLDOWN)
 	live.attack_range = base.attack_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.radius = base.radius * area

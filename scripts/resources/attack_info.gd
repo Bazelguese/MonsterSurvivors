@@ -41,18 +41,36 @@ var weakness_pool: Array[TypeData] = []
 ## All-Out del Cacciatore: i nemici a terra con meno di questa quota di HP
 ## vengono eliminati subito (0 = no).
 var execute_downed_below: float = 0.0
-## Stati che restano addosso al nemico colpito, anche fuori dall'area.
-## Bruciatura e sanguinamento: danno al secondo e per quanti secondi di gioco
+## Stati che restano addosso al nemico colpito, anche fuori dall'area. Li
+## mette TechniqueData.fill_states (lo stato dell'elemento della mossa) o una
+## passiva. Bruciatura: danno al secondo e per quanti secondi di gioco
 ## (0 = niente; INF = per sempre, finché il nemico muore).
 var burn_damage_per_second: float = 0.0
 var burn_seconds: float = 0.0
-var bleed_damage_per_second: float = 0.0
-var bleed_seconds: float = 0.0
+## Se il colpo fa crescere la bruciatura di chi brucia già: vero solo per il
+## colpo di lancio di una tecnica di Fuoco (non le copie per gli scatti delle
+## aree a terra).
+var burn_grows: bool = false
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
-## Moltiplicatore del danno sui nemici col segno della Corruzione (passiva
-## Fame del tasso). 1 = nessuno.
+## Sbilanciato: per quanti secondi di gioco il prossimo colpo di tecnica lo
+## manda a terra anche senza debolezza (0 = no).
+var unbalance_seconds: float = 0.0
+## Indebolito: quota di danno in meno al domatore (0.3 = -30%) e per quanti
+## secondi di gioco (0 = no).
+var weaken_fraction: float = 0.0
+var weaken_seconds: float = 0.0
+## Confuso: per quanti secondi di gioco colpisce chi ha vicino (0 = no).
+var confuse_seconds: float = 0.0
+## Carico: per quanti secondi di gioco il prossimo colpo fa scattare la
+## scarica attorno a lui (0 = no).
+var charge_seconds: float = 0.0
+## Corrotto: per quanti secondi di gioco prende più danno dalla squadra e ne fa
+## di più al domatore (0 = no).
+var corrupt_seconds: float = 0.0
+## Moltiplicatore del danno sui nemici corrotti (passiva Fame del tasso).
+## 1 = nessuno.
 var corrupted_multiplier: float = 1.0
 ## Moltiplicatore del danno sui nemici che hanno già lo stato dell'elemento
 ## del colpo (TypeData.element_state; Chomp: 2). 1 = nessuno.
@@ -65,11 +83,11 @@ var elite_multiplier: float = 1.0
 var leaves_mark: bool = true
 ## Moltiplicatore del danno sui nemici terrorizzati (passiva Brivido del tasso).
 var terrified_multiplier: float = 1.0
-## Indebolisce i nemici colpiti: per vulnerable_seconds secondi di gioco
-## prendono +vulnerable_bonus di danno da tutto (passiva Spine velenose della
-## lumaca; lo stesso stato della reazione Ruggine). 0 = no.
-var vulnerable_bonus: float = 0.0
-var vulnerable_seconds: float = 0.0
+## Armatura rotta, lo stato del Metallo: per armor_break_seconds secondi di
+## gioco il nemico colpito prende +armor_break_bonus di danno da tutto (Can
+## Opener, Bear Trap, reazione Ruggine). 0 = no.
+var armor_break_bonus: float = 0.0
+var armor_break_seconds: float = 0.0
 ## Più danno quanto più il nemico è lontano da distance_origin: fino a
 ## +distance_bonus alla distanza distance_full (passiva Mira lontana del
 ## colibrì). 0 = no.
@@ -94,7 +112,7 @@ var prey_count: int = 0
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
 ## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
-## spingere via, se è rallentato da un colpo dello stesso autore (i suoi
+## spingere via, se è indebolito da un colpo dello stesso autore (i suoi
 ## rovi), resta invece inchiodato sul posto per tanti secondi di gioco. 0 = no.
 var root_slowed_seconds: float = 0.0
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
@@ -135,15 +153,19 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.stun_seconds = stun_seconds
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
-	copy.bleed_damage_per_second = bleed_damage_per_second
-	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
+	copy.unbalance_seconds = unbalance_seconds
+	copy.weaken_fraction = weaken_fraction
+	copy.weaken_seconds = weaken_seconds
+	copy.confuse_seconds = confuse_seconds
+	copy.charge_seconds = charge_seconds
+	copy.corrupt_seconds = corrupt_seconds
 	copy.corrupted_multiplier = corrupted_multiplier
 	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
 	copy.terrified_multiplier = terrified_multiplier
-	copy.vulnerable_bonus = vulnerable_bonus
-	copy.vulnerable_seconds = vulnerable_seconds
+	copy.armor_break_bonus = armor_break_bonus
+	copy.armor_break_seconds = armor_break_seconds
 	copy.distance_bonus = distance_bonus
 	copy.distance_origin = distance_origin
 	copy.distance_full = distance_full

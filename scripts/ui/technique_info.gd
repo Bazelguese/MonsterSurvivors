@@ -3,6 +3,18 @@ extends RefCounted
 ## Le parole che descrivono una tecnica, dai suoi dati (danno, effetto,
 ## ricarica): le usano il riquadro della mira e la lista del Focus.
 
+## Come si dice lo stato che lascia una mossa, uno per elemento.
+const STATE_WORDS: Dictionary = {
+	TypeData.ElementState.BURN: "brucia",
+	TypeData.ElementState.SLOW: "rallenta",
+	TypeData.ElementState.UNBALANCED: "sbilancia",
+	TypeData.ElementState.WEAKENED: "indebolisce",
+	TypeData.ElementState.CONFUSED: "confonde",
+	TypeData.ElementState.CHARGED: "carica",
+	TypeData.ElementState.ARMOR_BROKEN: "rompe l'armatura",
+	TypeData.ElementState.CORRUPTED: "corrompe",
+}
+
 
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
 static func describe(technique: TechniqueData) -> String:
@@ -51,18 +63,16 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
 		TechniqueData.Effect.FLURRY:
 			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
-	if technique.burn_damage_per_second > 0.0:
-		parts.append("brucia")
-	if technique.bleed_damage_per_second > 0.0:
-		parts.append("sanguina")
+	# Lo stato del suo elemento (DESIGN.md, "Stati").
+	var state: String = STATE_WORDS.get(technique.element_state(), "")
+	if state != "":
+		parts.append(state)
 	if technique.terror_seconds > 0.0:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
 	if technique.kill_corrupt_count > 0:
 		parts.append("se uccide, corrompe %d vicini" % technique.kill_corrupt_count)
-	if technique.slow_fraction > 0.0:
-		parts.append("rallenta")
 	if not is_equal_approx(technique.state_damage_multiplier, 1.0):
 		parts.append("x%s su chi ha già il suo stato" % _number(technique.state_damage_multiplier))
 	if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:

@@ -17,3 +17,4 @@ angle_degrees = 70.0
 effect = 7
 damage = 4.0
 stun_seconds = 1.2
+leaves_element_state = false

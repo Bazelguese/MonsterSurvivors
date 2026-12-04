@@ -18,5 +18,3 @@ damage = 4.0
 duration = 4.0
 damage_per_second = 3.0
 thorns = true
-slow_fraction = 0.4
-slow_seconds = 1.5

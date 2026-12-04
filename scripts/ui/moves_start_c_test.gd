@@ -137,9 +137,9 @@ func _test_data() -> void:
 	_check("Dati Can Opener", "poco danno (meno di %s)" % metal_reference.display_name, can_opener.damage > 0.0 and can_opener.damage < metal_reference.damage, "%.1f contro %.1f" % [can_opener.damage, metal_reference.damage])
 	_check("Dati Miasma", "poco danno (meno di %s)" % corruption_reference.display_name, miasma.damage > 0.0 and miasma.damage < corruption_reference.damage, "%.1f contro %.1f" % [miasma.damage, corruption_reference.damage])
 	# Can Opener: armatura rotta forte e lunga.
-	_check("Dati Can Opener", "armatura rotta forte e lunga: più della Ruggine e il doppio di Caltrops", can_opener.armor_break_bonus > rust.vulnerable_bonus and can_opener.armor_break_seconds > rust.vulnerable_seconds and can_opener.armor_break_bonus >= 2.0 * caltrops.armor_break_bonus and can_opener.armor_break_seconds >= 2.0 * caltrops.armor_break_seconds, "+%d%% per %.0f s (Ruggine +%d%% per %.0f s, Caltrops +%d%% per %.0f s)" % [roundi(can_opener.armor_break_bonus * 100.0), can_opener.armor_break_seconds, roundi(rust.vulnerable_bonus * 100.0), rust.vulnerable_seconds, roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds])
+	_check("Dati Can Opener", "armatura rotta forte e lunga: più della Ruggine e il doppio di Caltrops", can_opener.armor_break_bonus > rust.armor_break_bonus and can_opener.armor_break_seconds > rust.armor_break_seconds and can_opener.armor_break_bonus >= 2.0 * caltrops.armor_break_bonus and can_opener.armor_break_seconds >= 2.0 * caltrops.armor_break_seconds, "+%d%% per %.0f s (Ruggine +%d%% per %.0f s, Caltrops +%d%% per %.0f s)" % [roundi(can_opener.armor_break_bonus * 100.0), can_opener.armor_break_seconds, roundi(rust.armor_break_bonus * 100.0), rust.armor_break_seconds, roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds])
 	_check("Dati Caltrops", "lascia l'armatura rotta e un'area che resta", caltrops.armor_break_bonus > 0.0 and caltrops.armor_break_seconds > 0.0 and caltrops.duration > 0.0 and caltrops.damage_per_second > 0.0, "+%d%% per %.0f s, %.1f al secondo per %.0f s" % [roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds, caltrops.damage_per_second, caltrops.duration])
-	_check("Dati Miasma", "lascia il segno (il corrotto di oggi) e nessun altro stato", miasma.leaves_mark and miasma.armor_break_seconds == 0.0 and miasma.slow_seconds == 0.0 and miasma.burn_seconds == 0.0 and miasma.terror_seconds == 0.0, "")
+	_check("Dati Miasma", "lascia il segno e il corrotto (lo stato della Corruzione), nessun altro stato", miasma.leaves_mark and miasma.element_state() == TypeData.ElementState.CORRUPTED and miasma.armor_break_seconds == 0.0 and miasma.slow_seconds == 0.0 and miasma.burn_seconds == 0.0 and miasma.terror_seconds == 0.0, "")
 	# Le righe dei gruppi d'inizio che aspettano queste mosse (MOSTRI.md):
 	# stesso nome, e il file o è ancora vuoto o è proprio questo.
 	for row: Array in [[turtle, caltrops], [turtle, can_opener], [badger, miasma]]:
@@ -172,7 +172,7 @@ func _test_can_opener() -> void:
 	var lost: PackedFloat32Array = _lost(hp)
 	_check(group, "colpo singolo: solo il bersaglio più vicino al centro, danno %.1f" % t.damage, _near(lost[center], t.damage) and is_zero_approx(lost[ids[1]]) and is_zero_approx(lost[ids[2]]) and is_zero_approx(lost[ids[3]]), "persi %s" % _list(lost, ids))
 	_check(group, "effetto a schermo al lancio", _active() > effects, "%d effetti, prima %d" % [_active(), effects])
-	_check(group, "armatura rotta +%d%% per %.0f s" % [roundi(t.armor_break_bonus * 100.0), t.armor_break_seconds], _broken(center) and _near(_horde._vuln_bonus[center], t.armor_break_bonus) and absf(_horde._vuln_left[center] - t.armor_break_seconds) <= TIME_TOLERANCE, "bonus %.2f, restano %.2f s" % [_horde._vuln_bonus[center], _horde._vuln_left[center]])
+	_check(group, "armatura rotta +%d%% per %.0f s" % [roundi(t.armor_break_bonus * 100.0), t.armor_break_seconds], _broken(center) and _near(_horde._armor_bonus[center], t.armor_break_bonus) and absf(_horde._armor_left[center] - t.armor_break_seconds) <= TIME_TOLERANCE, "bonus %.2f, restano %.2f s" % [_horde._armor_bonus[center], _horde._armor_left[center]])
 	_check(group, "gli altri senza armatura rotta", not _broken(ids[1]) and not _broken(ids[2]) and not _broken(ids[3]), "")
 	_check(group, "segno del Metallo sul colpito", _horde._mark[center] == _horde._type_index.get(metal, -1) and _horde._mark[ids[1]] == 0, "segno %d" % _horde._mark[center])
 	var probe: float = _probe(center)
@@ -196,7 +196,7 @@ func _test_can_opener() -> void:
 	_check(group, "elemento Metallo: su chi è debole x%.1f e a terra" % type_chart.weakness_multiplier, _near(lost[nature], t.damage * type_chart.weakness_multiplier) and _horde._state[nature] == Horde.STATE_DOWNED, "perso %.2f, stato %d" % [lost[nature], _horde._state[nature]])
 	# Lunga: c'è ancora dopo il tempo di quella di Caltrops, se ne va dopo il suo.
 	await _wait(caltrops.armor_break_seconds + 0.5)
-	_check(group, "lunga: dopo %.1f s c'è ancora" % (caltrops.armor_break_seconds + 0.5), _broken(center), "restano %.2f s" % _horde._vuln_left[center])
+	_check(group, "lunga: dopo %.1f s c'è ancora" % (caltrops.armor_break_seconds + 0.5), _broken(center), "restano %.2f s" % _horde._armor_left[center])
 	_set_speed(FAST_SIM)
 	await _wait(t.armor_break_seconds - caltrops.armor_break_seconds)
 	_set_speed(1.0)
@@ -230,7 +230,7 @@ func _test_caltrops() -> void:
 	var lost: PackedFloat32Array = _lost(hp)
 	_check(group, "al lancio: chi è già sui triboli prende %.1f, chi è fuori niente" % t.damage, _near(lost[a], t.damage) and is_zero_approx(lost[b]) and is_zero_approx(lost[z]), "persi %s" % _list(lost, ids))
 	_check(group, "elemento Metallo: il bersaglio di Natura prende x%.1f e va a terra" % type_chart.weakness_multiplier, _near(lost[n], t.damage * type_chart.weakness_multiplier) and _horde._state[n] == Horde.STATE_DOWNED, "perso %.2f, stato %d" % [lost[n], _horde._state[n]])
-	_check(group, "armatura rotta +%d%% per %.0f s e segno del Metallo" % [roundi(t.armor_break_bonus * 100.0), t.armor_break_seconds], _broken(a) and _near(_horde._vuln_bonus[a], t.armor_break_bonus) and absf(_horde._vuln_left[a] - t.armor_break_seconds) <= TIME_TOLERANCE and _horde._mark[a] == _horde._type_index.get(metal, -1), "bonus %.2f, %.2f s, segno %d" % [_horde._vuln_bonus[a], _horde._vuln_left[a], _horde._mark[a]])
+	_check(group, "armatura rotta +%d%% per %.0f s e segno del Metallo" % [roundi(t.armor_break_bonus * 100.0), t.armor_break_seconds], _broken(a) and _near(_horde._armor_bonus[a], t.armor_break_bonus) and absf(_horde._armor_left[a] - t.armor_break_seconds) <= TIME_TOLERANCE and _horde._mark[a] == _horde._type_index.get(metal, -1), "bonus %.2f, %.2f s, segno %d" % [_horde._armor_bonus[a], _horde._armor_left[a], _horde._mark[a]])
 	var new_areas: Array = _ground_areas.slice(areas)
 	var area_ok: bool = new_areas.size() == 1
 	if area_ok:
@@ -255,7 +255,7 @@ func _test_caltrops() -> void:
 		elif not _near(h[1], plain_tick):
 			amounts_ok = false
 	_check(group, "chi ci passa sopra prende %.2f ogni %.2f s (x%.1f con l'armatura rotta)" % [plain_tick, tick, 1.0 + t.armor_break_bonus], amounts_ok and broken_ticks >= b_hits.size() - 1 and broken_ticks > 0 and hp_b - _horde._hp[b] > 0.0, "%d colpi: %s" % [b_hits.size(), str(b_hits.map(func(h: Array) -> float: return snappedf(h[1], 0.001)))])
-	_check(group, "chi ci passa sopra ha l'armatura rotta e il segno del Metallo", _broken(b) and _near(_horde._vuln_bonus[b], t.armor_break_bonus) and _horde._mark[b] == _horde._type_index.get(metal, -1), "stato %d, segno %d" % [_horde._status[b], _horde._mark[b]])
+	_check(group, "chi ci passa sopra ha l'armatura rotta e il segno del Metallo", _broken(b) and _near(_horde._armor_bonus[b], t.armor_break_bonus) and _horde._mark[b] == _horde._type_index.get(metal, -1), "stato %d, segno %d" % [_horde._status[b], _horde._mark[b]])
 	# Esce: niente più danno, l'armatura rotta resta il suo tempo e poi se ne va.
 	_horde._pos[b] = outside_b
 	await _frames(2)
@@ -311,13 +311,29 @@ func _test_miasma() -> void:
 		out_ok = out_ok and is_zero_approx(lost[i]) and _horde._mark[i] == 0
 	_check(group, "cono (%.0f°, gittata %.1f): tutti quelli dentro prendono %.1f" % [t.angle_degrees, t.attack_range, t.damage], in_ok, "persi %s" % _list(lost, ids))
 	_check(group, "misure: troppo di lato, oltre la gittata e dietro non è preso nessuno", out_ok, "persi %s" % _list(lost, ids))
-	_check(group, "corrompe tutti quelli dentro (segno della Corruzione per %.0f s)" % type_chart.mark_seconds, mark_ok and _horde._mark[nature] == corrupt and absf(_horde._mark_left[ids[0]] - type_chart.mark_seconds) <= TIME_TOLERANCE, "segni %s" % str(Array(ids).map(func(i: int) -> int: return _horde._mark[i])))
+	_check(group, "segna tutti quelli dentro (segno della Corruzione per %.0f s)" % type_chart.mark_seconds, mark_ok and _horde._mark[nature] == corrupt and absf(_horde._mark_left[ids[0]] - type_chart.mark_seconds) <= TIME_TOLERANCE, "segni %s" % str(Array(ids).map(func(i: int) -> int: return _horde._mark[i])))
+	# Il corrotto è lo stato (passo M19, risposta 1 di Davide), coi numeri della Corruzione.
+	var corrupted_ok: bool = _corrupted(nature) and absf(_horde._corrupt_left[nature] - corruption.state_seconds) <= TIME_TOLERANCE
+	for k: int in inside.size():
+		corrupted_ok = corrupted_ok and _corrupted(ids[k]) and absf(_horde._corrupt_left[ids[k]] - corruption.state_seconds) <= TIME_TOLERANCE
+	var outside_clean: bool = true
+	for k: int in outside.size():
+		outside_clean = outside_clean and not _corrupted(ids[inside.size() + k])
+	_check(group, "corrompe tutti quelli dentro (lo stato corrotto per %.0f s), fuori nessuno" % corruption.state_seconds, corrupted_ok and outside_clean, "restano %s s" % str(Array(ids).map(func(i: int) -> float: return snappedf(_horde._corrupt_left[i], 0.01))))
 	_check(group, "elemento Corruzione: il bersaglio di Natura resiste (x%.1f) e non va a terra" % type_chart.resistance_multiplier, _near(lost[nature], t.damage * type_chart.resistance_multiplier) and _horde._state[nature] != Horde.STATE_DOWNED, "perso %.2f, stato %d" % [lost[nature], _horde._state[nature]])
 	_check(group, "effetto a schermo al lancio", _active() > effects, "%d effetti, prima %d" % [_active(), effects])
-	# Il doppio taglio: oggi viene dal segno (Davide vuole lo stato corrotto: M19).
+	# Il doppio taglio viene dallo stato corrotto: il segno della Corruzione da
+	# solo (un colpo di Corruzione senza stato, come i graffi del tasso) non fa
+	# prendere più danno.
 	var corrupted_probe: float = _probe(ids[0])
 	var plain_probe: float = _probe(ids[inside.size()])
+	var marked_only: int = ids[inside.size() + 1]
+	var mark_alone: AttackInfo = AttackInfo.new(0.0, corruption, false)
+	mark_alone.single_target = true
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _horde._pos[marked_only], _horde._pos[marked_only], PROBE_RADIUS, mark_alone)
+	var marked_probe: float = _probe(marked_only)
 	_check(group, "i corrotti prendono +%d%% da tutto" % roundi(states.corrupted_damage_taken_bonus * 100.0), _near(corrupted_probe, PROBE_DAMAGE * (1.0 + states.corrupted_damage_taken_bonus)) and _near(plain_probe, PROBE_DAMAGE), "colpo di prova: %.2f, su chi non è corrotto %.2f" % [corrupted_probe, plain_probe])
+	_check(group, "col solo segno della Corruzione (senza lo stato) nessun danno in più", _horde._mark[marked_only] == corrupt and not _corrupted(marked_only) and _near(marked_probe, PROBE_DAMAGE), "segno %d, colpo di prova %.2f" % [_horde._mark[marked_only], marked_probe])
 	var nobody_down: bool = true
 	for i: int in ids:
 		nobody_down = nobody_down and _horde._state[i] != Horde.STATE_DOWNED
@@ -399,8 +415,12 @@ func _probe(i: int) -> float:
 	return before - _horde._hp[i]
 
 
+func _corrupted(i: int) -> bool:
+	return _horde._status[i] & Horde.STATUS_CORRUPTED != 0
+
+
 func _broken(i: int) -> bool:
-	return _horde._status[i] & Horde.STATUS_VULNERABLE != 0
+	return _horde._status[i] & Horde.STATUS_ARMOR_BROKEN != 0
 
 
 func _hps() -> PackedFloat32Array:

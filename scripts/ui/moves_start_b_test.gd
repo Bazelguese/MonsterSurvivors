@@ -13,8 +13,8 @@ extends Node3D
 ##   nella scheda delle linee che la imparano;
 ## - le misure: chi sta dentro l'area dei dati è colpito, chi sta appena fuori no;
 ## - il danno di ognuno (Whiplash: doppio con la punta) e il segno dell'elemento;
-## - lo stato (Tangle stordisce; le altre per ora nessuno: i loro stati
-##   arrivano col passo M19);
+## - lo stato (Tangle stordisce e basta, è una mossa di controllo; le altre
+##   lasciano lo stato del loro elemento, dal passo M19);
 ## - l'effetto a schermo: al lancio parte qualcosa (Puffball: i tre funghi,
 ##   poi la nube quando uno scoppia).
 ## Puffball: tre funghi attorno al punto mirato; chi ne calpesta uno lo fa
@@ -29,6 +29,9 @@ extends Node3D
 ##                   3 Slipstream, 4 Wind Shear, 5 Static Pulse, 6 Whiplash,
 ##                   7 Tangle) lanciata di continuo sui suoi nemici, da guardare
 
+## Whiplash del furetto brucia: quanti secondi di bruciatura al massimo fra
+## il colpo e la misura del danno.
+const BURN_DRIFT_SECONDS: float = 0.5
 const MOVE_NAMES: PackedStringArray = ["Spore Burst", "Puffball", "Slipstream", "Wind Shear", "Static Pulse", "Whiplash", "Tangle"]
 ## Vita dei nemici di prova: non muoiono mai.
 const ENEMY_HP: float = 1000.0
@@ -197,7 +200,7 @@ func _test_spore_burst() -> void:
 	await _place(layout[0] + layout[1])
 	await _launch(move, o, o, o + AIM * move.attack_range)
 	_check_hits(layout[0].size(), move.damage, move.type)
-	_check_no_state(layout[0].size(), "indebolito: arriva col passo M19")
+	_check_state(layout[0].size(), move)
 
 
 func _test_puffball() -> void:
@@ -251,7 +254,7 @@ func _test_puffball() -> void:
 		if _horde._stun_left[_enemies[k]] > 0.0 or _horde._status[_enemies[k]] & Horde.STATUS_STUN != 0:
 			grabbed += 1
 	_check("la nube non afferra né stordisce nessuno", grabbed == 0, "%d" % grabbed)
-	_check_no_state(2, "indebolito: arriva col passo M19")
+	_check_state(2, move)
 	# Il massimo: due lanci lontano, in tutto non più di max_active funghi.
 	await _launch(move, FAR_TRAPS, FAR_TRAPS + AIM, FAR_TRAPS + AIM)
 	await _launch(move, FAR_TRAPS, FAR_TRAPS + AIM * 4.0, FAR_TRAPS + AIM * 4.0)
@@ -266,7 +269,7 @@ func _test_slipstream() -> void:
 	await _place(layout[0] + layout[1])
 	await _launch(move, o, o, o + AIM * move.attack_range)
 	_check_hits(layout[0].size(), move.damage, move.type)
-	_check_no_state(layout[0].size(), "confuso: arriva col passo M19")
+	_check_state(layout[0].size(), move)
 
 
 func _test_wind_shear() -> void:
@@ -277,7 +280,7 @@ func _test_wind_shear() -> void:
 	await _place(layout[0] + layout[1])
 	await _launch(move, o, o, o + AIM * move.attack_range)
 	_check_hits(layout[0].size(), move.damage, move.type)
-	_check_no_state(layout[0].size(), "confuso: arriva col passo M19")
+	_check_state(layout[0].size(), move)
 
 
 func _test_static_pulse() -> void:
@@ -291,7 +294,7 @@ func _test_static_pulse() -> void:
 	# Senza mira: parte dal mostro (come fa la Squadra).
 	await _launch(move, o, o, o)
 	_check_hits(inside.size(), move.damage, move.type)
-	_check_no_state(inside.size(), "carico: arriva col passo M19")
+	_check_state(inside.size(), move)
 
 
 # La frustata: più danno con la punta. Due volte: in mano al furetto (coda
@@ -311,11 +314,14 @@ func _test_whiplash() -> void:
 		await _place([base, tip, side, beyond])
 		await _launch(move, o, o, o + AIM * length)
 		var lost: PackedFloat32Array = _lost()
-		_check("col corpo della frusta: danno %.1f" % move.damage, absf(lost[0] - move.damage) < DAMAGE_TOLERANCE, "%.2f" % lost[0])
-		_check("con la punta (ultimo %d%%): danno x%.1f" % [roundi(move.tip_fraction * 100.0), move.tip_damage_multiplier], absf(lost[1] - move.damage * move.tip_damage_multiplier) < DAMAGE_TOLERANCE, "%.2f" % lost[1])
+		# Con la coda di Fuoco brucia (lo stato del Fuoco, dal passo M19): nei
+		# frame fra il colpo e la misura la bruciatura toglie ancora un poco.
+		var burning: float = move.type.state_amount * BURN_DRIFT_SECONDS if move.element_state() == TypeData.ElementState.BURN else 0.0
+		_check("col corpo della frusta: danno %.1f" % move.damage, lost[0] - move.damage > -DAMAGE_TOLERANCE and lost[0] - move.damage < burning + DAMAGE_TOLERANCE, "%.2f" % lost[0])
+		_check("con la punta (ultimo %d%%): danno x%.1f" % [roundi(move.tip_fraction * 100.0), move.tip_damage_multiplier], lost[1] - move.damage * move.tip_damage_multiplier > -DAMAGE_TOLERANCE and lost[1] - move.damage * move.tip_damage_multiplier < burning + DAMAGE_TOLERANCE, "%.2f" % lost[1])
 		_check("fuori dalla linea nessun danno", lost[2] == 0.0 and lost[3] == 0.0, "%.2f, %.2f" % [lost[2], lost[3]])
 		_check_marks(2, move.type)
-		_check_no_state(2, "stato dell'elemento della coda: arriva col passo M19")
+		_check_state(2, move)
 
 
 func _test_tangle() -> void:
@@ -336,6 +342,11 @@ func _test_tangle() -> void:
 		elif _horde._status[i] & Horde.STATUS_STUN == 0:
 			free += 1
 	_check("stordisce tutti quelli nel cono per %.1f s" % move.stun_seconds, stunned == layout[0].size(), "%d su %d" % [stunned, layout[0].size()])
+	var only_stun: int = 0
+	for k: int in layout[0].size():
+		if _horde._status[_enemies[k]] == Horde.STATUS_STUN:
+			only_stun += 1
+	_check("mossa di controllo: niente stato dell'elemento, solo lo stordito", not move.leaves_element_state and only_stun == layout[0].size(), "%d su %d" % [only_stun, layout[0].size()])
 	_check("fuori dal cono nessuno stordito", free == layout[1].size(), "%d su %d" % [free, layout[1].size()])
 
 
@@ -448,13 +459,48 @@ func _check_marks(count: int, element: TypeData) -> void:
 	_check("elemento: il segno è di %s" % element.display_name, marked == count, "%d su %d" % [marked, count])
 
 
-# Nessuno stato sui primi count nemici (lo stato dell'elemento non c'è ancora).
-func _check_no_state(count: int, why: String) -> void:
-	var clean: int = 0
+# Lo stato dell'elemento della mossa (e nient'altro) sui primi count nemici,
+# coi numeri dell'elemento (le mosse di questa prova non ne hanno di suoi),
+# entro un frame lungo dal colpo.
+func _check_state(count: int, move: TechniqueData) -> void:
+	var state: TypeData.ElementState = move.element_state()
+	var bit: int = Horde._state_bit(state)
+	var seconds: float = move.type.state_seconds
+	var right: int = 0
+	var detail: PackedStringArray = PackedStringArray()
 	for k: int in count:
-		if _horde._status[_enemies[k]] == 0:
-			clean += 1
-	_check("stato: nessuno per ora (%s)" % why, clean == count, "%d su %d" % [clean, count])
+		var i: int = _enemies[k]
+		var left: float = _state_left(i, state)
+		var ok: bool = bit != 0 and _horde._status[i] == bit and left <= seconds + 0.0001 and left >= seconds - 1.0
+		if state == TypeData.ElementState.WEAKENED:
+			ok = ok and is_equal_approx(_horde._weaken_factor[i], 1.0 - move.type.state_amount)
+		if ok:
+			right += 1
+		else:
+			detail.append("stati %d, %.2f s" % [_horde._status[i], left])
+	_check("stato: %s per %.1f s (quello di %s)" % [TechniqueInfo.STATE_WORDS.get(state, "?"), seconds, move.type.display_name], right == count, "%d su %d %s" % [right, count, ", ".join(detail)])
+
+
+# Quanti secondi restano dello stato state sul nemico i.
+func _state_left(i: int, state: TypeData.ElementState) -> float:
+	match state:
+		TypeData.ElementState.BURN:
+			return _horde._burn_left[i]
+		TypeData.ElementState.SLOW:
+			return _horde._slow_left[i]
+		TypeData.ElementState.UNBALANCED:
+			return _horde._unbalance_left[i]
+		TypeData.ElementState.WEAKENED:
+			return _horde._weaken_left[i]
+		TypeData.ElementState.CONFUSED:
+			return _horde._confuse_left[i]
+		TypeData.ElementState.CHARGED:
+			return _horde._charge_left[i]
+		TypeData.ElementState.ARMOR_BROKEN:
+			return _horde._armor_left[i]
+		TypeData.ElementState.CORRUPTED:
+			return _horde._corrupt_left[i]
+	return 0.0
 
 
 func _active() -> int:

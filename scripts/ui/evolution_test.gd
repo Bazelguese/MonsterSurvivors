@@ -475,12 +475,14 @@ func _drop_items(amount: int) -> void:
 	await _kill_all(AttackInfo.SOURCE_NONE, null, 1, amount, 4.0)
 
 
-# Sconfigge amount nemici col segno della Corruzione: colpo finale di source.
+# Sconfigge amount nemici corrotti (dal passo M19 lo stato, non più il solo
+# segno della Corruzione): colpo finale di source.
 func _kill_corrupted(source: int, amount: int) -> void:
 	horde.spawn(amount, 0)
 	await _wait(0.3)
 	var mark: AttackInfo = AttackInfo.new(0.001, corruption, false)
 	mark.source = AttackInfo.SOURCE_NONE
+	mark.corrupt_seconds = corruption.state_seconds
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 200.0, mark)
 	await _frames(1)
 	var attack: AttackInfo = AttackInfo.new(2.0e6, null, false)

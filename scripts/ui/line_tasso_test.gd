@@ -5,7 +5,7 @@ extends CanvasLayer
 ## nemici: così si vede chi è corrotto e perché).
 ## Porta il tasso allo stadio 2 con l'impresa vera (terrorizzare 50 nemici con
 ## L'occhio si apre, lanciato dalla coda) e controlla nome, tecniche, movimento
-## e HUD; lancia l'Artigliata (linea davanti a sé, danno e sanguinamento), prova
+## e HUD; lancia l'Artigliata (linea davanti a sé, danno e corrotto), prova
 ## Sangue cattivo senza e con e Divorare senza e con (e il conto dei corrotti
 ## sconfitti verso lo stadio 3). Poi lo porta allo stadio 3 (riserva al livello
 ## 12), lancia il Raggio dal sottosuolo (colonna nel cerchio mirato; i corrotti
@@ -71,9 +71,9 @@ const TAMER_HP: int = 100000
 const KILL_DAMAGE: float = 10000000.0
 ## Per tenere fermi i graffi del tasso (secondi al prossimo attacco base).
 const CLAWS_OFF: float = 1000.0
-## Sangue cattivo: quando si mette il segno dell'Acqua sui nemici che
-## sanguinano (secondi dopo l'Artigliata).
-const PROBE_TIMES: Array[float] = [0.5, 2.0, 3.2]
+## Sangue cattivo: di quanto (secondi di gioco) il corrotto può durare più o
+## meno di quanto dice la mossa (i frame lunghi della macchina carica).
+const CORRUPT_TOLERANCE: float = 0.25
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -330,8 +330,9 @@ func _reach_stage_2_by_terror(stage_2: StageData) -> void:
 # --- Artigliata ---------------------------------------------------------------------
 
 # Si mira una direzione: gli artigli squarciano una striscia davanti a lui
-# (linea fino alla gittata, larga width), con danno e sanguinamento; il
-# nemico colpito sanguina (del tasso, per l'Artigliata) ed è corrotto.
+# (linea fino alla gittata, larga width), con danno e il corrotto (lo stato
+# della Corruzione; dal passo M19 al posto del sanguinamento): il nemico
+# colpito è corrotto per i secondi della mossa.
 func _test_artigliata(slot: int) -> void:
 	var group: String = "Artigliata"
 	_current = group
@@ -360,109 +361,92 @@ func _test_artigliata(slot: int) -> void:
 	var hit_ok: bool = hits.size() == 1
 	if hit_ok:
 		var attack: AttackInfo = hits[0][4]
-		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and _near(attack.bleed_damage_per_second, technique.bleed_damage_per_second) and _near(attack.bleed_seconds, technique.bleed_seconds) and attack.source == TASSO and attack.attack_type == corruption and attack.leaves_mark
-	_check(group, "nel frame del lancio colpisce la striscia (larga %.2f, danno %.1f, sanguinamento %.1f al secondo per %.0f s, Corruzione)" % [technique.width, technique.damage, technique.bleed_damage_per_second, technique.bleed_seconds], hit_ok, "%d colpi" % hits.size())
+		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and _near(attack.corrupt_seconds, technique.corrupt_seconds) and technique.corrupt_seconds > 0.0 and attack.burn_seconds == 0.0 and attack.armor_break_seconds == 0.0 and attack.source == TASSO and attack.attack_type == corruption and attack.leaves_mark
+	_check(group, "nel frame del lancio colpisce la striscia (larga %.2f, danno %.1f, corrotto per %.0f s, Corruzione)" % [technique.width, technique.damage, technique.corrupt_seconds], hit_ok, "%d colpi" % hits.size())
 	_check(group, "si vede con il foglio crack (la terra squarciata)", technique.vfx_sheet != null and technique.vfx_sheet.resource_path.ends_with("crack.tres"), str(technique.vfx_sheet))
 	await _wait(0.05)
 	var corrupted_taken: float = horde.states_config.corrupted_damage_taken_bonus + 1.0 if horde.states_config != null else 1.0
 	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and (_near(r[2], technique.damage) or _near(r[2], technique.damage * corrupted_taken)))
 	_check(group, "l'orda toglie il danno al nemico mirato", not on_target.is_empty(), "")
 	var i: int = _index_at(target)
-	var bleeding: bool = i != -1 and horde._status[i] & Horde.STATUS_BLEED != 0 and horde._bleed_source[i] == TASSO and horde._bleed_technique[i] == technique
-	_check(group, "il nemico mirato sanguina (del tasso, per l'Artigliata) ed è corrotto", bleeding and _is_corrupted(i), "indice %d" % i)
+	var left: float = horde._corrupt_left[i] if i != -1 else 0.0
+	_check(group, "il nemico mirato è corrotto (lo stato) per %.0f s e porta il segno della Corruzione" % technique.corrupt_seconds, i != -1 and _is_corrupted(i) and absf(left - technique.corrupt_seconds) <= CORRUPT_TOLERANCE and horde._mark[i] == horde._type_index.get(corruption, -1), "indice %d, restano %.2f s" % [i, left])
 
 
 # --- Sangue cattivo -----------------------------------------------------------------
 
-# L'Artigliata fa sanguinare dei nemici fermi; la prova ci mette sopra il segno
-# dell'Acqua (un colpo senza danno né autore) mentre sanguinano. Senza la
-# passiva il segno resta Acqua; con la passiva torna subito la Corruzione, e
-# resta finché sanguinano; finito il sanguinamento il segno dell'Acqua resta.
-# Un sanguinamento del tasso che non viene da una sua tecnica non conta.
+# Adattata al passo M19 (via il sanguinamento): il corrotto che lasciano le
+# sue tecniche dura multiplier volte tanto. L'Artigliata corrompe dei nemici
+# fermi: senza la passiva per i secondi della mossa, con la passiva per
+# multiplier volte tanto; a metà fra le due durate, senza la passiva non sono
+# più corrotti e con la passiva sì. Un corrotto del tasso che non viene da una
+# sua tecnica (un colpo di prova suo) dura sempre il solito.
 func _test_bad_blood(slot: int, p: PassiveData, with: bool) -> void:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(TASSO, p if with else null)
 	var technique: TechniqueData = _techniques[slot]
+	var lasts: float = technique.corrupt_seconds * (p.multiplier if with else 1.0)
+	_check(group, "la passiva allunga il corrotto (x%.1f)" % p.multiplier, p.effect == PassiveData.Effect.BAD_BLOOD and p.multiplier > 1.0, "x%.2f" % p.multiplier)
+	# Niente graffi intanto, e nessun corrotto rimasto dalle prove di prima.
+	_claws_off()
+	await _wait(technique.corrupt_seconds * p.multiplier + 0.3)
 	_ready_now(slot)
 	await _wait_free([TASSO])
 	await _wait_crowd_near_tasso(technique.attack_range * 0.8, 4)
-	_freeze()
+	_freeze(lasts + technique.corrupt_seconds + 2.0)
 	await _wait(0.05)
 	var origin: Vector2 = _tasso_world()
 	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range * 0.8)
 	if not target.is_finite():
 		_check(group, "c'è un nemico a tiro", false, "")
+		squad.set_passive(TASSO, null)
+		_claws_on()
 		return
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, origin + (target - origin).normalized() * technique.attack_range)
 	var launch: Array = await _wait_launch(slot)
-	# Niente graffi intanto: metterebbero anche loro la Corruzione.
-	_claws_off()
 	await _wait(0.05)
 	var victims: PackedInt32Array = PackedInt32Array()
 	for k: int in horde._count:
-		if horde._hp[k] > 0.0 and horde._status[k] & Horde.STATUS_BLEED != 0 and horde._bleed_source[k] == TASSO and horde._bleed_technique[k] == technique:
+		if horde._hp[k] > 0.0 and _is_corrupted(k):
 			victims.append(k)
-	# Uno che sanguina del tasso ma senza tecnica (un colpo di prova suo).
+	# Uno vicino non corrotto: lo corrompe un colpo di prova del tasso, senza tecnica.
 	var other: int = -1
 	for k: int in horde._count:
-		if horde._hp[k] > 0.0 and not victims.has(k) and horde._status[k] & Horde.STATUS_BLEED == 0 and horde._pos[k].distance_to(origin) < 8.0:
+		if horde._hp[k] > 0.0 and not victims.has(k) and horde._pos[k].distance_to(origin) < 8.0:
 			other = k
 			break
 	if other != -1:
-		var cut: AttackInfo = AttackInfo.new(0.0, null, false)
-		cut.leaves_mark = false
-		cut.single_target = true
-		cut.source = TASSO
-		cut.bleed_damage_per_second = 0.01
-		cut.bleed_seconds = 4.0
-		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, horde._pos[other], horde._pos[other], 0.05, cut)
-	_check(group, "l'Artigliata fa sanguinare dei nemici, tutti corrotti", not launch.is_empty() and victims.size() >= 1 and _all_corrupted(victims), "%d sanguinanti" % victims.size())
-	var all_ok: bool = true
-	var detail: String = ""
-	var elapsed: float = 0.05
-	for at: float in PROBE_TIMES:
-		await _wait(at - elapsed)
-		elapsed = at
-		_mark_all(water)
-		await _wait(0.05)
-		elapsed += 0.05
-		var still: PackedInt32Array = _still_bleeding(victims, technique)
-		var good: bool = _all_corrupted(still) if with else _none_corrupted(still)
-		if still.is_empty() or not good:
-			all_ok = false
-			detail += "a %.1f s: %d sanguinanti, %s; " % [at, still.size(), "corrotti" if _all_corrupted(still) else "non tutti corrotti"]
+		var taint: AttackInfo = AttackInfo.new(0.0, null, false)
+		taint.leaves_mark = false
+		taint.single_target = true
+		taint.source = TASSO
+		taint.corrupt_seconds = technique.corrupt_seconds
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, horde._pos[other], horde._pos[other], 0.05, taint)
+	var lengths_ok: bool = not victims.is_empty()
+	var lengths: PackedStringArray = PackedStringArray()
+	for k: int in victims:
+		lengths_ok = lengths_ok and absf(horde._corrupt_left[k] - (lasts - 0.05)) <= CORRUPT_TOLERANCE
+		lengths.append("%.2f" % horde._corrupt_left[k])
+	_check(group, "l'Artigliata corrompe dei nemici per %.1f s" % lasts, not launch.is_empty() and lengths_ok, "%d corrotti, restano %s s" % [victims.size(), ", ".join(lengths)])
+	var other_ok: bool = other != -1 and _is_corrupted(other) and absf(horde._corrupt_left[other] - technique.corrupt_seconds) <= CORRUPT_TOLERANCE
+	_check(group, "il corrotto del tasso che non viene da una sua tecnica dura il solito (%.1f s)" % technique.corrupt_seconds, other_ok, "indice %d, restano %.2f s" % [other, horde._corrupt_left[other] if other != -1 else 0.0])
+	# A metà fra la durata solita e quella allungata.
+	await _wait((technique.corrupt_seconds + technique.corrupt_seconds * p.multiplier) * 0.5 - 0.05)
+	var alive: PackedInt32Array = PackedInt32Array()
+	for k: int in victims:
+		if horde._hp[k] > 0.0:
+			alive.append(k)
 	if with:
-		_check(group, "chi sanguina per l'Artigliata e prende il segno dell'Acqua torna subito corrotto, finché sanguina (%d prove)" % PROBE_TIMES.size(), all_ok, detail)
+		_check(group, "a metà ci sono ancora, corrotti", not alive.is_empty() and _all_corrupted(alive), "%d nemici" % alive.size())
+		await _wait(lasts - (technique.corrupt_seconds + lasts) * 0.5 + 0.3)
+		_check(group, "dopo %.1f s non sono più corrotti" % lasts, _none_corrupted(alive), "%d nemici" % alive.size())
 	else:
-		_check(group, "senza la passiva il segno dell'Acqua resta (%d prove)" % PROBE_TIMES.size(), all_ok, detail)
-	var other_ok: bool = other != -1 and horde._hp[other] > 0.0 and horde._status[other] & Horde.STATUS_BLEED != 0 and not _is_corrupted(other)
-	_check(group, "chi sanguina del tasso ma non per una sua tecnica non diventa corrotto", other_ok, "indice %d" % other)
-	if with:
-		# Finito il sanguinamento il segno dell'Acqua resta.
-		var waited: float = 0.0
-		while waited < technique.bleed_seconds + 1.0 and not _still_bleeding(victims, technique).is_empty():
-			await _wait(0.1)
-			waited += 0.1
-		_mark_all(water)
-		await _wait(0.1)
-		var alive: PackedInt32Array = PackedInt32Array()
-		for k: int in victims:
-			if horde._hp[k] > 0.0:
-				alive.append(k)
-		_check(group, "finito il sanguinamento non torna più corrotto", not alive.is_empty() and _none_corrupted(alive), "%d nemici" % alive.size())
+		_check(group, "dopo %.1f s non sono più corrotti" % lasts, not alive.is_empty() and _none_corrupted(alive), "%d nemici" % alive.size())
+	_check(group, "il corrotto di prova se n'è andato", other != -1 and not _is_corrupted(other), "indice %d" % other)
 	squad.set_passive(TASSO, null)
 	_claws_on()
-
-
-# Quelli di victims ancora vivi che sanguinano ancora per la tecnica.
-func _still_bleeding(victims: PackedInt32Array, technique: TechniqueData) -> PackedInt32Array:
-	var still: PackedInt32Array = PackedInt32Array()
-	for k: int in victims:
-		if horde._hp[k] > 0.0 and horde._status[k] & Horde.STATUS_BLEED != 0 and horde._bleed_technique[k] == technique:
-			still.append(k)
-	return still
 
 
 # --- Divorare --------------------------------------------------------------------------
@@ -673,11 +657,11 @@ func _test_ray(slot: int) -> void:
 	_check(group, "la corruzione passa ai %d nemici più vicini a chi muore, entro %.2f" % [technique.kill_corrupt_count, technique.kill_corrupt_radius], nearest_ok, "%d bersagli%s" % [all_targets.size(), first_bad])
 	var taints: Array = _area_hits.slice(hits_before).filter(func(h: Array) -> bool:
 		var attack: AttackInfo = h[4]
-		return attack.source == TASSO and attack.technique == null and attack.damage == 0.0 and attack.leaves_mark and not attack.can_react and attack.single_target and attack.attack_type == corruption)
+		return attack.source == TASSO and attack.technique == null and attack.damage == 0.0 and attack.leaves_mark and not attack.can_react and attack.single_target and attack.attack_type == corruption and attack.corrupt_seconds > 0.0)
 	var taint_ok: bool = taints.size() == all_targets.size()
 	for t: Vector2 in all_targets:
 		taint_ok = taint_ok and taints.any(func(h: Array) -> bool: return (h[2] as Vector2).distance_to(t) < 0.001)
-	_check(group, "su ognuno un colpo del tasso senza danno, che lascia il segno della Corruzione e non fa reagire", taint_ok, "%d colpi per %d bersagli" % [taints.size(), all_targets.size()])
+	_check(group, "su ognuno un colpo del tasso senza danno, che lascia segno e stato della Corruzione e non fa reagire", taint_ok, "%d colpi per %d bersagli" % [taints.size(), all_targets.size()])
 	var now_ok: bool = not all_targets.is_empty()
 	for t: Vector2 in all_targets:
 		var k: int = _index_at(t)
@@ -866,7 +850,7 @@ func _test_preview(claws: int, ray: int) -> void:
 	var claws_text: String = preview._detail_of(_techniques[claws])
 	var ray_text: String = preview._detail_of(_techniques[ray])
 	preview.free()
-	_check(group, "Artigliata: \"%s\"" % claws_text, claws_text.contains("sanguina"), "")
+	_check(group, "Artigliata: \"%s\"" % claws_text, claws_text.contains("corrompe"), "")
 	_check(group, "Raggio dal sottosuolo: \"%s\"" % ray_text, ray_text.contains("corrompe %d vicini" % _techniques[ray].kill_corrupt_count), "")
 
 
@@ -877,11 +861,11 @@ func _test_cards(claws: int, ray: int) -> void:
 	var wide: CardData = load("res://data/cards/colonna_larga.tres") as CardData
 	_check(group, "%s e %s sono fra le carte del level-up" % [deep.display_name, wide.display_name], progression.cards.has(deep) and progression.cards.has(wide), "")
 	_check(group, "%s è dell'Artigliata, %s del Raggio dal sottosuolo" % [deep.display_name, wide.display_name], deep.technique == _techniques[claws].source_file() and wide.technique == _techniques[ray].source_file(), "")
-	var bleed_before: float = _techniques[claws].bleed_damage_per_second
+	var corrupt_before: float = _techniques[claws].corrupt_seconds
 	var radius_before: float = _techniques[ray].radius
 	squad.on_card_applied(deep)
 	squad.on_card_applied(wide)
-	_check(group, "%s: sanguinamento dell'Artigliata %.2f → %.2f al secondo" % [deep.display_name, bleed_before, bleed_before * deep.multiplier], _near(_techniques[claws].bleed_damage_per_second, bleed_before * deep.multiplier), "%.2f" % _techniques[claws].bleed_damage_per_second)
+	_check(group, "%s: il corrotto dell'Artigliata %.2f → %.2f s" % [deep.display_name, corrupt_before, corrupt_before * deep.multiplier], _near(_techniques[claws].corrupt_seconds, corrupt_before * deep.multiplier), "%.2f" % _techniques[claws].corrupt_seconds)
 	_check(group, "%s: raggio della colonna %.2f → %.2f" % [wide.display_name, radius_before, radius_before * wide.multiplier], _near(_techniques[ray].radius, radius_before * wide.multiplier), "%.2f" % _techniques[ray].radius)
 
 
@@ -1019,9 +1003,9 @@ func _index_at(point: Vector2) -> int:
 	return best
 
 
-# Se il nemico k ha adesso il segno della Corruzione.
+# Se il nemico k è adesso corrotto (lo stato della Corruzione).
 func _is_corrupted(k: int) -> bool:
-	return horde._corruption_mark != 0 and horde._mark[k] == horde._corruption_mark
+	return horde.status_of(k) & Horde.STATUS_CORRUPTED != 0
 
 
 func _all_corrupted(list: PackedInt32Array) -> bool:
@@ -1046,11 +1030,12 @@ func _mark_all(element: TypeData) -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, mark)
 
 
-# Il segno della Corruzione sul nemico in point (uno solo, senza danno né autore).
+# Il corrotto (stato e segno) sul nemico in point (uno solo, senza danno né autore).
 func _corrupt_one(point: Vector2) -> void:
 	var mark: AttackInfo = AttackInfo.new(0.0, corruption, false)
 	mark.can_react = false
 	mark.single_target = true
+	mark.corrupt_seconds = corruption.state_seconds
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.05, mark)
 
 

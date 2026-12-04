@@ -34,8 +34,8 @@ signal enemies_defeated(total: int)
 ## posto in tutti gli elenchi: chi ha dato il colpo finale (lo slot del mostro,
 ## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
 ## che nemico era (la sua specie: da lì elemento, e più avanti se è un élite),
-## se portava il segno della Corruzione (1) e come è morto (KILL_HIT,
-## KILL_REACTION, KILL_OVER_TIME) e dov'era (x = X, y = Z). Serve all'esperienza
+## se era corrotto (lo stato della Corruzione, 1) e come è morto (KILL_HIT,
+## KILL_REACTION, KILL_OVER_TIME, KILL_STATE) e dov'era (x = X, y = Z). Serve all'esperienza
 ## dei mostri, alle imprese e agli oggetti che cadono (evoluzione).
 signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -61,7 +61,9 @@ signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array
 ## se quel nemico era un élite (1). Serve alla passiva Punizione del furetto.
 signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, elites: PackedByteArray)
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
-## punti (inizio e fine di ogni salto) e l'elemento del colpo.
+## punti (inizio e fine di ogni salto) e l'elemento del colpo. Lo manda anche
+## la scarica del carico (dal nemico carico a ognuno di quelli che prende,
+## con l'elemento che ha il carico come stato).
 signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
 ## Dei nemici sono stati terrorizzati da un colpo: quanti, e chi ha dato il
 ## colpo (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
@@ -95,8 +97,12 @@ signal elite_spawned(id: int, kind: EnemyData, position: Vector2)
 ## vuoti quando non ce n'è più): per ognuno il numero, dove sta, vita e vita
 ## massima, colpi di Squilibrio presi e quanti ne servono, se è a terra (1),
 ## quanto è alto il suo disegno (unità, per la barra sopra di lui) e se è
-## stordito o terrorizzato (1: come a terra, non può attaccare).
+## stordito, terrorizzato o confuso (1: come a terra, non lancia i suoi colpi).
 signal elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, held: PackedByteArray)
+## Insieme a elites_changed: per ogni élite vivo quanto vale il danno che fa
+## al domatore coi suoi colpi, per i suoi stati (corrotto: di più; indebolito:
+## di meno; 1 = come sempre).
+signal elites_dealt_changed(ids: PackedInt32Array, multipliers: PackedFloat32Array)
 ## Un élite è andato a terra (lo Squilibrio era pieno): ricarica il Focus e,
 ## al Cacciatore, l'All-Out. Non conta in enemies_knocked_down.
 signal elite_knocked_down(id: int, position: Vector2)
@@ -143,6 +149,8 @@ const STATE_DOWNED: int = 1
 const KILL_HIT: int = 0
 const KILL_REACTION: int = 1
 const KILL_OVER_TIME: int = 2
+## Uno stato: la scarica del carico, o il colpo di un nemico confuso.
+const KILL_STATE: int = 3
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
@@ -153,21 +161,35 @@ const LYING_LIFT: float = 0.5
 ## (serve al segno sopra l'élite sconfitto).
 const LYING_HEIGHT: float = 0.6
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
+## Uno per elemento (DESIGN.md, "Stati"), più stordito e terrorizzato delle
+## mosse di controllo.
+## Rallentato (Acqua): si muove più piano.
 const STATUS_SLOW: int = 1
+## Stordito: fermo, non attacca.
 const STATUS_STUN: int = 2
-## Più danno subito, per un po' (reazione Ruggine).
-const STATUS_VULNERABLE: int = 4
-## Bruciatura: danno che continua nel tempo (fuoco del furetto, reazione Arroventato).
+## Armatura rotta (Metallo): prende più danno da tutti (Can Opener, reazione Ruggine).
+const STATUS_ARMOR_BROKEN: int = 4
+## Bruciatura che cresce (Fuoco): danno nel tempo (anche reazione Arroventato).
 const STATUS_BURN: int = 8
-## Sanguinamento: danno che continua nel tempo (tartaruga, tasso).
-const STATUS_BLEED: int = 16
+## Sbilanciato (Terra): il prossimo colpo di tecnica lo manda a terra.
+const STATUS_UNBALANCED: int = 16
 ## Terrorizzato: scappa dal domatore (e dal punto da cui fuggire) e non attacca.
 const STATUS_TERROR: int = 32
-## Il dato che dice allo shader stati e segno: stati nei primi sei bit,
+## Indebolito (Natura): fa meno danno al domatore.
+const STATUS_WEAKENED: int = 64
+## Confuso (Aria): colpisce chi ha vicino, anche gli altri nemici.
+const STATUS_CONFUSED: int = 128
+## Carico (Fulmine): il prossimo colpo che lo prende fa scattare la scarica.
+const STATUS_CHARGED: int = 256
+## Corrotto (Corruzione): prende più danno dalla squadra, ne fa di più al domatore.
+const STATUS_CORRUPTED: int = 512
+## Quanti bit di stato ci sono (lo shader li legge tutti).
+const STATUS_BITS: int = 10
+## Il dato che dice allo shader stati e segno: stati nei primi dieci bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
 ## diviso per questo numero.
-const LOOK_CODE_SCALE: float = 1024.0
-const LOOK_MARK_STEP: int = 64
+const LOOK_CODE_SCALE: float = 16384.0
+const LOOK_MARK_STEP: int = 1024
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
 ## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
@@ -215,8 +237,8 @@ const STRIKE_PEAK: float = 0.25
 @export var combat_config: CombatConfig
 ## Come si muovono gli sprite (respiro, molleggio, lampo). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
-## Corruzione e terrore. Senza, la Corruzione non cambia il danno e i
-## terrorizzati scappano alla loro velocità.
+## I numeri fissi degli stati (bruciatura che cresce, confuso, carico,
+## corrotto, terrore). Senza, gli stati restano senza i loro effetti in più.
 @export var states_config: EnemyStatesConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
@@ -247,7 +269,7 @@ var _attack_timer: PackedFloat32Array = PackedFloat32Array()
 var _pop_left: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
-var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
+var _status: PackedInt32Array = PackedInt32Array()  # somma dei bit STATUS_ attivi
 var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
 var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di lampo bianco che restano
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
@@ -262,19 +284,32 @@ var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco an
 # dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
 var _mark: PackedByteArray = PackedByteArray()
 var _mark_left: PackedFloat32Array = PackedFloat32Array()
-var _vuln_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco in cui prende più danno
-var _vuln_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto in più (0.25 = +25%)
+var _armor_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco con l'armatura rotta
+var _armor_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto danno in più prende (0.25 = +25%)
 var _burn_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di danno nel tempo
 var _burn_dps: PackedFloat32Array = PackedFloat32Array()
-var _bleed_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di sanguinamento
-var _bleed_dps: PackedFloat32Array = PackedFloat32Array()
+var _burn_steps: PackedByteArray = PackedByteArray()  # quante volte è cresciuta la bruciatura
 var _terror_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora terrorizzato
-# Chi ha messo bruciatura e sanguinamento (l'ultimo che li ha messi o rinnovati):
-# il colpo finale del danno nel tempo è suo.
+# Chi ha messo la bruciatura (l'ultimo che l'ha messa o rinnovata): il colpo
+# finale del danno nel tempo è suo.
 var _burn_source: PackedInt32Array = PackedInt32Array()
 var _burn_technique: Array[TechniqueData] = []
-var _bleed_source: PackedInt32Array = PackedInt32Array()
-var _bleed_technique: Array[TechniqueData] = []
+var _unbalance_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sbilanciato
+var _weaken_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora indebolito
+var _weaken_factor: PackedFloat32Array = PackedFloat32Array()  # quota del danno al domatore che gli resta
+var _weaken_source: PackedInt32Array = PackedInt32Array()  # chi l'ha indebolito per ultimo (Radici profonde)
+# Confuso: secondi che restano, chi l'ha confuso (suo il colpo finale di chi
+# muore per i suoi colpi), chi sta colpendo (il nemico, -1 = il domatore) e
+# dov'era quel nemico al frame prima (NO_ENEMY = va verso il domatore).
+var _confuse_left: PackedFloat32Array = PackedFloat32Array()
+var _confuse_source: PackedInt32Array = PackedInt32Array()
+var _confuse_victim: PackedInt32Array = PackedInt32Array()
+var _confuse_target: PackedVector2Array = PackedVector2Array()
+# Carico: secondi che restano, e chi l'ha caricato (sua la scarica).
+var _charge_left: PackedFloat32Array = PackedFloat32Array()
+var _charge_source: PackedInt32Array = PackedInt32Array()
+var _charge_technique: Array[TechniqueData] = []
+var _corrupt_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora corrotto
 var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora inchiodato (tagliola)
 var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Preda (fino al suo limite)
 var _stagger: PackedByteArray = PackedByteArray()  # colpi di Squilibrio presi (élite)
@@ -449,20 +484,30 @@ var _pull_serial: int = 0
 # tartaruga allo stadio 3).
 var _flee_active: bool = false
 var _flee_center: Vector2 = Vector2.ZERO
-# Corruzione: il numero del suo segno (0 = nessuno) e i due moltiplicatori.
-var _corruption_mark: int = 0
+# Corrotto: i due moltiplicatori (preso dalla squadra, fatto al domatore).
 var _corrupted_taken: float = 1.0
 var _corrupted_dealt: float = 1.0
 var _terror_speed: float = 1.0
+# Bruciatura che cresce, confuso e carico (EnemyStatesConfig).
+var _burn_growth: float = 0.0
+var _burn_growth_seconds: float = 0.0
+var _burn_max_steps: int = 0
+var _confuse_radius: float = 0.0
+var _confuse_reach: float = 0.0
+var _confuse_elite: float = 1.0
+var _charge_damage: float = 0.0
+var _charge_radius: float = 0.0
+# L'elemento che ha il carico come stato (per il lampo della scarica).
+var _charge_type: TypeData
+# Le scariche da far scattare appena finito il colpo in corso: per ognuna
+# dov'è il nemico carico, il suo posto, chi l'aveva caricato e con cosa.
+var _discharges: Array = []
 # Passiva Veleno urticante (medusa): quanto danno in più prendono gli storditi
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _stunned_taken_bonus: float = 0.0
 # Passiva Panico (tartaruga): quanto danno in più prendono i terrorizzati
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _terrified_taken_bonus: float = 0.0
-# Passiva Sangue cattivo (tasso): per ogni mostro (slot), 1 se chi sanguina per
-# una sua tecnica resta corrotto finché sanguina.
-var _bad_blood: PackedByteArray = PackedByteArray()
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -512,17 +557,26 @@ func _ready() -> void:
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
-	_vuln_left.resize(config.capacity)
-	_vuln_bonus.resize(config.capacity)
+	_armor_left.resize(config.capacity)
+	_armor_bonus.resize(config.capacity)
 	_burn_left.resize(config.capacity)
 	_burn_dps.resize(config.capacity)
-	_bleed_left.resize(config.capacity)
-	_bleed_dps.resize(config.capacity)
+	_burn_steps.resize(config.capacity)
 	_terror_left.resize(config.capacity)
 	_burn_source.resize(config.capacity)
 	_burn_technique.resize(config.capacity)
-	_bleed_source.resize(config.capacity)
-	_bleed_technique.resize(config.capacity)
+	_unbalance_left.resize(config.capacity)
+	_weaken_left.resize(config.capacity)
+	_weaken_factor.resize(config.capacity)
+	_weaken_source.resize(config.capacity)
+	_confuse_left.resize(config.capacity)
+	_confuse_source.resize(config.capacity)
+	_confuse_victim.resize(config.capacity)
+	_confuse_target.resize(config.capacity)
+	_charge_left.resize(config.capacity)
+	_charge_source.resize(config.capacity)
+	_charge_technique.resize(config.capacity)
+	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
 	_prey_hits.resize(config.capacity)
 	_stagger.resize(config.capacity)
@@ -543,10 +597,28 @@ func _ready() -> void:
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
 	if states_config != null:
-		_corruption_mark = _type_index.get(states_config.corruption_element, 0)
 		_corrupted_taken = 1.0 + states_config.corrupted_damage_taken_bonus
 		_corrupted_dealt = 1.0 + states_config.corrupted_damage_dealt_bonus
 		_terror_speed = states_config.terror_speed_multiplier
+		_burn_growth = states_config.burn_growth
+		_burn_growth_seconds = states_config.burn_growth_seconds
+		_burn_max_steps = states_config.burn_max_steps
+		_confuse_radius = states_config.confused_search_radius
+		_confuse_reach = states_config.confused_reach
+		_confuse_elite = states_config.confused_elite_multiplier
+		_charge_damage = states_config.charge_damage
+		_charge_radius = states_config.charge_radius
+	# Il colore di ogni stato, per le sue tessere sotto i nemici (lo shader):
+	# quello dell'elemento che ce l'ha come stato; lo stordito ha il suo.
+	var state_colors: PackedColorArray = PackedColorArray()
+	state_colors.resize(STATUS_BITS)
+	state_colors.fill(Color.WHITE)
+	for element: TypeData in elements:
+		var bit: int = _state_bit(element.element_state)
+		if bit != 0:
+			state_colors[_bit_index(bit)] = element.color
+		if element.element_state == TypeData.ElementState.CHARGED:
+			_charge_type = element
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
@@ -633,7 +705,7 @@ func _ready() -> void:
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
-	material.set_shader_parameter(&"corruption_mark", _corruption_mark)
+	material.set_shader_parameter(&"state_colors", state_colors)
 	# Le icone sopra gli élite restano grandi quasi come quelle dei comuni.
 	material.set_shader_parameter(&"icon_size_cap", config.icon_sprite_size_cap)
 	_material = material
@@ -770,12 +842,14 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
-		_bleed_left[i] = 0.0
+		_burn_steps[i] = 0
 		_terror_left[i] = 0.0
 		_burn_source[i] = AttackInfo.SOURCE_NONE
 		_burn_technique[i] = null
-		_bleed_source[i] = AttackInfo.SOURCE_NONE
-		_bleed_technique[i] = null
+		_weaken_source[i] = AttackInfo.SOURCE_NONE
+		_confuse_victim[i] = -1
+		_confuse_target[i] = NO_ENEMY
+		_charge_technique[i] = null
 		_pin_left[i] = 0.0
 		_prey_hits[i] = 0
 		_stagger[i] = 0
@@ -923,6 +997,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
+	var rooted: bool = _rooted_before(best, attack)
 	if _strike(best, attack, attack_bit, deals_damage):
 		enemies_knocked_down.emit(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
@@ -938,19 +1013,20 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
-		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack)
+		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack, rooted)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
+	_flush_discharges()
 	return true
 
 
 # Il colpo attack sul nemico i (vivo, dentro l'area): il danno coi suoi
-# moltiplicatori (terrore, distanza, corrotti, Preda), poi stati, indebolimento,
-# stati che restano e tagliola. Segno, reazioni e spinte li fa chi chiama.
-# Conta i terrorizzati in _terrified_now e gli storditi in _stunned_now.
-# Risponde true se il colpo conta come knockdown.
+# moltiplicatori (terrore, distanza, corrotti, Preda), la scarica se era
+# carico, poi gli stati e la tagliola. Segno, reazioni e spinte li fa chi
+# chiama. Conta i terrorizzati in _terrified_now e gli storditi in
+# _stunned_now. Risponde true se il colpo conta come knockdown.
 func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
 	var damage: float = attack.damage
 	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
@@ -962,8 +1038,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Whiplash: la punta della frustata fa più danno.
 	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
 		damage *= attack.tip_multiplier
-	# Fame: guarda il segno prima che il colpo lasci il suo.
-	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
+	# Fame: più danno ai corrotti (prima che il colpo corrompa).
+	if attack.corrupted_multiplier != 1.0 and _status[i] & STATUS_CORRUPTED != 0:
 		damage *= attack.corrupted_multiplier
 	# Chomp: più danno su chi ha già lo stato del suo elemento (prima che il
 	# colpo lo metta).
@@ -977,19 +1053,15 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		var stacks: int = _prey_hits[i]
 		damage *= 1.0 + attack.prey_bonus * stacks
 		_prey_hits[i] = clampi(stacks + 1, 0, mini(attack.prey_count, 255))
+	# Carico: un colpo vero (danno o segno) fa scattare la scarica, anche se
+	# lo uccide; il carico nuovo di questo colpo arriva dopo.
+	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
+	if discharge:
+		_queue_discharge(i)
 	if _hp[i] <= 0.0:
 		return knocked
-	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
-		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
-		if attack.stun_seconds > 0.0:
-			_stunned_now += 1
-	if attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0:
-		_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
-	if attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0:
-		_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
-		if attack.terror_seconds > 0.0:
-			_terrified_now += 1
+	_apply_attack_states(i, attack)
 	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
 	if attack.pin_seconds > 0.0:
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
@@ -997,28 +1069,55 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	return knocked
 
 
-# Se il nemico i ha adesso lo stato di un elemento. Nel codice di oggi ci sono
-# bruciatura, rallentato, armatura rotta (il "prende più danno": STATUS_VULNERABLE)
-# e corrotto (il segno della Corruzione); gli altri stati arrivano col passo
-# M19 delle mosse e intanto nessuno li ha.
+# Se il nemico i ha adesso lo stato di un elemento (Chomp).
 func _has_element_state(i: int, state: TypeData.ElementState) -> bool:
+	var bit: int = _state_bit(state)
+	return bit != 0 and _status[i] & bit != 0
+
+
+# Il bit di STATUS_ dello stato di un elemento (0 = nessuno).
+static func _state_bit(state: TypeData.ElementState) -> int:
 	match state:
 		TypeData.ElementState.BURN:
-			return _status[i] & STATUS_BURN != 0
+			return STATUS_BURN
 		TypeData.ElementState.SLOW:
-			return _status[i] & STATUS_SLOW != 0
+			return STATUS_SLOW
+		TypeData.ElementState.UNBALANCED:
+			return STATUS_UNBALANCED
+		TypeData.ElementState.WEAKENED:
+			return STATUS_WEAKENED
+		TypeData.ElementState.CONFUSED:
+			return STATUS_CONFUSED
+		TypeData.ElementState.CHARGED:
+			return STATUS_CHARGED
 		TypeData.ElementState.ARMOR_BROKEN:
-			return _status[i] & STATUS_VULNERABLE != 0
+			return STATUS_ARMOR_BROKEN
 		TypeData.ElementState.CORRUPTED:
-			return _corruption_mark != 0 and _mark[i] == _corruption_mark
-	return false
+			return STATUS_CORRUPTED
+	return 0
+
+
+# Il posto di un bit (1 -> 0, 2 -> 1, 4 -> 2...).
+static func _bit_index(bit: int) -> int:
+	var k: int = 0
+	while bit > 1:
+		bit >>= 1
+		k += 1
+	return k
+
+
+## Gli stati che il nemico i ha adesso (somma dei bit STATUS_), per le scene
+## di prova: lettura sola, nessun sistema la usa.
+func status_of(i: int) -> int:
+	return _status[i] if i >= 0 and i < _count else 0
 
 
 # Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
-# Radici profonde: se il colpo ce l'ha e il nemico è rallentato da un colpo
-# dello stesso autore (i rovi della lumaca), resta invece inchiodato sul posto.
-func _push_away(i: int, away: Vector2, attack: AttackInfo) -> void:
-	if attack.root_slowed_seconds > 0.0 and _status[i] & STATUS_SLOW != 0 and _slow_source[i] == attack.source and attack.source >= 0:
+# Radici profonde: se il colpo ce l'ha e il nemico era indebolito da un colpo
+# dello stesso autore (i rovi della lumaca) già prima di questo colpo
+# (rooted, vedi _rooted_before), resta invece inchiodato sul posto.
+func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void:
+	if rooted:
 		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds)
 		_knock[i] = Vector2.ZERO
 		return
@@ -1030,19 +1129,25 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo) -> void:
 # attack_bit è il bit del tipo del colpo: se il nemico è debole, il danno vale
 # di più e, se il colpo può farlo (tecniche), il nemico va a terra.
 # Chi è già a terra prende più danno ma non può essere rimandato a terra.
+# Sbilanciato: il prossimo colpo di lancio di una tecnica (staggers: non gli
+# scatti delle aree a terra, i graffi o i cristalli dopo il primo, i salti
+# della catena) lo manda a terra anche senza debolezza (non se gli resiste), e
+# lo sbilanciato si consuma.
 # Un élite invece ha la barra di Squilibrio: va a terra al colpo numero
-# stagger_hits sulla sua debolezza, e contano solo i colpi di lancio delle
-# tecniche (staggers: quelli che possono fare reazione), non gli scatti delle
-# aree che restano a terra né i salti della catena. Il suo knockdown non conta
-# nella risposta: lo annuncia elite_knocked_down.
+# stagger_hits sulla sua debolezza (o sbilanciato), e contano solo i colpi di
+# lancio delle tecniche (staggers: quelli che possono fare reazione), non gli
+# scatti delle aree che restano a terra né i salti della catena. Il suo
+# knockdown non conta nella risposta: lo annuncia elite_knocked_down.
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
 	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
 	var already_down: bool = _state[i] == STATE_DOWNED
+	var resisted: bool = false
 	if weak:
 		damage *= type_chart.weakness_multiplier
 	elif _kind_resist_bits[_type[i]] & attack_bit != 0:
 		# Resistenza: metà danno, e mai a terra (weak è falso).
 		damage *= type_chart.resistance_multiplier
+		resisted = true
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
 	damage *= _taken_multiplier(i)
@@ -1053,9 +1158,17 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		_hit_amounts.append(damage)
 		_hit_colors.append(_bit_color.get(attack_bit, Color.WHITE))
 		_hit_weak.append(1 if weak else 0)
-	var knocked: bool = weak and can_knock_down and not already_down
+	var unbalanced: bool = _status[i] & STATUS_UNBALANCED != 0 and can_knock_down and staggers and not resisted and not already_down
+	var knocked: bool = (weak or unbalanced) and can_knock_down and not already_down
 	var elite_knocked: bool = false
 	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	# Lo sbilanciato se ne va col colpo che lo manda a terra (sull'élite, con
+	# quello che aggiunge una tacca di Squilibrio).
+	if unbalanced:
+		_status[i] &= ~STATUS_UNBALANCED
+		_unbalance_left[i] = 0.0
+		if _hp[i] > 0.0:
+			_write_look(i)
 	if knocked and stagger_max > 0:
 		knocked = false
 		if staggers:
@@ -1085,17 +1198,18 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	return knocked
 
 
-# Quanto più danno prende il nemico i per i suoi stati: Ruggine e segno della
-# Corruzione. Vale per i colpi e per il danno nel tempo.
+# Quanto più danno prende il nemico i per i suoi stati: armatura rotta,
+# corrotto (e stordito e terrorizzato con le passive). Vale per i colpi e per
+# il danno nel tempo.
 func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
-	if _status[i] & STATUS_VULNERABLE != 0:
-		multiplier *= 1.0 + _vuln_bonus[i]
+	if _status[i] & STATUS_ARMOR_BROKEN != 0:
+		multiplier *= 1.0 + _armor_bonus[i]
 	if _stunned_taken_bonus > 0.0 and _status[i] & STATUS_STUN != 0:
 		multiplier *= 1.0 + _stunned_taken_bonus
 	if _terrified_taken_bonus > 0.0 and _status[i] & STATUS_TERROR != 0:
 		multiplier *= 1.0 + _terrified_taken_bonus
-	if _corruption_mark != 0 and _mark[i] == _corruption_mark:
+	if _status[i] & STATUS_CORRUPTED != 0:
 		multiplier *= _corrupted_taken
 	return multiplier
 
@@ -1108,7 +1222,7 @@ func _count_kill(i: int) -> void:
 	_kill_sources.append(_hit_source)
 	_kill_techniques.append(_hit_technique)
 	_kill_kinds.append(enemy_types[_type[i]])
-	_kill_corrupted.append(1 if _corruption_mark != 0 and _mark[i] == _corruption_mark else 0)
+	_kill_corrupted.append(1 if _status[i] & STATUS_CORRUPTED != 0 else 0)
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
 	if _status[i] & STATUS_BURN != 0:
@@ -1275,55 +1389,154 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		_write_look(i)
 
 
-# Mette o rinnova gli stati che restano addosso: bruciatura, sanguinamento
-# (danno al secondo e secondi; INF = per sempre) e terrore (secondi). Chi ha
-# già lo stato tiene il danno più forte e la durata più lunga.
-func _apply_lasting(i: int, burn_dps: float, burn_seconds: float, bleed_dps: float, bleed_seconds: float, terror_seconds: float) -> void:
+# Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
+func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
+		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if attack.stun_seconds > 0.0:
+			_stunned_now += 1
+	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
+		_apply_armor_break(i, attack.armor_break_bonus, attack.armor_break_seconds)
+	if attack.burn_seconds > 0.0 and attack.burn_damage_per_second > 0.0:
+		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows)
 	var status: int = _status[i]
 	var updated: int = status
-	if burn_seconds > 0.0 and burn_dps > 0.0:
-		var burning: bool = status & STATUS_BURN != 0
-		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) if burning else burn_dps
-		_burn_left[i] = maxf(_burn_left[i], burn_seconds) if burning else burn_seconds
-		_burn_source[i] = _hit_source
-		_burn_technique[i] = _hit_technique
-		updated |= STATUS_BURN
-	if bleed_seconds > 0.0 and bleed_dps > 0.0:
-		var bleeding: bool = status & STATUS_BLEED != 0
-		_bleed_dps[i] = maxf(_bleed_dps[i], bleed_dps) if bleeding else bleed_dps
-		_bleed_left[i] = maxf(_bleed_left[i], bleed_seconds) if bleeding else bleed_seconds
-		_bleed_source[i] = _hit_source
-		_bleed_technique[i] = _hit_technique
-		updated |= STATUS_BLEED
-	if terror_seconds > 0.0:
-		_terror_left[i] = maxf(_terror_left[i], terror_seconds) if status & STATUS_TERROR != 0 else terror_seconds
+	if attack.terror_seconds > 0.0:
+		_terror_left[i] = maxf(_terror_left[i], attack.terror_seconds) if status & STATUS_TERROR != 0 else attack.terror_seconds
 		updated |= STATUS_TERROR
+		_terrified_now += 1
+	if attack.unbalance_seconds > 0.0:
+		_unbalance_left[i] = maxf(_unbalance_left[i], attack.unbalance_seconds) if status & STATUS_UNBALANCED != 0 else attack.unbalance_seconds
+		updated |= STATUS_UNBALANCED
+	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
+		var factor: float = clampf(1.0 - attack.weaken_fraction, 0.0, 1.0)
+		var weakened: bool = status & STATUS_WEAKENED != 0
+		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
+		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
+		_weaken_source[i] = _hit_source
+		updated |= STATUS_WEAKENED
+	if attack.confuse_seconds > 0.0:
+		# Sugli élite il confuso dura meno.
+		var confused_for: float = attack.confuse_seconds * (_confuse_elite if _elite_id[i] >= 0 else 1.0)
+		if status & STATUS_CONFUSED == 0:
+			_confuse_left[i] = confused_for
+			_confuse_victim[i] = -1
+			_confuse_target[i] = NO_ENEMY
+		else:
+			_confuse_left[i] = maxf(_confuse_left[i], confused_for)
+		_confuse_source[i] = _hit_source
+		updated |= STATUS_CONFUSED
+	if attack.charge_seconds > 0.0:
+		_charge_left[i] = maxf(_charge_left[i], attack.charge_seconds) if status & STATUS_CHARGED != 0 else attack.charge_seconds
+		_charge_source[i] = _hit_source
+		_charge_technique[i] = _hit_technique
+		updated |= STATUS_CHARGED
+	if attack.corrupt_seconds > 0.0:
+		_corrupt_left[i] = maxf(_corrupt_left[i], attack.corrupt_seconds) if status & STATUS_CORRUPTED != 0 else attack.corrupt_seconds
+		updated |= STATUS_CORRUPTED
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
 
 
-# Indebolisce un nemico: per seconds secondi di gioco prende +bonus di danno
-# da tutto. Chi è già indebolito tiene il bonus più forte e la durata più lunga.
-func _apply_vulnerable(i: int, bonus: float, seconds: float) -> void:
+# Mette o rinnova la bruciatura (danno al secondo e secondi; INF = per sempre).
+# Chi brucia già tiene il danno più forte e la durata più lunga; se il colpo
+# la fa crescere (una tecnica di Fuoco), cresce di un passo: più danno e più
+# tempo, fino a burn_max_steps passi.
+func _apply_burn(i: int, burn_dps: float, burn_seconds: float, grows: bool) -> void:
 	var status: int = _status[i]
-	var already: bool = status & STATUS_VULNERABLE != 0
-	_vuln_bonus[i] = maxf(_vuln_bonus[i], bonus) if already else bonus
-	_vuln_left[i] = maxf(_vuln_left[i], seconds) if already else seconds
-	if not already:
-		_status[i] = status | STATUS_VULNERABLE
+	if status & STATUS_BURN == 0:
+		_burn_dps[i] = burn_dps
+		_burn_left[i] = burn_seconds
+		_burn_steps[i] = 0
+	elif grows and _burn_steps[i] < _burn_max_steps:
+		_burn_steps[i] += 1
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) + burn_dps * _burn_growth
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds) + _burn_growth_seconds
+	else:
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps)
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds)
+	_burn_source[i] = _hit_source
+	_burn_technique[i] = _hit_technique
+	if status & STATUS_BURN == 0:
+		_status[i] = status | STATUS_BURN
 		_write_look(i)
+
+
+# Armatura rotta: per seconds secondi di gioco prende +bonus di danno da
+# tutto. Chi ce l'ha già tiene il bonus più forte e la durata più lunga.
+func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
+	var status: int = _status[i]
+	var already: bool = status & STATUS_ARMOR_BROKEN != 0
+	_armor_bonus[i] = maxf(_armor_bonus[i], bonus) if already else bonus
+	_armor_left[i] = maxf(_armor_left[i], seconds) if already else seconds
+	if not already:
+		_status[i] = status | STATUS_ARMOR_BROKEN
+		_write_look(i)
+
+
+# Il nemico i era carico ed è stato colpito: il carico se ne va e la scarica
+# parte appena finito il colpo in corso (_flush_discharges).
+func _queue_discharge(i: int) -> void:
+	_status[i] &= ~STATUS_CHARGED
+	_charge_left[i] = 0.0
+	_discharges.append([_pos[i], i, _charge_source[i], _charge_technique[i]])
+	if _hp[i] > 0.0:
+		_write_look(i)
+
+
+# Le scariche dei carichi colpiti: danno senza elemento a chi era carico (se
+# è ancora vivo) e a chi gli sta attorno, entro charge_radius. Non fanno
+# scattare altri carichi, non lasciano segni e non mandano a terra. Chi muore
+# per la scarica è di chi l'aveva caricato (KILL_STATE).
+func _flush_discharges() -> void:
+	if _discharges.is_empty():
+		return
+	var pending: Array = _discharges
+	_discharges = []
+	var keep_source: int = _hit_source
+	var keep_technique: TechniqueData = _hit_technique
+	var keep_cause: int = _hit_cause
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var span: int = ceili(_charge_radius / config.grid_cell_size) + 1
+	for item: Array in pending:
+		var center: Vector2 = item[0]
+		var charged: int = item[1]
+		_hit_source = item[2]
+		_hit_technique = item[3]
+		_hit_cause = KILL_STATE
+		var links: PackedVector2Array = PackedVector2Array()
+		if charged < _count and _hp[charged] > 0.0:
+			_apply_damage(charged, _charge_damage, 0, false, 1.0, false)
+		var middle: int = _grid.cell_of(center)
+		var middle_col: int = middle % cols
+		var middle_row: int = middle / cols
+		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+			for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
+				var j: int = head[row * cols + col]
+				while j != -1:
+					if j < _count and j != charged and _hp[j] > 0.0:
+						var reach: float = _charge_radius + _radius[j]
+						if _pos[j].distance_squared_to(center) <= reach * reach:
+							_apply_damage(j, _charge_damage, 0, false, 1.0, false)
+							links.append(center)
+							links.append(_pos[j])
+					j = next[j]
+		if not links.is_empty():
+			chain_struck.emit(links, _charge_type)
+	_hit_source = keep_source
+	_hit_technique = keep_technique
+	_hit_cause = keep_cause
 
 
 ## Da collegare al segnale passives_changed della squadra: le passive che
 ## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
-## Panico: i terrorizzati) e Sangue cattivo (chi sanguina resta corrotto).
+## Panico: i terrorizzati).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stunned_taken_bonus = 0.0
 	_terrified_taken_bonus = 0.0
-	_bad_blood.resize(passives.size())
-	for k: int in passives.size():
-		_bad_blood[k] = 1 if passives[k] != null and passives[k].effect == PassiveData.Effect.BAD_BLOOD else 0
 	for passive: PassiveData in passives:
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
@@ -1446,6 +1659,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		struck += 1
+		var rooted: bool = _rooted_before(i, attack)
 		if _strike(i, attack, attack_bit, deals_damage):
 			knocked_down += 1
 		if attack.chain_jumps > 0:
@@ -1471,7 +1685,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.knockback_sideways and shape == TechniqueData.Shape.LINE and direction != Vector2.ZERO:
 				var side: Vector2 = direction.orthogonal()
 				away = side if rel.dot(side) >= 0.0 else -side
-			_push_away(i, away, attack)
+			_push_away(i, away, attack, rooted)
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
 	if knocked_down > 0:
@@ -1487,6 +1701,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for key: int in reacting:
 		_resolve_reaction(_reactions[key], reacting[key])
 	_hit_cause = KILL_HIT
+	_flush_discharges()
 
 
 # Se il nemico i tocca l'area (stessa regola della mira).
@@ -1508,6 +1723,13 @@ func _inside_area(i: int, shape: TechniqueData.Shape, a: Vector2, direction: Vec
 			return distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
 	var reach: float = size + r
 	return rel.length_squared() <= reach * reach
+
+
+# Radici profonde: vero se il colpo ce l'ha e il nemico i, prima di prenderlo,
+# era indebolito da un colpo dello stesso autore (il colpo stesso può
+# indebolirlo: non conta).
+func _rooted_before(i: int, attack: AttackInfo) -> bool:
+	return attack.root_slowed_seconds > 0.0 and attack.source >= 0 and _status[i] & STATUS_WEAKENED != 0 and _weaken_source[i] == attack.source
 
 
 # Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
@@ -1570,19 +1792,19 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		links.append(_pos[best])
 		current = _pos[best]
 		var damage: float = attack.damage
-		if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[best] == _corruption_mark:
+		if attack.corrupted_multiplier != 1.0 and _status[best] & STATUS_CORRUPTED != 0:
 			damage *= attack.corrupted_multiplier
 		if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(best, attack.attack_type.element_state):
 			damage *= attack.state_multiplier
 		if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
 			damage *= attack.elite_multiplier
+		var discharge: bool = _status[best] & STATUS_CHARGED != 0
 		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
 			knocked_down += 1
+		if discharge:
+			_queue_discharge(best)
 		if _hp[best] > 0.0:
-			_apply_statuses(best, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
-			if attack.stun_seconds > 0.0:
-				_stunned_now += 1
-			_apply_lasting(best, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
+			_apply_attack_states(best, attack)
 			_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
@@ -1647,11 +1869,12 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 			return
 	if reaction.stun_seconds > 0.0 or reaction.slow_seconds > 0.0:
 		_apply_statuses(i, reaction.slow_fraction, reaction.slow_seconds, reaction.stun_seconds)
-	if reaction.vulnerable_seconds > 0.0:
-		_apply_vulnerable(i, reaction.vulnerable_bonus, reaction.vulnerable_seconds)
-	# Arroventato: il suo danno nel tempo è una bruciatura.
-	if reaction.burn_seconds > 0.0:
-		_apply_lasting(i, reaction.burn_damage_per_second, reaction.burn_seconds, 0.0, 0.0, 0.0)
+	# Ruggine: l'armatura rotta.
+	if reaction.armor_break_seconds > 0.0:
+		_apply_armor_break(i, reaction.armor_break_bonus, reaction.armor_break_seconds)
+	# Arroventato: il suo danno nel tempo è una bruciatura (che non cresce).
+	if reaction.burn_seconds > 0.0 and reaction.burn_damage_per_second > 0.0:
+		_apply_burn(i, reaction.burn_damage_per_second, reaction.burn_seconds, false)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -1733,6 +1956,17 @@ func on_elite_requested(kind: EnemyData) -> void:
 	elite_spawned.emit(_elite_id[i], kind, _pos[i])
 
 
+# Quanto vale il danno che il nemico i fa al domatore, per i suoi stati:
+# corrotto (di più) e indebolito (di meno).
+func _dealt_multiplier(i: int) -> float:
+	var multiplier: float = 1.0
+	if _status[i] & STATUS_CORRUPTED != 0:
+		multiplier *= _corrupted_dealt
+	if _status[i] & STATUS_WEAKENED != 0:
+		multiplier *= _weaken_factor[i]
+	return multiplier
+
+
 # Gli élite vivi, per chi disegna la barra sopra di loro e per chi li aspetta.
 func _report_elites() -> void:
 	var ids: PackedInt32Array = PackedInt32Array()
@@ -1744,6 +1978,7 @@ func _report_elites() -> void:
 	var downed: PackedByteArray = PackedByteArray()
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	var held: PackedByteArray = PackedByteArray()
+	var dealt: PackedFloat32Array = PackedFloat32Array()
 	if _elites_alive > 0:
 		for i: int in _count:
 			if _elite_id[i] < 0 or _hp[i] <= 0.0:
@@ -1757,9 +1992,11 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
-			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 else 0)
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 else 0)
+			dealt.append(_dealt_multiplier(i))
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
+	elites_dealt_changed.emit(ids, dealt)
 	# Gli élite sconfitti, sdraiati in attesa di sparire (per il segno sopra di loro).
 	var lying_ids: PackedInt32Array = PackedInt32Array()
 	var lying_positions: PackedVector2Array = PackedVector2Array()
@@ -2014,8 +2251,6 @@ func _update_enemies(sim_delta: float) -> void:
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
-	var corruption_mark: int = _corruption_mark
-	var corrupted_dealt: float = _corrupted_dealt
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
@@ -2094,43 +2329,47 @@ func _update_enemies(sim_delta: float) -> void:
 				_stun_left[i] -= sim_delta
 				if _stun_left[i] <= 0.0:
 					kept &= ~STATUS_STUN
-			if status & STATUS_VULNERABLE != 0:
-				_vuln_left[i] -= sim_delta
-				if _vuln_left[i] <= 0.0:
-					kept &= ~STATUS_VULNERABLE
-			if status & (STATUS_BURN | STATUS_BLEED) != 0:
+			if status & STATUS_ARMOR_BROKEN != 0:
+				_armor_left[i] -= sim_delta
+				if _armor_left[i] <= 0.0:
+					kept &= ~STATUS_ARMOR_BROKEN
+			if status & STATUS_BURN != 0:
 				# Danno nel tempo: continua ovunque sia il nemico.
-				var dot: float = 0.0
-				if status & STATUS_BURN != 0:
-					_burn_left[i] -= sim_delta
-					dot += _burn_dps[i]
-				if status & STATUS_BLEED != 0:
-					# Sangue cattivo: chi sanguina per una tecnica del mostro
-					# che ha la passiva resta corrotto finché sanguina.
-					var bleeder: int = _bleed_source[i]
-					if corruption_mark != 0 and _bleed_technique[i] != null and bleeder >= 0 and bleeder < _bad_blood.size() and _bad_blood[bleeder] == 1 and _hp[i] > 0.0:
-						_mark_left[i] = maxf(_mark_left[i], _bleed_left[i])
-						if _mark[i] != corruption_mark:
-							_mark[i] = corruption_mark
-							_write_look(i)
-					_bleed_left[i] -= sim_delta
-					dot += _bleed_dps[i]
-					if _bleed_left[i] <= 0.0:
-						kept &= ~STATUS_BLEED
+				_burn_left[i] -= sim_delta
 				if _hp[i] > 0.0:
-					_hp[i] -= dot * _taken_multiplier(i) * sim_delta
+					_hp[i] -= _burn_dps[i] * _taken_multiplier(i) * sim_delta
 					if _hp[i] <= 0.0:
-						# Il colpo finale è di chi ha messo il danno più forte.
-						var burn_wins: bool = status & STATUS_BURN != 0 and (status & STATUS_BLEED == 0 or _burn_dps[i] >= _bleed_dps[i])
-						_hit_source = _burn_source[i] if burn_wins else _bleed_source[i]
-						_hit_technique = _burn_technique[i] if burn_wins else _bleed_technique[i]
+						# Il colpo finale è di chi ha messo la bruciatura.
+						_hit_source = _burn_source[i]
+						_hit_technique = _burn_technique[i]
 						_hit_cause = KILL_OVER_TIME
 						_count_kill(i)
 						_hit_cause = KILL_HIT
-				if status & STATUS_BURN != 0 and _burn_left[i] <= 0.0:
+				if _burn_left[i] <= 0.0:
 					kept &= ~STATUS_BURN
 					if _hp[i] > 0.0:
 						_report_burn_end(i, false)
+			if status & (STATUS_UNBALANCED | STATUS_WEAKENED | STATUS_CONFUSED | STATUS_CHARGED | STATUS_CORRUPTED) != 0:
+				if status & STATUS_UNBALANCED != 0:
+					_unbalance_left[i] -= sim_delta
+					if _unbalance_left[i] <= 0.0:
+						kept &= ~STATUS_UNBALANCED
+				if status & STATUS_WEAKENED != 0:
+					_weaken_left[i] -= sim_delta
+					if _weaken_left[i] <= 0.0:
+						kept &= ~STATUS_WEAKENED
+				if status & STATUS_CONFUSED != 0:
+					_confuse_left[i] -= sim_delta
+					if _confuse_left[i] <= 0.0:
+						kept &= ~STATUS_CONFUSED
+				if status & STATUS_CHARGED != 0:
+					_charge_left[i] -= sim_delta
+					if _charge_left[i] <= 0.0:
+						kept &= ~STATUS_CHARGED
+				if status & STATUS_CORRUPTED != 0:
+					_corrupt_left[i] -= sim_delta
+					if _corrupt_left[i] <= 0.0:
+						kept &= ~STATUS_CORRUPTED
 			if status & STATUS_TERROR != 0:
 				_terror_left[i] -= sim_delta
 				if _terror_left[i] <= 0.0:
@@ -2157,6 +2396,16 @@ func _update_enemies(sim_delta: float) -> void:
 			pass
 		elif being_pushed or status & STATUS_STUN != 0:
 			pass  # chi è respinto o stordito non si muove da solo
+		elif status & STATUS_CONFUSED != 0 and _confuse_victim[i] != -1:
+			# Confuso: va verso il nemico che ha scelto di colpire (dove era al
+			# frame prima), fino a toccarlo.
+			var to_victim: Vector2 = _confuse_target[i] - p
+			var victim_dist: float = to_victim.length()
+			var victim_gap: float = victim_dist - _radius[i] * 2.0
+			if victim_gap > 0.0 and victim_dist > 0.0001:
+				v = to_victim * (speed / victim_dist)
+				p += v * minf(sim_delta, victim_gap / speed)
+				_pos[i] = p
 		elif status & STATUS_TERROR != 0:
 			# Terrorizzato: scappa dal domatore e, se c'è, dal punto da cui fuggire.
 			var away: Vector2 = p - target
@@ -2300,12 +2549,19 @@ func _update_enemies(sim_delta: float) -> void:
 					p = target + Vector2.from_angle(float(i)) * contact
 				dist_sq = contact * contact
 			var reach: float = contact + CONTACT_TOLERANCE
-			if dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
+			var confused: bool = _status[i] & STATUS_CONFUSED != 0
+			if confused:
+				_pick_confused_victim(i, p, dist_sq)
+			if confused and _confuse_victim[i] != -1:
+				# Confuso: colpisce il nemico che ha vicino invece del domatore.
+				_confused_strike(i, p, downed, sim_delta)
+			elif dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
 				# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
-				# Chi è terrorizzato non attacca; chi è corrotto colpisce più forte.
+				# Chi è terrorizzato non attacca; chi è corrotto colpisce più
+				# forte, chi è indebolito più piano.
 				var wait: float = _attack_timer[i] - sim_delta
 				if wait <= 0.0:
-					damage += _attack_damage[i] * (corrupted_dealt if corruption_mark != 0 and _mark[i] == corruption_mark else 1.0)
+					damage += _attack_damage[i] * _dealt_multiplier(i)
 					wait = _attack_interval[i]
 					_pop_left[i] = _pop_seconds
 				_attack_timer[i] = wait
@@ -2496,6 +2752,8 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	# Le scariche dei carichi colpiti dai nemici confusi.
+	_flush_discharges()
 	if not _burn_end_positions.is_empty():
 		# Si svuotano prima di mandarle: chi ascolta può colpire subito altri
 		# nemici che bruciano (Punizione), e quelle bruciature finite vanno
@@ -2575,6 +2833,67 @@ func _update_enemies(sim_delta: float) -> void:
 		on_screen_count_changed.emit(on_screen)
 
 
+# Confuso: sceglie chi colpire fra il domatore (a distanza tamer_dist_sq) e
+# il nemico vivo più vicino entro confused_search_radius, guardando la
+# griglia un anello di celle alla volta (si ferma al primo anello dove trova
+# qualcuno). Lo scrive in _confuse_victim (-1 = il domatore) e _confuse_target.
+func _pick_confused_victim(i: int, p: Vector2, tamer_dist_sq: float) -> void:
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var middle: int = _cell[i]
+	var middle_col: int = middle % cols
+	var middle_row: int = middle / cols
+	var span: int = ceili(_confuse_radius / config.grid_cell_size)
+	var best: int = -1
+	var best_sq: float = minf(_confuse_radius * _confuse_radius, tamer_dist_sq)
+	for ring: int in range(0, span + 1):
+		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, cols - 1) + 1):
+			var edge_row: bool = row == middle_row - ring or row == middle_row + ring
+			var step: int = 1 if edge_row or ring == 0 else ring * 2
+			var col: int = maxi(middle_col - ring, 0)
+			while col <= mini(middle_col + ring, cols - 1):
+				var j: int = head[row * cols + col]
+				while j != -1:
+					if j != i and j < _count and _hp[j] > 0.0:
+						var dist_sq: float = _pos[j].distance_squared_to(p)
+						if dist_sq < best_sq:
+							best_sq = dist_sq
+							best = j
+					j = next[j]
+				col += step
+		if best != -1:
+			break
+	_confuse_victim[i] = best
+	_confuse_target[i] = _pos[best] if best != -1 else NO_ENEMY
+
+
+# Il nemico confuso i colpisce il nemico che ha scelto, se lo tocca: come col
+# domatore, aspetta un attimo, poi un colpo ogni tot secondi, del suo danno.
+# Senza elemento: niente debolezze, segni, reazioni o knockdown. Chi muore è
+# di chi l'ha confuso (KILL_STATE).
+func _confused_strike(i: int, p: Vector2, downed: bool, sim_delta: float) -> void:
+	var j: int = _confuse_victim[i]
+	var reach: float = _radius[i] + _radius[j] + _confuse_reach
+	if downed or _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 or p.distance_squared_to(_pos[j]) > reach * reach:
+		_attack_timer[i] = _attack_windup[i]
+		return
+	var wait: float = _attack_timer[i] - sim_delta
+	if wait <= 0.0:
+		wait = _attack_interval[i]
+		_pop_left[i] = _pop_seconds
+		var keep_source: int = _hit_source
+		var keep_technique: TechniqueData = _hit_technique
+		_hit_source = _confuse_source[i]
+		_hit_technique = null
+		_hit_cause = KILL_STATE
+		_apply_damage(j, _attack_damage[i], 0, false, 1.0, false)
+		_hit_source = keep_source
+		_hit_technique = keep_technique
+		_hit_cause = KILL_HIT
+	_attack_timer[i] = wait
+
+
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
 # così i vivi restano tutti in fila all'inizio degli array.
 func _remove_dead() -> void:
@@ -2609,17 +2928,26 @@ func _remove_dead() -> void:
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
-		_vuln_left[i] = _vuln_left[last]
-		_vuln_bonus[i] = _vuln_bonus[last]
+		_armor_left[i] = _armor_left[last]
+		_armor_bonus[i] = _armor_bonus[last]
 		_burn_left[i] = _burn_left[last]
 		_burn_dps[i] = _burn_dps[last]
-		_bleed_left[i] = _bleed_left[last]
-		_bleed_dps[i] = _bleed_dps[last]
+		_burn_steps[i] = _burn_steps[last]
 		_terror_left[i] = _terror_left[last]
 		_burn_source[i] = _burn_source[last]
 		_burn_technique[i] = _burn_technique[last]
-		_bleed_source[i] = _bleed_source[last]
-		_bleed_technique[i] = _bleed_technique[last]
+		_unbalance_left[i] = _unbalance_left[last]
+		_weaken_left[i] = _weaken_left[last]
+		_weaken_factor[i] = _weaken_factor[last]
+		_weaken_source[i] = _weaken_source[last]
+		_confuse_left[i] = _confuse_left[last]
+		_confuse_source[i] = _confuse_source[last]
+		_confuse_victim[i] = _confuse_victim[last]
+		_confuse_target[i] = _confuse_target[last]
+		_charge_left[i] = _charge_left[last]
+		_charge_source[i] = _charge_source[last]
+		_charge_technique[i] = _charge_technique[last]
+		_corrupt_left[i] = _corrupt_left[last]
 		_pin_left[i] = _pin_left[last]
 		_prey_hits[i] = _prey_hits[last]
 		_stagger[i] = _stagger[last]

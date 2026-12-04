@@ -16,5 +16,4 @@ width = 2.2
 vfx_sheet = ExtResource("3")
 effect = 0
 damage = 16.0
-bleed_damage_per_second = 4.0
-bleed_seconds = 4.0
+corrupt_seconds = 4.0

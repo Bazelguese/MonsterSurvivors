@@ -419,15 +419,16 @@ func _test_thorns(m: int, p: PassiveData) -> void:
 		var right: int = 0
 		for trail: Array in _trails:
 			var attack: AttackInfo = trail[1]
-			if with and is_equal_approx(attack.vulnerable_bonus, p.bonus) and is_equal_approx(attack.vulnerable_seconds, p.seconds):
+			if with and is_equal_approx(attack.weaken_fraction, p.bonus) and is_equal_approx(attack.weaken_seconds, p.seconds):
 				right += 1
 				sample = attack
-			elif not with and attack.vulnerable_bonus == 0.0:
+			elif not with and attack.weaken_fraction == 0.0 and attack.weaken_seconds == 0.0:
 				right += 1
 		var tag: String = "con la passiva" if with else "senza"
-		_check(p, "%s: i rovi della scia %s" % [tag, "indeboliscono (+%d%% per %.1f s)" % [int(p.bonus * 100.0), p.seconds] if with else "non indeboliscono"], _trails.size() >= 2 and right == _trails.size(), "%d pezzi di scia, %d giusti" % [_trails.size(), right])
-	# L'orda: chi è punto prende più danno. Senza la passiva in campo (così
-	# nessuno è già indebolito), si chiede all'orda un colpo uguale ai rovi.
+		_check(p, "%s: i rovi della scia %s" % [tag, "indeboliscono (-%d%% di danno al domatore per %.1f s)" % [int(p.bonus * 100.0), p.seconds] if with else "non indeboliscono"], _trails.size() >= 2 and right == _trails.size(), "%d pezzi di scia, %d giusti" % [_trails.size(), right])
+	# L'orda: chi è punto è indebolito (fa meno danno al domatore) e non prende
+	# più danno. Senza la passiva in campo (così nessuno è già indebolito), si
+	# chiede all'orda un colpo uguale ai rovi.
 	squad.set_passive(m, null)
 	if sample == null:
 		_check(p, "l'orda indebolisce chi è punto", false, "nessun pezzo di scia da usare")
@@ -439,7 +440,22 @@ func _test_thorns(m: int, p: PassiveData) -> void:
 	var center: Vector2 = _tamer_pos
 	var probe: AttackInfo = _probe_attack()
 	var by_pos: Dictionary = await _measure([_area(center, OUTER_RADIUS, probe), _area(center, INNER_RADIUS, sting), _area(center, OUTER_RADIUS, probe)])
-	_check_ratios(p, "chi è punto prende di più da tutti", by_pos, center, 1.0 + p.bonus, 1.0, 0.8)
+	_check_ratios(p, "chi è punto non prende più danno (l'indebolito di prima non c'è più)", by_pos, center, 1.0, 1.0, 0.8)
+	# Chi è punto è indebolito, col danno al domatore che gli resta; chi è fuori no.
+	var inside_ok: int = 0
+	var inside_count: int = 0
+	var outside_ok: int = 0
+	for i: int in horde._count:
+		if horde._hp[i] <= 0.0:
+			continue
+		var weakened: bool = horde.status_of(i) & Horde.STATUS_WEAKENED != 0
+		if horde._pos[i].distance_to(center) < INNER_RADIUS + _enemy_radius - 0.05:
+			inside_count += 1
+			if weakened and is_equal_approx(horde._weaken_factor[i], 1.0 - p.bonus) and absf(horde._weaken_left[i] - p.seconds) < 0.5:
+				inside_ok += 1
+		elif horde._pos[i].distance_to(center) > INNER_RADIUS + _enemy_radius + 0.05 and not weakened:
+			outside_ok += 1
+	_check(p, "chi è punto resta indebolito: fa x%.2f di danno al domatore per %.1f s" % [1.0 - p.bonus, p.seconds], inside_count >= 3 and inside_ok >= 0.8 * inside_count and outside_ok >= 1, "dentro %d su %d, fuori non indeboliti %d" % [inside_ok, inside_count, outside_ok])
 
 
 # Scia lunga: i rovi della scia durano il doppio.
@@ -662,7 +678,7 @@ func _test_hunger(m: int, p: PassiveData) -> void:
 			var attack: AttackInfo = _launch_attacks.get(slot)
 			var technique: TechniqueData = _techniques[slot]
 			# Dal passo M2 il danno in più di Chomp (su chi ha lo stato del suo
-			# elemento: per il tasso il segno della Corruzione) è un numero suo;
+			# elemento: per il tasso il corrotto) è un numero suo;
 			# Fame si aggiunge: sui corrotti x(Chomp) x(1 + bonus), come prima.
 			var want: float = technique.state_damage_multiplier * expected
 			_check(p, "%s: %s fa x%.2f ai corrotti (x%.0f del morso, x%.2f di Fame)" % [tag, technique.display_name, want, technique.state_damage_multiplier, expected], attack != null and is_equal_approx(attack.corrupted_multiplier, expected) and is_equal_approx(attack.state_multiplier, technique.state_damage_multiplier) and technique.type.element_state == TypeData.ElementState.CORRUPTED, "x%s" % ("?" if attack == null else "%.2f e x%.2f" % [attack.state_multiplier, attack.corrupted_multiplier]))
@@ -671,7 +687,10 @@ func _test_hunger(m: int, p: PassiveData) -> void:
 			continue
 		var copy: AttackInfo = (claws[0] as AttackInfo).with_damage(PROBE_DAMAGE)
 		copy.leaves_mark = false
-		var corrupt: AttackInfo = AttackInfo.new(0.0, horde.states_config.corruption_element, false)
+		# Corrotti: lo stato della Corruzione (un colpo senza danno né segno).
+		var corrupt: AttackInfo = AttackInfo.new(0.0, null, false)
+		corrupt.leaves_mark = false
+		corrupt.corrupt_seconds = 4.0
 		var center: Vector2 = _tamer_pos
 		var by_pos: Dictionary = await _measure([_area(center, INNER_RADIUS, corrupt), _area(center, OUTER_RADIUS, _probe_attack()), _area(center, OUTER_RADIUS, copy)])
 		_check_ratios(p, "%s: l'orda, graffio sui corrotti" % tag, by_pos, center, expected, -1.0, 0.9)

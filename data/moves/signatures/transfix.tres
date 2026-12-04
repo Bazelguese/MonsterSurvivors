@@ -14,3 +14,4 @@ attack_range = 6.0
 angle_degrees = 60.0
 effect = 7
 stun_seconds = 2.0
+leaves_element_state = false
