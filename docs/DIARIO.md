@@ -1883,3 +1883,11 @@ Davide: "procedi pure e abbassa in generale il volume che è molto forte".
 - **Nel gioco:** sei campi nuovi nel gruppo "Partita" di `SoundsConfig`, gestori nel `SoundSystem`, collegati in `main.tscn` (Horde `enemies_died` ed `elite_knocked_down`, Tamer `damaged` e `died`, EliteAttacks `attack_telegraphed` e `attack_landed`) e nelle 24 scene di prova che hanno il nodo Sounds. Nemici eliminati: un suono per fotogramma anche se ne cadono 40 insieme (al massimo 3 copie, almeno 0,06 s fra l'una e l'altra), piano (-15 dB). Domatore colpito: al massimo uno ogni 0,3 s.
 - Prova: `test_sounds` 281 controlli tutti a posto; tutte le scene si aprono senza errori. Video di 80 s con un élite che attacca il domatore mandato a Davide.
 - Aperto: il parere di Davide sui suoni nuovi e sul volume.
+
+## 2026-12-04 — Effetti più bassi
+
+Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano molto forti. (Sul "spesso": "ignora", quindi quante volte suonano resta com'è.)
+- Canali Mondo e Interfaccia a **-5 dB** (`world_volume_db`, `ui_volume_db` in `sounds.tres`), sopra il -10 generale; la musica resta com'è.
+- I suoni più forti misurati (volume nei 0,4 s più forti sopra -18 dB) avvicinati alla soglia di metà della differenza, nel loro `volume_db`: colpo dell'All-Out (-1 → -4,5), finale della raffica (-4 → -6), tecniche di Fuoco, Terra, Natura e Corruzione (-4 → -5,5), apertura del Focus (-3 → -4,5), level-up e "si parte" (-4 → -5), domatore a terra (-4 → -6), colpo dell'élite (-5 → -6) e, di mezzo dB, pronto e annuncio, élite a terra, tecnica tolta. Così sono ancora i più forti, ma meno staccati dagli altri.
+- Prova: `test_sounds` 281 controlli a posto.
+- Aperto: Davide prova e dice se ora il volume degli effetti va.
