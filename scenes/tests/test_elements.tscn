@@ -287,3 +287,7 @@ ghost = true
 [connection signal="enemies_hit" from="Horde" to="Sounds" method="on_enemies_hit"]
 [connection signal="enemies_knocked_down" from="Horde" to="Sounds" method="on_enemies_knocked_down"]
 [connection signal="reactions_triggered" from="Horde" to="Sounds" method="on_reactions_triggered"]
+[connection signal="enemies_died" from="Horde" to="Sounds" method="on_enemies_died"]
+[connection signal="damaged" from="Tamer" to="Sounds" method="on_tamer_damaged"]
+[connection signal="died" from="Tamer" to="Sounds" method="on_tamer_died"]
+[connection signal="elite_knocked_down" from="Horde" to="Sounds" method="on_elite_knocked_down"]

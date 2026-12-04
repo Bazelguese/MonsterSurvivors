@@ -453,6 +453,39 @@ func on_squad_choice_refused() -> void:
 	play(config.ui_refuse)
 
 
+## Da collegare al segnale enemies_died dell'orda: un suono per fotogramma,
+## anche se ne cadono tanti insieme (il suono ha copie e distanza limitate).
+func on_enemies_died(positions: PackedVector2Array, _heights: PackedFloat32Array, _colors: PackedColorArray) -> void:
+	if not positions.is_empty():
+		play(config.enemy_die)
+
+
+## Da collegare al segnale damaged del domatore.
+func on_tamer_damaged(amount: int) -> void:
+	if amount > 0:
+		play(config.tamer_hurt)
+
+
+## Da collegare al segnale died del domatore: la partita è persa.
+func on_tamer_died() -> void:
+	play(config.tamer_down)
+
+
+## Da collegare al segnale attack_telegraphed degli attacchi degli élite.
+func on_elite_attack_telegraphed(_attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	play(config.elite_warning)
+
+
+## Da collegare al segnale attack_landed degli attacchi degli élite.
+func on_elite_attack_landed(_attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+	play(config.elite_impact)
+
+
+## Da collegare al segnale elite_knocked_down dell'orda.
+func on_elite_knocked_down(_id: int, _position: Vector2) -> void:
+	play(config.elite_knockdown)
+
+
 ## Da collegare al segnale squad_chosen della schermata della squadra.
 ## Da collegare al segnale run_clock_changed della partita: col tempo si
 ## accendono gli strati (config.layer_times).
@@ -571,6 +604,7 @@ func _bus_name(channel: SoundData.Channel) -> StringName:
 # Crea i canali se mancano (restano finché il gioco è aperto: una nuova
 # partita li ritrova) e ci mette i volumi dei dati.
 func _setup_buses() -> void:
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(&"Master"), config.master_volume_db)
 	_set_bus(BUS_WORLD, config.world_volume_db, true)
 	_set_bus(BUS_UI, config.ui_volume_db, false)
 	_set_bus(BUS_MUSIC, config.music_volume_db, true)

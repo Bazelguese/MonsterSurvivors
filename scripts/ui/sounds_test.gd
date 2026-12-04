@@ -29,8 +29,12 @@ extends Control
 ##     della rimescolata non suonano due volte); evoluzione che inizia e
 ##     finisce; oggetto raccolto; mostro che sale di livello; tutti
 ##     sull'Interfaccia (non si ovattano né rallentano in Focus);
-## 13. i lettori sono sempre quelli creati all'avvio;
-## 14. nella scena di gioco il sistema Suoni c'è ed è collegato.
+## 13. partita (passo S5): nemici eliminati (un suono per fotogramma, non
+##     uno per nemico), domatore colpito (non a raffica) e a terra, attacco
+##     dell'élite (avviso e colpo), élite a terra; il volume generale dei
+##     dati è sul canale Master;
+## 14. i lettori sono sempre quelli creati all'avvio;
+## 15. nella scena di gioco il sistema Suoni c'è ed è collegato.
 ##
 ## Poi la scena resta aperta con un pulsante per ogni suono, per ascoltarli.
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
@@ -85,6 +89,12 @@ const MAIN_WIRES: Array = [
 	["Horde", "elite_defeated", "on_elite_defeated"],
 	["Horde", "elite_removed", "on_elite_gone"],
 	["Horde", "elite_purified", "on_elite_gone"],
+	["Horde", "enemies_died", "on_enemies_died"],
+	["Tamer", "damaged", "on_tamer_damaged"],
+	["Tamer", "died", "on_tamer_died"],
+	["EliteAttacks", "attack_telegraphed", "on_elite_attack_telegraphed"],
+	["EliteAttacks", "attack_landed", "on_elite_attack_landed"],
+	["Horde", "elite_knocked_down", "on_elite_knocked_down"],
 ]
 const SQUAD_SELECT_SCENE: String = "res://scenes/squad_select.tscn"
 ## Il suono più lungo del Mondo (per vederlo rallentare mentre suona).
@@ -239,6 +249,7 @@ func _run_checks() -> void:
 	await _check_hits_and_techniques(config)
 	await _check_focus_pitch(config)
 	await _check_interface(config)
+	await _check_run_events(config)
 
 	group = "lettori"
 	_check(group, "i lettori sono sempre i %d creati all'avvio" % config.voices, voices_at_start == config.voices and _voices() == config.voices, "%d all'avvio, %d ora" % [voices_at_start, _voices()])
@@ -578,6 +589,64 @@ func _check_interface(config: SoundsConfig) -> void:
 	_sounds.stop_all()
 
 
+func _check_run_events(config: SoundsConfig) -> void:
+	var group: String = "volume"
+	var master_db: float = AudioServer.get_bus_volume_db(AudioServer.get_bus_index(&"Master"))
+	_check(group, "il volume generale dei dati è sul canale Master", absf(master_db - config.master_volume_db) < TOLERANCE, "%.1f dB" % master_db)
+	_check(group, "il volume generale è abbassato", config.master_volume_db < 0.0, "%.1f dB" % config.master_volume_db)
+
+	group = "partita"
+	_sounds.stop_all()
+	await _wait(0.5)
+	var many: PackedVector2Array = PackedVector2Array()
+	for k: int in 40:
+		many.append(Vector2(k, 0.0))
+	var heights: PackedFloat32Array = PackedFloat32Array()
+	heights.resize(many.size())
+	var colors: PackedColorArray = PackedColorArray()
+	colors.resize(many.size())
+	var die_before: int = _count(config.enemy_die)
+	_sounds.on_enemies_died(PackedVector2Array(), PackedFloat32Array(), PackedColorArray())
+	_check(group, "nessun nemico eliminato: niente suono", _count(config.enemy_die) == die_before, "")
+	_sounds.on_enemies_died(many, heights, colors)
+	_check(group, "40 nemici eliminati insieme: un suono solo", _count(config.enemy_die) == die_before + 1, "%d" % (_count(config.enemy_die) - die_before))
+	_sounds.on_enemies_died(many, heights, colors)
+	_check(group, "subito dopo non suona di nuovo (min_interval)", _count(config.enemy_die) == die_before + 1, "")
+	await _wait(config.enemy_die.min_interval + 0.05)
+	_sounds.on_enemies_died(many, heights, colors)
+	_check(group, "poco dopo sì", _count(config.enemy_die) == die_before + 2, "")
+	_check(group, "il nemico eliminato è leggero (sotto i colpi delle tecniche)", config.enemy_die.volume_db <= -12.0, "%.1f dB" % config.enemy_die.volume_db)
+
+	var hurt_before: int = _count(config.tamer_hurt)
+	_sounds.on_tamer_damaged(0)
+	_check(group, "danno zero al domatore: niente suono", _count(config.tamer_hurt) == hurt_before, "")
+	for k: int in 10:
+		_sounds.on_tamer_damaged(1)
+	_check(group, "domatore colpito 10 volte di fila: un suono solo", _count(config.tamer_hurt) == hurt_before + 1, "%d" % (_count(config.tamer_hurt) - hurt_before))
+	var down_before: int = _count(config.tamer_down)
+	_sounds.on_tamer_died()
+	_check(group, "domatore a terra: suona", _count(config.tamer_down) == down_before + 1, "")
+	_check(group, "il domatore a terra è sull'Interfaccia (non si ovatta)", config.tamer_down.channel == SoundData.Channel.UI, "")
+
+	_sounds.stop_all()
+	var none: PackedVector2Array = PackedVector2Array([Vector2.ZERO])
+	var warn_before: int = _count(config.elite_warning)
+	_sounds.on_elite_attack_telegraphed(0, 1, null, TechniqueData.Shape.CIRCLE, none, none, 3.0, 1.2)
+	_check(group, "un élite carica l'attacco: suona l'avviso", _count(config.elite_warning) == warn_before + 1, "")
+	_check(group, "l'avviso finisce prima che l'attacco arrivi", config.elite_warning.stream.get_length() <= 1.2, "%.2f s" % config.elite_warning.stream.get_length())
+	var impact_before: int = _count(config.elite_impact)
+	_sounds.on_elite_attack_landed(0, 1, null, TechniqueData.Shape.CIRCLE, none, none, 3.0, Color.WHITE, false)
+	_check(group, "l'attacco dell'élite si abbatte: suona il colpo", _count(config.elite_impact) == impact_before + 1, "")
+	var kd_before: int = _count(config.elite_knockdown)
+	_sounds.on_elite_knocked_down(1, Vector2.ZERO)
+	_check(group, "un élite a terra: suona", _count(config.elite_knockdown) == kd_before + 1, "")
+	var all_world: bool = true
+	for sound: SoundData in [config.enemy_die, config.tamer_hurt, config.elite_warning, config.elite_impact, config.elite_knockdown]:
+		all_world = all_world and sound.channel == SoundData.Channel.WORLD
+	_check(group, "gli altri suoni della partita stanno sul Mondo (si ovattano in Focus)", all_world, "")
+	_sounds.stop_all()
+
+
 func _check_main_scene(group: String) -> void:
 	var state: SceneState = (load("res://scenes/main.tscn") as PackedScene).get_state()
 	var has_node: bool = false
@@ -673,6 +742,8 @@ func _all_sounds() -> Array:
 		["run_start", c.run_start], ["level_up", c.level_up], ["cards_dealt", c.cards_dealt],
 		["card_chosen", c.card_chosen], ["reroll", c.reroll], ["evolution_start", c.evolution_start],
 		["evolution_done", c.evolution_done], ["item_pickup", c.item_pickup], ["monster_level_up", c.monster_level_up]])
+	list.append_array([["enemy_die", c.enemy_die], ["tamer_hurt", c.tamer_hurt], ["tamer_down", c.tamer_down],
+		["elite_warning", c.elite_warning], ["elite_impact", c.elite_impact], ["elite_knockdown", c.elite_knockdown]])
 	return list
 
 

@@ -8,6 +8,10 @@ extends Resource
 @export_range(1, 128) var voices: int = 32
 
 @export_group("Volumi dei canali (dB)")
+## Volume generale di tutto l'audio del gioco (canale Master), sopra ai tre
+## canali qui sotto: 0 = com'è nei file, -6 = circa la metà, -10 = molto più
+## piano. Abbassato da Davide il 2026-12-04 ("è molto forte").
+@export_range(-60.0, 12.0, 0.5) var master_volume_db: float = 0.0
 @export_range(-60.0, 12.0, 0.5) var world_volume_db: float = 0.0
 @export_range(-60.0, 12.0, 0.5) var ui_volume_db: float = 0.0
 @export_range(-60.0, 12.0, 0.5) var music_volume_db: float = 0.0
@@ -107,6 +111,20 @@ extends Resource
 @export var item_pickup: SoundData
 ## Un mostro sale di livello.
 @export var monster_level_up: SoundData
+
+@export_group("Partita")
+## Un nemico eliminato (uno per fotogramma, anche se ne cadono tanti).
+@export var enemy_die: SoundData
+## Il domatore colpito (min_interval del suono evita la raffica di colpi).
+@export var tamer_hurt: SoundData
+## Il domatore a terra: la partita è persa.
+@export var tamer_down: SoundData
+## Un élite carica un attacco (compare la zona segnata a terra).
+@export var elite_warning: SoundData
+## L'attacco dell'élite si abbatte.
+@export var elite_impact: SoundData
+## Un élite cade a terra (knockdown).
+@export var elite_knockdown: SoundData
 
 @export_group("Musica")
 ## Il brano che suona in giro, senza fine (lo fa tools/music_bake.py; il

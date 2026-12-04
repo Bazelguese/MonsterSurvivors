@@ -46,9 +46,17 @@
 [ext_resource type="Resource" path="res://data/sounds/music_battle.tres" id="m_battle"]
 [ext_resource type="Resource" path="res://data/sounds/music_rock.tres" id="m_rock"]
 
+[ext_resource type="Resource" path="res://data/sounds/enemy_die.tres" id="p_enemy_die"]
+[ext_resource type="Resource" path="res://data/sounds/tamer_hurt.tres" id="p_tamer_hurt"]
+[ext_resource type="Resource" path="res://data/sounds/tamer_down.tres" id="p_tamer_down"]
+[ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="p_elite_warning"]
+[ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="p_elite_impact"]
+[ext_resource type="Resource" path="res://data/sounds/elite_knockdown.tres" id="p_elite_knockdown"]
+
 [resource]
 script = ExtResource("1")
 voices = 32
+master_volume_db = -10.0
 world_volume_db = 0.0
 ui_volume_db = 0.0
 music_volume_db = 0.0
@@ -100,3 +108,9 @@ layer_times = PackedFloat32Array(0, 90, 180, 300, 450)
 layer_fade_seconds = 0.4
 run_crossfade_seconds = 1.5
 run_end_fade_seconds = 3.0
+enemy_die = ExtResource("p_enemy_die")
+tamer_hurt = ExtResource("p_tamer_hurt")
+tamer_down = ExtResource("p_tamer_down")
+elite_warning = ExtResource("p_elite_warning")
+elite_impact = ExtResource("p_elite_impact")
+elite_knockdown = ExtResource("p_elite_knockdown")

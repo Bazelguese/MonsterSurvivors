@@ -723,6 +723,65 @@ def monster_level_up():
                                      (0.08, 2349.32, 0.3, 0.1, "bell", 0.2)]), size=0.7, mix=0.25, tail=0.2))
 
 
+# ---------------------------------------------------------------------------
+# Passo S5: nemici eliminati, domatore, attacchi degli élite.
+
+
+def enemy_die():
+    """Un nemico corrotto eliminato: un soffio che si dissolve con un filo di
+    luce (la corruzione che se ne va). Suona spesso: leggero e corto."""
+    t = seconds(0.3)
+    puff = bandpass(noise(t.size, 301), glide(t, 600.0, 2500.0), glide(t, 3000.0, 9000.0)) * envelope(t, 0.004, 0.06)
+    drop = sine(glide(t, 700.0, 260.0)) * envelope(t, 0.002, 0.05)
+    glint = bell(2349.32, t, 0.08) * envelope(t, 0.01, 0.06)
+    return finish(puff * 0.7 + drop * 0.5 + glint * 0.25)
+
+
+def tamer_hurt():
+    """Il domatore colpito: un tonfo sordo e uno strappo, che scendono."""
+    t = seconds(0.35)
+    thump = sine(glide(t, 180.0, 60.0)) * envelope(t, 0.002, 0.08)
+    rip = lowpass(noise(t.size, 302), glide(t, 4000.0, 500.0)) * envelope(t, 0.001, 0.05)
+    sting = lowpass(square(glide(t, 330.0, 220.0), t), 1500.0) * envelope(t, 0.003, 0.06) * fade_out(t, 0.1)
+    return finish(thump + rip * 0.6 + sting * 0.25)
+
+
+def tamer_down():
+    """Il domatore a terra (partita persa): tre note che scendono e un tonfo."""
+    notes = melody(2.0, [(0.0, 392.0, 0.5, 0.25, "lead", 0.6), (0.3, 311.13, 0.5, 0.25, "lead", 0.6),
+                         (0.6, 261.63, 1.3, 0.6, "lead", 0.7), (0.6, 130.81, 1.3, 0.6, "lead", 0.4)])
+    t = seconds(2.0)
+    boom = sine(glide(t, 90.0, 35.0)) * envelope(t, 0.003, 0.4)
+    return finish(room(notes + boom * 0.6, size=1.4, mix=0.35, tail=0.5))
+
+
+def elite_warning():
+    """Un élite carica un attacco (la zona segnata a terra): un ronzio grave
+    che sale e un fischio che si stringe."""
+    t = seconds(1.0)
+    hum = lowpass(saw(glide(t, 55.0, 110.0)), glide(t, 300.0, 1800.0)) * curve(t, 0.1, 1.0, 1.5)
+    whine = sine(glide(t, 900.0, 1800.0)) * curve(t, 0.0, 1.0, 2.5) * 0.25
+    return finish((hum * 0.8 + whine) * fade_out(t, 0.08))
+
+
+def elite_impact():
+    """L'attacco dell'élite che si abbatte: uno schianto pesante e detriti."""
+    t = seconds(1.1)
+    boom = sine(glide(t, 120.0, 32.0)) * envelope(t, 0.002, 0.3)
+    crash_ = lowpass(noise(t.size, 303), glide(t, 7000.0, 600.0)) * envelope(t, 0.002, 0.2)
+    debris = rocks(t, 7, 304, start_at=0.08) * 0.6
+    return finish(room(boom * 1.2 + crash_ * 0.6 + debris, size=1.4, mix=0.3, tail=0.5))
+
+
+def elite_knockdown():
+    """Un élite che cade a terra (stordito): un tonfo enorme e un clangore."""
+    t = seconds(0.9)
+    thud = sine(glide(t, 90.0, 40.0)) * envelope(t, 0.003, 0.25)
+    clang = bell(196.0, t, 0.35, ((1.0, 1.0), (2.4, 0.6), (3.9, 0.35), (5.6, 0.2))) * envelope(t, 0.002, 0.3)
+    dust = lowpass(noise(t.size, 305), 1500.0) * envelope(t, 0.01, 0.2)
+    return finish(room(thud * 1.2 + clang * 0.4 + dust * 0.4, size=1.2, mix=0.3, tail=0.4))
+
+
 SOUNDS = {
     "focus_open": focus_open,
     "focus_close": focus_close,
@@ -771,6 +830,12 @@ SOUNDS = {
     "evolution_done": evolution_done,
     "item_pickup": item_pickup,
     "monster_level_up": monster_level_up,
+    "enemy_die": enemy_die,
+    "tamer_hurt": tamer_hurt,
+    "tamer_down": tamer_down,
+    "elite_warning": elite_warning,
+    "elite_impact": elite_impact,
+    "elite_knockdown": elite_knockdown,
 }
 
 

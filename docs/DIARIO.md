@@ -1874,3 +1874,12 @@ Piano approvato da Davide ("va bene").
 - Aperto: il giudizio di Davide sugli ascolti e sul video; i tempi degli strati.
 - **M3.** Video di una partita automatica (130 s, strati ogni 12 s e un élite a 55 s di gioco, solo per il video) mandato a Davide: nella riga in basso si vede "strati 1,2,3,4 + ÉLITE" mentre l'élite è in campo.
 - Davide (2026-12-04) ha ascoltato e visto: "mi piace molto". Musica della partita approvata così. Resta aperto il passo S5 dei suoni (nemici eliminati, élite che attacca, domatore colpito), quando lo chiede.
+
+## 2026-12-04 — Suoni S5 e volume generale più basso
+
+Davide: "procedi pure e abbassa in generale il volume che è molto forte".
+- **Volume generale.** Nuovo `master_volume_db` in `data/config/sounds.tres` (canale Master, sopra Mondo, Interfaccia e Musica): **-10 dB**, cioè tutto circa a metà di quanto si sentiva, con lo stesso equilibrio fra musica ed effetti. Misurato sul video: prima ~-16 LUFS, ora ~-26 LUFS. Il pezzo più forte resta la musica della partita (~5 dB sopra quella del menù): se dà ancora fastidio si abbassa da sola con `music_volume_db`.
+- **S5, forno (`tools/sfx_bake.py`):** nemico eliminato (soffio che si dissolve con un filo di luce, 0,3 s), domatore colpito (tonfo e strappo), domatore a terra (tre note che scendono e un boato, sull'Interfaccia), élite che carica un attacco (ronzio grave che sale, 1 s: finisce prima del colpo, che arriva dopo 1,2 s), attacco dell'élite che si abbatte (schianto e detriti), élite a terra (tonfo e clangore).
+- **Nel gioco:** sei campi nuovi nel gruppo "Partita" di `SoundsConfig`, gestori nel `SoundSystem`, collegati in `main.tscn` (Horde `enemies_died` ed `elite_knocked_down`, Tamer `damaged` e `died`, EliteAttacks `attack_telegraphed` e `attack_landed`) e nelle 24 scene di prova che hanno il nodo Sounds. Nemici eliminati: un suono per fotogramma anche se ne cadono 40 insieme (al massimo 3 copie, almeno 0,06 s fra l'una e l'altra), piano (-15 dB). Domatore colpito: al massimo uno ogni 0,3 s.
+- Prova: `test_sounds` 281 controlli tutti a posto; tutte le scene si aprono senza errori. Video di 80 s con un élite che attacca il domatore mandato a Davide.
+- Aperto: il parere di Davide sui suoni nuovi e sul volume.
