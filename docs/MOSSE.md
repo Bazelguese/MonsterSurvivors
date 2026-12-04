@@ -502,6 +502,20 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Thunderhead | Pioggia | **Forma:** i fulmini cadono sui nemici carichi invece che a caso |
 | Quick Charge | Potenziamento | **Forma:** vale per un mostro solo, ma il doppio |
 | Overclock | Potenziamento | **Scambio:** si ricaricano subito le prossime due tecniche, ma Overclock ha ricarica doppia |
+
+**Metallo** (Davide, 2026-12-04). Le firme della tartaruga restano sue; Coup de Grâce finisce solo sotto la soglia piccola; gli anelli restano dove nascono (le barriere). Niente nemici saldati (Fusione), scagliati (Proiettile vivo), colpi che curvano (Calamita), tecniche che costano meno Focus (Affilatura).
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Bayonet Charge | Scatto in linea | **Scia:** lascia triboli lungo il percorso (sostituisce la Scia del gesto). **Finale:** dove si ferma rompe l'armatura a tutti quelli attorno |
+| Railshot | Linea lunga | **Stato più forte:** l'armatura rotta dura il doppio |
+| Coup de Grâce | Colpo singolo forte | **Forma:** colpisce il nemico con meno vita vicino al cursore, invece del più vicino |
+| Can Opener | Colpo singolo | **Scambio:** armatura rotta forte il doppio, ma dura metà |
+| Caltrops | Trappola | **Forma:** i triboli si spargono in una linea dal mostro al cursore |
+| Tripwire | Trappola | **Forma:** due fili incrociati a X |
+| Ironclad | Protezione | **Scambio:** riduce di più il danno, ma il domatore è più lento finché dura |
+| Parry | Protezione | **Forma:** restituisce il colpo a tutti i nemici attorno al domatore, con metà danno |
+| Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** l'armatura rotta di chi lo tocca dura il doppio |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -617,7 +631,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura, Aria e Fulmine (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura, Aria, Fulmine e Metallo (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
