@@ -140,7 +140,7 @@ func _on_landed(attack: int, elite: int, _technique: TechniqueData, shape: Techn
 	_landings[attack] = {"hit": hit_tamer, "time": _game_time, "effects": effects, "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF)}
 
 
-func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array) -> void:
+func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array, _held: PackedByteArray) -> void:
 	_elites.clear()
 	for n: int in ids.size():
 		_elites[ids[n]] = {"pos": positions[n], "hp": hps[n], "downed": downed[n] == 1}

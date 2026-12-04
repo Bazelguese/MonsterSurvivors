@@ -527,7 +527,7 @@ func _on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vecto
 		_thrusts.append([_time, a.distance_to(b), attack.damage])
 
 
-func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array) -> void:
+func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, _elites: PackedByteArray) -> void:
 	for k: int in positions.size():
 		_burn_ends.append([_time, positions[k], max_hps[k], died[k] == 1, sources[k]])
 

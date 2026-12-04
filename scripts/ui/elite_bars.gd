@@ -115,7 +115,7 @@ func _process(delta: float) -> void:
 
 
 ## Da collegare al segnale elites_changed dell'orda.
-func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array) -> void:
+func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, _held: PackedByteArray) -> void:
 	if _bars.is_empty():
 		return
 	# Le barre degli élite che non ci sono più si liberano.

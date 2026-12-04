@@ -117,7 +117,7 @@ func _after_elite_announced(_kind: EnemyData, _seconds: float) -> void:
 		_announced[_announced.size() - 1][3] = _hud.elite_announcement()
 
 
-func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array) -> void:
+func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, _held: PackedByteArray) -> void:
 	_elite_frames += 1
 	_elites.clear()
 	for n: int in ids.size():

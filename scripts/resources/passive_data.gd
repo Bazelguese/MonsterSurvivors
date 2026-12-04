@@ -58,8 +58,8 @@ extends Resource
 ## e la sua area è +area_bonus più grande.
 ## PUNISHMENT: Punizione (furetto). Quando una sua bruciatura finisce su un
 ## nemico (scaduta, o il nemico muore mentre brucia), il nemico e chi gli sta
-## entro radius prendono bonus della sua vita massima come danno (0.1 = 10%).
-## La parte degli élite (5%) arriverà con gli élite (fase 3).
+## entro radius prendono bonus della sua vita massima come danno (0.1 = 10%);
+## se quel nemico è un élite, elite_bonus (0.05 = 5%).
 ## MATERNAL_RUSH: Fare materno (medusa). Quando il domatore perde HP, il mostro
 ## scatta alla velocità speed (segue la Velocità di movimento) verso il nemico
 ## più vicino al domatore e colpisce chi incontra lungo la strada (una linea
@@ -81,7 +81,7 @@ extends Resource
 ## tecniche; contano al massimo count nemici per colpo.
 ## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
 ## invece del più vicino (vedi Squadra: oggi il più forte a schermo, se è a
-## tiro); +bonus di danno sugli élite (arriverà con gli élite, fase 3).
+## tiro); +bonus di danno sugli élite (0.5 = +50%).
 ## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
 ## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
 ## entro radius con damage_fraction del danno del cristallo.
@@ -194,6 +194,9 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var heal_fraction: float = 0.0
 ## Quota del danno di un colpo (0.5 = metà): quanto fanno le schegge.
 @export var damage_fraction: float = 0.0
+## Quota usata al posto di bonus quando il nemico è un élite (Punizione: 0.05
+## = 5% della vita massima). 0 = gli élite come gli altri.
+@export var elite_bonus: float = 0.0
 
 @export_group("Aspetto")
 ## Come si vedono i colpi ad area della passiva (Guscio a punte, Pelo statico,

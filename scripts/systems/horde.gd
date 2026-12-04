@@ -19,7 +19,14 @@ signal enemies_knocked_down(count: int)
 signal aim_preview_count_changed(count: int, weak_count: int, resist_count: int, reaction_count: int)
 ## Durante la mira, a ogni frame: dove sono (x = X, y = Z) i nemici mirati che
 ## andrebbero a terra e quelli che resistono. Finita la mira, due elenchi vuoti.
+## Gli élite non ci sono: vanno a terra solo con lo Squilibrio pieno (vedi
+## aim_elites_changed).
 signal aim_marks_changed(weak: PackedVector2Array, resist: PackedVector2Array)
+## Durante la mira, a ogni frame: gli élite dentro l'area mirata, con dove sono,
+## quanto è alto il loro disegno, i colpi di Squilibrio già presi e quanti ne
+## servono, e se questa tecnica prende la loro debolezza ed è in piedi (1:
+## il colpo aggiungerebbe una tacca). Finita la mira, elenchi vuoti.
+signal aim_elites_changed(positions: PackedVector2Array, heights: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, weak: PackedByteArray)
 ## Quanti nemici sono stati sconfitti dall'inizio.
 signal enemies_defeated(total: int)
 ## I nemici sconfitti dall'ultimo avviso (al massimo uno a frame), uno per
@@ -49,9 +56,9 @@ signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array
 ## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
 ## morto mentre bruciava (1) o perché il tempo è scaduto (0), e chi l'aveva
-## messa (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
-## Serve alla passiva Punizione del furetto.
-signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array)
+## messa (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo), e
+## se quel nemico era un élite (1). Serve alla passiva Punizione del furetto.
+signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, elites: PackedByteArray)
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
 ## punti (inizio e fine di ogni salto) e l'elemento del colpo.
 signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
@@ -85,9 +92,10 @@ signal enemies_died(positions: PackedVector2Array, heights: PackedFloat32Array, 
 signal elite_spawned(id: int, kind: EnemyData, position: Vector2)
 ## A ogni frame, finché c'è almeno un élite vivo (e una volta con elenchi
 ## vuoti quando non ce n'è più): per ognuno il numero, dove sta, vita e vita
-## massima, colpi di Squilibrio presi e quanti ne servono, se è a terra (1) e
-## quanto è alto il suo disegno (unità, per la barra sopra di lui).
-signal elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array)
+## massima, colpi di Squilibrio presi e quanti ne servono, se è a terra (1),
+## quanto è alto il suo disegno (unità, per la barra sopra di lui) e se è
+## stordito o terrorizzato (1: come a terra, non può attaccare).
+signal elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, held: PackedByteArray)
 ## Un élite è andato a terra (lo Squilibrio era pieno): ricarica il Focus e,
 ## al Cacciatore, l'All-Out. Non conta in enemies_knocked_down.
 signal elite_knocked_down(id: int, position: Vector2)
@@ -408,6 +416,7 @@ var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
 var _burn_end_died: PackedByteArray = PackedByteArray()
 var _burn_end_sources: PackedInt32Array = PackedInt32Array()
+var _burn_end_elites: PackedByteArray = PackedByteArray()
 # Per trovare il gruppo più fitto: lo schermo è diviso in riquadri, e per
 # ognuno si contano i nemici e si sommano le loro posizioni.
 var _density_cols: int = 0
@@ -569,6 +578,8 @@ func _ready() -> void:
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
 	material.set_shader_parameter(&"corruption_mark", _corruption_mark)
+	# Le icone sopra gli élite restano grandi quasi come quelle dei comuni.
+	material.set_shader_parameter(&"icon_size_cap", config.icon_sprite_size_cap)
 	_material = material
 	if anim_config != null:
 		_flash_seconds = anim_config.hit_flash_seconds
@@ -859,6 +870,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
 	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
 		damage *= attack.corrupted_multiplier
+	# Colpo al cuore, Occhi aperti: più danno sugli élite.
+	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
+		damage *= attack.elite_multiplier
 	# Preda: ogni colpo su questo nemico fa un po' più del precedente.
 	if attack.prey_bonus > 0.0 and deals_damage:
 		var stacks: int = _prey_hits[i]
@@ -998,6 +1012,7 @@ func _report_burn_end(i: int, died: bool) -> void:
 	_burn_end_max_hp.append(_kind_max_hp[_type[i]])
 	_burn_end_died.append(1 if died else 0)
 	_burn_end_sources.append(_burn_source[i])
+	_burn_end_elites.append(1 if _elite_id[i] >= 0 else 0)
 # Segna un nemico appena eliminato, per l'effetto di chi lo disegna.
 func _report_death(i: int) -> void:
 	if _died_positions.size() < config.hit_reports_per_frame:
@@ -1313,6 +1328,8 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		var damage: float = attack.damage
 		if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[best] == _corruption_mark:
 			damage *= attack.corrupted_multiplier
+		if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
+			damage *= attack.elite_multiplier
 		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
 			knocked_down += 1
 		if _hp[best] > 0.0:
@@ -1480,6 +1497,7 @@ func _report_elites() -> void:
 	var stagger_maxes: PackedInt32Array = PackedInt32Array()
 	var downed: PackedByteArray = PackedByteArray()
 	var heights: PackedFloat32Array = PackedFloat32Array()
+	var held: PackedByteArray = PackedByteArray()
 	if _elites_alive > 0:
 		for i: int in _count:
 			if _elite_id[i] < 0 or _hp[i] <= 0.0:
@@ -1493,8 +1511,9 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0))
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 else 0)
 	_elites_shown = not ids.is_empty()
-	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights)
+	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
 
 
 ## Da collegare al segnale attack_telegraphed di EliteAttacks (insieme ad
@@ -1880,6 +1899,11 @@ func _update_enemies(sim_delta: float) -> void:
 	var aim_pulse: float = lerpf(AIM_PULSE_LOW, 1.0, 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ))
 	var weak_marks: PackedVector2Array = PackedVector2Array()
 	var resist_marks: PackedVector2Array = PackedVector2Array()
+	var aim_elites: PackedVector2Array = PackedVector2Array()
+	var aim_elite_heights: PackedFloat32Array = PackedFloat32Array()
+	var aim_elite_staggers: PackedInt32Array = PackedInt32Array()
+	var aim_elite_maxes: PackedInt32Array = PackedInt32Array()
+	var aim_elite_weak: PackedByteArray = PackedByteArray()
 	_anim_time += sim_delta
 	_material.set_shader_parameter(&"anim_time", _anim_time)
 	_material.set_shader_parameter(&"tamer_position", target)
@@ -2012,11 +2036,21 @@ func _update_enemies(sim_delta: float) -> void:
 				if aim_row != 0 and _mark[i] != 0 and _reaction_of[_mark[i] * ELEMENT_SLOTS + aim_row] != -1:
 					aimed_react += 1
 				var highlight: float = AIM_HIGHLIGHT
-				# Debole e ancora in piedi: questa tecnica lo manderebbe a terra.
-				if _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed:
-					aimed_weak += 1
+				var weak_up: bool = _kind_weak_bits[kind] & _aim_weak_bit != 0 and not downed
+				if _elite_id[i] >= 0:
+					# Un élite non va a terra con un colpo: si mostra lo Squilibrio.
+					aim_elites.append(p)
+					aim_elite_heights.append(_kind_draw_half[kind] * 2.0)
+					aim_elite_staggers.append(_stagger[i])
+					aim_elite_maxes.append(_kind_stagger_hits[kind])
+					aim_elite_weak.append(1 if weak_up else 0)
+				if weak_up:
 					highlight = AIM_HIGHLIGHT_WEAK
-					weak_marks.append(p)
+					# Debole e ancora in piedi: questa tecnica lo manderebbe a terra
+					# (l'élite no: per lui conta la barra dello Squilibrio).
+					if _elite_id[i] < 0:
+						aimed_weak += 1
+						weak_marks.append(p)
 				elif _kind_resist_bits[kind] & _aim_weak_bit != 0:
 					# Resiste a questa tecnica: quasi non si accende.
 					aimed_resist += 1
@@ -2069,6 +2103,7 @@ func _update_enemies(sim_delta: float) -> void:
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
+		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
 	_aim_needs_repaint = false
 	if aimed != _aim_count or aimed_weak != _aim_weak_count or aimed_resist != _aim_resist_count or aimed_react != _aim_reaction_count:
 		_aim_count = aimed
@@ -2089,11 +2124,13 @@ func _update_enemies(sim_delta: float) -> void:
 		var max_hps: PackedFloat32Array = _burn_end_max_hp
 		var died: PackedByteArray = _burn_end_died
 		var sources: PackedInt32Array = _burn_end_sources
+		var elites: PackedByteArray = _burn_end_elites
 		_burn_end_positions = PackedVector2Array()
 		_burn_end_max_hp = PackedFloat32Array()
 		_burn_end_died = PackedByteArray()
 		_burn_end_sources = PackedInt32Array()
-		burns_ended.emit(positions, max_hps, died, sources)
+		_burn_end_elites = PackedByteArray()
+		burns_ended.emit(positions, max_hps, died, sources, elites)
 	if not _fell_positions.is_empty():
 		enemies_fell.emit(_fell_positions, _fell_heights, _knockdown_seconds)
 		_fell_positions.clear()

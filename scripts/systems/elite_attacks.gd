@@ -9,8 +9,8 @@ extends Node
 ## sta andando): l'area resta segnata per elite_telegraph_seconds, poi il colpo
 ## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
-## all'orda. A terra o morto, l'élite non attacca, e il colpo che stava
-## caricando si perde.
+## all'orda. A terra, stordito, terrorizzato o morto, l'élite non attacca, e il
+## colpo che stava caricando si perde.
 ## L'élite vive negli array dell'orda: qui si sa di lui solo dai segnali
 ## (elite_spawned, elites_changed). Tutto scorre in secondi di gioco (sim_speed).
 
@@ -24,7 +24,8 @@ signal attack_telegraphed(attack: int, elite: int, technique: TechniqueData, sha
 ## Il colpo è partito. color: il colore degli effetti (la scala dei nemici).
 ## hit_tamer: il domatore era dentro l'area.
 signal attack_landed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color, hit_tamer: bool)
-## L'attacco non parte più: l'élite è andato a terra o è morto mentre caricava.
+## L'attacco non parte più: l'élite è andato a terra, è stato stordito o
+## terrorizzato, o è morto mentre caricava.
 signal attack_cancelled(attack: int, elite: int)
 ## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
 ## come il tamer_hit dell'orda.
@@ -55,7 +56,7 @@ func _process(delta: float) -> void:
 	for id: int in _elites.keys():
 		var state: Dictionary = _elites[id]
 		var kind: EnemyData = state["kind"]
-		if state["downed"]:
+		if state["downed"] or state["held"]:
 			continue
 		if state["attack"] >= 0:
 			state["left"] -= sim_delta
@@ -86,6 +87,7 @@ func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 		"kind": kind,
 		"pos": at,
 		"downed": false,
+		"held": false,  # stordito o terrorizzato
 		"cooldown": kind.elite_attack_interval,
 		"next": 0,  # la prossima tecnica da provare, a turno
 		"attack": -1,  # l'attacco in carica (-1 = nessuno)
@@ -99,8 +101,8 @@ func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 
 
 ## Da collegare al segnale elites_changed dell'orda: dove sono gli élite vivi
-## e chi è a terra. Chi non c'è più è morto.
-func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array) -> void:
+## e chi è a terra, stordito o terrorizzato. Chi non c'è più è morto.
+func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array, held: PackedByteArray) -> void:
 	var alive: Dictionary = {}
 	for n: int in ids.size():
 		var id: int = ids[n]
@@ -116,6 +118,13 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hp
 			_cancel(id, state)
 			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
 		state["downed"] = down
+		# Stordito o terrorizzato: come a terra, il colpo in carica si perde e,
+		# quando torna libero, aspetta di nuovo un giro intero.
+		var stopped: bool = held[n] == 1
+		if stopped and not state["held"]:
+			_cancel(id, state)
+			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
+		state["held"] = stopped
 	for id: int in _elites.keys():
 		if not alive.has(id):
 			_cancel(id, _elites[id])
