@@ -78,7 +78,7 @@ Deciso da Davide il 2026-12-01 (al posto del furetto-miccia con le zampe in più
 | **Coda** | Normale | **Metà coda in fiamme** | **Tutta in fiamme** |
 | **Pizzetto** | — | — | **Un pizzetto di fuoco** sotto il mento |
 | **Mantello** | — | — | **Un mantello di fiamme** dalle spalle |
-| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Lo stesso ciuffo di pelo, più grande |
+| **Ciuffo** | — | **Un ciuffo ribelle** sulla testa | Lo stesso ciuffo, più grande (di fuoco negli sprite: va bene così, Davide 2026-12-04) |
 | **Corpo e posa** | Piccolo, già lungo, basso, curioso | **Molto più lungo, sempre con quattro zampe**, attento | Grande, lungo, fiero |
 
 - **Il corpo è sempre lungo** (è un furetto). Pelo rosso scuro e crema: il rosso del Fuoco anche senza fiamme. Niente corpo giallo (Fulmine), niente blu, viola, rosa.
@@ -113,7 +113,7 @@ Generate da Davide e scelte: `art/concept/furetto_mascherato_1.png`, `furetto_ma
 
 Da ritoccare (stesse regole dei ritocchi del lemure):
 
-1. **Il ciuffo è di fuoco** negli stadi 2 e 3, non di pelo come deciso.
+1. **Il ciuffo è di fuoco** negli stadi 2 e 3, non di pelo come deciso. **Non serve più: il 2026-12-04 Davide ha detto che va bene di fuoco.**
 
    ```text
    Change only the tuft on top of the head: make it a messy tuft of dark red fur, not fire. Do not change anything else.
@@ -1503,7 +1503,7 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 
 **Da fare ancora, perché cambiano la forma** (rigenerare con Midjourney o ritoccare con ChatGPT, con le richieste scritte nelle sezioni delle linee):
 
-- **Furetto, stadi 2 e 3:** il ciuffo è di fuoco invece che di pelo. Il più importante: è una decisione di Davide non rispettata.
+- ~~**Furetto, stadi 2 e 3:** il ciuffo è di fuoco invece che di pelo.~~ Va bene di fuoco (Davide, 2026-12-04): non si rigenera.
 - **Lemure, stadio 3:** la faccia nera. Non si schiarisce col colore perché è dello stesso nero del contorno: lo script schiarirebbe anche quello.
 - **Lemure:** la scintilla allo stadio 1 (manca) e allo stadio 2 (piccola); facoltativo, la palla di scintille dello stadio 3.
 - **Talpa-geode, stadi 2 e 3:** stessa sagoma; più avanti.
