@@ -322,22 +322,22 @@ Le mosse del corpo lasciano lo **stato del loro elemento** (quello della parte; 
 
 Due per parte, una leggera e una più forte. I nomi dicono la parte e il gesto, non l'elemento (lo prendono dalla parte del corpo del mostro). Il catalogo non ripete le firme che usano una parte: lo sguardo in cono è della medusa e del tasso, la crepa degli artigli della talpa, il morso enorme della tartaruga. **Mantello** (furetto), **felce** (lumaca) e **cristalli** (la corona della talpa allo stadio 3) non sono parti del catalogo (Davide, 2026-12-03).
 
-| Parte | Nome | Italiano | Cosa fa | Numeri | Da dove viene |
-| --- | --- | --- | --- | --- | --- |
-| Morso | **Snap** | Schiocco | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
-| Morso | **Chomp** | Morso | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
-| Artigli e zampe | **Flurry** | Raffica di graffi | Graffi a raffica sul nemico più vicino | Leggera | nuova |
-| Artigli e zampe | **Rend** | Squarcio | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
-| Coda | **Whiplash** | Colpo di frusta | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
-| Coda | **Tail Sweep** | Spazzata di coda | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
-| Ali | **Wing Buffet** | Colpo d'ali | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
-| Ali | **Feather Dart** | Dardo di piuma | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
-| Occhi | **Evil Eye** | Malocchio | Uno sguardo su un nemico solo: lo stato della mossa dura il doppio (con due elementi, quello della parte) | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
-| Occhi | **Eye Beam** | Raggio dagli occhi | Un raggio sottile in linea lunga | Media | nuova |
-| Corpo e guscio | **Bodyguard** | Guardia del corpo | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
-| Corpo e guscio | **Battering Ram** | Ariete | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
-| Tentacoli e appendici | **Tangle** | Groviglio | I tentacoli si allungano in cono e trattengono tutti per un attimo (**stordito**, è una mossa di controllo) | Leggera | nuova |
-| Tentacoli e appendici | **Grapple** | Presa | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro | Media | nuova |
+| Parte | Nome | Italiano | Gesto | Cosa fa | Numeri | Da dove viene |
+| --- | --- | --- | --- | --- | --- | --- |
+| Morso | **Snap** | Schiocco | Cono | Un morso ad arco, corto e ampio, con ricarica breve | Leggera | nuova |
+| Morso | **Chomp** | Morso | Colpo singolo forte | Un morso forte sul nemico più vicino davanti; fa più danno se il nemico ha già lo stato della mossa (un morso di Fuoco su chi brucia; Davide, 2026-12-04) | Media | dal codice (Morso sul corrotto, reso valido per tutti gli elementi; Davide, 2026-12-03) |
+| Artigli e zampe | **Flurry** | Raffica di graffi | Colpo singolo forte | Graffi a raffica sul nemico più vicino | Leggera | nuova |
+| Artigli e zampe | **Rend** | Squarcio | Cono | Un'artigliata in un cono corto, con tanto danno | Media | nuova |
+| Coda | **Whiplash** | Colpo di frusta | Linea lunga | Una frustata corta in linea: fa più danno con la punta | Leggera | nuova |
+| Coda | **Tail Sweep** | Spazzata di coda | Onda attorno a sé | Una spazzata attorno a sé che spinge via i nemici | Media | dal codice (Frustata di coda) |
+| Ali | **Wing Buffet** | Colpo d'ali | Cono | Un battito d'ali in cono che spinge indietro | Leggera | nuova |
+| Ali | **Feather Dart** | Dardo di piuma | Linea lunga | Una piuma che vola lontano in linea e trapassa | Media | dal codice (Piuma tagliente) |
+| Occhi | **Evil Eye** | Malocchio | Colpo singolo forte | Uno sguardo su un nemico solo: lo stato della mossa dura il doppio (con due elementi, quello della parte) | Leggera | nuova; niente coni, che sono delle firme di medusa e tasso (Davide, 2026-12-03) |
+| Occhi | **Eye Beam** | Raggio dagli occhi | Linea lunga | Un raggio sottile in linea lunga | Media | nuova |
+| Corpo e guscio | **Bodyguard** | Guardia del corpo | Protezione del domatore | Il mostro corre dal domatore e gli fa da scudo: per qualche secondo il domatore prende metà danno | Leggera | nuova |
+| Corpo e guscio | **Battering Ram** | Ariete | Scatto in linea | Uno scatto in linea che colpisce chi incontra e lo spinge da parte | Media | dal codice (Carica d'acciaio) |
+| Tentacoli e appendici | **Tangle** | Groviglio | Cono | I tentacoli si allungano in cono e trattengono tutti per un attimo (**stordito**, è una mossa di controllo) | Leggera | nuova |
+| Tentacoli e appendici | **Grapple** | Presa | Risucchio | Afferra il nemico più vicino al cursore e lo trascina vicino al mostro | Media | nuova |
 
 Le linee del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) potranno portare parti nuove: si aggiungono qui quando arrivano.
 
@@ -530,6 +530,25 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Shadow Brood | Evocazione | **Scambio:** il doppio delle creature | costa il doppio di vita al domatore |
 | Bloodlust | Potenziamento | **Finale:** quando finisce, il domatore recupera un po' di vita per ogni nemico ucciso intanto | il prezzo di base resta |
 | Borrowed Time | Potenziamento | **Scambio:** le prossime due tecniche non costano Focus | quella dopo costa il triplo |
+
+**Corpo** (Davide, 2026-12-04). Ogni mossa del corpo ha ora un gesto (scritto nel catalogo del corpo, sezione 4), così le alterazioni per gesto valgono anche per lei. Dove un'alterazione del gesto non ha senso per la parte, la mossa ne ha una sua al suo posto. Tangle non ha uno stordimento più lungo (come Flytrap); Grapple non lancia i nemici contro gli altri (Proiettile vivo); Battering Ram non va verso il domatore (lo fa Bodyguard).
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Snap | Cono | **Finale:** se morde tre nemici o più, la ricarica si dimezza |
+| Chomp | Colpo singolo forte | **Forma:** morde il nemico vicino al cursore che ha lo stato più forte, invece del più vicino |
+| Flurry | Colpo singolo forte | **Raffica:** un graffio in più per ogni altra tecnica della raffica |
+| Rend | Cono | **Stato più forte:** lo stato dura il doppio |
+| Whiplash | Linea lunga | Al posto delle tre linee a ventaglio (una coda sola): **Scambio:** lunga il doppio, ma colpisce solo con la punta. Sua: **Finale:** la punta tira il nemico verso il mostro |
+| Tail Sweep | Onda attorno a sé | Al posto di "parte dal domatore": **Stato più forte:** lo stato dura il doppio. Sua: **Scambio:** spinge il doppio, danno a metà |
+| Wing Buffet | Cono | **Scambio:** spinge il doppio, ma niente danno |
+| Feather Dart | Linea lunga | **Scambio:** piuma più lenta e più grossa, che trapassa senza perdere danno |
+| Evil Eye | Colpo singolo forte | Al posto di "se uccide, ricarica a metà" (non uccide quasi mai): **Raffica:** se è la prima della raffica, lo stato dura il triplo. Sua: **Scambio:** lo stato dura il triplo, ma ricarica doppia |
+| Eye Beam | Linea lunga | **Scambio:** non trapassa, ma fa il triplo del danno sul primo nemico |
+| Bodyguard | Protezione del domatore | **Raffica:** se è la prima della raffica, il domatore prende un terzo del danno invece di metà |
+| Battering Ram | Scatto in linea | **Scambio:** scatto lungo metà, ma spinge il doppio |
+| Tangle | Cono | **Scambio:** cono largo il doppio, stordimento a metà |
+| Grapple | Risucchio | **Scambio:** afferra due nemici, ma li trascina meno |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -645,7 +664,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti tutti gli 8 elementi (2026-12-04); manca il corpo.
+- [x] Le alterazioni proprie delle mosse: tutti i 9 cataloghi, 8 elementi e corpo (sezione 5; 2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
