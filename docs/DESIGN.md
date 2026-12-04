@@ -433,7 +433,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
-**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Potenziamenti (Davide, 2026-12-04): al massimo 3 tipi per mossa, ognuno si può prendere più volte; nessun limite per mostro; una mossa sostituita perde i suoi potenziamenti (`MOSSE.md`, sezione 5). Il giocatore ha 2 rimescolate per run.
+**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Potenziamenti (Davide, 2026-12-04): al massimo 3 tipi per mossa, ognuno si può prendere più volte (fino a 3, segnaposto); nessun limite per mostro; una mossa sostituita perde i suoi potenziamenti (`MOSSE.md`, sezione 5). Il giocatore ha 2 rimescolate per run.
 
 ## Style bible e pipeline AI
 

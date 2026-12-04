@@ -310,18 +310,18 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 
 # Il secondo giro: i mostri con due elementi
 
-Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena. La falena l'ha decisa Davide voce per voce; le altre 7 (sezioni 10-16) sono **bozze di Claude** scritte tutte insieme il 2026-12-04, su richiesta di Davide, senza le sue conferme: da rivedere con lui (in fondo, "Il secondo giro: cosa resta da decidere").
+Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena. La falena l'ha decisa Davide voce per voce; le altre 7 (sezioni 10-16) le ha scritte Claude tutte insieme il 2026-12-04 come bozza, su richiesta di Davide, e **Davide le ha approvate** lo stesso giorno dopo averle lette (in fondo, "Il secondo giro: cosa resta aperto").
 
 | Elementi | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
 | --- | --- | --- | --- | --- |
 | Corruzione / Fuoco | Falena dell'uomo-falena | Lumarva, Crisalume, Nefalena | Perimetro | La sentinella del presagio |
-| Fuoco / Metallo | Scarabeo cacciaincendi | Bracolo, Fornacio, Gigliofuso (bozza) | Campo | Il cacciaincendi (bozza) |
-| Acqua / Fulmine | Barracuda-railgun | Bobinotto, Silurago, Rotaiodonte (bozza) | Perimetro | Il cannone (bozza) |
-| Terra / Aria | Sfinge | Scolpino, Arenigma, Erosfinge (bozza) | Attorno | La guardiana dell'enigma (bozza) |
-| Natura / Corruzione | Coniglio dalla maschera | Corteccino, Ghignello, Ghignaspina (bozza) | Attorno | L'amico immaginario (bozza) |
-| Aria / Natura | Leone dente di leone | Gemmaleo, Soffileo, Tarassaleone (bozza) | Perimetro | Il seminatore (bozza) |
-| Fulmine / Terra | Lombrico-folgorite | Lombrillo, Vetrolombro, Folgoverme (bozza) | Attorno | Il verme dei passi (bozza) |
-| Metallo / Acqua | Squalo martello-incudine | Martellotto, Turbomaglio, Incudone (bozza) | Campo | Il maglio (bozza) |
+| Fuoco / Metallo | Scarabeo cacciaincendi | Bracolo, Fornacio, Gigliofuso | Campo | Il cacciaincendi |
+| Acqua / Fulmine | Barracuda-railgun | Bobinotto, Silurago, Rotaiodonte | Perimetro | Il cannone |
+| Terra / Aria | Sfinge | Scolpino, Arenigma, Erosfinge | Attorno | La guardiana dell'enigma |
+| Natura / Corruzione | Coniglio dalla maschera | Corteccino, Ghignello, Ghignaspina | Attorno | L'amico immaginario |
+| Aria / Natura | Leone dente di leone | Gemmaleo, Soffileo, Tarassaleone | Perimetro | Il seminatore |
+| Fulmine / Terra | Lombrico-folgorite | Lombrillo, Vetrolombro, Folgoverme | Attorno | Il verme dei passi |
+| Metallo / Acqua | Squalo martello-incudine | Martellotto, Turbomaglio, Incudone | Campo | Il maglio |
 
 Per loro le mosse del corpo prendono l'elemento della parte come si vede nel disegno (`MOSSE.md`, Catalogo del corpo), e possono imparare le mosse dei cataloghi di tutti e due gli elementi (`DESIGN.md`, I mostri).
 
@@ -352,13 +352,13 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa 
 | Profilo di crescita | Cresce soprattutto in **Ricarica** e **Potenza**: le Occhiate partono già spesso, a crescere è Doomlight, che fa avverare il presagio (Davide, 2026-12-04) |
 | Evoluzione | **Stadio 2** (diventa bozzolo): mettere il presagio a N nemici (per esempio 100), oppure comunque al livello 6 (riserva). **Stadio 3** (il bozzolo si apre): quando compare il primo élite dopo il livello 10, oppure comunque al livello 12 (riserva): come il Mothman, appare prima della disgrazia. Finché gli élite non sono nel gioco vale solo la riserva. Numeri segnaposto. **Evolve da sola** (Davide, 2026-12-04). Non usa i presagi fatti avverare con Doomlight: sono già gli obiettivi di Wildfire e Powder Keg |
 
-## 10. Fuoco / Metallo — Scarabeo cacciaincendi (bozza, 2026-12-04)
+## 10. Fuoco / Metallo — Scarabeo cacciaincendi (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta ("falli tutti senza chiedermi ulteriori conferme"). Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 10 (stadio 1 tondo, guscio d'acciaio scuro, due macchie arancio sui fianchi, i sensori del calore; stadio 2 alto sulle zampe, bordi della corazza roventi; stadio 3 elitre alzate di lato, ali di metallo arroventato, una fiamma a giglio sulla schiena). Lo scarabeo dei fuochi vero sente gli incendi da lontano e ci corre dentro. Il racconto: sente un incendio, ci corre dentro e si scalda, dopo l'incendio fiorisce.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Bracolo** (stadio 1, da "brace"), **Fornacio** (stadio 2, da "fornace"), **Gigliofuso** (stadio 3, da "giglio" + "fuso", il metallo fuso). Cercati il 2026-12-04 con una ricerca sola per i tre nomi: niente trovato; da ricercare uno per uno, e la ricerca non arriva ai wiki di Pokémon, Temtem, Coromon e Cassette Beasts |
 | Elementi | **Fuoco** (primo: l'attacco base) e **Metallo**, in tutti e tre gli stadi |
@@ -384,16 +384,16 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 10 (stadio 1 tondo, guscio d'acciaio scur
 Da sapere:
 
 - Lo scarabeo era stato disegnato come "la reazione Arroventato fatta mostro"; dal 2026-12-03 Fuoco + Metallo fa **Fusione**, che non c'entra. Il metallo che si scalda resta l'idea del mostro.
-- La tabella delle parti in `MOSSE.md` (Catalogo del corpo) mette lo scarabeo fra chi ha la **coda**: negli sprite non c'è. Qui l'ho tolta.
+- La tabella delle parti in `MOSSE.md` (Catalogo del corpo) metteva lo scarabeo fra chi ha la **coda**: negli sprite non c'è. Tolta qui e là (2026-12-04).
 - Codice nuovo: il calore, il volo dello stadio 3, l'assorbire la bruciatura. Arte: le parti che si accendono col calore si possono fare con una luce sullo sprite (come i lampi di `sprite_shade.tres`), senza disegni nuovi.
 
-## 11. Acqua / Fulmine — Barracuda-railgun (bozza, 2026-12-04)
+## 11. Acqua / Fulmine — Barracuda-railgun (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 11 (stadio 1 pesciolino paffuto con due anelli gialli; stadio 2 un siluro con una fila di anelli dalla testa alla coda; stadio 3 lunghissimo, le mascelle sono due rotaie con in mezzo una palla d'acqua carica). Il barracuda vero caccia stando fermo e poi scatta di colpo; gli anelli sono le bobine di un fucile di Gauss.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Bobinotto** (stadio 1, da "bobina", paffuto), **Silurago** (stadio 2, da "siluro" + "ago"), **Rotaiodonte** (stadio 3, da "rotaia" + "-odonte", dente). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Acqua** (primo: l'attacco base) e **Fulmine**, in tutti e tre gli stadi |
@@ -422,13 +422,13 @@ Da sapere:
 - Arte: gli anelli che si accendono uno alla volta si possono fare con una luce sullo sprite, ma ogni anello va segnato a mano (come gli occhi in `eyes.tres`).
 - Gli sprite lunghi degli stadi 2 e 3 vanno ingranditi un po' nel gioco (già scritto in `LINEE_EVOLUTIVE.md`).
 
-## 12. Terra / Aria — Sfinge (bozza, 2026-12-04)
+## 12. Terra / Aria — Sfinge (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 12 (stadio 1 un blocco di arenaria non finito con la testa da cucciolo di leone e gli occhi azzurrini; stadio 2 seduta nella posa della sfinge, copricapo a strisce, alette di piume; stadio 3 in piedi, ali enormi di vento, buchi scavati dal vento da cui esce sabbia). La sfinge della leggenda fa la guardia a una porta e pone un enigma a chi vuole passare.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Scolpino** (stadio 1, da "scolpire": la statua appena cominciata), **Arenigma** (stadio 2, da "arenaria" + "enigma"), **Erosfinge** (stadio 3, da "erosione" + "sfinge"). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Terra** (primo: l'attacco base) e **Aria**, in tutti e tre gli stadi |
@@ -457,13 +457,13 @@ Da sapere:
 - Il nome Khamsin è un vento vero: è una parola, non un'invenzione; va controllato che nessuno dei quattro giochi la usi.
 
 
-## 13. Natura / Corruzione — Coniglio dalla maschera (bozza, 2026-12-04)
+## 13. Natura / Corruzione — Coniglio dalla maschera (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 13 (stadio 1 coniglietto tondo seduto con una mascherina di corteccia, occhi rosa dai buchi, artiglietti rosa; stadio 2 allampanato, in piedi, la maschera col sorriso storto inciso, rametti dalle orecchie; stadio 3 umanoide alto, il sorriso pieno di denti di legno, orecchie a rami con fiori, coda di scheletro col pungiglione da scorpione). L'atmosfera è quella del coniglio di *Donnie Darko*: l'amico che sta accanto al protagonista e che non si capisce se è buono.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Corteccino** (stadio 1, da "corteccia"), **Ghignello** (stadio 2, da "ghigno"), **Ghignaspina** (stadio 3, da "ghigno" + "spina", il pungiglione). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Natura** (primo: l'attacco base) e **Corruzione**, in tutti e tre gli stadi |
@@ -491,13 +491,13 @@ Da sapere:
 - Il sorriso che si allarga non ha disegni: si può far vedere con la luce degli occhi e del sorriso inciso, più forte quanto più è largo, ma va segnato a mano dove sono (come gli occhi in `eyes.tres`).
 - Codice nuovo: il sorriso, la sparizione e ricomparsa dello stadio 3, le mosse che cambiano forza con il sorriso.
 
-## 14. Aria / Natura — Leone dente di leone (bozza, 2026-12-04)
+## 14. Aria / Natura — Leone dente di leone (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 14 (stadio 1 cucciolo seduto con la criniera a bocciolo verde chiuso; stadio 2 leone snello con la criniera a soffione bianco, qualche seme che vola via; stadio 3 leone che ruggisce, soffione enorme, decine di semi che girano nel vento). La vita vera del dente di leone: bocciolo, soffione, semi nel vento. Da fermo la criniera perde un seme ogni tanto; il lancio è un ruggito che soffia via la criniera, che poi ricresce.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Gemmaleo** (stadio 1, da "gemma", il bocciolo), **Soffileo** (stadio 2, da "soffione"), **Tarassaleone** (stadio 3, da "tarassaco", il nome del dente di leone). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Aria** (primo: l'attacco base) e **Natura**, in tutti e tre gli stadi |
@@ -525,13 +525,13 @@ Da sapere:
 - Il seme sui nemici è un'icona, come il presagio della falena: sono due icone diverse da disegnare. Il seme fa danno da solo, il presagio no.
 - Codice nuovo: i semi, i denti di leone a terra che si spargono (con un massimo, per non riempire il campo), la criniera che si svuota e ricresce (si può fare con le particelle dei semi attorno allo sprite).
 
-## 15. Fulmine / Terra — Lombrico-folgorite (bozza, 2026-12-04)
+## 15. Fulmine / Terra — Lombrico-folgorite (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 15 (stadio 1 lombrichetto arrotolato con una scintilla sulla testa; stadio 2 lungo, a S, alcuni anelli diventati tubi di vetro con fulmini dentro; stadio 3 ritto in piedi, quasi tutto di vetro, bocca tonda con dentini di pietra). In Florida i lombrichi escono dal terreno quando lo si fa vibrare, perché scambiano la vibrazione per una talpa; la folgorite è il tubo di vetro che il fulmine lascia nella sabbia.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Lombrillo** (stadio 1), **Vetrolombro** (stadio 2, da "vetro" + "lombrico"), **Folgoverme** (stadio 3, da "folgore" + "verme"; non "Folgorite", che è una reazione). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Fulmine** (primo: l'attacco base) e **Terra**, in tutti e tre gli stadi |
@@ -559,13 +559,13 @@ Da sapere:
 - Il lombrico era pensato attorno alla folgorite, che oggi è la reazione Terra + Fulmine: le sue firme non fanno pilastri di vetro, per non rifare la reazione (la regola delle alterazioni).
 - Codice nuovo: gli anelli che si accendono con la strada fatta dal domatore, il fulmine che esce sotto i nemici. Arte: gli anelli accesi si possono fare con una luce sullo sprite, segnando a mano dove sono.
 
-## 16. Metallo / Acqua — Squalo martello-incudine (bozza, 2026-12-04)
+## 16. Metallo / Acqua — Squalo martello-incudine (fatta, 2026-12-04)
 
-> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+> Scritta da Claude il 2026-12-04 come bozza, su richiesta di Davide; **approvata da Davide il 2026-12-04** dopo averla letta. I numeri sono segnaposto; i nomi (mostri e firme) sono da controllare contro gli altri giochi.
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 16 (stadio 1 squaletto paffuto con la testa a T corta e due sfiati dietro gli occhi; stadio 2 squalo robusto con la testa a martello d'acciaio e due turbine coi getti d'acqua; stadio 3 tutto di metallo, testa a incudine, due reattori che sparano acqua all'indietro). Lo squalo martello vero usa la testa per tenere schiacciata sul fondo la preda; il nostro piomba sui nemici come un maglio a reazione.
 
-| Voce | Bozza |
+| Voce | Deciso |
 | --- | --- |
 | Nome | **Martellotto** (stadio 1, da "martello"), **Turbomaglio** (stadio 2, da "turbo" + "maglio"), **Incudone** (stadio 3, da "incudine"). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
 | Elementi | **Metallo** (primo: l'attacco base) e **Acqua**, in tutti e tre gli stadi |
@@ -593,13 +593,13 @@ Da sapere:
 - "Pile Driver" è anche il nome di una mossa di lotta libera; va controllato che nessuno dei quattro giochi lo usi.
 - Codice nuovo: la pressione, le picchiate dall'alto (lo squalo sale e scende: si può usare l'altezza che gli effetti a volume hanno già), le mosse di Metallo che cambiano forza con la pressione. Gli sprite lunghi vanno ingranditi un po' nel gioco (già scritto in `LINEE_EVOLUTIVE.md`).
 
-## Il secondo giro: cosa resta da decidere (bozza di Claude, 2026-12-04)
+## Il secondo giro: cosa resta aperto (2026-12-04)
 
-Le schede 10-16 sono **bozze di Claude**, scritte tutte insieme su richiesta di Davide, da rivedere con lui. Le cose da guardare per prime:
+Le schede 10-16 le ha scritte Claude tutte insieme su richiesta di Davide, e Davide le ha approvate il 2026-12-04. Le note scritte quando erano bozze, da tenere presenti:
 
 - **Le meccaniche nuove**, una per linea: il calore (scarabeo), le bobine (barracuda), l'enigma (sfinge), il sorriso (coniglio), i semi (leone), gli anelli di vetro (lombrico), la pressione (squalo). Quattro si caricano e si spendono come la batteria del lemure (calore, bobine, anelli, pressione): restano diverse nel modo di caricarsi, coi fuochi della squadra, col tempo da fermo, coi passi del domatore, con le mosse d'Acqua.
 - **Le zone:** con queste bozze il roster di 16 sarebbe Campo 6 (furetto, lumaca, tartaruga, tasso, scarabeo, squalo), Attorno 5 (medusa, lemure, sfinge, coniglio, lombrico), Perimetro 5 (talpa, colibrì, falena, barracuda, leone).
-- **Le firme** (14 nomi nuovi in inglese) e i **21 nomi dei mostri**: cercati solo con una ricerca per linea, da ricercare uno per uno e da controllare nei wiki dei quattro giochi, che da qui non si aprono.
+- **Le firme** (14 nomi nuovi in inglese) e i **21 nomi dei mostri**: cercati solo con una ricerca per linea, da ricercare uno per uno e da controllare nei wiki dei quattro giochi, che da qui non si aprono. Per ora non interessa a Davide (2026-12-04).
 - **Due icone sui nemici** (il presagio della falena e il seme del leone) e le icone dell'enigma: da disegnare.
 - **Il lombrico** usa la regola "la parte cambia elemento evolvendo": il corpo è di Terra, poi di Fulmine allo stadio 3.
-- **La tabella delle parti** in `MOSSE.md` (Catalogo del corpo) va aggiornata con le linee del secondo giro: lo scarabeo non ha la coda.
+- **La tabella delle parti** in `MOSSE.md` (Catalogo del corpo) è aggiornata con le linee del secondo giro (2026-12-04).

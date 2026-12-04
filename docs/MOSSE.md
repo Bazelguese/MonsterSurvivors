@@ -304,16 +304,16 @@ Le mosse legate a una parte del corpo: le può imparare chi ha quella parte (si 
 
 **Mostri con due elementi** (Davide, 2026-12-04): **decide la parte del corpo, dal disegno.** Se nello sprite la parte ha un elemento, le sue mosse prendono quello: le ali di fuoco della falena (Corruzione / Fuoco) fanno mosse di Fuoco, i suoi occhi rosa mosse di Corruzione; le ali della sfinge (Terra / Aria) sono d'Aria; gli artigli rosa del coniglio (Natura / Corruzione) sono di Corruzione. Se la parte non ha un elemento chiaro, le sue mosse prendono il **primo elemento**. La scheda del mostro scrive l'elemento accanto a ogni parte. **Se una parte cambia elemento evolvendo** (per esempio ali che si accendono di fuoco allo stadio 2), le sue mosse cambiano elemento insieme al disegno.
 
-**Proposta di parti**, ricavate dai 16 mostri disegnati:
+**Le parti**, ricavate dai 16 mostri disegnati. Per le linee del secondo giro la tabella dice l'elemento della parte e da che stadio c'è, come nelle loro schede (aggiornata il 2026-12-04, quando Davide ha approvato le schede 10-16; prima era una proposta fatta guardando i disegni):
 
 | Parte | Chi ce l'ha, fra le 16 linee | Esempi di mossa |
 | --- | --- | --- |
-| Morso (fauci, becco) | tartaruga, tasso, barracuda, squalo, leone, furetto | morso singolo forte, morso ad arco |
-| Artigli e zampe | talpa, tasso, coniglio, sfinge, leone | graffio a raffica, crepa in linea |
-| Coda | furetto, lemure, coniglio, scarabeo | frustata attorno a sé, colpo che respinge |
-| Ali | colibrì, falena, sfinge, scarabeo | raffica di vento in cono, scatto in volo |
-| Occhi | medusa, tasso, falena | sguardo in cono che lascia uno stato |
-| Corpo e guscio | tartaruga, talpa, lombrico, scarabeo | carica, scudo, pestone attorno a sé |
+| Morso (fauci, becco) | furetto, tartaruga, tasso · barracuda (Acqua), squalo (Metallo), leone (stadio 3, Aria), lombrico (stadio 3, Terra) | morso singolo forte, morso ad arco |
+| Artigli e zampe | talpa, tasso · sfinge (Terra), coniglio (Corruzione), leone (Natura) | graffio a raffica, crepa in linea |
+| Coda | furetto, lemure · sfinge (Terra), coniglio (stadio 3, Corruzione), leone (Natura). Lo scarabeo non ce l'ha: negli sprite non c'è | frustata attorno a sé, colpo che respinge |
+| Ali | colibrì · falena (stadio 3, Fuoco), sfinge (stadi 2 e 3, Aria), scarabeo (stadio 3, Fuoco) | raffica di vento in cono, scatto in volo |
+| Occhi | medusa, tasso · falena (Corruzione) | sguardo in cono che lascia uno stato |
+| Corpo e guscio | tartaruga, talpa · scarabeo (Metallo), squalo (Metallo), lombrico (Terra; Fulmine allo stadio 3, quando è quasi tutto vetro) | carica, scudo, pestone attorno a sé |
 | Tentacoli e appendici | medusa, lumaca (antenne) | presa che risucchia, sferzata |
 
 Le mosse del corpo lasciano lo **stato del loro elemento** (quello della parte; per un mostro a un elemento, il suo): un morso di Fuoco lascia la bruciatura, un morso di Metallo l'armatura rotta, un morso di Corruzione il corrotto. Così un morso di Fuoco e uno di Metallo sono davvero diversi.
@@ -366,7 +366,7 @@ Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il c
   - la forma: per esempio una linea che diventa tre linee a ventaglio, un cerchio che lascia l'area a terra.
 
   L'esempio che c'è già in `DESIGN.md` ("Colata lascia terreno ardente per 6 s invece di 4") è del primo tipo.
-- **Quanti potenziamenti** (Davide, 2026-12-04): su ogni mossa al massimo **3 tipi** di potenziamento (per esempio più gittata, più danno, più area); **ogni tipo si può prendere più volte**, fino a X volte (quante, ancora da decidere). Nessun limite per mostro. Prende il posto del vecchio "al massimo 4 carte per mostro", che veniva dai 4 tratti dalle carte, tolti il 2026-12-02. Lo **stato in più** e il **cambio di forma** si prendono **una volta sola** (non si possono sommare) e contano come uno dei 3 tipi (Davide, 2026-12-04).
+- **Quanti potenziamenti** (Davide, 2026-12-04): su ogni mossa al massimo **3 tipi** di potenziamento (per esempio più gittata, più danno, più area); **ogni tipo si può prendere più volte**, fino a **3 volte** (segnaposto, Davide 2026-12-04: si rivede giocando). Nessun limite per mostro. Prende il posto del vecchio "al massimo 4 carte per mostro", che veniva dai 4 tratti dalle carte, tolti il 2026-12-02. Lo **stato in più** e il **cambio di forma** si prendono **una volta sola** (non si possono sommare) e contano come uno dei 3 tipi (Davide, 2026-12-04).
 - **Direzione** (Davide, 2026-12-04): servono **tanti potenziamenti che alterano la mossa** (come lo stato in più e il cambio di forma), non solo numeri più grandi.
 
 ### I potenziamenti che alterano la mossa (Davide, 2026-12-04)
@@ -661,7 +661,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [x] Gli schemi delle passive: al massimo due per linea (sezione 9; 2026-12-04).
 - [x] Sistemate le passive di medusa, tasso e furetto, che andavano oltre la regola degli schemi (sezione 9; 2026-12-04).
 - [x] Le quote delle carte di un mostro: mossa nuova 15%, potenziamento 30%, statistica 25%, +1 livello 15%, esperienza 15%; al massimo 3 tipi di potenziamento per mossa, ognuno più volte (sezione 5; 2026-12-04).
-- [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
+- [x] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa: 3, segnaposto (sezione 5; 2026-12-04).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
 - [x] Le alterazioni proprie delle mosse: tutti i 9 cataloghi, 8 elementi e corpo (sezione 5; 2026-12-04).
