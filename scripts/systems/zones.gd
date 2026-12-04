@@ -23,6 +23,10 @@ const LINE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
 ## Se il disegno di debug delle zone è acceso all'avvio. F3 lo accende e spegne.
 @export var debug_visible: bool = false
 
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 45.0
+var _view_turn: float = 0.0
 @onready var _debug: Node3D = %Debug
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _around_label: Label3D = %AroundLabel
@@ -94,7 +98,7 @@ func _draw_debug(field: PackedVector2Array, screen: PackedVector2Array) -> void:
 	mesh.surface_end()
 	_shapes.mesh = mesh
 	# Etichette, inclinate come la camera così si leggono dritte.
-	var tilt: Vector3 = Vector3(-camera_config.tilt_degrees, 0.0, 0.0)
+	var tilt: Vector3 = Vector3(-camera_config.tilt_degrees, _view_turn, 0.0)
 	var field_right: float = (field[1].x + field[2].x) * 0.5
 	_place_label(_around_label, Vector2(0.0, -radius), tilt)
 	_place_label(_field_label, Vector2((radius + field_right) * 0.5, 0.0), tilt)
@@ -122,5 +126,16 @@ func _lift(p: Vector2) -> Vector3:
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
 	if not is_node_ready():
 		return
+	_view_tilt = tilt_degrees
 	for label: Label3D in [_around_label, _field_label, _perimeter_label]:
-		label.rotation_degrees = Vector3(-tilt_degrees, 0.0, 0.0)
+		label.rotation_degrees = Vector3(-tilt_degrees, _view_turn, 0.0)
+
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira, e le etichette con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	if not is_node_ready():
+		return
+	for label: Label3D in [_around_label, _field_label, _perimeter_label]:
+		label.rotation_degrees = Vector3(-_view_tilt, turn_degrees, 0.0)

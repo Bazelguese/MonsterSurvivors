@@ -37,3 +37,6 @@ windup_push = 0.15
 follow_seconds = 0.4
 follow_speed = 14.0
 windup_push_seconds = 0.45
+focus_turn_degrees = 20.0
+burst_turn_degrees = 20.0
+burst_turn_keep = 0.3

@@ -29,6 +29,13 @@ func apply_shadow(material: ShaderMaterial, tilt_degrees: float) -> void:
 
 ## Dice a un materiale d'ombra quanto è inclinata la figura (come la camera).
 ## Per una figura dritta in piedi: 0.
+## Dice a un materiale d'ombra quanto è girata la figura a destra o sinistra
+## (come la camera, solo nel Focus e nella raffica).
+static func set_turn(material: ShaderMaterial, turn_degrees: float) -> void:
+	var r: float = deg_to_rad(turn_degrees)
+	material.set_shader_parameter(&"view_turn", Vector2(sin(r), cos(r)))
+
+
 static func set_tilt(material: ShaderMaterial, tilt_degrees: float) -> void:
 	var lean: float = deg_to_rad(tilt_degrees)
 	material.set_shader_parameter(&"view_tilt", Vector2(sin(lean), cos(lean)))
