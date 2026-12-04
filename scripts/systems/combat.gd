@@ -284,6 +284,11 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
 				attack.knockback = technique.knockback_distance
 				attack.knockback_sideways = true
+			# Whiplash: la punta della linea fa più danno.
+			if technique.shape == TechniqueData.Shape.LINE and technique.tip_damage_multiplier != 1.0:
+				attack.tip_multiplier = technique.tip_damage_multiplier
+				attack.tip_origin = a
+				attack.tip_start = a.distance_to(b) * (1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
 			area_damage_requested.emit(shape, a, b, size, attack)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
@@ -362,7 +367,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
-			_place_trap(a, size, technique, attack)
+			# Puffball ne posa più d'una, in cerchio attorno al centro mirato.
+			for center: Vector2 in trap_spots(technique, origin, a):
+				_place_trap(center, size, technique, attack)
 		TechniqueData.Effect.HEAL_AND_SCALD:
 			# Senza mira: cura il domatore e scotta chi gli sta attorno.
 			tamer_heal_requested.emit(technique.heal_fraction)
@@ -988,14 +995,32 @@ func _update_spheres(sim_delta: float) -> void:
 		spheres_changed.emit(_spheres.size())
 
 
-# Posa una trappola (tagliola) della tecnica technique in center, col colpo
-# attack: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
-# sposta) per il suo stordimento. Oltre il massimo della tecnica sparisce la
-# più vecchia.
+## Dove vanno le trappole di un lancio della tecnica technique mirata sul
+## cerchio di centro a, dal mostro in origin: una nel centro, oppure
+## trap_count in cerchio a trap_spread dal centro, la prima dalla parte
+## opposta al mostro (Puffball). Statica: la usa anche la scena di prova.
+static func trap_spots(technique: TechniqueData, origin: Vector2, a: Vector2) -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	var count: int = maxi(technique.trap_count, 1)
+	if count == 1 or technique.trap_spread <= 0.0:
+		spots.append(a)
+		return spots
+	var away: Vector2 = (a - origin).normalized() if a.distance_squared_to(origin) > 0.0001 else Vector2.RIGHT
+	for k: int in count:
+		spots.append(a + away.rotated(TAU * k / count) * technique.trap_spread)
+	return spots
+
+
+# Posa una trappola della tecnica technique in center, col colpo attack. Una
+# tagliola: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
+# sposta) per il suo stordimento. Una che scoppia (burst_radius, Puffball):
+# colpisce tutti quelli attorno, senza afferrare nessuno. Oltre il massimo
+# della tecnica sparisce la più vecchia.
 func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo) -> void:
-	attack.single_target = true
-	attack.stun_seconds = technique.stun_seconds
-	attack.pin_seconds = technique.stun_seconds
+	if technique.burst_radius <= 0.0:
+		attack.single_target = true
+		attack.stun_seconds = technique.stun_seconds
+		attack.pin_seconds = technique.stun_seconds
 	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color])
 	trap_placed.emit(center, radius, technique.duration, technique.type.color)
 	var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
@@ -1044,7 +1069,12 @@ func _update_traps(sim_delta: float) -> void:
 		if victim.is_finite():
 			var attack: AttackInfo = trap[2]
 			var wide: PassiveData = _passive(attack.source)
-			if wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
+			var technique: TechniqueData = trap[4]
+			if technique.burst_radius > 0.0:
+				# Puffball: il fungo scoppia in una nube attorno a sé.
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, trap[5], technique.vfx, technique.vfx_sheet)
+			elif wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
 				var reach: float = maxf(wide.radius, trap[1])
 				attack.single_target = false
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, attack)

@@ -76,6 +76,12 @@ var vulnerable_seconds: float = 0.0
 var distance_bonus: float = 0.0
 var distance_origin: Vector2 = Vector2.ZERO
 var distance_full: float = 0.0
+## La punta di una linea (Whiplash): i nemici più lontani di tip_start da
+## tip_origin (l'inizio della linea) prendono tip_multiplier volte il danno.
+## 1 = nessuna punta.
+var tip_multiplier: float = 1.0
+var tip_origin: Vector2 = Vector2.ZERO
+var tip_start: float = 0.0
 ## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
 ## primo colpo del lampo a catena); per un cono o una linea il più vicino
 ## all'inizio, dentro l'area (Chomp).
@@ -141,6 +147,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.distance_bonus = distance_bonus
 	copy.distance_origin = distance_origin
 	copy.distance_full = distance_full
+	copy.tip_multiplier = tip_multiplier
+	copy.tip_origin = tip_origin
+	copy.tip_start = tip_start
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
 	copy.chain_jumps = chain_jumps

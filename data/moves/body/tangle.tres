@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tangle"
+type = ExtResource("2")
+cooldown = 9.0
+move_kind = 3
+gesture = 5
+body_part = 7
+shape = 2
+attack_range = 4.0
+angle_degrees = 70.0
+effect = 7
+damage = 4.0
+stun_seconds = 1.2
