@@ -489,6 +489,19 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Dust Devil | Risucchio | **Stato più forte:** chi esce dal mulinello resta confuso il doppio |
 | Second Wind | Potenziamento | **Scambio:** più forte, ma dura metà |
 | Fleetfoot | Potenziamento | **Scia:** il domatore lascia una scia di vento che confonde chi lo insegue |
+
+**Fulmine** (Davide, 2026-12-04). Le firme del lemure restano sue. Niente bruciatura che esplode (Detonazione), pozze elettriche (Corrente), pilastri che colpiscono da soli (Folgorite), nemici sollevati (Corrente ascensionale) o fermi del tutto (Fermo immagine), tecniche che costano meno Focus (Affilatura). Thunderhead sceglie solo dove cadono i suoi fulmini: non è Calamita, che attira i colpi di tutta la squadra.
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Skybolt | Colpo su un punto | **Finale:** se colpisce un nemico carico, Skybolt si ricarica subito |
+| Ball Lightning | Colpo su un punto | **Scambio:** area doppia, ma niente danno: carica e basta |
+| Flash Step | Scatto in linea | **Finale:** dove riappare scarica un piccolo anello attorno a sé |
+| Static Pulse | Onda attorno a sé | **Stato più forte:** il carico dura il doppio |
+| Forked Lightning | Catena | **Forma:** salta al nemico più lontano entro la portata invece che al più vicino (per il lemure la batteria si carica come prima) |
+| Thunderhead | Pioggia | **Forma:** i fulmini cadono sui nemici carichi invece che a caso |
+| Quick Charge | Potenziamento | **Forma:** vale per un mostro solo, ma il doppio |
+| Overclock | Potenziamento | **Scambio:** si ricaricano subito le prossime due tecniche, ma Overclock ha ricarica doppia |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -604,7 +617,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura e Aria (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura, Aria e Fulmine (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
