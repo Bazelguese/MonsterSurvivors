@@ -55,6 +55,12 @@ var _follow: PackedByteArray = PackedByteArray()  # 1 = resta attorno al domator
 var _active: int = 0
 
 var _up: Vector3 = Vector3.UP
+var _right: Vector3 = Vector3.RIGHT
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 # Un punto del terreno più in basso sullo schermo di un'unità è più vicino
 # alla camera di tanto: serve per decidere chi copre chi.
 var _nearer_per_unit: float = 0.0
@@ -97,8 +103,9 @@ func _ready() -> void:
 		_volumes.append(config.library_volumes[k] if k < config.library_volumes.size() else null)
 	for k: int in _sheets.size():
 		_index[_sheets[k]] = k
-	# Gli effetti in piedi guardano la camera fissa: stessa inclinazione, nessun billboard.
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
+	# Gli effetti in piedi guardano la camera: stessa inclinazione e rotazione, nessun billboard.
+	_view_tilt = camera_config.tilt_degrees
+	_set_view()
 	_nearer_per_unit = 1.0 / tan(deg_to_rad(camera_config.tilt_degrees))
 	_capacity = config.pool_size * _sheets.size()
 	_sheet.resize(_capacity)
@@ -687,7 +694,7 @@ func _write(k: int) -> void:
 		y_axis = Vector3(_dir[k].y, 0.0, -_dir[k].x)
 		z_axis = Vector3.UP
 	else:
-		x_axis = Vector3.RIGHT
+		x_axis = _right
 		y_axis = _up
 		z_axis = x_axis.cross(y_axis)
 		# Quanto scende sotto il punto d'appoggio: fin lì arriva verso la camera.
@@ -717,5 +724,19 @@ func _write(k: int) -> void:
 ## Da collegare al segnale tilt_changed della camera: gli effetti in piedi
 ## restano rivolti alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_view_tilt = tilt_degrees
+	_set_view()
 	_nearer_per_unit = 1.0 / tan(deg_to_rad(tilt_degrees))
+
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e gli effetti in piedi con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_view()
+
+
+func _set_view() -> void:
+	var view: Basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+	_right = view.x
+	_up = view.y

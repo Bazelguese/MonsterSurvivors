@@ -318,6 +318,10 @@ var _grid: SpatialGrid
 var _multimesh: MultiMesh
 var _buffer: PackedFloat32Array = PackedFloat32Array()
 var _quad_basis: Basis = Basis.IDENTITY
+# Inclinazione e rotazione della camera: i quad le seguono (la rotazione solo
+# nel Focus e nella raffica).
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
@@ -614,7 +618,8 @@ func _ready() -> void:
 		_kind_color.append(data.types[0].color if not data.types.is_empty() else Color.WHITE)
 	_buffer.resize(config.capacity * STRIDE)
 	# I quad guardano la camera fissa: stessa inclinazione, nessun billboard.
-	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees))
+	_view_tilt = camera_config.tilt_degrees
+	_quad_basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 	_multimesh = _sprites.multimesh
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -1303,9 +1308,27 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 ## Da collegare al segnale tilt_changed della camera: i quad restano rivolti
 ## alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_quad_basis = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+	_view_tilt = tilt_degrees
+	_refresh_view()
 	if _shadow_material != null:
 		SpriteShadeConfig.set_tilt(_shadow_material, tilt_degrees)
+
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e i quad e le ombre con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_refresh_view()
+	if _shadow_material != null:
+		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
+
+
+# I quad di tutti i nemici vivi si girano come la camera (chi è a terra prende
+# la sua posa al prossimo fotogramma).
+func _refresh_view() -> void:
+	_quad_basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+	for i: int in _count:
+		_write_look(i)
 
 
 ## Da collegare al segnale lights_changed degli effetti a volume: la luce di
@@ -2152,6 +2175,7 @@ func _update_enemies(sim_delta: float) -> void:
 	var push_share: float = minf(config.separation_strength * sim_delta, 1.0)
 	var limit: float = arena.size * 0.5
 	var up_z: float = _quad_basis.y.z
+	var up_x: float = _quad_basis.y.x  # diverso da 0 solo a camera girata
 	var damage: float = 0.0
 	var nearest_sq: float = INF
 	var nearest: Vector2 = target
@@ -2261,7 +2285,7 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]]
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -2275,8 +2299,9 @@ func _update_enemies(sim_delta: float) -> void:
 					strike = sin(done / STRIKE_PEAK * PI * 0.5) if done < STRIKE_PEAK else cos((done - STRIKE_PEAK) / (1.0 - STRIKE_PEAK) * PI * 0.5)
 				var away: float = _flash_left[i] * flash_scale * _recoil_distance - strike * _lunge_distance
 				drawn = p + from_tamer * (away * _kind_draw_half[_type[i]] * 2.0 / sqrt(dist_sq))
-				_buffer[b + 3] = drawn.x
-			_buffer[b + 11] = drawn.y + up_z * _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
+			var squashed: float = _kind_draw_half[_type[i]] * (DOWNED_SQUASH if downed else 1.0)
+			_buffer[b + 3] = drawn.x + up_x * squashed
+			_buffer[b + 11] = drawn.y + up_z * squashed
 		elif downed:
 			# Cade ruotando con un saltello, rimbalza appena e resta sul fianco.
 			var fall: float = _down_age[i] / _fall_seconds if _fall_seconds > 0.0 else 2.0

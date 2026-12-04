@@ -158,6 +158,11 @@ var _flier_shadows: int = 0
 var _sim_speed: float = 1.0
 # Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
 var _view: Basis = Basis.IDENTITY
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 
 
 func _ready() -> void:
@@ -275,7 +280,18 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale tilt_changed della camera: la camera del gioco non
 ## ruota, cambia solo inclinazione, e tutto resta rivolto verso di lei.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_view = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+	_view_tilt = tilt_degrees
+	_set_view()
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e gli sprite con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_view()
+
+
+func _set_view() -> void:
+	_view = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 
 
 ## Solo per le scene di prova con una camera che gira (OrbitCamera): da che
