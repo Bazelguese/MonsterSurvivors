@@ -15,6 +15,9 @@
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 [ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
 
+[ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="m3_flame_lance"]
+[ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="m3_flare"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -47,14 +50,17 @@ planned_name = "Blaze Trail"
 
 [sub_resource type="Resource" id="start_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_flame_lance")
 planned_name = "Flame Lance"
 
 [sub_resource type="Resource" id="start_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_flare")
 planned_name = "Flare"
 
 [sub_resource type="Resource" id="start_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_whiplash")
 planned_name = "Whiplash"
 
 [sub_resource type="Resource" id="level_1"]

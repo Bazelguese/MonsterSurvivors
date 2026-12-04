@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/thrust.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Flame Lance"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 2
+gesture = 4
+shape = 0
+attack_range = 11.0
+width = 0.8
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 10.0
+burn_damage_per_second = 3.0
+burn_seconds = 3.0

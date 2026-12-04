@@ -13,6 +13,9 @@
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 
+[ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="m3_spore_burst"]
+[ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="m3_puffball"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="m3_tangle"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 7
@@ -35,14 +38,17 @@ planned_name = "Bramble Patch"
 
 [sub_resource type="Resource" id="start_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_spore_burst")
 planned_name = "Spore Burst"
 
 [sub_resource type="Resource" id="start_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_puffball")
 planned_name = "Puffball"
 
 [sub_resource type="Resource" id="start_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_tangle")
 planned_name = "Tangle"
 
 [sub_resource type="Resource" id="level_1"]

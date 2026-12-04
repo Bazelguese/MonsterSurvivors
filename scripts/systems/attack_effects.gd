@@ -219,6 +219,15 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			if ghost:
 				_ghost_bolts(technique, color, origin)
 			return
+		TechniqueData.Effect.FLURRY:
+			# Flurry: i graffi arrivano dal combattimento, uno per volta, sul
+			# nemico che prendono. Il fantasma della mira non ha il
+			# combattimento: mostra i graffi in fondo al cono.
+			if ghost:
+				var scratches: float = maxf(technique.hit_radius, config.reaction_min_radius)
+				if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, b, b, scratches, color):
+					_circle(Sheet.HIT, b, scratches, color)
+			return
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
 	match technique.effect:

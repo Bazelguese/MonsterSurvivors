@@ -959,6 +959,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Mira lontana: più lontano dal colibrì, più danno.
 	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
 		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
+	# Whiplash: la punta della frustata fa più danno.
+	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
+		damage *= attack.tip_multiplier
 	# Fame: guarda il segno prima che il colpo lasci il suo.
 	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
 		damage *= attack.corrupted_multiplier

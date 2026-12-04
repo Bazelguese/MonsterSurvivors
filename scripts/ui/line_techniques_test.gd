@@ -25,7 +25,7 @@ extends CanvasLayer
 ## altro ordine Second Wind partiva sopra Wing Frenzy e sulla Srotolata, e le
 ## misure di velocità si mescolavano).
 
-const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno"]
+const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno", "raffica di graffi"]
 ## Le 2 tecniche dello stadio 1 di ogni linea prima del passo M4, in ordine:
 ## le firme le ha già, le altre la prova le dà come mosse d'inizio.
 const OLD_STAGE_ONE: Dictionary = {

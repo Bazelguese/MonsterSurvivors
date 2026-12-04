@@ -35,7 +35,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
 ## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
 ## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
-## duration secondi; al massimo max_active a terra (Tagliola).
+## duration secondi; al massimo max_active a terra (Tagliola). Con trap_count
+## ne posa più d'una attorno al cerchio mirato; con burst_radius > 0 chi la
+## calpesta la fa scoppiare: colpo a tutti quelli nel cerchio di burst_radius
+## attorno a lei, senza afferrare né stordire nessuno (Puffball: tre funghi
+## che scoppiano in una nube di spore).
 ## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
 ## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
@@ -77,7 +81,13 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## sposta); ogni fulmine colpisce un cerchio di raggio hit_radius
 ## (Thunderhead; nel codice BOLT_RAIN, per non confonderlo con la reazione
 ## Temporale, la "tempesta" delle reazioni).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN }
+## FLURRY: si mira un cono (come Chomp); in duration secondi partono hits
+## graffi, a intervalli regolari (il primo subito), tutti dal punto e nella
+## direzione del lancio: ognuno colpisce un nemico solo, il più vicino al
+## mostro dentro il cono (danno damage ognuno), così quando il primo muore
+## passa al suo vicino. Solo il primo fa reagire (è il colpo di lancio).
+## hit_radius: quanto sono grandi i graffi disegnati sul nemico (Flurry).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -219,15 +229,25 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
+## TRAP: quante trappole posa a ogni lancio (Puffball: 3; 0 o 1 = una sola,
+## nel centro mirato). Con più d'una stanno in cerchio attorno al centro, a
+## trap_spread unità da lui, la prima dalla parte opposta al mostro.
+@export var trap_count: int = 1
+@export var trap_spread: float = 0.0
+## TRAP: raggio dello scoppio quando un nemico la calpesta (segue l'Area come
+## radius). 0 = trappola che afferra il nemico (Tagliola).
+@export var burst_radius: float = 0.0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
 ## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
 ## secondi (uno ogni duration / hits). BOLT_RAIN: quanti fulmini cadono in
+## duration secondi (danno di ognuno: damage). FLURRY: quanti graffi in
 ## duration secondi (danno di ognuno: damage).
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
 ## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
 ## alla strada di una foglia deve passare il centro di un nemico. BOLT_RAIN:
-## il raggio del cerchio colpito da ogni fulmine (segue l'Area).
+## il raggio del cerchio colpito da ogni fulmine (segue l'Area). FLURRY:
+## quanto sono grandi i graffi disegnati sul nemico (solo da vedere).
 @export var hit_radius: float = 0.0
 ## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
 ## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,
@@ -242,6 +262,11 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Vale per ogni
 ## colpo della tecnica, anche quelli delle aree che restano a terra.
 @export var elite_damage_multiplier: float = 1.0
+## Linea: la punta, cioè l'ultimo tratto lungo tip_fraction della linea (0.35 =
+## l'ultimo 35%), fa tip_damage_multiplier volte il danno (Whiplash: la
+## frustata fa più danno con la punta). 1 = nessuna punta.
+@export var tip_fraction: float = 0.0
+@export var tip_damage_multiplier: float = 1.0
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
@@ -274,6 +299,13 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## gioco (0 = no). Campo di rovi.
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
+## Armatura rotta, lo stato del Metallo (nel codice è il "prende più danno"
+## della reazione Ruggine): i nemici colpiti prendono +armor_break_bonus di
+## danno da tutto (0.5 = +50%) per armor_break_seconds secondi di gioco
+## (0 = no). Anche l'area che resta a terra lo porta a ogni scatto. Chi ce
+## l'ha già tiene il più forte e il più lungo (Can Opener, Caltrops).
+@export var armor_break_bonus: float = 0.0
+@export var armor_break_seconds: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la

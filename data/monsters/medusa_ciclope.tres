@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 
+[ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="m3_ripple"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="m3_sea_spray"]
+[ext_resource type="Resource" path="res://data/moves/water/water_jet.tres" id="m3_water_jet"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -41,14 +44,17 @@ planned_name = "Bubble Guard"
 
 [sub_resource type="Resource" id="start_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_ripple")
 planned_name = "Ripple"
 
 [sub_resource type="Resource" id="start_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_sea_spray")
 planned_name = "Sea Spray"
 
 [sub_resource type="Resource" id="start_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m3_water_jet")
 planned_name = "Water Jet"
 
 [sub_resource type="Resource" id="level_1"]
