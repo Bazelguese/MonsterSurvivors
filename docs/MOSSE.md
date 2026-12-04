@@ -337,8 +337,9 @@ Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il c
 - **In battaglia:** 4 posti per mostro, quelli della ruota del Focus.
 - **Mosse nuove**, in tre modi:
   - **livello**: ogni linea ha la sua lista, "al livello N può imparare questa mossa";
-  - **obiettivi secondari**: come le imprese delle evoluzioni (N knockdown, N reazioni, N nemici di un elemento...);
-  - **una carta** del level-up.
+  - **obiettivi secondari**: come le imprese delle evoluzioni (N knockdown, N reazioni, N nemici di un elemento...); sono le mosse più forti o più strane della lista;
+  - **una carta** del level-up: propone una mossa **della lista della linea** che il mostro non ha ancora, anche una di livello più alto (così la si anticipa); mai mosse fuori dalla lista (Davide, 2026-12-04).
+- **Quando si sceglie:** la mossa imparata col livello o con un obiettivo non ferma il gioco: si propone **alla prossima pausa**, insieme alle carte del level-up del giocatore (Davide, 2026-12-04).
 - **Posti pieni:** la mossa nuova sostituisce una mossa a scelta (mai una firma), oppure si rifiuta.
 - **Quando arriva una firma e i posti sono pieni:** prende il posto di una mossa di catalogo a scelta del giocatore (Davide, 2026-12-03).
 - **La tartaruga** ha le due firme allo stadio 1: con le 2 mosse d'inizio parte coi 4 posti pieni, e ogni mossa nuova ne sostituisce una. Va bene così (Davide, 2026-12-03).
@@ -455,4 +456,4 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
 - [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
-- [ ] Quando ogni mostro impara le mosse dei cataloghi (livello, obiettivo, carta): la lista di apprendimento di ogni linea. I cataloghi sono fatti.
+- [ ] Le liste di apprendimento delle linee (gruppo d'inizio, mosse a livello, mosse da obiettivo), nelle schede di `MOSTRI.md`: fatta quella del furetto (2026-12-04).
