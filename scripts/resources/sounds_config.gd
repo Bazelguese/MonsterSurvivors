@@ -114,3 +114,15 @@ extends Resource
 @export var music: SoundData
 ## Secondi veri per far salire la musica quando parte.
 @export_range(0.0, 10.0, 0.1) var music_fade_in: float = 0.0
+## Le musiche della partita: al via ne suona una a caso (deciso da Davide il
+## 2026-12-04). Mentre suonano, la musica del menù tace.
+@export var run_tracks: Array[MusicTrackData] = []
+## Secondi della partita (orologio della partita) a cui si accende ogni
+## strato: il primo valore è quello del primo strato, e così via.
+@export var layer_times: PackedFloat32Array = PackedFloat32Array()
+## Secondi veri per accendere o spegnere uno strato (all'inizio di una battuta).
+@export_range(0.0, 5.0, 0.05) var layer_fade_seconds: float = 0.0
+## Secondi veri per passare dalla musica del menù a quella della partita.
+@export_range(0.0, 5.0, 0.05) var run_crossfade_seconds: float = 0.0
+## Secondi veri per far tacere la musica della partita quando finisce.
+@export_range(0.0, 10.0, 0.1) var run_end_fade_seconds: float = 0.0

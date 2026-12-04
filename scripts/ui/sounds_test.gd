@@ -78,6 +78,13 @@ const MAIN_WIRES: Array = [
 	["EvolutionSystem", "evolved", "on_evolved"],
 	["Pickups", "item_collected", "on_item_collected"],
 	["MonsterLevels", "leveled_up", "on_monster_leveled_up"],
+	["RunSystem", "run_clock_changed", "on_run_clock_changed"],
+	["RunSystem", "run_ended", "on_run_ended"],
+	["RunSystem", "elite_announced", "on_elite_announced"],
+	["Horde", "elite_spawned", "on_elite_spawned"],
+	["Horde", "elite_defeated", "on_elite_defeated"],
+	["Horde", "elite_removed", "on_elite_gone"],
+	["Horde", "elite_purified", "on_elite_gone"],
 ]
 const SQUAD_SELECT_SCENE: String = "res://scenes/squad_select.tscn"
 ## Il suono più lungo del Mondo (per vederlo rallentare mentre suona).
@@ -96,6 +103,7 @@ var _clock: float = 0.0
 # Per i pulsanti: Focus aperto e tecniche in coda.
 var _listen_focus: bool = false
 var _listen_queue: PackedInt32Array = PackedInt32Array()
+var _listen_clock: float = 0.0
 
 
 func _ready() -> void:
@@ -227,6 +235,7 @@ func _run_checks() -> void:
 	_check(group, "svuotata e di nuovo piena: \"pronto\" suona di nuovo", _count(config.all_out_ready) == 2, "%d" % _count(config.all_out_ready))
 
 	await _check_music(config)
+	await _check_run_music(config)
 	await _check_hits_and_techniques(config)
 	await _check_focus_pitch(config)
 	await _check_interface(config)
@@ -268,6 +277,88 @@ func _check_music(config: SoundsConfig) -> void:
 	_check(group, "fermare i suoni non ferma la musica", _sounds.music_playing(), "")
 	_sounds.stop_music()
 	_check(group, "si ferma a comando", not _sounds.music_playing(), "")
+	_sounds.stop_all()
+
+
+func _check_run_music(config: SoundsConfig) -> void:
+	var group: String = "musica della partita"
+	_check(group, "ci sono le due musiche (una a caso per partita)", config.run_tracks.size() == 2, "%d" % config.run_tracks.size())
+	for track: MusicTrackData in config.run_tracks:
+		var streams: Array[AudioStream] = track.layers.duplicate()
+		streams.append(track.elite_layer)
+		var bar: float = 60.0 / track.bpm * track.beats_per_bar
+		var same: bool = true
+		var looping: bool = true
+		for stream: AudioStream in streams:
+			same = same and stream != null and absf(stream.get_length() - streams[0].get_length()) < 0.01
+			looping = looping and stream is AudioStreamOggVorbis and (stream as AudioStreamOggVorbis).loop
+		var length: float = streams[0].get_length() if streams[0] != null else 0.0
+		_check(group, "%s: 5 strati più l'élite, lunghi uguali, che si ripetono" % track.caption, track.layers.size() == 5 and same and looping, "%.2f s" % length)
+		_check(group, "%s: il giro è fatto di battute intere" % track.caption, absf(fposmod(length + bar * 0.5, bar) - bar * 0.5) < 0.01, "%.3f battute" % (length / bar))
+		_check(group, "%s: colpi dell'élite sul canale Musica" % track.caption, track.elite_announce != null and track.elite_victory != null and track.elite_announce.channel == SoundData.Channel.MUSIC and track.elite_victory.channel == SoundData.Channel.MUSIC, "")
+	_check(group, "un tempo per ogni strato, in ordine", config.layer_times.size() == 5 and config.layer_times[0] == 0.0, "%s" % config.layer_times)
+	var picked: Dictionary = {}
+	for k: int in 40:
+		_sounds.start_run_music()
+		picked[_sounds.run_track()] = true
+	_check(group, "a caso escono tutte e due", picked.size() == config.run_tracks.size(), "%d diverse su 40" % picked.size())
+	_sounds.stop_run_music()
+
+	_sounds.play_music()
+	_sounds.start_run_music(0)
+	var track: MusicTrackData = _sounds.run_track()
+	var elite_index: int = track.layers.size()
+	_check(group, "parte col primo strato soltanto", _sounds.run_layer_gain(0) == 1.0 and _sounds.run_layer_gain(1) == 0.0 and _sounds.run_layer_gain(elite_index) == 0.0, "")
+	await _wait(config.run_crossfade_seconds + TIME_SLACK)
+	_check(group, "la musica del menù tace", not _sounds.music_playing(), "")
+	var bar: float = _sounds.run_bar_seconds()
+	# Si chiede lo strato nuovo appena cominciata una battuta: deve aspettare la prossima.
+	var waited: float = 0.0
+	# (un attimo dopo l'inizio: nello stesso fotogramma il sistema la vede ancora come nuova)
+	while not (fposmod(_sounds.run_music_position(), bar) > 0.08 and fposmod(_sounds.run_music_position(), bar) < 0.3) and waited < bar * 3.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	_sounds.on_run_clock_changed(config.layer_times[2] + 1.0, 600.0)
+	_check(group, "a %.0f s la partita vuole 3 strati" % config.layer_times[2], _sounds.run_level() == 3, "%d" % _sounds.run_level())
+	await _wait(bar * 0.5)
+	_check(group, "gli strati nuovi aspettano l'inizio della battuta", _sounds.run_layer_gain(1) == 0.0, "a %.2f s nella battuta" % fposmod(_sounds.run_music_position(), bar))
+	var bar_left: float = bar - fposmod(_sounds.run_music_position(), bar)
+	await _wait(bar_left + config.layer_fade_seconds + TIME_SLACK)
+	_check(group, "a inizio battuta entrano", _sounds.run_layer_gain(1) == 1.0 and _sounds.run_layer_gain(2) == 1.0 and _sounds.run_layer_gain(3) == 0.0, "")
+
+	_sounds.on_run_clock_changed(config.layer_times[4] + 1.0, 600.0)
+	await _wait(bar + config.layer_fade_seconds + TIME_SLACK)
+	_check(group, "a %.0f s ci sono tutti e cinque" % config.layer_times[4], _sounds.run_layer_gain(4) == 1.0, "")
+	var announce_before: int = _count(track.elite_announce)
+	_sounds.on_elite_announced(null, 3.0)
+	_check(group, "élite annunciato: il suo colpo", _count(track.elite_announce) == announce_before + 1, "")
+	_sounds.on_elite_spawned(7, null, Vector2.ZERO)
+	await _wait(bar + config.layer_fade_seconds + TIME_SLACK)
+	var replaced: int = track.elite_replaces
+	_check(group, "élite in campo: suona il suo strato", _sounds.run_layer_gain(elite_index) == 1.0 and _sounds.elite_music_on(), "")
+	_check(group, "e la melodia tace (il tema dell'élite al suo posto)", replaced >= 0 and _sounds.run_layer_gain(replaced) == 0.0, "")
+	_check(group, "gli altri strati restano com'erano", _sounds.run_layer_gain(0) == 1.0 and _sounds.run_layer_gain(3) == 1.0, "")
+	_sounds.on_elite_spawned(8, null, Vector2.ZERO)
+	var victory_before: int = _count(track.elite_victory)
+	_sounds.on_elite_defeated(7, Vector2.ZERO, null, 0, 5.0)
+	_check(group, "élite sconfitto: l'accordo di vittoria", _count(track.elite_victory) == victory_before + 1, "")
+	await _wait(bar + config.layer_fade_seconds + TIME_SLACK)
+	_check(group, "con un altro élite ancora in campo il suo strato resta", _sounds.run_layer_gain(elite_index) == 1.0, "")
+	_sounds.on_elite_gone(8, Vector2.ZERO)
+	_check(group, "un élite che se ne va senza sconfitta: niente vittoria", _count(track.elite_victory) == victory_before + 1, "")
+	await _wait(bar + config.layer_fade_seconds + TIME_SLACK)
+	_check(group, "nessun élite: torna la melodia", _sounds.run_layer_gain(elite_index) == 0.0 and _sounds.run_layer_gain(replaced) == 1.0, "")
+
+	_sounds.on_focus_changed(true)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	_check(group, "in Focus va più lenta e grave, come la musica del menù", absf(_sounds.run_music_pitch() - config.focus_music_pitch) < TOLERANCE, "%.2f" % _sounds.run_music_pitch())
+	_sounds.on_focus_changed(false)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	_check(group, "fuori dal Focus torna al suo passo", absf(_sounds.run_music_pitch() - 1.0) < TOLERANCE, "%.2f" % _sounds.run_music_pitch())
+	_sounds.on_run_ended(true, 600.0)
+	_check(group, "a fine partita non si ferma di colpo", _sounds.run_music_playing(), "")
+	await _wait(config.run_end_fade_seconds + TIME_SLACK)
+	_check(group, "ma tace in %.1f s" % config.run_end_fade_seconds, not _sounds.run_music_playing(), "")
 	_sounds.stop_all()
 
 
@@ -440,6 +531,8 @@ func _check_interface(config: SoundsConfig) -> void:
 	var empty_squad: Array[MonsterData] = []
 	_sounds.on_squad_chosen(empty_squad)
 	_check(group, "squadra scelta: si parte", _count(config.run_start) == start_before + 1, "")
+	_check(group, "e parte la musica della partita", _sounds.run_music_playing(), "")
+	_sounds.stop_run_music()
 
 	group = "carte"
 	_sounds.stop_all()
@@ -534,6 +627,28 @@ func _build_buttons() -> void:
 		else:
 			_sounds.play_music())
 	_buttons.add_child(music_button)
+	for k: int in _sounds.config.run_tracks.size():
+		var run_button: Button = Button.new()
+		run_button.text = "Partita: %s (strato 1)" % _sounds.config.run_tracks[k].caption
+		run_button.pressed.connect(func() -> void:
+			_listen_clock = 0.0
+			_sounds.start_run_music(k))
+		_buttons.add_child(run_button)
+	var grow_button: Button = Button.new()
+	grow_button.text = "Partita: uno strato in più"
+	grow_button.pressed.connect(func() -> void:
+		var level: int = mini(_sounds.run_level(), _sounds.config.layer_times.size() - 1)
+		_sounds.on_run_clock_changed(_sounds.config.layer_times[level] + 0.5, 600.0))
+	_buttons.add_child(grow_button)
+	var elite_button: Button = Button.new()
+	elite_button.text = "Partita: arriva un élite / élite sconfitto"
+	elite_button.pressed.connect(func() -> void:
+		if _sounds.elite_music_on():
+			_sounds.on_elite_defeated(1, Vector2.ZERO, null, 0, 5.0)
+		else:
+			_sounds.on_elite_announced(null, 3.0)
+			_sounds.on_elite_spawned(1, null, Vector2.ZERO))
+	_buttons.add_child(elite_button)
 
 
 # --- Aiuti --------------------------------------------------------------------

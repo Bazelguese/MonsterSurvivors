@@ -13,6 +13,10 @@ extends Node
 ## - Tutto in tempo vero (regola 2: il suono, come la UI, non rallenta).
 ## - La musica ha un suo lettore, fuori dal gruppo: un brano che si ripete
 ##   senza fine; in Focus si ovatta e va più lenta e più grave.
+## - La musica della partita (una a caso) ha un altro lettore: i suoi strati
+##   suonano insieme a tempo e si accendono col tempo della partita, sempre
+##   all'inizio di una battuta; con un élite in campo suona il suo strato al
+##   posto della melodia.
 
 ## Un suono è partito davvero (per le prove e per l'overlay).
 signal sound_played(sound: SoundData, pitch: float)
@@ -52,8 +56,27 @@ var _since_launch: float = INF
 # Dopo una rimescolata le carte nuove arrivano senza il loro suono.
 var _skip_next_deal: bool = false
 var _music: AudioStreamPlayer
-# Quanto è salita la musica appena partita (0-1).
+# Quanto si sente la musica del menù (0-1), dove deve andare e a che passo
+# (per secondo vero).
 var _music_fade: float = 1.0
+var _music_fade_target: float = 1.0
+var _music_fade_speed: float = 0.0
+# La musica della partita: lettore, strati sincronizzati e quale brano.
+var _run: AudioStreamPlayer
+var _run_sync: AudioStreamSynchronized
+var _run_track: MusicTrackData
+var _run_fade: float = 0.0
+var _run_fade_target: float = 0.0
+var _run_fade_speed: float = 0.0
+# Quanto si sente ogni strato (0-1; l'ultimo è quello dell'élite) e dove deve
+# andare. Le mete cambiano solo all'inizio di una battuta.
+var _layer_gain: PackedFloat32Array = PackedFloat32Array()
+var _layer_target: PackedFloat32Array = PackedFloat32Array()
+# Quanti strati vuole ora la partita, gli élite in campo, l'ultima battuta vista.
+var _run_level: int = 0
+var _elites: Dictionary = {}
+var _last_bar: int = -1
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 func _ready() -> void:
@@ -73,6 +96,11 @@ func _ready() -> void:
 	_music.name = "Music"
 	_music.bus = BUS_MUSIC
 	add_child(_music)
+	_run = AudioStreamPlayer.new()
+	_run.name = "RunMusic"
+	_run.bus = BUS_MUSIC
+	add_child(_run)
+	_rng.randomize()
 	_apply_muffle()
 	if music_on_start:
 		play_music()
@@ -86,9 +114,13 @@ func _process(delta: float) -> void:
 		_apply_muffle()
 	_since_open += delta
 	_since_launch += delta
-	if _music_fade < 1.0:
-		_music_fade = minf(_music_fade + (1.0 if config.music_fade_in <= 0.0 else delta / config.music_fade_in), 1.0)
+	if _music_fade != _music_fade_target:
+		_music_fade = _approach(_music_fade, _music_fade_target, delta, _music_fade_speed)
 		_apply_music_volume()
+	if _music.playing and _music_fade <= 0.0 and _music_fade_target <= 0.0:
+		_music.stop()
+	if _run.playing:
+		_update_run_music(delta)
 
 
 ## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
@@ -135,6 +167,8 @@ func play_music() -> void:
 		return
 	_music.stream = sound.stream
 	_music_fade = 0.0 if config.music_fade_in > 0.0 else 1.0
+	_music_fade_target = 1.0
+	_music_fade_speed = INF if config.music_fade_in <= 0.0 else 1.0 / config.music_fade_in
 	_apply_music_volume()
 	_music.pitch_scale = music_pitch()
 	_music.play()
@@ -144,6 +178,87 @@ func play_music() -> void:
 ## Ferma la musica.
 func stop_music() -> void:
 	_music.stop()
+	_music_fade_target = _music_fade
+
+
+## Fa partire una musica della partita (index in config.run_tracks; -1 = una
+## a caso) con i suoi primi strati, e fa tacere piano quella del menù.
+func start_run_music(index: int = -1) -> void:
+	if config.run_tracks.is_empty():
+		return
+	if index < 0 or index >= config.run_tracks.size():
+		index = _rng.randi_range(0, config.run_tracks.size() - 1)
+	_run_track = config.run_tracks[index]
+	_run_sync = AudioStreamSynchronized.new()
+	_run_sync.stream_count = _run_track.layers.size() + 1
+	for i: int in _run_track.layers.size():
+		_run_sync.set_sync_stream(i, _run_track.layers[i])
+	_run_sync.set_sync_stream(_run_track.layers.size(), _run_track.elite_layer)
+	_elites.clear()
+	_run_level = _level_at(0.0)
+	_layer_target = _wanted_layers()
+	_layer_gain = _layer_target.duplicate()
+	for i: int in _layer_gain.size():
+		_apply_layer_volume(i)
+	_last_bar = 0
+	_run.stream = _run_sync
+	var fade: float = config.run_crossfade_seconds
+	_run_fade = 0.0 if fade > 0.0 else 1.0
+	_run_fade_target = 1.0
+	_run_fade_speed = INF if fade <= 0.0 else 1.0 / fade
+	_apply_run_volume()
+	_run.pitch_scale = music_pitch()
+	_run.play()
+	_music_fade_target = 0.0
+	_music_fade_speed = INF if fade <= 0.0 else 1.0 / fade
+
+
+## Fa tacere la musica della partita in tanti secondi veri (0 = subito).
+func stop_run_music(fade_seconds: float = 0.0) -> void:
+	if fade_seconds <= 0.0:
+		_run.stop()
+		_run_fade = 0.0
+	_run_fade_target = 0.0
+	_run_fade_speed = INF if fade_seconds <= 0.0 else 1.0 / fade_seconds
+
+
+## Se la musica della partita sta suonando, e quale (per le prove e il video).
+func run_music_playing() -> bool:
+	return _run.playing
+
+
+func run_track() -> MusicTrackData:
+	return _run_track
+
+
+## Quanti strati vuole ora la partita.
+func run_level() -> int:
+	return _run_level
+
+
+## Quanto si sente ora uno strato (0-1); l'indice dopo l'ultimo è l'élite.
+func run_layer_gain(index: int) -> float:
+	return _layer_gain[index] if index >= 0 and index < _layer_gain.size() else 0.0
+
+
+## Se suona (o sta per suonare) lo strato dell'élite.
+func elite_music_on() -> bool:
+	return not _layer_target.is_empty() and _layer_target[_layer_target.size() - 1] > 0.0
+
+
+## Quanto è lunga una battuta della musica della partita (secondi del brano).
+func run_bar_seconds() -> float:
+	return 0.0 if _run_track == null else 60.0 / _run_track.bpm * _run_track.beats_per_bar
+
+
+## Dove è arrivata la musica della partita (secondi del brano).
+func run_music_position() -> float:
+	return _run.get_playback_position()
+
+
+## Il tono della musica della partita ora (per le prove).
+func run_music_pitch() -> float:
+	return _run.pitch_scale
 
 
 ## Se la musica sta suonando.
@@ -339,8 +454,44 @@ func on_squad_choice_refused() -> void:
 
 
 ## Da collegare al segnale squad_chosen della schermata della squadra.
+## Da collegare al segnale run_clock_changed della partita: col tempo si
+## accendono gli strati (config.layer_times).
+func on_run_clock_changed(elapsed: float, _duration: float) -> void:
+	_run_level = _level_at(elapsed)
+
+
+## Da collegare al segnale run_ended della partita: la musica tace piano.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	if _run.playing:
+		stop_run_music(config.run_end_fade_seconds)
+
+
+## Da collegare al segnale elite_announced della partita: il colpo dell'annuncio.
+func on_elite_announced(_kind: EnemyData, _seconds: float) -> void:
+	if _run.playing and _run_track != null:
+		play(_run_track.elite_announce)
+
+
+## Da collegare al segnale elite_spawned dell'orda.
+func on_elite_spawned(id: int, _kind: EnemyData, _position: Vector2) -> void:
+	_elites[id] = true
+
+
+## Da collegare al segnale elite_defeated dell'orda: l'accordo di vittoria.
+func on_elite_defeated(id: int, _position: Vector2, _kind: EnemyData, _source: int, _seconds: float) -> void:
+	if _elites.erase(id) and _run.playing and _run_track != null:
+		play(_run_track.elite_victory)
+
+
+## Da collegare ai segnali elite_removed ed elite_purified dell'orda (un
+## élite che se ne va senza essere sconfitto: niente vittoria).
+func on_elite_gone(id: int, _position: Vector2, _height: float = 0.0) -> void:
+	_elites.erase(id)
+
+
 func on_squad_chosen(_monsters: Array[MonsterData]) -> void:
 	play(config.run_start)
+	start_run_music()
 
 
 ## Da collegare al segnale level_up_changed della progressione.
@@ -451,6 +602,7 @@ func _apply_muffle() -> void:
 		AudioServer.set_bus_volume_db(_filtered_buses[i], volumes[i] + config.focus_volume_db * _muffle)
 	if _music != null:
 		_music.pitch_scale = music_pitch()
+		_run.pitch_scale = music_pitch()
 	# Anche i suoni del Mondo che stanno già suonando rallentano (o ripartono).
 	for i: int in _players.size():
 		if _player_sound[i] != null and _player_sound[i].channel == SoundData.Channel.WORLD:
@@ -460,3 +612,62 @@ func _apply_muffle() -> void:
 func _apply_music_volume() -> void:
 	if config.music != null:
 		_music.volume_db = config.music.volume_db + linear_to_db(maxf(_music_fade, 0.001))
+
+
+func _apply_run_volume() -> void:
+	if _run_track != null:
+		_run.volume_db = _run_track.volume_db + linear_to_db(maxf(_run_fade, 0.001))
+
+
+func _apply_layer_volume(index: int) -> void:
+	_run_sync.set_sync_stream_volume(index, linear_to_db(maxf(_layer_gain[index], 0.0001)))
+
+
+# Quanti strati a quel punto della partita (almeno uno).
+func _level_at(elapsed: float) -> int:
+	var level: int = 0
+	for at: float in config.layer_times:
+		if elapsed >= at:
+			level += 1
+	return clampi(maxi(level, 1), 1, _run_track.layers.size() if _run_track != null else 1)
+
+
+# Le mete degli strati: i primi _run_level accesi; con un élite il suo strato
+# acceso e quello che sostituisce spento.
+func _wanted_layers() -> PackedFloat32Array:
+	var count: int = _run_track.layers.size()
+	var wanted: PackedFloat32Array = PackedFloat32Array()
+	wanted.resize(count + 1)
+	for i: int in count:
+		wanted[i] = 1.0 if i < _run_level else 0.0
+	var elite: bool = not _elites.is_empty()
+	wanted[count] = 1.0 if elite else 0.0
+	if elite and _run_track.elite_replaces >= 0 and _run_track.elite_replaces < count:
+		wanted[_run_track.elite_replaces] = 0.0
+	return wanted
+
+
+func _update_run_music(delta: float) -> void:
+	if _run_fade != _run_fade_target:
+		_run_fade = _approach(_run_fade, _run_fade_target, delta, _run_fade_speed)
+		_apply_run_volume()
+		if _run_fade <= 0.0 and _run_fade_target <= 0.0:
+			_run.stop()
+			return
+	# Le mete cambiano solo quando comincia una battuta nuova.
+	var bar: int = int(_run.get_playback_position() / run_bar_seconds())
+	if bar != _last_bar:
+		_last_bar = bar
+		_layer_target = _wanted_layers()
+	var speed: float = INF if config.layer_fade_seconds <= 0.0 else 1.0 / config.layer_fade_seconds
+	for i: int in _layer_gain.size():
+		if _layer_gain[i] != _layer_target[i]:
+			_layer_gain[i] = _approach(_layer_gain[i], _layer_target[i], delta, speed)
+			_apply_layer_volume(i)
+
+
+# Va verso la meta a speed unità per secondo vero (INF = subito).
+func _approach(value: float, target: float, delta: float, speed: float) -> float:
+	if is_inf(speed):
+		return target
+	return move_toward(value, target, delta * speed)

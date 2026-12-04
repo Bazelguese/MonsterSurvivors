@@ -42,6 +42,9 @@
 [ext_resource type="Resource" path="res://data/sounds/burst_finale.tres" id="f_burst_finale"]
 [ext_resource type="Resource" path="res://data/sounds/knockdown.tres" id="f_knockdown"]
 [ext_resource type="Resource" path="res://data/sounds/music_adventure.tres" id="m_adventure"]
+[ext_resource type="Script" path="res://scripts/resources/music_track_data.gd" id="mt"]
+[ext_resource type="Resource" path="res://data/sounds/music_battle.tres" id="m_battle"]
+[ext_resource type="Resource" path="res://data/sounds/music_rock.tres" id="m_rock"]
 
 [resource]
 script = ExtResource("1")
@@ -92,3 +95,8 @@ item_pickup = ExtResource("ui_item_pickup")
 monster_level_up = ExtResource("ui_monster_level_up")
 music = ExtResource("m_adventure")
 music_fade_in = 2.0
+run_tracks = Array[ExtResource("mt")]([ExtResource("m_battle"), ExtResource("m_rock")])
+layer_times = PackedFloat32Array(0, 90, 180, 300, 450)
+layer_fade_seconds = 0.4
+run_crossfade_seconds = 1.5
+run_end_fade_seconds = 3.0
