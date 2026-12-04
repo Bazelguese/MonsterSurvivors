@@ -199,3 +199,5 @@ ghost = true
 [connection signal="spotlight_changed" from="TechniqueWheel" to="Squad" method="on_spotlight_changed"]
 [connection signal="techniques_ready" from="Squad" to="Sparkles" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="Sparkles" method="on_techniques_ready"]
+[connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
+[connection signal="technique_launched" from="Squad" to="TimeSystem" method="on_technique_launched"]

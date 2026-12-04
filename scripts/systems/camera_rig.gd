@@ -5,8 +5,10 @@ extends Camera3D
 ## - Focus: si avvicina e si abbassa sul mostro scelto nella ruota (lasciando
 ##   la destra alla ruota); mentre si mira si allontana quanto basta per far
 ##   vedere la gittata;
-## - raffica: alla chiusura del Focus inquadra tutte le aree della coda, e
-##   dopo l'ultimo colpo torna classica.
+## - raffica: alla chiusura del Focus segue i colpi uno alla volta (deciso da
+##   Davide il 2026-12-04): inquadra il mostro che lancia e la sua area, resta
+##   un attimo sul colpo partito, poi scivola sul prossimo; dopo l'ultimo
+##   colpo torna classica.
 ## I passaggi girano a tempo reale (non rallentano col Focus). Quando
 ## l'inclinazione cambia lo dice a tutti quelli che disegnano sprite, perché
 ## li tengano rivolti alla camera.
@@ -46,8 +48,16 @@ var _monster_positions: PackedVector2Array = PackedVector2Array()
 var _techniques: Array[TechniqueData] = []
 var _queued: Dictionary = {}  # slot -> PackedVector2Array (mostro, a, b)
 var _queue_size: int = 0
-var _burst_points: PackedVector2Array = PackedVector2Array()
-var _burst_pad: float = 0.0
+var _queue_order: PackedInt32Array = PackedInt32Array()  # la coda, in ordine
+# Raffica, un colpo alla volta (Davide, 2026-12-04): i colpi fotografati alla
+# chiusura del Focus, nell'ordine in cui partono, con i punti da inquadrare
+# (mostro e area) e lo spazio attorno; quello inquadrato adesso; quanto resta
+# sul colpo appena partito prima di passare al prossimo.
+var _shots: PackedInt32Array = PackedInt32Array()
+var _shot_points: Array[PackedVector2Array] = []
+var _shot_pads: PackedFloat32Array = PackedFloat32Array()
+var _shot_index: int = 0
+var _shot_left: float = 0.0
 var _hold_left: float = 0.0
 
 
@@ -61,10 +71,16 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if _mode == Mode.BURST and _queue_size == 0:
-		_hold_left -= delta
-		if _hold_left <= 0.0:
-			_mode = Mode.CLASSIC
+	if _mode == Mode.BURST:
+		# Dopo un attimo sul colpo appena partito, si va dal prossimo che lancerà.
+		if _shot_left > 0.0:
+			_shot_left -= delta
+			if _shot_left <= 0.0 and _shot_index + 1 < _shots.size():
+				_shot_index += 1
+		if _queue_size == 0 and _shot_left <= 0.0:
+			_hold_left -= delta
+			if _hold_left <= 0.0:
+				_mode = Mode.CLASSIC
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
@@ -120,6 +136,8 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
+	if _mode != Mode.BURST:
+		_queue_order = slots.duplicate()
 	for slot: int in _queued.keys():
 		if not slots.has(slot):
 			_queued.erase(slot)
@@ -136,12 +154,30 @@ func on_focus_changed(active: bool) -> void:
 		_mode = Mode.CLASSIC
 		return
 	_mode = Mode.BURST
-	_burst_points = PackedVector2Array()
-	_burst_pad = 0.0
-	for slot: int in _queued:
-		_burst_points.append_array(_queued[slot])
-		_burst_pad = maxf(_burst_pad, _area_size(slot))
+	_shots = PackedInt32Array()
+	_shot_points.clear()
+	_shot_pads = PackedFloat32Array()
+	for slot: int in _queue_order:
+		if not _queued.has(slot):
+			continue
+		_shots.append(slot)
+		_shot_points.append(_queued[slot])
+		_shot_pads.append(_area_size(slot))
+	_shot_index = 0
+	_shot_left = 0.0
 	_hold_left = config.burst_hold_seconds
+
+
+## Da collegare al segnale technique_launched della squadra: nella raffica la
+## camera resta un attimo sul colpo appena partito, poi passa al prossimo.
+func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if _mode != Mode.BURST:
+		return
+	var index: int = _shots.find(slot)
+	if index == -1:
+		return
+	_shot_index = index
+	_shot_left = config.shot_hold_seconds
 
 
 ## L'inquadratura in cui si trova adesso (per le scene di prova).
@@ -166,8 +202,9 @@ func _target() -> Array:
 				var look: Vector2 = subject + Vector2.RIGHT * width * (0.5 - config.focus_subject_screen_x)
 				return [look - _tamer, config.focus_tilt_degrees, config.focus_distance]
 		Mode.BURST:
-			if not _burst_points.is_empty():
-				var framed: Array = _frame(_burst_points, _burst_pad + config.burst_margin, config.burst_tilt_degrees, config.focus_distance, config.burst_max_distance)
+			# Un colpo alla volta: il mostro che lancia e la sua area.
+			if _shot_index < _shot_points.size():
+				var framed: Array = _frame(_shot_points[_shot_index], _shot_pads[_shot_index] + config.burst_margin, config.burst_tilt_degrees, config.focus_distance, config.burst_max_distance)
 				return [framed[0] - _tamer, config.burst_tilt_degrees, framed[1]]
 	return [Vector2.ZERO, config.tilt_degrees, config.distance]
 

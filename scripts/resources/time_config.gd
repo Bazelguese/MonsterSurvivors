@@ -23,3 +23,7 @@ extends Resource
 ## Dopo la raffica (coda vuota), quanti secondi veri prima che il Focus si
 ## possa riaprire: il tempo che la camera torni alla vista classica.
 @export_range(0.0, 5.0, 0.05) var focus_reopen_delay: float = 0.0
+## Colpo fermo: a ogni colpo della raffica il gioco va a questa velocità per
+## tanti secondi veri (0 secondi = niente colpo fermo).
+@export_range(0.0, 1.0, 0.01) var hit_stop_seconds: float = 0.0
+@export_range(0.0, 1.0, 0.01) var hit_stop_speed: float = 0.0

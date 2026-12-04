@@ -185,3 +185,5 @@ horde = NodePath("../Horde")
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
 [connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
+[connection signal="technique_launched" from="Squad" to="TimeSystem" method="on_technique_launched"]

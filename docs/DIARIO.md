@@ -1522,3 +1522,10 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Risalto: contorno luminoso dietro lo sprite del mostro in risalto (`shaders/sprite_glow.gdshader`, `data/config/focus_glow.tres`, lo mette la squadra); particelle per elemento (`MoteStyle`, otto stili in `data/config/sparkles.tres`).
 - Prova della ruota (`test_wheel_two_levels`) riscritta per la lista: 114 controlli su due squadre, tutto come previsto. La scena che gioca da sola (`test_autoplay`) mette in coda le tecniche con la lista. Nessun errore in `main` e nelle 52 scene di prova. Immagini vere di lista, coda, contorno e particelle; video.
 - Non verificato: fps sul PC di Davide.
+
+## 2026-12-04 — Raffica un colpo alla volta
+
+- Chiesto da Davide: la camera dopo il Focus è poco chiara. Visto nel video: si allargava fino a 26 unità per inquadrare tutte le aree, i mostri diventavano minuscoli e i 3 colpi partivano quasi insieme (0,25 s). Scelte sue: raffica un colpo alla volta; il ritorno alla vista normale resta com'era.
+- Fatto: la camera (`camera_rig.gd`) alla chiusura del Focus fotografa i colpi nell'ordine della coda e inquadra il primo; quando un colpo parte resta su di lui 0,35 s (`shot_hold_seconds`) e poi scivola sul prossimo; dopo l'ultimo, 0,55 s e torna classica (in tutto come prima sull'ultimo colpo). Colpi a 0,7 s (`launch_interval` in `squad.tres`). Colpo fermo: a ogni colpo della raffica il sistema Tempo porta il gioco al 5% per 0,12 s (`hit_stop_*` in `time.tres`). Chi lancia si accende del contorno per 0,7 s (`launch_seconds` in `focus_glow.tres`).
+- Verificato: immagini vere della raffica ogni 0,33 s (colpo 1, 2, 3, poi vista classica; velocità al 5% sul colpo); prova della ruota ancora tutta giusta (114 controlli); nessun errore in `main` e nelle 52 scene di prova.
+- Non verificato: fps sul PC di Davide; se la raffica più lunga (circa 2,5 s per 3 tecniche) pesa nel ritmo della partita.

@@ -44,6 +44,9 @@ var _cut_in_left: float = 0.0
 # Raffica in corso: il Focus non si riapre. _reopen_left conta i secondi veri
 # dopo che la coda si è svuotata.
 var _burst_lock: bool = false
+# Colpo fermo: secondi veri in cui, nella raffica, il gioco quasi si ferma
+# sul colpo appena partito.
+var _hit_stop_left: float = 0.0
 var _reopen_left: float = 0.0
 
 
@@ -59,6 +62,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hit_stop_left > 0.0:
+		_hit_stop_left -= delta
+		if _hit_stop_left <= 0.0:
+			_hit_stop_left = 0.0
+			_refresh_speed()
 	if _cut_in_left > 0.0:
 		_cut_in_left -= delta
 		if _cut_in_left <= 0.0:
@@ -187,11 +195,23 @@ func _end_cut_in() -> void:
 	cut_in_changed.emit(false)
 
 
+## Da collegare al segnale technique_launched della squadra: nella raffica,
+## a ogni colpo il gioco quasi si ferma per un attimo (colpo fermo, deciso da
+## Davide il 2026-12-04), così si vede bene chi colpisce.
+func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if not _burst_lock or focus_active or config.hit_stop_seconds <= 0.0:
+		return
+	_hit_stop_left = config.hit_stop_seconds
+	_refresh_speed()
+
+
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
 	if _waiting or _run_over or _paused or _evolving or _cut_in_left > 0.0:
 		_set_sim_speed(0.0)
+	elif _hit_stop_left > 0.0 and not focus_active:
+		_set_sim_speed(config.hit_stop_speed)
 	else:
 		_set_sim_speed(config.focus_speed if focus_active else config.normal_speed)
 

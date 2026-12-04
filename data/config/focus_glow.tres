@@ -10,3 +10,4 @@ whiten = 0.15
 pulse_hz = 0.8
 pulse_amount = 0.35
 fade_speed = 6.0
+launch_seconds = 0.7

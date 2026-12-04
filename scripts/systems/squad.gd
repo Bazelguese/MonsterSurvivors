@@ -297,6 +297,8 @@ var _shadows: Array[MeshInstance3D] = []
 # mostro in risalto. _glow_amount va da 0 a 1 a tempo reale.
 var _glows: Array[MeshInstance3D] = []
 var _glow_amount: PackedFloat32Array = PackedFloat32Array()
+# Secondi veri in cui resta acceso il contorno di chi ha appena lanciato (raffica).
+var _shot_glow_left: PackedFloat32Array = PackedFloat32Array()
 var _glow_time: float = 0.0
 var _spotlight: int = -1
 var _light_spots: PackedVector3Array = PackedVector3Array()
@@ -684,6 +686,7 @@ func _apply_glow(i: int, texture: Texture2D) -> void:
 	while _glows.size() <= i:
 		_glows.append(null)
 		_glow_amount.append(0.0)
+		_shot_glow_left.append(0.0)
 	var sprite: Sprite3D = _view_sprites[i]
 	var glow: MeshInstance3D = _glows[i]
 	if glow == null:
@@ -713,7 +716,8 @@ func _apply_glow(i: int, texture: Texture2D) -> void:
 	look.set_shader_parameter(&"glow_color", color.lerp(Color.WHITE, focus_glow.whiten))
 
 
-# Il contorno si accende (a tempo reale) sul mostro in risalto, respira piano
+# Il contorno si accende (a tempo reale) sul mostro in risalto e, per un
+# attimo, su chi ha appena lanciato; respira piano
 # e segue lo specchiarsi dello sprite.
 func _update_glows(delta: float) -> void:
 	if focus_glow == null:
@@ -724,7 +728,8 @@ func _update_glows(delta: float) -> void:
 		var glow: MeshInstance3D = _glows[i]
 		if glow == null:
 			continue
-		var target: float = 1.0 if i == _spotlight else 0.0
+		_shot_glow_left[i] = maxf(_shot_glow_left[i] - delta, 0.0)
+		var target: float = 1.0 if i == _spotlight or _shot_glow_left[i] > 0.0 else 0.0
 		_glow_amount[i] = move_toward(_glow_amount[i], target, delta * focus_glow.fade_speed)
 		glow.visible = _glow_amount[i] > 0.0 and _view_sprites[i].visible
 		if glow.visible:
@@ -1793,6 +1798,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if _moves_monster(technique):
 		var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
 		_start_formation(monster, arrival)
+	# Nella raffica chi lancia si accende del suo contorno per un attimo.
+	if focus_glow != null and monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = focus_glow.launch_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
 
 

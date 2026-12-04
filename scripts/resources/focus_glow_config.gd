@@ -15,3 +15,5 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var pulse_amount: float = 0.3
 ## Quanto in fretta si accende e si spegne (più alto = più svelto).
 @export_range(0.5, 50.0, 0.1) var fade_speed: float = 6.0
+## Nella raffica il contorno si accende anche su chi lancia, per tanti secondi veri.
+@export_range(0.0, 3.0, 0.05) var launch_seconds: float = 0.0

@@ -33,13 +33,17 @@ const MAX_VIEW_DISTANCE: float = 500.0
 @export_range(1.0, 100.0, 0.1) var aim_max_distance: float = 0.0
 
 @export_group("Raffica")
-## Inclinazione durante la raffica: la camera inquadra tutte le aree della coda.
+## Inclinazione durante la raffica: la camera inquadra un colpo alla volta.
 @export_range(10.0, 90.0, 0.5, "degrees") var burst_tilt_degrees: float = 0.0
-## Spazio in più attorno alle aree (in unità).
+## Spazio in più attorno al mostro e all'area del colpo (in unità).
 @export_range(0.0, 20.0, 0.1) var burst_margin: float = 0.0
 @export_range(1.0, 100.0, 0.1) var burst_max_distance: float = 0.0
 ## Secondi dopo l'ultimo colpo della raffica prima di tornare alla vista classica.
 @export_range(0.0, 5.0, 0.05) var burst_hold_seconds: float = 0.0
+## Un colpo alla volta: quanti secondi la camera resta sul colpo appena partito
+## prima di scivolare sul prossimo (deve stare dentro l'intervallo tra due
+## colpi, launch_interval in squad.tres).
+@export_range(0.0, 3.0, 0.05) var shot_hold_seconds: float = 0.0
 
 @export_group("Passaggi")
 ## Quanto in fretta la camera raggiunge la nuova inquadratura: più è alto,
