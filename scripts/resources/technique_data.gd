@@ -1,6 +1,9 @@
 class_name TechniqueData
 extends Resource
-## Dati di una tecnica manuale. Un file .tres per tecnica in data/techniques/.
+## Dati di una tecnica manuale (una mossa, nel metodo delle mosse). Un file
+## .tres per mossa in data/moves/: le firme in signatures/, il catalogo di ogni
+## elemento nella cartella dell'elemento (fire/, water/...), il catalogo del
+## corpo in body/, le tecniche di prova in test/.
 
 ## Forma dell'area, come nella tabella del design.
 ## LINE: linea che parte dal mostro. CIRCLE: cerchio a distanza.
@@ -38,8 +41,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
 ## RAIN: si mira un cerchio; colpo al lancio, poi la pioggia resta a terra
 ## duration secondi come DAMAGE_AND_BURN (danno al secondo e segno del suo
-## elemento a ogni scatto) e, finché dura, cura il domatore di heal_fraction
-## al secondo solo se lui è dentro il cerchio (Diluvio).
+## elemento a ogni scatto). Con heal_fraction > 0, finché dura, cura il
+## domatore di heal_fraction al secondo solo se lui è dentro il cerchio
+## (Downpour non cura più: un effetto principale per mossa, MOSSE.md).
 ## BURROW: si mira un cerchio; il mostro ci va sottoterra alla velocità
 ## dash_speed e, quando riemerge, colpisce il cerchio (danno per
 ## downed_damage_multiplier sui nemici già a terra); poi torna nella sua zona
@@ -54,21 +58,25 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## pieno ed è spinto indietro di knockback_distance; poi la foglia va oltre e
 ## trapassa gli altri, ognuno con pierce_falloff volte il danno del
 ## precedente, al massimo pierce_max (Ventaglio di foglie).
-## NEEDLE_STORM: senza mira; per duration secondi il mostro spara hits aghi
-## (colpi che volano, danno damage ognuno), a intervalli regolari, ai nemici
-## entro attack_range da lui, uno dopo l'altro: ogni ago va al nemico più
-## vicino oltre quello dell'ago prima, e finito il giro si riparte dal più
-## vicino. Lo tiene la squadra, che sa dov'è il mostro (Tempesta di aghi).
+## NEEDLE_STORM: si mira un cerchio (centro entro attack_range, raggio
+## radius); per duration secondi il mostro spara hits aghi (colpi che volano,
+## danno damage ognuno), a intervalli regolari, sempre sullo stesso nemico: il
+## primo è il più vicino al centro mirato, entro radius; poi ogni ago va al
+## nemico più vicino a dove era quello di prima (lo segue mentre si muove),
+## entro radius, così quando muore passa al suo vicino. Senza nessuno lì
+## vicino l'ago salta. Lo tiene la squadra, che sa dov'è il mostro (Needlestorm).
 ## SQUAD_BOOST: senza mira; per duration secondi la statistica boost_stat di
 ## tutti i mostri della squadra (lui compreso) vale boost_multiplier volte
-## tanto, e le ricariche delle loro tecniche scorrono recharge_speed volte più
-## in fretta. Lo tiene la squadra (Scintilla a tutti).
+## tanto (e second_boost_stat second_boost_multiplier volte tanto), e le
+## ricariche delle loro tecniche scorrono recharge_speed volte più in fretta.
+## Un moltiplicatore 1 non cambia niente. Lo tiene la squadra (Quick Charge:
+## solo le ricariche; Second Wind: movimento e attacco).
 ## BOLT_RAIN: senza mira; per duration secondi cadono hits fulmini, a
 ## intervalli regolari (il primo subito), a caso sui nemici dentro il cerchio
-## di raggio radius attorno al domatore (che lo segue se si sposta); ogni
-## fulmine colpisce un cerchio di raggio hit_radius (Temporale del lemure; nel
-## codice BOLT_RAIN, per non confonderlo con la reazione Temporale, la
-## "tempesta" delle reazioni).
+## di raggio radius attorno al mostro che l'ha lanciata (che lo segue se si
+## sposta); ogni fulmine colpisce un cerchio di raggio hit_radius
+## (Thunderhead; nel codice BOLT_RAIN, per non confonderlo con la reazione
+## Temporale, la "tempesta" delle reazioni).
 enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
@@ -89,7 +97,8 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## Il genere della mossa (MOSSE.md, sezione 3). NONE: tecnica fuori dal metodo
 ## delle mosse (le tecniche di prova). SIGNATURE: firma, di una linea sola.
 ## ELEMENT: del catalogo dell'elemento (`type`). BODY: del catalogo del corpo
-## (l'elemento viene dalla parte del corpo del mostro che la impara).
+## (l'elemento viene dalla parte del corpo del mostro che la impara: in
+## campo lo mette la Squadra, vedi element_in; type nel file è solo il ripiego).
 enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY }
 ## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
 ## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
@@ -108,7 +117,9 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 
 @export var display_name: String = ""
-## Il tipo della tecnica: uno dei due tipi del mostro.
+## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
+## corpo vale quello della parte del corpo del mostro che la usa (element_in):
+## qui c'è solo il ripiego (per gli élite e chi non sa di che mostro è).
 @export var type: TypeData
 ## Secondi di gioco tra un uso e il successivo.
 @export var cooldown: float = 0.0
@@ -129,7 +140,8 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var attack_range: float = 0.0
 ## LINE: larghezza della linea, in unità.
 @export var width: float = 0.0
-## CIRCLE: raggio del cerchio, in unità. NO_AIM con un'area (KNOCKBACK,
+## CIRCLE: raggio del cerchio, in unità (NEEDLE_STORM: fin dove cerca il
+## nemico attorno al centro mirato, e poi attorno al nemico di prima). NO_AIM con un'area (KNOCKBACK,
 ## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
 ## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
 ## BOLT_RAIN: il cerchio attorno al domatore in cui cadono i fulmini.
@@ -156,7 +168,9 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var damage_per_second: float = 0.0
 ## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2; 1 = nessuno).
 @export var downed_damage_multiplier: float = 1.0
-## KNOCKBACK: di quante unità vengono respinti i nemici.
+## KNOCKBACK: di quante unità vengono respinti i nemici. DASH: di quante
+## unità lo scatto spinge da parte chi incontra, di lato rispetto alla linea
+## (Battering Ram; 0 = non spinge).
 @export var knockback_distance: float = 0.0
 ## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
 ## RAIN: la stessa quota, ma per ogni secondo che il domatore passa sotto la pioggia.
@@ -170,9 +184,11 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
-## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
-## corrotto: 2; 1 = nessuno). Si somma al danno in più che i corrotti prendono già.
-@export var corrupted_damage_multiplier: float = 1.0
+## Moltiplicatore del danno sui nemici che hanno già lo stato del suo
+## elemento (TypeData.element_state: un morso di Fuoco su chi brucia, uno di
+## Corruzione su chi porta il segno della Corruzione). Chomp: 2; 1 = nessuno.
+## Si somma al danno in più che i corrotti prendono già.
+@export var state_damage_multiplier: float = 1.0
 ## Se il colpo lascia il segno del suo elemento (e quindi può far scattare
 ## reazioni). Spento: L'occhio si apre, che non corrompe; un colpo senza danno e
 ## senza segno porta solo gli stati.
@@ -188,6 +204,10 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## per duration secondi di gioco. SQUAD_BOOST: lo stesso, per tutta la squadra.
 @export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED
 @export var boost_multiplier: float = 1.0
+## SQUAD_BOOST: una seconda statistica che cresce insieme alla prima (Second
+## Wind: movimento e Velocità d'attacco); 1 = nessuna.
+@export var second_boost_stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
+@export var second_boost_multiplier: float = 1.0
 ## SQUAD_BOOST: quante volte più in fretta scorrono le ricariche delle
 ## tecniche della squadra mentre dura (1.5 = +50%; 1 = come sempre).
 @export var recharge_speed: float = 1.0
@@ -215,8 +235,9 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var pierce_falloff: float = 1.0
 ## LEAF_FAN: quanti nemici al massimo trapassa una foglia dopo il primo.
 @export var pierce_max: int = 0
-## Colpisce un nemico solo: il più vicino al centro del cerchio mirato, se
-## è dentro (Colpo al cuore: si mira un nemico).
+## Colpisce un nemico solo: per un cerchio il più vicino al centro mirato, se
+## è dentro (Heartpiercer: si mira un nemico); per un cono o una linea il più
+## vicino al mostro, dentro l'area (Chomp: il nemico più vicino davanti).
 @export var single_target: bool = false
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Vale per ogni
 ## colpo della tecnica, anche quelli delle aree che restano a terra.
@@ -264,3 +285,14 @@ var origin: TechniqueData
 ## La tecnica del file: questa, o quella da cui è stata copiata.
 func source_file() -> TechniqueData:
 	return origin if origin != null else self
+
+
+## L'elemento della mossa in mano al mostro monster allo stadio stage (0 = il
+## primo): per le mosse del corpo quello della sua parte del corpo (MOSSE.md,
+## "Catalogo del corpo"), per le altre type. Senza mostro, type.
+func element_in(monster: MonsterData, stage: int) -> TypeData:
+	if move_kind == MoveKind.BODY and monster != null:
+		var part_type: TypeData = monster.body_part_type(stage, body_part)
+		if part_type != null:
+			return part_type
+	return type

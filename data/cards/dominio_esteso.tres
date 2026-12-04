@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/techniques/dominio_minerale.tres" id="2"]
+[ext_resource type="Resource" path="res://data/moves/metal/hedgehog.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Dominio esteso"
-description = "Dominio minerale: la zona delle punte è il 25% più grande"
+description = "Hedgehog: la zona delle punte è il 25% più grande"
 kind = 0
 technique = ExtResource("2")
 property = &"radius"

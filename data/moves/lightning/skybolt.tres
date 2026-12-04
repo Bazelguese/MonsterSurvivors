@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Skybolt"
+type = ExtResource("2")
+cooldown = 4.0
+move_kind = 2
+gesture = 1
+shape = 1
+attack_range = 9.0
+radius = 2.0
+effect = 0
+damage = 9.0

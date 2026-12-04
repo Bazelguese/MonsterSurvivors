@@ -95,7 +95,7 @@ horde = NodePath("../Horde")
 [node name="LineTechniquesTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("squad", "tamer", "horde", "combat", "time_system")]
 layer = 5
 script = ExtResource("20")
-squads = Array[ExtResource("21")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("30")])
+squads = Array[ExtResource("21")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("35")])
 squad = NodePath("../Squad")
 tamer = NodePath("../Tamer")
 horde = NodePath("../Horde")

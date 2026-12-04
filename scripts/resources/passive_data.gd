@@ -88,9 +88,9 @@ extends Resource
 ## DEEP_ROOTS: Radici profonde (lumaca). I nemici rallentati dai suoi colpi (i
 ## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
 ## inchiodati sul posto per seconds secondi.
-## GREEN_RUN: Corsa verde (lumaca). Le sue tecniche STAT_BOOST (Slancio)
-## durano multiplier volte tanto e, finché dura il potenziamento, la sua scia
-## è +area_bonus più larga.
+## GREEN_RUN: Corsa verde (lumaca). I potenziamenti delle sue tecniche
+## (STAT_BOOST e SQUAD_BOOST: Second Wind, che spinge tutta la squadra) durano
+## multiplier volte tanto e, finché dura il suo, la sua scia è +area_bonus più larga.
 ## LIFE_SAP: Linfa vitale (lumaca). Per ogni nemico che muore sui suoi rovi
 ## (scia, Campo di rovi, cerchi di Semi) il domatore recupera heal_fraction
 ## dei suoi HP massimi.

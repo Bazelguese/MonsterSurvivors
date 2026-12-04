@@ -8,11 +8,11 @@
 [ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="tech_2"]
 
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_2.tres" id="t2"]
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_3.tres" id="t3"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
 
 [sub_resource type="Resource" id="passive_1_1"]
@@ -70,7 +70,7 @@ description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica.
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Occhio della tempesta"
-description = "Durante il Temporale gli altri mostri attaccano più in fretta."
+description = "Durante Thunderhead gli altri mostri attaccano più in fretta."
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")

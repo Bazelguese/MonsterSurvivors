@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bramble Patch"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 2
+gesture = 8
+shape = 3
+radius = 3.0
+vfx = 4
+effect = 1
+damage = 4.0
+duration = 4.0
+damage_per_second = 3.0
+thorns = true
+slow_fraction = 0.4
+slow_seconds = 1.5

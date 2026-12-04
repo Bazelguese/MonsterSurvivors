@@ -326,7 +326,9 @@ func _check(monster: int) -> void:
 			if next.evolution == StageData.Evolution.FEAT and not _feat_possible(next):
 				done = false
 			if done and next.evolution == StageData.Evolution.FEAT:
-				how = "impresa: %s %d" % [_feat_word(next).to_lower(), next.evolution_count]
+				# Minuscola solo l'iniziale: il nome della mossa (inglese) resta com'è.
+				var word: String = _feat_word(next)
+				how = "impresa: %s%s %d" % [word.left(1).to_lower(), word.substr(1), next.evolution_count]
 			elif done:
 				how = "%s raccolti: %d" % [next.item_name, next.evolution_count]
 			elif next.fallback_level > 0 and level >= next.fallback_level:

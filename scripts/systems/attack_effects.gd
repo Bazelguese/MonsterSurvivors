@@ -204,13 +204,13 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			return
 		TechniqueData.Effect.BOLT_RAIN:
-			# Temporale: un lampo dal mostro che chiama il fulmine; i fulmini
+			# Thunderhead: un lampo dal mostro che chiama il fulmine; i fulmini
 			# arrivano dal combattimento. Il fantasma della mira non ha il
 			# combattimento: fa cadere qualche fulmine nel cerchio attorno al
-			# domatore.
+			# mostro.
 			_circle(Sheet.BLAST, origin, config.tamer_ring_radius, color)
 			if ghost:
-				_ghost_bolts(technique, color)
+				_ghost_bolts(technique, color, origin)
 			return
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
@@ -234,9 +234,12 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			# Potenziamento: la cura attorno al mostro.
 			_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
 		TechniqueData.Effect.NEEDLE_STORM:
-			# Tempesta di aghi: un piccolo vortice attorno al mostro finché dura
-			# (gli aghi sono proiettili: li disegna il loro sistema).
+			# Needlestorm: un piccolo vortice attorno al mostro finché dura
+			# (gli aghi sono proiettili: li disegna il loro sistema). Il
+			# fantasma della mira mostra dove li manda.
 			_circle(Sheet.VORTEX, origin, config.tamer_ring_radius, color, technique.duration)
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
 			_line(Sheet.BEAM, origin, a, config.chain_width, color)
@@ -542,13 +545,13 @@ func _update_ghost(delta: float) -> void:
 		_ghost_wait = maxf(config.ghost_pause_seconds, 0.001)
 
 
-# Il fantasma del Temporale: qualche fulmine (il foglio della tecnica, o uno
-# scoppio) sparso nel cerchio attorno al domatore, uno dopo l'altro.
-func _ghost_bolts(technique: TechniqueData, color: Color) -> void:
+# Il fantasma di Thunderhead: qualche fulmine (il foglio della tecnica, o uno
+# scoppio) sparso nel cerchio attorno al mostro (center), uno dopo l'altro.
+func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> void:
 	var sheet: int = _index[technique.vfx_sheet] if technique.vfx_sheet != null and _index.has(technique.vfx_sheet) else Sheet.BLAST
 	var count: int = clampi(technique.hits, 1, config.ghost_bolts)
 	for k: int in count:
-		var point: Vector2 = _tamer_pos + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
+		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
 		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
 
 

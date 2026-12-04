@@ -226,7 +226,7 @@ func _run() -> void:
 	_check("stadio 3", "con un risucchiato in meno non evolve", not _offered and _names[MEDUSA] == stage_2.display_name, "HUD: %s" % evolution.progress_text(MEDUSA))
 	evolution.on_enemies_pulled(1, MEDUSA, _techniques[gorgo])
 	await _evolve(2, 0)
-	_check("stadio 3", "ci arriva con l'impresa del Gorgo", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name.to_lower()), "come: %s" % _evolved_how)
+	_check("stadio 3", "ci arriva con l'impresa di Maelstrom", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name), "come: %s" % _evolved_how)
 	var rain: int = _slot_of(MEDUSA, 3)
 	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, rain != -1 and _techniques[rain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[rain].display_name if rain != -1 else "nessuna"))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > MEDUSA and _names[MEDUSA] == stage_3.display_name, "nome: %s" % (_names[MEDUSA] if _names.size() > MEDUSA else "?"))
@@ -426,10 +426,11 @@ func _test_other_vortices() -> void:
 	_check("gorghi di altri", "senza autore o con un'altra tecnica: l'orda li conta, l'impresa no", counted >= 1 and _pulled_progress() == before, "%d risucchiati, impresa %d → %d" % [counted, before, _pulled_progress()])
 
 
-# Diluvio: si mira un cerchio grande; poco danno e il segno d'Acqua su chi c'è
-# dentro, per qualche secondo; cura il domatore solo se lui è sotto.
+# Downpour: si mira un cerchio grande; poco danno e il segno d'Acqua su chi c'è
+# dentro, per qualche secondo. Dal passo M2 non cura più il domatore, neanche
+# quando lui è sotto (un effetto principale per mossa, MOSSE.md).
 func _test_rain(slot: int) -> void:
-	_current = "Diluvio"
+	_current = "Downpour"
 	squad.set_passive(MEDUSA, null)
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
@@ -445,10 +446,10 @@ func _test_rain(slot: int) -> void:
 		await _wait(0.05)
 		var hit: Array = _launch_hits.get(slot, [])
 		if hit.is_empty():
-			_check("Diluvio", "%s: parte e colpisce" % tag, false, "nessun colpo")
+			_check("Downpour", "%s: parte e colpisce" % tag, false, "nessun colpo")
 			continue
 		var attack: AttackInfo = hit[0]
-		_check("Diluvio", "%s: cerchio di raggio %.2f (base %.2f), danno %.2f, Acqua, lascia il segno e fa reagire" % [tag, technique.radius, source.radius, technique.damage], (hit[3] as Vector2).distance_to(center) < 0.01 and _near(hit[1], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.leaves_mark and attack.can_react, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
+		_check("Downpour", "%s: cerchio di raggio %.2f (base %.2f), danno %.2f, Acqua, lascia il segno e fa reagire" % [tag, technique.radius, source.radius, technique.damage], (hit[3] as Vector2).distance_to(center) < 0.01 and _near(hit[1], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.leaves_mark and attack.can_react, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
 		await _wait(technique.duration + 0.5)
 		# La pioggia a terra: scatti col segno d'Acqua (le copie del colpo).
 		var ticks: Array = _area_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[4] as AttackInfo).technique == technique and not (h[4] as AttackInfo).can_react)
@@ -456,18 +457,14 @@ func _test_rain(slot: int) -> void:
 		for tick: Array in ticks:
 			marks = marks and (tick[4] as AttackInfo).leaves_mark and (tick[4] as AttackInfo).attack_type == source.type and (tick[2] as Vector2).distance_to(center) < 0.01
 		var span: float = ticks[ticks.size() - 1][0] - start if not ticks.is_empty() else -1.0
-		_check("Diluvio", "%s: la pioggia resta %.1f s e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
+		_check("Downpour", "%s: la pioggia resta %.1f s e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
 		var heals: Array = _heals.filter(func(h: Array) -> bool: return h[0] >= start)
-		var each: float = technique.heal_fraction * CombatSystem.HEAL_TICK
 		if over_tamer:
-			var right: bool = not heals.is_empty()
-			for heal: Array in heals:
-				right = right and _near(heal[1], each)
-			var expected: int = roundi(technique.duration / CombatSystem.HEAL_TICK)
-			_check("Diluvio", "%s: cura %.0f%% degli HP ogni %.0f s, %d volte" % [tag, each * 100.0, CombatSystem.HEAL_TICK, expected], right and absi(heals.size() - expected) <= 1, "%d cure" % heals.size())
+			var inside: float = _tamer_pos.distance_to(center)
+			_check("Downpour", "%s (domatore a %.2f, raggio %.2f): non cura più (la mossa non ha cura)" % [tag, inside, technique.radius], inside <= technique.radius and is_zero_approx(source.heal_fraction) and heals.is_empty(), "%d cure" % heals.size())
 		else:
 			var outside: float = _tamer_pos.distance_to(center)
-			_check("Diluvio", "%s (domatore a %.2f, raggio %.2f): nessuna cura" % [tag, outside, technique.radius], outside > technique.radius and heals.is_empty(), "%d cure" % heals.size())
+			_check("Downpour", "%s (domatore a %.2f, raggio %.2f): nessuna cura" % [tag, outside, technique.radius], outside > technique.radius and heals.is_empty(), "%d cure" % heals.size())
 
 
 # --- Le passive dello stadio 2 ------------------------------------------------

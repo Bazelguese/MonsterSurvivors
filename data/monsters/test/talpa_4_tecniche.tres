@@ -9,10 +9,10 @@
 [ext_resource type="Texture2D" uid="uid://ceh2gvh6u7702" path="res://art/sprites/talpa_geode_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://b4kvb8o1lkut5" path="res://art/sprites/talpa_geode_3.png" id="8"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="9"]
-[ext_resource type="Resource" path="res://data/techniques/colpo_d_artigli.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/sasso_lanciato.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/piuma_tagliente.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fault_line.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/body/feather_dart.tres" id="tech_4"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -49,7 +49,7 @@ description = "Ogni volta che esce dal terreno fa uno Spuntone attorno a sé."
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Scavo rapido"
-description = "Ogni nemico colpito dalla Trivella accorcia la ricarica delle sue tecniche."
+description = "Ogni nemico colpito da Undermine accorcia la ricarica delle sue tecniche."
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")

@@ -22,6 +22,9 @@ var downed_multiplier: float = 1.0
 ## Di quante unità respinge i nemici colpiti, lontano dall'origine dell'area
 ## (0 = non respinge).
 var knockback: float = 0.0
+## Per una linea: la spinta va di lato, via dalla linea, invece che lontano
+## dal suo inizio (lo scatto di Battering Ram spinge da parte chi incontra).
+var knockback_sideways: bool = false
 ## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
 ## in secondi di gioco (0 = non rallenta).
 var slow_fraction: float = 0.0
@@ -48,9 +51,12 @@ var bleed_seconds: float = 0.0
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
-## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
-## corrotto: 2).
+## Moltiplicatore del danno sui nemici col segno della Corruzione (passiva
+## Fame del tasso). 1 = nessuno.
 var corrupted_multiplier: float = 1.0
+## Moltiplicatore del danno sui nemici che hanno già lo stato dell'elemento
+## del colpo (TypeData.element_state; Chomp: 2). 1 = nessuno.
+var state_multiplier: float = 1.0
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla tecnica;
 ## Spuntone con Occhi aperti: 1 + il bonus della passiva). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
@@ -71,7 +77,8 @@ var distance_bonus: float = 0.0
 var distance_origin: Vector2 = Vector2.ZERO
 var distance_full: float = 0.0
 ## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
-## primo colpo del lampo a catena).
+## primo colpo del lampo a catena); per un cono o una linea il più vicino
+## all'inizio, dentro l'area (Chomp).
 var single_target: bool = false
 ## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
 ## in più del precedente, fino a prey_count volte. 0 = no.
@@ -116,6 +123,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier
 	copy.knockback = knockback
+	copy.knockback_sideways = knockback_sideways
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
@@ -125,6 +133,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
 	copy.corrupted_multiplier = corrupted_multiplier
+	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
 	copy.terrified_multiplier = terrified_multiplier
 	copy.vulnerable_bonus = vulnerable_bonus

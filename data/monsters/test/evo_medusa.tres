@@ -8,11 +8,11 @@
 [ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://bt86t0nswmyyf" path="res://art/sprites/medusa_ciclope_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/sguardo_paralizzante.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/bolla_sul_domatore.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/transfix.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="tech_2"]
 
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_2.tres" id="t2"]
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_3.tres" id="t3"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
 
 [sub_resource type="Resource" id="passive_1_1"]

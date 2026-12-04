@@ -500,7 +500,7 @@ func _test_feat(heart: int, stage_3: StageData) -> void:
 			var expected: String = "Evolve: Sconfitti con %s %d/%d  ·  o Liv. %d" % [stage_3.feat_technique.display_name, heart_kills, stage_3.evolution_count, stage_3.fallback_level]
 			_check(group, "contano solo i nemici sconfitti col Colpo al cuore: %s" % expected, evolution.progress_text(COLIBRI) == expected and others >= 1, "%s; altre uccisioni %d (del colibrì con altro %d)" % [evolution.progress_text(COLIBRI), others, mine_other])
 	var total: int = _heart_kills(heart, start).size()
-	var expected_how: String = "impresa: sconfitti con %s %d" % [stage_3.feat_technique.display_name.to_lower(), stage_3.evolution_count]
+	var expected_how: String = "impresa: sconfitti con %s %d" % [stage_3.feat_technique.display_name, stage_3.evolution_count]
 	_check(group, "dopo %d nemici sconfitti col Colpo al cuore evolve (%s), senza la riserva del livello %d" % [stage_3.evolution_count, expected_how, stage_3.fallback_level], _offered and _offered_how == expected_how and total >= stage_3.evolution_count, "offerta: %s (%s), %d sconfitti col Colpo" % [_offered, _offered_how, total])
 	_spawning = false
 	_kill_all()
@@ -518,33 +518,52 @@ func _is_heart_kill(kill: Array, heart: int) -> bool:
 	return kill[1] == COLIBRI and technique != null and technique.source_file() == _techniques[heart].source_file()
 
 
-# --- Tempesta di aghi -------------------------------------------------------------
+# --- Needlestorm ---------------------------------------------------------------
 
-# Nemici fermi attorno al colibrì, che resta nel suo punto. Senza mira: per
-# duration secondi spara hits aghi, uno ogni duration / hits, il primo subito;
-# ogni ago va a un nemico entro la gittata, uno dopo l'altro (nemici diversi
-# finché ce ne sono). Ogni ago è un colpo che vola, della Tempesta.
+# Nemici fermi, il colibrì resta nel suo punto. Si mira un nemico (passo M2:
+# prima la Tempesta di aghi colpiva a caso attorno al colibrì): per duration
+# secondi spara hits aghi, uno ogni duration / hits, il primo subito, tutti
+# sullo stesso nemico, quello più vicino al punto mirato; a metà la prova lo
+# uccide, e gli aghi passano al nemico più vicino a lui, entro il raggio.
+# Mirata dove non c'è nessuno, non spara. Ogni ago è un colpo che vola.
 func _test_storm(slot: int) -> void:
-	var group: String = "Tempesta di aghi"
+	var group: String = "Needlestorm"
 	_current = group
 	squad.set_passive(COLIBRI, null)
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
+	_check(group, "si mira un cerchio entro %.2f, di raggio %.2f (base %.1f e %.1f)" % [technique.attack_range, technique.radius, source.attack_range, source.radius], technique.shape == TechniqueData.Shape.CIRCLE and technique.radius > 0.0 and _near(technique.attack_range, source.attack_range * squad._stat_multiplier(COLIBRI, MonsterData.Stat.REACH)), "forma %d" % technique.shape)
 	await _wait_crowd(technique, STORM_MIN_IN_RANGE)
 	_spawning = false
 	_freeze()
 	squad._check_timer[COLIBRI] = STAY_PLANTED
 	await _wait_free([COLIBRI])
-	await _wait(0.5)
-	var in_range: int = _enemies_within(_colibri_world(), technique.attack_range).size()
+	await _wait(0.3)
+	# Mirata dove non c'è nessuno (i nemici lì attorno tolti): niente aghi.
+	var empty: Vector2 = _colibri_world() + (_colibri_world() - _tamer_pos).normalized().rotated(PI * 0.5) * technique.attack_range * 0.6
+	_kill_around(empty, technique.radius + 1.0)
+	_ready_now(slot)
+	var empty_start: float = _time
+	_cast_at(slot, empty)
+	await _wait(technique.duration + 0.3)
+	var wasted: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= empty_start and (s[3] as AttackInfo).technique == technique)
+	_check(group, "mirata dove entro %.2f non c'è nessuno: nessun ago" % technique.radius, _launches.has(slot) and wasted.is_empty(), "%d aghi" % wasted.size())
+	# Il nemico da mirare: uno a tiro con almeno un vicino entro il raggio.
+	_freeze()
+	var prey: Vector2 = await _crowd_in_range(technique, 2, technique.radius * 0.8)
 	_ready_now(slot)
 	var start: float = _time
-	_cast(slot)
-	# Fino a che anche l'ultimo ago è arrivato (vola al massimo per la sua gittata).
-	await _wait(technique.duration + 1.6)
+	_cast_at(slot, prey)
+	# A metà la prova uccide il nemico mirato (un colpo senza autore solo su di lui).
+	await _wait(technique.duration * 0.5)
+	var killed_at: int = Engine.get_process_frames()
+	var killed_time: float = _time
+	_kill_one(prey)
+	# Fino a che anche l'ultimo ago è arrivato.
+	await _wait(technique.duration * 0.5 + 1.6)
 	var launch: Array = _launches.get(slot, [])
 	var needles: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == technique)
-	_check(group, "parte senza mira, dal colibrì", not launch.is_empty() and (launch[2] as Vector2).distance_to(launch[1]) < 0.001, "")
+	_check(group, "parte mirata sul nemico, dal colibrì", not launch.is_empty() and (launch[2] as Vector2).distance_to(prey) < 0.001, "")
 	if launch.is_empty() or needles.is_empty():
 		_check(group, "spara aghi", false, "%d aghi" % needles.size())
 		_end_storm_test()
@@ -552,25 +571,36 @@ func _test_storm(slot: int) -> void:
 	var interval: float = technique.duration / technique.hits
 	var span: float = needles[needles.size() - 1][0] - needles[0][0]
 	_check(group, "spara %d aghi in %.1f s (uno ogni %.2f s), il primo subito" % [technique.hits, technique.duration, interval], needles.size() == technique.hits and needles[0][4] == launch[4] and absf(span - interval * (technique.hits - 1)) <= TIME_TOLERANCE, "%d aghi in %.2f s, il primo %d frame dopo il lancio" % [needles.size(), span, needles[0][4] - launch[4]])
-	var aim_ok: bool = true
+	var from_ok: bool = true
 	var attack_ok: bool = true
 	var reacting: int = 0
-	var targets: PackedVector2Array = PackedVector2Array()
 	for needle: Array in needles:
 		var attack: AttackInfo = needle[3]
-		var aimed: Vector2 = needle[5]
-		aim_ok = aim_ok and aimed.is_finite() and (needle[1] as Vector2).distance_to(squad._world_positions[COLIBRI]) < SAME_POINT
-		if aimed.is_finite() and not targets.has(aimed):
-			targets.append(aimed)
+		from_ok = from_ok and (needle[1] as Vector2).distance_to(squad._world_positions[COLIBRI]) < SAME_POINT
 		if attack.can_react:
 			reacting += 1
 		attack_ok = attack_ok and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == COLIBRI and attack.can_knock_down and _near(attack.mark_seconds_multiplier, 1.0)
-	_check(group, "ogni ago parte dal colibrì verso un nemico entro %.2f (base %.1f per la Portata)" % [technique.attack_range, source.attack_range], aim_ok and _near(technique.attack_range, source.attack_range * squad._stat_multiplier(COLIBRI, MonsterData.Stat.REACH)), "")
-	var expected_targets: int = mini(technique.hits, in_range)
-	_check(group, "uno dopo l'altro: %d nemici diversi (a tiro ce n'erano %d)" % [expected_targets, in_range], targets.size() >= expected_targets - 1 and expected_targets >= STORM_MIN_IN_RANGE - 1, "%d nemici diversi" % targets.size())
-	_check(group, "ogni ago: %.2f di Aria, del colibrì con la Tempesta, può mandare a terra; solo il primo fa reagire" % technique.damage, attack_ok and reacting == 1 and (needles[0][3] as AttackInfo).can_react, "%d aghi che fanno reagire" % reacting)
+	_check(group, "ogni ago parte dal colibrì", from_ok, "")
+	# Prima della morsa: tutti sul nemico mirato. Dopo: tutti su un solo altro
+	# nemico, il suo vicino entro il raggio.
+	var before: Array = needles.filter(func(n: Array) -> bool: return n[4] <= killed_at)
+	var after: Array = needles.filter(func(n: Array) -> bool: return n[4] > killed_at + 1)
+	var on_prey: bool = not before.is_empty()
+	for needle: Array in before:
+		on_prey = on_prey and (needle[5] as Vector2).distance_to(prey) < SAME_POINT
+	_check(group, "i primi %d aghi vanno tutti sul nemico mirato" % before.size(), on_prey, "")
+	var next: Vector2 = after[0][5] if not after.is_empty() else Vector2(INF, INF)
+	var passed: bool = not after.is_empty() and next.is_finite() and next.distance_to(prey) > SAME_POINT and next.distance_to(prey) <= technique.radius + 0.01
+	for needle: Array in after:
+		passed = passed and (needle[5] as Vector2).distance_to(next) < SAME_POINT
+	_check(group, "ucciso il nemico, gli altri %d passano tutti al suo vicino (entro %.2f)" % [after.size(), technique.radius], passed, "a %.2f dal primo" % (next.distance_to(prey) if next.is_finite() else INF))
+	_check(group, "ogni ago: %.2f di Aria, del colibrì con Needlestorm, può mandare a terra; solo il primo fa reagire" % technique.damage, attack_ok and reacting == 1 and (needles[0][3] as AttackInfo).can_react, "%d aghi che fanno reagire" % reacting)
+	# Gli aghi ancora in volo quando la prova ha tolto il nemico mirato possono
+	# non trovare nessuno: tutti gli altri colpiscono.
+	var flight: float = _colibri_world().distance_to(prey) / maxf(squad.projectile_config.speed, 0.01) + 0.1
+	var in_flight: int = before.filter(func(n: Array) -> bool: return n[0] > killed_time - flight).size()
 	var hits: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and _near(r[2], technique.damage))
-	_check(group, "gli aghi volano e colpiscono: l'orda toglie %.2f %d volte" % [technique.damage, needles.size()], hits.size() == needles.size(), "%d colpi da %.2f" % [hits.size(), technique.damage])
+	_check(group, "gli aghi volano e colpiscono: l'orda toglie %.2f almeno %d volte (%d aghi, %d in volo quando il primo nemico è morto)" % [technique.damage, needles.size() - in_flight, needles.size(), in_flight], hits.size() >= needles.size() - in_flight and hits.size() <= needles.size(), "%d colpi da %.2f" % [hits.size(), technique.damage])
 	var events: Array = _storm_events.filter(func(e: Array) -> bool: return e[0] >= start)
 	var lasted: float = (events[events.size() - 1][0] - events[0][0]) if events.size() >= 2 else -1.0
 	_check(group, "dura %.1f s (inizio e fine avvisati)" % technique.duration, events.size() == 2 and _near(events[0][2], technique.duration) and events[1][2] == 0.0 and absf(lasted - technique.duration) <= TIME_TOLERANCE, "%d avvisi, %.2f s" % [events.size(), lasted])
@@ -602,7 +632,7 @@ func _test_cyclone(slot: int, p: PassiveData, with: bool) -> void:
 	await _wait_free([COLIBRI])
 	_ready_now(slot)
 	var start: float = _time
-	_cast(slot)
+	_cast_at(slot, await _crowd_in_range(technique, 3, technique.radius))
 	var waited: float = 0.0
 	var events: Array = []
 	while waited < WAIT_LIMIT:
@@ -661,7 +691,7 @@ func _test_lingering(storm: int, heart: int, p: PassiveData) -> void:
 		await _wait_free([COLIBRI])
 		var start: float = _time
 		_ready_now(storm)
-		_cast(storm)
+		_cast_at(storm, await _crowd_in_range(_techniques[storm], 2, _techniques[storm].radius))
 		await _wait(0.3)
 		var target: Vector2 = horde.nearest_enemy_position(_colibri_world(), _techniques[heart].attack_range * 0.9)
 		_ready_now(heart)
@@ -730,11 +760,11 @@ func _on_shot(origin: Vector2, direction: Vector2, attack: AttackInfo, _homing: 
 	if attack.source != COLIBRI:
 		return
 	var aimed: Vector2 = Vector2(INF, INF)
-	# Un ago della Tempesta: il nemico (entro la gittata) che sta proprio
-	# nella sua direzione.
+	# Un ago di Needlestorm: il nemico (entro la gittata più il raggio, dove
+	# può stare quello mirato) che sta proprio nella sua direzione.
 	if attack.technique != null and attack.technique.effect == TechniqueData.Effect.NEEDLE_STORM:
 		var best: float = AIM_SLACK
-		for enemy: Vector2 in _enemies_within(origin, attack.technique.attack_range + 0.001):
+		for enemy: Vector2 in _enemies_within(origin, attack.technique.attack_range + attack.technique.radius * 2.0 + 0.001):
 			var offset: Vector2 = enemy - origin
 			if offset.length_squared() < 0.000001:
 				continue
@@ -850,6 +880,21 @@ func _enemies_within(point: Vector2, radius: float) -> PackedVector2Array:
 		found.append(enemy)
 		skip = point.distance_to(enemy) + 0.0001
 	return found
+
+
+# Toglie il nemico che sta in point (un colpo enorme senza autore, su lui solo).
+func _kill_one(point: Vector2) -> void:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	kill.single_target = true
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, SAME_POINT, kill)
+
+
+# Toglie i nemici entro radius da point (un colpo enorme senza autore).
+func _kill_around(point: Vector2, radius: float) -> void:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, radius, kill)
 
 
 # Toglie tutti i nemici (un colpo enorme senza autore attorno al domatore).

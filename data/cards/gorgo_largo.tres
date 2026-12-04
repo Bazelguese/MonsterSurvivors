@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/techniques/gorgo.tres" id="2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/maelstrom.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Gorgo largo"
-description = "Gorgo: risucchia da un cerchio più largo del 25%"
+description = "Maelstrom: risucchia da un cerchio più largo del 25%"
 kind = 0
 technique = ExtResource("2")
 property = &"radius"

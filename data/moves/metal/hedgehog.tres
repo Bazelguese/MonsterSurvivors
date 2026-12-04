@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Hedgehog"
+type = ExtResource("2")
+cooldown = 16.0
+move_kind = 2
+gesture = 17
+shape = 3
+radius = 2.5
+vfx = 4
+effect = 1
+damage = 8.0
+duration = 4.0
+damage_per_second = 4.0
+kill_terror_radius = 2.5
+kill_terror_seconds = 3.0
+bleed_damage_per_second = 3.0
+bleed_seconds = 3.0

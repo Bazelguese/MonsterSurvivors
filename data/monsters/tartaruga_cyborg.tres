@@ -8,13 +8,13 @@
 [ext_resource type="Texture2D" uid="uid://c04p5pg54m8wg" path="res://art/sprites/tartaruga_cyborg_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://c8fnddtcegaq4" path="res://art/sprites/tartaruga_cyborg_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/carica_d_acciaio.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/dominio_minerale.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/bear_trap.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/metal/hedgehog.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
-[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="m1_3"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -124,7 +124,7 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
 display_name = "Carica e tagliola"
-description = "Dove finisce la Carica d'acciaio lascia una tagliola, che conta nel limite."
+description = "Dove finisce Battering Ram lascia una tagliola di Bear Trap, che conta nel limite."
 effect = 39
 
 [sub_resource type="Resource" id="passive_2_2"]

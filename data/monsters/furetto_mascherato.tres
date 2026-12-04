@@ -8,13 +8,13 @@
 [ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/frustata_di_coda.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/balzo_fiammante.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
-[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="m1_3"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")

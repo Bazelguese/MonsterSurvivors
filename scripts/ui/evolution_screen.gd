@@ -84,7 +84,8 @@ func on_evolution_offered(_monster: int, data: MonsterData, from_stage: int, to_
 	if techniques.is_empty():
 		lines.append("Tecnica nuova: nessuna per ora")
 	for technique: TechniqueData in techniques:
-		lines.append("Tecnica nuova: %s (%s)" % [technique.display_name, technique.type.display_name if technique.type != null else "senza elemento"])
+		var element: TypeData = technique.element_in(data, to_stage)
+		lines.append("Tecnica nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
 	if stats_config != null and stats_config.evolution_jump > 0.0:
 		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * 100.0))
 	_lines.text = "\n".join(lines)

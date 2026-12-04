@@ -5,8 +5,8 @@
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
-[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="elite_tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="elite_tech_2"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")

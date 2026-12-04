@@ -59,8 +59,8 @@ signal trap_removed(center: Vector2)
 signal leaf_flew(start: Vector2, end: Vector2, hits: PackedVector2Array)
 ## Semi: è nato un cerchio di rovi dove un nemico è morto sui rovi della lumaca.
 signal seed_planted(center: Vector2, radius: float, seconds: float)
-## Temporale (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
-## attorno al domatore (center, raggio radius); on_enemy = è caduto su un nemico.
+## Thunderhead (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
+## attorno al mostro (center, raggio radius); on_enemy = è caduto su un nemico.
 signal bolt_fell(point: Vector2, on_enemy: bool, center: Vector2, radius: float)
 ## Dominio minerale: un nemico è morto per la tecnica in point, e i nemici
 ## entro radius da lì sono stati terrorizzati per seconds secondi di gioco.
@@ -68,7 +68,7 @@ signal kill_terror_spread(point: Vector2, radius: float, seconds: float, source:
 ## Tagliola ampia: la tagliola scattata in center ha afferrato tutti i nemici
 ## entro radius (non uno solo).
 signal trap_grabbed_wide(center: Vector2, radius: float)
-## Raggio dal sottosuolo: un nemico corrotto è morto per la tecnica in point, e
+## Grave Burst: un nemico è morto per la tecnica in point, e
 ## la corruzione è passata ai nemici in targets (i più vicini a lui).
 signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
 
@@ -118,6 +118,8 @@ const CORRUPT_LINE_WIDTH: float = 0.15
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+# Dove sono i mostri della squadra (uno per slot): Thunderhead li segue.
+var _monster_positions: PackedVector2Array = PackedVector2Array()
 
 # Lo slot del mostro di ogni tecnica (stesso ordine dell'elenco della
 # squadra): è l'autore dei suoi colpi (esperienza) e dice di chi è la passiva.
@@ -180,10 +182,10 @@ var _monster_types: Array[TypeData] = []
 var _monster_data: Array[MonsterData] = []
 # Semi: i secondi che restano a ogni cerchio di rovi nato (per il massimo).
 var _seeds_left: PackedFloat32Array = PackedFloat32Array()
-# Temporali (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
+# Thunderhead (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
 # tutto, fulmini già caduti, secondi fra due, secondi al prossimo, raggio del
-# cerchio attorno al domatore, raggio di un fulmine, colore, variante
-# d'aspetto, foglio della libreria].
+# cerchio attorno al mostro, raggio di un fulmine, colore, variante
+# d'aspetto, foglio della libreria, mostro, dov'era il mostro al lancio].
 var _bolt_rains: Array = []
 # Carica e tagliola: tagliole che aspettano che lo scatto arrivi in fondo. Ogni
 # voce: [secondi di gioco all'arrivo, dove, mostro].
@@ -278,6 +280,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
+			# Lo scatto che spinge da parte chi incontra (Battering Ram).
+			if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
+				attack.knockback = technique.knockback_distance
+				attack.knockback_sideways = true
 			area_damage_requested.emit(shape, a, b, size, attack)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
@@ -341,11 +347,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# sa dov'è il mostro (come si vedono: AttackEffects e i proiettili).
 			pass
 		TechniqueData.Effect.BOLT_RAIN:
-			# Temporale: i fulmini cadono a intervalli regolari per duration
-			# secondi attorno al domatore; il primo subito. Solo il primo fa
-			# reagire (è il colpo di lancio).
+			# Thunderhead: i fulmini cadono a intervalli regolari per duration
+			# secondi attorno al mostro che l'ha lanciata (dov'è a ogni
+			# fulmine); il primo subito. Solo il primo fa reagire (è il colpo
+			# di lancio).
 			var bolts: int = maxi(technique.hits, 1)
-			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet])
+			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin])
 			_update_bolt_rains(0.0)
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
@@ -371,12 +378,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			vortex_changed.emit(true, a, technique.radius, technique.pull_speed, monster, technique)
 		TechniqueData.Effect.RAIN:
 			# Il colpo, poi la pioggia resta a terra: danno poco a scatti e
-			# rinnova il segno; cura il domatore solo se è sotto (vedi _update_rains).
+			# rinnova il segno; con heal_fraction cura il domatore solo se è
+			# sotto (vedi _update_rains).
 			# La pioggia la disegna AttackEffects dal lancio della tecnica.
 			area_damage_requested.emit(shape, a, b, size, attack)
 			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
-			# Il primo scatto di cura subito.
-			_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
+			# Il primo scatto di cura subito (solo se la pioggia cura: Downpour no).
+			if technique.heal_fraction > 0.0:
+				_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
 		TechniqueData.Effect.ALLOUT_BOOST:
 			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
 			pass
@@ -417,12 +426,13 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# Fiamma purificatrice: la sua bruciatura non scade più.
 	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
 		attack.burn_seconds = INF
-	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
-	# Colpo al cuore: doppio sugli élite.
+	# Chomp: più danno su chi ha già lo stato del suo elemento.
+	attack.state_multiplier = technique.state_damage_multiplier
+	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
 	# Fame: ancora più danno ai corrotti.
 	if effect == PassiveData.Effect.HUNGER:
-		attack.corrupted_multiplier *= 1.0 + passive.bonus
+		attack.corrupted_multiplier = 1.0 + passive.bonus
 	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
 	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
 		attack.distance_bonus = passive.bonus
@@ -541,9 +551,9 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
 			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
 			terror_shown += 1
-		# Raggio dal sottosuolo: un corrotto ucciso dal raggio passa la
-		# corruzione ai nemici più vicini.
-		if technique != null and technique.kill_corrupt_count > 0 and corrupted[k] == 1 and causes[k] != Horde.KILL_REACTION:
+		# Grave Burst: chi muore per l'esplosione (anche se non era corrotto)
+		# passa la corruzione ai nemici più vicini.
+		if technique != null and technique.kill_corrupt_count > 0 and causes[k] != Horde.KILL_REACTION:
 			_spread_corruption(positions[k], technique, sources[k], corrupt_shown < MAX_TERROR_SHOWN)
 			corrupt_shown += 1
 		if causes[k] != Horde.KILL_HIT:
@@ -576,7 +586,7 @@ func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show:
 	kill_terror_spread.emit(point, technique.kill_terror_radius, technique.kill_terror_seconds, source)
 
 
-# Raggio dal sottosuolo: un nemico corrotto è morto in point per la tecnica:
+# Grave Burst: un nemico è morto in point per la tecnica:
 # il segno del suo elemento (la Corruzione) passa ai kill_corrupt_count nemici
 # più vicini a lui entro kill_corrupt_radius. Un colpo senza danno su ognuno,
 # che lascia il segno ma non fa reagire, del mostro della tecnica. Usa la
@@ -666,6 +676,12 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale monster_positions_changed della squadra: dove sono
+## i mostri (Thunderhead cade attorno a chi l'ha lanciato).
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_monster_positions = positions
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -881,8 +897,8 @@ func _drop_crystal(rain: Array) -> void:
 	crystal_fell.emit(point, victim, shard_points)
 
 
-# I Temporali: a ogni intervallo cade il fulmine successivo, attorno al
-# domatore dov'è adesso.
+# I Thunderhead: a ogni intervallo cade il fulmine successivo, attorno al
+# mostro che l'ha lanciato, dov'è adesso.
 func _update_bolt_rains(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _bolt_rains.size():
@@ -898,11 +914,14 @@ func _update_bolt_rains(sim_delta: float) -> void:
 			k += 1
 
 
-# Un fulmine del Temporale: un punto a caso nel cerchio attorno al domatore e
+# Un fulmine di Thunderhead: un punto a caso nel cerchio attorno al mostro e
 # un nemico lì vicino, dentro il cerchio (vedi BOLT_TRIES). Colpisce un
 # piccolo cerchio attorno a lui; senza nemici nel cerchio cade sul punto a caso.
+# Senza le posizioni dei mostri (scene di prova che non le collegano) il
+# cerchio resta dove il mostro era al lancio.
 func _drop_bolt(storm: Array) -> void:
-	var center: Vector2 = _tamer_pos
+	var monster: int = storm[10]
+	var center: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else storm[11]
 	var radius: float = storm[5]
 	var target: Vector2 = Horde.NO_ENEMY
 	var point: Vector2 = center

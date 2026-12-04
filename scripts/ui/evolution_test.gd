@@ -252,7 +252,7 @@ func _group_one() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 2, 0, "impresa: sconfitti con prova dello stadio 2 3", MonsterData.Behavior.GUARD)
+	_check_evolved(0, 2, 0, "impresa: sconfitti con Prova dello stadio 2 3", MonsterData.Behavior.GUARD)
 
 	# D. Oggetti da raccogliere (talpa): prima lo stadio 2 col livello.
 	print("D. Oggetti: frammenti di cristallo lasciati dai nemici di Terra (talpa)")
@@ -337,7 +337,7 @@ func _group_two() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(1, 1, 0, "impresa: risucchiati con sguardo paralizzante 5", MonsterData.Behavior.GUARD)
+	_check_evolved(1, 1, 0, "impresa: risucchiati con Transfix 5", MonsterData.Behavior.GUARD)
 
 	# J. Il furetto vero al livello 12 di colpo, mentre si aprono anche le carte.
 	print("J. Furetto vero al livello 12 insieme al level-up: tutto uno dopo l'altro")

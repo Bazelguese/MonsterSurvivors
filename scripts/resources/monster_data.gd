@@ -297,3 +297,13 @@ func body_parts_at(stage: int) -> Array[BodyPartData]:
 	if not stages.is_empty():
 		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].body_parts)
 	return list
+
+
+## L'elemento della parte del corpo part allo stadio stage (0 = il primo):
+## quello scritto accanto alla parte; se la parte non c'è, o non ha un
+## elemento, il primo elemento del mostro (MOSSE.md, "Catalogo del corpo").
+func body_part_type(stage: int, part: TechniqueData.BodyPart) -> TypeData:
+	for item: BodyPartData in body_parts_at(stage):
+		if item.part == part and item.type != null:
+			return item.type
+	return primary_type

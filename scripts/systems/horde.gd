@@ -954,9 +954,13 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Mira lontana: più lontano dal colibrì, più danno.
 	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
 		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
-	# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
+	# Fame: guarda il segno prima che il colpo lasci il suo.
 	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
 		damage *= attack.corrupted_multiplier
+	# Chomp: più danno su chi ha già lo stato del suo elemento (prima che il
+	# colpo lo metta).
+	if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(i, attack.attack_type.element_state):
+		damage *= attack.state_multiplier
 	# Colpo al cuore, Occhi aperti: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
@@ -983,6 +987,23 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
 		_knock[i] = Vector2.ZERO
 	return knocked
+
+
+# Se il nemico i ha adesso lo stato di un elemento. Nel codice di oggi ci sono
+# bruciatura, rallentato, armatura rotta (il "prende più danno": STATUS_VULNERABLE)
+# e corrotto (il segno della Corruzione); gli altri stati arrivano col passo
+# M19 delle mosse e intanto nessuno li ha.
+func _has_element_state(i: int, state: TypeData.ElementState) -> bool:
+	match state:
+		TypeData.ElementState.BURN:
+			return _status[i] & STATUS_BURN != 0
+		TypeData.ElementState.SLOW:
+			return _status[i] & STATUS_SLOW != 0
+		TypeData.ElementState.ARMOR_BROKEN:
+			return _status[i] & STATUS_VULNERABLE != 0
+		TypeData.ElementState.CORRUPTED:
+			return _corruption_mark != 0 and _mark[i] == _corruption_mark
+	return false
 
 
 # Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
@@ -1374,10 +1395,16 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	var can_react: bool = attack.can_react and mark != 0
 	# Senza danno e senza segno porta solo gli stati: nessun numero, nessun knockdown.
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
-	# Un nemico solo: il più vicino al centro, dentro il cerchio (-1 = nessuno).
-	var only: int = _single_target(a, size) if attack.single_target else -1
-	if attack.single_target and only == -1:
-		return
+	# Un nemico solo: il più vicino al centro, dentro il cerchio; per un cono o
+	# una linea il più vicino alla punta, dentro l'area (-1 = nessuno).
+	var only: int = -1
+	if attack.single_target:
+		if shape == TechniqueData.Shape.CIRCLE:
+			only = _single_target(a, size)
+		else:
+			only = _single_in_shape(shape, a, direction, length, size, half_angle)
+		if only == -1:
+			return
 	var hit_list: PackedInt32Array = PackedInt32Array()
 	var struck: int = 0
 	_terrified_now = 0
@@ -1389,23 +1416,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			continue
 		if only != -1 and i != only:
 			continue
-		var r: float = _radius[i]
 		var rel: Vector2 = _pos[i] - a
-		var inside: bool = false
-		match shape:
-			TechniqueData.Shape.LINE:
-				var along: float = rel.dot(direction)
-				inside = along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
-			TechniqueData.Shape.CONE:
-				# Dentro la lunghezza del cono, e dentro la sua apertura (con un
-				# margine pari a quanto è largo il nemico visto dalla punta).
-				var distance: float = rel.length()
-				if distance <= length + r:
-					inside = distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
-			_:
-				var reach: float = size + r
-				inside = rel.length_squared() <= reach * reach
-		if not inside:
+		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		struck += 1
 		if _strike(i, attack, attack_bit, deals_damage):
@@ -1427,8 +1439,12 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		elif mark != 0 and _hp[i] > 0.0:
 			_set_mark(i, mark, attack.mark_seconds_multiplier)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
-			# Respinto lontano dall'origine dell'area (chi è nella tagliola no).
+			# Respinto lontano dall'origine dell'area (chi è nella tagliola no);
+			# una linea che spinge di lato lo manda via dalla linea, dalla sua parte.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
+			if attack.knockback_sideways and shape == TechniqueData.Shape.LINE and direction != Vector2.ZERO:
+				var side: Vector2 = direction.orthogonal()
+				away = side if rel.dot(side) >= 0.0 else -side
 			_push_away(i, away, attack)
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
@@ -1445,6 +1461,42 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for key: int in reacting:
 		_resolve_reaction(_reactions[key], reacting[key])
 	_hit_cause = KILL_HIT
+
+
+# Se il nemico i tocca l'area (stessa regola della mira).
+# CIRCLE: a = centro, size = raggio. LINE: a = inizio, direction e length,
+# size = larghezza. CONE: a = punta, direction e length, half_angle.
+func _inside_area(i: int, shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> bool:
+	var r: float = _radius[i]
+	var rel: Vector2 = _pos[i] - a
+	match shape:
+		TechniqueData.Shape.LINE:
+			var along: float = rel.dot(direction)
+			return along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
+		TechniqueData.Shape.CONE:
+			# Dentro la lunghezza del cono, e dentro la sua apertura (con un
+			# margine pari a quanto è largo il nemico visto dalla punta).
+			var distance: float = rel.length()
+			if distance > length + r:
+				return false
+			return distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
+	var reach: float = size + r
+	return rel.length_squared() <= reach * reach
+
+
+# Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
+# (Chomp: il nemico più vicino davanti); -1 se non ce n'è.
+func _single_in_shape(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> int:
+	var best: int = -1
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(a)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = i
+	return best
 
 
 # Il nemico vivo più vicino al punto, dentro il cerchio di raggio radius (col
@@ -1494,6 +1546,8 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		var damage: float = attack.damage
 		if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[best] == _corruption_mark:
 			damage *= attack.corrupted_multiplier
+		if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(best, attack.attack_type.element_state):
+			damage *= attack.state_multiplier
 		if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
 			damage *= attack.elite_multiplier
 		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):

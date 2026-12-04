@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Catena lunga"
-description = "Lampo a catena: 2 salti in più"
+description = "Forked Lightning: 2 salti in più"
 kind = 0
 technique = ExtResource("2")
 property = &"chain_jumps"

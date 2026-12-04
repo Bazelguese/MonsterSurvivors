@@ -8,10 +8,10 @@
 [ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/unfurl.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 
@@ -117,7 +117,7 @@ seconds = 1.0
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Corsa verde"
-description = "Lo Slancio dura di più e, finché dura, la scia di rovi è più larga."
+description = "Second Wind dura di più e, finché dura, la scia di rovi è più larga."
 effect = 30
 multiplier = 1.5
 area_bonus = 1.0

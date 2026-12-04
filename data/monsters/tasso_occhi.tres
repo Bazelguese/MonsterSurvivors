@@ -8,10 +8,10 @@
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/artigliata.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/raggio_dal_sottosuolo.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/third_eye.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/corruption/grave_burst.tres" id="tech_4"]
 [ext_resource type="Resource" path="res://data/vfx/bite.tres" id="vfx_bite"]
 [ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
@@ -131,7 +131,7 @@ seconds = 4.0
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti, finché sanguinano."
+description = "I nemici che sanguinano per Ravage diventano anche corrotti, finché sanguinano."
 effect = 44
 
 [sub_resource type="Resource" id="stage_2"]

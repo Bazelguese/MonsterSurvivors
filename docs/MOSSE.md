@@ -581,7 +581,7 @@ Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
 
 Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle schede di `MOSTRI.md`. Le tecniche che non sono firme vanno nei cataloghi. Le schede di `MOSTRI.md` non sono ancora state riscritte.
 
-**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice le tecniche hanno ancora i nomi italiani.
+**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice i nomi inglesi ci sono dal passo M2 del piano delle mosse (2026-12-04): i file sono in `data/moves/` (firme in `signatures/`, catalogo di ogni elemento nella sua cartella, catalogo del corpo in `body/`).
 
 | Linea | Firma 1 | Firma 2 | Ai cataloghi |
 | --- | --- | --- | --- |

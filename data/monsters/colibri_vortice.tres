@@ -8,13 +8,13 @@
 [ext_resource type="Texture2D" uid="uid://c53fd4yngdpaq" path="res://art/sprites/colibri_vortice_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://6gxuhj2j6tbo" path="res://art/sprites/colibri_vortice_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://dno46g4toyerv" path="res://art/sprites/colibri_vortice_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/piuma_tagliente.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/frenesia_d_ali.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/colpo_al_cuore.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/tempesta_di_aghi.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/body/feather_dart.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/wing_frenzy.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/heartpiercer.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/air/needlestorm.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
-[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="m1_3"]
+[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="m1_3"]
 
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
@@ -149,7 +149,7 @@ evolution_level = 5
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
 display_name = "Occhio del ciclone"
-description = "Ogni nemico ucciso dalla Tempesta di aghi la allunga."
+description = "Ogni nemico ucciso da Needlestorm la allunga."
 effect = 35
 seconds = 0.2
 count = 20

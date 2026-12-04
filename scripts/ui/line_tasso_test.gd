@@ -52,6 +52,9 @@ const ENEMY_RADIUS: float = 0.4
 const FREEZE_SECONDS: float = 7.0
 ## Un punto "è lì" se dista meno di tanto (unità).
 const SAME_POINT: float = 0.1
+## Grave Burst: due nemici a distanze diverse meno di così da chi muore valgono
+## uno l'altro (il combattimento salta chi è entro 0,001 dall'ultimo trovato).
+const NEAR_TIE: float = 0.0015
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Un colpo che uccide di sicuro.
@@ -538,14 +541,15 @@ func _kills_by(from: int, source: int, corrupted: int) -> int:
 	return _kills.slice(from).filter(func(k: Array) -> bool: return k[2] == source and k[6] == corrupted).size()
 
 
-# --- Raggio dal sottosuolo ----------------------------------------------------------
+# --- Grave Burst -----------------------------------------------------------------
 
 # Nel cerchio mirato solo nemici fragili, alcuni corrotti e altri no; attorno,
-# fuori dal cerchio, nemici robusti. La colonna li uccide tutti: per ogni
-# corrotto ucciso la corruzione passa ai nemici più vicini a lui (fino al
-# numero dei dati, entro il raggio dei dati), per gli altri no.
+# fuori dal cerchio, nemici robusti. L'esplosione li uccide tutti: per ogni
+# nemico ucciso, corrotto o no (dal passo M2, come nel catalogo: "se uccide,
+# corrompe i nemici vicini"; prima solo per i corrotti), la corruzione passa
+# ai nemici più vicini a lui (fino al numero dei dati, entro il raggio dei dati).
 func _test_ray(slot: int) -> void:
-	var group: String = "Raggio dal sottosuolo"
+	var group: String = "Grave Burst"
 	_current = group
 	var technique: TechniqueData = _techniques[slot]
 	await _wait_free([TASSO])
@@ -616,30 +620,38 @@ func _test_ray(slot: int) -> void:
 	var corrupted_kills: Array = kills.filter(func(k: Array) -> bool: return k[6] == 1)
 	_check(group, "la colonna uccide i fragili nel cerchio, corrotti e non", corrupted_kills.size() >= 1 and kills.size() > corrupted_kills.size() and kills.size() >= inside.size(), "%d uccisi, %d corrotti (nel cerchio %d, segnati %d)" % [kills.size(), corrupted_kills.size(), inside.size(), tainted.size()])
 	var spreads: Array = _spreads.slice(spreads_before)
-	var matched: bool = spreads.size() == corrupted_kills.size()
-	for k: Array in corrupted_kills:
+	var hit_kills: Array = kills.filter(func(k: Array) -> bool: return k[4] != Horde.KILL_REACTION)
+	var matched: bool = spreads.size() == hit_kills.size() and hit_kills.size() > corrupted_kills.size()
+	for k: Array in hit_kills:
 		var found: bool = false
 		for s: Array in spreads:
 			found = found or (s[1] == k[1] and (s[2] as Vector2).distance_to(k[5]) < 0.001 and s[4] == TASSO)
 		matched = matched and found
-	_check(group, "per ogni corrotto ucciso, nello stesso frame e dove è morto, la corruzione passa ai vicini (e per gli altri no)", matched, "%d corrotti uccisi, %d passaggi" % [corrupted_kills.size(), spreads.size()])
+	_check(group, "per ogni nemico ucciso, corrotto o no, nello stesso frame e dove è morto, la corruzione passa ai vicini", matched, "%d uccisi (%d corrotti), %d passaggi" % [hit_kills.size(), corrupted_kills.size(), spreads.size()])
 	var nearest_ok: bool = spreads.any(func(sp: Array) -> bool: return (sp[3] as PackedVector2Array).size() >= 1)
 	var outside: int = 0
 	var newly: int = 0
 	var all_targets: PackedVector2Array = PackedVector2Array()
+	var first_bad: String = ""
 	for s: Array in spreads:
 		var targets: PackedVector2Array = s[3]
 		var expected: PackedVector2Array = s[5]
-		nearest_ok = nearest_ok and targets.size() == expected.size() and targets.size() <= technique.kill_corrupt_count
+		var right: bool = targets.size() <= technique.kill_corrupt_count and _are_nearest(s[2], targets, s[6], technique.kill_corrupt_count)
+		if not right and first_bad == "":
+			var chosen: PackedStringArray = PackedStringArray()
+			for t: Vector2 in targets:
+				chosen.append("%.4f" % t.distance_to(s[2]))
+			var all_near: PackedStringArray = PackedStringArray()
+			for d: float in s[6]:
+				all_near.append("%.4f" % d)
+			first_bad = "; scelti a %s, vicini a %s" % [", ".join(chosen), ", ".join(all_near)]
+		nearest_ok = nearest_ok and right
 		for t: Vector2 in targets:
 			all_targets.append(t)
-			var in_expected: bool = false
-			for e: Vector2 in expected:
-				in_expected = in_expected or e.distance_to(t) < 0.001
-			nearest_ok = nearest_ok and in_expected and t.distance_to(s[2]) <= technique.kill_corrupt_radius + 0.001
+			nearest_ok = nearest_ok and t.distance_to(s[2]) <= technique.kill_corrupt_radius + 0.001
 			if t.distance_to(center) > technique.radius + ENEMY_RADIUS:
 				outside += 1
-	_check(group, "la corruzione passa ai %d nemici più vicini a chi muore, entro %.2f" % [technique.kill_corrupt_count, technique.kill_corrupt_radius], nearest_ok, "%d bersagli" % all_targets.size())
+	_check(group, "la corruzione passa ai %d nemici più vicini a chi muore, entro %.2f" % [technique.kill_corrupt_count, technique.kill_corrupt_radius], nearest_ok, "%d bersagli%s" % [all_targets.size(), first_bad])
 	var taints: Array = _area_hits.slice(hits_before).filter(func(h: Array) -> bool:
 		var attack: AttackInfo = h[4]
 		return attack.source == TASSO and attack.technique == null and attack.damage == 0.0 and attack.leaves_mark and not attack.can_react and attack.single_target and attack.attack_type == corruption)
@@ -656,6 +668,30 @@ func _test_ray(slot: int) -> void:
 	_check(group, "i vicini ora sono corrotti, anche fuori dal cerchio (%d fuori, %d che prima non lo erano)" % [outside, newly], now_ok and outside >= 1 and newly >= 1, "")
 	_spawning = true
 	_claws_on()
+
+
+# I bersagli di un passaggio di corruzione sono i nemici più vicini a chi è
+# morto (point), al massimo count. Si confrontano le distanze, non i nemici:
+# a pari distanza (entro NEAR_TIE) uno vale l'altro, e chi cerca uno dopo
+# l'altro salta chi è alla stessa distanza dell'ultimo trovato (come fa il
+# combattimento con la funzione di domanda dell'orda). distances: le distanze
+# di tutti i nemici vivi entro il raggio in quel momento, in ordine.
+func _are_nearest(point: Vector2, targets: PackedVector2Array, distances: PackedFloat32Array, count: int) -> bool:
+	var chosen: Array[float] = []
+	for t: Vector2 in targets:
+		chosen.append(t.distance_to(point))
+	chosen.sort()
+	var last: float = chosen.back() if not chosen.is_empty() else -1.0
+	for d: float in distances:
+		if d > last + NEAR_TIE:
+			# Più lontano dell'ultimo scelto: va bene solo se i posti erano finiti.
+			return chosen.size() == count
+		var matched: bool = false
+		for c: float in chosen:
+			matched = matched or absf(d - c) <= NEAR_TIE
+		if not matched:
+			return false
+	return true
 
 
 # Un posto per la colonna: un nemico fragile a tiro del tasso, con almeno 3
@@ -919,7 +955,10 @@ func _on_corruption_spread(point: Vector2, targets: PackedVector2Array, source: 
 	var expected: PackedVector2Array = PackedVector2Array()
 	for n: int in mini(near.size(), technique.kill_corrupt_count if technique != null else 0):
 		expected.append(near[n])
-	_spreads.append([_time, Engine.get_process_frames(), point, targets, source, expected])
+	var distances: PackedFloat32Array = PackedFloat32Array()
+	for q: Vector2 in near:
+		distances.append(q.distance_to(point))
+	_spreads.append([_time, Engine.get_process_frames(), point, targets, source, expected, distances])
 
 
 func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:

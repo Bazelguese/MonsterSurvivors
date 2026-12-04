@@ -638,8 +638,11 @@ func _test_hunger(m: int, p: PassiveData) -> void:
 			await _wait(0.2)
 			var attack: AttackInfo = _launch_attacks.get(slot)
 			var technique: TechniqueData = _techniques[slot]
-			var want: float = technique.corrupted_damage_multiplier * expected
-			_check(p, "%s: %s fa x%.2f ai corrotti" % [tag, technique.display_name, want], attack != null and is_equal_approx(attack.corrupted_multiplier, want), "x%s" % ("?" if attack == null else "%.2f" % attack.corrupted_multiplier))
+			# Dal passo M2 il danno in più di Chomp (su chi ha lo stato del suo
+			# elemento: per il tasso il segno della Corruzione) è un numero suo;
+			# Fame si aggiunge: sui corrotti x(Chomp) x(1 + bonus), come prima.
+			var want: float = technique.state_damage_multiplier * expected
+			_check(p, "%s: %s fa x%.2f ai corrotti (x%.0f del morso, x%.2f di Fame)" % [tag, technique.display_name, want, technique.state_damage_multiplier, expected], attack != null and is_equal_approx(attack.corrupted_multiplier, expected) and is_equal_approx(attack.state_multiplier, technique.state_damage_multiplier) and technique.type.element_state == TypeData.ElementState.CORRUPTED, "x%s" % ("?" if attack == null else "%.2f e x%.2f" % [attack.state_multiplier, attack.corrupted_multiplier]))
 		# L'orda: un graffio su nemici appena corrotti vale x(1 + bonus) più di un colpo normale.
 		if claws.is_empty():
 			continue
@@ -1001,6 +1004,6 @@ func _trap_slot_of(m: int) -> int:
 
 func _corrupted_slot_of(m: int) -> int:
 	for slot: int in _techniques.size():
-		if _owner_slots[slot] == m and _techniques[slot].corrupted_damage_multiplier != 1.0:
+		if _owner_slots[slot] == m and _techniques[slot].state_damage_multiplier != 1.0:
 			return slot
 	return -1

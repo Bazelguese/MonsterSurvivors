@@ -1,12 +1,12 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/techniques/temporale.tres" id="2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
 display_name = "Temporale fitto"
-description = "Temporale: 5 fulmini in più nello stesso tempo"
+description = "Thunderhead: 5 fulmini in più nello stesso tempo"
 kind = 0
 technique = ExtResource("2")
 property = &"hits"

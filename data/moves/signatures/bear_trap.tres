@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Bear Trap"
+type = ExtResource("2")
+cooldown = 5.0
+move_kind = 1
+shape = 1
+attack_range = 4.0
+radius = 0.8
+effect = 14
+damage = 6.0
+duration = 10.0
+stun_seconds = 2.5
+bleed_damage_per_second = 4.0
+bleed_seconds = 4.0
+max_active = 3

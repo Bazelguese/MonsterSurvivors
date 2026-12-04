@@ -37,13 +37,18 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.STAT_BOOST:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
-			parts.append("aghi per %s s" % _number(technique.duration))
+			parts.append("aghi per %s s su un nemico" % _number(technique.duration))
 		TechniqueData.Effect.SQUAD_BOOST:
-			parts.append("squadra x%s %s per %s s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower(), _number(technique.duration)])
+			var boosts: PackedStringArray = PackedStringArray()
+			if not is_equal_approx(technique.boost_multiplier, 1.0):
+				boosts.append("x%s %s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower()])
+			if not is_equal_approx(technique.second_boost_multiplier, 1.0):
+				boosts.append("x%s %s" % [_number(technique.second_boost_multiplier), MonsterData.STAT_NAMES[technique.second_boost_stat].to_lower()])
 			if technique.recharge_speed > 1.0:
-				parts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+				boosts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+			parts.append("squadra %s per %s s" % [", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
-			parts.append("%d fulmini in %s s attorno al domatore" % [technique.hits, _number(technique.duration)])
+			parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
 	if technique.burn_damage_per_second > 0.0:
 		parts.append("brucia")
 	if technique.bleed_damage_per_second > 0.0:
@@ -53,9 +58,13 @@ static func describe(technique: TechniqueData) -> String:
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
 	if technique.kill_corrupt_count > 0:
-		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
+		parts.append("se uccide, corrompe %d vicini" % technique.kill_corrupt_count)
 	if technique.slow_fraction > 0.0:
 		parts.append("rallenta")
+	if not is_equal_approx(technique.state_damage_multiplier, 1.0):
+		parts.append("x%s su chi ha già il suo stato" % _number(technique.state_damage_multiplier))
+	if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
+		parts.append("spinge da parte")
 	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
 		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
 	parts.append("ricarica %s s" % _number(technique.cooldown))

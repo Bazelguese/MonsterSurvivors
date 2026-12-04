@@ -16,41 +16,30 @@ const PART_NAMES: PackedStringArray = ["nessuna", "morso", "artigli e zampe", "c
 const PORTRAIT: float = 72.0
 
 ## Le firme di ogni linea come in docs/MOSTRI.md: nome, stadio (0 = il primo)
-## e il file di oggi ("" = non c'è ancora). La regola: 2 per linea.
+## e il file in data/moves/ ("" = non c'è ancora). La regola: 2 per linea.
 const EXPECTED_SIGNATURES: Dictionary = {
-	"furetto_mascherato.tres": [["Riposte", 0, "scatto_in_difesa"], ["Flèche", 2, "balzo_fiammante"]],
-	"medusa_ciclope.tres": [["Transfix", 0, "sguardo_paralizzante"], ["Maelstrom", 1, "gorgo"]],
-	"talpa_geode.tres": [["Fault Line", 0, "colpo_d_artigli"], ["Undermine", 1, "trivella"]],
-	"lumaca_felce.tres": [["Unfurl", 0, "srotolata"], ["Frond Fan", 2, "ventaglio_di_foglie"]],
-	"colibri_vortice.tres": [["Wing Frenzy", 0, "frenesia_d_ali"], ["Heartpiercer", 1, "colpo_al_cuore"]],
+	"furetto_mascherato.tres": [["Riposte", 0, "signatures/riposte"], ["Flèche", 2, "signatures/fleche"]],
+	"medusa_ciclope.tres": [["Transfix", 0, "signatures/transfix"], ["Maelstrom", 1, "signatures/maelstrom"]],
+	"talpa_geode.tres": [["Fault Line", 0, "signatures/fault_line"], ["Undermine", 1, "signatures/undermine"]],
+	"lumaca_felce.tres": [["Unfurl", 0, "signatures/unfurl"], ["Frond Fan", 2, "signatures/frond_fan"]],
+	"colibri_vortice.tres": [["Wing Frenzy", 0, "signatures/wing_frenzy"], ["Heartpiercer", 1, "signatures/heartpiercer"]],
 	"lemure.tres": [["Blow a Fuse", 0, ""], ["Stormcatcher", 2, ""]],
-	"tartaruga_cyborg.tres": [["Bear Trap", 0, "tagliola"], ["Clamp Down", 0, "azzannata"]],
-	"tasso_occhi.tres": [["Third Eye", 0, "occhio_si_apre"], ["Ravage", 1, "artigliata"]],
+	"tartaruga_cyborg.tres": [["Bear Trap", 0, "signatures/bear_trap"], ["Clamp Down", 0, "signatures/clamp_down"]],
+	"tasso_occhi.tres": [["Third Eye", 0, "signatures/third_eye"], ["Ravage", 1, "signatures/ravage"]],
 }
-## Le 18 tecniche di oggi che diventano mosse di catalogo, col nome nuovo
-## (docs/MOSSE.md, sezione 7, e docs/PIANO_MOSSE.md, sezione 2).
-const CATALOG_NAMES: Dictionary = {
-	"scatto_fiammante": "Blaze Trail", "frustata_di_coda": "Tail Sweep", "bolla_sul_domatore": "Bubble Guard",
-	"diluvio": "Downpour", "sasso_lanciato": "Boulder Toss", "pioggia_di_cristalli": "Crystal Shower",
-	"campo_di_rovi": "Bramble Patch", "slancio": "Second Wind", "piuma_tagliente": "Feather Dart",
-	"tempesta_di_aghi": "Needlestorm", "fulmine_mirato": "Skybolt", "lampo_a_catena": "Forked Lightning",
-	"scintilla_a_tutti": "Quick Charge", "temporale": "Thunderhead", "carica_d_acciaio": "Battering Ram",
-	"dominio_minerale": "Hedgehog", "morso_sul_corrotto": "Chomp", "raggio_dal_sottosuolo": "Grave Burst",
-}
-## Mosse di catalogo il cui file ha ancora l'elemento di prima: l'elemento del
-## catalogo giusto, che il passo M2 scriverà nel file. Second Wind (lo Slancio)
-## passa dalla Natura all'Aria; cambiarlo adesso cambierebbe il gioco (colore e
-## serie dell'All-Out).
-const PENDING_ELEMENT: Dictionary = {
-	"res://data/techniques/slancio.tres": "res://data/types/air.tres",
-}
+## Le mosse stanno in data/moves/: le firme in signatures/, il catalogo di un
+## elemento nella cartella col nome del suo file in data/types/ (fire/...),
+## il catalogo del corpo in body/, le tecniche di prova in test/.
+const MOVES_DIR: String = "res://data/moves/"
+const SIGNATURES_FOLDER: String = "signatures"
+const BODY_FOLDER: String = "body"
+const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
 const CATALOG_TOTAL: int = 74
 const CATALOG_EXISTING: int = 18
 const SIGNATURE_TOTAL: int = 16
 const SIGNATURE_EXISTING: int = 14
-const TECHNIQUES_DIR: String = "res://data/techniques/"
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []
@@ -107,10 +96,10 @@ func _check_moves(data: MonsterData) -> void:
 		var entry: MoveEntry = _entry_named(signatures, item[0])
 		if entry == null:
 			continue
-		var file: String = "" if entry.move == null else entry.move.resource_path.get_file().get_basename()
-		_check(who, "%s: file di oggi %s" % [item[0], item[2] if item[2] != "" else "(non c'è ancora)"], file == item[2], file)
+		var file: String = "" if entry.move == null else _move_file(entry.move)
+		_check(who, "%s: file %s" % [item[0], item[2] if item[2] != "" else "(non c'è ancora)"], file == item[2], file)
 		if entry.move != null:
-			_check(who, "%s è una firma, del suo elemento" % item[0], entry.move.move_kind == TechniqueData.MoveKind.SIGNATURE and elements.has(entry.move.type), "genere %d, %s" % [entry.move.move_kind, entry.move.type.display_name])
+			_check(who, "%s è una firma, del suo elemento, col nome inglese nel file" % item[0], entry.move.move_kind == TechniqueData.MoveKind.SIGNATURE and elements.has(entry.move.type) and entry.move.display_name == item[0], "genere %d, %s, \"%s\"" % [entry.move.move_kind, entry.move.type.display_name, entry.move.display_name])
 	# Parti del corpo: almeno una per stadio, una volta sola, dell'elemento del mostro.
 	for k in data.stages.size():
 		var parts: Array[BodyPartData] = data.body_parts_at(k)
@@ -158,27 +147,37 @@ func _check_moves(data: MonsterData) -> void:
 			_check_catalog(data, entry)
 
 
-## Una mossa delle liste che c'è già: è di catalogo (non una firma), col nome
-## nuovo giusto, dell'elemento giusto e con un gesto di quell'elemento; se è del
-## corpo, di una parte che il mostro ha.
+## Una mossa delle liste che c'è già: è di catalogo (non una firma), il file ha
+## il nome inglese della riga e sta nella cartella del suo catalogo, è
+## dell'elemento giusto e con un gesto di quell'elemento; se è del corpo, di
+## una parte che il mostro ha, e in mano a lui prende l'elemento della parte.
 func _check_catalog(data: MonsterData, entry: MoveEntry) -> void:
 	var who: String = "%s, %s" % [_who(data), entry.planned_name]
 	var move: TechniqueData = entry.move
-	var file: String = move.resource_path.get_file().get_basename()
-	_check(who, "è la tecnica di oggi giusta (%s)" % file, CATALOG_NAMES.get(file, "") == entry.planned_name, CATALOG_NAMES.get(file, "non è di catalogo"))
+	var file: String = _move_file(move)
+	_check(who, "il file (%s) ha il nome della riga" % file, move.display_name == entry.planned_name, "\"%s\"" % move.display_name)
 	match move.move_kind:
 		TechniqueData.MoveKind.ELEMENT:
 			var element: TypeData = move.type
-			var note: String = ""
-			if PENDING_ELEMENT.has(move.resource_path):
-				element = load(PENDING_ELEMENT[move.resource_path]) as TypeData
-				if element != move.type:
-					note = "; il file dice ancora %s, lo cambia M2" % move.type.display_name
-			_check(who, "catalogo di un suo elemento (%s), gesto di quell'elemento (%s)" % [element.display_name, GESTURE_NAMES[move.gesture]], data.elements().has(element) and move.gesture != TechniqueData.Gesture.NONE and element.gestures.has(move.gesture) and move.body_part == TechniqueData.BodyPart.NONE, "gesti di %s: %s%s" % [element.display_name, _gesture_list(element), note])
+			var folder: String = element.resource_path.get_file().get_basename() if element != null else "?"
+			_check(who, "nella cartella del catalogo dell'elemento (%s/)" % folder, file.get_base_dir() == folder, file)
+			_check(who, "catalogo di un suo elemento (%s), gesto di quell'elemento (%s)" % [element.display_name, GESTURE_NAMES[move.gesture]], data.elements().has(element) and move.gesture != TechniqueData.Gesture.NONE and element.gestures.has(move.gesture) and move.body_part == TechniqueData.BodyPart.NONE, "gesti di %s: %s" % [element.display_name, _gesture_list(element)])
 		TechniqueData.MoveKind.BODY:
+			_check(who, "nella cartella del catalogo del corpo (%s/)" % BODY_FOLDER, file.get_base_dir() == BODY_FOLDER, file)
 			var stage: int = _first_stage_with(data, move.body_part)
 			var part_type: TypeData = null if stage == -1 else _part_at(data, stage, move.body_part).type
 			_check(who, "catalogo del corpo (%s, gesto %s): il mostro ha la parte" % [PART_NAMES[move.body_part], GESTURE_NAMES[move.gesture]], move.body_part != TechniqueData.BodyPart.NONE and move.gesture != TechniqueData.Gesture.NONE and stage != -1 and data.elements().has(part_type), "dallo stadio %d, %s" % [stage + 1, part_type.display_name if part_type != null else "-"])
+			# L'elemento viene dalla parte del corpo, a ogni stadio in cui c'è.
+			var follows: bool = stage != -1
+			var seen: PackedStringArray = PackedStringArray()
+			for k: int in range(maxi(stage, 0), data.stages.size()):
+				var part: BodyPartData = _part_at(data, k, move.body_part)
+				if part == null:
+					continue
+				var element: TypeData = move.element_in(data, k)
+				follows = follows and element == part.type
+				seen.append("stadio %d: %s" % [k + 1, element.display_name if element != null else "-"])
+			_check(who, "in mano al mostro ha l'elemento della parte (%s)" % (part_type.display_name if part_type != null else "-"), follows, ", ".join(seen))
 		_:
 			_check(who, "è una mossa di catalogo", false, "genere %d" % move.move_kind)
 
@@ -220,17 +219,29 @@ func _check_all_lines() -> void:
 		if catalog[name]:
 			existing += 1
 	_check("Cataloghi", "%d mosse di catalogo diverse nelle liste, %d già nel gioco" % [CATALOG_TOTAL, CATALOG_EXISTING], catalog.size() == CATALOG_TOTAL and existing == CATALOG_EXISTING, "%d, %d" % [catalog.size(), existing])
-	# Le 32 tecniche di oggi trovano tutte un posto, ognuna col suo genere.
-	var files: PackedStringArray = PackedStringArray()
-	for file: String in DirAccess.get_files_at(TECHNIQUES_DIR):
-		if file.ends_with(".tres"):
-			files.append(file)
+	# Le 32 tecniche di oggi, ora mosse in data/moves/, trovano tutte un posto,
+	# ognuna col suo genere e (le firme) nella cartella delle firme.
+	var files: PackedStringArray = _move_files("")
 	var orphans: PackedStringArray = PackedStringArray()
 	for file: String in files:
-		var move: TechniqueData = load(TECHNIQUES_DIR + file) as TechniqueData
+		var move: TechniqueData = load(MOVES_DIR + file) as TechniqueData
 		if move == null or move.move_kind == TechniqueData.MoveKind.NONE or not listed_files.has(move):
 			orphans.append(file)
-	_check("Tecniche di oggi", "tutte le %d hanno un genere e stanno in una linea" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING and orphans.is_empty(), ", ".join(orphans))
+			continue
+		var signature_folder: bool = file.get_base_dir() == SIGNATURES_FOLDER
+		if signature_folder != (move.move_kind == TechniqueData.MoveKind.SIGNATURE):
+			orphans.append(file + " (cartella)")
+	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING and orphans.is_empty(), ", ".join(orphans))
+	# Nessuna mossa ha più il nome italiano di prima: ogni file ha il nome
+	# inglese della sua riga, in tutte le linee.
+	var unnamed: PackedStringArray = PackedStringArray()
+	for data: MonsterData in monsters:
+		var entries: Array[MoveEntry] = _learnable(data)
+		entries.append_array(data.signatures_at(2))
+		for entry: MoveEntry in entries:
+			if entry.move != null and entry.move.display_name != entry.planned_name:
+				unnamed.append("%s/%s" % [entry.move.display_name, entry.planned_name])
+	_check("Mosse di oggi", "ogni file ha il nome inglese della sua riga", unnamed.is_empty(), ", ".join(unnamed))
 
 
 ## I gesti degli 8 elementi (MOSSE.md, sezione 4): 6-8 per elemento, ogni gesto
@@ -256,6 +267,27 @@ func _check_elements() -> void:
 		if count[gesture] < 2:
 			rare.append("%s (%d)" % [GESTURE_NAMES[gesture], count[gesture]])
 	_check("Elementi", "ogni gesto è in almeno due elementi", rare.is_empty(), ", ".join(rare))
+
+
+# Il file di una mossa dentro data/moves/, senza estensione (per esempio
+# "fire/blaze_trail").
+func _move_file(move: TechniqueData) -> String:
+	return move.resource_path.trim_prefix(MOVES_DIR).get_basename()
+
+
+# I file .tres delle mosse sotto data/moves/folder (anche nelle sottocartelle),
+# senza le tecniche di prova; il percorso è relativo a data/moves/.
+func _move_files(folder: String) -> PackedStringArray:
+	var files: PackedStringArray = PackedStringArray()
+	var path: String = MOVES_DIR + folder
+	for file: String in DirAccess.get_files_at(path):
+		if file.ends_with(".tres"):
+			files.append(folder.path_join(file) if folder != "" else file)
+	for sub: String in DirAccess.get_directories_at(path):
+		var inner: String = folder.path_join(sub) if folder != "" else sub
+		if inner != TEST_FOLDER:
+			files.append_array(_move_files(inner))
+	return files
 
 
 # --- Cosa manca -----------------------------------------------------------------

@@ -370,6 +370,13 @@ func _test_charge(slot: int) -> void:
 	var direction: Vector2 = (target - origin).normalized()
 	var end: Vector2 = origin + direction * technique.attack_range
 	var placed_before: int = _traps_placed.size()
+	# Il nemico mirato: dov'è rispetto alla linea, per vedere se lo scatto lo
+	# spinge da parte (Battering Ram, passo M2).
+	var target_index: int = -1
+	for k: int in horde._count:
+		if horde._hp[k] > 0.0 and horde._pos[k].distance_to(target) < 0.001:
+			target_index = k
+	var side: Vector2 = direction.orthogonal()
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, end)
 	var launch: Array = await _wait_launch(slot)
@@ -404,6 +411,18 @@ func _test_charge(slot: int) -> void:
 	_check(group, "si lancia fino in fondo alla velocità %.1f (%.2f s)" % [technique.dash_speed, travel], arrived >= 0.0 and absf(arrived - launch[0] - travel) <= TIME_TOLERANCE and where.distance_to(b) < SAME_POINT, "arrivata dopo %.2f s, a %.2f dalla fine" % [arrived - launch[0], where.distance_to(b)])
 	await _wait(0.3)
 	_check(group, "senza Carica e tagliola non lascia tagliole", _traps_placed.size() == placed_before, "%d tagliole" % (_traps_placed.size() - placed_before))
+	# Spinge da parte chi incontra: il colpo lo sa, e il nemico mirato (che
+	# stava sulla linea) si sposta di lato, non lungo la linea.
+	var pushes: bool = hit_ok and _near((hits[0][4] as AttackInfo).knockback, technique.knockback_distance) and (hits[0][4] as AttackInfo).knockback_sideways and technique.knockback_distance > 0.0
+	var sideways: float = 0.0
+	var along: float = INF
+	var expected_push: float = 0.0
+	if target_index != -1 and horde._hp[target_index] > 0.0:
+		var moved: Vector2 = horde._pos[target_index] - target
+		sideways = absf(moved.dot(side))
+		along = absf(moved.dot(direction))
+		expected_push = technique.knockback_distance * horde._kind_knockback[horde._type[target_index]]
+	_check(group, "spinge da parte chi incontra: il nemico sulla linea va di lato di circa %.1f (più di lato che lungo la linea)" % expected_push, pushes and expected_push > 0.0 and sideways >= expected_push * 0.8 and along <= sideways * 0.5, "di lato %.2f, lungo la linea %.2f" % [sideways, along])
 
 
 # --- In formazione (colibrì) ------------------------------------------------------
@@ -496,6 +515,10 @@ func _test_charge_trap(charge: int, trap: int, p: PassiveData) -> void:
 	await _wait(0.1)
 	_check(group, "prima: %d tagliole a terra (il massimo)" % trap_technique.max_active, combat._traps.size() == trap_technique.max_active, "%d a terra" % combat._traps.size())
 	var placed_before: int = _traps_placed.size()
+	var target_index: int = -1
+	for k: int in horde._count:
+		if horde._hp[k] > 0.0 and horde._pos[k].distance_to(target) < 0.001:
+			target_index = k
 	_ready_now(charge)
 	await _wait_free([TARTARUGA])
 	origin = _turtle_world()
@@ -516,7 +539,13 @@ func _test_charge_trap(charge: int, trap: int, p: PassiveData) -> void:
 	var oldest: Array = _traps_removed.filter(func(r: Array) -> bool: return r[1] == placed[0][1] and (r[2] as Vector2).distance_to(first_spot) < 0.01)
 	var counts: Array = _trap_counts.filter(func(c: Array) -> bool: return c[0] == placed[0][1])
 	_check(group, "conta nel limite: nello stesso frame sparisce la tagliola più vecchia e a terra restano %d" % trap_technique.max_active, oldest.size() == 1 and not counts.is_empty() and counts[counts.size() - 1][1] == trap_technique.max_active, "tolte %d, a terra %s" % [oldest.size(), str(counts[counts.size() - 1][1]) if not counts.is_empty() else "?"])
-	# Scatta sul nemico fermo che è lì: lo inchioda, come la Tagliola.
+	# Scatta sul nemico fermo che è lì: lo inchioda, come la Tagliola. Dal
+	# passo M2 lo scatto (Battering Ram) spinge da parte chi incontra, anche il
+	# nemico in fondo: la prova lo rimette sulla tagliola, come se tornasse.
+	if target_index != -1 and horde._hp[target_index] > 0.0:
+		horde._pos[target_index] = b
+		horde._knock[target_index] = Vector2.ZERO
+	await _wait(0.2)
 	var sprung: Array = _traps_removed.filter(func(r: Array) -> bool: return r[1] > placed[0][1] and (r[2] as Vector2).distance_to(b) < 0.01)
 	var grab: Array = _area_hits.filter(func(h: Array) -> bool: return not sprung.is_empty() and h[5] == sprung[0][1] and (h[4] as AttackInfo).technique == trap_technique)
 	var grab_ok: bool = grab.size() == 1

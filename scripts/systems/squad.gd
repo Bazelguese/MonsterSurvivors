@@ -276,16 +276,17 @@ var _dirt_mesh: ImmediateMesh = ImmediateMesh.new()
 # In formazione (colibrì): 1 = lo scatto in corso è quello della passiva, e
 # all'arrivo parte la Raffica.
 var _formation: PackedByteArray = PackedByteArray()
-# Tempeste di aghi (NEEDLE_STORM) in corso. Ogni voce: [mostro, slot della
+# Needlestorm (NEEDLE_STORM) in corso. Ogni voce: [mostro, slot della
 # tecnica, secondi passati, secondi che dura in tutto, secondi fra due aghi,
-# aghi già fatti partire (o saltati), distanza dell'ultimo nemico preso,
-# uccisioni contate da Occhio del ciclone].
+# aghi già fatti partire (o saltati), dove cercare il nemico del prossimo ago
+# (il centro mirato, poi dov'era il nemico dell'ago prima), uccisioni contate
+# da Occhio del ciclone, centro mirato].
 var _storms: Array = []
 # Potenziamenti a tempo. Ogni voce: [mostro potenziato, slot della tecnica che
 # lo dà (-1 = una passiva), statistica, moltiplicatore, secondi di gioco
 # rimasti, quante volte più in fretta scorrono le sue ricariche (1 = come
-# sempre), mostro che lo dà]. Le tecniche STAT_BOOST (Slancio, Frenesia d'ali)
-# potenziano il loro mostro; SQUAD_BOOST (Scintilla a tutti) tutta la squadra;
+# sempre), mostro che lo dà]. Le tecniche STAT_BOOST (Wing Frenzy)
+# potenziano il loro mostro; SQUAD_BOOST (Quick Charge, Second Wind) tutta la squadra;
 # Carica condivisa e Occhio della tempesta gli altri mostri.
 var _boosts: Array = []
 # SIT_BESIDE (lemure seduto): 1 = sta facendo il balzo per raggiungere il
@@ -2006,11 +2007,18 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		TechniqueData.Effect.STAT_BOOST:
 			_start_boost(monster, slot, technique)
 		TechniqueData.Effect.NEEDLE_STORM:
-			_start_storm(monster, slot, technique)
+			_start_storm(monster, slot, technique, a)
 		TechniqueData.Effect.SQUAD_BOOST:
-			# Scintilla a tutti: tutta la squadra, lui compreso.
+			# Quick Charge, Second Wind: tutta la squadra, lui compreso. Corsa
+			# verde: i suoi potenziamenti durano di più.
+			var seconds: float = technique.duration
+			var green_run: PassiveData = _passive_with(monster, PassiveData.Effect.GREEN_RUN)
+			if green_run != null:
+				seconds *= green_run.multiplier
 			for m: int in monsters.size():
-				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, technique.duration, technique.recharge_speed, monster)
+				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, seconds, technique.recharge_speed, monster)
+				if not is_equal_approx(technique.second_boost_multiplier, 1.0):
+					_add_boost(m, slot, technique.second_boost_stat, technique.second_boost_multiplier, seconds, 1.0, monster)
 		TechniqueData.Effect.BOLT_RAIN:
 			# Il Temporale lo tiene il combattimento. Occhio della tempesta:
 			# finché dura, gli altri mostri attaccano più in fretta.
@@ -2098,22 +2106,24 @@ func _start_formation(ally: int, arrival: Vector2) -> void:
 		_formation[j] = 1
 
 
-# Tempesta di aghi: per duration secondi di gioco il mostro spara hits aghi,
-# il primo subito. Rilanciata mentre dura, riparte da capo.
-func _start_storm(monster: int, slot: int, technique: TechniqueData) -> void:
+# Needlestorm: per duration secondi di gioco il mostro spara hits aghi, il
+# primo subito, sul nemico più vicino a center (il punto mirato). Rilanciata
+# mentre dura, riparte da capo.
+func _start_storm(monster: int, slot: int, technique: TechniqueData, center: Vector2) -> void:
 	for storm: Array in _storms:
 		if storm[1] == slot:
 			_storms.erase(storm)
 			break
 	var interval: float = technique.duration / maxi(technique.hits, 1)
-	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, 0.0, 0])
+	_storms.append([monster, slot, 0.0, technique.duration, interval, 0, center, 0, center])
 	needle_storm_changed.emit(monster, technique.duration)
 
 
 # Le tempeste scorrono col tempo di gioco. A ogni intervallo un ago, dal punto
-# in cui è il mostro adesso, al nemico più vicino oltre quello dell'ago prima
-# (entro la gittata della tecnica); finito il giro riparte dal più vicino.
-# Senza nemici a tiro quell'ago salta. Solo il primo ago fa reagire.
+# in cui è il mostro adesso, al nemico più vicino a dove era quello dell'ago
+# prima (il primo: al centro mirato), entro il raggio della tecnica: così gli
+# aghi restano sullo stesso nemico e, quando muore, passano al suo vicino.
+# Senza nessuno lì vicino quell'ago salta. Solo il primo ago fa reagire.
 func _update_storms(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _storms.size():
@@ -2131,17 +2141,19 @@ func _update_storms(sim_delta: float) -> void:
 			k += 1
 
 
-# Un ago della Tempesta: un colpo che vola, della tecnica, dal mostro i.
+# Un ago di Needlestorm: un colpo che vola, della tecnica, dal mostro i al
+# nemico più vicino a dove era quello di prima (o, se lì non c'è più nessuno,
+# al centro mirato), entro il raggio della tecnica.
 func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	if horde == null:
 		return
 	var origin: Vector2 = _world_positions[i]
-	var target: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range, storm[6])
+	var target: Vector2 = horde.nearest_enemy_position(storm[6], technique.radius)
 	if not target.is_finite():
-		target = horde.nearest_enemy_position(origin, technique.attack_range)
+		target = horde.nearest_enemy_position(storm[8], technique.radius)
 	if not target.is_finite():
 		return
-	storm[6] = origin.distance_to(target) + NEAREST_STEP
+	storm[6] = target
 	var damage: float = technique.damage
 	# Mira lontana: come per gli aghi della Raffica, il danno si calcola alla partenza.
 	var far: PassiveData = _passive_with(i, PassiveData.Effect.FAR_AIM)
@@ -2161,9 +2173,10 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
 	if mistress != null:
 		attack.mark_seconds_multiplier = mistress.multiplier
-	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la Portata).
+	# Gli aghi volano come quelli della Raffica (gittata del proiettile per la
+	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
-	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, technique.attack_range), 0, 0.0)
+	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + technique.radius), 0, 0.0)
 	if anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 
@@ -2224,12 +2237,15 @@ func _update_boosts(sim_delta: float) -> void:
 		boost_changed.emit(boost[0], boost[2], _boost_multiplier(boost[0], boost[2]))
 
 
-# Se il mostro ha adesso un potenziamento a tempo suo (Slancio, Frenesia
-# d'ali: una sua tecnica STAT_BOOST; non quelli che gli danno gli altri).
+# Se il mostro ha adesso un potenziamento a tempo che si è dato da solo, con
+# una sua tecnica (Wing Frenzy, STAT_BOOST; Second Wind, SQUAD_BOOST, anche
+# se spinge tutta la squadra); non quelli che gli danno gli altri.
 func _is_boosted(monster: int) -> bool:
 	for boost: Array in _boosts:
 		var slot: int = boost[1]
-		if boost[0] == monster and slot >= 0 and slot < _techniques.size() and _techniques[slot].effect == TechniqueData.Effect.STAT_BOOST:
+		if boost[0] != monster or boost[6] != monster or slot < 0 or slot >= _techniques.size():
+			continue
+		if _techniques[slot].effect == TechniqueData.Effect.STAT_BOOST or _techniques[slot].effect == TechniqueData.Effect.SQUAD_BOOST:
 			return true
 	return false
 
@@ -2331,6 +2347,11 @@ func _refresh_technique(slot: int) -> void:
 	var monster: int = _technique_owner[slot]
 	var base: TechniqueData = _technique_bases[slot]
 	var live: TechniqueData = _techniques[slot]
+	# Le mosse del corpo hanno l'elemento della parte del corpo del mostro,
+	# allo stadio in cui è (una parte può cambiare elemento evolvendo).
+	var element: TypeData = _technique_sources[slot].element_in(monsters[monster], _stage[monster])
+	base.type = element
+	live.type = element
 	var power: float = _stat_multiplier(monster, MonsterData.Stat.POWER)
 	var area: float = _stat_multiplier(monster, MonsterData.Stat.AREA)
 	live.damage = base.damage * power
@@ -2356,7 +2377,8 @@ func _refresh_technique(slot: int) -> void:
 
 # Aggiunge una tecnica del mostro i in fondo all'elenco, pronta. Due copie per
 # questa run: le carte di level-up cambiano la base senza toccare il file della
-# tecnica; quella in campo ha anche le statistiche. Tutte e due sanno da che
+# tecnica; quella in campo ha anche le statistiche (e, per le mosse del corpo,
+# l'elemento della parte del corpo del mostro). Tutte e due sanno da che
 # file vengono (origin).
 func _add_technique(i: int, technique: TechniqueData) -> void:
 	var base: TechniqueData = technique.duplicate() as TechniqueData
