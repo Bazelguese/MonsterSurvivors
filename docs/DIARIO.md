@@ -1585,3 +1585,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 
 - Da Davide: si scrivono le schede degli 8 mostri a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16), una alla volta, partendo dalla falena (gli élite li segue un'altra chat). Nuova parte in fondo a `docs/MOSTRI.md`.
 - Falena (Corruzione / Fuoco), prima parte: Perimetro, la sentinella del presagio; striscia (bruco), sta fermo e si ripianta (bozzolo), vola lungo il bordo (umanoide); attacco base Occhiata; meccanica **il presagio** (l'Occhiata segna i nemici, le firme lo fanno avverare). Prossimo: le firme.
+- Falena, le firme: **Doomlight** (stadio 1, Fuoco, dalla candela: tutti i nemici col presagio prendono fuoco insieme, spende il presagio) e **Harbinger** (stadio 3, Corruzione, dalle ali con gli occhi finti: un cono grande sparge il presagio e il corrotto). Nomi da controllare contro gli altri giochi. Aperto: Davide propone che la falena sia solo Fuoco agli stadi 1 e 2.

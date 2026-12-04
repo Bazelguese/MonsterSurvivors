@@ -331,7 +331,8 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa 
 | Attacco base | **Occhiata:** gli occhi rosa si accendono e colpiscono a distanza il nemico più vicino a lei. Corruzione, poco danno, lascia solo il segno. Come ogni mostro di Corruzione non torna su un nemico già corrotto se ne ha altri (`DESIGN.md`, Elementi) (Davide, 2026-12-04) |
 | Meccanica | **Il presagio** (Davide, 2026-12-04): l'Occhiata mette un **presagio** sui nemici, che si vede come un piccolo occhio rosa sopra di loro. Non è uno stato: è la meccanica della linea, come l'"all'amo" della tartaruga. Le firme lo **fanno avverare** (per esempio i nemici col presagio prendono fuoco tutti insieme). La scelta del giocatore: aspettare di segnarne tanti, o farlo avverare subito |
 | Stato | Ogni tecnica lascia lo stato del suo elemento: il **corrotto** (Corruzione) o la **bruciatura che cresce** (Fuoco) |
-| Firme | Da fare: due, che fanno avverare il presagio |
+| Firma 1 (stadio 1) | **Doomlight** (Fuoco, dalla candela sulla testa; Davide, 2026-12-04): senza mira; la fiammella si alza e **tutti i nemici col presagio prendono fuoco insieme**, dovunque siano. **Spende tutto il presagio** |
+| Firma 2 (stadio 3) | **Harbinger** (Corruzione, dalle ali di fuoco con gli occhi finti; Davide, 2026-12-04): apre le ali e per qualche secondo **ogni nemico in un cono grande davanti a lei prende il presagio**, e intanto il corrotto. **Sparge il presagio senza spenderlo**. Diversa dai coni di Transfix (stordisce) e Third Eye (terrorizza): segna e basta. Allo stadio 2 (il bozzolo) non arriva nessuna firma |
 | Parti del corpo | Da fare |
 | Mosse che può imparare | Da fare (cataloghi di Corruzione, Fuoco e corpo) |
 | Passive | Da fare |
