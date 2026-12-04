@@ -384,7 +384,35 @@ Sei famiglie. La regola "un effetto principale e al massimo uno stato" (sezione 
 
 Regole:
 - **Confine degli elementi:** un'alterazione usa solo i gesti e gli effetti dell'elemento della mossa (sezione 4), più le famiglie che vanno bene per tutti (forma, scambio, raffica). Una mossa di Fuoco può lasciare fuoco a terra, non risucchiare.
-- **Niente alterazioni che rifanno una reazione:** per esempio niente "eco" (la mossa che si ripete da sola), che è la reazione Risacca (Acqua + Aria).
+- **Niente alterazioni che rifanno una reazione:** per esempio niente "eco" (la mossa che si ripete da sola), che è la reazione Risacca (Acqua + Aria), e niente vortice che si sposta trascinando i nemici (Tempesta di sabbia).
+
+#### Le alterazioni per gesto (Davide, 2026-12-04)
+
+Ogni mossa ha **3 alterazioni**: le 2 del suo gesto (qui sotto, scritte una volta sola) e **1 sua**, scritta a mano nella riga del catalogo. Le carte propongono quelle 3, e la regola dei 3 tipi per mossa torna. Le alterazioni di un gesto vanno bene per tutti gli elementi che lo hanno: lasciano solo lo stato dell'elemento della mossa, o fanno danno. Le protezioni riguardano solo il domatore (i mostri non hanno vita).
+
+**Raffica** (più presente, per legarla al Focus; Davide, 2026-12-04) ha quattro modi: la mossa è la **prima** della raffica, è l'**ultima**, cresce **per ogni altra tecnica** della raffica, o nella raffica c'è **un'altra tecnica dello stesso elemento**.
+
+| Gesto | Alterazione 1 | Alterazione 2 |
+| --- | --- | --- |
+| 1. Colpo su un punto | **Forma:** tre colpi più piccoli a triangolo attorno al punto | **Raffica:** se nella raffica c'è un'altra tecnica dello stesso elemento, area doppia |
+| 2. Salto su un punto | **Forma:** l'atterraggio diventa un anello che si allarga | **Scambio:** salta lontano il doppio, ricarica più lunga |
+| 3. Scatto in linea | **Scia:** lascia lo stato dell'elemento lungo il percorso | **Raffica:** più danno per ogni altra tecnica della raffica |
+| 4. Linea lunga | **Forma:** tre linee a ventaglio, più corte | **Raffica:** se è l'ultima della raffica, è larga il doppio |
+| 5. Cono | **Forma:** diventa un cerchio attorno al mostro, più corto | **Raffica:** se è la prima della raffica, è lungo il doppio |
+| 6. Onda attorno a sé | **Forma:** parte dal domatore invece che dal mostro | **Raffica:** se è l'ultima della raffica, l'anello è grande il doppio |
+| 7. Colpo singolo forte | **Forma:** colpisce anche un secondo nemico, con metà danno | **Finale:** se uccide, la ricarica si dimezza |
+| 8. Area che resta | **Forma:** segue il mostro che l'ha creata | **Scambio:** grande il doppio, dura metà |
+| 9. Pioggia | **Forma:** segue il domatore | **Raffica:** se è la prima della raffica, dura il doppio |
+| 10. Catena | **Forma:** al primo salto si divide in due catene | **Raffica:** un salto in più per ogni altra tecnica della raffica |
+| 11. Risucchio | **Finale:** alla fine scoppia e ferisce chi sta al centro | **Scambio:** più forte e più breve |
+| 12. Trappola | **Forma:** tre trappole più piccole invece di una | **Scambio:** scatta su tutti quelli vicini, non solo sul primo, ma con meno danno |
+| 13. Esca | **Forma:** due esche più deboli in due punti | **Finale:** quando sparisce scoppia e lascia lo stato dell'elemento a chi ha attirato |
+| 14. Protezione del domatore | **Finale:** quando finisce lascia lo stato dell'elemento ai nemici vicini | **Scambio:** dura il doppio, protegge metà |
+| 15. Potenziamento | **Forma:** vale per tutta la squadra invece che per un mostro, ma dura metà (se vale già per tutti: dura il doppio) | **Raffica:** se è la prima della raffica, è più forte |
+| 16. Evocazione | **Forma:** una creatura grande invece di tante piccole | **Finale:** quando una creatura sparisce, scoppia |
+| 17. Barriera | **Forma:** il muro diventa un anello e l'anello un muro | **Finale:** quando si rompe scoppia e ferisce chi la colpiva |
+
+**Sostituzione:** se una mossa fa già quello che dice un'alterazione del suo gesto (per esempio Standing Stones è già un anello), al suo posto prende un'altra alterazione sua, scritta nella riga del catalogo.
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -499,7 +527,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [x] Le quote delle carte di un mostro: mossa nuova 15%, potenziamento 30%, statistica 25%, +1 livello 15%, esperienza 15%; al massimo 3 tipi di potenziamento per mossa, ognuno più volte (sezione 5; 2026-12-04).
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
-- [ ] Chi decide quali alterazioni ha ogni mossa: regole per gesto, righe del catalogo, o tutte e due.
+- [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta (prima il Fuoco).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
