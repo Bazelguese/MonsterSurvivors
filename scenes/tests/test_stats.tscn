@@ -34,6 +34,7 @@
 [ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="m33"]
 [ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="m34"]
 [ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="m35"]
+[ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 
@@ -80,6 +81,34 @@ technique = ExtResource("m35")
 property = &"damage"
 multiplier = 1.3
 
+[sub_resource type="Resource" id="card_36"]
+script = ExtResource("31")
+display_name = "Boulder Toss: più danno"
+kind = 7
+technique = ExtResource("m32")
+upgrade = &"damage"
+
+[sub_resource type="Resource" id="card_37"]
+script = ExtResource("31")
+display_name = "Blaze Trail: dura di più"
+kind = 7
+technique = ExtResource("m33")
+upgrade = &"duration"
+
+[sub_resource type="Resource" id="card_38"]
+script = ExtResource("31")
+display_name = "Riposte: più area"
+kind = 7
+technique = ExtResource("m34")
+upgrade = &"area"
+
+[sub_resource type="Resource" id="card_39"]
+script = ExtResource("31")
+display_name = "Clamp Down: ricarica più corta"
+kind = 7
+technique = ExtResource("m35")
+upgrade = &"cooldown"
+
 [node name="TestStats" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -121,7 +150,8 @@ layer = 5
 script = ExtResource("28")
 stats_config = ExtResource("29")
 projectile_config = ExtResource("30")
-cards = Array[ExtResource("31")]([SubResource("card_32"), SubResource("card_32"), SubResource("card_33"), SubResource("card_34"), SubResource("card_35")])
+cards = Array[ExtResource("31")]([SubResource("card_32"), SubResource("card_36"), SubResource("card_32"), SubResource("card_33"), SubResource("card_36"), SubResource("card_34"), SubResource("card_35"), SubResource("card_37"), SubResource("card_38"), SubResource("card_39")])
+move_upgrades = ExtResource("move_upgrades")
 card_after = 2.0
 report_after = 15.0
 
@@ -184,10 +214,12 @@ ghost = true
 [connection signal="focus_changed" from="TimeSystem" to="Hud" method="on_focus_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="TechniqueWheel" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="TechniqueWheel" method="on_technique_cooldowns_changed"]
 [connection signal="techniques_ready" from="Squad" to="AimPreview" method="on_techniques_ready"]
 [connection signal="monster_positions_changed" from="Squad" to="AimPreview" method="on_monster_positions_changed"]

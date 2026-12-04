@@ -15,6 +15,12 @@ extends Resource
 ## del patto), oltre alle firme del suo stadio 1.
 @export var start_move_count: int = 0
 
+@export_group("Potenziamenti delle mosse")
+## I tipi di potenziamento di numeri e quanti per mossa (passo M9 del piano
+## delle mosse): lo stesso file lo usano la Squadra (che li applica) e la
+## progressione (che propone le carte). Vuoto: niente potenziamenti.
+@export var move_upgrades: MoveUpgradesConfig
+
 @export_group("Patto di reclutamento")
 ## Il mostro reclutato compare quando l'élite finisce di purificarsi (segnale
 ## elite_purified dell'orda), dove stava il suo corpo. Se il segnale non

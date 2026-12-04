@@ -13,11 +13,11 @@ extends Resource
 ## uno per mostro.
 
 ## Che cosa potenzia.
-## TECHNIQUE: un numero di una mossa che un mostro ha (esce solo se quel
-## mostro è in squadra e ha la mossa). È la quota "potenziamento" delle carte
-## di un mostro: le 32 carte di tecnica di prima sono state tolte col passo M8
-## del piano delle mosse; i potenziamenti veri arrivano con M9 e useranno
-## questa strada (la Squadra cambia la copia base della mossa).
+## TECHNIQUE: un numero preciso ("property") di una mossa precisa
+## ("technique"), che un mostro ha (esce solo se quel mostro è in squadra e
+## ha la mossa). Le 32 carte di questo genere sono state tolte col passo M8
+## del piano delle mosse: oggi lo usano solo le prove (technique_card). Esce
+## nella stessa quota dei potenziamenti (UPGRADE).
 ## REACTION: una reazione (esce solo se la squadra ha i suoi due elementi).
 ## TAMER: il domatore o il suo Focus.
 ## LEVEL: un mostro della squadra sale di "levels" livelli.
@@ -28,15 +28,26 @@ extends Resource
 ## (gruppo d'inizio non scelto e lista a livello, mai quelle da obiettivo:
 ## risposta 2 di Davide), anche coi posti pieni: allora si sceglie quale mossa
 ## lascia il posto (mai una firma). La mossa sta in "technique" della copia.
-enum Kind { TECHNIQUE, REACTION, TAMER, LEVEL, EXPERIENCE, STAT, NEW_MOVE }
+## UPGRADE: il potenziamento di numeri di una mossa che il mostro ha (passo M9
+## del piano delle mosse; MOSSE.md, sezione 5): uno dei tipi di
+## data/config/move_upgrades.tres (danno, area, gittata, ricarica, durata),
+## solo se la mossa ha quel numero, al massimo 3 tipi per mossa e ogni tipo
+## al massimo 3 volte. È un file solo (data/cards/potenziamento.tres): mostro,
+## mossa ("technique") e tipo ("upgrade") li sceglie la progressione sulla
+## copia proposta. La Squadra lo applica alla copia base della mossa.
+enum Kind { TECHNIQUE, REACTION, TAMER, LEVEL, EXPERIENCE, STAT, NEW_MOVE, UPGRADE }
 
 @export var display_name: String = ""
 ## La frase che si legge sulla carta.
 @export var description: String = ""
 @export var kind: Kind = Kind.TECHNIQUE
 ## TECHNIQUE: la tecnica che cresce. NEW_MOVE: la mossa da imparare (la
-## sceglie la progressione sulla copia proposta).
+## sceglie la progressione sulla copia proposta). UPGRADE: la mossa (il file)
+## che si potenzia (anche lei scelta sulla copia proposta).
 @export var technique: TechniqueData
+## UPGRADE: la chiave del tipo di potenziamento (MoveUpgradeData.id: damage,
+## area, range, cooldown, duration). Vuota nel file: la sceglie la progressione.
+@export var upgrade: StringName = &""
 ## REACTION: la reazione che cresce.
 @export var reaction: ReactionData
 ## Il nome del numero che cambia, com'è scritto nei dati della tecnica, della
@@ -68,6 +79,8 @@ var monster_sprite: Texture2D = null
 var monster_level: int = 1
 ## STAT: la statistica che cresce, scelta quando la carta è stata proposta.
 var stat: MonsterData.Stat = MonsterData.Stat.POWER
+## UPGRADE: quante volte la mossa avrà quel tipo dopo questa carta (1-3).
+var upgrade_times: int = 0
 
 
 ## Il valore nuovo di un numero che prima valeva "before".
@@ -78,7 +91,7 @@ func apply_to(before: float) -> float:
 ## Se è una carta di un mostro (potenziamento, livello, esperienza,
 ## statistica, mossa nuova).
 func is_monster_card() -> bool:
-	return kind == Kind.TECHNIQUE or kind == Kind.LEVEL or kind == Kind.EXPERIENCE or kind == Kind.STAT or kind == Kind.NEW_MOVE
+	return kind == Kind.TECHNIQUE or kind == Kind.LEVEL or kind == Kind.EXPERIENCE or kind == Kind.STAT or kind == Kind.NEW_MOVE or kind == Kind.UPGRADE
 
 
 ## Il file da cui viene la carta (lei stessa se non è una copia proposta).
@@ -107,8 +120,8 @@ func log_name() -> String:
 	return "%s (%s)" % [display_name, monster_name]
 
 
-## Una carta che cambia un numero di una mossa (TECHNIQUE), fatta dal codice:
-## per le prove, finché i potenziamenti (M9) non hanno i loro file.
+## Una carta che cambia un numero preciso di una mossa (TECHNIQUE), fatta dal
+## codice: per le prove.
 static func technique_card(move: TechniqueData, number: StringName, times: float, plus: float, title: String) -> CardData:
 	var card: CardData = CardData.new()
 	card.kind = Kind.TECHNIQUE
@@ -117,4 +130,16 @@ static func technique_card(move: TechniqueData, number: StringName, times: float
 	card.multiplier = times
 	card.add = plus
 	card.display_name = title
+	return card
+
+
+## Una carta di potenziamento (UPGRADE) della mossa move col tipo id, fatta
+## dal codice: per le prove. slot: il mostro (-1: il primo che ha la mossa).
+static func upgrade_card(move: TechniqueData, id: StringName, slot: int = -1) -> CardData:
+	var card: CardData = CardData.new()
+	card.kind = Kind.UPGRADE
+	card.technique = move
+	card.upgrade = id
+	card.monster = slot
+	card.display_name = "%s: %s" % [move.display_name if move != null else "?", id]
 	return card

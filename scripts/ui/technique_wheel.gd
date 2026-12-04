@@ -4,7 +4,8 @@ extends CanvasLayer
 ## Davide: la ruota era troppo ingombrante) è una lista in stile Octopath:
 ## un pannello stretto accanto al mostro inquadrato, con in alto le schede dei
 ## mostri, sotto una riga per ogni tecnica del mostro scelto e in fondo i dati
-## della tecnica evidenziata. Sotto il pannello, la striscia della coda: tre
+## della tecnica evidenziata (con i potenziamenti presi, che nella riga sono
+## pallini del colore del tipo: passo M9). Sotto il pannello, la striscia della coda: tre
 ## caselle con quello che partirà alla chiusura del Focus. Il nome del file e
 ## della classe resta "ruota", così le scene restano collegate. Gira a tempo reale.
 ##
@@ -70,9 +71,17 @@ const TECHNIQUE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 ## si vede (0-1) e in quanti secondi veri arriva pieno.
 const PANEL_FADE_FROM: float = 0.25
 const PANEL_FADE_SECONDS: float = 0.35
+## I pallini dei potenziamenti in fondo a destra di una riga: raggio, distanza
+## fra due pallini e fra due tipi (pixel).
+const UPGRADE_DOT_RADIUS: float = 4.5
+const UPGRADE_DOT_STEP: float = 11.0
+const UPGRADE_GROUP_GAP: float = 8.0
 
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
+## I tipi di potenziamento delle mosse (nomi e colori dei pallini). Vuoto:
+## pallini dorati, senza nomi.
+@export var move_upgrades: MoveUpgradesConfig
 
 @onready var _canvas: Control = %Canvas
 @onready var _hint: Label = %Hint
@@ -84,6 +93,9 @@ var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _focus: float = 0.0
+# I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
+# stesso ordine dell'elenco (technique_upgrades_changed della squadra).
+var _upgrades: Array = []
 # I mostri della squadra, uno per slot, e le loro tecniche (slot dell'elenco tecniche).
 var _monsters: Array[MonsterData] = []
 var _monster_techniques: Array[PackedInt32Array] = []
@@ -246,6 +258,14 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_monster_techniques[monster].append(slot)
 	_cursor = clampi(_cursor, 0, maxi(_row_count() - 1, 0))
 	_refresh()
+
+
+## Da collegare al segnale technique_upgrades_changed della squadra: i
+## pallini dei potenziamenti nelle righe.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_upgrades = upgrades.duplicate(true)
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
 
 
 ## Da collegare al segnale monster_names_changed della squadra: nella lista
@@ -516,16 +536,20 @@ func _color_of_monster(monster: int) -> Color:
 ## aperto, quello inquadrato dalla camera), "sectors" (i nomi delle tecniche
 ## nelle righe), "available" (se ogni riga si può scegliere), "status" (lo
 ## stato di ogni riga), "cursor" (la riga evidenziata), "tabs" (nome e stato
-## di ogni mostro), "queue" (le caselle della coda) e "visible" (la lista).
+## di ogni mostro), "queue" (le caselle della coda), "visible" (la lista),
+## "upgrades" (i pallini di ogni riga, contati: "2 1" = un gruppo di 2 e uno
+## di 1) e "footer" (la riga dei potenziamenti della tecnica evidenziata).
 func shown() -> Dictionary:
 	var names: PackedStringArray = PackedStringArray()
 	var available: Array[bool] = []
 	var status: PackedStringArray = PackedStringArray()
+	var upgrades: PackedStringArray = PackedStringArray()
 	if _state != State.HIDDEN and _current < _monster_techniques.size():
 		for slot: int in _monster_techniques[_current]:
 			names.append(_techniques[slot].display_name)
 			available.append(_is_available(slot))
 			status.append(_technique_status(slot))
+			upgrades.append(MoveUpgradesConfig.dots_text(_upgrades_of(slot)))
 	var tabs: PackedStringArray = PackedStringArray()
 	for m: int in _monsters.size():
 		tabs.append("%s: %s" % [_name_of_monster(m), _monster_status(m)[0]])
@@ -536,7 +560,8 @@ func shown() -> Dictionary:
 	return {"level": ["hidden", "techniques", "aiming"][_state], "monster": opened,
 			"current": _current, "sectors": names, "available": available, "status": status,
 			"cursor": _cursor, "tabs": tabs, "queue": queue,
-			"visible": _canvas.visible and _state == State.TECHNIQUES}
+			"visible": _canvas.visible and _state == State.TECHNIQUES,
+			"upgrades": upgrades, "footer": _footer_title()}
 
 
 ## Il centro della riga k sullo schermo (serve alle scene di prova per
@@ -690,6 +715,45 @@ func _draw_row(font: Font, k: int) -> void:
 	var status_color: Color = Color(0.75, 0.95, 0.7) if available else (Color(0.6, 0.9, 1.0) if _queue.has(slot) else Color(0.95, 0.75, 0.5))
 	var status_size: int = OrnateUi.fit_size(font, status, 16, status_width - 8.0, 11)
 	OrnateUi.text(_canvas, font, Vector2(rect.end.x - status_width, rect.position.y + rect.size.y * 0.5 + 6.0), status, HORIZONTAL_ALIGNMENT_RIGHT, status_width - 8.0, status_size, status_color)
+	_draw_upgrade_dots(rect, slot, alpha)
+
+
+# I pallini dei potenziamenti presi, in fondo a destra della riga sotto lo
+# stato: un gruppo per tipo (nell'ordine in cui sono stati presi), un pallino
+# per volta, del colore del tipo.
+func _draw_upgrade_dots(rect: Rect2, slot: int, alpha: float) -> void:
+	var taken: Dictionary = _upgrades_of(slot)
+	if taken.is_empty():
+		return
+	var ids: Array = taken.keys()
+	var x: float = rect.end.x - 8.0 - UPGRADE_DOT_RADIUS
+	var y: float = rect.end.y - UPGRADE_DOT_RADIUS - 3.0
+	for g: int in range(ids.size() - 1, -1, -1):
+		var kind: MoveUpgradeData = move_upgrades.kind(ids[g]) if move_upgrades != null else null
+		var color: Color = kind.color if kind != null else OrnateUi.GOLD
+		for n: int in int(taken[ids[g]]):
+			_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0, Color(OrnateUi.SHADOW, 0.8 * alpha))
+			_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS, Color(color, alpha))
+			x -= UPGRADE_DOT_STEP
+		x -= UPGRADE_GROUP_GAP
+
+
+func _upgrades_of(slot: int) -> Dictionary:
+	return _upgrades[slot] if slot >= 0 and slot < _upgrades.size() else {}
+
+
+# La riga in alto del riquadro in fondo: elemento, costo e potenziamenti
+# della tecnica evidenziata ("" se non c'è una riga evidenziata).
+func _footer_title() -> String:
+	if _state == State.HIDDEN or _current >= _monster_techniques.size() or _cursor >= _row_count():
+		return ""
+	var slot: int = _monster_techniques[_current][_cursor]
+	var technique: TechniqueData = _techniques[slot]
+	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(time_config.focus_cost_per_technique)]
+	var taken: Dictionary = _upgrades_of(slot)
+	if not taken.is_empty() and move_upgrades != null:
+		title += "  ·  " + move_upgrades.summary(taken)
+	return title
 
 
 # In fondo al pannello: elemento e dati della tecnica evidenziata.
@@ -699,8 +763,9 @@ func _draw_footer(font: Font) -> void:
 	if _cursor >= _row_count():
 		return
 	var technique: TechniqueData = _techniques[_monster_techniques[_current][_cursor]]
-	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(time_config.focus_cost_per_technique)]
-	OrnateUi.text(_canvas, font, rect.position + Vector2(4.0, 18.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, 16, OrnateUi.GOLD)
+	var title: String = _footer_title()
+	var title_size: int = OrnateUi.fit_size(font, title, 16, rect.size.x - 8.0, 11)
+	OrnateUi.text(_canvas, font, rect.position + Vector2(4.0, 18.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, title_size, OrnateUi.GOLD)
 	var detail: String = TechniqueInfo.describe(technique)
 	_canvas.draw_multiline_string(font, rect.position + Vector2(5.0, 42.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, 15, 2, Color(OrnateUi.SHADOW, 0.8))
 	_canvas.draw_multiline_string(font, rect.position + Vector2(4.0, 40.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, 15, 2, Color(0.88, 0.88, 0.9))

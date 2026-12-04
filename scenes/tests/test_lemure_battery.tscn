@@ -128,6 +128,7 @@ effects = NodePath("../AttackEffects")
 [connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
 [connection signal="techniques_ready" from="Squad" to="CombatSystem" method="on_techniques_ready"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
 [connection signal="technique_queue_changed" from="Squad" to="Hud" method="on_technique_queue_changed"]
 [connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]

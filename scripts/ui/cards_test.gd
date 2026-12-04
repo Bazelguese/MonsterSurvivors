@@ -7,13 +7,14 @@ extends Node
 ## 1. Offerte simulate (migliaia, chieste alla progressione senza sceglierle),
 ##    coi mostri ai livelli 1, 5 e 9:
 ##    - niente più carte di tecnica: né fra le carte del level-up né nei file
-##      di data/cards, né il limite di carte per mostro; nessuna esce;
+##      di data/cards, né il limite di carte per mostro; una sola carta di
+##      potenziamento (passo M9), generica;
 ##    - i generi escono con le quote dei dati (mossa nuova 15, potenziamento
 ##      30, statistica 25, +1 livello 15, esperienza 15 dentro il 60% del
-##      mostro), entro una tolleranza; il potenziamento oggi non ha carte e la
-##      sua quota va agli altri in proporzione; con delle carte di
-##      potenziamento di prova (fatte qui, la strada di M9) esce anche lui con
-##      la sua quota;
+##      mostro), entro una tolleranza; con delle carte di un numero preciso di
+##      prova (fatte qui) queste escono nella quota del potenziamento;
+##    - il potenziamento va a una mossa che il mostro ha, con un tipo che la
+##      mossa può prendere, e lo dice (passo M9; il resto in test_upgrades);
 ##    - la carta "mossa nuova": solo mosse della lista del mostro (gruppo
 ##      d'inizio non scelto e lista a livello, anche di livello più alto), mai
 ##      quelle da obiettivo (Downpour della medusa), mai una che ha già o una
@@ -22,7 +23,7 @@ extends Node
 ##    - niente doppioni, mostri giusti, +1 livello ed esperienza aiutano chi è
 ##      indietro, tutte le statistiche, la rimescolata non ripropone.
 ## 2. Carte scelte davvero (level-up col tasto L, scelta come la schermata):
-##    +1 livello, esperienza, statistica, potenziamento (di prova) e mossa
+##    +1 livello, esperienza, statistica, potenziamento (vero e di prova) e mossa
 ##    nuova con un posto libero (imparata subito, in fondo, senza proposta);
 ##    dopo ogni scelta tutti i numeri in campo tornano.
 ## 3. Le 6 statistiche: una carta per statistica a ogni mostro, i numeri della
@@ -81,8 +82,8 @@ const JELLY_SLOT: int = 1
 const WAIT_LIMIT: float = 10.0
 const SETTLE: float = 0.45
 ## Le carte dei mostri provate nella parte 2.
-const MONSTER_KINDS: Array[CardData.Kind] = [CardData.Kind.TECHNIQUE, CardData.Kind.STAT, CardData.Kind.LEVEL, CardData.Kind.EXPERIENCE, CardData.Kind.NEW_MOVE]
-const KIND_NAMES: PackedStringArray = ["potenziamento", "reazione", "domatore", "+1 livello", "esperienza", "statistica", "mossa nuova"]
+const MONSTER_KINDS: Array[CardData.Kind] = [CardData.Kind.UPGRADE, CardData.Kind.TECHNIQUE, CardData.Kind.STAT, CardData.Kind.LEVEL, CardData.Kind.EXPERIENCE, CardData.Kind.NEW_MOVE]
+const KIND_NAMES: PackedStringArray = ["numero di prova", "reazione", "domatore", "+1 livello", "esperienza", "statistica", "mossa nuova", "potenziamento"]
 ## I numeri delle tecniche che le statistiche cambiano (e la prova confronta).
 const NUMBERS: PackedStringArray = ["damage", "damage_per_second", "burn_damage_per_second", "cooldown", "radius", "width", "angle_degrees", "attack_range", "chain_range", "dash_speed"]
 
@@ -116,6 +117,9 @@ var _ready_owners: Array[MonsterData] = []  # come le ha mandate la squadra (per
 # i potenziamenti applicati. Chiave "slot|file": una mossa sostituita perde
 # i suoi potenziamenti, una che torna riparte dal file.
 var _tech_base: Dictionary = {}
+# I potenziamenti presi da ogni mossa in campo (chiave "slot|file" ->
+# {tipo: volte}), contati dalla prova.
+var _upgrade_counts: Dictionary = {}
 var _base_damages: PackedFloat32Array = PackedFloat32Array()
 var _names: PackedStringArray = PackedStringArray()
 var _sprites: Array[Texture2D] = []
@@ -209,6 +213,7 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	var first: bool = _monsters.is_empty()
 	_monsters.clear()
 	var keep: Dictionary = {}
+	var counts: Dictionary = {}
 	for k: int in owners.size():
 		var slot: int = owner_slots[k]
 		while _monsters.size() <= slot:
@@ -216,7 +221,9 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_monsters[slot] = owners[k]
 		var key: String = _key_of(k)
 		keep[key] = _tech_base[key] if _tech_base.has(key) else techniques[k].source_file().duplicate() as TechniqueData
+		counts[key] = _upgrade_counts.get(key, {})
 	_tech_base = keep
+	_upgrade_counts = counts
 	if first:
 		_card_growth.resize(_monsters.size() * MonsterData.STAT_NAMES.size())
 		_card_growth.fill(0.0)
@@ -313,6 +320,7 @@ func _test_no_technique_cards() -> void:
 	_check(group, "nessuna fra le carte del level-up (%d carte)" % progression.config.cards.size(), in_config.is_empty(), ", ".join(in_config))
 	var in_files: PackedStringArray = PackedStringArray()
 	var new_move_files: int = 0
+	var upgrade_files: int = 0
 	for file: String in DirAccess.get_files_at("res://data/cards"):
 		if not file.ends_with(".tres"):
 			continue
@@ -322,8 +330,12 @@ func _test_no_technique_cards() -> void:
 		if card != null and card.kind == CardData.Kind.NEW_MOVE:
 			new_move_files += 1
 			_check(group, "la carta \"mossa nuova\" (%s) è fra le carte del level-up" % file, progression.config.cards.has(card), "")
+		if card != null and card.kind == CardData.Kind.UPGRADE:
+			upgrade_files += 1
+			_check(group, "la carta di potenziamento (%s) è fra le carte del level-up, senza mossa né tipo (li sceglie la progressione)" % file, progression.config.cards.has(card) and card.technique == null and card.upgrade == &"", "")
 	_check(group, "nessun file di carta di tecnica in data/cards", in_files.is_empty(), ", ".join(in_files))
 	_check(group, "una sola carta \"mossa nuova\" (il mostro e la mossa li sceglie la progressione)", new_move_files == 1, "%d" % new_move_files)
+	_check(group, "una sola carta di potenziamento (passo M9)", upgrade_files == 1, "%d" % upgrade_files)
 	_check(group, "via il limite di carte per mostro", not ("max_cards_per_monster" in progression.config), "")
 	var config: ProgressionConfig = progression.config
 	var quotas: PackedFloat32Array = [config.monster_new_move_share, config.monster_upgrade_share, config.monster_stat_share, config.monster_level_share, config.monster_xp_share]
@@ -340,7 +352,9 @@ func _simulate_real_data() -> void:
 	_check(group, "ogni offerta ha 3 carte", result.bad_size == 0, "%d senza" % result.bad_size)
 	_check(group, "niente doppioni nella stessa offerta", result.duplicates == 0, "%d" % result.duplicates)
 	_check(group, "carte di un mostro col mostro giusto, le altre senza", result.outsiders == 0, "%d" % result.outsiders)
-	_check(group, "nessuna carta di potenziamento (oggi non ce ne sono)", counts[CardData.Kind.TECHNIQUE] == 0, "%d" % counts[CardData.Kind.TECHNIQUE])
+	_check(group, "nessuna carta di un numero preciso (TECHNIQUE: solo prove)", counts[CardData.Kind.TECHNIQUE] == 0, "%d" % counts[CardData.Kind.TECHNIQUE])
+	_check(group, "escono carte di potenziamento (%d)" % counts[CardData.Kind.UPGRADE], counts[CardData.Kind.UPGRADE] > 0, "")
+	_check(group, "il potenziamento: a una mossa che il mostro ha, con un tipo che la mossa può prendere, e lo dice", result.bad_upgrades.is_empty(), ", ".join(result.bad_upgrades))
 	_check_shares(group, counts, total)
 	for which: int in 2:
 		var helped: PackedInt32Array = result.helped[which]
@@ -467,6 +481,7 @@ func _simulate(count: int) -> Dictionary:
 	var stats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
 	var new_moves: Array = [[], [], []]
 	var bad_text: PackedStringArray = PackedStringArray()
+	var bad_upgrades: PackedStringArray = PackedStringArray()
 	var total: int = 0
 	var bad_size: int = 0
 	var duplicates: int = 0
@@ -499,19 +514,30 @@ func _simulate(count: int) -> Dictionary:
 							(new_moves[card.monster] as Array).append(card.technique)
 						if bad_text.size() < 5 and not _new_move_text_ok(card):
 							bad_text.append("%s: \"%s\" / \"%s\"" % [card.log_name(), progression._target_text(card), card.description])
-	return {counts = counts, total = total, helped = helped, stats = stats, new_moves = new_moves, bad_text = bad_text, bad_size = bad_size, duplicates = duplicates, outsiders = outsiders}
+				CardData.Kind.UPGRADE:
+					if bad_upgrades.size() < 5 and not _upgrade_ok(card):
+						bad_upgrades.append("%s: \"%s\" / \"%s\"" % [card.log_name(), progression._target_text(card), card.description])
+	return {counts = counts, total = total, helped = helped, stats = stats, new_moves = new_moves, bad_text = bad_text, bad_upgrades = bad_upgrades, bad_size = bad_size, duplicates = duplicates, outsiders = outsiders}
 
 
-# Le quote dei generi: quelle dei dati, divise fra i generi che hanno carte possibili.
-func _check_shares(group: String, counts: PackedInt32Array, total: int) -> void:
+# Le quote dei generi: quelle dei dati, divise fra i generi che hanno carte
+# possibili. Le carte di un numero preciso (prove) contano nel potenziamento.
+func _check_shares(group: String, kind_counts: PackedInt32Array, total: int) -> void:
 	var shares: PackedFloat32Array = progression._kind_shares()
+	var counts: PackedInt32Array = PackedInt32Array()
+	counts.resize(CardData.Kind.size())
+	counts.fill(0)
+	for kind: int in CardData.Kind.size():
+		counts[progression._pool_of(kind as CardData.Kind)] += kind_counts[kind]
 	var present: Dictionary = {}
 	for entry: Dictionary in progression._candidates():
-		present[(entry.card as CardData).kind] = true
+		present[progression._pool_of((entry.card as CardData).kind)] = true
 	var sum: float = 0.0
 	for kind: int in present.keys():
 		sum += shares[kind]
 	for kind: int in CardData.Kind.size():
+		if kind == CardData.Kind.TECHNIQUE:
+			continue
 		var expected: float = shares[kind] / sum if present.has(kind) else 0.0
 		var measured: float = float(counts[kind]) / total
 		_check(group, "%s: quota %.3f, uscita %.3f%s" % [KIND_NAMES[kind], expected, measured, "" if present.has(kind) else " (nessuna carta possibile)"], absf(measured - expected) <= SHARE_TOLERANCE, "")
@@ -526,6 +552,22 @@ func _new_move_text_ok(card: CardData) -> bool:
 	return target.contains(card.monster_name) and target.contains("mossa nuova") and card.display_name == card.technique.display_name and card.description.contains(TechniqueInfo.describe(card.technique)) and (element == null or card.description.contains(element.display_name))
 
 
+# La carta di potenziamento: una mossa che il mostro ha, un tipo che la mossa
+# ha e può ancora prendere, la volta giusta; il titolo dice mossa e tipo, la
+# riga del mostro dice "potenziamento", la frase il tipo e le volte.
+func _upgrade_ok(card: CardData) -> bool:
+	var rules: MoveUpgradesConfig = _squad.config.move_upgrades
+	var kind: MoveUpgradeData = rules.kind(card.upgrade)
+	if kind == null or card.technique == null or not _squad.moves_of(card.monster).has(card.technique):
+		return false
+	var k: int = _live.find(_live_of(card.technique, card.monster))
+	var taken: Dictionary = _upgrade_counts.get(_key_of(k), {}) if k != -1 else {}
+	var target: String = progression._target_text(card)
+	return kind.applies_to(card.technique) and rules.can_take(taken, kind.id, kind.max_times) and card.upgrade_times == int(taken.get(kind.id, 0)) + 1 \
+			and card.display_name == "%s: %s" % [card.technique.display_name, kind.card_name] and target.contains(card.monster_name) and target.contains("potenziamento") \
+			and card.description.contains(kind.display_name) and card.description.contains("volta %d di %d" % [card.upgrade_times, kind.max_times])
+
+
 # La carta di un mostro dice uno slot della squadra, col suo nome e sprite di
 # adesso; il potenziamento va al mostro che ha la mossa, la mossa nuova a uno
 # che non ce l'ha.
@@ -534,7 +576,7 @@ func _is_right_monster(card: CardData) -> bool:
 		return false
 	if card.monster_name != _names[card.monster] or card.monster_sprite != _sprites[card.monster]:
 		return false
-	if card.kind == CardData.Kind.TECHNIQUE:
+	if card.kind == CardData.Kind.TECHNIQUE or card.kind == CardData.Kind.UPGRADE:
 		return _squad.moves_of(card.monster).has(card.technique)
 	if card.kind == CardData.Kind.NEW_MOVE:
 		return card.technique != null and not _squad.moves_of(card.monster).has(card.technique)
@@ -630,6 +672,12 @@ func _pick_for_test() -> void:
 	if chosen.kind == CardData.Kind.TECHNIQUE:
 		var live: TechniqueData = _live_of(chosen.technique, chosen.monster)
 		before.technique_value = float(live.get(chosen.property)) if live != null else 0.0
+	elif chosen.kind == CardData.Kind.UPGRADE:
+		var live_move: TechniqueData = _live_of(chosen.technique, chosen.monster)
+		var property: String = _upgrade_property(chosen)
+		before.technique_value = float(live_move.get(property)) if live_move != null else 0.0
+		var k: int = _live.find(live_move)
+		before.upgrade_times = int((_upgrade_counts.get(_key_of(k), {}) as Dictionary).get(chosen.upgrade, 0)) if k != -1 else 0
 	var opens_before: int = _learning_opens
 	_picks += 1
 	card_picked.emit(index)
@@ -677,6 +725,14 @@ func _check_pick(card: CardData, before: Dictionary, after: Dictionary, opens_be
 			var old_value: float = before.technique_value
 			var ok: bool = is_equal_approx(new_value, old_value * card.multiplier) if card.add == 0.0 else is_equal_approx(new_value, old_value + card.add)
 			_check(group, "%s: %s %.2f → %.2f, solo sulla sua mossa" % [card.log_name(), card.property, old_value, new_value], live != null and ok, "")
+		CardData.Kind.UPGRADE:
+			var live_move: TechniqueData = _live_of(card.technique, slot)
+			var kind: MoveUpgradeData = _squad.config.move_upgrades.kind(card.upgrade)
+			var property: String = _upgrade_property(card)
+			var new_value: float = float(live_move.get(property)) if live_move != null else 0.0
+			var times: int = before.upgrade_times
+			var expected: float = before.technique_value * kind.factor(times + 1) / kind.factor(times)
+			_check(group, "%s: %s %.3f → %.3f (%s, volta %d)" % [card.log_name(), property, before.technique_value, new_value, kind.percent_text(times + 1), times + 1], live_move != null and absf(new_value - expected) <= absf(expected) * NUMBER_TOLERANCE and card.upgrade_times == times + 1, "attesa %.3f" % expected)
 		CardData.Kind.NEW_MOVE:
 			var moves_before: Array = before.moves[slot]
 			var moves_after: Array[TechniqueData] = _squad.moves_of(slot)
@@ -775,6 +831,28 @@ func _track_card(card: CardData) -> void:
 			if k != -1:
 				var base: TechniqueData = _tech_base[_key_of(k)]
 				base.set(card.property, card.apply_to(base.get(card.property)))
+		CardData.Kind.UPGRADE:
+			var live_move: TechniqueData = _live_of(card.technique, card.monster)
+			var k: int = _live.find(live_move)
+			var kind: MoveUpgradeData = _squad.config.move_upgrades.kind(card.upgrade)
+			if k != -1 and kind != null:
+				var key: String = _key_of(k)
+				var taken: Dictionary = _upgrade_counts.get(key, {})
+				var times: int = taken.get(kind.id, 0)
+				var base: TechniqueData = _tech_base[key]
+				for property: String in kind.properties:
+					base.set(property, float(base.get(property)) * kind.factor(times + 1) / kind.factor(times))
+				taken[kind.id] = times + 1
+				_upgrade_counts[key] = taken
+
+
+# Il primo numero del tipo della carta di potenziamento che la mossa ha.
+func _upgrade_property(card: CardData) -> String:
+	var kind: MoveUpgradeData = _squad.config.move_upgrades.kind(card.upgrade)
+	for property: String in kind.properties:
+		if absf(float(card.technique.get(property))) > 0.0:
+			return property
+	return kind.properties[0]
 
 
 # Tutti i numeri in campo tornano con quelli attesi: file + potenziamenti, per

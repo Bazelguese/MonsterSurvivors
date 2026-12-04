@@ -19,8 +19,9 @@ extends Resource
 ## Dentro la quota delle carte di un mostro, quanto spesso esce ogni genere
 ## (le cinque quote fanno 1; MOSSE.md, sezione 5): mossa nuova, potenziamento
 ## di una mossa, statistica, +1 livello, esperienza. Un genere che non ha
-## carte possibili (oggi il potenziamento, fino al passo M9) non esce, e gli
-## altri escono di più in proporzione.
+## carte possibili (per esempio il potenziamento quando tutte le mosse della
+## squadra hanno già tutti i loro potenziamenti) non esce, e gli altri escono
+## di più in proporzione.
 @export var monster_new_move_share: float = 0.0
 @export var monster_upgrade_share: float = 0.0
 @export var monster_stat_share: float = 0.0

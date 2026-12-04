@@ -15,6 +15,7 @@
 [ext_resource type="Resource" path="res://data/cards/lezione.tres" id="36"]
 [ext_resource type="Resource" path="res://data/cards/esercizio.tres" id="37"]
 [ext_resource type="Resource" path="res://data/cards/mossa_nuova.tres" id="38"]
+[ext_resource type="Resource" path="res://data/cards/potenziamento.tres" id="39"]
 
 [resource]
 script = ExtResource("1")
@@ -32,4 +33,4 @@ monster_stat_share = 0.25
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25
-cards = Array[ExtResource("2")]([ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38")])
+cards = Array[ExtResource("2")]([ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])

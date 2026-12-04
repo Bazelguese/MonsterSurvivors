@@ -52,6 +52,13 @@ signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterD
 ## È un segnale a parte perché techniques_ready vuol dire "squadra nuova"
 ## (i Livelli dei mostri, per esempio, ripartono da capo).
 signal techniques_changed(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
+## I potenziamenti presi da ogni tecnica (passo M9 del piano delle mosse),
+## nello stesso ordine di techniques_ready e techniques_changed: un Dictionary
+## per tecnica, chiave del tipo (MoveUpgradeData.id) -> quante volte, nell'ordine
+## in cui sono stati presi; vuoto se nessuno. Parte subito dopo ogni
+## techniques_ready e techniques_changed, e quando una carta ne aggiunge uno.
+## Una mossa sostituita (o un mostro che lascia la squadra) li perde.
+signal technique_upgrades_changed(upgrades: Array)
 ## Lo stadio di ogni mostro (uno per slot, 0 = il primo). Parte insieme a
 ## monster_names_changed.
 signal monster_stages_changed(stages: PackedInt32Array)
@@ -270,6 +277,9 @@ var _technique_bases: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
 var _technique_sources: Array[TechniqueData] = []  # i file da cui vengono le copie, nello stesso ordine
 var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha il suo posto e non si toglie
+# I potenziamenti presi da ogni tecnica (chiave del tipo -> volte), nello
+# stesso ordine. Valgono sulla copia base: vedi _apply_upgrade.
+var _technique_upgrades: Array[Dictionary] = []
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
 # I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
 # config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
@@ -479,6 +489,7 @@ func set_start_moves(monster: int, moves: Array[TechniqueData]) -> void:
 	_add_catalog_moves(monster, list)
 	_refresh_monster(monster)
 	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	_emit_upgrades()
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -503,6 +514,7 @@ func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData)
 		_replace_slot(slot, move, false)
 	_refresh_monster(monster)
 	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	_emit_upgrades()
 	technique_cooldowns_changed.emit(_cooldown_left)
 
 
@@ -635,6 +647,7 @@ func _setup() -> void:
 	_is_set_up = true
 	_needs_placement = true
 	techniques_ready.emit(_techniques, _technique_owners(), _technique_owner)
+	_emit_upgrades()
 	passives_changed.emit(_passives)
 	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
@@ -955,14 +968,18 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
-## riguarda una tecnica di questa squadra ne cambia un numero; una carta
-## statistica fa crescere una statistica di un mostro (vedi _stat_multiplier).
+## riguarda una tecnica di questa squadra ne cambia un numero (un
+## potenziamento, o un numero preciso nelle prove); una carta statistica fa
+## crescere una statistica di un mostro (vedi _stat_multiplier).
 func on_card_applied(card: CardData) -> void:
 	if card.kind == CardData.Kind.STAT:
 		if not _is_set_up or card.monster < 0 or card.monster >= monsters.size():
 			return
 		_card_growth[card.monster * MonsterData.STAT_NAMES.size() + card.stat] += card.stat_bonus
 		_refresh_monster(card.monster)
+		return
+	if card.kind == CardData.Kind.UPGRADE:
+		_apply_upgrade(card)
 		return
 	if card.kind != CardData.Kind.TECHNIQUE:
 		return
@@ -984,6 +1001,63 @@ func on_card_applied(card: CardData) -> void:
 	base.set(card.property, card.apply_to(base.get(card.property)))
 	_techniques[slot].set(card.property, base.get(card.property))
 	_refresh_technique(slot)
+
+
+# Una carta di potenziamento (UPGRADE): la mossa della carta, del mostro della
+# carta (-1: il primo che ce l'ha), prende ancora una volta il tipo della
+# carta, se le regole lo permettono (solo un numero che la mossa ha, al
+# massimo 3 tipi per mossa e ogni tipo al massimo 3 volte: move_upgrades di
+# config). Come le carte di prima cambia la copia base, così la statistica
+# del mostro si applica una volta sola: ogni numero del tipo passa da file x
+# (1 + step x volte prima) a file x (1 + step x volte dopo), cioè la crescita
+# si somma (+20%, +40%, +60%) e non si moltiplica su se stessa.
+func _apply_upgrade(card: CardData) -> void:
+	var rules: MoveUpgradesConfig = config.move_upgrades if config != null else null
+	if not _is_set_up or rules == null or card.technique == null:
+		return
+	var kind: MoveUpgradeData = rules.kind(card.upgrade)
+	if kind == null:
+		push_warning("Carta %s: non c'è un potenziamento che si chiama %s." % [card.display_name, card.upgrade])
+		return
+	var slot: int = -1
+	for k: int in _technique_sources.size():
+		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
+			slot = k
+			break
+	if slot == -1:
+		return
+	var taken: Dictionary = _technique_upgrades[slot]
+	if not kind.applies_to(_technique_sources[slot]) or not rules.can_take(taken, kind.id, kind.max_times):
+		push_warning("Carta %s: %s non può prendere %s (%s)." % [card.display_name, _technique_sources[slot].display_name, kind.display_name, rules.summary(taken)])
+		return
+	var times: int = taken.get(kind.id, 0)
+	var ratio: float = kind.factor(times + 1) / kind.factor(times)
+	var base: TechniqueData = _technique_bases[slot]
+	for property: String in kind.properties:
+		if not property in base:
+			continue
+		base.set(property, float(base.get(property)) * ratio)
+		_techniques[slot].set(property, base.get(property))
+	taken[kind.id] = times + 1
+	_refresh_technique(slot)
+	_emit_upgrades()
+
+
+## I potenziamenti presi dalle mosse del mostro monster, nell'ordine dei suoi
+## posti (come moves_of): per le prove.
+func upgrades_of(monster: int) -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == monster:
+			list.append(_technique_upgrades[slot].duplicate())
+	return list
+
+
+func _emit_upgrades() -> void:
+	var upgrades: Array = []
+	for taken: Dictionary in _technique_upgrades:
+		upgrades.append(taken.duplicate())
+	technique_upgrades_changed.emit(upgrades)
 
 
 ## Da collegare al segnale gather_requested del sistema All-Out: la squadra
@@ -1188,6 +1262,7 @@ func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -
 	if added:
 		technique_cooldowns_changed.emit(_cooldown_left)
 		techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+		_emit_upgrades()
 	_level_labels[monster].text = "%s!" % data.name_at(stage)
 	_level_label_left[monster] = LEVEL_LABEL_SECONDS
 
@@ -1269,6 +1344,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	for m: int in monsters.size():
 		_refresh_monster(m)
 	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	_emit_upgrades()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	passives_changed.emit(_passives)
 	_emit_names()
@@ -1330,6 +1406,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	var sources: Array[TechniqueData] = []
 	var owners: PackedInt32Array = PackedInt32Array()
 	var signatures: PackedByteArray = PackedByteArray()
+	var upgrades: Array[Dictionary] = []
 	var cooldowns: PackedFloat32Array = PackedFloat32Array()
 	for slot: int in _techniques.size():
 		if drop[slot] == 1:
@@ -1341,6 +1418,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 		sources.append(_technique_sources[slot])
 		owners.append(_technique_owner[slot])
 		signatures.append(_technique_signature[slot])
+		upgrades.append(_technique_upgrades[slot])
 		cooldowns.append(_cooldown_left[slot])
 	if not _queue_slots.is_empty():
 		var k: int = 0
@@ -1361,6 +1439,7 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	_technique_sources = sources
 	_technique_owner = owners
 	_technique_signature = signatures
+	_technique_upgrades = upgrades
 	_cooldown_left = cooldowns
 	var s: int = 0
 	while s < _storms.size():
@@ -1472,6 +1551,8 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 	_techniques[slot] = copies[1]
 	_technique_sources[slot] = technique
 	_technique_signature[slot] = 1 if signature else 0
+	# I potenziamenti della vecchia se ne vanno con lei (Davide, 2026-12-04).
+	_technique_upgrades[slot] = {}
 	_cooldown_left[slot] = 0.0
 	_refresh_technique(slot)
 
@@ -2892,6 +2973,7 @@ func _add_technique(i: int, technique: TechniqueData, signature: bool = false) -
 	_technique_sources.append(technique)
 	_technique_owner.append(i)
 	_technique_signature.append(1 if signature else 0)
+	_technique_upgrades.append({})
 	_cooldown_left.append(0.0)
 	_refresh_technique(_techniques.size() - 1)
 

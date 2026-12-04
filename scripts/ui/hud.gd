@@ -8,7 +8,9 @@ extends CanvasLayer
 ## quando sale di livello la scritta diventa "Liv. N!" per un attimo), il nome
 ## della passiva attiva, a che punto è l'evoluzione ("Evolve: Liv. 5",
 ## "Frammenti 3/10 · o Liv. 12"), sotto il prossimo obiettivo delle mosse
-## ("Rallenta 37/100 → Downpour") e, per il lemure, la batteria. Gira a tempo reale.
+## ("Rallenta 37/100 → Downpour") e, per il lemure, la batteria. Sotto il
+## nome di una tecnica, i pallini dei potenziamenti presi (un gruppo per tipo,
+## del colore del tipo: passo M9 del piano delle mosse). Gira a tempo reale.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -21,6 +23,15 @@ const GOAL_COLOR: Color = Color(0.75, 0.88, 1.0, 0.9)
 ## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
 const SLOTS_SLIDE_DISTANCE: float = 60.0
 const SLOTS_SLIDE_SECONDS: float = 0.2
+## I pallini dei potenziamenti: lato (pixel), spazio fra due pallini e fra due tipi.
+const UPGRADE_DOT_SIZE: float = 10.0
+const UPGRADE_DOT_GAP: int = 3
+const UPGRADE_GROUP_GAP: float = 9.0
+## Di quanto la fila dei pallini rientra, per stare sotto il nome (pixel).
+const UPGRADE_ROW_INDENT: int = 20
+
+## I tipi di potenziamento delle mosse, per il colore dei pallini. Vuoto: pallini dorati.
+@export var move_upgrades: MoveUpgradesConfig
 
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
@@ -61,6 +72,10 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
 var _run_duration: float = 0.0
 var _cooldown_labels: Array[Label] = []
+# I potenziamenti presi da ogni tecnica (technique_upgrades_changed), e la
+# fila dei loro pallini sotto il nome.
+var _upgrades: Array = []
+var _upgrade_boxes: Array[HBoxContainer] = []
 
 # All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
 # La barra compare solo se nella scena c'è il sistema All-Out.
@@ -410,6 +425,31 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_refresh()
 
 
+## Da collegare al segnale technique_upgrades_changed della squadra: i
+## pallini dei potenziamenti sotto il nome di ogni tecnica.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_upgrades = upgrades.duplicate(true)
+	if is_node_ready():
+		_refresh_upgrades()
+
+
+## I pallini sotto la tecnica k (nell'ordine di techniques_ready), contati:
+## "2 1" = un gruppo di 2 e uno di 1 (vuoto: nessuno). Per le prove.
+func shown_upgrades(k: int) -> String:
+	if k < 0 or k >= _upgrade_boxes.size() or _upgrade_boxes[k] == null or not (_upgrade_boxes[k].get_parent() as Control).visible:
+		return ""
+	var parts: PackedStringArray = PackedStringArray()
+	for group: Node in _upgrade_boxes[k].get_children():
+		if group.is_queued_for_deletion():
+			continue
+		var dots: int = 0
+		for dot: Node in group.get_children():
+			if not dot.is_queued_for_deletion():
+				dots += 1
+		parts.append(str(dots))
+	return " ".join(parts)
+
+
 ## Da collegare al segnale monster_names_changed della squadra: il nome del
 ## mostro nelle caselle è quello del suo stadio.
 func on_monster_names_changed(names: PackedStringArray) -> void:
@@ -599,6 +639,8 @@ func _build_slots() -> void:
 		child.queue_free()
 	_cooldown_labels.clear()
 	_cooldown_labels.resize(_techniques.size())
+	_upgrade_boxes.clear()
+	_upgrade_boxes.resize(_techniques.size())
 	_battery_bars.clear()
 	_battery_labels.clear()
 	_ardor_bars.clear()
@@ -676,7 +718,9 @@ func _build_slots() -> void:
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				box.add_child(_technique_row(k))
+				box.add_child(_upgrade_row(k))
 		_slots.add_child(panel)
+	_refresh_upgrades()
 
 
 # La riga di una tecnica nella casella del suo mostro.
@@ -703,6 +747,58 @@ func _technique_row(k: int) -> HBoxContainer:
 	row.add_child(cooldown)
 	_cooldown_labels[k] = cooldown
 	return row
+
+
+# Sotto la riga di una tecnica, la fila dei pallini dei suoi potenziamenti
+# (allineata al nome, nascosta se non ce ne sono).
+func _upgrade_row(k: int) -> MarginContainer:
+	var margin: MarginContainer = MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override(&"margin_left", UPGRADE_ROW_INDENT)
+	margin.visible = false
+	var dots: HBoxContainer = HBoxContainer.new()
+	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dots.add_theme_constant_override(&"separation", roundi(UPGRADE_GROUP_GAP))
+	margin.add_child(dots)
+	_upgrade_boxes[k] = dots
+	return margin
+
+
+# I pallini dei potenziamenti sotto ogni tecnica: un gruppo per tipo preso,
+# un pallino per volta, del colore del tipo.
+func _refresh_upgrades() -> void:
+	for k: int in _upgrade_boxes.size():
+		var box: HBoxContainer = _upgrade_boxes[k]
+		if box == null:
+			continue
+		for child: Node in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+		var taken: Dictionary = _upgrades[k] if k < _upgrades.size() else {}
+		for id: StringName in taken.keys():
+			var kind: MoveUpgradeData = move_upgrades.kind(id) if move_upgrades != null else null
+			var group: HBoxContainer = HBoxContainer.new()
+			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			group.add_theme_constant_override(&"separation", UPGRADE_DOT_GAP)
+			for n: int in int(taken[id]):
+				group.add_child(_upgrade_dot(kind.color if kind != null else LEVEL_UP_COLOR))
+			box.add_child(group)
+		(box.get_parent() as Control).visible = not taken.is_empty()
+
+
+# Un pallino tondo di un potenziamento.
+func _upgrade_dot(color: Color) -> Panel:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(roundi(UPGRADE_DOT_SIZE * 0.5))
+	style.border_color = Color(0.0, 0.0, 0.0, 0.6)
+	style.set_border_width_all(1)
+	var dot: Panel = Panel.new()
+	dot.add_theme_stylebox_override(&"panel", style)
+	dot.custom_minimum_size = Vector2(UPGRADE_DOT_SIZE, UPGRADE_DOT_SIZE)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return dot
 
 
 # Il livello di un mostro: una scritta e una barretta dell'esperienza.

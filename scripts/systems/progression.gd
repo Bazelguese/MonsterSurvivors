@@ -14,9 +14,13 @@ extends Node
 ##   non ha: gruppo d'inizio e lista a livello (anche di livello più alto),
 ##   mai quelle da obiettivo né le firme; può essere una mossa rifiutata. Esce
 ##   anche coi posti pieni: a impararla (o a far scegliere chi sostituire) ci
-##   pensa il sistema Mosse. Il potenziamento oggi non ha carte (le 32 carte
-##   di tecnica sono state tolte; arrivano con M9): la sua quota non esce e
-##   gli altri generi escono di più in proporzione;
+##   pensa il sistema Mosse. Il potenziamento (passo M9) è anche lui un file
+##   solo: mostro, mossa e tipo (danno, area, gittata, ricarica, durata) li
+##   sceglie la progressione fra quelli che la mossa può ancora prendere
+##   (squad_config.move_upgrades: solo i numeri che la mossa ha, al massimo 3
+##   tipi per mossa e ogni tipo al massimo 3 volte; il conto lo manda la
+##   Squadra con technique_upgrades_changed). Un potenziamento per mostro al
+##   massimo in un'offerta, come gli altri generi;
 ## - di una reazione coi due elementi in squadra;
 ## - del domatore.
 ##
@@ -43,11 +47,12 @@ signal cards_resolved(chosen: CardData, discarded: Array[CardData])
 signal level_up_skipped(level: int, reason: String)
 
 ## Quanti generi di carta ci sono (CardData.Kind).
-const KIND_COUNT: int = 7
+const KIND_COUNT: int = 8
 
 @export var config: ProgressionConfig
 ## I posti per le mosse (move_slots), per dire sulla carta "mossa nuova" se
-## prenderla vuol dire sostituire una mossa. Vuoto: non lo dice.
+## prenderla vuol dire sostituire una mossa, e i potenziamenti delle mosse
+## (move_upgrades). Vuoto: non lo dice, e niente carte di potenziamento.
 @export var squad_config: SquadConfig
 
 var level: int = 1
@@ -65,6 +70,13 @@ var _squad: Array[MonsterData] = []
 # queste, le mosse nuove sono quelle che non ci sono. Un Array[TechniqueData] per slot.
 var _squad_moves: Array = []
 var _squad_types: Array[TypeData] = []
+# Le mosse della squadra in fila, come le manda la squadra (i file), con lo
+# slot del mostro di ognuna, e il conto dei potenziamenti di ognuna
+# (technique_upgrades_changed: un Dictionary per mossa, chiave del tipo ->
+# volte). Il conto vuoto o mancante vuol dire "nessun potenziamento".
+var _move_files: Array[TechniqueData] = []
+var _move_owner_slots: PackedInt32Array = PackedInt32Array()
+var _move_upgrades: Array = []
 # Le mosse prese con una carta "mossa nuova" in questa pausa, che il mostro
 # non ha ancora nei posti (aspetta di scegliere chi sostituire): non si
 # ripropongono nella stessa pausa. Array di [slot, mossa].
@@ -103,6 +115,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_squad.clear()
 	_squad_types.clear()
 	_squad_moves.clear()
+	_move_files.clear()
+	_move_owner_slots = owner_slots.duplicate()
+	# Il conto dei potenziamenti arriva subito dopo (technique_upgrades_changed).
+	_move_upgrades.clear()
+	for k: int in techniques.size():
+		_move_files.append(techniques[k].source_file() if techniques[k] != null else null)
 	for k: int in owners.size():
 		var slot: int = owner_slots[k]
 		while _squad.size() <= slot:
@@ -118,6 +136,12 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		for element: TypeData in data.elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
+
+
+## Da collegare al segnale technique_upgrades_changed della squadra: il conto
+## dei potenziamenti di ogni mossa, nello stesso ordine di techniques_changed.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_move_upgrades = upgrades.duplicate(true)
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto di
@@ -294,7 +318,8 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 			if old.source() == candidate.card and old.monster == candidate.monster:
 				thrown = true
 				break
-		var target: Array = fallback[candidate.card.kind] if thrown else pools[candidate.card.kind]
+		var pool: int = _pool_of(candidate.card.kind)
+		var target: Array = fallback[pool] if thrown else pools[pool]
 		target.append(candidate)
 	var shares: PackedFloat32Array = _kind_shares()
 	var drawn: Array[CardData] = []
@@ -331,11 +356,19 @@ func _draw(avoid: Array[CardData]) -> Array[CardData]:
 	return drawn
 
 
-# Quanto spesso esce ogni genere (CardData.Kind), sul totale delle carte.
+# Il genere con cui una carta si sorteggia: le carte di un numero preciso
+# (TECHNIQUE, solo prove) escono nella quota dei potenziamenti (UPGRADE).
+func _pool_of(kind: CardData.Kind) -> int:
+	return CardData.Kind.UPGRADE if kind == CardData.Kind.TECHNIQUE else kind
+
+
+# Quanto spesso esce ogni genere (CardData.Kind), sul totale delle carte. Le
+# carte TECHNIQUE stanno nel sorteggio di UPGRADE (_pool_of).
 func _kind_shares() -> PackedFloat32Array:
 	var shares: PackedFloat32Array = PackedFloat32Array()
 	shares.resize(KIND_COUNT)
-	shares[CardData.Kind.TECHNIQUE] = config.monster_share * config.monster_upgrade_share
+	shares[CardData.Kind.TECHNIQUE] = 0.0
+	shares[CardData.Kind.UPGRADE] = config.monster_share * config.monster_upgrade_share
 	shares[CardData.Kind.NEW_MOVE] = config.monster_share * config.monster_new_move_share
 	shares[CardData.Kind.REACTION] = config.reaction_share
 	shares[CardData.Kind.TAMER] = config.tamer_share
@@ -360,6 +393,10 @@ func _candidates() -> Array[Dictionary]:
 			CardData.Kind.NEW_MOVE:
 				for slot: int in _squad.size():
 					if _squad[slot] != null and not new_moves_of(slot).is_empty():
+						list.append({card = candidate, monster = slot, weight = 1.0})
+			CardData.Kind.UPGRADE:
+				for slot: int in _squad.size():
+					if _squad[slot] != null and not upgrade_options_of(slot).is_empty():
 						list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.REACTION:
 				if candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b):
@@ -413,7 +450,54 @@ func _make_offer(entry: Dictionary) -> CardData:
 		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
 		var element: TypeData = move.element_in(_squad[slot], stage)
 		offer.description = "%s · %s" % [element.display_name if element != null else "senza elemento", TechniqueInfo.describe(move)]
+	elif card.kind == CardData.Kind.UPGRADE:
+		_fill_upgrade(offer, slot)
 	return offer
+
+
+# La carta di potenziamento proposta al mostro dello slot: prima una sua
+# mossa a caso fra quelle che possono crescere (tutte con lo stesso peso), poi
+# un tipo a caso fra quelli che quella mossa può prendere.
+func _fill_upgrade(offer: CardData, slot: int) -> void:
+	var options: Array = upgrade_options_of(slot)
+	var moves: Array[TechniqueData] = []
+	for option: Array in options:
+		if not moves.has(option[0]):
+			moves.append(option[0])
+	var move: TechniqueData = moves[randi() % moves.size()]
+	var kinds: Array = options.filter(func(option: Array) -> bool: return option[0] == move)
+	var picked: Array = kinds[randi() % kinds.size()]
+	var kind: MoveUpgradeData = picked[1]
+	var times: int = picked[2] + 1
+	offer.technique = move
+	offer.upgrade = kind.id
+	offer.upgrade_times = times
+	offer.display_name = "%s: %s" % [move.display_name, kind.card_name]
+	var text: String = "%s %s a carta, in tutto %s (volta %d di %d)" % [kind.display_name, kind.percent_text(1), kind.percent_text(times), times, kind.max_times]
+	if times == 1 and picked[3] + 1 >= squad_config.move_upgrades.max_kinds_per_move:
+		text += "\nTerzo tipo: poi %s cresce solo in questi tre" % move.display_name
+	offer.description = text
+
+
+## I potenziamenti che il mostro dello slot può prendere adesso, uno per mossa
+## e tipo: [mossa (il file), tipo (MoveUpgradeData), volte già prese, tipi
+## già presi su quella mossa]. Solo i tipi di cui la mossa ha il numero, finché
+## la mossa ha meno di 3 tipi e quel tipo meno di 3 volte (le regole e i numeri
+## sono in squad_config.move_upgrades). Vuoto senza la configurazione.
+## Le alterazioni (passo M10) si aggiungeranno qui, con lo stesso conto.
+func upgrade_options_of(slot: int) -> Array:
+	var list: Array = []
+	if squad_config == null or squad_config.move_upgrades == null:
+		return list
+	if slot < 0 or slot >= _squad.size() or _squad[slot] == null:
+		return list
+	for k: int in _move_files.size():
+		if k >= _move_owner_slots.size() or _move_owner_slots[k] != slot or _move_files[k] == null:
+			continue
+		var taken: Dictionary = _move_upgrades[k] if k < _move_upgrades.size() else {}
+		for kind: MoveUpgradeData in squad_config.move_upgrades.options_for(_move_files[k], taken):
+			list.append([_move_files[k], kind, int(taken.get(kind.id, 0)), taken.size()])
+	return list
 
 
 ## Le mosse che una carta "mossa nuova" può proporre al mostro dello slot
@@ -489,6 +573,8 @@ func _target_text(candidate: CardData) -> String:
 	match candidate.kind:
 		CardData.Kind.TECHNIQUE:
 			return "%s  ·  %s" % [who, candidate.technique.display_name]
+		CardData.Kind.UPGRADE:
+			return "%s  ·  potenziamento" % who
 		CardData.Kind.LEVEL:
 			return "%s  ·  Liv. %d → %d" % [candidate.monster_name, candidate.monster_level, candidate.monster_level + candidate.levels]
 		CardData.Kind.EXPERIENCE:

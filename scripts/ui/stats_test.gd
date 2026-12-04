@@ -6,7 +6,9 @@ extends CanvasLayer
 ## ruota). Li confronta con quelli attesi (numero del file per il moltiplicatore
 ## della statistica) e scrive OK o DIVERSO a schermo e nel pannello Output.
 ## Dopo card_after secondi applica le carte di prova, per vedere che una carta
-## e una statistica sulla stessa tecnica si sommano senza ripetersi.
+## e una statistica sulla stessa tecnica si sommano senza ripetersi: carte di
+## un numero preciso e potenziamenti veri (passo M9: la crescita del
+## potenziamento si somma sul numero del file, +20% e +20% = +40%), mescolati.
 
 ## Per far arrivare le carte di prova alla squadra.
 signal card_applied(card: CardData)
@@ -30,6 +32,8 @@ const LABEL_REFRESH: float = 0.5
 ## Le carte da provare, applicate in ordine dopo card_after secondi di gioco.
 @export var cards: Array[CardData] = []
 @export var card_after: float = 2.0
+## I tipi di potenziamento, per i numeri attesi delle carte di potenziamento.
+@export var move_upgrades: MoveUpgradesConfig
 ## Dopo quanti secondi di gioco scrivere il resoconto nel pannello Output.
 @export var report_after: float = 15.0
 
@@ -290,12 +294,23 @@ func _technique_line(k: int, slot: int) -> String:
 	return "%s: %s" % [source.display_name, ", ".join(parts)]
 
 
-# Il numero del file dopo le carte già applicate a quella tecnica.
+# Il numero del file dopo le carte già applicate a quella tecnica: le carte di
+# un numero lo moltiplicano, i potenziamenti (contati per tipo) lo portano a
+# (1 + step x volte) volte.
 func _with_cards(source: TechniqueData, property: StringName) -> float:
 	var value: float = source.get(property)
+	var times: Dictionary = {}
 	for card: CardData in _applied:
-		if card.technique == source and card.property == property:
+		if card.technique != source:
+			continue
+		if card.kind == CardData.Kind.UPGRADE:
+			times[card.upgrade] = int(times.get(card.upgrade, 0)) + 1
+		elif card.property == property:
 			value = card.apply_to(value)
+	for id: StringName in times.keys():
+		var kind: MoveUpgradeData = move_upgrades.kind(id)
+		if kind.properties.has(String(property)):
+			value *= kind.factor(times[id])
 	return value
 
 
