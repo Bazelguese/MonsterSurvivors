@@ -475,6 +475,8 @@ def process(path: Path, rules: dict) -> Image.Image:
     rgba = refine_edge(shape, full, fg, rules.get("clear", []), rules.get("soft"))
     for op in rules.get("fill", []):
         rgba = fill_from_neighbors(rgba, op)
+    if "thin_outline" in rules:
+        rgba = thin_outline(rgba, rules["thin_outline"])
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
@@ -489,6 +491,31 @@ def process(path: Path, rules: dict) -> Image.Image:
     if "pixelate" in rules:
         canvas = pixelate(canvas, rules["pixelate"])
     return canvas
+
+
+def thin_outline(im: Image.Image, op: dict) -> Image.Image:
+    """Assottiglia il contorno scuro dall'esterno, sull'immagine grande prima di rimpicciolirla
+    (cosi' il nuovo bordo resta liscio): i pixel scuri (canale piu' alto sotto op["max_val"])
+    entro op["px"] pixel dal trasparente diventano trasparenti."""
+    a = np.asarray(im.convert("RGBA")).copy()
+    px, max_val = op["px"], op.get("max_val", 40)
+    solid = a[..., 3] >= 128
+    dark = a[..., :3].max(-1) < max_val
+    # Distanza dal trasparente: passi alterni a croce e a quadrato, per un bordo quasi tondo.
+    near = ~solid
+    for k in range(px):
+        pad = np.pad(near, 1)
+        grown = near | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+        if k % 2:
+            grown |= pad[:-2, :-2] | pad[:-2, 2:] | pad[2:, :-2] | pad[2:, 2:]
+        near = grown
+    remove = near & solid & dark
+    a[remove, 3] = 0
+    # I pixel mezzo trasparenti rimasti fuori dal nuovo bordo (non toccano piu' nulla di pieno) se ne vanno.
+    pad = np.pad(solid & ~remove, 1)
+    touching = pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+    a[~solid & ~touching, 3] = 0
+    return Image.fromarray(a, "RGBA")
 
 
 def pixelate(im: Image.Image, op: dict) -> Image.Image:
