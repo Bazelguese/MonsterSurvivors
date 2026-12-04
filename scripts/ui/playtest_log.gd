@@ -45,6 +45,8 @@ var _squad_names: PackedStringArray = PackedStringArray()
 var _passives: PackedStringArray = PackedStringArray()
 var _passive_changes: PackedStringArray = PackedStringArray()
 var _passive_change_slots: Array = []  # per ogni cambio: [slot, frame]
+# Le mosse d'inizio scelte per ogni mostro (le firme no), già in parole.
+var _start_moves: PackedStringArray = PackedStringArray()
 # Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
 var _evolutions: PackedStringArray = PackedStringArray()
 var _run_clock: float = -1.0
@@ -178,6 +180,18 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	sorted_names.sort()
 	_squad_key = ", ".join(sorted_names)
 	_squad_elements = ", ".join(elements)
+
+
+## Da collegare al segnale start_moves_chosen della schermata di scelta: le
+## mosse d'inizio scelte per ogni mostro (un Array[TechniqueData] per mostro,
+## nell'ordine della squadra).
+func on_start_moves_chosen(moves: Array) -> void:
+	_start_moves.clear()
+	for list: Array in moves:
+		var names: PackedStringArray = PackedStringArray()
+		for move: TechniqueData in list:
+			names.append(move.display_name)
+		_start_moves.append(", ".join(names) if not names.is_empty() else "nessuna")
 
 
 ## Da collegare al segnale passives_changed della squadra: la prima volta sono
@@ -333,6 +347,11 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		var changes: PackedStringArray = _real_passive_changes()
 		if not changes.is_empty():
 			lines.append("Passive cambiate: %s" % ", ".join(changes))
+	if not _start_moves.is_empty():
+		var picked: PackedStringArray = PackedStringArray()
+		for k: int in _start_moves.size():
+			picked.append("%s (%s)" % [_start_moves[k], _squad_names[k] if k < _squad_names.size() else "mostro %d" % (k + 1)])
+		lines.append("Mosse d'inizio: %s" % "; ".join(picked))
 	if not _evolutions.is_empty():
 		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":

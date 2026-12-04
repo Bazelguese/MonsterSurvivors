@@ -375,6 +375,19 @@ func on_passives_chosen(passives: Array[PassiveData]) -> void:
 	_chosen_passives = passives
 
 
+## Da collegare al segnale start_moves_chosen della schermata di scelta, che
+## arriva prima di squad_chosen: le mosse d'inizio scelte per ogni mostro
+## (un Array[TechniqueData] per mostro, nello stesso ordine della squadra).
+## Si usano a inizio run insieme alle firme dello stadio 1 (set_start_moves).
+func on_start_moves_chosen(moves: Array) -> void:
+	if _is_set_up:
+		return
+	for i: int in moves.size():
+		var list: Array[TechniqueData] = []
+		list.assign(moves[i])
+		set_start_moves(i, list)
+
+
 ## Cambia la passiva attiva del mostro monster a run in corso (null = nessuna).
 ## Ne ha una sola: quella nuova prende il posto della vecchia. La userà
 ## l'evoluzione (passo 25), quando si sceglie fra le passive del nuovo stadio.

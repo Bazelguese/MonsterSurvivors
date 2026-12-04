@@ -3,7 +3,8 @@ extends Node
 ## Apre la scena di gioco (scenes/main.tscn) e preme i tasti e fa i clic come
 ## farebbe il giocatore (Input.parse_input_event e push_input, nessun numero
 ## del gioco cambiato):
-## - sceglie squadra e classe nella schermata di scelta (tasti 1-8, Z X C, Invio);
+## - sceglie squadra e classe nella schermata di scelta (tasti 1-8, Z X C, Invio)
+##   e le 2 mosse d'inizio di ogni mostro (A / D il mostro, Q E R F le mosse);
 ## - ogni tanto apre il Focus (Spazio), per ogni mostro sceglie una tecnica
 ##   pronta (la più nuova) nella lista del Focus (tasto del mostro, poi clic
 ##   sulla riga) e la mira sui nemici, poi chiude il Focus e la coda parte;
@@ -24,6 +25,13 @@ extends Node
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
 ##                                         file (furetto, medusa, talpa, ...)
 ##   --class=stratega                      specialista, stratega o cacciatore
+##   --start-moves=flare+rend/random/-     le 2 mosse d'inizio di ogni mostro,
+##                                         nell'ordine di --squad, separati da /:
+##                                         nome della mossa o del file (con _ al
+##                                         posto degli spazi) unite da +;
+##                                         "random" = 2 a caso, "-" = le prime 2.
+##                                         --start-moves=random: a caso per tutti.
+##                                         Senza: le prime 2 del gruppo d'inizio
 ##   --fast-levels[=4]                     ogni tot secondi di gioco ogni mostro
 ##                                         prende l'esperienza di un livello
 ##                                         (come la carta "Lezione", ma intera),
@@ -88,6 +96,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
+var _start_moves: PackedStringArray = PackedStringArray()  # una voce per mostro di --squad
 var _fast_levels: float = 0.0  # 0 = spento
 var _focus_every: float = FOCUS_EVERY
 var _mortal: bool = false
@@ -224,6 +233,8 @@ func _read_args() -> void:
 			_squad_names = arg.trim_prefix("--squad=").to_lower().split(",", false)
 		elif arg.begins_with("--class="):
 			_class_name = arg.trim_prefix("--class=").to_lower()
+		elif arg.begins_with("--start-moves="):
+			_start_moves = arg.trim_prefix("--start-moves=").to_lower().split("/", true)
 		elif arg == "--fast-levels":
 			_fast_levels = FAST_LEVEL_SECONDS
 		elif arg.begins_with("--fast-levels="):
@@ -318,12 +329,76 @@ func _choose_squad() -> void:
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
+	await _wait(0.4)
+	for m: int in picked.size():
+		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "-"
+		await _choose_start_moves(picked[m], spec.strip_edges())
 	await _wait(0.8)
+	var moves: PackedStringArray = PackedStringArray()
+	for index: int in picked:
+		var names: PackedStringArray = PackedStringArray()
+		for move: TechniqueData in _select.moves_for(index):
+			names.append(move.display_name)
+		moves.append("%s: %s" % [roster.monsters[index].name_at(0), ", ".join(names)])
 	await _key(KEY_ENTER)
 	var chosen: PackedStringArray = PackedStringArray()
 	for index: int in picked:
 		chosen.append(roster.monsters[index].name_at(0))
 	_log("scelti %s, classe %s" % [", ".join(chosen), roster.classes[class_index].display_name])
+	_log("mosse d'inizio: %s" % "; ".join(moves))
+
+
+# Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
+# A / D fino al mostro, poi Q E R F per lasciare quelle che non servono e
+# prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
+# "random" = a caso, altrimenti nomi uniti da "+".
+func _choose_start_moves(index: int, spec: String) -> void:
+	if spec == "" or spec == "-":
+		return
+	var choices: Array[TechniqueData] = _select.roster.monsters[index].start_move_choices()
+	var wanted: Array[int] = []
+	var count: int = _select.moves_for(index).size()
+	if spec == "random":
+		var order: Array[int] = []
+		for c: int in choices.size():
+			order.append(c)
+		order.shuffle()
+		for c: int in order:
+			if wanted.size() < count:
+				wanted.append(c)
+	else:
+		for name: String in spec.split("+", false):
+			var c: int = _move_index(choices, name.strip_edges())
+			if c == -1:
+				push_warning("Autoplay: mossa '%s' non trovata nel gruppo d'inizio di %s" % [name, _select.roster.monsters[index].name_at(0)])
+			elif not wanted.has(c) and wanted.size() < count:
+				wanted.append(c)
+		if wanted.size() < count:
+			push_warning("Autoplay: per %s servono %d mosse, restano le prime" % [_select.roster.monsters[index].name_at(0), count])
+			return
+	var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+	for step: int in 3:
+		if _select.current_monster() == index:
+			break
+		await _key(KEY_D)
+	var now: Array[TechniqueData] = _select.moves_for(index)
+	for c: int in mini(choices.size(), keys.size()):
+		if now.has(choices[c]) and not wanted.has(c):
+			await _key(keys[c])
+			await _wait(0.15)
+	for c: int in wanted:
+		if c < keys.size() and not _select.moves_for(index).has(choices[c]):
+			await _key(keys[c])
+			await _wait(0.15)
+
+
+# La mossa fra choices che si chiama name (nome scritto o nome del file).
+func _move_index(choices: Array[TechniqueData], name: String) -> int:
+	for c: int in choices.size():
+		var move: TechniqueData = choices[c]
+		if move.display_name.to_lower().replace(" ", "_") == name.replace(" ", "_") or move.resource_path.get_file().get_basename() == name:
+			return c
+	return -1
 
 
 # Il mostro del roster che si chiama così (un suo stadio, o il nome del file).

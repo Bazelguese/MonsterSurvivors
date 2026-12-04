@@ -354,3 +354,5 @@ ghost = true
 [connection signal="damaged" from="Tamer" to="Sounds" method="on_tamer_damaged"]
 [connection signal="died" from="Tamer" to="Sounds" method="on_tamer_died"]
 [connection signal="elite_knocked_down" from="Horde" to="Sounds" method="on_elite_knocked_down"]
+[connection signal="start_moves_chosen" from="SquadSelect" to="Squad" method="on_start_moves_chosen"]
+[connection signal="start_moves_chosen" from="SquadSelect" to="PlaytestLog" method="on_start_moves_chosen"]

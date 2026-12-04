@@ -206,8 +206,8 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
 ## Le righe senza file sono mosse che non ci sono ancora: il gioco le salta.
 ## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio
-## run (finché non c'è la scelta, la Squadra prende le prime che hanno un file:
-## first_start_moves).
+## run nella schermata di scelta (start_move_choices; senza scelta la Squadra
+## prende le prime che hanno un file: first_start_moves).
 @export var start_moves: Array[MoveEntry] = []
 ## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
 @export var level_moves: Array[MoveEntry] = []
@@ -297,15 +297,26 @@ func signature_moves_at(stage: int) -> Array[TechniqueData]:
 	return list
 
 
-## Le prime count mosse del gruppo d'inizio che hanno un file, in ordine: le
-## mosse d'inizio run finché il giocatore non le sceglie (piano delle mosse, M5).
-func first_start_moves(count: int) -> Array[TechniqueData]:
+## Le mosse del gruppo d'inizio che hanno un file, in ordine e senza doppioni:
+## quelle fra cui il giocatore sceglie le mosse d'inizio run (schermata di
+## scelta della squadra, piano delle mosse M5).
+func start_move_choices() -> Array[TechniqueData]:
 	var list: Array[TechniqueData] = []
 	for entry: MoveEntry in start_moves:
-		if list.size() >= count:
-			break
 		if entry != null and entry.exists() and not list.has(entry.move):
 			list.append(entry.move)
+	return list
+
+
+## Le prime count mosse del gruppo d'inizio che hanno un file, in ordine: le
+## mosse d'inizio run quando il giocatore non le sceglie (e i valori di
+## partenza della scelta).
+func first_start_moves(count: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for move: TechniqueData in start_move_choices():
+		if list.size() >= count:
+			break
+		list.append(move)
 	return list
 
 
