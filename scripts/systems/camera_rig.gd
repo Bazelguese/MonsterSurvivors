@@ -357,11 +357,26 @@ func _send_spot() -> void:
 		shot_framed.emit(PackedVector2Array([_shot_monster_now()]), WINDUP_PAD)
 
 
-# Di quanti gradi deve essere girata la camera adesso: 0 nella vista classica
-# (la regia del Focus e della raffica arriva nei passi dopo).
+# Di quanti gradi deve essere girata la camera adesso: 0 nella vista classica;
+# nel Focus verso il lato del mostro scelto; nella raffica attorno al mostro
+# durante la carica (un colpo da un lato, il dopo dall'altro), e meno alla fine
+# del viaggio verso l'area.
 func _target_turn() -> float:
 	if not is_nan(_forced_turn):
 		return _forced_turn
+	match _mode:
+		Mode.FOCUS:
+			if _spotlight >= 0 and _spotlight < _monster_positions.size():
+				var side: float = 1.0 if _monster_positions[_spotlight].x >= _tamer.x else -1.0
+				return side * config.focus_turn_degrees
+		Mode.BURST:
+			if _shot_index < _shots.size():
+				var full: float = config.burst_turn_degrees * (1.0 if _shot_index % 2 == 0 else -1.0)
+				if not _strike:
+					var push: float = smoothstep(0.0, 1.0, _phase_time / maxf(config.windup_push_seconds, 0.01))
+					return full * lerpf(0.5, 1.0, push)
+				var share: float = smoothstep(0.0, 1.0, _phase_time / config.follow_seconds)
+				return full * lerpf(1.0, config.burst_turn_keep, share)
 	return 0.0
 
 

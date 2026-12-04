@@ -62,6 +62,17 @@ enum BurstStyle { FOLLOW, CUT }
 ## in fretta insegue quel punto (più alto = più attaccata).
 @export_range(0.05, 2.0, 0.01) var follow_seconds: float = 0.4
 @export_range(1.0, 40.0, 0.5) var follow_speed: float = 14.0
+
+@export_group("Rotazione")
+## Nel Focus e nella raffica la camera gira a destra o sinistra (deciso da
+## Davide il 2026-12-04; nel gioco normale mai). Focus: di quanti gradi gira
+## verso il lato in cui sta il mostro scelto rispetto al domatore.
+@export_range(0.0, 90.0, 0.5, "degrees") var focus_turn_degrees: float = 20.0
+## Raffica: di quanti gradi gira attorno al mostro alla fine della carica (a un
+## colpo da un lato, al colpo dopo dall'altro; la carica parte da metà), e che
+## quota ne resta alla fine del viaggio verso l'area.
+@export_range(0.0, 90.0, 0.5, "degrees") var burst_turn_degrees: float = 20.0
+@export_range(0.0, 1.0, 0.01) var burst_turn_keep: float = 0.3
 ## Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza)
 ## e scossa (unità) a ogni colpo, più forti sul colpo finale; la scossa cresce
 ## con i nemici mandati a terra, fino a shake_max. punch_recovery: quanto in
