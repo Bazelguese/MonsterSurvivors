@@ -48,8 +48,8 @@ passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("pas
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
-display_name = "Impeto ardente"
-description = "Dopo uno scatto o il colpo diretto di una sua tecnica, la prossima stoccata ha più danno e portata."
+display_name = "Brace viva"
+description = "L'ardore non si spegne più del tutto: resta sempre almeno a metà."
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")

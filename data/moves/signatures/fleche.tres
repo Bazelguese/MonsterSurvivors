@@ -20,3 +20,6 @@ dash_speed = 22.0
 leap_height = 2.5
 burn_damage_per_second = 4.0
 burn_seconds = 3.0
+spends_ardor = true
+ardor_damage_bonus = 3.0
+ardor_area_bonus = 0.6

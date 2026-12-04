@@ -285,15 +285,16 @@ func _test_duelist(m: int, p: PassiveData) -> void:
 	_check_damage(p, "prima della raffica, senza la passiva", round_c, first, _techniques[first].damage)
 
 
-# Passo ardente: il fuoco a terra delle tecniche dura il doppio, e lo scatto
-# verso il domatore lascia una scia di fuoco lungo il percorso.
+# Passo ardente: lo scatto verso il domatore lascia una scia di fuoco lungo il
+# percorso. Dal passo M12 il fuoco a terra delle tecniche dura come senza la
+# passiva (prima durava il doppio: Davide l'ha tolto il 2026-12-04).
 func _test_fire_steps(m: int, p: PassiveData) -> void:
 	var line_slot: int = _slot_of(m, 0)
 	var land_slot: int = _slot_of(m, 1)
 	for with: bool in [false, true]:
 		squad.set_passive(m, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
-		var mult: float = p.multiplier if with else 1.0
+		var mult: float = 1.0
 		for slot: int in [line_slot, land_slot]:
 			var technique: TechniqueData = _techniques[slot]
 			await _wait_ready([slot])

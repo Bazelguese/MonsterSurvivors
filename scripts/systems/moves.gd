@@ -80,6 +80,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.BURN_GROWN,
 	MoveEntry.Goal.ENEMIES_CONFUSED,
 	MoveEntry.Goal.ENEMIES_CHARGED,
+	MoveEntry.Goal.ARDOR_MAXED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -93,6 +94,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.BURN_GROWN: "Bruciature cresciute",
 	MoveEntry.Goal.ENEMIES_CONFUSED: "Confondi",
 	MoveEntry.Goal.ENEMIES_CHARGED: "Carica",
+	MoveEntry.Goal.ARDOR_MAXED: "Ardore al massimo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -330,6 +332,12 @@ func on_enemies_trapped(count: int, source: int) -> void:
 ## Da collegare al segnale battery_filled della squadra (lemure).
 func on_battery_filled(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.BATTERY_FULL, 1)
+
+
+## Da collegare al segnale ardor_maxed della squadra (furetto): ogni volta che
+## l'ardore arriva al massimo.
+func on_ardor_maxed(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.ARDOR_MAXED, 1)
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

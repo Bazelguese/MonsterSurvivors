@@ -121,7 +121,9 @@ var chain_jumps: int = 0
 var chain_range: float = 0.0
 ## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
 ## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
-## ognuno carica la batteria. Le copie di with_damage non lo ereditano.
+## ognuno carica la batteria. Anche un attacco base (senza tecnica) può
+## chiederlo: la stoccata del furetto, che a segno accende l'ardore. Le copie
+## di with_damage non lo ereditano.
 var counts_struck: bool = false
 ## Quante volte più a lungo del solito dura il segno che lascia (passiva
 ## Padrona dell'acqua della medusa: 2). 1 = come sempre.

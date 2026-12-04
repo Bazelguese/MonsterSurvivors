@@ -40,6 +40,11 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var signatures: Array[MoveEntry] = []
 ## Le parti del corpo che il mostro ha a questo stadio, col loro elemento.
 @export var body_parts: Array[BodyPartData] = []
+## Ardore (furetto): dove sta la maschera nel disegno di questo stadio, come
+## quota della larghezza (da sinistra) e dell'altezza (dall'alto), col disegno
+## che guarda dalla sua parte. Lì si accende il bagliore dell'ardore.
+## (0, 0) = nessun bagliore.
+@export var ardor_glow_point: Vector2 = Vector2.ZERO
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE

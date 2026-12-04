@@ -145,6 +145,11 @@ var _empowered_multiplier: float = 1.0
 # batteria (-1 = nessuna) e quanto era carica (0-1).
 var _drained_slot: int = -1
 var _drained_charge: float = 0.0
+# Ardore (furetto): la tecnica che sta per partire e quanto valgono per lei
+# danno e area (technique_ardor_used della squadra).
+var _ardor_slot: int = -1
+var _ardor_damage: float = 1.0
+var _ardor_area: float = 1.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
 # La classe del domatore (vuota = nessun bonus di classe).
@@ -280,10 +285,16 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		_drained_slot = -1
 		damage_scale *= 1.0 + technique.battery_damage_bonus * charge
 		size *= 1.0 + technique.battery_area_bonus * charge
-	# Passo ardente: il fuoco che la tecnica lascia a terra dura di più.
+	# Ardore: più è acceso, più la tecnica fa danno; Flèche lo consuma per un
+	# colpo enorme, anche più largo.
+	if slot == _ardor_slot:
+		_ardor_slot = -1
+		damage_scale *= _ardor_damage
+		size *= _ardor_area
+		if technique.shape == TechniqueData.Shape.CONE:
+			size = minf(size, 360.0)
+	# Il fuoco che la tecnica lascia a terra (Passo ardente non lo allunga più).
 	var burn_seconds: float = technique.duration
-	if effect == PassiveData.Effect.FIRE_STEPS:
-		burn_seconds *= passive.multiplier
 	_burst_count += 1
 	# Momento eroico: la sua tecnica alla posizione giusta della raffica (la
 	# terza) fa più danno e ha l'area più grande.
@@ -711,6 +722,16 @@ func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 func on_technique_battery_drained(slot: int, charge: float) -> void:
 	_drained_slot = slot
 	_drained_charge = clampf(charge, 0.0, 1.0)
+
+
+## Da collegare al segnale technique_ardor_used della squadra, che arriva
+## appena prima che la tecnica parta: l'ardore del suo mostro (furetto)
+## moltiplica il suo danno per damage_multiplier e la sua area per
+## area_multiplier.
+func on_technique_ardor_used(slot: int, damage_multiplier: float, area_multiplier: float) -> void:
+	_ardor_slot = slot
+	_ardor_damage = damage_multiplier
+	_ardor_area = area_multiplier
 
 
 ## Da collegare al segnale ground_area_dropped della squadra: un'area che resta
