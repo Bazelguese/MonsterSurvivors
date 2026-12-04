@@ -23,7 +23,9 @@ extends CanvasLayer
 ##   M19 il Campo lascia l'indebolito, lo stato della Natura, al posto del
 ##   rallentato); e lì toglie tutti
 ##   i nemici e ne mette di nuovi a mano, pochi e distanziati: un gruppo dentro
-##   il Campo e uno fuori, tutti sotto la Srotolata.
+##   il Campo e uno fuori, tutti sotto la Srotolata;
+## - per il Ventaglio di foglie toglie tutti i nemici e ne mette di nuovi a
+##   mano davanti alla lumaca, ognuno sulla strada di una foglia sola.
 ##
 ## -- --pose=1 (Campo di rovi), --pose=2 (Ventaglio di foglie) o --pose=3
 ## (Semi, coi nemici fragili): niente prove, solo quella cosa ripetuta, per
@@ -74,6 +76,12 @@ const FREEZE_SLOW: float = 0.4
 ## domatore è un ostacolo: si guardano solo le spinte che gli passano lontano.
 const FAN_MIN_INSIDE: int = 4
 const FAN_CROWD_RADIUS: float = 1.5
+## Ventaglio, i nemici messi a mano: quanti dietro al primo sulla strada della
+## foglia di mezzo (da trapassare); quanto di margine oltre hit_radius dalla
+## strada delle altre foglie; il più lontano entro questa parte della gittata.
+const FAN_PIERCED: int = 2
+const FAN_LANE_MARGIN: float = 0.5
+const FAN_REACH: float = 0.9
 const GONE_SLACK: float = 0.05
 const TAMER_CLEARANCE: float = 1.5
 ## Linfa vitale e Semi: quanti nemici fragili, quanti almeno vicino alla
@@ -500,7 +508,7 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 	return true
 
 
-# Dopo Radici profonde: via i nemici messi a mano, tornano i rinforzi.
+# Dopo Radici profonde e il Ventaglio: via i nemici messi a mano, tornano i rinforzi.
 func _end_deep_roots() -> void:
 	_kill_all()
 	_spawning = true
@@ -638,17 +646,67 @@ func _widths(entries: Array) -> String:
 # il primo nemico che incontra (danno pieno, spinto indietro nel verso della
 # foglia) e poi trapassa gli altri, sempre meno danno, senza spinta. Con
 # Radici profonde (passive) il colpo che spinge porta l'inchiodo, ma questi
-# nemici non sono rallentati da lei: volano via lo stesso.
+# nemici non sono indeboliti da lei: volano via lo stesso.
+# Niente lasciato al caso: via tutti i nemici e niente rinforzi; nascono
+# nemici nuovi, messi a mano davanti alla lumaca (vedi _place_fan_targets).
+# Con la folla lasciata al caso due foglie vicine a volte prendevano come
+# primo lo stesso nemico: la prima lo indeboliva (dal passo M19 il Ventaglio
+# lascia l'indebolito, lo stato della Natura) e con Radici profonde la
+# seconda lo trovava "indebolito da lei" e lo inchiodava sul posto.
 func _test_fan(slot: int, passive: PassiveData) -> void:
 	var group: String = "Ventaglio di foglie" + (" con %s" % passive.display_name if passive != null else "")
 	_current = group
 	squad.set_passive(LUMACA, passive)
+	await _wait_ready([slot])
+	_spawning = false
+	_kill_all()
+	await _wait(0.1)
+	var technique: TechniqueData = _techniques[slot]
+	var expected: int = maxi(technique.hits, 1) + FAN_PIERCED
+	var target: Vector2 = _place_fan_targets(technique)
+	if not target.is_finite():
+		_check(group, "preparazione: %d nemici nuovi messi a mano sulle strade delle foglie" % expected, false, "nati %d, gittata %.2f" % [horde._count, technique.attack_range])
+	else:
+		# Fermi subito, e il lancio nello stesso frame: la lumaca non si sposta.
+		_freeze(false)
+		await _fan_checks(slot, passive, group, target)
+	_end_deep_roots()
+
+
+# Fa nascere i nemici del Ventaglio e li mette davanti alla lumaca, dalla
+# parte opposta al domatore (così nessuna spinta gli passa vicino): uno sulla
+# strada di ogni foglia e, su quella di mezzo, altri FAN_PIERCED dietro al
+# primo (da trapassare), distanti DEEP_ROOTS_SPACING. Ognuno sta sulla strada
+# di una foglia sola (dalle strade delle altre dista almeno hit_radius +
+# FAN_LANE_MARGIN), quindi ogni primo nemico è preso da una foglia sola e
+# nessuno lo indebolisce prima del suo colpo. Risponde il punto da mirare
+# (INF se i nemici non sono nati tutti o non stanno nella gittata).
+func _place_fan_targets(technique: TechniqueData) -> Vector2:
+	var count: int = maxi(technique.hits, 1)
+	horde.spawn(count + FAN_PIERCED, PLAIN_KIND)
+	var origin: Vector2 = _lumaca_world()
+	var away: Vector2 = origin - _tamer_pos
+	var aim: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var half: float = deg_to_rad(technique.angle_degrees) * 0.5
+	var gap: float = minf(2.0 * half / (count - 1), PI * 0.5) if count > 1 else PI * 0.5
+	var near: float = (technique.hit_radius + FAN_LANE_MARGIN) / sin(gap)
+	if horde._count != count + FAN_PIERCED or near + FAN_PIERCED * DEEP_ROOTS_SPACING > technique.attack_range * FAN_REACH:
+		return Vector2.INF
+	var n: int = 0
+	var middle: int = count / 2
+	for k: int in count:
+		var turn: float = lerpf(-half, half, float(k) / (count - 1)) if count > 1 else 0.0
+		var direction: Vector2 = aim.rotated(turn)
+		for row: int in 1 + (FAN_PIERCED if k == middle else 0):
+			_place_enemy(n, origin + direction * (near + DEEP_ROOTS_SPACING * row))
+			n += 1
+	return origin + aim * technique.attack_range
+
+
+# I controlli del Ventaglio, coi nemici già messi a mano e fermi.
+func _fan_checks(slot: int, passive: PassiveData, group: String, target: Vector2) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
-	await _wait_ready([slot])
-	var target: Vector2 = await _crowd_in_range(technique, FAN_MIN_INSIDE, FAN_CROWD_RADIUS)
-	_freeze(false)
-	await _wait(0.05)
 	var start: float = _time
 	_cast_toward(slot, target)
 	var waited: float = 0.0
