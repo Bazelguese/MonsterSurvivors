@@ -18,3 +18,13 @@ offset_top = 640.0
 offset_right = 900.0
 offset_bottom = 1040.0
 alignment = 2
+
+[node name="MusicLine" type="Label" parent="Captions"]
+unique_name_in_owner = true
+offset_left = 40.0
+offset_top = 1040.0
+offset_right = 1200.0
+offset_bottom = 1075.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 26

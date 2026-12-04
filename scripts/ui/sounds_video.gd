@@ -3,6 +3,7 @@ extends Node
 ## Fa giocare una partita al computer (scenes/tests/test_autoplay.tscn, con le
 ## sue stesse opzioni dopo "--") e scrive in basso a sinistra il nome di ogni
 ## suono nel momento in cui parte, così nel video si vede cosa si sta sentendo.
+## Sotto, una riga fissa dice com'è la musica (normale, o in Focus ovattata e lenta).
 ## Per registrarlo con l'audio si usa la modalità "Movie Maker" di Godot:
 ##   tools/godot.sh --path . --write-movie video.avi --fixed-fps 30 \
 ##     res://scenes/tests/test_sounds_video.tscn -- --seconds=60 --quit-at-end
@@ -16,6 +17,7 @@ const FONT_SIZE: int = 30
 
 @onready var _sounds: SoundSystem = $AutoplayTest/Main/Sounds
 @onready var _lines: VBoxContainer = %Lines
+@onready var _music_line: Label = %MusicLine
 
 # Ogni scritta: [didascalia, quante volte di fila, secondi che restano, Label].
 var _shown: Array = []
@@ -26,6 +28,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_update_music_line()
 	for entry: Array in _shown:
 		entry[2] -= delta
 		var label: Label = entry[3]
@@ -63,3 +66,13 @@ func _set_text(entry: Array, pitch: float) -> void:
 	if pitch < 0.9:
 		text += "  (lento, Focus)"
 	(entry[3] as Label).text = text
+
+
+func _update_music_line() -> void:
+	var music: SoundData = _sounds.config.music
+	if music == null or not _sounds.music_playing():
+		_music_line.text = "♫ musica ferma"
+		return
+	var pitch: float = _sounds.music_pitch()
+	var how: String = "normale" if pitch > 0.99 else "in Focus: ovattata e lenta (velocità ×%.2f)" % pitch
+	_music_line.text = "♫ %s — %s" % [music.caption, how]

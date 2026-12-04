@@ -11,6 +11,8 @@ extends Node
 ##   ovattano e si abbassano, e i suoni del Mondo vanno più lenti e più gravi;
 ##   l'Interfaccia resta limpida.
 ## - Tutto in tempo vero (regola 2: il suono, come la UI, non rallenta).
+## - La musica ha un suo lettore, fuori dal gruppo: un brano che si ripete
+##   senza fine; in Focus si ovatta e va più lenta e più grave.
 
 ## Un suono è partito davvero (per le prove e per l'overlay).
 signal sound_played(sound: SoundData, pitch: float)
@@ -21,6 +23,9 @@ const BUS_UI: StringName = &"UI"
 const BUS_MUSIC: StringName = &"Music"
 
 @export var config: SoundsConfig
+## Se vero la musica parte da sola all'avvio (la scena di prova dei suoni la
+## spegne per provarla a comando).
+@export var music_on_start: bool = true
 
 var _players: Array[AudioStreamPlayer] = []
 # Il suono che sta usando ogni lettore (null = libero) e il suo tono fuori
@@ -46,6 +51,9 @@ var _since_open: float = INF
 var _since_launch: float = INF
 # Dopo una rimescolata le carte nuove arrivano senza il loro suono.
 var _skip_next_deal: bool = false
+var _music: AudioStreamPlayer
+# Quanto è salita la musica appena partita (0-1).
+var _music_fade: float = 1.0
 
 
 func _ready() -> void:
@@ -61,7 +69,13 @@ func _ready() -> void:
 	for element_set: ElementSounds in config.elements:
 		if element_set != null and element_set.element != null:
 			_by_element[element_set.element] = element_set
+	_music = AudioStreamPlayer.new()
+	_music.name = "Music"
+	_music.bus = BUS_MUSIC
+	add_child(_music)
 	_apply_muffle()
+	if music_on_start:
+		play_music()
 
 
 func _process(delta: float) -> void:
@@ -72,6 +86,9 @@ func _process(delta: float) -> void:
 		_apply_muffle()
 	_since_open += delta
 	_since_launch += delta
+	if _music_fade < 1.0:
+		_music_fade = minf(_music_fade + (1.0 if config.music_fade_in <= 0.0 else delta / config.music_fade_in), 1.0)
+		_apply_music_volume()
 
 
 ## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
@@ -109,6 +126,49 @@ func stop_all() -> void:
 	for i: int in _players.size():
 		_players[i].stop()
 		_player_sound[i] = null
+
+
+## Fa partire la musica (config.music) dall'inizio, salendo piano.
+func play_music() -> void:
+	var sound: SoundData = config.music
+	if sound == null or sound.stream == null:
+		return
+	_music.stream = sound.stream
+	_music_fade = 0.0 if config.music_fade_in > 0.0 else 1.0
+	_apply_music_volume()
+	_music.pitch_scale = music_pitch()
+	_music.play()
+	sound_played.emit(sound, _music.pitch_scale)
+
+
+## Ferma la musica.
+func stop_music() -> void:
+	_music.stop()
+
+
+## Se la musica sta suonando.
+func music_playing() -> bool:
+	return _music.playing
+
+
+## Il tono (e la velocità) a cui va ora la musica: 1 fuori dal Focus.
+func music_pitch() -> float:
+	return lerpf(1.0, config.focus_music_pitch, _muffle)
+
+
+## Dove è arrivata la musica, in secondi del brano (per le prove).
+func music_position() -> float:
+	return _music.get_playback_position()
+
+
+## Sposta la musica a un punto del brano (per le prove).
+func seek_music(position: float) -> void:
+	_music.seek(position)
+
+
+## Il volume della musica ora, in dB (per le prove).
+func music_volume_db() -> float:
+	return _music.volume_db
 
 
 ## Quante copie di un suono stanno suonando (per le prove).
@@ -389,7 +449,14 @@ func _apply_muffle() -> void:
 		_filters[i].cutoff_hz = cutoff
 		AudioServer.set_bus_effect_enabled(_filtered_buses[i], 0, _muffle > 0.0)
 		AudioServer.set_bus_volume_db(_filtered_buses[i], volumes[i] + config.focus_volume_db * _muffle)
+	if _music != null:
+		_music.pitch_scale = music_pitch()
 	# Anche i suoni del Mondo che stanno già suonando rallentano (o ripartono).
 	for i: int in _players.size():
 		if _player_sound[i] != null and _player_sound[i].channel == SoundData.Channel.WORLD:
 			_players[i].pitch_scale = _pitch_now(i, _player_sound[i])
+
+
+func _apply_music_volume() -> void:
+	if config.music != null:
+		_music.volume_db = config.music.volume_db + linear_to_db(maxf(_music_fade, 0.001))

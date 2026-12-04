@@ -1840,3 +1840,12 @@ Davide (2026-12-04): suoni **fatti dal codice** (un "forno dei suoni", come quel
 - Le 23 scene di prova che avevano `AudioSystem` ora hanno `Sounds`, collegato agli stessi segnali.
 - Verifiche: `test_sounds` 199 controlli tutti a posto; tutte le scene si caricano (l'errore di `scenes/gate_test.tscn` c'è già su main).
 - Aperto: passo S4, la musica.
+
+## 2026-12-04 — Suoni, passo S4: la musica
+
+Davide ha scelto "Avventura fantasy" (archi e arpa, tempo medio, calda) e, in Focus, "ovattata e lenta".
+- Forno della musica nuovo, `tools/music_bake.py` (usa gli strumenti di `sfx_bake.py`): brano `adventure`, 16 battute a 96 bpm in Re maggiore (~40 s). Archi d'insieme (tre voci un po' stonate fra loro), arpa ad arpeggi, contrabbasso, flauto per la prima metà della melodia e violino per la seconda (con gli archi un'ottava sopra), tamburo a cornice e, nella seconda metà, un sonaglio. Stereo, riverbero; la coda che esce dalla fine è rimessa all'inizio, e nel WAV c'è il punto di ripetizione (blocco "smpl"), che Godot legge da solo. Non potendo ascoltarla, ho misurato il volume di ogni strumento e bilanciato (melodia davanti, basso e arpa sotto) e controllato che la giunzione del giro non abbia scalini.
+- Nel gioco: un lettore a parte nel `SoundSystem` (non fra i 32 degli effetti), canale Musica; parte da sola salendo in 2 s (`music_on_start`, `music_fade_in`). In Focus il canale Musica era già ovattato e più basso; ora la musica va anche più lenta e grave: `focus_music_pitch` = 0,75 (gli effetti del Mondo vanno a 0,6: per la musica ho scelto meno, perché rallentata troppo non si riconosce; si cambia in `sounds.tres`). Dati: `data/sounds/music_adventure.tres` (volume -8 dB).
+- Prova: `test_sounds` 212 controlli tutti a posto (giro che si ripete, salita, Focus lento e ovattato, ritorno, fermare gli effetti non ferma la musica); pulsante "Musica" nella scena. Video: riga fissa in basso che dice com'è la musica.
+- Nota: chiudendo il gioco mentre la musica suona, Godot scrive "1 resources still in use at exit" (il server audio tiene il suono che stava suonando). È innocuo; fermarla all'uscita non lo toglie.
+- Aperto: Davide la ascolta e dice se va (tempo, strumenti, quanto rallenta in Focus); passo S5 (nemici eliminati, élite, domatore colpito) quando vuole.

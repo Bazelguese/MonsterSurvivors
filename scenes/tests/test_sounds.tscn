@@ -14,6 +14,7 @@ script = ExtResource("script")
 
 [node name="SoundSystem" parent="." instance=ExtResource("sounds")]
 unique_name_in_owner = true
+music_on_start = false
 
 [node name="Panel" type="VBoxContainer" parent="."]
 layout_mode = 0

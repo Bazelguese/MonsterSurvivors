@@ -27,6 +27,10 @@ extends Resource
 @export_range(0.1, 1.0, 0.01) var focus_world_pitch: float = 1.0
 ## Secondi veri per passare da limpido a ovattato (e ritorno).
 @export_range(0.0, 2.0, 0.01) var muffle_seconds: float = 0.0
+## In Focus anche la musica rallenta e si fa più grave (deciso da Davide il
+## 2026-12-04: "ovattata e lenta"), con un suo valore: come focus_world_pitch,
+## ma di solito meno, perché un brano rallentato troppo non si riconosce più.
+@export_range(0.1, 1.0, 0.01) var focus_music_pitch: float = 1.0
 
 @export_group("Focus")
 @export var focus_open: SoundData
@@ -103,3 +107,10 @@ extends Resource
 @export var item_pickup: SoundData
 ## Un mostro sale di livello.
 @export var monster_level_up: SoundData
+
+@export_group("Musica")
+## Il brano che suona in giro, senza fine (lo fa tools/music_bake.py; il
+## punto in cui ricomincia è scritto nel file). Canale Musica.
+@export var music: SoundData
+## Secondi veri per far salire la musica quando parte.
+@export_range(0.0, 10.0, 0.1) var music_fade_in: float = 0.0

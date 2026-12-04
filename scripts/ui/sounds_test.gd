@@ -226,6 +226,7 @@ func _run_checks() -> void:
 	_sounds.on_all_out_charge_changed(100.0, 100.0, 1.0)
 	_check(group, "svuotata e di nuovo piena: \"pronto\" suona di nuovo", _count(config.all_out_ready) == 2, "%d" % _count(config.all_out_ready))
 
+	await _check_music(config)
 	await _check_hits_and_techniques(config)
 	await _check_focus_pitch(config)
 	await _check_interface(config)
@@ -235,6 +236,39 @@ func _run_checks() -> void:
 
 	group = "gioco"
 	_check_main_scene(group)
+
+
+func _check_music(config: SoundsConfig) -> void:
+	var group: String = "musica"
+	var music: SoundData = config.music
+	var wav: AudioStreamWAV = music.stream as AudioStreamWAV if music != null else null
+	_check(group, "c'è un brano, sul canale Musica", wav != null and music.channel == SoundData.Channel.MUSIC, "")
+	if wav == null:
+		return
+	var frames: int = int(round(wav.get_length() * wav.mix_rate))
+	_check(group, "il brano si ripete da solo, dall'inizio alla fine", wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and wav.loop_begin == 0 and absi(wav.loop_end - frames) <= 2, "modo %d, da %d a %d su %d" % [wav.loop_mode, wav.loop_begin, wav.loop_end, frames])
+	_check(group, "con music_on_start spento la musica non parte da sola", not _sounds.music_playing(), "")
+	_sounds.play_music()
+	_check(group, "a comando parte", _sounds.music_playing(), "")
+	_check(group, "parte piano (sale in %.1f s)" % config.music_fade_in, _sounds.music_volume_db() < music.volume_db - 20.0, "%.1f dB" % _sounds.music_volume_db())
+	await _wait(config.music_fade_in + TIME_SLACK)
+	_check(group, "dopo %.1f s è al suo volume" % config.music_fade_in, absf(_sounds.music_volume_db() - music.volume_db) < TOLERANCE, "%.1f dB" % _sounds.music_volume_db())
+	_sounds.seek_music(wav.get_length() - 0.2)
+	await _wait(0.5)
+	_check(group, "arrivata alla fine ricomincia (e non si ferma)", _sounds.music_playing() and _sounds.music_position() < 1.0, "a %.2f s" % _sounds.music_position())
+	_sounds.on_focus_changed(true)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	_check(group, "in Focus va più lenta e grave (tono %.2f)" % config.focus_music_pitch, absf(_sounds.music_pitch() - config.focus_music_pitch) < TOLERANCE and config.focus_music_pitch < 1.0, "%.2f" % _sounds.music_pitch())
+	_check(group, "e passa dal filtro che la ovatta", _has_filter(SoundSystem.BUS_MUSIC) and _sounds.world_filter_enabled(), "")
+	_check(group, "senza fermarsi", _sounds.music_playing(), "")
+	_sounds.on_focus_changed(false)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	_check(group, "chiuso il Focus torna al suo passo", absf(_sounds.music_pitch() - 1.0) < TOLERANCE, "%.2f" % _sounds.music_pitch())
+	_sounds.stop_all()
+	_check(group, "fermare i suoni non ferma la musica", _sounds.music_playing(), "")
+	_sounds.stop_music()
+	_check(group, "si ferma a comando", not _sounds.music_playing(), "")
+	_sounds.stop_all()
 
 
 func _check_focus_list(config: SoundsConfig) -> void:
@@ -492,6 +526,14 @@ func _build_buttons() -> void:
 		_listen_queue.append(_listen_queue.size())
 		_sounds.on_technique_queue_changed(_listen_queue))
 	_buttons.add_child(queue_button)
+	var music_button: Button = Button.new()
+	music_button.text = "Musica: parti / fermati"
+	music_button.pressed.connect(func() -> void:
+		if _sounds.music_playing():
+			_sounds.stop_music()
+		else:
+			_sounds.play_music())
+	_buttons.add_child(music_button)
 
 
 # --- Aiuti --------------------------------------------------------------------
@@ -524,7 +566,8 @@ func _count(sound: SoundData) -> int:
 
 
 func _voices() -> int:
-	return _sounds.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer).size()
+	# Il lettore della musica è a parte: si contano solo quelli degli effetti.
+	return _sounds.get_children().filter(func(n: Node) -> bool: return n is AudioStreamPlayer and n.name.begins_with("Voice")).size()
 
 
 func _has_filter(bus: StringName) -> bool:
