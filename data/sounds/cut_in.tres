@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SoundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/cut_in.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+stream = ExtResource("2")
+channel = 1
+volume_db = -6.0
+pitch_random = 0.04
+max_voices = 2
+min_interval = 0.0

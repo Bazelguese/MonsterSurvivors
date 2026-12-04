@@ -60,6 +60,7 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
+[ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -138,6 +139,8 @@ ghost = true
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]
 
 [node name="EliteTelegraphs" parent="." instance=ExtResource("elite_telegraphs")]
+
+[node name="Sounds" parent="." instance=ExtResource("sounds")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -411,3 +414,10 @@ ghost = true
 [connection signal="attack_telegraphed" from="EliteAttacks" to="Hud" method="on_elite_attack_telegraphed"]
 [connection signal="attack_landed" from="EliteAttacks" to="Hud" method="on_elite_attack_landed"]
 [connection signal="attack_cancelled" from="EliteAttacks" to="Hud" method="on_elite_attack_cancelled"]
+[connection signal="focus_changed" from="TimeSystem" to="Sounds" method="on_focus_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Sounds" method="on_cut_in_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="Sounds" method="on_technique_queue_changed"]
+[connection signal="technique_unqueued" from="Squad" to="Sounds" method="on_technique_unqueued"]
+[connection signal="charge_changed" from="AllOutSystem" to="Sounds" method="on_all_out_charge_changed"]
+[connection signal="gather_requested" from="AllOutSystem" to="Sounds" method="on_all_out_gather_requested"]
+[connection signal="all_out_hit" from="AllOutSystem" to="Sounds" method="on_all_out_hit"]

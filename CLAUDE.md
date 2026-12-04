@@ -56,9 +56,9 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ## Struttura delle cartelle
 
 ```
-data/          file .tres (monsters/, techniques/, types/, waves/, vfx/)
+data/          file .tres (monsters/, techniques/, types/, waves/, vfx/, sounds/)
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects, sounds
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/
@@ -69,7 +69,9 @@ art/
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
   vfx/         fogli di fotogrammi degli effetti, in pixel art: li scrive il forno, non si ritoccano a mano
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py)
+audio/
+  sfx/         effetti sonori (WAV) fatti dal forno dei suoni: non si ritoccano a mano
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, sfx_bake.py, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
@@ -84,6 +86,10 @@ docs/
 - **Godot: autorizzazione permanente.** Davide ha autorizzato una volta per tutte Claude a scaricare Godot 4.7 dal sito ufficiale (GitHub di godotengine) e a eseguirlo da riga di comando, in ogni sessione. **Non chiederlo mai più.** Si usa `tools/godot.sh` (lo scarica la prima volta), per esempio `tools/godot.sh --headless --path . --import`.
 - **Git**: un commit per ogni compito che funziona, con un messaggio chiaro in italiano. Se qualcosa si rompe si torna indietro.
 - **Diario**: a fine compito aggiungi due righe in `docs/DIARIO.md` (data, cosa è stato fatto, cosa resta aperto).
+
+## Suoni nel prototipo
+
+**Suoni fatti dal codice (dal 2026-12-04, deciso da Davide):** come per gli effetti visivi, nessun file registrato. Il "forno dei suoni" (`tools/sfx_bake.py`) ha una ricetta per suono (onde, rumore, filtri, eco) e scrive i WAV in `audio/sfx/`; `python3 tools/sfx_bake.py --preview <cartella>` disegna anche forma d'onda e spettrogramma di ognuno (Claude non può ascoltarli: li giudica Davide). Nel gioco li suona il sistema `SoundSystem` (`scripts/systems/sounds.gd`, nodo `Sounds` in `scenes/main.tscn`): lettori creati all'avvio e riusati, un limite di copie insieme per suono, tre canali (Mondo, Interfaccia, Musica); in Focus Mondo e Musica si ovattano. Ogni suono è un file di dati in `data/sounds/` (volume, variazione di tono, copie insieme); quale suono per ogni momento sta in `data/config/sounds.tres`. Si ascoltano in `scenes/tests/test_sounds.tscn`. Piano a passi (S1-S5) in `docs/DIARIO.md`, alla voce "Piano: i suoni". Sono segnaposto (DESIGN.md).
 
 ## Grafica nel prototipo
 

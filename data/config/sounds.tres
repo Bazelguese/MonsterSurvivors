@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SoundsConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sounds_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/sounds/focus_open.tres" id="s0"]
+[ext_resource type="Resource" path="res://data/sounds/focus_close.tres" id="s1"]
+[ext_resource type="Resource" path="res://data/sounds/technique_queued.tres" id="s2"]
+[ext_resource type="Resource" path="res://data/sounds/technique_unqueued.tres" id="s3"]
+[ext_resource type="Resource" path="res://data/sounds/cut_in.tres" id="s4"]
+[ext_resource type="Resource" path="res://data/sounds/all_out_ready.tres" id="s5"]
+[ext_resource type="Resource" path="res://data/sounds/all_out_gather.tres" id="s6"]
+[ext_resource type="Resource" path="res://data/sounds/all_out_hit.tres" id="s7"]
+
+[resource]
+script = ExtResource("1")
+voices = 32
+world_volume_db = 0.0
+ui_volume_db = 0.0
+music_volume_db = 0.0
+focus_cutoff_hz = 900.0
+normal_cutoff_hz = 20000.0
+focus_volume_db = -6.0
+muffle_seconds = 0.35
+focus_open = ExtResource("s0")
+focus_close = ExtResource("s1")
+technique_queued = ExtResource("s2")
+queue_pitch_step = 0.12
+technique_unqueued = ExtResource("s3")
+cut_in = ExtResource("s4")
+all_out_ready = ExtResource("s5")
+all_out_gather = ExtResource("s6")
+all_out_hit = ExtResource("s7")

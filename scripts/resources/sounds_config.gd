@@ -1,0 +1,43 @@
+class_name SoundsConfig
+extends Resource
+## Il sistema Suoni (scripts/systems/sounds.gd): volumi dei canali, effetto
+## del Focus e quale suono per ogni momento. I valori veri sono in
+## data/config/sounds.tres; ogni suono è un file in data/sounds/.
+
+## Quanti suoni possono suonare insieme in tutto (i lettori creati all'avvio).
+@export_range(1, 128) var voices: int = 32
+
+@export_group("Volumi dei canali (dB)")
+@export_range(-60.0, 12.0, 0.5) var world_volume_db: float = 0.0
+@export_range(-60.0, 12.0, 0.5) var ui_volume_db: float = 0.0
+@export_range(-60.0, 12.0, 0.5) var music_volume_db: float = 0.0
+
+@export_group("In Focus")
+## In Focus i suoni del mondo (e la musica) passano da un filtro che toglie
+## gli acuti: si sentono ovattati, come sott'acqua. Fin dove arriva il filtro (Hz).
+@export_range(100.0, 20000.0, 10.0) var focus_cutoff_hz: float = 20000.0
+## Fuori dal Focus il filtro lascia passare fin qui (Hz): 20000 = tutto.
+@export_range(100.0, 20000.0, 10.0) var normal_cutoff_hz: float = 20000.0
+## Di quanto si abbassano mondo e musica in Focus (dB).
+@export_range(-30.0, 0.0, 0.5) var focus_volume_db: float = 0.0
+## Secondi veri per passare da limpido a ovattato (e ritorno).
+@export_range(0.0, 2.0, 0.01) var muffle_seconds: float = 0.0
+
+@export_group("Focus")
+@export var focus_open: SoundData
+@export var focus_close: SoundData
+## Una tecnica messa in coda. Si alza di tono a ogni tecnica già in coda.
+@export var technique_queued: SoundData
+## Di quanto sale il tono per ogni tecnica già in coda (0,12 = 12% in più).
+@export_range(0.0, 1.0, 0.01) var queue_pitch_step: float = 0.0
+@export var technique_unqueued: SoundData
+## Un cut-in (uno per tecnica, alla chiusura del Focus).
+@export var cut_in: SoundData
+
+@export_group("All-Out")
+## La barra dell'All-Out si è appena riempita.
+@export var all_out_ready: SoundData
+## La squadra si raduna per l'All-Out.
+@export var all_out_gather: SoundData
+## Il colpo dell'All-Out.
+@export var all_out_hit: SoundData

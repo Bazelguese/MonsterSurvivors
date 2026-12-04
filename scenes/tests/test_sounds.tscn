@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/sounds_test.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+
+[node name="TestSounds" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("script")
+
+[node name="SoundSystem" parent="." instance=ExtResource("sounds")]
+unique_name_in_owner = true
+
+[node name="Panel" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 40.0
+offset_right = 760.0
+offset_bottom = 1040.0
+theme_override_constants/separation = 12
+
+[node name="Status" type="Label" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Prova dei suoni in corso..."
+
+[node name="Buttons" type="VBoxContainer" parent="Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6

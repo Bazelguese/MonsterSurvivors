@@ -1,0 +1,238 @@
+class_name SoundSystem
+extends Node
+## Sistema Suoni: suona gli effetti sonori quando gli altri sistemi mandano
+## i loro segnali. I suoni li fa il forno (tools/sfx_bake.py); quale suono per
+## ogni momento, e come, sta nei dati (data/config/sounds.tres, data/sounds/).
+##
+## - Un gruppo fisso di lettori, creato all'avvio e riusato (come il pool dei
+##   proiettili): nessun nodo nasce o muore a ogni suono.
+## - Ogni suono ha un limite di copie insieme, così 300 nemici non fanno 300 suoni.
+## - Tre canali: Mondo, Interfaccia, Musica. In Focus Mondo e Musica si
+##   ovattano e si abbassano; l'Interfaccia resta limpida.
+## - Tutto in tempo vero (regola 2: il suono, come la UI, non rallenta).
+
+## Un suono è partito davvero (per le prove e per l'overlay).
+signal sound_played(sound: SoundData, pitch: float)
+
+## I nomi dei canali (bus audio di Godot), creati qui se mancano.
+const BUS_WORLD: StringName = &"World"
+const BUS_UI: StringName = &"UI"
+const BUS_MUSIC: StringName = &"Music"
+
+@export var config: SoundsConfig
+## Durata dei cut-in: un suono per ogni cut-in, allo stesso ritmo.
+@export var cut_in_config: FocusCutInConfig
+
+var _players: Array[AudioStreamPlayer] = []
+# Il suono che sta usando ogni lettore (null = libero).
+var _player_sound: Array[SoundData] = []
+# Quando è partito per l'ultima volta ogni suono (secondi veri).
+var _last_start: Dictionary = {}
+var _clock: float = 0.0
+# I filtri degli acuti dei canali Mondo e Musica.
+var _filters: Array[AudioEffectLowPassFilter] = []
+var _filtered_buses: PackedInt32Array = PackedInt32Array()
+# Quanto è ovattato ora (0 = limpido, 1 = Focus pieno) e dove deve andare.
+var _muffle: float = 0.0
+var _muffle_target: float = 0.0
+var _focus_active: bool = false
+var _queue_size: int = 0
+var _all_out_full: bool = false
+# Cut-in: quanti ne restano da suonare e fra quanti secondi veri il prossimo.
+var _cut_ins_left: int = 0
+var _cut_in_timer: float = 0.0
+
+
+func _ready() -> void:
+	_setup_buses()
+	for i: int in config.voices:
+		var player: AudioStreamPlayer = AudioStreamPlayer.new()
+		player.name = "Voice%d" % i
+		player.finished.connect(_on_player_finished.bind(i))
+		add_child(player)
+		_players.append(player)
+		_player_sound.append(null)
+	_apply_muffle()
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+	if _muffle != _muffle_target:
+		var step: float = 1.0 if config.muffle_seconds <= 0.0 else delta / config.muffle_seconds
+		_muffle = move_toward(_muffle, _muffle_target, step)
+		_apply_muffle()
+	if _cut_ins_left > 0:
+		_cut_in_timer -= delta
+		if _cut_in_timer <= 0.0:
+			_play_cut_in()
+
+
+## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
+## Restituisce false se il suono è stato saltato (vuoto, troppe copie,
+## troppo presto, nessun lettore libero).
+func play(sound: SoundData, pitch: float = 1.0) -> bool:
+	if sound == null or sound.stream == null:
+		return false
+	if sound.min_interval > 0.0 and _last_start.has(sound) and _clock - float(_last_start[sound]) < sound.min_interval:
+		return false
+	var free: int = -1
+	var copies: int = 0
+	for i: int in _players.size():
+		if _player_sound[i] == sound:
+			copies += 1
+		elif _player_sound[i] == null and free < 0:
+			free = i
+	if copies >= sound.max_voices or free < 0:
+		return false
+	var player: AudioStreamPlayer = _players[free]
+	player.stream = sound.stream
+	player.bus = _bus_name(sound.channel)
+	player.volume_db = sound.volume_db
+	player.pitch_scale = maxf(pitch * (1.0 + randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
+	player.play()
+	_player_sound[free] = sound
+	_last_start[sound] = _clock
+	sound_played.emit(sound, player.pitch_scale)
+	return true
+
+
+## Ferma tutti i suoni.
+func stop_all() -> void:
+	for i: int in _players.size():
+		_players[i].stop()
+		_player_sound[i] = null
+	_cut_ins_left = 0
+
+
+## Quante copie di un suono stanno suonando (per le prove).
+func playing_count(sound: SoundData) -> int:
+	var count: int = 0
+	for s: SoundData in _player_sound:
+		if s == sound:
+			count += 1
+	return count
+
+
+## Quanto sono ovattati ora i canali Mondo e Musica (0-1, per le prove).
+func muffle_amount() -> float:
+	return _muffle
+
+
+## Il filtro degli acuti del canale Mondo, ora (Hz), e se è acceso (per le prove).
+func world_cutoff_hz() -> float:
+	return _filters[0].cutoff_hz
+
+
+func world_filter_enabled() -> bool:
+	return AudioServer.is_bus_effect_enabled(_filtered_buses[0], 0)
+
+
+# --- Segnali degli altri sistemi ------------------------------------------
+
+
+## Da collegare al segnale focus_changed del Tempo.
+func on_focus_changed(active: bool) -> void:
+	if active == _focus_active:
+		return  # all'avvio il Tempo dice "chiuso": nessun suono
+	_focus_active = active
+	_muffle_target = 1.0 if active else 0.0
+	play(config.focus_open if active else config.focus_close)
+
+
+## Da collegare al segnale technique_queue_changed della squadra: se la coda
+## è cresciuta (in Focus) suona il cristallo, più acuto a ogni tecnica in coda.
+func on_technique_queue_changed(slots: PackedInt32Array) -> void:
+	var grew: bool = slots.size() > _queue_size
+	_queue_size = slots.size()
+	if grew and _focus_active:
+		play(config.technique_queued, 1.0 + config.queue_pitch_step * (_queue_size - 1))
+
+
+## Da collegare al segnale technique_unqueued della squadra.
+func on_technique_unqueued() -> void:
+	play(config.technique_unqueued)
+
+
+## Da collegare al segnale cut_in_changed del Tempo: un fendente per ogni
+## tecnica in coda, al ritmo dei cut-in.
+func on_cut_in_changed(active: bool) -> void:
+	if active and _queue_size > 0:
+		_cut_ins_left = _queue_size
+		_play_cut_in()
+	else:
+		_cut_ins_left = 0
+
+
+## Da collegare al segnale charge_changed dell'All-Out: suona quando la
+## barra si riempie.
+func on_all_out_charge_changed(charge: float, maximum: float, _next_multiplier: float) -> void:
+	var full: bool = maximum > 0.0 and charge >= maximum
+	if full and not _all_out_full:
+		play(config.all_out_ready)
+	_all_out_full = full
+
+
+## Da collegare al segnale gather_requested dell'All-Out.
+func on_all_out_gather_requested(_seconds: float) -> void:
+	play(config.all_out_gather)
+
+
+## Da collegare al segnale all_out_hit dell'All-Out.
+func on_all_out_hit() -> void:
+	play(config.all_out_hit)
+
+
+# --- Interno --------------------------------------------------------------
+
+
+func _play_cut_in() -> void:
+	play(config.cut_in)
+	_cut_ins_left -= 1
+	_cut_in_timer = cut_in_config.seconds_each if cut_in_config != null else 0.0
+
+
+func _on_player_finished(index: int) -> void:
+	_player_sound[index] = null
+
+
+func _bus_name(channel: SoundData.Channel) -> StringName:
+	match channel:
+		SoundData.Channel.WORLD:
+			return BUS_WORLD
+		SoundData.Channel.MUSIC:
+			return BUS_MUSIC
+	return BUS_UI
+
+
+# Crea i canali se mancano (restano finché il gioco è aperto: una nuova
+# partita li ritrova) e ci mette i volumi dei dati.
+func _setup_buses() -> void:
+	_set_bus(BUS_WORLD, config.world_volume_db, true)
+	_set_bus(BUS_UI, config.ui_volume_db, false)
+	_set_bus(BUS_MUSIC, config.music_volume_db, true)
+
+
+func _set_bus(bus_name: StringName, volume_db: float, filtered: bool) -> void:
+	var index: int = AudioServer.get_bus_index(bus_name)
+	if index < 0:
+		AudioServer.add_bus()
+		index = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(index, bus_name)
+		AudioServer.set_bus_send(index, &"Master")
+		if filtered:
+			AudioServer.add_bus_effect(index, AudioEffectLowPassFilter.new(), 0)
+	AudioServer.set_bus_volume_db(index, volume_db)
+	if filtered:
+		_filters.append(AudioServer.get_bus_effect(index, 0) as AudioEffectLowPassFilter)
+		_filtered_buses.append(index)
+
+
+# Mette filtro e volume di Mondo e Musica a metà strada fra limpido e Focus.
+# Il filtro va in scala logaritmica (all'orecchio un'ottava vale ovunque uguale).
+func _apply_muffle() -> void:
+	var cutoff: float = exp(lerpf(log(config.normal_cutoff_hz), log(config.focus_cutoff_hz), _muffle))
+	var volumes: PackedFloat32Array = PackedFloat32Array([config.world_volume_db, config.music_volume_db])
+	for i: int in _filters.size():
+		_filters[i].cutoff_hz = cutoff
+		AudioServer.set_bus_effect_enabled(_filtered_buses[i], 0, _muffle > 0.0)
+		AudioServer.set_bus_volume_db(_filtered_buses[i], volumes[i] + config.focus_volume_db * _muffle)
