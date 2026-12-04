@@ -8,8 +8,8 @@ extends Node3D
 ## - il colpo dei nemici comuni al domatore non è collegato (conta solo quello
 ##   degli élite) e il domatore viene curato prima dei colpi che deve prendere;
 ## - dopo aver misurato sul primo élite il giro vero fra un attacco e l'altro
-##   (4 s), il giro si accorcia a 0,5 s per far prima (durata dell'area segnata
-##   e danno restano quelli dei dati);
+##   (4 s), il giro si accorcia a 0,5 s per far prima, o a 10 frame se i frame
+##   sono lunghi (durata dell'area segnata e danno restano quelli dei dati);
 ## - il domatore lo sposta la prova: messo a 2 unità dall'élite, poi fermo
 ##   (deve prendere il colpo) o a piedi, alla sua velocità, fino al punto
 ##   sicuro più vicino (deve schivarlo).
@@ -28,6 +28,13 @@ extends Node3D
 
 ## Numeri della sola prova.
 const TEST_INTERVAL: float = 0.5
+## Il giro accorciato non scende sotto questi frame: fra un colpo e l'altro la
+## prova fa i suoi controlli (fino a 5 frame) e rimette a posto il domatore.
+## Se l'élite attaccasse prima, la prova perderebbe quell'attacco e il
+## domatore non sarebbe dove deve (succede quando i frame sono lunghi).
+const TEST_INTERVAL_FRAMES: int = 10
+## Su quanti frame recenti si guarda il più lungo.
+const RECENT_FRAMES: int = 30
 const POSE_INTERVAL: float = 2.0
 const POSE_SECONDS: float = 14.0
 ## In posa il domatore sta più lontano, così balzo e carica si vedono.
@@ -52,13 +59,16 @@ const FOCUS_WAIT: float = 1.5
 const TOLERANCE: float = 0.001
 const BIG_DAMAGE: float = 100000.0
 ## Balzo e carica: in che parte dell'area segnata l'élite deve stare ancora
-## fermo, quanto dell'altezza del balzo si deve vedere almeno (i frame non
-## cadono proprio in cima all'arco), tolleranza sul punto d'arrivo, e quanto
-## può muoversi nei 3 frame dopo il colpo (riprende a camminare).
+## fermo, di quanto può scostarsi dall'arco del balzo in un frame, tolleranza
+## sul punto d'arrivo, e di quanto lo può spostare la folla nei frame dopo il
+## colpo (oltre ai passi che fa alla sua velocità: riprende a camminare).
 const EARLY_SHARE: float = 0.5
-const ARC_SHARE: float = 0.8
+const ARC_TOLERANCE: float = 0.01
 const MOTION_TOLERANCE: float = 0.05
-const STAY_SLACK: float = 0.6
+const STAY_SLACK: float = 0.5
+## In che parte della carica l'area deve essersi vista a metà riempimento.
+const FILL_FROM: float = 0.4
+const FILL_TO: float = 0.9
 ## Quante volte al massimo prova a finire un élite.
 const KILL_TRIES: int = 10
 
@@ -80,8 +90,17 @@ var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _chart: TypeChart = load("res://data/types/chart.tres")
 
-# Tempo di gioco passato (lo somma la prova a ogni frame, prima dei sistemi).
+# Tempo di gioco passato (lo somma la prova a ogni frame, prima dei sistemi),
+# e quanto ne è passato nel frame di adesso. I sistemi agiscono solo a ogni
+# frame: un colpo parte nel primo frame in cui il suo tempo è passato, quindi
+# in ritardo di meno di un frame. Sul PC di Davide un frame è 1/60 s; qui, col
+# disegno fatto dal processore (llvmpipe), anche 0,1-0,2 s. Le misure dei
+# tempi usano quindi il frame in cui succede la cosa, non un margine fisso.
 var _game_time: float = 0.0
+var _step: float = 0.0
+var _recent_steps: PackedFloat32Array = PackedFloat32Array()
+# Gli attacchi la cui area si è vista a metà riempimento (guardata a ogni frame).
+var _half_filled: Dictionary = {}
 # Quello che arriva dai segnali.
 var _telegraphs_seen: Array[Dictionary] = []
 var _landings: Dictionary = {}  # attacco -> {hit, time, effects}
@@ -89,8 +108,9 @@ var _cancels: Dictionary = {}  # attacco -> tempo
 var _elite_damage: PackedFloat32Array = PackedFloat32Array()
 var _elites: Dictionary = {}  # numero -> {pos, hp, downed, height}
 # Balzo e carica: per ogni attacco in carica, quanto si è spostato l'élite
-# nella prima metà dell'area segnata e quanto è salito sopra la sua altezza.
-var _motion: Dictionary = {}  # attacco -> {elite, start, base, time, seconds, early, peak}
+# nella prima metà dell'area segnata, quanto è salito sopra la sua altezza, e
+# nel balzo quanto si è scostato dall'arco e in quanti frame era in volo.
+var _motion: Dictionary = {}  # attacco -> {elite, start, base, time, seconds, travel, leap, early, peak, arc_error, flying}
 var _spawned: Array = []  # [numero, élite, tempo di gioco all'arrivo]
 var _probing: bool = false  # i colpi di prova (knockdown, uccisione) non contano
 var _stray_hits: int = 0  # nemici colpiti fuori dai colpi di prova
@@ -133,19 +153,34 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	# La prova è la radice: passa prima dei sistemi, quindi questo è il tempo
 	# di gioco di tutto il frame.
-	_game_time += delta * _time.sim_speed
+	_step = delta * _time.sim_speed
+	_game_time += _step
+	_recent_steps.append(_step)
+	if _recent_steps.size() > RECENT_FRAMES:
+		_recent_steps.remove_at(0)
+	# Le aree come le ha lasciate il frame prima: così si vede ogni frame,
+	# anche quelli in cui la prova sta spostando il domatore.
+	for area: Dictionary in _telegraphs.shown_areas():
+		if area["progress"] > FILL_FROM and area["progress"] < FILL_TO:
+			_half_filled[area["attack"]] = true
 	_frame_volume_requests = _volume_requests
 	_frame_flat_effects = _effects.active_count()
 
 
 func _on_telegraphed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, seconds: float) -> void:
-	_telegraphs_seen.append({"attack": attack, "elite": elite, "technique": technique, "shape": shape, "a": a, "b": b, "size": size, "seconds": seconds, "time": _game_time,
+	_telegraphs_seen.append({"attack": attack, "elite": elite, "technique": technique, "shape": shape, "a": a, "b": b, "size": size, "seconds": seconds, "time": _game_time, "step": _step,
 			"tamer": _tamer_flat(), "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF), "elite_hp": _elites.get(elite, {}).get("hp", -1.0)})
 	var used: Array = _used.get(elite, [])
 	used.append(technique)
 	_used[elite] = used
 	if _elites.has(elite):
-		_motion[attack] = {"elite": elite, "start": _elites[elite]["pos"], "base": _elites[elite]["height"], "time": _game_time, "seconds": seconds, "early": 0.0, "peak": 0.0}
+		# Il balzo: dopo l'attesa vola fino al centro del cerchio alla velocità
+		# della tecnica e ci arriva quando il colpo parte (come nell'orda).
+		var start: Vector2 = _elites[elite]["pos"]
+		var leap: float = technique.leap_height if technique.effect == TechniqueData.Effect.LEAP_AND_BURN and not a.is_empty() else 0.0
+		var travel: float = minf(start.distance_to(a[0]) / technique.dash_speed, seconds) if leap > 0.0 and technique.dash_speed > 0.0 else 0.0
+		_motion[attack] = {"elite": elite, "start": start, "base": _elites[elite]["height"], "time": _game_time, "seconds": seconds, "travel": travel, "leap": leap,
+				"early": 0.0, "peak": 0.0, "arc_error": 0.0, "flying": 0}
 
 
 func _on_landed(attack: int, elite: int, _technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, _b: PackedVector2Array, size: float, _color: Color, hit_tamer: bool) -> void:
@@ -158,7 +193,7 @@ func _on_landed(attack: int, elite: int, _technique: TechniqueData, shape: Techn
 		var elite_pos: Vector2 = _elites.get(elite, {}).get("pos", Vector2.INF)
 		if nearest != Horde.NO_ENEMY and nearest.distance_to(elite_pos) > 0.01:
 			_crowd_inside += 1
-	_landings[attack] = {"hit": hit_tamer, "time": _game_time, "effects": effects, "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF)}
+	_landings[attack] = {"hit": hit_tamer, "time": _game_time, "step": _step, "effects": effects, "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF)}
 
 
 func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, _held: PackedByteArray) -> void:
@@ -173,6 +208,12 @@ func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hp
 		if _game_time - motion["time"] < motion["seconds"] * EARLY_SHARE:
 			motion["early"] = maxf(motion["early"], (elite["pos"] as Vector2).distance_to(motion["start"]))
 		motion["peak"] = maxf(motion["peak"], elite["height"] - motion["base"])
+		# Nel balzo: l'altezza che l'arco ha in questo momento (tempo di gioco
+		# dall'inizio della carica), da confrontare con quella vera.
+		var expected: float = _arc_height(motion, _game_time - motion["time"])
+		if expected > 0.0:
+			motion["flying"] += 1
+		motion["arc_error"] = maxf(motion["arc_error"], absf(elite["height"] - motion["base"] - expected))
 
 
 # --- La prova -------------------------------------------------------------------
@@ -199,11 +240,11 @@ func _line_test(n: int, kind: EnemyData) -> void:
 	var techniques: Array[TechniqueData] = kind.elite_techniques
 	# Il primo élite: il giro vero fra un attacco e l'altro, dall'arrivo.
 	var real_interval: bool = n == 0
-	if not real_interval:
-		kind.elite_attack_interval = TEST_INTERVAL
 	var spawn_time: float = _spawned[_spawned.size() - 1][2]
 	for turn: int in 4:
 		var dodge: bool = turn >= 2
+		if not (real_interval and turn == 0):
+			kind.elite_attack_interval = _test_interval()
 		_tamer.on_heal_requested(1.0)
 		var t: Dictionary = await _next_telegraph(id)
 		if t.is_empty():
@@ -212,7 +253,7 @@ func _line_test(n: int, kind: EnemyData) -> void:
 		var technique: TechniqueData = t["technique"]
 		var what: String = "attacco %d (%s, %s)" % [turn + 1, technique.display_name, "schivato" if dodge else "preso"]
 		if real_interval and turn == 0:
-			_check(group, "primo attacco %.1f s di gioco dopo l'arrivo (dati)" % kind.elite_attack_interval, absf(t["time"] - spawn_time - kind.elite_attack_interval) <= 0.05, "%.3f s" % (t["time"] - spawn_time))
+			_check(group, "primo attacco %.1f s di gioco dopo l'arrivo (dati), nel primo frame in cui sono passati" % kind.elite_attack_interval, _on_time(t["time"] - spawn_time, kind.elite_attack_interval, t["step"]), _timing(t["time"] - spawn_time, t["step"]))
 		_check(group, "%s: è una delle sue 2 tecniche" % what, techniques.has(technique), technique.display_name)
 		var order: int = (_used[id] as Array).size() - 1
 		_check(group, "%s: a turno, la tecnica %d" % [what, order % 2 + 1], technique == techniques[order % 2], technique.display_name)
@@ -229,26 +270,22 @@ func _line_test(n: int, kind: EnemyData) -> void:
 				await _walk_to(safe, t["attack"])
 		else:
 			_check(group, "%s: il domatore è dentro l'area" % what, EliteAttacks.inside(t["shape"], t["a"], t["b"], t["size"], _tamer_flat()), "domatore %s" % _tamer_flat())
-		var halfway: bool = false
 		while not _landings.has(t["attack"]) and not _cancels.has(t["attack"]):
 			await get_tree().process_frame
-			var now: Dictionary = _shown(t["attack"])
-			if not now.is_empty() and now["progress"] > 0.4 and now["progress"] < 0.9:
-				halfway = true
 		if not _landings.has(t["attack"]):
 			_check(group, "%s: il colpo parte" % what, false, "annullato")
 			continue
 		var landing: Dictionary = _landings[t["attack"]]
 		var waited: float = landing["time"] - t["time"]
-		_check(group, "%s: il colpo parte dopo %.1f s di gioco (dati)" % [what, kind.elite_telegraph_seconds], waited >= kind.elite_telegraph_seconds - TOLERANCE and waited <= kind.elite_telegraph_seconds + 0.05, "%.3f s" % waited)
-		_check(group, "%s: l'area si riempie mentre carica" % what, halfway, "")
+		_check(group, "%s: il colpo parte dopo %.1f s di gioco (dati), nel primo frame in cui sono passati" % [what, kind.elite_telegraph_seconds], _on_time(waited, kind.elite_telegraph_seconds, landing["step"]), _timing(waited, landing["step"]))
+		_check(group, "%s: l'area si riempie mentre carica" % what, _half_filled.has(t["attack"]), "")
 		var moves: bool = _moves(technique)
 		if not moves:
 			_check(group, "%s: mentre carica l'élite sta fermo" % what, (landing["elite_pos"] as Vector2).distance_to(t["elite_pos"]) < 0.01, "%s -> %s" % [t["elite_pos"], landing["elite_pos"]])
 		await _frames(1)
 		_check(group, "%s: partito il colpo, l'area sparisce" % what, _shown(t["attack"]).is_empty() and _hud.elite_warning() == "", "")
 		if moves:
-			await _check_motion(group, what, t, kind)
+			await _check_motion(group, what, t, landing, kind)
 		_check(group, "%s: si vede l'effetto della tecnica" % what, landing["effects"] > 0, "%d effetti" % landing["effects"])
 		if dodge:
 			_check(group, "%s: uscito in tempo, niente danno" % what, not landing["hit"] and _tamer.hp == hp_before and _elite_damage.size() == damage_before, "vita %d -> %d" % [hp_before, _tamer.hp])
@@ -258,9 +295,9 @@ func _line_test(n: int, kind: EnemyData) -> void:
 		if real_interval and turn == 0:
 			var next: Dictionary = await _next_telegraph(id)
 			if not next.is_empty():
-				_check(group, "attacco dopo %.1f s di gioco (dati)" % kind.elite_attack_interval, absf(next["time"] - landing["time"] - kind.elite_attack_interval) <= 0.05, "%.3f s" % (next["time"] - landing["time"]))
+				_check(group, "attacco dopo %.1f s di gioco (dati), nel primo frame in cui sono passati" % kind.elite_attack_interval, _on_time(next["time"] - landing["time"], kind.elite_attack_interval, next["step"]), _timing(next["time"] - landing["time"], next["step"]))
 				await _until_over(next["attack"])
-			kind.elite_attack_interval = TEST_INTERVAL
+			kind.elite_attack_interval = _test_interval()
 		_place_tamer(id)
 	var used: Array = _used.get(id, [])
 	_check(group, "ha usato solo le sue 2 tecniche, tutte e due", _only_and_both(used, techniques), _names(used))
@@ -326,7 +363,7 @@ func _focus_test(group: String, id: int, kind: EnemyData) -> void:
 	await _until_over(t["attack"])
 	var landing: Dictionary = _landings.get(t["attack"], {})
 	var waited: float = landing.get("time", INF) - t["time"]
-	_check(group, "Focus: in tempo di gioco il colpo parte sempre dopo %.1f s" % kind.elite_telegraph_seconds, waited >= kind.elite_telegraph_seconds - TOLERANCE and waited <= kind.elite_telegraph_seconds + 0.05, "%.3f s" % waited)
+	_check(group, "Focus: in tempo di gioco il colpo parte sempre dopo %.1f s, nel primo frame in cui sono passati" % kind.elite_telegraph_seconds, _on_time(waited, kind.elite_telegraph_seconds, landing.get("step", 0.0)), _timing(waited, landing.get("step", 0.0)))
 
 
 # La camera si abbassa mentre l'area è segnata: l'area resta a terra, al suo
@@ -529,8 +566,10 @@ func _moves(technique: TechniqueData) -> bool:
 # Balzo e carica: prima l'élite resta fermo a guardare l'area, poi va fino al
 # punto del colpo (il centro del cerchio del balzo, la fine della linea della
 # carica) e ci arriva quando il colpo parte; nel balzo sale ad arco, nella
-# carica resta a terra; dopo il colpo resta lì.
-func _check_motion(group: String, what: String, t: Dictionary, kind: EnemyData) -> void:
+# carica resta a terra; dopo il colpo resta lì. Il punto d'arrivo è dove
+# l'orda lo dice nel frame in cui parte il colpo (dopo, riprende a camminare);
+# "resta lì" si guarda come prima, dal primo frame dopo il colpo.
+func _check_motion(group: String, what: String, t: Dictionary, landing: Dictionary, kind: EnemyData) -> void:
 	var technique: TechniqueData = t["technique"]
 	var motion: Dictionary = _motion.get(t["attack"], {})
 	var id: int = t["elite"]
@@ -541,17 +580,38 @@ func _check_motion(group: String, what: String, t: Dictionary, kind: EnemyData) 
 	var goal: Vector2 = (t["a"] as PackedVector2Array)[0] if leap else (t["b"] as PackedVector2Array)[0]
 	# Sul domatore l'élite non ci entra: si ferma a contatto.
 	var slack: float = kind.radius + _tamer.data.radius + MOTION_TOLERANCE if leap else MOTION_TOLERANCE
-	var landed_at: Vector2 = _elites[id]["pos"]
+	var landed_at: Vector2 = landing["elite_pos"]
+	var settled: Vector2 = _elites[id]["pos"]
+	var settled_time: float = _game_time
 	_check(group, "%s: nella prima metà dell'area segnata l'élite sta fermo" % what, motion["early"] < 0.01, "spostato di %.3f" % motion["early"])
 	_check(group, "%s: %s fino al punto del colpo (da %.1f di distanza)" % [what, "salta" if leap else "carica", (t["elite_pos"] as Vector2).distance_to(goal)], landed_at.distance_to(goal) <= slack and (t["elite_pos"] as Vector2).distance_to(goal) > 1.0, "a %.2f dal punto (al massimo %.2f)" % [landed_at.distance_to(goal), slack])
 	if leap:
-		_check(group, "%s: salta ad arco (fino a %.1f più in alto, dai dati della tecnica)" % [what, technique.leap_height], motion["peak"] >= technique.leap_height * ARC_SHARE and motion["peak"] <= technique.leap_height + MOTION_TOLERANCE, "su di %.2f" % motion["peak"])
+		# Il volo dura poco (distanza / velocità della tecnica: 0,05-0,1 s di
+		# gioco): sul PC di Davide sono 3-6 frame, qui col disegno fatto dal
+		# processore anche nessuno. In ogni frame che cade nel volo l'élite
+		# deve essere all'altezza dell'arco, e mai più su della cima.
+		_check(group, "%s: salta ad arco (fino a %.1f più in alto, dai dati della tecnica): in ogni frame all'altezza dell'arco" % [what, technique.leap_height], motion["arc_error"] <= ARC_TOLERANCE and motion["peak"] <= technique.leap_height + MOTION_TOLERANCE,
+				"volo di %.3f s, %d frame in volo, su di %.2f al massimo, scarto dall'arco %.3f" % [motion["travel"], motion["flying"], motion["peak"], motion["arc_error"]])
 	else:
 		_check(group, "%s: carica a terra, senza saltare" % what, motion["peak"] <= MOTION_TOLERANCE, "su di %.2f" % motion["peak"])
 	await _frames(3)
 	var after: Vector2 = _elites[id]["pos"] if _elites.has(id) else Vector2.INF
-	# Riprende a camminare (e la folla lo spinge un poco), ma non torna indietro.
-	_check(group, "%s: dopo il colpo resta lì, a terra" % what, after.distance_to(landed_at) < STAY_SLACK and after.distance_to(landed_at) < after.distance_to(t["elite_pos"]) and _elites[id]["height"] <= motion["base"] + MOTION_TOLERANCE, "%s -> %s" % [landed_at, after])
+	# Riprende a camminare (alla sua velocità, per il tempo di gioco passato
+	# dal colpo, e la folla lo spinge un poco), ma non torna indietro.
+	var walked: float = kind.move_speed * (_game_time - settled_time)
+	_check(group, "%s: dopo il colpo resta lì, a terra" % what, after.distance_to(settled) < walked + STAY_SLACK and after.distance_to(settled) < after.distance_to(t["elite_pos"]) and _elites[id]["height"] <= motion["base"] + MOTION_TOLERANCE, "%s -> %s, spostato di %.2f (al massimo %.2f)" % [settled, after, after.distance_to(settled), walked + STAY_SLACK])
+
+
+# L'altezza dell'arco del balzo dopo "elapsed" secondi di gioco dall'inizio
+# della carica: a terra durante l'attesa, poi mezzo seno fino alla cima
+# (leap_height) e giù, in "travel" secondi che finiscono quando parte il colpo.
+func _arc_height(motion: Dictionary, elapsed: float) -> float:
+	if motion["leap"] <= 0.0 or motion["travel"] <= 0.0:
+		return 0.0
+	var flown: float = elapsed - (motion["seconds"] - motion["travel"])
+	if flown <= 0.0:
+		return 0.0
+	return sin(PI * clampf(flown / motion["travel"], 0.0, 1.0)) * motion["leap"]
 
 
 func _knock_down(id: int, kind: EnemyData) -> void:
@@ -632,6 +692,26 @@ func _check(group: String, what: String, ok: bool, detail: String) -> void:
 	print("  [%s] %s: %s (%s)" % ["ok" if ok else "NO", group, what, detail])
 	if not ok:
 		_failures.append("%s: %s (%s)" % [group, what, detail])
+
+
+# Il giro accorciato della prova: TEST_INTERVAL, ma almeno TEST_INTERVAL_FRAMES
+# frame lunghi come il più lungo degli ultimi (in tempo di gioco).
+func _test_interval() -> float:
+	var longest: float = 0.0
+	for step: float in _recent_steps:
+		longest = maxf(longest, step)
+	return maxf(TEST_INTERVAL, TEST_INTERVAL_FRAMES * longest)
+
+
+# Un tempo misurato è giusto se la cosa è successa nel primo frame in cui
+# erano passati "expected" secondi di gioco: non prima, e nel frame prima
+# (waited - step) non ci si era ancora arrivati.
+func _on_time(waited: float, expected: float, step: float) -> bool:
+	return waited >= expected - TOLERANCE and waited - step < expected + TOLERANCE
+
+
+func _timing(waited: float, step: float) -> String:
+	return "%.3f s, nel frame di %.3f s" % [waited, step]
 
 
 func _near(value: float, expected: float) -> bool:

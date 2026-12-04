@@ -50,6 +50,8 @@ const DRAWS: int = 200
 const APPROVED: PackedStringArray = ["patto_del_sangue", "patto_della_rinuncia", "patto_puro", "patto_della_mente", "patto_del_compagno", "patto_della_furia"]
 ## Secondi veri per lasciar passare il ritardo della schermata (ACCEPT_DELAY).
 const SETTLE: float = 0.4
+## Margine sui secondi a terra (sono numeri a 32 bit).
+const LEFT_TOLERANCE: float = 0.005
 
 @export var squad_members: Array[MonsterData] = []
 
@@ -70,6 +72,9 @@ var _failures: PackedStringArray = PackedStringArray()
 var _config: PactConfig = load("res://data/config/pact.tres")
 
 var _time: float = 0.0
+# Tempo di gioco passato (lo somma la prova a ogni frame, prima dei sistemi):
+# a gioco fermo non cresce.
+var _game_time: float = 0.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _names: PackedStringArray = PackedStringArray()
 var _lying: Dictionary = {}  # numero -> {pos, left, total}
@@ -77,7 +82,7 @@ var _defeats: Array = []  # [numero, creatura]
 var _removals: PackedInt32Array = PackedInt32Array()
 # Quello che manda il Patto.
 var _prompts: Array = []  # [tempo, numero]
-var _pact_changes: Array = []  # [tempo, attivo]
+var _pact_changes: Array = []  # [tempo, attivo, tempo di gioco]
 var _shown: Array = []  # [numero, creatura, offerte]
 var _asked: Array = []  # [numero, creatura, offerta]
 var _accepted: Array = []  # [numero, creatura, offerta, slot]
@@ -98,7 +103,7 @@ func _ready() -> void:
 	_horde.elite_defeated.connect(func(id: int, _p: Vector2, kind: EnemyData, _s: int, _sec: float) -> void: _defeats.append([id, kind]))
 	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _removals.append(id))
 	_pact.prompt_changed.connect(func(id: int) -> void: _prompts.append([_time, id]))
-	_pact.pact_changed.connect(func(active: bool) -> void: _pact_changes.append([_time, active]))
+	_pact.pact_changed.connect(func(active: bool) -> void: _pact_changes.append([_time, active, _game_time]))
 	_pact.offers_shown.connect(func(id: int, kind: EnemyData, offers: Array[PactOfferData]) -> void: _shown.append([id, kind, offers.duplicate()]))
 	_pact.replacement_asked.connect(func(id: int, kind: EnemyData, offer: PactOfferData) -> void: _asked.append([id, kind, offer]))
 	_pact.pact_accepted.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void: _accepted.append([id, kind, offer, slot]))
@@ -119,6 +124,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_game_time += delta * _time_system.sim_speed
 
 
 func _on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _heights: PackedFloat32Array, left: PackedFloat32Array, total: PackedFloat32Array) -> void:
@@ -268,7 +274,14 @@ func _test_open_and_decline(id: int) -> void:
 	await _key(KEY_ESCAPE)
 	await _frames(2)
 	_check(group_4, "Esc rifiuta: la schermata si chiude e il gioco riparte", not _pact.is_open() and _screen.shown_page() == "" and _time_system.sim_speed > 0.0 and _declined == PackedInt32Array([id]), "rifiuti %s" % [_declined])
-	_check(group_4, "l'élite resta a terra col tempo che aveva (%.0f s solo in questa prova)" % LONG_LYING, _lying.has(id) and _lying[id]["left"] <= left_before and _lying[id]["left"] > left_before - 0.2, "%.2f → %.2f" % [left_before, _lying[id].get("left", -1.0)])
+	# Dopo il rifiuto il gioco riparte, e il conto alla rovescia con lui: i
+	# secondi a terra scendono solo del tempo di gioco passato da quando la
+	# schermata si è chiusa (qualche frame: sul PC di Davide 1/60 s l'uno,
+	# qui col disegno fatto dal processore anche 0,1 s), non di quello a
+	# schermata aperta.
+	var resumed: float = _game_time - (_pact_changes.back()[2] as float) if not _pact_changes.back()[1] else INF
+	var dropped: float = left_before - _lying.get(id, {}).get("left", -1.0)
+	_check(group_4, "l'élite resta a terra col tempo che aveva (%.0f s solo in questa prova): scende solo del tempo di gioco dopo il rifiuto" % LONG_LYING, _lying.has(id) and absf(dropped - resumed) <= LEFT_TOLERANCE, "%.2f → %.2f: sceso di %.3f s, tempo di gioco dopo il rifiuto %.3f s" % [left_before, _lying[id].get("left", -1.0), dropped, resumed])
 	_check(group_4, "\"E · Patto\" torna (il domatore è ancora vicino)", _pact.prompt_id() == id and not _bars.shown_prompt().is_empty(), "")
 	_check(group_4, "nessun patto fatto", _accepted.is_empty(), "")
 	# Rifiutare col tasto 4.
