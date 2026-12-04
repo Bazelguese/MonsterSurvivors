@@ -62,6 +62,7 @@ Ogni parola ha una definizione sola, e le schede usano solo queste. Se serve qua
 | **Catena** | Il colpo salta da un nemico ai vicini | c'è come attacco base (bolla dell'Ondina) |
 | **Pioggia** | Per qualche secondo cadono colpi a caso in un'area | nuovo (Temporale, Diluvio) |
 | **Trapasso** | Il colpo attraversa i nemici; può perdere danno a ogni nemico | in parte (lo Scatto trapassa) |
+| **Barriera** | Un muro o un anello che ferma i nemici; ha una vita sua e una durata (vedi "Le barriere", sezione 4) | nuovo (Rampart, Standing Stones, Hedgehog) |
 
 Una mossa ha **un effetto principale** e al massimo **uno stato** (sotto). Se ne servono di più, di solito sono due mosse.
 
@@ -200,7 +201,21 @@ Ciò che resta: il campo di battaglia, i colpi dal basso, i nemici a terra. Le f
 | 8 | **Rampart** | Bastione | Barriera | Un muro di roccia dove si mira: i nemici non passano e devono girarci attorno | Leggera | nuova |
 | 9 | **Standing Stones** | Cerchio di pietre | Barriera | Un anello di pietre attorno al domatore: per qualche secondo i nemici restano fuori | Pesante | nuova |
 
-Le **barriere** vanno approfondite (Davide, 2026-12-03): come funzionano, come si comportano i nemici davanti a un muro, e i mostri e i colpi della squadra. Oggi l'orda non sa girare attorno a un ostacolo: serve codice nuovo.
+#### Le barriere (decise da Davide il 2026-12-04)
+
+Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Metallo).
+
+- **Fermano solo i nemici.** Domatore, mostri e i loro colpi le attraversano.
+- **Davanti a una barriera il nemico si ferma e la colpisce** finché non si rompe (Davide). Una barriera ha una **vita sua**, un numero della mossa; i colpi dei nemici la consumano come consumerebbero la vita del domatore. I nemici che non la trovano sulla strada proseguono dritti verso il domatore.
+- **Dura a tempo, ma si rompe prima** se i nemici la colpiscono abbastanza (Davide). Durata e vita sono numeri della mossa che le carte possono far crescere.
+- **Gli anelli restano dove nascono** (Davide): Standing Stones resta dove era il domatore, Hedgehog dove era il mostro. Chi li ha creati può uscirne, ma fuori non è più protetto. Un anello ha una vita sola: quando si rompe, sparisce tutto.
+- **Élite e boss si comportano come l'orda** (Davide): si fermano e la colpiscono. Colpendo più forte, la rompono prima.
+- Rampart si mette **di traverso** rispetto alla direzione della mira, come una T.
+- Quando nasce un anello, i nemici già dentro vengono **spinti fuori**.
+- Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, il Gorgo...) si ferma lì e non la attraversa.
+- **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
+
+Nel codice serve tutto nuovo: oggi l'orda va dritta verso il domatore (o verso un'esca o un gorgo) e non conosce ostacoli.
 
 #### Natura (approvato da Davide il 2026-12-03)
 
@@ -454,6 +469,6 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo della Corruzione: approvato (sezione 4). Tutti gli 8 cataloghi degli elementi sono fatti.
 - [x] Catalogo del corpo: approvato (sezione 4), 14 mosse su 7 parti.
 - [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
-- [ ] Le barriere (Terra e Metallo): come funzionano, come si comportano i nemici, i mostri e i colpi della squadra davanti a un muro.
+- [x] Le barriere: decise (sezione 4, "Le barriere"; 2026-12-04).
 - [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
 - [x] Le liste di apprendimento delle 8 linee (gruppo d'inizio, mosse a livello, mosse da obiettivo), nelle schede di `MOSTRI.md` (2026-12-04). Regola emersa linea per linea: fra le mosse di catalogo, tocca la meccanica della linea solo quella che fa davvero la stessa cosa dell'attacco base o della firma (Needlestorm per il battito, Forked Lightning per la batteria, Chomp per la fame); le altre no.
