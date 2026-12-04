@@ -1923,3 +1923,4 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Prova: `test_sounds` 281 controlli a posto.
 - Davide (2026-12-04): "ora va bene". Volumi approvati così; passo S5 chiuso.
 - Unito `main` (patto, suoni nuovi) nel ramo: conflitti risolti tenendo le due parti (barre degli élite: gira anche il cartellino del patto; prova della lista: tenuta la versione di `main`, più completa sulla carica). Collegato `turn_changed` anche nelle scene di prova del patto; rifatta `test_camera_turn` dalla nuova `test_elements` (ora coi Suoni al posto di AudioSystem). Prove: camera che gira 33 giuste, lista 118 giuste, reclutamento 218, élite sconfitto 56. Il patto ha un controllo che non torna ("Rifiutare: l'élite resta a terra col tempo che aveva": il tempo scende di 0,4 s) uguale anche su `main` senza queste modifiche.
+- Davide ha scelto 20 gradi (già impostati) e ha chiesto di unire la PR #69.
