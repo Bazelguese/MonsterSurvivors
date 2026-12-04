@@ -1,4 +1,4 @@
-# Piano: il metodo delle mosse nel gioco (BOZZA, da approvare)
+# Piano: il metodo delle mosse nel gioco (da approvare; domande risposte il 2026-12-04)
 
 Scritto il 2026-12-04, dopo aver letto `docs/MOSSE.md`, le 8 schede di `docs/MOSTRI.md`, `docs/DESIGN.md` (I mostri, Elementi e Stati, Reazioni, Level-up, Orda élite e patto), le voci recenti di `docs/DIARIO.md` e il codice di oggi. Nessun file del progetto è stato toccato.
 
@@ -237,13 +237,34 @@ Ogni gruppo: le mosse, le loro alterazioni di Forma, Finale e Scia (anche quelle
 
 **M31. Partita automatica e registro di playtest** (medio) — la partita automatica sceglie le mosse d'inizio, impara o rifiuta, prende potenziamenti; il registro scrive mosse imparate, sostituite, rifiutate e i potenziamenti. Wiki delle linee rigenerata.
 
-**M32. Prova generale** (medio) — tutte le scene di prova; partite automatiche complete con tutte e 8 le linee, tutte e 3 le classi e il patto; video; aggiornati `DESIGN.md` e `MOSTRI.md` dove dicono "nel codice c'è ancora...". Poi Davide gioca e decide.
+### Parte H — Le 28 reazioni (deciso da Davide il 2026-12-04: dentro questo piano)
+
+**M32. Reazioni: la struttura e le prime coppie** (grande) — le reazioni di `DESIGN.md` (28 coppie) al posto delle 12 di oggi: dati nuovi in `data/reactions/`, quelle che si fanno coi dati e gli stati di M19. Prova: `test_reactions` riscritta.
+
+**M33. Reazioni con codice nuovo** (grande) — le coppie che hanno bisogno di un effetto nuovo, a gruppi per elemento, con gli effetti a schermo. Prova: `test_reactions`, con 300 nemici per il tempo a frame.
+
+**M34. Reazioni della Corruzione e controllo finale** (medio) — le 7 della Corruzione (la tabella ne ha 7, alcune righe dei documenti dicono "per ora nessuna": vale la tabella), i bersagli e i segni; aggiornate le righe di `DESIGN.md` e `MOSTRI.md` che dicono "nel codice le 12 di prima".
+
+**M35. Prova generale** (medio) — tutte le scene di prova; partite automatiche complete con tutte e 8 le linee, tutte e 3 le classi e il patto; video; aggiornati `DESIGN.md` e `MOSTRI.md` dove dicono "nel codice c'è ancora...". Poi Davide gioca e decide.
 
 **Tappe dove Davide può già giocare:** dopo M6 (si scelgono e si imparano mosse), dopo M10 (carte e potenziamenti), dopo M18 (tutte le meccaniche), dopo M28 (tutte le mosse).
 
 ---
 
-## 4. Domande per Davide
+## Risposte di Davide (2026-12-04)
+
+1. Il doppio taglio della Corruzione viene dallo **stato** corrotto (tecniche e passive); il segno resta un segno come gli altri.
+2. La carta "mossa nuova" propone le mosse del gruppo d'inizio non scelte e quelle a livello (anche di livello più alto); non quelle da obiettivo.
+3. "3 tipi per mossa" in tutto, mescolando numeri (ognuno fino a 3 volte) e alterazioni (una volta).
+4. Le firme prendono solo potenziamenti di numeri; gli élite tengono le 2 mosse di oggi col nome nuovo.
+5. Il reclutato arriva con le firme dello stadio 1 e 2 mosse del gruppo d'inizio scelte dal giocatore (pagina in più nel patto); le mosse a livello già superate si propongono alle pause successive, una per pausa.
+6. Una mossa rifiutata non torna da sola (la carta "mossa nuova" può riproporla); gli obiettivi contano da quando il mostro è in squadra.
+7. Le 28 reazioni sono **dentro questo piano** (Parte H, M32-M34).
+8. Il tasso ha il morso dallo stadio 1.
+
+Contraddizioni della sezione 5: dove due documenti dicono cose diverse vale il più recente (per esempio Thunderhead attorno al mostro, come nel catalogo; Frond Fan e Unfurl come nella scheda), e le righe vecchie si correggono nel passo che tocca quella parte.
+
+## 4. Domande per Davide (risposte sopra)
 
 1. **Il corrotto: è il segno o lo stato?** `DESIGN.md` dice in due posti cose diverse: "un nemico colpito dalla Corruzione, *finché porta il suo segno*, prende più danno e ne fa di più" (Elementi) e "Corrotto: lo danno solo le tecniche" (Stati). Oggi nel codice il doppio taglio viene dal **segno**, quindi lo mettono anche i graffi del tasso. *Proposta:* il doppio taglio diventa lo **stato** corrotto (tecniche e passive); il segno della Corruzione resta solo un segno, per le reazioni e per la regola dei bersagli.
 2. **La carta "mossa nuova": quali mosse può proporre?** *Proposta:* quelle del gruppo d'inizio non scelte e quelle a livello (anche di livello più alto); **non** quelle da obiettivo, che restano il premio dell'obiettivo.
