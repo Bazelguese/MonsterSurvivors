@@ -81,6 +81,7 @@ const TAMER_MAX_HP: int = 1000
 @onready var _tamer: Tamer = $Tamer
 @onready var _pact: PactSystem = $PactSystem
 @onready var _screen: PactScreen = $PactScreen
+@onready var _playtest: PlaytestLog = $PlaytestLog
 
 var _quit_at_end: bool = false
 var _pose: int = 0
@@ -117,6 +118,8 @@ var _purified: Array = []  # [frame, numero, posizione, tempo di gioco]
 var _died_events: int = 0
 # Patto.
 var _accepted: Array = []  # [numero, creatura, offerta, slot, tempo di gioco]
+# Registro di playtest: per ogni patto [élite, offerta, chi esce, chi entra], come deve scriverlo.
+var _expected_pacts: Array = []
 # Progressione.
 var _level_up_changes: Array = []  # [attivo]
 var _skipped: Array = []  # [livello, perché]
@@ -215,7 +218,39 @@ func _play() -> void:
 	await _case_fury(offers[PactOfferData.Effect.ALL_OUT_RESET])
 	await _case_duplicate(offers[PactOfferData.Effect.RECRUIT_LEVEL])
 	await _test_play_on()
+	_test_playtest_log()
 	_finish()
+
+
+# Il registro di playtest scrive la squadra finale vera e i patti fatti
+# (élite, offerta, chi esce, chi entra), dai segnali del patto e della squadra.
+func _test_playtest_log() -> void:
+	var group: String = "Registro"
+	var report: String = _playtest._build_report(true, 600.0)
+	var members: PackedStringArray = PackedStringArray()
+	for k: int in _names.size():
+		members.append("%s Liv. %d" % [_names[k], _levels.level_of(k)])
+	var final_line: String = "Squadra finale: %s" % ", ".join(members)
+	_check(group, "scrive la squadra finale vera (%s)" % final_line, report.contains(final_line) and not report.contains("la stessa"), report.get_slice("Squadra finale", 1).get_slice("\n", 0))
+	_check(group, "scrive quanti patti (%d)" % _expected_pacts.size(), _expected_pacts.size() == 7 and report.contains("Patti: %d" % _expected_pacts.size()), "")
+	var all_found: bool = true
+	var missing: String = ""
+	for pact: Array in _expected_pacts:
+		var line: String = "%s, %s; esce %s, entra %s" % pact
+		if not report.contains(line):
+			all_found = false
+			missing = line
+	_check(group, "per ogni patto: élite, offerta, chi esce (col livello) e chi entra (livello e passiva)", all_found, missing)
+	var first: String = "%s, %s; esce %s, entra %s" % _expected_pacts[0] if not _expected_pacts.is_empty() else ""
+	_check(group, "il primo patto, per esempio: %s" % first, first != "" and report.contains(first), "")
+	# La passiva del nuovo arrivato (stadio 1) è nella riga del patto, non fra
+	# le passive cambiate (lì ci sono solo quelle scelte evolvendo).
+	var changes: String = report.get_slice("Passive cambiate: ", 1).get_slice("\n", 0) if report.contains("Passive cambiate: ") else ""
+	var wrong: String = ""
+	for entry: Array in _replaced:
+		if entry[3] != null and changes.contains(": %s" % (entry[3] as PassiveData).display_name):
+			wrong = (entry[3] as PassiveData).display_name
+	_check(group, "la passiva del nuovo arrivato non finisce fra le passive cambiate", wrong == "", wrong)
 
 
 # 1. Patto del sangue: tartaruga al posto del colibrì al Liv. 12; HP -20%.
@@ -266,7 +301,19 @@ func _case_renounce(offer: PactOfferData) -> void:
 		if card.kind == CardData.Kind.TECHNIQUE and _line_has_technique(old, card.technique):
 			cards_ok = false
 	_check(group, "le carte proposte non parlano del furetto", cards_ok, " / ".join(_progression._offer.map(func(c: CardData) -> String: return "%s→%s" % [c.display_name, c.monster_name])))
-	_progression.on_card_picked(0)
+	# Una carta che non cambia i livelli dei mostri (una carta "livello" o
+	# "esperienza" a caso potrebbe alzare la tartaruga, che al patto dopo
+	# deve essere ancora al Liv. 12).
+	var pick: int = -1
+	for k: int in _progression._offer.size():
+		var card: CardData = _progression._offer[k]
+		if pick == -1 and card.kind != CardData.Kind.LEVEL and card.kind != CardData.Kind.EXPERIENCE:
+			pick = k
+	for k: int in _progression._offer.size():
+		if pick == -1 and (_progression._offer[k] as CardData).monster != COLIBRI:
+			pick = k
+	pick = maxi(pick, 0)
+	_progression.on_card_picked(pick)
 	await _frames(3)
 	_check(group, "scelta la carta, il gioco riparte", _level_up_changes.back() == false and _time_system.sim_speed > 0.0, "")
 
@@ -277,7 +324,7 @@ func _case_pure(offer: PactOfferData) -> void:
 	var snapshot: Dictionary = _snapshot()
 	var line: MonsterData = _line_of(NATURE_ELITE)
 	var old: MonsterData = _squad.monsters[COLIBRI]
-	_check(group, "prima: nello slot 3 c'è la tartaruga al Liv. 12", _levels.level_of(COLIBRI) == 12 and old == _line_of(METAL_ELITE), "")
+	_check(group, "prima: nello slot 3 c'è la tartaruga al Liv. 12", _levels.level_of(COLIBRI) == 12 and old == _line_of(METAL_ELITE), "Liv. %d, %s" % [_levels.level_of(COLIBRI), old.name_at(0)])
 	var result: Dictionary = await _do_pact(NATURE_ELITE, offer, COLIBRI)
 	await _check_recruit(group, result, line, roundi(offer.amount), 0, old)
 	_check(group, "entra al livello %d (non al 12 della tartaruga) e non evolve" % roundi(offer.amount), _levels.level_of(COLIBRI) == roundi(offer.amount) and result["evolutions"].is_empty(), "")
@@ -446,6 +493,8 @@ func _do_pact(kind: int, offer: PactOfferData, slot: int) -> Dictionary:
 	var evolutions_before: int = _evolutions.size()
 	var died_before: int = _died_events
 	var accepted_before: int = _accepted.size()
+	var out_text: String = "%s Liv. %d" % [_names[slot], _levels.level_of(slot)]
+	var replaced_before: int = _replaced.size()
 	await _key(KEY_E)
 	await _wait(SETTLE)
 	await _key(KEY_1)
@@ -453,6 +502,12 @@ func _do_pact(kind: int, offer: PactOfferData, slot: int) -> Dictionary:
 	await _frames(2)
 	var accepted: bool = _accepted.size() == accepted_before + 1 and _accepted.back()[0] == id and _accepted.back()[2] == offer and _accepted.back()[3] == slot
 	result["accepted"] = accepted
+	if accepted and _replaced.size() > replaced_before:
+		var entry: Array = _replaced.back()
+		var in_text: String = "%s Liv. %d" % [(entry[1] as MonsterData).name_at(0), entry[2]]
+		if entry[3] != null:
+			in_text += ", passiva %s" % (entry[3] as PassiveData).display_name
+		_expected_pacts.append([_horde.enemy_types[kind].stage_data().display_name, offer.display_name, out_text, in_text])
 	result["accept_time"] = _accepted.back()[4] if accepted else 0.0
 	# Subito dopo: il segno "SCONFITTO" non c'è più, il nuovo aspetta invisibile.
 	result["sign_gone"] = not _lying.has(id)

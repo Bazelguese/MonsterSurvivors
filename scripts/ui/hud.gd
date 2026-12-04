@@ -88,6 +88,7 @@ var _elite_banner: EliteBanner
 var _elite_left: float = 0.0  # secondi di gioco all'arrivo (annuncio acceso)
 var _elite_arrived_left: float = 0.0  # secondi reali di "è arrivato" che restano
 var _elite_name: String = ""
+var _run_over: bool = false  # a run finita gli annunci degli élite non si accendono più
 var _elite_element: TypeData
 # Attacchi degli élite in carica: "Attenzione" e il nome della tecnica.
 const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
@@ -214,6 +215,8 @@ func on_wave_announced(element: TypeData, seconds: float) -> void:
 ## Da collegare al segnale elite_announced del sistema Run: al centro, in
 ## alto, l'annuncio dell'élite che arriva, con il conto alla rovescia.
 func on_elite_announced(kind: EnemyData, seconds: float) -> void:
+	if _run_over:
+		return
 	var stage: StageData = kind.stage_data()
 	_elite_name = stage.display_name if stage != null else kind.display_name
 	_elite_element = kind.types[0] if not kind.types.is_empty() else null
@@ -226,6 +229,8 @@ func on_elite_announced(kind: EnemyData, seconds: float) -> void:
 ## Da collegare al segnale elite_requested del sistema Run: l'élite è
 ## arrivato; l'annuncio lo dice per un attimo e poi sparisce.
 func on_elite_requested(kind: EnemyData) -> void:
+	if _run_over:
+		return
 	if _elite_name == "":
 		var stage: StageData = kind.stage_data()
 		_elite_name = stage.display_name if stage != null else kind.display_name
@@ -236,9 +241,24 @@ func on_elite_requested(kind: EnemyData) -> void:
 	_update_elite_banner(0.0)
 
 
+## Da collegare al segnale run_ended del sistema Run: a run finita l'annuncio
+## dell'élite (anche quello che stava per arrivare) e la scritta degli
+## attacchi in carica si spengono, e non tornano.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	_run_over = true
+	_elite_banner.visible = false
+	_elite_name = ""
+	_elite_left = 0.0
+	_elite_arrived_left = 0.0
+	_warnings.clear()
+	_refresh_warning()
+
+
 ## Da collegare al segnale attack_telegraphed di EliteAttacks: finché l'area
 ## è segnata a terra, sotto l'annuncio degli élite c'è scritto "Attenzione".
 func on_elite_attack_telegraphed(attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	if _run_over:
+		return
 	_warnings[attack] = technique.display_name
 	_refresh_warning()
 

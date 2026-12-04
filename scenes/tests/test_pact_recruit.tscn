@@ -40,6 +40,7 @@
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/pact_system.tscn" id="pact_system"]
 [ext_resource type="PackedScene" path="res://scenes/pact_screen.tscn" id="pact_screen"]
+[ext_resource type="PackedScene" path="res://scenes/playtest_log.tscn" id="playtest_log"]
 
 [node name="TestPactRecruit" type="Node3D"]
 script = ExtResource("script")
@@ -98,6 +99,8 @@ horde = NodePath("../Horde")
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
 [node name="PactScreen" parent="." instance=ExtResource("pact_screen")]
+
+[node name="PlaytestLog" parent="." instance=ExtResource("playtest_log")]
 
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
@@ -287,3 +290,9 @@ horde = NodePath("../Horde")
 [connection signal="monster_replaced" from="Squad" to="ProgressionSystem" method="on_monster_replaced"]
 [connection signal="elite_purified" from="Horde" to="Squad" method="on_elite_purified"]
 [connection signal="elite_purified" from="Horde" to="AttackEffects" method="on_elite_purified"]
+[connection signal="monster_names_changed" from="Squad" to="PlaytestLog" method="on_monster_names_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="PlaytestLog" method="on_monster_level_changed"]
+[connection signal="replacement_asked" from="PactSystem" to="PlaytestLog" method="on_pact_replacement_asked"]
+[connection signal="pact_accepted" from="PactSystem" to="PlaytestLog" method="on_pact_accepted"]
+[connection signal="monster_replaced" from="Squad" to="PlaytestLog" method="on_monster_replaced"]
+[connection signal="passives_changed" from="Squad" to="PlaytestLog" method="on_passives_changed"]

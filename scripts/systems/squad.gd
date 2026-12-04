@@ -1468,11 +1468,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
-			# Occhi aperti: sotto il nemico con più vita. L'orda dice solo qual
-			# è il più forte a schermo: se è a tiro si colpisce lui, altrimenti
-			# il più vicino (vedi PassiveData.OPEN_EYES).
-			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null and _strongest_enemy.is_finite() and origin.distance_to(_strongest_enemy) <= attack_range:
-				root_target = _strongest_enemy
+			# Occhi aperti: sotto il nemico con più vita dentro il raggio
+			# (funzione di domanda dell'orda, vedi PassiveData.OPEN_EYES).
+			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null:
+				root_target = horde.strongest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
 				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
 				fired = true

@@ -77,6 +77,7 @@ spawn_initial = false
 [connection signal="wave_changed" from="RunSystem" to="Hud" method="on_wave_changed"]
 [connection signal="wave_announced" from="RunSystem" to="Hud" method="on_wave_announced"]
 [connection signal="elite_announced" from="RunSystem" to="Hud" method="on_elite_announced"]
+[connection signal="run_ended" from="RunSystem" to="Hud" method="on_run_ended"]
 [connection signal="elite_requested" from="RunSystem" to="Hud" method="on_elite_requested"]
 [connection signal="elite_requested" from="RunSystem" to="Horde" method="on_elite_requested"]
 [connection signal="enemies_knocked_down" from="Horde" to="TimeSystem" method="on_enemies_knocked_down"]
