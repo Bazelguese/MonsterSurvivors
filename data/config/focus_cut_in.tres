@@ -4,11 +4,23 @@
 
 [resource]
 script = ExtResource("1")
-seconds_each = 0.55
+seconds_each = 0.9
 end_seconds = 0.12
 slide_seconds = 0.12
-dim_alpha = 0.45
+dim_alpha = 0.82
 band_angle_degrees = 0.0
 band_height = 220.0
 portrait_height = 440.0
 title_size = 80
+announce_seconds = 0.7
+announce_text = "ASSALTO"
+announce_size = 130
+type_seconds = 0.35
+portrait_zoom = 0.08
+flash_seconds = 0.14
+burst_alpha = 0.35
+style = 1
+group_seconds = 1.0
+both_group_seconds = 0.6
+side_seconds = 0.8
+side_portrait_height = 330.0
