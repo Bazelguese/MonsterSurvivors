@@ -18,6 +18,8 @@
 
 [ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="m3_static_pulse"]
 [ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/signatures/blow_a_fuse.tres" id="m11_blow_a_fuse"]
+[ext_resource type="Resource" path="res://data/moves/signatures/stormcatcher.tres" id="m11_stormcatcher"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 3
@@ -30,10 +32,12 @@ type = ExtResource("5")
 
 [sub_resource type="Resource" id="signature_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m11_blow_a_fuse")
 planned_name = "Blow a Fuse"
 
 [sub_resource type="Resource" id="signature_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m11_stormcatcher")
 planned_name = "Stormcatcher"
 
 [sub_resource type="Resource" id="start_1"]
@@ -163,7 +167,7 @@ vfx_sheet = ExtResource("vfx_pulse")
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Occhio della tempesta"
-description = "Durante Thunderhead gli altri mostri attaccano più in fretta."
+description = "Quando la batteria è piena resta piena, e gli altri mostri attaccano più in fretta finché il lemure non la svuota."
 effect = 38
 bonus = 0.5
 

@@ -119,6 +119,10 @@ var root_slowed_seconds: float = 0.0
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
+## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
+## ognuno carica la batteria. Le copie di with_damage non lo ereditano.
+var counts_struck: bool = false
 ## Quante volte più a lungo del solito dura il segno che lascia (passiva
 ## Padrona dell'acqua della medusa: 2). 1 = come sempre.
 var mark_seconds_multiplier: float = 1.0

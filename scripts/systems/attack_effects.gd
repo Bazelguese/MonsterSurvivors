@@ -219,6 +219,13 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			if ghost:
 				_ghost_bolts(technique, color, origin)
 			return
+		TechniqueData.Effect.DISCHARGE:
+			# Blow a Fuse: lo scoppio arriva dal combattimento, grande quanto
+			# era carica la batteria. Il fantasma della mira non ha il
+			# combattimento: mostra lo scoppio con la batteria vuota.
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, origin, origin, technique.radius, color, _launch_vfx(technique))
+			return
 		TechniqueData.Effect.FLURRY:
 			# Flurry: i graffi arrivano dal combattimento, uno per volta, sul
 			# nemico che prendono. Il fantasma della mira non ha il

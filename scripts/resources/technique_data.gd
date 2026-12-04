@@ -80,14 +80,21 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## di raggio radius attorno al mostro che l'ha lanciata (che lo segue se si
 ## sposta); ogni fulmine colpisce un cerchio di raggio hit_radius
 ## (Thunderhead; nel codice BOLT_RAIN, per non confonderlo con la reazione
-## Temporale, la "tempesta" delle reazioni).
+## Temporale, la "tempesta" delle reazioni). Con bolts_strike_caster ogni
+## fulmine cade prima sul mostro, che lo attira, e da lui salta sul nemico
+## (Stormcatcher).
 ## FLURRY: si mira un cono (come Chomp); in duration secondi partono hits
 ## graffi, a intervalli regolari (il primo subito), tutti dal punto e nella
 ## direzione del lancio: ognuno colpisce un nemico solo, il più vicino al
 ## mostro dentro il cono (danno damage ognuno), così quando il primo muore
 ## passa al suo vicino. Solo il primo fa reagire (è il colpo di lancio).
 ## hit_radius: quanto sono grandi i graffi disegnati sul nemico (Flurry).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY }
+## DISCHARGE: senza mira; svuota tutta la batteria del mostro (lemure) e
+## colpisce un cerchio attorno a lui. Con la batteria vuota fa damage nel
+## raggio radius; più è carica, più crescono tutti e due, fino a
+## (1 + battery_damage_bonus) e (1 + battery_area_bonus) volte con la batteria
+## piena, in proporzione alla carica (Blow a Fuse).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -154,7 +161,8 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## nemico attorno al centro mirato, e poi attorno al nemico di prima). NO_AIM con un'area (KNOCKBACK,
 ## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
 ## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
-## BOLT_RAIN: il cerchio attorno al domatore in cui cadono i fulmini.
+## BOLT_RAIN: il cerchio attorno al mostro in cui cadono i fulmini.
+## DISCHARGE: il cerchio attorno al mostro con la batteria vuota.
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
@@ -281,6 +289,24 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## (segue l'Area). 0 = no.
 @export var kill_corrupt_count: int = 0
 @export var kill_corrupt_radius: float = 0.0
+## La batteria (lemure, MonsterData.battery_sparks): ogni nemico preso da un
+## colpo della mossa carica di tanto la batteria del mostro che la lancia,
+## come una scintilla dell'attacco base. Contano i nemici presi dal colpo di
+## lancio, quelli dei salti della catena (Forked Lightning) e quelli di ogni
+## fulmine (Stormcatcher). 0 = non carica.
+@export var battery_per_hit: int = 0
+## DISCHARGE: quanto crescono danno e raggio con la batteria piena (0.5 =
+## +50%); con la batteria a metà cresce la metà (Blow a Fuse).
+@export var battery_damage_bonus: float = 0.0
+@export var battery_area_bonus: float = 0.0
+## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
+## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
+## nel cerchio cade solo sul mostro e non colpisce nessuno.
+@export var bolts_strike_caster: bool = false
+## BOLT_RAIN con bolts_strike_caster: come si vede il lampo dal mostro al
+## nemico (un foglio della libreria di AttackEffects, steso fra i due punti:
+## l'arco della scintilla). Vuoto = un getto semplice.
+@export var bolt_link_sheet: VfxSheet
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le

@@ -60,13 +60,20 @@ static func describe(technique: TechniqueData) -> String:
 				boosts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
 			parts.append("squadra %s per %s s" % [", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
-			parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
+			if technique.bolts_strike_caster:
+				parts.append("attira %d fulmini in %s s e li scarica sui vicini" % [technique.hits, _number(technique.duration)])
+			else:
+				parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
+		TechniqueData.Effect.DISCHARGE:
+			parts.append("svuota la batteria: piena, danno x%s e area x%s" % [_number(1.0 + technique.battery_damage_bonus), _number(1.0 + technique.battery_area_bonus)])
 		TechniqueData.Effect.FLURRY:
 			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
 	var state: String = STATE_WORDS.get(technique.element_state(), "")
 	if state != "":
 		parts.append(state)
+	if technique.battery_per_hit > 0:
+		parts.append("ogni nemico preso carica la batteria")
 	if technique.terror_seconds > 0.0:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
