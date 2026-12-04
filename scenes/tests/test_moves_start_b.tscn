@@ -1,0 +1,120 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="horde"]
+[ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="combat"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="hit_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="Script" path="res://scripts/ui/moves_start_b_test.gd" id="test"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="enemy_data"]
+[ext_resource type="Script" path="res://scripts/resources/horde_config.gd" id="horde_config"]
+[ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="m_spore"]
+[ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="m_puff"]
+[ext_resource type="Resource" path="res://data/moves/air/slipstream.tres" id="m_slip"]
+[ext_resource type="Resource" path="res://data/moves/air/wind_shear.tres" id="m_shear"]
+[ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="m_pulse"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m_whip"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="m_tangle"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="m_skybolt"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="l_furetto"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="l_medusa"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="l_lumaca"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="l_colibri"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="l_lemure"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="y_nature"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="y_air"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="y_lightning"]
+
+[sub_resource type="Resource" id="test_enemy"]
+script = ExtResource("enemy_data")
+display_name = "Bersaglio di prova"
+max_hp = 1000.0
+move_speed = 2.0
+attack_damage = 2.0
+attack_interval = 1.0
+attack_windup = 0.4
+radius = 0.4
+color = Color(0.6, 0.45, 0.75, 1)
+ring_color = Color(0.6, 0.45, 0.75, 1)
+
+[sub_resource type="Resource" id="test_horde_config"]
+script = ExtResource("horde_config")
+capacity = 2000
+initial_count = 0
+debug_spawn_count = 0
+spawn_margin = 2.0
+spawn_depth = 6.0
+grid_cell_size = 1.0
+separation_strength = 20.0
+density_cell_size = 3.0
+hit_reports_per_frame = 400
+
+[node name="TestMovesStartB" type="Node3D"]
+script = ExtResource("test")
+spore_burst = ExtResource("m_spore")
+puffball = ExtResource("m_puff")
+slipstream = ExtResource("m_slip")
+wind_shear = ExtResource("m_shear")
+static_pulse = ExtResource("m_pulse")
+whiplash = ExtResource("m_whip")
+tangle = ExtResource("m_tangle")
+furetto = ExtResource("l_furetto")
+medusa = ExtResource("l_medusa")
+lumaca = ExtResource("l_lumaca")
+colibri = ExtResource("l_colibri")
+lemure = ExtResource("l_lemure")
+nature = ExtResource("y_nature")
+air = ExtResource("y_air")
+lightning = ExtResource("y_lightning")
+skybolt = ExtResource("m_skybolt")
+
+[node name="Arena" parent="." instance=ExtResource("arena")]
+
+[node name="CameraRig" parent="." instance=ExtResource("camera")]
+
+[node name="Horde" parent="." instance=ExtResource("horde")]
+config = SubResource("test_horde_config")
+enemy_types = Array[ExtResource("enemy_data")]([SubResource("test_enemy")])
+spawn_initial = false
+
+[node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("combat")]
+horde = NodePath("../Horde")
+
+[node name="HitEffects" parent="." instance=ExtResource("hit_fx")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Report" type="Label" parent="UI"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 1200.0
+offset_bottom = 60.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="HitEffects" method="on_camera_tilt_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="trap_placed" from="CombatSystem" to="AttackEffects" method="on_trap_placed"]
+[connection signal="trap_removed" from="CombatSystem" to="AttackEffects" method="on_trap_removed"]
+[connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]

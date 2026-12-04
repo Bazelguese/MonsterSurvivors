@@ -35,7 +35,11 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
 ## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
 ## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
-## duration secondi; al massimo max_active a terra (Tagliola).
+## duration secondi; al massimo max_active a terra (Tagliola). Con trap_count
+## ne posa più d'una attorno al cerchio mirato; con burst_radius > 0 chi la
+## calpesta la fa scoppiare: colpo a tutti quelli nel cerchio di burst_radius
+## attorno a lei, senza afferrare né stordire nessuno (Puffball: tre funghi
+## che scoppiano in una nube di spore).
 ## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
 ## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
@@ -225,6 +229,14 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
+## TRAP: quante trappole posa a ogni lancio (Puffball: 3; 0 o 1 = una sola,
+## nel centro mirato). Con più d'una stanno in cerchio attorno al centro, a
+## trap_spread unità da lui, la prima dalla parte opposta al mostro.
+@export var trap_count: int = 1
+@export var trap_spread: float = 0.0
+## TRAP: raggio dello scoppio quando un nemico la calpesta (segue l'Area come
+## radius). 0 = trappola che afferra il nemico (Tagliola).
+@export var burst_radius: float = 0.0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
 ## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
 ## secondi (uno ogni duration / hits). BOLT_RAIN: quanti fulmini cadono in
@@ -250,6 +262,11 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Vale per ogni
 ## colpo della tecnica, anche quelli delle aree che restano a terra.
 @export var elite_damage_multiplier: float = 1.0
+## Linea: la punta, cioè l'ultimo tratto lungo tip_fraction della linea (0.35 =
+## l'ultimo 35%), fa tip_damage_multiplier volte il danno (Whiplash: la
+## frustata fa più danno con la punta). 1 = nessuna punta.
+@export var tip_fraction: float = 0.0
+@export var tip_damage_multiplier: float = 1.0
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
