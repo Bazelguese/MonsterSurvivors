@@ -447,6 +447,20 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 | Ebb Tide | Protezione | **Finale ("Memoria"):** i nemici che hanno colpito il domatore in quei secondi restano rallentati |
 
 Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo), che fa durare il doppio tutti gli stati: è voluto, sono due cose diverse.
+
+**Terra** (Davide, 2026-12-04). Nessuna alterazione manda a terra direttamente; le crepe restano di Fault Line (talpa). Niente pilastro che colpisce da solo (Folgorite), nemici che affondano (Sabbie mobili), vortice che si sposta (Tempesta di sabbia), nemico che diventa un ostacolo (Radici).
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Boulder Toss | Colpo su un punto | **Finale:** il macigno rimbalza una volta più avanti, nella direzione del lancio, con metà danno |
+| Upheaval | Colpo su un punto | **Scambio:** pilastro largo il doppio, ma lo sbilanciato dura quanto quello normale |
+| Ground Pound | Salto su un punto | **Raffica:** se è l'ultima della raffica, piomba giù col doppio del danno |
+| Rolling Stone | Linea lunga | **Finale:** quando si ferma, lascia una piccola voragine |
+| Tremor | Onda attorno a sé | **Stato più forte:** lo sbilanciato dura il doppio |
+| Sinkhole | Area che resta | **Finale:** quando si richiude, colpisce chi è ancora dentro |
+| Crystal Shower | Pioggia | **Finale:** i cristalli restano a terra come schegge e feriscono chi ci passa |
+| Rampart | Barriera | **Scambio:** muro lungo il doppio, ma con metà vita |
+| Standing Stones | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Forma:** l'anello si apre a ferro di cavallo verso la mira, e i nemici entrano solo da lì. **Scambio:** anello largo il doppio, pietre con metà vita |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -562,7 +576,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco e Acqua (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua e Terra (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
