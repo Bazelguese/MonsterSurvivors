@@ -48,7 +48,51 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano.
+
+### Cosa sono gli elementi
+
+*Deciso da Davide il 2026-12-03. Il contesto del gioco resta vago, ma gli elementi significano sempre la stessa cosa: da qui discendono stati, gesti delle mosse e debolezze.*
+
+**Ogni elemento è un modo di attraversare il tempo restando sé stessi.** La Corruzione è il cambiamento sbagliato: quello che toglie la forma invece di trasformarla.
+
+| Elemento | Il suo tempo | Come resta sé stesso | Ruolo delle sue mosse |
+| --- | --- | --- | --- |
+| Fulmine | L'istante | Non dando al tempo il tempo di cambiarlo | Ricariche brevi, danni ad area |
+| Fuoco | La trasformazione | Diventando altro, ma con la sua volontà | Danno che continua, aree che restano, scatti |
+| Natura | La crescita | Continuando a crescere, anche dalle ferite | Cose che si moltiplicano e durano, evocazioni |
+| Acqua | Il flusso, la memoria | Ricordando la forma che aveva | Cura e protezione, controllo |
+| Aria | Ciò che passa | Non fermandosi mai | Velocità, danni a bersaglio singolo |
+| Terra | Ciò che resta | Sopportando, senza muoversi | Il campo: terreno, colpi dal basso, knockdown |
+| Metallo | Ciò che è stato fissato, e che ferma | Restando come è stato forgiato | L'arma: colpi precisi su un punto o una linea, trappole |
+| Corruzione | Ciò che non dovrebbe succedere | Non resta: è la perdita di forma | Danno alto, a doppio taglio (mai knockdown) |
+
+Un mostro alleato di Corruzione è una creatura che usa la propria deformità invece di subirla. Niente Ghiaccio: il "fermare" è del Metallo.
+
+### Stati
+
+*Deciso da Davide il 2026-12-03. Gli stati li danno le **tecniche**, mai gli attacchi base (come le reazioni e il knockdown). Anche le **passive** possono dare stati, di qualsiasi tipo: sono eccezioni per definizione. Uno stato è diverso dal segno: un colpo di Fuoco lascia il segno di Fuoco e, se è una tecnica, la bruciatura.*
+
+**Di tutti** (regole del gioco): il **segno** (vedi Reazioni) e **a terra** (vedi Debolezze e resistenze).
+
+**Uno per elemento**, che solo le tecniche di quell'elemento danno:
+
+| Elemento | Stato | Cosa fa (numeri segnaposto) |
+| --- | --- | --- |
+| Fuoco | Bruciatura che cresce | Danno nel tempo; ogni nuova tecnica di Fuoco sullo stesso nemico la rende più forte e più lunga |
+| Acqua | Rallentato | Si muove più piano per qualche secondo |
+| Terra | Sbilanciato | Il prossimo colpo di tecnica, di qualsiasi elemento, lo manda a terra anche senza debolezza |
+| Natura | Indebolito | I suoi colpi al domatore fanno meno male |
+| Aria | Confuso | Per qualche secondo colpisce chiunque abbia vicino, anche gli altri nemici |
+| Fulmine | Carico | Il prossimo colpo che lo prende fa scattare una scarica ad area attorno a lui |
+| Metallo | Armatura rotta | Prende più danno da tutti per qualche secondo |
+| Corruzione | Corrotto | Prende più danno da tutta la squadra ma fa più danno al domatore (la particolarità della Corruzione, sopra) |
+
+**Delle mosse di controllo**, di qualunque elemento: **stordito** (fermo e non attacca, per poco) e **terrorizzato** (scappa e non attacca).
+
+Tolti: sanguinamento, indebolito come "prende più danno" (ora è l'armatura rotta del Metallo), bloccato. Lo slancio agli alleati (velocità di movimento e d'attacco) non è uno stato: è un gesto di potenziamento.
+
+*Nel codice ci sono ancora gli stati di prima (rallentato, stordito, bruciatura, sanguinamento, terrorizzato, corrotto): si cambiano quando il metodo delle mosse (`MOSSE.md`) entra nel gioco.*
 
 ### Debolezze e resistenze
 
@@ -57,13 +101,15 @@ Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli
 | Elemento | Debole a | Perché | Resiste a |
 | --- | --- | --- | --- |
 | Fuoco | Acqua, Terra | spegne, soffoca | Natura, Aria, Metallo |
-| Acqua | Fulmine, Natura | folgora, assorbe | Fuoco, Metallo |
-| Terra | Natura, Aria | le radici spaccano, il vento erode | Fuoco, Fulmine |
-| Natura | Fuoco, Metallo | brucia, taglia | Acqua, Terra, Corruzione |
+| Acqua | Fulmine, Terra | folgora, fa da argine | Fuoco, Metallo |
+| Terra | Natura, Aria | le radici spaccano, il vento erode | Fuoco, Fulmine, Acqua |
+| Natura | Fuoco, Metallo | brucia, taglia | Terra, Corruzione |
 | Aria | Fulmine, Fuoco | squarcia, consuma | Terra, Corruzione |
 | Fulmine | Terra, Metallo | scarica a terra, parafulmine | Acqua, Aria |
 | Metallo | Fuoco, Acqua | fonde, arrugginisce | Natura, Fulmine |
 | Corruzione | Natura, Aria | la vita e l'aria pulita la scacciano | — |
+
+*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) c'è ancora la tabella di prima.*
 
 Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
 
@@ -76,30 +122,53 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ### Reazioni
 
+*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima.*
+
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
 - **Gli attacchi base** lasciano il segno ma non fanno mai reazioni.
 - **L'ordine non conta:** Acqua poi Fulmine fa la stessa reazione di Fulmine poi Acqua.
 - **Debolezza e reazione sono indipendenti:** lo stesso colpo può mandare a terra (debolezza) e fare una reazione.
 
-**Le reazioni** (prima versione, nomi ed effetti da rivedere giocando):
+**Le reazioni** (2026-12-03; numeri segnaposto, da rivedere giocando):
 
-| Coppia | Reazione | Effetto |
-| --- | --- | --- |
-| Fuoco + Acqua | Vapore | Nube che acceca: i nemici dentro si fermano |
-| Fuoco + Natura | Incendio | Le fiamme saltano ai nemici vicini |
-| Fuoco + Aria | Vampata | L'area della tecnica si allarga |
-| Fuoco + Metallo | Arroventato | Danno nel tempo |
-| Acqua + Fulmine | Folgorazione | Scossa a catena tra i nemici vicini |
-| Acqua + Terra | Fango | Rallentati del 40% |
-| Acqua + Natura | Fioritura | Cura un po' il domatore |
-| Acqua + Metallo | Ruggine | Prendono +25% di danno |
-| Terra + Natura | Radici | Bloccati sul posto |
-| Terra + Aria | Tempesta di sabbia | Area che acceca e rallenta |
-| Fulmine + Metallo | Conduttore | Il fulmine rimbalza da un nemico all'altro |
-| Fulmine + Aria | Temporale | Fulmini che cadono nell'area per qualche secondo |
+| Coppia | I due tempi | Reazione | Effetto |
+| --- | --- | --- | --- |
+| Fuoco + Natura | trasformazione + crescita | Incendio | Le fiamme saltano ai nemici vicini |
+| Fuoco + Aria | trasformazione + ciò che passa | Vampata | L'area della tecnica si allarga |
+| Fuoco + Acqua | trasformazione + memoria | Vapore | Una nube che resta: dentro, i nemici perdono di vista il domatore e vagano senza meta |
+| Fuoco + Metallo | trasformazione + ciò che è fissato | Fusione | I nemici vicini restano saldati fra loro: un blocco unico, lento, che si muove insieme |
+| Fuoco + Terra | trasformazione + ciò che resta | Vetrificato | Per qualche secondo il nemico è di vetro: se un colpo lo porta sotto una soglia piccola di vita (per esempio 10%), va in frantumi |
+| Fuoco + Fulmine | trasformazione + istante | Detonazione | Tutta la bruciatura che ha addosso esplode in un colpo solo, subito, e prende anche i vicini |
+| Acqua + Metallo | memoria + ciò che è fissato | Ruggine | Il nemico invecchia: gli stati che ha addosso durano il doppio |
+| Acqua + Fulmine | memoria + istante | Corrente | A terra resta una pozza elettrica: chi la tocca prende la scossa e diventa carico |
+| Acqua + Terra | memoria + ciò che resta | Sabbie mobili | Una zona dove i nemici affondano piano: chi resta dentro perde una parte della vita massima (per esempio 20%) |
+| Acqua + Natura | memoria + crescita | Fioritura | Spuntano fiori a terra; il domatore che ci passa sopra raccoglie Focus |
+| Acqua + Aria | memoria + ciò che passa | Risacca | La tecnica torna indietro: si ripete un attimo dopo nello stesso punto, gratis |
+| Terra + Natura | ciò che resta + crescita | Radici | Il nemico diventa un albero per qualche secondo: non si muove, blocca il passaggio agli altri; quando torna libero ha perso una parte della vita massima |
+| Terra + Aria | ciò che resta + ciò che passa | Tempesta di sabbia | Un vortice che si sposta da solo sul campo e trascina i nemici che incontra |
+| Terra + Fulmine | ciò che resta + istante | Folgorite | Il fulmine si ferma nella terra e diventa un pilastro di vetro che per qualche secondo colpisce da solo i nemici vicini |
+| Terra + Metallo | ciò che resta + ciò che è fissato | Filone | I nemici uccisi in quella zona danno il doppio dell'esperienza |
+| Natura + Aria | crescita + ciò che passa | Polline | Una nube che si sparge col vento e mette il segno di Natura sui nemici attorno: prepara altre reazioni |
+| Natura + Fulmine | crescita + istante | Rigoglio | Le aree, le trappole e le evocazioni della squadra lì vicino ricominciano da capo, con la durata piena |
+| Natura + Metallo | crescita + ciò che è fissato | Innesto | Il nemico combatte per la squadra per qualche secondo |
+| Aria + Metallo | ciò che passa + ciò che è fissato | Affilatura | Per qualche secondo le tecniche costano meno Focus |
+| Fulmine + Metallo | istante + ciò che è fissato | Calamita | Il nemico diventa un magnete: i colpi dei mostri che gli passano vicino curvano su di lui |
+| Fulmine + Aria | istante + ciò che passa | Corrente ascensionale | I nemici vengono sollevati in aria: sospesi non attaccano, poi ricadono a terra (knockdown) |
 
-Le coppie non elencate non reagiscono (per esempio Terra + Fulmine: "la terra scarica il fulmine"). Per ora la Corruzione non ha reazioni (da confermare).
+**Le reazioni della Corruzione** deformano il tempo dell'altro elemento e sono tutte **a doppio taglio**: aiutano, ma hanno un prezzo.
+
+| Coppia | Il tempo deformato | Reazione | Effetto | Il prezzo |
+| --- | --- | --- | --- | --- |
+| Corruzione + Fuoco | una trasformazione sbagliata | Mutazione | Quando muore esplode e colpisce i vicini con una parte della loro vita massima | Prima di morire diventa più grande e più forte |
+| Corruzione + Acqua | una memoria che si perde | Oblio | Perde una parte della vita massima per ogni stato e segno che ha addosso (per esempio 8% ciascuno) | Li perde tutti: la preparazione della squadra si consuma |
+| Corruzione + Terra | ciò che resta, scarnificato | Spolpato | È fragile: ogni colpo gli toglie in più una parte della vita massima | Diventa velocissimo |
+| Corruzione + Natura | una crescita che non si ferma | Escrescenza | Una zona di escrescenze che crescono e feriscono chi ci sta dentro | Ferisce anche il domatore, se ci passa |
+| Corruzione + Aria | ciò che passa, al contrario | Ritorno | I nemici attorno tornano dov'erano qualche secondo prima, lontani dal domatore | Anche le tecniche usate in quei secondi tornano in ricarica |
+| Corruzione + Fulmine | un istante che non finisce | Fermo immagine | I nemici nella zona si fermano del tutto | Per quei secondi non prendono danno |
+| Corruzione + Metallo | un'arma che si rivolta | Proiettile vivo | Il nemico viene scagliato in linea e travolge tutti quelli che incontra | Se passa sul domatore, colpisce anche lui |
+
+**Regole per gli effetti forti** (Davide, 2026-12-03): niente reazione che elimina un nemico in un colpo; se lo fa, è solo sotto una soglia piccola di vita (Vetrificato). Gli effetti forti tolgono una **percentuale della vita massima**. **Sugli élite** questi effetti sono indeboliti: soglie e percentuali più basse, e gli effetti che li fermano o li fanno combattere per la squadra durano meno (quanto, segnaposto).
 
 ### Elementi dei mostri
 
@@ -136,7 +205,7 @@ Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le 
 
 Quando sale di livello le sue statistiche crescono da sole, senza fermare il gioco, secondo il suo **profilo di crescita** (ogni mostro cresce di più in statistiche diverse). Il livello del giocatore resta a parte (vedi Level-up), e con le carte il giocatore può far crescere anche i mostri: spingere chi è già alto o aiutare chi è rimasto indietro.
 
-**Tecniche.** Al massimo 4: 2 allo stadio 1, la terza al passaggio allo stadio 2, la quarta al passaggio allo stadio 3. Ogni tecnica nasce da quello che il mostro ha in quello stadio (deciso da Davide il 2026-12-02, per tutte le linee): la tecnica nuova si vede sullo sprite dell'evoluzione, per esempio il mantello di fiamme del furetto allo stadio 3.
+**Tecniche (mosse).** Deciso da Davide il 2026-12-03, al posto della regola di prima (4 tecniche fisse, una per stadio): modello **misto**. Ogni linea ha **2 mosse firma**, solo sue, che nascono da quello che il mostro ha sullo sprite; la scheda della linea dice quando si sbloccano (a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi). Tutte le altre mosse vengono da due **cataloghi** condivisi: quello dell'**elemento** e quello del **corpo** (le mosse di una parte del corpo, che prendono l'elemento del mostro). In battaglia un mostro porta **4 mosse**: a inizio run il giocatore ne sceglie almeno 2, poi ne impara altre salendo di livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta oppure si rifiuta. Le carte potenziano e personalizzano le mosse che il mostro ha già. Il metodo (vocabolario, scheda della mossa a campi fissi, cataloghi) è in `MOSSE.md`.
 
 **Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
 
@@ -147,13 +216,13 @@ Quando sale di livello le sue statistiche crescono da sole, senza fermare il gio
 - scelta del giocatore: raggiunta la condizione, l'evoluzione la fa partire il giocatore quando vuole;
 - qualcosa da raccogliere: un oggetto lasciato dall'orda o da un élite.
 
-Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), arriva la tecnica nuova, si sceglie la passiva e le statistiche fanno un salto (per esempio +20%, segnaposto).
+Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02): se il mostro non la compie, evolve comunque a quel livello, per esempio "colpo finale a un élite, oppure al livello 12". In una run normale di 10 minuti tutti i mostri arrivano allo stadio 3 prima della fine. All'evoluzione il gioco si ferma un momento: cambiano sprite e grandezza (70%, 100%, 140% di oggi, segnaposto), si sceglie la passiva, le statistiche fanno un salto e, se la scheda lo dice, si sblocca una mossa firma o una mossa nuova (dal 2026-12-03 la tecnica nuova non arriva più per forza a ogni evoluzione, vedi Tecniche) (per esempio +20%, segnaposto).
 
 **Movimento.** Ogni mostro si muove da solo nella sua zona, con uno schema suo (vedi Zone di combattimento). Lo schema può cambiare con l'evoluzione, quando ha senso col disegno (deciso da Davide il 2026-12-02): per esempio la medusa saltella accanto al domatore da polipo e fa la guardia quando fluttua. La zona non cambia.
 
-**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento; la tecnica che arriva con l'evoluzione che porta il secondo elemento è di quell'elemento, e le altre tecniche non cambiano. Chi ha due elementi già allo stadio 1 ha una tecnica per elemento. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
+**Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento. Dal 2026-12-03 (vedi Tecniche) un mostro può imparare le mosse del catalogo di ognuno dei suoi elementi: col secondo elemento si apre anche il suo catalogo. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
-**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, tecniche, passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+**La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, mosse (le 2 firma e quando si sbloccano, le parti del corpo, la lista delle mosse dei cataloghi che può imparare e come; vedi `MOSSE.md`), passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
 
 ## Il roster
 
@@ -370,13 +439,13 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02; le quote fra questi quattro sono da decidere) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
-**Limiti:** ogni mostro ha al massimo 4 tecniche, che arrivano con l'evoluzione (vedi I mostri). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Il giocatore ha 2 rimescolate per run.
+**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Potenziamenti (Davide, 2026-12-04): al massimo 3 tipi per mossa, ognuno si può prendere più volte (fino a 3, segnaposto); nessun limite per mostro; una mossa sostituita perde i suoi potenziamenti (`MOSSE.md`, sezione 5). Il giocatore ha 2 rimescolate per run.
 
 ## Style bible e pipeline AI
 
@@ -467,7 +536,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Quale strumento è "Astra", e cosa produce davvero (frame, coerenza tra pose, licenza)?
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
-- [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run?
+- [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run? *(2026-12-03: il gioco finito avrà circa 50 linee evolutive complete, Davide; al lancio e meta-progressione restano aperti.)*
+- [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi).
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
 - [ ] Le reazioni della Corruzione: per ora nessuna.
 - [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
@@ -476,7 +546,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
 - [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **prima del gate della fase 2**, che si gioca con le 8 linee nuove (Davide, 2026-12-03: all'inizio aveva deciso "dopo il gate, giocato con i 6 mostri di oggi", poi ha riscritto il gate; vedi la tabella del piano). Prima di scrivere codice, un piano a passi da approvare.
 - [x] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8? Sì: gli 8 mostri in tutti e 3 gli stadi (Davide, 2026-12-03).
-- [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
+- [x] Le quote delle carte di un mostro: decise il 2026-12-04 (vedi Level-up e `MOSSE.md`, sezione 5).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 
@@ -545,3 +615,17 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Raffica un colpo alla volta (Davide, 2026-12-04):** la camera segue ogni colpo invece di inquadrarli tutti insieme; colpi a 0,7 s invece di 0,25 s; colpo fermo a ogni impatto; contorno su chi lancia. Il ritorno alla vista normale resta com'era. Numeri in `data/config/camera.tres` (`shot_hold_seconds`, `burst_hold_seconds`), `squad.tres` (`launch_interval`), `time.tres` (`hit_stop_seconds`, `hit_stop_speed`), `focus_glow.tres` (`launch_seconds`).
 - Veste in stile Octopath Traveler: filtro HD-2D sempre attivo (più forte in Focus), scintillii, ornamenti dorati su ruota, riquadro e cut-in. Carattere di oggi, nessun carattere nuovo.
 - Tolto dal codice il lancio diretto con i tasti 1-6, come già deciso il 2026-12-02; le caselle in basso non mostrano più i tasti.
+
+**Mosse (2026-12-03):**
+
+- Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.
+- Le firme delle 8 linee (2 per linea, con lo stadio in cui si sbloccano) e dove vanno le altre tecniche: `MOSSE.md`, sezione 7. Il lemure ha due firme nuove sulla coda-batteria, Scarica e Parafulmine (nomi provvisori).
+- Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima: il metodo delle mosse non è ancora applicato al gioco.
+- Ogni linea ha una **meccanica** sua, che le due firme usano: furetto l'ardore, medusa la medusa immortale, talpa sotto e sopra, lumaca i rovi che crescono, colibrì il battito, lemure la batteria, tartaruga l'esca, tasso la fame. Vedi `MOSSE.md`, sezione 8.
+
+**Elementi e stati (2026-12-03):**
+
+- Reazioni riscritte: tutte le 28 coppie reagiscono, Corruzione compresa (a doppio taglio); una reazione è ciò che nessuno dei due elementi sa fare da solo; niente eliminazioni in un colpo, solo percentuali di vita massima e soglie piccole, indebolite sugli élite. Vedi Reazioni.
+- Gli elementi hanno un significato: ogni elemento è un modo di attraversare il tempo restando sé stessi; ognuno ha il suo tempo e il suo ruolo. Vedi Elementi, "Cosa sono gli elementi".
+- Stati ripensati da capo: uno per elemento, dati solo dalle tecniche; stordito e terrorizzato sono delle mosse di controllo; tolti sanguinamento e bloccato. Vedi Elementi, "Stati".
+- Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).
