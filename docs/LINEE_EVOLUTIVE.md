@@ -1138,7 +1138,7 @@ Deciso da Davide il 2026-12-04: **8 linee nuove** (17-24), tutte del tipo che an
 | 19 | Pipistrello dalle dita di metallo | Metallo → Corruzione | stadio 3 | Proiettile vivo |
 | 20 | Axolotl | Corruzione → Acqua | stadio 2 | Oblio |
 | 21 | Cavalluccio marino | Acqua → Natura | stadio 2 | Fioritura |
-| 22 | Cervo | Natura → Fulmine | stadio 3 | Rigoglio |
+| 22 | Cervo | Natura → Fulmine | stadio 2 (era stadio 3; Davide, 2026-12-04) | Rigoglio |
 | 23 | Scoiattolo volante | Fulmine → Aria | stadio 2 | Corrente ascensionale |
 | 24 | Clamidosauro | Aria → Fuoco | stadio 3 | Vampata |
 
@@ -1370,13 +1370,13 @@ Proposta di Claude, scelta da Davide il 2026-12-04. Le corna del cervo crescono 
 | --- | --- | --- | --- |
 | **Sagoma** | Un cerbiatto sulle zampe sottili | Un cervo giovane e snello | Un cervo grande e fiero |
 | **Natura** | Pelo verde muschio con macchie chiare, due bottoni di corna coperti di muschio | Corna ramificate tutte coperte di muschio e foglioline | Pelo verde muschio |
-| **Fulmine** | — | — | Le corna sono di fulmine (prompt semplificato da Davide il 2026-12-04: la versione col muschio che si stacca veniva confusa) |
+| **Fulmine** | — | Corna a saetta gialle e segni gialli sul petto (così è venuto lo sprite; tenuto da Davide il 2026-12-04) | Le corna sono di fulmine (prompt semplificato da Davide il 2026-12-04: la versione col muschio che si stacca veniva confusa) |
 | **Racconto** | Un cucciolo nel sottobosco | Le corna crescono | Il velluto cade e si vede cosa c'era sotto |
 
 - **Postura in una direzione sola:** incerto, attento, fiero.
 - **Niente marrone** (è della Terra): pelo verde muschio.
 - **Somiglianze** (controllate il 2026-12-04, come sopra): **Deerling e Sawsbuck**, cervi d'erba con piante sulle corna che cambiano con le stagioni (foglie, fiori rosa); Xerneas (corna ramificate che brillano a colori); Boltam e Plasmantler di Cassette Beasts (mostro del fulmine con testa e corna di metallo, aspetto non verificato). Per questo sulle corna solo muschio come velluto, niente foglie né fiori (nei `--no`); allo stadio 3 corna di fulmine gialle, non di metallo.
-- **Il giallo solo allo stadio 3** (è nei `--no` dei primi due).
+- **Il giallo solo allo stadio 3** (è nei `--no` dei primi due). *Cambiato il 2026-12-04 (Davide): il Fulmine arriva **allo stadio 2**, come nello sprite scelto (corna a saetta gialle, segni gialli sul petto); allo stadio 3 le corna diventano fulmini ramificati col muschio che pende.*
 
 **Stadio 1** (senza riferimenti)
 
