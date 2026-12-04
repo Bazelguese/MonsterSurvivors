@@ -310,11 +310,18 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 
 # Il secondo giro: i mostri con due elementi
 
-Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena.
+Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena. La falena l'ha decisa Davide voce per voce; le altre 7 (sezioni 10-16) sono **bozze di Claude** scritte tutte insieme il 2026-12-04, su richiesta di Davide, senza le sue conferme: da rivedere con lui (in fondo, "Il secondo giro: cosa resta da decidere").
 
 | Elementi | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
 | --- | --- | --- | --- | --- |
 | Corruzione / Fuoco | Falena dell'uomo-falena | Lumarva, Crisalume, Nefalena | Perimetro | La sentinella del presagio |
+| Fuoco / Metallo | Scarabeo cacciaincendi | Bracolo, Fornacio, Gigliofuso (bozza) | Campo | Il cacciaincendi (bozza) |
+| Acqua / Fulmine | Barracuda-railgun | Bobinotto, Silurago, Rotaiodonte (bozza) | Perimetro | Il cannone (bozza) |
+| Terra / Aria | Sfinge | Scolpino, Arenigma, Erosfinge (bozza) | Attorno | La guardiana dell'enigma (bozza) |
+| Natura / Corruzione | Coniglio dalla maschera | Corteccino, Ghignello, Ghignaspina (bozza) | Attorno | L'amico immaginario (bozza) |
+| Aria / Natura | Leone dente di leone | Gemmaleo, Soffileo, Tarassaleone (bozza) | Perimetro | Il seminatore (bozza) |
+| Fulmine / Terra | Lombrico-folgorite | Lombrillo, Vetrolombro, Folgoverme (bozza) | Attorno | Il verme dei passi (bozza) |
+| Metallo / Acqua | Squalo martello-incudine | Martellotto, Turbomaglio, Incudone (bozza) | Campo | Il maglio (bozza) |
 
 Per loro le mosse del corpo prendono l'elemento della parte come si vede nel disegno (`MOSSE.md`, Catalogo del corpo), e possono imparare le mosse dei cataloghi di tutti e due gli elementi (`DESIGN.md`, I mostri).
 
@@ -344,3 +351,255 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa 
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 5 · Velocità di movimento 2 (Davide, 2026-12-04). Il volo veloce dello stadio 3 arriva col salto di statistiche dell'evoluzione |
 | Profilo di crescita | Cresce soprattutto in **Ricarica** e **Potenza**: le Occhiate partono già spesso, a crescere è Doomlight, che fa avverare il presagio (Davide, 2026-12-04) |
 | Evoluzione | **Stadio 2** (diventa bozzolo): mettere il presagio a N nemici (per esempio 100), oppure comunque al livello 6 (riserva). **Stadio 3** (il bozzolo si apre): quando compare il primo élite dopo il livello 10, oppure comunque al livello 12 (riserva): come il Mothman, appare prima della disgrazia. Finché gli élite non sono nel gioco vale solo la riserva. Numeri segnaposto. **Evolve da sola** (Davide, 2026-12-04). Non usa i presagi fatti avverare con Doomlight: sono già gli obiettivi di Wildfire e Powder Keg |
+
+## 10. Fuoco / Metallo — Scarabeo cacciaincendi (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta ("falli tutti senza chiedermi ulteriori conferme"). Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 10 (stadio 1 tondo, guscio d'acciaio scuro, due macchie arancio sui fianchi, i sensori del calore; stadio 2 alto sulle zampe, bordi della corazza roventi; stadio 3 elitre alzate di lato, ali di metallo arroventato, una fiamma a giglio sulla schiena). Lo scarabeo dei fuochi vero sente gli incendi da lontano e ci corre dentro. Il racconto: sente un incendio, ci corre dentro e si scalda, dopo l'incendio fiorisce.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Bracolo** (stadio 1, da "brace"), **Fornacio** (stadio 2, da "fornace"), **Gigliofuso** (stadio 3, da "giglio" + "fuso", il metallo fuso). Cercati il 2026-12-04 con una ricerca sola per i tre nomi: niente trovato; da ricercare uno per uno, e la ricerca non arriva ai wiki di Pokémon, Temtem, Coromon e Cassette Beasts |
+| Elementi | **Fuoco** (primo: l'attacco base) e **Metallo**, in tutti e tre gli stadi |
+| Ruolo e zona | **Campo. Il cacciaincendi:** non sta in un punto, va dove bruciano i nemici. Diverso dal furetto (Fuoco, Campo), che si muove coi suoi scatti: lo scarabeo va dove i fuochi li ha accesi la squadra |
+| Movimento | **Stadio 1:** cammina piano verso il nemico che brucia più vicino; se non brucia nessuno, va verso l'orda. **Stadio 2:** corre veloce verso il punto dove bruciano più nemici. **Stadio 3:** con le elitre aperte fa brevi voli da un fuoco all'altro |
+| Attacco base | **Vampa:** la corazza butta fuori calore in un piccolo cerchio attorno a sé. Fuoco, danno medio, portata corta (sta dentro i fuochi) |
+| Meccanica | **Il calore:** la corazza si scalda quando lo scarabeo sta vicino a nemici che bruciano, chiunque li abbia accesi; lontano dai fuochi si raffredda piano. Si vede sullo sprite: i sensori, poi i bordi della corazza, poi le giunture si accendono. **Più calore, più grande la Vampa.** Le firme lo riempiono o lo spendono. La scelta del giocatore: **dove accende i fuochi** (con qualunque mostro) decide dove va lo scarabeo; e se spendere il calore o tenerlo per una Vampa grande |
+| Stato | Ogni tecnica lascia lo stato del suo elemento: la **bruciatura che cresce** (Fuoco) o l'**armatura rotta** (Metallo) |
+| Firma 1 (stadio 1) | **Heatseeker** (*Cercacalore*; Metallo, dai sensori del calore): senza mira; lo scarabeo si lancia sul nemico che ha la bruciatura più grande, dovunque sia, e ci sbatte contro con la corazza d'acciaio: danno e **armatura rotta** a lui e a chi gli sta attorno. Poi **assorbe la bruciatura** dei nemici attorno (la toglie) e la trasforma in calore. La scelta: lasciar bruciare i nemici, o raccogliere il fuoco per lo scarabeo |
+| Firma 2 (stadio 3) | **Fire Lily** (*Giglio di fuoco*; Fuoco, dalla fiamma a giglio sulla schiena): **spende tutto il calore**; il giglio sboccia e un'ondata di fuoco esce tutt'attorno: più calore, più grande e più forte. Ogni nemico colpito prende la **bruciatura** già cresciuta, come se bruciasse da tempo. Diversa da Wildfire (un cerchio che resta e si allarga): è un colpo solo, subito |
+| Parti del corpo | **Corpo e guscio** (tutti gli stadi; **Metallo**: il guscio d'acciaio); **ali** (stadio 3; **Fuoco**: metallo arroventato). Le antenne e le zampe restano fuori (le zampe sono tante e sottili, non artigli); niente morso e niente coda |
+| Mosse che può imparare | Ha Heatseeker dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Fire Lily ne prende uno. Sta dentro i fuochi: mosse corte e mosse che accendono. **Gruppo d'inizio** (se ne scelgono 2): **Hot Breath** (cono corto, Fuoco), **Blaze Trail** (scatto che lascia fuoco: si apre la strada), **Can Opener** (Metallo: prepara l'armatura rotta), **Battering Ram** (corpo e guscio, Metallo). **A livello:** 3 **Lava Flow** (linea che resta: un fuoco dove andare) · 6 **Fan the Flames** (fa crescere le bruciature: più da assorbire con Heatseeker) · 9 **Caltrops** (trappola, Metallo) · 12 **Wing Buffet** (ali, Fuoco; solo allo stadio 3). **Da obiettivo:** assorbire 100 bruciature con Heatseeker → **Wildfire** · rompere l'armatura a 150 nemici → **Coup de Grâce** · restare 60 secondi in tutto col calore al massimo → **Powder Keg**. **Fuori:** Flare, Flame Lance e Railshot (colpi da lontano: lui sta dentro), Hot Hop (salta e torna indietro: lui resta nel fuoco), Bayonet Charge (ha già due scatti), Tripwire (un filo teso fino al cursore: da lontano), Ironclad, Parry e Bodyguard (proteggere il domatore lo terrebbe lontano dai fuochi), Hedgehog (una barriera lo pianterebbe fermo), Feather Dart (ali di metallo, non di piume) |
+| Passiva stadio 1 | **Sensori del calore:** il calore sale anche per i nemici che bruciano lontano da lui, a metà velocità |
+| Passiva stadio 1 | **Corazza rovente** (schema "danno a chi sta vicino o tocca"): col calore sopra la metà, i nemici che lo toccano prendono la bruciatura |
+| Passiva stadio 2 | **Tempra:** quando il calore arriva al massimo, la prossima mossa di Metallo fa il doppio di danno |
+| Passiva stadio 2 | **Brace che restano** (schema "lo stato o il segno dura di più"): la bruciatura dei nemici attorno a lui dura di più |
+| Passiva stadio 3 | **Dopo l'incendio:** ogni nemico che muore bruciando vicino a lui gli dà calore in più |
+| Passiva stadio 3 | **Volo sulle braci:** dove atterra dopo un volo, i nemici attorno prendono la bruciatura |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 3 · Area 4 · Portata 1 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Area** (la Vampa) e **Velocità di movimento** (arrivare ai fuochi) |
+| Evoluzione | **Stadio 2** (ci corre dentro e si scalda): riempire il calore 5 volte, oppure comunque al livello 6 (riserva). **Stadio 3** (dopo l'incendio fiorisce): 150 nemici muoiono bruciando vicino a lui, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- Lo scarabeo era stato disegnato come "la reazione Arroventato fatta mostro"; dal 2026-12-03 Fuoco + Metallo fa **Fusione**, che non c'entra. Il metallo che si scalda resta l'idea del mostro.
+- La tabella delle parti in `MOSSE.md` (Catalogo del corpo) mette lo scarabeo fra chi ha la **coda**: negli sprite non c'è. Qui l'ho tolta.
+- Codice nuovo: il calore, il volo dello stadio 3, l'assorbire la bruciatura. Arte: le parti che si accendono col calore si possono fare con una luce sullo sprite (come i lampi di `sprite_shade.tres`), senza disegni nuovi.
+
+## 11. Acqua / Fulmine — Barracuda-railgun (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 11 (stadio 1 pesciolino paffuto con due anelli gialli; stadio 2 un siluro con una fila di anelli dalla testa alla coda; stadio 3 lunghissimo, le mascelle sono due rotaie con in mezzo una palla d'acqua carica). Il barracuda vero caccia stando fermo e poi scatta di colpo; gli anelli sono le bobine di un fucile di Gauss.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Bobinotto** (stadio 1, da "bobina", paffuto), **Silurago** (stadio 2, da "siluro" + "ago"), **Rotaiodonte** (stadio 3, da "rotaia" + "-odonte", dente). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Acqua** (primo: l'attacco base) e **Fulmine**, in tutti e tre gli stadi |
+| Ruolo e zona | **Perimetro. Il cannone:** sta fermo sul bordo, carica e spara attraverso tutto il campo colpi che trapassano la fila. Diverso dal colibrì (Aria, Perimetro), che colpisce con precisione un nemico solo: il barracuda prende in fila tanti nemici, con colpi lenti e grossi |
+| Movimento | **Stadio 1:** nuota lungo il bordo a scatti brevi. **Stadi 2 e 3:** sta fermo sul bordo e mira; ogni tanto **scatta di colpo** in un altro punto del bordo, quello da cui prende in fila più nemici |
+| Attacco base | **Dardo d'acqua:** un piccolo getto veloce sul nemico più vicino, da lontano. Acqua, poco danno |
+| Meccanica | **Le bobine:** finché sta fermo, gli anelli si accendono uno alla volta (uno ogni qualche secondo); quando scatta in un altro punto si spengono tutti. Quanti anelli può avere lo dice il disegno: 2 allo stadio 1, una fila (per esempio 5) allo stadio 2, la fila con le rotaie (per esempio 7) allo stadio 3. Le firme spendono gli anelli. La scelta del giocatore: sparare subito con pochi anelli, o aspettare il colpo pieno rischiando che si sposti |
+| Stato | Il **rallentato** (Acqua) o il **carico** (Fulmine), secondo l'elemento della tecnica |
+| Firma 1 (stadio 1) | **Coil Shot** (*Colpo di bobina*; Fulmine, dagli anelli): mira a linea; **spende un anello** e spara un fulmine che trapassa tutta la fila e lascia il **carico**. Ricarica breve: senza anelli accesi non parte |
+| Firma 2 (stadio 3) | **Tide Cannon** (*Cannone di marea*; Acqua, dalla palla d'acqua tra le rotaie): mira a linea; **spende tutti gli anelli** e spara la palla d'acqua attraverso tutto il campo; in fondo scoppia in un'area grande. Più anelli, più danno e più grande lo scoppio. Lascia il **rallentato**. La scelta: spendere gli anelli uno alla volta con Coil Shot, o tenerli per Tide Cannon |
+| Parti del corpo | **Morso** (tutti gli stadi; **Acqua**, il primo elemento: i denti non hanno un elemento loro; allo stadio 3 le mascelle sono le rotaie). La pinna della coda non è la "coda" del catalogo (frustate e spazzate) |
+| Mosse che può imparare | Ha Coil Shot dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Tide Cannon ne prende uno. Sta al bordo: mosse lunghe e mosse che arrivano lontano. **Gruppo d'inizio** (se ne scelgono 2): **Water Jet** (linea lunga, Acqua), **Skybolt** (colpo su un punto, Fulmine), **Ball Lightning** (Fulmine: carica tanti nemici), **Downpour** (pioggia, Acqua). **A livello:** 3 **Forked Lightning** (catena, Fulmine) · 6 **Flash Step** (scatto, Fulmine: il suo scatto di caccia) · 9 **Rogue Wave** (cono, Acqua) · 12 **Quick Charge** (potenziamento, Fulmine). **Da obiettivo:** un solo Coil Shot che trapassa 8 nemici → **Overclock** · 50 reazioni Corrente (Acqua + Fulmine) → **Undertow** (raggruppa i nemici per il colpo in fila) · caricare 200 nemici → **Thunderhead**. **Fuori:** Sea Spray, Ripple e Static Pulse (corti: dal bordo non arrivano), Bubble Guard, Hot Spring ed Ebb Tide (protezioni del domatore: lui è lontano), Snap e Chomp (morsi da vicino: sta sul bordo) |
+| Passiva stadio 1 | **Bobine calde:** quando scatta in un altro punto, perde un anello solo invece di tutti |
+| Passiva stadio 1 | **Acqua elettrica** (schema "più danno ai nemici in uno stato"): i nemici carichi prendono più danno da tutta la squadra |
+| Passiva stadio 2 | **Mira lunga:** ogni anello acceso allunga la portata del Dardo d'acqua |
+| Passiva stadio 2 | **Colpo in canna** (schema "ogni N colpi, uno più forte"): ogni 5 Dardi d'acqua, il sesto trapassa tutta la fila |
+| Passiva stadio 3 | **Colpo pieno:** se Tide Cannon parte con tutti gli anelli accesi, metà si riaccendono subito |
+| Passiva stadio 3 | **Scatto del predatore:** dopo ogni scatto in un altro punto, il primo Coil Shot non spende anelli |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 2 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Portata** e **Ricarica** |
+| Evoluzione | **Stadio 2:** trapassare 150 nemici in tutto con Coil Shot, oppure comunque al livello 6 (riserva). **Stadio 3** (il colpo è carico): accendere tutti gli anelli 10 volte, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- Codice nuovo: gli anelli, lo scatto da un punto all'altro del bordo (scegliendo quello da cui prende più nemici in fila), lo scoppio in fondo alla linea di Tide Cannon. Il "fermo e scatto" è già fra il codice nuovo raccolto dalle schede.
+- Arte: gli anelli che si accendono uno alla volta si possono fare con una luce sullo sprite, ma ogni anello va segnato a mano (come gli occhi in `eyes.tres`).
+- Gli sprite lunghi degli stadi 2 e 3 vanno ingranditi un po' nel gioco (già scritto in `LINEE_EVOLUTIVE.md`).
+
+## 12. Terra / Aria — Sfinge (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 12 (stadio 1 un blocco di arenaria non finito con la testa da cucciolo di leone e gli occhi azzurrini; stadio 2 seduta nella posa della sfinge, copricapo a strisce, alette di piume; stadio 3 in piedi, ali enormi di vento, buchi scavati dal vento da cui esce sabbia). La sfinge della leggenda fa la guardia a una porta e pone un enigma a chi vuole passare.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Scolpino** (stadio 1, da "scolpire": la statua appena cominciata), **Arenigma** (stadio 2, da "arenaria" + "enigma"), **Erosfinge** (stadio 3, da "erosione" + "sfinge"). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Terra** (primo: l'attacco base) e **Aria**, in tutti e tre gli stadi |
+| Ruolo e zona | **Attorno. La guardiana dell'enigma:** sta col domatore e gli tiene lontani i nemici; in cambio chiede alla squadra di risolvere i suoi enigmi |
+| Movimento | **Stadio 1:** il blocco scivola piano dietro al domatore, come spinto dal vento. **Stadio 2:** seduta accanto al domatore; quando lui si allontana, lo raggiunge con un balzo e si risiede. **Stadio 3:** vola in cerchio attorno al domatore |
+| Attacco base | **Scheggia d'arenaria:** lancia una scheggia di pietra sul nemico più vicino **al domatore** (non a lei). Terra, danno medio |
+| Meccanica | **L'enigma:** ogni tanto la sfinge pone un enigma: sopra di lei compare un'icona che chiede una cosa alla squadra, per esempio fare una reazione, mandare a terra un nemico, usare una tecnica di un certo elemento, eliminare N nemici in pochi secondi (elenco segnaposto). Se la squadra la fa prima che l'icona sparisca, l'enigma è risolto e la sfinge prende un **sigillo** (al massimo 3). Le firme spendono i sigilli. Se l'enigma scade non si perde niente. La scelta del giocatore: inseguire l'enigma (anche cambiando le tecniche che lancia) o fare il suo gioco |
+| Stato | Lo **sbilanciato** (Terra) o il **confuso** (Aria), secondo l'elemento della tecnica |
+| Firma 1 (stadio 1) | **Gatekeeper** (*Guardiano della soglia*; Terra, dallo sguardo della statua): per qualche secondo ogni nemico che arriva troppo vicino al domatore **diventa di pietra**: si ferma (**stordito**: è una mossa di controllo). **Spende i sigilli:** ognuno allunga la durata. Senza sigilli dura poco |
+| Firma 2 (stadio 3) | **Khamsin** (il vento caldo del deserto egiziano; Aria, dalle ali di vento): **spende tutti i sigilli**; per qualche secondo attorno al domatore soffia un vento di sabbia che respinge i nemici e li **confonde**. Più sigilli, più grande e più lungo. Diverso dalla Tempesta di sabbia (Terra + Aria, un vortice che si sposta e trascina): Khamsin resta attorno al domatore e respinge |
+| Parti del corpo | **Artigli e zampe** (tutti gli stadi; **Terra**: zampe di pietra); **coda** (tutti gli stadi; **Terra**, il primo elemento: il ciuffo non ha un elemento suo); **ali** (stadi 2 e 3; **Aria**: piume azzurrine, poi vento). Gli occhi azzurrini restano fuori: sono un colore, non uno sguardo |
+| Mosse che può imparare | Ha Gatekeeper dallo stadio 1: con le 2 mosse d'inizio le resta un posto libero, finché allo stadio 3 Khamsin ne prende uno. Fa la guardia: barriere, onde e mosse che respingono. **Gruppo d'inizio** (se ne scelgono 2): **Rampart** (barriera, Terra), **Tremor** (onda attorno a sé, Terra), **Headwind** (cono che respinge, Aria), **Tail Sweep** (coda, Terra). **A livello:** 3 **Fleetfoot** (potenziamento del domatore, Aria) · 6 **Sinkhole** (area che resta, Terra) · 9 **Standing Stones** (barriera attorno al domatore, Terra) · 12 **Wing Buffet** (ali, Aria). **Da obiettivo:** spendere 30 sigilli → **Second Wind** · mandare a terra 50 nemici vicino al domatore → **Upheaval** · confondere 200 nemici → **Sirocco**. **Fuori:** Boulder Toss, Crystal Shower, Rolling Stone, Wind Shear, Needlestorm e Downdraft (colpi lontani: lei guarda il domatore), Ground Pound e Slipstream (salto e scatto: la porterebbero via), Dust Devil (raduna i nemici in un punto: lei li tiene lontani), Flurry e Rend (graffi da mischia: lei sta seduta), Whiplash (la coda ha già la sua mossa), Feather Dart (le piume dello stadio 2 diventano vento) |
+| Passiva stadio 1 | **Pazienza di pietra:** ogni enigma resta di più prima di scadere |
+| Passiva stadio 1 | **Fondamenta** (schema "lo stato o il segno dura di più"): lo sbilanciato che lascia dura di più |
+| Passiva stadio 2 | **Risposta pronta:** risolto un enigma, il prossimo arriva subito |
+| Passiva stadio 2 | **Guardia seduta:** finché è seduta, la Scheggia d'arenaria parte più spesso |
+| Passiva stadio 3 | **Sabbia dai buchi** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi esce sabbia dai buchi del corpo e i nemici attorno a lei sono sbilanciati |
+| Passiva stadio 3 | **Quarto sigillo:** può tenere 4 sigilli invece di 3 |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Velocità d'attacco** |
+| Evoluzione | **Stadio 2** (la statua si siede e guarda): risolvere 5 enigmi, oppure comunque al livello 6 (riserva). **Stadio 3** (il vento la porta): risolvere 15 enigmi in tutto, oppure comunque al livello 12 (riserva). **Evolve da sola** |
+
+Da sapere:
+
+- L'enigma è un sistema nuovo, ed è l'unico che chiede al giocatore di fare una cosa precisa entro un tempo: va provato giocando. Servono le icone degli enigmi e dei sigilli.
+- Il nome Khamsin è un vento vero: è una parola, non un'invenzione; va controllato che nessuno dei quattro giochi la usi.
+
+
+## 13. Natura / Corruzione — Coniglio dalla maschera (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 13 (stadio 1 coniglietto tondo seduto con una mascherina di corteccia, occhi rosa dai buchi, artiglietti rosa; stadio 2 allampanato, in piedi, la maschera col sorriso storto inciso, rametti dalle orecchie; stadio 3 umanoide alto, il sorriso pieno di denti di legno, orecchie a rami con fiori, coda di scheletro col pungiglione da scorpione). L'atmosfera è quella del coniglio di *Donnie Darko*: l'amico che sta accanto al protagonista e che non si capisce se è buono.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Corteccino** (stadio 1, da "corteccia"), **Ghignello** (stadio 2, da "ghigno"), **Ghignaspina** (stadio 3, da "ghigno" + "spina", il pungiglione). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Natura** (primo: l'attacco base) e **Corruzione**, in tutti e tre gli stadi |
+| Ruolo e zona | **Attorno. L'amico immaginario:** sta sempre alle spalle del domatore e lo difende. Più la maschera sorride, più fa paura, anche alla squadra (a doppio taglio, come la Corruzione) |
+| Movimento | **Stadio 1:** saltella dietro al domatore. **Stadio 2:** cammina in piedi alle spalle del domatore, sempre dietro di lui. **Stadio 3:** sparisce e riappare accanto al domatore, dalla parte da cui arrivano più nemici |
+| Attacco base | **Spina:** dai germogli delle orecchie parte una spina verso il nemico più vicino al domatore. Natura, poco danno, veloce |
+| Meccanica | **Il sorriso:** il sorriso della maschera si allarga da solo col tempo, più in fretta quando ci sono nemici vicino al domatore. **Più il sorriso è largo, più forti le sue mosse di Corruzione e più deboli quelle di Natura**: la maschera prende il posto del coniglio. Le firme lo fanno tornare a zero o lo portano al massimo. La scelta del giocatore: tenere il coniglio carino (Natura, indebolire) o lasciare che la maschera cresca (Corruzione, danno) |
+| Stato | L'**indebolito** (Natura) o il **corrotto** (Corruzione), secondo l'elemento della tecnica |
+| Firma 1 (stadio 1) | **Peekaboo** (*Cucù*; Natura, dalla maschera di corteccia): il coniglio alza la maschera e fa il suo musetto carino; tutti i nemici attorno al domatore sono **indeboliti**. **Riporta il sorriso a zero:** più il sorriso era largo, più grande è l'area |
+| Firma 2 (stadio 3) | **Last Laugh** (*Ride bene chi ride ultimo*; Corruzione, dalla coda col pungiglione): porta subito il sorriso al massimo; per qualche secondo il pungiglione colpisce da solo ogni nemico che si avvicina al domatore e lo **corrompe**. Il prezzo: finiti i secondi il sorriso resta al massimo, e le mosse di Natura restano deboli finché Peekaboo non lo riporta giù |
+| Parti del corpo | **Artigli e zampe** (tutti gli stadi; **Corruzione**: gli artigli rosa, come dice `MOSSE.md`); **coda** (stadio 3; **Corruzione**: la coda di scheletro col pungiglione). Gli occhi restano fuori (si vedono solo dai buchi della maschera); la maschera e le orecchie a rami non sono parti del catalogo |
+| Mosse che può imparare | Ha Peekaboo dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Last Laugh ne prende uno. Sta col domatore: mosse attorno a lui, da vicino. **Gruppo d'inizio** (se ne scelgono 2): **Spore Burst** (cono, Natura: indebolisce), **Bloom** (onda attorno a sé, Natura), **Miasma** (cono, Corruzione: corrompe), **Flurry** (artigli, Corruzione). **A livello:** 3 **Puffball** (trappola, Natura) · 6 **Rend** (artigli, Corruzione) · 9 **Sproutlings** (evocazione, Natura: altri amici immaginari) · 12 **Tail Sweep** (coda, Corruzione; solo allo stadio 3). **Da obiettivo:** indebolire 200 nemici → **Fairy Ring** · restare 60 secondi in tutto col sorriso al massimo → **Shadow Brood** · eliminare 100 nemici vicino al domatore → **Bloodlust**. **Fuori:** Thorn Volley (ha già due coni), Bramble Patch (le aree a terra lontane: lui sta alle spalle del domatore), Flytrap, Honeypot e False Idol (trappole ed esche che attirano: lui difende restando vicino), Grave Burst, Wither e Contagion (colpi lontani o su uno solo), Blight (farebbe correre più in fretta i nemici vicino al domatore), Borrowed Time (il suo prezzo è già il sorriso), Whiplash (la coda ha già la sua mossa) |
+| Passiva stadio 1 | **Amico fedele:** se il domatore sta fermo, il coniglio gli gira attorno e la Spina colpisce due nemici alla volta |
+| Passiva stadio 1 | **Muschio morbido** (schema "più danno ai nemici in uno stato"): i nemici indeboliti prendono più danno da tutta la squadra |
+| Passiva stadio 2 | **Sorriso storto:** il sorriso si allarga anche ogni volta che la squadra corrompe un nemico |
+| Passiva stadio 2 | **Maschera sottile:** finché il sorriso è sotto la metà, il domatore prende un po' meno danno |
+| Passiva stadio 3 | **Coda di scorpione** (schema "danno a chi sta vicino o tocca"): i nemici che toccano il domatore vengono punti dalla coda: danno e corrotto |
+| Passiva stadio 3 | **Dietro di te:** quando riappare, i nemici attorno a lui sono terrorizzati |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 2 · Velocità di movimento 3 |
+| Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Portata** |
+| Evoluzione | **Stadio 2** (la maschera comincia a sorridere da sola): portare il sorriso al massimo per la prima volta, oppure comunque al livello 6 (riserva). **Stadio 3** (non si capisce più dove finisce la maschera): corrompere 100 nemici col sorriso sopra la metà, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- Il sorriso che si allarga non ha disegni: si può far vedere con la luce degli occhi e del sorriso inciso, più forte quanto più è largo, ma va segnato a mano dove sono (come gli occhi in `eyes.tres`).
+- Codice nuovo: il sorriso, la sparizione e ricomparsa dello stadio 3, le mosse che cambiano forza con il sorriso.
+
+## 14. Aria / Natura — Leone dente di leone (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 14 (stadio 1 cucciolo seduto con la criniera a bocciolo verde chiuso; stadio 2 leone snello con la criniera a soffione bianco, qualche seme che vola via; stadio 3 leone che ruggisce, soffione enorme, decine di semi che girano nel vento). La vita vera del dente di leone: bocciolo, soffione, semi nel vento. Da fermo la criniera perde un seme ogni tanto; il lancio è un ruggito che soffia via la criniera, che poi ricresce.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Gemmaleo** (stadio 1, da "gemma", il bocciolo), **Soffileo** (stadio 2, da "soffione"), **Tarassaleone** (stadio 3, da "tarassaco", il nome del dente di leone). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Aria** (primo: l'attacco base) e **Natura**, in tutti e tre gli stadi |
+| Ruolo e zona | **Perimetro. Il seminatore:** sta sul bordo e il vento porta i suoi semi nel campo, dove mettono radici sui nemici e si spargono da soli |
+| Movimento | **Stadio 1:** seduto sul bordo; si sposta di rado verso il lato con più nemici. **Stadio 2:** cammina lungo il bordo. **Stadio 3:** cammina lungo il bordo, coi semi che gli girano attorno |
+| Attacco base | **Folata:** un soffio d'aria che colpisce a distanza il nemico più vicino. Aria, poco danno |
+| Meccanica | **I semi:** la criniera tiene dei semi (pochi nel bocciolo, per esempio 3; 10 nel soffione; 20 allo stadio 3) e ricresce piano. **Le sue tecniche d'Aria portano via un seme per ogni nemico colpito**, finché ne ha: il seme si posa sul nemico (una piccola icona). Dopo qualche secondo, o quando il nemico muore, il seme **germoglia**: piccolo danno di Natura, e a terra spunta un **dente di leone** che resta qualche secondo e poi soffia i suoi semi sui nemici vicini, una volta sola. Così i semi si spargono da soli. La scelta del giocatore: soffiare via la criniera subito per far partire il prato, o tenerla piena per le firme |
+| Stato | Il **confuso** (Aria) o l'**indebolito** (Natura), secondo l'elemento della tecnica |
+| Firma 1 (stadio 2) | **Make a Wish** (*Esprimi un desiderio*; Aria, dal soffione): **soffia via tutta la criniera**; i semi volano su tutto il campo e ognuno si posa su un nemico diverso, i più lontani dal domatore per primi. Lascia il **confuso**. Allo stadio 1 (il bocciolo chiuso) non arriva nessuna firma |
+| Firma 2 (stadio 3) | **Lion's Tooth** (*Dente di leone*; Natura, dal collare di foglie a denti): tutti i denti di leone sul campo mettono i denti e mordono i nemici attorno a loro: danno e **indebolito**; poi spariscono. Più prato c'è, più colpi. La scelta: raccogliere il prato adesso, o lasciarlo spargere ancora |
+| Parti del corpo | **Artigli e zampe** (tutti gli stadi; **Natura**: foglie a denti sulle zampe); **coda** (tutti gli stadi; **Natura**: il ciuffo di foglie); **morso** (stadio 3; **Aria**, il primo elemento: la bocca che ruggisce non ha un elemento suo). La criniera non è una parte del catalogo: è la meccanica |
+| Mosse che può imparare | Nessuna firma allo stadio 1: con le 2 mosse d'inizio ha 2 posti liberi; allo stadio 2 Make a Wish ne prende uno, allo stadio 3 Lion's Tooth un altro. Sta al bordo: mosse lunghe, coni che portano tanti semi, aree che restano. **Gruppo d'inizio** (se ne scelgono 2): **Wind Shear** (linea lunga, Aria), **Needlestorm** (colpo singolo a raffica, Aria), **Thorn Volley** (cono, Natura), **Puffball** (trappola, Natura). **A livello:** 3 **Bloom** (onda attorno a sé, Natura) · 6 **Sirocco** (cono, Aria: tanti nemici, tanti semi) · 9 **Fairy Ring** (area che resta, Natura) · 12 **Second Wind** (potenziamento, Aria). **Da obiettivo:** seminare 300 nemici → **Sproutlings** · 50 reazioni Polline (Natura + Aria) → **Bramble Patch** · 20 nemici seminati con un solo Make a Wish → **Downdraft**. **Fuori:** Slipstream e Fleetfoot (velocità: lui sta seduto o cammina piano), Headwind (respinge i nemici lontano dai semi), Dust Devil (raduna i nemici: i semi vogliono un campo largo), Spore Burst (cono corto: dal bordo non arriva), Flytrap e Honeypot (trappola ed esca da vicino), Flurry, Rend, Snap, Chomp, Whiplash e Tail Sweep (mosse del corpo da vicino: sta sul bordo) |
+| Passiva stadio 1 | **Bocciolo pieno:** ogni nemico che elimina fa ricrescere un seme |
+| Passiva stadio 1 | **Foglie dentate** (schema "lo stato o il segno dura di più"): l'indebolito che lascia dura di più |
+| Passiva stadio 2 | **Semi leggeri:** i denti di leone sul campo soffiano i loro semi più lontano |
+| Passiva stadio 2 | **Soffione pieno:** con la criniera piena, la Folata trapassa la fila |
+| Passiva stadio 3 | **Prato:** la criniera ricresce più in fretta per ogni dente di leone sul campo |
+| Passiva stadio 3 | **Ruggito nel vento** (schema "ogni N colpi, uno più forte"): ogni 8 Folate, la nona è un ruggito in cono che porta 3 semi senza spenderli |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 3 · Area 4 · Portata 4 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Area** e **Portata** |
+| Evoluzione | **Stadio 2** (fiorito e pronto): seminare 60 nemici, oppure comunque al livello 6 (riserva). **Stadio 3** (ruggisce e il vento porta i suoi semi ovunque): far germogliare 50 denti di leone, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- Il seme sui nemici è un'icona, come il presagio della falena: sono due icone diverse da disegnare. Il seme fa danno da solo, il presagio no.
+- Codice nuovo: i semi, i denti di leone a terra che si spargono (con un massimo, per non riempire il campo), la criniera che si svuota e ricresce (si può fare con le particelle dei semi attorno allo sprite).
+
+## 15. Fulmine / Terra — Lombrico-folgorite (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 15 (stadio 1 lombrichetto arrotolato con una scintilla sulla testa; stadio 2 lungo, a S, alcuni anelli diventati tubi di vetro con fulmini dentro; stadio 3 ritto in piedi, quasi tutto di vetro, bocca tonda con dentini di pietra). In Florida i lombrichi escono dal terreno quando lo si fa vibrare, perché scambiano la vibrazione per una talpa; la folgorite è il tubo di vetro che il fulmine lascia nella sabbia.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Lombrillo** (stadio 1), **Vetrolombro** (stadio 2, da "vetro" + "lombrico"), **Folgoverme** (stadio 3, da "folgore" + "verme"; non "Folgorite", che è una reazione). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Fulmine** (primo: l'attacco base) e **Terra**, in tutti e tre gli stadi |
+| Ruolo e zona | **Attorno. Il verme dei passi:** segue il domatore e si carica con la vibrazione dei suoi passi; più il domatore cammina, più il lombrico è pronto a scaricare il fulmine attorno a lui |
+| Movimento | **Stadio 1:** striscia dietro al domatore. **Stadio 2:** striscia in cerchio attorno al domatore, lungo e a S. **Stadio 3:** sta ritto accanto al domatore; quando lui si sposta, lo segue a scatti. Niente sottoterra: è della talpa |
+| Attacco base | **Scossetta:** una scintilla sul nemico più vicino, a portata corta. Fulmine, poco danno, veloce |
+| Meccanica | **Gli anelli di vetro:** **più il domatore cammina, più anelli si accendono** (la vibrazione dei passi; da fermo non se ne accendono). Gli anelli che può avere li dice il disegno: 2 allo stadio 1, 5 allo stadio 2, 9 allo stadio 3 (segnaposto). Le firme li usano. La scelta del giocatore: continuare a muoversi per caricarlo, o fermarsi a mirare nel Focus. Diverso dalla batteria del lemure, che si carica con l'attacco base |
+| Stato | Il **carico** (Fulmine) o lo **sbilanciato** (Terra), secondo l'elemento della tecnica |
+| Firma 1 (stadio 1) | **Buried Bolt** (*Fulmine sepolto*; Fulmine, dalla scintilla sulla testa): senza mira; il fulmine corre sottoterra ed esce sotto i nemici più vicini al domatore, **uno per ogni anello acceso**, che si spegne. Lascia il **carico** |
+| Firma 2 (stadio 3) | **Glass Quake** (*Terremoto di vetro*; Terra, dal corpo ritto di vetro): il lombrico si lascia cadere a terra e il terreno attorno trema; più anelli accesi, più grande l'area e più forte il colpo, ma **non li spende**. Lascia lo **sbilanciato**. Diverso dalla Folgorite (Terra + Fulmine, un pilastro di vetro che colpisce da solo) |
+| Parti del corpo | **Corpo e guscio** (tutti gli stadi; **Terra** agli stadi 1 e 2, gli anelli di terra; **Fulmine** allo stadio 3, quando è quasi tutto vetro coi fulmini dentro: le sue mosse cambiano elemento con il disegno, come vuole `MOSSE.md`); **morso** (stadio 3; **Terra**: i dentini di pietra) |
+| Mosse che può imparare | Ha Buried Bolt dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Glass Quake ne prende uno. Sta col domatore: onde attorno a sé e protezioni. **Gruppo d'inizio** (se ne scelgono 2): **Static Pulse** (onda attorno a sé, Fulmine), **Tremor** (onda attorno a sé, Terra), **Ball Lightning** (colpo su un punto, Fulmine), **Bodyguard** (corpo e guscio). **A livello:** 3 **Forked Lightning** (catena, Fulmine) · 6 **Standing Stones** (barriera attorno al domatore, Terra) · 9 **Quick Charge** (potenziamento, Fulmine) · 12 **Chomp** (morso, Terra; solo allo stadio 3). **Da obiettivo:** 50 reazioni Folgorite (Fulmine + Terra) → **Thunderhead** · mandare a terra 50 nemici sbilanciati → **Upheaval** · scaricare tutti gli anelli in un solo Buried Bolt, 10 volte → **Overclock**. **Fuori:** Skybolt (colpo lontano: ha già Ball Lightning), Flash Step e Battering Ram (scatti: lo porterebbero via dal domatore), Ground Pound (salto), Boulder Toss, Rolling Stone e Crystal Shower (colpi lontani), Sinkhole (area lontana), Rampart (ha già Standing Stones), Snap (un morso basta) |
+| Passiva stadio 1 | **Sente i passi:** gli anelli si accendono anche quando un nemico cade a terra vicino al domatore (la terra trema) |
+| Passiva stadio 1 | **Terreno instabile** (schema "più danno ai nemici in uno stato"): i nemici sbilanciati prendono più danno da tutta la squadra |
+| Passiva stadio 2 | **Scarica di difesa:** quando il domatore prende danno, un anello acceso si scarica da solo sul nemico che l'ha colpito |
+| Passiva stadio 2 | **Giro largo:** più anelli accesi, più largo il suo giro attorno al domatore |
+| Passiva stadio 3 | **Schegge di vetro:** Glass Quake lascia schegge a terra per qualche secondo; i nemici che ci passano prendono danno |
+| Passiva stadio 3 | **Ronzio** (schema "ogni X secondi un effetto attorno a sé"): ogni X secondi una scarica attorno a sé carica i nemici vicini |
+| Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 1 · Velocità di movimento 2 |
+| Profilo di crescita | Cresce soprattutto in **Ricarica** e **Area** (come la medusa) |
+| Evoluzione | **Stadio 2** (il fulmine l'ha colpito): accendere 30 anelli in tutto, oppure comunque al livello 6 (riserva). **Stadio 3** (il fulmine fossile che cammina): caricare 100 nemici con Buried Bolt, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- Il lombrico era pensato attorno alla folgorite, che oggi è la reazione Terra + Fulmine: le sue firme non fanno pilastri di vetro, per non rifare la reazione (la regola delle alterazioni).
+- Codice nuovo: gli anelli che si accendono con la strada fatta dal domatore, il fulmine che esce sotto i nemici. Arte: gli anelli accesi si possono fare con una luce sullo sprite, segnando a mano dove sono.
+
+## 16. Metallo / Acqua — Squalo martello-incudine (bozza, 2026-12-04)
+
+> **Bozza di Claude, da rivedere con Davide.** Scritta il 2026-12-04 senza le sue conferme, su sua richiesta. Niente qui è deciso; i numeri sono segnaposto.
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 16 (stadio 1 squaletto paffuto con la testa a T corta e due sfiati dietro gli occhi; stadio 2 squalo robusto con la testa a martello d'acciaio e due turbine coi getti d'acqua; stadio 3 tutto di metallo, testa a incudine, due reattori che sparano acqua all'indietro). Lo squalo martello vero usa la testa per tenere schiacciata sul fondo la preda; il nostro piomba sui nemici come un maglio a reazione.
+
+| Voce | Bozza |
+| --- | --- |
+| Nome | **Martellotto** (stadio 1, da "martello"), **Turbomaglio** (stadio 2, da "turbo" + "maglio"), **Incudone** (stadio 3, da "incudine"). Cercati il 2026-12-04 con una ricerca sola: niente trovato; da ricercare uno per uno |
+| Elementi | **Metallo** (primo: l'attacco base) e **Acqua**, in tutti e tre gli stadi |
+| Ruolo e zona | **Campo. Il maglio:** nuota dentro l'orda e ci piomba sopra con la testa, schiacciando i nemici a terra e rompendo le armature |
+| Movimento | **Stadio 1:** nuota dentro l'orda a zig-zag, girando di scatto (come lo squalo martello vero). **Stadio 2:** gira sopra l'orda e ogni tanto piomba sul nemico più vicino. **Stadio 3:** come lo stadio 2, ma le picchiate sono più lunghe e vanno sul gruppo più grande |
+| Attacco base | **Testata:** un colpo di testa sul nemico più vicino. Metallo, danno medio, portata corta |
+| Meccanica | **La pressione:** i turbo dietro gli occhi si riempiono d'acqua sotto pressione, piano col tempo e di più **a ogni sua mossa d'Acqua**. **Ogni mossa di Metallo che lancia spende la pressione e colpisce più forte**, tanto più quanta ne c'era. Si vede: sfiati, turbine e reattori sbuffano sempre di più. La scelta del giocatore: in che ordine lanciare le mosse (prima l'Acqua per caricare, poi il Metallo per colpire), o colpire subito |
+| Stato | L'**armatura rotta** (Metallo) o il **rallentato** (Acqua), secondo l'elemento della tecnica |
+| Firma 1 (stadio 1) | **Pile Driver** (*Battipalo*; Metallo, dalla testa a T): mira su un punto; lo squalo piomba lì e batte la testa a terra: danno in un'area e **armatura rotta**. **Spende la pressione:** più ce n'era, più grande e più forte |
+| Firma 2 (stadio 3) | **Full Throttle** (*A tutto gas*; Acqua, dai reattori): per qualche secondo i reattori sono al massimo: la pressione resta piena qualunque mossa di Metallo lanci, e i getti d'acqua dietro di lui **rallentano** i nemici che ci finiscono dentro |
+| Parti del corpo | **Morso** (tutti gli stadi; **Metallo**, il primo elemento: la bocca non ha un elemento suo); **corpo e guscio** (tutti gli stadi; **Metallo**: il corpo rivettato, poi corazzato). La testa a martello non è una parte del catalogo: è la firma. I turbo sono la meccanica |
+| Mosse che può imparare | Ha Pile Driver dallo stadio 1: con le 2 mosse d'inizio gli resta un posto libero, finché allo stadio 3 Full Throttle ne prende uno. Sta nell'orda: mosse d'Acqua che caricano, mosse di Metallo che spendono. **Gruppo d'inizio** (se ne scelgono 2): **Bayonet Charge** (scatto, Metallo), **Can Opener** (colpo singolo, Metallo), **Rogue Wave** (cono, Acqua: carica la pressione), **Chomp** (morso, Metallo). **A livello:** 3 **Sea Spray** (cono, Acqua) · 6 **Battering Ram** (corpo e guscio, Metallo) · 9 **Water Jet** (linea lunga, Acqua) · 12 **Downpour** (pioggia, Acqua). **Da obiettivo:** eliminare 100 nemici con l'armatura rotta → **Coup de Grâce** · 50 reazioni Ruggine (Metallo + Acqua) → **Undertow** · colpire 10 nemici con un solo Pile Driver → **Railshot**. **Fuori:** Caltrops e Tripwire (trappole: lui piomba, non aspetta), Ironclad, Parry, Bubble Guard, Hot Spring, Ebb Tide e Bodyguard (protezioni del domatore: lui sta nell'orda), Hedgehog (barriera: lo pianterebbe fermo), Ripple (ha già Rogue Wave), Snap (un morso basta) |
+| Passiva stadio 1 | **Sfiati:** la pressione sale più in fretta mentre nuota dentro l'orda |
+| Passiva stadio 1 | **Testa dura** (schema "più danno ai nemici in uno stato"): i nemici con l'armatura rotta prendono più danno da tutta la squadra |
+| Passiva stadio 2 | **Virata:** dopo ogni picchiata, la prossima Testata parte subito |
+| Passiva stadio 2 | **Getti lunghi** (schema "lo stato o il segno dura di più"): il rallentato che lascia dura di più |
+| Passiva stadio 3 | **Incudine:** i nemici colpiti da un Pile Driver a pressione piena restano schiacciati a terra per un attimo (storditi) |
+| Passiva stadio 3 | **Reattori accesi:** con la pressione piena si muove più veloce |
+| Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 4 |
+| Profilo di crescita | Cresce soprattutto in **Potenza** e **Velocità di movimento** |
+| Evoluzione | **Stadio 2** (la testa si fa martello): rompere l'armatura a 80 nemici, oppure comunque al livello 6 (riserva). **Stadio 3** (il maglio a reazione): 10 Pile Driver a pressione piena, oppure comunque al livello 12 (riserva). **Evolve da solo** |
+
+Da sapere:
+
+- "Pile Driver" è anche il nome di una mossa di lotta libera; va controllato che nessuno dei quattro giochi lo usi.
+- Codice nuovo: la pressione, le picchiate dall'alto (lo squalo sale e scende: si può usare l'altezza che gli effetti a volume hanno già), le mosse di Metallo che cambiano forza con la pressione. Gli sprite lunghi vanno ingranditi un po' nel gioco (già scritto in `LINEE_EVOLUTIVE.md`).
+
+## Il secondo giro: cosa resta da decidere (bozza di Claude, 2026-12-04)
+
+Le schede 10-16 sono **bozze di Claude**, scritte tutte insieme su richiesta di Davide, da rivedere con lui. Le cose da guardare per prime:
+
+- **Le meccaniche nuove**, una per linea: il calore (scarabeo), le bobine (barracuda), l'enigma (sfinge), il sorriso (coniglio), i semi (leone), gli anelli di vetro (lombrico), la pressione (squalo). Quattro si caricano e si spendono come la batteria del lemure (calore, bobine, anelli, pressione): restano diverse nel modo di caricarsi, coi fuochi della squadra, col tempo da fermo, coi passi del domatore, con le mosse d'Acqua.
+- **Le zone:** con queste bozze il roster di 16 sarebbe Campo 6 (furetto, lumaca, tartaruga, tasso, scarabeo, squalo), Attorno 5 (medusa, lemure, sfinge, coniglio, lombrico), Perimetro 5 (talpa, colibrì, falena, barracuda, leone).
+- **Le firme** (14 nomi nuovi in inglese) e i **21 nomi dei mostri**: cercati solo con una ricerca per linea, da ricercare uno per uno e da controllare nei wiki dei quattro giochi, che da qui non si aprono.
+- **Due icone sui nemici** (il presagio della falena e il seme del leone) e le icone dell'enigma: da disegnare.
+- **Il lombrico** usa la regola "la parte cambia elemento evolvendo": il corpo è di Terra, poi di Fulmine allo stadio 3.
+- **La tabella delle parti** in `MOSSE.md` (Catalogo del corpo) va aggiornata con le linee del secondo giro: lo scarabeo non ha la coda.
