@@ -151,7 +151,7 @@ Si fanno un elemento alla volta (Davide, 2026-12-03). Ogni mossa lascia lo stato
 2. **Parola dell'elemento + forma del colpo** (Lava Flow, Flame Lance): la seconda parola dice il gesto.
 3. **Un modo di dire con l'elemento dentro** (Powder Keg, Fan the Flames): per le mosse che hanno un trucco.
 
-Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai documenti, e non deve coincidere con il nome di una reazione.
+Niente nomi già usati da quei giochi. L'italiano accanto serve solo ai documenti, e non deve coincidere con il nome di una reazione. La regola vale anche per le **mosse firma** (Davide, 2026-12-04); i **nomi dei mostri** invece restano come sono.
 
 #### Fuoco (approvato da Davide il 2026-12-03)
 
@@ -471,5 +471,6 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
 - [x] Le barriere: decise (sezione 4, "Le barriere"; 2026-12-04).
 - [x] I nomi dei mostri restano come sono (Scintillo, Gocciolo...), anche nel gioco in inglese: non si adattano (Davide, 2026-12-04).
-- [ ] I nomi delle mosse firma: in inglese come quelle di catalogo, con la stessa regola? (oggi sono in italiano, molti provvisori).
+- [x] Le mosse firma si chiamano in inglese, con la stessa regola dei cataloghi (Davide, 2026-12-04).
+- [ ] I nomi inglesi delle 16 firme.
 - [x] Le liste di apprendimento delle 8 linee (gruppo d'inizio, mosse a livello, mosse da obiettivo), nelle schede di `MOSTRI.md` (2026-12-04). Regola emersa linea per linea: fra le mosse di catalogo, tocca la meccanica della linea solo quella che fa davvero la stessa cosa dell'attacco base o della firma (Needlestorm per il battito, Forked Lightning per la batteria, Chomp per la fame); le altre no.
