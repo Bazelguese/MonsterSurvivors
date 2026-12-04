@@ -15,8 +15,12 @@ extends CanvasLayer
 ## "Tartaruga stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) la tartaruga parte coi posti pieni: le sue 2
-## firme (Bear Trap, Clamp Down) e le prime 2 del gruppo d'inizio (Battering
-## Ram, Hedgehog); evolvendo non arriva niente (i suoi stadi 2 e 3 non hanno firme).
+## firme (Bear Trap, Clamp Down) e 2 mosse del gruppo d'inizio; evolvendo non
+## arriva niente (i suoi stadi 2 e 3 non hanno firme). Le mosse attese si
+## calcolano dai dati; la prova le dà a inizio run (set_start_moves) le prime 2
+## del gruppo d'inizio ma con dentro di sicuro Battering Ram (stadio 2) e
+## Hedgehog (stadio 3), che le servono (_start_moves_for): dal passo M3 il
+## gruppo d'inizio ha Caltrops al secondo posto, prima di Hedgehog.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP) e, solo per Dominio minerale, anche
@@ -95,6 +99,8 @@ static var _pose: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
 var _data: MonsterData
+## Le mosse d'inizio date dalla prova al mostro della linea.
+var _start: Array[TechniqueData] = []
 var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
@@ -190,6 +196,9 @@ func _ready() -> void:
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
+	# Le mosse d'inizio: quelle dei dati, con dentro quelle che servono.
+	_start = _start_moves_for(_data, [BATTERING_RAM, HEDGEHOG] as Array[TechniqueData])
+	squad.set_start_moves(TARTARUGA, _start)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
@@ -223,8 +232,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "cammina verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
-	var full: Array[TechniqueData] = [BEAR_TRAP, CLAMP_DOWN, BATTERING_RAM, HEDGEHOG]
-	_check("stadio 1", "parte coi 4 posti pieni: %s" % _names_of(full), _has_moves(TARTARUGA, full), "mosse: %s" % _moves_text(TARTARUGA))
+	var full: Array[TechniqueData] = _expected_moves(_data, _start, 0)
+	_check("stadio 1", "parte coi %d posti pieni: %s" % [squad.config.move_slots, _names_of(full)], _has_moves(TARTARUGA, full) and full.size() == squad.config.move_slots and full.has(BATTERING_RAM) and full.has(HEDGEHOG), "mosse: %s" % _moves_text(TARTARUGA))
 	_check("stadio 1", "le firme sono Bear Trap e Clamp Down", squad.signatures_of(TARTARUGA) == ([BEAR_TRAP, CLAMP_DOWN] as Array[TechniqueData]), "firme: %d" % squad.signatures_of(TARTARUGA).size())
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA))
 
@@ -233,7 +242,7 @@ func _run() -> void:
 	evolution.on_monster_level_changed(TARTARUGA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
 	var charge: int = _slot_of_move(TARTARUGA, BATTERING_RAM)
-	_check("stadio 2", "nessuna mossa nuova (Battering Ram c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(TARTARUGA))
+	_check("stadio 2", "nessuna mossa nuova (Battering Ram c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(1).is_empty() and full == _expected_moves(_data, _start, 1), "mosse: %s" % _moves_text(TARTARUGA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_2.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
 	_check("stadio 2", "cammina ancora verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
 	_check("stadio 2", "l'HUD dice Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA))
@@ -254,7 +263,7 @@ func _run() -> void:
 	evolution.on_monster_level_changed(TARTARUGA, stage_3.evolution_level, 0.0, 1.0)
 	await _evolve(2, 0)
 	var domain: int = _slot_of_move(TARTARUGA, HEDGEHOG)
-	_check("stadio 3", "nessuna mossa nuova (Hedgehog c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(TARTARUGA))
+	_check("stadio 3", "nessuna mossa nuova (Hedgehog c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(2).is_empty() and full == _expected_moves(_data, _start, 2), "mosse: %s" % _moves_text(TARTARUGA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_3.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
 	_check("stadio 3", "si muove con la Luce esca (LURE_LIGHT)", squad._behavior(TARTARUGA) == MonsterData.Behavior.LURE_LIGHT, "movimento %d" % squad._behavior(TARTARUGA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TARTARUGA) == "", evolution.progress_text(TARTARUGA))
@@ -1244,6 +1253,38 @@ func _cast(slot: int) -> void:
 	var origin: Vector2 = squad._world_positions[_owner_slots[slot]]
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, origin)
+
+
+# Le mosse d'inizio che la prova dà al mostro data: le prime start_move_count
+# del suo gruppo d'inizio che hanno un file (come a inizio run), ma con dentro
+# di sicuro le mosse needed che servono alle prove: quella che manca prende il
+# posto dell'ultima che non serve.
+func _start_moves_for(data: MonsterData, needed: Array[TechniqueData]) -> Array[TechniqueData]:
+	var count: int = squad.config.start_move_count
+	var list: Array[TechniqueData] = data.first_start_moves(count)
+	for move: TechniqueData in needed:
+		if list.has(move) or data.signature_moves_at(0).has(move):
+			continue
+		if list.size() >= count:
+			for k: int in range(list.size() - 1, -1, -1):
+				if not needed.has(list[k]):
+					list.remove_at(k)
+					break
+		list.append(move)
+	return list
+
+
+# Le mosse che il mostro data deve avere allo stadio stage (0 = il primo), dai
+# dati: le firme dello stadio 1, le mosse d'inizio start (finché c'è posto),
+# poi le firme degli stadi raggiunti, in fondo (qui i posti non si riempiono).
+func _expected_moves(data: MonsterData, start: Array[TechniqueData], stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = data.signature_moves_at(0)
+	for move: TechniqueData in start:
+		if not list.has(move) and list.size() < squad.config.move_slots:
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(data.stage_signature_moves(k))
+	return list
 
 
 # Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).

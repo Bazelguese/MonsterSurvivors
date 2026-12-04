@@ -12,9 +12,13 @@ extends CanvasLayer
 ## "Colibrì stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) il colibrì parte con la firma Wing Frenzy e le
-## prime 2 del gruppo d'inizio (Needlestorm, Feather Dart); allo stadio 2
-## arriva la firma Heartpiercer, allo stadio 3 niente: la Tempesta di aghi si
-## lancia perché il colibrì ce l'ha dall'inizio.
+## prime 2 mosse del gruppo d'inizio che hanno un file; allo stadio 2 arriva la
+## firma Heartpiercer, allo stadio 3 niente: la Tempesta di aghi si lancia
+## perché il colibrì ce l'ha dall'inizio. Le mosse attese si calcolano dai dati
+## (firme e gruppo d'inizio); la prova dà a inizio run (set_start_moves) le
+## prime 2 del gruppo d'inizio, ma con dentro di sicuro le mosse che le servono
+## (_start_moves_for): Needlestorm al colibrì, Blaze Trail al furetto e Boulder
+## Toss alla talpa (per In formazione).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
@@ -41,7 +45,6 @@ const TALPA: int = 2
 ## Le mosse che la prova usa (i file).
 const WING_FRENZY: TechniqueData = preload("res://data/moves/signatures/wing_frenzy.tres")
 const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
-const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
 const HEARTPIERCER: TechniqueData = preload("res://data/moves/signatures/heartpiercer.tres")
 const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
 const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
@@ -89,6 +92,8 @@ static var _pose: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
 var _data: MonsterData
+## Le mosse d'inizio date a ogni mostro (slot -> Array[TechniqueData]).
+var _start: Array = [[], [], []]
 var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
@@ -157,6 +162,12 @@ func _ready() -> void:
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
+	# Le mosse d'inizio: quelle dei dati, con dentro quelle che servono.
+	_start[COLIBRI] = _start_moves_for(_data, [NEEDLESTORM] as Array[TechniqueData])
+	_start[FURETTO] = _start_moves_for(squad_members[FURETTO], [BLAZE_TRAIL] as Array[TechniqueData])
+	_start[TALPA] = _start_moves_for(squad_members[TALPA], [BOULDER_TOSS] as Array[TechniqueData])
+	for m: int in _start.size():
+		squad.set_start_moves(m, _start[m])
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
@@ -188,8 +199,10 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "sta fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
-	var start: Array[TechniqueData] = [WING_FRENZY, NEEDLESTORM, FEATHER_DART]
-	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(COLIBRI, start), "mosse: %s" % _moves_text(COLIBRI))
+	var start: Array[TechniqueData] = _expected_moves(_data, _start[COLIBRI], 0)
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(COLIBRI, start) and start.has(NEEDLESTORM) and start.size() < squad.config.move_slots, "mosse: %s" % _moves_text(COLIBRI))
+	_check("stadio 1", "la firma è Wing Frenzy", squad.signatures_of(COLIBRI) == ([WING_FRENZY] as Array[TechniqueData]), "firme: %d" % squad.signatures_of(COLIBRI).size())
+	_check("stadio 1", "il furetto ha Riposte e Blaze Trail, la talpa Boulder Toss (per In formazione)", _has_moves(FURETTO, _expected_moves(squad_members[FURETTO], _start[FURETTO], 0)) and _slot_of_move(FURETTO, RIPOSTE) != -1 and _slot_of_move(FURETTO, BLAZE_TRAIL) != -1 and _has_moves(TALPA, _expected_moves(squad_members[TALPA], _start[TALPA], 0)) and _slot_of_move(TALPA, BOULDER_TOSS) != -1, "furetto: %s; talpa: %s" % [_moves_text(FURETTO), _moves_text(TALPA)])
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(COLIBRI) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(COLIBRI))
 
 	_current = "stadio 2"
@@ -197,8 +210,8 @@ func _run() -> void:
 	evolution.on_monster_level_changed(COLIBRI, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
 	var heart: int = _slot_of_move(COLIBRI, HEARTPIERCER)
-	var full: Array[TechniqueData] = [WING_FRENZY, NEEDLESTORM, FEATHER_DART, HEARTPIERCER]
-	_check("stadio 2", "arriva la firma Heartpiercer nel quarto posto: %s" % _names_of(full), _has_moves(COLIBRI, full), "mosse: %s" % _moves_text(COLIBRI))
+	var full: Array[TechniqueData] = _expected_moves(_data, _start[COLIBRI], 1)
+	_check("stadio 2", "arriva la firma Heartpiercer, in fondo: %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(1) == ([HEARTPIERCER] as Array[TechniqueData]), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > COLIBRI and _names[COLIBRI] == stage_2.display_name, "nome: %s" % (_names[COLIBRI] if _names.size() > COLIBRI else "?"))
 	_check("stadio 2", "sta ancora fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
 	var feat_text: String = "Evolve: Sconfitti con %s 0/%d  ·  o Liv. %d" % [HEARTPIERCER.display_name, stage_3.evolution_count, stage_3.fallback_level]
@@ -216,7 +229,7 @@ func _run() -> void:
 	await _test_feat(heart, stage_3)
 	await _evolve(2, 0)
 	var storm: int = _slot_of_move(COLIBRI, NEEDLESTORM)
-	_check("stadio 3", "nessuna mossa nuova (lo stadio 3 non ha firme): %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(COLIBRI))
+	_check("stadio 3", "nessuna mossa nuova (lo stadio 3 non ha firme): %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(2).is_empty() and full == _expected_moves(_data, _start[COLIBRI], 2), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > COLIBRI and _names[COLIBRI] == stage_3.display_name, "nome: %s" % (_names[COLIBRI] if _names.size() > COLIBRI else "?"))
 	_check("stadio 3", "sta ancora fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(COLIBRI) == "", evolution.progress_text(COLIBRI))
@@ -988,6 +1001,38 @@ func _cast_dash_at(slot: int, point: Vector2) -> void:
 	direction = direction.normalized() if direction.length_squared() > 0.0001 else Vector2.UP
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, origin + direction * length)
+
+
+# Le mosse d'inizio che la prova dà al mostro data: le prime start_move_count
+# del suo gruppo d'inizio che hanno un file (come a inizio run), ma con dentro
+# di sicuro le mosse needed che servono alle prove: quella che manca prende il
+# posto dell'ultima che non serve.
+func _start_moves_for(data: MonsterData, needed: Array[TechniqueData]) -> Array[TechniqueData]:
+	var count: int = squad.config.start_move_count
+	var list: Array[TechniqueData] = data.first_start_moves(count)
+	for move: TechniqueData in needed:
+		if list.has(move) or data.signature_moves_at(0).has(move):
+			continue
+		if list.size() >= count:
+			for k: int in range(list.size() - 1, -1, -1):
+				if not needed.has(list[k]):
+					list.remove_at(k)
+					break
+		list.append(move)
+	return list
+
+
+# Le mosse che il mostro data deve avere allo stadio stage (0 = il primo), dai
+# dati: le firme dello stadio 1, le mosse d'inizio start (finché c'è posto),
+# poi le firme degli stadi raggiunti, in fondo (qui i posti non si riempiono).
+func _expected_moves(data: MonsterData, start: Array[TechniqueData], stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = data.signature_moves_at(0)
+	for move: TechniqueData in start:
+		if not list.has(move) and list.size() < squad.config.move_slots:
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(data.stage_signature_moves(k))
+	return list
 
 
 # Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).

@@ -446,9 +446,21 @@ func _test_play_on() -> void:
 	var start: float = _time
 	await _until(func() -> bool: return _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot))
 	_check(group, "il colibrì nuovo fa il suo attacco base", _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot), "")
-	# La sua tecnica, mirata a un nemico.
+	# La sua tecnica, mirata a un nemico: Feather Dart, un colpo che vola. Dal
+	# passo M3 non è più fra le prime mosse del gruppo d'inizio del colibrì:
+	# la prova gliela dà (set_start_moves, in corsa: le firme restano).
 	var piuma: TechniqueData = FEATHER_DART
+	_squad.set_start_moves(slot, [piuma] as Array[TechniqueData])
+	await _frames(2)
 	var tech_slot: int = _slot_with(slot, piuma)
+	var expected: Array[TechniqueData] = _line_of(AIR_ELITE).signature_moves_at(0)
+	expected.append(piuma)
+	var moves: Array[TechniqueData] = []
+	for k: int in _technique_slots_of(slot):
+		moves.append(_techniques[k].source_file())
+	_check(group, "ha le firme e %s (set_start_moves)" % piuma.display_name, tech_slot != -1 and moves == expected and _technique_slots_of(COLIBRI).size() == _expected_moves(_line_of(AIR_ELITE), 0).size(), "%s" % [moves.map(func(t: TechniqueData) -> String: return t.display_name)])
+	if tech_slot == -1:
+		return
 	var target: Vector2 = _positions[slot] + Vector2(2.5, 0.0)
 	_spawn_common(target, TOUGH_HP)
 	await _frames(2)

@@ -15,8 +15,11 @@ extends CanvasLayer
 ## "Tasso stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) il tasso parte con la firma Third Eye e le
-## prime 2 del gruppo d'inizio (Grave Burst, Chomp); allo stadio 2 arriva la
-## firma Ravage, allo stadio 3 niente (Grave Burst c'è dall'inizio).
+## prime 2 mosse del gruppo d'inizio che hanno un file; allo stadio 2 arriva la
+## firma Ravage, allo stadio 3 niente (Grave Burst c'è dall'inizio). Le mosse
+## attese si calcolano dai dati; la prova dà a inizio run (set_start_moves) le
+## prime 2 del gruppo d'inizio ma con dentro di sicuro Grave Burst, che le
+## serve allo stadio 3 (_start_moves_for).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP) e, per il Raggio dal sottosuolo,
@@ -49,7 +52,6 @@ const TASSO: int = 0
 ## Le mosse che la prova usa (i file).
 const THIRD_EYE: TechniqueData = preload("res://data/moves/signatures/third_eye.tres")
 const GRAVE_BURST: TechniqueData = preload("res://data/moves/corruption/grave_burst.tres")
-const CHOMP: TechniqueData = preload("res://data/moves/body/chomp.tres")
 const RAVAGE: TechniqueData = preload("res://data/moves/signatures/ravage.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
@@ -96,6 +98,8 @@ static var _pose: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
 var _data: MonsterData
+## Le mosse d'inizio date dalla prova al mostro della linea.
+var _start: Array[TechniqueData] = []
 var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
@@ -161,6 +165,9 @@ func _ready() -> void:
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
+	# Le mosse d'inizio: quelle dei dati, con dentro quelle che servono.
+	_start = _start_moves_for(_data, [GRAVE_BURST] as Array[TechniqueData])
+	squad.set_start_moves(TASSO, _start)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
@@ -192,8 +199,9 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
-	var start: Array[TechniqueData] = [THIRD_EYE, GRAVE_BURST, CHOMP]
-	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TASSO, start), "mosse: %s" % _moves_text(TASSO))
+	var start: Array[TechniqueData] = _expected_moves(_data, _start, 0)
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TASSO, start) and start.has(GRAVE_BURST) and start.size() < squad.config.move_slots, "mosse: %s" % _moves_text(TASSO))
+	_check("stadio 1", "la firma è Third Eye", squad.signatures_of(TASSO) == ([THIRD_EYE] as Array[TechniqueData]), "firme: %d" % squad.signatures_of(TASSO).size())
 	var hud_1: String = "Evolve: Terrore 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD dice \"%s\"" % hud_1, evolution.progress_text(TASSO) == hud_1, evolution.progress_text(TASSO))
 
@@ -202,8 +210,8 @@ func _run() -> void:
 	await _reach_stage_2_by_terror(stage_2)
 	await _evolve(1, 0)
 	var claws_slot: int = _slot_of_move(TASSO, RAVAGE)
-	var full: Array[TechniqueData] = [THIRD_EYE, GRAVE_BURST, CHOMP, RAVAGE]
-	_check("stadio 2", "arriva la firma Ravage nel quarto posto: %s" % _names_of(full), _has_moves(TASSO, full), "mosse: %s" % _moves_text(TASSO))
+	var full: Array[TechniqueData] = _expected_moves(_data, _start, 1)
+	_check("stadio 2", "arriva la firma Ravage, in fondo: %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(1) == ([RAVAGE] as Array[TechniqueData]), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TASSO and _names[TASSO] == stage_2.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 2", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	var hud_2: String = "Evolve: Corrotti sconfitti 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level]
@@ -224,7 +232,7 @@ func _run() -> void:
 	evolution.on_monster_level_changed(TASSO, stage_3.fallback_level, 0.0, 1.0)
 	await _evolve(2, 0)
 	var ray_slot: int = _slot_of_move(TASSO, GRAVE_BURST)
-	_check("stadio 3", "nessuna mossa nuova (Grave Burst c'è dall'inizio): %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(TASSO))
+	_check("stadio 3", "nessuna mossa nuova (Grave Burst c'è dall'inizio): %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(2).is_empty() and full == _expected_moves(_data, _start, 2), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TASSO and _names[TASSO] == stage_3.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 3", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TASSO) == "", evolution.progress_text(TASSO))
@@ -1140,6 +1148,38 @@ func _wait_free(members: Array) -> void:
 			return
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+
+
+# Le mosse d'inizio che la prova dà al mostro data: le prime start_move_count
+# del suo gruppo d'inizio che hanno un file (come a inizio run), ma con dentro
+# di sicuro le mosse needed che servono alle prove: quella che manca prende il
+# posto dell'ultima che non serve.
+func _start_moves_for(data: MonsterData, needed: Array[TechniqueData]) -> Array[TechniqueData]:
+	var count: int = squad.config.start_move_count
+	var list: Array[TechniqueData] = data.first_start_moves(count)
+	for move: TechniqueData in needed:
+		if list.has(move) or data.signature_moves_at(0).has(move):
+			continue
+		if list.size() >= count:
+			for k: int in range(list.size() - 1, -1, -1):
+				if not needed.has(list[k]):
+					list.remove_at(k)
+					break
+		list.append(move)
+	return list
+
+
+# Le mosse che il mostro data deve avere allo stadio stage (0 = il primo), dai
+# dati: le firme dello stadio 1, le mosse d'inizio start (finché c'è posto),
+# poi le firme degli stadi raggiunti, in fondo (qui i posti non si riempiono).
+func _expected_moves(data: MonsterData, start: Array[TechniqueData], stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = data.signature_moves_at(0)
+	for move: TechniqueData in start:
+		if not list.has(move) and list.size() < squad.config.move_slots:
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(data.stage_signature_moves(k))
+	return list
 
 
 # Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).

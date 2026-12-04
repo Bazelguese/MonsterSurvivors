@@ -844,6 +844,9 @@ func on_focus_changed(active: bool) -> void:
 
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
 func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
+	# Uno slot che non c'è (per esempio -1) non deve mettere in coda l'ultima.
+	if slot < 0 or slot >= _technique_owner.size():
+		return
 	var monster: int = _technique_owner[slot]
 	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
 		return
@@ -2557,6 +2560,8 @@ func _refresh_technique(slot: int) -> void:
 	live.chain_range = base.chain_range * _stat_multiplier(monster, MonsterData.Stat.REACH)
 	live.kill_terror_radius = base.kill_terror_radius * area
 	live.kill_corrupt_radius = base.kill_corrupt_radius * area
+	live.burst_radius = base.burst_radius * area
+	live.trap_spread = base.trap_spread * area
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
