@@ -1849,3 +1849,12 @@ Davide ha scelto "Avventura fantasy" (archi e arpa, tempo medio, calda) e, in Fo
 - Prova: `test_sounds` 212 controlli tutti a posto (giro che si ripete, salita, Focus lento e ovattato, ritorno, fermare gli effetti non ferma la musica); pulsante "Musica" nella scena. Video: riga fissa in basso che dice com'è la musica.
 - Nota: chiudendo il gioco mentre la musica suona, Godot scrive "1 resources still in use at exit" (il server audio tiene il suono che stava suonando). È innocuo; fermarla all'uscita non lo toglie.
 - Aperto: Davide la ascolta e dice se va (tempo, strumenti, quanto rallenta in Focus); passo S5 (nemici eliminati, élite, domatore colpito) quando vuole.
+
+## 2026-12-04 — Musica d'azione: quattro proposte
+
+Davide: la musica "avventura" è noiosa per la partita; la teniamo per il menù (schermata della squadra) e ne serve una d'azione, che **cresce con la partita** (a strati). Sullo stile: "fammi delle proposte". Nuovo `tools/music_action.py`: quattro proposte, ognuna un giro di 16 battute in tre strati (0 ritmo e basso, 1 accompagnamento, 2 melodia e piatti), da accendere uno alla volta:
+1. Battaglia orchestrale (Re minore, 140 bpm: archi al galoppo, taiko, timpani, ottoni, corni).
+2. Avventura veloce (Re maggiore, 132: batteria leggera, pizzicato, arpa a semicrome, violino, flauto, glockenspiel).
+3. Orchestra e synth (La minore, 140: cassa dritta, basso elettronico, arpeggio elettronico, archi, ottoni con voce elettronica).
+4. Rock sinfonico (Mi minore, 150: chitarre distorte finte, batteria rock, archi, chitarra solista e violino).
+Volumi bilanciati misurando ogni strumento. Ascolti mandati a Davide (`--demo`: due giri con gli strati che entrano). Non ancora nel gioco: si aspetta la scelta (o un misto).
