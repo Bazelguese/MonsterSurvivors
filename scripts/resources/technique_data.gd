@@ -189,8 +189,8 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## Colpisce un nemico solo: il più vicino al centro del cerchio mirato, se
 ## è dentro (Colpo al cuore: si mira un nemico).
 @export var single_target: bool = false
-## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Gli élite sono
-## della fase 3: oggi nessuno lo legge.
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Vale per ogni
+## colpo della tecnica, anche quelli delle aree che restano a terra.
 @export var elite_damage_multiplier: float = 1.0
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.

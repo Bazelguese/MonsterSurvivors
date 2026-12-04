@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="EliteAttacksConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/elite_attacks_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+strike_element = ExtResource("2")
+scatter_strikes = 6
+telegraph_color = Color(0.86, 0.12, 0.42, 1)
+telegraph_base_alpha = 0.16
+telegraph_fill_alpha = 0.38
+telegraph_border_width = 0.12
+telegraph_border_alpha = 0.95
+telegraph_blink_from = 0.7
+telegraph_blink_hz = 6.0

@@ -51,6 +51,9 @@ var terror_seconds: float = 0.0
 ## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
 ## corrotto: 2).
 var corrupted_multiplier: float = 1.0
+## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla tecnica;
+## Spuntone con Occhi aperti: 1 + il bonus della passiva). 1 = come sui comuni.
+var elite_multiplier: float = 1.0
 ## Se lascia il segno del suo elemento. Un colpo senza danno e senza segno
 ## (L'occhio si apre) porta solo gli stati: niente numero del danno.
 var leaves_mark: bool = true
@@ -122,6 +125,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
 	copy.corrupted_multiplier = corrupted_multiplier
+	copy.elite_multiplier = elite_multiplier
 	copy.terrified_multiplier = terrified_multiplier
 	copy.vulnerable_bonus = vulnerable_bonus
 	copy.vulnerable_seconds = vulnerable_seconds

@@ -11,4 +11,6 @@ focus_start = 100.0
 focus_regen_per_second = 1.0
 focus_cost_per_technique = 25.0
 focus_per_knockdown = 5.0
+focus_per_elite_knockdown = 25.0
+focus_per_elite_defeat = 50.0
 focus_reopen_delay = 0.9

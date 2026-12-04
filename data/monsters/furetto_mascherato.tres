@@ -77,6 +77,7 @@ display_name = "Punizione"
 description = "Quando la bruciatura finisce o il nemico muore bruciando, esplode: 10% della sua vita massima (5% sugli élite) a lui e a chi gli sta attorno."
 effect = 20
 bonus = 0.1
+elite_bonus = 0.05
 radius = 2.5
 
 [sub_resource type="Resource" id="stage_3"]
