@@ -24,8 +24,10 @@ extends CanvasLayer
 ## lancia nell'ordine di prima (le firme ora stanno nei primi posti: con un
 ## altro ordine Second Wind partiva sopra Wing Frenzy e sulla Srotolata, e le
 ## misure di velocità si mescolavano).
+## Dal passo M13 Wing Frenzy non è più un potenziamento a tempo: porta il
+## battito del colibrì al massimo (si controlla quello, e che non colpisce).
 
-const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno", "raffica di graffi", "scarica della batteria"]
+const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno", "raffica di graffi", "scarica della batteria", "battito al massimo"]
 ## Le 2 tecniche dello stadio 1 di ogni linea prima del passo M4, in ordine:
 ## le firme le ha già, le altre la prova le dà come mosse d'inizio.
 const OLD_STAGE_ONE: Dictionary = {
@@ -522,6 +524,9 @@ func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vect
 			# I potenziamenti dati da questo lancio, a ogni mostro (li tiene la squadra).
 			check.given = _boosts_of(slot, monster)
 			check.speed_before = _path_speed(monster, _time - 1.5, _time)
+		TechniqueData.Effect.HEARTBEAT_RUSH:
+			# Wing Frenzy (dal passo M13): il battito del colibrì al lancio.
+			check.beat = squad.heartbeat_of(monster)
 	if technique.single_target and technique.shape == TechniqueData.Shape.CONE:
 		check.front_distance = _cap_front
 		check.hit_distance = INF
@@ -803,6 +808,12 @@ func _finish(check: Dictionary) -> void:
 			_expect(check.hits == technique.chain_jumps + 1, "la catena ha colpito %d nemici invece di %d" % [check.hits, technique.chain_jumps + 1], problems)
 		TechniqueData.Effect.TRAP:
 			_check_trap(check, notes, problems)
+		TechniqueData.Effect.HEARTBEAT_RUSH:
+			# Wing Frenzy: porta il battito al massimo, senza colpire.
+			var maximum: float = _monsters[check.monster].heartbeat_max
+			notes.append("battito al lancio %.1f su %.1f" % [check.get("beat", 0.0), maximum])
+			_expect(maximum > 0.0 and is_equal_approx(check.get("beat", 0.0), maximum), "il battito non è al massimo (%.1f su %.1f)" % [check.get("beat", 0.0), maximum], problems)
+			_expect(area.is_empty(), "ha colpito", problems)
 		_:
 			if technique.damage > 0.0:
 				_check_damage(check, notes, problems)

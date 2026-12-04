@@ -97,6 +97,8 @@ signal burns_grown(count: int, source: int)
 ## Stormcatcher). Serve alla passiva Scavo rapido della talpa (Trivella) e
 ## alla batteria del lemure. Con technique vuota: un attacco base che lo
 ## chiede (counts_struck: la stoccata del furetto, che accende l'ardore).
+## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
+## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
@@ -1055,6 +1057,9 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		enemies_stunned.emit(_stunned_now, attack.source)
 	_flush_discharges()
 	_report_goal_counts(attack.source, 1 if knocked else 0)
+	# Un colpo che vola e lo chiede (gli aghi del colibrì, per il battito).
+	if attack.counts_struck:
+		enemies_struck.emit(1, attack.source, attack.technique)
 	return true
 
 

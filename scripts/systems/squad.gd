@@ -43,6 +43,13 @@ signal ardor_maxed(monster: int)
 ## enorme). Arriva appena prima di technique_launched, solo per i mostri che
 ## hanno l'ardore.
 signal technique_ardor_used(slot: int, damage_multiplier: float, area_multiplier: float)
+## Il battito del mostro monster (colibrì) è cambiato: quanto batte adesso e il
+## massimo (maximum = 0: il mostro non ha il battito, per esempio dopo il
+## patto). Parte con la squadra; mentre cala arriva a piccoli passi.
+signal heartbeat_changed(monster: int, beat: float, maximum: float)
+## Il mostro monster ha passato un altro secondo di gioco col battito al
+## massimo (in tutto, anche a pezzi): conta per l'obiettivo di Downdraft.
+signal heartbeat_max_second(monster: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -195,6 +202,16 @@ const CHARGE_SHAKES: float = 9.0
 const ARDOR_SIGNAL_STEP: float = 0.02
 const ARDOR_GLOW_FRONT: float = 0.02
 const ARDOR_GLOW_MIN_SCALE: float = 0.5
+## Battito: mentre cala, heartbeat_changed parte ogni volta che è sceso di
+## questa quota del massimo. L'alone sta appena dietro lo sprite, con poco
+## battito è grande così (quota del suo lato) e pulsa da HALO_SLOW_BEATS a
+## HALO_FAST_BEATS volte al secondo reale (solo da vedere).
+const HEARTBEAT_SIGNAL_STEP: float = 0.02
+const HALO_BEHIND: float = -0.03
+const HALO_MIN_SCALE: float = 0.6
+const HALO_SLOW_BEATS: float = 1.5
+const HALO_FAST_BEATS: float = 7.0
+const HALO_PULSE: float = 0.12
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -251,6 +268,12 @@ var _ardor: PackedFloat32Array = PackedFloat32Array()  # ardore (furetto): quant
 var _ardor_idle: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco da quando è cresciuto l'ultima volta
 var _ardor_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore mandato con ardor_changed
 var _ardor_glows: Array[MeshInstance3D] = []  # il bagliore sulla maschera (uno per mostro, vuoto se non c'è)
+var _heartbeat: PackedFloat32Array = PackedFloat32Array()  # battito (colibrì): quanto batte
+var _heartbeat_idle: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco dall'ultimo ago a segno
+var _heartbeat_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore mandato con heartbeat_changed
+var _heartbeat_at_max: PackedFloat32Array = PackedFloat32Array()  # secondi al massimo non ancora contati (sotto 1)
+var _heartbeat_halos: Array[MeshInstance3D] = []  # l'alone attorno al mostro (uno per mostro, vuoto se non c'è)
+var _halo_phase: PackedFloat32Array = PackedFloat32Array()  # a che punto è il battito dell'alone (giri)
 var _level: PackedInt32Array = PackedInt32Array()  # livello del mostro (1 = il primo)
 # Crescita data dalle carte statistica: una voce per mostro e statistica
 # (indice mostro * 6 + statistica), 0.1 = +10%. Si somma alla crescita per livello.
@@ -325,13 +348,13 @@ var _formation: PackedByteArray = PackedByteArray()
 # Needlestorm (NEEDLE_STORM) in corso. Ogni voce: [mostro, slot della
 # tecnica, secondi passati, secondi che dura in tutto, secondi fra due aghi,
 # aghi già fatti partire (o saltati), dove cercare il nemico del prossimo ago
-# (il centro mirato, poi dov'era il nemico dell'ago prima), uccisioni contate
-# da Occhio del ciclone, centro mirato].
+# (il centro mirato, poi dov'era il nemico dell'ago prima), non più usato
+# (erano le uccisioni di Occhio del ciclone, tolto col passo M13), centro mirato].
 var _storms: Array = []
 # Potenziamenti a tempo. Ogni voce: [mostro potenziato, slot della tecnica che
 # lo dà (-1 = una passiva), statistica, moltiplicatore, secondi di gioco
 # rimasti, quante volte più in fretta scorrono le sue ricariche (1 = come
-# sempre), mostro che lo dà]. Le tecniche STAT_BOOST (Wing Frenzy)
+# sempre), mostro che lo dà]. Le tecniche STAT_BOOST (oggi nessuna)
 # potenziano il loro mostro; SQUAD_BOOST (Quick Charge, Second Wind) tutta la squadra;
 # Carica condivisa e Occhio della tempesta gli altri mostri (Occhio della
 # tempesta senza scadenza: secondi INF, finché la batteria resta piena).
@@ -590,6 +613,17 @@ func _setup() -> void:
 	_ardor_shown.resize(count)
 	_ardor_shown.fill(0.0)
 	_ardor_glows.resize(count)
+	_heartbeat.resize(count)
+	_heartbeat.fill(0.0)
+	_heartbeat_idle.resize(count)
+	_heartbeat_idle.fill(0.0)
+	_heartbeat_shown.resize(count)
+	_heartbeat_shown.fill(0.0)
+	_heartbeat_at_max.resize(count)
+	_heartbeat_at_max.fill(0.0)
+	_heartbeat_halos.resize(count)
+	_halo_phase.resize(count)
+	_halo_phase.fill(0.0)
 	_level.resize(count)
 	_level.fill(1)
 	_card_growth.resize(count * MonsterData.STAT_NAMES.size())
@@ -657,6 +691,8 @@ func _setup() -> void:
 			battery_changed.emit(i, 0, monsters[i].battery_sparks)
 		if monsters[i].ardor_max > 0.0:
 			ardor_changed.emit(i, _ardor[i], monsters[i].ardor_max)
+		if monsters[i].heartbeat_max > 0.0:
+			heartbeat_changed.emit(i, _heartbeat[i], monsters[i].heartbeat_max)
 
 
 func _process(delta: float) -> void:
@@ -673,6 +709,8 @@ func _process(delta: float) -> void:
 	_update_queue(sim_delta)
 	_update_ardor(sim_delta)
 	_update_ardor_glows()
+	_update_heartbeat(sim_delta)
+	_update_heartbeat_halos(delta)
 	if _gather_left > 0.0:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
@@ -1121,7 +1159,13 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 		var data: MonsterData = monsters[source]
 		if data.ardor_max > 0.0 and data.ardor_per_thrust > 0.0:
 			_gain_ardor(source, data.ardor_per_thrust)
+		# Battito: ogni ago della Raffica a segno (uno per colpo che vola).
+		if data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0:
+			_gain_heartbeat(source, data.heartbeat_per_needle * count)
 		return
+	# Battito: gli aghi delle mosse che lo fanno salire (Needlestorm).
+	if technique.heartbeat_per_hit > 0.0 and monsters[source].heartbeat_max > 0.0:
+		_gain_heartbeat(source, technique.heartbeat_per_hit * count)
 	# La batteria: ogni nemico preso da una mossa che carica (Forked
 	# Lightning, i fulmini di Stormcatcher) la carica di battery_per_hit.
 	if technique.battery_per_hit > 0 and monsters[source].battery_sparks > 0:
@@ -1140,12 +1184,11 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 		technique_cooldowns_changed.emit(_cooldown_left)
 
 
-## Da collegare al segnale enemies_defeated_by dell'orda. Occhio del ciclone:
-## ogni nemico ucciso da un ago della Tempesta di aghi di un mostro che ha la
-## passiva la allunga (contano i colpi, non le reazioni né il danno nel tempo).
-## Divorare: ogni corrotto ucciso dal mostro che ha la passiva (qualunque
-## colpo) gli dà graffi più veloci per un po'.
-func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+## Da collegare al segnale enemies_defeated_by dell'orda. Divorare: ogni
+## corrotto ucciso dal mostro che ha la passiva (qualunque colpo) gli dà
+## graffi più veloci per un po'. (Occhio del ciclone, che allungava la
+## Tempesta di aghi, non c'è più dal passo M13: al suo posto Turbine.)
+func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	for k: int in sources.size():
@@ -1154,20 +1197,6 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 		var devour: PassiveData = _passive_with(sources[k], PassiveData.Effect.DEVOUR)
 		if devour != null:
 			_add_boost(sources[k], -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + devour.bonus, devour.seconds, 1.0, sources[k], maxi(devour.count, 1))
-	if _storms.is_empty():
-		return
-	for k: int in sources.size():
-		var technique: TechniqueData = techniques[k]
-		if technique == null or technique.effect != TechniqueData.Effect.NEEDLE_STORM or causes[k] != Horde.KILL_HIT:
-			continue
-		for storm: Array in _storms:
-			if storm[0] != sources[k] or _techniques[storm[1]] != technique:
-				continue
-			var eye: PassiveData = _passive_with(storm[0], PassiveData.Effect.CYCLONE_EYE)
-			if eye != null and (eye.count <= 0 or storm[7] < eye.count):
-				storm[7] += 1
-				storm[3] += eye.seconds
-				needle_storm_changed.emit(storm[0], storm[3] - storm[2])
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -1323,6 +1352,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if monster < _shadows.size():
 		_shadows[monster] = null
 	_ardor_glows[monster] = null
+	_heartbeat_halos[monster] = null
 	# Il contorno del Focus stava sullo sprite vecchio: se ne fa uno nuovo.
 	if monster < _glows.size():
 		_glows[monster] = null
@@ -1354,6 +1384,9 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.ardor_max > 0.0 or old.ardor_max > 0.0:
 		_ardor_shown[monster] = _ardor[monster]
 		ardor_changed.emit(monster, _ardor[monster], data.ardor_max)
+	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
+		_heartbeat_shown[monster] = _heartbeat[monster]
+		heartbeat_changed.emit(monster, _heartbeat[monster], data.heartbeat_max)
 	monster_replaced.emit(monster, data, level, passive)
 
 
@@ -1599,6 +1632,9 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_end_storm_eye(monster)
 	_ardor[monster] = _ardor_floor(monster, passive)
 	_ardor_idle[monster] = 0.0
+	_heartbeat[monster] = 0.0
+	_heartbeat_idle[monster] = 0.0
+	_heartbeat_at_max[monster] = 0.0
 	for stat: int in MonsterData.STAT_NAMES.size():
 		_card_growth[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
 	_attack_timer[monster] = 0.0
@@ -1984,7 +2020,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			# Il primo colpo parte adesso, gli altri da _update_hit_series.
 			if _repeat_hit(i, data, origin):
 				fired = true
-				_hits_left[i] = data.base_attack_hits - 1
+				_hits_left[i] = data.base_attack_hits - 1 + _turbine_needles(i)
 				_hit_timer[i] = _hit_gap(i, data)
 				var burst_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
 				if burst_target.is_finite():
@@ -1995,7 +2031,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _shot_damage(i, origin, target, shot_range)), false, shot_range, 0, 0.0)
 				fired = true
 				aim = target - origin
-	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _crowd_speedup(i)) if fired else RETRY_INTERVAL
+	_attack_timer[i] = data.base_attack_interval / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _crowd_speedup(i) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED)) if fired else RETRY_INTERVAL
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
@@ -2056,9 +2092,10 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 
 
 # Secondi di gioco fra un colpo e l'altro di BURST e CLAWS: la Velocità
-# d'attacco li accorcia come accorcia l'intervallo fra un attacco e l'altro.
+# d'attacco (e il battito del colibrì) li accorcia come accorcia
+# l'intervallo fra un attacco e l'altro.
 func _hit_gap(i: int, data: MonsterData) -> float:
-	return data.base_hit_gap / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
+	return data.base_hit_gap / (_stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED) * _heartbeat_speed(i, MonsterData.Stat.ATTACK_SPEED))
 
 
 # TRAIL: ogni base_trail_step di strada fatta nel mondo posa un pezzo di scia
@@ -2264,6 +2301,165 @@ static func _ardor_glow_texture() -> GradientTexture2D:
 	gradient.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
 	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 	gradient.add_point(0.35, Color(1.0, 1.0, 1.0, 0.6))
+	var texture: GradientTexture2D = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	return texture
+
+
+# --- Battito (colibrì) -----------------------------------------------------------
+
+## Quanto batte il battito del mostro monster (0 se non ce l'ha). Per l'HUD
+## delle prove e per chi deve saperlo senza aspettare il segnale.
+func heartbeat_of(monster: int) -> float:
+	return _heartbeat[monster] if monster >= 0 and monster < _heartbeat.size() else 0.0
+
+
+# Il battito sale di amount (aghi a segno): fino al massimo, e riparte
+# l'attesa prima che cali.
+func _gain_heartbeat(i: int, amount: float) -> void:
+	var data: MonsterData = monsters[i]
+	if data.heartbeat_max <= 0.0 or amount <= 0.0:
+		return
+	_heartbeat_idle[i] = 0.0
+	_set_heartbeat(i, minf(_heartbeat[i] + amount, data.heartbeat_max))
+
+
+# Mette il battito del mostro i a value (dentro 0 e il massimo) e lo dice con
+# heartbeat_changed; mentre cala lo dice a piccoli passi.
+func _set_heartbeat(i: int, value: float) -> void:
+	var data: MonsterData = monsters[i]
+	if data.heartbeat_max <= 0.0:
+		return
+	value = clampf(value, 0.0, data.heartbeat_max)
+	_heartbeat[i] = value
+	var step: float = data.heartbeat_max * HEARTBEAT_SIGNAL_STEP
+	if absf(value - _heartbeat_shown[i]) >= step or (value != _heartbeat_shown[i] and (value <= 0.0 or value >= data.heartbeat_max)):
+		_heartbeat_shown[i] = value
+		heartbeat_changed.emit(i, value, data.heartbeat_max)
+
+
+# Col tempo di gioco: al massimo si contano i secondi (in tutto, anche a
+# pezzi: obiettivo di Downdraft); senza aghi a segno da heartbeat_idle_seconds
+# il battito cala piano.
+func _update_heartbeat(sim_delta: float) -> void:
+	if sim_delta <= 0.0:
+		return
+	for i: int in mini(monsters.size(), _heartbeat.size()):
+		var data: MonsterData = monsters[i]
+		if data.heartbeat_max <= 0.0 or _heartbeat[i] <= 0.0:
+			continue
+		if _heartbeat[i] >= data.heartbeat_max and not _run_over:
+			_heartbeat_at_max[i] += sim_delta
+			while _heartbeat_at_max[i] >= 1.0:
+				_heartbeat_at_max[i] -= 1.0
+				heartbeat_max_second.emit(i)
+		_heartbeat_idle[i] += sim_delta
+		if _heartbeat_idle[i] >= data.heartbeat_idle_seconds and data.heartbeat_fade_per_second > 0.0:
+			_set_heartbeat(i, _heartbeat[i] - data.heartbeat_fade_per_second * sim_delta)
+
+
+# Quanto più veloce attacca (ATTACK_SPEED) o si muove (MOVE_SPEED) il mostro i
+# per il suo battito: fino a +bonus a battito pieno, in proporzione (1 = niente).
+func _heartbeat_speed(i: int, stat: MonsterData.Stat) -> float:
+	if i < 0 or i >= _heartbeat.size():
+		return 1.0
+	var data: MonsterData = monsters[i]
+	if data.heartbeat_max <= 0.0:
+		return 1.0
+	var share: float = clampf(_heartbeat[i] / data.heartbeat_max, 0.0, 1.0)
+	var bonus: float = data.heartbeat_attack_speed_bonus if stat == MonsterData.Stat.ATTACK_SPEED else data.heartbeat_move_speed_bonus
+	return 1.0 + bonus * share
+
+
+# Turbine: col battito al massimo la Raffica spara aghi in più (0 = nessuno).
+func _turbine_needles(i: int) -> int:
+	var turbine: PassiveData = _passive_with(i, PassiveData.Effect.TURBINE)
+	if turbine == null or monsters[i].heartbeat_max <= 0.0 or _heartbeat[i] < monsters[i].heartbeat_max:
+		return 0
+	return maxi(turbine.count, 0)
+
+
+# Una tecnica del mostro i parte (slot): Wing Frenzy porta il battito al
+# massimo; Heartpiercer lo spende tutto (dice al combattimento quanto vale il
+# suo danno, con technique_empowered) e lo riporta a zero.
+func _use_heartbeat(i: int, slot: int, technique: TechniqueData) -> void:
+	var data: MonsterData = monsters[i]
+	if data.heartbeat_max <= 0.0:
+		return
+	if technique.effect == TechniqueData.Effect.HEARTBEAT_RUSH:
+		_heartbeat_idle[i] = 0.0
+		_set_heartbeat(i, data.heartbeat_max)
+	elif technique.spends_heartbeat:
+		var share: float = clampf(_heartbeat[i] / data.heartbeat_max, 0.0, 1.0)
+		technique_empowered.emit(slot, 1.0 + technique.heartbeat_damage_bonus * share)
+		_heartbeat_idle[i] = 0.0
+		_set_heartbeat(i, 0.0)
+
+
+# L'alone del battito: un riquadro attaccato allo sprite del mostro i (ne
+# segue inclinazione, giro della camera e salti), appena dietro, centrato sul
+# disegno, col colore dell'elemento. Solo per chi ha il battito.
+func _apply_heartbeat_halo(i: int, texture: Texture2D) -> void:
+	if i >= _heartbeat_halos.size():
+		return
+	var data: MonsterData = monsters[i]
+	var halo: MeshInstance3D = _heartbeat_halos[i]
+	if data.heartbeat_max <= 0.0 or data.heartbeat_halo_size <= 0.0:
+		if halo != null and is_instance_valid(halo):
+			halo.visible = false
+		return
+	var sprite: Sprite3D = _view_sprites[i]
+	if halo == null or not is_instance_valid(halo):
+		halo = MeshInstance3D.new()
+		halo.name = "HeartbeatHalo"
+		halo.mesh = QuadMesh.new()
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_texture = _heartbeat_halo_texture()
+		halo.material_override = material
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.visible = false
+		sprite.add_child(halo)
+		_heartbeat_halos[i] = halo
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	(halo.mesh as QuadMesh).size = Vector2.ONE * side.y * data.heartbeat_halo_size
+	halo.position = Vector3(0.0, side.y * 0.5, HALO_BEHIND)
+
+
+# L'alone cresce, si accende e pulsa più in fretta con più battito (col tempo
+# reale: si vede battere anche nel Focus).
+func _update_heartbeat_halos(delta: float) -> void:
+	for i: int in _heartbeat_halos.size():
+		var halo: MeshInstance3D = _heartbeat_halos[i]
+		if halo == null or not is_instance_valid(halo):
+			continue
+		var data: MonsterData = monsters[i]
+		var share: float = clampf(_heartbeat[i] / data.heartbeat_max, 0.0, 1.0) if data.heartbeat_max > 0.0 else 0.0
+		halo.visible = share > 0.0 and _view_sprites[i].visible
+		if not halo.visible:
+			continue
+		_halo_phase[i] = fposmod(_halo_phase[i] + delta * lerpf(HALO_SLOW_BEATS, HALO_FAST_BEATS, share), 1.0)
+		var pulse: float = 1.0 + sin(TAU * _halo_phase[i]) * HALO_PULSE
+		halo.scale = Vector3.ONE * lerpf(HALO_MIN_SCALE, 1.0, share) * pulse
+		var color: Color = data.primary_type.color if data.primary_type != null else Color.SKY_BLUE
+		(halo.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(share * data.heartbeat_halo_strength, 0.0, 1.0))
+
+
+# Un anello che sfuma dentro e fuori (bianco: il colore lo dà il materiale).
+static func _heartbeat_halo_texture() -> GradientTexture2D:
+	var gradient: Gradient = Gradient.new()
+	gradient.set_color(0, Color(1.0, 1.0, 1.0, 0.0))
+	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	gradient.add_point(0.5, Color(1.0, 1.0, 1.0, 0.15))
+	gradient.add_point(0.78, Color(1.0, 1.0, 1.0, 0.9))
 	var texture: GradientTexture2D = GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
@@ -2483,6 +2679,9 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Ardore: l'orda dice quando la stoccata va a segno (enemies_struck senza
 	# tecnica), e l'ardore cresce.
 	attack.counts_struck = data.ardor_max > 0.0 and data.ardor_per_thrust > 0.0
+	# Battito: anche ogni ago della Raffica a segno (enemies_struck senza
+	# tecnica, dal colpo che vola).
+	attack.counts_struck = attack.counts_struck or (data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0)
 	# Fame: più danno ai corrotti. Brivido: più danno ai terrorizzati.
 	var hunger: PassiveData = _passive_with(i, PassiveData.Effect.HUNGER)
 	if hunger != null:
@@ -2632,6 +2831,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_battery_emptied(monster)
 	_start_cooldown(slot, cooldown_scale)
 	_use_ardor(monster, slot, technique)
+	_use_heartbeat(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
 		# spostano il mostro (scatti, balzo, Trivella) lo fanno saltare sul posto.
@@ -2746,6 +2946,8 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	attack.elite_multiplier = technique.elite_damage_multiplier
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark and storm[5] == 0
+	# Battito: ogni ago a segno lo fa salire (l'orda lo dice con enemies_struck).
+	attack.counts_struck = technique.heartbeat_per_hit > 0.0 and monsters[i].heartbeat_max > 0.0
 	# Lo stato del suo elemento (Needlestorm: il confuso).
 	technique.fill_states(attack)
 	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)
@@ -2821,7 +3023,7 @@ func _update_boosts(sim_delta: float) -> void:
 
 
 # Se il mostro ha adesso un potenziamento a tempo che si è dato da solo, con
-# una sua tecnica (Wing Frenzy, STAT_BOOST; Second Wind, SQUAD_BOOST, anche
+# una sua tecnica (STAT_BOOST, oggi nessuna; Second Wind, SQUAD_BOOST, anche
 # se spinge tutta la squadra); non quelli che gli danno gli altri.
 func _is_boosted(monster: int) -> bool:
 	for boost: Array in _boosts:
@@ -3004,9 +3206,10 @@ func _base_damage(i: int) -> float:
 	return monsters[i].base_damage * _stat_multiplier(i, MonsterData.Stat.POWER)
 
 
-# La velocità con cui il mostro i si sposta nella sua zona.
+# La velocità con cui il mostro i si sposta nella sua zona (col battito del
+# colibrì, che non cambia gli scatti delle tecniche).
 func _move_speed(i: int) -> float:
-	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED)
+	return monsters[i].move_speed * _stat_multiplier(i, MonsterData.Stat.MOVE_SPEED) * _heartbeat_speed(i, MonsterData.Stat.MOVE_SPEED)
 
 
 # L'apertura di un cono allargata dall'Area: al massimo un giro intero.
@@ -3300,6 +3503,7 @@ func _apply_sprite(i: int) -> void:
 	_apply_shadow(i, texture)
 	_apply_glow(i, texture)
 	_apply_ardor_glow(i, texture)
+	_apply_heartbeat_halo(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 

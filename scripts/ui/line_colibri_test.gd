@@ -7,8 +7,8 @@ extends CanvasLayer
 ## controlla nome, tecniche e movimento; lancia il Colpo al cuore e prova Vento
 ## in poppa e In formazione. Poi lo porta allo stadio 3 con l'impresa vera (15
 ## nemici sconfitti col Colpo al cuore), lancia la Tempesta di aghi e prova
-## Occhio del ciclone e Vento che resta, senza e con. Alla fine le 2 carte
-## nuove. Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
+## Turbine (dal passo M13 al posto di Occhio del ciclone) e Vento che resta,
+## senza e con. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Colibrì stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
 ## Dal passo M4 (quattro posti) il colibrì parte con la firma Wing Frenzy e le
@@ -22,7 +22,7 @@ extends CanvasLayer
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
-##   servono nemici che muoiono (impresa, Occhio del ciclone);
+##   servono nemici che muoiono (impresa);
 ## - ferma i nemici con uno stordimento senza autore quando conta dove sono
 ##   (Colpo al cuore, In formazione, Tempesta);
 ## - per non aspettare le ricariche le azzera lei (le tecniche le lancia
@@ -57,7 +57,7 @@ const ENEMY_RADIUS: float = 0.4
 ## Lo stordimento senza autore che ferma i nemici.
 const FREEZE_SECONDS: float = 6.0
 ## Quanti nemici almeno a tiro della Tempesta prima di lanciarla; quanti
-## nemici fragili per l'impresa e per Occhio del ciclone.
+## nemici fragili per l'impresa.
 const STORM_MIN_IN_RANGE: int = 8
 const FRAGILE_COUNT: int = 60
 ## Un punto "è lì" se dista meno di tanto (unità).
@@ -71,6 +71,10 @@ const TAMER_HP: int = 100000
 const KILL_DAMAGE: float = 10000000.0
 ## Per tenere fermo il colibrì nel suo punto (secondi al prossimo cambio).
 const STAY_PLANTED: float = 1000.0
+## Turbine: per quanti secondi di gioco guardare le Raffiche, e quanti secondi
+## di gioco al massimo fra due aghi della stessa Raffica.
+const TURBINE_WATCH: float = 3.0
+const BURST_GAP: float = 0.3
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -109,6 +113,8 @@ var _label: Label
 var _current: String = ""
 var _offered: bool = false
 var _offered_how: String = ""
+# Battito tenuto fermo a questo valore dalla prova (-1 = libero).
+var _held_beat: float = -1.0
 
 # Quello che si registra mentre si prova.
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b, frame]
@@ -117,6 +123,7 @@ var _shots: Array = []  # colpi che volano del colibrì: [tempo, origine, direzi
 var _storm_events: Array = []  # [tempo, frame, secondi che restano]
 var _kills: Array = []  # [tempo, autore, tecnica, causa, punto, frame]
 var _reported: Array = []  # [frame, punto, danno] dall'orda
+var _empowered: Array = []  # [frame, slot, danno x]: Heartpiercer spende il battito (passo M13)
 # In formazione: cosa fa il colibrì nel frame in cui un alleato lancia una
 # tecnica. slot -> [tempo, frame, scatta, è In formazione, verso dove, il
 # nemico più vicino al punto d'arrivo dell'alleato, punto d'arrivo, dov'era
@@ -147,6 +154,8 @@ func _ready() -> void:
 	squad.monster_names_changed.connect(func(names: PackedStringArray) -> void: _names = names)
 	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
 	squad.technique_launched.connect(_on_technique_launched)
+	squad.technique_empowered.connect(func(slot: int, damage_multiplier: float) -> void:
+		_empowered.append([Engine.get_process_frames(), slot, damage_multiplier]))
 	squad.base_attack_fired.connect(_on_shot)
 	squad.needle_storm_changed.connect(func(monster: int, seconds_left: float) -> void:
 		if monster == COLIBRI:
@@ -187,6 +196,9 @@ func _process(delta: float) -> void:
 			horde.spawn(spawn_amount, _spawn_kind)
 	if tamer.hp > 0 and tamer.hp * 2 < tamer.data.max_hp:
 		tamer.on_heal_requested(1.0)
+	if _held_beat >= 0.0:
+		squad._set_heartbeat(COLIBRI, _held_beat)
+		squad._heartbeat_idle[COLIBRI] = 0.0
 	var shown: String = _names[COLIBRI] if _names.size() > COLIBRI else ""
 	_label.text = "Colibrì, stadi 2 e 3: %s\n%s\n%s\nNemici: %d" % [shown, _current, evolution.progress_text(COLIBRI), _enemy_count]
 
@@ -237,8 +249,7 @@ func _run() -> void:
 		_report()
 		return
 	await _test_storm(storm)
-	await _test_cyclone(storm, stage_3.passives[0], false)
-	await _test_cyclone(storm, stage_3.passives[0], true)
+	await _test_turbine(storm, stage_3.passives[0])
 	await _test_lingering(storm, heart, stage_3.passives[1])
 	_test_cards(heart, storm)
 	# Alla fine con la seconda passiva dello stadio 3, per vederla nell'HUD.
@@ -351,11 +362,17 @@ func _test_heart(slot: int) -> void:
 	_check(group, "si mira un cerchio sul nemico (gittata %.2f, base %.1f per la Portata; raggio %.2f, base %.1f per l'Area)" % [technique.attack_range, source.attack_range, technique.radius, source.radius], (launch[2] as Vector2).distance_to(target) < 0.001 and _near(technique.attack_range, source.attack_range * reach_stat) and _near(technique.radius, source.radius * area), "")
 	var hit: Array = hits[0]
 	var attack: AttackInfo = hit[4]
-	_check(group, "un colpo d'ago: %.2f di Aria su un nemico solo (il più vicino al centro), del colibrì, fa reagire" % technique.damage, hit[5] == launch[4] and hit[1] == TechniqueData.Shape.CIRCLE and (hit[2] as Vector2).distance_to(target) < 0.001 and _near(hit[3], technique.radius) and attack.single_target and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == COLIBRI and attack.can_react and attack.can_knock_down, "danno %.2f, un solo nemico: %s" % [attack.damage, attack.single_target])
+	# Dal passo M13 spende il battito: il danno è quello della tecnica per
+	# quanto batteva al lancio (lo dice la squadra con technique_empowered).
+	var used: Array = _empowered.filter(func(u: Array) -> bool: return u[0] == launch[4] and u[1] == slot)
+	var beat_x: float = used[0][2] if used.size() == 1 else 1.0
+	var damage: float = technique.damage * beat_x
+	_check(group, "spende il battito: x%.2f in proporzione a quanto batteva al lancio (fra x1 e x%.0f)" % [beat_x, 1.0 + source.heartbeat_damage_bonus], used.size() == 1 and beat_x >= 1.0 - 0.0001 and beat_x <= 1.0 + source.heartbeat_damage_bonus + 0.0001, "%d avvisi" % used.size())
+	_check(group, "un colpo d'ago: %.2f di Aria su un nemico solo (il più vicino al centro), del colibrì, fa reagire" % damage, hit[5] == launch[4] and hit[1] == TechniqueData.Shape.CIRCLE and (hit[2] as Vector2).distance_to(target) < 0.001 and _near(hit[3], technique.radius) and attack.single_target and _near(attack.damage, damage) and attack.attack_type == source.type and attack.source == COLIBRI and attack.can_react and attack.can_knock_down, "danno %.2f, un solo nemico: %s" % [attack.damage, attack.single_target])
 	_check(group, "danno enorme: almeno 10 volte un ago della Raffica (%.2f)" % squad._base_damage(COLIBRI), technique.damage >= 10.0 * squad._base_damage(COLIBRI), "%.2f" % technique.damage)
 	# L'orda: nel cerchio c'erano almeno due nemici, ma il danno lo prende uno.
-	var reported: Array = _reported.filter(func(r: Array) -> bool: return (r[0] == launch[4] or r[0] == launch[4] + 1) and _near(r[2], technique.damage))
-	_check(group, "l'orda toglie %.2f a un nemico solo (nel cerchio ce n'erano %d), quello più vicino al centro" % [technique.damage, inside], inside >= 2 and reported.size() == 1 and (reported[0][1] as Vector2).distance_to(victim) < SAME_POINT, "%d nemici colpiti con quel danno" % reported.size())
+	var reported: Array = _reported.filter(func(r: Array) -> bool: return (r[0] == launch[4] or r[0] == launch[4] + 1) and _near(r[2], damage))
+	_check(group, "l'orda toglie %.2f a un nemico solo (nel cerchio ce n'erano %d), quello più vicino al centro" % [damage, inside], inside >= 2 and reported.size() == 1 and (reported[0][1] as Vector2).distance_to(victim) < SAME_POINT, "%d nemici colpiti con quel danno" % reported.size())
 	_check(group, "il doppio sugli élite è nei dati (x%.0f), per quando ci saranno gli élite" % source.elite_damage_multiplier, _near(source.elite_damage_multiplier, 2.0), "")
 	_check(group, "si vede col foglio dell'ago (pierce), che AttackEffects ha nella libreria", source.vfx_sheet != null and source.vfx_sheet.resource_path.ends_with("pierce.tres") and effects.config.library.has(source.vfx_sheet), source.vfx_sheet.resource_path if source.vfx_sheet != null else "nessun foglio")
 
@@ -640,67 +657,43 @@ func _end_storm_test() -> void:
 	_spawning = true
 
 
-# --- Occhio del ciclone -------------------------------------------------------------
+# --- Turbine -----------------------------------------------------------------------
 
-# Nemici fragili: gli aghi li uccidono. Con la passiva ogni uccisione della
-# Tempesta (mentre dura) la allunga di seconds secondi, al massimo count
-# volte; senza, dura sempre duration.
-func _test_cyclone(slot: int, p: PassiveData, with: bool) -> void:
-	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
-	_current = group
-	squad.set_passive(COLIBRI, p if with else null)
-	var technique: TechniqueData = _techniques[slot]
-	_spawning = false
-	_kill_all()
-	await _wait(0.2)
-	_spawn_kind = FRAGILE_KIND
-	horde.spawn(FRAGILE_COUNT, FRAGILE_KIND)
-	_spawning = true
-	await _wait_crowd(technique, STORM_MIN_IN_RANGE)
-	await _wait_free([COLIBRI])
-	_ready_now(slot)
-	var start: float = _time
-	_cast_at(slot, await _crowd_in_range(technique, 3, technique.radius))
-	var waited: float = 0.0
-	var events: Array = []
-	while waited < WAIT_LIMIT:
-		await _wait(0.05)
-		waited += 0.05
-		events = _storm_events.filter(func(e: Array) -> bool: return e[0] >= start)
-		if not events.is_empty() and events[events.size() - 1][2] == 0.0:
-			break
-	if events.size() < 2 or events[events.size() - 1][2] != 0.0:
-		_check(group, "la Tempesta parte e finisce", false, "%d avvisi" % events.size())
-		_end_cyclone_test()
-		return
-	var end_frame: int = events[events.size() - 1][1]
-	var storm_kill_list: Array = _kills.filter(func(k: Array) -> bool: return k[0] >= start and k[5] <= end_frame and k[1] == COLIBRI and k[3] == Horde.KILL_HIT and k[2] != null and (k[2] as TechniqueData).source_file() == technique.source_file())
-	var storm_kills: int = storm_kill_list.size()
-	# Ogni allungamento arriva nel frame in cui l'orda dice che un ago ha
-	# ucciso: mai più allungamenti che uccisioni in un frame.
-	var frames_ok: bool = true
-	for event: Array in events.slice(1, events.size() - 1):
-		var in_frame: int = storm_kill_list.filter(func(k: Array) -> bool: return k[5] == event[1]).size()
-		var same_frame: int = events.filter(func(e: Array) -> bool: return e[1] == event[1] and e[2] > 0.0).size()
-		frames_ok = frames_ok and in_frame >= same_frame
-	var extensions: int = events.size() - 2
-	var lasted: float = events[events.size() - 1][0] - events[0][0]
-	if with:
-		var counted: int = mini(storm_kills, p.count)
-		var expected: float = technique.duration + p.seconds * extensions
-		_check(group, "ogni nemico ucciso dalla Tempesta la allunga, nel frame in cui muore (al massimo %d volte)" % p.count, storm_kills >= 1 and extensions == counted and frames_ok, "%d uccisi dagli aghi, %d allungamenti" % [storm_kills, extensions])
-		_check(group, "di %.1f s ognuno: dura %.2f s" % [p.seconds, expected], absf(lasted - expected) <= TIME_TOLERANCE and extensions >= 1, "%.2f s" % lasted)
-	else:
-		_check(group, "anche coi nemici uccisi dagli aghi dura %.1f s" % technique.duration, storm_kills >= 1 and extensions == 0 and absf(lasted - technique.duration) <= TIME_TOLERANCE, "%d uccisi, %d allungamenti, %.2f s" % [storm_kills, extensions, lasted])
-	_end_cyclone_test()
-
-
-func _end_cyclone_test() -> void:
-	_spawning = false
-	_kill_all()
-	_spawn_kind = PLAIN_KIND
-	horde.spawn(spawn_amount * 2, PLAIN_KIND)
-	_spawning = true
+# Dal passo M13 al posto di Occhio del ciclone. La prova tiene fermo il
+# battito (al massimo o a metà) e guarda le Raffiche per qualche secondo: con
+# la passiva e il battito al massimo la Raffica più lunga ha count aghi in più;
+# senza la passiva, o sotto il massimo, no. (Una Raffica può finire prima se
+# non c'è più nessuno a tiro: conta la più lunga.) I dettagli del battito sono
+# nella prova test_colibri_beat.
+func _test_turbine(storm: int, p: PassiveData) -> void:
+	_check(p.display_name, "Turbine è la passiva dello stadio 3 al posto di Occhio del ciclone (+%d ago al battito massimo)" % p.count, p.effect == PassiveData.Effect.TURBINE and p.count >= 1 and _data.heartbeat_max > 0.0, "effetto %d" % p.effect)
+	for case: Array in [[false, 1.0], [true, 1.0], [true, 0.5]]:
+		var with: bool = case[0]
+		var share: float = case[1]
+		var group: String = "%s (%s, battito a %.0f%%)" % [p.display_name, "con la passiva" if with else "senza", share * 100.0]
+		_current = group
+		squad.set_passive(COLIBRI, p if with else null)
+		await _wait_crowd(_techniques[storm], STORM_MIN_IN_RANGE)
+		_held_beat = _data.heartbeat_max * share
+		await _wait(0.2)
+		var start: float = _time
+		await _wait(TURBINE_WATCH)
+		_held_beat = -1.0
+		var raffica: Array = _shots.filter(func(s: Array) -> bool: return s[0] >= start and (s[3] as AttackInfo).technique == null)
+		# Le Raffiche: aghi a meno di BURST_GAP secondi l'uno dall'altro.
+		var bursts: Array = []
+		var last: float = -INF
+		for shot: Array in raffica:
+			if shot[0] - last > BURST_GAP or bursts.is_empty():
+				bursts.append(0)
+			bursts[bursts.size() - 1] += 1
+			last = shot[0]
+		# La prima e l'ultima possono essere tagliate dalla finestra.
+		var whole: Array = bursts.slice(1, bursts.size() - 1)
+		var longest: int = whole.max() if not whole.is_empty() else 0
+		var expected: int = _data.base_attack_hits + (p.count if with and share >= 1.0 else 0)
+		_check(group, "la Raffica più lunga ha %d aghi" % expected, whole.size() >= 2 and longest == expected, "Raffiche %s" % str(bursts))
+	squad.set_passive(COLIBRI, null)
 
 
 # --- Vento che resta ---------------------------------------------------------------

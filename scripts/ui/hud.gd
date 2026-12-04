@@ -55,6 +55,9 @@ var _battery_labels: Dictionary = {}  # mostro -> Label
 var _ardor: Dictionary = {}  # mostro -> Vector2(ardore, massimo)
 var _ardor_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
 var _ardor_labels: Dictionary = {}  # mostro -> Label
+var _heartbeat: Dictionary = {}  # mostro -> Vector2(battito, massimo)
+var _heartbeat_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _heartbeat_labels: Dictionary = {}  # mostro -> Label
 # Livello di ogni mostro: Vector3(livello, esperienza, quanta ne serve).
 var _levels: Dictionary = {}
 var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
@@ -533,6 +536,29 @@ func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
 		_refresh_ardor()
 
 
+## Da collegare al segnale heartbeat_changed della squadra (colibrì).
+func on_heartbeat_changed(monster: int, beat: float, maximum: float) -> void:
+	var known: bool = _heartbeat.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più il battito (patto: al suo posto ne è entrato un altro).
+		_heartbeat.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_heartbeat[monster] = Vector2(beat, maximum)
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh_heartbeat()
+
+
+## Il testo del battito nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_heartbeat(monster: int) -> String:
+	var label: Label = _heartbeat_labels.get(monster, null)
+	return label.text if label != null else ""
+
+
 ## Il testo dell'ardore nella casella del mostro (vuoto se non ce l'ha). Per le prove.
 func shown_ardor(monster: int) -> String:
 	var label: Label = _ardor_labels.get(monster, null)
@@ -610,6 +636,7 @@ func _refresh() -> void:
 		goal.text = _goal_texts.get(monster, "")
 		goal.visible = goal.text != ""
 	_refresh_ardor()
+	_refresh_heartbeat()
 	for monster: int in _battery_bars:
 		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
 		var bar: ProgressBar = _battery_bars[monster]
@@ -645,6 +672,8 @@ func _build_slots() -> void:
 	_battery_labels.clear()
 	_ardor_bars.clear()
 	_ardor_labels.clear()
+	_heartbeat_bars.clear()
+	_heartbeat_labels.clear()
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
@@ -715,6 +744,13 @@ func _build_slots() -> void:
 			box.add_child(ardor_bar)
 			_ardor_bars[monster] = ardor_bar
 			_ardor_labels[monster] = ardor_label
+		if _heartbeat.has(monster):
+			var beat_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(beat_label)
+			var beat_bar: ProgressBar = _thin_bar(color)
+			box.add_child(beat_bar)
+			_heartbeat_bars[monster] = beat_bar
+			_heartbeat_labels[monster] = beat_label
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				box.add_child(_technique_row(k))
@@ -849,6 +885,16 @@ func _refresh_ardor() -> void:
 		bar.max_value = maxf(ardor.y, 0.001)
 		bar.value = ardor.x
 		(_ardor_labels[monster] as Label).text = "Ardore %d/%d" % [floori(ardor.x + 0.001), roundi(ardor.y)]
+
+
+# Il battito di ogni mostro che ce l'ha: "Battito 7/10" e la barretta.
+func _refresh_heartbeat() -> void:
+	for monster: int in _heartbeat_bars:
+		var beat: Vector2 = _heartbeat.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _heartbeat_bars[monster]
+		bar.max_value = maxf(beat.y, 0.001)
+		bar.value = beat.x
+		(_heartbeat_labels[monster] as Label).text = "Battito %d/%d" % [floori(beat.x + 0.001), roundi(beat.y)]
 
 
 # La batteria di un mostro: una scritta e una barretta del colore del suo elemento.

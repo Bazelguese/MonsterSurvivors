@@ -17,3 +17,4 @@ effect = 20
 damage = 4.0
 duration = 4.0
 hits = 16
+heartbeat_per_hit = 0.5

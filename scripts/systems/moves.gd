@@ -81,6 +81,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.ENEMIES_CONFUSED,
 	MoveEntry.Goal.ENEMIES_CHARGED,
 	MoveEntry.Goal.ARDOR_MAXED,
+	MoveEntry.Goal.HEARTBEAT_MAX_SECONDS,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -95,6 +96,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.ENEMIES_CONFUSED: "Confondi",
 	MoveEntry.Goal.ENEMIES_CHARGED: "Carica",
 	MoveEntry.Goal.ARDOR_MAXED: "Ardore al massimo",
+	MoveEntry.Goal.HEARTBEAT_MAX_SECONDS: "Secondi a battito pieno",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -338,6 +340,12 @@ func on_battery_filled(monster: int) -> void:
 ## l'ardore arriva al massimo.
 func on_ardor_maxed(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.ARDOR_MAXED, 1)
+
+
+## Da collegare al segnale heartbeat_max_second della squadra (colibrì): un
+## altro secondo di gioco col battito al massimo.
+func on_heartbeat_max_second(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS, 1)
 
 
 ## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre

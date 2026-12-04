@@ -164,6 +164,29 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var ardor_glow_size: float = 0.0
 @export var ardor_glow_strength: float = 0.0
 
+@export_group("Battito")
+## Il battito (colibrì, MOSSE.md sezione 8): le ali che battono più in fretta,
+## da 0 a heartbeat_max (0 = il mostro non ha il battito). Cresce di
+## heartbeat_per_needle a ogni ago della sua Raffica (attacco base) che va a
+## segno, e degli aghi delle mosse che lo dicono (TechniqueData.heartbeat_per_hit:
+## Needlestorm). Dopo heartbeat_idle_seconds secondi di gioco senza aghi a
+## segno cala di heartbeat_fade_per_second al secondo. Più battito, più
+## Velocità d'attacco e di movimento: fino a +heartbeat_attack_speed_bonus e
+## +heartbeat_move_speed_bonus (0.5 = +50%) a battito pieno, in proporzione.
+## Wing Frenzy lo porta al massimo, Heartpiercer lo spende tutto.
+@export var heartbeat_max: float = 0.0
+@export var heartbeat_per_needle: float = 0.0
+@export var heartbeat_idle_seconds: float = 0.0
+@export var heartbeat_fade_per_second: float = 0.0
+@export var heartbeat_attack_speed_bonus: float = 0.0
+@export var heartbeat_move_speed_bonus: float = 0.0
+## Come si vede: un alone del colore dell'elemento attorno al mostro, che
+## pulsa più in fretta e si accende di più con più battito. Lato dell'alone a
+## battito pieno, come quota dell'altezza dello sprite, e quanto è forte
+## (solo da vedere).
+@export var heartbeat_halo_size: float = 0.0
+@export var heartbeat_halo_strength: float = 0.0
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
