@@ -1574,3 +1574,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Con Davide: la famiglia "Stato in più" diventa **Stato più forte** (ogni mossa di catalogo lascia già lo stato del suo elemento); approvate le alterazioni proprie del Fuoco (`docs/MOSSE.md`, sezione 5). Prossimo: l'Acqua.
 - Con Davide: approvate le alterazioni proprie dell'Acqua (`docs/MOSSE.md`, sezione 5). Prossimo: la Terra.
 - Con Davide: approvate le alterazioni proprie della Terra (`docs/MOSSE.md`, sezione 5). Prossimo: la Natura.
+- Con Davide: approvate le alterazioni proprie della Natura (`docs/MOSSE.md`, sezione 5). Prossimo: l'Aria.

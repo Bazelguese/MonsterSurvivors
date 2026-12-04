@@ -461,6 +461,20 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Crystal Shower | Pioggia | **Finale:** i cristalli restano a terra come schegge e feriscono chi ci passa |
 | Rampart | Barriera | **Scambio:** muro lungo il doppio, ma con metà vita |
 | Standing Stones | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Forma:** l'anello si apre a ferro di cavallo verso la mira, e i nemici entrano solo da lì. **Scambio:** anello largo il doppio, pietre con metà vita |
+
+**Natura** (Davide, 2026-12-04). I rovi che crescono col tempo restano della lumaca. Niente aree, trappole o evocazioni che ricominciano da capo (Rigoglio), nemici che combattono per la squadra (Innesto), nubi che spargono il segno (Polline), zone che crescono e feriscono (Escrescenza), fiori che danno Focus (Fioritura). Flytrap non ha "Stato più forte": lo stordito è delle mosse di controllo, e più lungo sarebbe troppo forte.
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Spore Burst | Cono | **Stato più forte:** l'indebolito dura il doppio |
+| Thorn Volley | Cono | **Raffica:** più spine per ogni altra tecnica della raffica |
+| Bloom | Onda attorno a sé | **Finale:** quando l'anello è al massimo, i petali ricadono e indeboliscono chi è dentro |
+| Bramble Patch | Area che resta | **Forma:** diventa un anello vuoto al centro, largo il doppio |
+| Fairy Ring | Area che resta | **Finale:** quando sparisce lascia tre vesce, funghi che scoppiano in spore se calpestati |
+| Flytrap | Trappola | **Forma:** ogni nemico che mangia la fa crescere, più grande e più forte, fino a un massimo |
+| Puffball | Trappola | **Finale:** ogni fungo che scoppia ne fa nascere uno nuovo vicino, una volta sola |
+| Honeypot | Esca | **Scambio:** attira da lontano il doppio, ma dura metà |
+| Sproutlings | Evocazione | **Forma:** i germogli seguono il domatore e combattono attorno a lui, invece che dove nascono |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -576,7 +590,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua e Terra (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra e Natura (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
