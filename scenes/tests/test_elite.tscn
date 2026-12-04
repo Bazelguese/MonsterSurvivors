@@ -93,3 +93,5 @@ spawn_initial = false
 [connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
 [connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
 [connection signal="windup_changed" from="TimeSystem" to="CameraRig" method="on_windup_changed"]
+[connection signal="turn_changed" from="CameraRig" to="EliteBars" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]

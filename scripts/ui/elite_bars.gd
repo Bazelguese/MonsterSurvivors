@@ -41,6 +41,11 @@ var _viewports: Array[SubViewport] = []
 var _quads: Array[MeshInstance3D] = []
 var _bar_ids: PackedInt32Array = PackedInt32Array()  # l'élite di ogni barra (-1 = libera)
 var _basis: Basis = Basis.IDENTITY
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 var _pulse: float = 0.0
 
 
@@ -224,6 +229,19 @@ func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2A
 ## rivolte alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
 	_set_tilt(tilt_degrees)
+	_turn_quads()
+
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira, e le barre con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_tilt(_view_tilt)
+	_turn_quads()
+
+
+# Gira tutte le barre come la camera, attorno ai piedi dell'élite.
+func _turn_quads() -> void:
 	for k: int in _quads.size():
 		var quad: MeshInstance3D = _quads[k]
 		var old: Transform3D = quad.transform
@@ -256,4 +274,5 @@ func shown_bars() -> Array[Dictionary]:
 
 
 func _set_tilt(tilt_degrees: float) -> void:
-	_basis = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees))
+	_view_tilt = tilt_degrees
+	_basis = CameraConfig.sprite_basis(tilt_degrees, _view_turn)

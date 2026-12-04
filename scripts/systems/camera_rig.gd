@@ -1,6 +1,8 @@
 class_name CameraRig
 extends Camera3D
-## La camera. Non ruota mai in orizzontale. Ha tre inquadrature:
+## La camera. Nel gioco normale non ruota mai in orizzontale; nel Focus e nella
+## raffica può girare a destra e sinistra (deciso da Davide il 2026-12-04), e
+## lo dice con turn_changed. Ha tre inquadrature:
 ## - classica: segue il domatore dall'alto;
 ## - Focus: si avvicina e si abbassa sul mostro scelto nella ruota (lasciando
 ##   la destra alla ruota); mentre si mira si allontana quanto basta per far
@@ -22,6 +24,9 @@ extends Camera3D
 signal ground_view_changed(corners: PackedVector2Array)
 ## L'inclinazione della camera è cambiata (gradi verso il basso).
 signal tilt_changed(tilt_degrees: float)
+## La camera è girata a destra o sinistra (gradi; 0 = come la vista classica).
+## Chi disegna sprite li gira allo stesso modo (CameraConfig.sprite_basis).
+signal turn_changed(turn_degrees: float)
 ## L'inquadratura è cambiata (Mode: classica, Focus, raffica).
 signal view_mode_changed(mode: int)
 ## Nella raffica, il colpo che la camera inquadra adesso: i suoi punti (dove
@@ -50,6 +55,9 @@ var _offset: Vector2 = Vector2.ZERO
 var _tilt: float = 0.0
 var _distance: float = 0.0
 var _sent_tilt: float = -1.0
+var _turn: float = 0.0  # gradi a destra o sinistra
+var _sent_turn: float = 0.0
+var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 
 # Focus: il mostro in risalto e quanto terreno serve vedergli attorno.
 var _spotlight: int = -1
@@ -127,6 +135,10 @@ func _process(delta: float) -> void:
 		_snap = false
 	_offset = _offset.lerp(target_offset, share)
 	_tilt = lerpf(_tilt, target_tilt, share)
+	var target_turn: float = _target_turn()
+	_turn = lerpf(_turn, target_turn, share)
+	if absf(_turn - target_turn) < SNAP_DEGREES:
+		_turn = target_turn
 	_distance = lerpf(_distance, target_distance, share)
 	if _offset.distance_to(target_offset) < SNAP_DISTANCE:
 		_offset = target_offset
@@ -134,7 +146,7 @@ func _process(delta: float) -> void:
 		_tilt = target_tilt
 	if absf(_distance - target_distance) < SNAP_DISTANCE:
 		_distance = target_distance
-	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt:
+	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
 
@@ -294,7 +306,7 @@ func _target() -> Array:
 					return [framed[0] - _tamer, config.aim_tilt_degrees, framed[1]]
 				# Il mostro a sinistra, la ruota a destra: si guarda un po' più a destra.
 				var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()
-				var look: Vector2 = subject + Vector2.RIGHT * width * (0.5 - config.focus_subject_screen_x)
+				var look: Vector2 = subject + CameraConfig.turn_ground(Vector2.RIGHT, _target_turn()) * width * (0.5 - config.focus_subject_screen_x)
 				return [look - _tamer, config.focus_tilt_degrees, config.focus_distance]
 		Mode.BURST:
 			if _shot_index < _shots.size():
@@ -345,13 +357,33 @@ func _send_spot() -> void:
 		shot_framed.emit(PackedVector2Array([_shot_monster_now()]), WINDUP_PAD)
 
 
+# Di quanti gradi deve essere girata la camera adesso: 0 nella vista classica
+# (la regia del Focus e della raffica arriva nei passi dopo).
+func _target_turn() -> float:
+	if not is_nan(_forced_turn):
+		return _forced_turn
+	return 0.0
+
+
+## Solo per le scene di prova: tiene la camera girata di tanti gradi in ogni
+## inquadratura (NAN = torna alla regia normale).
+func force_turn(degrees: float) -> void:
+	_forced_turn = degrees
+
+
 # La distanza più corta (tra min e max) da cui, con quell'inclinazione, si
 # vedono tutti i punti con pad unità di spazio attorno, e dove guardare
 # perché stiano al centro: [punto guardato, distanza].
 func _frame(points: PackedVector2Array, pad: float, tilt: float, min_distance: float, max_distance: float) -> Array:
-	var low: Vector2 = points[0]
-	var high: Vector2 = points[0]
+	# Si lavora come se la camera non fosse girata: i punti si girano al
+	# contrario, e alla fine si rigira il punto guardato.
+	var turn: float = _target_turn()
+	var turned: PackedVector2Array = PackedVector2Array()
 	for p: Vector2 in points:
+		turned.append(CameraConfig.turn_ground(p, -turn))
+	var low: Vector2 = turned[0]
+	var high: Vector2 = turned[0]
+	for p: Vector2 in turned:
 		low = low.min(p)
 		high = high.max(p)
 	low -= Vector2.ONE * pad
@@ -372,9 +404,9 @@ func _frame(points: PackedVector2Array, pad: float, tilt: float, min_distance: f
 		var half_width: float = lerpf(far.x, near.x, row)
 		var width_fits: bool = (high.x - low.x) * 0.5 <= half_width
 		if (depth_fits and width_fits) or dist >= max_distance:
-			return [Vector2(middle_x, look_z), minf(dist, max_distance)]
+			return [CameraConfig.turn_ground(Vector2(middle_x, look_z), turn), minf(dist, max_distance)]
 		dist += FIT_STEP
-	return [Vector2(middle_x, (low.y + high.y) * 0.5), max_distance]
+	return [CameraConfig.turn_ground(Vector2(middle_x, (low.y + high.y) * 0.5), turn), max_distance]
 
 
 # Quanto è grande l'area di una tecnica attorno ai suoi punti.
@@ -413,11 +445,14 @@ func _apply() -> void:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
 		var amount: float = _shake * minf(fade, 1.0)
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
-	global_position = look + CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
-	rotation_degrees = Vector3(-_tilt, 0.0, 0.0)
+	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
+	rotation_degrees = Vector3(-_tilt, _turn, 0.0)
 	if absf(_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
 		_sent_tilt = _tilt
 		tilt_changed.emit(_tilt)
+	if absf(_turn - _sent_turn) >= SNAP_DEGREES * 0.5:
+		_sent_turn = _turn
+		turn_changed.emit(_turn)
 
 
 # La vista classica: la camera non ruota e resta alla stessa altezza, quindi il

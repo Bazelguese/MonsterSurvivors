@@ -92,6 +92,21 @@ func eye_offset() -> Vector3:
 
 
 ## Come eye_offset, con un'inclinazione e una distanza qualsiasi.
+## La direzione degli sprite rivolti alla camera (niente billboard): inclinati
+## come lei e girati a destra o sinistra come lei (la camera gira solo nel
+## Focus e nella raffica, deciso da Davide il 2026-12-04). x = destra dello
+## schermo, y = su dello schermo, z = verso la camera.
+static func sprite_basis(tilt_deg: float, turn_deg: float) -> Basis:
+	return Basis(Vector3.UP, deg_to_rad(turn_deg)) * Basis(Vector3.RIGHT, deg_to_rad(-tilt_deg))
+
+
+## Un vettore del terreno (x = X, y = Z del mondo) girato di turn_deg gradi come
+## gira la camera (stesso verso della rotazione attorno all'asse verticale).
+static func turn_ground(v: Vector2, turn_deg: float) -> Vector2:
+	var r: float = deg_to_rad(turn_deg)
+	return Vector2(v.x * cos(r) + v.y * sin(r), -v.x * sin(r) + v.y * cos(r))
+
+
 static func eye_offset_for(tilt_deg: float, dist: float) -> Vector3:
 	var tilt: float = deg_to_rad(tilt_deg)
 	return Vector3(0.0, sin(tilt), cos(tilt)) * dist
