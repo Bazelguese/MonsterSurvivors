@@ -17,6 +17,11 @@ signal class_chosen(tamer_class: ClassData)
 signal passives_chosen(passives: Array[PassiveData])
 ## La squadra è stata scelta: la run può partire.
 signal squad_chosen(monsters: Array[MonsterData])
+## Un mostro, una classe o una passiva scelti (true), o un mostro tolto
+## (false), per i suoni.
+signal choice_changed(added: bool)
+## Una scelta rifiutata (la squadra è già piena), per i suoni.
+signal choice_refused
 
 const ZONE_NAMES: PackedStringArray = ["Attorno", "Campo", "Perimetro"]
 ## Misure pensate per lo schermo di riferimento (1920x1080): 8 carte in fila
@@ -111,19 +116,25 @@ func _pick_action(k: int) -> StringName:
 func _toggle(index: int) -> void:
 	var button: Button = _buttons[index]
 	if not button.button_pressed and _selected().size() >= roster.squad_size:
+		choice_refused.emit()
 		return  # squadra già piena: prima se ne toglie uno
 	button.set_pressed_no_signal(not button.button_pressed)
+	choice_changed.emit(button.button_pressed)
 	_refresh()
 
 
 func _on_card_toggled(pressed: bool, index: int) -> void:
 	if pressed and _selected().size() > roster.squad_size:
 		_buttons[index].set_pressed_no_signal(false)
+		choice_refused.emit()
+	else:
+		choice_changed.emit(pressed)
 	_refresh()
 
 
 # Una classe sola alla volta.
 func _pick_class(index: int) -> void:
+	choice_changed.emit(true)
 	for k: int in _class_buttons.size():
 		_class_buttons[k].set_pressed_no_signal(k == index)
 	_refresh()
@@ -182,6 +193,7 @@ func _picked_passive(index: int) -> PassiveData:
 # Clic su una passiva: diventa quella del mostro index (una sola per mostro).
 func _pick_passive(index: int, choice: int) -> void:
 	_remembered_passives[index] = choice
+	choice_changed.emit(true)
 	# Dopo: il pulsante cliccato sta ancora mandando il suo segnale.
 	_refresh.call_deferred()
 

@@ -1,235 +1,921 @@
-#!/usr/bin/env python3
-"""Il forno dei suoni: sintetizza gli effetti sonori del Focus e della raffica
-(chiesti da Davide il 2026-12-04 per dare pathos alla scena) e li salva come
-WAV in audio/sfx/baked/. Sono suoni originali fatti dal codice: nessuna
-licenza. Sono pensati per funzionare, non per essere bellissimi: i suoni
-scaricati (audio/sfx/cc0/) li possono sostituire, si sceglie in
-data/config/sfx.tres.
+"""Forno dei suoni: crea gli effetti sonori del gioco a partire da numeri.
 
-Uso:  python3 tools/sfx_bake.py            (rifà tutti i suoni)
-      python3 tools/sfx_bake.py --check    (scrive durata e volume di ognuno)
+Come il forno degli effetti visivi (tools/vfx_bake.py), qui non si usano file
+registrati: ogni suono e' una piccola ricetta scritta sotto (onde, rumore,
+filtri, inviluppi, eco). Lo script la "cuoce" e salva un file WAV in
+audio/sfx/. Nel gioco i WAV li suona il sistema Suoni
+(scripts/systems/sounds.gd), secondo i file di dati in data/sounds/
+(volume, quanto varia il tono, quante copie insieme): quelli il forno non li
+tocca, cosi' si possono ritoccare senza rifare il suono.
+
+Sono segnaposto (DESIGN.md: "audio oltre ai segnaposto" e' fuori dal
+prototipo): per cambiare un suono si cambia la sua ricetta e si rilancia.
+
+Uso:
+    python3 tools/sfx_bake.py                    tutti i suoni
+    python3 tools/sfx_bake.py focus_open         solo quelli nominati
+    python3 tools/sfx_bake.py --preview DIR      in piu', in DIR un'immagine
+                                                 per suono (forma d'onda e
+                                                 spettrogramma), per guardarli
+    python3 tools/sfx_bake.py --list             l'elenco dei suoni
+
+Serve Python 3 con numpy (e Pillow per --preview).
 """
+
 import argparse
 import math
 import os
+import sys
 import wave
 
 import numpy as np
 
 RATE = 44100
-OUT = os.path.join(os.path.dirname(__file__), "..", "audio", "sfx", "baked")
-RNG = np.random.default_rng(7)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(ROOT, "audio", "sfx")
+# Il suono piu' forte arriva a -1 dB: c'e' margine per sommarne diversi.
+PEAK = 10 ** (-1.0 / 20.0)
 
 
-# --- Strumenti ----------------------------------------------------------------
-
-def t_axis(seconds):
-    return np.arange(int(RATE * seconds)) / RATE
+# ---------------------------------------------------------------------------
+# Strumenti di base
 
 
-def env(n, attack, release, curve=3.0):
-    """Inviluppo: sale in "attack" secondi e scende fino alla fine (curva esponenziale)."""
-    t = np.arange(n) / RATE
-    a = np.clip(t / max(attack, 1e-4), 0.0, 1.0)
-    total = n / RATE
-    r = np.clip((total - t) / max(release, 1e-4), 0.0, 1.0) ** curve
-    return a * r
+def seconds(length):
+    """Il tempo di ogni campione, per un suono lungo `length` secondi."""
+    return np.arange(int(length * RATE)) / RATE
 
 
-def decay(n, seconds):
-    t = np.arange(n) / RATE
-    return np.exp(-t / max(seconds, 1e-4))
+def curve(t, start, end, shape=1.0):
+    """Da `start` a `end` lungo tutto t; shape > 1 cambia piano all'inizio."""
+    x = t / max(t[-1], 1e-9)
+    return start + (end - start) * x ** shape
 
 
-def sweep_sine(f0, f1, seconds, shape=1.0):
-    """Sinusoide la cui frequenza va da f0 a f1 (shape > 1: scende/sale prima piano)."""
-    t = t_axis(seconds)
-    share = (t / seconds) ** shape
-    freq = f0 + (f1 - f0) * share
-    phase = 2 * np.pi * np.cumsum(freq) / RATE
-    return np.sin(phase)
+def glide(t, start, end):
+    """Come curve(), ma in modo esponenziale: per le frequenze (un'ottava
+    in giu' suona uguale ovunque)."""
+    x = t / max(t[-1], 1e-9)
+    return start * (end / start) ** x
 
 
-def noise(seconds):
-    return RNG.uniform(-1.0, 1.0, int(RATE * seconds))
+def phase(freq):
+    """La fase di un'onda la cui frequenza cambia nel tempo."""
+    return 2.0 * np.pi * np.cumsum(np.asarray(freq, dtype=np.float64)) / RATE
+
+
+def sine(freq, t=None):
+    if np.isscalar(freq):
+        return np.sin(2.0 * np.pi * freq * t)
+    return np.sin(phase(freq))
+
+
+def triangle(freq, t=None):
+    p = 2.0 * np.pi * freq * t if np.isscalar(freq) else phase(freq)
+    return 2.0 / np.pi * np.arcsin(np.sin(p))
+
+
+def saw(freq, t=None, harmonics=24):
+    """Onda a dente di sega morbida (somma di armoniche, niente fruscio)."""
+    p = 2.0 * np.pi * freq * t if np.isscalar(freq) else phase(freq)
+    out = np.zeros_like(p)
+    for k in range(1, harmonics + 1):
+        out += np.sin(k * p) / k
+    return out * (2.0 / np.pi)
+
+
+def square(freq, t=None, harmonics=15):
+    p = 2.0 * np.pi * freq * t if np.isscalar(freq) else phase(freq)
+    out = np.zeros_like(p)
+    for k in range(1, 2 * harmonics, 2):
+        out += np.sin(k * p) / k
+    return out * (4.0 / np.pi)
+
+
+def bell(freq, t, decay, partials=((1.0, 1.0), (2.76, 0.5), (5.4, 0.25), (8.93, 0.12))):
+    """Campanella: parziali non armoniche, le piu' alte si spengono prima."""
+    out = np.zeros_like(t)
+    for ratio, gain in partials:
+        out += gain * np.sin(2.0 * np.pi * freq * ratio * t) * np.exp(-t * ratio / decay)
+    return out
+
+
+def noise(n, seed):
+    return np.random.default_rng(seed).uniform(-1.0, 1.0, n)
 
 
 def lowpass(x, cutoff):
-    """Filtro passa-basso a un polo; cutoff può essere un numero o una curva."""
-    cut = np.broadcast_to(np.asarray(cutoff, dtype=float), x.shape)
-    alpha = 1.0 - np.exp(-2 * np.pi * cut / RATE)
-    y = np.empty_like(x)
-    acc = 0.0
-    for i in range(len(x)):
-        acc += alpha[i] * (x[i] - acc)
-        y[i] = acc
-    return y
+    """Filtro passa-basso a un polo (cutoff in Hz, anche variabile nel tempo),
+    passato due volte per tagliare di piu'."""
+    cutoff = np.broadcast_to(np.asarray(cutoff, dtype=np.float64), x.shape)
+    a = 1.0 - np.exp(-2.0 * np.pi * cutoff / RATE)
+    for _ in range(2):
+        y = np.empty_like(x)
+        state = 0.0
+        for i in range(x.size):
+            state += a[i] * (x[i] - state)
+            y[i] = state
+        x = y
+    return x
 
 
 def highpass(x, cutoff):
     return x - lowpass(x, cutoff)
 
 
-def bell(freq, seconds, ratio=1.4, index=2.0):
-    """Campana FM: portante e modulante, con il timbro che si spegne."""
-    t = t_axis(seconds)
-    d = decay(len(t), seconds / 4)
-    mod = np.sin(2 * np.pi * freq * ratio * t) * index * d
-    return np.sin(2 * np.pi * freq * t + mod) * d
+def bandpass(x, low, high):
+    return highpass(lowpass(x, high), low)
 
 
-def saw(freq, seconds):
-    t = t_axis(seconds)
-    return 2.0 * ((t * freq) % 1.0) - 1.0
+def envelope(t, attack, decay, hold=0.0, curve_power=1.0):
+    """Sale in `attack` secondi, resta `hold`, poi si spegne in modo
+    esponenziale (a 1/e dopo `decay` secondi)."""
+    env = np.ones_like(t)
+    if attack > 0:
+        env = np.minimum(t / attack, 1.0) ** curve_power
+    after = np.maximum(t - attack - hold, 0.0)
+    return env * np.exp(-after / decay)
 
 
-def echo(x, delay, feedback, repeats=4):
-    """Un'eco semplice: copie ritardate sempre più piano."""
-    out = np.concatenate([x, np.zeros(int(RATE * delay * repeats))])
-    for k in range(1, repeats + 1):
-        shift = int(RATE * delay * k)
-        out[shift:shift + len(x)] += x * feedback ** k
+def swell(t, peak_at, power=2.0):
+    """Sale fino a `peak_at` (frazione della durata) e poi ridiscende."""
+    x = t / max(t[-1], 1e-9)
+    up = np.clip(x / peak_at, 0.0, 1.0) ** power
+    down = np.clip((1.0 - x) / (1.0 - peak_at), 0.0, 1.0) ** power
+    return np.where(x < peak_at, up, down)
+
+
+def delay(x, seconds_, feedback, mix, samples=None):
+    """Eco: ripete il suono dopo `seconds_`, ogni volta piu' piano; il
+    risultato e' lungo `samples` campioni (di norma quanto x)."""
+    d = int(seconds_ * RATE)
+    total = x.size if samples is None else samples
+    y = np.zeros(max(total, x.size))
+    y[: x.size] += x
+    out = y.copy()
+    for start in range(d, out.size, d):
+        end = min(start + d, out.size)
+        out[start:end] += feedback * out[start - d : end - d]
+    return y * (1.0 - mix) + out * mix
+
+
+def room(x, size=1.0, mix=0.25, tail=0.6):
+    """Un po' di stanza: alcune eco corte sfalsate (riverbero povero)."""
+    taps = (0.029, 0.037, 0.041, 0.053)
+    total = x.size + int(tail * RATE)
+    wet = np.zeros(total)
+    for i, tap in enumerate(taps):
+        wet += delay(x, tap * size, 0.72 - 0.03 * i, 1.0, total)
+    wet = lowpass(wet, 5000.0) / len(taps)
+    dry = np.zeros(total)
+    dry[: x.size] = x
+    return dry * (1.0 - mix) + wet * mix
+
+
+def fade_out(t, seconds_):
+    """1 fino a `seconds_` dalla fine, poi scende dolcemente a 0."""
+    return np.clip((t[-1] - t) / seconds_, 0.0, 1.0) ** 2
+
+
+def place(total, x, at):
+    """Mette il suono x dentro un silenzio lungo `total` secondi, a `at` s."""
+    out = np.zeros(int(total * RATE))
+    i = int(at * RATE)
+    end = min(out.size, i + x.size)
+    out[i:end] += x[: end - i]
     return out
 
 
 def mix(*parts):
-    n = max(len(p) for p in parts)
+    n = max(p.size for p in parts)
     out = np.zeros(n)
     for p in parts:
-        out[:len(p)] += p
+        out[: p.size] += p
     return out
 
 
-def normalize(x, peak=0.85):
+def finish(x, fade=0.01, floor_db=-54.0):
+    """Taglia la coda quasi muta (sotto floor_db dal picco), toglie il
+    gradino all'inizio e alla fine e porta il picco a PEAK."""
+    x = x - np.mean(x)
+    loud = np.nonzero(np.abs(x) > np.max(np.abs(x)) * 10 ** (floor_db / 20.0))[0]
+    if loud.size:
+        x = x[: min(x.size, loud[-1] + int(fade * RATE) + 1)].copy()
+    n = int(fade * RATE)
+    if n > 0 and x.size > 2 * n:
+        ramp = np.linspace(0.0, 1.0, n)
+        x[:n] *= ramp
+        x[-n:] *= ramp[::-1]
     top = np.max(np.abs(x))
-    return x if top == 0 else x / top * peak
+    if top > 0:
+        x = x * (PEAK / top)
+    return x
 
 
-def save(name, x):
-    os.makedirs(OUT, exist_ok=True)
-    data = (np.clip(x, -1.0, 1.0) * 32767).astype(np.int16)
-    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(RATE)
-        f.writeframes(data.tobytes())
+# ---------------------------------------------------------------------------
+# I suoni del Focus (passo S1)
 
 
-# --- I suoni ------------------------------------------------------------------
-
-def time_stop():
-    """Il tempo si ferma: un risucchio che sale e si interrompe, un tonfo che
-    scende e un luccichio sospeso."""
-    n = noise(0.55)
-    rise = lowpass(n, np.linspace(200, 6000, len(n)) ** 1.0) * np.linspace(0, 1, len(n)) ** 2
-    drop = sweep_sine(220, 55, 0.9, 0.6) * decay(int(RATE * 0.9), 0.35) * 0.9
-    shimmer = mix(bell(1568, 1.0, 2.01, 1.2), bell(2093, 1.0, 1.5, 0.8)) * 0.25
-    return normalize(mix(rise * 0.8, np.concatenate([np.zeros(int(RATE * 0.5)), drop]), np.concatenate([np.zeros(int(RATE * 0.5)), shimmer])))
-
-
-def time_resume():
-    """Il tempo riparte: un soffio che sale."""
-    n = noise(0.45)
-    return normalize(lowpass(n, np.linspace(300, 5000, len(n))) * env(len(n), 0.3, 0.12, 1.5), 0.6)
+def focus_open():
+    """Apertura del Focus: il tempo che rallenta. Un accordo che scende come
+    un nastro che si ferma, un soffio che si chiude e un rintocco grave."""
+    length = 1.1
+    t = seconds(length)
+    slow = glide(t, 1.0, 0.5)  # tutto scende di un'ottava
+    chord = np.zeros_like(t)
+    for f, g in ((440.0, 1.0), (523.25, 0.7), (659.25, 0.6), (220.0, 0.8)):
+        chord += g * triangle(f * slow)
+    chord = lowpass(chord, glide(t, 4000.0, 600.0)) * envelope(t, 0.01, 0.6)
+    whoosh = lowpass(noise(t.size, 1), glide(t, 7000.0, 300.0)) * swell(t, 0.12) * 0.7
+    dong = bell(110.0, t, 0.5, ((1.0, 1.0), (2.0, 0.35), (3.01, 0.15))) * envelope(t, 0.005, 0.6)
+    body = (chord * 0.8 + whoosh + dong * 0.4) * fade_out(t, 0.4)
+    return finish(room(body, size=1.4, mix=0.35, tail=0.5))
 
 
-def menu_move():
-    t = t_axis(0.05)
-    return normalize(np.sin(2 * np.pi * 1700 * t) * decay(len(t), 0.012), 0.35)
+def focus_close():
+    """Chiusura del Focus: il tempo che riparte. Il contrario dell'apertura,
+    piu' corto: soffio che si apre e accordo che risale."""
+    length = 0.55
+    t = seconds(length)
+    fast = glide(t, 0.5, 1.0)
+    chord = np.zeros_like(t)
+    for f, g in ((440.0, 1.0), (554.37, 0.6), (659.25, 0.6)):
+        chord += g * triangle(f * fast)
+    chord = lowpass(chord, glide(t, 600.0, 5000.0)) * swell(t, 0.75, 1.5)
+    whoosh = lowpass(noise(t.size, 2), glide(t, 300.0, 8000.0)) * swell(t, 0.8, 2.5)
+    return finish(room(chord * 0.45 + whoosh, size=1.0, mix=0.25, tail=0.3))
 
 
-def menu_select():
-    a = bell(880, 0.12, 2.0, 0.5)
-    b = bell(1320, 0.2, 2.0, 0.5)
-    return normalize(mix(a, np.concatenate([np.zeros(int(RATE * 0.06)), b])), 0.5)
+def technique_queued():
+    """Tecnica messa in coda: un cristallo. Nel gioco si alza di tono a ogni
+    tecnica in piu' nella coda (data/config/sounds.tres)."""
+    t = seconds(0.6)
+    chime = bell(1046.5, t, 0.18) * envelope(t, 0.002, 0.25)
+    click = highpass(noise(t.size, 3), 3000.0) * envelope(t, 0.0005, 0.008)
+    return finish(room(chime + click * 0.4, size=0.7, mix=0.3, tail=0.3))
 
 
-def menu_back():
-    a = bell(660, 0.1, 2.0, 0.4)
-    b = bell(440, 0.18, 2.0, 0.4)
-    return normalize(mix(a, np.concatenate([np.zeros(int(RATE * 0.06)), b])), 0.45)
-
-
-def queue_confirm():
-    """Una tecnica in coda: accordo di campane che sale."""
-    notes = [784, 988, 1175]
-    parts = [np.concatenate([np.zeros(int(RATE * 0.04 * k)), bell(f, 0.6, 1.0, 1.5)]) for k, f in enumerate(notes)]
-    return normalize(mix(*parts), 0.6)
-
-
-def announce():
-    """L'annuncio della raffica: un colpo di timpano e un accordo di ottoni."""
-    seconds = 0.9
-    chord = mix(*[saw(f, seconds) for f in (220.0, 277.18, 329.63, 440.0)])
-    brass = lowpass(chord, np.linspace(3500, 900, len(chord))) * env(len(chord), 0.03, 0.6, 2.0)
-    timpani = sweep_sine(110, 70, 0.6, 0.5) * decay(int(RATE * 0.6), 0.18)
-    return normalize(mix(brass * 0.6, timpani))
+def technique_unqueued():
+    """Tecnica tolta dalla coda: due note che scendono, morbide."""
+    t = seconds(0.09)
+    a = lowpass(square(659.25, t), 2500.0) * envelope(t, 0.003, 0.05)
+    b = lowpass(square(440.0, t), 2000.0) * envelope(t, 0.003, 0.06)
+    return finish(mix(place(0.25, a, 0.0), place(0.25, b, 0.08)) * 0.8)
 
 
 def cut_in():
-    """Il cut-in di un mostro: una sciabolata d'aria."""
-    n = noise(0.35)
-    center = np.concatenate([np.linspace(800, 4500, len(n) // 2), np.linspace(4500, 1500, len(n) - len(n) // 2)])
-    body = highpass(lowpass(n, center), 300)
-    return normalize(body * env(len(n), 0.12, 0.2, 2.0), 0.7)
+    """Un cut-in (la fascia col ritratto del mostro): un fendente d'aria con
+    una lama che vibra."""
+    t = seconds(0.4)
+    air = bandpass(noise(t.size, 4), glide(t, 1500.0, 600.0), glide(t, 9000.0, 3000.0))
+    air *= envelope(t, 0.015, 0.08)
+    shing = bell(2637.0, t, 0.25, ((1.0, 1.0), (1.51, 0.5), (2.41, 0.3))) * envelope(t, 0.01, 0.09)
+    return finish(room(air + shing * 0.35, size=0.8, mix=0.2, tail=0.2))
 
 
-def impact():
-    """Un colpo della raffica: tonfo basso e schiocco."""
-    thump = sweep_sine(110, 40, 0.4, 0.5) * decay(int(RATE * 0.4), 0.12)
-    crack = highpass(noise(0.06), 2500) * decay(int(RATE * 0.06), 0.015)
-    grit = lowpass(noise(0.3), 1200) * decay(int(RATE * 0.3), 0.08) * 0.5
-    return normalize(mix(thump, crack * 0.8, grit))
+def all_out_ready():
+    """All-Out pronto (barra piena): un arpeggio che sale e brilla."""
+    total = 1.0
+    notes = (523.25, 659.25, 783.99, 1046.5, 1318.5)
+    out = np.zeros(int(total * RATE))
+    for i, f in enumerate(notes):
+        t = seconds(total - i * 0.06)
+        note = bell(f, t, 0.3) * envelope(t, 0.003, 0.3) * fade_out(t, 0.3)
+        out += place(total, note * (0.8 + 0.05 * i), i * 0.06)
+    t = seconds(total)
+    shimmer = highpass(noise(t.size, 5), 6000.0) * swell(t, 0.35) * 0.15
+    return finish(room(out + shimmer, size=1.0, mix=0.3, tail=0.4))
+
+
+def all_out_gather():
+    """La carica dell'All-Out (i mostri si radunano): un ronzio che sale."""
+    t = seconds(0.45)
+    hum = lowpass(saw(glide(t, 70.0, 220.0)), glide(t, 400.0, 3000.0))
+    air = lowpass(noise(t.size, 6), glide(t, 500.0, 6000.0))
+    env = curve(t, 0.15, 1.0, 2.0)
+    return finish((hum * 0.7 + air * 0.5) * env, fade=0.005)
+
+
+def all_out_hit():
+    """Il colpo dell'All-Out su tutto lo schermo: un tonfo grave, uno
+    schianto che si spegne e la stanza che risuona."""
+    t = seconds(1.3)
+    kick = sine(glide(t, 140.0, 35.0)) * envelope(t, 0.002, 0.35)
+    crash = lowpass(noise(t.size, 7), glide(t, 9000.0, 800.0)) * envelope(t, 0.002, 0.3)
+    crunch = bandpass(noise(t.size, 8), 200.0, 1200.0) * envelope(t, 0.001, 0.06)
+    return finish(room(kick * 1.2 + crash * 0.6 + crunch * 0.6, size=1.6, mix=0.3, tail=0.8))
+
+
+# La lista del Focus, l'annuncio e la raffica (dopo il nuovo Focus).
+
+
+def menu_move():
+    """Il cursore della lista del Focus si sposta: un tic di legno, leggero."""
+    t = seconds(0.06)
+    tick = bell(1760.0, t, 0.02, ((1.0, 1.0), (2.3, 0.3))) * envelope(t, 0.0005, 0.015)
+    return finish(tick + bandpass(noise(t.size, 201), 2000.0, 6000.0) * envelope(t, 0.0003, 0.003) * 0.3)
+
+
+def menu_switch():
+    """Si passa a un altro mostro nella lista: un fruscio corto con una nota."""
+    t = seconds(0.18)
+    swish = bandpass(noise(t.size, 202), glide(t, 800.0, 2500.0), glide(t, 4000.0, 9000.0)) * swell(t, 0.35, 1.5)
+    tone = triangle(glide(t, 587.33, 698.46)) * envelope(t, 0.003, 0.06) * fade_out(t, 0.04)
+    return finish(swish * 0.6 + tone * 0.5)
+
+
+def menu_select():
+    """Tecnica scelta nella lista, si passa a mirare: due note decise che salgono."""
+    return finish(room(melody(0.4, [(0.0, 880.0, 0.12, 0.05, "lead", 0.6), (0.05, 1318.5, 0.3, 0.1, "bell", 0.9)]),
+                       size=0.6, mix=0.2, tail=0.2))
+
+
+def menu_back():
+    """Scelta annullata, si torna indietro nella lista: un tic che scende."""
+    t = seconds(0.1)
+    tick = sine(glide(t, 1100.0, 550.0)) * envelope(t, 0.001, 0.035) * fade_out(t, 0.02)
+    return finish(tick + highpass(noise(t.size, 203), 2500.0) * envelope(t, 0.0005, 0.004) * 0.3)
+
+
+def announce():
+    """L'annuncio della raffica alla chiusura del Focus: un colpo di taiko,
+    uno squillo di ottoni finti e l'aria che si apre."""
+    t = seconds(1.0)
+    taiko = sine(glide(t, 120.0, 55.0)) * envelope(t, 0.002, 0.25)
+    skin = bandpass(noise(t.size, 204), 150.0, 900.0) * envelope(t, 0.001, 0.04)
+    brass = melody(1.0, [(0.06, 392.0, 0.7, 0.35, "lead", 0.45), (0.06, 587.33, 0.7, 0.35, "lead", 0.35),
+                         (0.06, 783.99, 0.7, 0.3, "lead", 0.3)])
+    air = lowpass(noise(t.size, 205), glide(t, 1500.0, 7000.0)) * swell(t, 0.4, 1.5) * 0.25
+    return finish(room((taiko * 1.1 + skin * 0.5 + brass + air) * fade_out(t, 0.3), size=1.3, mix=0.3, tail=0.5))
+
+
+def burst_finale():
+    """L'ultimo colpo della raffica: un boato grave con uno scroscio che si
+    allarga (si somma al suono della tecnica)."""
+    t = seconds(1.2)
+    boom = sine(glide(t, 90.0, 30.0)) * envelope(t, 0.003, 0.4)
+    roar = lowpass(noise(t.size, 206), glide(t, 5000.0, 400.0)) * envelope(t, 0.01, 0.35)
+    ring = bell(220.0, t, 0.6, ((1.0, 1.0), (2.0, 0.4), (3.0, 0.2))) * envelope(t, 0.005, 0.5)
+    return finish(room((boom * 1.2 + roar * 0.6 + ring * 0.25) * fade_out(t, 0.3), size=1.6, mix=0.35, tail=0.7))
 
 
 def knockdown():
-    """Nemici a terra: un rintocco brillante."""
-    return normalize(mix(bell(1975, 0.6, 2.76, 2.5), bell(2637, 0.5, 1.5, 1.0) * 0.6), 0.5)
+    """Nemici a terra dopo un colpo della raffica: tonfi che rotolano."""
+    t = seconds(0.5)
+    out = rocks(t, 5, 207) * 0.8
+    thud = sine(glide(t, 160.0, 60.0)) * envelope(t, 0.002, 0.08)
+    return finish(out + thud * 0.7)
+
+
+# ---------------------------------------------------------------------------
+# Colpi e tecniche (passo S2): per ogni elemento un attacco base (corto,
+# suona spesso: leggero) e una tecnica (piu' piena). Piu' i colpi a segno e
+# le reazioni, uguali per tutti gli elementi.
+
+
+def crackle(t, density, seed, decay=0.004):
+    """Scoppiettio: tanti piccoli clic a caso (fuoco, scintille)."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    count = int(density * t[-1])
+    click_t = seconds(0.02)
+    click = highpass(noise(click_t.size, seed + 100), 1500.0) * np.exp(-click_t / decay)
+    for start in rng.uniform(0.0, t[-1], count):
+        i = int(start * RATE)
+        end = min(out.size, i + click.size)
+        out[i:end] += click[: end - i] * rng.uniform(0.3, 1.0)
+    return out
+
+
+def bubbles(t, count, seed, low=400.0, high=1400.0):
+    """Bollicine: piccoli 'blop' che salgono di tono."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    for start in rng.uniform(0.0, t[-1] * 0.8, count):
+        f = rng.uniform(low, high)
+        bt = seconds(rng.uniform(0.03, 0.07))
+        blop = sine(glide(bt, f, f * 1.8)) * envelope(bt, 0.002, 0.015)
+        out += place(t[-1] + 1.0 / RATE, blop * rng.uniform(0.4, 1.0), start)[: t.size]
+    return out
+
+
+def rocks(t, count, seed, start_at=0.0):
+    """Sassi che cadono: tonfi brevi e secchi a caso."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    for start in rng.uniform(start_at, t[-1] * 0.7, count):
+        rt = seconds(0.08)
+        f = rng.uniform(150.0, 500.0)
+        knock = (sine(f, rt) * 0.6 + bandpass(noise(rt.size, int(start * 1000) + seed), f, f * 6)) * envelope(rt, 0.001, 0.015)
+        out += place(t[-1] + 1.0 / RATE, knock * rng.uniform(0.3, 1.0), start)[: t.size]
+    return out
+
+
+def attack_fire():
+    """Attacco base di Fuoco: una vampata corta che scoppietta."""
+    t = seconds(0.3)
+    body = bandpass(noise(t.size, 11), 300.0, glide(t, 5000.0, 1200.0)) * envelope(t, 0.01, 0.07)
+    return finish(body + crackle(t, 60, 12) * 0.3)
+
+
+def technique_fire():
+    """Tecnica di Fuoco: un ruggito di fiamme che si gonfia e scoppietta."""
+    t = seconds(1.0)
+    roar = lowpass(noise(t.size, 13), glide(t, 600.0, 3000.0) * swell(t, 0.3, 0.5) + 200.0)
+    roar *= swell(t, 0.25, 1.2)
+    rumble = lowpass(saw(glide(t, 55.0, 45.0)), 300.0) * swell(t, 0.2, 1.5) * 0.5
+    body = (roar + rumble + crackle(t, 90, 14) * 0.25) * fade_out(t, 0.3)
+    return finish(room(body, size=1.2, mix=0.2, tail=0.3))
+
+
+def attack_water():
+    """Attacco base d'Acqua: una goccia che schizza."""
+    t = seconds(0.18)
+    drop = sine(glide(t, 500.0, 1400.0)) * envelope(t, 0.002, 0.03)
+    splash = bandpass(noise(t.size, 21), 1500.0, 7000.0) * envelope(t, 0.003, 0.025)
+    return finish(drop + splash * 0.5)
+
+
+def technique_water():
+    """Tecnica d'Acqua: un'onda che si alza e si rompe, con bolle."""
+    t = seconds(1.0)
+    wave_ = lowpass(noise(t.size, 22), glide(t, 400.0, 4000.0)) * swell(t, 0.35, 1.5)
+    crash = bandpass(noise(t.size, 23), 800.0, 8000.0) * place(1.0, envelope(seconds(0.65), 0.01, 0.15), 0.35)[: t.size]
+    return finish(room(wave_ + crash * 0.7 + bubbles(t, 14, 24) * 0.5, size=1.0, mix=0.25, tail=0.3))
+
+
+def attack_earth():
+    """Attacco base di Terra: un sasso che picchia."""
+    t = seconds(0.22)
+    thud = sine(glide(t, 160.0, 60.0)) * envelope(t, 0.001, 0.05)
+    crunch = bandpass(noise(t.size, 31), 300.0, 2500.0) * envelope(t, 0.001, 0.02)
+    return finish(thud + crunch * 0.7)
+
+
+def technique_earth():
+    """Tecnica di Terra: il terreno che trema e si spacca, sassi che ricadono."""
+    t = seconds(1.1)
+    rumble = lowpass(noise(t.size, 32), 180.0) * swell(t, 0.15, 1.0) * 2.0
+    crack = bandpass(noise(t.size, 33), 400.0, 4000.0) * envelope(t, 0.002, 0.06)
+    boom = sine(glide(t, 90.0, 35.0)) * envelope(t, 0.003, 0.25)
+    return finish(room(rumble + crack + boom + rocks(t, 12, 34, 0.1) * 0.6, size=1.3, mix=0.2, tail=0.3))
+
+
+def attack_nature():
+    """Attacco base di Natura: una foglia che taglia l'aria, con uno schiocco di legno."""
+    t = seconds(0.2)
+    swish = bandpass(noise(t.size, 41), glide(t, 1200.0, 2500.0), glide(t, 4000.0, 7000.0)) * swell(t, 0.4, 1.5)
+    wood = sine(820.0, t) * envelope(t, 0.001, 0.012) + sine(1230.0, t) * envelope(t, 0.001, 0.008)
+    return finish(swish * 0.8 + wood * 0.6)
+
+
+def technique_nature():
+    """Tecnica di Natura: un fruscio di foglie che cresce e una magia che sboccia."""
+    t = seconds(1.0)
+    rustle = bandpass(noise(t.size, 42), 1500.0, 6000.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * t) ** 2) * swell(t, 0.5, 1.0)
+    bloom = np.zeros_like(t)
+    for i, f in enumerate((392.0, 493.88, 587.33, 783.99)):
+        bt = seconds(1.0 - 0.12 * i)
+        bloom += place(1.0, bell(f, bt, 0.4, ((1.0, 1.0), (2.0, 0.3), (3.0, 0.1))) * envelope(bt, 0.02, 0.35), 0.12 * i)[: t.size]
+    return finish(room(rustle * 0.6 + bloom * 0.5, size=1.0, mix=0.3, tail=0.4))
+
+
+def attack_air():
+    """Attacco base d'Aria: una frustata di vento."""
+    t = seconds(0.22)
+    whip = bandpass(noise(t.size, 51), glide(t, 700.0, 2500.0), glide(t, 2500.0, 9000.0)) * swell(t, 0.35, 2.0)
+    return finish(whip)
+
+
+def technique_air():
+    """Tecnica d'Aria: una raffica che passa da una parte all'altra."""
+    t = seconds(1.0)
+    center = glide(t, 400.0, 2500.0) * (1.0 + 0.3 * np.sin(2 * np.pi * 3 * t))
+    gust = bandpass(noise(t.size, 52), center * 0.5, center * 2.5) * swell(t, 0.45, 1.5)
+    howl = sine(center * 0.8) * swell(t, 0.5, 2.0) * 0.12
+    return finish(room(gust + howl, size=1.2, mix=0.25, tail=0.3))
+
+
+def attack_lightning():
+    """Attacco base di Fulmine: una scintilla elettrica che ronza."""
+    t = seconds(0.2)
+    rng = np.random.default_rng(61)
+    jitter = np.repeat(rng.uniform(0.6, 1.6, t.size // 200 + 1), 200)[: t.size]
+    zap = lowpass(square(1800.0 * jitter * glide(t, 1.0, 0.5)), 6000.0) * envelope(t, 0.001, 0.05)
+    return finish(zap * 0.6 + crackle(t, 120, 62, 0.002) * 0.5)
+
+
+def technique_lightning():
+    """Tecnica di Fulmine: lo schiocco del fulmine e il tuono che rotola."""
+    t = seconds(1.3)
+    snap = highpass(noise(t.size, 63), 1500.0) * envelope(t, 0.0005, 0.03)
+    sizzle = crackle(t, 200, 64, 0.002) * envelope(t, 0.0, 0.12)
+    thunder = lowpass(noise(t.size, 65), glide(t, 900.0, 150.0)) * envelope(t, 0.05, 0.45) * (1.0 + 0.5 * np.sin(2 * np.pi * 5 * t))
+    return finish(room(snap + sizzle * 0.7 + thunder * 1.5, size=1.6, mix=0.25, tail=0.5))
+
+
+def attack_metal():
+    """Attacco base di Metallo: un rintocco di lama, corto."""
+    t = seconds(0.3)
+    clang = bell(1350.0, t, 0.08, ((1.0, 1.0), (1.47, 0.6), (2.09, 0.4), (2.56, 0.3), (3.9, 0.2))) * envelope(t, 0.001, 0.07)
+    tick = highpass(noise(t.size, 71), 4000.0) * envelope(t, 0.0005, 0.004)
+    return finish(clang + tick * 0.5)
+
+
+def technique_metal():
+    """Tecnica di Metallo: una lama sguainata e un colpo d'acciaio che risuona."""
+    t = seconds(1.2)
+    draw = bandpass(noise(t.size, 72), 3000.0, 9000.0) * place(1.2, swell(seconds(0.3), 0.8, 1.5), 0.0)[: t.size]
+    ring_t = seconds(0.95)
+    ring = bell(523.0, ring_t, 0.35, ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (2.56, 0.4), (3.9, 0.25), (5.2, 0.15))) * envelope(ring_t, 0.001, 0.4)
+    hit = bandpass(noise(ring_t.size, 73), 500.0, 5000.0) * envelope(ring_t, 0.001, 0.015)
+    return finish(room(draw * 0.6 + place(1.2, ring + hit, 0.25)[: t.size], size=1.2, mix=0.25, tail=0.4))
+
+
+def attack_corruption():
+    """Attacco base di Corruzione: un sussurro scuro e umido."""
+    t = seconds(0.3)
+    hiss = bandpass(noise(t.size, 81), 600.0, 2500.0) * swell(t, 0.3, 1.5)
+    hiss *= 0.6 + 0.4 * np.sin(2 * np.pi * 37 * t)  # vibrato inquieto
+    low = sine(glide(t, 140.0, 90.0)) * envelope(t, 0.01, 0.08) * 0.5
+    return finish(hiss + low)
+
+
+def technique_corruption():
+    """Tecnica di Corruzione: un'ombra che si gonfia, voci stonate e un risucchio."""
+    t = seconds(1.2)
+    drone = np.zeros_like(t)
+    for f in (73.0, 77.5, 110.0, 116.0):  # note vicine che battono: stonato
+        drone += saw(f, t, harmonics=12)
+    drone = lowpass(drone, glide(t, 300.0, 1500.0)) * swell(t, 0.6, 1.5)
+    suck = bandpass(noise(t.size, 82), glide(t, 300.0, 2000.0), glide(t, 1200.0, 6000.0)) * curve(t, 0.0, 1.0, 3.0)
+    return finish(room((drone * 0.35 + suck * 0.6) * fade_out(t, 0.25), size=1.4, mix=0.35, tail=0.4))
+
+
+def attack_neutral():
+    """Attacco base senza elemento: un colpo d'aria semplice."""
+    t = seconds(0.15)
+    return finish(bandpass(noise(t.size, 91), 800.0, 5000.0) * envelope(t, 0.005, 0.04))
+
+
+def hit():
+    """Un colpo a segno su un nemico: un tonfo morbido e corto."""
+    t = seconds(0.12)
+    thump = sine(glide(t, 220.0, 90.0)) * envelope(t, 0.001, 0.03)
+    slap = bandpass(noise(t.size, 92), 500.0, 3000.0) * envelope(t, 0.001, 0.01)
+    return finish(thump + slap * 0.6)
+
+
+def hit_weak():
+    """Un colpo su un nemico debole all'elemento: piu' secco, con un 'ding'."""
+    t = seconds(0.35)
+    thump = sine(glide(t, 260.0, 80.0)) * envelope(t, 0.001, 0.04)
+    crunch = bandpass(noise(t.size, 93), 800.0, 6000.0) * envelope(t, 0.001, 0.02)
+    ding = bell(1760.0, t, 0.12) * envelope(t, 0.002, 0.1)
+    return finish(thump + crunch * 0.8 + ding * 0.5)
 
 
 def reaction():
-    """Una reazione tra elementi: un arpeggio che luccica."""
-    notes = [1047, 1319, 1568, 2093]
-    parts = [np.concatenate([np.zeros(int(RATE * 0.05 * k)), bell(f, 0.4, 3.0, 1.0)]) for k, f in enumerate(notes)]
-    return normalize(mix(*parts), 0.5)
+    """Una reazione fra due elementi: uno scoppio che brilla."""
+    t = seconds(0.8)
+    pop = lowpass(noise(t.size, 94), glide(t, 6000.0, 400.0)) * envelope(t, 0.002, 0.08)
+    boom = sine(glide(t, 180.0, 60.0)) * envelope(t, 0.002, 0.12)
+    sparkle = np.zeros_like(t)
+    for i, f in enumerate((1318.5, 1567.98, 2093.0)):
+        st = seconds(0.8 - 0.05 * i)
+        sparkle += place(0.8, bell(f, st, 0.15) * envelope(st, 0.002, 0.15), 0.05 + 0.05 * i)[: t.size]
+    return finish(room(pop + boom + sparkle * 0.4, size=1.0, mix=0.25, tail=0.3))
 
 
-def finale():
-    """Il colpo finale: un boato con un'eco lunga."""
-    boom = sweep_sine(80, 28, 1.4, 0.4) * decay(int(RATE * 1.4), 0.45)
-    rumble = lowpass(noise(1.4), 400) * decay(int(RATE * 1.4), 0.5)
-    crack = highpass(noise(0.1), 1800) * decay(int(RATE * 0.1), 0.03)
-    body = mix(boom, rumble * 0.8, crack * 0.6)
-    return normalize(echo(body, 0.18, 0.35, 3))
+# ---------------------------------------------------------------------------
+# Interfaccia (passo S3): scelta della squadra, level-up e carte, evoluzione,
+# oggetti raccolti, mostro che sale di livello. Tutti sul canale Interfaccia.
+
+
+def soft_lead(freq, t):
+    """Una voce morbida da fanfara (dente di sega addolcito)."""
+    return lowpass(saw(freq, t, harmonics=10), 2500.0)
+
+
+def note(freq, length, decay, voice="bell"):
+    t = seconds(length)
+    if voice == "lead":
+        return soft_lead(freq, t) * envelope(t, 0.01, decay) * fade_out(t, 0.05)
+    return bell(freq, t, decay) * envelope(t, 0.002, decay) * fade_out(t, 0.05)
+
+
+def melody(total, notes):
+    """notes: (quando, frequenza, durata, decadimento, voce, volume)."""
+    out = np.zeros(int(total * RATE))
+    for at, f, length, decay, voice, gain in notes:
+        out += place(total, note(f, length, decay, voice) * gain, at)
+    return out
+
+
+def ui_select():
+    """Un mostro (o una classe) scelto nella schermata della squadra: un clic che sale."""
+    t = seconds(0.12)
+    tick = sine(glide(t, 900.0, 1500.0)) * envelope(t, 0.001, 0.03)
+    return finish(tick + highpass(noise(t.size, 101), 3000.0) * envelope(t, 0.0005, 0.004) * 0.4)
+
+
+def ui_deselect():
+    """Un mostro tolto dalla squadra: un clic che scende."""
+    t = seconds(0.12)
+    tick = sine(glide(t, 1200.0, 700.0)) * envelope(t, 0.001, 0.03)
+    return finish(tick + highpass(noise(t.size, 102), 3000.0) * envelope(t, 0.0005, 0.004) * 0.4)
+
+
+def ui_refuse():
+    """Scelta rifiutata (squadra gia' piena): due note basse e opache."""
+    t = seconds(0.09)
+    a = lowpass(square(196.0, t), 900.0) * envelope(t, 0.003, 0.05) * fade_out(t, 0.03)
+    return finish(mix(place(0.25, a, 0.0), place(0.25, a, 0.11)))
+
+
+def run_start():
+    """La squadra e' scelta, si parte: un colpo di gong e un soffio che sale."""
+    t = seconds(1.6)
+    gong = bell(98.0, t, 0.9, ((1.0, 1.0), (1.48, 0.5), (2.03, 0.4), (2.74, 0.25), (3.76, 0.15))) * envelope(t, 0.003, 0.6)
+    rise = lowpass(noise(t.size, 103), glide(t, 300.0, 5000.0)) * place(1.6, swell(seconds(0.6), 0.85, 2.0), 0.0)[: t.size]
+    chord = melody(1.6, [(0.45, 392.0, 1.1, 0.5, "lead", 0.35), (0.45, 493.88, 1.1, 0.5, "lead", 0.3), (0.45, 587.33, 1.1, 0.5, "lead", 0.3)])
+    return finish(room(gong * 0.8 + rise * 0.5 + chord, size=1.3, mix=0.3, tail=0.5))
+
+
+def level_up():
+    """Level-up del domatore: una fanfara corta (sol-do-mi, poi sol lungo)."""
+    notes = [(0.0, 392.0, 0.12, 0.08, "lead", 0.7), (0.1, 523.25, 0.12, 0.08, "lead", 0.7),
+             (0.2, 659.25, 0.12, 0.08, "lead", 0.7), (0.3, 783.99, 0.8, 0.35, "lead", 0.9),
+             (0.3, 1567.98, 0.8, 0.3, "bell", 0.25), (0.3, 392.0, 0.8, 0.35, "lead", 0.4)]
+    t = seconds(1.2)
+    shimmer = highpass(noise(t.size, 104), 7000.0) * place(1.2, swell(seconds(0.8), 0.2), 0.3)[: t.size] * 0.12
+    return finish(room(melody(1.2, notes) + shimmer, size=1.0, mix=0.3, tail=0.4))
+
+
+def cards_dealt():
+    """Le carte arrivano sul tavolo: tre fruscii di carta, uno dopo l'altro."""
+    out = np.zeros(int(0.45 * RATE))
+    for i in range(3):
+        ft = seconds(0.12)
+        flick = bandpass(noise(ft.size, 105 + i), 1500.0, 7000.0) * swell(ft, 0.25, 1.5)
+        out += place(0.45, flick * (0.8 + 0.1 * i), 0.09 * i)
+    return finish(out)
+
+
+def card_chosen():
+    """Una carta scelta: un tocco morbido e due note che salgono."""
+    t = seconds(0.1)
+    thump = sine(glide(t, 300.0, 120.0)) * envelope(t, 0.001, 0.03)
+    notes = melody(0.8, [(0.02, 659.25, 0.5, 0.2, "bell", 0.8), (0.11, 880.0, 0.6, 0.3, "bell", 0.9)])
+    return finish(room(place(0.8, thump * 0.6, 0.0) + notes, size=0.9, mix=0.25, tail=0.3))
+
+
+def reroll():
+    """Rimescolata: il mazzo che frulla tra le dita."""
+    t = seconds(0.5)
+    rng = np.random.default_rng(106)
+    out = np.zeros_like(t)
+    flick_t = seconds(0.012)
+    flick = bandpass(noise(flick_t.size, 107), 2000.0, 8000.0) * np.exp(-flick_t / 0.003)
+    at = 0.0
+    while at < 0.42:
+        i = int(at * RATE)
+        out[i : i + flick.size] += flick * rng.uniform(0.5, 1.0)
+        at += 0.018 + 0.03 * (at / 0.42) ** 2  # rallenta verso la fine
+    return finish(out * swell(t, 0.3, 0.7))
+
+
+def evolution_start():
+    """Inizia un'evoluzione: un luccichio che sale e si gonfia."""
+    t = seconds(1.6)
+    rise = glide(t, 220.0, 880.0)
+    pad = np.zeros_like(t)
+    for detune in (1.0, 1.005, 0.995, 1.5):
+        pad += saw(rise * detune, harmonics=8)
+    pad = lowpass(pad, glide(t, 500.0, 4000.0)) * curve(t, 0.1, 1.0, 1.5) * fade_out(t, 0.12)
+    sparkle = np.zeros_like(t)
+    rng = np.random.default_rng(108)
+    for start in np.linspace(0.1, 1.4, 14):
+        f = rng.choice([1318.5, 1567.98, 1760.0, 2093.0, 2637.0])
+        st = seconds(0.3)
+        sparkle += place(1.6, bell(f, st, 0.1) * envelope(st, 0.002, 0.08) * rng.uniform(0.3, 0.7), start)[: t.size]
+    return finish(room(pad * 0.6 + sparkle * 0.4, size=1.2, mix=0.35, tail=0.5))
+
+
+def evolution_done():
+    """Evoluzione fatta: un accordo pieno di campane e uno sbuffo di luce."""
+    t = seconds(1.6)
+    burst = lowpass(noise(t.size, 109), glide(t, 8000.0, 1000.0)) * envelope(t, 0.003, 0.15)
+    chord = melody(1.6, [(0.0, 523.25, 1.6, 0.6, "bell", 0.6), (0.0, 659.25, 1.6, 0.6, "bell", 0.5),
+                         (0.0, 783.99, 1.6, 0.6, "bell", 0.5), (0.0, 1046.5, 1.6, 0.5, "bell", 0.4),
+                         (0.0, 261.63, 1.6, 0.7, "lead", 0.5)])
+    return finish(room(chord + burst * 0.6, size=1.4, mix=0.35, tail=0.6))
+
+
+def item_pickup():
+    """Un oggetto (frammento) raccolto: un 'pling' brillante."""
+    return finish(room(melody(0.35, [(0.0, 1567.98, 0.25, 0.08, "bell", 0.8), (0.06, 2093.0, 0.3, 0.12, "bell", 1.0)]), size=0.6, mix=0.2, tail=0.2))
+
+
+def monster_level_up():
+    """Un mostro sale di livello: due note veloci che salgono."""
+    return finish(room(melody(0.45, [(0.0, 783.99, 0.2, 0.08, "lead", 0.7), (0.08, 1174.66, 0.35, 0.15, "lead", 0.8),
+                                     (0.08, 2349.32, 0.3, 0.1, "bell", 0.2)]), size=0.7, mix=0.25, tail=0.2))
+
+
+# ---------------------------------------------------------------------------
+# Passo S5: nemici eliminati, domatore, attacchi degli élite.
+
+
+def enemy_die():
+    """Un nemico corrotto eliminato: un soffio che si dissolve con un filo di
+    luce (la corruzione che se ne va). Suona spesso: leggero e corto."""
+    t = seconds(0.3)
+    puff = bandpass(noise(t.size, 301), glide(t, 600.0, 2500.0), glide(t, 3000.0, 9000.0)) * envelope(t, 0.004, 0.06)
+    drop = sine(glide(t, 700.0, 260.0)) * envelope(t, 0.002, 0.05)
+    glint = bell(2349.32, t, 0.08) * envelope(t, 0.01, 0.06)
+    return finish(puff * 0.7 + drop * 0.5 + glint * 0.25)
+
+
+def tamer_hurt():
+    """Il domatore colpito: un tonfo sordo e uno strappo, che scendono."""
+    t = seconds(0.35)
+    thump = sine(glide(t, 180.0, 60.0)) * envelope(t, 0.002, 0.08)
+    rip = lowpass(noise(t.size, 302), glide(t, 4000.0, 500.0)) * envelope(t, 0.001, 0.05)
+    sting = lowpass(square(glide(t, 330.0, 220.0), t), 1500.0) * envelope(t, 0.003, 0.06) * fade_out(t, 0.1)
+    return finish(thump + rip * 0.6 + sting * 0.25)
+
+
+def tamer_down():
+    """Il domatore a terra (partita persa): tre note che scendono e un tonfo."""
+    notes = melody(2.0, [(0.0, 392.0, 0.5, 0.25, "lead", 0.6), (0.3, 311.13, 0.5, 0.25, "lead", 0.6),
+                         (0.6, 261.63, 1.3, 0.6, "lead", 0.7), (0.6, 130.81, 1.3, 0.6, "lead", 0.4)])
+    t = seconds(2.0)
+    boom = sine(glide(t, 90.0, 35.0)) * envelope(t, 0.003, 0.4)
+    return finish(room(notes + boom * 0.6, size=1.4, mix=0.35, tail=0.5))
+
+
+def elite_warning():
+    """Un élite carica un attacco (la zona segnata a terra): un ronzio grave
+    che sale e un fischio che si stringe."""
+    t = seconds(1.0)
+    hum = lowpass(saw(glide(t, 55.0, 110.0)), glide(t, 300.0, 1800.0)) * curve(t, 0.1, 1.0, 1.5)
+    whine = sine(glide(t, 900.0, 1800.0)) * curve(t, 0.0, 1.0, 2.5) * 0.25
+    return finish((hum * 0.8 + whine) * fade_out(t, 0.08))
+
+
+def elite_impact():
+    """L'attacco dell'élite che si abbatte: uno schianto pesante e detriti."""
+    t = seconds(1.1)
+    boom = sine(glide(t, 120.0, 32.0)) * envelope(t, 0.002, 0.3)
+    crash_ = lowpass(noise(t.size, 303), glide(t, 7000.0, 600.0)) * envelope(t, 0.002, 0.2)
+    debris = rocks(t, 7, 304, start_at=0.08) * 0.6
+    return finish(room(boom * 1.2 + crash_ * 0.6 + debris, size=1.4, mix=0.3, tail=0.5))
+
+
+def elite_knockdown():
+    """Un élite che cade a terra (stordito): un tonfo enorme e un clangore."""
+    t = seconds(0.9)
+    thud = sine(glide(t, 90.0, 40.0)) * envelope(t, 0.003, 0.25)
+    clang = bell(196.0, t, 0.35, ((1.0, 1.0), (2.4, 0.6), (3.9, 0.35), (5.6, 0.2))) * envelope(t, 0.002, 0.3)
+    dust = lowpass(noise(t.size, 305), 1500.0) * envelope(t, 0.01, 0.2)
+    return finish(room(thud * 1.2 + clang * 0.4 + dust * 0.4, size=1.2, mix=0.3, tail=0.4))
 
 
 SOUNDS = {
-    "time_stop": time_stop,
-    "time_resume": time_resume,
+    "focus_open": focus_open,
+    "focus_close": focus_close,
+    "technique_queued": technique_queued,
+    "technique_unqueued": technique_unqueued,
+    "cut_in": cut_in,
     "menu_move": menu_move,
+    "menu_switch": menu_switch,
     "menu_select": menu_select,
     "menu_back": menu_back,
-    "queue_confirm": queue_confirm,
     "announce": announce,
-    "cut_in": cut_in,
-    "impact": impact,
+    "burst_finale": burst_finale,
     "knockdown": knockdown,
+    "all_out_ready": all_out_ready,
+    "all_out_gather": all_out_gather,
+    "all_out_hit": all_out_hit,
+    "attack_fire": attack_fire,
+    "technique_fire": technique_fire,
+    "attack_water": attack_water,
+    "technique_water": technique_water,
+    "attack_earth": attack_earth,
+    "technique_earth": technique_earth,
+    "attack_nature": attack_nature,
+    "technique_nature": technique_nature,
+    "attack_air": attack_air,
+    "technique_air": technique_air,
+    "attack_lightning": attack_lightning,
+    "technique_lightning": technique_lightning,
+    "attack_metal": attack_metal,
+    "technique_metal": technique_metal,
+    "attack_corruption": attack_corruption,
+    "technique_corruption": technique_corruption,
+    "attack_neutral": attack_neutral,
+    "hit": hit,
+    "hit_weak": hit_weak,
     "reaction": reaction,
-    "finale": finale,
+    "ui_select": ui_select,
+    "ui_deselect": ui_deselect,
+    "ui_refuse": ui_refuse,
+    "run_start": run_start,
+    "level_up": level_up,
+    "cards_dealt": cards_dealt,
+    "card_chosen": card_chosen,
+    "reroll": reroll,
+    "evolution_start": evolution_start,
+    "evolution_done": evolution_done,
+    "item_pickup": item_pickup,
+    "monster_level_up": monster_level_up,
+    "enemy_die": enemy_die,
+    "tamer_hurt": tamer_hurt,
+    "tamer_down": tamer_down,
+    "elite_warning": elite_warning,
+    "elite_impact": elite_impact,
+    "elite_knockdown": elite_knockdown,
 }
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--check", action="store_true", help="scrive durata e volume di ogni suono")
-    args = parser.parse_args()
-    for name, make in SOUNDS.items():
-        x = make()
-        save(name, x)
-        if args.check:
-            rms = math.sqrt(float(np.mean(x ** 2)))
-            print("%-14s %.2f s  picco %.2f  medio %.3f" % (name, len(x) / RATE, float(np.max(np.abs(x))), rms))
+# ---------------------------------------------------------------------------
+# Scrittura
+
+
+def write_wav(path, x):
+    data = np.clip(x, -1.0, 1.0)
+    pcm = (data * 32767.0).astype("<i2")
+    with wave.open(path, "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(pcm.tobytes())
+
+
+def write_preview(path, name, x):
+    """Un'immagine per guardare il suono: in alto la forma d'onda, sotto lo
+    spettrogramma (frequenze basse in basso, scala logaritmica)."""
+    from PIL import Image, ImageDraw
+
+    width, wave_h, spec_h = 800, 120, 300
+    img = Image.new("RGB", (width, wave_h + spec_h + 20), (16, 18, 28))
+    draw = ImageDraw.Draw(img)
+    draw.text((6, 2), f"{name}  {x.size / RATE:.2f} s", fill=(220, 220, 230))
+    # Forma d'onda: minimo e massimo per colonna.
+    cols = np.array_split(x, width)
+    mid = 20 + wave_h // 2
+    for i, c in enumerate(cols):
+        if c.size:
+            draw.line([(i, mid - c.max() * wave_h / 2), (i, mid - c.min() * wave_h / 2)], fill=(120, 200, 255))
+    # Spettrogramma.
+    win = 1024
+    hop = max(1, (x.size - win) // width)
+    window = np.hanning(win)
+    freqs = np.fft.rfftfreq(win, 1.0 / RATE)
+    rows = np.geomspace(40.0, RATE / 2, spec_h)
+    idx = np.clip(np.searchsorted(freqs, rows), 0, freqs.size - 1)
+    spec = np.zeros((spec_h, width))
+    for i in range(width):
+        s = i * hop
+        frame = x[s : s + win]
+        if frame.size < win:
+            frame = np.pad(frame, (0, win - frame.size))
+        mag = np.abs(np.fft.rfft(frame * window))
+        spec[:, i] = mag[idx]
+    db = 20 * np.log10(spec + 1e-6)
+    db = np.clip((db - db.max() + 70) / 70, 0, 1)
+    rgb = np.stack([db ** 0.7 * 255, db ** 1.5 * 200, (1 - db) * 60 + db * 80], axis=-1).astype(np.uint8)
+    img.paste(Image.fromarray(rgb[::-1]), (0, 20 + wave_h))
+    img.save(path)
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Forno dei suoni")
+    parser.add_argument("names", nargs="*", help="solo questi suoni")
+    parser.add_argument("--preview", metavar="DIR", help="immagini di controllo in DIR")
+    parser.add_argument("--list", action="store_true", help="elenca i suoni")
+    args = parser.parse_args(argv)
+    if args.list:
+        for name, fn in SOUNDS.items():
+            print(f"{name}: {fn.__doc__.strip().splitlines()[0]}")
+        return 0
+    names = args.names or list(SOUNDS)
+    unknown = [n for n in names if n not in SOUNDS]
+    if unknown:
+        print("Suoni sconosciuti:", ", ".join(unknown))
+        return 1
+    os.makedirs(OUT_DIR, exist_ok=True)
+    if args.preview:
+        os.makedirs(args.preview, exist_ok=True)
+    for name in names:
+        x = SOUNDS[name]()
+        write_wav(os.path.join(OUT_DIR, name + ".wav"), x)
+        if args.preview:
+            write_preview(os.path.join(args.preview, name + ".png"), name, x)
+        print(f"{name}: {x.size / RATE:.2f} s")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

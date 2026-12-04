@@ -56,9 +56,9 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ## Struttura delle cartelle
 
 ```
-data/          file .tres (monsters/, techniques/, types/, waves/, vfx/)
+data/          file .tres (monsters/, techniques/, types/, waves/, vfx/, sounds/)
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects, sounds
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/
@@ -69,7 +69,10 @@ art/
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
   vfx/         fogli di fotogrammi degli effetti, in pixel art: li scrive il forno, non si ritoccano a mano
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py; wiki_mostri.py, che fa la wiki delle linee dalle schede di docs/MOSTRI.md)
+audio/
+  sfx/         effetti sonori (WAV) fatti dal forno dei suoni: non si ritoccano a mano
+  music/       musica fatta dal forno della musica (WAV del menù, Ogg a strati della partita): non si ritocca a mano
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, sfx_bake.py, music_bake.py, music_run.py con music_action.py, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py; wiki_mostri.py, che fa la wiki delle linee dalle schede di docs/MOSTRI.md)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
@@ -84,6 +87,10 @@ docs/
 - **Godot: autorizzazione permanente.** Davide ha autorizzato una volta per tutte Claude a scaricare Godot 4.7 dal sito ufficiale (GitHub di godotengine) e a eseguirlo da riga di comando, in ogni sessione. **Non chiederlo mai più.** Si usa `tools/godot.sh` (lo scarica la prima volta), per esempio `tools/godot.sh --headless --path . --import`.
 - **Git**: un commit per ogni compito che funziona, con un messaggio chiaro in italiano. Se qualcosa si rompe si torna indietro.
 - **Diario**: a fine compito aggiungi due righe in `docs/DIARIO.md` (data, cosa è stato fatto, cosa resta aperto).
+
+## Suoni nel prototipo
+
+**Suoni fatti dal codice (dal 2026-12-04, deciso da Davide):** come per gli effetti visivi, nessun file registrato. Il "forno dei suoni" (`tools/sfx_bake.py`) ha una ricetta per suono (onde, rumore, filtri, eco) e scrive i WAV in `audio/sfx/`; `python3 tools/sfx_bake.py --preview <cartella>` disegna anche forma d'onda e spettrogramma di ognuno (Claude non può ascoltarli: li giudica Davide). Nel gioco li suona il sistema `SoundSystem` (`scripts/systems/sounds.gd`, nodo `Sounds` in `scenes/main.tscn`): lettori creati all'avvio e riusati, un limite di copie insieme per suono, tre canali (Mondo, Interfaccia, Musica); in Focus Mondo e Musica si ovattano e i suoni del Mondo vanno più lenti e gravi (deciso da Davide il 2026-12-04). Attacco base e tecnica hanno un suono per elemento (`data/sounds/elements/`). Focus: apertura e chiusura, lista (cursore, cambio di mostro, tecnica scelta, indietro), cristallo della coda, annuncio, un fendente per cut-in, finale della raffica e nemici a terra subito dopo un colpo. **Un solo sistema audio** (deciso da Davide il 2026-12-04: l'`AudioSystem` di un'altra sessione, con i suoni CC0, è stato tolto); ogni scena di prova del Focus ha il nodo `Sounds`. Partita (passo S5): nemico eliminato (uno per fotogramma, anche se ne cadono tanti), domatore colpito e a terra, élite che carica l'attacco, attacco che si abbatte, élite a terra. **Volume generale** (`master_volume_db` in `sounds.tres`, canale Master): -10 dB, abbassato da Davide il 2026-12-04 perché era troppo forte; in più Mondo e Interfaccia a -5 dB (gli effetti erano ancora forti). Interfaccia (passo S3): scelta della squadra (segnali `choice_changed` e `choice_refused` di `squad_select.gd`), level-up, carte, rimescolata, evoluzione, oggetti raccolti, mostro che sale di livello. Ogni suono è un file di dati in `data/sounds/` (volume, variazione di tono, copie insieme); quale suono per ogni momento sta in `data/config/sounds.tres`. **Musica (passo S4, "Avventura fantasy" scelta da Davide il 2026-12-04):** la scrive il forno della musica, `tools/music_bake.py` (riusa gli strumenti di `sfx_bake.py`): archi, arpa, flauto, violino, basso e un ritmo leggero, 16 battute (~40 s) in `audio/music/`, in stereo, con il punto di ripetizione scritto nel file (Godot lo legge da solo). La suona un lettore a parte del `SoundSystem` (`play_music`, `stop_music`; parte da sola se `music_on_start` è vero), sul canale Musica: in Focus si ovatta e va più lenta e grave (`focus_music_pitch` in `sounds.tres`, deciso da Davide: "ovattata e lenta"). Quella è la musica del **menù** (schermata della squadra). **Musica della partita** (deciso da Davide il 2026-12-04): Battaglia orchestrale o Rock sinfonico, **una a caso per partita**, scritte da `tools/music_run.py` (strumenti in `tools/music_action.py`, dove ci sono anche le 4 proposte iniziali): ~1:30 in quattro parti, **cinque strati** (Ogg in `audio/music/<brano>_<1-5>.ogg`, lunghi uguali) che si accendono ai secondi della partita di `layer_times` in `sounds.tres`, sempre all'inizio di una battuta, più lo **strato dell'élite** (`_elite.ogg`: coro, campane, tamburi di guerra e tromboni / organo, coro, doppia cassa) che con un élite in campo suona al posto della melodia (Davide: l'élite ha "un cambio tutto suo", non porta al massimo), e due colpi (annuncio e vittoria). Dati: `MusicTrackData` (`data/sounds/music_battle.tres`, `music_rock.tres`); nel `SoundSystem` un lettore sincronizzato (`AudioStreamSynchronized`). Si ascoltano in `scenes/tests/test_sounds.tscn`. (c'è anche il pulsante della musica) **Video con l'audio per Davide:** `scenes/tests/test_sounds_video.tscn` (partita automatica con il nome di ogni suono scritto a schermo) registrata con il Movie Maker di Godot: `xvfb-run -a -s "-screen 0 1920x1080x24" tools/godot.sh --path . --write-movie <file>.avi --fixed-fps 30 res://scenes/tests/test_sounds_video.tscn -- --seconds=90 --quit-at-end` (le altre opzioni sono quelle di `test_autoplay`), poi `ffmpeg` per farne un MP4. Piano a passi (S1-S5) in `docs/DIARIO.md`, alla voce "Piano: i suoni". Sono segnaposto (DESIGN.md).
 
 ## Grafica nel prototipo
 
