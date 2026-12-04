@@ -418,6 +418,8 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
 		attack.burn_seconds = INF
 	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
+	# Colpo al cuore: doppio sugli élite.
+	attack.elite_multiplier = technique.elite_damage_multiplier
 	# Fame: ancora più danno ai corrotti.
 	if effect == PassiveData.Effect.HUNGER:
 		attack.corrupted_multiplier *= 1.0 + passive.bonus
@@ -501,14 +503,16 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 ## bruciatura di un mostro che ha la passiva finisce (scaduta, o il nemico è
 ## morto bruciando), il nemico e chi gli sta attorno prendono una quota della
 ## sua vita massima. Il colpo non ha elemento (né debolezze né segno) e non
-## brucia: è del mostro che aveva messo la bruciatura.
-func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, _died: PackedByteArray, sources: PackedInt32Array) -> void:
+## brucia: è del mostro che aveva messo la bruciatura. Se il nemico che
+## bruciava è un élite la quota è quella degli élite (elite_bonus, 5%).
+func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, _died: PackedByteArray, sources: PackedInt32Array, elites: PackedByteArray) -> void:
 	var shown: int = 0
 	for k: int in positions.size():
 		var passive: PassiveData = _passive(sources[k])
 		if passive == null or passive.effect != PassiveData.Effect.PUNISHMENT:
 			continue
-		var blast: AttackInfo = AttackInfo.new(max_hps[k] * passive.bonus, null, false)
+		var share: float = passive.elite_bonus if elites[k] == 1 and passive.elite_bonus > 0.0 else passive.bonus
+		var blast: AttackInfo = AttackInfo.new(max_hps[k] * share, null, false)
 		blast.leaves_mark = false
 		blast.can_react = false
 		blast.source = sources[k]

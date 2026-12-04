@@ -206,6 +206,7 @@ ghost = true
 [connection signal="position_changed" from="Tamer" to="AimGhost" method="on_tamer_position_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="AimGhost" method="on_camera_tilt_changed"]
 [connection signal="aim_marks_changed" from="Horde" to="AimPreview" method="on_aim_marks_changed"]
+[connection signal="aim_elites_changed" from="Horde" to="AimPreview" method="on_aim_elites_changed"]
 [connection signal="techniques_ready" from="Squad" to="FocusCutIn" method="on_techniques_ready"]
 [connection signal="technique_queue_changed" from="Squad" to="FocusCutIn" method="on_technique_queue_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="FocusCutIn" method="on_cut_in_changed"]

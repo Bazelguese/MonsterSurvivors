@@ -82,6 +82,35 @@ const REACTION_SECONDS: float = 1.6
 var _reaction_label: Label
 var _reaction_left: float = 0.0
 var _pulse: float = 0.0
+# Élite: l'annuncio al centro, con il conto alla rovescia, e poi "è arrivato".
+const ELITE_ARRIVED_SECONDS: float = 2.5
+var _elite_banner: EliteBanner
+var _elite_left: float = 0.0  # secondi di gioco all'arrivo (annuncio acceso)
+var _elite_arrived_left: float = 0.0  # secondi reali di "è arrivato" che restano
+var _elite_name: String = ""
+var _elite_element: TypeData
+# Attacchi degli élite in carica: "Attenzione" e il nome della tecnica.
+const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
+var _warning_label: Label
+var _warnings: Dictionary = {}  # numero dell'attacco -> nome della tecnica
+
+
+## L'annuncio di un élite: pannello ornato al centro dello schermo, in alto.
+class EliteBanner extends Control:
+	var title: String = ""
+	var line: String = ""
+	var accent: Color = Color.WHITE
+	var pulse: float = 0.0
+
+	func _draw() -> void:
+		var rect: Rect2 = Rect2(Vector2.ZERO, size)
+		OrnateUi.panel(self, rect, accent)
+		var font: Font = ThemeDB.fallback_font
+		var glow: float = 0.75 + 0.25 * sin(pulse * 7.0)
+		OrnateUi.text(self, font, Vector2(0.0, 46.0), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color(OrnateUi.GOLD.lerp(Color.WHITE, 0.25), glow))
+		OrnateUi.rule(self, Vector2(size.x * 0.5, 62.0), size.x * 0.38, OrnateUi.GOLD)
+		var line_size: int = OrnateUi.fit_size(font, line, 24, size.x - 40.0)
+		OrnateUi.text(self, font, Vector2(0.0, 96.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, line_size, accent.lightened(0.45))
 
 
 func _ready() -> void:
@@ -99,6 +128,10 @@ func _process(delta: float) -> void:
 		_wave_announce_left = maxf(_wave_announce_left - delta * _sim_speed, 0.0)
 		_next_label.text = "Tra %d s: %s" % [ceili(_wave_announce_left), _wave_announce_name]
 		_next_label.modulate.a = 0.65 + 0.35 * sin(_pulse * 8.0)
+	if _elite_banner.visible:
+		_update_elite_banner(delta)
+	if _warning_label.visible:
+		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -167,6 +200,95 @@ func on_wave_announced(element: TypeData, seconds: float) -> void:
 	_next_label.add_theme_color_override(&"font_color", element.color.lightened(0.35) if element != null else Color.WHITE)
 	if element != null:
 		_next_icon.color = element.color
+
+
+## Da collegare al segnale elite_announced del sistema Run: al centro, in
+## alto, l'annuncio dell'élite che arriva, con il conto alla rovescia.
+func on_elite_announced(kind: EnemyData, seconds: float) -> void:
+	var stage: StageData = kind.stage_data()
+	_elite_name = stage.display_name if stage != null else kind.display_name
+	_elite_element = kind.types[0] if not kind.types.is_empty() else null
+	_elite_left = seconds
+	_elite_arrived_left = 0.0
+	_elite_banner.visible = true
+	_update_elite_banner(0.0)
+
+
+## Da collegare al segnale elite_requested del sistema Run: l'élite è
+## arrivato; l'annuncio lo dice per un attimo e poi sparisce.
+func on_elite_requested(kind: EnemyData) -> void:
+	if _elite_name == "":
+		var stage: StageData = kind.stage_data()
+		_elite_name = stage.display_name if stage != null else kind.display_name
+		_elite_element = kind.types[0] if not kind.types.is_empty() else null
+	_elite_left = 0.0
+	_elite_arrived_left = ELITE_ARRIVED_SECONDS
+	_elite_banner.visible = true
+	_update_elite_banner(0.0)
+
+
+## Da collegare al segnale attack_telegraphed di EliteAttacks: finché l'area
+## è segnata a terra, sotto l'annuncio degli élite c'è scritto "Attenzione".
+func on_elite_attack_telegraphed(attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	_warnings[attack] = technique.display_name
+	_refresh_warning()
+
+
+## Da collegare al segnale attack_landed di EliteAttacks.
+func on_elite_attack_landed(attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+	_warnings.erase(attack)
+	_refresh_warning()
+
+
+## Da collegare al segnale attack_cancelled di EliteAttacks.
+func on_elite_attack_cancelled(attack: int, _elite: int) -> void:
+	_warnings.erase(attack)
+	_refresh_warning()
+
+
+## Per le prove: la scritta dell'attacco di un élite in carica ("" se è spenta).
+func elite_warning() -> String:
+	return _warning_label.text if _warning_label != null and _warning_label.visible else ""
+
+
+func _refresh_warning() -> void:
+	_warning_label.visible = not _warnings.is_empty()
+	if _warnings.is_empty():
+		return
+	var names: PackedStringArray = PackedStringArray()
+	for technique_name: String in _warnings.values():
+		if not names.has(technique_name):
+			names.append(technique_name)
+	_warning_label.text = "ATTENZIONE · %s" % " · ".join(names)
+
+
+## Per le prove: il testo dell'annuncio dell'élite ("" se è spento).
+func elite_announcement() -> String:
+	if _elite_banner == null or not _elite_banner.visible:
+		return ""
+	return "%s | %s" % [_elite_banner.title, _elite_banner.line]
+
+
+# Il conto alla rovescia segue il tempo di gioco, "è arrivato" il tempo reale.
+func _update_elite_banner(delta: float) -> void:
+	var element_name: String = _elite_element.display_name if _elite_element != null else ""
+	if _elite_arrived_left > 0.0:
+		_elite_arrived_left -= delta
+		if _elite_arrived_left <= 0.0:
+			_elite_banner.visible = false
+			_elite_name = ""
+			return
+		_elite_banner.title = "ÉLITE!"
+		_elite_banner.line = "%s · %s è arrivato" % [_elite_name, element_name]
+		_elite_banner.modulate.a = clampf(_elite_arrived_left / 0.5, 0.0, 1.0)
+	else:
+		_elite_left = maxf(_elite_left - delta * _sim_speed, 0.0)
+		_elite_banner.title = "ÉLITE IN ARRIVO"
+		_elite_banner.line = "%s · %s — tra %d s" % [_elite_name, element_name, maxi(ceili(_elite_left), 1)]
+		_elite_banner.modulate.a = 1.0
+	_elite_banner.accent = _elite_element.color if _elite_element != null else OrnateUi.GOLD
+	_elite_banner.pulse = _pulse
+	_elite_banner.queue_redraw()
 
 
 ## Da collegare al segnale class_status_changed del sistema All-Out: la classe
@@ -576,6 +698,26 @@ func _build_all_out() -> void:
 	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
 	add_child(_reaction_label)
+	_elite_banner = EliteBanner.new()
+	_elite_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_elite_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_elite_banner.offset_left = -330.0
+	_elite_banner.offset_right = 330.0
+	_elite_banner.offset_top = 240.0
+	_elite_banner.offset_bottom = 360.0
+	_elite_banner.visible = false
+	add_child(_elite_banner)
+	_warning_label = _make_label("", 34, WARNING_COLOR)
+	_warning_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_warning_label.add_theme_constant_override(&"outline_size", 10)
+	_warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_warning_label.offset_left = -500.0
+	_warning_label.offset_right = 500.0
+	# Dove sta l'annuncio degli élite: quando un élite attacca è già spento.
+	_warning_label.offset_top = 250.0
+	_warning_label.offset_bottom = 298.0
+	_warning_label.visible = false
+	add_child(_warning_label)
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE

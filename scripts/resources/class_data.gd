@@ -35,6 +35,8 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 @export_group("Cacciatore")
 ## Carica per ogni nemico mandato a terra.
 @export var charge_per_knockdown: float = 0.0
+## Carica per ogni élite mandato a terra (invece di quella sopra).
+@export var charge_per_elite_knockdown: float = 0.0
 ## Per quanti secondi di gioco i nemici restano a terra (0 = la regola normale).
 @export var knockdown_seconds: float = 0.0
 ## L'All-Out elimina i nemici a terra con meno di questa quota di HP (0.3 = 30%).

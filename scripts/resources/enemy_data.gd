@@ -49,6 +49,44 @@ extends Resource
 ## élite e boss (deciso da Davide il 2026-12-03).
 @export_range(1, 3) var stage: int = 1
 
+@export_group("Élite")
+## Un élite (ai minuti 3, 5, 7 e 9): non nasce mai a caso con l'orda, arriva
+## solo quando lo chiede la scaletta delle ondate (WaveData.elites). Più grande,
+## con molta più vita, e non va a terra con un colpo solo: ha la barra di
+## Squilibrio (deciso da Davide il 2026-12-03: stadio 3 della linea).
+@export var elite: bool = false
+## Colpi di tecnica sulla sua debolezza che servono per mandarlo a terra (la
+## barra di Squilibrio). Dopo il knockdown la barra si riazzera.
+@export var stagger_hits: int = 0
+## Quanta parte delle spinte dei colpi subisce (1 = tutta, 0 = non si sposta).
+@export_range(0.0, 1.0, 0.05) var knockback_taken: float = 1.0
+## Sconfitto, resta a terra per tanti secondi di gioco prima di sparire (lì
+## arriverà il patto di reclutamento): non attacca, non si muove, non prende
+## colpi. 0 = sparisce subito, come i comuni (deciso da Davide: 8 s).
+@export var defeated_seconds: float = 0.0
+## Quanti nemici comuni vale in esperienza per il mostro che gli dà il colpo
+## finale (1 = come un comune). Un élite ne vale molti (deciso da Davide il
+## 2026-12-03: "molta esperienza al mostro che l'ha finito").
+@export var xp_worth: float = 1.0
+
+@export_group("Attacchi dell'élite")
+## Le tecniche della sua linea che l'élite usa contro il domatore (deciso da
+## Davide il 2026-12-03), a turno. Ogni attacco ha l'area segnata a terra un
+## attimo prima, così si può schivare (sistema EliteAttacks). Forma e
+## grandezza dell'area sono quelle della tecnica; NO_AIM con un raggio è un
+## cerchio attorno all'élite; Temporale e Pioggia di cristalli sono tanti
+## cerchi piccoli sparsi (vedi data/config/elite_attacks.tres).
+@export var elite_techniques: Array[TechniqueData] = []
+## Secondi di gioco fra un attacco e il successivo (anche dall'arrivo al primo).
+@export var elite_attack_interval: float = 0.0
+## Secondi di gioco in cui l'area resta segnata a terra prima del colpo.
+@export var elite_telegraph_seconds: float = 0.0
+## Danno al domatore se è ancora dentro l'area quando il colpo parte.
+@export var elite_attack_damage: float = 0.0
+## Mira verso dove sta andando il domatore: il punto in cui sarebbe fra
+## tanti secondi di gioco, se continuasse così (0 = dov'è adesso).
+@export var elite_aim_lead_seconds: float = 0.0
+
 
 ## Lo stadio della creatura, o null se il nemico non è una creatura.
 func stage_data() -> StageData:

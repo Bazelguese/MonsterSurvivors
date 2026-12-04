@@ -66,6 +66,10 @@ uniform int corruption_mark = 0;
 #include "res://shaders/corruption.gdshaderinc"
 // I tondini degli elementi in alto a sinistra sugli sprite.
 uniform bool show_element_pips = true;
+// Le icone (tondini, segno, terrore) crescono col riquadro solo fino a un
+// riquadro di questo lato (unità): sui più grandi (élite) restano di quella
+// grandezza, nel loro angolo. 0 = crescono sempre.
+uniform float icon_size_cap = 0.0;
 
 // La luce degli effetti a volume: per ognuna dove sta sul terreno (x, z) e fin
 // dove arriva, e il suo colore già moltiplicato per la forza del momento.
@@ -80,10 +84,14 @@ varying vec3 lit;
 varying flat float instance_seed;
 // Dove sta il nemico nel mondo (x, z): punto di partenza stabile per la corruzione.
 varying vec2 corruption_anchor;
+// Quanto rimpicciolire le icone in questo riquadro (1 = come sempre).
+varying flat float icon_scale;
 
 void vertex() {
 	ring_color = INSTANCE_CUSTOM;
 	instance_seed = float(INSTANCE_ID);
+	float quad_side = length(MODEL_MATRIX[0].xyz);
+	icon_scale = icon_size_cap > 0.0 ? min(1.0, icon_size_cap / max(quad_side, 0.001)) : 1.0;
 	if (COLOR.a < 0.99) {
 		VERTEX = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
@@ -101,7 +109,7 @@ void vertex() {
 // Un tondino con il bordo scuro: risponde quanto è coperto il punto (0 o 1)
 // e scrive il colore in "color".
 bool pip(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
-	float d = length(uv - center);
+	float d = length(uv - center) / icon_scale;
 	if (d > PIP_RADIUS) {
 		return false;
 	}
@@ -111,7 +119,7 @@ bool pip(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
 
 // Come pip, ma a forma di rombo: è il segno lasciato da un colpo.
 bool diamond(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
-	vec2 offset = abs(uv - center);
+	vec2 offset = abs(uv - center) / icon_scale;
 	float d = offset.x + offset.y;
 	if (d > MARK_RADIUS) {
 		return false;
@@ -122,7 +130,7 @@ bool diamond(vec2 uv, vec2 center, vec3 fill, inout vec3 color) {
 
 // Il punto esclamativo del terrore, in alto al centro, con il bordo scuro.
 bool bang(vec2 uv, inout vec3 color) {
-	vec2 c = uv - vec2(0.5, 0.0);
+	vec2 c = (uv - vec2(0.5, 0.0)) / icon_scale;
 	float bar = max(abs(c.x) - 0.035, max(0.03 - c.y, c.y - 0.17));
 	float dot_d = length(c - vec2(0.0, 0.235)) - 0.04;
 	float d = min(bar, dot_d);
@@ -155,17 +163,17 @@ void fragment() {
 		covered = bang(UV, overlay);
 	}
 	if (mark > 0 && !covered) {
-		covered = diamond(UV, vec2(1.0 - MARK_RADIUS, MARK_RADIUS), element_colors[mark], overlay);
+		covered = diamond(UV, vec2(1.0 - MARK_RADIUS * icon_scale, MARK_RADIUS * icon_scale), element_colors[mark], overlay);
 	}
 	if (is_sprite && !covered && show_element_pips) {
 		int elements = int(ring_color.g * 256.0 + 0.5);
 		int first = elements & 15;
 		int second = elements >> 4;
 		if (first > 0) {
-			covered = pip(UV, vec2(PIP_ROW, PIP_ROW), element_colors[first], overlay);
+			covered = pip(UV, vec2(PIP_ROW, PIP_ROW) * icon_scale, element_colors[first], overlay);
 		}
 		if (second > 0 && !covered) {
-			covered = pip(UV, vec2(PIP_ROW + PIP_RADIUS * 2.2, PIP_ROW), element_colors[second], overlay);
+			covered = pip(UV, vec2(PIP_ROW + PIP_RADIUS * 2.2, PIP_ROW) * icon_scale, element_colors[second], overlay);
 		}
 	}
 	if (covered) {

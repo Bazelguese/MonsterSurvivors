@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
+[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="elite_tech_2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Selvalla corrotta (élite)"
+types = Array[ExtResource("2")]([ExtResource("3")])
+max_hp = 300.0
+move_speed = 1.6
+attack_damage = 8.0
+attack_interval = 1.2
+attack_windup = 0.6
+radius = 0.7
+color = Color(0.38, 0.62, 0.4, 1)
+ring_color = Color(0.38, 0.62, 0.4, 1)
+sprite_size = 2.8
+monster = ExtResource("4")
+stage = 3
+elite = true
+stagger_hits = 3
+knockback_taken = 0.0
+defeated_seconds = 8.0
+xp_worth = 40.0
+elite_techniques = Array[ExtResource("tech_script")]([ExtResource("elite_tech_1"), ExtResource("elite_tech_2")])
+elite_attack_interval = 4.0
+elite_telegraph_seconds = 1.2
+elite_attack_damage = 15.0
+elite_aim_lead_seconds = 0.4

@@ -62,6 +62,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _time: TimeSystem = $Main/TimeSystem
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _horde: Horde = $Main/Horde
+@onready var _elite_attacks: EliteAttacks = $Main/EliteAttacks
 @onready var _squad: Squad = $Main/Squad
 @onready var _all_out: AllOutSystem = $Main/AllOutSystem
 @onready var _progression: ProgressionSystem = $Main/ProgressionSystem
@@ -153,6 +154,18 @@ func _ready() -> void:
 	_tamer.hp_changed.connect(_on_hp_changed)
 	_run.run_clock_changed.connect(func(elapsed: float, _d: float) -> void: _run_clock = elapsed)
 	_run.run_ended.connect(_on_run_ended)
+	# Élite: quando è annunciato, quando arriva e quando va a terra.
+	_run.elite_announced.connect(func(kind: EnemyData, seconds: float) -> void: _log("élite annunciato: %s, tra %.1f s" % [kind.display_name, seconds]))
+	_run.elite_requested.connect(func(kind: EnemyData) -> void: _log("élite arrivato: %s a %.1f s di run" % [kind.display_name, _run_clock]))
+	_horde.elite_knocked_down.connect(func(id: int, _p: Vector2) -> void: _log("élite %d a terra (Squilibrio pieno)" % id))
+	_horde.elite_defeated.connect(func(id: int, _p: Vector2, kind: EnemyData, source: int, seconds: float) -> void:
+		_log("élite %d sconfitto (%s), colpo finale di %d, resta a terra %.0f s" % [id, kind.display_name, source, seconds]))
+	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _log("élite %d sparito" % id))
+	# Attacchi degli élite: l'area segnata, poi il colpo (preso o schivato).
+	_elite_attacks.attack_telegraphed.connect(func(_attack: int, id: int, technique: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _z: float, seconds: float) -> void:
+		_log("élite %d: %s segnato a terra per %.1f s" % [id, technique.display_name, seconds]))
+	_elite_attacks.attack_landed.connect(func(_attack: int, id: int, technique: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _z: float, _c: Color, hit: bool) -> void:
+		_log("élite %d: %s %s" % [id, technique.display_name, "ha preso il domatore" if hit else "a vuoto"]))
 	_log("squadra %s, classe %s, livelli veloci %s, Focus ogni %.0f s, nemici %s, %s" % [
 		", ".join(_squad_names), _class_name,
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,

@@ -12,7 +12,11 @@ extends Node3D
 ## - i nemici dentro l'area lampeggiano (lo fa l'orda) e sopra quelli deboli
 ##   all'elemento brilla una stella dorata, sopra quelli che resistono un
 ##   segno grigio;
-## - vicino al mostro, un riquadro con nome, elemento, danno e il conteggio.
+## - vicino al mostro, un riquadro con nome, elemento, danno e il conteggio;
+## - un élite non va a terra con un colpo solo: per lui il riquadro dice a che
+##   punto è lo Squilibrio e cosa farebbe questo colpo ("◆ Squilibrio 1/3 → 2/3"),
+##   e sotto i suoi piedi c'è la fila di rombi, col rombo di questo colpo che
+##   lampeggia; se la tecnica fa di più sugli élite (Colpo al cuore) lo dice.
 ##
 ## Regole del design:
 ## - CIRCLE: l'area segue il cursore; oltre la gittata si ferma sul bordo.
@@ -60,6 +64,14 @@ const MARK_SIZE: float = 16.0
 const WEAK_COLOR: Color = Color(1.0, 0.86, 0.2)
 const RESIST_COLOR: Color = Color(0.7, 0.7, 0.72)
 const REACT_COLOR: Color = Color(1.0, 0.5, 0.85)
+## I rombi dello Squilibrio sotto i piedi degli élite mirati: grandezza e
+## distanza fra uno e l'altro (pixel), colori (tacche prese, quella di questo
+## colpo, quelle che mancano).
+const STAGGER_SIZE: float = 11.0
+const STAGGER_GAP: float = 26.0
+const STAGGER_BELOW: float = 22.0
+const STAGGER_TAKEN: Color = Color(1.0, 0.86, 0.2)
+const STAGGER_EMPTY: Color = Color(0.12, 0.12, 0.2, 0.85)
 ## Il riquadro dei dati: larghezza e distanza dal mostro, in pixel.
 const CARD_WIDTH: float = 330.0
 const CARD_GAP: float = 70.0
@@ -83,6 +95,11 @@ var _resist_count: int = 0
 var _reaction_count: int = 0
 var _weak_marks: PackedVector2Array = PackedVector2Array()
 var _resist_marks: PackedVector2Array = PackedVector2Array()
+# Gli élite dentro l'area mirata (vedi on_aim_elites_changed).
+var _elite_positions: PackedVector2Array = PackedVector2Array()
+var _elite_staggers: PackedInt32Array = PackedInt32Array()
+var _elite_maxes: PackedInt32Array = PackedInt32Array()
+var _elite_weak: PackedByteArray = PackedByteArray()
 var _mesh: ImmediateMesh = ImmediateMesh.new()
 # L'ultima area calcolata per la tecnica scelta: è quella che il clic conferma.
 var _aim_ready: bool = false
@@ -221,12 +238,34 @@ func on_aim_marks_changed(weak: PackedVector2Array, resist: PackedVector2Array) 
 	_resist_marks = resist
 
 
+## Da collegare al segnale aim_elites_changed dell'orda: gli élite mirati e
+## il loro Squilibrio.
+func on_aim_elites_changed(positions: PackedVector2Array, _heights: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, weak: PackedByteArray) -> void:
+	_elite_positions = positions
+	_elite_staggers = staggers
+	_elite_maxes = stagger_maxes
+	_elite_weak = weak
+
+
+## Per le prove: le righe del riquadro sugli élite mirati, a capo fra una e
+## l'altra ("" se non ce ne sono).
+func elite_preview_text() -> String:
+	var texts: PackedStringArray = PackedStringArray()
+	for line: Array in _elite_lines():
+		texts.append(line[0])
+	return "\n".join(texts)
+
+
 func _stop_aiming() -> void:
 	_chosen = -1
 	_aim_ready = false
 	_enemy_count = 0
 	_weak_marks = PackedVector2Array()
 	_resist_marks = PackedVector2Array()
+	_elite_positions = PackedVector2Array()
+	_elite_staggers = PackedInt32Array()
+	_elite_maxes = PackedInt32Array()
+	_elite_weak = PackedByteArray()
 	if _area_active:
 		_area_active = false
 		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
@@ -315,6 +354,10 @@ func _draw_overlay() -> void:
 	for p: Vector2 in _weak_marks:
 		if _mark_visible(camera, p, view):
 			_draw_weak_mark(_mark_on_screen(camera, p))
+	for k: int in _elite_positions.size():
+		var feet: Vector3 = Vector3(_elite_positions[k].x, 0.0, _elite_positions[k].y)
+		if not camera.is_position_behind(feet) and view.has_point(camera.unproject_position(feet)):
+			_draw_stagger_row(camera.unproject_position(feet) + Vector2(0.0, STAGGER_BELOW), _elite_staggers[k], _elite_maxes[k], _elite_weak[k] == 1)
 	_draw_card(camera)
 
 
@@ -341,6 +384,47 @@ func _draw_weak_mark(at: Vector2) -> void:
 		at + Vector2(0.0, long), at + Vector2(-thin, thin), at + Vector2(-long, 0.0), at + Vector2(-thin, -thin)])
 	_overlay.draw_colored_polygon(star, WEAK_COLOR)
 	_overlay.draw_circle(at, s * 0.22, Color.WHITE)
+
+
+# Lo Squilibrio di un élite mirato: un rombo per colpo che serve, pieni quelli
+# già presi; quello che questo colpo aggiungerebbe lampeggia.
+func _draw_stagger_row(center: Vector2, taken: int, needed: int, adds: bool) -> void:
+	if needed <= 0:
+		return
+	var blink: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012)
+	var left: float = center.x - STAGGER_GAP * (needed - 1) * 0.5
+	for n: int in needed:
+		var at: Vector2 = Vector2(left + STAGGER_GAP * n, center.y)
+		var fill: Color = STAGGER_EMPTY
+		if n < taken:
+			fill = STAGGER_TAKEN
+		elif n == taken and adds:
+			fill = STAGGER_EMPTY.lerp(Color.WHITE, blink)
+		var s: float = STAGGER_SIZE
+		var rhomb: PackedVector2Array = PackedVector2Array([at + Vector2(0.0, -s), at + Vector2(s, 0.0), at + Vector2(0.0, s), at + Vector2(-s, 0.0)])
+		_overlay.draw_colored_polygon(rhomb, fill)
+		rhomb.append(rhomb[0])
+		_overlay.draw_polyline(rhomb, OrnateUi.GOLD, 2.0, true)
+
+
+# Le righe del riquadro sugli élite dentro l'area: [testo, grandezza, colore].
+func _elite_lines() -> Array:
+	var lines: Array = []
+	if _chosen == -1 or not _area_active:
+		return lines
+	var technique: TechniqueData = _techniques[_chosen]
+	for k: int in _elite_positions.size():
+		var taken: int = _elite_staggers[k]
+		var needed: int = _elite_maxes[k]
+		if _elite_weak[k] == 1 and taken + 1 >= needed:
+			lines.append(["◆ Squilibrio %d/%d → a terra!" % [taken, needed], 24, WEAK_COLOR])
+		elif _elite_weak[k] == 1:
+			lines.append(["◆ Squilibrio %d/%d → %d/%d" % [taken, needed, taken + 1, needed], 24, WEAK_COLOR])
+		else:
+			lines.append(["◇ Squilibrio %d/%d: non debole" % [taken, needed], 22, Color(0.85, 0.85, 0.9)])
+	if not _elite_positions.is_empty() and not is_equal_approx(technique.elite_damage_multiplier, 1.0):
+		lines.append(["Danno x%s sull'élite" % _number(technique.elite_damage_multiplier), 22, WEAK_COLOR])
+	return lines
 
 
 # Resiste: cerchietto grigio con una barra.
@@ -376,13 +460,16 @@ func _draw_card(camera: Camera3D) -> void:
 		lines.append(["%d colpiti" % _enemy_count, 26, Color.WHITE])
 		if _weak_count > 0:
 			lines.append(["✦ %d a terra (deboli)" % _weak_count, 24, WEAK_COLOR])
+		lines.append_array(_elite_lines())
 		if _reaction_count > 0:
 			lines.append(["%d %s" % [_reaction_count, "reazione" if _reaction_count == 1 else "reazioni"], 24, REACT_COLOR])
 		if _resist_count > 0:
 			lines.append(["%d %s" % [_resist_count, "resiste" if _resist_count == 1 else "resistono"], 22, RESIST_COLOR])
 	var height: float = 30.0
-	# Il nome della tecnica rimpicciolisce se è troppo lungo per il riquadro.
-	lines[0][1] = OrnateUi.fit_size(font, lines[0][0], lines[0][1], CARD_WIDTH - 30.0)
+	# Le righe troppo lunghe per il riquadro (il nome della tecnica, lo
+	# Squilibrio) rimpiccioliscono.
+	for line: Array in lines:
+		line[1] = OrnateUi.fit_size(font, line[0], line[1], CARD_WIDTH - 30.0)
 	for line: Array in lines:
 		height += (line[1] as int) + 10.0
 	var on_screen: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y))
@@ -461,6 +548,8 @@ func _detail_of(technique: TechniqueData) -> String:
 		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
 	if technique.slow_fraction > 0.0:
 		parts.append("rallenta")
+	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
+		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

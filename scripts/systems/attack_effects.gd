@@ -311,6 +311,20 @@ func on_hit_area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size:
 	play(shape, a, b, size, color, vfx)
 
 
+## Da collegare al segnale attack_landed di EliteAttacks: il colpo di un élite
+## con l'effetto della sua tecnica (il foglio della libreria, o quello scelto
+## da forma e variante), colorato con la scala dei nemici (color). Il colpo
+## arriva tutto insieme: niente che resta a terra, perché non fa più danno.
+func on_elite_attack_landed(_attack: int, _elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color, _hit_tamer: bool) -> void:
+	for k: int in a.size():
+		if technique.vfx_sheet != null and play_sheet(technique.vfx_sheet, shape, a[k], b[k], size, color):
+			continue
+		if technique.effect == TechniqueData.Effect.PULL:
+			_circle(Sheet.VORTEX, a[k], size, color)
+		else:
+			play(shape, a[k], b[k], size, color, _launch_vfx(technique))
+
+
 ## Da collegare al segnale trap_placed del combattimento: la tagliola resta a
 ## terra (uno scudo piccolo) finché scatta o scade.
 func on_trap_placed(center: Vector2, radius: float, seconds: float, color: Color) -> void:
