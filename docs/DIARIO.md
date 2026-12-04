@@ -1587,3 +1587,4 @@ P2. Le offerte: un elenco di offerte nei dati (una `Resource` per offerta: testo
 P3. Chi sostituire: dopo l'offerta si sceglie quale dei 3 mostri lasciare (con livello, stadio e passiva in vista). Il vecchio se ne va con tutta la sua build.
 P4. Il reclutamento: il nuovo mostro entra nella squadra allo stadio 1, con una passiva a caso del suo stadio; ruota del Focus, HUD, evoluzione, carte e livelli lo riconoscono; l'élite a terra sparisce "tornando carino" (passa dallo sprite corrotto a quello vero). Il costo dell'offerta si applica.
 P5. Prova in partita: partite automatiche col patto, video, diario.
+- Davide ha approvato il piano del patto, compreso l'elenco delle 6 offerte (2026-12-04).
