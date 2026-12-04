@@ -585,3 +585,8 @@ ghost = true
 [connection signal="signature_drop_picked" from="EvolutionScreen" to="Squad" method="on_signature_drop_chosen"]
 [connection signal="signature_drop_picked" from="EvolutionScreen" to="PlaytestLog" method="on_signature_drop_picked"]
 [connection signal="choice_refused" from="EvolutionScreen" to="Sounds" method="on_squad_choice_refused"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="AttackEffects" method="on_windup_changed"]
+[connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
+[connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
+[connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]

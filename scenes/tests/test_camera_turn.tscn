@@ -326,3 +326,8 @@ elite_bars = NodePath("../EliteBars")
 [connection signal="defeated_elites_changed" from="Horde" to="EliteBars" method="on_defeated_elites_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="EliteBars" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="EliteBars" method="on_camera_turn_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="AttackEffects" method="on_windup_changed"]
+[connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
+[connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
+[connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]

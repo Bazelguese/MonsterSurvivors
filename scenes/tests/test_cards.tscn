@@ -413,3 +413,8 @@ ghost = true
 [connection signal="techniques_changed" from="Squad" to="ProgressionSystem" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="AllOutSystem" method="on_techniques_ready"]
 [connection signal="monster_stages_changed" from="Squad" to="ProgressionSystem" method="on_monster_stages_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="AttackEffects" method="on_windup_changed"]
+[connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
+[connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
+[connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]

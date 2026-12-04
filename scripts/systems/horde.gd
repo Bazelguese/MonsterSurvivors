@@ -140,6 +140,9 @@ signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts:
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
 const STRIDE: int = 20
+## A che altezza sta il protagonista della raffica (il corpo del mostro), per
+## decidere chi gli sta davanti.
+const FOCUS_HEIGHT: float = 0.5
 ## Un nemico "tocca" il domatore se è entro questa distanza dal suo bordo.
 const CONTACT_TOLERANCE: float = 0.05
 ## Risposta di nearest_enemy_position() quando non c'è nessun nemico a tiro.
@@ -378,6 +381,9 @@ var _quad_basis: Basis = Basis.IDENTITY
 # nel Focus e nella raffica).
 var _view_tilt: float = 0.0
 var _view_turn: float = 0.0
+# La raffica: quanto sono accesi trasparenza e segni ridotti (0-1) e dove si va.
+var _burst_amount: float = 0.0
+var _burst_target: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
@@ -800,6 +806,7 @@ func _process(delta: float) -> void:
 		if spawn_initial:
 			spawn(config.initial_count)
 	_update_enemies(delta * _sim_speed)
+	_update_burst_view(delta)
 
 
 ## Fa nascere dei nemici appena fuori dallo schermo. Con type_index = -1 ogni
@@ -1614,6 +1621,41 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 	_refresh_view()
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
+
+
+## Da collegare al segnale shot_framed della camera: nella raffica il
+## protagonista è il mostro che lancia e la sua area. I nemici davanti a lui
+## diventano trasparenti, e i segni restano solo su quelli vicini al colpo
+## (deciso da Davide il 2026-12-04). Vuoto = raffica finita.
+func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
+	if points.is_empty() or _material == null:
+		_burst_target = 0.0
+		return
+	_burst_target = 1.0
+	# Il tratto tra i due punti più lontani (di solito il mostro e la fine dell'area).
+	var from: Vector2 = points[0]
+	var to: Vector2 = points[0]
+	var longest: float = -1.0
+	for p: Vector2 in points:
+		for q: Vector2 in points:
+			if p.distance_to(q) > longest:
+				longest = p.distance_to(q)
+				from = p
+				to = q
+	_material.set_shader_parameter(&"focus_a", Vector3(from.x, FOCUS_HEIGHT, from.y))
+	_material.set_shader_parameter(&"focus_b", Vector3(to.x, FOCUS_HEIGHT, to.y))
+	_material.set_shader_parameter(&"area_radius", pad)
+	_material.set_shader_parameter(&"clear_radius", pad + config.burst_clear_margin)
+	_material.set_shader_parameter(&"icon_radius", pad + config.burst_icon_margin)
+	_material.set_shader_parameter(&"see_through_share", config.burst_see_through)
+
+
+# Trasparenza e segni della raffica si accendono e si spengono piano (tempo vero).
+func _update_burst_view(delta: float) -> void:
+	if _burst_amount == _burst_target or _material == null:
+		return
+	_burst_amount = move_toward(_burst_amount, _burst_target, delta / config.burst_fade_seconds)
+	_material.set_shader_parameter(&"burst_amount", _burst_amount)
 
 
 # I quad di tutti i nemici vivi si girano come la camera (chi è a terra prende
