@@ -6,7 +6,8 @@
   "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo); oppure {recover_body: true} per riprendere le parti chiare senza contorno che il ritaglio normale prende per sfondo (la cresta del lemure 2, i getti dello squalo 2), con shadow_band (0-1) per dire fin dove arriva l'ombra a terra (di solito 0.12 dell'altezza, dai piedi in su) e shadow_under (0-1: un'ombra ha poco corpo sotto di se', di solito meno di 0.4 delle sue colonne); 0 e 0 se l'immagine non ha ombra a terra.",
   "clear: elenco di zone chiare da togliere, indicate da Davide: {max_dist, box}. Si toglie ogni zona chiara che in media si scosta dallo sfondo meno di max_dist (e, se c'e' box, ha il centro nel riquadro [x0, y0, x1, y1] in frazioni dell'immagine).",
   "soft: {solid_dist, min_alpha} per le parti semitrasparenti fuori dal corpo (gli sbuffi di sabbia della sfinge 3): ogni pixel fuori dal corpo diventa trasparente quanto somiglia allo sfondo; il colore pieno della parte e' la mediana dei pixel che si scostano dallo sfondo piu' di solid_dist; sotto min_alpha il pixel e' trasparente del tutto; reach e' fin dove arrivano dal corpo (frazione dell'immagine).",
-  "fill: elenco di riparazioni dopo il ritaglio: {box, max_sat, min_val, rim_sat, rim_val, solid_from, steps}. Nel riquadro box, i pixel chiari e poco saturi (riflessi bianchi, sfondo rimasto fra rami fitti) e quelli mezzo trasparenti non scuri (bordi sporchi delle tasche tolte) prendono il colore medio dei vicini, come se il disegno continuasse; con solid_from i mezzo trasparenti diventano pieni da quella trasparenza in su, invisibili sotto (sul fondo scuro sembravano macchie grigie). Il contorno scuro non si tocca. Il riquadro va in frazioni dell'immagine di art/concept/."
+  "fill: elenco di riparazioni dopo il ritaglio: {box, max_sat, min_val, rim_sat, rim_val, solid_from, steps}. Nel riquadro box, i pixel chiari e poco saturi (riflessi bianchi, sfondo rimasto fra rami fitti) e quelli mezzo trasparenti non scuri (bordi sporchi delle tasche tolte) prendono il colore medio dei vicini, come se il disegno continuasse; con solid_from i mezzo trasparenti diventano pieni da quella trasparenza in su, invisibili sotto (sul fondo scuro sembravano macchie grigie). Il contorno scuro non si tocca. Il riquadro va in frazioni dell'immagine di art/concept/.",
+  "stage_scale: grandezza dello sprite nel foglio _linee.png, al posto di quella del suo stadio (0.7, 1.0, 1.4): per le creature la cui sagoma riempie il riquadro in modo diverso (il pipistrello ad ali aperte). Nel gioco la grandezza vera e' sprite_size nei dati dello stadio: va messa in proporzione (stadi normali 1.1, 1.6, 2.2)."
  ],
  "lemure_2": {
   "cut": {
@@ -250,6 +251,39 @@
   "clear": [
    {
     "max_dist": 20
+   }
+  ],
+  "colors": [
+   {
+    "hue": [
+     325,
+     25
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 225
+   },
+   {
+    "hue": [
+     180,
+     215
+    ],
+    "sat": [
+     0.08,
+     0.65
+    ],
+    "val": [
+     0.25,
+     1
+    ],
+    "set_hue": 215,
+    "sat_mul": 1.7
    }
   ]
  },
@@ -518,5 +552,14 @@
     "min_val": 0.25
    }
   ]
+ },
+ "pipistrello_1": {
+  "stage_scale": 0.5
+ },
+ "pipistrello_2": {
+  "stage_scale": 1.3
+ },
+ "pipistrello_3": {
+  "stage_scale": 1.6
  }
 }

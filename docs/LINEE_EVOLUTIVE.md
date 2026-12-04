@@ -1171,10 +1171,12 @@ Proposta di Claude, scelta da Davide il 2026-12-04, che ha aggiunto zoccoli e co
 baby fire lamb monster, small round lamb whose fluffy wool is made of soft red and orange flames, tiny dark hooves, big round eyes, standing wobbly on four thin legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, horns, white wool --sref [LINK_STILE]
 ```
 
-**Stadio 2** (senza riferimenti)
+**Stadio 2** (senza riferimenti; rifatto il 2026-12-04)
+
+Il primo stadio 2 scelto era quasi uguale allo stadio 1 (stesso vello rosso a riccioli, in più solo le corna). Come dice il punto 4 della procedura, si rigenera **senza immagini di riferimento**, col prompt che comincia da quello che cambia: il vello non è più lana rossa ma **un falò alto**, con lingue di fiamma che salgono sopra la schiena; muso e zampe grigio scuro, che preparano la pietra dello stadio 3.
 
 ```text
-young fire sheep monster, plump sheep whose whole fleece is made of red and orange flames, only the fleece is on fire, a pair of plain cream-colored curled ram horns, plain dark hooves, big eyes, standing firmly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, flaming horns, flaming hooves, flaming face --sref [LINK_STILE]
+young fire sheep monster, its fleece is a tall blazing bonfire of red and bright orange flames rising high above its back in pointed flame tongues, big plump sheep, only the fleece is on fire, dark grey face and legs, a pair of small plain cream-colored curled ram horns, plain dark hooves, big eyes, standing firmly on four sturdy legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, curly wool, flaming horns, flaming hooves, flaming face, beard --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
@@ -1252,6 +1254,7 @@ Proposta di Claude, scelta da Davide il 2026-12-04. L'ala del pipistrello è **u
 - **La faccia si legge meglio di fronte:** se di tre quarti non si vede, per questo stadio si prova `front view` al posto di `three-quarter view facing left`.
 - **Somiglianze** (controllate il 2026-12-04, come sopra): nessuna vicina. Felbat di Palworld (pipistrello in piedi, ali-mantello nere col dentro rosso) e Gore Magala di Monster Hunter (ali sfrangiate nere, ma è un drago) solo per il tema. Lo scheletro di metallo nelle ali rotte sembra libero.
 - **Il pelo grigio scuro** fa da Metallo assieme alle dita; se esce troppo nero, si chiede *slate grey*.
+- **Grandezze (Davide, 2026-12-04):** lo stadio 1 rannicchiato riempie il riquadro, il 2 e il 3 ad ali aperte no: col 70/100/140% di tutti il 2 sembrava più piccolo dell'1. Davide ha chiesto l'1 più piccolo e il 2 più grande. Nel foglio `_linee.png` ora sono 50%, 130% e 160% (`stage_scale` in `tools/sprite_retouch.json`); nel gioco, quando la linea avrà i suoi dati, `sprite_size` degli stadi sarà **0,8, 2,1 e 2,5** (le altre linee: 1,1, 1,6 e 2,2).
 
 **Stadio 1** (senza riferimenti)
 

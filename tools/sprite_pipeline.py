@@ -461,31 +461,39 @@ def preview(sprites: list[tuple[str, Image.Image]]) -> Image.Image:
     return sheet.convert("RGB")
 
 
-def lines_preview(sprites: list[tuple[str, Image.Image]]) -> Image.Image | None:
+def lines_preview(sprites: list[tuple[str, Image.Image]], rules: dict | None = None) -> Image.Image | None:
     """Le linee evolutive (file che finiscono in _1, _2, _3): i tre stadi affiancati,
-    alla grandezza relativa che hanno nel gioco, appoggiati alla stessa linea di terra."""
+    alla grandezza relativa che hanno nel gioco, appoggiati alla stessa linea di terra.
+    Uno sprite puo' avere una grandezza sua (stage_scale in sprite_retouch.json), per le
+    creature la cui sagoma riempie il riquadro in modo diverso (ali aperte)."""
+    rules = rules or {}
     lines: dict[str, dict[str, Image.Image]] = {}
     for name, sp in sprites:
         base, _, stage = name.rpartition("_")
         if stage in STAGE_SCALE:
             lines.setdefault(base, {})[stage] = sp
+
+    def scale(base: str, stage: str) -> float:
+        return rules.get(f"{base}_{stage}", {}).get("stage_scale", STAGE_SCALE[stage])
+
     lines = {k: v for k, v in lines.items() if len(v) > 1}
     if not lines:
         return None
     pad, lab = 20, 18
-    big = round(SCREEN_SIZE * max(STAGE_SCALE.values()))
-    row_w = sum(round(SCREEN_SIZE * f) for f in STAGE_SCALE.values()) + pad * len(STAGE_SCALE)
+    cols = {s: max(round(SCREEN_SIZE * scale(b, s)) for b in lines) for s in STAGE_SCALE}
+    big = max(cols.values())
+    row_w = sum(cols.values()) + pad * len(STAGE_SCALE)
     sheet = Image.new("RGBA", (pad + row_w, pad + len(lines) * (lab + big + pad)), PREVIEW_GROUND + (255,))
     d = ImageDraw.Draw(sheet)
     for r, (base, stages) in enumerate(sorted(lines.items())):
         y = pad + r * (lab + big + pad)
         d.text((pad, y), base, fill=(220, 220, 230))
         x = pad
-        for stage, f in STAGE_SCALE.items():
-            size = round(SCREEN_SIZE * f)
+        for stage in STAGE_SCALE:
+            size = round(SCREEN_SIZE * scale(base, stage))
             if stage in stages:
                 sheet.alpha_composite(stages[stage].resize((size, size), Image.LANCZOS), (x, y + lab + big - size))
-            x += size + pad
+            x += cols[stage] + pad
     return sheet.convert("RGB")
 
 
@@ -524,7 +532,7 @@ def main() -> None:
         sprites.append((path.stem, sprite))
         print("fatto:", path.name)
     preview(sprites).save(dst / "_anteprima.png")
-    lines = lines_preview(sprites)
+    lines = lines_preview(sprites, all_rules)
     if lines is not None:
         lines.save(dst / "_linee.png")
         print("linee:", dst / "_linee.png")
