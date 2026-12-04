@@ -1784,6 +1784,37 @@ Domande per Davide:
 - Video delle due versioni mandati a Davide; per ora è acceso FOLLOW. Da scegliere.
 - Davide ha scelto "zoom e segui" (FOLLOW), già acceso. Scritto in `docs/DESIGN.md`.
 
+## Piano: camera che gira nel Focus e nella raffica (2026-12-04, da approvare)
+
+Chiesto da Davide: la camera può girare anche a destra e sinistra, solo nel Focus e nella raffica; nel gioco normale resta com'è. Oggi la regola 4 di `CLAUDE.md` lo vieta, e tutti i sistemi girano i loro sprite solo in su e in giù (seguono l'inclinazione con `tilt_changed`).
+
+Cosa ho controllato nel codice:
+- girano gli sprite solo con l'inclinazione: squadra (sprite, contorno luminoso, scritte del livello, ombre), orda (i quad del MultiMesh e le ombre), proiettili, numeri dei danni, effetti delle tecniche (anche lo spostamento "più vicino alla camera"), barre degli élite, etichette delle zone di prova;
+- già pronti: gli effetti a volume (accettano la direzione intera della camera, la usa la scena di prova `test_vfx3d`); la mira col mouse, le scritte della regia e la pozza di luce (usano la camera vera);
+- da sistemare: le ombre (lo shader `shadow_cast` conosce solo l'inclinazione); destra e sinistra dei mostri (oggi in base al mondo, non allo schermo); le inquadrature della camera (fatte senza rotazione); nel Focus il mostro messo a sinistra dello schermo (oggi spostando la camera verso est, non verso la destra dello schermo).
+- non cambia: la nascita dei nemici fuori schermo usa sempre la vista classica; nel Focus il domatore non si muove.
+
+Passi:
+1. **Camera.** CameraRig impara a girare (nuovo segnale `turn_changed`, gradi), sempre a 0 nella vista classica e con passaggi morbidi. Inquadrature calcolate con la rotazione. Una funzione unica in `CameraConfig` dà a tutti la direzione degli sprite. A fine passo nel gioco non cambia niente (la rotazione è 0 ovunque).
+2. **Sprite che seguono.** Tutti i sistemi dell'elenco sopra girano i loro sprite anche di lato; destra e sinistra dei mostri e dei nemici rispetto allo schermo. Scena di prova nuova `test_camera_turn.tscn`: la camera gira avanti e indietro su squadra, orda, effetti, proiettili, numeri e barre; immagini per controllare che tutto resti rivolto alla camera.
+3. **Ombre.** Lo shader delle ombre impara la rotazione.
+4. **Regia della raffica.** Durante la carica la camera gira attorno al mostro di qualche grado (a un colpo da un lato, al colpo dopo dall'altro), nel viaggio verso l'area torna verso il centro, al ritorno alla vista classica è a 0. Numeri in `camera.tres`. Video.
+5. **Regia del Focus.** Scegliendo un mostro la camera gli gira un po' attorno, dal lato da cui sta rispetto al domatore; mirando resta girata. La lista resta ferma dov'è sullo schermo. Video.
+6. **Chiusura.** Regola 4 in `CLAUDE.md` e `DESIGN.md`; tutte le scene senza errori; prova della lista (114 controlli); partita che gioca da sola; diario; PR.
+
+Domande per Davide (con la mia proposta):
+- Quanto può girare al massimo? Proposta: 20 gradi (di più gli sprite piatti si notano).
+- Ombre: fisse nel mondo, cioè girano sullo schermo con la camera come sotto un sole vero (proposta), oppure sempre dalla stessa parte dello schermo?
+- Nella raffica il domatore si può muovere: i tasti restano legati al mondo (W va sempre "su" nella vista classica: proposta, con 20 gradi si sente poco) o seguono la camera?
+- Nel Focus la camera gira quando scegli un mostro (proposta) e resta così mentre miri, o gira anche mentre miri?
+- Risposte di Davide: ombre fisse nel mondo; tasti legati al mondo; nel Focus la camera gira quando si sceglie il mostro e resta così mentre si mira; i gradi li sceglie guardando i video (ha chiesto perché non si possa girare quanto si vuole, come in Doom: si può, il limite è solo che abbiamo un disegno per mostro invece di 8). Piano approvato.
+
+## 2026-12-04 — La camera gira nel Focus e nella raffica
+
+- Passi 1-3 fatti: CameraRig gira (nuovo segnale `turn_changed`, a 0 nella vista classica), inquadrature calcolate con la rotazione; `CameraConfig.sprite_basis` dà a tutti la direzione degli sprite; la seguono squadra (anche la posa, che rimetteva la rotazione a 0), orda (anche la posizione del quad, e i nemici già in campo vengono rigirati quando la camera cambia: prima, abbassandosi nel Focus, restavano con l'inclinazione vecchia), proiettili, numeri dei danni, effetti delle tecniche, effetti a volume, barre degli élite, etichette delle zone; le ombre (`shadow_cast`, uniform `view_turn`) restano fisse nel mondo. Scena di prova `test_camera_turn.tscn`: 33 controlli a -45°, +30° e 0°, tutti giusti; immagini vere a -45°, 0° e +45°.
+- Passi 4-5: nel Focus la camera gira verso il lato del mostro scelto (`focus_turn_degrees`); nella raffica gira attorno al mostro durante la carica, alternando il lato a ogni colpo, e torna in parte verso il centro nel viaggio verso l'area (`burst_turn_degrees`, `burst_turn_keep`). Video a 20° e 45° mandati a Davide per scegliere.
+- Prova della lista aggiornata: dopo i cut-in la raffica parte con la carica (gioco fermo) e si aspetta abbastanza per i 3 colpi; 114 controlli giusti. Era rimasta indietro col passo della carica (PR #65). Élite sconfitto: 53 controlli giusti. Tutte le scene senza errori.
+- Aperto, non legato a questo lavoro: la prova degli attacchi degli élite (`test_elite_attacks`) qui fallisce su alcuni tempi (colpo dopo 1,25-1,33 s invece di 1,2) e su "l'area si riempie mentre carica"; fallisce uguale anche sulla versione di prima del Focus (commit 044fa1e), quindi viene da prima. Probabilmente i fotogrammi lenti di questa macchina; da controllare a parte.
 ## 2026-12-04 — Unito main (Focus Octopath) nel ramo del patto
 
 - Fatto: unito `main` (22 commit dell'altra chat: lista in stile Octopath al posto della ruota, tempo in Focus al 10%, contorno del mostro in risalto, bande nere, cut-in teatrali e presentazione di gruppo, raffica un colpo alla volta con carica, ralenti e camera che segue, suoni) nel ramo di élite e patto. Merge vero, tenuto tutto di tutte e due le parti.
@@ -1930,6 +1961,8 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - I suoni più forti misurati (volume nei 0,4 s più forti sopra -18 dB) avvicinati alla soglia di metà della differenza, nel loro `volume_db`: colpo dell'All-Out (-1 → -4,5), finale della raffica (-4 → -6), tecniche di Fuoco, Terra, Natura e Corruzione (-4 → -5,5), apertura del Focus (-3 → -4,5), level-up e "si parte" (-4 → -5), domatore a terra (-4 → -6), colpo dell'élite (-5 → -6) e, di mezzo dB, pronto e annuncio, élite a terra, tecnica tolta. Così sono ancora i più forti, ma meno staccati dagli altri.
 - Prova: `test_sounds` 281 controlli a posto.
 - Davide (2026-12-04): "ora va bene". Volumi approvati così; passo S5 chiuso.
+- Unito `main` (patto, suoni nuovi) nel ramo: conflitti risolti tenendo le due parti (barre degli élite: gira anche il cartellino del patto; prova della lista: tenuta la versione di `main`, più completa sulla carica). Collegato `turn_changed` anche nelle scene di prova del patto; rifatta `test_camera_turn` dalla nuova `test_elements` (ora coi Suoni al posto di AudioSystem). Prove: camera che gira 33 giuste, lista 118 giuste, reclutamento 218, élite sconfitto 56. Il patto ha un controllo che non torna ("Rifiutare: l'élite resta a terra col tempo che aveva": il tempo scende di 0,4 s) uguale anche su `main` senza queste modifiche.
+- Davide ha scelto 20 gradi (già impostati) e ha chiesto di unire la PR #69.
 
 ## 2026-12-04 — Unito main (suoni) nel ramo delle mosse, dopo il passo M2
 - Unito `main` (i suoni e la musica, passi S1-S5) dopo il passo M2: l'unico conflitto era la fine del diario (tenute tutte e due le parti). La prova dei suoni puntava a `data/techniques/artigliata.tres`: ora a `data/moves/signatures/ravage.tres` (Ravage). "Suoni: tutto come previsto (281 controlli)".

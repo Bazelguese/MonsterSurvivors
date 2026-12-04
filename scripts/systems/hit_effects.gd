@@ -30,6 +30,13 @@ var _numbers_this_frame: int = 0
 var _multimesh: MultiMesh
 var _buffer: PackedFloat32Array = PackedFloat32Array()
 var _up: Vector3 = Vector3.UP
+var _right: Vector3 = Vector3.RIGHT
+var _toward: Vector3 = Vector3.BACK  # verso la camera
+# Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
+# raffica): gli sprite le seguono.
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 
@@ -43,8 +50,9 @@ func _ready() -> void:
 	_digit_count.resize(pool)
 	_digits.resize(pool * MAX_DIGITS)
 	_buffer.resize(pool * MAX_DIGITS * STRIDE)
-	# Cifre rivolte alla camera fissa: stessa inclinazione, nessun billboard.
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-camera_config.tilt_degrees)).y
+	# Cifre rivolte alla camera: stessa inclinazione e rotazione, nessun billboard.
+	_view_tilt = camera_config.tilt_degrees
+	_set_view()
 	_multimesh = _sprites.multimesh
 	_multimesh.instance_count = 0
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -81,19 +89,19 @@ func _process(delta: float) -> void:
 		var count: int = _digit_count[k]
 		for d: int in count:
 			var across: float = (d - (count - 1) * 0.5) * advance
-			var center: Vector3 = _origin[k] + Vector3.RIGHT * across + _up * (rise + lift)
+			var center: Vector3 = _origin[k] + _right * across + _up * (rise + lift)
 			var b: int = shown * STRIDE
-			_buffer[b] = wide
+			_buffer[b] = _right.x * wide
 			_buffer[b + 1] = _up.x * tall
-			_buffer[b + 2] = 0.0
+			_buffer[b + 2] = _toward.x
 			_buffer[b + 3] = center.x
-			_buffer[b + 4] = 0.0
+			_buffer[b + 4] = _right.y * wide
 			_buffer[b + 5] = _up.y * tall
-			_buffer[b + 6] = 0.0
+			_buffer[b + 6] = _toward.y
 			_buffer[b + 7] = center.y
-			_buffer[b + 8] = 0.0
+			_buffer[b + 8] = _right.z * wide
 			_buffer[b + 9] = _up.z * tall
-			_buffer[b + 10] = 1.0
+			_buffer[b + 10] = _toward.z
 			_buffer[b + 11] = center.z
 			_buffer[b + 12] = float(_digits[k * MAX_DIGITS + d])
 			_buffer[b + 13] = float(_row[k])
@@ -147,4 +155,18 @@ func _show_number(point: Vector2, amount: float, color: Color, size: float) -> v
 ## Da collegare al segnale tilt_changed della camera: gli sprite restano
 ## rivolti alla camera anche quando in Focus si abbassa.
 func on_camera_tilt_changed(tilt_degrees: float) -> void:
-	_up = Basis(Vector3.RIGHT, deg_to_rad(-tilt_degrees)).y
+	_view_tilt = tilt_degrees
+	_set_view()
+
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e gli sprite con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_view()
+
+
+func _set_view() -> void:
+	var view: Basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+	_right = view.x
+	_up = view.y
+	_toward = view.z

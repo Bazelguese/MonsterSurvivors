@@ -328,6 +328,7 @@ var _light_spots: PackedVector3Array = PackedVector3Array()
 var _light_glows: PackedVector3Array = PackedVector3Array()
 var _lit: bool = false  # c'è una luce accesa (o va spenta al prossimo giro)
 var _camera_tilt: float = -1.0  # inclinazione della camera; -1 = quella della vista classica
+var _camera_turn: float = 0.0  # gradi a destra o sinistra (Focus e raffica)
 
 # Forme delle zone, ricevute dal sistema delle zone.
 var _is_set_up: bool = false
@@ -692,6 +693,19 @@ func on_camera_tilt_changed(tilt_degrees: float) -> void:
 		label.rotation.x = deg_to_rad(-tilt_degrees)
 
 
+## Da collegare al segnale turn_changed della camera: nel Focus e nella raffica
+## la camera gira a destra o sinistra, e sprite, scritte e ombre con lei.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_camera_turn = turn_degrees
+	for shadow: MeshInstance3D in _shadows:
+		if shadow != null:
+			SpriteShadeConfig.set_turn(shadow.material_override as ShaderMaterial, turn_degrees)
+	for sprite: Sprite3D in _view_sprites:
+		sprite.rotation.y = deg_to_rad(turn_degrees)
+	for label: Label3D in _level_labels:
+		label.rotation.y = deg_to_rad(turn_degrees)
+
+
 # L'inclinazione della camera in questo momento (prima del primo segnale, quella classica).
 ## Da collegare al segnale lights_changed degli effetti a volume: la luce di
 ## scoppi e fulmini accende per un attimo i mostri vicini. spots = per ogni
@@ -747,6 +761,7 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 	var look: ShaderMaterial = shadow.material_override as ShaderMaterial
 	look.set_shader_parameter(&"sprite", texture)
 	shade_config.apply_shadow(look, _current_tilt())
+	SpriteShadeConfig.set_turn(look, _camera_turn)
 
 
 ## Da collegare al segnale spotlight_changed del menu del Focus: il mostro in
@@ -2632,7 +2647,7 @@ func _build_level_label() -> Label3D:
 	label.no_depth_test = true
 	label.render_priority = 10
 	label.outline_render_priority = 9
-	label.rotation_degrees = Vector3(-_current_tilt(), 0.0, 0.0)
+	label.rotation_degrees = Vector3(-_current_tilt(), _camera_turn, 0.0)
 	label.visible = false
 	add_child(label)
 	return label
@@ -2833,7 +2848,7 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	_lean[i] = move_toward(_lean[i], target_lean, sim_delta / anim_config.move_blend_seconds * anim_config.run_lean)
 	var lean: float = _lean[i] + signf(_lunge_dir[i].x) * strike * anim_config.attack_lean \
 			+ cos(TAU * _breath_time[i]) * anim_config.idle_sway * (1.0 - blend) * (1.0 - charge)
-	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), 0.0, -atan(lean))
+	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), -atan(lean))
 	if shade_config != null:
 		if i < _shadows.size() and _shadows[i] != null:
 			(_shadows[i].material_override as ShaderMaterial).set_shader_parameter(&"flip", sprite.flip_h)
@@ -2878,7 +2893,7 @@ func _apply_sprite(i: int) -> void:
 	sprite.texture = texture
 	sprite.offset = Vector2(0.0, texture.get_height() * 0.5)
 	sprite.pixel_size = _sprite_size(i) / texture.get_height() / monsters[i].radius
-	sprite.rotation_degrees = Vector3(-_current_tilt(), 0.0, 0.0)
+	sprite.rotation_degrees = Vector3(-_current_tilt(), _camera_turn, 0.0)
 	sprite.visible = true
 	body.visible = false
 	_apply_shadow(i, texture)
