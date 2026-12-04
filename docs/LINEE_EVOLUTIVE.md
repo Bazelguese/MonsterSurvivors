@@ -1123,6 +1123,343 @@ Da sapere e da ritoccare:
 
 ---
 
+## Il terzo giro: il secondo elemento arriva evolvendo (2026-12-04)
+
+Deciso da Davide il 2026-12-04: **8 linee nuove** (17-24), tutte del tipo che ancora mancava: **nascono con un elemento e prendono il secondo evolvendo**, allo stadio 2 o 3 (`DESIGN.md`, "I mostri", Elementi). Gli animali li ha proposti Claude e li ha scelti Davide, in tre giri di proposte. Si parte dal disegno, come per le prime 16.
+
+**Il criterio** (da Davide, scartando le prime proposte): l'idea **si deve vedere nello sprite**, non stare in un fatto curioso che lo sprite non mostra; e **il secondo elemento cambia la sagoma**, prende una parte del corpo (come il velluto che cade dalle corna del cervo), non aggiunge un dettaglio.
+
+**Le coppie** (proposta di Claude, tenuta da Davide): solo coppie non ancora usate; ogni elemento fa da primo una volta e da secondo una volta. Tutte reagiscono (`DESIGN.md`, Reazioni).
+
+| # | Linea | Nasce → prende | Quando | Reazione |
+| --- | --- | --- | --- | --- |
+| 17 | Agnello-pomice | Fuoco → Terra | stadio 3 | Vetrificato |
+| 18 | Scorpione-bilancia | Terra → Metallo | stadio 2 | Filone |
+| 19 | Pipistrello dalle dita di metallo | Metallo → Corruzione | stadio 3 | Proiettile vivo |
+| 20 | Axolotl | Corruzione → Acqua | stadio 2 | Oblio |
+| 21 | Cavalluccio marino | Acqua → Natura | stadio 2 | Fioritura |
+| 22 | Cervo | Natura → Fulmine | stadio 3 | Rigoglio |
+| 23 | Scoiattolo volante | Fulmine → Aria | stadio 2 | Corrente ascensionale |
+| 24 | Clamidosauro | Aria → Fuoco | stadio 3 | Vampata |
+
+**Per tutti i prompt:** il colore del secondo elemento non deve comparire prima del suo stadio (è nei `--no`). Niente parti grandi bianche o grigio chiaro senza contorno scuro (lo sfondo è grigio chiaro). Le zone e il resto della scheda si decidono dopo, in `MOSTRI.md`, come per le altre linee.
+
+---
+
+## 17. Fuoco → Terra — Agnello-pomice (proposta, 2026-12-04)
+
+### L'idea: la lana di fuoco si raffredda in pietra
+
+Proposta di Claude, scelta da Davide il 2026-12-04, che ha aggiunto zoccoli e corna di fuoco e ha deciso che tutto arriva allo stadio 3. Un agnello con la **lana di fiamme**; allo stadio 3 la lana si raffredda e diventa **pomice**, la pietra che nasce dalla lava piena di bolle (per questo è soffice e porosa e galleggia: [geology.com](https://geology.com/rocks/pumice.shtml), [Britannica](https://www.britannica.com/science/pumice)). Il fuoco non sparisce: passa a **corna e zoccoli**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un agnello tondo sulle zampette | Una pecora grossa col vello enorme | Un montone robusto, fiero |
+| **Fuoco** | La lana è di fiamme morbide | Il vello di fiamme è enorme e sale dalla schiena | Corna da montone arricciate e zoccoli, di fuoco |
+| **Terra** | — | — | La lana è diventata pomice ocra-grigia, piena di buchini, con crepe che brillano d'arancio |
+| **Racconto** | Un batuffolo che scalda | Un falò che cammina | Il fuoco si è fatto pietra, ma brucia ancora sotto |
+
+- **Postura in una direzione sola:** agnello incerto, pecora piantata, montone fiero.
+- **Corna a spirale da montone**, non ramificate: così non si confondono col cervo (linea 22).
+- **La pomice è ocra-grigia** (la Terra) e col contorno scuro: grigio chiaro si perderebbe nello sfondo.
+- **Allo stadio 3 i dettagli sono quattro** (pomice, crepe, corna, zoccoli): Midjourney ne tiene 2 o 3. Se perde gli zoccoli, si rigenera col prompt che comincia dagli zoccoli, oppure si aggiungono con l'Edit.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire lamb monster, small round lamb whose fluffy wool is made of soft red and orange flames, tiny dark hooves, big round eyes, standing wobbly on four thin legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, horns, white wool --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire sheep monster, plump sheep with a huge fluffy fleece of red and orange flames billowing up from its back, big eyes, standing firmly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, horns, white wool --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire earth ram monster, large sturdy ram whose fleece has cooled into ochre-grey pumice stone full of tiny holes, glowing orange cracks in the stone fleece, curled spiral ram horns made of fire, hooves made of fire, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, flaming fleece --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la lana è di fuoco nei primi due e di pietra nel terzo? Allo stadio 3 ci sono corna e zoccoli di fuoco? La pomice si stacca dallo sfondo?
+
+---
+
+## 18. Terra → Metallo — Scorpione-bilancia (proposta, 2026-12-04)
+
+### L'idea: le chele dello Scorpione diventano la Bilancia
+
+Proposta di Claude, scelta da Davide il 2026-12-04 al posto dello scorpione corazzato ("sembra solo uno scorpione corazzato"). Si appoggia a un fatto vero: per i Greci la costellazione della Bilancia erano **le chele dello Scorpione** (*Chelae*; [Britannica](https://kids.britannica.com/students/article/Libra/341213), [Wikipedia](https://en.wikipedia.org/wiki/Libra_(constellation))). Lo scorpione di roccia diventa una **bilancia viva**: il Metallo è "ciò che è stato fissato", pesi e misure.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Uno scorpioncino basso | Uno scorpione con due piatti al posto delle chele | Uno scorpione con la coda dritta in alto: una bilancia |
+| **Terra** | Corpo di placche di pietra ocra e marrone, chele tozze | Corpo di pietra | Corpo di pietra |
+| **Metallo** | — | Le chele sono due piatti di bilancia d'acciaio, appesi a catenelle | La coda sale dritta e finisce in un braccio di bilancia d'acciaio, coi due piatti appesi alle estremità |
+| **Racconto** | Un sasso con le chele | Pesa tutto quello che afferra | Il giudice del deserto |
+
+- **Postura in una direzione sola:** la coda si alza stadio dopo stadio.
+- **Acciaio grigio, non oro né ottone**: il giallo è del Fulmine (nei `--no`).
+- **Rischio regola 3:** "bilancia" è un oggetto e può prendere il sopravvento (uno scorpione accanto a una bilancia). Se succede, si rigenera dicendo i piatti come parti del corpo ("its pincers are...") e togliendo la parola *balance*.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby earth scorpion monster, small scorpion made of ochre and brown stone plates, two small stubby stone pincers, a short curled stone tail, big round eyes, standing low on its legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, metal --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young earth metal scorpion monster, scorpion with a body of ochre and brown stone plates, its two pincers are round grey steel scale pans hanging from short chains, a curled stone tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult earth metal scorpion monster, large scorpion with a body of brown stone plates, its tail rises straight up and ends in a horizontal grey steel balance beam, two round steel scale pans hanging on chains from both ends of the beam, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, stinger --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** si legge come scorpione o come oggetto? Allo stadio 2 i piatti sono al posto delle chele? Allo stadio 3 la coda fa da braccio della bilancia? Niente oro?
+
+---
+
+## 19. Metallo → Corruzione — Pipistrello dalle dita di metallo (proposta, 2026-12-04)
+
+### L'idea: l'ala è una mano, e le dita sono di metallo
+
+Proposta di Claude, scelta da Davide il 2026-12-04. L'ala del pipistrello è **una mano** con le dita lunghissime e la pelle tesa in mezzo (*Chiroptera* vuol dire "mano-ala": [Animal Diversity Web](https://animaldiversity.org/collections/mammal_anatomy/bat_wings/), [UCMP Berkeley](https://ucmp.berkeley.edu/mammal/eutheria/chiromm.html)). Qui le dita sono **d'acciaio**. Allo stadio 3 arriva la Corruzione: la pelle delle ali si strappa e marcisce in rosa, e restano le dita di metallo, come le stecche di un ombrello rotto (l'ombrello è solo un paragone: nello sprite non c'è).
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pipistrellino appollaiato, ali chiuse | Un pipistrello in volo, ali aperte | Un pipistrello grande, ali enormi e a brandelli |
+| **Metallo** | Le dita delle ali sono d'acciaio lucido | Dita d'acciaio lunghe che tendono la pelle grigio scuro | Le dita d'acciaio restano intere |
+| **Corruzione** | — | — | La pelle delle ali è stracciata e marcisce in rosa acceso; occhi rosa |
+| **Racconto** | Un cucciolo con le dita di ferro | Un aquilone d'acciaio | Un'arma che si è rivoltata contro chi la portava |
+
+- **Postura in una direzione sola:** appollaiato, poi in volo, poi in volo con le ali spalancate.
+- **Nel prompt non c'è la parola "ombrello"** (regola 3: prenderebbe il posto del pipistrello); è nei `--no`.
+- **Rosa acceso, non viola né lilla**: il viola è dell'orda.
+- **Il pelo grigio scuro** fa da Metallo assieme alle dita; se esce troppo nero, si chiede *slate grey*.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby metal bat monster, small round bat with dark grey fur, big pointed ears, its wings folded at its sides, the long finger bones of its wings are shiny silver steel, big round eyes, perched on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, green, umbrella --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young metal bat monster, bat with dark grey fur flying with its wings spread wide, long shiny silver steel finger bones stretching thin dark grey wing membranes, big pointed ears, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, green, umbrella --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult metal corruption bat monster, large bat with dark grey fur, huge wings spread wide, the wing membranes are torn to rags and rotting hot pink, the long silver steel finger bones showing through the holes, glowing hot pink eyes, small head, large body, eerie, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, lavender, red, green, umbrella --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** le dita d'acciaio si vedono in tutti e tre? Allo stadio 3 le ali sono a brandelli ma le dita intere? Il rosa non vira al viola?
+
+---
+
+## 20. Corruzione → Acqua — Axolotl (proposta, 2026-12-04)
+
+### L'idea: il mostro che non cresce mai
+
+Proposta di Claude, scelta da Davide il 2026-12-04. L'axolotl vero **non fa la metamorfosi**: resta per sempre con le branchie da larva, e può avere **zampe in più** ([Northeastern](https://news.northeastern.edu/?p=95233), [PMC 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4346137)). È **rosa**, il colore della Corruzione, e usa la sua deformità invece di subirla (come dice `DESIGN.md` degli alleati di Corruzione). Allo stadio 2 arriva l'Acqua, la memoria: **le branchie diventano acqua che scorre**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un axolotl piccolo, basso, sei zampette | Un axolotl più lungo, coda con la pinna | Un axolotl grande con otto zampe e una corona di branchie |
+| **Corruzione** | Corpo rosa acceso, sei zampe, sorriso largo | Sei zampe | Otto zampe |
+| **Acqua** | — | Le branchie sono rivoli d'acqua blu | Branchie enormi d'acqua blu come una corona; coda d'acqua |
+| **Racconto** | Carino, ma qualcosa non torna | Ricorda l'acqua | Il bambino che non è mai cresciuto, e non ne ha bisogno |
+
+- **Postura:** sempre basso a terra, si allunga.
+- **Rosa acceso** (la Corruzione), non rosa pallido: si perderebbe nello sfondo. Niente viola né lilla.
+- **Le zampe in più** devono sembrare sue, non attaccate: se escono storte in modo brutto, si toglie il numero e si scrive *extra legs*.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby corruption axolotl monster, small bright pink axolotl with six stubby legs, frilly feathery pink gills on both sides of its head, a wide smile, big dark eyes, standing low, oversized head, cute but slightly unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, lavender, blue, water, yellow, green, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young corruption water axolotl monster, bright pink axolotl with six legs, its feathery gills have become flowing streams of blue water, a long finned tail, big dark eyes, standing low, cute but slightly unsettling, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, lavender, yellow, green, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult corruption water axolotl monster, large bright pink axolotl with eight legs, huge flowing gills of blue water spreading like a crown around its head, a long finned tail of blue water, small head, large body, standing low, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, lavender, yellow, green, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** le zampe in più si contano? Allo stadio 2 le branchie sono d'acqua? È rosa acceso e non viola?
+
+---
+
+## 21. Acqua → Natura — Cavalluccio marino (proposta, 2026-12-04)
+
+### L'idea: il cavalluccio diventa un'alga in fiore
+
+Proposta di Claude, scelta da Davide il 2026-12-04. Il **drago foglia**, parente vero del cavalluccio, è coperto di appendici a foglia che servono solo a mimetizzarsi tra le alghe ([National Geographic](https://www.nationalgeographic.com/animals/fish/l/leafy-sea-dragon/), [Oceana](https://oceana.org/marine-life/leafy-seadragon/)). Il nostro cavalluccio fa lo stesso: allo stadio 2 arriva la Natura e **gli spuntano foglie dappertutto**; allo stadio 3 **è un'alga in fiore**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cavalluccio piccolo, coda arricciata | Un cavalluccio coperto di foglie | Un'alga in fiore a forma di cavalluccio |
+| **Acqua** | Corpo blu, musetto tondo, pinna sulla schiena | Corpo blu sotto le foglie | Musetto e occhi blu |
+| **Natura** | — | Fronde verdi su corpo e coda | Il corpo è alga verde, fronde lunghe che fluttuano, fiorellini azzurri e bianchi |
+| **Racconto** | Un cavalluccio curioso | Si traveste da alga | È diventato il giardino in cui si nascondeva |
+
+- **Postura in una direzione sola:** sempre dritto, a S, fluttua; cresce in altezza.
+- **Nel prompt non c'è la parola *seadragon*** (regola 3: chiamerebbe un altro animale).
+- **Fiori azzurri e bianchi, piccoli**: rosa, giallo e rosso sono di altri elementi.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water seahorse monster, small blue seahorse with a curled tail, a little round snout, a small fin on its back, big round eyes, floating upright, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, leaves, yellow, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water nature seahorse monster, blue seahorse floating upright with a curled tail, leafy green fronds sprouting all over its body and tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water nature seahorse monster, large seahorse whose body has become flowering green seaweed, long leafy green fronds trailing from its body, small pale blue blossoms among the leaves, its blue snout and eyes still visible, floating upright, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red, big white flowers --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** si legge ancora come cavalluccio allo stadio 3? Le foglie arrivano solo allo stadio 2? I fiori sono piccoli e non rosa?
+
+---
+
+## 22. Natura → Fulmine — Cervo (proposta, 2026-12-04)
+
+### L'idea: sotto il velluto delle corna c'è il fulmine
+
+Proposta di Claude, scelta da Davide il 2026-12-04. Le corna del cervo crescono coperte di **velluto**, che poi cade. Qui il velluto è muschio: allo stadio 3 **si stacca, e sotto le corna sono fulmini**, che si ramificano come corna.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cerbiatto sulle zampe sottili | Un cervo giovane e snello | Un cervo grande e fiero |
+| **Natura** | Pelo verde muschio con macchie chiare, due bottoni di corna coperti di muschio | Corna ramificate tutte coperte di muschio e foglioline | Il muschio pende a strisce dalle corna |
+| **Fulmine** | — | — | Le corna sono fulmini gialli ramificati |
+| **Racconto** | Un cucciolo nel sottobosco | Le corna crescono | Il velluto cade e si vede cosa c'era sotto |
+
+- **Postura in una direzione sola:** incerto, attento, fiero.
+- **Niente marrone** (è della Terra): pelo verde muschio.
+- **Il giallo solo allo stadio 3** (è nei `--no` dei primi due).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature fawn monster, small fawn with moss-green fur and pale green spots on its back, two tiny antler buds covered in soft green moss, big round eyes, standing on thin wobbly legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature deer monster, slim deer with moss-green fur, branching antlers fully covered in soft green moss and small leaves, big eyes, standing alert on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature lightning stag monster, large stag with moss-green fur, the moss peeling off its antlers in hanging strips, underneath the antlers are branching bright yellow lightning bolts, crackling, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, blue, purple, pink, red --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il muschio sulle corna nei primi due? Allo stadio 3 le corna sono fulmini e il muschio pende? Il pelo è verde e non marrone?
+
+---
+
+## 23. Fulmine → Aria — Scoiattolo volante (proposta, 2026-12-04)
+
+### L'idea: l'elettricità statica lo solleva, poi impara a planare
+
+Richiesta di Davide ("una cosa ispirata a Emolga"), forma proposta da Claude e scelta da Davide il 2026-12-04. Lo stesso animale di Emolga, lo scoiattolo volante ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Emolga_(Pok%C3%A9mon))), ma lontano dal suo aspetto: **niente corpo bianco con le guance gialle**. Allo stadio 1 non vola: ha il **pelo ritto per l'elettricità statica**. Allo stadio 2 arriva l'Aria e **la membrana per planare è una nuvola**; allo stadio 3 è un nuvolone.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Uno scoiattolo tondo seduto sulle zampe dietro | Uno scoiattolo che plana a zampe aperte | Uno scoiattolo grande dentro un nuvolone |
+| **Fulmine** | Pelo grigio temporale tutto ritto, coda gonfia, scintille gialle | Scintille gialle nel pelo | Piccoli fulmini gialli dentro la nuvola |
+| **Aria** | — | Membrana di nuvola sottile azzurrina tra le zampe | Membrana enorme di nuvolone azzurrino, cavalca il vento |
+| **Racconto** | Un batuffolo carico di scosse | Il primo volo | Porta il temporale con sé |
+
+- **Postura in una direzione sola:** seduto, poi in volo planato, poi in volo largo.
+- **Per stare lontani da Emolga, Pachirisu e Pikachu:** pelo grigio scuro, niente bianco, niente guance colorate, niente corpo giallo (nei `--no`).
+- **La nuvola è azzurrina col contorno scuro**: bianca si perderebbe nello sfondo.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby lightning squirrel monster, small round squirrel with dark storm-grey fur standing on end with static electricity, a huge puffed-up tail, tiny yellow sparks crackling in its fur, big round eyes, sitting up on its hind legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, wings, membrane, blue, purple, pink, green --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young lightning air flying squirrel monster, slim squirrel with dark storm-grey fur and small yellow sparks, a gliding membrane between its front and back legs made of thin pale sky-blue cloud, gliding with its limbs spread, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult lightning air flying squirrel monster, large squirrel with dark storm-grey fur, a huge gliding membrane of billowing pale sky-blue storm cloud with a thick dark outline, small yellow lightning bolts inside the cloud, riding the wind with its limbs spread, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** somiglia a Emolga, Pachirisu o Pikachu? Allo stadio 1 non ha la membrana? La nuvola si stacca dallo sfondo?
+
+---
+
+## 24. Aria → Fuoco — Clamidosauro (proposta, 2026-12-04)
+
+### L'idea: il collare che fa vento prende fuoco
+
+Proposta di Claude, scelta da Davide il 2026-12-04. Il clamidosauro vero apre il **collare** di colpo quando è minacciato e **scappa correndo sulle zampe dietro** ([Britannica](https://www.britannica.com/animal/frilled-lizard), [Sydney Zoo](https://sydneyzoo.com/animals/frilled-neck-lizard)). Qui il collare aperto è un **ventaglio che fa vento**; allo stadio 3 arriva il Fuoco e **il collare diventa un anello di fiamme**.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Una lucertolina a quattro zampe, collare chiuso | Una lucertola che si alza, collare aperto | Una lucertola grande che corre ritta |
+| **Aria** | Squame azzurrine, collare chiuso attorno al collo | Il collare aperto come un ventaglio, vortici di vento | Squame azzurrine |
+| **Fuoco** | — | — | Il collare è un anello di fiamme rosse e arancio attorno alla testa |
+| **Racconto** | Timida | Si fa grande e soffia | Corre col sole attorno alla testa |
+
+- **Postura in una direzione sola:** a quattro zampe, poi si alza, poi corre sulle zampe dietro (come la vera).
+- **Squame azzurrine** (l'Aria), col contorno scuro.
+- **Il rosso solo allo stadio 3** (è nei `--no` dei primi due).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby air frilled lizard monster, small slim lizard with pale sky-blue scales, a large frill folded closed around its neck like a collar, a long thin tail, big round eyes, standing on four legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young air frilled lizard monster, slim lizard with pale sky-blue scales, its huge frill spread wide open around its head like a fan, swirls of pale wind blowing out from the frill, rearing up on its hind legs, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult air fire frilled lizard monster, large lizard with pale sky-blue scales running upright on its hind legs, its huge open frill is a blazing ring of red and orange flames around its head, long tail held high, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow body, purple, pink, green, wings --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il collare è chiuso, poi aperto, poi di fuoco? Allo stadio 3 corre ritto? Il corpo resta azzurrino?
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.

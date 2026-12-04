@@ -1695,3 +1695,9 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Fatto: prima di ogni colpo una carica (`windup_seconds` 0,45 s in `time.tres`, gioco fermo, nuovo segnale `windup_changed` del Tempo): primo piano basso sul mostro (30°, 7 unità che si avvicinano del 15%) che si accende del suo contorno. Al lancio, con FOLLOW la camera corre in 0,4 s dal mostro all'area e si allarga; con CUT stacca netto (anche sul primo piano). Si sceglie con `burst_style` in `camera.tres`. Colpi a 0,18 s di gioco, così il colpo dopo parte appena finita la sua carica. Corretto anche il primo piano che finiva in cima allo schermo.
 - Video delle due versioni mandati a Davide; per ora è acceso FOLLOW. Da scegliere.
 - Davide ha scelto "zoom e segui" (FOLLOW), già acceso. Scritto in `docs/DESIGN.md`.
+
+## 2026-12-04 — Terzo giro di mostri: il secondo elemento arriva evolvendo
+
+- Davide: 8 linee nuove (17-24), tutte che nascono con un elemento e prendono il secondo allo stadio 2 o 3; animali proposti da Claude, si parte dal disegno. Coppie: solo quelle non usate, ogni elemento primo una volta e secondo una volta.
+- Tre giri di proposte. Scartati cinghiale, marmotta, granchio eremita, capibara, ragno, nibbio e le alternative ("idea poco visibile, trasformazione debole"), poi scorpione corazzato e torpedine. Scelti: agnello-pomice (con corna e zoccoli di fuoco, tutto allo stadio 3: idea di Davide), scorpione-bilancia, pipistrello dalle dita di metallo, axolotl, cavalluccio marino, cervo, scoiattolo volante (richiesta di Davide: ispirato a Emolga, ma lontano dal suo aspetto), clamidosauro.
+- Scritte in `docs/LINEE_EVOLUTIVE.md` (sezione "Il terzo giro" e sezioni 17-24): idea con le fonti, tabella degli stadi, note, prompt per Midjourney. Aperto: generare gli sprite (Davide), poi le schede in `MOSTRI.md`.
