@@ -859,8 +859,14 @@ func _hit_one(point: Vector2, damage: float, source: int) -> void:
 # Il danno intero della tecnica: quello dei dati o, su chi ha già l'armatura
 # rotta lasciata da un colpo di Metallo di prima (passo M19), quello per
 # l'armatura rotta del Metallo.
+# Anche chi era già all'amo (da un controllo di prima) prende il colpo intero,
+# per il moltiplicatore dell'amo (M15).
 func _whole_hit(amount: float, technique: TechniqueData) -> bool:
-	return _near(amount, technique.damage) or _near(amount, technique.damage * (1.0 + technique.type.state_amount))
+	for hooked: float in [1.0, maxf(technique.hooked_damage_multiplier, 1.0)]:
+		var whole: float = technique.damage * hooked
+		if _near(amount, whole) or _near(amount, whole * (1.0 + technique.type.state_amount)):
+			return true
+	return false
 
 
 # Se l'orda ha detto (da frame a poco dopo) un danno amount su un nemico in point.
