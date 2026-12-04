@@ -1526,3 +1526,4 @@ Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colo
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 - [x] Nomi delle creature delle 8 linee a un elemento: decisi da Davide il 2026-12-02/03, uno per stadio, in `MOSTRI.md`.
 - [ ] Link Midjourney del furetto evoluto (`[LINK_STILE]`).
+- [ ] Contorno esterno uguale per tutti (nero, stessa grossezza sullo schermo): provato il 2026-12-04, a Davide "alcune migliorano, altre peggiorano"; **messo da parte, da rivedere più avanti** (Davide). Il programma c'è, spento: `uniform_outline` in `tools/sprite_pipeline.py`, si accende con `OUTLINE_ON` per tutti o con `outline: true` in `tools/sprite_retouch.json` per un solo sprite. Fatto davvero solo lo scoiattolo 3 (contorno da rosso a nero e più sottile).
