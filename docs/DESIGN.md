@@ -425,13 +425,13 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02; le quote sono da decidere). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
 *I 6 tratti di coppia dei 4 tipi originali (Vapore, Incendio, Magma, Crescita, Fango, Radici profonde) sono stati assorbiti dalle reazioni (vedi Elementi, debolezze e reazioni). Lo stato* bagnato *diventa il segno d'Acqua.*
 
-**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Il giocatore ha 2 rimescolate per run.
+**Limiti:** ogni mostro porta al massimo 4 mosse; dal 2026-12-03 non arrivano più solo con l'evoluzione ma anche col livello, con obiettivi secondari e con le carte (vedi I mostri, Tecniche). Le carte non danno passive: i "4 tratti dalle carte" sono stati tolti il 2026-12-02. Potenziamenti (Davide, 2026-12-04): al massimo 3 tipi per mossa, ognuno si può prendere più volte; nessun limite per mostro; una mossa sostituita perde i suoi potenziamenti (`MOSSE.md`, sezione 5). Il giocatore ha 2 rimescolate per run.
 
 ## Style bible e pipeline AI
 
@@ -532,7 +532,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [x] Il nuovo roster: per ora le 8 linee a un elemento, con le schede fatte in `MOSTRI.md` (2026-12-03); le 8 linee a due elementi del secondo giro arriveranno più avanti (Davide, 2026-12-03).
 - [x] Quando entrano nel gioco il roster nuovo, i livelli dei mostri, l'evoluzione, le 4 tecniche e la ruota a due livelli: **prima del gate della fase 2**, che si gioca con le 8 linee nuove (Davide, 2026-12-03: all'inizio aveva deciso "dopo il gate, giocato con i 6 mostri di oggi", poi ha riscritto il gate; vedi la tabella del piano). Prima di scrivere codice, un piano a passi da approvare.
 - [x] I gate della fase 3 parlano dei 6 mostri: con il roster nuovo diventano 8? Sì: gli 8 mostri in tutti e 3 gli stadi (Davide, 2026-12-03).
-- [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, tecnica).
+- [x] Le quote delle carte di un mostro: decise il 2026-12-04 (vedi Level-up e `MOSSE.md`, sezione 5).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
 
