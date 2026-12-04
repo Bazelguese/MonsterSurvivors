@@ -437,22 +437,14 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 
 | Schema | Esempi nelle schede |
 | --- | --- |
-| Più danno ai nemici in uno stato | Veleno urticante (medusa), Panico (tartaruga), Brivido e Ghiottone (tasso) |
-| Lo stato o il segno dura di più | Vento che resta (colibrì), Scia lunga (lumaca), Passo ardente e Fiamma purificatrice (furetto) |
-| Il domatore guarisce per ogni nemico... | Acqua viva (medusa), Linfa vitale (lumaca) |
+| Più danno ai nemici in uno stato | Veleno urticante (medusa), Panico (tartaruga), Brivido (tasso) |
+| Lo stato o il segno dura di più | Vento che resta (colibrì), Scia lunga (lumaca), Fiamma purificatrice (furetto) |
+| Il domatore guarisce per ogni nemico... | Linfa vitale (lumaca) |
 | Ogni N colpi, uno più forte | Spuntoni a grappolo (talpa), Morso mostruoso (tasso) |
-| Ogni X secondi un effetto attorno a sé | Scarico continuo (lemure), Ruggito (tasso), Gemmazione (medusa) |
+| Ogni X secondi un effetto attorno a sé | Scarico continuo (lemure), Gemmazione (medusa) |
 | Danno a chi sta vicino o tocca | Pelo statico (lemure), Guscio a punte (tartaruga) |
 
-**Oltre la regola, oggi** (2026-12-04): la **medusa** ne ha 3 (Veleno urticante, Acqua viva, Gemmazione), il **tasso** 4 (Ghiottone, Brivido, Morso mostruoso, Ruggito; Brivido e Ghiottone sono anche lo stesso schema), il **furetto** ha due volte lo stesso schema (Passo ardente, Fiamma purificatrice). Da sistemare con Davide.
-
---- | --- |
-| Più danno ai nemici in uno stato | Veleno urticante (medusa), Spine velenose (lumaca), Panico (tartaruga), Brivido (tasso) |
-| Lo stato o il segno dura il doppio | Padrona dell'acqua (medusa), Vento che resta (colibrì), Scia lunga (lumaca), Passo ardente (furetto) |
-| Il domatore guarisce per ogni nemico... | Acqua viva (medusa), Linfa vitale (lumaca) |
-| Ogni N colpi, uno più forte | Spuntoni a grappolo (talpa), Morso mostruoso (tasso) |
-| Ogni X secondi un effetto attorno a sé | Scarico continuo (lemure), Ruggito (tasso), Gemmazione (medusa) |
-| Danno a chi sta vicino o tocca | Pelo statico (lemure), Guscio a punte (tartaruga) |
+**Sistemate il 2026-12-04** (Davide) le tre linee che andavano oltre la regola: la **medusa** cambia Acqua viva con **Ritorno veloce**; il **tasso** cambia Ghiottone con **Stomaco senza fondo** e Ruggito con **Occhi sulle strisce**; il **furetto** toglie a Passo ardente la parte "il fuoco dura il doppio". Dettagli nelle schede di `MOSTRI.md`.
 
 ---
 
@@ -467,7 +459,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [x] Quali gesti ha ogni elemento: decisi (sezione 4).
 - [x] Le reazioni: riscritte, tutte le 28 coppie (`DESIGN.md`, Reazioni).
 - [x] Gli schemi delle passive: al massimo due per linea (sezione 9; 2026-12-04).
-- [ ] Sistemare le passive di medusa, tasso e furetto, che oggi vanno oltre la regola degli schemi (sezione 9).
+- [x] Sistemate le passive di medusa, tasso e furetto, che andavano oltre la regola degli schemi (sezione 9; 2026-12-04).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
