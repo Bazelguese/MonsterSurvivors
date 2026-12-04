@@ -1,0 +1,148 @@
+<title>Bestiario delle linee</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: una wiki di lavoro per rivedere i mostri, densa ma leggibile
+   IDEA il bestiario del gioco stesso: blu notte, fili dorati e rombi come l'interfaccia del Focus
+   PICTURE l'anello delle tre zone col domatore al centro e ogni linea al suo posto
+   COLOUR notte #0f1730, inchiostro chiaro #e9ecf6, oro #d9b25f; i colori degli elementi per le linee
+   TYPE Cinzel per i titoli + Source Sans 3 per il testo
+   LAYOUT laptop: titolo e numeri a sinistra, anello a destra, poi indice a griglia e una scheda per linea; telefono: tutto in colonna */
+:root{color-scheme:dark;--bg:#0f1730;--bg2:#16203f;--panel:#1b2650;--ink:#e9ecf6;--mute:#a9b1cc;--gold:#d9b25f;--line:#33406e;
+--fire:#ef5a45;--water:#4a8ef0;--earth:#c08a45;--nature:#55b85a;--air:#8fd6ec;--thunder:#f2c230;--metal:#a3adb8;--corr:#ff68b0}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif;margin:0;overflow-x:clip}
+a{color:var(--gold)}
+b{font-weight:700;color:#fff}
+code{font-size:.88em;background:#0b1126;padding:0 .3em;border-radius:3px;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px);color:var(--gold)}
+.hero{background:radial-gradient(ellipse at 75% 40%,#22306a 0,var(--bg) 70%);border-bottom:1px solid var(--line)}
+.first{display:grid;gap:clamp(20px,4vw,48px);align-items:center}
+@media(min-width:900px){.first{grid-template-columns:minmax(0,1fr) minmax(0,520px)}}
+.lead{font-size:18px;max-width:58ch;color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:12px;margin:24px 0}
+.fig{border-top:1px solid var(--gold);padding-top:8px}
+.fig b{display:block;font:700 clamp(28px,4vw,40px)/1 Cinzel,serif;color:var(--gold)}
+.fig span{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.ring{width:100%;max-width:520px;margin:0 auto;aspect-ratio:1}
+.ring svg{width:100%;height:100%;display:block}
+.z1,.z2,.z3{fill:none;stroke:var(--gold);stroke-opacity:.45}
+.z3{fill:#121b3a}.z2{fill:#16214a}.z1{fill:#1c2a5a}
+.zl{fill:var(--gold);font:600 15px Cinzel,serif;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.tamer circle{fill:#fff}.tamer text{fill:var(--mute);font-size:14px;text-anchor:middle}
+.dot{fill:#e6e9f3;stroke:var(--c);stroke-width:4}
+.dot.dd{stroke-dasharray:6 4}
+.ring a:hover .dot,.ring a:focus .dot{fill:#fff;stroke-width:6}
+.el{display:inline-block;padding:1px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#0d1226;margin-right:4px}
+.fire{background:var(--fire)}.water{background:var(--water)}.earth{background:var(--earth)}.nature{background:var(--nature)}.air{background:var(--air)}.thunder{background:var(--thunder)}.metal{background:var(--metal)}.corr{background:var(--corr)}
+.badge{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:4px;margin-left:6px}
+.badge.ok{background:#1f4a35;color:#bff0d2}
+.badge.draft{background:#5a3a12;color:#ffd99a}
+.idx h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:18px}
+.icard{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 8px;background:var(--bg2);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:8px;text-decoration:none;color:var(--ink);text-align:center}
+.icard.d{border-style:dashed;border-top-style:solid}
+.icard:hover,.icard:focus{background:var(--panel);outline:1px solid var(--gold)}
+.icard img{background:#e6e9f3;border-radius:50%}
+.inum{position:absolute;top:6px;left:9px;font:700 14px Cinzel,serif;color:var(--mute)}
+.iname{font-weight:700;line-height:1.2}
+.izone{font-size:13px;color:var(--mute)}
+.line{border-top:1px solid var(--line);padding-block:clamp(32px,5vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:calc(1240px + 10vw);margin:0 auto;scroll-margin-top:12px}
+.lhead{display:grid;gap:20px;align-items:center}
+@media(min-width:1000px){.lhead{grid-template-columns:minmax(0,1fr) auto}}
+.ltitle{display:flex;gap:16px;align-items:flex-start}
+.num{flex:none;width:52px;height:52px;display:grid;place-items:center;transform:rotate(45deg);border:2px solid var(--gold);background:var(--c)}
+.num{font:700 20px Cinzel,serif;color:#0d1226}
+.num>span{transform:rotate(-45deg)}
+.ltitle h2{font-size:clamp(26px,3.4vw,38px)}
+.meta{margin:8px 0 4px}
+.zone{font-weight:700;color:var(--gold);margin-left:4px}
+.role{margin:0;color:var(--mute)}
+.evo{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.evo figure{margin:0;text-align:center;flex:1 1 0}
+.plate{background:radial-gradient(circle at 50% 45%,#f3f5fb 0,#c9cfe3 100%);border-radius:50%;border:2px solid var(--c);width:clamp(84px,13vw,132px);aspect-ratio:1;display:grid;place-items:center;margin:0 auto;overflow:hidden}
+.plate img{width:92%;height:auto}
+.evo figcaption{margin-top:6px;line-height:1.2}
+.evo figcaption span{display:block;font-size:13px;color:var(--mute)}
+.arrow{flex:none;width:12px;height:12px;border-top:2px solid var(--gold);border-right:2px solid var(--gold);transform:rotate(45deg);margin-bottom:34px}
+.lbody{display:grid;gap:28px;margin-top:28px}
+@media(min-width:900px){.lbody{grid-template-columns:minmax(0,1fr) 340px}}
+.asp{color:var(--mute);margin-top:0}
+.facts{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:0;margin:0}
+.facts dt{font-weight:700;color:var(--gold);padding:10px 12px 10px 0;border-top:1px solid var(--line)}
+.facts dd{margin:0;padding:10px 0;border-top:1px solid var(--line)}
+@media(max-width:600px){.facts{grid-template-columns:minmax(0,1fr)}.facts dd{border-top:0;padding-top:0}}
+.colB{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:16px;align-self:start}
+@media(min-width:900px){.colB{position:sticky;top:12px}}
+h4{font-family:Cinzel,serif;font-size:17px;margin:0 0 4px;color:var(--gold)}
+h5{font-size:15px;margin:0 0 6px;color:var(--gold)}
+.small{font-size:13px;color:var(--mute);font-family:"Source Sans 3",sans-serif;font-weight:400}
+.bars{display:grid;gap:7px;margin:10px 0 18px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 1.2em;gap:8px;align-items:center;font-size:14px}
+.track{height:10px;background:#0b1126;border-radius:5px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--mute);border-radius:5px}
+.bar.up .track i{background:var(--gold)}
+.bar.up .bl{color:var(--gold);font-weight:700}
+.bv{text-align:right;font-variant-numeric:tabular-nums}
+.game{border-top:1px solid var(--line);padding-top:12px;font-size:14px}
+.game ul{padding-left:18px;margin:6px 0 0}
+.line h3{font-size:clamp(19px,2.2vw,23px);margin:36px 0 12px;color:var(--ink)}
+.firme{display:grid;gap:14px}
+@media(min-width:760px){.firme{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.card{background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:6px;padding:14px 16px}
+.card p{margin:0}
+.pas{display:grid;gap:14px}
+@media(min-width:760px){.pas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pcol{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.pcol p{margin:0 0 10px;font-size:15px}
+.pcol p:last-child{margin:0}
+.intro{color:var(--mute);margin-top:0}
+.learn{display:grid;gap:14px}
+@media(min-width:760px){.learn{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.learn{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.lcol{background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:14px 16px;font-size:15px}
+.lcol ul{margin:0;padding-left:18px}
+.lcol li{margin-bottom:6px}
+.lcol.out{opacity:.85;border-style:dashed}
+.src{color:var(--mute);font-size:.9em}
+.note{font-style:italic;color:var(--mute)}
+.know{margin-top:24px;background:#241c10;border:1px solid #6a4a1c;border-radius:6px;padding:14px 16px}
+.know h4{color:#ffd99a}
+.know ul{margin:6px 0 0;padding-left:18px}
+.top{margin:28px 0 0;font-size:14px}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+</style>
+
+<div class="band hero"><div class="wrap first">
+ <div>
+  <h1>Bestiario delle linee</h1>
+  <p class="lead">Tutte le 16 linee evolutive di Monster Survivors, una scheda per linea: come sono fatte, che ruolo hanno, cosa sanno fare e cosa possono imparare. Tutto è preso dalle schede di <code>docs/MOSTRI.md</code> al 4 dicembre 2026; i numeri sono segnaposto.</p>
+  <div class="figs">
+   <div class="fig"><b>16</b><span>linee, 48 forme</span></div>
+   <div class="fig"><b>{{ND}}</b><span>schede decise con Davide</span></div>
+   <div class="fig"><b>8</b><span>elementi; dalla 9 in poi, due per linea</span></div>
+  </div>
+  <p class="small">Zone: {{ZONES}}. Clicca un mostro nell'anello per aprire la sua scheda. Attorno = vicino al domatore; Campo = in mezzo all'orda; Perimetro = sul bordo, dove entra l'orda.</p>
+  <div class="legend"><span class="el fire">Fuoco</span><span class="el water">Acqua</span><span class="el earth">Terra</span><span class="el nature">Natura</span><span class="el air">Aria</span><span class="el thunder">Fulmine</span><span class="el metal">Metallo</span><span class="el corr">Corruzione</span></div>
+ </div>
+ <div class="ring">{{RING}}</div>
+</div></div>
+
+<div class="band idx" id="indice"><div class="wrap">
+ <h2>Indice</h2>
+ <p class="small">Le 8 linee a un elemento (1-8), poi il secondo giro a due elementi (9-16). Lo sprite è lo stadio 3.</p>
+ <div class="grid">{{CARDS}}</div>
+</div></div>
+
+{{SECTIONS}}
+
+<div class="band foot"><div class="wrap">
+ <p>Le regole generali (statistiche, livelli, passive, evoluzione) sono in <code>docs/DESIGN.md</code>, sezione "I mostri"; il metodo delle mosse e i cataloghi in <code>docs/MOSSE.md</code>; aspetto e prompt in <code>docs/LINEE_EVOLUTIVE.md</code>. "Nel gioco oggi" viene da <code>data/monsters/</code>.</p>
+</div></div>

@@ -69,7 +69,7 @@ art/
   sprites/     sprite da 256 px fatti dallo script (lisci, colori originali), usati nel gioco come segnaposto
   vfx/         fogli di fotogrammi degli effetti, in pixel art: li scrive il forno, non si ritoccano a mano
   palette.hex  i colori degli elementi (32), come riferimento: gli sprite non ci vengono più ridotti
-tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py)
+tools/         script di supporto fuori dal gioco (sprite_pipeline.py, video_frames.js, vfx_bake.py con vfx_core.py, vfx_lines.py, vfx_volume.py e vfx_line_volumes.py, wire_volume_effects.py; wiki_mostri.py, che fa la wiki delle linee dalle schede di docs/MOSTRI.md)
 docs/
   DESIGN.md    il design (non modificarlo senza chiedere)
   DIARIO.md    il diario di lavoro (lo aggiorni tu)
