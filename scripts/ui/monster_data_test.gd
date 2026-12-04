@@ -223,15 +223,24 @@ func _check_all_lines() -> void:
 	# ognuna col suo genere e (le firme) nella cartella delle firme.
 	var files: PackedStringArray = _move_files("")
 	var orphans: PackedStringArray = PackedStringArray()
+	# Le mosse nuove (passo M3 e dopo) possono avere il file prima che le
+	# righe dei mostri lo nominino: vanno bene se c'è una riga di catalogo
+	# col loro nome ancora senza file ("pronte, da collegare").
+	var ready: PackedStringArray = PackedStringArray()
 	for file: String in files:
 		var move: TechniqueData = load(MOVES_DIR + file) as TechniqueData
+		if move != null and move.move_kind != TechniqueData.MoveKind.NONE and move.move_kind != TechniqueData.MoveKind.SIGNATURE and not listed_files.has(move) and catalog.has(move.display_name) and not catalog[move.display_name]:
+			ready.append(file)
+			continue
 		if move == null or move.move_kind == TechniqueData.MoveKind.NONE or not listed_files.has(move):
 			orphans.append(file)
 			continue
 		var signature_folder: bool = file.get_base_dir() == SIGNATURES_FOLDER
 		if signature_folder != (move.move_kind == TechniqueData.MoveKind.SIGNATURE):
 			orphans.append(file + " (cartella)")
-	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING and orphans.is_empty(), ", ".join(orphans))
+	_check("Mosse di oggi", "tutte le %d hanno un genere e stanno in una linea (o sono pronte per una riga)" % files.size(), files.size() == SIGNATURE_EXISTING + CATALOG_EXISTING + ready.size() and orphans.is_empty(), ", ".join(orphans))
+	if not ready.is_empty():
+		print("Mosse col file ma non ancora nelle righe dei mostri (%d): %s" % [ready.size(), ", ".join(ready)])
 	# Nessuna mossa ha più il nome italiano di prima: ogni file ha il nome
 	# inglese della sua riga, in tutte le linee.
 	var unnamed: PackedStringArray = PackedStringArray()

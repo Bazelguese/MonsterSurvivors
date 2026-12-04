@@ -77,7 +77,13 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## sposta); ogni fulmine colpisce un cerchio di raggio hit_radius
 ## (Thunderhead; nel codice BOLT_RAIN, per non confonderlo con la reazione
 ## Temporale, la "tempesta" delle reazioni).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN }
+## FLURRY: si mira un cono (come Chomp); in duration secondi partono hits
+## graffi, a intervalli regolari (il primo subito), tutti dal punto e nella
+## direzione del lancio: ognuno colpisce un nemico solo, il più vicino al
+## mostro dentro il cono (danno damage ognuno), così quando il primo muore
+## passa al suo vicino. Solo il primo fa reagire (è il colpo di lancio).
+## hit_radius: quanto sono grandi i graffi disegnati sul nemico (Flurry).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -222,12 +228,14 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
 ## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
 ## secondi (uno ogni duration / hits). BOLT_RAIN: quanti fulmini cadono in
+## duration secondi (danno di ognuno: damage). FLURRY: quanti graffi in
 ## duration secondi (danno di ognuno: damage).
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
 ## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
 ## alla strada di una foglia deve passare il centro di un nemico. BOLT_RAIN:
-## il raggio del cerchio colpito da ogni fulmine (segue l'Area).
+## il raggio del cerchio colpito da ogni fulmine (segue l'Area). FLURRY:
+## quanto sono grandi i graffi disegnati sul nemico (solo da vedere).
 @export var hit_radius: float = 0.0
 ## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
 ## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,

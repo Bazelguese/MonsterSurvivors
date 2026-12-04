@@ -10,9 +10,10 @@ extends Node3D
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
 ## cristalli e le loro schegge, le foglie del Ventaglio di foglie, i fulmini
-## del Temporale e i nemici che prendono la corruzione del Raggio dal
-## sottosuolo. Le morti (Dominio minerale, Raggio dal sottosuolo, Linfa
-## vitale, Semi) arrivano col segnale enemies_defeated_by dell'orda.
+## del Temporale, i nemici che prendono la corruzione del Raggio dal
+## sottosuolo e dove disegnare i graffi di Flurry. Le morti (Dominio
+## minerale, Raggio dal sottosuolo, Linfa vitale, Semi) arrivano col segnale
+## enemies_defeated_by dell'orda.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
@@ -111,6 +112,13 @@ const MAX_TERROR_SHOWN: int = 12
 ## Raggio dal sottosuolo: la larghezza dei filamenti di corruzione da chi
 ## muore ai nemici che la prendono (solo da vedere).
 const CORRUPT_LINE_WIDTH: float = 0.15
+## Flurry: i graffi si disegnano sul nemico più vicino se è dentro
+## l'apertura del cono più questo margine, in radianti (il nemico ha un
+## ingombro: l'orda lo prende anche se solo il bordo è dentro). Solo da vedere.
+const FLURRY_ANGLE_MARGIN: float = 0.35
+## Flurry: quanti nemici fuori dal cono (dietro, di lato) salta al massimo per
+## trovare quello su cui disegnare i graffi.
+const FLURRY_LOOKUPS: int = 8
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -187,6 +195,11 @@ var _seeds_left: PackedFloat32Array = PackedFloat32Array()
 # cerchio attorno al mostro, raggio di un fulmine, colore, variante
 # d'aspetto, foglio della libreria, mostro, dov'era il mostro al lancio].
 var _bolt_rains: Array = []
+# Flurry in corso: graffi a raffica sul nemico più vicino davanti. Ogni voce:
+# [colpo di lancio, graffi in tutto, graffi già fatti, secondi fra due,
+# secondi al prossimo, punta del cono, centro del bordo lontano, apertura,
+# grandezza dei graffi disegnati, colore, variante d'aspetto, foglio della libreria].
+var _flurries: Array = []
 # Carica e tagliola: tagliole che aspettano che lo scatto arrivi in fondo. Ogni
 # voce: [secondi di gioco all'arrivo, dove, mostro].
 var _charge_traps: Array = []
@@ -208,6 +221,7 @@ func _process(delta: float) -> void:
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
 	_update_bolt_rains(sim_delta)
+	_update_flurries(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
@@ -354,6 +368,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			var bolts: int = maxi(technique.hits, 1)
 			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin])
 			_update_bolt_rains(0.0)
+		TechniqueData.Effect.FLURRY:
+			# Flurry: i graffi partono a intervalli regolari per duration
+			# secondi, tutti dal punto e nella direzione del lancio; il primo
+			# subito. Ognuno prende il nemico più vicino davanti.
+			var scratches: int = maxi(technique.hits, 1)
+			attack.single_target = true
+			_flurries.append([attack, scratches, 0, technique.duration / scratches, 0.0, a, b, size, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet])
+			_update_flurries(0.0)
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
 			attack.single_target = true
@@ -945,6 +967,58 @@ func _drop_bolt(storm: Array) -> void:
 	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], storm[8], storm[9])
 	bolt_fell.emit(point, on_enemy, center, radius)
+
+
+# Flurry: i graffi di ogni raffica in corso, quando tocca a loro.
+func _update_flurries(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flurries.size():
+		var flurry: Array = _flurries[k]
+		flurry[4] -= sim_delta
+		while flurry[4] <= 0.0 and flurry[2] < flurry[1]:
+			flurry[4] += flurry[3]
+			_scratch(flurry)
+			flurry[2] += 1
+		if flurry[2] >= flurry[1]:
+			_flurries.remove_at(k)
+		else:
+			k += 1
+
+
+# Un graffio di Flurry: colpisce il nemico più vicino alla punta dentro il cono
+# (lo sceglie l'orda). Per disegnarlo chiede all'orda, prima del colpo, i
+# nemici più vicini alla punta, uno dopo l'altro saltando quelli fuori dal
+# cono (dietro, di lato): il primo dentro è lo stesso, e lì si vedono i
+# graffi (anche quello che lo uccide). Se non c'è nessuno il graffio va a vuoto.
+func _scratch(flurry: Array) -> void:
+	var tip: Vector2 = flurry[5]
+	var far: Vector2 = flurry[6]
+	var target: Vector2 = _scratch_target(tip, far, flurry[7], flurry[8])
+	var launch: AttackInfo = flurry[0]
+	# Il primo graffio è il colpo di lancio (fa reagire); gli altri sono copie.
+	var scratch: AttackInfo = launch if flurry[2] == 0 else launch.with_damage(launch.damage)
+	area_damage_requested.emit(TechniqueData.Shape.CONE, tip, far, flurry[7], scratch)
+	if target.is_finite():
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, flurry[8], flurry[9], flurry[10], flurry[11])
+
+
+# Dove disegnare un graffio di Flurry (cono da tip a far, apertura in gradi):
+# il nemico più vicino a tip dentro il cono; NO_ENEMY se non ce n'è.
+func _scratch_target(tip: Vector2, far: Vector2, angle_degrees: float, margin: float) -> Vector2:
+	if horde == null:
+		return Horde.NO_ENEMY
+	var reach: float = tip.distance_to(far) + margin
+	var direction: Vector2 = far - tip
+	var half: float = deg_to_rad(angle_degrees) * 0.5 + FLURRY_ANGLE_MARGIN
+	var skip: float = 0.0
+	for attempt: int in FLURRY_LOOKUPS:
+		var near: Vector2 = horde.nearest_enemy_position(tip, reach, skip)
+		if not near.is_finite():
+			return Horde.NO_ENEMY
+		if near.distance_to(tip) <= 0.0001 or absf(direction.angle_to(near - tip)) <= half:
+			return near
+		skip = near.distance_to(tip) + NEAREST_STEP
+	return Horde.NO_ENEMY
 
 
 # La pioggia del Diluvio: finché dura, a ogni scatto cura il domatore se lui

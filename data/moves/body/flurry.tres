@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/claws.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Flurry"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 3
+gesture = 7
+body_part = 2
+shape = 2
+attack_range = 2.5
+angle_degrees = 90.0
+vfx_sheet = ExtResource("3")
+effect = 23
+damage = 2.5
+duration = 0.6
+hits = 6
+hit_radius = 0.6
+single_target = true

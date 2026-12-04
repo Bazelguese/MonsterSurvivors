@@ -18,7 +18,7 @@ extends CanvasLayer
 ## dopo report_after secondi c'è il resoconto del gruppo:
 ## "Mosse di oggi: tutto come previsto (gruppo N, M controlli)." oppure cosa no.
 
-const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno"]
+const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno", "raffica di graffi"]
 ## Gruppo 3: il terzo mostro della lista (il lemure) entra con Tail Sweep
 ## allo stadio 1 al posto delle sue tecniche: una mossa del corpo il cui file
 ## è di Fuoco (del furetto), ma che in mano al lemure è di Fulmine, l'elemento

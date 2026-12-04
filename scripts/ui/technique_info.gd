@@ -49,6 +49,8 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("squadra %s per %s s" % [", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
 			parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
+		TechniqueData.Effect.FLURRY:
+			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
 	if technique.burn_damage_per_second > 0.0:
 		parts.append("brucia")
 	if technique.bleed_damage_per_second > 0.0:
