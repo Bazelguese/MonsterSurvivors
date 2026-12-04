@@ -429,12 +429,24 @@ Decise da Davide il 2026-12-03. La **meccanica** è una cosa che ha solo quella 
 
 ---
 
-## 9. Le passive: gli stampini (proposta)
+## 9. Le passive: gli schemi che si ripetono
 
-Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte alcune ripetono lo stesso schema. **Proposta:** tenere un elenco degli stampini e al massimo un paio per linea, così le altre passive nascono dal kit del mostro.
+Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo stesso schema cambiando solo lo stato o i numeri. Con circa 50 linee a 6 passive (circa 300 passive), senza un limite i mostri finirebbero per somigliarsi.
 
-| Stampino | Esempi nelle schede |
+**Regola** (Davide, 2026-12-04): **al massimo due passive per linea** possono seguire uno degli schemi qui sotto; le altre nascono da ciò che il mostro ha di suo (la meccanica, le firme, il movimento: per esempio Abbraccio della medusa, Gallerie profonde della talpa). Lo stesso schema non si usa due volte nella stessa linea.
+
+| Schema | Esempi nelle schede |
 | --- | --- |
+| Più danno ai nemici in uno stato | Veleno urticante (medusa), Panico (tartaruga), Brivido e Ghiottone (tasso) |
+| Lo stato o il segno dura di più | Vento che resta (colibrì), Scia lunga (lumaca), Passo ardente e Fiamma purificatrice (furetto) |
+| Il domatore guarisce per ogni nemico... | Acqua viva (medusa), Linfa vitale (lumaca) |
+| Ogni N colpi, uno più forte | Spuntoni a grappolo (talpa), Morso mostruoso (tasso) |
+| Ogni X secondi un effetto attorno a sé | Scarico continuo (lemure), Ruggito (tasso), Gemmazione (medusa) |
+| Danno a chi sta vicino o tocca | Pelo statico (lemure), Guscio a punte (tartaruga) |
+
+**Oltre la regola, oggi** (2026-12-04): la **medusa** ne ha 3 (Veleno urticante, Acqua viva, Gemmazione), il **tasso** 4 (Ghiottone, Brivido, Morso mostruoso, Ruggito; Brivido e Ghiottone sono anche lo stesso schema), il **furetto** ha due volte lo stesso schema (Passo ardente, Fiamma purificatrice). Da sistemare con Davide.
+
+--- | --- |
 | Più danno ai nemici in uno stato | Veleno urticante (medusa), Spine velenose (lumaca), Panico (tartaruga), Brivido (tasso) |
 | Lo stato o il segno dura il doppio | Padrona dell'acqua (medusa), Vento che resta (colibrì), Scia lunga (lumaca), Passo ardente (furetto) |
 | Il domatore guarisce per ogni nemico... | Acqua viva (medusa), Linfa vitale (lumaca) |
@@ -454,7 +466,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Il significato degli elementi: deciso (`DESIGN.md`, Elementi). Il tocco sulle mosse del corpo è lo stato dell'elemento.
 - [x] Quali gesti ha ogni elemento: decisi (sezione 4).
 - [x] Le reazioni: riscritte, tutte le 28 coppie (`DESIGN.md`, Reazioni).
-- [ ] Gli stampini delle passive (sezione 9).
+- [x] Gli schemi delle passive: al massimo due per linea (sezione 9; 2026-12-04).
+- [ ] Sistemare le passive di medusa, tasso e furetto, che oggi vanno oltre la regola degli schemi (sezione 9).
 - [ ] Le quote delle carte di un mostro (livello, esperienza, statistica, mossa nuova, potenziamento di una mossa).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
