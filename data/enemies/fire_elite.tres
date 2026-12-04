@@ -4,6 +4,9 @@
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="3"]
 [ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="tech_script"]
+[ext_resource type="Resource" path="res://data/techniques/balzo_fiammante.tres" id="elite_tech_1"]
+[ext_resource type="Resource" path="res://data/techniques/frustata_di_coda.tres" id="elite_tech_2"]
 
 [resource]
 script = ExtResource("1")
@@ -23,3 +26,8 @@ stage = 3
 elite = true
 stagger_hits = 3
 knockback_taken = 0.0
+elite_techniques = Array[ExtResource("tech_script")]([ExtResource("elite_tech_1"), ExtResource("elite_tech_2")])
+elite_attack_interval = 4.0
+elite_telegraph_seconds = 1.2
+elite_attack_damage = 15.0
+elite_aim_lead_seconds = 0.4

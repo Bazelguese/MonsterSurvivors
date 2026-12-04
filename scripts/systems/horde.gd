@@ -1497,6 +1497,45 @@ func _report_elites() -> void:
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights)
 
 
+## Da collegare al segnale attack_telegraphed di EliteAttacks (insieme ad
+## attack_landed e attack_cancelled): mentre carica il colpo l'élite sta fermo
+## (come nella tagliola, finché il colpo parte o si perde) e guarda verso l'area.
+func on_elite_attack_telegraphed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	var i: int = _elite_index(elite)
+	if i == -1:
+		return
+	_pin_left[i] = INF
+	if not b.is_empty():
+		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
+		if absf(toward.x - _pos[i].x) > FACING_MIN_SPEED:
+			_facing_right[i] = 1 if toward.x > _pos[i].x else 0
+
+
+## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
+func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+	var i: int = _elite_index(elite)
+	if i != -1:
+		_pin_left[i] = 0.0
+		_pop_left[i] = _pop_seconds
+
+
+## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna libero.
+func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
+	var i: int = _elite_index(elite)
+	if i != -1:
+		_pin_left[i] = 0.0
+
+
+# Dove sta nell'orda l'élite con questo numero (-1 se non c'è più).
+func _elite_index(elite: int) -> int:
+	if _elites_alive <= 0:
+		return -1
+	for i: int in _count:
+		if _elite_id[i] == elite and _hp[i] > 0.0:
+			return i
+	return -1
+
+
 ## Da collegare al segnale decoy_changed del combattimento.
 func on_decoy_changed(active: bool, center: Vector2, radius: float) -> void:
 	_decoy_active = active

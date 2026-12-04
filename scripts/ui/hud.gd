@@ -89,6 +89,10 @@ var _elite_left: float = 0.0  # secondi di gioco all'arrivo (annuncio acceso)
 var _elite_arrived_left: float = 0.0  # secondi reali di "è arrivato" che restano
 var _elite_name: String = ""
 var _elite_element: TypeData
+# Attacchi degli élite in carica: "Attenzione" e il nome della tecnica.
+const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
+var _warning_label: Label
+var _warnings: Dictionary = {}  # numero dell'attacco -> nome della tecnica
 
 
 ## L'annuncio di un élite: pannello ornato al centro dello schermo, in alto.
@@ -126,6 +130,8 @@ func _process(delta: float) -> void:
 		_next_label.modulate.a = 0.65 + 0.35 * sin(_pulse * 8.0)
 	if _elite_banner.visible:
 		_update_elite_banner(delta)
+	if _warning_label.visible:
+		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -219,6 +225,41 @@ func on_elite_requested(kind: EnemyData) -> void:
 	_elite_arrived_left = ELITE_ARRIVED_SECONDS
 	_elite_banner.visible = true
 	_update_elite_banner(0.0)
+
+
+## Da collegare al segnale attack_telegraphed di EliteAttacks: finché l'area
+## è segnata a terra, sotto l'annuncio degli élite c'è scritto "Attenzione".
+func on_elite_attack_telegraphed(attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	_warnings[attack] = technique.display_name
+	_refresh_warning()
+
+
+## Da collegare al segnale attack_landed di EliteAttacks.
+func on_elite_attack_landed(attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+	_warnings.erase(attack)
+	_refresh_warning()
+
+
+## Da collegare al segnale attack_cancelled di EliteAttacks.
+func on_elite_attack_cancelled(attack: int, _elite: int) -> void:
+	_warnings.erase(attack)
+	_refresh_warning()
+
+
+## Per le prove: la scritta dell'attacco di un élite in carica ("" se è spenta).
+func elite_warning() -> String:
+	return _warning_label.text if _warning_label != null and _warning_label.visible else ""
+
+
+func _refresh_warning() -> void:
+	_warning_label.visible = not _warnings.is_empty()
+	if _warnings.is_empty():
+		return
+	var names: PackedStringArray = PackedStringArray()
+	for technique_name: String in _warnings.values():
+		if not names.has(technique_name):
+			names.append(technique_name)
+	_warning_label.text = "ATTENZIONE · %s" % " · ".join(names)
 
 
 ## Per le prove: il testo dell'annuncio dell'élite ("" se è spento).
@@ -666,6 +707,17 @@ func _build_all_out() -> void:
 	_elite_banner.offset_bottom = 360.0
 	_elite_banner.visible = false
 	add_child(_elite_banner)
+	_warning_label = _make_label("", 34, WARNING_COLOR)
+	_warning_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_warning_label.add_theme_constant_override(&"outline_size", 10)
+	_warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_warning_label.offset_left = -500.0
+	_warning_label.offset_right = 500.0
+	# Dove sta l'annuncio degli élite: quando un élite attacca è già spento.
+	_warning_label.offset_top = 250.0
+	_warning_label.offset_bottom = 298.0
+	_warning_label.visible = false
+	add_child(_warning_label)
 	_flash = ColorRect.new()
 	_flash.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE

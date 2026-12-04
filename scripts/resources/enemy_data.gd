@@ -61,6 +61,24 @@ extends Resource
 ## Quanta parte delle spinte dei colpi subisce (1 = tutta, 0 = non si sposta).
 @export_range(0.0, 1.0, 0.05) var knockback_taken: float = 1.0
 
+@export_group("Attacchi dell'élite")
+## Le tecniche della sua linea che l'élite usa contro il domatore (deciso da
+## Davide il 2026-12-03), a turno. Ogni attacco ha l'area segnata a terra un
+## attimo prima, così si può schivare (sistema EliteAttacks). Forma e
+## grandezza dell'area sono quelle della tecnica; NO_AIM con un raggio è un
+## cerchio attorno all'élite; Temporale e Pioggia di cristalli sono tanti
+## cerchi piccoli sparsi (vedi data/config/elite_attacks.tres).
+@export var elite_techniques: Array[TechniqueData] = []
+## Secondi di gioco fra un attacco e il successivo (anche dall'arrivo al primo).
+@export var elite_attack_interval: float = 0.0
+## Secondi di gioco in cui l'area resta segnata a terra prima del colpo.
+@export var elite_telegraph_seconds: float = 0.0
+## Danno al domatore se è ancora dentro l'area quando il colpo parte.
+@export var elite_attack_damage: float = 0.0
+## Mira verso dove sta andando il domatore: il punto in cui sarebbe fra
+## tanti secondi di gioco, se continuasse così (0 = dov'è adesso).
+@export var elite_aim_lead_seconds: float = 0.0
+
 
 ## Lo stadio della creatura, o null se il nemico non è una creatura.
 func stage_data() -> StageData:

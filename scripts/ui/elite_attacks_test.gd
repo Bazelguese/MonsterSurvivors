@@ -1,0 +1,561 @@
+extends Node3D
+## Prova degli attacchi telegrafati degli élite (fase 3, passo E3):
+## scenes/tests/test_elite_attacks.tscn.
+## Sistemi veri: Orda, Tempo, Domatore, EliteAttacks, EliteTelegraphs,
+## AttackEffects, VolumeEffects, barre degli élite e HUD. Gli élite arrivano
+## uno alla volta (le 8 linee, come li chiederebbe la run), con 40 nemici
+## comuni attorno. Solo in questa prova:
+## - il colpo dei nemici comuni al domatore non è collegato (conta solo quello
+##   degli élite) e il domatore viene curato prima dei colpi che deve prendere;
+## - dopo aver misurato sul primo élite il giro vero fra un attacco e l'altro
+##   (4 s), il giro si accorcia a 0,5 s per far prima (durata dell'area segnata
+##   e danno restano quelli dei dati);
+## - il domatore lo sposta la prova: messo a 2 unità dall'élite, poi fermo
+##   (deve prendere il colpo) o a piedi, alla sua velocità, fino al punto
+##   sicuro più vicino (deve schivarlo).
+##
+## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
+## "Attacchi degli élite: tutto come previsto (N controlli)." oppure l'elenco
+## di cosa non va.
+## Opzioni (dopo "--"):
+##   --quit-at-end   si chiude da sola alla fine
+##   --pose=N        niente controlli: per guardarlo. Arriva l'élite della linea
+##                   N (1 furetto, 2 medusa, 3 talpa, 4 lumaca, 5 colibrì,
+##                   6 lemure, 7 tartaruga, 8 tasso) con dei nemici attorno, e
+##                   attacca il domatore che sta fermo (un attacco ogni 2 s)
+
+## Numeri della sola prova.
+const TEST_INTERVAL: float = 0.5
+const POSE_INTERVAL: float = 2.0
+const POSE_SECONDS: float = 14.0
+const CROWD: int = 40
+const POSE_CROWD: int = 20
+## A che distanza dall'élite si mette il domatore.
+const TAMER_DISTANCE: float = 2.0
+## Il punto sicuro: almeno così fuori dal bordo, e raggiungibile in questa
+## parte della durata dell'area.
+const SAFE_MARGIN: float = 0.3
+const SAFE_SHARE: float = 0.8
+## Strada del domatore che schiva: lontana almeno tanto dal centro dell'élite
+## (o, se ci parte più vicino, senza avvicinarsi).
+const ELITE_CLEARANCE: float = 1.4
+## Secondi veri di attesa massima per un attacco.
+const WAIT_LIMIT: float = 12.0
+## In Focus si aspetta tanto, in secondi veri.
+const FOCUS_WAIT: float = 1.5
+const TOLERANCE: float = 0.001
+const BIG_DAMAGE: float = 100000.0
+
+@onready var _time: TimeSystem = $TimeSystem
+@onready var _horde: Horde = $Horde
+@onready var _tamer: Tamer = $Tamer
+@onready var _attacks: EliteAttacks = $EliteAttacks
+@onready var _telegraphs: EliteTelegraphs = $EliteTelegraphs
+@onready var _effects: AttackEffects = $AttackEffects
+@onready var _volumes: VolumeEffects = $VolumeEffects
+@onready var _camera: CameraRig = $CameraRig
+@onready var _hud: Hud = $Hud
+
+const ELITES: Array[String] = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
+
+var _quit_at_end: bool = false
+var _pose: int = 0
+var _checks: int = 0
+var _failures: PackedStringArray = PackedStringArray()
+var _chart: TypeChart = load("res://data/types/chart.tres")
+
+# Tempo di gioco passato (lo somma la prova a ogni frame, prima dei sistemi).
+var _game_time: float = 0.0
+# Quello che arriva dai segnali.
+var _telegraphs_seen: Array[Dictionary] = []
+var _landings: Dictionary = {}  # attacco -> {hit, time, effects}
+var _cancels: Dictionary = {}  # attacco -> tempo
+var _elite_damage: PackedFloat32Array = PackedFloat32Array()
+var _elites: Dictionary = {}  # numero -> {pos, hp, downed}
+var _spawned: Array = []  # [numero, élite, tempo di gioco all'arrivo]
+var _probing: bool = false  # i colpi di prova (knockdown, uccisione) non contano
+var _stray_hits: int = 0  # nemici colpiti fuori dai colpi di prova
+var _stray_deaths: int = 0
+var _crowd_inside: int = 0  # colpi partiti con nemici comuni dentro l'area
+# Le tecniche usate da ogni élite.
+var _used: Dictionary = {}  # numero dell'élite -> Array[TechniqueData]
+# Effetti dei colpi: quanti a volume sono stati chiesti, e i conti a inizio frame.
+var _volume_requests: int = 0
+var _frame_volume_requests: int = 0
+var _frame_flat_effects: int = 0
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--quit-at-end":
+			_quit_at_end = true
+		elif arg.begins_with("--pose="):
+			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, ELITES.size())
+	_attacks.attack_telegraphed.connect(_on_telegraphed)
+	_attacks.attack_landed.connect(_on_landed)
+	_attacks.attack_cancelled.connect(func(attack: int, _elite: int) -> void: _cancels[attack] = _game_time)
+	_attacks.tamer_hit.connect(func(damage: float) -> void: _elite_damage.append(damage))
+	_horde.elite_spawned.connect(func(id: int, kind: EnemyData, _p: Vector2) -> void: _spawned.append([id, kind, _game_time]))
+	_horde.elites_changed.connect(_on_elites_changed)
+	_effects.volume_requested.connect(func(_v: VfxVolume, _at: Vector2, _s: float, _c: Color, _sec: float, _f: bool, _d: float, _dir: Vector2, _ac: float) -> void: _volume_requests += 1)
+	_horde.enemies_hit.connect(func(positions: PackedVector2Array, _a: PackedFloat32Array, _c: PackedColorArray, _w: PackedByteArray) -> void:
+		if not _probing:
+			_stray_hits += positions.size())
+	_horde.enemies_defeated.connect(func(_total: int) -> void:
+		if not _probing:
+			_stray_deaths += 1)
+	print("Attacchi degli élite: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
+	if _pose > 0:
+		_play_pose.call_deferred()
+	else:
+		_play.call_deferred()
+
+
+func _process(delta: float) -> void:
+	# La prova è la radice: passa prima dei sistemi, quindi questo è il tempo
+	# di gioco di tutto il frame.
+	_game_time += delta * _time.sim_speed
+	_frame_volume_requests = _volume_requests
+	_frame_flat_effects = _effects.active_count()
+
+
+func _on_telegraphed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, seconds: float) -> void:
+	_telegraphs_seen.append({"attack": attack, "elite": elite, "technique": technique, "shape": shape, "a": a, "b": b, "size": size, "seconds": seconds, "time": _game_time,
+			"tamer": _tamer_flat(), "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF), "elite_hp": _elites.get(elite, {}).get("hp", -1.0)})
+	var used: Array = _used.get(elite, [])
+	used.append(technique)
+	_used[elite] = used
+
+
+func _on_landed(attack: int, elite: int, _technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, _b: PackedVector2Array, size: float, _color: Color, hit_tamer: bool) -> void:
+	# Gli effetti partiti in questo frame (AttackEffects ha già disegnato il colpo).
+	var effects: int = _volume_requests - _frame_volume_requests + _effects.active_count() - _frame_flat_effects
+	# Nemici comuni dentro l'area quando il colpo parte (il più vicino al
+	# centro, se non è l'élite stesso).
+	if shape == TechniqueData.Shape.CIRCLE and not a.is_empty():
+		var nearest: Vector2 = _horde.nearest_enemy_position(a[0], size)
+		var elite_pos: Vector2 = _elites.get(elite, {}).get("pos", Vector2.INF)
+		if nearest != Horde.NO_ENEMY and nearest.distance_to(elite_pos) > 0.01:
+			_crowd_inside += 1
+	_landings[attack] = {"hit": hit_tamer, "time": _game_time, "effects": effects, "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF)}
+
+
+func _on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array) -> void:
+	_elites.clear()
+	for n: int in ids.size():
+		_elites[ids[n]] = {"pos": positions[n], "hp": hps[n], "downed": downed[n] == 1}
+
+
+# --- La prova -------------------------------------------------------------------
+
+func _play() -> void:
+	await _frames(3)
+	_horde.spawn(CROWD, 0)
+	var kinds: Array[EnemyData] = _kinds()
+	_check("dati", "8 élite, ognuno con 2 tecniche della sua linea", _all_have_two(kinds), "")
+	for n: int in kinds.size():
+		await _line_test(n, kinds[n])
+	_check("nemici", "i colpi degli élite non toccano i nemici (né comuni né l'élite)", _stray_hits == 0 and _stray_deaths == 0, "%d colpiti, %d sconfitti fuori dai colpi di prova" % [_stray_hits, _stray_deaths])
+	_check("nemici", "più volte il colpo è partito con nemici comuni dentro l'area", _crowd_inside >= 3, "%d colpi" % _crowd_inside)
+	_finish()
+
+
+# Una linea: arrivo, 2 colpi presi e 2 schivati, poi i casi speciali.
+func _line_test(n: int, kind: EnemyData) -> void:
+	var group: String = kind.stage_data().display_name
+	var id: int = await _bring(kind)
+	if id < 0:
+		_check(group, "arriva", false, "nessun élite")
+		return
+	var techniques: Array[TechniqueData] = kind.elite_techniques
+	# Il primo élite: il giro vero fra un attacco e l'altro, dall'arrivo.
+	var real_interval: bool = n == 0
+	if not real_interval:
+		kind.elite_attack_interval = TEST_INTERVAL
+	var spawn_time: float = _spawned[_spawned.size() - 1][2]
+	for turn: int in 4:
+		var dodge: bool = turn >= 2
+		_tamer.on_heal_requested(1.0)
+		var t: Dictionary = await _next_telegraph(id)
+		if t.is_empty():
+			_check(group, "attacco %d" % (turn + 1), false, "nessun attacco in %.0f s veri" % WAIT_LIMIT)
+			return
+		var technique: TechniqueData = t["technique"]
+		var what: String = "attacco %d (%s, %s)" % [turn + 1, technique.display_name, "schivato" if dodge else "preso"]
+		if real_interval and turn == 0:
+			_check(group, "primo attacco %.1f s di gioco dopo l'arrivo (dati)" % kind.elite_attack_interval, absf(t["time"] - spawn_time - kind.elite_attack_interval) <= 0.05, "%.3f s" % (t["time"] - spawn_time))
+		_check(group, "%s: è una delle sue 2 tecniche" % what, techniques.has(technique), technique.display_name)
+		var order: int = (_used[id] as Array).size() - 1
+		_check(group, "%s: a turno, la tecnica %d" % [what, order % 2 + 1], technique == techniques[order % 2], technique.display_name)
+		await _frames(1)
+		var shown: Dictionary = _shown(t["attack"])
+		_check(group, "%s: l'area è segnata a terra prima del colpo" % what, not shown.is_empty() and shown["progress"] < 0.5 and not _landings.has(t["attack"]), str(shown.get("progress", "-")))
+		_check(group, "%s: l'HUD dice \"Attenzione\"" % what, _hud.elite_warning().contains("ATTENZIONE") and _hud.elite_warning().contains(technique.display_name), "\"%s\"" % _hud.elite_warning())
+		var hp_before: int = _tamer.hp
+		var damage_before: int = _elite_damage.size()
+		if dodge:
+			var safe: Vector2 = _safe_point(t)
+			_check(group, "%s: c'è un punto sicuro raggiungibile in tempo" % what, safe != Vector2.INF, "da %s" % _tamer_flat())
+			if safe != Vector2.INF:
+				await _walk_to(safe, t["attack"])
+		else:
+			_check(group, "%s: il domatore è dentro l'area" % what, EliteAttacks.inside(t["shape"], t["a"], t["b"], t["size"], _tamer_flat()), "domatore %s" % _tamer_flat())
+		var halfway: bool = false
+		while not _landings.has(t["attack"]) and not _cancels.has(t["attack"]):
+			await get_tree().process_frame
+			var now: Dictionary = _shown(t["attack"])
+			if not now.is_empty() and now["progress"] > 0.4 and now["progress"] < 0.9:
+				halfway = true
+		if not _landings.has(t["attack"]):
+			_check(group, "%s: il colpo parte" % what, false, "annullato")
+			continue
+		var landing: Dictionary = _landings[t["attack"]]
+		var waited: float = landing["time"] - t["time"]
+		_check(group, "%s: il colpo parte dopo %.1f s di gioco (dati)" % [what, kind.elite_telegraph_seconds], waited >= kind.elite_telegraph_seconds - TOLERANCE and waited <= kind.elite_telegraph_seconds + 0.05, "%.3f s" % waited)
+		_check(group, "%s: l'area si riempie mentre carica" % what, halfway, "")
+		_check(group, "%s: mentre carica l'élite sta fermo" % what, (landing["elite_pos"] as Vector2).distance_to(t["elite_pos"]) < 0.01, "%s -> %s" % [t["elite_pos"], landing["elite_pos"]])
+		await _frames(1)
+		_check(group, "%s: partito il colpo, l'area sparisce" % what, _shown(t["attack"]).is_empty() and _hud.elite_warning() == "", "")
+		_check(group, "%s: si vede l'effetto della tecnica" % what, landing["effects"] > 0, "%d effetti" % landing["effects"])
+		if dodge:
+			_check(group, "%s: uscito in tempo, niente danno" % what, not landing["hit"] and _tamer.hp == hp_before and _elite_damage.size() == damage_before, "vita %d -> %d" % [hp_before, _tamer.hp])
+		else:
+			_check(group, "%s: dentro l'area prende %.0f di danno (dati)" % [what, kind.elite_attack_damage], landing["hit"] and hp_before - _tamer.hp == int(kind.elite_attack_damage) and _elite_damage.size() == damage_before + 1, "vita %d -> %d" % [hp_before, _tamer.hp])
+		_check(group, "%s: l'élite non si fa danno da solo" % what, _elites.has(id) and _near(_elites[id]["hp"], t["elite_hp"]), "%.1f -> %.1f" % [t["elite_hp"], _elites.get(id, {}).get("hp", -1.0)])
+		if real_interval and turn == 0:
+			var next: Dictionary = await _next_telegraph(id)
+			if not next.is_empty():
+				_check(group, "attacco dopo %.1f s di gioco (dati)" % kind.elite_attack_interval, absf(next["time"] - landing["time"] - kind.elite_attack_interval) <= 0.05, "%.3f s" % (next["time"] - landing["time"]))
+				await _until_over(next["attack"])
+			kind.elite_attack_interval = TEST_INTERVAL
+		_place_tamer(id)
+	var used: Array = _used.get(id, [])
+	_check(group, "ha usato solo le sue 2 tecniche, tutte e due", _only_and_both(used, techniques), _names(used))
+	# Casi speciali, uno per linea quanto basta.
+	match n:
+		0:
+			await _downed_test(group, id, kind)
+		1:
+			await _focus_test(group, id, kind)
+		2:
+			await _tilt_test(group, id)
+	# Ucciso mentre carica (l'ultimo), altrimenti dopo il colpo.
+	if n == ELITES.size() - 1:
+		await _death_test(group, id)
+	else:
+		await _kill(id)
+	_reset_tamer()
+	await _frames(3)
+
+
+# A terra non attacca: il colpo in carica si perde, e finché è a terra niente.
+func _downed_test(group: String, id: int, kind: EnemyData) -> void:
+	_place_tamer(id)
+	var t: Dictionary = await _next_telegraph(id)
+	if t.is_empty():
+		_check(group, "a terra: un attacco da interrompere", false, "")
+		return
+	var hp_before: int = _tamer.hp
+	await _knock_down(id, kind)
+	await _frames(2)
+	_check(group, "a terra: l'attacco in carica si perde", _cancels.has(t["attack"]) and not _landings.has(t["attack"]) and _shown(t["attack"]).is_empty(), "")
+	var down_seen: float = 0.0
+	var count: int = _telegraphs_seen.size()
+	while _elites.has(id) and _elites[id]["downed"]:
+		await get_tree().process_frame
+		down_seen += get_process_delta_time()
+	_check(group, "a terra: nessun attacco per %.1f s" % down_seen, _telegraphs_seen.size() == count and down_seen > 1.0 and _tamer.hp == hp_before, "%d attacchi" % (_telegraphs_seen.size() - count))
+	var again: Dictionary = await _next_telegraph(id)
+	_check(group, "rialzato, attacca di nuovo", not again.is_empty(), "")
+	if not again.is_empty():
+		await _until_over(again["attack"])
+
+
+# In Focus l'area resta segnata più a lungo (in secondi veri): la carica
+# scorre in secondi di gioco.
+func _focus_test(group: String, id: int, kind: EnemyData) -> void:
+	_place_tamer(id)
+	var t: Dictionary = await _next_telegraph(id)
+	if t.is_empty():
+		_check(group, "Focus: un attacco da rallentare", false, "")
+		return
+	_press_focus()
+	await _frames(2)
+	_check(group, "Focus acceso (velocità %.2f)" % _time.sim_speed, _time.focus_active and _time.sim_speed < 0.5, "")
+	var real: float = 0.0
+	while real < FOCUS_WAIT and not _landings.has(t["attack"]):
+		await get_tree().process_frame
+		real += get_process_delta_time()
+	var shown: Dictionary = _shown(t["attack"])
+	_check(group, "Focus: dopo %.1f s veri il colpo non è ancora partito (fuori Focus sì)" % real, not _landings.has(t["attack"]) and real > kind.elite_telegraph_seconds, "")
+	_check(group, "Focus: la carica va piano (%.0f%%)" % (shown.get("progress", 0.0) * 100.0), not shown.is_empty() and shown["progress"] < 0.6, "")
+	_press_focus()
+	await _until_over(t["attack"])
+	var landing: Dictionary = _landings.get(t["attack"], {})
+	var waited: float = landing.get("time", INF) - t["time"]
+	_check(group, "Focus: in tempo di gioco il colpo parte sempre dopo %.1f s" % kind.elite_telegraph_seconds, waited >= kind.elite_telegraph_seconds - TOLERANCE and waited <= kind.elite_telegraph_seconds + 0.05, "%.3f s" % waited)
+
+
+# La camera si abbassa mentre l'area è segnata: l'area resta a terra, al suo
+# posto, e il colpo si disegna coi sistemi che seguono l'inclinazione.
+func _tilt_test(group: String, id: int) -> void:
+	_place_tamer(id)
+	var t: Dictionary = await _next_telegraph(id)
+	if t.is_empty():
+		_check(group, "camera: un attacco da guardare", false, "")
+		return
+	await _frames(1)
+	var tilt: float = _horde.camera_config.tilt_degrees
+	var low: float = tilt - 12.0
+	_camera.tilt_changed.emit(low)
+	await _frames(2)
+	var points: PackedVector3Array = _telegraphs.drawn_points()
+	var on_ground: bool = not points.is_empty()
+	for p: Vector3 in points:
+		if absf(p.y - GroundShapes.HEIGHT) > TOLERANCE:
+			on_ground = false
+	var shown: Dictionary = _shown(t["attack"])
+	_check(group, "camera abbassata (%.0f°): l'area resta stesa a terra, allo stesso posto" % low, on_ground and not shown.is_empty() and (shown["a"] as PackedVector2Array) == t["a"], "%d punti" % points.size())
+	var follows: bool = _camera.tilt_changed.is_connected(_effects.on_camera_tilt_changed) and _camera.tilt_changed.is_connected(_volumes.on_camera_tilt_changed) and _camera.tilt_changed.is_connected(_horde.on_camera_tilt_changed)
+	await _until_over(t["attack"])
+	_check(group, "camera abbassata: il colpo parte, disegnato dai sistemi che seguono la camera", follows and _landings.has(t["attack"]) and _landings[t["attack"]]["effects"] > 0, "")
+	_camera.tilt_changed.emit(tilt)
+
+
+# Ucciso mentre carica: il colpo si perde e non attacca più.
+func _death_test(group: String, id: int) -> void:
+	_place_tamer(id)
+	var t: Dictionary = await _next_telegraph(id)
+	if t.is_empty():
+		_check(group, "morto: un attacco da interrompere", false, "")
+		return
+	var hp_before: int = _tamer.hp
+	var count: int = _telegraphs_seen.size()
+	await _kill(id)
+	var waited: float = 0.0
+	while waited < 2.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	_check(group, "morto mentre carica: il colpo si perde, e non attacca più", _cancels.has(t["attack"]) and not _landings.has(t["attack"]) and _telegraphs_seen.size() == count and _tamer.hp == hp_before and _attacks.charging_count() == 0, "")
+
+
+# --- Posa ------------------------------------------------------------------------
+
+func _play_pose() -> void:
+	await _frames(3)
+	var kind: EnemyData = _kinds()[_pose - 1]
+	kind.elite_attack_interval = POSE_INTERVAL
+	_horde.spawn(POSE_CROWD, 0)
+	var id: int = await _bring(kind)
+	var left: float = POSE_SECONDS
+	while left > 0.0:
+		await get_tree().process_frame
+		left -= get_process_delta_time()
+		_tamer.on_heal_requested(1.0)
+	print("Attacchi degli élite: posa finita (%s, %d attacchi)." % [kind.stage_data().display_name, _used.get(id, []).size()])
+	if _quit_at_end:
+		get_tree().quit()
+
+
+# --- Aiuti ------------------------------------------------------------------------
+
+func _kinds() -> Array[EnemyData]:
+	var kinds: Array[EnemyData] = []
+	for element: String in ELITES:
+		kinds.append(load("res://data/enemies/%s_elite.tres" % element) as EnemyData)
+	return kinds
+
+
+func _all_have_two(kinds: Array[EnemyData]) -> bool:
+	for kind: EnemyData in kinds:
+		if kind.elite_techniques.size() != 2 or kind.elite_attack_interval <= 0.0 or kind.elite_telegraph_seconds <= 0.0 or kind.elite_attack_damage <= 0.0:
+			return false
+		# Le tecniche sono della sua linea.
+		var own: Array[TechniqueData] = []
+		for stage: StageData in kind.monster.stages:
+			own.append_array(stage.techniques)
+		for technique: TechniqueData in kind.elite_techniques:
+			if not own.has(technique):
+				return false
+	return true
+
+
+# Fa arrivare l'élite e ci mette accanto il domatore.
+func _bring(kind: EnemyData) -> int:
+	var before: int = _spawned.size()
+	_horde.on_elite_requested(kind)
+	await _frames(2)
+	if _spawned.size() == before:
+		return -1
+	var id: int = _spawned[before][0]
+	_place_tamer(id)
+	await _frames(2)
+	return id
+
+
+# Il domatore a TAMER_DISTANCE dall'élite, dalla parte del centro dell'arena.
+func _place_tamer(id: int) -> void:
+	if not _elites.has(id):
+		return
+	var elite_pos: Vector2 = _elites[id]["pos"]
+	var toward: Vector2 = (-elite_pos).normalized() if elite_pos.length() > 0.1 else Vector2.RIGHT
+	_set_tamer(elite_pos + toward * TAMER_DISTANCE)
+
+
+func _reset_tamer() -> void:
+	_set_tamer(Vector2.ZERO)
+
+
+func _set_tamer(at: Vector2) -> void:
+	_tamer.global_position = Vector3(at.x, 0.0, at.y)
+	_tamer.position_changed.emit(_tamer.global_position)
+
+
+func _tamer_flat() -> Vector2:
+	return Vector2(_tamer.global_position.x, _tamer.global_position.z)
+
+
+# Il prossimo attacco di questo élite (dopo quelli già visti).
+func _next_telegraph(id: int) -> Dictionary:
+	var start: int = _telegraphs_seen.size()
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT:
+		for k: int in range(start, _telegraphs_seen.size()):
+			if _telegraphs_seen[k]["elite"] == id:
+				return _telegraphs_seen[k]
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return {}
+
+
+func _until_over(attack: int) -> void:
+	var waited: float = 0.0
+	while not _landings.has(attack) and not _cancels.has(attack) and waited < WAIT_LIMIT:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+
+
+func _shown(attack: int) -> Dictionary:
+	for area: Dictionary in _telegraphs.shown_areas():
+		if area["attack"] == attack:
+			return area
+	return {}
+
+
+# Il punto fuori da tutte le aree più vicino al domatore, se ci arriva a piedi
+# in tempo; altrimenti Vector2.INF.
+func _safe_point(t: Dictionary) -> Vector2:
+	var from: Vector2 = _tamer_flat()
+	var budget: float = t["seconds"] * _tamer.data.move_speed * SAFE_SHARE
+	var distance: float = 0.25
+	while distance <= budget:
+		for k: int in 32:
+			var q: Vector2 = from + Vector2.from_angle(TAU * k / 32.0) * distance
+			var safe: bool = true
+			for side: int in 9:
+				var probe: Vector2 = q + (Vector2.from_angle(TAU * side / 8.0) * SAFE_MARGIN if side < 8 else Vector2.ZERO)
+				if EliteAttacks.inside(t["shape"], t["a"], t["b"], t["size"], probe):
+					safe = false
+					break
+			# Senza passare addosso all'élite (il domatore lo sposterebbe).
+			var elite_pos: Vector2 = t["elite_pos"]
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(elite_pos, from, q)
+			if safe and closest.distance_to(elite_pos) >= minf(ELITE_CLEARANCE, from.distance_to(elite_pos) - 0.01):
+				return q
+		distance += 0.25
+	return Vector2.INF
+
+
+# Il domatore cammina fino al punto, alla sua velocità (in tempo di gioco).
+func _walk_to(target: Vector2, attack: int) -> void:
+	while not _landings.has(attack) and not _cancels.has(attack):
+		var at: Vector2 = _tamer_flat()
+		if at.distance_to(target) < 0.001:
+			return
+		var step: float = _tamer.data.move_speed * get_process_delta_time() * _time.sim_speed
+		_set_tamer(at.move_toward(target, step))
+		await get_tree().process_frame
+
+
+func _knock_down(id: int, kind: EnemyData) -> void:
+	var weak: TypeData = null
+	for element: TypeData in _chart.elements():
+		if weak == null and _chart.matchup(element, kind.types) > 0:
+			weak = element
+	_probing = true
+	for n: int in 3:
+		var attack: AttackInfo = AttackInfo.new(1.0, weak, true)
+		attack.can_react = true
+		attack.leaves_mark = false
+		attack.single_target = true
+		_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _elites[id]["pos"], _elites[id]["pos"], 0.05, attack)
+	await _frames(2)
+	_probing = false
+
+
+func _kill(id: int) -> void:
+	if not _elites.has(id):
+		return
+	_probing = true
+	var attack: AttackInfo = AttackInfo.new(BIG_DAMAGE, _chart.elements()[0], false)
+	attack.leaves_mark = false
+	attack.single_target = true
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _elites[id]["pos"], _elites[id]["pos"], 0.05, attack)
+	await _frames(3)
+	_probing = false
+
+
+func _press_focus() -> void:
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"focus"
+	press.pressed = true
+	Input.parse_input_event(press)
+	var release: InputEventAction = InputEventAction.new()
+	release.action = &"focus"
+	release.pressed = false
+	Input.parse_input_event(release)
+
+
+func _only_and_both(used: Array, techniques: Array[TechniqueData]) -> bool:
+	for technique: TechniqueData in used:
+		if not techniques.has(technique):
+			return false
+	for technique: TechniqueData in techniques:
+		if not used.has(technique):
+			return false
+	return true
+
+
+func _names(used: Array) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for technique: TechniqueData in used:
+		if not names.has(technique.display_name):
+			names.append(technique.display_name)
+	return ", ".join(names)
+
+
+func _finish() -> void:
+	if _failures.is_empty():
+		print("Attacchi degli élite: tutto come previsto (%d controlli)." % _checks)
+	else:
+		print("Attacchi degli élite: qualcosa non va (%d controlli su %d):" % [_failures.size(), _checks])
+		for line: String in _failures:
+			print("  - " + line)
+	if _quit_at_end:
+		get_tree().quit()
+
+
+func _check(group: String, what: String, ok: bool, detail: String) -> void:
+	_checks += 1
+	print("  [%s] %s: %s (%s)" % ["ok" if ok else "NO", group, what, detail])
+	if not ok:
+		_failures.append("%s: %s (%s)" % [group, what, detail])
+
+
+func _near(value: float, expected: float) -> bool:
+	return absf(value - expected) <= TOLERANCE * maxf(absf(expected), 1.0)
+
+
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
