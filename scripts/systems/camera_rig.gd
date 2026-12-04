@@ -152,6 +152,10 @@ func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monste
 ## colpirà, per inquadrarlo nella raffica.
 func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var points: PackedVector2Array = PackedVector2Array([a, b])
+	# Una tecnica senza mira (scudo, cura...) non ha punti: si inquadra il
+	# domatore, attorno a cui succede.
+	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM:
+		points = PackedVector2Array([_tamer])
 	if _spotlight >= 0 and _spotlight < _monster_positions.size():
 		points.append(_monster_positions[_spotlight])
 	_queued[slot] = points
