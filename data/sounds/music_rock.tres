@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MusicTrackData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/music_track_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_1.ogg" id="l1"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_2.ogg" id="l2"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_3.ogg" id="l3"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_4.ogg" id="l4"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_5.ogg" id="l5"]
+[ext_resource type="AudioStream" path="res://audio/music/rock_elite.ogg" id="le"]
+[ext_resource type="Resource" path="res://data/sounds/rock_announce.tres" id="sa"]
+[ext_resource type="Resource" path="res://data/sounds/rock_victory.tres" id="sv"]
+
+[resource]
+script = ExtResource("1")
+caption = "Rock sinfonico"
+layers = Array[AudioStream]([ExtResource("l1"), ExtResource("l2"), ExtResource("l3"), ExtResource("l4"), ExtResource("l5")])
+elite_layer = ExtResource("le")
+elite_replaces = 4
+bpm = 150.0
+beats_per_bar = 4
+volume_db = -2.0
+elite_announce = ExtResource("sa")
+elite_victory = ExtResource("sv")
