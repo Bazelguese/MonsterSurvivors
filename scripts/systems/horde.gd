@@ -89,6 +89,11 @@ signal enemies_confused(count: int, source: int)
 signal enemies_charged(count: int, source: int)
 signal enemies_trapped(count: int, source: int)
 signal burns_grown(count: int, source: int)
+## Dei nemici all'amo (l'esca della tartaruga, passo M15; lo erano già prima
+## del colpo) hanno preso il danno di una tecnica: quanti, chi l'ha lanciata e
+## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
+## da Clamp Down" (il sistema Mosse guarda quale tecnica).
+signal hooked_struck(count: int, source: int, technique: TechniqueData)
 ## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
 ## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
 ## l'ha lanciata e quale (quella in campo della squadra). Contano anche i
@@ -204,13 +209,17 @@ const STATUS_CONFUSED: int = 128
 const STATUS_CHARGED: int = 256
 ## Corrotto (Corruzione): prende più danno dalla squadra, ne fa di più al domatore.
 const STATUS_CORRUPTED: int = 512
+## All'amo (l'esca della tartaruga, passo M15; non è lo stato di un
+## elemento): lo mettono Bear Trap e la Luce esca; Clamp Down e Bear Trap fanno
+## più danno su chi lo è (AttackInfo.hooked_multiplier).
+const STATUS_HOOKED: int = 1024
 ## Quanti bit di stato ci sono (lo shader li legge tutti).
-const STATUS_BITS: int = 10
-## Il dato che dice allo shader stati e segno: stati nei primi dieci bit,
+const STATUS_BITS: int = 11
+## Il dato che dice allo shader stati e segno: stati nei primi undici bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
 ## diviso per questo numero.
-const LOOK_CODE_SCALE: float = 16384.0
-const LOOK_MARK_STEP: int = 1024
+const LOOK_CODE_SCALE: float = 32768.0
+const LOOK_MARK_STEP: int = 2048
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
 ## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
@@ -332,6 +341,7 @@ var _charge_source: PackedInt32Array = PackedInt32Array()
 var _charge_technique: Array[TechniqueData] = []
 var _corrupt_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora corrotto
 var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora inchiodato (tagliola)
+var _hook_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora all'amo (esca della tartaruga)
 var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Preda (fino al suo limite)
 var _stagger: PackedByteArray = PackedByteArray()  # colpi di Squilibrio presi (élite)
 var _elite_id: PackedInt32Array = PackedInt32Array()  # numero dell'élite, -1 per i nemici comuni
@@ -356,6 +366,10 @@ var _confused_now: int = 0
 var _charged_now: int = 0
 var _trapped_now: int = 0
 var _burns_grown_now: int = 0
+# Quanti nemici all'amo ha preso il colpo in corso, e con quale tecnica
+# (obiettivo "all'amo morsi da Clamp Down", vedi _report_goal_counts).
+var _hooked_struck_now: int = 0
+var _hooked_struck_technique: TechniqueData
 # L'area che tirava ogni nemico per ultimo (il suo numero, vedi _pulls):
 # ognuno conta una volta sola per gorgo.
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
@@ -515,6 +529,13 @@ var _decoy_radius: float = 0.0
 # può essere una per autore e tecnica.
 var _pulls: Array = []
 var _pull_serial: int = 0
+# Esca nelle tagliole (passiva della tartaruga): le tagliole a terra che
+# attirano i nemici vicini (centro e raggio, dal combattimento). Chi è dentro
+# il raggio cammina verso la tagliola invece che verso il domatore.
+var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
+var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
+# All'amo: quanto resta all'amo chi è tirato dalla Luce esca, dopo la luce.
+var _lure_hook_seconds: float = 0.0
 # Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
 # tartaruga allo stadio 3).
 var _flee_active: bool = false
@@ -613,6 +634,7 @@ func _ready() -> void:
 	_charge_technique.resize(config.capacity)
 	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
+	_hook_left.resize(config.capacity)
 	_prey_hits.resize(config.capacity)
 	_stagger.resize(config.capacity)
 	_elite_id.resize(config.capacity)
@@ -643,6 +665,7 @@ func _ready() -> void:
 		_confuse_elite = states_config.confused_elite_multiplier
 		_charge_damage = states_config.charge_damage
 		_charge_radius = states_config.charge_radius
+		_lure_hook_seconds = states_config.lure_hook_seconds
 	# Il colore di ogni stato, per le sue tessere sotto i nemici (lo shader):
 	# quello dell'elemento che ce l'ha come stato; lo stordito ha il suo.
 	var state_colors: PackedColorArray = PackedColorArray()
@@ -654,6 +677,9 @@ func _ready() -> void:
 			state_colors[_bit_index(bit)] = element.color
 		if element.element_state == TypeData.ElementState.CHARGED:
 			_charge_type = element
+	# All'amo non è lo stato di un elemento: il suo colore dai numeri degli stati.
+	if states_config != null:
+		state_colors[_bit_index(STATUS_HOOKED)] = states_config.hooked_color
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
@@ -887,6 +913,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_confuse_target[i] = NO_ENEMY
 		_charge_technique[i] = null
 		_pin_left[i] = 0.0
+		_hook_left[i] = 0.0
 		_prey_hits[i] = 0
 		_stagger[i] = 0
 		_elite_id[i] = -1
@@ -1089,6 +1116,13 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Colpo al cuore, Occhi aperti: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
+	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
+	# Trap scatta più forte. Conta per l'obiettivo dei morsi all'amo.
+	if _status[i] & STATUS_HOOKED != 0:
+		damage *= attack.hooked_multiplier
+		if deals_damage and attack.technique != null:
+			_hooked_struck_now += 1
+			_hooked_struck_technique = attack.technique
 	# Preda: ogni colpo su questo nemico fa un po' più del precedente.
 	if attack.prey_bonus > 0.0 and deals_damage:
 		var stacks: int = _prey_hits[i]
@@ -1108,7 +1142,21 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 		_trapped_now += 1
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
 		_knock[i] = Vector2.ZERO
+	# Bear Trap: resta all'amo.
+	if attack.hook_seconds > 0.0:
+		_apply_hook(i, attack.hook_seconds)
 	return knocked
+
+
+# All'amo per seconds secondi di gioco (chi lo è già tiene la durata più lunga).
+func _apply_hook(i: int, seconds: float) -> void:
+	var status: int = _status[i]
+	if status & STATUS_HOOKED != 0:
+		_hook_left[i] = maxf(_hook_left[i], seconds)
+		return
+	_hook_left[i] = seconds
+	_status[i] = status | STATUS_HOOKED
+	_write_look(i)
 
 
 # Se il nemico i ha adesso lo stato di un elemento (Chomp).
@@ -1381,6 +1429,10 @@ func _report_goal_counts(source: int, knocked_down: int) -> void:
 		enemies_trapped.emit(_trapped_now, source)
 	if _burns_grown_now > 0:
 		burns_grown.emit(_burns_grown_now, source)
+	if _hooked_struck_now > 0:
+		hooked_struck.emit(_hooked_struck_now, source, _hooked_struck_technique)
+	_hooked_struck_now = 0
+	_hooked_struck_technique = null
 	_slowed_now = 0
 	_corrupted_now = 0
 	_confused_now = 0
@@ -2272,14 +2324,26 @@ func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed:
 ## Da collegare al segnale lure_changed della squadra: la Luce esca del mostro
 ## monster (tartaruga allo stadio 3). Finché è accesa tira verso di lei i
 ## nemici entro radius, come il gorgo (con enemies_pulled, senza tecnica);
-## i terrorizzati invece ne scappano, oltre che dal domatore.
+## i terrorizzati invece ne scappano, oltre che dal domatore. Chi è tirato è
+## all'amo, finché la luce lo tira e per lure_hook_seconds dopo (passo M15).
 func on_lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, _seconds: float, _color: Color) -> void:
-	_set_pull(active, center, radius, pull_speed, monster, null, true)
+	_set_pull(active, center, radius, pull_speed, monster, null, true, _lure_hook_seconds)
 	on_flee_point_changed(active, center)
 
 
+## Da collegare al segnale trap_lures_changed del combattimento: le tagliole
+## a terra che attirano i nemici vicini (Esca nelle tagliole), centro e
+## raggio di ognuna (elenchi vuoti = nessuna). Chi è dentro il raggio cammina
+## verso la tagliola (alla sua velocità) invece che verso il domatore; il
+## gorgo e la Luce esca vincono su di lei. Non mette all'amo.
+func on_trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array) -> void:
+	_trap_lure_centers = centers
+	_trap_lure_radii = radii
+
+
 # Accende (o cambia) o spegne l'area che tira di source con technique.
-func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData, spares_terrified: bool) -> void:
+# hook_seconds > 0: chi è tirato resta all'amo (la Luce esca).
+func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData, spares_terrified: bool, hook_seconds: float = 0.0) -> void:
 	for k: int in _pulls.size():
 		if _pulls[k][3] == source and _pulls[k][4] == technique:
 			_pulls.remove_at(k)
@@ -2287,7 +2351,7 @@ func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, 
 	if active:
 		# Un'area nuova: ogni nemico può essere contato di nuovo.
 		_pull_serial += 1
-		_pulls.append([center, radius, pull_speed, source, technique, _pull_serial, 1 if spares_terrified else 0])
+		_pulls.append([center, radius, pull_speed, source, technique, _pull_serial, 1 if spares_terrified else 0, hook_seconds])
 
 
 ## Punto da cui i terrorizzati scappano, oltre che dal domatore: l'esca-luce
@@ -2361,6 +2425,9 @@ func _update_enemies(sim_delta: float) -> void:
 	var pulled_now: PackedInt32Array = PackedInt32Array()
 	pulled_now.resize(pull_count)
 	var vortex_step: float = 0.0
+	var trap_lures: PackedVector2Array = _trap_lure_centers
+	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
+	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
@@ -2398,6 +2465,15 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
+		# Esca nelle tagliole: va verso la tagliola (fin sopra, per calpestarla).
+		var to_trap: bool = false
+		if trap_lure_count > 0 and not pinned:
+			for k: int in trap_lure_count:
+				var lure_reach: float = trap_lure_radii[k]
+				if p.distance_squared_to(trap_lures[k]) <= lure_reach * lure_reach:
+					goal = trap_lures[k]
+					to_trap = true
+					break
 		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito
 		# (la Luce esca non i terrorizzati). Se ce n'è più d'uno, il primo.
 		var pulled: bool = false
@@ -2412,6 +2488,9 @@ func _update_enemies(sim_delta: float) -> void:
 				pulled = true
 				goal = pull[0]
 				vortex_step = (pull[2] as float) * sim_delta
+				# La Luce esca: chi è tirato è all'amo.
+				if (pull[7] as float) > 0.0 and _hp[i] > 0.0:
+					_apply_hook(i, pull[7])
 				# Tirato da quest'area per la prima volta: si conta.
 				if _pulled_serial[i] != pull[5] and _hp[i] > 0.0:
 					_pulled_serial[i] = pull[5]
@@ -2419,7 +2498,7 @@ func _update_enemies(sim_delta: float) -> void:
 				break
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
-		var gap: float = dist - (_radius[i] + tamer_radius)
+		var gap: float = dist if to_trap and not pulled else dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
 		# Il segno dell'ultimo colpo svanisce da solo.
 		if _mark[i] != 0:
@@ -2487,6 +2566,10 @@ func _update_enemies(sim_delta: float) -> void:
 				_terror_left[i] -= sim_delta
 				if _terror_left[i] <= 0.0:
 					kept &= ~STATUS_TERROR
+			if status & STATUS_HOOKED != 0:
+				_hook_left[i] -= sim_delta
+				if _hook_left[i] <= 0.0:
+					kept &= ~STATUS_HOOKED
 			if kept != status:
 				status = kept
 				_status[i] = kept
@@ -3062,6 +3145,7 @@ func _remove_dead() -> void:
 		_charge_technique[i] = _charge_technique[last]
 		_corrupt_left[i] = _corrupt_left[last]
 		_pin_left[i] = _pin_left[last]
+		_hook_left[i] = _hook_left[last]
 		_prey_hits[i] = _prey_hits[last]
 		_stagger[i] = _stagger[last]
 		_elite_id[i] = _elite_id[last]

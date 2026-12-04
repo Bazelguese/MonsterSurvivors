@@ -592,7 +592,9 @@ func _test_goals() -> void:
 	_check(group, "%d tagliole: obiettivo raggiunto (Tripwire), ma senza file non va in attesa" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_has(reached, slot_c, trap_entry) and _moves.pending_moves(slot_c).is_empty(), str(_moves.pending_moves(slot_c)))
 	_hit(points[4], _trap(slot_c))
 	await _frames(2)
-	_check(group, "raggiunto una volta sola; l'HUD non lo mostra più (l'altro obiettivo non si conta ancora)", _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_count(reached, slot_c) == 1 and _hud.shown_goal(slot_c) == "", _hud.shown_goal(slot_c))
+	# Dal passo M15 si conta anche l'altro obiettivo della tartaruga (i morsi
+	# di Clamp Down su chi è all'amo): l'HUD passa a quello.
+	_check(group, "raggiunto una volta sola; l'HUD non lo mostra più e passa all'altro: \"Morsi all'amo 0/%d\"" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_count(reached, slot_c) == 1 and _hud.shown_goal(slot_c) == "Morsi all'amo 0/%d → Coup de Grâce" % GOAL_TEST, _hud.shown_goal(slot_c))
 	_kill_all()
 	await _frames(3)
 

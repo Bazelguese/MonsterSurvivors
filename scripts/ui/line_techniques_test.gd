@@ -820,6 +820,10 @@ func _finish(check: Dictionary) -> void:
 			if technique.downed_damage_multiplier != 1.0:
 				notes.append("danno x%.0f sui nemici a terra" % (attack.downed_multiplier if attack != null else 0.0))
 				_expect(attack != null and is_equal_approx(attack.downed_multiplier, technique.downed_damage_multiplier), "il colpo non fa più danno a chi è a terra", problems)
+			# Clamp Down (passo M15): il colpo sa del danno enorme su chi è all'amo.
+			if technique.hooked_damage_multiplier != 1.0:
+				notes.append("danno x%.1f sui nemici all'amo" % (attack.hooked_multiplier if attack != null else 0.0))
+				_expect(attack != null and is_equal_approx(attack.hooked_multiplier, technique.hooked_damage_multiplier), "il colpo non fa più danno a chi è all'amo", problems)
 			if technique.state_damage_multiplier != 1.0:
 				notes.append("su chi ha già lo stato del suo elemento: %d colpi doppi, %d normali" % [check.doubled, check.plain])
 				_expect(attack != null and is_equal_approx(attack.state_multiplier, technique.state_damage_multiplier), "il colpo non sa del danno doppio su chi ha lo stato", problems)

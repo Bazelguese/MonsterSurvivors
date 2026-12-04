@@ -328,6 +328,14 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## nemico (un foglio della libreria di AttackEffects, steso fra i due punti:
 ## l'arco della scintilla). Vuoto = un getto semplice.
 @export var bolt_link_sheet: VfxSheet
+## L'esca della tartaruga (passo M15): "all'amo" è uno stato dei nemici
+## (Horde.STATUS_HOOKED). hook_seconds: per quanti secondi di gioco il nemico
+## preso dal colpo resta all'amo (Bear Trap: chi la calpesta; 0 = non mette
+## all'amo: le trappole di catalogo no). hooked_damage_multiplier: quante
+## volte il danno su chi è già all'amo prima del colpo (Clamp Down: enorme;
+## Bear Trap: scatta più forte; 1 = come sugli altri).
+@export var hook_seconds: float = 0.0
+@export var hooked_damage_multiplier: float = 1.0
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le

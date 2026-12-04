@@ -17,3 +17,5 @@ damage = 6.0
 duration = 10.0
 stun_seconds = 2.5
 max_active = 3
+hook_seconds = 5.0
+hooked_damage_multiplier = 2.5

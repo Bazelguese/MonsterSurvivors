@@ -94,6 +94,11 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("spinge da parte")
 	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
 		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
+	# L'esca della tartaruga (passo M15).
+	if technique.hook_seconds > 0.0:
+		parts.append("mette all'amo")
+	if not is_equal_approx(technique.hooked_damage_multiplier, 1.0):
+		parts.append("x%s su chi è all'amo" % _number(technique.hooked_damage_multiplier))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

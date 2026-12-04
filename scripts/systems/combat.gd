@@ -69,6 +69,10 @@ signal kill_terror_spread(point: Vector2, radius: float, seconds: float, source:
 ## Tagliola ampia: la tagliola scattata in center ha afferrato tutti i nemici
 ## entro radius (non uno solo).
 signal trap_grabbed_wide(center: Vector2, radius: float)
+## Esca nelle tagliole (passiva della tartaruga, passo M15): le tagliole a
+## terra che attirano i nemici vicini, centro e raggio di ognuna (elenchi
+## vuoti = nessuna). Arriva solo quando cambiano.
+signal trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array)
 ## Grave Burst: un nemico è morto per la tecnica in point, e
 ## la corruzione è passata ai nemici in targets (i più vicini a lui).
 signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
@@ -214,12 +218,10 @@ var _bolt_rains: Array = []
 # secondi al prossimo, punta del cono, centro del bordo lontano, apertura,
 # grandezza dei graffi disegnati, colore, variante d'aspetto, foglio della libreria].
 var _flurries: Array = []
-# Carica e tagliola: tagliole che aspettano che lo scatto arrivi in fondo. Ogni
-# voce: [secondi di gioco all'arrivo, dove, mostro].
-var _charge_traps: Array = []
-# Le tecniche in campo della squadra e il mostro di ognuna (stesso ordine):
-# Carica e tagliola usa la Tagliola del suo mostro.
-var _live_techniques: Array[TechniqueData] = []
+# Esca nelle tagliole: le tagliole che attirano, come le sa l'orda adesso
+# (centri e raggi mandati con trap_lures_changed).
+var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
+var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -231,7 +233,7 @@ func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_burns(sim_delta)
 	_update_traps(sim_delta)
-	_update_charge_traps(sim_delta)
+	_update_trap_lures()
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
 	_update_bolt_rains(sim_delta)
@@ -333,13 +335,6 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
-			# Carica e tagliola: dove finisce lo scatto, quando ci arriva, una
-			# tagliola della sua Tagliola (la squadra lo muove alla stessa velocità).
-			if effect == PassiveData.Effect.CHARGE_TRAP and technique.effect == TechniqueData.Effect.DASH:
-				var run: float = origin.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
-				_charge_traps.append([run, b, monster])
-				if run <= 0.0:
-					_update_charge_traps(0.0)
 		TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
@@ -489,6 +484,10 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
+	# L'esca della tartaruga: Bear Trap mette all'amo; Clamp Down e Bear Trap
+	# fanno di più su chi è all'amo.
+	attack.hook_seconds = technique.hook_seconds
+	attack.hooked_multiplier = technique.hooked_damage_multiplier
 	# Fame: ancora più danno ai corrotti (lo stato).
 	if effect == PassiveData.Effect.HUNGER:
 		attack.corrupted_multiplier = 1.0 + passive.bonus
@@ -554,9 +553,8 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 
 ## Da collegare al segnale techniques_ready della squadra (e a
 ## techniques_changed, quando l'evoluzione aggiunge una tecnica).
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
-	_live_techniques = techniques
 	for k: int in owners.size():
 		var owner_data: MonsterData = owners[k]
 		var monster: int = owner_slots[k]
@@ -1175,28 +1173,24 @@ func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attac
 	traps_changed.emit(_traps.size())
 
 
-# Carica e tagliola: quando lo scatto arriva in fondo, lì una tagliola della
-# Tagliola del mostro (i numeri di quella in campo, senza bonus di raffica né
-# di classe: non è un lancio). Senza la Tagliola non succede niente.
-func _update_charge_traps(sim_delta: float) -> void:
-	var k: int = 0
-	while k < _charge_traps.size():
-		var pending: Array = _charge_traps[k]
-		pending[0] -= sim_delta
-		if pending[0] > 0.0:
-			k += 1
-			continue
-		_charge_traps.remove_at(k)
-		var monster: int = pending[2]
-		var trap: TechniqueData = null
-		for slot: int in mini(_live_techniques.size(), _owner_slots.size()):
-			if _owner_slots[slot] == monster and _live_techniques[slot].effect == TechniqueData.Effect.TRAP:
-				trap = _live_techniques[slot]
-				break
-		if trap == null:
-			continue
-		var attack: AttackInfo = _technique_attack(trap, monster, _passive(monster), 1.0, pending[1])
-		_place_trap(pending[1], trap.radius, trap, attack)
+# Esca nelle tagliole: le tagliole (non i funghi che scoppiano) di un mostro
+# con la passiva attirano i nemici entro il raggio della passiva. Si dice
+# all'orda solo quando cambiano (tagliola posata, scattata, scaduta, passiva
+# cambiata).
+func _update_trap_lures() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	for trap: Array in _traps:
+		var technique: TechniqueData = trap[4]
+		var passive: PassiveData = _passive((trap[2] as AttackInfo).source)
+		if technique.burst_radius <= 0.0 and passive != null and passive.effect == PassiveData.Effect.TRAP_LURE and passive.radius > 0.0:
+			centers.append(trap[0])
+			radii.append(passive.radius)
+	if centers == _trap_lure_centers and radii == _trap_lure_radii:
+		return
+	_trap_lure_centers = centers
+	_trap_lure_radii = radii
+	trap_lures_changed.emit(centers, radii)
 
 
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio

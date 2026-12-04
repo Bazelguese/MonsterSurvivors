@@ -174,12 +174,14 @@ func _test_look() -> void:
 	var every: AttackInfo = _all_states()
 	every.stun_seconds = 5.0
 	every.terror_seconds = 5.0
+	# All'amo (l'esca della tartaruga, passo M15): non è lo stato di un elemento.
+	every.hook_seconds = 5.0
 	_hit_one(i, every)
 	await _wait(0.5)
 	var b: int = i * Horde.STRIDE
 	var code: int = roundi(horde._buffer[b + 19] * Horde.LOOK_CODE_SCALE)
 	var all_bits: int = (1 << Horde.STATUS_BITS) - 1
-	_check(group, "il codice per lo shader ha tutti e 10 gli stati", code & (Horde.LOOK_MARK_STEP - 1) == all_bits and horde.status_of(i) == all_bits, "codice %d, stati %d" % [code, horde.status_of(i)])
+	_check(group, "il codice per lo shader ha tutti e %d gli stati (con all'amo)" % Horde.STATUS_BITS, code & (Horde.LOOK_MARK_STEP - 1) == all_bits and horde.status_of(i) == all_bits, "codice %d, stati %d" % [code, horde.status_of(i)])
 	_check(group, "e il segno del Fuoco", code / Horde.LOOK_MARK_STEP == horde._type_index.get(fire, -1), "segno %d" % (code / Horde.LOOK_MARK_STEP))
 	var tint: bool = is_equal_approx(horde._buffer[b + 12], Horde.SPRITE_TINT) and is_equal_approx(horde._buffer[b + 13], Horde.SPRITE_TINT) and is_equal_approx(horde._buffer[b + 14], Horde.SPRITE_TINT)
 	_check(group, "lo sprite resta della sua tinta: nessun colore degli stati sul nemico", tint, "%.2f %.2f %.2f" % [horde._buffer[b + 12], horde._buffer[b + 13], horde._buffer[b + 14]])
@@ -190,6 +192,8 @@ func _test_look() -> void:
 			var bit: int = Horde._state_bit(element.element_state)
 			colors_ok = colors_ok and (colors as PackedColorArray)[Horde._bit_index(bit)].is_equal_approx(element.color)
 	_check(group, "ogni stato ha la tessera del colore del suo elemento", colors_ok, str(colors))
+	var hook_color_ok: bool = colors is PackedColorArray and (colors as PackedColorArray).size() == Horde.STATUS_BITS and (colors as PackedColorArray)[Horde._bit_index(Horde.STATUS_HOOKED)].is_equal_approx(states_config.hooked_color)
+	_check(group, "all'amo ha la tessera del suo colore (hooked_color)", hook_color_ok, "")
 	var source: String = FileAccess.get_file_as_string("res://shaders/enemy_disc.gdshader")
 	_check(group, "lo shader disegna gli stati come tessere sotto i piedi, non come velature sullo sprite", source.contains("state_tiles") and not source.contains("STATUS_VEIL"), "")
 

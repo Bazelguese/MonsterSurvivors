@@ -125,9 +125,11 @@ extends Resource
 ## sola: solo Blow a Fuse); finché resta piena gli altri mostri della squadra
 ## hanno +bonus di Velocità d'attacco (dal passo M11; prima valeva durante
 ## Thunderhead).
-## CHARGE_TRAP: Carica e tagliola (tartaruga). Dove finisce una sua tecnica
-## DASH (Carica d'acciaio), quando arriva, lascia una tagliola della sua
-## tecnica TRAP (Tagliola), con i suoi numeri; conta nel limite delle tagliole.
+## TRAP_LURE: Esca nelle tagliole (tartaruga, dal passo M15 al posto di
+## Carica e tagliola, stesso numero). Ogni sua tagliola a terra (non i funghi
+## che scoppiano) attira un poco i nemici entro radius: invece che verso il
+## domatore camminano verso la tagliola, alla loro velocità, come verso una
+## piccola esca (non li mette all'amo: lo fa la tagliola quando scatta).
 ## WIDE_TRAP: Tagliola ampia (tartaruga). Quando una sua tagliola scatta,
 ## afferra tutti i nemici entro radius dal centro della tagliola (almeno il
 ## raggio della tagliola), non uno solo: tutti prendono il colpo e restano
@@ -152,7 +154,7 @@ extends Resource
 ## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
 ## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
 ## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

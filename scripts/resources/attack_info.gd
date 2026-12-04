@@ -111,6 +111,11 @@ var prey_count: int = 0
 ## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
+## All'amo (l'esca della tartaruga, passo M15): per quanti secondi di gioco il
+## nemico preso resta all'amo (Bear Trap; 0 = no), e quante volte il danno su
+## chi era già all'amo prima del colpo (Clamp Down, Bear Trap; 1 = nessuno).
+var hook_seconds: float = 0.0
+var hooked_multiplier: float = 1.0
 ## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
 ## spingere via, se è indebolito da un colpo dello stesso autore (i suoi
 ## rovi), resta invece inchiodato sul posto per tanti secondi di gioco. 0 = no.
@@ -186,6 +191,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.prey_bonus = prey_bonus
 	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
+	copy.hook_seconds = hook_seconds
+	copy.hooked_multiplier = hooked_multiplier
 	copy.root_slowed_seconds = root_slowed_seconds
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
