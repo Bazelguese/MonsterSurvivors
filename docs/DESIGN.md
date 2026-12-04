@@ -348,6 +348,8 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 
 Il mostro reclutato prende una passiva a caso fra quelle del suo stadio (vedi I mostri).
 
+Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite sconfitto (non in Focus, né con carte o evoluzioni a schermo; con più élite a terra vale il più vicino); il reclutato è della linea dell'élite e riparte dallo **stadio 1**, al livello del mostro che sostituisce (o al livello 1 col Patto puro), e se il livello basta evolve subito; le 3 offerte si pescano a caso da un elenco di 6 (Patto del sangue: HP massimi −20%, si può prendere più volte; della rinuncia: salti la prossima scelta di level-up; puro: gratis ma al livello 1; della mente: Focus massimo −20; del compagno: il mostro col livello più alto fra gli altri due perde 2 livelli, lo stadio resta; della furia: carica dell'All-Out a zero); si può reclutare una linea già in squadra. L'élite si purifica: il velo viola e **gli occhi rossi svaniscono** (unica eccezione alla regola degli occhi sempre rossi, perché in quel momento torna alleato), poi sparisce in una luce da cui esce il nuovo mostro.
+
 Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
 
 ## Level-up
