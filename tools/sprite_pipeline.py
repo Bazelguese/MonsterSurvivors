@@ -486,7 +486,47 @@ def process(path: Path, rules: dict) -> Image.Image:
     rgba = rgba.resize((tw, th), Image.LANCZOS)
     canvas = Image.new("RGBA", (SPRITE_SIZE, SPRITE_SIZE), (0, 0, 0, 0))
     canvas.alpha_composite(rgba, ((SPRITE_SIZE - tw) // 2, SPRITE_SIZE - MARGIN - th))
+    if "pixelate" in rules:
+        canvas = pixelate(canvas, rules["pixelate"])
     return canvas
+
+
+def pixelate(im: Image.Image, op: dict) -> Image.Image:
+    """Rende a pixel uno sprite disegnato liscio, con quadretti grandi come quelli dei fratelli
+    (op["cells"] quadretti sul lato dello sprite). Ogni quadretto prende il colore piu' presente
+    (niente medie, quindi niente sfocatura); se almeno dark_share e' scuro prende lo scuro, cosi'
+    contorni, pupille e bocche restano; i quadretti sul bordo della sagoma diventano contorno."""
+    colors, dark_share, dark_val = op.get("colors", 32), op.get("dark_share", 0.3), op.get("dark_val", 60)
+    a = np.asarray(im.convert("RGBA"))
+    h, w = a.shape[:2]
+    opaque = a[..., 3] >= 128
+    pal = Image.fromarray(a[..., :3]).quantize(colors, method=Image.Quantize.MEDIANCUT)
+    idx = np.asarray(pal)
+    palette = np.array(pal.getpalette()[:colors * 3]).reshape(-1, 3)
+    dark = palette.max(1) < dark_val
+    n = op["cells"]
+    xs = np.linspace(0, w, n + 1).round().astype(int)
+    ys = np.linspace(0, h, n + 1).round().astype(int)
+    grid = np.full((n, n), -1)
+    for j in range(n):
+        for i in range(n):
+            m = opaque[ys[j]:ys[j + 1], xs[i]:xs[i + 1]]
+            if m.mean() < 0.5:
+                continue
+            count = np.bincount(idx[ys[j]:ys[j + 1], xs[i]:xs[i + 1]][m], minlength=colors)
+            dark_count = count * dark
+            grid[j, i] = dark_count.argmax() if dark_count.sum() >= dark_share * m.sum() else count.argmax()
+    filled = grid >= 0
+    pad = np.pad(filled, 1)
+    border = filled & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+    grid[border] = np.where(dark[grid[border]], grid[border], palette.max(1).argmin())
+    out = np.zeros((h, w, 4), np.uint8)
+    for j in range(n):
+        for i in range(n):
+            if grid[j, i] >= 0:
+                out[ys[j]:ys[j + 1], xs[i]:xs[i + 1], :3] = palette[grid[j, i]]
+                out[ys[j]:ys[j + 1], xs[i]:xs[i + 1], 3] = 255
+    return Image.fromarray(out, "RGBA")
 
 
 def preview(sprites: list[tuple[str, Image.Image]]) -> Image.Image:
