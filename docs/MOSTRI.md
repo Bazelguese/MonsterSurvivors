@@ -52,12 +52,6 @@ Tutte e 8 le schede sono fatte (2026-12-03).
 - Codice nuovo che serve, raccolto dalle schede: danno nel tempo addosso al nemico (bruciatura, sanguinamento), stati "terrorizzato" e "indebolito", trappole e oggetti a terra (tagliole, sfere, mine, frammenti e altri oggetti da raccogliere), evocazioni, movimenti nuovi (spirale, sottoterra, fermo e scatto, seduto che segue a balzi), colpi che trapassano con danno che cala, batteria del lemure, livello ed esperienza per mostro, evoluzione, 4 tecniche e ruota a due livelli.
 - Le reazioni della Corruzione (per ora nessuna).
 - Arte: i ritocchi segnati in `LINEE_EVOLUTIVE.md`.
-
---- | --- | --- |
-| Fuoco | Furetto mascherato | Fatta: Scintillo, Mascardo, Fioretto |
-| Acqua | Medusa-ciclope | Fatta: Gocciolo, Efirella, Ciclomeda |
-| Terra | Talpa-geode | Fatta: Ciottolo, Scavino, Drusore |
-| Natura | Lumaca-felce | Fatta: Germolo, Uncinella, Selvalla |
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |
 | Metallo | Tartaruga alligatore cyborg | Fatta: Ferruga, Elmuga, Fortezzuga |
@@ -316,15 +310,21 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 
 # Il secondo giro: i mostri con due elementi
 
-Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena. Per loro le mosse del corpo prendono l'elemento della parte come si vede nel disegno (`MOSSE.md`, Catalogo del corpo), e possono imparare le mosse dei cataloghi di tutti e due gli elementi (`DESIGN.md`, I mostri).
+Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena.
 
-## 9. Corruzione / Fuoco — Falena dell'uomo-falena (in corso, 2026-12-04)
+| Elementi | Linea | Nomi (stadi 1, 2, 3) | Zona | Ruolo |
+| --- | --- | --- | --- | --- |
+| Corruzione / Fuoco | Falena dell'uomo-falena | Lumarva, Crisalume, Nefalena | Perimetro | La sentinella del presagio |
+
+Per loro le mosse del corpo prendono l'elemento della parte come si vede nel disegno (`MOSSE.md`, Catalogo del corpo), e possono imparare le mosse dei cataloghi di tutti e due gli elementi (`DESIGN.md`, I mostri).
+
+## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta, 2026-12-04)
 
 Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa sulla testa e due grandi occhi rosa; stadio 2 bozzolo chiuso e fermo, gli occhi che guardano da una crepa e una fiammella in cima come uno stoppino; stadio 3 umanoide alto con due enormi occhi rosa e grandi ali di fuoco, con un occhio finto su ognuna). Dalla leggenda del Mothman, che si diceva annunciasse le disgrazie.
 
 | Voce | Deciso |
 | --- | --- |
-| Nome | Da fare (alla fine, come per le 8 linee) |
+| Nome | **Lumarva** (stadio 1, da "lume" + "larva"), **Crisalume** (stadio 2, da "crisalide" + "lume"), **Nefalena** (stadio 3, da "nefasto" + "falena") (Davide, 2026-12-04). Cercati il 2026-12-04: nessun mostro con questi nomi trovato; il più vicino a Nefalena è Nephalem, la stirpe degli eroi di Diablo III (suono vicino, senso diverso: tenuto da Davide). La ricerca non è esaustiva: i wiki di Pokémon, Temtem, Coromon e Cassette Beasts da qui non si aprono |
 | Elementi | **Corruzione** (primo: l'attacco base) e **Fuoco**, in tutti e tre gli stadi |
 | Ruolo e zona | **Perimetro. La sentinella del presagio:** sta lontano, sul bordo dove entra l'orda, guarda e segna i nemici prima che arrivino (Davide, 2026-12-04) |
 | Movimento | **Stadio 1:** striscia piano lungo il bordo, verso il lato con più nemici. **Stadio 2:** il bozzolo sta fermo, piantato dove l'orda entra; ogni tanto si ripianta in un altro punto del bordo. **Stadio 3:** vola lungo il bordo, veloce, planando (Davide, 2026-12-04) |
