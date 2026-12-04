@@ -1154,8 +1154,8 @@ Proposta di Claude, scelta da Davide il 2026-12-04, che ha aggiunto zoccoli e co
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Un agnello tondo sulle zampette | Una pecora grossa col vello enorme | Un montone robusto, fiero |
-| **Fuoco** | La lana è di fiamme morbide | Il vello di fiamme è enorme e sale dalla schiena | Corna da montone arricciate e zoccoli, di fuoco |
+| **Sagoma** | Un agnello tondo sulle zampette | Una pecora grossa col vello enorme e le prime corna | Un montone robusto, fiero |
+| **Fuoco** | La lana è di fiamme morbide | Tutto il vello è di fiamme, e solo il vello; spuntano corna da montone ancora normali (Davide, 2026-12-04: così il passaggio alla Terra non sembra strano) | Corna da montone arricciate e zoccoli, di fuoco |
 | **Terra** | — | — | La lana è diventata pomice ocra-grigia, piena di buchini, con crepe che brillano d'arancio |
 | **Racconto** | Un batuffolo che scalda | Un falò che cammina | Il fuoco si è fatto pietra, ma brucia ancora sotto |
 
@@ -1174,7 +1174,7 @@ baby fire lamb monster, small round lamb whose fluffy wool is made of soft red a
 **Stadio 2** (senza riferimenti)
 
 ```text
-young fire sheep monster, plump sheep with a huge fluffy fleece of red and orange flames billowing up from its back, big eyes, standing firmly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, horns, white wool --sref [LINK_STILE]
+young fire sheep monster, plump sheep whose whole fleece is made of red and orange flames, only the fleece is on fire, a pair of plain cream-colored curled ram horns, plain dark hooves, big eyes, standing firmly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, flaming horns, flaming hooves, flaming face --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
@@ -1237,12 +1237,13 @@ Proposta di Claude, scelta da Davide il 2026-12-04. L'ala del pipistrello è **u
 | --- | --- | --- | --- |
 | **Sagoma** | Un pipistrellino appollaiato, ali chiuse | Un pipistrello in volo, ali aperte | Un pipistrello grande, ali enormi e a brandelli |
 | **Metallo** | Le dita delle ali sono d'acciaio lucido | Dita d'acciaio lunghe che tendono la pelle grigio scuro | Le dita d'acciaio restano intere |
-| **Corruzione** | — | — | La pelle delle ali è stracciata e marcisce in rosa acceso; occhi rosa |
-| **Racconto** | Un cucciolo con le dita di ferro | Un aquilone d'acciaio | Un'arma che si è rivoltata contro chi la portava |
+| **Corruzione** | — | — | Idea di Davide (2026-12-04): ad ali aperte è una faccia. Le ali rosa acceso sono gli occhi, il loro bordo grigio le sopracciglia; le gambe aperte fanno una bocca con due zanne (gli artigli d'acciaio), rossa dentro |
+| **Racconto** | Un cucciolo con le dita di ferro | Un aquilone d'acciaio | Ad ali aperte diventa una faccia mostruosa |
 
 - **Postura in una direzione sola:** appollaiato, poi in volo, poi in volo con le ali spalancate.
 - **Nel prompt non c'è la parola "ombrello"** (regola 3: prenderebbe il posto del pipistrello); è nei `--no`.
-- **Rosa acceso, non viola né lilla**: il viola è dell'orda.
+- **Rosa acceso, non viola né lilla**: il viola è dell'orda. Il rosso dentro la bocca è voluto (Davide, 2026-12-04), anche se il rosso è del Fuoco.
+- **La faccia si legge meglio di fronte:** se di tre quarti non si vede, per questo stadio si prova `front view` al posto di `three-quarter view facing left`.
 - **Somiglianze** (controllate il 2026-12-04, come sopra): nessuna vicina. Felbat di Palworld (pipistrello in piedi, ali-mantello nere col dentro rosso) e Gore Magala di Monster Hunter (ali sfrangiate nere, ma è un drago) solo per il tema. Lo scheletro di metallo nelle ali rotte sembra libero.
 - **Il pelo grigio scuro** fa da Metallo assieme alle dita; se esce troppo nero, si chiede *slate grey*.
 
@@ -1261,7 +1262,7 @@ young metal bat monster, bat with dark grey fur flying with its wings spread wid
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult metal corruption bat monster, large bat with dark grey fur, huge wings spread wide, the wing membranes are torn to rags and rotting hot pink, the long silver steel finger bones showing through the holes, glowing hot pink eyes, small head, large body, eerie, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, lavender, red, green, umbrella --sref [LINK_STILE]
+adult metal corruption bat monster, large bat with dark grey fur, its spread wings and legs form a giant monstrous face, the wing membranes are bright hot pink like two huge eyes, the grey upper edges of the wings like frowning eyebrows, its two hind legs spread below like jaws with two big curved steel claws like fangs, dark red skin between its legs like the inside of a mouth, long silver steel finger bones, small head, large body, eerie, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, lavender, green, umbrella --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** le dita d'acciaio si vedono in tutti e tre? Allo stadio 3 le ali sono a brandelli ma le dita intere? Il rosa non vira al viola?
@@ -1357,8 +1358,8 @@ Proposta di Claude, scelta da Davide il 2026-12-04. Le corna del cervo crescono 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
 | **Sagoma** | Un cerbiatto sulle zampe sottili | Un cervo giovane e snello | Un cervo grande e fiero |
-| **Natura** | Pelo verde muschio con macchie chiare, due bottoni di corna coperti di muschio | Corna ramificate tutte coperte di muschio e foglioline | Il muschio pende a strisce dalle corna |
-| **Fulmine** | — | — | Le corna sono fulmini gialli ramificati |
+| **Natura** | Pelo verde muschio con macchie chiare, due bottoni di corna coperti di muschio | Corna ramificate tutte coperte di muschio e foglioline | Pelo verde muschio |
+| **Fulmine** | — | — | Le corna sono di fulmine (prompt semplificato da Davide il 2026-12-04: la versione col muschio che si stacca veniva confusa) |
 | **Racconto** | Un cucciolo nel sottobosco | Le corna crescono | Il velluto cade e si vede cosa c'era sotto |
 
 - **Postura in una direzione sola:** incerto, attento, fiero.
@@ -1381,7 +1382,7 @@ young nature deer monster, slim deer with moss-green fur, branching antlers full
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult nature lightning stag monster, large stag with moss-green fur, the moss peeling off its antlers in hanging strips, underneath the antlers are branching bright yellow lightning bolts, crackling, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, blue, purple, pink, red --sref [LINK_STILE]
+adult nature lightning stag monster, large stag with moss-green fur, its antlers are made of bright yellow lightning, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, blue, purple, pink, red --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** il muschio sulle corna nei primi due? Allo stadio 3 le corna sono fulmini e il muschio pende? Il pelo è verde e non marrone?
@@ -1396,12 +1397,12 @@ Richiesta di Davide ("una cosa ispirata a Emolga"), forma proposta da Claude e s
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Uno scoiattolo tondo seduto sulle zampe dietro | Uno scoiattolo che plana a zampe aperte | Uno scoiattolo grande dentro un nuvolone |
+| **Sagoma** | Uno scoiattolo tondo seduto sulle zampe dietro | Uno scoiattolo ritto sulle zampe dietro, zampe davanti alzate, la membrana aperta come un mantello (posa cambiata da Davide il 2026-12-04: quella in volo a Midjourney non viene) | Uno scoiattolo grande dentro un nuvolone |
 | **Fulmine** | Pelo grigio temporale tutto ritto, coda gonfia, scintille gialle | Scintille gialle nel pelo | Piccoli fulmini gialli dentro la nuvola |
 | **Aria** | — | Membrana di nuvola sottile azzurrina tra le zampe | Membrana enorme di nuvolone azzurrino, cavalca il vento |
 | **Racconto** | Un batuffolo carico di scosse | Il primo volo | Porta il temporale con sé |
 
-- **Postura in una direzione sola:** seduto, poi in volo planato, poi in volo largo.
+- **Postura in una direzione sola:** seduto, poi ritto con la membrana aperta, poi in volo.
 - **Per stare lontani da Emolga, Pachirisu e Pikachu:** pelo grigio scuro, niente bianco, niente guance colorate, niente corpo giallo (nei `--no`).
 - **Somiglianze** (controllate il 2026-12-04, come sopra): Emolga (bianco, guance gialle, membrana nera sopra e gialla sotto, coda nera a zigzag), Pachirisu (bianco con una striscia azzurra, coda enorme a spuntoni, guance gialle), Thundurus (cavalca una nuvola), Altaria (ali di nuvola bianca come cotone). La nostra strada (grigio temporale, niente guance, nuvola temporalesca azzurrina) è lontana: va tenuta così.
 - **La nuvola è azzurrina col contorno scuro**: bianca si perderebbe nello sfondo.
@@ -1415,7 +1416,7 @@ baby lightning squirrel monster, small round squirrel with dark storm-grey fur s
 **Stadio 2** (senza riferimenti)
 
 ```text
-young lightning air flying squirrel monster, slim squirrel with dark storm-grey fur and small yellow sparks, a gliding membrane between its front and back legs made of thin pale sky-blue cloud, gliding with its limbs spread, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green, white cotton cloud --sref [LINK_STILE]
+young lightning air flying squirrel monster, slim squirrel with dark storm-grey fur and small yellow sparks, standing up on its hind legs with its front paws raised, a gliding membrane of thin pale sky-blue cloud stretched from its arms to its legs like a cape, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green, white cotton cloud --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
