@@ -1575,3 +1575,15 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Da confermare con Davide (scelte prese mentre era via, scritte anche nelle voci E3-E5): Gorgo dell'élite che fa solo danno; colpi degli élite color Corruzione; un giro intero di pausa dopo knockdown, stordimento o terrore; impresa del furetto con qualunque suo colpo finale; Colpo al cuore x2 anche sulle aree a terra; élite stordibile e terrorizzabile come i comuni; esperienza dell'élite = 40 nemici comuni, Focus +50, esperienza del giocatore come un comune.
 - Aperto: Occhi aperti colpisce il più forte a schermo, non nel raggio dello Spuntone (servirebbe una funzione di domanda nuova: da chiedere a Davide); l'élite non salta né corre con Balzo e Carica (l'area è giusta, lui resta fermo); il conto dei nemici vivi nell'overlay include l'élite a terra. Dopo gli élite, nella fase 3: patto di reclutamento, boss, arte.
 - 2026-12-04: Davide ha confermato tutte le scelte prese durante E3-E5 (scritte in `docs/DESIGN.md`, "Orda, élite e patto") e ha risposto "sì" anche alla domanda su Occhi aperti: si può aggiungere all'orda una funzione di domanda per il nemico più forte dentro un raggio (da fare in un passo a parte, poi da scrivere nella regola 6 di `CLAUDE.md`). PR #64 unita in `main`.
+
+## 2026-12-04 — Piano: il patto di reclutamento (da approvare)
+Dal design ("Orda, élite e patto") e dalle risposte di Davide di oggi:
+- il mostro reclutato è della linea dell'élite e **riparte dallo stadio 1**, al livello del mostro che sostituisce (o al livello 1 con l'offerta che lo dice); le condizioni di evoluzione valgono come sempre, quindi se il livello basta evolve subito;
+- le 3 offerte sono **pescate a caso da un elenco** nei dati;
+- si può reclutare anche una linea che è già in squadra: si sceglie chi sostituire.
+
+P1. Avvicinarsi: mentre un élite sconfitto è a terra (8 s), se il domatore gli arriva vicino (raggio nei dati) compare "E · Patto". Premendo il tasto il gioco si ferma, come per le carte. Scena di prova.
+P2. Le offerte: un elenco di offerte nei dati (una `Resource` per offerta: testo, costo, effetto). Per cominciare: cedi il 20% degli HP massimi per il resto della run; rinunci alla prossima scelta di level-up; gratis ma al livello 1; il Focus massimo scende di 20; un altro mostro della squadra perde 2 livelli; la carica dell'All-Out torna a zero. Ogni patto ne pesca 3. Si può anche rifiutare.
+P3. Chi sostituire: dopo l'offerta si sceglie quale dei 3 mostri lasciare (con livello, stadio e passiva in vista). Il vecchio se ne va con tutta la sua build.
+P4. Il reclutamento: il nuovo mostro entra nella squadra allo stadio 1, con una passiva a caso del suo stadio; ruota del Focus, HUD, evoluzione, carte e livelli lo riconoscono; l'élite a terra sparisce "tornando carino" (passa dallo sprite corrotto a quello vero). Il costo dell'offerta si applica.
+P5. Prova in partita: partite automatiche col patto, video, diario.
