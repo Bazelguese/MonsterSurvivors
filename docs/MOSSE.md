@@ -470,5 +470,6 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma nelle 8 schede fatte 
 - [x] Catalogo del corpo: approvato (sezione 4), 14 mosse su 7 parti.
 - [ ] Controllare che i nomi inglesi delle mosse non siano già usati da Pokémon, Temtem, Coromon o Cassette Beasts: il controllo del 2026-12-03 è fatto solo con le ricerche, perché la rete della sessione bloccava i loro wiki.
 - [x] Le barriere: decise (sezione 4, "Le barriere"; 2026-12-04).
-- [ ] I nomi delle mosse firma e dei mostri: in inglese anche loro? Con la stessa regola? (le firme e i nomi delle linee oggi sono in italiano).
+- [x] I nomi dei mostri restano come sono (Scintillo, Gocciolo...), anche nel gioco in inglese: non si adattano (Davide, 2026-12-04).
+- [ ] I nomi delle mosse firma: in inglese come quelle di catalogo, con la stessa regola? (oggi sono in italiano, molti provvisori).
 - [x] Le liste di apprendimento delle 8 linee (gruppo d'inizio, mosse a livello, mosse da obiettivo), nelle schede di `MOSTRI.md` (2026-12-04). Regola emersa linea per linea: fra le mosse di catalogo, tocca la meccanica della linea solo quella che fa davvero la stessa cosa dell'attacco base o della firma (Needlestorm per il battito, Forked Lightning per la batteria, Chomp per la fame); le altre no.
