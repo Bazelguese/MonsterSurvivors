@@ -38,6 +38,15 @@ SPRITE_SIZE = 256         # lato dello sprite finale (deciso da Davide il 2026-1
 SCREEN_SIZE = 128         # grandezza di un mostro sullo schermo a 1920x1080, per l'anteprima
 STAGE_SCALE = {"1": 0.7, "2": 1.0, "3": 1.4}  # grandezza degli stadi delle linee evolutive (segnaposto, vedi LINEE_EVOLUTIVE.md)
 MARGIN = 2                # spazio lasciato attorno alla creatura
+# Contorno esterno uguale per tutti (deciso da Davide il 2026-12-04): il contorno che il disegno
+# ha gia' diventa nero quasi puro e grosso uguale sullo schermo, misurato sullo scoiattolo 3
+# (scelta B). OUTLINE_WIDTH e' in unita' del mondo di gioco: nello sprite diventa
+# OUTLINE_WIDTH / sprite_size * 256 pixel, quindi gli stadi piccoli hanno nel disegno un bordo
+# piu' grosso e sullo schermo sono tutti uguali.
+OUTLINE_COLOR = (12, 10, 12)
+OUTLINE_WIDTH = 0.0206
+GAME_SIZE = {"1": 1.1, "2": 1.6, "3": 2.2}  # sprite_size degli stadi nei dati dei mostri
+OUTLINE_ON = False        # spento finche' Davide non approva le prove del 2026-12-04
 WORK_SIZE = 512           # risoluzione di lavoro per il ritaglio
 BG_MIN_LUMA = 0.30        # sotto questa luminosita' un pixel non e' sfondo (contorno scuro)
 BG_MAX_SAT = 0.35         # sopra questa saturazione un pixel non e' sfondo (colore vivo)
@@ -478,6 +487,11 @@ def process(path: Path, rules: dict) -> Image.Image:
     if "thin_outline" in rules:
         rgba = thin_outline(rgba, rules["thin_outline"])
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
+    stage = path.stem[-1]
+    if stage in GAME_SIZE and rules.get("outline", OUTLINE_ON):
+        size = GAME_SIZE[stage] * rules.get("stage_scale", STAGE_SCALE[stage]) / STAGE_SCALE[stage]
+        texels = OUTLINE_WIDTH / size * SPRITE_SIZE
+        rgba = uniform_outline(rgba, texels * max(rgba.size) / (SPRITE_SIZE - 2 * MARGIN))
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
     # centrata in orizzontale e appoggiata in basso (i piedi a terra).
@@ -491,6 +505,119 @@ def process(path: Path, rules: dict) -> Image.Image:
     if "pixelate" in rules:
         canvas = pixelate(canvas, rules["pixelate"])
     return canvas
+
+
+def _grow(mask: np.ndarray, k: int) -> np.ndarray:
+    """Un passo di allargamento di una maschera: a croce nei passi pari, a quadrato nei dispari
+    (alternati danno un bordo quasi tondo)."""
+    pad = np.pad(mask, 1)
+    grown = mask | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+    if k % 2:
+        grown |= pad[:-2, :-2] | pad[:-2, 2:] | pad[2:, :-2] | pad[2:, 2:]
+    return grown
+
+
+def _steps_from(seeds: np.ndarray, reach: int, allowed: np.ndarray | None = None) -> np.ndarray:
+    """Per ogni pixel, a quanti passi sta dai pixel di seeds camminando solo dentro allowed
+    (oltre reach, o se non ci si arriva: un numero enorme)."""
+    far = 1 << 30
+    dist = np.full(seeds.shape, far)
+    dist[seeds] = 0
+    reached = seeds.copy()
+    for k in range(1, reach + 1):
+        grown = _grow(reached, k)
+        if allowed is not None:
+            grown &= allowed | reached
+        new = grown & ~reached
+        if not new.any():
+            break
+        dist[new] = k
+        reached |= new
+    return dist
+
+
+def uniform_outline(im: Image.Image, width: float) -> Image.Image:
+    """Rende il contorno esterno che il disegno ha gia' nero (OUTLINE_COLOR) e grosso width pixel
+    di questa immagine. Non inventa colori e non tocca l'interno: dove il contorno vecchio e' piu'
+    grosso se ne tolgono i pixel di fuori (la sagoma si restringe di poco), dove e' piu' sottile si
+    aggiunge nero fuori dal bordo (la sagoma si allarga di poco). Dove il bordo del disegno non ha
+    contorno (fiamme, scie, fulmini) resta tutto com'e' (Davide, 2026-12-04)."""
+    a = np.asarray(im.convert("RGBA")).astype(np.float64)
+    rgb, alpha = a[..., :3], a[..., 3]
+    solid = alpha >= 128
+    big = 1 << 29
+    wpx = max(1, int(round(width)))
+    # Il fuori vero: il trasparente collegato al bordo dell'immagine (non i buchini interni).
+    flood = Image.fromarray(np.pad(~solid, 1, constant_values=True).astype(np.uint8) * 255, "L").copy()
+    ImageDraw.floodfill(flood, (0, 0), 128)
+    outside = np.asarray(flood)[1:-1, 1:-1] == 128
+    # Il colore del contorno vecchio: la mediana dei pixel pieni sul bordo; un pixel e' contorno
+    # se gli somiglia (piu' stretti per i contorni neri, che sono vicini al pelo scuro).
+    ring = solid & _grow(outside, 1)
+    d_edge = _steps_from(outside, wpx)
+    inner_ring = solid & (d_edge >= 2) & (d_edge <= max(3, wpx // 3))  # il primo pixel e' sfumato
+    edge_color = np.median(rgb[inner_ring if inner_ring.any() else ring], axis=0)
+    tol = 18 + 0.4 * edge_color.max()
+    like = solid & (np.sqrt(((rgb - edge_color) ** 2).sum(-1)) < tol)
+    # Il contorno vecchio: i pixel simili collegati al fuori, fino a 4 volte width dentro (si
+    # passa anche per i due pixel sfumati del bordo, che non somigliano a niente), piu' i pixel
+    # sfumati attaccati a lui.
+    fringe = solid & (d_edge <= 2)
+    d_out = _steps_from(outside, 4 * wpx, like | fringe)
+    core = like & (d_out < big)
+    old = core | (fringe & (d_out < big) & _grow(_grow(core, 1), 2))
+    d_in = _steps_from(solid & ~old, 4 * wpx, old)
+    edge_old = old & ring
+    if edge_old.sum() < 0.2 * ring.sum():
+        return im  # il disegno non ha un contorno: non si tocca
+    # Grossezza tipica del contorno vecchio; le parti scure piu' profonde (motori, pelo nero) non
+    # sono contorno: se ne considera solo la fascia di fuori.
+    typical = np.median(np.minimum(d_in[edge_old], 4 * wpx))
+    cap = max(wpx, 1.3 * typical)
+    old &= d_out <= cap
+    # Si tocca solo dove il bordo e' davvero contornato tutto attorno (almeno 6 pixel su 10 del
+    # bordo li' vicino), non i puntini scuri sparsi (l'orlo delle fiamme, le scintille).
+    def share(mask: np.ndarray) -> np.ndarray:
+        img = Image.fromarray(mask.astype(np.uint8) * 255, "L").filter(ImageFilter.BoxBlur(int(cap) + wpx))
+        return np.asarray(img, np.float64)
+    outlined = share(edge_old) >= 0.6 * np.maximum(share(ring), 1e-6)
+    # E non le parti sottili (scintille, antenne, fili): dove non ci sta un cerchio largo quanto il
+    # contorno nuovo, il disegno resta com'e'.
+    empty = ~solid
+    for k in range(wpx):
+        empty = _grow(empty, k)
+    wide = ~empty
+    for k in range(wpx + 1):
+        wide = _grow(wide, k)
+    old &= outlined & wide
+    d_in = _steps_from(solid & ~old, int(cap) + 2, old)
+    has_body = d_in < big  # contorno con del corpo dietro (non un pezzetto tutto scuro)
+    remove = old & has_body & (d_in > wpx)
+    keep = old & ~remove
+    out = a.copy()
+    out[remove, 3] = 0
+    out[keep, :3] = OUTLINE_COLOR
+    # Dove il contorno vecchio era piu' sottile: nero in piu' fuori dal bordo, quanto manca.
+    # Quanto aggiungere si decide sulla grossezza tipica (non pixel per pixel, che darebbe un bordo
+    # a scatti); i fili scuri sottilissimi (l'orlo delle fiamme) non sono contorno e non crescono.
+    budget = np.full(solid.shape, -1.0)
+    edge_keep = keep & (d_out == 1)
+    grows = edge_keep & (np.minimum(d_in, wpx) >= 0.4 * min(wpx, typical))
+    budget[grows] = max(0, round(wpx - min(typical, wpx)))
+    for k in range(1, wpx + 1):
+        pad = np.pad(budget, 1, constant_values=-1.0)
+        near = np.maximum.reduce([pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]])
+        if k % 2:
+            near = np.maximum.reduce([near, pad[:-2, :-2], pad[:-2, 2:], pad[2:, :-2], pad[2:, 2:]])
+        step = outside & (budget < 0) & (near >= 1)
+        budget[step] = near[step] - 1
+    added = outside & (budget >= 0) & ~edge_keep
+    out[added, :3] = OUTLINE_COLOR
+    out[added, 3] = 255
+    # Il bordo sfumato attaccato al contorno (i pixel mezzo trasparenti) diventa nero anche lui.
+    rim = outside & ~added & (alpha > 0) & _grow(keep | added, 1) & ~_grow(solid & ~old, 2)
+    out[rim, :3] = OUTLINE_COLOR
+    return Image.fromarray(out.round().astype(np.uint8), "RGBA")
 
 
 def thin_outline(im: Image.Image, op: dict) -> Image.Image:
