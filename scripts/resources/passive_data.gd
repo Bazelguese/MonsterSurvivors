@@ -77,7 +77,7 @@ extends Resource
 ## WATER_MISTRESS: Padrona dell'acqua (medusa) e Vento che resta (colibrì). Il
 ## segno che lasciano i suoi colpi dura multiplier volte tanto.
 ## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
-## movimento sottoterra o con la Trivella) fa uno Spuntone attorno a sé: un
+## movimento sottoterra, con lo Spuntone o con la Trivella) fa uno Spuntone attorno a sé: un
 ## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
 ## QUICK_DIG: Scavo rapido (talpa). Ogni nemico colpito dalla sua Trivella
 ## (tecnica BURROW) toglie seconds secondi alla ricarica di tutte le sue
@@ -85,9 +85,10 @@ extends Resource
 ## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
 ## dentro il suo raggio invece del più vicino (strongest_enemy_position
 ## dell'orda); +bonus di danno sugli élite (0.5 = +50%).
-## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
-## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
-## entro radius con damage_fraction del danno del cristallo.
+## DEEP_TUNNELS: Gallerie profonde (talpa, dal passo M14 al posto di Schegge,
+## che potenziava Crystal Shower, ora di catalogo; stesso numero). Sotto terra
+## la carica (MonsterData.burrow_charge_max) cresce multiplier volte più in
+## fretta (2 = il doppio).
 ## DEEP_ROOTS: Radici profonde (lumaca). I nemici indeboliti dai suoi colpi (i
 ## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
 ## inchiodati sul posto per seconds secondi.
@@ -154,7 +155,7 @@ extends Resource
 ## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
 ## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
 ## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

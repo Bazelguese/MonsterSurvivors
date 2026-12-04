@@ -105,6 +105,7 @@ var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per
 var _battery: Array[Vector2i] = []
 var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
 var _heartbeat: Array[Vector2] = []  # per mostro: (battito, massimo); massimo 0 = non ce l'ha
+var _burrow: Array[Vector2] = []  # per mostro: (carica sotto terra, massimo); massimo 0 = non ce l'ha
 var _current: int = 0  # il mostro aperto
 var _cursor: int = 0  # la riga evidenziata
 var _hover_tab: int = -1
@@ -309,9 +310,18 @@ func on_heartbeat_changed(monster: int, beat: float, maximum: float) -> void:
 		_canvas.queue_redraw()
 
 
+## Da collegare al segnale burrow_charge_changed della squadra (talpa).
+func on_burrow_charge_changed(monster: int, charge: float, maximum: float) -> void:
+	while _burrow.size() <= monster:
+		_burrow.append(Vector2.ZERO)
+	_burrow[monster] = Vector2(charge, maximum)
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
+
+
 ## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
-## l'ardore (furetto), il battito (colibrì), altrimenti se è pronto o in
-## coda. Per le prove.
+## l'ardore (furetto), il battito (colibrì), la carica sotto terra (talpa,
+## dallo stadio 2), altrimenti se è pronto o in coda. Per le prove.
 func tab_line(m: int) -> String:
 	if m < _battery.size() and _battery[m].y > 0:
 		return "batteria %d/%d" % [_battery[m].x, _battery[m].y]
@@ -319,6 +329,8 @@ func tab_line(m: int) -> String:
 		return "ardore %d/%d" % [floori(_ardor[m].x + 0.001), roundi(_ardor[m].y)]
 	if m < _heartbeat.size() and _heartbeat[m].y > 0.0:
 		return "battito %d/%d" % [floori(_heartbeat[m].x + 0.001), roundi(_heartbeat[m].y)]
+	if m < _burrow.size() and _burrow[m].y > 0.0:
+		return "carica %d/%d" % [floori(_burrow[m].x + 0.001), roundi(_burrow[m].y)]
 	return _monster_status(m)[0]
 
 

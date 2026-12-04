@@ -67,8 +67,8 @@ description = "Lo Spuntone colpisce il nemico più forte nel suo raggio, con pi�
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Schegge"
-description = "Ogni cristallo della Pioggia si spezza in schegge sui nemici vicini."
+display_name = "Gallerie profonde"
+description = "Sotto terra la carica cresce il doppio più in fretta."
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")

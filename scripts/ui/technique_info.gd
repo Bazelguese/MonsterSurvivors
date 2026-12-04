@@ -80,6 +80,8 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("ogni ago a segno fa salire il battito")
 	if technique.spends_heartbeat:
 		parts.append("spende il battito: pieno, danno x%s" % _number(1.0 + technique.heartbeat_damage_bonus))
+	if technique.spends_burrow_charge:
+		parts.append("spende la carica sotto terra: piena, danno x%s" % _number(1.0 + technique.burrow_damage_bonus))
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
