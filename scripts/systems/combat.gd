@@ -485,18 +485,18 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
 	_live_techniques = techniques
-	var seen: Array[MonsterData] = []
 	for k: int in owners.size():
 		var owner_data: MonsterData = owners[k]
-		if not seen.has(owner_data):
-			seen.append(owner_data)
 		var monster: int = owner_slots[k]
 		if monster >= _monster_types.size():
 			_monster_types.resize(monster + 1)
 			_monster_data.resize(monster + 1)
 		_monster_types[monster] = owner_data.primary_type
 		_monster_data[monster] = owner_data
-	_monster_count = seen.size()
+	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
+	_monster_count = 0
+	for slot: int in owner_slots:
+		_monster_count = maxi(_monster_count, slot + 1)
 
 
 ## Da collegare al segnale burns_ended dell'orda. Punizione: quando una

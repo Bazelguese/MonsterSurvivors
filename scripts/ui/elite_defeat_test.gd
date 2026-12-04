@@ -70,6 +70,7 @@ const FOCUS_SECONDS: float = 1.0
 @onready var _aim: AimPreview = $AimPreview
 @onready var _tamer: Tamer = $Tamer
 @onready var _camera: CameraRig = $CameraRig
+@onready var _overlay: DebugOverlay = $DebugOverlay
 
 var _quit_at_end: bool = false
 var _pose: int = 0
@@ -96,6 +97,7 @@ var _defeats: Array = []  # [tempo di gioco, numero, punto, creatura, autore, se
 var _removals: Array = []  # [tempo di gioco, numero, punto]
 var _kills: Array = []  # [tempo, autore, creatura]
 var _defeated_total: int = 0
+var _enemy_count: int = -1  # dal segnale enemy_count_changed (i vivi)
 var _died: Array = []  # [tempo di gioco, punto]
 var _fell: Array = []  # [tempo, punto]
 var _alive_elites: Dictionary = {}  # numero -> punto
@@ -132,6 +134,7 @@ func _ready() -> void:
 	_horde.elite_removed.connect(func(id: int, p: Vector2) -> void: _removals.append([_game, id, p]))
 	_horde.enemies_defeated_by.connect(_on_defeated_by)
 	_horde.enemies_defeated.connect(func(total: int) -> void: _defeated_total = total)
+	_horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	_horde.enemies_died.connect(func(positions: PackedVector2Array, _h: PackedFloat32Array, _c: PackedColorArray) -> void:
 		for p: Vector2 in positions:
 			_died.append([_game, p]))
@@ -291,6 +294,10 @@ func _test_defeat() -> void:
 	_check(group, "il segno sta sopra il corpo sdraiato", not sign.is_empty() and absf((sign["position"] as Vector3).x - (lying["pos"] as Vector2).x) < 0.01 and above > lying["height"], "%.2f sopra, corpo alto %.2f" % [above, lying.get("height", 0.0)])
 	var bars_alive: int = _bars.shown_bars().filter(func(b: Dictionary) -> bool: return not b["defeated"]).size()
 	_check(group, "la barra della vita non c'è più", bars_alive == 0, "%d barre" % bars_alive)
+	# Il conto dei nemici vivi (overlay di debug) non lo conta più, anche se
+	# il suo corpo è ancora negli array dell'orda.
+	_check(group, "i nemici vivi non contano l'élite a terra (%d vivi su %d negli array)" % [_enemy_count, _horde._count], index != -1 and _enemy_count == _horde._count - 1, "")
+	_check(group, "l'overlay di debug scrive i vivi senza di lui", _overlay._enemy_count == _horde._count - 1, "overlay %d" % _overlay._enemy_count)
 
 	# 3. A terra: niente attacchi, niente danno, niente mira.
 	var group_3: String = "A terra"
@@ -360,6 +367,7 @@ func _test_defeat() -> void:
 	await _frames(3)
 	_check(group_5, "non è più a terra, né il suo segno", not _lying.has(id) and _sign_of(id).is_empty(), "")
 	_check(group_5, "non è più nell'orda", _index_of(id) == -1, "")
+	_check(group_5, "il conto dei vivi resta giusto quando sparisce (%d)" % _enemy_count, _enemy_count == _horde._count, "%d negli array" % _horde._count)
 	_check(group_5, "elite_removed parte una volta (ed elite_defeated è ancora una volta)", _removals.filter(func(r: Array) -> bool: return r[1] == id).size() == 1 and _defeats.filter(func(d: Array) -> bool: return d[1] == id).size() == 1, "")
 	var xp_end: PackedFloat32Array = _all_xp()
 	_check(group_5, "nessuna esperienza in più quando sparisce", _near(xp_end[FURETTO], xp_after[FURETTO]) and _near(xp_end[TALPA], xp_after[TALPA]) and _near(xp_end[COLIBRI], xp_after[COLIBRI]), "")

@@ -77,6 +77,9 @@ horde = NodePath("../Horde")
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
+[node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
+ghost = true
+
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
@@ -157,3 +160,20 @@ horde = NodePath("../Horde")
 [connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="CameraRig" method="on_monster_positions_changed"]
+[connection signal="techniques_ready" from="Squad" to="CameraRig" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="CameraRig" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="CameraRig" method="on_technique_queue_changed"]
+[connection signal="aim_technique_changed" from="AimPreview" to="AimGhost" method="on_aim_technique_changed"]
+[connection signal="position_changed" from="Tamer" to="AimGhost" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AimGhost" method="on_camera_tilt_changed"]
+[connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
+[connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
+[connection signal="technique_launched" from="Squad" to="TimeSystem" method="on_technique_launched"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
+[connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
+[connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="CameraRig" method="on_windup_changed"]
+[connection signal="windup_changed" from="TimeSystem" to="Squad" method="on_windup_changed"]

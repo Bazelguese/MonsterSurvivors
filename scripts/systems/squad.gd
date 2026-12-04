@@ -100,7 +100,19 @@ signal monster_stepped(position: Vector2)
 ## gioco i nemici entro radius sono tirati verso di lei a pull_speed (i
 ## terrorizzati ne scappano). color: il colore della luce, per chi la disegna.
 signal lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, seconds: float, color: Color)
+## Patto di reclutamento: il mostro dello slot monster se n'è andato e al suo
+## posto c'è data, allo stadio 1, al livello level, con la passiva passive.
+## Chi tiene qualcosa per slot (livelli, evoluzione, carte) riparte da zero
+## per quello slot. Tecniche, nomi, sprite e passive nuove arrivano anche
+## coi segnali di sempre (techniques_changed, monster_names_changed, ...),
+## mandati prima di questo.
+signal monster_replaced(monster: int, data: MonsterData, level: int, passive: PassiveData)
+## Il mostro reclutato è comparso in campo, in position (dove stava l'élite
+## purificato, o nella sua zona), e corre al suo posto.
+signal monster_arrived(monster: int, position: Vector2)
 
+## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
+const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
 ## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
@@ -173,6 +185,8 @@ const CHARGE_SHAKES: float = 9.0
 @export var anim_config: SpriteAnimConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
 @export var shade_config: SpriteShadeConfig
+## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
+@export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
 ## Senza, tutte le statistiche valgono 1.
 @export var stats_config: MonsterStatsConfig
@@ -284,11 +298,25 @@ var _sit_to: PackedVector2Array = PackedVector2Array()
 # luce e l'altra lo conta _check_timer.
 var _lure_left: PackedFloat32Array = PackedFloat32Array()
 var _lure_center: PackedVector2Array = PackedVector2Array()
+# Patto: il mostro reclutato aspetta, invisibile e fermo, che l'élite finisca
+# di purificarsi (1 = aspetta), al massimo per tanti secondi di gioco.
+var _arriving: PackedByteArray = PackedByteArray()
+var _arrive_left: PackedFloat32Array = PackedFloat32Array()
+# numero dell'élite del patto -> slot del mostro che arriverà al suo posto.
+var _arrivals: Dictionary = {}
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Ombre a terra e luce degli effetti (shade_config).
 var _shadows: Array[MeshInstance3D] = []
+# Contorno luminoso (Focus): una sagoma dietro ogni sprite, accesa solo sul
+# mostro in risalto. _glow_amount va da 0 a 1 a tempo reale.
+var _glows: Array[MeshInstance3D] = []
+var _glow_amount: PackedFloat32Array = PackedFloat32Array()
+# Secondi veri in cui resta acceso il contorno di chi ha appena lanciato (raffica).
+var _shot_glow_left: PackedFloat32Array = PackedFloat32Array()
+var _glow_time: float = 0.0
+var _spotlight: int = -1
 var _light_spots: PackedVector3Array = PackedVector3Array()
 var _light_glows: PackedVector3Array = PackedVector3Array()
 var _lit: bool = false  # c'è una luce accesa (o va spenta al prossimo giro)
@@ -450,6 +478,10 @@ func _setup() -> void:
 	_lure_center.resize(count)
 	_dirt_anchor.resize(count)
 	_dirt_anchor.fill(Vector2(INF, INF))
+	_arriving.resize(count)
+	_arriving.fill(0)
+	_arrive_left.resize(count)
+	_arrive_left.fill(0.0)
 	for i: int in count:
 		var data: MonsterData = monsters[i]
 		_views.append(_build_view(data))
@@ -475,6 +507,7 @@ func _process(delta: float) -> void:
 	if not _layout_ready or not _is_set_up:
 		return
 	_update_level_labels(delta)
+	_update_glows(delta)
 	if _needs_placement:
 		_needs_placement = false
 		_place_all()
@@ -486,6 +519,14 @@ func _process(delta: float) -> void:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
+		if _arriving[i] == 1:
+			# Reclutato col patto: aspetta l'élite che si purifica, invisibile
+			# e fermo accanto al domatore (non attacca, non si muove).
+			_world_positions[i] = _tamer_pos
+			_arrive_left[i] -= sim_delta
+			if _arrive_left[i] > 0.0:
+				continue
+			_arrive(i, Vector2.INF)
 		# La Luce esca scorre anche se il mostro aspetta di lanciare una
 		# tecnica (resta fermo lì); si spegne prima se deve spostarsi (uno
 		# scatto, la raccolta dell'All-Out).
@@ -658,6 +699,73 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 	shade_config.apply_shadow(look, _current_tilt())
 
 
+## Da collegare al segnale spotlight_changed del menu del Focus: il mostro in
+## risalto (-1 = nessuno) si accende di un contorno del colore del suo elemento.
+func on_spotlight_changed(monster: int, _reach: float) -> void:
+	_spotlight = monster
+
+
+# Il contorno luminoso dello sprite del mostro i: un riquadro un po' più
+# grande dello sprite, attaccato a lui (ne segue salti e pieghe) e appena
+# dietro, che lo shader riempie con la sagoma allargata.
+func _apply_glow(i: int, texture: Texture2D) -> void:
+	if focus_glow == null:
+		return
+	while _glows.size() <= i:
+		_glows.append(null)
+		_glow_amount.append(0.0)
+		_shot_glow_left.append(0.0)
+	var sprite: Sprite3D = _view_sprites[i]
+	var glow: MeshInstance3D = _glows[i]
+	if glow == null:
+		glow = MeshInstance3D.new()
+		glow.name = "FocusGlow"
+		glow.mesh = QuadMesh.new()
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = load("res://shaders/sprite_glow.gdshader") as Shader
+		material.render_priority = -1
+		glow.material_override = material
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.visible = false
+		sprite.add_child(glow)
+		_glows[i] = glow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	# Il margine attorno allo sprite: quanto serve al contorno, più un filo.
+	var margin: float = focus_glow.width * 1.6
+	var quad: QuadMesh = glow.mesh as QuadMesh
+	quad.size = side * (1.0 + margin * 2.0)
+	quad.center_offset = Vector3(0.0, side.y * 0.5, GLOW_BEHIND)
+	var look: ShaderMaterial = glow.material_override as ShaderMaterial
+	look.set_shader_parameter(&"sprite", texture)
+	look.set_shader_parameter(&"margin", margin / (1.0 + margin * 2.0))
+	# Lo spessore è uguale in larghezza e altezza (in unità), anche se lo sprite non è quadrato.
+	look.set_shader_parameter(&"width", Vector2(focus_glow.width * side.y / side.x, focus_glow.width))
+	var color: Color = monsters[i].primary_type.color if monsters[i].primary_type != null else Color.WHITE
+	look.set_shader_parameter(&"glow_color", color.lerp(Color.WHITE, focus_glow.whiten))
+
+
+# Il contorno si accende (a tempo reale) sul mostro in risalto e, per un
+# attimo, su chi ha appena lanciato; respira piano
+# e segue lo specchiarsi dello sprite.
+func _update_glows(delta: float) -> void:
+	if focus_glow == null:
+		return
+	_glow_time += delta
+	var breath: float = 1.0 - focus_glow.pulse_amount * (0.5 + 0.5 * sin(_glow_time * TAU * focus_glow.pulse_hz))
+	for i: int in _glows.size():
+		var glow: MeshInstance3D = _glows[i]
+		if glow == null:
+			continue
+		_shot_glow_left[i] = maxf(_shot_glow_left[i] - delta, 0.0)
+		var target: float = 1.0 if i == _spotlight or _shot_glow_left[i] > 0.0 else 0.0
+		_glow_amount[i] = move_toward(_glow_amount[i], target, delta * focus_glow.fade_speed)
+		glow.visible = _glow_amount[i] > 0.0 and _view_sprites[i].visible
+		if glow.visible:
+			var look: ShaderMaterial = glow.material_override as ShaderMaterial
+			look.set_shader_parameter(&"strength", _glow_amount[i] * breath * focus_glow.strength)
+			look.set_shader_parameter(&"flip", _view_sprites[i].flip_h)
+
+
 func _current_tilt() -> float:
 	return _camera_tilt if _camera_tilt >= 0.0 else camera_config.tilt_degrees
 
@@ -672,7 +780,7 @@ func on_focus_changed(active: bool) -> void:
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
 func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
-	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0:
+	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -696,7 +804,13 @@ func on_card_applied(card: CardData) -> void:
 		return
 	if card.kind != CardData.Kind.TECHNIQUE:
 		return
-	var slot: int = _technique_sources.find(card.technique)
+	# La tecnica del mostro della carta (con due mostri della stessa linea,
+	# solo la sua copia).
+	var slot: int = -1
+	for k: int in _technique_sources.size():
+		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
+			slot = k
+			break
 	if slot == -1:
 		return
 	var base: TechniqueData = _technique_bases[slot]
@@ -743,7 +857,7 @@ func on_tamer_damaged(_amount: int) -> void:
 	for i: int in monsters.size():
 		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
 		# Non se ha una tecnica in coda, sta già scattando o la squadra è raccolta (All-Out).
-		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0:
+		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1:
 			continue
 		_passive_timer[i] = rush.interval
 		var from: Vector2 = _world_positions[i]
@@ -900,6 +1014,206 @@ func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -
 		techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
 	_level_labels[monster].text = "%s!" % data.name_at(stage)
 	_level_label_left[monster] = LEVEL_LABEL_SECONDS
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: il mostro dello
+## slot se ne va con tutta la sua build e al suo posto entra la creatura della
+## linea dell'élite (kind.monster), allo stadio 1, al livello del mostro che
+## sostituisce (con l'offerta RECRUIT_LEVEL a quel livello), con una passiva a
+## caso fra quelle del suo stadio 1. Compare quando l'élite finisce di
+## purificarsi (on_elite_purified). L'evoluzione, se il livello basta, la fa
+## il sistema Evoluzione come sempre.
+func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+	if not _is_set_up or kind == null or kind.monster == null or slot < 0 or slot >= monsters.size():
+		return
+	var level: int = _level[slot]
+	if offer != null and offer.effect == PactOfferData.Effect.RECRUIT_LEVEL:
+		level = maxi(roundi(offer.amount), 1)
+	var choices: Array[PassiveData] = kind.monster.passives_at(0)
+	var passive: PassiveData = choices.pick_random() if not choices.is_empty() else null
+	replace_monster(slot, kind.monster, level, passive)
+	_arrivals[elite_id] = slot
+
+
+## Da collegare al segnale elite_purified dell'orda: l'élite del patto è
+## tornato carino ed è sparito; il mostro reclutato compare lì e corre al suo posto.
+func on_elite_purified(id: int, position: Vector2, _height: float) -> void:
+	if not _arrivals.has(id):
+		return
+	var slot: int = _arrivals[id]
+	_arrivals.erase(id)
+	if slot < _arriving.size() and _arriving[slot] == 1:
+		_arrive(slot, position)
+
+
+## Mette data nello slot monster al posto del mostro che c'era, che se ne va
+## con tecniche (e loro carte), livello, passiva, carte delle statistiche,
+## potenziamenti e tecnica in coda. Il nuovo parte dallo stadio 1, al livello
+## level, con la passiva passive, e aspetta invisibile di comparire (_arrive).
+func replace_monster(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
+	if not _is_set_up or data == null or monster < 0 or monster >= monsters.size():
+		return
+	# L'elenco è nostro: chi l'ha passato (la scelta della squadra) non cambia.
+	monsters = monsters.duplicate()
+	var old: MonsterData = monsters[monster]
+	_drop_techniques(monster)
+	# Quello che il vecchio aveva in campo si spegne, senza i suoi colpi finali.
+	if _lure_left[monster] > 0.0:
+		_lure_left[monster] = 0.0
+		lure_changed.emit(monster, false, _lure_center[monster], old.lure_radius, 0.0, 0.0, _lure_color(monster))
+	if _underground[monster] == 1:
+		_underground[monster] = 0
+		burrow_changed.emit(monster, false, _world_positions[monster])
+	monsters[monster] = data
+	_reset_monster(monster, level, passive)
+	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
+	var old_view: Node3D = _views[monster]
+	old_view.queue_free()
+	if monster < _shadows.size():
+		_shadows[monster] = null
+	# Il contorno del Focus stava sullo sprite vecchio: se ne fa uno nuovo.
+	if monster < _glows.size():
+		_glows[monster] = null
+		_glow_amount[monster] = 0.0
+		_shot_glow_left[monster] = 0.0
+	_views[monster] = _build_view(data)
+	_view_sprites[monster] = _views[monster].get_node(^"Sprite") as Sprite3D
+	_apply_sprite(monster)
+	_views[monster].visible = false
+	_views[monster].global_position = Vector3(_tamer_pos.x, 0.0, _tamer_pos.y)
+	for technique: TechniqueData in data.techniques_at(0):
+		_add_technique(monster, technique)
+	_arriving[monster] = 1
+	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null else 0.0
+	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
+	for m: int in monsters.size():
+		_refresh_monster(m)
+	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	technique_cooldowns_changed.emit(_cooldown_left)
+	passives_changed.emit(_passives)
+	_emit_names()
+	_emit_base_damages()
+	if data.battery_sparks > 0 or old.battery_sparks > 0:
+		battery_changed.emit(monster, 0, data.battery_sparks)
+	monster_replaced.emit(monster, data, level, passive)
+
+
+# Il mostro reclutato monster compare: dove stava l'élite (where), o nella sua
+# zona se where non è un punto. Da lì il suo movimento lo porta al suo posto.
+func _arrive(monster: int, where: Vector2) -> void:
+	_arriving[monster] = 0
+	_arrive_left[monster] = 0.0
+	if where.is_finite():
+		_offsets[monster] = where - _tamer_pos
+		_world_positions[monster] = where
+		if _layout_ready:
+			_start_behavior(monster, false)
+	elif _layout_ready:
+		_start_behavior(monster, true)
+		if _behavior(monster) != MonsterData.Behavior.HOP_BESIDE and _behavior(monster) != MonsterData.Behavior.SIT_BESIDE:
+			_world_positions[monster] = _tamer_pos + _offsets[monster]
+	var world: Vector2 = _world_positions[monster]
+	_views[monster].global_position = Vector3(world.x, 0.0, world.y)
+	_views[monster].visible = true
+	_level_labels[monster].text = "%s!" % monsters[monster].name_at(_stage[monster])
+	_level_label_left[monster] = LEVEL_LABEL_SECONDS
+	monster_arrived.emit(monster, world)
+
+
+# Toglie dall'elenco le tecniche del mostro monster (con le loro carte e
+# ricariche). Le altre scalano di posto: coda, tempeste e potenziamenti
+# seguono il nuovo posto; le sue tecniche in coda escono (il Focus torna).
+func _drop_techniques(monster: int) -> void:
+	var remap: PackedInt32Array = PackedInt32Array()
+	var techniques: Array[TechniqueData] = []
+	var bases: Array[TechniqueData] = []
+	var sources: Array[TechniqueData] = []
+	var owners: PackedInt32Array = PackedInt32Array()
+	var cooldowns: PackedFloat32Array = PackedFloat32Array()
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == monster:
+			remap.append(-1)
+			continue
+		remap.append(techniques.size())
+		techniques.append(_techniques[slot])
+		bases.append(_technique_bases[slot])
+		sources.append(_technique_sources[slot])
+		owners.append(_technique_owner[slot])
+		cooldowns.append(_cooldown_left[slot])
+	_techniques = techniques
+	_technique_bases = bases
+	_technique_sources = sources
+	_technique_owner = owners
+	_cooldown_left = cooldowns
+	if not _queue_slots.is_empty():
+		var k: int = 0
+		while k < _queue_slots.size():
+			var moved: int = remap[_queue_slots[k]]
+			if moved == -1:
+				_queue_slots.remove_at(k)
+				_queue_a.remove_at(k)
+				_queue_b.remove_at(k)
+				technique_unqueued.emit()
+			else:
+				_queue_slots[k] = moved
+				k += 1
+		technique_queue_changed.emit(_queue_slots)
+	var s: int = 0
+	while s < _storms.size():
+		var storm: Array = _storms[s]
+		if storm[0] == monster:
+			_storms.remove_at(s)
+			needle_storm_changed.emit(monster, 0.0)
+		else:
+			storm[1] = remap[storm[1]]
+			s += 1
+	var b: int = 0
+	while b < _boosts.size():
+		var boost: Array = _boosts[b]
+		if boost[0] == monster:
+			_boosts.remove_at(b)
+			continue
+		var from_slot: int = boost[1]
+		boost[1] = remap[from_slot] if from_slot >= 0 else -1
+		b += 1
+
+
+# Lo slot monster riparte da capo, come a inizio run (il corpo lo fa replace_monster).
+func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
+	_stage[monster] = 0
+	_level[monster] = maxi(level, 1)
+	_passives[monster] = passive
+	_passive_timer[monster] = 0.0
+	_spike_count[monster] = 0
+	_claw_count[monster] = 0
+	_hits_left[monster] = 0
+	_hit_timer[monster] = 0.0
+	_trail_anchor[monster] = Vector2(INF, INF)
+	_battery[monster] = 0
+	_momentum[monster] = 0
+	for stat: int in MonsterData.STAT_NAMES.size():
+		_card_growth[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
+	_attack_timer[monster] = 0.0
+	_check_timer[monster] = 0.0
+	_hop_left[monster] = 0.0
+	_hop_phase[monster] = 0.0
+	_move_blend[monster] = 0.0
+	_pop_left[monster] = 0.0
+	_lunge_dir[monster] = Vector2.ZERO
+	_lean[monster] = 0.0
+	_held[monster] = 0
+	_hold_position[monster] = _tamer_pos
+	_dashing[monster] = 0
+	_leap_height[monster] = 0.0
+	_leap_lift[monster] = 0.0
+	_burrow_dash[monster] = 0
+	_surface_left[monster] = 0.0
+	_formation[monster] = 0
+	_sit_leap[monster] = 0
+	_lure_left[monster] = 0.0
+	_dirt_anchor[monster] = Vector2(INF, INF)
+	_offsets[monster] = Vector2.ZERO
+	_world_positions[monster] = _tamer_pos
 
 
 # --- Comportamenti ---------------------------------------------------------
@@ -1239,11 +1553,10 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
 			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
-			# Occhi aperti: sotto il nemico con più vita. L'orda dice solo qual
-			# è il più forte a schermo: se è a tiro si colpisce lui, altrimenti
-			# il più vicino (vedi PassiveData.OPEN_EYES).
-			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null and _strongest_enemy.is_finite() and origin.distance_to(_strongest_enemy) <= attack_range:
-				root_target = _strongest_enemy
+			# Occhi aperti: sotto il nemico con più vita dentro il raggio
+			# (funzione di domanda dell'orda, vedi PassiveData.OPEN_EYES).
+			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null:
+				root_target = horde.strongest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
 				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
 				fired = true
@@ -1643,6 +1956,16 @@ func _update_queue(sim_delta: float) -> void:
 	_launch(slot, a, b)
 
 
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## il mostro che sta per lanciare si accende del suo contorno.
+func on_windup_changed(active: bool) -> void:
+	if not active or _queue_slots.is_empty() or focus_glow == null:
+		return
+	var monster: int = _technique_owner[_queue_slots[0]]
+	if monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = maxf(_shot_glow_left[monster], focus_glow.launch_seconds)
+
+
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
 # Le senza mira partono dal mostro (a = b = dov'è), tranne lo scatto verso il
@@ -1723,6 +2046,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if _moves_monster(technique):
 		var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
 		_start_formation(monster, arrival)
+	# Nella raffica chi lancia si accende del suo contorno per un attimo.
+	if focus_glow != null and monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = focus_glow.launch_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
 
 
@@ -2352,6 +2678,7 @@ func _apply_sprite(i: int) -> void:
 	sprite.visible = true
 	body.visible = false
 	_apply_shadow(i, texture)
+	_apply_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 

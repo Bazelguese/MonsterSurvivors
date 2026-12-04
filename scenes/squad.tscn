@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Resource" path="res://data/config/sprite_shade.tres" id="shade"]
+[ext_resource type="Resource" path="res://data/config/focus_glow.tres" id="focus_glow"]
 [ext_resource type="Script" path="res://scripts/systems/squad.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="2"]
 [ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="3"]
@@ -22,4 +23,5 @@ config = ExtResource("8")
 camera_config = ExtResource("9")
 anim_config = ExtResource("10")
 shade_config = ExtResource("shade")
+focus_glow = ExtResource("focus_glow")
 stats_config = ExtResource("11")

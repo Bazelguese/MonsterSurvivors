@@ -44,6 +44,7 @@ var _squad_names: PackedStringArray = PackedStringArray()
 # run (evoluzione), già in parole.
 var _passives: PackedStringArray = PackedStringArray()
 var _passive_changes: PackedStringArray = PackedStringArray()
+var _passive_change_slots: Array = []  # per ogni cambio: [slot, frame]
 # Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
 var _evolutions: PackedStringArray = PackedStringArray()
 var _run_clock: float = -1.0
@@ -63,6 +64,23 @@ var _all_out_charged: int = 0
 var _all_out_was_full: bool = false
 var _wave_name: String = ""
 var _alive: int = 0
+# La squadra di adesso (patti ed evoluzioni compresi): nomi dello stadio
+# attuale e livelli dei mostri, dai segnali della Squadra e dei Livelli.
+var _names: PackedStringArray = PackedStringArray()
+var _levels: PackedInt32Array = PackedInt32Array()
+# Com'era la squadra quando il patto ha chiesto chi lasciare (il gioco è
+# fermo da lì alla scelta): serve a scrivere chi è uscito.
+var _names_at_ask: PackedStringArray = PackedStringArray()
+var _levels_at_ask: PackedInt32Array = PackedInt32Array()
+# I patti fatti, in ordine: {clock, elite, offer, slot, out, in}. "in" lo
+# scrive monster_replaced della Squadra, che può arrivare prima o dopo
+# pact_accepted (dipende dall'ordine dei collegamenti).
+var _pacts: Array[Dictionary] = []
+# Ultimo arrivo per slot non ancora abbinato a un patto: slot -> testo.
+var _arrivals: Dictionary = {}
+# Le sostituzioni (chiave "slot:frame"): la passiva che cambia in quello slot
+# nello stesso frame è quella del nuovo arrivato, non un cambio di passiva.
+var _replaced_at: Dictionary = {}
 
 
 func _ready() -> void:
@@ -174,6 +192,7 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	for k: int in mini(names.size(), _passives.size()):
 		if names[k] != _passives[k]:
 			_passive_changes.append("%s a %s: %s" % [_monster_name(k), _clock(_now()), names[k]])
+			_passive_change_slots.append([k, Engine.get_process_frames()])
 	_passives = names
 
 
@@ -210,6 +229,65 @@ func on_enemy_count_changed(count: int) -> void:
 	_alive = count
 
 
+## Da collegare al segnale monster_names_changed della squadra: i nomi
+## (stadio attuale) della squadra di adesso.
+func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names = names.duplicate()
+
+
+## Da collegare al segnale level_changed dei Livelli dei mostri.
+func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: float) -> void:
+	if monster < 0:
+		return
+	if _levels.size() <= monster:
+		_levels.resize(monster + 1)
+	_levels[monster] = level
+
+
+## Da collegare al segnale replacement_asked del sistema Patto: il gioco è
+## fermo e la squadra è ancora quella di prima; si ricorda com'è.
+func on_pact_replacement_asked(_elite_id: int, _kind: EnemyData, _offer: PactOfferData) -> void:
+	_names_at_ask = _names.duplicate()
+	_levels_at_ask = _levels.duplicate()
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: un patto fatto
+## (élite, offerta, chi esce dalla squadra).
+func on_pact_accepted(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+	if not _running:
+		return
+	var stage: StageData = kind.stage_data() if kind != null else null
+	var names: PackedStringArray = _names_at_ask if slot < _names_at_ask.size() else _names
+	var levels: PackedInt32Array = _levels_at_ask if slot < _levels_at_ask.size() else _levels
+	var pact: Dictionary = {
+		"clock": _clock(_now()),
+		"elite": stage.display_name if stage != null else (kind.display_name if kind != null else "?"),
+		"offer": offer.display_name if offer != null else "?",
+		"slot": slot,
+		"out": _with_level(names[slot] if slot < names.size() else _monster_name(slot), levels[slot] if slot < levels.size() else 0),
+		"in": _arrivals.get(slot, ""),
+	}
+	_arrivals.erase(slot)
+	_pacts.append(pact)
+	_names_at_ask = PackedStringArray()
+	_levels_at_ask = PackedInt32Array()
+
+
+## Da collegare al segnale monster_replaced della squadra: chi entra in
+## squadra col patto (nome, livello, passiva).
+func on_monster_replaced(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
+	_replaced_at["%d:%d" % [monster, Engine.get_process_frames()]] = true
+	var arrival: String = _with_level(data.name_at(0) if data != null else "?", level)
+	if passive != null:
+		arrival += ", passiva %s" % passive.display_name
+	# Se il patto è già scritto (pact_accepted arrivato prima), si completa.
+	for k: int in range(_pacts.size() - 1, -1, -1):
+		if _pacts[k]["slot"] == monster and _pacts[k]["in"] == "":
+			_pacts[k]["in"] = arrival
+			return
+	_arrivals[monster] = arrival
+
+
 ## Da collegare al segnale run_ended del sistema Run.
 func on_run_ended(survived: bool, elapsed: float) -> void:
 	if not _running:
@@ -239,14 +317,22 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append(cause)
 	if not _squad_names.is_empty():
 		lines.append("Squadra scelta: %s  [%s]" % [", ".join(_squad_names), _squad_elements])
-		lines.append("Squadra finale: la stessa (il patto di reclutamento è della fase 3)")
+	if not _squad_names.is_empty() or not _names.is_empty():
+		lines.append("Squadra finale: %s" % _final_squad())
+	if _pacts.is_empty():
+		lines.append("Patti: nessuno")
+	else:
+		lines.append("Patti: %d" % _pacts.size())
+		for pact: Dictionary in _pacts:
+			lines.append("  - %s: %s, %s; esce %s, entra %s" % [pact["clock"], pact["elite"], pact["offer"], pact["out"], pact["in"] if pact["in"] != "" else "?"])
 	if not _passives.is_empty():
 		var chosen: PackedStringArray = PackedStringArray()
 		for k: int in _passives.size():
 			chosen.append("%s (%s)" % [_passives[k], _monster_name(k)])
 		lines.append("Passive: %s" % ", ".join(chosen))
-		if not _passive_changes.is_empty():
-			lines.append("Passive cambiate: %s" % ", ".join(_passive_changes))
+		var changes: PackedStringArray = _real_passive_changes()
+		if not changes.is_empty():
+			lines.append("Passive cambiate: %s" % ", ".join(changes))
 	if not _evolutions.is_empty():
 		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":
@@ -330,6 +416,32 @@ func _gate_pair(wins: Array) -> Array:
 	return []
 
 
+# La squadra alla fine della run: nome dello stadio attuale e livello di ogni
+# mostro (se i segnali non sono collegati, quella scelta).
+func _final_squad() -> String:
+	if _names.is_empty():
+		return ", ".join(_squad_names)
+	var members: PackedStringArray = PackedStringArray()
+	for k: int in _names.size():
+		members.append(_with_level(_names[k], _levels[k] if k < _levels.size() else 0))
+	return ", ".join(members)
+
+
+func _with_level(monster_name: String, level: int) -> String:
+	return "%s Liv. %d" % [monster_name, level] if level > 0 else monster_name
+
+
+# I cambi di passiva, senza quelli dei mostri entrati col patto (la passiva
+# del nuovo arrivato è già nella riga del patto).
+func _real_passive_changes() -> PackedStringArray:
+	var kept: PackedStringArray = PackedStringArray()
+	for k: int in _passive_changes.size():
+		if _replaced_at.has("%d:%d" % _passive_change_slots[k]):
+			continue
+		kept.append(_passive_changes[k])
+	return kept
+
+
 # Adesso: il tempo della run se si sa, altrimenti i secondi reali.
 func _now() -> float:
 	return _run_clock if _run_clock >= 0.0 else _real_seconds
@@ -340,8 +452,11 @@ func _clock(seconds: float) -> String:
 	return "%d:%02d" % [whole / 60, whole % 60]
 
 
-# Il nome del mostro k della squadra (stadio 1), o il suo numero se non si sa.
+# Il nome del mostro k della squadra (quello di adesso, se la squadra lo ha
+# detto; se no quello scelto, stadio 1), o il suo numero se non si sa.
 func _monster_name(k: int) -> String:
+	if k < _names.size():
+		return _names[k]
 	return _squad_names[k] if k < _squad_names.size() else "mostro %d" % (k + 1)
 
 

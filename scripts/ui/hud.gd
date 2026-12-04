@@ -16,6 +16,10 @@ const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
 
+## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
+const SLOTS_SLIDE_DISTANCE: float = 60.0
+const SLOTS_SLIDE_SECONDS: float = 0.2
+
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
 @onready var _veil: ColorRect = %FocusVeil
@@ -88,11 +92,17 @@ var _elite_banner: EliteBanner
 var _elite_left: float = 0.0  # secondi di gioco all'arrivo (annuncio acceso)
 var _elite_arrived_left: float = 0.0  # secondi reali di "è arrivato" che restano
 var _elite_name: String = ""
+var _run_over: bool = false  # a run finita gli annunci degli élite non si accendono più
 var _elite_element: TypeData
 # Attacchi degli élite in carica: "Attenzione" e il nome della tecnica.
 const WARNING_COLOR: Color = Color(1.0, 0.42, 0.55)
 var _warning_label: Label
 var _warnings: Dictionary = {}  # numero dell'attacco -> nome della tecnica
+# Patto della rinuncia: l'avviso "level-up saltato", per qualche secondo vero.
+const NOTICE_SECONDS: float = 2.5
+const NOTICE_COLOR: Color = Color(1.0, 0.85, 0.45)
+var _notice_label: Label
+var _notice_left: float = 0.0
 
 
 ## L'annuncio di un élite: pannello ornato al centro dello schermo, in alto.
@@ -113,6 +123,11 @@ class EliteBanner extends Control:
 		OrnateUi.text(self, font, Vector2(0.0, 96.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, line_size, accent.lightened(0.45))
 
 
+var _slots_tween: Tween = null
+var _camera_busy: bool = false
+var _slots_hidden: bool = false
+var _slots_home: float = -1.0
+
 func _ready() -> void:
 	_build_slots()
 	_build_all_out()
@@ -132,6 +147,10 @@ func _process(delta: float) -> void:
 		_update_elite_banner(delta)
 	if _warning_label.visible:
 		_warning_label.modulate.a = 0.7 + 0.3 * sin(_pulse * 10.0)
+	if _notice_left > 0.0:
+		_notice_left -= delta
+		_notice_label.visible = _notice_left > 0.0
+		_notice_label.modulate.a = clampf(_notice_left / 0.5, 0.0, 1.0)
 	if _reaction_left > 0.0:
 		_reaction_left -= delta
 		_reaction_label.visible = _reaction_left > 0.0
@@ -205,6 +224,8 @@ func on_wave_announced(element: TypeData, seconds: float) -> void:
 ## Da collegare al segnale elite_announced del sistema Run: al centro, in
 ## alto, l'annuncio dell'élite che arriva, con il conto alla rovescia.
 func on_elite_announced(kind: EnemyData, seconds: float) -> void:
+	if _run_over:
+		return
 	var stage: StageData = kind.stage_data()
 	_elite_name = stage.display_name if stage != null else kind.display_name
 	_elite_element = kind.types[0] if not kind.types.is_empty() else null
@@ -217,6 +238,8 @@ func on_elite_announced(kind: EnemyData, seconds: float) -> void:
 ## Da collegare al segnale elite_requested del sistema Run: l'élite è
 ## arrivato; l'annuncio lo dice per un attimo e poi sparisce.
 func on_elite_requested(kind: EnemyData) -> void:
+	if _run_over:
+		return
 	if _elite_name == "":
 		var stage: StageData = kind.stage_data()
 		_elite_name = stage.display_name if stage != null else kind.display_name
@@ -227,9 +250,24 @@ func on_elite_requested(kind: EnemyData) -> void:
 	_update_elite_banner(0.0)
 
 
+## Da collegare al segnale run_ended del sistema Run: a run finita l'annuncio
+## dell'élite (anche quello che stava per arrivare) e la scritta degli
+## attacchi in carica si spengono, e non tornano.
+func on_run_ended(_survived: bool, _elapsed: float) -> void:
+	_run_over = true
+	_elite_banner.visible = false
+	_elite_name = ""
+	_elite_left = 0.0
+	_elite_arrived_left = 0.0
+	_warnings.clear()
+	_refresh_warning()
+
+
 ## Da collegare al segnale attack_telegraphed di EliteAttacks: finché l'area
 ## è segnata a terra, sotto l'annuncio degli élite c'è scritto "Attenzione".
 func on_elite_attack_telegraphed(attack: int, _elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
+	if _run_over:
+		return
 	_warnings[attack] = technique.display_name
 	_refresh_warning()
 
@@ -244,6 +282,21 @@ func on_elite_attack_landed(attack: int, _elite: int, _technique: TechniqueData,
 func on_elite_attack_cancelled(attack: int, _elite: int) -> void:
 	_warnings.erase(attack)
 	_refresh_warning()
+
+
+## Da collegare al segnale level_up_skipped della progressione (Patto della
+## rinuncia): un avviso breve al centro, il gioco non si ferma.
+func on_level_up_skipped(level: int, reason: String) -> void:
+	var why: String = "  ·  %s" % reason if reason != "" else ""
+	_notice_label.text = "Livello %d  ·  scelta delle carte saltata%s" % [level, why]
+	_notice_left = NOTICE_SECONDS
+	_notice_label.modulate.a = 1.0
+	_notice_label.visible = true
+
+
+## Per le prove: l'avviso a schermo del level-up saltato ("" se è spento).
+func notice() -> String:
+	return _notice_label.text if _notice_label != null and _notice_label.visible else ""
 
 
 ## Per le prove: la scritta dell'attacco di un élite in carica ("" se è spenta).
@@ -314,6 +367,29 @@ func on_focus_amount_changed(amount: float, maximum: float) -> void:
 func on_focus_changed(active: bool) -> void:
 	_active = active
 	_refresh()
+	_slide_slots(_active or _camera_busy)
+
+
+## Da collegare al segnale view_mode_changed della camera: le caselle restano
+## via anche nella raffica, finché la camera non è tornata alla vista classica.
+func on_view_mode_changed(mode: int) -> void:
+	_camera_busy = mode != CameraRig.Mode.CLASSIC
+	_slide_slots(_active or _camera_busy)
+
+
+# In Focus le caselle dei mostri scivolano via (deciso da Davide il
+# 2026-12-04: le stesse informazioni sono nella lista del Focus); fuori tornano.
+func _slide_slots(hidden: bool) -> void:
+	if not is_node_ready() or hidden == _slots_hidden:
+		return
+	_slots_hidden = hidden
+	if _slots_tween != null:
+		_slots_tween.kill()
+	if _slots_home < 0.0:
+		_slots_home = _slots.position.y
+	_slots_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slots_tween.tween_property(_slots, "modulate:a", 0.0 if hidden else 1.0, SLOTS_SLIDE_SECONDS)
+	_slots_tween.tween_property(_slots, "position:y", _slots_home + (SLOTS_SLIDE_DISTANCE if hidden else 0.0), SLOTS_SLIDE_SECONDS)
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -360,6 +436,13 @@ func on_evolution_progress_changed(monster: int, text: String) -> void:
 ## Da collegare al segnale battery_changed della squadra.
 func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	var known: bool = _battery.has(monster)
+	if capacity <= 0:
+		# Il mostro non ha più la batteria (patto: al suo posto ne è entrato un altro).
+		_battery.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
 	_battery[monster] = Vector2i(charge, capacity)
 	if is_node_ready():
 		if not known:
@@ -698,6 +781,17 @@ func _build_all_out() -> void:
 	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
 	add_child(_reaction_label)
+	_notice_label = _make_label("", 32, NOTICE_COLOR)
+	_notice_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_notice_label.add_theme_constant_override(&"outline_size", 10)
+	_notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_notice_label.offset_left = -600.0
+	_notice_label.offset_right = 600.0
+	# Sotto l'avviso degli attacchi degli élite.
+	_notice_label.offset_top = 306.0
+	_notice_label.offset_bottom = 350.0
+	_notice_label.visible = false
+	add_child(_notice_label)
 	_elite_banner = EliteBanner.new()
 	_elite_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_elite_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)

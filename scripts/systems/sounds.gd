@@ -21,8 +21,6 @@ const BUS_UI: StringName = &"UI"
 const BUS_MUSIC: StringName = &"Music"
 
 @export var config: SoundsConfig
-## Durata dei cut-in: un suono per ogni cut-in, allo stesso ritmo.
-@export var cut_in_config: FocusCutInConfig
 
 var _players: Array[AudioStreamPlayer] = []
 # Il suono che sta usando ogni lettore (null = libero) e il suo tono fuori
@@ -43,9 +41,9 @@ var _muffle_target: float = 0.0
 var _focus_active: bool = false
 var _queue_size: int = 0
 var _all_out_full: bool = false
-# Cut-in: quanti ne restano da suonare e fra quanti secondi veri il prossimo.
-var _cut_ins_left: int = 0
-var _cut_in_timer: float = 0.0
+# Secondi veri dall'apertura del Focus e dall'ultimo colpo della raffica.
+var _since_open: float = INF
+var _since_launch: float = INF
 # Dopo una rimescolata le carte nuove arrivano senza il loro suono.
 var _skip_next_deal: bool = false
 
@@ -72,10 +70,8 @@ func _process(delta: float) -> void:
 		var step: float = 1.0 if config.muffle_seconds <= 0.0 else delta / config.muffle_seconds
 		_muffle = move_toward(_muffle, _muffle_target, step)
 		_apply_muffle()
-	if _cut_ins_left > 0:
-		_cut_in_timer -= delta
-		if _cut_in_timer <= 0.0:
-			_play_cut_in()
+	_since_open += delta
+	_since_launch += delta
 
 
 ## Suona un suono. pitch moltiplica il tono (1 = com'è nel file).
@@ -113,7 +109,6 @@ func stop_all() -> void:
 	for i: int in _players.size():
 		_players[i].stop()
 		_player_sound[i] = null
-	_cut_ins_left = 0
 
 
 ## Quante copie di un suono stanno suonando (per le prove).
@@ -160,6 +155,8 @@ func on_focus_changed(active: bool) -> void:
 	if active == _focus_active:
 		return  # all'avvio il Tempo dice "chiuso": nessun suono
 	_focus_active = active
+	if active:
+		_since_open = 0.0
 	_muffle_target = 1.0 if active else 0.0
 	play(config.focus_open if active else config.focus_close)
 
@@ -178,14 +175,44 @@ func on_technique_unqueued() -> void:
 	play(config.technique_unqueued)
 
 
-## Da collegare al segnale cut_in_changed del Tempo: un fendente per ogni
-## tecnica in coda, al ritmo dei cut-in.
-func on_cut_in_changed(active: bool) -> void:
-	if active and _queue_size > 0:
-		_cut_ins_left = _queue_size
-		_play_cut_in()
-	else:
-		_cut_ins_left = 0
+## Da collegare al segnale cursor_moved della lista del Focus.
+func on_cursor_moved() -> void:
+	play(config.menu_move)
+
+
+## Da collegare al segnale monster_selected della lista del Focus. All'apertura
+## la lista sceglie da sola il primo mostro: lì suona già l'apertura.
+func on_monster_selected(monster: int) -> void:
+	if monster >= 0 and _since_open > config.open_quiet_seconds:
+		play(config.menu_switch)
+
+
+## Da collegare al segnale technique_chosen della lista del Focus (si passa a mirare).
+func on_technique_chosen(_slot: int) -> void:
+	play(config.menu_select)
+
+
+## Da collegare al segnale choice_cancelled della lista del Focus.
+func on_back() -> void:
+	play(config.menu_back)
+
+
+## Da collegare al segnale announce_shown dei cut-in (l'annuncio della raffica).
+func on_announce_shown() -> void:
+	play(config.announce)
+
+
+## Da collegare al segnale cut_in_shown dei cut-in: uno per ogni cut-in.
+func on_cut_in_shown(_index: int) -> void:
+	play(config.cut_in)
+
+
+## Da collegare al segnale enemies_knocked_down dell'orda: suona solo subito
+## dopo un colpo della raffica (burst_window_seconds), una volta per colpo.
+func on_enemies_knocked_down(count: int) -> void:
+	if count > 0 and _since_launch <= config.burst_window_seconds:
+		_since_launch = INF
+		play(config.knockdown)
 
 
 ## Da collegare al segnale charge_changed dell'All-Out: suona quando la
@@ -219,6 +246,10 @@ func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vec
 
 ## Da collegare al segnale technique_launched della squadra.
 func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	_since_launch = 0.0
+	# L'ultimo colpo della raffica (la coda è già vuota) ha in più il boato del finale.
+	if _queue_size == 0:
+		play(config.burst_finale)
 	var element_set: ElementSounds = _by_element.get(technique.type) if technique != null else null
 	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
 
@@ -311,12 +342,6 @@ func _pitch_now(index: int, sound: SoundData) -> float:
 		return _player_pitch[index] * world_pitch()
 	return _player_pitch[index]
 
-
-
-func _play_cut_in() -> void:
-	play(config.cut_in)
-	_cut_ins_left -= 1
-	_cut_in_timer = cut_in_config.seconds_each if cut_in_config != null else 0.0
 
 
 func _on_player_finished(index: int) -> void:

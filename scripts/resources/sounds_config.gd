@@ -36,8 +36,27 @@ extends Resource
 ## Di quanto sale il tono per ogni tecnica già in coda (0,12 = 12% in più).
 @export_range(0.0, 1.0, 0.01) var queue_pitch_step: float = 0.0
 @export var technique_unqueued: SoundData
+## Lista del Focus: il cursore si muove su un'altra tecnica.
+@export var menu_move: SoundData
+## Lista del Focus: si passa a un altro mostro.
+@export var menu_switch: SoundData
+## Dopo l'apertura, per tanti secondi veri il cambio di mostro non suona (la
+## lista sceglie da sola il primo mostro).
+@export_range(0.0, 1.0, 0.01) var open_quiet_seconds: float = 0.0
+## Lista del Focus: tecnica scelta, si passa a mirare.
+@export var menu_select: SoundData
+## Lista del Focus: scelta annullata (si torna indietro).
+@export var menu_back: SoundData
+## L'annuncio della raffica, alla chiusura del Focus.
+@export var announce: SoundData
 ## Un cut-in (uno per tecnica, alla chiusura del Focus).
 @export var cut_in: SoundData
+## L'ultimo colpo della raffica: il boato del finale (oltre al suono della tecnica).
+@export var burst_finale: SoundData
+## Nemici a terra subito dopo un colpo della raffica (una volta per colpo).
+@export var knockdown: SoundData
+## Per quanti secondi veri dopo un colpo della raffica i nemici a terra suonano.
+@export_range(0.0, 3.0, 0.01) var burst_window_seconds: float = 0.0
 
 @export_group("All-Out")
 ## La barra dell'All-Out si è appena riempita.

@@ -25,3 +25,8 @@ extends Resource
 @export_range(0, 32, 1) var flash_rays: int = 0
 ## Quanto il colore del lampo va verso il bianco (0 = colore dell'elemento).
 @export_range(0.0, 1.0, 0.01) var flash_whiten: float = 0.5
+
+@export_group("Particelle per elemento")
+## Lo stile delle particelle per ogni elemento del mostro scelto; un elemento
+## che non c'è usa il pulviscolo dorato qui sopra.
+@export var element_styles: Array[MoteStyle] = []

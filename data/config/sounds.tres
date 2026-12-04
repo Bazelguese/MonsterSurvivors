@@ -34,6 +34,13 @@
 [ext_resource type="Resource" path="res://data/sounds/evolution_done.tres" id="ui_evolution_done"]
 [ext_resource type="Resource" path="res://data/sounds/item_pickup.tres" id="ui_item_pickup"]
 [ext_resource type="Resource" path="res://data/sounds/monster_level_up.tres" id="ui_monster_level_up"]
+[ext_resource type="Resource" path="res://data/sounds/menu_move.tres" id="f_menu_move"]
+[ext_resource type="Resource" path="res://data/sounds/menu_switch.tres" id="f_menu_switch"]
+[ext_resource type="Resource" path="res://data/sounds/menu_select.tres" id="f_menu_select"]
+[ext_resource type="Resource" path="res://data/sounds/menu_back.tres" id="f_menu_back"]
+[ext_resource type="Resource" path="res://data/sounds/announce.tres" id="f_announce"]
+[ext_resource type="Resource" path="res://data/sounds/burst_finale.tres" id="f_burst_finale"]
+[ext_resource type="Resource" path="res://data/sounds/knockdown.tres" id="f_knockdown"]
 
 [resource]
 script = ExtResource("1")
@@ -52,6 +59,15 @@ technique_queued = ExtResource("s2")
 queue_pitch_step = 0.12
 technique_unqueued = ExtResource("s3")
 cut_in = ExtResource("s4")
+menu_move = ExtResource("f_menu_move")
+menu_switch = ExtResource("f_menu_switch")
+menu_select = ExtResource("f_menu_select")
+menu_back = ExtResource("f_menu_back")
+announce = ExtResource("f_announce")
+burst_finale = ExtResource("f_burst_finale")
+knockdown = ExtResource("f_knockdown")
+open_quiet_seconds = 0.15
+burst_window_seconds = 0.4
 all_out_ready = ExtResource("s5")
 all_out_gather = ExtResource("s6")
 all_out_hit = ExtResource("s7")

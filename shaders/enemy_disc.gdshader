@@ -19,6 +19,9 @@ render_mode unshaded;
 // sanguina perde gocce rosso scuro che scendono, chi è corrotto pulsa di rosa.
 // Terrorizzato: velatura pallida e un punto esclamativo bianco in alto al centro.
 // Il segno è un rombo in alto a destra, del colore dell'elemento.
+// Se il quarto numero è negativo l'élite si sta purificando (patto di
+// reclutamento): -quarto numero (0-1) dice quanto è svanita la corruzione;
+// stati, segno e tondini non ci sono più.
 // Gli sprite non mostrano l'elemento del nemico con il colore: lo dicono uno
 // o due tondini in alto a sinistra (il secondo numero del dato extra, per
 // 256, contiene i due elementi).
@@ -151,7 +154,8 @@ bool blood_drop(vec2 uv, float seed) {
 }
 
 void fragment() {
-	int code = int(ring_color.a * 1024.0 + 0.5);
+	float purify = clamp(-ring_color.a, 0.0, 1.0);
+	int code = int(max(ring_color.a, 0.0) * 1024.0 + 0.5);
 	int status = code & 63;
 	int mark = code >> 6;
 	bool is_sprite = COLOR.a < 0.99;
@@ -165,7 +169,7 @@ void fragment() {
 	if (mark > 0 && !covered) {
 		covered = diamond(UV, vec2(1.0 - MARK_RADIUS * icon_scale, MARK_RADIUS * icon_scale), element_colors[mark], overlay);
 	}
-	if (is_sprite && !covered && show_element_pips) {
+	if (is_sprite && !covered && show_element_pips && purify <= 0.0) {
 		int elements = int(ring_color.g * 256.0 + 0.5);
 		int first = elements & 15;
 		int second = elements >> 4;
@@ -186,8 +190,9 @@ void fragment() {
 			discard;
 		}
 		vec3 body = texel.rgb;
-		if (corruption_on) {
-			body = corrupted_color(vec2(u, UV.y), layer, ring_color.r > 0.5 ? -1.0 : 1.0, corruption_anchor);
+		if (corruption_on && purify < 1.0) {
+			vec3 corrupt = corrupted_color(vec2(u, UV.y), layer, ring_color.r > 0.5 ? -1.0 : 1.0, corruption_anchor);
+			body = mix(corrupt, body, purify);
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		vec3 color = light > 1.0 ? mix(body, vec3(1.0), light - 1.0) : body * light;

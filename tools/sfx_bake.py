@@ -306,6 +306,67 @@ def all_out_hit():
     return finish(room(kick * 1.2 + crash * 0.6 + crunch * 0.6, size=1.6, mix=0.3, tail=0.8))
 
 
+# La lista del Focus, l'annuncio e la raffica (dopo il nuovo Focus).
+
+
+def menu_move():
+    """Il cursore della lista del Focus si sposta: un tic di legno, leggero."""
+    t = seconds(0.06)
+    tick = bell(1760.0, t, 0.02, ((1.0, 1.0), (2.3, 0.3))) * envelope(t, 0.0005, 0.015)
+    return finish(tick + bandpass(noise(t.size, 201), 2000.0, 6000.0) * envelope(t, 0.0003, 0.003) * 0.3)
+
+
+def menu_switch():
+    """Si passa a un altro mostro nella lista: un fruscio corto con una nota."""
+    t = seconds(0.18)
+    swish = bandpass(noise(t.size, 202), glide(t, 800.0, 2500.0), glide(t, 4000.0, 9000.0)) * swell(t, 0.35, 1.5)
+    tone = triangle(glide(t, 587.33, 698.46)) * envelope(t, 0.003, 0.06) * fade_out(t, 0.04)
+    return finish(swish * 0.6 + tone * 0.5)
+
+
+def menu_select():
+    """Tecnica scelta nella lista, si passa a mirare: due note decise che salgono."""
+    return finish(room(melody(0.4, [(0.0, 880.0, 0.12, 0.05, "lead", 0.6), (0.05, 1318.5, 0.3, 0.1, "bell", 0.9)]),
+                       size=0.6, mix=0.2, tail=0.2))
+
+
+def menu_back():
+    """Scelta annullata, si torna indietro nella lista: un tic che scende."""
+    t = seconds(0.1)
+    tick = sine(glide(t, 1100.0, 550.0)) * envelope(t, 0.001, 0.035) * fade_out(t, 0.02)
+    return finish(tick + highpass(noise(t.size, 203), 2500.0) * envelope(t, 0.0005, 0.004) * 0.3)
+
+
+def announce():
+    """L'annuncio della raffica alla chiusura del Focus: un colpo di taiko,
+    uno squillo di ottoni finti e l'aria che si apre."""
+    t = seconds(1.0)
+    taiko = sine(glide(t, 120.0, 55.0)) * envelope(t, 0.002, 0.25)
+    skin = bandpass(noise(t.size, 204), 150.0, 900.0) * envelope(t, 0.001, 0.04)
+    brass = melody(1.0, [(0.06, 392.0, 0.7, 0.35, "lead", 0.45), (0.06, 587.33, 0.7, 0.35, "lead", 0.35),
+                         (0.06, 783.99, 0.7, 0.3, "lead", 0.3)])
+    air = lowpass(noise(t.size, 205), glide(t, 1500.0, 7000.0)) * swell(t, 0.4, 1.5) * 0.25
+    return finish(room((taiko * 1.1 + skin * 0.5 + brass + air) * fade_out(t, 0.3), size=1.3, mix=0.3, tail=0.5))
+
+
+def burst_finale():
+    """L'ultimo colpo della raffica: un boato grave con uno scroscio che si
+    allarga (si somma al suono della tecnica)."""
+    t = seconds(1.2)
+    boom = sine(glide(t, 90.0, 30.0)) * envelope(t, 0.003, 0.4)
+    roar = lowpass(noise(t.size, 206), glide(t, 5000.0, 400.0)) * envelope(t, 0.01, 0.35)
+    ring = bell(220.0, t, 0.6, ((1.0, 1.0), (2.0, 0.4), (3.0, 0.2))) * envelope(t, 0.005, 0.5)
+    return finish(room((boom * 1.2 + roar * 0.6 + ring * 0.25) * fade_out(t, 0.3), size=1.6, mix=0.35, tail=0.7))
+
+
+def knockdown():
+    """Nemici a terra dopo un colpo della raffica: tonfi che rotolano."""
+    t = seconds(0.5)
+    out = rocks(t, 5, 207) * 0.8
+    thud = sine(glide(t, 160.0, 60.0)) * envelope(t, 0.002, 0.08)
+    return finish(out + thud * 0.7)
+
+
 # ---------------------------------------------------------------------------
 # Colpi e tecniche (passo S2): per ogni elemento un attacco base (corto,
 # suona spesso: leggero) e una tecnica (piu' piena). Piu' i colpi a segno e
@@ -668,6 +729,13 @@ SOUNDS = {
     "technique_queued": technique_queued,
     "technique_unqueued": technique_unqueued,
     "cut_in": cut_in,
+    "menu_move": menu_move,
+    "menu_switch": menu_switch,
+    "menu_select": menu_select,
+    "menu_back": menu_back,
+    "announce": announce,
+    "burst_finale": burst_finale,
+    "knockdown": knockdown,
     "all_out_ready": all_out_ready,
     "all_out_gather": all_out_gather,
     "all_out_hit": all_out_hit,

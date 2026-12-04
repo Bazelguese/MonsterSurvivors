@@ -10,5 +10,5 @@ stream = ExtResource("2")
 channel = 1
 volume_db = -6.0
 pitch_random = 0.04
-max_voices = 2
+max_voices = 3
 min_interval = 0.0

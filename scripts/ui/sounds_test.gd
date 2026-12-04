@@ -45,11 +45,19 @@ const TIME_SLACK: float = 0.15
 const TOLERANCE: float = 0.01
 ## Quante tecniche in coda alla chiusura, nella prova dei cut-in.
 const CUT_IN_QUEUE: int = 3
+## Una tecnica qualunque, per le prove della raffica.
+const ANY_TECHNIQUE: String = "res://data/techniques/artigliata.tres"
 
 ## I collegamenti che la scena di gioco deve avere: [da, segnale, funzione].
 const MAIN_WIRES: Array = [
 	["TimeSystem", "focus_changed", "on_focus_changed"],
-	["TimeSystem", "cut_in_changed", "on_cut_in_changed"],
+	["FocusCutIn", "announce_shown", "on_announce_shown"],
+	["FocusCutIn", "cut_in_shown", "on_cut_in_shown"],
+	["TechniqueWheel", "cursor_moved", "on_cursor_moved"],
+	["TechniqueWheel", "monster_selected", "on_monster_selected"],
+	["TechniqueWheel", "technique_chosen", "on_technique_chosen"],
+	["TechniqueWheel", "choice_cancelled", "on_back"],
+	["Horde", "enemies_knocked_down", "on_enemies_knocked_down"],
 	["Squad", "technique_queue_changed", "on_technique_queue_changed"],
 	["Squad", "technique_unqueued", "on_technique_unqueued"],
 	["AllOutSystem", "charge_changed", "on_all_out_charge_changed"],
@@ -184,19 +192,14 @@ func _run_checks() -> void:
 		queue.remove_at(queue.size() - 1)
 	_sounds.on_technique_queue_changed(queue)
 	_sounds.stop_all()
-	var cut_start: float = _clock
+	var announce_before: int = _count(config.announce)
+	_sounds.on_announce_shown()
+	_check(group, "l'annuncio della raffica suona", _count(config.announce) == announce_before + 1, "")
 	var cut_before: int = _count(config.cut_in)
-	_sounds.on_cut_in_changed(true)
-	var expected_cuts: int = queue.size()
-	var cut_seconds: float = _sounds.cut_in_config.seconds_each
-	await _wait(cut_seconds * (expected_cuts - 1) + TIME_SLACK)
-	var cut_times: Array = _played.filter(func(p: Array) -> bool: return p[0] == config.cut_in and p[2] >= cut_start)
-	_check(group, "un fendente per ogni cut-in (%d)" % expected_cuts, _count(config.cut_in) - cut_before == expected_cuts, "%d" % (_count(config.cut_in) - cut_before))
-	var rhythm_ok: bool = cut_times.size() >= 2
-	for i: int in range(1, cut_times.size()):
-		rhythm_ok = rhythm_ok and absf(cut_times[i][2] - cut_times[i - 1][2] - cut_seconds) < TIME_SLACK
-	_check(group, "i fendenti arrivano ogni %.2f s, come i cut-in" % cut_seconds, rhythm_ok, "")
-	_sounds.on_cut_in_changed(false)
+	for index: int in queue.size():
+		_sounds.on_cut_in_shown(index)
+		await _wait(0.07)  # nel gruppo i cut-in entrano a 0,07 s l'uno dall'altro
+	_check(group, "un fendente per ogni cut-in (%d)" % queue.size(), _count(config.cut_in) - cut_before == queue.size(), "%d" % (_count(config.cut_in) - cut_before))
 	var drained: int = _played.size()
 	while not queue.is_empty():
 		queue.remove_at(0)
@@ -206,10 +209,7 @@ func _run_checks() -> void:
 	_check(group, "dopo la chiusura il mondo torna limpido", _sounds.muffle_amount() == 0.0 and not _sounds.world_filter_enabled(), "%.2f" % _sounds.muffle_amount())
 	var world_back: float = AudioServer.get_bus_volume_db(AudioServer.get_bus_index(SoundSystem.BUS_WORLD))
 	_check(group, "e torna al suo volume", absf(world_back - config.world_volume_db) < TOLERANCE, "%.1f dB" % world_back)
-	var skipped_before: int = _count(config.cut_in)
-	_sounds.on_cut_in_changed(true)
-	_check(group, "a coda vuota i cut-in non suonano", _count(config.cut_in) == skipped_before, "")
-	_sounds.on_cut_in_changed(false)
+	await _check_focus_list(config)
 
 	group = "All-Out"
 	_sounds.on_all_out_charge_changed(50.0, 100.0, 1.0)
@@ -235,6 +235,49 @@ func _run_checks() -> void:
 
 	group = "gioco"
 	_check_main_scene(group)
+
+
+func _check_focus_list(config: SoundsConfig) -> void:
+	var group: String = "lista del Focus"
+	_sounds.stop_all()
+	_sounds.on_focus_changed(true)
+	_sounds.on_monster_selected(0)
+	_check(group, "all'apertura la lista sceglie il primo mostro in silenzio", _count(config.menu_switch) == 0, "")
+	await _wait(config.open_quiet_seconds + 0.05)
+	_sounds.on_monster_selected(1)
+	_check(group, "passando a un altro mostro suona il cambio", _count(config.menu_switch) == 1, "")
+	_sounds.on_monster_selected(-1)
+	_check(group, "chiudendo la lista (mostro -1) il cambio non suona", _count(config.menu_switch) == 1, "")
+	var move_before: int = _count(config.menu_move)
+	_sounds.on_cursor_moved()
+	_check(group, "il cursore che si sposta suona", _count(config.menu_move) == move_before + 1, "")
+	_sounds.on_technique_chosen(0)
+	_check(group, "tecnica scelta: suona la conferma", _count(config.menu_select) == 1, "")
+	_sounds.on_back()
+	_check(group, "annullata: suona l'indietro", _count(config.menu_back) == 1, "")
+	_sounds.on_focus_changed(false)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+
+	group = "raffica"
+	_sounds.stop_all()
+	var technique: TechniqueData = load(ANY_TECHNIQUE)
+	var queue: PackedInt32Array = PackedInt32Array([1, 2])
+	_sounds.on_technique_queue_changed(queue)
+	queue.remove_at(0)
+	_sounds.on_technique_queue_changed(queue)
+	_sounds.on_technique_launched(0, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	_check(group, "un colpo con altri in coda: niente finale", _count(config.burst_finale) == 0, "")
+	_sounds.on_enemies_knocked_down(4)
+	_sounds.on_enemies_knocked_down(2)
+	_check(group, "nemici a terra subito dopo il colpo: un tonfo (non due)", _count(config.knockdown) == 1, "%d" % _count(config.knockdown))
+	queue.remove_at(0)
+	_sounds.on_technique_queue_changed(queue)
+	_sounds.on_technique_launched(1, technique, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	_check(group, "l'ultimo colpo (coda vuota) ha il finale", _count(config.burst_finale) == 1, "")
+	await _wait(config.burst_window_seconds + TIME_SLACK)
+	_sounds.on_enemies_knocked_down(3)
+	_check(group, "nemici a terra lontano da un colpo della raffica: niente", _count(config.knockdown) == 1, "%d" % _count(config.knockdown))
+	_sounds.stop_all()
 
 
 func _check_hits_and_techniques(config: SoundsConfig) -> void:
@@ -460,6 +503,9 @@ func _all_sounds() -> Array:
 		["focus_open", c.focus_open], ["focus_close", c.focus_close],
 		["technique_queued", c.technique_queued], ["technique_unqueued", c.technique_unqueued],
 		["cut_in", c.cut_in], ["all_out_ready", c.all_out_ready],
+		["menu_move", c.menu_move], ["menu_switch", c.menu_switch], ["menu_select", c.menu_select],
+		["menu_back", c.menu_back], ["announce", c.announce], ["burst_finale", c.burst_finale],
+		["knockdown", c.knockdown],
 		["all_out_gather", c.all_out_gather], ["all_out_hit", c.all_out_hit],
 	]
 	for element_set: ElementSounds in c.elements:

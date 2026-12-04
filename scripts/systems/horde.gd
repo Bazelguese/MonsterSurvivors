@@ -7,6 +7,7 @@ extends Node3D
 ## all'orda usano le sue funzioni di domanda: nearest_enemy_position() e
 ## hit_first_enemy().
 
+## Quanti nemici vivi ci sono (gli élite sconfitti a terra non contano).
 signal enemy_count_changed(count: int)
 ## Quanti nemici sono dentro il terreno inquadrato dalla camera.
 signal on_screen_count_changed(count: int)
@@ -108,6 +109,10 @@ signal elite_knocked_down(id: int, position: Vector2)
 signal elite_defeated(id: int, position: Vector2, kind: EnemyData, source: int, seconds: float)
 ## L'élite sconfitto è sparito (con lo sbuffo, come i comuni). Una volta sola.
 signal elite_removed(id: int, position: Vector2)
+## Patto fatto: l'élite sconfitto id ha finito di purificarsi (la corruzione è
+## svanita, è tornato carino) ed è sparito in una luce, in position (il centro
+## del corpo sdraiato, alto height). Arriva subito prima del suo elite_removed.
+signal elite_purified(id: int, position: Vector2, height: float)
 ## A ogni frame, finché c'è almeno un élite sconfitto a terra (e una volta con
 ## elenchi vuoti quando non ce n'è più): numero, dove sta il suo corpo
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
@@ -277,6 +282,9 @@ var _elite_id: PackedInt32Array = PackedInt32Array()  # numero dell'élite, -1 p
 # Un élite sconfitto resta negli array con vita 0, sdraiato, per questi secondi
 # di gioco (vedi _begin_defeat): nessuno lo colpisce, lo mira o lo urta.
 var _defeat_left: PackedFloat32Array = PackedFloat32Array()
+# 1 = élite sconfitto col patto fatto: si sta purificando (_defeat_left conta
+# i secondi che restano della purificazione) e poi sparisce in una luce.
+var _purifying: PackedByteArray = PackedByteArray()
 # Quanti nemici ha terrorizzato il colpo che si sta applicando (vedi _strike).
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
@@ -380,6 +388,7 @@ var _kind_is_elite: PackedByteArray = PackedByteArray()
 var _kind_floats: PackedByteArray = PackedByteArray()
 var _elite_serial: int = 0
 var _elites_alive: int = 0
+var _lying_elites: int = 0  # élite sconfitti ancora a terra (non contano fra i vivi)
 var _elites_shown: bool = false  # se l'ultimo elites_changed aveva qualcuno
 var _defeated_shown: bool = false  # se l'ultimo defeated_elites_changed aveva qualcuno
 var _kind_defeated_seconds: PackedFloat32Array = PackedFloat32Array()
@@ -391,7 +400,16 @@ var _defeat_sources: PackedInt32Array = PackedInt32Array()
 var _defeat_seconds: PackedFloat32Array = PackedFloat32Array()
 var _removed_ids: PackedInt32Array = PackedInt32Array()
 var _removed_positions: PackedVector2Array = PackedVector2Array()
+# Élite purificati e spariti in questo frame, da annunciare alla fine.
+var _purified_ids: PackedInt32Array = PackedInt32Array()
+var _purified_positions: PackedVector2Array = PackedVector2Array()
+var _purified_heights: PackedFloat32Array = PackedFloat32Array()
 var _float_height: float = 0.0
+# Balzi e cariche degli élite (Balzo fiammante, Carica d'acciaio): numero
+# dell'élite -> [da, a, secondi di attesa, secondi di viaggio, secondi fatti,
+# altezza dell'arco]. L'élite aspetta fermo la prima parte dell'area segnata,
+# poi va fino al punto del colpo e ci arriva quando il colpo parte.
+var _elite_moves: Dictionary = {}
 # Per ogni elemento, le specie che lo hanno come primo elemento: serve alle
 # ondate con un elemento dominante. Quelle di stadio 2 o più a parte, perché
 # le ondate dicono quanta parte dei nemici deve essere di stadio 2.
@@ -506,6 +524,7 @@ func _ready() -> void:
 	_stagger.resize(config.capacity)
 	_elite_id.resize(config.capacity)
 	_defeat_left.resize(config.capacity)
+	_purifying.resize(config.capacity)
 	_pulled_serial.resize(config.capacity)
 	_cell.resize(config.capacity)
 	_push.resize(config.capacity)
@@ -757,6 +776,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_stagger[i] = 0
 		_elite_id[i] = -1
 		_defeat_left[i] = 0.0
+		_purifying[i] = 0
 		_pulled_serial[i] = 0
 		_mark[i] = 0
 		_mark_left[i] = 0.0
@@ -769,7 +789,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_pop_left[i] = 0.0
 		_write_look(i)
 		_count += 1
-	enemy_count_changed.emit(_count)
+	enemy_count_changed.emit(_count - _lying_elites)
 
 
 # Scrive nel buffer forma, colore e stati di un nemico: si fa alla nascita e
@@ -830,6 +850,40 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 			best_sq = dist_sq
 			best = _pos[i]
 	return best
+
+
+## Funzione di domanda: la posizione del nemico più forte (quello con più
+## vita) entro radius dal punto center, per Occhi aperti della talpa
+## (autorizzata da Davide il 2026-12-04). Se non ce n'è nessuno risponde
+## NO_ENEMY. A parità di vita vince il più vicino al centro. Salta i morti e
+## gli élite sconfitti (vita 0, fuori dalla griglia). Guarda solo le celle
+## della griglia che toccano il cerchio, non tutta l'orda.
+func strongest_enemy_position(center: Vector2, radius: float) -> Vector2:
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var radius_sq: float = radius * radius
+	# Una cella in più per lato: la griglia è fatta a inizio frame e da lì un
+	# nemico può essersi spostato un poco (spinte).
+	var span: int = ceili(radius / config.grid_cell_size) + 1
+	var middle: int = _grid.cell_of(center)
+	var middle_col: int = middle % cols
+	var middle_row: int = middle / cols
+	var best: int = -1
+	var best_hp: float = 0.0
+	var best_sq: float = INF
+	for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+		for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
+			var j: int = head[row * cols + col]
+			while j != -1:
+				if j < _count and _hp[j] > 0.0:
+					var dist_sq: float = _pos[j].distance_squared_to(center)
+					if dist_sq <= radius_sq and (_hp[j] > best_hp or (_hp[j] == best_hp and dist_sq < best_sq)):
+						best = j
+						best_hp = _hp[j]
+						best_sq = dist_sq
+				j = next[j]
+	return _pos[best] if best != -1 else NO_ENEMY
 
 
 ## Funzione di domanda: un cerchio (per esempio un proiettile) tocca un nemico?
@@ -1055,6 +1109,7 @@ func _begin_defeat(i: int) -> void:
 		_removed_positions.append(_pos[i])
 		return
 	_defeat_left[i] = seconds
+	_lying_elites += 1
 	var was_lying: bool = _state[i] == STATE_DOWNED
 	_state[i] = STATE_DOWNED
 	_down_left[i] = INF
@@ -1082,8 +1137,14 @@ func _begin_defeat(i: int) -> void:
 func _end_defeat(i: int) -> void:
 	_defeat_left[i] = 0.0
 	_dead_pending += 1
+	_lying_elites -= 1
 	var body: Vector2 = _lying_center(i)
-	if _died_positions.size() < config.hit_reports_per_frame:
+	if _purifying[i] == 1:
+		# Patto fatto: è tornato carino e se ne va in una luce, non con lo sbuffo.
+		_purified_ids.append(_elite_id[i])
+		_purified_positions.append(body)
+		_purified_heights.append(_kind_draw_half[_type[i]] * 2.0 * LYING_HEIGHT)
+	elif _died_positions.size() < config.hit_reports_per_frame:
 		_died_positions.append(body)
 		_died_heights.append(_kind_draw_half[_type[i]] * 2.0)
 		_died_colors.append(_kind_color[_type[i]])
@@ -1615,7 +1676,7 @@ func _report_elites() -> void:
 			staggers.append(_stagger[i])
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
-			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0))
+			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
 			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 else 0)
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
@@ -1627,7 +1688,7 @@ func _report_elites() -> void:
 	var lying_total: PackedFloat32Array = PackedFloat32Array()
 	if _elites_alive > 0:
 		for i: int in _count:
-			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0:
+			if _elite_id[i] < 0 or _defeat_left[i] <= 0.0 or _purifying[i] == 1:
 				continue
 			var kind: int = _type[i]
 			lying_ids.append(_elite_id[i])
@@ -1641,10 +1702,48 @@ func _report_elites() -> void:
 		defeated_elites_changed.emit(lying_ids, lying_positions, lying_heights, lying_left, lying_total)
 
 
+## Da collegare al segnale pact_accepted del sistema Patto: l'élite elite_id
+## torna carino. Invece di restare a terra il tempo che gli resta si purifica
+## in purify_seconds di gioco (CorruptionConfig): la corruzione (velo viola,
+## occhi rossi) svanisce, si vede lo sprite vero che si schiarisce, e sparisce
+## in una luce (elite_purified, poi elite_removed come sempre). Il segno
+## "SCONFITTO" se ne va subito.
+func on_pact_accepted(elite_id: int, _kind: EnemyData, _offer: PactOfferData, _slot: int) -> void:
+	for i: int in _count:
+		if _elite_id[i] != elite_id or _defeat_left[i] <= 0.0 or _purifying[i] == 1:
+			continue
+		_purifying[i] = 1
+		var seconds: float = corruption.purify_seconds if corruption != null else 0.0
+		if seconds > 0.0:
+			_defeat_left[i] = seconds
+		else:
+			_end_defeat(i)
+		return
+
+
+# Il colore dell'élite i che si purifica: il quarto numero del dato extra,
+# negativo, dice allo shader quanto è svanita la corruzione (nella prima parte
+# del tempo, purify_fade_share); poi la tinta sale oltre il normale e lo
+# sprite si schiarisce fino quasi al bianco (purify_glow).
+func _write_purify(i: int, b: int) -> void:
+	var total: float = corruption.purify_seconds if corruption != null else 0.0
+	var done: float = clampf(1.0 - _defeat_left[i] / total, 0.0, 1.0) if total > 0.0 else 1.0
+	var share: float = clampf(corruption.purify_fade_share, 0.01, 1.0) if corruption != null else 1.0
+	var fade: float = smoothstep(0.0, 1.0, clampf(done / share, 0.0, 1.0))
+	var glow: float = clampf((done - share) / maxf(1.0 - share, 0.001), 0.0, 1.0)
+	if corruption != null:
+		glow *= corruption.purify_glow
+	var tint: float = _type_colors[_type[i]].r * (1.0 + glow)
+	_buffer[b + 12] = tint
+	_buffer[b + 13] = tint
+	_buffer[b + 14] = tint
+	_buffer[b + 19] = -fade
+
+
 ## Da collegare al segnale attack_telegraphed di EliteAttacks (insieme ad
 ## attack_landed e attack_cancelled): mentre carica il colpo l'élite sta fermo
 ## (come nella tagliola, finché il colpo parte o si perde) e guarda verso l'area.
-func on_elite_attack_telegraphed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, _size: float, _seconds: float) -> void:
+func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueData, _shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, _size: float, seconds: float) -> void:
 	var i: int = _elite_index(elite)
 	if i == -1:
 		return
@@ -1653,21 +1752,68 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, _technique: Technique
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
 		if absf(toward.x - _pos[i].x) > FACING_MIN_SPEED:
 			_facing_right[i] = 1 if toward.x > _pos[i].x else 0
+	# Balzo e carica: l'élite va fino al punto del colpo (il centro del
+	# cerchio del balzo, la fine della linea della carica), alla velocità
+	# della tecnica, e ci arriva quando il colpo parte; dopo resta lì.
+	if technique != null and technique.dash_speed > 0.0 and not a.is_empty() \
+			and technique.effect in [TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN]:
+		var leap: bool = technique.effect == TechniqueData.Effect.LEAP_AND_BURN
+		var to: Vector2 = a[0] if leap else b[0]
+		var travel: float = minf(_pos[i].distance_to(to) / technique.dash_speed, seconds)
+		if travel > 0.0:
+			_elite_moves[elite] = [_pos[i], to, seconds - travel, travel, 0.0, technique.leap_height if leap else 0.0]
 
 
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
 func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
 	var i: int = _elite_index(elite)
 	if i != -1:
+		if _elite_moves.has(elite):
+			# Il colpo parte: l'élite è arrivato (anche se il frame è stato lungo).
+			_pos[i] = _elite_moves[elite][1]
+			_knock[i] = Vector2.ZERO
 		_pin_left[i] = 0.0
 		_pop_left[i] = _pop_seconds
+	_elite_moves.erase(elite)
 
 
-## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna libero.
+## Da collegare al segnale attack_cancelled di EliteAttacks: l'élite torna
+## libero; se stava saltando o caricando si ferma dov'è (e torna a terra).
 func on_elite_attack_cancelled(_attack: int, elite: int) -> void:
+	_elite_moves.erase(elite)
 	var i: int = _elite_index(elite)
 	if i != -1:
 		_pin_left[i] = 0.0
+
+
+# Balzi e cariche degli élite (vedi _elite_moves): passata l'attesa, l'élite
+# va in linea retta verso il punto del colpo; nel balzo sale e scende ad arco
+# (come il Balzo fiammante del furetto della squadra). Chi non c'è più, o è
+# sconfitto, smette.
+func _move_elites(sim_delta: float) -> void:
+	for elite: int in _elite_moves.keys():
+		var i: int = _elite_index(elite)
+		if i == -1 or _state[i] == STATE_DOWNED:
+			_elite_moves.erase(elite)
+			continue
+		var move: Array = _elite_moves[elite]
+		move[2] -= sim_delta
+		if move[2] > 0.0:
+			continue
+		move[4] = minf(move[4] - minf(move[2], 0.0), move[3])
+		move[2] = 0.0
+		_pos[i] = (move[0] as Vector2).lerp(move[1], move[4] / move[3])
+		_knock[i] = Vector2.ZERO
+
+
+# Quanto è alto da terra l'élite i in questo momento (arco del balzo).
+func _elite_lift(i: int) -> float:
+	if _elite_moves.is_empty() or _elite_id[i] < 0 or not _elite_moves.has(_elite_id[i]):
+		return 0.0
+	var move: Array = _elite_moves[_elite_id[i]]
+	if move[5] <= 0.0 or move[2] > 0.0:
+		return 0.0
+	return sin(PI * clampf(move[4] / move[3], 0.0, 1.0)) * move[5]
 
 
 # Dove sta nell'orda l'élite con questo numero (-1 se non c'è più).
@@ -1766,6 +1912,8 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 func _update_enemies(sim_delta: float) -> void:
 	if _dead_pending > 0:
 		_remove_dead()
+	if not _elite_moves.is_empty():
+		_move_elites(sim_delta)
 	var target: Vector2 = _tamer_pos
 	var tamer_radius: float = tamer_data.radius
 	var head: PackedInt32Array = _grid.head
@@ -2148,6 +2296,11 @@ func _update_enemies(sim_delta: float) -> void:
 			else:
 				_write_look(i)
 				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+		elif _elite_id[i] >= 0:
+			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
+			var high: float = _kind_draw_half[_type[i]] + _elite_lift(i)
+			_buffer[b + 7] = _quad_basis.y.y * high
+			_buffer[b + 11] = p.y + up_z * high
 		else:
 			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
 		if paint:
@@ -2244,6 +2397,8 @@ func _update_enemies(sim_delta: float) -> void:
 			_pop_left[i] = pop
 			_buffer[b + 18] = floorf(flash * flash_scale * FLASH_STEPS) \
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
+		if _purifying[i] == 1:
+			_write_purify(i, b)
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
@@ -2317,6 +2472,15 @@ func _update_enemies(sim_delta: float) -> void:
 		_defeat_seconds = PackedFloat32Array()
 		for k: int in ids.size():
 			elite_defeated.emit(ids[k], positions[k], kinds[k], sources[k], seconds[k])
+	if not _purified_ids.is_empty():
+		var clean_ids: PackedInt32Array = _purified_ids
+		var clean_positions: PackedVector2Array = _purified_positions
+		var clean_heights: PackedFloat32Array = _purified_heights
+		_purified_ids = PackedInt32Array()
+		_purified_positions = PackedVector2Array()
+		_purified_heights = PackedFloat32Array()
+		for k: int in clean_ids.size():
+			elite_purified.emit(clean_ids[k], clean_positions[k], clean_heights[k])
 	if not _removed_ids.is_empty():
 		var gone_ids: PackedInt32Array = _removed_ids
 		var gone_positions: PackedVector2Array = _removed_positions
@@ -2379,6 +2543,7 @@ func _remove_dead() -> void:
 		_stagger[i] = _stagger[last]
 		_elite_id[i] = _elite_id[last]
 		_defeat_left[i] = _defeat_left[last]
+		_purifying[i] = _purifying[last]
 		_pulled_serial[i] = _pulled_serial[last]
 		_speed[i] = _speed[last]
 		_radius[i] = _radius[last]
@@ -2392,7 +2557,7 @@ func _remove_dead() -> void:
 		for k: int in STRIDE:
 			_buffer[to + k] = _buffer[from + k]
 	_dead_pending = 0
-	enemy_count_changed.emit(_count)
+	enemy_count_changed.emit(_count - _lying_elites)
 	# Un élite sconfitto che sparisce esce dagli array, ma il conto è già fatto.
 	if _defeated_total != _defeated_announced:
 		_defeated_announced = _defeated_total

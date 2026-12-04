@@ -20,12 +20,19 @@ uniform float contrast = 1.0;
 uniform float vignette = 0.0;
 // Pozza di luce: centro sullo schermo (0-1), raggio in altezze dello schermo.
 uniform vec2 spot_center = vec2(0.5);
+// La pozza può essere allungata: un segmento da spot_center a spot_end.
+uniform vec2 spot_end = vec2(0.5);
 uniform float spot_radius = 0.2;
 uniform float spot_amount = 0.0;
 uniform float spot_dim = 0.0;
 uniform float spot_desaturate = 0.0;
 uniform vec3 spot_color = vec3(1.0);
 uniform float spot_warmth = 0.0;
+// Fotogramma d'impatto (2026-12-04): per un istante l'immagine diventa a due
+// toni, nero e il colore dell'elemento del colpo.
+uniform float impact = 0.0;
+uniform vec3 impact_color = vec3(1.0);
+uniform float impact_threshold = 0.4;
 
 const int TAPS = 12;
 // Punti sparsi in un cerchio di raggio 1 (disco di Poisson).
@@ -69,7 +76,10 @@ void fragment() {
 	color *= tint;
 	// Pozza di luce: fuori si scurisce e perde colore, dentro si scalda.
 	float aspect = pixel.y / pixel.x;
-	vec2 from_spot = (uv - spot_center) * vec2(aspect, 1.0);
+	vec2 along = (spot_end - spot_center) * vec2(aspect, 1.0);
+	vec2 from_start = (uv - spot_center) * vec2(aspect, 1.0);
+	float share = clamp(dot(from_start, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
+	vec2 from_spot = from_start - along * share;
 	float outside = smoothstep(spot_radius, spot_radius * 1.9, length(from_spot)) * spot_amount;
 	color = mix(color, vec3(luma(color)), outside * spot_desaturate);
 	color *= 1.0 - outside * spot_dim;
@@ -77,5 +87,10 @@ void fragment() {
 	// Angoli scuri.
 	float corner = length((uv - 0.5) * vec2(aspect, 1.0));
 	color *= 1.0 - smoothstep(0.35, 1.05, corner) * vignette;
+	if (impact > 0.0) {
+		float bright = smoothstep(impact_threshold - 0.05, impact_threshold + 0.05, luma(color));
+		vec3 two_tone = mix(vec3(0.02, 0.02, 0.03), mix(impact_color, vec3(1.0), 0.35) * 1.2, bright);
+		color = mix(color, two_tone, impact);
+	}
 	COLOR = vec4(max(color, vec3(0.0)), 1.0);
 }
