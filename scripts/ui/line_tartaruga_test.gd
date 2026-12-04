@@ -866,6 +866,13 @@ func _test_lure(p: PassiveData, with: bool) -> void:
 	_current = group
 	squad.set_passive(TARTARUGA, p if with else null)
 	await _wait_free([TARTARUGA])
+	# La luce la accende la prova, non il cammino: mentre si preparano i
+	# nemici (anche più di lure_interval di gioco) resta spenta. Prima la
+	# seconda prova partiva col contatore a lure_interval lasciato dalla
+	# prima, e se la folla tardava si accendeva da sola: quella chiesta
+	# arrivava solo dopo, a luce finita.
+	squad._check_timer[TARTARUGA] = LURE_OFF
+	await _wait_lure_off()
 	# Nemici nuovi (nessuno muore mentre si seguono uno per uno).
 	_spawning = false
 	_kill_all()
@@ -895,6 +902,13 @@ func _test_lure(p: PassiveData, with: bool) -> void:
 		var outside: int = 0
 		var outside_ok: bool = true
 		var worst: String = ""
+		# Il domatore è un ostacolo per l'orda: chi viene tirato in linea
+		# dritta e lo ha sulla strada resta appoggiato a lui (e ci scivola
+		# attorno piano). Succede quando la luce è vicina al domatore. Va bene
+		# anche così, ma solo se è proprio lì, a contatto (o dietro uno che lo
+		# è), col domatore fra lui e la luce.
+		var leaning: int = 0
+		var tamer_contact: float = tamer.data.radius + ENEMY_RADIUS
 		for i: int in _lure_snapshot:
 			if i >= horde._count or horde._hp[i] <= 0.0:
 				continue
@@ -903,13 +917,19 @@ func _test_lure(p: PassiveData, with: bool) -> void:
 			if before <= _data.lure_radius - 0.3:
 				inside += 1
 				if after > maxf(before - 1.0, 3.0):
-					inside_ok = false
-					worst = "da %.2f a %.2f" % [before, after]
+					var at: Vector2 = horde._pos[i]
+					if at.distance_to(_tamer_pos) <= tamer_contact + ENEMY_RADIUS * 2.0 + 0.2 and _tamer_in_the_way(at, center, tamer_contact + ENEMY_RADIUS * 2.0):
+						leaning += 1
+					else:
+						inside_ok = false
+						worst = "da %.2f a %.2f, a %.2f dal domatore" % [before, after, at.distance_to(_tamer_pos)]
 			elif before >= _data.lure_radius + 1.0:
 				outside += 1
 				if after < before - 0.3:
 					outside_ok = false
-		_check(group, "i %d nemici fermi dentro il raggio vengono tirati verso di lei" % inside, inside >= 3 and inside_ok, worst)
+		if leaning > 0:
+			worst = "%d fermati dal domatore in mezzo" % leaning + ("; " + worst if not worst.is_empty() else "")
+		_check(group, "i %d nemici fermi dentro il raggio vengono tirati verso di lei" % inside, inside - leaning >= 3 and inside_ok, worst)
 		_check(group, "i %d nemici fermi fuori dal raggio no" % outside, outside_ok, "")
 		var pulled: int = 0
 		for e: Array in _pulled:
@@ -1038,6 +1058,26 @@ func _wait_lure(from: int, active: bool, limit: float, skip: int = 0) -> Array:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	return []
+
+
+# Se il domatore è sulla strada dritta da from a to: il segmento gli passa a
+# meno di reach dal centro.
+func _tamer_in_the_way(from: Vector2, to: Vector2, reach: float) -> bool:
+	var length: float = from.distance_to(to)
+	if length < 0.001:
+		return false
+	var direction: Vector2 = (to - from) / length
+	var rel: Vector2 = _tamer_pos - from
+	var along: float = rel.dot(direction)
+	return along > 0.0 and along < length and absf(rel.cross(direction)) < reach
+
+
+# Aspetta che la Luce esca della tartaruga sia spenta (al massimo WAIT_LIMIT s).
+func _wait_lure_off() -> void:
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and squad._lure_left[TARTARUGA] > 0.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
 
 
 # Se adesso si vede un effetto del foglio sheet in point: tra i fogli piatti
