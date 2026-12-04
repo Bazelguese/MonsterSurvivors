@@ -341,6 +341,6 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa 
 | Passiva stadio 2 | **Sentinella** (Davide, 2026-12-04; schema "ogni X secondi un effetto attorno a sé"): ogni X secondi tutti i nemici vicino a lei prendono il presagio |
 | Passiva stadio 3 | **Profezia** (Davide, 2026-12-04): se un Doomlight dà fuoco ad almeno N nemici, si ricarica della metà |
 | Passiva stadio 3 | **Occhi sulle ali** (Davide, 2026-12-04): l'Occhiata parte anche dagli occhi finti delle ali e colpisce 3 nemici diversi alla volta. Niente disegni nuovi (gli occhi finti sono nello sprite dello stadio 3), ma l'effetto dell'Occhiata deve partire da tre punti |
-| Statistiche | Da fare |
-| Profilo di crescita | Da fare |
-| Evoluzione | Da fare |
+| Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 5 · Velocità di movimento 2 (Davide, 2026-12-04). Il volo veloce dello stadio 3 arriva col salto di statistiche dell'evoluzione |
+| Profilo di crescita | Cresce soprattutto in **Ricarica** e **Potenza**: le Occhiate partono già spesso, a crescere è Doomlight, che fa avverare il presagio (Davide, 2026-12-04) |
+| Evoluzione | **Stadio 2** (diventa bozzolo): mettere il presagio a N nemici (per esempio 100), oppure comunque al livello 6 (riserva). **Stadio 3** (il bozzolo si apre): quando compare il primo élite dopo il livello 10, oppure comunque al livello 12 (riserva): come il Mothman, appare prima della disgrazia. Finché gli élite non sono nel gioco vale solo la riserva. Numeri segnaposto. **Evolve da sola** (Davide, 2026-12-04). Non usa i presagi fatti avverare con Doomlight: sono già gli obiettivi di Wildfire e Powder Keg |
