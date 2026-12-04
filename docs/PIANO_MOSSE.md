@@ -1,4 +1,4 @@
-# Piano: il metodo delle mosse nel gioco (da approvare; domande risposte il 2026-12-04)
+# Piano: il metodo delle mosse nel gioco (approvato da Davide il 2026-12-04)
 
 Scritto il 2026-12-04, dopo aver letto `docs/MOSSE.md`, le 8 schede di `docs/MOSTRI.md`, `docs/DESIGN.md` (I mostri, Elementi e Stati, Reazioni, Level-up, Orda élite e patto), le voci recenti di `docs/DIARIO.md` e il codice di oggi. Nessun file del progetto è stato toccato.
 
