@@ -367,7 +367,24 @@ Due per linea, solo sue, nate da quello che il mostro ha sullo sprite e che il c
 
   L'esempio che c'è già in `DESIGN.md` ("Colata lascia terreno ardente per 6 s invece di 4") è del primo tipo.
 - **Quanti potenziamenti** (Davide, 2026-12-04): su ogni mossa al massimo **3 tipi** di potenziamento (per esempio più gittata, più danno, più area); **ogni tipo si può prendere più volte**, fino a X volte (quante, ancora da decidere). Nessun limite per mostro. Prende il posto del vecchio "al massimo 4 carte per mostro", che veniva dai 4 tratti dalle carte, tolti il 2026-12-02. Lo **stato in più** e il **cambio di forma** si prendono **una volta sola** (non si possono sommare) e contano come uno dei 3 tipi (Davide, 2026-12-04).
-- **Direzione** (Davide, 2026-12-04): servono **tanti potenziamenti che alterano la mossa** (come lo stato in più e il cambio di forma), non solo numeri più grandi. Sono da progettare.
+- **Direzione** (Davide, 2026-12-04): servono **tanti potenziamenti che alterano la mossa** (come lo stato in più e il cambio di forma), non solo numeri più grandi.
+
+### I potenziamenti che alterano la mossa (Davide, 2026-12-04)
+
+Sei famiglie. La regola "un effetto principale e al massimo uno stato" (sezione 2) vale per la mossa di base: ogni alterazione può aggiungere un effetto in più.
+
+| Famiglia | Cosa cambia | Esempi su mosse dei cataloghi |
+| --- | --- | --- |
+| **Forma** | Cambia la mira | Flame Lance diventa tre lance a ventaglio; Hot Breath diventa un cerchio attorno al mostro |
+| **Stato in più** | Aggiunge lo stato dell'elemento, se la mossa non ne ha | Wind Shear lascia anche il confuso |
+| **Finale** | Alla fine succede qualcos'altro | Boulder Toss si spacca in tre sassi; Rolling Stone, quando si ferma, lascia una voragine |
+| **Scia** | Lascia qualcosa lungo il percorso | Slipstream lascia una scia di vento che confonde; Bayonet Charge lascia triboli |
+| **Scambio** | Dà una cosa e ne toglie un'altra | Powder Keg molto più grande ma con ricarica doppia; Ripple con area metà ma danno doppio |
+| **Raffica** | Cambia se la mossa è in una certa posizione della raffica del Focus | Flare, se è l'ultima della raffica, scoppia due volte. Vale per una mossa sola, quindi non duplica Duellista e Momento eroico del furetto, ma è da tenere d'occhio |
+
+Regole:
+- **Confine degli elementi:** un'alterazione usa solo i gesti e gli effetti dell'elemento della mossa (sezione 4), più le famiglie che vanno bene per tutti (forma, scambio, raffica). Una mossa di Fuoco può lasciare fuoco a terra, non risucchiare.
+- **Niente alterazioni che rifanno una reazione:** per esempio niente "eco" (la mossa che si ripete da sola), che è la reazione Risacca (Acqua + Aria).
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -481,7 +498,8 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [x] Sistemate le passive di medusa, tasso e furetto, che andavano oltre la regola degli schemi (sezione 9; 2026-12-04).
 - [x] Le quote delle carte di un mostro: mossa nuova 15%, potenziamento 30%, statistica 25%, +1 livello 15%, esperienza 15%; al massimo 3 tipi di potenziamento per mossa, ognuno più volte (sezione 5; 2026-12-04).
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
-- [ ] I potenziamenti che alterano la mossa: quali sono (sezione 5).
+- [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
+- [ ] Chi decide quali alterazioni ha ogni mossa: regole per gesto, righe del catalogo, o tutte e due.
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
