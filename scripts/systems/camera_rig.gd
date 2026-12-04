@@ -64,7 +64,8 @@ var _shot_points: Array[PackedVector2Array] = []
 var _shot_pads: PackedFloat32Array = PackedFloat32Array()
 var _shot_index: int = 0
 var _shot_left: float = 0.0
-var _framed_index: int = -1  # l'ultimo colpo annunciato con shot_framed
+var _framed_index: int = -1
+var _owner_slots: PackedInt32Array = PackedInt32Array()  # di chi è ogni tecnica  # l'ultimo colpo annunciato con shot_framed
 var _hold_left: float = 0.0
 # Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza,
 # che torna a zero da sola) e scossa (unità, per i secondi che restano).
@@ -144,8 +145,9 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 
 
 ## Da collegare al segnale techniques_ready della squadra.
-func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], _owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
+	_owner_slots = owner_slots
 
 
 ## Da collegare al segnale technique_confirmed della mira: si ricorda dove
@@ -156,8 +158,10 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# domatore, attorno a cui succede.
 	if slot < _techniques.size() and _techniques[slot].shape == TechniqueData.Shape.NO_AIM:
 		points = PackedVector2Array([_tamer])
-	if _spotlight >= 0 and _spotlight < _monster_positions.size():
-		points.append(_monster_positions[_spotlight])
+	# Il mostro che lancia è quello della tecnica (non quello in risalto: alla
+	# conferma la lista è già passata al mostro dopo).
+	if slot < _owner_slots.size() and _owner_slots[slot] < _monster_positions.size():
+		points.append(_monster_positions[_owner_slots[slot]])
 	_queued[slot] = points
 
 
