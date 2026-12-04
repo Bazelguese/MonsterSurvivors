@@ -311,3 +311,30 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50), oppure comunque al livello 6 (riserva; Davide, 2026-12-03). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
 
 *Nel gioco il tasso ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+
+---
+
+# Il secondo giro: i mostri con due elementi
+
+Le 8 linee di `LINEE_EVOLUTIVE.md`, sezioni 9-16: disegni fatti il 2026-12-02, **due elementi fin dall'inizio** (il primo è quello dell'attacco base). Davide ha deciso il 2026-12-04 di scriverne le schede, una alla volta, col metodo delle mosse, partendo dalla falena. Per loro le mosse del corpo prendono l'elemento della parte come si vede nel disegno (`MOSSE.md`, Catalogo del corpo), e possono imparare le mosse dei cataloghi di tutti e due gli elementi (`DESIGN.md`, I mostri).
+
+## 9. Corruzione / Fuoco — Falena dell'uomo-falena (in corso, 2026-12-04)
+
+Aspetto: `LINEE_EVOLUTIVE.md`, sezione 9 (stadio 1 bruco con una candela accesa sulla testa e due grandi occhi rosa; stadio 2 bozzolo chiuso e fermo, gli occhi che guardano da una crepa e una fiammella in cima come uno stoppino; stadio 3 umanoide alto con due enormi occhi rosa e grandi ali di fuoco, con un occhio finto su ognuna). Dalla leggenda del Mothman, che si diceva annunciasse le disgrazie.
+
+| Voce | Deciso |
+| --- | --- |
+| Nome | Da fare (alla fine, come per le 8 linee) |
+| Elementi | **Corruzione** (primo: l'attacco base) e **Fuoco**, in tutti e tre gli stadi |
+| Ruolo e zona | **Perimetro. La sentinella del presagio:** sta lontano, sul bordo dove entra l'orda, guarda e segna i nemici prima che arrivino (Davide, 2026-12-04) |
+| Movimento | **Stadio 1:** striscia piano lungo il bordo, verso il lato con più nemici. **Stadio 2:** il bozzolo sta fermo, piantato dove l'orda entra; ogni tanto si ripianta in un altro punto del bordo. **Stadio 3:** vola lungo il bordo, veloce, planando (Davide, 2026-12-04) |
+| Attacco base | **Occhiata:** gli occhi rosa si accendono e colpiscono a distanza il nemico più vicino a lei. Corruzione, poco danno, lascia solo il segno. Come ogni mostro di Corruzione non torna su un nemico già corrotto se ne ha altri (`DESIGN.md`, Elementi) (Davide, 2026-12-04) |
+| Meccanica | **Il presagio** (Davide, 2026-12-04): l'Occhiata mette un **presagio** sui nemici, che si vede come un piccolo occhio rosa sopra di loro. Non è uno stato: è la meccanica della linea, come l'"all'amo" della tartaruga. Le firme lo **fanno avverare** (per esempio i nemici col presagio prendono fuoco tutti insieme). La scelta del giocatore: aspettare di segnarne tanti, o farlo avverare subito |
+| Stato | Ogni tecnica lascia lo stato del suo elemento: il **corrotto** (Corruzione) o la **bruciatura che cresce** (Fuoco) |
+| Firme | Da fare: due, che fanno avverare il presagio |
+| Parti del corpo | Da fare |
+| Mosse che può imparare | Da fare (cataloghi di Corruzione, Fuoco e corpo) |
+| Passive | Da fare |
+| Statistiche | Da fare |
+| Profilo di crescita | Da fare |
+| Evoluzione | Da fare |

@@ -1580,3 +1580,8 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Con Davide: approvate le alterazioni proprie del Metallo (`docs/MOSSE.md`, sezione 5). Prossimo: la Corruzione.
 - Con Davide: approvate le alterazioni proprie della Corruzione, molte con un prezzo (`docs/MOSSE.md`, sezione 5). **Fatti tutti gli 8 elementi.** Prossimo: il catalogo del corpo.
 - Con Davide: ogni mossa del corpo ha un gesto (scritto nel catalogo del corpo) e la sua alterazione propria. **Tutte le alterazioni sono fatte** (`docs/MOSSE.md`, sezione 5): 2 per gesto più 1 propria per ognuna delle 85 mosse di catalogo. Nel gioco non c'è ancora niente. Aperto: quante volte si prende un potenziamento numerico (X), controllo dei nomi contro gli altri giochi, piano degli élite.
+
+## 2026-12-04 — Le schede dei mostri con due elementi
+
+- Da Davide: si scrivono le schede degli 8 mostri a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16), una alla volta, partendo dalla falena (gli élite li segue un'altra chat). Nuova parte in fondo a `docs/MOSTRI.md`.
+- Falena (Corruzione / Fuoco), prima parte: Perimetro, la sentinella del presagio; striscia (bruco), sta fermo e si ripianta (bozzolo), vola lungo il bordo (umanoide); attacco base Occhiata; meccanica **il presagio** (l'Occhiata segna i nemici, le firme lo fanno avverare). Prossimo: le firme.
