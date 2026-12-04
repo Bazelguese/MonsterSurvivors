@@ -127,6 +127,14 @@ extends Resource
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
 
+@export_group("Patto")
+## L'élite purificato (patto di reclutamento) sparisce in questa luce con le
+## scintille, del colore dell'elemento più vicino a purify_color, su un
+## cerchio di raggio purify_radius.
+@export var purify_volume: VfxVolume
+@export var purify_color: Color = Color(1.0, 0.9, 0.5)
+@export var purify_radius: float = 1.0
+
 @export_group("Fantasma della mira")
 ## Il fantasma: mentre si mira una tecnica in Focus, il suo effetto si ripete
 ## dentro l'area, mezzo trasparente. Quanto si vede (1 = tutto; sotto 1 i

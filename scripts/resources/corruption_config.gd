@@ -36,6 +36,17 @@ extends Resource
 ## La variante usata nel gioco (posizione in styles).
 @export var chosen_style: int = 0
 
+@export_group("Purificazione (patto)")
+## Patto di reclutamento fatto: l'élite sconfitto "torna carino" in tanti
+## secondi di gioco, poi sparisce in una luce. È l'unico caso in cui gli occhi
+## rossi si spengono: la creatura non è più corrotta.
+@export var purify_seconds: float = 0.0
+## In quale parte di quel tempo svanisce la corruzione (0-1); nel resto lo
+## sprite vero si schiarisce fino alla luce.
+@export_range(0.05, 1.0, 0.05) var purify_fade_share: float = 0.6
+## Quanto si schiarisce alla fine (0 = niente, 1 = bianco).
+@export_range(0.0, 1.0, 0.05) var purify_glow: float = 0.8
+
 
 ## La maschera degli occhi di uno sprite: 1 al centro di un occhio, 0,5 sul
 ## bordo, poi scende a 0 fino a eye_glow_reach raggi (il bagliore). Le

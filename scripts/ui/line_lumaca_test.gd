@@ -15,7 +15,9 @@ extends CanvasLayer
 ## - prima delle spinte ferma tutti i nemici con uno stordimento senza autore
 ##   (la spinta muove anche gli storditi), così nessuno entra o esce camminando;
 ## - per Radici profonde li rallenta anche tutti, senza autore: solo quelli che
-##   poi rallenta il Campo di rovi sono "rallentati da lei".
+##   poi rallenta il Campo di rovi sono "rallentati da lei"; e lì toglie tutti
+##   i nemici e ne mette di nuovi a mano, pochi e distanziati: un gruppo dentro
+##   il Campo e uno fuori, tutti sotto la Srotolata.
 ##
 ## -- --pose=1 (Campo di rovi), --pose=2 (Ventaglio di foglie) o --pose=3
 ## (Semi, coi nemici fragili): niente prove, solo quella cosa ripetuta, per
@@ -33,13 +35,26 @@ const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
 ## Il raggio dei nemici di prova (nei dati della scena).
 const ENEMY_RADIUS: float = 0.4
-## Radici profonde: la lumaca deve essere così vicina al domatore (dove
-## stanno i nemici) quando lancia; i nemici a cavallo del bordo del Campo o
-## della Srotolata (più o meno tanto) non si contano; un nemico "è ancora lì"
-## se ce n'è uno entro tanto dal punto in cui era.
-const CLOSE_TO_TAMER: float = 3.0
+## Radici profonde: i nemici a cavallo del bordo del Campo o della Srotolata
+## (più o meno tanto) non si contano; un nemico "è ancora lì" se ce n'è uno
+## entro tanto dal punto in cui era.
 const BORDER_BAND: float = 0.25
 const STAY_SLACK: float = 0.02
+## Radici profonde, i nemici messi a mano: quanti per gruppo (dentro il Campo,
+## fuori), quanti almeno perché la prova valga; distanti fra loro tanto (non
+## si toccano); oltre la fascia del bordo, ancora tanto di margine; quelli
+## dentro entro tanto dal centro del Campo; quanti secondi al massimo si
+## aspetta che la lumaca si sposti per la Srotolata; dove atterra uno spinto
+## resta lontano tanto dal posto di partenza di ogni altro; quelli fuori
+## stanno ognuno tanto più vicino al centro della Srotolata del precedente.
+const DEEP_ROOTS_SIDE: int = 5
+const DEEP_ROOTS_MIN_SIDE: int = 4
+const DEEP_ROOTS_SPACING: float = 1.2
+const DEEP_ROOTS_MARGIN: float = 0.5
+const DEEP_ROOTS_CORE: float = 1.6
+const DEEP_ROOTS_MOVE_WAIT: float = 4.0
+const DEEP_ROOTS_LAND_CLEAR: float = 0.6
+const DEEP_ROOTS_RING_STEP: float = 0.07
 ## Lo stordimento (e il rallentamento) senza autore che ferma i nemici.
 const FREEZE_SECONDS: float = 4.0
 const FREEZE_SLOW: float = 0.4
@@ -54,7 +69,8 @@ const TAMER_CLEARANCE: float = 1.5
 ## lumaca per il Campo di rovi, per quanti secondi si guarda.
 const FRAGILE_COUNT: int = 40
 const FIELD_MIN_INSIDE: int = 2
-## Tentativi della prova di Radici profonde se la folla non è adatta.
+## Tentativi della prova di Radici profonde se la lumaca non si sposta come
+## serve fra il Campo di rovi e la Srotolata.
 const DEEP_ROOTS_ATTEMPTS: int = 3
 const KILL_WINDOW: float = 4.0
 ## Quante uccisioni almeno sui rovi (e fuori) per dire che la prova vale.
@@ -202,8 +218,8 @@ func _run() -> void:
 		return
 	squad.set_passive(LUMACA, null)
 	await _test_field(field)
-	# Quanti nemici capitano dentro e fuori dal Campo dipende da dove è la
-	# folla: se manca uno dei due gruppi la prova si ripete (DEEP_ROOTS_ATTEMPTS).
+	# Se la lumaca non si sposta come serve fra il Campo e la Srotolata, la
+	# prova si ripete (DEEP_ROOTS_ATTEMPTS).
 	for with: bool in [false, true]:
 		for attempt: int in DEEP_ROOTS_ATTEMPTS:
 			if await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
@@ -336,45 +352,112 @@ func _test_field(slot: int) -> void:
 
 # --- Radici profonde -----------------------------------------------------------
 
-# I nemici fermi (storditi) e rallentati senza autore; il Campo di rovi
-# rallenta quelli dentro (da lei); poi la Srotolata li spinge. Con la passiva,
-# chi è dentro il Campo resta dov'è (inchiodato), chi è fuori (rallentato ma
-# non da lei) vola via; senza, volano via tutti.
-## Ritorna false (senza controlli) se dentro o fuori dal Campo non c'è nessuno e si può ripetere.
+# Nemici nuovi messi a mano, fermi (storditi) e rallentati senza autore; il
+# Campo di rovi rallenta quelli dentro (da lei); poi la Srotolata li spinge.
+# Con la passiva, chi è dentro il Campo resta dov'è (inchiodato), chi è fuori
+# (rallentato ma non da lei) vola via; senza, volano via tutti.
+# Niente lasciato al caso: prima si tolgono tutti i nemici e si fermano i
+# rinforzi (i nemici vecchi, consumati dalla scia e dalle prove di prima, a
+# volte morivano sui rovi proprio durante la prova: il loro posto restava
+# vuoto, come se si fossero mossi). Dopo il Campo nascono nemici nuovi: un
+# gruppo vicino al centro del Campo; quando la lumaca si è spostata abbastanza
+# (la Srotolata è attorno a lei), un gruppo fuori dal Campo ma sotto la
+# Srotolata. Distanziati, lontani dal domatore, e nessuno spinto atterra dove
+# stava un altro.
+## Ritorna false (senza controlli) se la lumaca non si è spostata come serve e si può ripetere.
 func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_attempt: bool) -> bool:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(LUMACA, p if with else null)
 	await _wait_ready([field, sweep])
-	await _wait_close_to_tamer()
-	_freeze(true)
-	await _wait(0.05)
+	var field_technique: TechniqueData = _techniques[field]
+	var sweep_technique: TechniqueData = _techniques[sweep]
+	_spawning = false
+	_kill_all()
+	await _wait(0.1)
 	var start: float = _time
 	_cast(field)
-	await _wait(0.6)
-	_sweep_probe = []
-	_watch_sweep = _techniques[sweep]
-	_cast(sweep)
 	var waited: float = 0.0
+	while waited < 3.0 and (_launches.get(field, []) as Array).is_empty():
+		await _wait(0.02)
+		waited += 0.02
+	var launch: Array = _launches.get(field, [])
+	if launch.is_empty() or launch[0] < start:
+		_check(group, "Campo di rovi e Srotolata partono", false, "il Campo non parte")
+		_end_deep_roots()
+		return true
+	var field_center: Vector2 = launch[2]
+	# Dentro la Srotolata: entro inner dal suo centro. Fuori dal Campo: oltre
+	# outer dal suo centro. La lumaca deve essere fra far_min e far_max dal
+	# centro del Campo: così fuori c'è posto, e quelli dentro restano sotto la
+	# Srotolata. Si lancia quando è a metà fra le due (più posto per sbagliare).
+	var inner: float = sweep_technique.radius + ENEMY_RADIUS - BORDER_BAND - DEEP_ROOTS_MARGIN
+	var outer: float = field_technique.radius + ENEMY_RADIUS + BORDER_BAND + DEEP_ROOTS_MARGIN
+	var far_min: float = outer - inner + DEEP_ROOTS_SPACING
+	var far_max: float = inner - DEEP_ROOTS_CORE
+	horde.spawn(DEEP_ROOTS_SIDE * 2, PLAIN_KIND)
+	var spawned: int = horde._count
+	var inside_spots: PackedVector2Array = _spots_near(field_center, DEEP_ROOTS_CORE)
+	var inside_count: int = mini(inside_spots.size(), spawned)
+	for k: int in inside_count:
+		_place_enemy(k, inside_spots[k])
+	# Tutti fermi e rallentati senza autore (anche quelli che aspettano dove
+	# sono nati di andare fuori dal Campo); poi il Campo rallenta quelli dentro.
+	_freeze(true)
+	var frozen_frame: int = Engine.get_process_frames()
+	var ticked: bool = false
+	var far: float = 0.0
+	waited = 0.0
+	while waited < DEEP_ROOTS_MOVE_WAIT:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+		ticked = ticked or _area_hits.any(func(h: Array) -> bool: return h[5] > frozen_frame and (h[4] as AttackInfo).technique == field_technique)
+		far = _lumaca_world().distance_to(field_center)
+		if ticked and far >= (far_min + far_max) * 0.5:
+			break
+	var sweep_center: Vector2 = _lumaca_world()
+	var knock: float = sweep_technique.knockback_distance
+	var outside_spots: PackedVector2Array = _spots_outside(sweep_center, inner, field_center, outer, inside_spots, knock)
+	var outside_count: int = mini(outside_spots.size(), spawned - inside_count)
+	for k: int in outside_count:
+		_place_enemy(inside_count + k, outside_spots[k])
+	var setup: String = "messi a mano: %d nel Campo, %d fuori (su %d nati); la lumaca a %.2f dal centro del Campo (serve %.2f-%.2f); il Campo ha punto dopo: %s" % [inside_count, outside_count, spawned, far, far_min, far_max, ticked]
+	var suitable: bool = spawned == DEEP_ROOTS_SIDE * 2 and ticked and far >= far_min and far <= far_max and inside_count >= DEEP_ROOTS_MIN_SIDE and outside_count >= DEEP_ROOTS_MIN_SIDE
+	if not suitable and not last_attempt:
+		print("  %s: preparazione non adatta (%s), ripeto" % [group, setup])
+		_end_deep_roots()
+		return false
+	_check(group, "preparazione: almeno %d nemici nuovi dentro il Campo e %d fuori, tutti sotto la Srotolata" % [DEEP_ROOTS_MIN_SIDE, DEEP_ROOTS_MIN_SIDE], suitable, setup)
+	if not suitable:
+		_end_deep_roots()
+		return true
+	# Chi non ha un posto se ne va: nessun altro nemico in giro.
+	for k: int in range(inside_count + outside_count, spawned):
+		_kill_enemy(k)
+	_sweep_probe = []
+	_watch_sweep = sweep_technique
+	_cast(sweep)
+	waited = 0.0
 	while _sweep_probe.is_empty() and waited < 3.0:
 		await _wait(0.02)
 		waited += 0.02
 	_watch_sweep = null
-	var launch: Array = _launches.get(field, [])
-	if _sweep_probe.is_empty() or launch.is_empty() or launch[0] < start:
-		_check(group, "Campo di rovi e Srotolata partono", false, "")
+	if _sweep_probe.is_empty():
+		_check(group, "Campo di rovi e Srotolata partono", false, "la Srotolata non parte")
+		_end_deep_roots()
 		return true
 	await _wait(0.4)
-	var field_center: Vector2 = launch[2]
-	var field_reach: float = _techniques[field].radius + ENEMY_RADIUS
-	var sweep_center: Vector2 = _sweep_probe[0]
+	var field_reach: float = field_technique.radius + ENEMY_RADIUS
+	var probe_center: Vector2 = _sweep_probe[0]
 	var sweep_reach: float = _sweep_probe[1] + ENEMY_RADIUS
 	var inside: int = 0
 	var inside_stayed: int = 0
 	var outside: int = 0
 	var outside_stayed: int = 0
+	var others: int = 0
 	for point: Vector2 in _sweep_probe[2]:
-		if point.distance_to(sweep_center) > sweep_reach - BORDER_BAND:
+		if point.distance_to(probe_center) > sweep_reach - BORDER_BAND:
+			others += 1
 			continue
 		var stayed: bool = horde.nearest_enemy_position(point, STAY_SLACK).is_finite()
 		var gap: float = point.distance_to(field_center)
@@ -384,20 +467,101 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 		elif gap >= field_reach + BORDER_BAND:
 			outside += 1
 			outside_stayed += 1 if stayed else 0
+		else:
+			others += 1
 	var detail: String = "nel Campo %d (restano %d), fuori %d (restano %d)" % [inside, inside_stayed, outside, outside_stayed]
-	if (inside < 2 or outside < 1) and not last_attempt:
-		print("  %s: folla non adatta (%s), ripeto" % [group, detail])
-		await _wait(FREEZE_SECONDS)
-		return false
+	_check(group, "sotto la Srotolata ci sono proprio i nemici messi a mano, nessuno sui bordi", inside == inside_count and outside == outside_count and others == 0 and probe_center.distance_to(sweep_center) < 0.01, "%s, sui bordi %d; centro a %.3f da dove era la lumaca" % [detail, others, probe_center.distance_to(sweep_center)])
 	if with:
-		_check(group, "i nemici rallentati dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= 2 and inside_stayed == inside, detail)
-		# Un nemico spinto può atterrare proprio dove ne stava un altro più
-		# lontano sulla stessa linea: quel posto risulta "occupato" anche se
-		# il suo nemico è volato via. Si tollera un caso ogni 10.
-		_check(group, "quelli rallentati da altri (non dai suoi rovi) volano via lo stesso", outside >= 1 and outside_stayed * 10 <= outside, detail)
+		_check(group, "i nemici rallentati dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= DEEP_ROOTS_MIN_SIDE and inside_stayed == inside, detail)
+		_check(group, "quelli rallentati da altri (non dai suoi rovi) volano via lo stesso", outside >= DEEP_ROOTS_MIN_SIDE and outside_stayed == 0, detail)
 	else:
-		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli rallentati dal Campo", inside >= 2 and inside + outside >= 3 and (inside_stayed + outside_stayed) * 10 <= inside + outside, detail)
+		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli rallentati dal Campo", inside >= DEEP_ROOTS_MIN_SIDE and outside >= DEEP_ROOTS_MIN_SIDE and inside_stayed + outside_stayed == 0, detail)
+	_end_deep_roots()
 	return true
+
+
+# Dopo Radici profonde: via i nemici messi a mano, tornano i rinforzi.
+func _end_deep_roots() -> void:
+	_kill_all()
+	_spawning = true
+	horde.spawn(spawn_amount * 2, PLAIN_KIND)
+
+
+# Fino a DEEP_ROOTS_SIDE posti entro radius da center, distanti
+# DEEP_ROOTS_SPACING fra loro e TAMER_CLEARANCE dal domatore.
+func _spots_near(center: Vector2, radius: float) -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	var ring: float = 0.0
+	while ring <= radius + 0.001 and spots.size() < DEEP_ROOTS_SIDE:
+		for step: int in 24:
+			var spot: Vector2 = center + Vector2.from_angle(TAU * step / 24.0) * ring
+			if spots.size() < DEEP_ROOTS_SIDE and spot.distance_to(_tamer_pos) >= TAMER_CLEARANCE and _apart(spot, spots):
+				spots.append(spot)
+		ring += 0.4
+	return spots
+
+
+# Fino a DEEP_ROOTS_SIDE posti sotto la Srotolata (entro inner da
+# sweep_center) e fuori dal Campo (oltre outer da field_center), a partire
+# dalla parte più lontana dal Campo. Distanti DEEP_ROOTS_SPACING fra loro e da
+# quelli in taken; la spinta (knock, via da sweep_center) passa lontano dal
+# domatore; dove atterra ognuno (e ognuno di taken, se anche lui è spinto)
+# resta lontano DEEP_ROOTS_LAND_CLEAR dal posto di partenza di ogni altro.
+func _spots_outside(sweep_center: Vector2, inner: float, field_center: Vector2, outer: float, taken: PackedVector2Array, knock: float) -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	var away: Vector2 = sweep_center - field_center
+	var axis: float = away.angle() if away.length_squared() > 0.0001 else 0.0
+	for turn: int in 61:
+		# 0, +6°, -6°, +12°, -12°... attorno alla direzione opposta al Campo.
+		var angle: float = axis + deg_to_rad(6.0) * ceili(turn / 2.0) * (1.0 if turn % 2 == 1 else -1.0)
+		# Ognuno a una distanza diversa dal centro: la ricerca dei vicini
+		# (_enemies_within) di due alla stessa distanza ne troverebbe uno.
+		var ring: float = inner - DEEP_ROOTS_RING_STEP * spots.size()
+		while ring > 0.0 and spots.size() < DEEP_ROOTS_SIDE:
+			var spot: Vector2 = sweep_center + Vector2.from_angle(angle) * ring
+			ring -= 0.3
+			if spot.distance_to(field_center) < outer or spot.distance_to(_tamer_pos) < TAMER_CLEARANCE:
+				continue
+			var end: Vector2 = _landing(spot, sweep_center, knock)
+			if Geometry2D.get_closest_point_to_segment(_tamer_pos, spot, end).distance_to(_tamer_pos) < TAMER_CLEARANCE:
+				continue
+			if not _apart(spot, spots) or not _apart(spot, taken):
+				continue
+			var clear: bool = true
+			for other: Vector2 in spots + taken:
+				clear = clear and end.distance_to(other) >= DEEP_ROOTS_LAND_CLEAR and _landing(other, sweep_center, knock).distance_to(spot) >= DEEP_ROOTS_LAND_CLEAR
+			if clear:
+				spots.append(spot)
+	return spots
+
+
+# Dove arriva un nemico in spot spinto via da center di knock.
+func _landing(spot: Vector2, center: Vector2, knock: float) -> Vector2:
+	var away: Vector2 = spot - center
+	return spot + away.normalized() * knock if away.length_squared() > 0.0001 else spot
+
+
+func _apart(spot: Vector2, others: PackedVector2Array) -> bool:
+	for other: Vector2 in others:
+		if other.distance_to(spot) < DEEP_ROOTS_SPACING:
+			return false
+	return true
+
+
+# Mette il nemico numero i nel punto at, fermo (come le prove degli élite).
+func _place_enemy(i: int, at: Vector2) -> void:
+	horde._pos[i] = at
+	horde._knock[i] = Vector2.ZERO
+	horde._vel[i] = Vector2.ZERO
+
+
+# Toglie il nemico numero i (un colpo enorme senza autore, solo su di lui).
+func _kill_enemy(i: int) -> void:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	kill.single_target = true
+	var at: Vector2 = horde._pos[i]
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.01, kill)
 
 
 # --- Corsa verde ---------------------------------------------------------------
@@ -760,14 +924,6 @@ func _freeze(slow: bool) -> void:
 		hold.slow_fraction = FREEZE_SLOW
 		hold.slow_seconds = FREEZE_SECONDS
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, hold)
-
-
-# Aspetta che la lumaca passi vicino al domatore (dove ci sono i nemici).
-func _wait_close_to_tamer() -> void:
-	var waited: float = 0.0
-	while waited < WAIT_LIMIT and _lumaca_world().distance_to(_tamer_pos) > CLOSE_TO_TAMER:
-		await _wait(0.02)
-		waited += 0.02
 
 
 # Un punto su un nemico a tiro della tecnica che ne ha attorno almeno

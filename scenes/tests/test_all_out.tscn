@@ -139,7 +139,6 @@ ghost = true
 [connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
 [connection signal="decoy_changed" from="CombatSystem" to="Horde" method="on_decoy_changed"]
 [connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]
-[connection signal="focus_changed" from="TimeSystem" to="AimPreview" method="on_focus_changed"]
 [connection signal="sim_speed_changed" from="TimeSystem" to="RunSystem" method="on_sim_speed_changed"]
 [connection signal="enemy_count_changed" from="Horde" to="RunSystem" method="on_enemy_count_changed"]
 [connection signal="died" from="Tamer" to="RunSystem" method="on_tamer_died"]

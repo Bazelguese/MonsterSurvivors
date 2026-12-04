@@ -92,6 +92,32 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		_emit_progress(monster)
 
 
+## Da collegare al segnale monster_replaced della squadra (patto di
+## reclutamento): nello slot monster c'è un mostro nuovo, allo stadio 1, al
+## livello level. Le imprese e gli oggetti ripartono da zero (gli oggetti a
+## terra del vecchio non servono più); se il livello basta, evolve subito,
+## con le sue schermate una dopo l'altra.
+func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: PassiveData) -> void:
+	if monster < 0 or data == null:
+		return
+	_ensure_size(monster + 1)
+	while _squad.size() <= monster:
+		_squad.append(null)
+	_squad[monster] = data
+	_stage[monster] = 0
+	_level[monster] = maxi(level, 1)
+	_progress[monster] = 0
+	var k: int = 0
+	while k < _pending.size():
+		if _pending[k][0] == monster:
+			_pending.remove_at(k)
+		else:
+			k += 1
+	items_cleared.emit(monster)
+	_check(monster)
+	_emit_progress(monster)
+
+
 ## Da collegare al segnale level_changed dei Livelli dei mostri.
 func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: float) -> void:
 	if monster < 0:

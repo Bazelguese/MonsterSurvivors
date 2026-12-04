@@ -53,8 +53,18 @@ const TARGET_MIN_INSIDE: int = 3
 const TOUCH_DISTANCE: float = 1.0
 ## Pioggia di cristalli: quanti nemici almeno nel cerchio prima di lanciarla.
 const RAIN_MIN_INSIDE: int = 15
-## Occhi aperti: quanti Spuntoni almeno sul nemico più forte.
+## Occhi aperti: quanti Spuntoni almeno per controllo; dove la prova mette i
+## tre nemici (distanze dalla talpa: il debole verso il domatore, il forte di
+## lato, il più forte oltre il raggio dello Spuntone di tanto) e la loro vita.
 const STRONG_SPIKES: int = 3
+const EYES_NEAR_DISTANCE: float = 2.0
+const EYES_STRONG_DISTANCE: float = 6.0
+const EYES_FAR_MARGIN: float = 2.0
+const EYES_WEAK_HP: float = 1000.0
+const EYES_STRONG_HP: float = 1000000.0
+const EYES_STRONGEST_HP: float = 10000000.0
+## Raggio del colpo che toglie tutti i nemici dal campo.
+const CLEAR_RADIUS: float = 1000.0
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Un colpo che uccide di sicuro (nessun autore).
@@ -636,39 +646,80 @@ func _test_rain(slot: int, passive: PassiveData) -> void:
 
 # --- Le passive dello stadio 3 ------------------------------------------------
 
-# Occhi aperti: lo Spuntone va sotto il nemico con più vita (oggi: il più forte
-# a schermo, se è a tiro) invece che sotto il più vicino. Il più forte è un
-# nemico di Terra con tantissimi HP, che arriva fra quelli di prova.
+# Occhi aperti: lo Spuntone va sotto il nemico con più vita DENTRO il suo
+# raggio (strongest_enemy_position dell'orda) invece che sotto il più vicino.
+# Per non lasciare niente al caso la prova toglie la folla e mette lei, fermi,
+# tre nemici attorno alla talpa: uno debole vicino (il più vicino), uno forte
+# dentro il raggio e uno ancora più forte fuori dal raggio ma a schermo (il più
+# forte a schermo, quello che prendeva l'approssimazione di prima).
 func _test_open_eyes(p: PassiveData) -> void:
 	_current = p.display_name
-	horde.spawn(1, EARTH_KIND)
+	var group: String = p.display_name
+	_spawning = false
+	_clear_field()
+	await _wait(0.3)
+	await _park(SIDE_BOTTOM)
+	var origin: Vector2 = _talpa_world()
+	var reach: float = _spike_range()
+	var toward: Vector2 = (_tamer_pos - origin).normalized()
+	var side: Vector2 = toward.orthogonal()
+	var weak_spot: Vector2 = origin + toward * EYES_NEAR_DISTANCE
+	var strong_spot: Vector2 = origin + side * EYES_STRONG_DISTANCE
+	var far_spot: Vector2 = origin + toward * (reach + EYES_FAR_MARGIN)
+	_place_enemy(PLAIN_KIND, weak_spot, EYES_WEAK_HP)
+	_place_enemy(EARTH_KIND, strong_spot, EYES_STRONG_HP)
+	_place_enemy(EARTH_KIND, far_spot, EYES_STRONGEST_HP)
+	await _wait(0.3)
+	_check(group, "la prova: il più vicino è il debole, il forte è nel raggio (%.1f), il più forte no (a %.1f)" % [reach, origin.distance_to(far_spot)], horde.nearest_enemy_position(origin, reach).distance_to(weak_spot) < 0.01 and origin.distance_to(strong_spot) < reach and origin.distance_to(far_spot) > reach, "")
+	_check(group, "la prova: il più forte fuori dal raggio è il più forte a schermo", _threat_strongest.is_finite() and _threat_strongest.distance_to(far_spot) < 0.01, "a schermo il più forte è a %s" % str(_threat_strongest))
+	_check(group, "la domanda all'orda: il più forte nel raggio della talpa è quello forte", horde.strongest_enemy_position(origin, reach).distance_to(strong_spot) < 0.01, "risponde %s" % str(horde.strongest_enemy_position(origin, reach)))
+	_check(group, "la domanda all'orda: con un raggio più grande è quello fuori, con uno piccolissimo nessuno", horde.strongest_enemy_position(origin, reach + EYES_FAR_MARGIN * 2.0).distance_to(far_spot) < 0.01 and not horde.strongest_enemy_position(origin, EYES_NEAR_DISTANCE * 0.5).is_finite(), "")
 	for with: bool in [false, true]:
 		squad.set_passive(TALPA, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
 		var start: float = _time
 		var waited: float = 0.0
-		var on_strong: int = 0
-		while waited < WAIT_LIMIT and on_strong < STRONG_SPIKES:
+		while waited < WAIT_LIMIT and _spuntoni(start).size() < STRONG_SPIKES:
 			await _wait(0.1)
 			waited += 0.1
-			on_strong = _spuntoni(start).filter(func(h: Array) -> bool: return (h[7] as Vector2).is_finite() and (h[2] as Vector2).distance_to(h[7]) < 0.001 and (h[5] as Vector2).distance_to(h[7]) <= _spike_range()).size()
-			if not with and waited >= 6.0:
-				break
 		var spikes: Array = _spuntoni(start)
-		var wrong: int = 0
-		var strong_in_range: int = 0
+		var on_weak: int = 0
+		var on_strong: int = 0
+		var on_far: int = 0
 		for hit: Array in spikes:
-			var strongest: Vector2 = hit[7]
-			var in_range: bool = strongest.is_finite() and (hit[5] as Vector2).distance_to(strongest) <= _spike_range()
-			if in_range and (hit[6] as Vector2).distance_to(strongest) > 0.001:
-				strong_in_range += 1
-			var expected: Vector2 = strongest if with and in_range else hit[6]
-			if (hit[2] as Vector2).distance_to(expected) > 0.001:
-				wrong += 1
+			var point: Vector2 = hit[2]
+			if point.distance_to(weak_spot) < 0.01:
+				on_weak += 1
+			elif point.distance_to(strong_spot) < 0.01:
+				on_strong += 1
+			elif point.distance_to(far_spot) < 0.01:
+				on_far += 1
+		var detail: String = "%d Spuntoni: %d sul debole, %d sul forte, %d sul più forte fuori dal raggio" % [spikes.size(), on_weak, on_strong, on_far]
 		if with:
-			_check(p.display_name, "%s: ogni Spuntone va sotto il più forte quando è a tiro, se no sotto il più vicino (%d sotto il più forte)" % [tag, on_strong], spikes.size() >= STRONG_SPIKES and wrong == 0 and on_strong >= STRONG_SPIKES, "%d Spuntoni, %d fuori posto" % [spikes.size(), wrong])
+			_check(group, "%s: ogni Spuntone va sotto il più forte nel raggio, non sotto il più vicino" % tag, spikes.size() >= STRONG_SPIKES and on_strong == spikes.size(), detail)
+			_check(group, "%s: il più forte fuori dal raggio non è mai preso" % tag, on_far == 0, detail)
 		else:
-			_check(p.display_name, "%s: ogni Spuntone va sotto il più vicino, anche quando il più forte è a tiro (%d volte)" % [tag, strong_in_range], spikes.size() >= 3 and wrong == 0 and strong_in_range >= 1, "%d Spuntoni, %d fuori posto" % [spikes.size(), wrong])
+			_check(group, "%s: ogni Spuntone va sotto il più vicino" % tag, spikes.size() >= STRONG_SPIKES and on_weak == spikes.size(), detail)
+	squad.set_passive(TALPA, null)
+	_clear_field()
+	_spawning = true
+
+
+# Toglie tutti i nemici dal campo (un colpo senza autore che li uccide).
+func _clear_field() -> void:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, CLEAR_RADIUS, kill)
+
+
+# Un nemico di quel tipo in quel punto, con quella vita, tenuto fermo.
+func _place_enemy(kind: int, at: Vector2, hp: float) -> void:
+	horde.spawn(1, kind)
+	var i: int = horde._count - 1
+	horde._pos[i] = at
+	horde._knock[i] = Vector2.ZERO
+	horde._pin_left[i] = INF
+	horde._hp[i] = hp
 
 
 # Gli Spuntoni (attacco base) della talpa da from: cerchi del raggio dello Spuntone.

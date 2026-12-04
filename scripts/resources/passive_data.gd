@@ -80,8 +80,8 @@ extends Resource
 ## (tecnica BURROW) toglie seconds secondi alla ricarica di tutte le sue
 ## tecniche; contano al massimo count nemici per colpo.
 ## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
-## invece del più vicino (vedi Squadra: oggi il più forte a schermo, se è a
-## tiro); +bonus di danno sugli élite (0.5 = +50%).
+## dentro il suo raggio invece del più vicino (strongest_enemy_position
+## dell'orda); +bonus di danno sugli élite (0.5 = +50%).
 ## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
 ## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
 ## entro radius con damage_fraction del danno del cristallo.
