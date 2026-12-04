@@ -38,6 +38,13 @@ SPRITE_SIZE = 256         # lato dello sprite finale (deciso da Davide il 2026-1
 SCREEN_SIZE = 128         # grandezza di un mostro sullo schermo a 1920x1080, per l'anteprima
 STAGE_SCALE = {"1": 0.7, "2": 1.0, "3": 1.4}  # grandezza degli stadi delle linee evolutive (segnaposto, vedi LINEE_EVOLUTIVE.md)
 MARGIN = 2                # spazio lasciato attorno alla creatura
+# Contorno esterno uguale per tutti (deciso da Davide il 2026-12-04): nero quasi puro e grosso
+# uguale sullo schermo, misurato sullo scoiattolo 3 (scelta B). OUTLINE_WIDTH e' in unita' del
+# mondo di gioco: nello sprite diventa OUTLINE_WIDTH / sprite_size * 256 pixel, quindi gli stadi
+# piccoli hanno nel disegno un bordo piu' grosso e sullo schermo sono tutti uguali.
+OUTLINE_COLOR = (20, 17, 20)
+OUTLINE_WIDTH = 0.0206
+GAME_SIZE = {"1": 1.1, "2": 1.6, "3": 2.2}  # sprite_size degli stadi nei dati dei mostri
 WORK_SIZE = 512           # risoluzione di lavoro per il ritaglio
 BG_MIN_LUMA = 0.30        # sotto questa luminosita' un pixel non e' sfondo (contorno scuro)
 BG_MAX_SAT = 0.35         # sopra questa saturazione un pixel non e' sfondo (colore vivo)
@@ -478,6 +485,11 @@ def process(path: Path, rules: dict) -> Image.Image:
     if "thin_outline" in rules:
         rgba = thin_outline(rgba, rules["thin_outline"])
     rgba = rgba.crop(rgba.getchannel("A").getbbox())
+    stage = path.stem[-1]
+    if stage in GAME_SIZE and rules.get("outline", True):
+        size = GAME_SIZE[stage] * rules.get("stage_scale", STAGE_SCALE[stage]) / STAGE_SCALE[stage]
+        texels = OUTLINE_WIDTH / size * SPRITE_SIZE
+        rgba = uniform_outline(rgba, texels * max(rgba.size) / (SPRITE_SIZE - 2 * MARGIN))
 
     # Riduzione liscia (Pillow tiene conto della trasparenza, niente aloni chiari sul bordo),
     # centrata in orizzontale e appoggiata in basso (i piedi a terra).
@@ -491,6 +503,99 @@ def process(path: Path, rules: dict) -> Image.Image:
     if "pixelate" in rules:
         canvas = pixelate(canvas, rules["pixelate"])
     return canvas
+
+
+def _grow(mask: np.ndarray, k: int) -> np.ndarray:
+    """Un passo di allargamento di una maschera: a croce nei passi pari, a quadrato nei dispari
+    (alternati danno un bordo quasi tondo)."""
+    pad = np.pad(mask, 1)
+    grown = mask | pad[:-2, 1:-1] | pad[2:, 1:-1] | pad[1:-1, :-2] | pad[1:-1, 2:]
+    if k % 2:
+        grown |= pad[:-2, :-2] | pad[:-2, 2:] | pad[2:, :-2] | pad[2:, 2:]
+    return grown
+
+
+def _steps_from(free: np.ndarray, reach: int) -> np.ndarray:
+    """Per ogni pixel, a quanti passi sta dai pixel di free (oltre reach: un numero enorme)."""
+    dist = np.full(free.shape, 1 << 30)
+    dist[free] = 0
+    reached = free.copy()
+    for k in range(1, reach + 1):
+        grown = _grow(reached, k)
+        dist[grown & ~reached] = k
+        reached = grown
+    return dist
+
+
+def uniform_outline(im: Image.Image, width: float) -> Image.Image:
+    """Da' alla creatura il contorno esterno uguale per tutti, sull'immagine grande (width in pixel
+    di questa immagine). Il contorno vecchio (la fascia sul bordo del colore che c'e' sul bordo,
+    anche se colorato) prende il colore del corpo accanto, come se il disegno continuasse; poi
+    una fascia larga width lungo la sagoma diventa OUTLINE_COLOR. La sagoma non cambia."""
+    a = np.asarray(im.convert("RGBA")).astype(np.float64)
+    rgb, alpha = a[..., :3], a[..., 3]
+    solid = alpha >= 128
+    h, w = solid.shape
+    reach = int(np.ceil(width)) * 3 + 4
+    # Il fuori vero e' il trasparente collegato al bordo dell'immagine: i buchini chiusi dentro la
+    # creatura (fra rami e fulmini) non hanno contorno.
+    flood = Image.fromarray(np.pad(~solid, 1, constant_values=True).astype(np.uint8) * 255, "L").copy()
+    ImageDraw.floodfill(flood, (0, 0), 128)
+    outside = np.asarray(flood)[1:-1, 1:-1] == 128
+    dist_all = _steps_from(~solid, reach)
+    dist = _steps_from(outside, reach)
+    # Il contorno vecchio: il colore che c'e' sul bordo (mediana dei primi pixel pieni), se e' scuro,
+    # e i pixel simili a lui o scuri, fin dove la fascia sul bordo e' ancora contorno. Le prime
+    # fasce non contano (il bordo sfumato ha colori di passaggio).
+    ring = solid & (dist <= max(2, width * 0.3))
+    edge_color = np.median(rgb[ring], axis=0)
+    like = solid & (rgb.max(-1) < 50)
+    if edge_color.max() < 110:
+        like |= solid & (np.sqrt(((rgb - edge_color) ** 2).sum(-1)) < 60)
+    old_width = 0
+    for k in range(1, int(width * 2.5) + 1):
+        band = solid & (dist == k)
+        if not band.any():
+            break
+        if (like & band).sum() >= 0.5 * band.sum():
+            old_width = k
+        elif k > 3:
+            break
+    old = like & (dist <= old_width * 1.3) & (dist > width)
+    # Il corpo continua sotto il contorno vecchio: ogni pixel prende la media dei vicini buoni.
+    good = solid & ~like & (dist > width)
+    todo = old.copy()
+    color = rgb.copy()
+    for _ in range(reach * 2):
+        if not todo.any():
+            break
+        total = np.zeros_like(color)
+        count = np.zeros((h, w))
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            g = np.roll(good, (dy, dx), axis=(0, 1))
+            total += np.roll(color, (dy, dx), axis=(0, 1)) * g[..., None]
+            count += g
+        ready = todo & (count > 0)
+        color[ready] = total[ready] / count[ready][:, None]
+        good |= ready
+        todo &= ~ready
+    # Le parti sottili (scintille, fili, fulmini, scie) non hanno posto per un contorno: restano
+    # come sono. Sottile = non ci sta dentro un cerchio piu' largo del contorno.
+    covered = dist_all > width * 1.2
+    for k in range(int(np.ceil(width * 1.2)) + 1):
+        covered = _grow(covered, k)
+    thin = ~covered
+    color[thin] = rgb[thin]
+    # La fascia nuova: i pixel pieni vicini al fuori e i mezzo trasparenti del bordo sfumato
+    # (attaccati alla sagoma); le parti mezzo trasparenti lontane (scie, sbuffi) restano come sono.
+    hugging = solid.copy()
+    for k in range(2):
+        hugging = _grow(hugging, 1)
+    rim = ~solid & outside & (alpha > 0) & hugging
+    paint = ((solid & (dist <= width)) | rim) & ~thin
+    color[paint] = OUTLINE_COLOR
+    out = np.dstack([color, alpha]).round().astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
 def thin_outline(im: Image.Image, op: dict) -> Image.Image:
