@@ -431,6 +431,22 @@ Una per mossa (due se la sostituzione toglie un'alterazione del gesto). Si fanno
 | Hot Breath | Cono | **Scambio:** soffia per 2 secondi nella stessa direzione, ma ogni colpo fa meno danno |
 | Fan the Flames | Cono | **Scambio:** non fa danno, ma la bruciatura cresce di tre passi |
 | Wildfire | Area che resta | **Finale:** quando si spegne lascia braci, piccole fiamme sparse che durano ancora un po' |
+
+**Acqua** (Davide, 2026-12-04). Niente pozze che restano (l'Acqua non ha "area che resta"), niente Focus al domatore (è Fioritura), niente nemici che tornano dov'erano (è Ritorno), niente danno restituito (è Parry del Metallo), e Downpour resta senza cura del domatore.
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Water Jet | Linea lunga | **Forma:** mentre spara, il getto gira piano di lato e copre un arco |
+| Sea Spray | Cono | **Stato più forte:** il rallentato dura il doppio |
+| Rogue Wave | Cono | **Scambio:** spinge lontano il doppio, ma fa metà danno |
+| Ripple | Onda attorno a sé | **Finale:** arrivato al bordo, l'anello si ritira verso il centro e tira un po' i nemici con sé |
+| Downpour | Pioggia | **Forma:** invece di un cerchio diventa una striscia di pioggia lunga |
+| Undertow | Risucchio | **Stato più forte:** chi viene trascinato resta rallentato il doppio |
+| Bubble Guard | Protezione | **Scambio:** la bolla para un colpo solo, ma si ricarica in metà tempo |
+| Hot Spring | Protezione | **Forma:** la pozza segue il domatore, ma è più piccola |
+| Ebb Tide | Protezione | **Finale ("Memoria"):** i nemici che hanno colpito il domatore in quei secondi restano rallentati |
+
+Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo), che fa durare il doppio tutti gli stati: è voluto, sono due cose diverse.
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -546,7 +562,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatto il Fuoco (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco e Acqua (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
