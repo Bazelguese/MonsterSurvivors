@@ -1175,6 +1175,8 @@ baby fire lamb monster, small round lamb whose fluffy wool is made of soft red a
 
 Il primo stadio 2 scelto era quasi uguale allo stadio 1 (stesso vello rosso a riccioli, in più solo le corna). Come dice il punto 4 della procedura, si rigenera **senza immagini di riferimento**, col prompt che comincia da quello che cambia: il vello non è più lana rossa ma **un falò alto**, con lingue di fiamma che salgono sopra la schiena; muso e zampe grigio scuro, che preparano la pietra dello stadio 3.
 
+Scelto da Davide il 2026-12-04 il risultato di questo prompt: vello a falò con lingue di fiamma, muso e zampe neri, corna a ricciolo color crema.
+
 ```text
 young fire sheep monster, its fleece is a tall blazing bonfire of red and bright orange flames rising high above its back in pointed flame tongues, big plump sheep, only the fleece is on fire, dark grey face and legs, a pair of small plain cream-colored curled ram horns, plain dark hooves, big eyes, standing firmly on four sturdy legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, curly wool, flaming horns, flaming hooves, flaming face, beard --sref [LINK_STILE]
 ```

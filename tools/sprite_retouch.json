@@ -847,5 +847,12 @@
  },
  "pipistrello_3": {
   "stage_scale": 1.6
+ },
+ "agnello_2": {
+  "clear": [
+   {
+    "max_dist": 20
+   }
+  ]
  }
 }
