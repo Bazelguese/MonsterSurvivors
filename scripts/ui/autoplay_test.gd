@@ -486,6 +486,16 @@ func _handle_learning() -> void:
 			break
 		var choices: Array[bool] = _learn_screen.shown_choices()
 		var positions: PackedInt32Array = _learn_screen.replaceable_positions()
+		# La carta "mossa nuova" coi posti pieni apre subito la pagina
+		# Sostituisci: si sceglie chi lascia il posto (con refuse si torna
+		# indietro e si rifiuta).
+		if _learn_screen.shown_page() == "sostituisci":
+			if _learn_mode == "refuse" or positions.is_empty():
+				await _key(KEY_ESCAPE)
+			else:
+				await _key(KEY_1 + (positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]))
+			await _wait(0.4)
+			continue
 		var action: int = _learn_action(choices)
 		await _key(KEY_1 + action)
 		await _wait(0.4)

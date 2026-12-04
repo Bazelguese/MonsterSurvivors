@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/systems/progression.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/progression.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="3"]
 
 [node name="ProgressionSystem" type="Node"]
 script = ExtResource("1")
 config = ExtResource("2")
+squad_config = ExtResource("3")

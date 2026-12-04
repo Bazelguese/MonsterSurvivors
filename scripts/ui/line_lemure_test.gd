@@ -824,9 +824,11 @@ func _test_discharge(p: PassiveData, with: bool) -> void:
 func _test_cards(spark: int, storm: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var longer: CardData = load("res://data/cards/scintilla_lunga.tres") as CardData
-	var thick: CardData = load("res://data/cards/temporale_fitto.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [longer.display_name, thick.display_name], progression.cards.has(longer) and progression.cards.has(thick), "")
+	var longer: CardData = CardData.technique_card(load("res://data/moves/lightning/quick_charge.tres") as TechniqueData, &"duration", 1.5, 0.0, "Scintilla lunga")
+	var thick: CardData = CardData.technique_card(load("res://data/moves/lightning/thunderhead.tres") as TechniqueData, &"hits", 1.0, 5.0, "Temporale fitto")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [longer.display_name, thick.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è di Quick Charge, %s di Thunderhead" % [longer.display_name, thick.display_name], longer.technique == _techniques[spark].source_file() and thick.technique == _techniques[storm].source_file(), "")
 	var duration_before: float = _techniques[spark].duration
 	var hits_before: int = _techniques[storm].hits

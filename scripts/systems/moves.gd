@@ -27,6 +27,13 @@ extends Node
 ## Chi impara davvero è la Squadra (move_learned): la mossa tolta se ne va con
 ## ricarica e carte, e se era in coda esce dalla coda (il Focus torna).
 ##
+## La carta "mossa nuova" del level-up (passo M8; la sceglie la progressione):
+## con un posto libero il mostro la impara subito; coi posti pieni si apre la
+## proposta, già sulla pagina Sostituisci (replace_offered), per scegliere
+## quale mossa di catalogo lascia il posto (mai una firma). Da lì si può
+## tornare indietro e rifiutare: la carta è persa. La mossa presa con la carta
+## non torna più dalla lista a livello.
+##
 ## Le mosse da obiettivo (passo M7; MonsterData.goal_moves): il sistema conta
 ## gli obiettivi di ogni mostro dai segnali dell'orda e della squadra, come le
 ## imprese dell'evoluzione, da quando il mostro è in squadra (un reclutato
@@ -50,6 +57,9 @@ signal move_offered(monster: int, data: MonsterData, stage: int, move: Technique
 signal move_learned(monster: int, move: TechniqueData, replaced: TechniqueData)
 ## Il mostro monster ha rifiutato move: non gli si ripropone più da sola.
 signal move_refused(monster: int, move: TechniqueData)
+## La proposta appena mandata (move_offered) viene da una carta "mossa nuova"
+## coi posti pieni: la schermata si apre subito sulla pagina Sostituisci.
+signal replace_offered
 ## A che punto è il prossimo obiettivo del mostro monster, per l'HUD
 ## ("Rallenta 37/100 → Downpour"); vuoto se non ne ha uno che si conta.
 signal goal_progress_changed(monster: int, text: String)
@@ -100,7 +110,8 @@ var _seen: Array = []
 # Mosse rifiutate per ogni slot (Array[TechniqueData]).
 var _refused: Array = []
 # Le mosse in attesa della prossima pausa: [slot, mossa, arretrata]. Arretrata
-# = del reclutato, già superata quando è arrivato: una per pausa.
+# = del reclutato, già superata quando è arrivato: una per pausa. Le proposte
+# di una carta "mossa nuova" hanno un quarto valore, true.
 var _pending: Array = []
 # Le proposte di questa pausa ancora da mostrare, e quella mostrata adesso.
 var _batch: Array = []
@@ -210,6 +221,32 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 
 
+## Da collegare al segnale card_applied della progressione: la carta "mossa
+## nuova". Con un posto libero il mostro la impara subito; coi posti pieni
+## si apre la proposta sulla pagina Sostituisci (si è dentro la pausa delle
+## carte: il gioco è fermo, e resta fermo finché la proposta è aperta).
+func on_card_applied(card: CardData) -> void:
+	if card == null or card.kind != CardData.Kind.NEW_MOVE or _run_over:
+		return
+	var monster: int = card.monster
+	var move: TechniqueData = card.technique
+	if move == null or monster < 0 or monster >= _squad.size() or _squad[monster] == null:
+		return
+	if (_moves[monster] as Array[TechniqueData]).has(move) or _squad[monster].is_signature(move):
+		return
+	# Presa con la carta: non torna dalla lista a livello e non è più in attesa.
+	(_seen[monster] as Dictionary)[move] = true
+	_pending = _pending.filter(func(entry: Array) -> bool: return entry[0] != monster or entry[1] != move)
+	if _free_slots(monster) > 0:
+		(_refused[monster] as Array[TechniqueData]).erase(move)
+		move_learned.emit(monster, move, null)
+		return
+	_batch.append([monster, move, false, true])
+	if _current.is_empty():
+		learning_changed.emit(true)
+		_offer_next()
+
+
 ## Da collegare al segnale learn_chosen della schermata: "Impara", in un posto
 ## libero. Coi posti pieni non fa niente.
 func on_learn_chosen() -> void:
@@ -220,6 +257,7 @@ func on_learn_chosen() -> void:
 		return
 	var move: TechniqueData = _current[1]
 	_current = []
+	(_refused[monster] as Array[TechniqueData]).erase(move)
 	move_learned.emit(monster, move, null)
 	_offer_next()
 
@@ -235,6 +273,7 @@ func on_replace_chosen(replaced: TechniqueData) -> void:
 		return
 	var move: TechniqueData = _current[1]
 	_current = []
+	(_refused[monster] as Array[TechniqueData]).erase(move)
 	move_learned.emit(monster, move, replaced)
 	_offer_next()
 
@@ -246,7 +285,8 @@ func on_refuse_chosen() -> void:
 	var monster: int = _current[0]
 	var move: TechniqueData = _current[1]
 	_current = []
-	(_refused[monster] as Array[TechniqueData]).append(move)
+	if not (_refused[monster] as Array[TechniqueData]).has(move):
+		(_refused[monster] as Array[TechniqueData]).append(move)
 	move_refused.emit(monster, move)
 	_offer_next()
 
@@ -419,6 +459,9 @@ func _offer_next() -> void:
 		for owned: TechniqueData in moves:
 			signatures.append(1 if _squad[monster].is_signature(owned) else 0)
 		move_offered.emit(monster, _squad[monster], _stages[monster], move, moves, signatures, _free_slots(monster), _batch.size())
+		# La carta "mossa nuova" coi posti pieni: subito "chi lascia il posto?".
+		if entry.size() > 3 and entry[3] and _free_slots(monster) <= 0:
+			replace_offered.emit()
 		return
 	_current = []
 	learning_changed.emit(false)

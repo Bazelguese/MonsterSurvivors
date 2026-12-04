@@ -9,7 +9,8 @@ extends CanvasLayer
 ##    (solo se ha una mossa di catalogo), Rifiuta;
 ## 2. Sostituisci: le mosse del mostro, una carta per posto (tasti 1-4 o
 ##    clic); le firme non si possono scegliere (suono del rifiuto). Esc o
-##    "Indietro" tornano alla pagina 1.
+##    "Indietro" tornano alla pagina 1. La carta "mossa nuova" coi posti pieni
+##    (passo M8) apre subito questa pagina (on_replace_offered).
 ## Quello che si sceglie lo decide il sistema Mosse: qui si mostra e si
 ## mandano i segnali. Finché è aperta ferma tutti i tasti del gioco (e delle
 ## schermate sotto). Gira a tempo reale. Stile degli ornamenti del Focus.
@@ -152,6 +153,15 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	for button: Button in _choice_buttons:
 		_choices.add_child(button)
 	_show_page(Page.OFFER)
+
+
+## Da collegare al segnale replace_offered del sistema Mosse: la proposta
+## appena arrivata viene da una carta "mossa nuova" coi posti pieni, e si apre
+## subito la pagina 2 (Esc o "Indietro" tornano alla pagina 1, dove si può
+## anche rifiutare).
+func on_replace_offered() -> void:
+	if _page == Page.OFFER and _catalog_count() > 0:
+		_open_replace()
 
 
 ## Per le prove e la partita automatica: la pagina aperta ("proposta",

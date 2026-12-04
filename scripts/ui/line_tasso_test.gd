@@ -857,9 +857,11 @@ func _test_preview(claws: int, ray: int) -> void:
 func _test_cards(claws: int, ray: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var deep: CardData = load("res://data/cards/artigli_profondi.tres") as CardData
-	var wide: CardData = load("res://data/cards/colonna_larga.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [deep.display_name, wide.display_name], progression.cards.has(deep) and progression.cards.has(wide), "")
+	var deep: CardData = CardData.technique_card(load("res://data/moves/signatures/ravage.tres") as TechniqueData, &"corrupt_seconds", 1.5, 0.0, "Artigli profondi")
+	var wide: CardData = CardData.technique_card(load("res://data/moves/corruption/grave_burst.tres") as TechniqueData, &"radius", 1.25, 0.0, "Colonna larga")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [deep.display_name, wide.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è dell'Artigliata, %s del Raggio dal sottosuolo" % [deep.display_name, wide.display_name], deep.technique == _techniques[claws].source_file() and wide.technique == _techniques[ray].source_file(), "")
 	var corrupt_before: float = _techniques[claws].corrupt_seconds
 	var radius_before: float = _techniques[ray].radius

@@ -752,9 +752,11 @@ func _test_lingering(storm: int, heart: int, p: PassiveData) -> void:
 func _test_cards(heart: int, storm: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var sharp: CardData = load("res://data/cards/ago_nel_cuore.tres") as CardData
-	var thick: CardData = load("res://data/cards/tempesta_fitta.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [sharp.display_name, thick.display_name], progression.cards.has(sharp) and progression.cards.has(thick), "")
+	var sharp: CardData = CardData.technique_card(load("res://data/moves/signatures/heartpiercer.tres") as TechniqueData, &"damage", 1.3, 0.0, "Ago nel cuore")
+	var thick: CardData = CardData.technique_card(load("res://data/moves/air/needlestorm.tres") as TechniqueData, &"hits", 1.0, 4.0, "Tempesta fitta")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [sharp.display_name, thick.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è del Colpo al cuore, %s della Tempesta di aghi" % [sharp.display_name, thick.display_name], sharp.technique == _techniques[heart].source_file() and thick.technique == _techniques[storm].source_file(), "")
 	var damage_before: float = _techniques[heart].damage
 	var hits_before: int = _techniques[storm].hits

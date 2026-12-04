@@ -805,11 +805,20 @@ func _slot_with(monster: int, technique: TechniqueData) -> int:
 	return -1
 
 
+# Una carta di potenziamento (TECHNIQUE, la strada dei potenziamenti di M9)
+# per la prima delle mosse, fatta dal codice e messa fra le carte della
+# progressione di questa prova: le carte di tecnica di prima sono state tolte
+# col passo M8.
 func _technique_card_for(techniques: Array[TechniqueData]) -> CardData:
-	for card: CardData in _progression.config.cards:
-		if card.kind == CardData.Kind.TECHNIQUE and techniques.has(card.technique):
-			return card
-	return null
+	if techniques.is_empty():
+		return null
+	var card: CardData = CardData.technique_card(techniques[0], &"cooldown", 1.5, 0.0, "Prova: %s" % techniques[0].display_name)
+	var config: ProgressionConfig = _progression.config.duplicate() as ProgressionConfig
+	var cards: Array[CardData] = config.cards.duplicate()
+	cards.append(card)
+	config.cards = cards
+	_progression.config = config
+	return card
 
 
 func _purified_count(id: int) -> int:

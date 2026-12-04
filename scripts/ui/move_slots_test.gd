@@ -14,7 +14,8 @@ extends CanvasLayer
 ##   restano; mai più di 4, niente doppioni;
 ## - la lista del Focus (ruota vera collegata alla squadra) mostra proprio le
 ##   mosse dei posti, aperta sul mostro; l'HUD ne ha tante quante; le carte di
-##   tecnica (progressione vera) vedono solo le mosse che il mostro ha.
+##   potenziamento (progressione vera, carte fatte dal codice) vedono solo le
+##   mosse che il mostro ha, e la carta "mossa nuova" solo quelle che non ha.
 ## Poi una squadra di 3 per le cose che toccano più mostri: le mosse d'inizio
 ## scelte prima dell'avvio (set_start_moves), il patto (replace_monster: il
 ## reclutato riparte con firme dello stadio 1 e prime mosse d'inizio).
@@ -395,26 +396,39 @@ func _check_focus_list(who: String, m: int) -> void:
 	_check(who, "lista del Focus: %s" % ", ".join(names), rows == names and shown == names, "righe %s, aperta %s" % [", ".join(rows), ", ".join(shown)])
 
 
-# Le carte di tecnica della progressione vera vedono le mosse del mostro m.
+# Le carte della progressione vera vedono le mosse del mostro m: una carta di
+# potenziamento (TECHNIQUE, la strada di M9; le carte di tecnica di prima sono
+# state tolte col passo M8, qui sono fatte dal codice) va solo a chi ha la
+# mossa; la carta "mossa nuova" propone solo mosse che non ha, mai firme.
 func _check_cards(who: String, m: int) -> void:
 	var right: bool = true
 	var detail: PackedStringArray = PackedStringArray()
-	for card: CardData in progression.config.cards:
-		if card.kind != CardData.Kind.TECHNIQUE or card.technique == null:
-			continue
-		var owned: bool = _squad.moves_of(m).has(card.technique)
-		if progression._owners_of(card).has(m) != owned:
+	var data: MonsterData = _squad.monsters[m]
+	var every: Array[TechniqueData] = data.start_move_choices()
+	for entry: MoveEntry in data.level_move_entries():
+		every.append(entry.move)
+	for stage: int in data.stages.size():
+		every.append_array(data.stage_signature_moves(stage))
+	every.append_array(filler_moves)
+	for move: TechniqueData in every:
+		var owned: bool = _squad.moves_of(m).has(move)
+		if progression._owners_of(_card_for(move)).has(m) != owned:
 			right = false
-			detail.append(card.technique.display_name)
-	_check(who, "carte di tecnica solo per le mosse che ha", right, ", ".join(detail))
+			detail.append(move.display_name)
+	_check(who, "carte di potenziamento solo per le mosse che ha", right, ", ".join(detail))
+	var offered: Array[TechniqueData] = progression.new_moves_of(m)
+	var wrong: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in offered:
+		if _squad.moves_of(m).has(move) or data.is_signature(move):
+			wrong.append(move.display_name)
+	_check(who, "carta \"mossa nuova\": solo mosse che non ha, niente firme (%s)" % _names_of(offered), wrong.is_empty(), ", ".join(wrong))
 
 
-# La carta di tecnica vera (della progressione) della mossa move.
+# Una carta di potenziamento della mossa move, fatta dal codice (le carte di
+# tecnica di prima sono state tolte col passo M8): ricarica a metà, un numero
+# che tutte le mosse hanno.
 func _card_for(move: TechniqueData) -> CardData:
-	for card: CardData in progression.config.cards:
-		if card.kind == CardData.Kind.TECHNIQUE and card.technique == move:
-			return card
-	return null
+	return CardData.technique_card(move, &"cooldown", 0.5, 0.0, "Prova: %s più rapida" % move.display_name)
 
 
 # L'ultimo posto di catalogo del mostro m (-1 se ha solo firme).

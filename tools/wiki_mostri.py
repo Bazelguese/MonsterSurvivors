@@ -186,7 +186,8 @@ def section(L):
         g = ''.join(f'<li><b>{html.escape(nm)}</b>: mosse nuove {html.escape(", ".join(t)) or "nessuna"}; passive {html.escape(", ".join(p))}</li>' for nm, t, p in gm)
         ingame = (f'<div class="game"><h4>Nel gioco oggi</h4><p>Il metodo delle mosse sta entrando nel gioco: 4 posti per mostro, '
                   f'le firme arrivano allo stadio della scheda, a inizio run si scelgono 2 mosse del gruppo d\'inizio (già scelte le prime 2), '
-                  f'le mosse a livello che hanno un file si propongono alla pausa dopo il livello (impara, sostituisci o rifiuta). '
+                  f'le mosse a livello che hanno un file si propongono alla pausa dopo il livello (impara, sostituisci o rifiuta); '
+                  f'la carta "mossa nuova" del level-up ne propone una del gruppo d\'inizio o della lista a livello che il mostro non ha (anche coi posti pieni). '
                   f'Le passive sono ancora quelle di prima.</p><ul>{g}</ul></div>')
     else:
         ingame = '<div class="game"><h4>Nel gioco oggi</h4><p>Non ancora nel gioco: ci sono solo gli sprite. Arriva con le linee a due elementi.</p></div>'

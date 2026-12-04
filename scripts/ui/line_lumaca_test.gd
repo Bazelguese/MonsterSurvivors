@@ -857,9 +857,11 @@ func _is_thorn_kill(kill: Array) -> bool:
 func _test_cards(field: int, fan: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var wide: CardData = load("res://data/cards/rovi_invadenti.tres") as CardData
-	var sharp: CardData = load("res://data/cards/foglie_affilate.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [wide.display_name, sharp.display_name], progression.cards.has(wide) and progression.cards.has(sharp), "")
+	var wide: CardData = CardData.technique_card(load("res://data/moves/nature/bramble_patch.tres") as TechniqueData, &"radius", 1.25, 0.0, "Rovi invadenti")
+	var sharp: CardData = CardData.technique_card(load("res://data/moves/signatures/frond_fan.tres") as TechniqueData, &"damage", 1.3, 0.0, "Foglie affilate")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [wide.display_name, sharp.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è del Campo di rovi, %s del Ventaglio di foglie" % [wide.display_name, sharp.display_name], wide.technique == _techniques[field].source_file() and sharp.technique == _techniques[fan].source_file(), "")
 	var radius_before: float = _techniques[field].radius
 	var damage_before: float = _techniques[fan].damage

@@ -10,9 +10,9 @@ signal card_picked(index: int)
 signal reroll_requested
 
 const CARD_SIZE: Vector2 = Vector2(440.0, 360.0)
-## Il colore della riga "a chi va", per genere (CardData.Kind): tecnica,
-## reazione, domatore, livello, esperienza, statistica.
-const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9), Color(1.0, 0.88, 0.35), Color(0.65, 1.0, 0.6), Color(1.0, 0.6, 0.85)]
+## Il colore della riga "a chi va", per genere (CardData.Kind): potenziamento
+## di una mossa, reazione, domatore, livello, esperienza, statistica, mossa nuova.
+const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9), Color(1.0, 0.88, 0.35), Color(0.65, 1.0, 0.6), Color(1.0, 0.6, 0.85), Color(0.75, 0.7, 1.0)]
 ## Carte di un mostro: quanto è grande il suo sprite in cima alla carta (pixel).
 const SPRITE_SIZE: float = 100.0
 

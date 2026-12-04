@@ -558,6 +558,8 @@ ghost = true
 [connection signal="learning_changed" from="MovesSystem" to="TimeSystem" method="on_learning_changed"]
 [connection signal="learning_changed" from="MovesSystem" to="LearnMoveScreen" method="on_learning_changed"]
 [connection signal="move_offered" from="MovesSystem" to="LearnMoveScreen" method="on_move_offered"]
+[connection signal="replace_offered" from="MovesSystem" to="LearnMoveScreen" method="on_replace_offered"]
+[connection signal="card_applied" from="ProgressionSystem" to="MovesSystem" method="on_card_applied"]
 [connection signal="move_learned" from="MovesSystem" to="Squad" method="on_move_learned"]
 [connection signal="move_learned" from="MovesSystem" to="PlaytestLog" method="on_move_learned"]
 [connection signal="move_refused" from="MovesSystem" to="PlaytestLog" method="on_move_refused"]
