@@ -11,7 +11,12 @@ extends Node
 ## - sceglie sempre la prima carta del level-up e la prima passiva
 ##   dell'evoluzione (tasto 1), dopo averle lasciate a schermo un attimo;
 ## - il domatore cammina un po' (WASD): va a prendere i frammenti a terra,
-##   altrimenti gira piano attorno al centro.
+##   altrimenti gira piano attorno al centro;
+## - con --pact fa il patto di reclutamento: quando c'è un élite sconfitto a
+##   terra il domatore ci va vicino (WASD), preme E, sceglie un'offerta (tasti
+##   1-3) e il mostro da lasciare (tasti 1-3), lasciando le schermate a schermo
+##   un attimo. Mentre va verso l'élite non apre il Focus né l'All-Out (il
+##   patto in Focus non si apre).
 ## Solo in questa prova: il domatore non muore (quando scende sotto metà vita
 ## viene curato del tutto, con la stessa cura che usano le tecniche).
 ##
@@ -29,6 +34,11 @@ extends Node
 ##                                         aggiunge nemici): nel primo minuto di
 ##                                         una run vera i nemici sono pochi
 ##   --mortal                              il domatore può morire
+##   --pact                                fa il patto con ogni élite sconfitto
+##   --pact-offer=2                        quale offerta (1-3); senza, a caso
+##   --pact-slot=3                         quale mostro lasciare (1-3); senza,
+##                                         quello col livello più basso (a
+##                                         parità il primo della squadra)
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
@@ -43,6 +53,8 @@ const DEFAULT_SECONDS: float = 90.0
 ## Quanto restano a schermo le schermate prima della scelta (secondi reali).
 const CARD_SHOW_SECONDS: float = 0.9
 const EVOLUTION_SHOW_SECONDS: float = 1.8
+## Quanto resta a schermo ogni pagina del patto prima della scelta.
+const PACT_SHOW_SECONDS: float = 1.5
 ## Pause fra un passo e l'altro dentro il Focus, perché nel video si veda.
 const STEP_SECONDS: float = 0.3
 ## Con --crowd, secondi fra un F2 e l'altro.
@@ -72,6 +84,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _wheel: TechniqueWheel = $Main/TechniqueWheel
 @onready var _run: RunSystem = $Main/RunSystem
 @onready var _select: SquadSelect = $Main/SquadSelect
+@onready var _pact_system: PactSystem = $Main/PactSystem
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
@@ -81,6 +94,9 @@ var _mortal: bool = false
 var _crowd: int = 0  # 0 = spento
 var _seconds: float = DEFAULT_SECONDS
 var _quit_at_end: bool = false
+var _pact: bool = false
+var _pact_offer: int = 0  # 1-3; 0 = a caso
+var _pact_slot: int = 0  # 1-3; 0 = il livello più basso
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
 var _run_clock: float = 0.0
@@ -120,6 +136,17 @@ var _cards_count: int = 0
 var _heals: int = 0
 var _evolutions: PackedStringArray = PackedStringArray()
 var _monster_level: Dictionary = {}
+# Il patto.
+var _defeated_bodies: Dictionary = {}  # élite sconfitto -> dove sta il corpo
+var _defeated_names: Dictionary = {}  # élite sconfitto -> nome
+var _pact_finished: Dictionary = {}  # élite -> true: patto fatto o tentato
+var _pact_prompt: int = -1
+var _pact_open: bool = false
+var _pact_offer_names: PackedStringArray = PackedStringArray()
+var _pact_replaced: Dictionary = {}  # l'ultimo monster_replaced
+var _pacts: Array[Dictionary] = []  # un resoconto per patto
+var _slot_pact: Dictionary = {}  # slot -> indice in _pacts del reclutato che c'è
+var _pact_missed: PackedStringArray = PackedStringArray()
 
 
 func _ready() -> void:
@@ -160,7 +187,20 @@ func _ready() -> void:
 	_horde.elite_knocked_down.connect(func(id: int, _p: Vector2) -> void: _log("élite %d a terra (Squilibrio pieno)" % id))
 	_horde.elite_defeated.connect(func(id: int, _p: Vector2, kind: EnemyData, source: int, seconds: float) -> void:
 		_log("élite %d sconfitto (%s), colpo finale di %d, resta a terra %.0f s" % [id, kind.display_name, source, seconds]))
-	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _log("élite %d sparito" % id))
+	_horde.elite_removed.connect(_on_elite_removed)
+	_horde.defeated_elites_changed.connect(_on_defeated_elites_changed)
+	_horde.elite_defeated.connect(func(id: int, _p: Vector2, kind: EnemyData, _s: int, _t: float) -> void:
+		_defeated_names[id] = kind.display_name)
+	_horde.elite_purified.connect(func(id: int, _p: Vector2, _h: float) -> void: _log("élite %d purificato (torna carino e sparisce nella luce)" % id))
+	_horde.enemies_defeated_by.connect(_on_enemies_defeated_by)
+	# Il patto: cartellino, schermate, mostro che entra in squadra.
+	_pact_system.prompt_changed.connect(func(id: int) -> void: _pact_prompt = id)
+	_pact_system.pact_changed.connect(func(active: bool) -> void: _pact_open = active)
+	_pact_system.offers_shown.connect(_on_pact_offers_shown)
+	_squad.monster_replaced.connect(_on_monster_replaced)
+	_squad.monster_arrived.connect(func(monster: int, p: Vector2) -> void:
+		_log("%s compare in campo (%.1f, %.1f) e corre al suo posto" % [_name_of(monster), p.x, p.y]))
+	_squad.technique_launched.connect(_on_technique_launched)
 	# Attacchi degli élite: l'area segnata, poi il colpo (preso o schivato).
 	_elite_attacks.attack_telegraphed.connect(func(_attack: int, id: int, technique: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _z: float, seconds: float) -> void:
 		_log("élite %d: %s segnato a terra per %.1f s" % [id, technique.display_name, seconds]))
@@ -171,6 +211,10 @@ func _ready() -> void:
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,
 		("almeno %d (F2)" % _crowd) if _crowd > 0 else "della run",
 		"mortale" if _mortal else "immortale (solo in questa prova)"])
+	if _pact:
+		_log("patto acceso: offerta %s, lascia %s" % [
+			str(_pact_offer) if _pact_offer > 0 else "a caso",
+			("il mostro %d" % _pact_slot) if _pact_slot > 0 else "il livello più basso"])
 	_play.call_deferred()
 
 
@@ -194,6 +238,14 @@ func _read_args() -> void:
 			_seconds = maxf(arg.trim_prefix("--seconds=").to_float(), 1.0)
 		elif arg == "--quit-at-end":
 			_quit_at_end = true
+		elif arg == "--pact":
+			_pact = true
+		elif arg.begins_with("--pact-offer="):
+			_pact = true
+			_pact_offer = clampi(arg.trim_prefix("--pact-offer=").to_int(), 0, 3)
+		elif arg.begins_with("--pact-slot="):
+			_pact = true
+			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 3)
 
 
 func _process(delta: float) -> void:
@@ -229,6 +281,12 @@ func _play() -> void:
 		await _wait(0.1)
 		if _level_up_open or _evolution_open:
 			await _handle_screens()
+		elif _pact and _pact_prompt >= 0 and not _focus_active and _sim_speed > 0.0:
+			await _make_pact()
+		elif _pact_target() != -1:
+			# Si va verso l'élite: niente Focus né All-Out (il patto in Focus
+			# non si apre).
+			continue
 		elif _charge >= _charge_max and not _focus_active and _sim_speed > 0.0:
 			_release_moves()
 			await _key(KEY_Q)
@@ -392,6 +450,127 @@ func _aim_screen_point(slot: int) -> Vector2:
 	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
 
 
+# --- Il patto ----------------------------------------------------------------------
+
+# L'élite sconfitto verso cui andare (il più vicino senza patto), -1 = nessuno.
+func _pact_target() -> int:
+	if not _pact:
+		return -1
+	var best: int = -1
+	var best_distance: float = INF
+	for id: int in _defeated_bodies:
+		if _pact_finished.has(id):
+			continue
+		var distance: float = (_defeated_bodies[id] as Vector2).distance_to(_tamer_pos)
+		if distance < best_distance:
+			best_distance = distance
+			best = id
+	return best
+
+
+# Il domatore è vicino a un élite a terra: E, un'offerta, il mostro da lasciare.
+func _make_pact() -> void:
+	_busy = true
+	_release_moves()
+	var id: int = _pact_prompt
+	var elite_name: String = _defeated_names.get(id, "élite %d" % id)
+	_pact_offer_names = PackedStringArray()
+	await _key(KEY_E)
+	await _wait(STEP_SECONDS)
+	if not _pact_open or _pact_offer_names.is_empty():
+		_log("patto: E premuto vicino a %s ma la schermata non si è aperta" % elite_name)
+		_busy = false
+		return
+	_pact_finished[id] = true
+	await _wait(PACT_SHOW_SECONDS)
+	var offer_index: int = _pact_offer - 1 if _pact_offer > 0 else randi() % _pact_offer_names.size()
+	offer_index = clampi(offer_index, 0, _pact_offer_names.size() - 1)
+	var offer_name: String = _pact_offer_names[offer_index]
+	var shown: String = ", ".join(_pact_offer_names)
+	await _key(KEY_1 + offer_index)
+	await _wait(PACT_SHOW_SECONDS)
+	var slot: int = _pact_slot_choice()
+	var left_name: String = _name_of(slot)
+	var left_level: int = _monster_level.get(slot, 1)
+	_pact_replaced = {}
+	await _key(KEY_1 + slot)
+	await _wait(STEP_SECONDS)
+	if _pact_replaced.is_empty():
+		_log("patto con %s: scelta fatta ma la squadra non è cambiata (schermata ancora aperta: %s)" % [elite_name, _pact_open])
+		_busy = false
+		return
+	var arrived: MonsterData = _pact_replaced["data"]
+	var passive: PassiveData = _pact_replaced["passive"]
+	var record: Dictionary = {
+		"run": _run_clock, "elite": elite_name, "offers": shown, "offer": offer_name,
+		"slot": slot, "left": "%s liv. %d" % [left_name, left_level],
+		"arrived": arrived.name_at(0), "level": _pact_replaced["level"],
+		"passive": passive.display_name if passive != null else "nessuna",
+		"kills": 0, "launched": 0, "xp_gained": false, "evolutions": PackedStringArray(),
+		"replaced_later": false,
+	}
+	_pacts.append(record)
+	_slot_pact[slot] = _pacts.size() - 1
+	_log("patto: offerta %s (fra %s), lasciato %s liv. %d, arriva %s liv. %d (passiva %s) da %s" % [
+		offer_name, shown, left_name, left_level, record["arrived"], record["level"], record["passive"], elite_name])
+	_busy = false
+
+
+# Il mostro da lasciare: quello dell'opzione, o quello col livello più basso.
+func _pact_slot_choice() -> int:
+	var count: int = maxi(_monster_count(), 1)
+	if _pact_slot > 0:
+		return mini(_pact_slot - 1, count - 1)
+	var pick: int = 0
+	for monster: int in count:
+		if _monster_level.get(monster, 1) < _monster_level.get(pick, 1):
+			pick = monster
+	return pick
+
+
+func _on_pact_offers_shown(_elite_id: int, _kind: EnemyData, offers: Array[PactOfferData]) -> void:
+	_pact_offer_names = PackedStringArray()
+	for offer: PactOfferData in offers:
+		_pact_offer_names.append(offer.display_name)
+
+
+func _on_monster_replaced(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
+	_pact_replaced = {"monster": monster, "data": data, "level": level, "passive": passive}
+	_monster_level[monster] = level
+	# Se lo slot aveva già un reclutato, quello se n'è andato.
+	if _slot_pact.has(monster):
+		_pacts[_slot_pact[monster]]["replaced_later"] = true
+		_slot_pact.erase(monster)
+
+
+func _on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _h: PackedFloat32Array, _left: PackedFloat32Array, _total: PackedFloat32Array) -> void:
+	_defeated_bodies.clear()
+	for n: int in ids.size():
+		_defeated_bodies[ids[n]] = positions[n]
+
+
+func _on_elite_removed(id: int, _p: Vector2) -> void:
+	_log("élite %d sparito" % id)
+	if _pact and not _pact_finished.has(id):
+		var line: String = "%s a %.1f s di run" % [_defeated_names.get(id, "élite %d" % id), _run_clock]
+		_pact_missed.append(line)
+		_log("patto mancato: %s è sparito prima che il domatore arrivasse" % line)
+	_defeated_bodies.erase(id)
+	_defeated_names.erase(id)
+	_pact_finished.erase(id)
+
+
+func _on_enemies_defeated_by(sources: PackedInt32Array, _t: Array[TechniqueData], _k: Array[EnemyData], _c: PackedByteArray, _causes: PackedByteArray, _p: PackedVector2Array) -> void:
+	for source: int in sources:
+		if _slot_pact.has(source):
+			_pacts[_slot_pact[source]]["kills"] += 1
+
+
+func _on_technique_launched(slot: int, _technique: TechniqueData, _o: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if slot < _owner_slots.size() and _slot_pact.has(_owner_slots[slot]):
+		_pacts[_slot_pact[_owner_slots[slot]]]["launched"] += 1
+
+
 # --- Il domatore ------------------------------------------------------------------
 
 # Va verso il frammento più vicino, altrimenti gira piano attorno al centro.
@@ -402,6 +581,11 @@ func _walk(delta: float, can_move: bool) -> void:
 	var goal: Vector2 = Vector2.ZERO
 	var best: float = PICKUP_REACH
 	var found: bool = false
+	var elite: int = _pact_target()
+	if elite != -1:
+		goal = _defeated_bodies[elite]
+		best = 0.0
+		found = true
 	for item: Vector2 in _items:
 		var d: float = item.distance_to(_tamer_pos)
 		if d < best:
@@ -455,15 +639,25 @@ func _on_hp_changed(hp: int, max_hp: int) -> void:
 		_tamer.on_heal_requested.call_deferred(1.0)
 
 
-func _on_monster_level_changed(monster: int, level: int, _xp: float, _needed: float) -> void:
+func _on_monster_level_changed(monster: int, level: int, xp: float, _needed: float) -> void:
 	if _monster_level.get(monster, 1) != level and _started:
 		_log("%s al livello %d" % [_name_of(monster), level])
+	# Il reclutato prende esperienza (o sale di livello)?
+	if _slot_pact.has(monster):
+		var record: Dictionary = _pacts[_slot_pact[monster]]
+		if xp > 0.0 or level > int(record["level"]):
+			record["xp_gained"] = true
 	_monster_level[monster] = level
 
 
-func _on_evolved(_monster: int, stage: int, old_name: String, new_name: String, how: String) -> void:
+func _on_evolved(monster: int, stage: int, old_name: String, new_name: String, how: String) -> void:
 	var line: String = "%s -> %s (stadio %d, %s)" % [old_name, new_name, stage + 1, how]
 	_evolutions.append("%s a %.1f s" % [line, _elapsed])
+	if _slot_pact.has(monster):
+		var record: Dictionary = _pacts[_slot_pact[monster]]
+		var done: PackedStringArray = record["evolutions"]
+		done.append("%s -> %s" % [old_name, new_name])
+		record["evolutions"] = done
 	_log("EVOLUZIONE " + line)
 
 
@@ -514,6 +708,21 @@ func _finish() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
+	if _pact:
+		_log("PATTI: %d fatti, %d mancati" % [_pacts.size(), _pact_missed.size()])
+		for k: int in _pacts.size():
+			var record: Dictionary = _pacts[k]
+			var slot: int = record["slot"]
+			var now: String = "poi sostituito da un altro patto" if record["replaced_later"] \
+					else "ora %s liv. %d" % [_name_of(slot), _monster_level.get(slot, 1)]
+			var evolutions: PackedStringArray = record["evolutions"]
+			_log("patto %d a %.1f s di run, %s: offerte %s; scelta %s; lasciato %s; arriva %s liv. %d (passiva %s); dopo: %d nemici sconfitti, %d tecniche lanciate, esperienza %s, evoluzioni %s; %s" % [
+				k + 1, record["run"], record["elite"], record["offers"], record["offer"], record["left"],
+				record["arrived"], record["level"], record["passive"], record["kills"], record["launched"],
+				"sì" if record["xp_gained"] else "no",
+				", ".join(evolutions) if not evolutions.is_empty() else "nessuna", now])
+		for line: String in _pact_missed:
+			_log("patto mancato: %s" % line)
 	get_tree().quit()
 
 

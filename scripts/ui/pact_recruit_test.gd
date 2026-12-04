@@ -38,6 +38,11 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine
 ##   --pose=1        niente controlli: un patto (la tartaruga al posto del
 ##                   colibrì), per guardare la purificazione e il nuovo mostro
+##   --pose=2        niente controlli: il patto per intero, lentamente, per il
+##                   video (l'élite vivo, sconfitto e a terra, il domatore che
+##                   ci va camminando coi tasti, "E · Patto", le 3 offerte vere
+##                   pescate dai dati, chi lasciare, la purificazione e il
+##                   nuovo mostro che combatte)
 
 const FURETTO: int = 0
 const TALPA: int = 1
@@ -562,8 +567,67 @@ func _play_pose() -> void:
 	await _frames(3)
 	for k: int in 8:
 		_spawn_common(Vector2.from_angle(TAU * k / 8.0) * 7.0, TOUGH_HP)
+	if _pose == 2:
+		await _slow_pact()
+		return
 	var offers: Dictionary = _offers_by_effect()
 	await _do_pact(METAL_ELITE, offers[PactOfferData.Effect.RECRUIT_LEVEL], COLIBRI)
+
+
+# Posa 2: il patto per intero, coi tempi di un giocatore (secondi veri).
+func _slow_pact() -> void:
+	await _wait(2.0)
+	# L'élite vivo, fermo poco lontano, in mezzo alla squadra che combatte.
+	var at: Vector2 = Vector2(6.0, -1.5)
+	await _spawn_elite(METAL_ELITE, at)
+	var id: int = _horde._elite_serial - 1
+	await _wait(4.0)
+	# Il colpo finale (del furetto): cade e resta a terra con "SCONFITTO".
+	_kill_at(_feet(id), FURETTO)
+	await _until(func() -> bool: return _lying.has(id))
+	await _wait(2.5)
+	# Il domatore ci va camminando (WASD veri) finché compare "E · Patto".
+	# Si ferma dietro il corpo, di lato (non davanti), così nel video si vede bene.
+	var body: Vector2 = _lying[id]["pos"]
+	await _walk_to(body + Vector2(-1.0, -1.0).normalized() * (_config.radius - 0.2), 0.2)
+	await _until(func() -> bool: return _pact.prompt_id() == id)
+	await _wait(2.5)
+	await _key(KEY_E)
+	await _wait(4.0)
+	await _key(KEY_1)
+	await _wait(4.5)
+	await _key((KEY_1 + COLIBRI) as Key)
+	# Purificazione, il nuovo mostro che arriva e combatte.
+	await _until(func() -> bool: return _removal_count(id) > 0 and _arrived_for(COLIBRI) != [])
+	print("Posa 2: nello slot %d ora c'è %s" % [COLIBRI + 1, _names[COLIBRI] if COLIBRI < _names.size() else "?"])
+
+
+# Tiene premuti i tasti WASD verso goal finché il domatore ci arriva (entro near).
+func _walk_to(goal: Vector2, near: float) -> void:
+	var end: float = _time + WAIT_LIMIT
+	var held: Dictionary = {}
+	while _tamer_pos.distance_to(goal) > near and _time < end:
+		var to_goal: Vector2 = goal - _tamer_pos
+		var wanted: Dictionary = {
+			KEY_D: to_goal.x > 0.2, KEY_A: to_goal.x < -0.2,
+			KEY_S: to_goal.y > 0.2, KEY_W: to_goal.y < -0.2,
+		}
+		for code: Key in wanted:
+			if held.get(code, false) != wanted[code]:
+				held[code] = wanted[code]
+				_send_key(code, wanted[code])
+		await get_tree().process_frame
+	for code: Key in held:
+		if held[code]:
+			_send_key(code, false)
+
+
+func _send_key(code: Key, pressed: bool) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = pressed
+	Input.parse_input_event(event)
 
 
 # --- Aiuti ----------------------------------------------------------------------
