@@ -44,6 +44,23 @@ const MAX_VIEW_DISTANCE: float = 500.0
 ## prima di scivolare sul prossimo (deve stare dentro l'intervallo tra due
 ## colpi, launch_interval in squad.tres).
 @export_range(0.0, 3.0, 0.05) var shot_hold_seconds: float = 0.0
+## Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza)
+## e scossa (unità) a ogni colpo, più forti sul colpo finale; la scossa cresce
+## con i nemici mandati a terra, fino a shake_max. punch_recovery: quanto in
+## fretta lo scatto torna a zero (quota al secondo).
+@export_range(0.0, 0.8, 0.01) var punch: float = 0.0
+@export_range(0.0, 0.8, 0.01) var finale_punch: float = 0.0
+@export_range(0.1, 10.0, 0.05) var punch_recovery: float = 1.0
+@export_range(0.0, 2.0, 0.01) var shake: float = 0.0
+@export_range(0.0, 2.0, 0.01) var finale_shake: float = 0.0
+@export_range(0.0, 0.5, 0.005) var shake_per_knockdown: float = 0.0
+@export_range(0.0, 3.0, 0.01) var shake_max: float = 0.0
+@export_range(0.0, 2.0, 0.01) var shake_seconds: float = 0.0
+## Quanto resta sul colpo finale prima del ritorno (al posto di shot_hold_seconds).
+@export_range(0.0, 3.0, 0.05) var finale_hold_seconds: float = 0.0
+## Dopo il colpo finale la camera torna alla vista classica con calma: la
+## prontezza del ritorno (come transition_speed, ma più bassa = più lento).
+@export_range(0.5, 50.0, 0.1) var return_speed: float = 1.0
 
 @export_group("Passaggi")
 ## Quanto in fretta la camera raggiunge la nuova inquadratura: più è alto,

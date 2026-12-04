@@ -20,6 +20,9 @@ var _monster_positions: PackedVector2Array = PackedVector2Array()
 # Ultima posizione della luce, per tenerla ferma mentre si spegne.
 var _spot_uv: Vector2 = Vector2(0.5, 0.5)
 var _spot_radius: float = 0.2
+# Fotogramma d'impatto: secondi veri che restano e colore del colpo.
+var _impact_left: float = 0.0
+var _impact_color: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -35,6 +38,7 @@ func _process(delta: float) -> void:
 	if absf(_focus - _focus_target) < 0.002:
 		_focus = _focus_target
 	_update_spot()
+	_impact_left = maxf(_impact_left - delta, 0.0)
 	_apply(_focus)
 
 
@@ -48,6 +52,13 @@ func on_focus_changed(active: bool) -> void:
 func on_cut_in_changed(active: bool) -> void:
 	_cut_in = active
 	_refresh_target()
+
+
+## Da collegare al segnale technique_launched della squadra: un fotogramma
+## d'impatto a due toni a ogni colpo della raffica.
+func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	_impact_left = config.impact_seconds
+	_impact_color = technique.type.color
 
 
 ## Da collegare al segnale spotlight_changed della ruota.
@@ -90,7 +101,11 @@ func _apply(focus: float) -> void:
 	_material.set_shader_parameter(&"bloom_threshold", config.bloom_threshold)
 	_material.set_shader_parameter(&"bloom_strength", lerpf(config.bloom_strength, config.focus_bloom_strength, focus))
 	_material.set_shader_parameter(&"bloom_pixels", config.bloom_pixels)
-	_material.set_shader_parameter(&"tint", Vector3(config.tint.r, config.tint.g, config.tint.b))
+	var tint: Color = config.tint.lerp(config.focus_tint, focus)
+	_material.set_shader_parameter(&"tint", Vector3(tint.r, tint.g, tint.b))
+	_material.set_shader_parameter(&"impact", 1.0 if _impact_left > 0.0 else 0.0)
+	_material.set_shader_parameter(&"impact_color", Vector3(_impact_color.r, _impact_color.g, _impact_color.b))
+	_material.set_shader_parameter(&"impact_threshold", config.impact_threshold)
 	_material.set_shader_parameter(&"saturation", config.saturation)
 	_material.set_shader_parameter(&"contrast", config.contrast)
 	_material.set_shader_parameter(&"vignette", lerpf(config.vignette, config.focus_vignette, focus))

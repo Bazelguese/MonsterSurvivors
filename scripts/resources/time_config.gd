@@ -27,3 +27,5 @@ extends Resource
 ## tanti secondi veri (0 secondi = niente colpo fermo).
 @export_range(0.0, 1.0, 0.01) var hit_stop_seconds: float = 0.0
 @export_range(0.0, 1.0, 0.01) var hit_stop_speed: float = 0.0
+## Il colpo fermo dell'ultimo colpo della raffica, più lungo (secondi veri).
+@export_range(0.0, 2.0, 0.01) var finale_hit_stop_seconds: float = 0.0

@@ -39,3 +39,4 @@
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Hd2dFilter" method="on_focus_changed"]
 [connection signal="cut_in_changed" from="TimeSystem" to="Hd2dFilter" method="on_cut_in_changed"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]

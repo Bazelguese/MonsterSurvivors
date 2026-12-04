@@ -21,6 +21,8 @@ extends Camera3D
 signal ground_view_changed(corners: PackedVector2Array)
 ## L'inclinazione della camera è cambiata (gradi verso il basso).
 signal tilt_changed(tilt_degrees: float)
+## L'inquadratura è cambiata (Mode: classica, Focus, raffica).
+signal view_mode_changed(mode: int)
 
 enum Mode { CLASSIC, FOCUS, BURST }
 
@@ -59,6 +61,15 @@ var _shot_pads: PackedFloat32Array = PackedFloat32Array()
 var _shot_index: int = 0
 var _shot_left: float = 0.0
 var _hold_left: float = 0.0
+# Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza,
+# che torna a zero da sola) e scossa (unità, per i secondi che restano).
+var _punch: float = 0.0
+var _shake: float = 0.0
+var _shake_left: float = 0.0
+var _shake_time: float = 0.0
+var _queue_left: int = 0  # colpi ancora in coda, per riconoscere l'ultimo
+# Dopo il colpo finale la camera torna alla vista classica con calma.
+var _returning: bool = false
 
 
 func _ready() -> void:
@@ -80,12 +91,17 @@ func _process(delta: float) -> void:
 		if _queue_size == 0 and _shot_left <= 0.0:
 			_hold_left -= delta
 			if _hold_left <= 0.0:
-				_mode = Mode.CLASSIC
+				_set_mode(Mode.CLASSIC)
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
 	var target_distance: float = target[2]
-	var share: float = 1.0 - exp(-config.transition_speed * delta)
+	_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)
+	_shake_time += delta
+	if _shake_left > 0.0:
+		_shake_left = maxf(_shake_left - delta, 0.0)
+	var speed: float = config.return_speed if _returning else config.transition_speed
+	var share: float = 1.0 - exp(-speed * delta)
 	_offset = _offset.lerp(target_offset, share)
 	_tilt = lerpf(_tilt, target_tilt, share)
 	_distance = lerpf(_distance, target_distance, share)
@@ -95,6 +111,8 @@ func _process(delta: float) -> void:
 		_tilt = target_tilt
 	if absf(_distance - target_distance) < SNAP_DISTANCE:
 		_distance = target_distance
+	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt:
+		_returning = false
 	_apply()
 
 
@@ -111,7 +129,7 @@ func on_spotlight_changed(monster: int, reach: float) -> void:
 	_reach = reach
 	if _mode == Mode.BURST:
 		return
-	_mode = Mode.FOCUS if monster != -1 else Mode.CLASSIC
+	_set_mode(Mode.FOCUS if monster != -1 else Mode.CLASSIC)
 
 
 ## Da collegare al segnale monster_positions_changed della squadra.
@@ -136,6 +154,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
+	_queue_left = slots.size()
 	if _mode != Mode.BURST:
 		_queue_order = slots.duplicate()
 	for slot: int in _queued.keys():
@@ -151,9 +170,9 @@ func on_focus_changed(active: bool) -> void:
 	if active:
 		return
 	if _queued.is_empty():
-		_mode = Mode.CLASSIC
+		_set_mode(Mode.CLASSIC)
 		return
-	_mode = Mode.BURST
+	_set_mode(Mode.BURST)
 	_shots = PackedInt32Array()
 	_shot_points.clear()
 	_shot_pads = PackedFloat32Array()
@@ -178,6 +197,21 @@ func on_technique_launched(slot: int, _technique: TechniqueData, _origin: Vector
 		return
 	_shot_index = index
 	_shot_left = config.shot_hold_seconds
+	# Scatto in avanti e scossa; l'ultimo colpo (coda vuota) li ha più forti.
+	var finale: bool = _queue_left == 0
+	_punch = config.finale_punch if finale else config.punch
+	_shake = config.finale_shake if finale else config.shake
+	_shake_left = config.shake_seconds * (2.0 if finale else 1.0)
+	if finale:
+		_shot_left = config.finale_hold_seconds
+
+
+## Da collegare al segnale enemies_knocked_down dell'orda: nella raffica più
+## nemici a terra, più forte la scossa.
+func on_enemies_knocked_down(count: int) -> void:
+	if _mode != Mode.BURST or _shake_left <= 0.0:
+		return
+	_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)
 
 
 ## L'inquadratura in cui si trova adesso (per le scene di prova).
@@ -258,9 +292,22 @@ func _aspect() -> float:
 	return size.x / maxf(size.y, 1.0)
 
 
+func _set_mode(mode: Mode) -> void:
+	if mode == _mode:
+		return
+	_returning = _mode == Mode.BURST and mode == Mode.CLASSIC
+	_mode = mode
+	view_mode_changed.emit(mode)
+
+
 func _apply() -> void:
 	var look: Vector3 = Vector3(_tamer.x + _offset.x, 0.0, _tamer.y + _offset.y)
-	global_position = look + CameraConfig.eye_offset_for(_tilt, _distance)
+	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
+	if _shake_left > 0.0:
+		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
+		var amount: float = _shake * minf(fade, 1.0)
+		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
+	global_position = look + CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
 	rotation_degrees = Vector3(-_tilt, 0.0, 0.0)
 	if absf(_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
 		_sent_tilt = _tilt

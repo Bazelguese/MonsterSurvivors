@@ -50,6 +50,14 @@ extends Resource
 ## Sopra i piedi del mostro, di quanto (quota dello schermo) sta il centro della luce.
 @export_range(0.0, 0.3, 0.005) var spot_lift: float = 0.0
 
+@export_group("Focus freddo e impatti")
+## In Focus i colori virano verso questo (al posto di tint): il tempo fermo è freddo.
+@export var focus_tint: Color = Color.WHITE
+## Fotogramma d'impatto a ogni colpo della raffica: quanto dura (secondi veri)
+## e da che luminosità un pixel diventa del colore dell'elemento.
+@export_range(0.0, 0.5, 0.005) var impact_seconds: float = 0.0
+@export_range(0.0, 1.0, 0.01) var impact_threshold: float = 0.4
+
 @export_group("Passaggi")
 ## Quanto in fretta il filtro passa da gioco a Focus e viceversa (più alto = più svelto).
 @export_range(0.5, 50.0, 0.1) var transition_speed: float = 6.0

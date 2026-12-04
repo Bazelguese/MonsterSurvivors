@@ -20,6 +20,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
+[ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
+
 [node name="TestFocusCamera" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -64,6 +66,8 @@ ghost = true
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [node name="Sparkles" parent="." instance=ExtResource("sparkles")]
+
+[node name="FocusCinema" parent="." instance=ExtResource("cinema")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -187,3 +191,14 @@ ghost = true
 [connection signal="techniques_changed" from="Squad" to="Sparkles" method="on_techniques_ready"]
 [connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
 [connection signal="technique_launched" from="Squad" to="TimeSystem" method="on_technique_launched"]
+[connection signal="focus_changed" from="TimeSystem" to="FocusCinema" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="FocusCinema" method="on_view_mode_changed"]
+[connection signal="position_changed" from="Tamer" to="FocusCinema" method="on_tamer_position_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusCinema" method="on_technique_queue_changed"]
+[connection signal="technique_launched" from="Squad" to="FocusCinema" method="on_technique_launched"]
+[connection signal="enemies_hit" from="Horde" to="FocusCinema" method="on_enemies_hit"]
+[connection signal="enemies_knocked_down" from="Horde" to="FocusCinema" method="on_enemies_knocked_down"]
+[connection signal="reactions_triggered" from="Horde" to="FocusCinema" method="on_reactions_triggered"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
+[connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
+[connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]

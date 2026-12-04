@@ -14,3 +14,4 @@ focus_per_knockdown = 5.0
 focus_reopen_delay = 0.9
 hit_stop_seconds = 0.12
 hit_stop_speed = 0.05
+finale_hit_stop_seconds = 0.35

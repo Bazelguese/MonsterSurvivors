@@ -100,3 +100,4 @@ states_config = ExtResource("31")
 [connection signal="on_screen_count_changed" from="Horde" to="DebugOverlay" method="on_screen_count_changed"]
 [connection signal="area_damage_requested" from="EnemyStatesTest" to="Horde" method="on_area_damage_requested"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]

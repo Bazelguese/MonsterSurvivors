@@ -64,6 +64,10 @@ const MIN_FONT_SIZE: int = 13
 const WRAP_BELOW: int = 18
 ## Le lettere dei tasti delle tecniche, nell'ordine delle righe.
 const TECHNIQUE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
+## La dissolvenza del pannello all'apertura e al cambio di mostro: da quanto
+## si vede (0-1) e in quanti secondi veri arriva pieno.
+const PANEL_FADE_FROM: float = 0.25
+const PANEL_FADE_SECONDS: float = 0.35
 
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
@@ -90,6 +94,9 @@ var _cursor: int = 0  # la riga evidenziata
 var _hover_tab: int = -1
 var _chosen: int = -1  # slot della tecnica in mira
 var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
+# Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
+# la camera scivola sul mostro nuovo, il mostro si vede attraverso.
+var _panel_alpha: float = 1.0
 
 
 func _ready() -> void:
@@ -97,8 +104,10 @@ func _ready() -> void:
 	_refresh()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _state != State.HIDDEN:
+		_panel_alpha = minf(_panel_alpha + delta / PANEL_FADE_SECONDS, 1.0)
+		_canvas.modulate.a = PANEL_FADE_FROM + (1.0 - PANEL_FADE_FROM) * _panel_alpha
 		_canvas.queue_redraw()  # le ricariche e lo stato cambiano col tempo
 
 
@@ -189,6 +198,7 @@ func on_focus_changed(active: bool) -> void:
 	_hover_tab = -1
 	if active:
 		_state = State.TECHNIQUES
+		_panel_alpha = 0.0
 		_current = _next_free_monster(0)
 		_cursor = _first_available_row(_current)
 	else:
@@ -265,6 +275,7 @@ func on_technique_confirmed(slot: int, _a: Vector2, _b: Vector2) -> void:
 	_state = State.TECHNIQUES
 	var used: int = _owner_slots[slot] if slot < _owner_slots.size() else _current
 	_current = _next_free_monster((used + 1) % maxi(_monsters.size(), 1), used)
+	_panel_alpha = 0.0
 	_cursor = _first_available_row(_current)
 	_refresh()
 	monster_selected.emit(_current)
@@ -278,6 +289,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 		var next: int = _next_free_monster((_current + 1) % maxi(_monsters.size(), 1), _current)
 		if next != _current:
 			_current = next
+			_panel_alpha = 0.0
 			_cursor = _first_available_row(_current)
 			monster_selected.emit(_current)
 	_refresh()
@@ -300,6 +312,8 @@ func _open_monster(monster: int) -> void:
 		_chosen = -1
 		choice_cancelled.emit()
 	var changed: bool = monster != _current or _state != State.TECHNIQUES
+	if monster != _current:
+		_panel_alpha = 0.0
 	_current = monster
 	_state = State.TECHNIQUES
 	if changed:

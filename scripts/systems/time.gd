@@ -182,7 +182,7 @@ func _set_focus_active(active: bool) -> void:
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
-			_cut_in_left = _queue_size * cut_in.seconds_each + cut_in.end_seconds
+			_cut_in_left = cut_in.announce_seconds + _queue_size * cut_in.seconds_each + cut_in.end_seconds
 	_refresh_speed()
 	focus_changed.emit(active)
 	if _cut_in_left > 0.0:
@@ -201,7 +201,8 @@ func _end_cut_in() -> void:
 func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
 	if not _burst_lock or focus_active or config.hit_stop_seconds <= 0.0:
 		return
-	_hit_stop_left = config.hit_stop_seconds
+	# L'ultimo colpo della raffica (coda già vuota) ha un colpo fermo più lungo.
+	_hit_stop_left = config.finale_hit_stop_seconds if _queue_size == 0 else config.hit_stop_seconds
 	_refresh_speed()
 
 

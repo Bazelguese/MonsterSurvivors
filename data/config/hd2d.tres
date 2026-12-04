@@ -26,3 +26,6 @@ spot_color = Color(1, 0.88, 0.62, 1)
 spot_warmth = 0.3
 spot_lift = 0.06
 transition_speed = 6.0
+focus_tint = Color(0.86, 0.94, 1.08, 1)
+impact_seconds = 0.06
+impact_threshold = 0.38

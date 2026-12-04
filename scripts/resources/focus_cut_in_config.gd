@@ -22,3 +22,18 @@ extends Resource
 @export_range(40.0, 1080.0, 1.0) var portrait_height: float = 400.0
 ## Grandezza del nome della tecnica, in pixel.
 @export_range(12, 200, 1) var title_size: int = 64
+
+@export_group("Teatro (2026-12-04)")
+## L'annuncio prima dei cut-in: quanto dura (secondi veri; 0 = niente), cosa
+## dice e quanto è grande la scritta.
+@export_range(0.0, 3.0, 0.01) var announce_seconds: float = 0.0
+@export var announce_text: String = "ASSALTO"
+@export_range(20, 300, 1) var announce_size: int = 120
+## Il nome della tecnica si scrive lettera per lettera in tanti secondi.
+@export_range(0.0, 2.0, 0.01) var type_seconds: float = 0.0
+## Di quanto si avvicina il mostro durante il cut-in (quota) e quanto dura il
+## suo lampo d'entrata (secondi).
+@export_range(0.0, 0.5, 0.01) var portrait_zoom: float = 0.0
+@export_range(0.0, 1.0, 0.01) var flash_seconds: float = 0.0
+## Quanto si vede la raggiera del colore dell'elemento dietro (0-1).
+@export_range(0.0, 1.0, 0.01) var burst_alpha: float = 0.0

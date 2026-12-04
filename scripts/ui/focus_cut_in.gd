@@ -10,6 +10,10 @@ extends CanvasLayer
 ## Quanti raggi di luce dietro il mostro e quante scintille sulla fascia.
 const RAYS: int = 14
 const SPARKS: int = 26
+## Quanti raggi ha la raggiera dietro il cut-in, e quanto schiarisce il lampo
+## d'entrata del mostro (modulazione sopra 1 = verso il bianco).
+const BURST_RAYS: int = 28
+const FLASH_GAIN: float = 6.0
 ## Quanto sfuma la fascia sopra e sotto, in pixel.
 const FADE_HEIGHT: float = 40.0
 ## Il colore della fascia.
@@ -75,8 +79,13 @@ func _draw_cut_ins() -> void:
 		return
 	var view: Vector2 = _canvas.size
 	_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, config.dim_alpha))
-	var index: int = mini(int(_time / config.seconds_each), _shown.size() - 1)
-	var local: float = _time - index * config.seconds_each
+	# Prima l'annuncio della raffica, poi un cut-in per tecnica.
+	if _time < config.announce_seconds:
+		_draw_announce(view, _time)
+		return
+	var after: float = _time - config.announce_seconds
+	var index: int = mini(int(after / config.seconds_each), _shown.size() - 1)
+	var local: float = after - index * config.seconds_each
 	var slot: int = _shown[index]
 	if slot >= _techniques.size():
 		return
@@ -101,6 +110,15 @@ func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, stag
 	var light: Color = color.lerp(Color.WHITE, 0.55)
 	var middle: float = view.y * 0.5
 	var half: float = config.band_height * 0.5 * enter
+	# Dietro tutto, una raggiera del colore dell'elemento che parte dal mostro e
+	# copre lo schermo (cut-in teatrale, 2026-12-04).
+	var burst_center: Vector2 = Vector2(view.x * (0.5 + 0.26 * side), middle)
+	for k: int in BURST_RAYS:
+		var turn: float = TAU * k / BURST_RAYS + _time * 0.15 * side
+		var reach: float = view.length()
+		var spread: float = 0.06 if k % 2 == 0 else 0.035
+		_canvas.draw_polygon(PackedVector2Array([burst_center, burst_center + Vector2.from_angle(turn - spread) * reach, burst_center + Vector2.from_angle(turn + spread) * reach]),
+				PackedColorArray([Color(color, config.burst_alpha * shown), Color(color, 0.0), Color(color, 0.0)]))
 	_canvas.draw_set_transform(view * 0.5, deg_to_rad(config.band_angle_degrees), Vector2.ONE)
 	var left: float = -view.x
 	var right: float = view.x
@@ -130,7 +148,10 @@ func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, stag
 		var tip_b: Vector2 = heart + Vector2.from_angle(angle + spread) * long
 		_canvas.draw_polygon(PackedVector2Array([heart, tip_a, tip_b]), PackedColorArray([Color(light, 0.32 * shown), Color(light, 0.0), Color(light, 0.0)]))
 	OrnateUi.halo(_canvas, heart, config.portrait_height * 0.45, Color(light, 0.9 * shown))
-	_draw_portrait(owner, stage, Vector2(portrait_x, middle + config.band_height * 0.42), side, color, portrait_enter * (1.0 - leave))
+	# Il mostro entra con un lampo e poi si avvicina piano.
+	var zoom: float = 1.0 + config.portrait_zoom * clampf(t / config.seconds_each, 0.0, 1.0)
+	var flash: float = clampf(1.0 - t / maxf(config.flash_seconds, 0.001), 0.0, 1.0)
+	_draw_portrait(owner, stage, Vector2(portrait_x, middle + config.band_height * 0.42), side, color, portrait_enter * (1.0 - leave), zoom, flash)
 	# Scintille che passano sulla fascia.
 	for k: int in SPARKS:
 		var phase: float = float(k) * 12.9898
@@ -149,7 +170,12 @@ func _draw_one(view: Vector2, technique: TechniqueData, owner: MonsterData, stag
 	var text_center: float = view.x * (0.5 - 0.2 * side)
 	var x_left: float = text_center - box * 0.5
 	var title_size: int = OrnateUi.fit_size(font, technique.display_name, config.title_size, box)
-	OrnateUi.text(_canvas, font, Vector2(x_left, middle - 8.0 + rise), technique.display_name, HORIZONTAL_ALIGNMENT_CENTER, box, title_size, Color(OrnateUi.TEXT, text_alpha))
+	# Il nome si scrive lettera per lettera.
+	var typed: float = clampf((t - slide * 0.5) / maxf(config.type_seconds, 0.001), 0.0, 1.0)
+	var shown_name: String = technique.display_name.substr(0, ceili(technique.display_name.length() * typed))
+	var full_width: float = font.get_string_size(technique.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x
+	var name_left: float = text_center - full_width * 0.5
+	OrnateUi.text(_canvas, font, Vector2(name_left, middle - 8.0 + rise), shown_name, HORIZONTAL_ALIGNMENT_LEFT, full_width + 10.0, title_size, Color(OrnateUi.TEXT, text_alpha))
 	OrnateUi.rule(_canvas, Vector2(text_center, middle + 18.0 + rise), box * 0.36, Color(OrnateUi.GOLD, text_alpha))
 	var subtitle: String = "%s  ·  %s" % [owner.name_at(stage), technique.type.display_name]
 	OrnateUi.text(_canvas, font, Vector2(x_left, middle + 58.0 + rise), subtitle, HORIZONTAL_ALIGNMENT_CENTER, box, int(config.title_size * 0.36), Color(OrnateUi.GOLD, text_alpha))
@@ -166,8 +192,8 @@ func _band(left: float, right: float, top: float, bottom: float, top_color: Colo
 # Lo sprite del mostro, alto quanto il ritratto, con i piedi in "feet",
 # girato verso il centro dello schermo, con un alone del colore
 # dell'elemento. Senza sprite: un cerchio del suo colore.
-func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float, color: Color, alpha: float) -> void:
-	var tall: float = config.portrait_height
+func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float, color: Color, alpha: float, zoom: float = 1.0, flash: float = 0.0) -> void:
+	var tall: float = config.portrait_height * zoom
 	var texture: Texture2D = owner.sprite_at(stage)
 	if texture == null:
 		_canvas.draw_circle(feet - Vector2(0.0, tall * 0.4), tall * 0.35, Color(owner.primary_type.color, alpha))
@@ -187,7 +213,38 @@ func _draw_portrait(owner: MonsterData, stage: int, feet: Vector2, side: float, 
 		var halo_rect: Rect2 = Rect2(-wide * 0.5 * grow, -tall * grow, wide * grow, tall * grow)
 		_canvas.draw_texture_rect(texture, halo_rect, false, Color(color.lerp(Color.WHITE, 0.5), 0.22 * alpha))
 	_canvas.draw_texture_rect(texture, rect, false, Color(1.0, 1.0, 1.0, alpha))
+	# Il lampo d'entrata: la sagoma bianca sopra lo sprite, che svanisce.
+	if flash > 0.0:
+		_canvas.draw_texture_rect(texture, rect, false, Color(FLASH_GAIN, FLASH_GAIN, FLASH_GAIN, alpha * flash))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# L'annuncio della raffica (2026-12-04), prima dei cut-in: una scritta grande
+# al centro che entra ingrandita, con il numero di tecniche, tra fili dorati.
+func _draw_announce(view: Vector2, t: float) -> void:
+	var share: float = clampf(t / config.announce_seconds, 0.0, 1.0)
+	var enter: float = _ease_out(clampf(t / 0.15, 0.0, 1.0))
+	var fade: float = 1.0 if share < 0.8 else 1.0 - (share - 0.8) / 0.2
+	var middle: Vector2 = view * 0.5
+	# Fascia scura che si apre al centro.
+	var half: float = 130.0 * enter
+	_band(0.0, view.x, middle.y - half, middle.y + half, Color(BAND_COLOR, 0.92 * fade))
+	OrnateUi.rule(_canvas, Vector2(middle.x, middle.y - half), view.x * 0.42, Color(OrnateUi.GOLD, fade))
+	OrnateUi.rule(_canvas, Vector2(middle.x, middle.y + half), view.x * 0.42, Color(OrnateUi.GOLD, fade))
+	# Lampo all'inizio.
+	if t < 0.1:
+		_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 1.0, 1.0, 0.5 * (1.0 - t / 0.1)))
+	var font: Font = ThemeDB.fallback_font
+	var text: String = config.announce_text
+	var size: int = config.announce_size
+	var grow: float = 1.0 + 0.6 * (1.0 - enter) + 0.05 * share
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_canvas.draw_set_transform_matrix(Transform2D(Vector2(grow, 0.0), Vector2(-0.18 * grow, grow), middle + Vector2(0.0, -12.0)))
+	_canvas.draw_string_outline(font, Vector2(-width * 0.5, size * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 12, Color(0.0, 0.0, 0.0, fade))
+	_canvas.draw_string(font, Vector2(-width * 0.5, size * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(OrnateUi.GOLD.lerp(Color.WHITE, 0.3), fade))
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var count: String = "×%d" % _shown.size()
+	OrnateUi.text(_canvas, font, Vector2(middle.x - 200.0, middle.y + half - 14.0), count, HORIZONTAL_ALIGNMENT_CENTER, 400.0, int(size * 0.32), Color(OrnateUi.TEXT, fade))
 
 
 func _ease_out(x: float) -> float:
