@@ -47,6 +47,11 @@ var _passive_changes: PackedStringArray = PackedStringArray()
 var _passive_change_slots: Array = []  # per ogni cambio: [slot, frame]
 # Le mosse d'inizio scelte per ogni mostro (le firme no), già in parole.
 var _start_moves: PackedStringArray = PackedStringArray()
+# Le mosse a livello (sistema Mosse, M6) e le firme arrivate coi posti
+# pieni, già in parole: imparate in un posto libero, sostituite, rifiutate.
+var _moves_learned: PackedStringArray = PackedStringArray()
+var _moves_replaced: PackedStringArray = PackedStringArray()
+var _moves_refused: PackedStringArray = PackedStringArray()
 # Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
 var _evolutions: PackedStringArray = PackedStringArray()
 var _run_clock: float = -1.0
@@ -210,6 +215,30 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_passives = names
 
 
+## Da collegare al segnale move_learned del sistema Mosse: una mossa
+## imparata in un posto libero, o al posto di un'altra.
+func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
+	if not _running or move == null:
+		return
+	if replaced == null:
+		_moves_learned.append("%s (%s, %s)" % [move.display_name, _monster_name(monster), _clock(_now())])
+	else:
+		_moves_replaced.append("%s al posto di %s (%s, %s)" % [move.display_name, replaced.display_name, _monster_name(monster), _clock(_now())])
+
+
+## Da collegare al segnale move_refused del sistema Mosse.
+func on_move_refused(monster: int, move: TechniqueData) -> void:
+	if _running and move != null:
+		_moves_refused.append("%s (%s, %s)" % [move.display_name, _monster_name(monster), _clock(_now())])
+
+
+## Da collegare al segnale signature_drop_picked della schermata
+## dell'evoluzione: la firma nuova prende il posto di una mossa di catalogo.
+func on_signature_drop_picked(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
+	if _running and signature != null and dropped != null:
+		_moves_replaced.append("%s (firma) al posto di %s (%s, %s)" % [signature.display_name, dropped.display_name, _monster_name(monster), _clock(_now())])
+
+
 ## Da collegare al segnale evolved dell'evoluzione: chi è evoluto, quando
 ## (tempo della run) e come.
 func on_evolved(_monster: int, stage: int, old_name: String, new_name: String, how: String) -> void:
@@ -352,6 +381,10 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		for k: int in _start_moves.size():
 			picked.append("%s (%s)" % [_start_moves[k], _squad_names[k] if k < _squad_names.size() else "mostro %d" % (k + 1)])
 		lines.append("Mosse d'inizio: %s" % "; ".join(picked))
+	if not _moves_learned.is_empty() or not _moves_replaced.is_empty() or not _moves_refused.is_empty():
+		lines.append("Mosse imparate: %s" % ("; ".join(_moves_learned) if not _moves_learned.is_empty() else "nessuna"))
+		lines.append("Mosse sostituite: %s" % ("; ".join(_moves_replaced) if not _moves_replaced.is_empty() else "nessuna"))
+		lines.append("Mosse rifiutate: %s" % ("; ".join(_moves_refused) if not _moves_refused.is_empty() else "nessuna"))
 	if not _evolutions.is_empty():
 		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":

@@ -10,7 +10,10 @@ extends Node
 ##   sulla riga) e la mira sui nemici, poi chiude il Focus e la coda parte;
 ## - lancia l'All-Out (Q) quando è pieno;
 ## - sceglie sempre la prima carta del level-up e la prima passiva
-##   dell'evoluzione (tasto 1), dopo averle lasciate a schermo un attimo;
+##   dell'evoluzione (tasto 1), dopo averle lasciate a schermo un attimo; se
+##   la firma nuova arriva coi posti pieni, toglie la prima mossa di catalogo;
+## - alle proposte delle mosse a livello (sistema Mosse) sceglie coi tasti
+##   1-3 (e 1-4 per la mossa da togliere), come dice --learn;
 ## - il domatore cammina un po' (WASD): va a prendere i frammenti a terra,
 ##   altrimenti gira piano attorno al centro;
 ## - con --pact fa il patto di reclutamento: quando c'è un élite sconfitto a
@@ -47,6 +50,15 @@ extends Node
 ##   --pact-slot=3                         quale mostro lasciare (1-3); senza,
 ##                                         quello col livello più basso (a
 ##                                         parità il primo della squadra)
+##   --learn=learn                         alle proposte delle mosse a livello:
+##                                         learn = impara (coi posti pieni
+##                                         sostituisce la prima mossa di
+##                                         catalogo), replace = sostituisce
+##                                         sempre se può, refuse = rifiuta,
+##                                         random = a caso fra le scelte che si
+##                                         possono fare (anche la mossa da
+##                                         togliere). Senza: impara se c'è
+##                                         posto, altrimenti rifiuta
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
@@ -61,6 +73,8 @@ const DEFAULT_SECONDS: float = 90.0
 ## Quanto restano a schermo le schermate prima della scelta (secondi reali).
 const CARD_SHOW_SECONDS: float = 0.9
 const EVOLUTION_SHOW_SECONDS: float = 1.8
+## Quanto resta a schermo la proposta di una mossa prima della scelta.
+const LEARN_SHOW_SECONDS: float = 1.2
 ## Quanto resta a schermo ogni pagina del patto prima della scelta.
 const PACT_SHOW_SECONDS: float = 1.5
 ## Pause fra un passo e l'altro dentro il Focus, perché nel video si veda.
@@ -93,6 +107,9 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _run: RunSystem = $Main/RunSystem
 @onready var _select: SquadSelect = $Main/SquadSelect
 @onready var _pact_system: PactSystem = $Main/PactSystem
+@onready var _moves: MovesSystem = $Main/MovesSystem
+@onready var _learn_screen: LearnMoveScreen = $Main/LearnMoveScreen
+@onready var _evolution_screen: EvolutionScreen = $Main/EvolutionScreen
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
@@ -106,6 +123,7 @@ var _quit_at_end: bool = false
 var _pact: bool = false
 var _pact_offer: int = 0  # 1-3; 0 = a caso
 var _pact_slot: int = 0  # 1-3; 0 = il livello più basso
+var _learn_mode: String = ""  # learn, replace, refuse, random; vuoto = impara se c'è posto
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
 var _run_clock: float = 0.0
@@ -117,6 +135,7 @@ var _charge: float = 0.0
 var _charge_max: float = 1.0
 var _level_up_open: bool = false
 var _evolution_open: bool = false
+var _learning_open: bool = false
 var _run_over: bool = false
 var _techniques: Array[TechniqueData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
@@ -144,6 +163,9 @@ var _all_out_count: int = 0
 var _cards_count: int = 0
 var _heals: int = 0
 var _evolutions: PackedStringArray = PackedStringArray()
+var _learned_count: int = 0
+var _replaced_count: int = 0
+var _refused_count: int = 0
 var _monster_level: Dictionary = {}
 # Il patto.
 var _defeated_bodies: Dictionary = {}  # élite sconfitto -> dove sta il corpo
@@ -176,6 +198,13 @@ func _ready() -> void:
 	_progression.level_up_changed.connect(func(active: bool) -> void: _level_up_open = active)
 	_evolution.evolution_changed.connect(func(active: bool) -> void: _evolution_open = active)
 	_evolution.evolved.connect(_on_evolved)
+	_moves.learning_changed.connect(func(active: bool) -> void: _learning_open = active)
+	_moves.move_learned.connect(_on_move_learned)
+	_moves.move_refused.connect(func(monster: int, move: TechniqueData) -> void:
+		_refused_count += 1
+		_log("%s rifiuta %s" % [_name_of(monster), move.display_name]))
+	_evolution_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
+		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name]))
 	_levels.level_changed.connect(_on_monster_level_changed)
 	_squad.techniques_ready.connect(_on_techniques)
 	_squad.techniques_changed.connect(_on_techniques)
@@ -254,6 +283,8 @@ func _read_args() -> void:
 		elif arg.begins_with("--pact-offer="):
 			_pact = true
 			_pact_offer = clampi(arg.trim_prefix("--pact-offer=").to_int(), 0, 3)
+		elif arg.begins_with("--learn="):
+			_learn_mode = arg.trim_prefix("--learn=").to_lower()
 		elif arg.begins_with("--pact-slot="):
 			_pact = true
 			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 3)
@@ -290,7 +321,7 @@ func _play() -> void:
 	_started = true
 	while not _run_over:
 		await _wait(0.1)
-		if _level_up_open or _evolution_open:
+		if _level_up_open or _evolution_open or _learning_open:
 			await _handle_screens()
 		elif _pact and _pact_prompt >= 0 and not _focus_active and _sim_speed > 0.0:
 			await _make_pact()
@@ -413,22 +444,73 @@ func _roster_index(roster: RosterData, wanted: String) -> int:
 	return -1
 
 
-# Carte del level-up e passive dell'evoluzione: un attimo a schermo, poi la prima.
+# Carte del level-up e passive dell'evoluzione: un attimo a schermo, poi la
+# prima. Prima, se c'è, la proposta delle mosse a livello (sta sopra).
 func _handle_screens() -> void:
 	_busy = true
 	_release_moves()
-	while _level_up_open or _evolution_open:
-		if _evolution_open:
+	while _level_up_open or _evolution_open or _learning_open:
+		if _learning_open:
+			await _handle_learning()
+		elif _evolution_open:
 			await _wait(EVOLUTION_SHOW_SECONDS)
-			if _evolution_open:
+			if _evolution_open and not _learning_open:
 				await _key(KEY_1)
+				await _wait(0.4)
+				# La firma coi posti pieni: quale mossa lascia il posto.
+				if _evolution_open and _evolution_screen.shown_page() == "firma":
+					var positions: PackedInt32Array = _evolution_screen.signature_choices()
+					if not positions.is_empty():
+						var pick: int = positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]
+						await _wait(EVOLUTION_SHOW_SECONDS * 0.5)
+						await _key(KEY_1 + pick)
 		elif _level_up_open:
 			await _wait(CARD_SHOW_SECONDS)
-			if _level_up_open:
+			if _level_up_open and not _learning_open:
 				_cards_count += 1
 				await _key(KEY_1)
 		await _wait(0.2)
 	_busy = false
+
+
+# Le proposte delle mosse a livello, una dopo l'altra: un attimo a schermo,
+# poi la scelta di --learn coi tasti 1-3 (e 1-4 per la mossa da togliere).
+func _handle_learning() -> void:
+	while _learning_open:
+		await _wait(LEARN_SHOW_SECONDS)
+		if not _learning_open:
+			break
+		var choices: Array[bool] = _learn_screen.shown_choices()
+		var positions: PackedInt32Array = _learn_screen.replaceable_positions()
+		var action: int = _learn_action(choices)
+		await _key(KEY_1 + action)
+		await _wait(0.4)
+		if action == 1 and _learning_open and _learn_screen.shown_page() == "sostituisci" and not positions.is_empty():
+			var pick: int = positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]
+			await _key(KEY_1 + pick)
+			await _wait(0.4)
+
+
+# Quale scelta fare (0 Impara, 1 Sostituisci, 2 Rifiuta) fra quelle possibili
+# (choices: Impara e Sostituisci si possono fare?), secondo --learn.
+func _learn_action(choices: Array[bool]) -> int:
+	var can_learn: bool = choices.size() > 0 and choices[0]
+	var can_replace: bool = choices.size() > 1 and choices[1]
+	match _learn_mode:
+		"learn":
+			return 0 if can_learn else (1 if can_replace else 2)
+		"replace":
+			return 1 if can_replace else (0 if can_learn else 2)
+		"refuse":
+			return 2
+		"random":
+			var options: Array[int] = [2]
+			if can_learn:
+				options.append(0)
+			if can_replace:
+				options.append(1)
+			return options.pick_random()
+	return 0 if can_learn else 2
 
 
 # Un Focus: per ogni mostro la tecnica pronta più nuova, mirata sui nemici.
@@ -450,7 +532,7 @@ func _focus_round() -> void:
 	var count: int = _monster_count()
 	for step: int in count:
 		var monster: int = (_focus_count - 1 + step) % count
-		if _level_up_open or _evolution_open:
+		if _level_up_open or _evolution_open or _learning_open:
 			await _handle_screens()
 			_busy = true
 		if _focus < _time.config.focus_cost_per_technique or not _focus_active:
@@ -557,6 +639,9 @@ func _make_pact() -> void:
 		_busy = false
 		return
 	_pact_finished[id] = true
+	# Con la pausa del patto possono arrivare prima le proposte delle mosse.
+	if _learning_open:
+		await _handle_learning()
 	await _wait(PACT_SHOW_SECONDS)
 	var offer_index: int = _pact_offer - 1 if _pact_offer > 0 else randi() % _pact_offer_names.size()
 	offer_index = clampi(offer_index, 0, _pact_offer_names.size() - 1)
@@ -736,6 +821,15 @@ func _on_evolved(monster: int, stage: int, old_name: String, new_name: String, h
 	_log("EVOLUZIONE " + line)
 
 
+func _on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
+	if replaced == null:
+		_learned_count += 1
+		_log("%s impara %s" % [_name_of(monster), move.display_name])
+	else:
+		_replaced_count += 1
+		_log("%s impara %s al posto di %s" % [_name_of(monster), move.display_name, replaced.display_name])
+
+
 func _on_all_out_hit() -> void:
 	_all_out_count += 1
 	_log("All-Out n. %d" % _all_out_count)
@@ -783,6 +877,7 @@ func _finish() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
+	_log("mosse a livello: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode if _learn_mode != "" else "impara se c'è posto"])
 	if _pact:
 		_log("PATTI: %d fatti, %d mancati" % [_pacts.size(), _pact_missed.size()])
 		for k: int in _pacts.size():

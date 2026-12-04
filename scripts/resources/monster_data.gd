@@ -297,6 +297,28 @@ func signature_moves_at(stage: int) -> Array[TechniqueData]:
 	return list
 
 
+## Se move è una firma della linea, a qualunque stadio (le firme hanno il
+## loro posto e non si tolgono mai).
+func is_signature(move: TechniqueData) -> bool:
+	if move == null:
+		return false
+	for stage: StageData in stages:
+		for entry: MoveEntry in stage.signatures:
+			if entry != null and entry.move == move:
+				return true
+	return false
+
+
+## Le righe della lista a livello che hanno un file, in ordine: le mosse che
+## il mostro può imparare salendo di livello (sistema Mosse, piano M6).
+func level_move_entries() -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for entry: MoveEntry in level_moves:
+		if entry != null and entry.exists() and entry.level > 0:
+			list.append(entry)
+	return list
+
+
 ## Le mosse del gruppo d'inizio che hanno un file, in ordine e senza doppioni:
 ## quelle fra cui il giocatore sceglie le mosse d'inizio run (schermata di
 ## scelta della squadra, piano delle mosse M5).
