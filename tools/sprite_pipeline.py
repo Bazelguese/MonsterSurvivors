@@ -260,6 +260,11 @@ def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
             box = np.zeros((h, w), dtype=bool)
             box[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)] = True
             sel &= box
+        if "seed" in op:  # solo la zona collegata che contiene il punto seed [x, y] (frazioni)
+            labels, _ = components(sel)
+            sx, sy = op["seed"]
+            lab = labels[min(int(sy * h), h - 1), min(int(sx * w), w - 1)]
+            sel = (labels == lab) if lab else np.zeros((h, w), dtype=bool)
         if op.get("erase"):
             rgb[sel] = bg
             hsv[sel] = rgb_to_hsv(bg[None, None, :])[0, 0]
