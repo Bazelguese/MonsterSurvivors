@@ -36,8 +36,10 @@ const SNAP_DISTANCE: float = 0.001
 const SNAP_DEGREES: float = 0.01
 ## Passo con cui si cerca la distanza giusta per inquadrare un'area.
 const FIT_STEP: float = 0.25
-## Spazio attorno al mostro nel primo piano della carica (unità).
+## Spazio attorno al mostro nel primo piano della carica (unità), e di quanto
+## la camera guarda dietro i suoi piedi per avere il corpo al centro.
 const WINDUP_PAD: float = 1.0
+const WINDUP_LIFT: float = 0.6
 
 @export var config: CameraConfig
 
@@ -303,8 +305,11 @@ func _target() -> Array:
 func _burst_target() -> Array:
 	var push: float = 1.0 if _strike else smoothstep(0.0, 1.0, _phase_time / maxf(config.windup_push_seconds, 0.01))
 	var close_distance: float = config.windup_distance * (1.0 - config.windup_push * push)
-	var close: Array = _frame(PackedVector2Array([_shot_monsters[_shot_index]]), WINDUP_PAD, config.windup_tilt_degrees, close_distance, close_distance)
-	var close_view: Array = [close[0] - _tamer, config.windup_tilt_degrees, close[1]]
+	# La camera guarda proprio il mostro (un po' dietro i piedi, così al centro
+	# dello schermo c'è il corpo): da vicino e da basso, centrare l'area nel
+	# terreno visto lo spingerebbe in cima allo schermo.
+	var subject: Vector2 = _shot_monsters[_shot_index] + Vector2(0.0, -WINDUP_LIFT)
+	var close_view: Array = [subject - _tamer, config.windup_tilt_degrees, close_distance]
 	if not _strike:
 		return close_view
 	var wide: Array = _frame(_shot_areas[_shot_index], _shot_pads[_shot_index] + config.burst_margin, config.burst_tilt_degrees, config.focus_distance, config.burst_max_distance)
