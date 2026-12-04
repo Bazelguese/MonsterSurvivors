@@ -52,3 +52,6 @@ eye_min_radius = 0.025
 eye_mask_size = 128
 styles = Array[ExtResource("2")]([SubResource("style_e")])
 chosen_style = 0
+purify_seconds = 1.0
+purify_fade_share = 0.6
+purify_glow = 0.8

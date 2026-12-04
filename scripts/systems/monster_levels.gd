@@ -80,6 +80,50 @@ func on_card_applied(card: CardData) -> void:
 			add_xp(card.monster, needed_for(level_of(card.monster)) * card.level_fraction)
 
 
+## Da collegare al segnale monster_replaced della squadra (patto di
+## reclutamento): nello slot monster c'è un mostro nuovo, al livello level,
+## senza esperienza.
+func on_monster_replaced(monster: int, _data: MonsterData, level: int, _passive: PassiveData) -> void:
+	if monster < 0 or monster >= _level.size():
+		return
+	_level[monster] = maxi(level, 1)
+	_xp[monster] = 0.0
+	level_changed.emit(monster, _level[monster], _xp[monster], needed_for(_level[monster]))
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "un
+## altro mostro della squadra perde N livelli" (OTHER_MONSTER_LEVELS). Li
+## perde, fra gli altri due, quello col livello più alto (a parità, il primo
+## della squadra): vedi other_to_pay.
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.OTHER_MONSTER_LEVELS:
+		return
+	remove_levels(other_to_pay(slot), roundi(offer.amount))
+
+
+## Chi paga il costo "un altro mostro perde livelli" quando il patto prende lo
+## slot recruited: il mostro col livello più alto fra gli altri (a parità il
+## primo); -1 se non c'è nessun altro.
+func other_to_pay(recruited: int) -> int:
+	var best: int = -1
+	for monster: int in _level.size():
+		if monster == recruited:
+			continue
+		if best == -1 or _level[monster] > _level[best]:
+			best = monster
+	return best
+
+
+## Il mostro monster perde count livelli (non sotto il livello 1) e
+## l'esperienza verso il prossimo. Lo stadio raggiunto resta (non lo tocca nessuno).
+func remove_levels(monster: int, count: int) -> void:
+	if monster < 0 or monster >= _level.size() or count <= 0:
+		return
+	_level[monster] = maxi(_level[monster] - count, 1)
+	_xp[monster] = 0.0
+	level_changed.emit(monster, _level[monster], _xp[monster], needed_for(_level[monster]))
+
+
 ## Da collegare al segnale run_ended del sistema Run: a run finita non si sale più.
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true

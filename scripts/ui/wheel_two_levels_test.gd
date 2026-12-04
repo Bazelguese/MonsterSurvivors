@@ -16,7 +16,9 @@ extends CanvasLayer
 ## il domatore. Dal 26-quater (unito il Focus alla Persona di main) anche che
 ## la ruota stia sul lato destro, che la camera vada sul mostro aperto
 ## (spotlight_changed) e che alla chiusura passino i cut-in (gioco fermo,
-## niente lanciato) e che Spazio li salti.
+## niente lanciato) e che Spazio li salti; dal 2026-12-04 che prima di ogni
+## colpo della raffica ci sia la carica a gioco fermo e che dopo l'ultimo il
+## gioco riparta a velocità normale.
 ## Due gruppi, uno dopo l'altro (la scena si ricarica da sola): Scintillo,
 ## Gocciolo, Ciottolo (2 tecniche a testa); Scintillo, Voltino con 3 tecniche e
 ## Ciottolo con 4 (mostri di prova in data/monsters/test/). Il risultato si
@@ -33,6 +35,10 @@ static var _single: bool = false
 static var _quit_at_end: bool = false
 static var _pose: int = -1
 static var _results: PackedStringArray = PackedStringArray()
+
+## Al massimo quanto può durare una raffica di 3 colpi (secondi veri): cariche,
+## ralenti e colpi ne fanno circa 4-5. Solo un limite della prova.
+const BURST_LIMIT: float = 12.0
 
 ## I gruppi, tre mostri l'uno, uno dopo l'altro.
 @export var squads: Array[MonsterData] = []
@@ -53,6 +59,12 @@ var _chosen: PackedInt32Array = PackedInt32Array()
 var _selected: int = -2  # l'ultimo monster_selected della ruota
 var _spotlight: int = -2  # l'ultimo mostro mandato alla camera (spotlight_changed)
 var _cut_in: bool = false
+# Cariche della raffica (windup_changed): quante, e a ognuna la velocità del
+# gioco e quanti colpi erano già partiti.
+var _windup: bool = false
+var _windups: int = 0
+var _windup_speeds: PackedFloat32Array = PackedFloat32Array()
+var _windup_launched: PackedInt32Array = PackedInt32Array()
 var _cut_ins: int = 0
 var _cancelled: int = 0
 var _focus: float = 0.0
@@ -98,6 +110,7 @@ func _ready() -> void:
 		_cut_in = active
 		if active:
 			_cut_ins += 1)
+	time_system.windup_changed.connect(_on_windup_changed)
 	wheel.choice_cancelled.connect(func() -> void: _cancelled += 1)
 	time_system.focus_amount_changed.connect(func(amount: float, _maximum: float) -> void: _focus = amount)
 	time_system.focus_changed.connect(func(active: bool) -> void: _focus_active = active)
@@ -108,6 +121,14 @@ func _ready() -> void:
 		_show_pose.call_deferred()
 	else:
 		_run.call_deferred()
+
+
+func _on_windup_changed(active: bool) -> void:
+	_windup = active
+	if active:
+		_windups += 1
+		_windup_speeds.append(time_system.sim_speed)
+		_windup_launched.append(_launched.size())
 
 
 func _on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
@@ -262,11 +283,20 @@ func _run() -> void:
 	await _key(KEY_SPACE)
 	await _wait(0.2)
 	_check("Spazio chiude il Focus: partono i cut-in, gioco fermo, niente lanciato", not _focus_active and _cut_in and _cut_ins == cut_ins + 1 and time_system.sim_speed == 0.0 and _launched.is_empty(), "cut-in %s, velocità %.2f, partite %s" % [_cut_in, time_system.sim_speed, _launched])
+	var windups: int = _windups
 	await _key(KEY_SPACE)
-	# Dal 2026-12-04 prima di ogni colpo c'è la carica, a gioco fermo.
-	_check("Spazio salta i cut-in e parte la raffica (prima la carica)", not _cut_in and (time_system.sim_speed > 0.0 or time_system._windup_left > 0.0) and not _focus_active, "cut-in %s, velocità %.2f, Focus %s" % [_cut_in, time_system.sim_speed, _focus_active])
-	await _wait((time_system.config.windup_seconds + time_system.config.hit_stop_seconds + squad.config.launch_interval) * 3.0 + 0.6)
+	# Dal 2026-12-04 (regia della raffica) prima di ogni colpo c'è una carica:
+	# gioco fermo, camera sul mostro; poi il colpo, col ralenti.
+	_check("Spazio salta i cut-in: parte la carica del primo colpo, gioco fermo, niente lanciato", not _cut_in and not _focus_active and _windups == windups + 1 and _windup_speeds[_windups - 1] == 0.0 and _windup_launched[_windups - 1] == 0, "cut-in %s, cariche %d, Focus %s" % [_cut_in, _windups - windups, _focus_active])
+	await _until(func() -> bool: return _launched.size() >= expected.size(), BURST_LIMIT)
 	_check("Dopo i cut-in le 3 tecniche partono in ordine", _launched == expected and _queue.is_empty(), "partite %s invece di %s" % [_launched, expected])
+	var each: bool = _windups == windups + expected.size()
+	for k: int in expected.size():
+		each = each and _windup_launched[windups + k] == k
+	_check("Una carica prima di ogni colpo, a gioco fermo", each and _windup_speeds.slice(windups).count(0.0) == expected.size(), "cariche %d, colpi già partiti a ogni carica %s" % [_windups - windups, _windup_launched.slice(windups)])
+	# Finito il ralenti dell'ultimo colpo il gioco riparte a velocità normale.
+	await _until(func() -> bool: return is_equal_approx(time_system.sim_speed, time_system.config.normal_speed), BURST_LIMIT)
+	_check("Dopo la raffica il gioco riparte a velocità normale", is_equal_approx(time_system.sim_speed, time_system.config.normal_speed) and not _windup and not _focus_active, "velocità %.2f" % time_system.sim_speed)
 	# Finita la raffica, la camera torna classica e il Focus si riapre dopo un attimo.
 	await _wait(time_system.config.focus_reopen_delay + 0.2)
 
@@ -436,6 +466,13 @@ func _frames(count: int) -> void:
 
 func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
+
+
+# Aspetta (secondi veri) finché done è vero, al massimo limit.
+func _until(done: Callable, limit: float) -> void:
+	var end: float = Time.get_ticks_msec() / 1000.0 + limit
+	while not done.call() and Time.get_ticks_msec() / 1000.0 < end:
+		await get_tree().process_frame
 
 
 # --- Squadra ----------------------------------------------------------------------

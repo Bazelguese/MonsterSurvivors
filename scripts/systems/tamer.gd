@@ -129,6 +129,17 @@ func on_heal_requested(fraction: float) -> void:
 
 ## Da collegare al segnale card_applied della progressione: le carte del
 ## domatore che riguardano i suoi numeri (HP massimi, velocità).
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "cedi
+## una quota degli HP massimi per il resto della run" (MAX_HP_SHARE). La vita
+## attuale non supera il nuovo massimo.
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.MAX_HP_SHARE:
+		return
+	data.max_hp = maxi(roundi(data.max_hp * (1.0 - clampf(offer.amount, 0.0, 1.0))), 1)
+	hp = mini(hp, data.max_hp)
+	hp_changed.emit(hp, data.max_hp)
+
+
 func on_card_applied(card: CardData) -> void:
 	if card.kind != CardData.Kind.TAMER or not card.property in data:
 		return

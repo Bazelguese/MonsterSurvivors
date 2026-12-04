@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/pact_screen.gd" id="1"]
+
+[node name="PactScreen" type="CanvasLayer"]
+layer = 117
+script = ExtResource("1")

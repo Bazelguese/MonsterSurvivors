@@ -85,7 +85,10 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		for element: TypeData in data.elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
-	_monster_count = seen.size()
+	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
+	_monster_count = 0
+	for slot: int in owner_slots:
+		_monster_count = maxi(_monster_count, slot + 1)
 	_last_launch.resize(_monster_count)
 	_last_launch.fill(-INF)
 
@@ -157,6 +160,15 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 	_next_multiplier = technique.allout_charge_multiplier if technique.effect == TechniqueData.Effect.ALLOUT_BOOST else 1.0
 	_add_charge(gain)
 	_emit_class_status()
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "la
+## carica dell'All-Out torna a zero" (ALL_OUT_RESET).
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.ALL_OUT_RESET:
+		return
+	charge = 0.0
+	charge_changed.emit(charge, config.charge_max, _next_multiplier)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

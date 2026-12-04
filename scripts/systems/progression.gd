@@ -30,6 +30,9 @@ signal card_applied(card: CardData)
 ## Com'è finita una proposta: la carta scelta (vuota se si è rimescolato) e
 ## quelle scartate. Serve al registro di playtest.
 signal cards_resolved(chosen: CardData, discarded: Array[CardData])
+## Patto della rinuncia: al livello level la scelta delle carte è saltata (il
+## gioco non si ferma). reason: il nome dell'offerta, per l'avviso a schermo.
+signal level_up_skipped(level: int, reason: String)
 
 ## Quanti generi di carta ci sono (CardData.Kind).
 const KIND_COUNT: int = 6
@@ -63,6 +66,9 @@ var _monster_stages: PackedInt32Array = PackedInt32Array()
 # Mentre si sceglie la passiva di un'evoluzione le carte aspettano: i livelli
 # raggiunti intanto restano da scegliere e si aprono appena l'evoluzione finisce.
 var _held_by_evolution: bool = false
+# Patto della rinuncia: quante prossime scelte di level-up saltare, e perché.
+var _skips_left: int = 0
+var _skip_reason: String = ""
 
 
 func _ready() -> void:
@@ -92,6 +98,28 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		for element: TypeData in data.elements():
 			if not _squad_types.has(element):
 				_squad_types.append(element)
+
+
+## Da collegare al segnale monster_replaced della squadra (patto di
+## reclutamento): il mostro nuovo dello slot non ha ancora preso carte di
+## tecnica (quelle del vecchio se ne sono andate con lui).
+func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive: PassiveData) -> void:
+	_cards_taken.erase(monster)
+
+
+## Da collegare al segnale pact_accepted del sistema Patto: il costo "rinunci
+## alla prossima scelta di level-up" (SKIP_LEVEL_UP). Al prossimo livello del
+## giocatore niente carte, con un avviso (level_up_skipped).
+func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, _slot: int) -> void:
+	if offer == null or offer.effect != PactOfferData.Effect.SKIP_LEVEL_UP:
+		return
+	_skips_left += maxi(roundi(offer.amount), 0)
+	_skip_reason = offer.display_name
+
+
+## Quante prossime scelte di level-up verranno saltate (per l'HUD e le prove).
+func skips_left() -> int:
+	return _skips_left
 
 
 ## Da collegare al segnale monster_names_changed della squadra: i nomi dello
@@ -197,6 +225,11 @@ func _gain(amount: float) -> void:
 
 # Apre la scelta delle carte se ci sono livelli da scegliere e niente la blocca.
 func _open_if_pending() -> void:
+	# Patto della rinuncia: i prossimi livelli passano senza carte.
+	while _skips_left > 0 and _pending_levels > 0 and not _choosing and not _run_over:
+		_skips_left -= 1
+		_pending_levels -= 1
+		level_up_skipped.emit(level - _pending_levels, _skip_reason)
 	if _pending_levels > 0 and not _choosing and not _held_by_evolution and not _run_over:
 		_choosing = true
 		level_up_changed.emit(true)
@@ -300,9 +333,9 @@ func _candidates() -> Array[Dictionary]:
 	for candidate: CardData in config.cards:
 		match candidate.kind:
 			CardData.Kind.TECHNIQUE:
-				var slot: int = _owner_of(candidate)
-				if slot != -1 and _cards_taken.get(slot, 0) < config.max_cards_per_monster:
-					list.append({card = candidate, monster = slot, weight = 1.0})
+				for slot: int in _owners_of(candidate):
+					if _cards_taken.get(slot, 0) < config.max_cards_per_monster:
+						list.append({card = candidate, monster = slot, weight = 1.0})
 			CardData.Kind.REACTION:
 				if candidate.reaction != null and _squad_types.has(candidate.reaction.element_a) and _squad_types.has(candidate.reaction.element_b):
 					list.append({card = candidate, monster = -1, weight = 1.0})
@@ -350,16 +383,24 @@ func _make_offer(entry: Dictionary) -> CardData:
 	return offer
 
 
-# Lo slot del mostro della squadra che ha la tecnica di una carta (-1 se
-# nessuno): fra le tecniche degli stadi che ha raggiunto.
+# Il primo slot che ha la tecnica di una carta (-1 se nessuno).
 func _owner_of(candidate: CardData) -> int:
+	var slots: PackedInt32Array = _owners_of(candidate)
+	return slots[0] if not slots.is_empty() else -1
+
+
+# Gli slot dei mostri della squadra che hanno la tecnica di una carta (vuoto
+# se nessuno): fra le tecniche degli stadi che hanno raggiunto. Più di uno
+# solo con due mostri della stessa linea (patto di reclutamento).
+func _owners_of(candidate: CardData) -> PackedInt32Array:
+	var slots: PackedInt32Array = PackedInt32Array()
 	if candidate.technique == null:
-		return -1
+		return slots
 	for slot: int in _squad.size():
 		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
 		if _squad[slot] != null and _squad[slot].techniques_at(stage).has(candidate.technique):
-			return slot
-	return -1
+			slots.append(slot)
+	return slots
 
 
 func _name_of(slot: int) -> String:

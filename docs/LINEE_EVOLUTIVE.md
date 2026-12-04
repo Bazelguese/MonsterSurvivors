@@ -615,15 +615,17 @@ Deciso da Davide il 2026-12-02: altri 8 mostri, ognuno **con due elementi fin da
 
 Scelte perché ogni elemento faccia da primo una volta e, contando la falena, compaia esattamente due volte negli 8 mostri nuovi; dove si può la coppia è una reazione del design (`DESIGN.md`, "Reazioni").
 
+Nomi delle reazioni aggiornati il 2026-12-04 a quelli riscritti con Davide il 2026-12-03 (`DESIGN.md`, Reazioni): oggi tutte le coppie reagiscono.
+
 | # | Coppia (primo / secondo) | Reazione del design | Spunto da cui partire (da verificare prima delle proposte) |
 | --- | --- | --- | --- |
-| 9 | Corruzione / Fuoco | — | La falena dell'uomo-falena (scelta) |
-| 10 | Fuoco / Metallo | Arroventato | Lo scarabeo cacciaincendi (scelta di Davide) |
-| 11 | Acqua / Fulmine | Folgorazione | Il barracuda-railgun (idea di Davide) |
+| 9 | Corruzione / Fuoco | Mutazione | La falena dell'uomo-falena (scelta) |
+| 10 | Fuoco / Metallo | Fusione (era Arroventato) | Lo scarabeo cacciaincendi (scelta di Davide) |
+| 11 | Acqua / Fulmine | Corrente (era Folgorazione) | Il barracuda-railgun (idea di Davide) |
 | 12 | Terra / Aria | Tempesta di sabbia | La sfinge (scelta di Davide, al posto della ganga) |
-| 13 | Natura / Corruzione | (la Corruzione non ha ancora reazioni) | Il coniglio dalla maschera (idea di Davide) |
-| 14 | Aria / Natura | — | Il leone dente di leone (idea di Davide) |
-| 15 | Fulmine / Terra | — (la terra scarica il fulmine) | Il lombrico-folgorite (scelta di Davide) |
+| 13 | Natura / Corruzione | Escrescenza | Il coniglio dalla maschera (idea di Davide) |
+| 14 | Aria / Natura | Polline | Il leone dente di leone (idea di Davide) |
+| 15 | Fulmine / Terra | Folgorite | Il lombrico-folgorite (scelta di Davide) |
 | 16 | Metallo / Acqua | Ruggine | Lo squalo martello-incudine (idea di Davide) |
 
 ## 9. Corruzione / Fuoco — Falena dell'uomo-falena (fatta)
@@ -822,7 +824,7 @@ Da sapere e da ritoccare:
 
 Scelto da Davide tra tre proposte (lumaca vulcanica, scarabeo cacciaincendi, nibbio incendiario). Lo **scarabeo dei fuochi** (*Melanophila*) esiste: ha sensori che sentono il calore degli incendi a chilometri di distanza (uno studio del 1998 stimava 12 km per un incendio di 10 ettari), perché le sue larve crescono solo nel legno appena bruciato. Fa parte della famiglia chiamata degli "scarabei metallici", per la corazza lucida. Il nostro **corre verso il fuoco e se lo tiene dentro**: la corazza di metallo diventa rovente, poi si apre e dalla schiena sboccia un fiore di fuoco.
 
-È la reazione **Arroventato** (Fuoco + Metallo) fatta mostro.
+Era la reazione **Arroventato** (Fuoco + Metallo) fatta mostro. Dal 2026-12-03 Fuoco + Metallo fa **Fusione** (i nemici vicini restano saldati fra loro), che col disegno non c'entra più: il metallo che si scalda resta l'idea dello scarabeo, non della reazione.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |

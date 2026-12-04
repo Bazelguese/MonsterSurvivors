@@ -10,6 +10,9 @@ extends Node3D
 ## al posto della barra ha un segno: la barra vuota e grigia, con sotto
 ## "SCONFITTO" e i secondi che restano (segnale defeated_elites_changed).
 ## Le barre sono poche e create all'avvio, poi riusate.
+## Sopra il segno dell'élite a cui il domatore può proporre il patto c'è un
+## cartellino in più, "E · Patto" (il tasto è quello dell'azione "pact" nella
+## mappa dei tasti), dal segnale prompt_changed del sistema Patto.
 
 ## Quante barre al massimo insieme (gli élite arrivano uno ogni due minuti).
 const MAX_BARS: int = 4
@@ -33,6 +36,14 @@ const DEFEATED_BAR: Color = Color(0.3, 0.3, 0.34, 0.85)
 const DEFEATED_TIMER: Color = Color(0.84, 0.84, 0.9)
 const DEFEATED_WORD: String = "SCONFITTO"
 const DEFEATED_TEXT_SIZE: int = 24
+## Il cartellino del patto: grandezza del disegno (pixel) e nel mondo (unità),
+## spazio sopra il segno, testo, e quante volte al secondo pulsa (tempo reale).
+const PROMPT_CANVAS_SIZE: Vector2i = Vector2i(240, 64)
+const PROMPT_WORLD_WIDTH: float = 1.8
+const PROMPT_GAP: float = 0.06
+const PROMPT_WORD: String = "Patto"
+const PROMPT_TEXT_SIZE: int = 30
+const PROMPT_PULSE_HZ: float = 1.5
 
 @export var camera_config: CameraConfig
 
@@ -47,6 +58,9 @@ var _view_tilt: float = 0.0
 var _view_turn: float = 0.0
 
 var _pulse: float = 0.0
+var _prompt_id: int = -1  # l'élite col cartellino del patto (-1 = nessuno)
+var _prompt_canvas: PromptCanvas
+var _prompt_quad: MeshInstance3D
 
 
 ## Il disegno di una barra, dentro il suo SubViewport.
@@ -109,9 +123,32 @@ class BarCanvas extends Control:
 		OrnateUi.text(self, font, Vector2(rect.position.x + 12.0, bar.end.y + 30.0), value, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 24.0, text_size, OrnateUi.TEXT)
 
 
+## Il disegno del cartellino del patto: il tasto e la parola, in un pannello
+## dorato che pulsa piano.
+class PromptCanvas extends Control:
+	var key_name: String = "E"
+	var pulse: float = 0.0
+
+	## Il testo del cartellino (anche per le prove).
+	func prompt_text() -> String:
+		return "%s  ·  %s" % [key_name, EliteBars.PROMPT_WORD]
+
+	func _draw() -> void:
+		var rect: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
+		OrnateUi.panel(self, rect, OrnateUi.GOLD)
+		var glow: float = 0.5 + 0.5 * sin(pulse * TAU * EliteBars.PROMPT_PULSE_HZ)
+		draw_rect(rect.grow(-2.0), Color(OrnateUi.GOLD, 0.35 + 0.5 * glow), false, 2.5)
+		var font: Font = ThemeDB.fallback_font
+		var value: String = prompt_text()
+		var text_size: int = OrnateUi.fit_size(font, value, EliteBars.PROMPT_TEXT_SIZE, rect.size.x - 20.0)
+		var baseline: float = rect.get_center().y + text_size * 0.35
+		OrnateUi.text(self, font, Vector2(rect.position.x + 10.0, baseline), value, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, text_size, OrnateUi.TEXT)
+
+
 func _ready() -> void:
 	if camera_config != null:
 		_set_tilt(camera_config.tilt_degrees)
+	_build_prompt()
 	var height: float = WORLD_WIDTH * CANVAS_SIZE.y / CANVAS_SIZE.x
 	for k: int in MAX_BARS:
 		var viewport: SubViewport = SubViewport.new()
@@ -124,21 +161,7 @@ func _ready() -> void:
 		canvas.size = Vector2(CANVAS_SIZE)
 		canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		viewport.add_child(canvas)
-		var quad: MeshInstance3D = MeshInstance3D.new()
-		var mesh: QuadMesh = QuadMesh.new()
-		mesh.size = Vector2(WORLD_WIDTH, height)
-		quad.mesh = mesh
-		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.no_depth_test = true
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.render_priority = 10
-		material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-		material.albedo_texture = viewport.get_texture()
-		quad.material_override = material
-		quad.visible = false
+		var quad: MeshInstance3D = _build_quad(viewport, Vector2(WORLD_WIDTH, height))
 		add_child(quad)
 		_viewports.append(viewport)
 		_bars.append(canvas)
@@ -148,6 +171,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	if _prompt_quad != null and _prompt_quad.visible:
+		_prompt_canvas.pulse = _pulse
+		_prompt_canvas.queue_redraw()
 	for k: int in MAX_BARS:
 		if _bar_ids[k] >= 0 and _bars[k].downed:
 			_bars[k].pulse = _pulse
@@ -223,6 +249,74 @@ func on_defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2A
 		# Il filo del tempo si accorcia di continuo: si ridisegna a ogni frame.
 		canvas.queue_redraw()
 		_place(k, positions[n], heights[n])
+		if ids[n] == _prompt_id:
+			_place_prompt(positions[n], heights[n])
+	if _prompt_quad != null and not ids.has(_prompt_id):
+		_prompt_quad.visible = false
+
+
+## Da collegare al segnale prompt_changed del sistema Patto: sopra il segno
+## dell'élite a cui si può proporre il patto, il cartellino "E · Patto".
+func on_pact_prompt_changed(elite_id: int) -> void:
+	_prompt_id = elite_id
+	if _prompt_quad != null and elite_id < 0:
+		_prompt_quad.visible = false
+
+
+# Il cartellino del patto: uno solo (si propone il patto a un élite alla volta).
+func _build_prompt() -> void:
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = PROMPT_CANVAS_SIZE
+	viewport.transparent_bg = true
+	viewport.disable_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	add_child(viewport)
+	_prompt_canvas = PromptCanvas.new()
+	_prompt_canvas.size = Vector2(PROMPT_CANVAS_SIZE)
+	_prompt_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt_canvas.key_name = _pact_key_name()
+	viewport.add_child(_prompt_canvas)
+	_prompt_quad = _build_quad(viewport, Vector2(PROMPT_WORLD_WIDTH, PROMPT_WORLD_WIDTH * PROMPT_CANVAS_SIZE.y / PROMPT_CANVAS_SIZE.x))
+	add_child(_prompt_quad)
+
+
+# Un quad rivolto alla camera che mostra quello che si disegna nel viewport.
+func _build_quad(viewport: SubViewport, quad_size: Vector2) -> MeshInstance3D:
+	var quad: MeshInstance3D = MeshInstance3D.new()
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = quad_size
+	quad.mesh = mesh
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.render_priority = 10
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	material.albedo_texture = viewport.get_texture()
+	quad.material_override = material
+	quad.visible = false
+	return quad
+
+
+# Il tasto del patto come lo legge il giocatore (quello della mappa dei tasti).
+func _pact_key_name() -> String:
+	if InputMap.has_action(&"pact"):
+		for event: InputEvent in InputMap.action_get_events(&"pact"):
+			if event is InputEventKey:
+				var key: InputEventKey = event as InputEventKey
+				return key.as_text_physical_keycode() if key.physical_keycode != KEY_NONE else key.as_text_keycode()
+	return "?"
+
+
+# Il cartellino sopra il segno dell'élite sdraiato: piedi in at, corpo alto height.
+func _place_prompt(at: Vector2, height: float) -> void:
+	_prompt_quad.visible = true
+	var sign_height: float = (_quads[0].mesh as QuadMesh).size.y
+	var prompt_height: float = (_prompt_quad.mesh as QuadMesh).size.y
+	var feet: Vector3 = Vector3(at.x, 0.0, at.y)
+	_prompt_quad.transform = Transform3D(_basis, feet + _basis.y * (height + GAP_ABOVE + sign_height + PROMPT_GAP + prompt_height * 0.5))
 
 
 ## Da collegare al segnale tilt_changed della camera: le barre restano
@@ -240,10 +334,13 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 	_turn_quads()
 
 
-# Gira tutte le barre come la camera, attorno ai piedi dell'élite.
+# Gira tutte le barre (e il cartellino del patto) come la camera, attorno ai
+# piedi dell'élite.
 func _turn_quads() -> void:
-	for k: int in _quads.size():
-		var quad: MeshInstance3D = _quads[k]
+	var all_quads: Array[MeshInstance3D] = _quads.duplicate()
+	if _prompt_quad != null:
+		all_quads.append(_prompt_quad)
+	for quad: MeshInstance3D in all_quads:
 		var old: Transform3D = quad.transform
 		# Si ruota attorno ai piedi dell'élite: quanto è alto resta uguale.
 		var up_old: Vector3 = old.basis.y
@@ -271,6 +368,18 @@ func shown_bars() -> Array[Dictionary]:
 				"up": _quads[k].global_basis.y.normalized(),
 			})
 	return list
+
+
+## Per le prove: il cartellino del patto, se si vede (vuoto se no).
+func shown_prompt() -> Dictionary:
+	if _prompt_quad == null or not _prompt_quad.visible:
+		return {}
+	return {
+		"id": _prompt_id,
+		"text": _prompt_canvas.prompt_text(),
+		"position": _prompt_quad.global_position,
+		"up": _prompt_quad.global_basis.y.normalized(),
+	}
 
 
 func _set_tilt(tilt_degrees: float) -> void:

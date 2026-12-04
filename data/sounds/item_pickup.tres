@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SoundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/item_pickup.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+caption = "Oggetto raccolto"
+stream = ExtResource("2")
+channel = 1
+volume_db = -9.0
+pitch_random = 0.06
+max_voices = 3
+min_interval = 0.05
