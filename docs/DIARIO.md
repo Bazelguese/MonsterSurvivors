@@ -1622,3 +1622,25 @@ P5. Prova in partita: partite automatiche col patto, video, diario.
 - **Verificato:** "Reclutamento: tutto come previsto (192 controlli)" 8 volte su 8 (4 alla volta in parallelo) dopo la posa nuova; la scena di gioco e le 58 scene di prova partono senza errori.
 - **Notato in partita** (da guardare con Davide): con la regola "lascia il più basso" il reclutato è quasi sempre il mostro da lasciare al patto dopo (entra al livello di chi sostituisce, poi gli altri crescono di più): un giocatore vero sceglierà diversamente. Il registro di playtest (`scripts/ui/playtest_log.gd`) scrive ancora "Squadra finale: la stessa (il patto di reclutamento è della fase 3)": va aggiornato perché scriva la squadra vera. Il Patto del sangue si può prendere più volte (tre volte = HP massimi al 51%). Nel video il domatore, fermo vicino al corpo, ne copre un poco la sagoma: in gioco succede lo stesso.
 - **Aperto:** finito il piano del patto (P1-P5). Restano da confermare con Davide le scelte scritte in P1-P4.
+## 2026-12-04 — Bozza della style bible (da approvare)
+- Fatto: `docs/STYLE_BIBLE.md`, solo documenti. Regole comuni ai 24 disegni (contorno quasi nero continuo, ~2 px a schermo; luce dall'alto a sinistra a 3 toni senza bagliori; palette per elemento, niente viola/lilla/rosa fuori posto, niente occhi rossi sugli alleati, al massimo un terzo quasi nero; proporzioni per stadio; tre quarti verso sinistra; sfondo pulito; dettaglio leggibile a 128 px; occhi aperti e sagoma riconoscibile per la corruzione), analisi dei 24 sprite di oggi linea per linea (misurati e guardati), i 24 prompt con struttura comune, il metodo "per stadio" con un `--sref` nuovo, la prova del gate (fogli per stadio, sagome, grigi, orda, prova dell'intruso). Rimando in `docs/AMBIENTAZIONE.md`.
+- Aperto: le 5 domande per Davide in fondo al documento (grana pulita o fitta, nuovo `--sref`, occhi aperti per talpa e furetto 3, rifare tutti e 24, regole di colore); dopo l'ok, lo script dei fogli e delle misure (`tools/style_sheet.py`) e l'aggiornamento della tabella in `docs/DESIGN.md`.
+
+## 2026-12-04 — Piano: il boss (da approvare, con domande)
+Dal design: "Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP." Scaletta: minuto 9-10 ondata mista ad alta densità, minuto 10 "boss a doppio tipo". "Boss: un élite con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra." Oggi la run finisce con la vittoria a 10:00 (il boss mancava).
+
+Passi proposti (riusano gli élite: arrivo, barre, Squilibrio, attacchi telegrafati, sconfitta):
+B1. Arrivo e fine run: a 10:00 non si vince più; arriva il boss con un annuncio grande; la run continua (con l'orda che si ferma o rallenta, vedi domande) finché il boss è sconfitto (vittoria) o il domatore muore. Scena di prova.
+B2. Due elementi: debolezze e resistenze col calcolo a due elementi che c'è già in `docs/DESIGN.md` (somma +1/−1); barra dello Squilibrio più lunga (per esempio 5 colpi); due icone dell'elemento.
+B3. Attacchi: usa le tecniche telegrafate di tutte e due le linee (le 2 di ognuna), più veloce a metà vita.
+B4. Sconfitta: schermata di vittoria; il registro di playtest scrive "vinto battendo il boss".
+B5. Prova in partita, video.
+
+Domande per Davide:
+1. Che creatura è il boss? Le linee di oggi hanno un elemento solo; quelle a due elementi (`docs/LINEE_EVOLUTIVE.md`, sezioni 9-16) arriveranno più avanti e non hanno sprite.
+   a) Per ora una creatura stadio 3 di una linea, più grande, con un secondo elemento aggiunto (consigliato: si cambia quando arrivano le linee a due elementi);
+   b) due élite insieme (due creature);
+   c) aspettare le linee a due elementi.
+2. Quali due elementi? a) i due elementi più presenti nella run (le ondate dominanti); b) a caso; c) una coppia fissa nei dati.
+3. Mentre c'è il boss l'orda: a) si ferma (solo il boss); b) continua più rada; c) continua come al minuto 9-10.
+4. C'è un tempo massimo per batterlo (per esempio 3 minuti, poi si perde)? O nessun limite?

@@ -41,6 +41,8 @@ La Corruzione può essere anche di un alleato. Attenzione: il rosa della Corruzi
 
 ## Stile visivo
 
+**Style bible (bozza del 2026-12-04, da approvare da Davide):** le regole comuni ai 24 disegni delle 8 linee, dove gli sprite di oggi le rompono, i 24 prompt nuovi per Midjourney e la prova di coerenza per il gate della fase 3 sono in `STYLE_BIBLE.md`.
+
 ### Mostri: riferimento Coromon
 
 Riferimento indicato da Davide: *Coromon* (TRAGsoft, 2022). Pixel art in stile Game Boy Advance rimodernata: colori vivaci, contorni forti, molte animazioni. I mostri da 64×64 previsti dal design sono la misura tipica dei mostri in battaglia dei giochi di quell'epoca, quindi lo stile si sposa con le regole che ci sono già.
