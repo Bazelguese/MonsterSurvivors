@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Gorgo"
 type = ExtResource("2")
 cooldown = 10.0
+move_kind = 1
 shape = 1
 attack_range = 7.0
 radius = 3.0

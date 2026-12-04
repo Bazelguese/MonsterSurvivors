@@ -35,6 +35,12 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 @export var techniques: Array[TechniqueData] = []
 ## Le 2 passive fra cui si sceglie a questo stadio.
 @export var passives: Array[PassiveData] = []
+## Le firme che si sbloccano a questo stadio (0, 1 o 2; MOSTRI.md). Per ora
+## il gioco usa ancora `techniques`: le firme le leggeranno i quattro posti
+## (piano delle mosse, M4). Una riga senza file è una firma che manca.
+@export var signatures: Array[MoveEntry] = []
+## Le parti del corpo che il mostro ha a questo stadio, col loro elemento.
+@export var body_parts: Array[BodyPartData] = []
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE

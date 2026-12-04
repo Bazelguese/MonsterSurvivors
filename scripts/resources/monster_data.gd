@@ -206,6 +206,17 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
 
+@export_group("Mosse da imparare")
+## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
+## Per ora nessun sistema la legge: il gioco usa ancora le tecniche degli
+## stadi. Le righe senza file sono mosse che non ci sono ancora.
+## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio run.
+@export var start_moves: Array[MoveEntry] = []
+## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
+@export var level_moves: Array[MoveEntry] = []
+## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
+@export var goal_moves: Array[MoveEntry] = []
+
 
 ## Le tecniche che il mostro ha allo stadio stage (0 = il primo): per i mostri
 ## con gli stadi, quelle di tutti gli stadi raggiunti, in ordine; per gli
@@ -270,3 +281,19 @@ func stat_value(stat: Stat) -> int:
 		_:
 			return movement
 
+
+## Le firme del mostro fino allo stadio stage compreso (0 = il primo), con le
+## righe delle firme che non ci sono ancora.
+func signatures_at(stage: int) -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for k: int in mini(stage + 1, stages.size()):
+		list.append_array(stages[k].signatures)
+	return list
+
+
+## Le parti del corpo del mostro allo stadio stage (0 = il primo).
+func body_parts_at(stage: int) -> Array[BodyPartData]:
+	var list: Array[BodyPartData] = []
+	if not stages.is_empty():
+		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].body_parts)
+	return list

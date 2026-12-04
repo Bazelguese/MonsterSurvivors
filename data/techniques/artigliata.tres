@@ -9,6 +9,7 @@ script = ExtResource("1")
 display_name = "Artigliata"
 type = ExtResource("2")
 cooldown = 9.0
+move_kind = 1
 shape = 0
 attack_range = 4.5
 width = 2.2

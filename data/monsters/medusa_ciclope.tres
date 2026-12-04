@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -12,6 +12,80 @@
 [ext_resource type="Resource" path="res://data/techniques/bolla_sul_domatore.tres" id="tech_2"]
 [ext_resource type="Resource" path="res://data/techniques/gorgo.tres" id="tech_3"]
 [ext_resource type="Resource" path="res://data/techniques/diluvio.tres" id="tech_4"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 5
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 7
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Transfix"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Maelstrom"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Bubble Guard"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+planned_name = "Ripple"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+planned_name = "Sea Spray"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+planned_name = "Water Jet"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+planned_name = "Evil Eye"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+planned_name = "Hot Spring"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+planned_name = "Rogue Wave"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+planned_name = "Eye Beam"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Downpour"
+goal = 4
+goal_count = 100
+goal_text = "nemici rallentati"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+planned_name = "Ebb Tide"
+goal = 5
+goal_count = 1
+goal_text = "ritorno a polipo per salvare il domatore"
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -38,6 +112,8 @@ sprite_faces_right = true
 behavior = 8
 techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
@@ -71,6 +147,8 @@ floats = true
 behavior = 0
 techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 1
 evolution_level = 5
 
@@ -97,6 +175,8 @@ floats = true
 behavior = 0
 techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 2
 evolution_count = 100
 fallback_level = 10
@@ -136,3 +216,6 @@ movement = 2
 growth_main_a = 3
 growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

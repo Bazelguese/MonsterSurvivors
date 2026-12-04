@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Colpo d'artigli"
 type = ExtResource("2")
 cooldown = 7.0
+move_kind = 1
 shape = 0
 attack_range = 8.0
 width = 1.2

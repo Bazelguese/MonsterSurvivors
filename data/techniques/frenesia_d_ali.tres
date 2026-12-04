@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Frenesia d'ali"
 type = ExtResource("2")
 cooldown = 12.0
+move_kind = 1
 shape = 3
 effect = 12
 duration = 4.0

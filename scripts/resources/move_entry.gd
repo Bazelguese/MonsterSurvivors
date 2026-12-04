@@ -1,0 +1,47 @@
+class_name MoveEntry
+extends Resource
+## Una riga di una lista di mosse di un mostro (MOSTRI.md, "Mosse che può
+## imparare", e le firme degli stadi): la mossa e, per la lista a livello e
+## quella da obiettivo, quando si impara. Sono sottorisorse dei file di
+## data/monsters/. I numeri (livelli, quante volte) sono segnaposto.
+
+## Gli obiettivi delle mosse da obiettivo (MOSSE.md, sezione 5; uno per mossa,
+## sul modello delle imprese dell'evoluzione, StageData.Feat). Per ora nessun
+## sistema li conta: arrivano col passo M7 e con le meccaniche.
+## ARDOR_MAXED: portare l'ardore al massimo (furetto).
+## BURN_GROWN: far crescere la bruciatura su un nemico.
+## KILLS_WHILE_BURNING: nemici morti mentre bruciano.
+## ENEMIES_SLOWED: nemici rallentati.
+## TAMER_SAVED: tornare polipo per salvare il domatore (medusa).
+## ENEMIES_KNOCKED_DOWN: nemici mandati a terra.
+## FULL_CHARGE_SURFACING: uscire da sottoterra con la carica piena (talpa).
+## BRAMBLES_MAXED: far crescere i rovi al massimo (lumaca).
+## BRAMBLE_KILLS: nemici morti sui rovi del mostro.
+## HEARTBEAT_MAX_SECONDS: secondi col battito al massimo (colibrì).
+## ENEMIES_CONFUSED: nemici confusi.
+## ENEMIES_CHARGED: nemici carichi.
+## BATTERY_FULL: batteria piena (lemure).
+## TRAP_CATCHES: nemici presi dalle tagliole (tartaruga).
+## HOOKED_CLAMP_BITES: nemici all'amo morsi da Clamp Down (tartaruga).
+## SATED_AT_MAX: saziare la fame quando è al massimo (tasso).
+## ENEMIES_CORRUPTED: nemici corrotti.
+enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, TAMER_SAVED, ENEMIES_KNOCKED_DOWN, FULL_CHARGE_SURFACING, BRAMBLES_MAXED, BRAMBLE_KILLS, HEARTBEAT_MAX_SECONDS, ENEMIES_CONFUSED, ENEMIES_CHARGED, BATTERY_FULL, TRAP_CATCHES, HOOKED_CLAMP_BITES, SATED_AT_MAX, ENEMIES_CORRUPTED }
+
+## Il file della mossa. Vuoto = la mossa non c'è ancora nel gioco: la riga
+## resta solo come promemoria (nome in planned_name) e il gioco la salta.
+@export var move: TechniqueData
+## Il nome della mossa nei documenti (inglese, MOSSE.md), anche quando il file
+## c'è già e ha ancora il nome di prima: serve all'elenco di cosa manca.
+@export var planned_name: String = ""
+## Lista a livello: il livello del mostro a cui la può imparare (0 = no).
+@export var level: int = 0
+## Lista da obiettivo: quale obiettivo, quante volte, e come si dice in parole
+## (per esempio "nemici rallentati").
+@export var goal: Goal = Goal.NONE
+@export var goal_count: int = 0
+@export var goal_text: String = ""
+
+
+## La mossa c'è nel gioco (il file esiste).
+func exists() -> bool:
+	return move != null

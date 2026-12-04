@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Balzo fiammante"
 type = ExtResource("2")
 cooldown = 11.0
+move_kind = 1
 shape = 1
 attack_range = 10.0
 radius = 2.8

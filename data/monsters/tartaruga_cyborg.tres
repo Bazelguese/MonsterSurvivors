@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="MonsterData" load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
@@ -12,6 +12,87 @@
 [ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="tech_2"]
 [ext_resource type="Resource" path="res://data/techniques/carica_d_acciaio.tres" id="tech_3"]
 [ext_resource type="Resource" path="res://data/techniques/dominio_minerale.tres" id="tech_4"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="m1_3"]
+
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 1
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 6
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_3"]
+script = ExtResource("m1_2")
+part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Bear Trap"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Clamp Down"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Battering Ram"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+planned_name = "Caltrops"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Hedgehog"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+planned_name = "Can Opener"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m1_3")
+planned_name = "Chomp"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+planned_name = "Ironclad"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+planned_name = "Bayonet Charge"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+planned_name = "Railshot"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+planned_name = "Tripwire"
+goal = 14
+goal_count = 30
+goal_text = "nemici presi dalle tagliole"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+planned_name = "Coup de Grâce"
+goal = 15
+goal_count = 50
+goal_text = "nemici all'amo morsi da Clamp Down"
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -37,6 +118,8 @@ sprite_size = 1.1
 behavior = 7
 techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1"), SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
@@ -59,6 +142,8 @@ sprite_size = 1.6
 behavior = 7
 techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 1
 evolution_level = 5
 
@@ -85,6 +170,8 @@ sprite_size = 2.2
 behavior = 11
 techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 1
 evolution_level = 12
 
@@ -120,3 +207,6 @@ movement = 1
 growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

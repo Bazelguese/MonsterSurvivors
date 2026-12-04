@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Scatto in difesa del domatore"
 type = ExtResource("2")
 cooldown = 10.0
+move_kind = 1
 shape = 3
 radius = 2.5
 effect = 11

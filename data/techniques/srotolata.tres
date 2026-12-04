@@ -8,6 +8,7 @@ script = ExtResource("1")
 display_name = "Srotolata"
 type = ExtResource("2")
 cooldown = 9.0
+move_kind = 1
 shape = 3
 radius = 3.5
 vfx = 6

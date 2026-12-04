@@ -86,12 +86,41 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## fuori finché durano (anche lungo una striscia), CRACKS = polvere, il
 ## resto brucia.
 enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
+## Il genere della mossa (MOSSE.md, sezione 3). NONE: tecnica fuori dal metodo
+## delle mosse (le tecniche di prova). SIGNATURE: firma, di una linea sola.
+## ELEMENT: del catalogo dell'elemento (`type`). BODY: del catalogo del corpo
+## (l'elemento viene dalla parte del corpo del mostro che la impara).
+enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY }
+## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
+## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
+## ogni elemento lo dice TypeData.gestures.
+## POINT_STRIKE: colpo su un punto. LEAP: salto su un punto. DASH: scatto in
+## linea. LONG_LINE: linea lunga. CONE: cono davanti. RING: onda attorno a sé.
+## SINGLE_STRIKE: colpo singolo forte. LINGERING_AREA: area che resta.
+## RAIN: pioggia. CHAIN: catena. PULL: risucchio. TRAP: trappola. LURE: esca.
+## TAMER_GUARD: protezione del domatore. BOOST: potenziamento.
+## SUMMON: evocazione. BARRIER: barriera.
+enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STRIKE, LINGERING_AREA, RAIN, CHAIN, PULL, TRAP, LURE, TAMER_GUARD, BOOST, SUMMON, BARRIER }
+## Le 7 parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
+## che non sono del corpo.
+## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
+## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro.
 @export var type: TypeData
 ## Secondi di gioco tra un uso e il successivo.
 @export var cooldown: float = 0.0
+
+@export_group("Mossa")
+## Firma, catalogo dell'elemento o catalogo del corpo. Per ora nessun sistema
+## lo legge: lo useranno i quattro posti e l'apprendimento (piano delle mosse).
+@export var move_kind: MoveKind = MoveKind.NONE
+## Il gesto della mossa (solo per le mosse di catalogo).
+@export var gesture: Gesture = Gesture.NONE
+## La parte del corpo (solo per le mosse del catalogo del corpo).
+@export var body_part: BodyPart = BodyPart.NONE
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
