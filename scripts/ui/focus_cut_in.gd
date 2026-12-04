@@ -19,6 +19,11 @@ const FADE_HEIGHT: float = 40.0
 ## Il colore della fascia.
 const BAND_COLOR: Color = Color(0.06, 0.08, 0.15)
 
+## L'annuncio della raffica è comparso (per il suono).
+signal announce_shown
+## È comparso il cut-in numero index (per il suono).
+signal cut_in_shown(index: int)
+
 @export var config: FocusCutInConfig
 
 @onready var _canvas: Control = %Canvas
@@ -33,6 +38,7 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _shown: PackedInt32Array = PackedInt32Array()
 var _time: float = 0.0
 var _active: bool = false
+var _last_shown: int = -2  # l'ultimo pezzo annunciato col segnale (-1 = annuncio)
 
 
 func _ready() -> void:
@@ -44,6 +50,16 @@ func _process(delta: float) -> void:
 	if not _active:
 		return
 	_time += delta
+	# Quale pezzo si vede adesso: -1 l'annuncio, poi i cut-in.
+	var piece: int = -1
+	if _time >= config.announce_seconds or config.announce_seconds <= 0.0:
+		piece = mini(int((_time - config.announce_seconds) / config.seconds_each), _shown.size() - 1)
+	if piece != _last_shown:
+		_last_shown = piece
+		if piece == -1:
+			announce_shown.emit()
+		else:
+			cut_in_shown.emit(piece)
 	_canvas.queue_redraw()
 
 
@@ -68,6 +84,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 func on_cut_in_changed(active: bool) -> void:
 	_active = active
 	_time = 0.0
+	_last_shown = -2
 	if active:
 		_shown = _queue.duplicate()
 	_canvas.visible = active

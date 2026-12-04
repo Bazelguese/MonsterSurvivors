@@ -36,6 +36,8 @@ signal unqueue_requested
 signal spotlight_changed(monster: int, reach: float)
 ## La lista mostra le tecniche del mostro monster (-1 = menu chiuso).
 signal monster_selected(monster: int)
+## La riga evidenziata è cambiata (W/S, rotella, mouse): per il suono.
+signal cursor_moved
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN }
 
@@ -119,6 +121,7 @@ func _input(event: InputEvent) -> void:
 		var row: int = _row_at(local)
 		if row != -1 and row != _cursor:
 			_cursor = row
+			cursor_moved.emit()
 			_canvas.queue_redraw()
 		var tab: int = _tab_at(local)
 		if tab != _hover_tab:
@@ -342,6 +345,7 @@ func _move_cursor(step: int) -> void:
 	if count == 0:
 		return
 	_cursor = posmod(_cursor + step, count)
+	cursor_moved.emit()
 	_canvas.queue_redraw()
 
 

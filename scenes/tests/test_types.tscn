@@ -29,6 +29,8 @@
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 
+[ext_resource type="PackedScene" path="res://scenes/audio_system.tscn" id="audio"]
+
 [node name="TestTypes" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -78,6 +80,8 @@ ghost = true
 [node name="Sparkles" parent="." instance=ExtResource("sparkles")]
 
 [node name="FocusCinema" parent="." instance=ExtResource("cinema")]
+
+[node name="AudioSystem" parent="." instance=ExtResource("audio")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -240,3 +244,16 @@ ghost = true
 [connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
 [connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
 [connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="AudioSystem" method="on_focus_changed"]
+[connection signal="cursor_moved" from="TechniqueWheel" to="AudioSystem" method="on_cursor_moved"]
+[connection signal="monster_selected" from="TechniqueWheel" to="AudioSystem" method="on_monster_selected"]
+[connection signal="technique_chosen" from="TechniqueWheel" to="AudioSystem" method="on_technique_chosen"]
+[connection signal="choice_cancelled" from="TechniqueWheel" to="AudioSystem" method="on_back"]
+[connection signal="unqueue_requested" from="TechniqueWheel" to="AudioSystem" method="on_back"]
+[connection signal="technique_queued" from="Squad" to="AudioSystem" method="on_technique_queued"]
+[connection signal="announce_shown" from="FocusCutIn" to="AudioSystem" method="on_announce_shown"]
+[connection signal="cut_in_shown" from="FocusCutIn" to="AudioSystem" method="on_cut_in_shown"]
+[connection signal="technique_queue_changed" from="Squad" to="AudioSystem" method="on_technique_queue_changed"]
+[connection signal="technique_launched" from="Squad" to="AudioSystem" method="on_technique_launched"]
+[connection signal="enemies_knocked_down" from="Horde" to="AudioSystem" method="on_enemies_knocked_down"]
+[connection signal="reactions_triggered" from="Horde" to="AudioSystem" method="on_reactions_triggered"]
