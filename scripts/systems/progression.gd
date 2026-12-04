@@ -50,6 +50,9 @@ var _rerolls_left: int = 0
 var _run_over: bool = false
 # La squadra, uno per slot, e gli elementi che ci sono.
 var _squad: Array[MonsterData] = []
+# Le mosse che ogni slot ha nei suoi posti (i file): le carte di tecnica sono
+# per queste. Un Array[TechniqueData] per slot.
+var _squad_moves: Array = []
 var _squad_types: Array[TypeData] = []
 # Quante carte di tecnica ha già preso ogni slot.
 var _cards_taken: Dictionary = {}
@@ -60,8 +63,7 @@ var _monster_sprites: Array[Texture2D] = []
 var _monster_levels: PackedInt32Array = PackedInt32Array()
 var _monster_needed: PackedFloat32Array = PackedFloat32Array()
 var _levels_known: bool = false
-# Lo stadio di ogni mostro (dalla squadra): le carte di tecnica guardano le
-# tecniche degli stadi raggiunti.
+# Lo stadio di ogni mostro (dalla squadra).
 var _monster_stages: PackedInt32Array = PackedInt32Array()
 # Mentre si sceglie la passiva di un'evoluzione le carte aspettano: i livelli
 # raggiunti intanto restano da scegliere e si aprono appena l'evoluzione finisce.
@@ -84,14 +86,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa chi
 ## c'è in squadra (e in che slot), per proporre solo le carte che servono a qualcuno.
-func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_squad.clear()
 	_squad_types.clear()
+	_squad_moves.clear()
 	for k: int in owners.size():
 		var slot: int = owner_slots[k]
 		while _squad.size() <= slot:
 			_squad.append(null)
+			var none: Array[TechniqueData] = []
+			_squad_moves.append(none)
 		_squad[slot] = owners[k]
+		if k < techniques.size() and techniques[k] != null:
+			(_squad_moves[slot] as Array[TechniqueData]).append(techniques[k].source_file())
 	for data: MonsterData in _squad:
 		if data == null:
 			continue
@@ -129,7 +136,7 @@ func on_monster_names_changed(names: PackedStringArray) -> void:
 
 
 ## Da collegare al segnale monster_stages_changed della squadra: lo stadio di
-## ogni mostro, per proporre le carte delle tecniche degli stadi raggiunti.
+## ogni mostro.
 func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 	_monster_stages = stages.duplicate()
 
@@ -390,15 +397,15 @@ func _owner_of(candidate: CardData) -> int:
 
 
 # Gli slot dei mostri della squadra che hanno la tecnica di una carta (vuoto
-# se nessuno): fra le tecniche degli stadi che hanno raggiunto. Più di uno
-# solo con due mostri della stessa linea (patto di reclutamento).
+# se nessuno): fra le mosse che hanno nei loro posti (techniques_ready e
+# techniques_changed della squadra). Più di uno solo con due mostri della
+# stessa linea (patto di reclutamento).
 func _owners_of(candidate: CardData) -> PackedInt32Array:
 	var slots: PackedInt32Array = PackedInt32Array()
 	if candidate.technique == null:
 		return slots
-	for slot: int in _squad.size():
-		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
-		if _squad[slot] != null and _squad[slot].techniques_at(stage).has(candidate.technique):
+	for slot: int in _squad_moves.size():
+		if _squad[slot] != null and (_squad_moves[slot] as Array[TechniqueData]).has(candidate.technique):
 			slots.append(slot)
 	return slots
 

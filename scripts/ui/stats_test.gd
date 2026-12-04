@@ -259,12 +259,9 @@ func _report() -> String:
 # confrontato con quello del file, carte e moltiplicatore.
 func _technique_line(k: int, slot: int) -> String:
 	var live: TechniqueData = _techniques[k]
-	var data: MonsterData = _monsters[slot]
-	var index: int = 0
-	for j: int in k:
-		if _owner_slots[j] == slot:
-			index += 1
-	var source: TechniqueData = data.techniques_at(0)[index]
+	# Il file da cui viene la copia in campo (dal passo M4 le mosse stanno nei
+	# posti della squadra, non più negli stadi).
+	var source: TechniqueData = live.source_file()
 	var power: float = _mult(slot, MonsterData.Stat.POWER)
 	var area: float = _mult(slot, MonsterData.Stat.AREA)
 	var parts: PackedStringArray = PackedStringArray()

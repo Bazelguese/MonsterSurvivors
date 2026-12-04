@@ -1,11 +1,19 @@
 class_name SquadConfig
 extends Resource
-## Regole della coda delle tecniche. I valori veri sono in data/config/squad.tres.
+## Regole della coda delle tecniche e dei posti delle mosse. I valori veri
+## sono in data/config/squad.tres.
 
 ## Quante tecniche possono stare in coda (una per mostro).
 @export var queue_size: int = 0
 ## Secondi di gioco tra il lancio di una tecnica in coda e la successiva.
 @export var launch_interval: float = 0.0
+
+@export_group("Posti delle mosse")
+## Quante mosse può tenere un mostro insieme (firme comprese; MOSSE.md, sezione 5).
+@export var move_slots: int = 0
+## Quante mosse del gruppo d'inizio ha un mostro a inizio run (e il reclutato
+## del patto), oltre alle firme del suo stadio 1.
+@export var start_move_count: int = 0
 
 @export_group("Patto di reclutamento")
 ## Il mostro reclutato compare quando l'élite finisce di purificarsi (segnale

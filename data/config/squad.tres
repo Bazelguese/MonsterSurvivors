@@ -6,4 +6,6 @@
 script = ExtResource("1")
 queue_size = 3
 launch_interval = 0.18
+move_slots = 4
+start_move_count = 2
 recruit_arrival_max_seconds = 3.0

@@ -144,15 +144,14 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_owner_slots = owner_slots
 	_monsters.clear()
 	_tech_base.clear()
-	var used: Dictionary = {}
 	for k: int in owners.size():
 		var slot: int = owner_slots[k]
 		while _monsters.size() <= slot:
 			_monsters.append(null)
 		_monsters[slot] = owners[k]
-		var j: int = used.get(slot, 0)
-		used[slot] = j + 1
-		_tech_base.append(owners[k].techniques_at(0)[j].duplicate() as TechniqueData)
+		# Il file della mossa nel posto k (dal passo M4 le mosse stanno nei
+		# posti della squadra, non più negli stadi).
+		_tech_base.append(techniques[k].source_file().duplicate() as TechniqueData)
 	_card_growth.resize(_monsters.size() * MonsterData.STAT_NAMES.size())
 	_card_growth.fill(0.0)
 
@@ -312,7 +311,7 @@ func _is_right_monster(card: CardData) -> bool:
 	if card.monster_name != _names[card.monster] or card.monster_sprite != _sprites[card.monster]:
 		return false
 	if card.kind == CardData.Kind.TECHNIQUE:
-		return _monsters[card.monster].techniques_at(0).has(card.technique)
+		return _moves_of(card.monster).has(card.technique)
 	return card.monster_level == _levels[card.monster]
 
 
@@ -459,14 +458,19 @@ func _snapshot() -> Dictionary:
 
 # La tecnica in campo che viene dal file technique, del mostro slot.
 func _live_of(technique: TechniqueData, slot: int) -> TechniqueData:
-	var j: int = _monsters[slot].techniques_at(0).find(technique)
-	var seen: int = 0
+	for k: int in _live.size():
+		if _owner_slots[k] == slot and _live[k].source_file() == technique:
+			return _live[k]
+	return null
+
+
+# Le mosse (i file) che il mostro slot ha nei suoi posti.
+func _moves_of(slot: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
 	for k: int in _live.size():
 		if _owner_slots[k] == slot:
-			if seen == j:
-				return _live[k]
-			seen += 1
-	return null
+			list.append(_live[k].source_file())
+	return list
 
 
 func _track_card(card: CardData) -> void:

@@ -11,6 +11,10 @@ extends CanvasLayer
 ## nuove. Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Colibrì stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) il colibrì parte con la firma Wing Frenzy e le
+## prime 2 del gruppo d'inizio (Needlestorm, Feather Dart); allo stadio 2
+## arriva la firma Heartpiercer, allo stadio 3 niente: la Tempesta di aghi si
+## lancia perché il colibrì ce l'ha dall'inizio.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
@@ -34,6 +38,14 @@ const WAIT_LIMIT: float = 30.0
 const COLIBRI: int = 0
 const FURETTO: int = 1
 const TALPA: int = 2
+## Le mosse che la prova usa (i file).
+const WING_FRENZY: TechniqueData = preload("res://data/moves/signatures/wing_frenzy.tres")
+const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
+const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
+const HEARTPIERCER: TechniqueData = preload("res://data/moves/signatures/heartpiercer.tres")
+const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
+const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -176,18 +188,21 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "sta fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
+	var start: Array[TechniqueData] = [WING_FRENZY, NEEDLESTORM, FEATHER_DART]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(COLIBRI, start), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(COLIBRI) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(COLIBRI))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(COLIBRI, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var heart: int = _slot_of(COLIBRI, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, heart != -1 and _slot_of(COLIBRI, 3) == -1 and _techniques[heart].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[heart].display_name if heart != -1 else "nessuna"))
+	var heart: int = _slot_of_move(COLIBRI, HEARTPIERCER)
+	var full: Array[TechniqueData] = [WING_FRENZY, NEEDLESTORM, FEATHER_DART, HEARTPIERCER]
+	_check("stadio 2", "arriva la firma Heartpiercer nel quarto posto: %s" % _names_of(full), _has_moves(COLIBRI, full), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > COLIBRI and _names[COLIBRI] == stage_2.display_name, "nome: %s" % (_names[COLIBRI] if _names.size() > COLIBRI else "?"))
 	_check("stadio 2", "sta ancora fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
-	var feat_text: String = "Evolve: Sconfitti con %s 0/%d  ·  o Liv. %d" % [stage_2.techniques[0].display_name, stage_3.evolution_count, stage_3.fallback_level]
-	_check("stadio 2", "l'HUD mostra l'impresa: %s" % feat_text, stage_3.feat_technique == stage_2.techniques[0] and evolution.progress_text(COLIBRI) == feat_text, evolution.progress_text(COLIBRI))
+	var feat_text: String = "Evolve: Sconfitti con %s 0/%d  ·  o Liv. %d" % [HEARTPIERCER.display_name, stage_3.evolution_count, stage_3.fallback_level]
+	_check("stadio 2", "l'HUD mostra l'impresa: %s" % feat_text, stage_3.feat_technique == HEARTPIERCER and evolution.progress_text(COLIBRI) == feat_text, evolution.progress_text(COLIBRI))
 	if heart == -1:
 		_report()
 		return
@@ -200,8 +215,8 @@ func _run() -> void:
 	squad.set_passive(COLIBRI, null)
 	await _test_feat(heart, stage_3)
 	await _evolve(2, 0)
-	var storm: int = _slot_of(COLIBRI, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, storm != -1 and _techniques[storm].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[storm].display_name if storm != -1 else "nessuna"))
+	var storm: int = _slot_of_move(COLIBRI, NEEDLESTORM)
+	_check("stadio 3", "nessuna mossa nuova (lo stadio 3 non ha firme): %s" % _names_of(full), _has_moves(COLIBRI, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(COLIBRI))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > COLIBRI and _names[COLIBRI] == stage_3.display_name, "nome: %s" % (_names[COLIBRI] if _names.size() > COLIBRI else "?"))
 	_check("stadio 3", "sta ancora fermo e scatta (PLANT)", squad._behavior(COLIBRI) == MonsterData.Behavior.PLANT, "movimento %d" % squad._behavior(COLIBRI))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(COLIBRI) == "", evolution.progress_text(COLIBRI))
@@ -266,11 +281,11 @@ func _show_pose() -> void:
 		await _wait(0.2)
 	# Un po' di attesa: i nemici arrivano vicino al domatore (si vedono a schermo).
 	await _wait(6.0)
-	var slot: int = _slot_of(COLIBRI, 2)
+	var slot: int = _slot_of_move(COLIBRI, HEARTPIERCER)
 	if _pose == 2:
-		slot = _slot_of(COLIBRI, 3)
+		slot = _slot_of_move(COLIBRI, NEEDLESTORM)
 	elif _pose == 3:
-		slot = _slot_of(FURETTO, 0)
+		slot = _slot_of_move(FURETTO, BLAZE_TRAIL)
 	_current = "posa: %s" % ("In formazione (scatta il furetto)" if _pose == 3 else _techniques[slot].display_name)
 	while true:
 		_ready_now(slot)
@@ -340,7 +355,7 @@ func _test_heart(slot: int) -> void:
 func _test_tailwind(p: PassiveData) -> void:
 	var group: String = p.display_name
 	_current = group
-	var flame: int = _slot_of(FURETTO, 0)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
 	var speeds: Array = []
 	var dashes: Array = []
 	for with: bool in [false, true]:
@@ -368,9 +383,9 @@ func _test_tailwind(p: PassiveData) -> void:
 func _test_formation(p: PassiveData) -> void:
 	var group: String = p.display_name
 	_current = group
-	var flame: int = _slot_of(FURETTO, 0)
-	var guard: int = _slot_of(FURETTO, 1)
-	var rock: int = _slot_of(TALPA, 1)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
+	var guard: int = _slot_of_move(FURETTO, RIPOSTE)
+	var rock: int = _slot_of_move(TALPA, BOULDER_TOSS)
 	squad.set_passive(COLIBRI, p)
 	_ready_now(flame)
 	await _wait_free([COLIBRI, FURETTO])
@@ -975,12 +990,36 @@ func _cast_dash_at(slot: int, point: Vector2) -> void:
 	squad.on_technique_confirmed(slot, origin, origin + direction * length)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

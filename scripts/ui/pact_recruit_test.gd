@@ -33,6 +33,11 @@ extends Node3D
 ## l'élite. Alla fine la partita continua: il nuovo mostro attacca, lancia la
 ## sua tecnica e prende esperienza.
 ##
+## Dal passo M4 (quattro posti) il reclutato arriva con le firme del suo
+## stadio 1 e le prime mosse del suo gruppo d'inizio (la scelta arriva col
+## passo M30), più le firme degli stadi a cui evolve subito: la prova controlla
+## proprio queste, nell'ordine dei posti (_expected_moves).
+##
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
 ## "Reclutamento: tutto come previsto (N controlli)." oppure l'elenco di cosa non va.
 ## Opzioni (dopo "--"):
@@ -49,6 +54,8 @@ extends Node3D
 ##                   Focus sulla sua scheda nella lista
 
 const FURETTO: int = 0
+## La mossa che il colibrì reclutato lancia alla fine (un colpo che vola).
+const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
 const TALPA: int = 1
 const COLIBRI: int = 2
 ## I tipi di nemico della scena (enemy_types dell'orda).
@@ -400,14 +407,14 @@ func _case_duplicate(offer: PactOfferData) -> void:
 	_check(group, "due colibrì in squadra, slot 1 e 3", _squad.monsters[FURETTO] == line and _squad.monsters[COLIBRI] == line and _names[FURETTO] == _names[COLIBRI], "%s" % [_names])
 	var first: PackedInt32Array = _technique_slots_of(FURETTO)
 	var second: PackedInt32Array = _technique_slots_of(COLIBRI)
-	var separate: bool = first.size() == line.techniques_at(0).size() and second.size() == first.size()
+	var separate: bool = first.size() == _expected_moves(line, 0).size() and second.size() == first.size()
 	for k: int in first.size():
 		separate = separate and not second.has(first[k]) and _techniques[first[k]] != _techniques[second[k]]
 	_check(group, "ognuno ha le sue tecniche (copie diverse)", separate, "%s / %s" % [first, second])
 	_check(group, "lista del Focus: tutti e due hanno le loro tecniche", _wheel._monster_techniques.size() > COLIBRI and _wheel._monster_techniques[FURETTO] == first and _wheel._monster_techniques[COLIBRI] == second, "")
 	_check(group, "combattimento e All-Out contano 3 mostri", _combat._monster_count == 3 and _all_out._monster_count == 3, "%d e %d" % [_combat._monster_count, _all_out._monster_count])
 	# Le carte di tecnica: una per ognuno dei due, e ognuna cambia solo la sua copia.
-	var card: CardData = _technique_card_for(line.techniques_at(0))
+	var card: CardData = _technique_card_for(_expected_moves(line, 0))
 	if card == null:
 		_check(group, "c'è una carta per una tecnica del colibrì", false, "")
 		return
@@ -440,7 +447,7 @@ func _test_play_on() -> void:
 	await _until(func() -> bool: return _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot))
 	_check(group, "il colibrì nuovo fa il suo attacco base", _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot), "")
 	# La sua tecnica, mirata a un nemico.
-	var piuma: TechniqueData = _squad.monsters[slot].techniques_at(0)[0]
+	var piuma: TechniqueData = FEATHER_DART
 	var tech_slot: int = _slot_with(slot, piuma)
 	var target: Vector2 = _positions[slot] + Vector2(2.5, 0.0)
 	_spawn_common(target, TOUGH_HP)
@@ -549,10 +556,8 @@ func _check_recruit(group: String, result: Dictionary, line: MonsterData, level:
 	for k: int in _owner_slots.size():
 		if _owner_slots[k] == slot:
 			sources.append(_techniques[k].source_file())
-	var wanted_techniques: Array[TechniqueData] = line.techniques_at(stage)
-	var techniques_ok: bool = sources.size() == wanted_techniques.size()
-	for technique: TechniqueData in wanted_techniques:
-		techniques_ok = techniques_ok and sources.has(technique)
+	var wanted_techniques: Array[TechniqueData] = _expected_moves(line, stage)
+	var techniques_ok: bool = sources == wanted_techniques
 	_check(group, "le sue tecniche: %s" % ", ".join(sources.map(func(t: TechniqueData) -> String: return t.display_name)), techniques_ok, "")
 	_check(group, "lista del Focus: il mostro nuovo con le sue %d tecniche" % wanted_techniques.size(), _wheel._monsters.size() > slot and _wheel._monsters[slot] == line and _wheel._monster_techniques[slot].size() == wanted_techniques.size() and _wheel._names[slot] == line.name_at(stage), "")
 	await _check_focus_list(group, slot, line, stage, wanted_techniques)
@@ -756,10 +761,21 @@ func _line_of(kind: int) -> MonsterData:
 
 
 func _line_has_technique(line: MonsterData, technique: TechniqueData) -> bool:
-	for k: int in line.stages.size():
-		if line.techniques_at(k).has(technique):
-			return true
-	return false
+	return _expected_moves(line, line.stages.size() - 1).has(technique)
+
+
+# Le mosse che un mostro della linea line ha allo stadio stage, arrivato in
+# squadra col patto: le firme del suo stadio 1, le prime mosse del gruppo
+# d'inizio, poi le firme degli stadi a cui è evoluto (nell'ordine dei posti;
+# in questa prova i posti non si riempiono mai).
+func _expected_moves(line: MonsterData, stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = line.signature_moves_at(0)
+	for move: TechniqueData in line.first_start_moves(_squad.config.start_move_count):
+		if not list.has(move):
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(line.stage_signature_moves(k))
+	return list
 
 
 func _technique_slots_of(monster: int) -> PackedInt32Array:

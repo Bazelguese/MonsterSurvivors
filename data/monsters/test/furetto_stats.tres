@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=18 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
@@ -21,13 +21,21 @@ script = ExtResource("3")
 display_name = "Passo ardente"
 description = "Ogni scatto delle sue tecniche lascia una scia di fuoco; il fuoco che già lasciano dura il doppio."
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Scintillo (prova)"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 5
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -46,7 +54,7 @@ display_name = "Mascardo"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 5
-techniques = Array[ExtResource("4")]([])
+signatures = Array[ExtResource("move_entry")]([])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 1
 evolution_level = 5
@@ -67,7 +75,7 @@ display_name = "Fioretto"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 5
-techniques = Array[ExtResource("4")]([])
+signatures = Array[ExtResource("move_entry")]([])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 2
 evolution_count = 1
@@ -92,7 +100,6 @@ base_attack_width = 0.7
 lunge_pause = 1.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 1
 attack_speed = 5
 cooldown = 1

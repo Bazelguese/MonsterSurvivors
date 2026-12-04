@@ -230,8 +230,8 @@ func on_focus_amount_changed(amount: float, _maximum: float) -> void:
 		_canvas.queue_redraw()
 
 
-## Da collegare ai segnali techniques_ready e techniques_changed della squadra
-## (un mostro evoluto passa a 3 e poi 4 tecniche).
+## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
+## le mosse dei posti di ogni mostro (fino a 4; cambiano quando arriva una firma).
 func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_techniques = techniques
 	_owners = owners

@@ -9,6 +9,10 @@ extends CanvasLayer
 ## dell'acqua), misurando senza e con. Ogni controllo nel pannello Output:
 ## "[ok]" oppure "[NO]". Alla fine: "Medusa stadi 2-3: tutto come previsto"
 ## oppure l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la medusa parte con la firma Transfix e Bubble
+## Guard; allo stadio 2 arriva la firma Maelstrom, allo stadio 3 niente.
+## Downpour la impara (lista da obiettivo): la prova gliela dà a inizio run
+## (set_start_moves, con Bubble Guard).
 ##
 ## -- --pose=1 (Gorgo), --pose=2 (Diluvio sul domatore) o --pose=3 (sfere della
 ## Gemmazione): niente prove, solo quella cosa ripetuta, per guardarla.
@@ -22,6 +26,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La medusa è l'unica della squadra.
 const MEDUSA: int = 0
+## Le mosse che la prova usa (i file).
+const TRANSFIX: TechniqueData = preload("res://data/moves/signatures/transfix.tres")
+const BUBBLE_GUARD: TechniqueData = preload("res://data/moves/water/bubble_guard.tres")
+const DOWNPOUR: TechniqueData = preload("res://data/moves/water/downpour.tres")
+const MAELSTROM: TechniqueData = preload("res://data/moves/signatures/maelstrom.tres")
 ## Gorgo: quanti nemici almeno nel cerchio per sceglierlo come centro.
 const GORGO_MIN_INSIDE: int = 4
 ## Gorgo, preparazione della prova: nel cerchio restano solo pochi nemici
@@ -168,6 +177,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio della medusa: Bubble Guard e Downpour (vedi sopra).
+	squad.set_start_moves(MEDUSA, [BUBBLE_GUARD, DOWNPOUR] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2)
 	_spawn_left = spawn_every
@@ -198,14 +209,17 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "salta accanto al domatore (HOP_BESIDE)", squad._behavior(MEDUSA) == MonsterData.Behavior.HOP_BESIDE, "movimento %d" % squad._behavior(MEDUSA))
+	var start: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(MEDUSA, start), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(MEDUSA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(MEDUSA))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(MEDUSA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var gorgo: int = _slot_of(MEDUSA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, gorgo != -1 and _slot_of(MEDUSA, 3) == -1 and _techniques[gorgo].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[gorgo].display_name if gorgo != -1 else "nessuna"))
+	var gorgo: int = _slot_of_move(MEDUSA, MAELSTROM)
+	var full: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR, MAELSTROM]
+	_check("stadio 2", "arriva la firma Maelstrom nel quarto posto: %s" % _names_of(full), _has_moves(MEDUSA, full), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > MEDUSA and _names[MEDUSA] == stage_2.display_name, "nome: %s" % (_names[MEDUSA] if _names.size() > MEDUSA else "?"))
 	await _test_guard("stadio 2")
 	var feat_word: String = "Risucchiati con %s" % stage_3.feat_technique.display_name
@@ -227,8 +241,8 @@ func _run() -> void:
 	evolution.on_enemies_pulled(1, MEDUSA, _techniques[gorgo])
 	await _evolve(2, 0)
 	_check("stadio 3", "ci arriva con l'impresa di Maelstrom", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name), "come: %s" % _evolved_how)
-	var rain: int = _slot_of(MEDUSA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, rain != -1 and _techniques[rain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[rain].display_name if rain != -1 else "nessuna"))
+	var rain: int = _slot_of_move(MEDUSA, DOWNPOUR)
+	_check("stadio 3", "nessuna mossa nuova (Downpour non arriva più con lo stadio): %s" % _names_of(full), _has_moves(MEDUSA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > MEDUSA and _names[MEDUSA] == stage_3.display_name, "nome: %s" % (_names[MEDUSA] if _names.size() > MEDUSA else "?"))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(MEDUSA) == "", evolution.progress_text(MEDUSA))
 	await _test_guard("stadio 3")
@@ -274,7 +288,7 @@ func _show_pose() -> void:
 	if _pose == 2:
 		await _wait(0.2)
 		_offered = false
-		evolution.on_enemies_pulled(_data.stages[2].evolution_count, MEDUSA, _techniques[_slot_of(MEDUSA, 2)])
+		evolution.on_enemies_pulled(_data.stages[2].evolution_count, MEDUSA, _techniques[_slot_of_move(MEDUSA, MAELSTROM)])
 		await _wait_offered()
 		evolution.on_passive_picked(0)
 	await _wait(0.2)
@@ -284,7 +298,7 @@ func _show_pose() -> void:
 	if _pose == 3:
 		_current = "posa: Gemmazione"
 		return
-	var slot: int = _slot_of(MEDUSA, 2 if _pose == 1 else 3)
+	var slot: int = _slot_of_move(MEDUSA, MAELSTROM if _pose == 1 else DOWNPOUR)
 	_current = "posa: %s" % _techniques[slot].display_name
 	while true:
 		await _wait_ready([slot])
@@ -415,7 +429,7 @@ func _test_other_vortices() -> void:
 	horde.on_vortex_changed(true, _tamer_pos, 4.0, 6.0, AttackInfo.SOURCE_NONE, null)
 	await _wait(0.5)
 	horde.on_vortex_changed(false, _tamer_pos, 4.0, 0.0, AttackInfo.SOURCE_NONE, null)
-	var gaze: TechniqueData = _techniques[_slot_of(MEDUSA, 0)]
+	var gaze: TechniqueData = _techniques[_slot_of_move(MEDUSA, TRANSFIX)]
 	horde.on_vortex_changed(true, _tamer_pos, 4.0, 6.0, MEDUSA, gaze)
 	await _wait(0.5)
 	horde.on_vortex_changed(false, _tamer_pos, 4.0, 0.0, MEDUSA, gaze)
@@ -572,7 +586,7 @@ func _test_budding(p: PassiveData) -> void:
 # po' di HP. Gli storditi da altri non contano.
 func _test_living_water(p: PassiveData) -> void:
 	_current = p.display_name
-	var gaze: int = _slot_of(MEDUSA, 0)
+	var gaze: int = _slot_of_move(MEDUSA, TRANSFIX)
 	for with: bool in [true, false]:
 		squad.set_passive(MEDUSA, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
@@ -618,7 +632,7 @@ func _test_living_water(p: PassiveData) -> void:
 # lo rispetta: un segno normale è finito quando arriva il fuoco, uno doppio no.
 func _test_water_mistress(p: PassiveData) -> void:
 	_current = p.display_name
-	var gaze: int = _slot_of(MEDUSA, 0)
+	var gaze: int = _slot_of_move(MEDUSA, TRANSFIX)
 	for with: bool in [true, false]:
 		squad.set_passive(MEDUSA, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
@@ -911,12 +925,36 @@ func _cast_at(slot: int, center: Vector2) -> void:
 	squad.on_technique_confirmed(slot, center, center)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

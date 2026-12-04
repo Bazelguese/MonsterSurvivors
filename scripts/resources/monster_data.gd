@@ -88,10 +88,6 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## ondeggia a mezz'aria, e non alza polvere quando si muove.
 @export var floats: bool = false
 
-## Le due tecniche manuali del mostro, una per tipo (i 6 del folklore). Per i
-## mostri con gli stadi le tecniche stanno negli stadi: vedi techniques_at().
-@export var techniques: Array[TechniqueData] = []
-
 @export_group("Attacco base")
 @export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
 ## Come si vede l'attacco base quando colpisce un'area: AUTO sceglie dalla
@@ -208,26 +204,15 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 
 @export_group("Mosse da imparare")
 ## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
-## Per ora nessun sistema la legge: il gioco usa ancora le tecniche degli
-## stadi. Le righe senza file sono mosse che non ci sono ancora.
-## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio run.
+## Le righe senza file sono mosse che non ci sono ancora: il gioco le salta.
+## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio
+## run (finché non c'è la scelta, la Squadra prende le prime che hanno un file:
+## first_start_moves).
 @export var start_moves: Array[MoveEntry] = []
 ## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
 @export var level_moves: Array[MoveEntry] = []
 ## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
 @export var goal_moves: Array[MoveEntry] = []
-
-
-## Le tecniche che il mostro ha allo stadio stage (0 = il primo): per i mostri
-## con gli stadi, quelle di tutti gli stadi raggiunti, in ordine; per gli
-## altri, quelle di techniques.
-func techniques_at(stage: int) -> Array[TechniqueData]:
-	if stages.is_empty():
-		return techniques
-	var list: Array[TechniqueData] = []
-	for k: int in mini(stage + 1, stages.size()):
-		list.append_array(stages[k].techniques)
-	return list
 
 
 ## Gli elementi del mostro: il primo e, se c'è, il secondo.
@@ -288,6 +273,39 @@ func signatures_at(stage: int) -> Array[MoveEntry]:
 	var list: Array[MoveEntry] = []
 	for k: int in mini(stage + 1, stages.size()):
 		list.append_array(stages[k].signatures)
+	return list
+
+
+## Le firme che si sbloccano proprio allo stadio stage (0 = il primo), solo
+## quelle che hanno un file, in ordine.
+func stage_signature_moves(stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	if stage < 0 or stage >= stages.size():
+		return list
+	for entry: MoveEntry in stages[stage].signatures:
+		if entry != null and entry.exists():
+			list.append(entry.move)
+	return list
+
+
+## Le firme del mostro fino allo stadio stage compreso (0 = il primo), solo
+## quelle che hanno un file, in ordine.
+func signature_moves_at(stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for k: int in mini(stage + 1, stages.size()):
+		list.append_array(stage_signature_moves(k))
+	return list
+
+
+## Le prime count mosse del gruppo d'inizio che hanno un file, in ordine: le
+## mosse d'inizio run finché il giocatore non le sceglie (piano delle mosse, M5).
+func first_start_moves(count: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for entry: MoveEntry in start_moves:
+		if list.size() >= count:
+			break
+		if entry != null and entry.exists() and not list.has(entry.move):
+			list.append(entry.move)
 	return list
 
 

@@ -413,10 +413,16 @@ func _all_have_two(kinds: Array[EnemyData]) -> bool:
 	for kind: EnemyData in kinds:
 		if kind.elite_techniques.size() != 2 or kind.elite_attack_interval <= 0.0 or kind.elite_telegraph_seconds <= 0.0 or kind.elite_attack_damage <= 0.0:
 			return false
-		# Le tecniche sono della sua linea.
-		var own: Array[TechniqueData] = []
-		for stage: StageData in kind.monster.stages:
-			own.append_array(stage.techniques)
+		# Le tecniche sono della sua linea: le sue firme o le mosse delle sue
+		# liste (dal passo M4 gli stadi non hanno più tecniche fisse).
+		var own: Array[TechniqueData] = kind.monster.signature_moves_at(kind.monster.stages.size() - 1)
+		var entries: Array[MoveEntry] = []
+		entries.append_array(kind.monster.start_moves)
+		entries.append_array(kind.monster.level_moves)
+		entries.append_array(kind.monster.goal_moves)
+		for entry: MoveEntry in entries:
+			if entry.exists():
+				own.append(entry.move)
 		for technique: TechniqueData in kind.elite_techniques:
 			if not own.has(technique):
 				return false

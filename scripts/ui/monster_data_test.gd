@@ -76,8 +76,8 @@ func _check_line(data: MonsterData) -> void:
 		_check(who, "stadio %d: nome e sprite" % (k + 1), not stage.display_name.is_empty() and stage.sprite != null, stage.display_name)
 		_check(who, "stadio %d: 2 passive" % (k + 1), stage.passives.size() == 2, "%d" % stage.passives.size())
 		_check(who, "stadio %d: evoluzione giusta" % (k + 1), (k == 0) == (stage.evolution == StageData.Evolution.NONE), "%d" % stage.evolution)
-		# I campi vecchi restano: il gioco usa ancora le tecniche degli stadi (fino a M4).
-		_check(who, "stadio %d: le tecniche di oggi ci sono ancora" % (k + 1), stage.techniques.size() == (2 if k == 0 else 1), "%d" % stage.techniques.size())
+		# Dal passo M4 lo stadio non ha più tecniche fisse: porta solo le firme.
+		_check(who, "stadio %d: niente più tecniche fisse dello stadio" % (k + 1), not "techniques" in stage, "")
 
 
 # --- Le mosse (passo M1) --------------------------------------------------------

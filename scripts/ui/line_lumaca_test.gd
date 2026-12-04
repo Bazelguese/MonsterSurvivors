@@ -8,6 +8,10 @@ extends CanvasLayer
 ## con. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]"
 ## oppure "[NO]". Alla fine: "Lumaca stadi 2-3: tutto come previsto" oppure
 ## l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la lumaca parte con la firma Unfurl e Bramble
+## Patch (gruppo d'inizio); Second Wind non è più sua (è nella lista del
+## colibrì), ma la prova gliela dà a inizio run (set_start_moves) per Corsa
+## verde. Allo stadio 2 non arriva niente, allo stadio 3 la firma Frond Fan.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
@@ -30,6 +34,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La lumaca è l'unica della squadra.
 const LUMACA: int = 0
+## Le mosse che la prova usa (i file).
+const UNFURL: TechniqueData = preload("res://data/moves/signatures/unfurl.tres")
+const BRAMBLE_PATCH: TechniqueData = preload("res://data/moves/nature/bramble_patch.tres")
+const SECOND_WIND: TechniqueData = preload("res://data/moves/air/second_wind.tres")
+const FROND_FAN: TechniqueData = preload("res://data/moves/signatures/frond_fan.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -172,6 +181,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio della lumaca: Bramble Patch e Second Wind (vedi sopra).
+	squad.set_start_moves(LUMACA, [BRAMBLE_PATCH, SECOND_WIND] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
 	_spawn_left = spawn_every
@@ -202,14 +213,17 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "si muove a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
+	var start: Array[TechniqueData] = [UNFURL, BRAMBLE_PATCH, SECOND_WIND]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(LUMACA, start), "mosse: %s" % _moves_text(LUMACA))
+	_check("stadio 1", "Second Wind non è più nel suo gruppo d'inizio (nemmeno nelle firme)", not _start_group_has(SECOND_WIND) and not _data.signature_moves_at(2).has(SECOND_WIND), "")
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(LUMACA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(LUMACA))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(LUMACA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var field: int = _slot_of(LUMACA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, field != -1 and _slot_of(LUMACA, 3) == -1 and _techniques[field].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[field].display_name if field != -1 else "nessuna"))
+	var field: int = _slot_of_move(LUMACA, BRAMBLE_PATCH)
+	_check("stadio 2", "nessuna mossa nuova (Bramble Patch non arriva più con lo stadio): %s" % _names_of(start), _has_moves(LUMACA, start) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(LUMACA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LUMACA and _names[LUMACA] == stage_2.display_name, "nome: %s" % (_names[LUMACA] if _names.size() > LUMACA else "?"))
 	_check("stadio 2", "si muove ancora a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
 	_check("stadio 2", "l'HUD dice Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(LUMACA) == "Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(LUMACA))
@@ -222,17 +236,18 @@ func _run() -> void:
 	# prova si ripete (DEEP_ROOTS_ATTEMPTS).
 	for with: bool in [false, true]:
 		for attempt: int in DEEP_ROOTS_ATTEMPTS:
-			if await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
+			if await _test_deep_roots(field, _slot_of_move(LUMACA, UNFURL), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
 				break
-	await _test_green_run(_slot_of(LUMACA, 0), stage_2.passives[1])
+	await _test_green_run(_slot_of_move(LUMACA, SECOND_WIND), stage_2.passives[1])
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
 	squad.set_passive(LUMACA, null)
 	evolution.on_monster_level_changed(LUMACA, stage_3.evolution_level, 0.0, 1.0)
 	await _evolve(2, 0)
-	var fan: int = _slot_of(LUMACA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, fan != -1 and _techniques[fan].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[fan].display_name if fan != -1 else "nessuna"))
+	var fan: int = _slot_of_move(LUMACA, FROND_FAN)
+	var full: Array[TechniqueData] = [UNFURL, BRAMBLE_PATCH, SECOND_WIND, FROND_FAN]
+	_check("stadio 3", "arriva la firma Frond Fan nel quarto posto: %s" % _names_of(full), _has_moves(LUMACA, full), "mosse: %s" % _moves_text(LUMACA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > LUMACA and _names[LUMACA] == stage_3.display_name, "nome: %s" % (_names[LUMACA] if _names.size() > LUMACA else "?"))
 	_check("stadio 3", "si muove ancora a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(LUMACA) == "", evolution.progress_text(LUMACA))
@@ -300,7 +315,7 @@ func _show_pose() -> void:
 	if _pose != 3:
 		squad.set_passive(LUMACA, null)
 	await _wait(2.0)
-	var slot: int = _slot_of(LUMACA, 3 if _pose == 2 else 2)
+	var slot: int = _slot_of_move(LUMACA, FROND_FAN if _pose == 2 else BRAMBLE_PATCH)
 	_current = "posa: %s" % ("Semi" if _pose == 3 else _techniques[slot].display_name)
 	while true:
 		await _wait_ready([slot])
@@ -1015,12 +1030,44 @@ func _cast_toward(slot: int, toward: Vector2) -> void:
 	squad.on_technique_confirmed(slot, origin, origin + direction * _techniques[slot].attack_range)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)
+
+
+# Se il gruppo d'inizio della lumaca ha la mossa move.
+func _start_group_has(move: TechniqueData) -> bool:
+	for entry: MoveEntry in _data.start_moves:
+		if entry.move == move:
+			return true
+	return false

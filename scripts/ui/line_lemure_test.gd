@@ -13,6 +13,10 @@ extends CanvasLayer
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Lemure stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) gli stadi del lemure non portano mosse (le sue
+## firme, Blow a Fuse e Stormcatcher, non ci sono ancora): la prova gli dà a
+## inizio run Quick Charge e Thunderhead (set_start_moves) e controlla che
+## evolvendo non arrivi niente.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), che i colpi non uccidono;
@@ -37,6 +41,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## I mostri della squadra.
 const LEMURE: int = 0
+## Le mosse che la prova usa (i file).
+const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
+const THUNDERHEAD: TechniqueData = preload("res://data/moves/lightning/thunderhead.tres")
+const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_line.tres")
 const FURETTO: int = 1
 const TALPA: int = 2
 ## Il raggio dei nemici di prova (nei dati della scena).
@@ -160,6 +169,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio del lemure: Quick Charge e Thunderhead (vedi sopra).
+	squad.set_start_moves(LEMURE, [QUICK_CHARGE, THUNDERHEAD] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, 0)
 	_spawn_left = spawn_every
@@ -192,6 +203,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "gira attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
+	var start: Array[TechniqueData] = [QUICK_CHARGE, THUNDERHEAD]
+	_check("stadio 1", "parte con %s (nessuna firma col file)" % _names_of(start), _has_moves(LEMURE, start) and _data.signature_moves_at(0).is_empty(), "mosse: %s" % _moves_text(LEMURE))
 	var feat_text: String = "Evolve: Batteria piena 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD mostra l'impresa: %s" % feat_text, evolution.progress_text(LEMURE) == feat_text, evolution.progress_text(LEMURE))
 
@@ -200,8 +213,8 @@ func _run() -> void:
 	await _test_battery_feat(stage_2)
 	await _evolve(1, 0)
 	_check("stadio 2", "evolve con l'impresa (batteria piena %d volte), non con la riserva" % stage_2.evolution_count, _offered_how == "impresa: batteria piena %d" % stage_2.evolution_count, _offered_how)
-	var spark: int = _slot_of(LEMURE, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, spark != -1 and _slot_of(LEMURE, 3) == -1 and _techniques[spark].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[spark].display_name if spark != -1 else "nessuna"))
+	var spark: int = _slot_of_move(LEMURE, QUICK_CHARGE)
+	_check("stadio 2", "nessuna mossa nuova (Quick Charge non arriva più con lo stadio): %s" % _names_of(start), _has_moves(LEMURE, start), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_2.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 2", "gira ancora attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
 	var all_out_text: String = "Evolve: All-Out dal Liv. %d" % stage_3.evolution_level
@@ -218,8 +231,8 @@ func _run() -> void:
 	squad.set_passive(LEMURE, null)
 	await _test_all_out_trigger(stage_3)
 	await _evolve(2, 0)
-	var storm: int = _slot_of(LEMURE, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, storm != -1 and _techniques[storm].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[storm].display_name if storm != -1 else "nessuna"))
+	var storm: int = _slot_of_move(LEMURE, THUNDERHEAD)
+	_check("stadio 3", "nessuna mossa nuova (la firma Stormcatcher non c'è ancora): %s" % _names_of(start), _has_moves(LEMURE, start) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_3.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 3", "si siede accanto al domatore (SIT_BESIDE)", squad._behavior(LEMURE) == MonsterData.Behavior.SIT_BESIDE, "movimento %d" % squad._behavior(LEMURE))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(LEMURE) == "", evolution.progress_text(LEMURE))
@@ -292,7 +305,7 @@ func _show_pose() -> void:
 		squad.set_passive(LEMURE, null)
 	# Un po' di attesa: i nemici arrivano vicino al domatore (si vedono a schermo).
 	await _wait(5.0)
-	var slot: int = _slot_of(LEMURE, 3 if _pose == 2 else 2)
+	var slot: int = _slot_of_move(LEMURE, THUNDERHEAD if _pose == 2 else QUICK_CHARGE)
 	match _pose:
 		1, 2:
 			_current = "posa: %s" % _techniques[slot].display_name
@@ -366,8 +379,8 @@ func _test_spark(slot: int) -> void:
 	var before: Array = _stats(stat)
 	var attack_before: Array = _stats(MonsterData.Stat.ATTACK_SPEED)
 	var move_before: Array = _stats(MonsterData.Stat.MOVE_SPEED)
-	var flame: int = _slot_of(FURETTO, 0)
-	var rock: int = _slot_of(TALPA, 0)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
+	var rock: int = _slot_of_move(TALPA, FAULT_LINE)
 	_ready_now(slot)
 	_cast(slot)
 	await _wait(0.1)
@@ -435,7 +448,7 @@ func _test_spark(slot: int) -> void:
 # fanno +bonus di danno (la loro Potenza) per seconds secondi; il lemure no.
 # Senza la passiva non cambia niente.
 func _test_shared_charge(p: PassiveData) -> void:
-	var flame: int = _slot_of(FURETTO, 0)
+	var flame: int = _slot_of_move(FURETTO, BLAZE_TRAIL)
 	for with: bool in [false, true]:
 		var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 		_current = group
@@ -938,12 +951,36 @@ func _cast(slot: int) -> void:
 	squad.on_technique_confirmed(slot, origin, origin)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

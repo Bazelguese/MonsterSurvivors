@@ -3,12 +3,10 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/moves/air/second_wind.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/moves/signatures/unfurl.tres" id="tech_2"]
 [ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="tech_3"]
 [ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="tech_4"]
@@ -102,7 +100,6 @@ display_name = "Germolo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
@@ -128,7 +125,6 @@ display_name = "Uncinella"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
@@ -159,7 +155,6 @@ display_name = "Selvalla"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
@@ -185,7 +180,6 @@ base_trail_step = 0.8
 spiral_turns = 1.5
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 2
 attack_speed = 3
 cooldown = 3

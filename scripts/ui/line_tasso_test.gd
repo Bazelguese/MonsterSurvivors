@@ -14,6 +14,9 @@ extends CanvasLayer
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Tasso stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) il tasso parte con la firma Third Eye e le
+## prime 2 del gruppo d'inizio (Grave Burst, Chomp); allo stadio 2 arriva la
+## firma Ravage, allo stadio 3 niente (Grave Burst c'è dall'inizio).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP) e, per il Raggio dal sottosuolo,
@@ -43,6 +46,11 @@ const WAIT_LIMIT: float = 30.0
 const TERROR_LIMIT: float = 90.0
 ## Il mostro della squadra.
 const TASSO: int = 0
+## Le mosse che la prova usa (i file).
+const THIRD_EYE: TechniqueData = preload("res://data/moves/signatures/third_eye.tres")
+const GRAVE_BURST: TechniqueData = preload("res://data/moves/corruption/grave_burst.tres")
+const CHOMP: TechniqueData = preload("res://data/moves/body/chomp.tres")
+const RAVAGE: TechniqueData = preload("res://data/moves/signatures/ravage.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -184,6 +192,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
+	var start: Array[TechniqueData] = [THIRD_EYE, GRAVE_BURST, CHOMP]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TASSO, start), "mosse: %s" % _moves_text(TASSO))
 	var hud_1: String = "Evolve: Terrore 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD dice \"%s\"" % hud_1, evolution.progress_text(TASSO) == hud_1, evolution.progress_text(TASSO))
 
@@ -191,8 +201,9 @@ func _run() -> void:
 	print("Stadio 2: %s" % stage_2.display_name)
 	await _reach_stage_2_by_terror(stage_2)
 	await _evolve(1, 0)
-	var claws_slot: int = _slot_of(TASSO, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, claws_slot != -1 and _slot_of(TASSO, 3) == -1 and _techniques[claws_slot].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[claws_slot].display_name if claws_slot != -1 else "nessuna"))
+	var claws_slot: int = _slot_of_move(TASSO, RAVAGE)
+	var full: Array[TechniqueData] = [THIRD_EYE, GRAVE_BURST, CHOMP, RAVAGE]
+	_check("stadio 2", "arriva la firma Ravage nel quarto posto: %s" % _names_of(full), _has_moves(TASSO, full), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TASSO and _names[TASSO] == stage_2.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 2", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	var hud_2: String = "Evolve: Corrotti sconfitti 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level]
@@ -212,8 +223,8 @@ func _run() -> void:
 	squad.set_passive(TASSO, null)
 	evolution.on_monster_level_changed(TASSO, stage_3.fallback_level, 0.0, 1.0)
 	await _evolve(2, 0)
-	var ray_slot: int = _slot_of(TASSO, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, ray_slot != -1 and _techniques[ray_slot].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[ray_slot].display_name if ray_slot != -1 else "nessuna"))
+	var ray_slot: int = _slot_of_move(TASSO, GRAVE_BURST)
+	_check("stadio 3", "nessuna mossa nuova (Grave Burst c'è dall'inizio): %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TASSO and _names[TASSO] == stage_3.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 3", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TASSO) == "", evolution.progress_text(TASSO))
@@ -273,7 +284,7 @@ func _wait_offered(limit: float = 3.0) -> void:
 func _reach_stage_2_by_terror(stage_2: StageData) -> void:
 	var group: String = "stadio 2 con l'impresa"
 	_current = group
-	var eye: int = _slot_of(TASSO, 0)
+	var eye: int = _slot_of_move(TASSO, THIRD_EYE)
 	var technique: TechniqueData = _techniques[eye]
 	var casts: int = 0
 	var total: int = 0
@@ -900,7 +911,7 @@ func _show_pose() -> void:
 	while true:
 		match _pose:
 			1:
-				var slot: int = _slot_of(TASSO, 2)
+				var slot: int = _slot_of_move(TASSO, RAVAGE)
 				_ready_now(slot)
 				await _wait_free([TASSO])
 				var origin: Vector2 = _tasso_world()
@@ -910,7 +921,7 @@ func _show_pose() -> void:
 				print("posa: Artigliata al frame %d" % Engine.get_process_frames())
 				await _wait(2.5)
 			2:
-				var slot: int = _slot_of(TASSO, 3)
+				var slot: int = _slot_of_move(TASSO, GRAVE_BURST)
 				_ready_now(slot)
 				await _wait_free([TASSO])
 				var origin: Vector2 = _tasso_world()
@@ -945,7 +956,7 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 # Raggio dal sottosuolo: la prova calcola da sé, in questo momento, i nemici
 # vivi più vicini a chi è morto (entro il raggio), per confrontarli.
 func _on_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int) -> void:
-	var technique: TechniqueData = _techniques[_slot_of(TASSO, 3)] if _slot_of(TASSO, 3) != -1 else null
+	var technique: TechniqueData = _techniques[_slot_of_move(TASSO, GRAVE_BURST)] if _slot_of_move(TASSO, GRAVE_BURST) != -1 else null
 	var near: Array = []
 	if technique != null:
 		for k: int in horde._count:
@@ -1131,12 +1142,36 @@ func _wait_free(members: Array) -> void:
 		waited += get_process_delta_time()
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

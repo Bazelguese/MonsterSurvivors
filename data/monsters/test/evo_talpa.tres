@@ -2,13 +2,12 @@
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://yresv22ta35k" path="res://art/sprites/talpa_geode_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ceh2gvh6u7702" path="res://art/sprites/talpa_geode_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://b4kvb8o1lkut5" path="res://art/sprites/talpa_geode_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/types/earth.tres" id="9"]
 [ext_resource type="Resource" path="res://data/moves/signatures/fault_line.tres" id="tech_1"]
 [ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="tech_2"]
 
@@ -34,13 +33,21 @@ interval = 0.25
 slow_fraction = 0.4
 slow_seconds = 0.5
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Ciottolo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 2
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -53,6 +60,10 @@ script = ExtResource("3")
 display_name = "Scavo rapido"
 description = "Ogni nemico colpito da Undermine accorcia la ricarica delle sue tecniche."
 
+[sub_resource type="Resource" id="sig_stage_2_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t2")
+
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
 display_name = "Scavino"
@@ -60,7 +71,7 @@ sprite = ExtResource("7")
 sprite_size = 1.6
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 2
-techniques = Array[ExtResource("4")]([ExtResource("t2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 1
 evolution_level = 2
 
@@ -74,6 +85,10 @@ script = ExtResource("3")
 display_name = "Schegge"
 description = "Ogni cristallo della Pioggia si spezza in schegge sui nemici vicini."
 
+[sub_resource type="Resource" id="sig_stage_3_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t3")
+
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Drusore"
@@ -81,7 +96,7 @@ sprite = ExtResource("8")
 sprite_size = 2.2
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 2
-techniques = Array[ExtResource("4")]([ExtResource("t3")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 3
 evolution_count = 3
 fallback_level = 20
@@ -109,7 +124,6 @@ base_attack_radius = 1.0
 side_check_interval = 1.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 4
 attack_speed = 3
 cooldown = 3

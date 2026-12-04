@@ -10,6 +10,10 @@ extends CanvasLayer
 ## controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine: "Talpa stadi
 ## 2-3: tutto come previsto" oppure l'elenco di cosa non va. Con
 ## -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la talpa parte con la firma Fault Line e
+## Boulder Toss; allo stadio 2 arriva la firma Undermine, allo stadio 3 niente.
+## Crystal Shower la impara (lista a livello): la prova gliela dà a inizio run
+## (set_start_moves, con Boulder Toss).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - fa arrivare all'orda il "lato con più nemici" scelto da lei (passa alla
@@ -32,6 +36,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La talpa è l'unica della squadra.
 const TALPA: int = 0
+## Le mosse che la prova usa (i file).
+const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_line.tres")
+const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
+const CRYSTAL_SHOWER: TechniqueData = preload("res://data/moves/earth/crystal_shower.tres")
+const UNDERMINE: TechniqueData = preload("res://data/moves/signatures/undermine.tres")
 ## I tipi di nemico della scena: quello di prova e quello di Terra.
 const PLAIN_KIND: int = 0
 const EARTH_KIND: int = 1
@@ -172,6 +181,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio della talpa: Boulder Toss e Crystal Shower (vedi sopra).
+	squad.set_start_moves(TALPA, [BOULDER_TOSS, CRYSTAL_SHOWER] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
 	_spawn_left = spawn_every
@@ -204,6 +215,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "cammina lungo il bordo (PATROL_EDGE)", squad._behavior(TALPA) == MonsterData.Behavior.PATROL_EDGE, "movimento %d" % squad._behavior(TALPA))
+	var start: Array[TechniqueData] = [FAULT_LINE, BOULDER_TOSS, CRYSTAL_SHOWER]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TALPA, start), "mosse: %s" % _moves_text(TALPA))
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TALPA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TALPA))
 	await _test_trip("stadio 1", SIDE_TOP, SIDE_BOTTOM, false, null)
 
@@ -211,8 +224,9 @@ func _run() -> void:
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(TALPA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var drill: int = _slot_of(TALPA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, drill != -1 and _slot_of(TALPA, 3) == -1 and _techniques[drill].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[drill].display_name if drill != -1 else "nessuna"))
+	var drill: int = _slot_of_move(TALPA, UNDERMINE)
+	var full: Array[TechniqueData] = [FAULT_LINE, BOULDER_TOSS, CRYSTAL_SHOWER, UNDERMINE]
+	_check("stadio 2", "arriva la firma Undermine nel quarto posto: %s" % _names_of(full), _has_moves(TALPA, full), "mosse: %s" % _moves_text(TALPA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TALPA and _names[TALPA] == stage_2.display_name, "nome: %s" % (_names[TALPA] if _names.size() > TALPA else "?"))
 	_check("stadio 2", "va sotto terra lungo il bordo (UNDERGROUND_EDGE)", squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "movimento %d" % squad._behavior(TALPA))
 	_check("stadio 2", "l'HUD dice Evolve: Frammenti 0/%d · o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level], evolution.progress_text(TALPA) == "Evolve: Frammenti 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level], evolution.progress_text(TALPA))
@@ -228,8 +242,8 @@ func _run() -> void:
 	squad.set_passive(TALPA, null)
 	await _test_fragments(stage_3)
 	_check("stadio 3", "ci arriva coi frammenti", _evolved_how.contains(stage_3.item_name), "come: %s" % _evolved_how)
-	var rain: int = _slot_of(TALPA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, rain != -1 and _techniques[rain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[rain].display_name if rain != -1 else "nessuna"))
+	var rain: int = _slot_of_move(TALPA, CRYSTAL_SHOWER)
+	_check("stadio 3", "nessuna mossa nuova (Crystal Shower non arriva più con lo stadio): %s" % _names_of(full), _has_moves(TALPA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(TALPA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TALPA and _names[TALPA] == stage_3.display_name, "nome: %s" % (_names[TALPA] if _names.size() > TALPA else "?"))
 	_check("stadio 3", "va sotto terra lungo il bordo (UNDERGROUND_EDGE)", squad._behavior(TALPA) == MonsterData.Behavior.UNDERGROUND_EDGE, "movimento %d" % squad._behavior(TALPA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TALPA) == "", evolution.progress_text(TALPA))
@@ -293,7 +307,7 @@ func _show_pose() -> void:
 			await _wait(4.0)
 			side = (side + 2) % 4
 		return
-	var slot: int = _slot_of(TALPA, 2 if _pose == 2 else 3)
+	var slot: int = _slot_of_move(TALPA, UNDERMINE if _pose == 2 else CRYSTAL_SHOWER)
 	_current = "posa: %s" % _techniques[slot].display_name
 	while true:
 		await _wait_ready([slot])
@@ -469,8 +483,8 @@ func _test_drill(slot: int, passive: PassiveData) -> void:
 # si lanciano le altre due, così sono tutte in ricarica.
 func _test_quick_dig(drill: int, p: PassiveData) -> void:
 	_current = p.display_name
-	var claws: int = _slot_of(TALPA, 0)
-	var stone: int = _slot_of(TALPA, 1)
+	var claws: int = _slot_of_move(TALPA, FAULT_LINE)
+	var stone: int = _slot_of_move(TALPA, BOULDER_TOSS)
 	for with: bool in [true, false]:
 		squad.set_passive(TALPA, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
@@ -915,12 +929,36 @@ func _cast_at(slot: int, center: Vector2) -> void:
 	squad.on_technique_confirmed(slot, center, center)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

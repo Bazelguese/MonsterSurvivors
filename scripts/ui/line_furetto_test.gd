@@ -2,8 +2,11 @@ extends CanvasLayer
 ## Scena di prova del passo 26a: gli stadi 2 e 3 della linea del furetto
 ## (Scintillo → Mascardo → Fioretto). Squadra: furetto, medusa, talpa.
 ## Porta il furetto allo stadio 2 e poi al 3 come fa l'evoluzione (il segnale
-## della scelta della passiva arriva alla Squadra: on_stage_change_requested),
-## lancia le due tecniche nuove (Frustata di coda, Balzo fiammante) e prova le
+## della scelta della passiva arriva alla Squadra: on_stage_change_requested).
+## Dal passo M4 (quattro posti) allo stadio 2 non arriva niente e allo stadio 3
+## arriva la firma Flèche; Tail Sweep il furetto la impara (lista a livello),
+## quindi la prova gliela dà a inizio run (set_start_moves, con Blaze Trail).
+## Lancia Tail Sweep e Flèche e prova le
 ## 4 passive nuove (Impeto ardente, Fiamma purificatrice, Momento eroico,
 ## Punizione), misurando senza e con. Ogni controllo nel pannello Output:
 ## "[ok]" oppure "[NO]". Alla fine: "Furetto stadi 2-3: tutto come previsto"
@@ -34,6 +37,11 @@ const PROBE_BURN_SECONDS: float = 0.5
 const PROBE_TARGETS: int = 5
 const PROBE_MIN_DISTANCE: float = 5.0
 const PROBE_SPACING: float = 3.0
+## Le mosse che la prova usa (i file).
+const RIPOSTE: TechniqueData = preload("res://data/moves/signatures/riposte.tres")
+const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
+const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
+const FLECHE: TechniqueData = preload("res://data/moves/signatures/fleche.tres")
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -107,6 +115,8 @@ func _ready() -> void:
 	horde.enemies_hit.connect(_on_enemies_hit)
 	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio del furetto: Blaze Trail e Tail Sweep (vedi sopra).
+	squad.set_start_moves(FERRET, [BLAZE_TRAIL, TAIL_SWEEP] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2)
 	_spawn_left = spawn_every
@@ -136,10 +146,12 @@ func _run() -> void:
 	var stage_3: StageData = _data.stages[2]
 
 	_current = "stadio 2"
+	var start: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	print("Stadio 2: %s" % stage_2.display_name)
 	await _evolve(1, stage_2.passives[0])
-	var tail: int = _slot_of(FERRET, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, tail != -1 and _slot_of(FERRET, 3) == -1 and _techniques[tail].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[tail].display_name if tail != -1 else "nessuna"))
+	var tail: int = _slot_of_move(FERRET, TAIL_SWEEP)
+	_check("stadio 2", "nessuna mossa nuova (Tail Sweep non arriva più con lo stadio): %s" % _names_of(start), _has_moves(FERRET, start), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > FERRET and _names[FERRET] == stage_2.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_tail_whip(tail)
 	await _test_fiery_momentum(stage_2.passives[0])
@@ -148,8 +160,9 @@ func _run() -> void:
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
 	await _evolve(2, stage_3.passives[0])
-	var leap: int = _slot_of(FERRET, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, leap != -1 and _techniques[leap].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[leap].display_name if leap != -1 else "nessuna"))
+	var leap: int = _slot_of_move(FERRET, FLECHE)
+	var full: Array[TechniqueData] = [RIPOSTE, BLAZE_TRAIL, TAIL_SWEEP, FLECHE]
+	_check("stadio 3", "arriva la firma Flèche nel quarto posto: %s" % _names_of(full), _has_moves(FERRET, full) and _data.stage_signature_moves(2) == ([FLECHE] as Array[TechniqueData]), "mosse: %s" % _moves_text(FERRET))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > FERRET and _names[FERRET] == stage_3.display_name, "nome: %s" % (_names[FERRET] if _names.size() > FERRET else "?"))
 	await _test_leap(leap)
 	await _test_heroic_moment(stage_3.passives[0])
@@ -183,7 +196,7 @@ func _evolve(stage: int, passive: PassiveData) -> void:
 func _show_pose() -> void:
 	squad.on_stage_change_requested(FERRET, 1, _data.stages[1].passives[0])
 	squad.on_stage_change_requested(FERRET, 2, _data.stages[2].passives[0])
-	var slot: int = _slot_of(FERRET, 2 if _pose == 1 else 3)
+	var slot: int = _slot_of_move(FERRET, TAIL_SWEEP if _pose == 1 else FLECHE)
 	_current = "posa: %s" % _techniques[slot].display_name
 	await _wait(3.0)
 	while true:
@@ -292,8 +305,8 @@ func _test_leap(slot: int) -> void:
 # prossima stoccata ha più danno e più portata; quella dopo torna normale.
 func _test_fiery_momentum(p: PassiveData) -> void:
 	_current = p.display_name
-	var whip: int = _slot_of(FERRET, 2)
-	var dash: int = _slot_of(FERRET, 0)
+	var whip: int = _slot_of_move(FERRET, TAIL_SWEEP)
+	var dash: int = _slot_of_move(FERRET, BLAZE_TRAIL)
 	squad.set_passive(FERRET, p)
 	# Le stoccate normali, prima di ogni tecnica.
 	var from: int = _thrusts.size()
@@ -337,7 +350,7 @@ func _test_fiery_momentum(p: PassiveData) -> void:
 # passiva scade dopo i suoi secondi.
 func _test_eternal_burn(p: PassiveData) -> void:
 	_current = p.display_name
-	var slot: int = _slot_of(FERRET, 0)
+	var slot: int = _slot_of_move(FERRET, BLAZE_TRAIL)
 	var technique: TechniqueData = _techniques[slot]
 	for with: bool in [false, true]:
 		squad.set_passive(FERRET, p if with else null)
@@ -378,7 +391,7 @@ func _test_eternal_burn(p: PassiveData) -> void:
 # l'area più grande; prima della raffica, o senza la passiva, no.
 func _test_heroic_moment(p: PassiveData) -> void:
 	_current = p.display_name
-	var own: int = _slot_of(FERRET, 2)  # Frustata di coda: area attorno a lui
+	var own: int = _slot_of_move(FERRET, TAIL_SWEEP)  # area attorno a lui
 	var medusa: int = _slot_of(1, 0)
 	var mole: int = _slot_of(2, 0)
 	var technique: TechniqueData = _techniques[own]
@@ -406,7 +419,7 @@ func _test_heroic_moment(p: PassiveData) -> void:
 # vita massima. Le bruciature degli altri, o senza la passiva, niente.
 func _test_punishment(p: PassiveData) -> void:
 	_current = p.display_name
-	var line: int = _slot_of(FERRET, 0)
+	var line: int = _slot_of_move(FERRET, BLAZE_TRAIL)
 	var technique: TechniqueData = _techniques[line]
 	squad.set_passive(FERRET, p)
 	# Una bruciatura senza autore attorno al domatore, che non è del furetto:
@@ -692,3 +705,38 @@ func _slot_of(m: int, index: int) -> int:
 				return slot
 			seen += 1
 	return -1
+
+
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
+	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

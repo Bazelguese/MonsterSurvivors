@@ -80,12 +80,13 @@ func on_evolution_offered(_monster: int, data: MonsterData, from_stage: int, to_
 	_new_name.add_theme_color_override(&"font_color", color.lightened(0.45))
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("Come: %s" % how)
-	var techniques: Array[TechniqueData] = data.stages[to_stage].techniques
-	if techniques.is_empty():
-		lines.append("Tecnica nuova: nessuna per ora")
-	for technique: TechniqueData in techniques:
+	# Arrivano solo le firme dello stadio (le altre mosse si imparano).
+	var signatures: Array[TechniqueData] = data.stage_signature_moves(to_stage)
+	if signatures.is_empty():
+		lines.append("Firma nuova: nessuna a questo stadio")
+	for technique: TechniqueData in signatures:
 		var element: TypeData = technique.element_in(data, to_stage)
-		lines.append("Tecnica nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
+		lines.append("Firma nuova: %s (%s)" % [technique.display_name, element.display_name if element != null else "senza elemento"])
 	if stats_config != null and stats_config.evolution_jump > 0.0:
 		lines.append("Statistiche +%d%%" % roundi(stats_config.evolution_jump * 100.0))
 	_lines.text = "\n".join(lines)

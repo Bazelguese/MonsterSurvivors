@@ -14,6 +14,9 @@ extends CanvasLayer
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Tartaruga stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la tartaruga parte coi posti pieni: le sue 2
+## firme (Bear Trap, Clamp Down) e le prime 2 del gruppo d'inizio (Battering
+## Ram, Hedgehog); evolvendo non arriva niente (i suoi stadi 2 e 3 non hanno firme).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP) e, solo per Dominio minerale, anche
@@ -40,6 +43,11 @@ const WAIT_LIMIT: float = 30.0
 ## I mostri della squadra.
 const TARTARUGA: int = 0
 const COLIBRI: int = 1
+## Le mosse che la prova usa (i file).
+const BEAR_TRAP: TechniqueData = preload("res://data/moves/signatures/bear_trap.tres")
+const CLAMP_DOWN: TechniqueData = preload("res://data/moves/signatures/clamp_down.tres")
+const BATTERING_RAM: TechniqueData = preload("res://data/moves/body/battering_ram.tres")
+const HEDGEHOG: TechniqueData = preload("res://data/moves/metal/hedgehog.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -215,21 +223,24 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "cammina verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
+	var full: Array[TechniqueData] = [BEAR_TRAP, CLAMP_DOWN, BATTERING_RAM, HEDGEHOG]
+	_check("stadio 1", "parte coi 4 posti pieni: %s" % _names_of(full), _has_moves(TARTARUGA, full), "mosse: %s" % _moves_text(TARTARUGA))
+	_check("stadio 1", "le firme sono Bear Trap e Clamp Down", squad.signatures_of(TARTARUGA) == ([BEAR_TRAP, CLAMP_DOWN] as Array[TechniqueData]), "firme: %d" % squad.signatures_of(TARTARUGA).size())
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(TARTARUGA))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(TARTARUGA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var charge: int = _slot_of(TARTARUGA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, charge != -1 and _slot_of(TARTARUGA, 3) == -1 and _techniques[charge].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[charge].display_name if charge != -1 else "nessuna"))
+	var charge: int = _slot_of_move(TARTARUGA, BATTERING_RAM)
+	_check("stadio 2", "nessuna mossa nuova (Battering Ram c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(TARTARUGA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_2.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
 	_check("stadio 2", "cammina ancora verso l'orda (WALK_TO_HORDE)", squad._behavior(TARTARUGA) == MonsterData.Behavior.WALK_TO_HORDE, "movimento %d" % squad._behavior(TARTARUGA))
 	_check("stadio 2", "l'HUD dice Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA) == "Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(TARTARUGA))
 	if charge == -1:
 		_report()
 		return
-	var trap: int = _slot_of(TARTARUGA, 0)
+	var trap: int = _slot_of_move(TARTARUGA, BEAR_TRAP)
 	squad.set_passive(TARTARUGA, null)
 	await _test_charge(charge)
 	await _test_formation(charge)
@@ -242,8 +253,8 @@ func _run() -> void:
 	squad.set_passive(TARTARUGA, null)
 	evolution.on_monster_level_changed(TARTARUGA, stage_3.evolution_level, 0.0, 1.0)
 	await _evolve(2, 0)
-	var domain: int = _slot_of(TARTARUGA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, domain != -1 and _techniques[domain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[domain].display_name if domain != -1 else "nessuna"))
+	var domain: int = _slot_of_move(TARTARUGA, HEDGEHOG)
+	_check("stadio 3", "nessuna mossa nuova (Hedgehog c'è dall'inizio): %s" % _names_of(full), _has_moves(TARTARUGA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(TARTARUGA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TARTARUGA and _names[TARTARUGA] == stage_3.display_name, "nome: %s" % (_names[TARTARUGA] if _names.size() > TARTARUGA else "?"))
 	_check("stadio 3", "si muove con la Luce esca (LURE_LIGHT)", squad._behavior(TARTARUGA) == MonsterData.Behavior.LURE_LIGHT, "movimento %d" % squad._behavior(TARTARUGA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TARTARUGA) == "", evolution.progress_text(TARTARUGA))
@@ -328,7 +339,7 @@ func _show_pose() -> void:
 	while true:
 		match _pose:
 			1:
-				var slot: int = _slot_of(TARTARUGA, 2)
+				var slot: int = _slot_of_move(TARTARUGA, BATTERING_RAM)
 				_ready_now(slot)
 				await _wait_free([TARTARUGA])
 				var origin: Vector2 = _turtle_world()
@@ -338,7 +349,7 @@ func _show_pose() -> void:
 				print("posa: Carica al frame %d" % Engine.get_process_frames())
 				await _wait(2.5)
 			2:
-				var slot: int = _slot_of(TARTARUGA, 3)
+				var slot: int = _slot_of_move(TARTARUGA, HEDGEHOG)
 				_ready_now(slot)
 				await _wait_free([TARTARUGA])
 				_cast(slot)
@@ -960,7 +971,7 @@ func _test_lure(p: PassiveData, with: bool) -> void:
 	squad._check_timer[TARTARUGA] = 0.0
 	var on_again: Array = await _wait_lure(lures_mid, true, 2.0)
 	await _wait(0.3)
-	var bite: int = _slot_of(TARTARUGA, 1)
+	var bite: int = _slot_of_move(TARTARUGA, CLAMP_DOWN)
 	_ready_now(bite)
 	var origin: Vector2 = _turtle_world()
 	_launches.erase(bite)
@@ -969,7 +980,7 @@ func _test_lure(p: PassiveData, with: bool) -> void:
 	await _wait(0.2)
 	var still_on: bool = squad._lure_left[TARTARUGA] > 0.0 and _lures.size() == lures_mid + 1
 	_check(group, "l'Azzannata (non la sposta) parte e la luce resta accesa", not on_again.is_empty() and not bitten.is_empty() and still_on, "")
-	var charge: int = _slot_of(TARTARUGA, 2)
+	var charge: int = _slot_of_move(TARTARUGA, BATTERING_RAM)
 	_ready_now(charge)
 	await _wait_free([TARTARUGA])
 	origin = _turtle_world()
@@ -1235,12 +1246,36 @@ func _cast(slot: int) -> void:
 	squad.on_technique_confirmed(slot, origin, origin)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

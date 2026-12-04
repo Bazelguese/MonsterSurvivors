@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/ui/squad_select.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="3"]
 
 [node name="SquadSelect" type="CanvasLayer"]
 layer = 120
 script = ExtResource("1")
 roster = ExtResource("2")
+squad_config = ExtResource("3")
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true

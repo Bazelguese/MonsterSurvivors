@@ -1,9 +1,8 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=39 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://c53fd4yngdpaq" path="res://art/sprites/colibri_vortice_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://6gxuhj2j6tbo" path="res://art/sprites/colibri_vortice_2.png" id="7"]
@@ -111,7 +110,6 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 floats = true
 behavior = 4
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
@@ -139,7 +137,6 @@ sprite = ExtResource("7")
 sprite_size = 1.6
 floats = true
 behavior = 4
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
@@ -168,7 +165,6 @@ sprite = ExtResource("8")
 sprite_size = 2.2
 floats = true
 behavior = 4
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 signatures = Array[ExtResource("m1_1")]([])
 body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
@@ -196,7 +192,6 @@ base_hit_gap = 0.12
 replant_interval = 6.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 3
 attack_speed = 4
 cooldown = 3

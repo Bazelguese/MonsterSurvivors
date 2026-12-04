@@ -325,7 +325,7 @@ func _run_growth() -> void:
 
 
 # Per ogni mostro: [danno dell'attacco base, ricarica, misura dell'area e
-# gittata della sua prima tecnica].
+# gittata della sua prima tecnica con area e gittata].
 func _measure() -> Array:
 	var values: Array = []
 	for monster: int in 3:
@@ -546,11 +546,21 @@ func _total_xp_all() -> PackedFloat32Array:
 	return totals
 
 
+# La prima tecnica del mostro che ha sia un'area sia una gittata (le misure
+# della crescita); dal passo M4 la prima del furetto è la firma Riposte, che
+# torna dal domatore e non ha né l'una né l'altra. Senza: la prima che ha.
 func _first_technique(monster: int) -> TechniqueData:
+	var first: TechniqueData = null
 	for slot: int in _techniques.size():
-		if _owner_slots[slot] == monster:
-			return _techniques[slot]
-	return null
+		if _owner_slots[slot] != monster:
+			continue
+		var technique: TechniqueData = _techniques[slot]
+		if first == null:
+			first = technique
+		var area: float = technique.radius if technique.shape == TechniqueData.Shape.CIRCLE else (technique.width if technique.shape == TechniqueData.Shape.LINE else technique.angle_degrees)
+		if area > 0.0 and technique.attack_range > 0.0:
+			return technique
+	return first
 
 
 func _press(action: StringName) -> void:

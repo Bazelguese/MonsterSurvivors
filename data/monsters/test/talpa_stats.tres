@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=19 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://yresv22ta35k" path="res://art/sprites/talpa_geode_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ceh2gvh6u7702" path="res://art/sprites/talpa_geode_2.png" id="7"]
@@ -22,13 +22,21 @@ script = ExtResource("3")
 display_name = "Terreno franoso"
 description = "Dove colpisce lo Spuntone resta terra smossa che rallenta."
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Ciottolo (prova)"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 2
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -47,7 +55,7 @@ display_name = "Scavino"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 9
-techniques = Array[ExtResource("4")]([])
+signatures = Array[ExtResource("move_entry")]([])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 evolution = 1
 evolution_level = 5
@@ -68,7 +76,7 @@ display_name = "Drusore"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 9
-techniques = Array[ExtResource("4")]([])
+signatures = Array[ExtResource("move_entry")]([])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 evolution = 3
 evolution_count = 10
@@ -94,7 +102,6 @@ base_attack_radius = 1.0
 side_check_interval = 1.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 5
 attack_speed = 1
 cooldown = 5

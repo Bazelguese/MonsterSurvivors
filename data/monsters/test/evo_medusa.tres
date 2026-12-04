@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://c3u86uvrnuv4s" path="res://art/sprites/medusa_ciclope_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://ctm442pem6y63" path="res://art/sprites/medusa_ciclope_2.png" id="7"]
@@ -13,7 +13,6 @@
 
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
 [ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
-[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -31,6 +30,14 @@ bonus = 0.06
 count = 10
 radius = 4.0
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Gocciolo"
@@ -38,7 +45,7 @@ sprite = ExtResource("6")
 sprite_size = 1.1
 sprite_faces_right = true
 behavior = 8
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -51,6 +58,10 @@ script = ExtResource("3")
 display_name = "Gemmazione"
 description = "Ogni tanto lascia a terra una sfera che rallenta e, quando scoppia, paralizza."
 
+[sub_resource type="Resource" id="sig_stage_2_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t2")
+
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
 display_name = "Efirella"
@@ -58,7 +69,7 @@ sprite = ExtResource("7")
 sprite_size = 1.6
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 0
-techniques = Array[ExtResource("4")]([ExtResource("t2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
 evolution_feat = 3
 feat_technique = ExtResource("tech_1")
@@ -75,6 +86,10 @@ script = ExtResource("3")
 display_name = "Padrona dell'acqua"
 description = "Il segno d'Acqua che lascia dura il doppio."
 
+[sub_resource type="Resource" id="sig_stage_3_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t3")
+
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
 display_name = "Ciclomeda"
@@ -82,7 +97,7 @@ sprite = ExtResource("8")
 sprite_size = 2.2
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 0
-techniques = Array[ExtResource("4")]([ExtResource("t3")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 1
 evolution_level = 4
 
@@ -109,7 +124,6 @@ hop_slack = 0.4
 sprite = ExtResource("6")
 sprite_size = 1.1
 sprite_faces_right = true
-techniques = Array[ExtResource("4")]([])
 power = 2
 attack_speed = 3
 cooldown = 4

@@ -243,7 +243,13 @@ var _techniques: Array[TechniqueData] = []
 var _technique_bases: Array[TechniqueData] = []
 var _technique_owner: PackedInt32Array = PackedInt32Array()  # indice del mostro che la possiede
 var _technique_sources: Array[TechniqueData] = []  # i file da cui vengono le copie, nello stesso ordine
+var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha il suo posto e non si toglie
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
+# I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
+# config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
+# non si tolgono; le altre sono di catalogo. Le mosse d'inizio scelte prima
+# dell'avvio (set_start_moves), per slot del mostro: Array[TechniqueData].
+var _chosen_start_moves: Dictionary = {}
 
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
 var _queue_slots: PackedInt32Array = PackedInt32Array()
@@ -400,6 +406,51 @@ func on_squad_chosen(chosen: Array[MonsterData]) -> void:
 	_setup()
 
 
+## Le mosse d'inizio del mostro monster (lo slot): quelle scelte dal giocatore
+## nel gruppo d'inizio (piano delle mosse, M5; il patto, M30). Prima che la
+## squadra parta si ricordano e si usano a inizio run, insieme alle firme dello
+## stadio 1; dopo, prendono il posto delle mosse di catalogo che il mostro ha
+## (le firme restano). Ne entrano al massimo quante stanno nei posti lasciati
+## liberi dalle firme; doppioni e mosse che il mostro ha già si saltano.
+## Senza questa chiamata il mostro parte con le prime del suo gruppo d'inizio
+## che hanno un file (MonsterData.first_start_moves).
+func set_start_moves(monster: int, moves: Array[TechniqueData]) -> void:
+	if monster < 0:
+		return
+	var list: Array[TechniqueData] = moves.duplicate()
+	_chosen_start_moves[monster] = list
+	if not _is_set_up or monster >= monsters.size():
+		return
+	var drop: PackedByteArray = PackedByteArray()
+	drop.resize(_techniques.size())
+	for slot: int in _techniques.size():
+		drop[slot] = 1 if _technique_owner[slot] == monster and _technique_signature[slot] == 0 else 0
+	_drop_slots(drop)
+	_add_catalog_moves(monster, list)
+	_refresh_monster(monster)
+	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+## Le mosse che il mostro monster ha nei suoi posti, nell'ordine dell'elenco:
+## i file, non le copie (per le prove e le schermate).
+func moves_of(monster: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == monster:
+			list.append(_technique_sources[slot])
+	return list
+
+
+## Le firme fra le mosse del mostro monster (i file, nell'ordine dell'elenco).
+func signatures_of(monster: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == monster and _technique_signature[slot] == 1:
+			list.append(_technique_sources[slot])
+	return list
+
+
 # Prepara mostri, tecniche e memoria per la squadra che c'è in monsters.
 func _setup() -> void:
 	var count: int = monsters.size()
@@ -489,9 +540,7 @@ func _setup() -> void:
 		_level_labels.append(_build_level_label())
 		_view_sprites.append(_views[i].get_node(^"Sprite") as Sprite3D)
 		_apply_sprite(i)
-		# Per i mostri con gli stadi, le tecniche degli stadi raggiunti.
-		for technique: TechniqueData in data.techniques_at(_stage[i]):
-			_add_technique(i, technique)
+		_give_start_moves(i)
 	_is_set_up = true
 	_needs_placement = true
 	techniques_ready.emit(_techniques, _technique_owners(), _technique_owner)
@@ -993,9 +1042,10 @@ func set_stage(monster: int, stage: int) -> void:
 
 ## Da collegare al segnale stage_change_requested dell'evoluzione: il mostro
 ## monster evolve allo stadio stage. Cambiano sprite, grandezza e movimento
-## (set_stage), arrivano le tecniche nuove di quello stadio (in fondo
-## all'elenco, con techniques_changed), la passiva diventa quella scelta e le
-## statistiche fanno il salto. Sopra il mostro sale il suo nome nuovo.
+## (set_stage), arrivano le firme di quello stadio (con techniques_changed: in
+## un posto libero, in fondo all'elenco; coi posti pieni prendono l'ultimo
+## posto di catalogo, vedi _give_signature), la passiva diventa quella scelta e
+## le statistiche fanno il salto. Sopra il mostro sale il suo nome nuovo.
 func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -> void:
 	if not _is_set_up or monster < 0 or monster >= monsters.size():
 		return
@@ -1005,9 +1055,9 @@ func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -
 	var added: bool = false
 	# Gli stadi saltati (non succede nel gioco, ma per sicurezza) danno anche le loro.
 	for k: int in range(_stage[monster] + 1, stage + 1):
-		for technique: TechniqueData in data.stages[k].techniques:
-			_add_technique(monster, technique)
-			added = true
+		for move: TechniqueData in data.stage_signature_moves(k):
+			if _give_signature(monster, move):
+				added = true
 	set_stage(monster, stage)
 	set_passive(monster, passive)
 	if added:
@@ -1082,8 +1132,10 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_apply_sprite(monster)
 	_views[monster].visible = false
 	_views[monster].global_position = Vector3(_tamer_pos.x, 0.0, _tamer_pos.y)
-	for technique: TechniqueData in data.techniques_at(0):
-		_add_technique(monster, technique)
+	# Firme dello stadio 1 e prime mosse del gruppo d'inizio: la scelta del
+	# giocatore arriva con una pagina in più del patto (piano delle mosse, M30).
+	_chosen_start_moves.erase(monster)
+	_give_start_moves(monster)
 	_arriving[monster] = 1
 	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null else 0.0
 	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
@@ -1122,17 +1174,35 @@ func _arrive(monster: int, where: Vector2) -> void:
 
 
 # Toglie dall'elenco le tecniche del mostro monster (con le loro carte e
-# ricariche). Le altre scalano di posto: coda, tempeste e potenziamenti
-# seguono il nuovo posto; le sue tecniche in coda escono (il Focus torna).
+# ricariche), e i potenziamenti a tempo che ha addosso. Vedi _drop_slots.
 func _drop_techniques(monster: int) -> void:
+	var drop: PackedByteArray = PackedByteArray()
+	drop.resize(_techniques.size())
+	for slot: int in _techniques.size():
+		drop[slot] = 1 if _technique_owner[slot] == monster else 0
+	_drop_slots(drop)
+	var b: int = 0
+	while b < _boosts.size():
+		if _boosts[b][0] == monster:
+			_boosts.remove_at(b)
+		else:
+			b += 1
+
+
+# Toglie dall'elenco le tecniche segnate in drop (1 = via), con le loro carte
+# e ricariche. Le altre scalano di posto: coda, tempeste e potenziamenti
+# seguono il nuovo posto; le tecniche tolte che erano in coda escono (il Focus
+# torna, e il loro mostro è di nuovo libero), le loro tempeste finiscono.
+func _drop_slots(drop: PackedByteArray) -> void:
 	var remap: PackedInt32Array = PackedInt32Array()
 	var techniques: Array[TechniqueData] = []
 	var bases: Array[TechniqueData] = []
 	var sources: Array[TechniqueData] = []
 	var owners: PackedInt32Array = PackedInt32Array()
+	var signatures: PackedByteArray = PackedByteArray()
 	var cooldowns: PackedFloat32Array = PackedFloat32Array()
 	for slot: int in _techniques.size():
-		if _technique_owner[slot] == monster:
+		if drop[slot] == 1:
 			remap.append(-1)
 			continue
 		remap.append(techniques.size())
@@ -1140,17 +1210,14 @@ func _drop_techniques(monster: int) -> void:
 		bases.append(_technique_bases[slot])
 		sources.append(_technique_sources[slot])
 		owners.append(_technique_owner[slot])
+		signatures.append(_technique_signature[slot])
 		cooldowns.append(_cooldown_left[slot])
-	_techniques = techniques
-	_technique_bases = bases
-	_technique_sources = sources
-	_technique_owner = owners
-	_cooldown_left = cooldowns
 	if not _queue_slots.is_empty():
 		var k: int = 0
 		while k < _queue_slots.size():
 			var moved: int = remap[_queue_slots[k]]
 			if moved == -1:
+				_held[_technique_owner[_queue_slots[k]]] = 0
 				_queue_slots.remove_at(k)
 				_queue_a.remove_at(k)
 				_queue_b.remove_at(k)
@@ -1159,24 +1226,131 @@ func _drop_techniques(monster: int) -> void:
 				_queue_slots[k] = moved
 				k += 1
 		technique_queue_changed.emit(_queue_slots)
+	_techniques = techniques
+	_technique_bases = bases
+	_technique_sources = sources
+	_technique_owner = owners
+	_technique_signature = signatures
+	_cooldown_left = cooldowns
 	var s: int = 0
 	while s < _storms.size():
 		var storm: Array = _storms[s]
-		if storm[0] == monster:
+		var moved_storm: int = remap[storm[1]]
+		if moved_storm == -1:
+			_storms.remove_at(s)
+			needle_storm_changed.emit(storm[0], 0.0)
+		else:
+			storm[1] = moved_storm
+			s += 1
+	for boost: Array in _boosts:
+		var from_slot: int = boost[1]
+		boost[1] = remap[from_slot] if from_slot >= 0 else -1
+
+
+# Le mosse di inizio run del mostro i, allo stadio in cui è (il primo): le
+# firme di quello stadio, nel loro posto, poi le mosse d'inizio (quelle scelte
+# con set_start_moves, o le prime del gruppo d'inizio che hanno un file)
+# finché ci sono posti.
+func _give_start_moves(i: int) -> void:
+	var data: MonsterData = monsters[i]
+	for move: TechniqueData in data.signature_moves_at(_stage[i]):
+		if not _has_move(i, move) and _move_count(i) < _slot_limit():
+			_add_technique(i, move, true)
+	var start: Array[TechniqueData] = []
+	if _chosen_start_moves.has(i):
+		start = _chosen_start_moves[i]
+	else:
+		start = data.first_start_moves(config.start_move_count if config != null else 0)
+	_add_catalog_moves(i, start)
+
+
+# Aggiunge in fondo all'elenco le mosse di catalogo moves del mostro i, finché
+# ci sono posti; salta quelle che ha già.
+func _add_catalog_moves(i: int, moves: Array[TechniqueData]) -> void:
+	for move: TechniqueData in moves:
+		if move == null or _has_move(i, move):
+			continue
+		if _move_count(i) >= _slot_limit():
+			break
+		_add_technique(i, move, false)
+
+
+# La firma move arriva al mostro i (evoluzione). Con un posto libero va in
+# fondo all'elenco; coi posti pieni prende il posto dell'ultima mossa di
+# catalogo del mostro (la scelta del giocatore arriva col piano delle mosse,
+# M6), che se ne va con carte e ricarica. Le firme non si tolgono mai. Vero se
+# l'elenco è cambiato.
+func _give_signature(i: int, move: TechniqueData) -> bool:
+	if _has_move(i, move):
+		return false
+	if _move_count(i) < _slot_limit():
+		_add_technique(i, move, true)
+		return true
+	var last: int = -1
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == i and _technique_signature[slot] == 0:
+			last = slot
+	if last == -1:
+		push_warning("%s: posti pieni di firme, %s non entra." % [monsters[i].display_name, move.display_name])
+		return false
+	_replace_slot(last, move, true)
+	return true
+
+
+# Al posto della tecnica dello slot entra technique, pronta (le carte e la
+# ricarica della vecchia se ne vanno con lei). Se la vecchia era in coda esce
+# dalla coda (il Focus torna); se aveva una tempesta in corso finisce.
+func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void:
+	var monster: int = _technique_owner[slot]
+	var k: int = 0
+	var unqueued: bool = false
+	while k < _queue_slots.size():
+		if _queue_slots[k] == slot:
+			_held[monster] = 0
+			_queue_slots.remove_at(k)
+			_queue_a.remove_at(k)
+			_queue_b.remove_at(k)
+			technique_unqueued.emit()
+			unqueued = true
+		else:
+			k += 1
+	if unqueued:
+		technique_queue_changed.emit(_queue_slots)
+	var s: int = 0
+	while s < _storms.size():
+		if _storms[s][1] == slot:
 			_storms.remove_at(s)
 			needle_storm_changed.emit(monster, 0.0)
 		else:
-			storm[1] = remap[storm[1]]
 			s += 1
-	var b: int = 0
-	while b < _boosts.size():
-		var boost: Array = _boosts[b]
-		if boost[0] == monster:
-			_boosts.remove_at(b)
-			continue
-		var from_slot: int = boost[1]
-		boost[1] = remap[from_slot] if from_slot >= 0 else -1
-		b += 1
+	for boost: Array in _boosts:
+		if boost[1] == slot:
+			boost[1] = -1
+	var copies: Array[TechniqueData] = _copies_of(technique)
+	_technique_bases[slot] = copies[0]
+	_techniques[slot] = copies[1]
+	_technique_sources[slot] = technique
+	_technique_signature[slot] = 1 if signature else 0
+	_cooldown_left[slot] = 0.0
+	_refresh_technique(slot)
+
+
+# Quante mosse ha il mostro i nei suoi posti.
+func _move_count(i: int) -> int:
+	return _technique_owner.count(i)
+
+
+# Se il mostro i ha già la mossa move (il file).
+func _has_move(i: int, move: TechniqueData) -> bool:
+	for slot: int in _techniques.size():
+		if _technique_owner[slot] == i and _technique_sources[slot] == move:
+			return true
+	return false
+
+
+# Quante mosse può tenere un mostro (senza configurazione: nessun limite).
+func _slot_limit() -> int:
+	return config.move_slots if config != null and config.move_slots > 0 else 1 << 30
 
 
 # Lo slot monster riparte da capo, come a inizio run (il corpo lo fa replace_monster).
@@ -2375,22 +2549,30 @@ func _refresh_technique(slot: int) -> void:
 		live.max_active += traps.count
 
 
-# Aggiunge una tecnica del mostro i in fondo all'elenco, pronta. Due copie per
-# questa run: le carte di level-up cambiano la base senza toccare il file della
-# tecnica; quella in campo ha anche le statistiche (e, per le mosse del corpo,
-# l'elemento della parte del corpo del mostro). Tutte e due sanno da che
-# file vengono (origin).
-func _add_technique(i: int, technique: TechniqueData) -> void:
+# Aggiunge una tecnica del mostro i in fondo all'elenco, pronta (signature:
+# è una firma, che non si toglie). Vedi _copies_of.
+func _add_technique(i: int, technique: TechniqueData, signature: bool = false) -> void:
+	var copies: Array[TechniqueData] = _copies_of(technique)
+	_technique_bases.append(copies[0])
+	_techniques.append(copies[1])
+	_technique_sources.append(technique)
+	_technique_owner.append(i)
+	_technique_signature.append(1 if signature else 0)
+	_cooldown_left.append(0.0)
+	_refresh_technique(_techniques.size() - 1)
+
+
+# Due copie della tecnica per questa run, [base, in campo]: le carte di
+# level-up cambiano la base senza toccare il file della tecnica; quella in
+# campo ha anche le statistiche (e, per le mosse del corpo, l'elemento della
+# parte del corpo del mostro). Tutte e due sanno da che file vengono (origin).
+func _copies_of(technique: TechniqueData) -> Array[TechniqueData]:
 	var base: TechniqueData = technique.duplicate() as TechniqueData
 	base.origin = technique
 	var live: TechniqueData = technique.duplicate() as TechniqueData
 	live.origin = technique
-	_technique_bases.append(base)
-	_techniques.append(live)
-	_technique_sources.append(technique)
-	_technique_owner.append(i)
-	_cooldown_left.append(0.0)
-	_refresh_technique(_techniques.size() - 1)
+	var copies: Array[TechniqueData] = [base, live]
+	return copies
 
 
 # Il mostro di ogni tecnica, nello stesso ordine dell'elenco.

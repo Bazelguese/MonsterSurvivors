@@ -17,12 +17,31 @@ extends CanvasLayer
 ## spinta, terrore). Il risultato di ogni lancio si legge nel pannello Output;
 ## dopo report_after secondi c'è il resoconto del gruppo:
 ## "Mosse di oggi: tutto come previsto (gruppo N, M controlli)." oppure cosa no.
+## Dal passo M4 (quattro posti) a inizio run un mostro ha le firme del suo
+## stadio 1 più le mosse d'inizio: per provare sempre le stesse 16 mosse, la
+## prova sceglie per ognuno le mosse d'inizio (set_start_moves) che insieme
+## alle firme fanno le 2 tecniche dello stadio 1 di prima (OLD_STAGE_ONE), e le
+## lancia nell'ordine di prima (le firme ora stanno nei primi posti: con un
+## altro ordine Second Wind partiva sopra Wing Frenzy e sulla Srotolata, e le
+## misure di velocità si mescolavano).
 
 const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno"]
-## Gruppo 3: il terzo mostro della lista (il lemure) entra con Tail Sweep
-## allo stadio 1 al posto delle sue tecniche: una mossa del corpo il cui file
-## è di Fuoco (del furetto), ma che in mano al lemure è di Fulmine, l'elemento
-## della sua coda (MOSSE.md, "Catalogo del corpo").
+## Le 2 tecniche dello stadio 1 di ogni linea prima del passo M4, in ordine:
+## le firme le ha già, le altre la prova le dà come mosse d'inizio.
+const OLD_STAGE_ONE: Dictionary = {
+	"res://data/monsters/furetto_mascherato.tres": ["res://data/moves/fire/blaze_trail.tres", "res://data/moves/signatures/riposte.tres"],
+	"res://data/monsters/medusa_ciclope.tres": ["res://data/moves/signatures/transfix.tres", "res://data/moves/water/bubble_guard.tres"],
+	"res://data/monsters/talpa_geode.tres": ["res://data/moves/signatures/fault_line.tres", "res://data/moves/earth/boulder_toss.tres"],
+	"res://data/monsters/lumaca_felce.tres": ["res://data/moves/air/second_wind.tres", "res://data/moves/signatures/unfurl.tres"],
+	"res://data/monsters/colibri_vortice.tres": ["res://data/moves/body/feather_dart.tres", "res://data/moves/signatures/wing_frenzy.tres"],
+	"res://data/monsters/lemure.tres": ["res://data/moves/lightning/skybolt.tres", "res://data/moves/lightning/forked_lightning.tres"],
+	"res://data/monsters/tartaruga_cyborg.tres": ["res://data/moves/signatures/bear_trap.tres", "res://data/moves/signatures/clamp_down.tres"],
+	"res://data/monsters/tasso_occhi.tres": ["res://data/moves/signatures/third_eye.tres", "res://data/moves/body/chomp.tres"],
+}
+## Gruppo 3: il terzo mostro della lista (il lemure) entra con la sola Tail
+## Sweep come mossa d'inizio (il lemure non ha firme col file): una mossa del
+## corpo il cui file è di Fuoco (del furetto), ma che in mano al lemure è di
+## Fulmine, l'elemento della sua coda (MOSSE.md, "Catalogo del corpo").
 const BODY_GROUP: int = 2
 const BODY_SLOT: int = 2
 const BODY_MOVE_PATH: String = "res://data/moves/body/tail_sweep.tres"
@@ -84,7 +103,9 @@ var _auto: bool = true
 var _spawn_left: float = 0.0
 var _cast_left: float = 2.0
 var _waited: float = 0.0
-var _next_slot: int = 0
+var _next_slot: int = 0  # in _cast_order
+# Gli slot nell'ordine in cui lanciarli: quello dello stadio 1 di prima.
+var _cast_order: PackedInt32Array = PackedInt32Array()
 var _reported: bool = false
 var _enemy_count: int = 0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -142,9 +163,12 @@ func _ready() -> void:
 	_group = _group % groups
 	for k: int in 3:
 		var data: MonsterData = squads[_group * 3 + k]
-		if _group == BODY_GROUP and k == BODY_SLOT:
-			data = _with_body_move(data, load(BODY_MOVE_PATH) as TechniqueData)
 		_monsters.append(data)
+		var start: Array[TechniqueData] = []
+		for move: TechniqueData in _old_moves(k):
+			if not data.signature_moves_at(0).has(move):
+				start.append(move)
+		squad.set_start_moves(k, start)
 	_label = Label.new()
 	# In alto a destra: a sinistra c'è il pannello di debug, in basso l'HUD.
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -197,21 +221,6 @@ func _ready() -> void:
 	_check_elements()
 
 
-# Una copia del mostro data che allo stadio 1 ha solo la mossa move (per la
-# mossa del corpo del gruppo 3). Il file del mostro non cambia.
-func _with_body_move(data: MonsterData, move: TechniqueData) -> MonsterData:
-	var copy: MonsterData = data.duplicate() as MonsterData
-	var stages: Array[StageData] = []
-	for stage: StageData in data.stages:
-		stages.append(stage)
-	var first: StageData = data.stages[0].duplicate() as StageData
-	var techniques: Array[TechniqueData] = [move]
-	first.techniques = techniques
-	stages[0] = first
-	copy.stages = stages
-	return copy
-
-
 # Prima di tutto: ogni mossa in campo ha l'elemento giusto (quello del file;
 # per le mosse del corpo quello della parte del corpo del mostro) e il nome
 # inglese della sua riga nella scheda del mostro.
@@ -241,9 +250,9 @@ func _check_elements() -> void:
 
 
 # Il nome della mossa nelle schede delle 8 linee (firme e liste), prima in
-# quella del mostro data; "" se non c'è. Serve guardarle tutte: fino al passo
-# M4 un mostro può avere una mossa che non è più nella sua lista (Second Wind
-# della lumaca, ora del colibrì).
+# quella del mostro data; "" se non c'è. Serve guardarle tutte: la prova dà a
+# un mostro anche mosse che non sono nella sua lista (Second Wind della
+# lumaca, ora del colibrì; Tail Sweep del lemure).
 func _listed_name(data: MonsterData, move: TechniqueData) -> String:
 	var lines: Array[MonsterData] = [data]
 	lines.append_array(squads)
@@ -300,7 +309,7 @@ func _process(delta: float) -> void:
 # wait_for_target secondi): la mette in coda a Focus chiuso, quindi parte
 # subito, come una raffica di una tecnica sola. Se è in ricarica passa oltre.
 func _try_auto_cast(sim_delta: float) -> void:
-	var slot: int = _next_slot
+	var slot: int = _cast_order[_next_slot] if _next_slot < _cast_order.size() else _next_slot
 	var technique: TechniqueData = _techniques[slot]
 	var monster: int = _owner_slots[slot]
 	if slot < _cooldowns.size() and _cooldowns[slot] > 0.0:
@@ -336,7 +345,7 @@ func _update_focus_round(delta: float) -> void:
 				# delle altre prima che partano.
 				var picks: Array = []  # [slot, a, b]
 				for monster: int in 3:
-					for slot: int in _techniques.size():
+					for slot: int in _cast_order:
 						if _owner_slots[slot] != monster or (slot < _cooldowns.size() and _cooldowns[slot] > 0.0):
 							continue
 						var origin: Vector2 = _positions[monster]
@@ -652,8 +661,19 @@ func _on_techniques_ready(techniques: Array[TechniqueData], _owners: Array[Monst
 	_techniques = techniques
 	_owner_slots = owner_slots
 	_sources.clear()
-	for data: MonsterData in _monsters:
-		_sources.append_array(data.techniques_at(0))
+	for technique: TechniqueData in techniques:
+		_sources.append(technique.source_file())
+	# L'ordine di lancio: per ogni mostro le sue mosse nell'ordine di prima, poi
+	# quelle che non c'erano (la Tail Sweep del lemure).
+	_cast_order.clear()
+	for monster: int in _monsters.size():
+		for move: TechniqueData in _old_moves(monster):
+			var slot: int = _sources.find(move)
+			if slot != -1 and owner_slots[slot] == monster:
+				_cast_order.append(slot)
+	for slot: int in _sources.size():
+		if not _cast_order.has(slot):
+			_cast_order.append(slot)
 
 
 # Il domatore non deve morire: qui conta vedere le tecniche.
@@ -1035,3 +1055,15 @@ func _update_label() -> void:
 	lines.append("")
 	lines.append("Lancio automatico: %s (P)   Tab: altro gruppo   Spazio: Focus (1-3 o A / D, clic)   WASD: muovi il domatore" % ("sì" if _auto else "no"))
 	_label.text = "\n".join(lines)
+
+
+# Le tecniche dello stadio 1 di prima del mostro numero k della squadra (i
+# file, in ordine); nel gruppo 3 il lemure ha solo Tail Sweep.
+func _old_moves(k: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	if _group == BODY_GROUP and k == BODY_SLOT:
+		list.append(load(BODY_MOVE_PATH) as TechniqueData)
+		return list
+	for path: String in OLD_STAGE_ONE.get(_monsters[k].resource_path, []):
+		list.append(load(path) as TechniqueData)
+	return list

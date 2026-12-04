@@ -13,7 +13,23 @@ extends CanvasLayer
 ## l'orda manda col segnale enemies_hit: due colpi di prova nello stesso
 ## frame, prima e dopo uno stato, dicono di quanto è cambiato il danno preso.
 ## Non legge i dati dell'orda.
+## Dal passo M4 (quattro posti) a inizio run un mostro ha le firme del suo
+## stadio 1 più le mosse d'inizio: la prova sceglie le mosse d'inizio
+## (set_start_moves) che con le firme fanno le 2 tecniche dello stadio 1 di
+## prima (OLD_STAGE_ONE), quelle con cui le 16 passive sono state pensate;
+## "la tecnica numero 0 o 1" (_slot_of) è quella di quell'elenco.
 
+## Le 2 tecniche dello stadio 1 di prima del passo M4, per linea, in ordine.
+const OLD_STAGE_ONE: Dictionary = {
+	"res://data/monsters/furetto_mascherato.tres": ["res://data/moves/fire/blaze_trail.tres", "res://data/moves/signatures/riposte.tres"],
+	"res://data/monsters/medusa_ciclope.tres": ["res://data/moves/signatures/transfix.tres", "res://data/moves/water/bubble_guard.tres"],
+	"res://data/monsters/talpa_geode.tres": ["res://data/moves/signatures/fault_line.tres", "res://data/moves/earth/boulder_toss.tres"],
+	"res://data/monsters/lumaca_felce.tres": ["res://data/moves/air/second_wind.tres", "res://data/moves/signatures/unfurl.tres"],
+	"res://data/monsters/colibri_vortice.tres": ["res://data/moves/body/feather_dart.tres", "res://data/moves/signatures/wing_frenzy.tres"],
+	"res://data/monsters/lemure.tres": ["res://data/moves/lightning/skybolt.tres", "res://data/moves/lightning/forked_lightning.tres"],
+	"res://data/monsters/tartaruga_cyborg.tres": ["res://data/moves/signatures/bear_trap.tres", "res://data/moves/signatures/clamp_down.tres"],
+	"res://data/monsters/tasso_occhi.tres": ["res://data/moves/signatures/third_eye.tres", "res://data/moves/body/chomp.tres"],
+}
 ## Danno dei colpi di prova: abbastanza piccolo da non uccidere e da
 ## riconoscerlo fra i numeri del danno (tutti gli altri colpi fanno di più).
 const PROBE_DAMAGE: float = 0.001
@@ -97,7 +113,14 @@ func _ready() -> void:
 	var groups: int = maxi(int(squads.size() / 3.0), 1)
 	_group = _group % groups
 	for k: int in 3:
-		_monsters.append(squads[_group * 3 + k])
+		var data: MonsterData = squads[_group * 3 + k]
+		_monsters.append(data)
+		# Le mosse d'inizio: quelle di prima che non sono firme.
+		var start: Array[TechniqueData] = []
+		for move: TechniqueData in _old_moves(k):
+			if not data.signature_moves_at(0).has(move):
+				start.append(move)
+		squad.set_start_moves(k, start)
 	if not horde.enemy_types.is_empty():
 		_enemy_radius = horde.enemy_types[0].radius
 	_label = Label.new()
@@ -586,7 +609,7 @@ func _test_more_traps(m: int, p: PassiveData) -> void:
 		for k: int in 7:
 			var far: Vector2 = FAR_AWAY + Vector2(k * 3.0, 0.0)
 			combat.on_technique_launched(slot, technique, far, far, far)
-		var expected: int = _monsters[m].techniques_at(0)[_technique_index(slot)].max_active + (p.count if with else 0)
+		var expected: int = technique.source_file().max_active + (p.count if with else 0)
 		_check(p, "%s: al massimo %d tagliole a terra" % ["con la passiva" if with else "senza", expected], _traps_max == expected and technique.max_active == expected, "posate 7, al massimo %d insieme" % _traps_max)
 
 
@@ -960,24 +983,24 @@ func _aim(slot: int) -> Array:
 	return [origin, origin]
 
 
-# Lo slot della tecnica numero index (0 o 1) del mostro m.
+# Lo slot della tecnica numero index (0 o 1) del mostro m, nell'ordine dello
+# stadio 1 di prima (OLD_STAGE_ONE); -1 se non ce l'ha.
 func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+	var old: Array[TechniqueData] = _old_moves(m)
+	if index >= old.size():
+		return -1
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == old[index]:
+			return slot
 	return -1
 
 
-# Quale tecnica del suo mostro è lo slot (0, 1...).
-func _technique_index(slot: int) -> int:
-	var index: int = 0
-	for k: int in slot:
-		if _owner_slots[k] == _owner_slots[slot]:
-			index += 1
-	return index
+# Le 2 tecniche dello stadio 1 di prima del mostro m (i file, in ordine).
+func _old_moves(m: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for path: String in OLD_STAGE_ONE.get(_monsters[m].resource_path, []):
+		list.append(load(path) as TechniqueData)
+	return list
 
 
 # Una tecnica di danno di un altro mostro (per la raffica del Duellista).

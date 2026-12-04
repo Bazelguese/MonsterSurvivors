@@ -4,7 +4,7 @@ Dec 2, 2026 · @Davide
 
 Le **regole** di com'è fatto un mostro (niente HP, statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
 
-Nel codice non c'è ancora niente di questo. Entra nel gioco **dopo il gate della fase 2**, che si gioca con i 6 mostri di oggi (Davide, 2026-12-03), con un piano a passi da approvare.
+Le schede entrano nel gioco un passo alla volta col piano delle mosse (`PIANO_MOSSE.md`, approvato da Davide il 2026-12-04): dal passo M4 ogni mostro ha 4 posti per le mosse e le firme arrivano allo stadio della scheda.
 
 ## La scheda
 
@@ -86,7 +86,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |
 
-*Nel gioco il furetto ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), il furetto ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -117,7 +117,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici con Maelstrom, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
 
-*Nel gioco la medusa ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), la medusa ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -148,7 +148,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
 
-*Le passive possono dare qualsiasi stato (Davide, 2026-12-03): il Terreno franoso continua a rallentare. Nel gioco la talpa ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Le passive possono dare qualsiasi stato (Davide, 2026-12-03): il Terreno franoso continua a rallentare. Nel gioco, dal passo M4 delle mosse (2026-12-04), la talpa ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -179,7 +179,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
 
-*Nel gioco la lumaca ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), la lumaca ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -210,7 +210,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici con Heartpiercer (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. **Evolve da solo** |
 
-*Nel gioco il colibrì ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), il colibrì ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -241,7 +241,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** |
 | Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10), oppure comunque al livello 6 (riserva). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
 
-*Nel gioco il lemure ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), il lemure ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -272,7 +272,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
 
-*Nel gioco la tartaruga ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), la tartaruga ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 
@@ -304,7 +304,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50), oppure comunque al livello 6 (riserva; Davide, 2026-12-03). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
 
-*Nel gioco il tasso ha ancora le 4 tecniche fisse e la scheda di prima: questa versione entra nel codice quando il metodo delle mosse viene applicato.*
+*Nel gioco, dal passo M4 delle mosse (2026-12-04), il tasso ha i 4 posti: le firme arrivano allo stadio della scheda e a inizio run ha le prime 2 mosse del gruppo d'inizio che ci sono già (la scelta arriva con M5); il resto della scheda (meccanica, passive nuove, mosse da imparare) entra coi passi successivi del piano (`PIANO_MOSSE.md`).*
 
 ---
 

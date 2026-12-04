@@ -40,6 +40,9 @@ const SELECTED_TINT: Color = Color(1.0, 1.0, 1.0)
 const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 
 @export var roster: RosterData
+## I posti delle mosse: quante mosse del gruppo d'inizio ha ogni mostro (le
+## stesse che gli dà la Squadra finché la scelta non c'è, piano delle mosse M5).
+@export var squad_config: SquadConfig
 
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
@@ -247,8 +250,12 @@ func _build_cards() -> void:
 		box.add_child(_label(" / ".join(element_names), 20, data.primary_type.color.lightened(0.35)))
 		box.add_child(_label("Ruolo: %s" % data.role, 17, Color(1.0, 1.0, 1.0, 0.85)))
 		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 17, Color(1.0, 1.0, 1.0, 0.85)))
-		box.add_child(_label("Tecniche:", 16, Color(1.0, 1.0, 1.0, 0.55)))
-		for technique: TechniqueData in data.techniques_at(0):
+		# Le mosse con cui parte: le firme dello stadio 1 (fisse, col rombo) e
+		# le prime del gruppo d'inizio (la scelta arriva col passo M5).
+		box.add_child(_label("Mosse:", 16, Color(1.0, 1.0, 1.0, 0.55)))
+		for technique: TechniqueData in data.signature_moves_at(0):
+			box.add_child(_label("◆ %s" % technique.display_name, 19, technique.element_in(data, 0).color.lightened(0.35)))
+		for technique: TechniqueData in data.first_start_moves(squad_config.start_move_count if squad_config != null else 0):
 			box.add_child(_label(technique.display_name, 19, technique.element_in(data, 0).color.lightened(0.35)))
 		var spacer: Control = Control.new()
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
