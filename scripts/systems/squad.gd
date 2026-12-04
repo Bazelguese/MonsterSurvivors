@@ -1723,6 +1723,16 @@ func _update_queue(sim_delta: float) -> void:
 	_launch(slot, a, b)
 
 
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## il mostro che sta per lanciare si accende del suo contorno.
+func on_windup_changed(active: bool) -> void:
+	if not active or _queue_slots.is_empty() or focus_glow == null:
+		return
+	var monster: int = _technique_owner[_queue_slots[0]]
+	if monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = maxf(_shot_glow_left[monster], focus_glow.launch_seconds)
+
+
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
 # Le senza mira partono dal mostro (a = b = dov'è), tranne lo scatto verso il

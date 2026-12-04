@@ -92,3 +92,4 @@ spawn_initial = false
 [connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
 [connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
 [connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="CameraRig" method="on_windup_changed"]
