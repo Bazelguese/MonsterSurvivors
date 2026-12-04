@@ -158,6 +158,9 @@ func _ready() -> void:
 	_run.elite_announced.connect(func(kind: EnemyData, seconds: float) -> void: _log("élite annunciato: %s, tra %.1f s" % [kind.display_name, seconds]))
 	_run.elite_requested.connect(func(kind: EnemyData) -> void: _log("élite arrivato: %s a %.1f s di run" % [kind.display_name, _run_clock]))
 	_horde.elite_knocked_down.connect(func(id: int, _p: Vector2) -> void: _log("élite %d a terra (Squilibrio pieno)" % id))
+	_horde.elite_defeated.connect(func(id: int, _p: Vector2, kind: EnemyData, source: int, seconds: float) -> void:
+		_log("élite %d sconfitto (%s), colpo finale di %d, resta a terra %.0f s" % [id, kind.display_name, source, seconds]))
+	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _log("élite %d sparito" % id))
 	# Attacchi degli élite: l'area segnata, poi il colpo (preso o schivato).
 	_elite_attacks.attack_telegraphed.connect(func(_attack: int, id: int, technique: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _z: float, seconds: float) -> void:
 		_log("élite %d: %s segnato a terra per %.1f s" % [id, technique.display_name, seconds]))

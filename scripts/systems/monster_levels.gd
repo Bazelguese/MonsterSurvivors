@@ -7,6 +7,7 @@ extends Node
 ##   dato il colpo finale (o che ha messo il danno nel tempo);
 ## - reazione: al mostro della tecnica che l'ha fatta scattare;
 ## - All-Out: divisa in parti uguali fra i mostri della squadra.
+## Un élite vale molti nemici comuni (xp_worth nei suoi dati).
 ## Chi dà il colpo finale lo dice l'orda (enemies_defeated_by). I colpi che
 ## volano (aghi, colpo che rimbalza) non hanno autore: quelle uccisioni non
 ## danno esperienza ai mostri.
@@ -45,20 +46,25 @@ func on_techniques_ready(_techniques: Array[TechniqueData], _owners: Array[Monst
 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda.
-func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+## Un nemico vale quanti comuni dice il suo xp_worth (un élite molti).
+func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if _run_over or _level.is_empty():
 		return
 	var gained: PackedFloat32Array = PackedFloat32Array()
 	gained.resize(_level.size())
 	gained.fill(0.0)
-	for source: int in sources:
+	for k: int in sources.size():
+		var source: int = sources[k]
+		var xp: float = config.xp_per_enemy
+		if k < kinds.size() and kinds[k] != null:
+			xp *= kinds[k].xp_worth
 		if source >= 0 and source < _level.size():
-			gained[source] += config.xp_per_enemy
+			gained[source] += xp
 		elif source == AttackInfo.SOURCE_SQUAD:
 			for monster: int in _level.size():
-				gained[monster] += config.xp_per_enemy / _level.size()
+				gained[monster] += xp / _level.size()
 		else:
-			unassigned_xp += config.xp_per_enemy
+			unassigned_xp += xp
 	for monster: int in _level.size():
 		if gained[monster] > 0.0:
 			add_xp(monster, gained[monster])

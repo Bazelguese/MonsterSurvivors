@@ -20,6 +20,9 @@ extends Resource
 @export var focus_per_knockdown: float = 0.0
 ## Focus ricaricato da ogni knockdown di un élite (invece di quello sopra).
 @export var focus_per_elite_knockdown: float = 0.0
+## Focus ricaricato quando un élite viene sconfitto (deciso da Davide il
+## 2026-12-03: "una ricarica del Focus").
+@export var focus_per_elite_defeat: float = 0.0
 
 @export_group("Raffica")
 ## Dopo la raffica (coda vuota), quanti secondi veri prima che il Focus si
