@@ -1890,4 +1890,4 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Canali Mondo e Interfaccia a **-5 dB** (`world_volume_db`, `ui_volume_db` in `sounds.tres`), sopra il -10 generale; la musica resta com'è.
 - I suoni più forti misurati (volume nei 0,4 s più forti sopra -18 dB) avvicinati alla soglia di metà della differenza, nel loro `volume_db`: colpo dell'All-Out (-1 → -4,5), finale della raffica (-4 → -6), tecniche di Fuoco, Terra, Natura e Corruzione (-4 → -5,5), apertura del Focus (-3 → -4,5), level-up e "si parte" (-4 → -5), domatore a terra (-4 → -6), colpo dell'élite (-5 → -6) e, di mezzo dB, pronto e annuncio, élite a terra, tecnica tolta. Così sono ancora i più forti, ma meno staccati dagli altri.
 - Prova: `test_sounds` 281 controlli a posto.
-- Aperto: Davide prova e dice se ora il volume degli effetti va.
+- Davide (2026-12-04): "ora va bene". Volumi approvati così; passo S5 chiuso.
