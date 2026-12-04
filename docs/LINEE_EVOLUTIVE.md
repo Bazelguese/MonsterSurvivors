@@ -1134,7 +1134,7 @@ Deciso da Davide il 2026-12-04: **8 linee nuove** (17-24), tutte del tipo che an
 | # | Linea | Nasce → prende | Quando | Reazione |
 | --- | --- | --- | --- | --- |
 | 17 | Agnello-pomice | Fuoco → Terra | stadio 3 | Vetrificato |
-| 18 | Scorpione-bilancia | Terra → Metallo | stadio 2 | Filone |
+| 18 | Scorpione-calamita | Terra → Metallo | stadio 2 | Filone |
 | 19 | Pipistrello dalle dita di metallo | Metallo → Corruzione | stadio 3 | Proiettile vivo |
 | 20 | Axolotl | Corruzione → Acqua | stadio 2 | Oblio |
 | 21 | Cavalluccio marino | Acqua → Natura | stadio 2 | Fioritura |
@@ -1187,25 +1187,28 @@ adult fire earth ram monster, large sturdy ram whose fleece has cooled into ochr
 
 ---
 
-## 18. Terra → Metallo — Scorpione-bilancia (proposta, 2026-12-04)
+## 18. Terra → Metallo — Scorpione-calamita (proposta, 2026-12-04)
 
-### L'idea: le chele dello Scorpione diventano la Bilancia
+### L'idea: diventa una calamita e si tira addosso il metallo, con la roccia attaccata
 
-Proposta di Claude, scelta da Davide il 2026-12-04 al posto dello scorpione corazzato ("sembra solo uno scorpione corazzato"). Si appoggia a un fatto vero: per i Greci la costellazione della Bilancia erano **le chele dello Scorpione** (*Chelae*; [Britannica](https://kids.britannica.com/students/article/Libra/341213), [Wikipedia](https://en.wikipedia.org/wiki/Libra_(constellation))). Lo scorpione di roccia diventa una **bilancia viva**: il Metallo è "ciò che è stato fissato", pesi e misure.
+Idea di Davide del 2026-12-04, al posto dello scorpione-bilancia ("sembra uno con una bilancia in mano"). Lo scorpione di roccia diventa **magnetico**: attira dal terreno **cubi di metallo ancora incastrati nella roccia**, che gli si attaccano addosso come un'armatura, e così si porta dietro anche la roccia. Scelta fra tre letture, il 2026-12-04, con Davide: "cubi che attira lui" (non cubi che gli crescono dal corpo, non cubi che fluttuano staccati).
+
+Un appoggio vero: in natura esistono **cubi di metallo quasi perfetti dentro la roccia**, quelli di pirite (per esempio a Navajún, in Spagna: [Museo di storia naturale dell'Università di Valencia](https://www.uv.es/uvweb/natural-history-museum/en/2020-january-piece-1286113070610.html), [minerals.net](https://www.minerals.net/Image/2/107/Pyrite.aspx)). La pirite però non è magnetica; il minerale magnetico, la magnetite, fa cristalli a ottaedro ([geology.com](https://geology.com/minerals/magnetite.shtml), [mindat](https://www.mindat.org/show.php?id=2538)). Il mostro mescola le due cose: è un mostro, non serve che sia esatto.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Sagoma** | Uno scorpioncino basso | Uno scorpione con due piatti al posto delle chele | Uno scorpione con la coda dritta in alto: una bilancia |
-| **Terra** | Corpo di placche di pietra ocra e marrone, chele tozze | Corpo di pietra | Corpo di pietra |
-| **Metallo** | — | Le chele sono due piatti di bilancia d'acciaio, appesi a catenelle | La coda sale dritta e finisce in un braccio di bilancia d'acciaio, coi due piatti appesi alle estremità |
-| **Racconto** | Un sasso con le chele | Pesa tutto quello che afferra | Il giudice del deserto |
+| **Sagoma** | Uno scorpioncino basso | Uno scorpione con qualche blocco attaccato sopra | Uno scorpione massiccio, chele e coda fatte di blocchi |
+| **Terra** | Corpo di placche di pietra ocra e marrone, chele tozze | Corpo di pietra | Corpo di pietra quasi coperto; pezzi di roccia marrone attaccati ai cubi |
+| **Metallo** | — | Pochi cubi d'acciaio grigio lucido attaccati al dorso e alle chele, ognuno mezzo incastrato in un sasso | Un'armatura di cubi d'acciaio con la loro roccia: le chele sono grappoli di cubi, la coda alzata finisce in un grappolo di cubi |
+| **Racconto** | Un sasso con le chele | Comincia ad attirare il metallo | Si è tirato addosso mezza miniera |
 
-- **Postura in una direzione sola:** la coda si alza stadio dopo stadio.
-- **Acciaio grigio, non oro né ottone**: il giallo è del Fulmine (nei `--no`).
-- **Somiglianze** (controllate il 2026-12-04, come sopra): Menasting di Palworld ([pagina](https://palworld.wiki.gg/wiki/Menasting): scorpione Buio/Terra con l'abilità "Steel Scorpion", corazza scura, fiamme blu, pungiglione a spada), vicino per tema più che per aspetto; Skorupi e Drapion (scorpioni viola). Nessun mostro-bilancia trovato nei giochi di mostri: l'idea sembra libera. Da evitare: corazza scura con fiamme blu e pungiglione a spada.
-- **Rischio regola 3:** "bilancia" è un oggetto e può prendere il sopravvento (uno scorpione accanto a una bilancia). Se succede, si rigenera dicendo i piatti come parti del corpo ("its pincers are...") e togliendo la parola *balance*.
+- **Il metallo arriva allo stadio 2**, come già scritto nella tabella del terzo giro.
+- **Acciaio grigio, non oro**: la pirite vera è dorata, ma il giallo è del Fulmine (nei `--no`).
+- **Niente parola "calamita" nei prompt** (regola 3: Midjourney disegnerebbe la calamita a ferro di cavallo). Si dice che i cubi gli stanno attaccati addosso.
+- **Somiglianze** (controllate il 2026-12-04): **Probopass** (Pokémon Roccia/Acciaio magnetico: [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Probopass_(Pok%C3%A9mon))) ha l'idea vicina, ma l'aspetto è un grosso naso rosso calamitato, baffi di sabbia di ferro e tre "mini-nasi" staccati che comanda a distanza: da evitare naso rosso, baffi scuri e pezzi che volano staccati (nei `--no` *red*; i cubi sono attaccati, non fluttuano). Menasting di Palworld ([pagina](https://palworld.wiki.gg/wiki/Menasting): scorpione Buio/Terra, corazza scura, fiamme blu, pungiglione a spada): da evitare corazza scura con fiamme blu. Skorupi e Drapion (scorpioni viola).
+- Lo stadio 1 è già fatto (immagine scelta da Davide: scorpione di pietra con un masso sul dorso).
 
-**Stadio 1** (senza riferimenti)
+**Stadio 1** (senza riferimenti; già generato)
 
 ```text
 baby earth scorpion monster, small scorpion made of ochre and brown stone plates, two small stubby stone pincers, a short curled stone tail, big round eyes, standing low on its legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, metal --sref [LINK_STILE]
@@ -1214,16 +1217,16 @@ baby earth scorpion monster, small scorpion made of ochre and brown stone plates
 **Stadio 2** (senza riferimenti)
 
 ```text
-young earth metal scorpion monster, scorpion with a body of ochre and brown stone plates, its two pincers are round grey steel scale pans hanging from short chains, a curled stone tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green --sref [LINK_STILE]
+young earth metal scorpion monster, scorpion with a body of ochre and brown stone plates, a few shiny grey steel cubes stuck onto its back and pincers, each steel cube still half embedded in a chunk of brown rock, a curled stone tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, red, magnet, floating pieces --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult earth metal scorpion monster, large scorpion with a body of brown stone plates, its tail rises straight up and ends in a horizontal grey steel balance beam, two round steel scale pans hanging on chains from both ends of the beam, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, stinger --sref [LINK_STILE]
+adult earth metal scorpion monster, large heavy scorpion covered in an armor of many shiny grey steel cubes stuck onto its stone body, most cubes still half embedded in chunks of brown rock, its two big pincers are clusters of steel cubes and rock, its raised tail ends in a cluster of steel cubes, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, brass, blue, purple, pink, green, red, magnet, floating pieces, stinger --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** si legge come scorpione o come oggetto? Allo stadio 2 i piatti sono al posto delle chele? Allo stadio 3 la coda fa da braccio della bilancia? Niente oro?
+**Cosa guardare nei risultati:** si capisce che i cubi gli sono attaccati addosso e non sono il suo corpo? Ogni cubo ha il suo pezzo di roccia? Allo stadio 3 le chele sono grappoli di cubi? I cubi sono grigi e non dorati? Se i cubi vengono fuori come scatole o casse, si toglie *cubes* e si scrive *square blocks of steel*.
 
 ---
 
