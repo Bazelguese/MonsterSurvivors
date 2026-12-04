@@ -1162,6 +1162,7 @@ Proposta di Claude, scelta da Davide il 2026-12-04, che ha aggiunto zoccoli e co
 - **Postura in una direzione sola:** agnello incerto, pecora piantata, montone fiero.
 - **Corna a spirale da montone**, non ramificate: così non si confondono col cervo (linea 22).
 - **La pomice è ocra-grigia** (la Terra) e col contorno scuro: grigio chiaro si perderebbe nello sfondo.
+- **Somiglianze** (controllate il 2026-12-04 su ricerche che citano le pagine dei wiki; le pagine non si aprivano da qui): Arsox di Palworld ([pagina](https://www.videogamer.com/wiki/Palworld/Arsox): pecora di fuoco rosso-arancio, grosse corna attorcigliate e barba bianca), il più vicino; la linea Bansheep → Ramtasm di Cassette Beasts (agnello che diventa montone, ma spettrale: [wiki](https://wiki.cassettebeasts.com/wiki/Species)); Coalossal (corpo di carbone col fuoco dentro). Da evitare: vello rosso-arancio con corna enormi e barba (Arsox), corpo nero di carbone. Nessuna pecora di fuoco nei Pokémon.
 - **Allo stadio 3 i dettagli sono quattro** (pomice, crepe, corna, zoccoli): Midjourney ne tiene 2 o 3. Se perde gli zoccoli, si rigenera col prompt che comincia dagli zoccoli, oppure si aggiungono con l'Edit.
 
 **Stadio 1** (senza riferimenti)
@@ -1179,7 +1180,7 @@ young fire sheep monster, plump sheep with a huge fluffy fleece of red and orang
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult fire earth ram monster, large sturdy ram whose fleece has cooled into ochre-grey pumice stone full of tiny holes, glowing orange cracks in the stone fleece, curled spiral ram horns made of fire, hooves made of fire, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, flaming fleece --sref [LINK_STILE]
+adult fire earth ram monster, large sturdy ram whose fleece has cooled into ochre-grey pumice stone full of tiny holes, glowing orange cracks in the stone fleece, curled spiral ram horns made of fire, hooves made of fire, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, green, white wool, flaming fleece, beard, black coal --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** la lana è di fuoco nei primi due e di pietra nel terzo? Allo stadio 3 ci sono corna e zoccoli di fuoco? La pomice si stacca dallo sfondo?
@@ -1201,6 +1202,7 @@ Proposta di Claude, scelta da Davide il 2026-12-04 al posto dello scorpione cora
 
 - **Postura in una direzione sola:** la coda si alza stadio dopo stadio.
 - **Acciaio grigio, non oro né ottone**: il giallo è del Fulmine (nei `--no`).
+- **Somiglianze** (controllate il 2026-12-04, come sopra): Menasting di Palworld ([pagina](https://palworld.wiki.gg/wiki/Menasting): scorpione Buio/Terra con l'abilità "Steel Scorpion", corazza scura, fiamme blu, pungiglione a spada), vicino per tema più che per aspetto; Skorupi e Drapion (scorpioni viola). Nessun mostro-bilancia trovato nei giochi di mostri: l'idea sembra libera. Da evitare: corazza scura con fiamme blu e pungiglione a spada.
 - **Rischio regola 3:** "bilancia" è un oggetto e può prendere il sopravvento (uno scorpione accanto a una bilancia). Se succede, si rigenera dicendo i piatti come parti del corpo ("its pincers are...") e togliendo la parola *balance*.
 
 **Stadio 1** (senza riferimenti)
@@ -1241,6 +1243,7 @@ Proposta di Claude, scelta da Davide il 2026-12-04. L'ala del pipistrello è **u
 - **Postura in una direzione sola:** appollaiato, poi in volo, poi in volo con le ali spalancate.
 - **Nel prompt non c'è la parola "ombrello"** (regola 3: prenderebbe il posto del pipistrello); è nei `--no`.
 - **Rosa acceso, non viola né lilla**: il viola è dell'orda.
+- **Somiglianze** (controllate il 2026-12-04, come sopra): nessuna vicina. Felbat di Palworld (pipistrello in piedi, ali-mantello nere col dentro rosso) e Gore Magala di Monster Hunter (ali sfrangiate nere, ma è un drago) solo per il tema. Lo scheletro di metallo nelle ali rotte sembra libero.
 - **Il pelo grigio scuro** fa da Metallo assieme alle dita; se esce troppo nero, si chiede *slate grey*.
 
 **Stadio 1** (senza riferimenti)
@@ -1280,6 +1283,7 @@ Proposta di Claude, scelta da Davide il 2026-12-04. L'axolotl vero **non fa la m
 
 - **Postura:** sempre basso a terra, si allunga.
 - **Rosa acceso** (la Corruzione), non rosa pallido: si perderebbe nello sfondo. Niente viola né lilla.
+- **Somiglianze** (controllate il 2026-12-04, come sopra): Wooper e Quagsire (axolotl azzurro con branchie viola), Mudkip (branchie arancioni a stella), Toxolotl e Noxolotl di Temtem, Upamon di Digimon. Nessun axolotl rosa coi mostri dei giochi controllati; il più noto al pubblico è quello di Minecraft (non verificato con le ricerche). Zampe in più e branchie d'acqua sembrano libere.
 - **Le zampe in più** devono sembrare sue, non attaccate: se escono storte in modo brutto, si toglie il numero e si scrive *extra legs*.
 
 **Stadio 1** (senza riferimenti)
@@ -1319,24 +1323,25 @@ Proposta di Claude, scelta da Davide il 2026-12-04. Il **drago foglia**, parente
 
 - **Postura in una direzione sola:** sempre dritto, a S, fluttua; cresce in altezza.
 - **Nel prompt non c'è la parola *seadragon*** (regola 3: chiamerebbe un altro animale).
+- **Somiglianze** (controllate il 2026-12-04, come sopra): **Skrelp e Dragalge**, il rischio più forte di questo giro: Dragalge è basato proprio sul drago foglia, viola con bordi neri e pinne da alga secca ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Dragalge_(Pok%C3%A9mon))). Poi Horsea, Seadra e Kingdra (cavallucci azzurri col ventre crema). Per questo nei prompt: blu intenso senza ventre crema, alghe verdi vive e fiorite, mai scure o marce (nei `--no`).
 - **Fiori azzurri e bianchi, piccoli**: rosa, giallo e rosso sono di altri elementi.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby water seahorse monster, small blue seahorse with a curled tail, a little round snout, a small fin on its back, big round eyes, floating upright, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, leaves, yellow, purple, pink, red --sref [LINK_STILE]
+baby water seahorse monster, small deep blue seahorse with a curled tail, a little round snout, a small fin on its back, big round eyes, floating upright, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, leaves, yellow, purple, pink, red, cream belly --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young water nature seahorse monster, blue seahorse floating upright with a curled tail, leafy green fronds sprouting all over its body and tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red --sref [LINK_STILE]
+young water nature seahorse monster, blue seahorse floating upright with a curled tail, bright green living leafy fronds sprouting all over its body and tail, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red, cream belly, dark kelp, brown --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult water nature seahorse monster, large seahorse whose body has become flowering green seaweed, long leafy green fronds trailing from its body, small pale blue blossoms among the leaves, its blue snout and eyes still visible, floating upright, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red, big white flowers --sref [LINK_STILE]
+adult water nature seahorse monster, large seahorse whose body has become flowering green seaweed, long leafy green fronds trailing from its body, small pale blue blossoms among the leaves, its blue snout and eyes still visible, floating upright, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, red, big white flowers, dark kelp, brown --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** si legge ancora come cavalluccio allo stadio 3? Le foglie arrivano solo allo stadio 2? I fiori sono piccoli e non rosa?
@@ -1358,18 +1363,19 @@ Proposta di Claude, scelta da Davide il 2026-12-04. Le corna del cervo crescono 
 
 - **Postura in una direzione sola:** incerto, attento, fiero.
 - **Niente marrone** (è della Terra): pelo verde muschio.
+- **Somiglianze** (controllate il 2026-12-04, come sopra): **Deerling e Sawsbuck**, cervi d'erba con piante sulle corna che cambiano con le stagioni (foglie, fiori rosa); Xerneas (corna ramificate che brillano a colori); Boltam e Plasmantler di Cassette Beasts (mostro del fulmine con testa e corna di metallo, aspetto non verificato). Per questo sulle corna solo muschio come velluto, niente foglie né fiori (nei `--no`); allo stadio 3 corna di fulmine gialle, non di metallo.
 - **Il giallo solo allo stadio 3** (è nei `--no` dei primi due).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby nature fawn monster, small fawn with moss-green fur and pale green spots on its back, two tiny antler buds covered in soft green moss, big round eyes, standing on thin wobbly legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning --sref [LINK_STILE]
+baby nature fawn monster, small fawn with moss-green fur and pale green spots on its back, two tiny antler buds covered in soft green moss, big round eyes, standing on thin wobbly legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning, flowers, leaves on antlers --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young nature deer monster, slim deer with moss-green fur, branching antlers fully covered in soft green moss and small leaves, big eyes, standing alert on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning --sref [LINK_STILE]
+young nature deer monster, slim deer with moss-green fur, branching antlers fully covered in soft green moss like velvet, big eyes, standing alert on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, brown, yellow, blue, purple, pink, red, lightning, flowers, leaves on antlers --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
@@ -1397,6 +1403,7 @@ Richiesta di Davide ("una cosa ispirata a Emolga"), forma proposta da Claude e s
 
 - **Postura in una direzione sola:** seduto, poi in volo planato, poi in volo largo.
 - **Per stare lontani da Emolga, Pachirisu e Pikachu:** pelo grigio scuro, niente bianco, niente guance colorate, niente corpo giallo (nei `--no`).
+- **Somiglianze** (controllate il 2026-12-04, come sopra): Emolga (bianco, guance gialle, membrana nera sopra e gialla sotto, coda nera a zigzag), Pachirisu (bianco con una striscia azzurra, coda enorme a spuntoni, guance gialle), Thundurus (cavalca una nuvola), Altaria (ali di nuvola bianca come cotone). La nostra strada (grigio temporale, niente guance, nuvola temporalesca azzurrina) è lontana: va tenuta così.
 - **La nuvola è azzurrina col contorno scuro**: bianca si perderebbe nello sfondo.
 
 **Stadio 1** (senza riferimenti)
@@ -1408,13 +1415,13 @@ baby lightning squirrel monster, small round squirrel with dark storm-grey fur s
 **Stadio 2** (senza riferimenti)
 
 ```text
-young lightning air flying squirrel monster, slim squirrel with dark storm-grey fur and small yellow sparks, a gliding membrane between its front and back legs made of thin pale sky-blue cloud, gliding with its limbs spread, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green --sref [LINK_STILE]
+young lightning air flying squirrel monster, slim squirrel with dark storm-grey fur and small yellow sparks, a gliding membrane between its front and back legs made of thin pale sky-blue cloud, gliding with its limbs spread, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green, white cotton cloud --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult lightning air flying squirrel monster, large squirrel with dark storm-grey fur, a huge gliding membrane of billowing pale sky-blue storm cloud with a thick dark outline, small yellow lightning bolts inside the cloud, riding the wind with its limbs spread, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green --sref [LINK_STILE]
+adult lightning air flying squirrel monster, large squirrel with dark storm-grey fur, a huge gliding membrane of billowing pale sky-blue storm cloud with a thick dark outline, small yellow lightning bolts inside the cloud, riding the wind with its limbs spread, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, white body, yellow body, cheek pouches, red cheeks, yellow cheeks, feathered wings, purple, pink, green, white cotton cloud --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** somiglia a Emolga, Pachirisu o Pikachu? Allo stadio 1 non ha la membrana? La nuvola si stacca dallo sfondo?
@@ -1436,24 +1443,25 @@ Proposta di Claude, scelta da Davide il 2026-12-04. Il clamidosauro vero apre il
 
 - **Postura in una direzione sola:** a quattro zampe, poi si alza, poi corre sulle zampe dietro (come la vera).
 - **Squame azzurrine** (l'Aria), col contorno scuro.
+- **Somiglianze** (controllate il 2026-12-04, come sopra): Helioptile e Heliolisk (clamidosauro elettrico: giallo con testa nera e collare nero bordato d'arancio, come un sole), Elizamon di Digimon (collare che gira come un'elica), Pyroar (criniera di fuoco). Da evitare: giallo e nero, testa nera, collare che gira; l'anello di fiamme dev'essere fuoco vero, non un sole giallo e nero.
 - **Il rosso solo allo stadio 3** (è nei `--no` dei primi due).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby air frilled lizard monster, small slim lizard with pale sky-blue scales, a large frill folded closed around its neck like a collar, a long thin tail, big round eyes, standing on four legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings --sref [LINK_STILE]
+baby air frilled lizard monster, small slim lizard with pale sky-blue scales, a large frill folded closed around its neck like a collar, a long thin tail, big round eyes, standing on four legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings, black head --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young air frilled lizard monster, slim lizard with pale sky-blue scales, its huge frill spread wide open around its head like a fan, swirls of pale wind blowing out from the frill, rearing up on its hind legs, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings --sref [LINK_STILE]
+young air frilled lizard monster, slim lizard with pale sky-blue scales, its huge frill spread wide open around its head like a fan, swirls of pale wind blowing out from the frill, rearing up on its hind legs, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, red, orange, fire, yellow, purple, pink, green, wings, black head --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult air fire frilled lizard monster, large lizard with pale sky-blue scales running upright on its hind legs, its huge open frill is a blazing ring of red and orange flames around its head, long tail held high, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow body, purple, pink, green, wings --sref [LINK_STILE]
+adult air fire frilled lizard monster, large lizard with pale sky-blue scales running upright on its hind legs, its huge open frill is a blazing ring of red and orange flames around its head, long tail held high, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow body, black head, black frill, purple, pink, green, wings --sref [LINK_STILE]
 ```
 
 **Cosa guardare nei risultati:** il collare è chiuso, poi aperto, poi di fuoco? Allo stadio 3 corre ritto? Il corpo resta azzurrino?
