@@ -1578,3 +1578,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Con Davide: approvate le alterazioni proprie dell'Aria (`docs/MOSSE.md`, sezione 5). Prossimo: il Fulmine.
 - Con Davide: approvate le alterazioni proprie del Fulmine (`docs/MOSSE.md`, sezione 5). Prossimo: il Metallo.
 - Con Davide: approvate le alterazioni proprie del Metallo (`docs/MOSSE.md`, sezione 5). Prossimo: la Corruzione.
+- Con Davide: approvate le alterazioni proprie della Corruzione, molte con un prezzo (`docs/MOSSE.md`, sezione 5). **Fatti tutti gli 8 elementi.** Prossimo: il catalogo del corpo.

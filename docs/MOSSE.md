@@ -516,6 +516,20 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Ironclad | Protezione | **Scambio:** riduce di più il danno, ma il domatore è più lento finché dura |
 | Parry | Protezione | **Forma:** restituisce il colpo a tutti i nemici attorno al domatore, con metà danno |
 | Hedgehog | Barriera | È già un anello: al posto di "il muro diventa anello" ne ha due sue. **Scambio:** ferisce il doppio chi lo tocca, ma ha metà vita. **Stato più forte:** l'armatura rotta di chi lo tocca dura il doppio |
+
+**Corruzione** (Davide, 2026-12-04). Come le sue mosse, molte alterazioni hanno un prezzo. Niente nemici che esplodono morendo (Mutazione), che perdono vita per ogni stato (Oblio), colpi che tolgono vita in più (Spolpato), zone che crescono (Escrescenza), nemici che tornano dov'erano (Ritorno) o fermi del tutto (Fermo immagine), nemici scagliati (Proiettile vivo).
+
+| Mossa | Gesto | Alterazione propria | Il prezzo |
+| --- | --- | --- | --- |
+| Grave Burst | Colpo su un punto | **Scambio:** danno doppio | chi sopravvive si muove più in fretta |
+| Miasma | Cono | **Stato più forte:** il corrotto dura il doppio | il corrotto stesso |
+| Wither | Colpo singolo forte | **Scambio:** toglie il doppio della vita massima (sempre meno sugli élite) | costa un po' di vita al domatore |
+| Blight | Area che resta | **Scambio:** i nemici dentro non corrono più (toglie il prezzo di base) | il danno è metà |
+| Contagion | Catena | **Finale:** ogni volta che il corrotto salta, il nemico da cui parte prende un colpo | — |
+| False Idol | Esca | **Stato più forte:** chi lo tocca resta corrotto il doppio | il corrotto stesso |
+| Shadow Brood | Evocazione | **Scambio:** il doppio delle creature | costa il doppio di vita al domatore |
+| Bloodlust | Potenziamento | **Finale:** quando finisce, il domatore recupera un po' di vita per ogni nemico ucciso intanto | il prezzo di base resta |
+| Borrowed Time | Potenziamento | **Scambio:** le prossime due tecniche non costano Focus | quella dopo costa il triplo |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -631,7 +645,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura, Aria, Fulmine e Metallo (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti tutti gli 8 elementi (2026-12-04); manca il corpo.
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
