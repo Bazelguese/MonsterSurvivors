@@ -274,6 +274,13 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## gioco (0 = no). Campo di rovi.
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
+## Armatura rotta, lo stato del Metallo (nel codice è il "prende più danno"
+## della reazione Ruggine): i nemici colpiti prendono +armor_break_bonus di
+## danno da tutto (0.5 = +50%) per armor_break_seconds secondi di gioco
+## (0 = no). Anche l'area che resta a terra lo porta a ogni scatto. Chi ce
+## l'ha già tiene il più forte e il più lungo (Can Opener, Caltrops).
+@export var armor_break_bonus: float = 0.0
+@export var armor_break_seconds: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la

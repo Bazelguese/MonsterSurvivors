@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/moves_start_c_test.gd" id="script"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="arena"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="camera"]
+[ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="tamer"]
+[ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="horde"]
+[ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="combat"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="enemy_data"]
+[ext_resource type="Script" path="res://scripts/resources/horde_config.gd" id="horde_config"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="type_data"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="nature"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="metal"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="corruption"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
+[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="ruggine"]
+[ext_resource type="Resource" path="res://data/config/enemy_states.tres" id="states"]
+[ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="can_opener"]
+[ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="caltrops"]
+[ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="miasma"]
+[ext_resource type="Resource" path="res://data/moves/metal/hedgehog.tres" id="hedgehog"]
+[ext_resource type="Resource" path="res://data/moves/corruption/grave_burst.tres" id="grave_burst"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="turtle"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="badger"]
+
+[sub_resource type="Resource" id="target_neutral"]
+script = ExtResource("enemy_data")
+display_name = "Bersaglio di prova (Terra: neutro a Metallo e Corruzione)"
+types = Array[ExtResource("type_data")]([ExtResource("earth")])
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 0.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.7, 0.55, 0.3, 1)
+ring_color = Color(0.7, 0.55, 0.3, 1)
+
+[sub_resource type="Resource" id="target_nature"]
+script = ExtResource("enemy_data")
+display_name = "Bersaglio di prova (Natura: debole al Metallo, resiste alla Corruzione)"
+types = Array[ExtResource("type_data")]([ExtResource("nature")])
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 0.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.35, 0.75, 0.35, 1)
+ring_color = Color(0.35, 0.75, 0.35, 1)
+
+[sub_resource type="Resource" id="test_horde_config"]
+script = ExtResource("horde_config")
+capacity = 200
+initial_count = 0
+debug_spawn_count = 10
+spawn_margin = 2.0
+spawn_depth = 2.0
+grid_cell_size = 1.0
+separation_strength = 20.0
+density_cell_size = 3.0
+hit_reports_per_frame = 400
+
+[node name="TestMovesStartC" type="Node3D"]
+script = ExtResource("script")
+can_opener = ExtResource("can_opener")
+caltrops = ExtResource("caltrops")
+miasma = ExtResource("miasma")
+metal = ExtResource("metal")
+corruption = ExtResource("corruption")
+type_chart = ExtResource("chart")
+rust = ExtResource("ruggine")
+states = ExtResource("states")
+metal_reference = ExtResource("hedgehog")
+corruption_reference = ExtResource("grave_burst")
+turtle = ExtResource("turtle")
+badger = ExtResource("badger")
+
+[node name="Arena" parent="." instance=ExtResource("arena")]
+
+[node name="CameraRig" parent="." instance=ExtResource("camera")]
+unique_name_in_owner = true
+
+[node name="Tamer" parent="." instance=ExtResource("tamer")]
+
+[node name="Horde" parent="." instance=ExtResource("horde")]
+unique_name_in_owner = true
+config = SubResource("test_horde_config")
+enemy_types = Array[ExtResource("enemy_data")]([SubResource("target_neutral"), SubResource("target_nature")])
+spawn_initial = false
+
+[node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("combat")]
+unique_name_in_owner = true
+horde = NodePath("../Horde")
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+unique_name_in_owner = true
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+unique_name_in_owner = true
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Report" type="Label" parent="UI"]
+unique_name_in_owner = true
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 1200.0
+offset_bottom = 60.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+
+[connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
+[connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="CombatSystem" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
+[connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
+[connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
