@@ -283,3 +283,4 @@ ghost = true
 [connection signal="reactions_triggered" from="Horde" to="AudioSystem" method="on_reactions_triggered"]
 [connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]
 [connection signal="technique_launched" from="Squad" to="FocusCutIn" method="on_technique_launched"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]

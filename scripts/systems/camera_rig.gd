@@ -23,6 +23,10 @@ signal ground_view_changed(corners: PackedVector2Array)
 signal tilt_changed(tilt_degrees: float)
 ## L'inquadratura è cambiata (Mode: classica, Focus, raffica).
 signal view_mode_changed(mode: int)
+## Nella raffica, il colpo che la camera inquadra adesso: i suoi punti (dove
+## colpisce e il mostro che lancia) e quanto spazio occupa l'area attorno;
+## vuoto quando la raffica è finita. Per scurire il resto (2026-12-04).
+signal shot_framed(points: PackedVector2Array, pad: float)
 
 enum Mode { CLASSIC, FOCUS, BURST }
 
@@ -60,6 +64,7 @@ var _shot_points: Array[PackedVector2Array] = []
 var _shot_pads: PackedFloat32Array = PackedFloat32Array()
 var _shot_index: int = 0
 var _shot_left: float = 0.0
+var _framed_index: int = -1  # l'ultimo colpo annunciato con shot_framed
 var _hold_left: float = 0.0
 # Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza,
 # che torna a zero da sola) e scossa (unità, per i secondi che restano).
@@ -92,6 +97,7 @@ func _process(delta: float) -> void:
 			_hold_left -= delta
 			if _hold_left <= 0.0:
 				_set_mode(Mode.CLASSIC)
+		_emit_shot_framed()
 	var target: Array = _target()
 	var target_offset: Vector2 = target[0]
 	var target_tilt: float = target[1]
@@ -185,6 +191,8 @@ func on_focus_changed(active: bool) -> void:
 	_shot_index = 0
 	_shot_left = 0.0
 	_hold_left = config.burst_hold_seconds
+	_framed_index = -1
+	_emit_shot_framed()
 
 
 ## Da collegare al segnale technique_launched della squadra: nella raffica la
@@ -259,8 +267,9 @@ func _frame(points: PackedVector2Array, pad: float, tilt: float, min_distance: f
 	var dist: float = min_distance
 	while true:
 		# Il terreno visto è un trapezio: stretto in basso (vicino), largo in alto.
-		var far: Vector2 = config.ground_point_for(Vector2(1.0, 0.0), aspect, tilt, dist)
-		var near: Vector2 = config.ground_point_for(Vector2(1.0, 1.0), aspect, tilt, dist)
+		# Si conta solo lo schermo tra le bande nere.
+		var far: Vector2 = config.ground_point_for(Vector2(1.0, config.band_screen_top), aspect, tilt, dist)
+		var near: Vector2 = config.ground_point_for(Vector2(1.0, 1.0 - config.band_screen_bottom), aspect, tilt, dist)
 		# Il riquadro sta al centro, in profondità, del terreno visto.
 		var look_z: float = (low.y + high.y) * 0.5 - (far.y + near.y) * 0.5
 		var depth_fits: bool = high.y - low.y <= near.y - far.y
@@ -287,6 +296,14 @@ func _area_size(slot: int) -> float:
 	return 0.0
 
 
+# Annuncia il colpo inquadrato, quando cambia.
+func _emit_shot_framed() -> void:
+	if _mode != Mode.BURST or _shot_index == _framed_index or _shot_index >= _shot_points.size():
+		return
+	_framed_index = _shot_index
+	shot_framed.emit(_shot_points[_shot_index], _shot_pads[_shot_index])
+
+
 func _aspect() -> float:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	return size.x / maxf(size.y, 1.0)
@@ -295,6 +312,9 @@ func _aspect() -> float:
 func _set_mode(mode: Mode) -> void:
 	if mode == _mode:
 		return
+	if mode != Mode.BURST and _framed_index != -1:
+		_framed_index = -1
+		shot_framed.emit(PackedVector2Array(), 0.0)
 	_returning = _mode == Mode.BURST and mode == Mode.CLASSIC
 	_mode = mode
 	view_mode_changed.emit(mode)

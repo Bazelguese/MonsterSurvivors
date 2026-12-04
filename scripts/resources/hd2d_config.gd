@@ -61,3 +61,10 @@ extends Resource
 @export_group("Passaggi")
 ## Quanto in fretta il filtro passa da gioco a Focus e viceversa (più alto = più svelto).
 @export_range(0.5, 50.0, 0.1) var transition_speed: float = 6.0
+
+@export_group("Raffica")
+## Nella raffica il resto della scena si scurisce attorno al colpo inquadrato
+## (deciso da Davide il 2026-12-04): la luce copre il mostro che lancia e
+## l'area, con questo spazio in più (unità), e si accende in tanti secondi.
+@export_range(0.0, 10.0, 0.1) var burst_spot_margin: float = 1.0
+@export_range(0.01, 2.0, 0.01) var burst_spot_seconds: float = 0.15

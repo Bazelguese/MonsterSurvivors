@@ -38,6 +38,11 @@ const MAX_VIEW_DISTANCE: float = 500.0
 ## Spazio in più attorno al mostro e all'area del colpo (in unità).
 @export_range(0.0, 20.0, 0.1) var burst_margin: float = 0.0
 @export_range(1.0, 100.0, 0.1) var burst_max_distance: float = 0.0
+## Quota dello schermo coperta in alto e in basso dalle bande nere del cinema
+## (focus_cinema.tres): l'inquadratura di mira e raffica sta tra le bande
+## (2026-12-04: prima il colpo finiva sotto la banda di sopra).
+@export_range(0.0, 0.4, 0.005) var band_screen_top: float = 0.0
+@export_range(0.0, 0.4, 0.005) var band_screen_bottom: float = 0.0
 ## Secondi dopo l'ultimo colpo della raffica prima di tornare alla vista classica.
 @export_range(0.0, 5.0, 0.05) var burst_hold_seconds: float = 0.0
 ## Un colpo alla volta: quanti secondi la camera resta sul colpo appena partito

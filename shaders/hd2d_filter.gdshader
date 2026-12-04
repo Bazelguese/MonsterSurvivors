@@ -20,6 +20,8 @@ uniform float contrast = 1.0;
 uniform float vignette = 0.0;
 // Pozza di luce: centro sullo schermo (0-1), raggio in altezze dello schermo.
 uniform vec2 spot_center = vec2(0.5);
+// La pozza può essere allungata: un segmento da spot_center a spot_end.
+uniform vec2 spot_end = vec2(0.5);
 uniform float spot_radius = 0.2;
 uniform float spot_amount = 0.0;
 uniform float spot_dim = 0.0;
@@ -74,7 +76,10 @@ void fragment() {
 	color *= tint;
 	// Pozza di luce: fuori si scurisce e perde colore, dentro si scalda.
 	float aspect = pixel.y / pixel.x;
-	vec2 from_spot = (uv - spot_center) * vec2(aspect, 1.0);
+	vec2 along = (spot_end - spot_center) * vec2(aspect, 1.0);
+	vec2 from_start = (uv - spot_center) * vec2(aspect, 1.0);
+	float share = clamp(dot(from_start, along) / max(dot(along, along), 1e-6), 0.0, 1.0);
+	vec2 from_spot = from_start - along * share;
 	float outside = smoothstep(spot_radius, spot_radius * 1.9, length(from_spot)) * spot_amount;
 	color = mix(color, vec3(luma(color)), outside * spot_desaturate);
 	color *= 1.0 - outside * spot_dim;

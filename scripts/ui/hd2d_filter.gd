@@ -3,7 +3,8 @@ extends CanvasLayer
 ## Il filtro sullo schermo in stile HD-2D (vedi Hd2dConfig): sta sotto tutta
 ## l'interfaccia, quindi cambia solo il mondo 3D. In Focus si fa più forte e
 ## accende una pozza di luce sul mostro scelto nella ruota; durante i cut-in
-## resta come in Focus. Gira a tempo reale. Solo disegno.
+## resta come in Focus. Nella raffica la pozza segue il colpo inquadrato dalla
+## camera (mostro e area), e il resto si scurisce. Gira a tempo reale. Solo disegno.
 
 @export var config: Hd2dConfig
 
@@ -20,6 +21,11 @@ var _monster_positions: PackedVector2Array = PackedVector2Array()
 # Ultima posizione della luce, per tenerla ferma mentre si spegne.
 var _spot_uv: Vector2 = Vector2(0.5, 0.5)
 var _spot_radius: float = 0.2
+var _spot_end: Vector2 = Vector2(0.5, 0.5)
+# Il colpo inquadrato nella raffica (vuoto = nessuno) e quanto è accesa la sua luce.
+var _shot_points: PackedVector2Array = PackedVector2Array()
+var _shot_pad: float = 0.0
+var _burst: float = 0.0
 # Fotogramma d'impatto: secondi veri che restano e colore del colpo.
 var _impact_left: float = 0.0
 var _impact_color: Color = Color.WHITE
@@ -37,6 +43,7 @@ func _process(delta: float) -> void:
 	_focus = lerpf(_focus, _focus_target, 1.0 - exp(-config.transition_speed * delta))
 	if absf(_focus - _focus_target) < 0.002:
 		_focus = _focus_target
+	_burst = move_toward(_burst, 0.0 if _shot_points.is_empty() else 1.0, delta / config.burst_spot_seconds)
 	_update_spot()
 	_impact_left = maxf(_impact_left - delta, 0.0)
 	_apply(_focus)
@@ -61,6 +68,15 @@ func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector
 	_impact_color = technique.type.color
 
 
+## Da collegare al segnale shot_framed della camera.
+func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
+	if not points.is_empty():
+		_shot_points = points
+		_shot_pad = pad
+	else:
+		_shot_points = PackedVector2Array()
+
+
 ## Da collegare al segnale spotlight_changed della ruota.
 func on_spotlight_changed(monster: int, reach: float) -> void:
 	_spotlight = monster
@@ -80,6 +96,9 @@ func _refresh_target() -> void:
 # grande quanto la gittata.
 func _update_spot() -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera != null and not _shot_points.is_empty():
+		_update_shot_spot(camera)
+		return
 	if camera == null or _spotlight < 0 or _spotlight >= _monster_positions.size():
 		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
@@ -91,10 +110,36 @@ func _update_spot() -> void:
 		var edge: Vector2 = camera.unproject_position(Vector3(monster.x + _reach, 0.0, monster.y))
 		_spot_radius = maxf(_spot_radius, feet.distance_to(edge) / view.y * config.aim_spot_margin)
 		_spot_uv = feet / view
+	_spot_end = _spot_uv
+
+
+# Nella raffica: una pozza allungata tra i due punti più lontani del colpo
+# (di solito il mostro e la fine dell'area), larga quanto l'area.
+func _update_shot_spot(camera: Camera3D) -> void:
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var from: Vector2 = _shot_points[0]
+	var to: Vector2 = _shot_points[0]
+	var longest: float = -1.0
+	for p: Vector2 in _shot_points:
+		for q: Vector2 in _shot_points:
+			if p.distance_to(q) > longest:
+				longest = p.distance_to(q)
+				from = p
+				to = q
+	var start: Vector2 = camera.unproject_position(Vector3(from.x, 0.0, from.y))
+	var end: Vector2 = camera.unproject_position(Vector3(to.x, 0.0, to.y))
+	var middle: Vector2 = (from + to) * 0.5
+	var center: Vector2 = camera.unproject_position(Vector3(middle.x, 0.0, middle.y))
+	var side: Vector2 = camera.unproject_position(Vector3(middle.x + _shot_pad + config.burst_spot_margin, 0.0, middle.y))
+	_spot_uv = start / view
+	_spot_end = end / view
+	_spot_radius = maxf(config.spot_radius, center.distance_to(side) / view.y)
 
 
 func _apply(focus: float) -> void:
-	_material.set_shader_parameter(&"sharp_center", lerpf(0.5, _spot_uv.y, focus))
+	# La striscia nitida segue la pozza, anche nella raffica.
+	var spot_y: float = (_spot_uv.y + _spot_end.y) * 0.5
+	_material.set_shader_parameter(&"sharp_center", lerpf(0.5, spot_y, maxf(focus, _burst)))
 	_material.set_shader_parameter(&"sharp_half_height", config.sharp_half_height)
 	_material.set_shader_parameter(&"blur_ramp", config.blur_ramp)
 	_material.set_shader_parameter(&"blur_pixels", lerpf(config.blur_pixels, config.focus_blur_pixels, focus))
@@ -110,8 +155,9 @@ func _apply(focus: float) -> void:
 	_material.set_shader_parameter(&"contrast", config.contrast)
 	_material.set_shader_parameter(&"vignette", lerpf(config.vignette, config.focus_vignette, focus))
 	_material.set_shader_parameter(&"spot_center", _spot_uv)
+	_material.set_shader_parameter(&"spot_end", _spot_end)
 	_material.set_shader_parameter(&"spot_radius", _spot_radius)
-	_material.set_shader_parameter(&"spot_amount", focus if _spotlight >= 0 or _cut_in else 0.0)
+	_material.set_shader_parameter(&"spot_amount", maxf(focus if _spotlight >= 0 or _cut_in else 0.0, _burst))
 	_material.set_shader_parameter(&"spot_dim", config.spot_dim)
 	_material.set_shader_parameter(&"spot_desaturate", config.spot_desaturate)
 	_material.set_shader_parameter(&"spot_color", Vector3(config.spot_color.r, config.spot_color.g, config.spot_color.b))
