@@ -196,7 +196,7 @@ func _set_focus_active(active: bool) -> void:
 		_burst_lock = true
 		_reopen_left = config.focus_reopen_delay
 		if cut_in != null:
-			_cut_in_left = cut_in.announce_seconds + _queue_size * cut_in.seconds_each + cut_in.end_seconds
+			_cut_in_left = cut_in.pause_seconds(_queue_size)
 	_refresh_speed()
 	focus_changed.emit(active)
 	if _cut_in_left > 0.0:

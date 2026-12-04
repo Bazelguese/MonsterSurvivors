@@ -6,6 +6,10 @@ extends CanvasLayer
 ## Il gioco intanto è fermo (lo decide il sistema Tempo, che dice quando
 ## cominciano e quando finiscono). Gira a tempo reale. Solo disegno.
 ## Tempi e misure in data/config/focus_cut_in.tres.
+## Gli stili (2026-12-04, Davide li vuole vedere prima di scegliere): uno alla
+## volta (SEQUENCE), tutti insieme in fasce oblique (GROUP), ritratti a lato
+## durante la raffica senza fermare il gioco (SIDE), o gruppo corto + ritratti
+## a lato (BOTH). Si sceglie col campo style della configurazione.
 
 ## Quanti raggi di luce dietro il mostro e quante scintille sulla fascia.
 const RAYS: int = 14
@@ -18,6 +22,16 @@ const FLASH_GAIN: float = 6.0
 const FADE_HEIGHT: float = 40.0
 ## Il colore della fascia.
 const BAND_COLOR: Color = Color(0.06, 0.08, 0.15)
+## Il gruppo: ritardo tra l'entrata di una fascia e la successiva, durata
+## dell'entrata e dell'uscita (secondi), quanto pendono le fasce (pixel di
+## spostamento tra cima e fondo dello schermo).
+const GROUP_STAGGER: float = 0.07
+const GROUP_SLIDE: float = 0.15
+const GROUP_LEAVE: float = 0.15
+const GROUP_SLANT: float = 260.0
+## Il ritratto a lato: entrata e uscita (secondi), quante righe al massimo.
+const SIDE_SLIDE: float = 0.12
+const SIDE_ROWS: int = 3
 
 ## L'annuncio della raffica è comparso (per il suono).
 signal announce_shown
@@ -39,6 +53,8 @@ var _shown: PackedInt32Array = PackedInt32Array()
 var _time: float = 0.0
 var _active: bool = false
 var _last_shown: int = -2  # l'ultimo pezzo annunciato col segnale (-1 = annuncio)
+# I ritratti a lato in corso: tecnica, mostro, stadio, riga, età (secondi).
+var _cards: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -47,20 +63,42 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _active:
-		return
-	_time += delta
-	# Quale pezzo si vede adesso: -1 l'annuncio, poi i cut-in.
-	var piece: int = -1
-	if _time >= config.announce_seconds or config.announce_seconds <= 0.0:
-		piece = mini(int((_time - config.announce_seconds) / config.seconds_each), _shown.size() - 1)
-	if piece != _last_shown:
-		_last_shown = piece
-		if piece == -1:
-			announce_shown.emit()
+	var k: int = 0
+	while k < _cards.size():
+		_cards[k].age += delta
+		if _cards[k].age >= config.side_seconds:
+			_cards.remove_at(k)
 		else:
-			cut_in_shown.emit(piece)
-	_canvas.queue_redraw()
+			k += 1
+	if _active:
+		_time += delta
+		var piece: int = _current_piece()
+		# Un segnale per ogni pezzo nuovo, anche se ne sono entrati più insieme.
+		while _last_shown < piece:
+			_last_shown += 1
+			if _last_shown == -1:
+				announce_shown.emit()
+			elif _last_shown >= 0:
+				cut_in_shown.emit(_last_shown)
+	_canvas.visible = _active or not _cards.is_empty()
+	if _canvas.visible:
+		_canvas.queue_redraw()
+
+
+# Quale pezzo si vede adesso: -1 l'annuncio, poi i cut-in (nel gruppo: l'ultima
+# fascia entrata).
+func _current_piece() -> int:
+	if _is_group():
+		if _time < GROUP_STAGGER * 0.5:
+			return -1
+		return mini(int(_time / GROUP_STAGGER), _shown.size() - 1)
+	if _time < config.announce_seconds and config.announce_seconds > 0.0:
+		return -1
+	return mini(int((_time - config.announce_seconds) / config.seconds_each), _shown.size() - 1)
+
+
+func _is_group() -> bool:
+	return config.style == FocusCutInConfig.Style.GROUP or config.style == FocusCutInConfig.Style.BOTH
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
@@ -87,14 +125,51 @@ func on_cut_in_changed(active: bool) -> void:
 	_last_shown = -2
 	if active:
 		_shown = _queue.duplicate()
-	_canvas.visible = active
+	_canvas.visible = active or not _cards.is_empty()
 	_canvas.queue_redraw()
 
 
-func _draw_cut_ins() -> void:
-	if not _active or _shown.is_empty():
+## Da collegare al segnale technique_launched della squadra: negli stili con i
+## ritratti a lato, a ogni colpo entra il ritratto di chi lancia, nella prima
+## riga libera, mentre la scena continua.
+func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	if not config.shows_side() or slot >= _owners.size():
 		return
+	var used: Array[int] = []
+	for card: Dictionary in _cards:
+		used.append(card.row)
+	var row: int = 0
+	while row < SIDE_ROWS - 1 and used.has(row):
+		row += 1
+	# Se le righe sono tutte prese, il ritratto più vecchio lascia il posto.
+	if used.has(row):
+		for k: int in _cards.size():
+			if _cards[k].row == row:
+				_cards.remove_at(k)
+				break
+	_cards.append({"technique": technique, "owner": _owners[slot], "stage": _stage_of(slot), "row": row, "age": 0.0})
+	cut_in_shown.emit(row)
+	_canvas.visible = true
+
+
+func _stage_of(slot: int) -> int:
+	if slot < _owner_slots.size() and _owner_slots[slot] < _stages.size():
+		return _stages[_owner_slots[slot]]
+	return 0
+
+
+func _draw_cut_ins() -> void:
 	var view: Vector2 = _canvas.size
+	if _active and not _shown.is_empty():
+		if _is_group():
+			_draw_group(view, _time)
+		else:
+			_draw_sequence(view)
+	for card: Dictionary in _cards:
+		_draw_side(view, card)
+
+
+func _draw_sequence(view: Vector2) -> void:
 	_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, config.dim_alpha))
 	# Prima l'annuncio della raffica, poi un cut-in per tecnica.
 	if _time < config.announce_seconds:
@@ -106,10 +181,131 @@ func _draw_cut_ins() -> void:
 	var slot: int = _shown[index]
 	if slot >= _techniques.size():
 		return
-	var stage: int = 0
-	if slot < _owner_slots.size() and _owner_slots[slot] < _stages.size():
-		stage = _stages[_owner_slots[slot]]
-	_draw_one(view, _techniques[slot], _owners[slot], stage, local, index)
+	_draw_one(view, _techniques[slot], _owners[slot], _stage_of(slot), local, index)
+
+
+# Tutti i mostri insieme (2026-12-04): una fascia obliqua per tecnica in coda,
+# che entrano una dopo l'altra in un lampo, alternando dall'alto e dal basso;
+# in ognuna il mostro tra raggi del suo elemento e il nome della tecnica.
+# Sopra, la scritta dell'assalto. Alla fine tutto scivola via in fretta.
+func _draw_group(view: Vector2, t: float) -> void:
+	var total: float = config.pause_seconds(_shown.size())
+	var leave: float = _ease_in(clampf((t - (total - GROUP_LEAVE)) / GROUP_LEAVE, 0.0, 1.0))
+	var dim: float = clampf(t / 0.08, 0.0, 1.0) * (1.0 - leave)
+	_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, config.dim_alpha * dim))
+	# Lampo all'inizio.
+	if t < 0.08:
+		_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 1.0, 1.0, 0.45 * (1.0 - t / 0.08)))
+	var n: int = _shown.size()
+	# Le fasce coprono lo schermo con un po' di margine per la pendenza.
+	var left_edge: float = -GROUP_SLANT * 0.5
+	var width: float = (view.x + GROUP_SLANT) / n
+	var font: Font = ThemeDB.fallback_font
+	for k: int in n:
+		var slot: int = _shown[k]
+		if slot >= _techniques.size():
+			continue
+		var technique: TechniqueData = _techniques[slot]
+		var owner: MonsterData = _owners[slot]
+		var color: Color = technique.type.color
+		var light: Color = color.lerp(Color.WHITE, 0.55)
+		var enter: float = _ease_out(clampf((t - k * GROUP_STAGGER) / GROUP_SLIDE, 0.0, 1.0))
+		if enter <= 0.0:
+			continue
+		# Dall'alto le pari, dal basso le dispari; all'uscita proseguono.
+		var from_top: float = -1.0 if k % 2 == 0 else 1.0
+		var shift: float = (1.0 - enter) * from_top * view.y - leave * from_top * view.y
+		var x0: float = left_edge + width * k
+		var x1: float = x0 + width
+		var top: float = shift
+		var bottom: float = view.y + shift
+		# La fascia: parallelogramma che pende, col bordo in cima spostato a destra.
+		var quad: PackedVector2Array = PackedVector2Array([Vector2(x0 + GROUP_SLANT * 0.5, top), Vector2(x1 + GROUP_SLANT * 0.5, top),
+				Vector2(x1 - GROUP_SLANT * 0.5, bottom), Vector2(x0 - GROUP_SLANT * 0.5, bottom)])
+		var deep: Color = Color(BAND_COLOR.lerp(color, 0.25), 0.96)
+		var bright: Color = Color(color.darkened(0.15), 0.96)
+		_canvas.draw_polygon(quad, PackedColorArray([deep, deep, bright, bright]))
+		var middle: Vector2 = Vector2((x0 + x1) * 0.5, view.y * 0.5 + shift)
+		# Raggi dell'elemento che girano dietro il mostro.
+		var heart: Vector2 = middle + Vector2(0.0, -view.y * 0.06)
+		var reach: float = minf(width, view.y) * 0.7
+		for r: int in RAYS:
+			var angle: float = TAU * r / RAYS + _time * 0.5 * from_top
+			var spread: float = 0.07 if r % 2 == 0 else 0.04
+			_canvas.draw_polygon(PackedVector2Array([heart, heart + Vector2.from_angle(angle - spread) * reach, heart + Vector2.from_angle(angle + spread) * reach]),
+					PackedColorArray([Color(light, 0.35 * enter), Color(light, 0.0), Color(light, 0.0)]))
+		OrnateUi.halo(_canvas, heart, reach * 0.4, Color(light, 0.8 * enter))
+		# Fili dorati sui bordi della fascia.
+		_canvas.draw_line(quad[0], quad[3], Color(OrnateUi.GOLD, 0.9), 3.0, true)
+		_canvas.draw_line(quad[1], quad[2], Color(OrnateUi.GOLD, 0.9), 3.0, true)
+		# Il mostro, guardando verso il centro dello schermo, entra con un lampo.
+		var side: float = -1.0 if middle.x < view.x * 0.5 else 1.0
+		var tall: float = minf(config.portrait_height, width * 0.95)
+		var local: float = t - k * GROUP_STAGGER
+		var flash: float = clampf(1.0 - local / maxf(config.flash_seconds, 0.001), 0.0, 1.0)
+		var zoom: float = tall / config.portrait_height * (1.0 + config.portrait_zoom * clampf(local / total, 0.0, 1.0))
+		_draw_portrait(owner, _stage_of(slot), middle + Vector2(0.0, tall * 0.55), side, color, enter, zoom, flash)
+		# Il nome della tecnica sotto, e chi la lancia.
+		var box: float = width * 0.82
+		var name_y: float = middle.y + tall * 0.55 + 56.0
+		var size: int = OrnateUi.fit_size(font, technique.display_name, int(config.title_size * 0.8), box)
+		OrnateUi.text(_canvas, font, Vector2(middle.x - box * 0.5, name_y), technique.display_name, HORIZONTAL_ALIGNMENT_CENTER, box, size, Color(OrnateUi.TEXT, enter))
+		OrnateUi.rule(_canvas, Vector2(middle.x, name_y + 16.0), box * 0.3, Color(OrnateUi.GOLD, enter))
+		var subtitle: String = "%s  ·  %s" % [owner.name_at(_stage_of(slot)), technique.type.display_name]
+		OrnateUi.text(_canvas, font, Vector2(middle.x - box * 0.5, name_y + 50.0), subtitle, HORIZONTAL_ALIGNMENT_CENTER, box, int(config.title_size * 0.32), Color(OrnateUi.GOLD, enter))
+	# La scritta dell'assalto, in alto, entra ingrandita.
+	var word_enter: float = _ease_out(clampf(t / 0.18, 0.0, 1.0))
+	var word_alpha: float = word_enter * (1.0 - leave)
+	var text: String = "%s ×%d" % [config.announce_text, n]
+	var word_size: int = int(config.announce_size * 0.7)
+	var grow: float = 1.0 + 0.6 * (1.0 - word_enter)
+	var word_width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, word_size).x
+	var at: Vector2 = Vector2(view.x * 0.5, view.y * 0.12 - leave * 120.0)
+	_canvas.draw_set_transform_matrix(Transform2D(Vector2(grow, 0.0), Vector2(-0.18 * grow, grow), at))
+	_canvas.draw_string_outline(font, Vector2(-word_width * 0.5, word_size * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, word_size, 12, Color(0.0, 0.0, 0.0, word_alpha))
+	_canvas.draw_string(font, Vector2(-word_width * 0.5, word_size * 0.3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, word_size, Color(OrnateUi.GOLD.lerp(Color.WHITE, 0.3), word_alpha))
+	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Un ritratto a lato (2026-12-04): durante la raffica, a sinistra, una fascia
+# obliqua del colore dell'elemento con il mostro che ne esce e il nome della
+# tecnica. Entra da sinistra, resta, esce. La scena intanto si vede.
+func _draw_side(view: Vector2, card: Dictionary) -> void:
+	var t: float = card.age
+	var enter: float = _ease_out(clampf(t / SIDE_SLIDE, 0.0, 1.0))
+	var leave: float = _ease_in(clampf((t - (config.side_seconds - SIDE_SLIDE)) / SIDE_SLIDE, 0.0, 1.0))
+	var shown: float = enter * (1.0 - leave)
+	var technique: TechniqueData = card.technique
+	var owner: MonsterData = card.owner
+	var color: Color = technique.type.color
+	# Le righe stanno tra le bande del cinema (circa 120 sopra e 100 sotto).
+	var top: float = 130.0
+	var row_height: float = (view.y - 240.0) / SIDE_ROWS
+	var feet_y: float = top + row_height * (card.row + 1) - 14.0
+	var band_height: float = row_height * 0.5
+	var width: float = view.x * 0.3
+	var slide: float = -(1.0 - enter) * width - leave * width
+	# La fascia obliqua, piena a sinistra, che sfuma verso destra.
+	var y0: float = feet_y - band_height
+	var slant: float = band_height * 0.4
+	var strip: PackedVector2Array = PackedVector2Array([Vector2(slide, y0), Vector2(slide + width + slant, y0), Vector2(slide + width, feet_y), Vector2(slide, feet_y)])
+	var strong: Color = Color(BAND_COLOR.lerp(color, 0.45), 0.92 * shown)
+	var faint: Color = Color(BAND_COLOR.lerp(color, 0.45), 0.0)
+	_canvas.draw_polygon(strip, PackedColorArray([strong, faint, faint, strong]))
+	_canvas.draw_line(strip[0], strip[1], Color(OrnateUi.GOLD, 0.8 * shown), 2.0, true)
+	_canvas.draw_line(strip[3], strip[2], Color(OrnateUi.GOLD, 0.8 * shown), 2.0, true)
+	# Il mostro esce dalla fascia, guardando verso destra (il centro).
+	var tall: float = minf(config.side_portrait_height, row_height * 1.25)
+	var flash: float = clampf(1.0 - t / maxf(config.flash_seconds, 0.001), 0.0, 1.0)
+	var feet: Vector2 = Vector2(slide + tall * 0.45, feet_y)
+	_draw_portrait(owner, card.stage, feet, -1.0, color, shown, tall / config.portrait_height, flash)
+	# Il nome della tecnica e chi la lancia, a destra del mostro.
+	var font: Font = ThemeDB.fallback_font
+	var box: float = width - tall * 0.85
+	var x: float = slide + tall * 0.85
+	var size: int = OrnateUi.fit_size(font, technique.display_name, int(config.title_size * 0.6), box)
+	OrnateUi.text(_canvas, font, Vector2(x, feet_y - band_height * 0.45), technique.display_name, HORIZONTAL_ALIGNMENT_LEFT, box, size, Color(OrnateUi.TEXT, shown))
+	OrnateUi.text(_canvas, font, Vector2(x, feet_y - band_height * 0.12), owner.name_at(card.stage), HORIZONTAL_ALIGNMENT_LEFT, box, int(config.title_size * 0.3), Color(OrnateUi.GOLD, shown))
 
 
 # Un cut-in, a "t" secondi dal suo inizio. Ritmo alla Persona, veste alla
@@ -266,3 +462,7 @@ func _draw_announce(view: Vector2, t: float) -> void:
 
 func _ease_out(x: float) -> float:
 	return 1.0 - pow(1.0 - x, 3.0)
+
+
+func _ease_in(x: float) -> float:
+	return x * x * x

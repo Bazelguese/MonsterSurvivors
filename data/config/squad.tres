@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 queue_size = 3
-launch_interval = 0.7
+launch_interval = 0.35
