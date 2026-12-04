@@ -30,3 +30,16 @@ extends Resource
 ## grande così, in unità: sui più grandi (élite) restano di quella grandezza.
 ## 0 = crescono sempre con lo sprite.
 @export var icon_sprite_size_cap: float = 0.0
+
+@export_group("Raffica")
+## Nella raffica la scena era confusa coi tanti nemici (Davide, 2026-12-04):
+## i nemici tra la camera e il protagonista (il mostro che lancia e la sua
+## area, fuori dall'area) diventano trasparenti a puntini; i segni sopra i
+## nemici (tondini dell'elemento, rombo dell'ultimo colpo) restano solo su
+## quelli vicini al colpo. Quota di puntini tolta (1 = invisibili), spazio in
+## più attorno al protagonista per la trasparenza e per i segni (unità), e in
+## quanti secondi veri si accende e si spegne.
+@export_range(0.0, 1.0, 0.01) var burst_see_through: float = 0.0
+@export_range(0.0, 10.0, 0.1) var burst_clear_margin: float = 0.0
+@export_range(0.0, 10.0, 0.1) var burst_icon_margin: float = 0.0
+@export_range(0.01, 2.0, 0.01) var burst_fade_seconds: float = 0.15

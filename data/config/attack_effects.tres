@@ -154,3 +154,4 @@ lure_volume = ExtResource("vol_lure")
 sweep_volume = ExtResource("vol_sweep")
 waves_volume = ExtResource("vol_waves")
 beam_volume = ExtResource("vol_beam")
+windup_clear_radius = 3.0
