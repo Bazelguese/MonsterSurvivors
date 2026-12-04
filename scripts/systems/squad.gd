@@ -101,6 +101,8 @@ signal monster_stepped(position: Vector2)
 ## terrorizzati ne scappano). color: il colore della luce, per chi la disegna.
 signal lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, seconds: float, color: Color)
 
+## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
+const GLOW_BEHIND: float = -0.01
 ## Sotto questa distanza un punto di arrivo si considera raggiunto.
 const ARRIVE_DISTANCE: float = 0.05
 ## Se non c'è nessun nemico a tiro, dopo quanti secondi riprova a cercarlo.
@@ -173,6 +175,8 @@ const CHARGE_SHAKES: float = 9.0
 @export var anim_config: SpriteAnimConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
 @export var shade_config: SpriteShadeConfig
+## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
+@export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
 ## Senza, tutte le statistiche valgono 1.
 @export var stats_config: MonsterStatsConfig
@@ -289,6 +293,14 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Ombre a terra e luce degli effetti (shade_config).
 var _shadows: Array[MeshInstance3D] = []
+# Contorno luminoso (Focus): una sagoma dietro ogni sprite, accesa solo sul
+# mostro in risalto. _glow_amount va da 0 a 1 a tempo reale.
+var _glows: Array[MeshInstance3D] = []
+var _glow_amount: PackedFloat32Array = PackedFloat32Array()
+# Secondi veri in cui resta acceso il contorno di chi ha appena lanciato (raffica).
+var _shot_glow_left: PackedFloat32Array = PackedFloat32Array()
+var _glow_time: float = 0.0
+var _spotlight: int = -1
 var _light_spots: PackedVector3Array = PackedVector3Array()
 var _light_glows: PackedVector3Array = PackedVector3Array()
 var _lit: bool = false  # c'è una luce accesa (o va spenta al prossimo giro)
@@ -475,6 +487,7 @@ func _process(delta: float) -> void:
 	if not _layout_ready or not _is_set_up:
 		return
 	_update_level_labels(delta)
+	_update_glows(delta)
 	if _needs_placement:
 		_needs_placement = false
 		_place_all()
@@ -656,6 +669,73 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 	var look: ShaderMaterial = shadow.material_override as ShaderMaterial
 	look.set_shader_parameter(&"sprite", texture)
 	shade_config.apply_shadow(look, _current_tilt())
+
+
+## Da collegare al segnale spotlight_changed del menu del Focus: il mostro in
+## risalto (-1 = nessuno) si accende di un contorno del colore del suo elemento.
+func on_spotlight_changed(monster: int, _reach: float) -> void:
+	_spotlight = monster
+
+
+# Il contorno luminoso dello sprite del mostro i: un riquadro un po' più
+# grande dello sprite, attaccato a lui (ne segue salti e pieghe) e appena
+# dietro, che lo shader riempie con la sagoma allargata.
+func _apply_glow(i: int, texture: Texture2D) -> void:
+	if focus_glow == null:
+		return
+	while _glows.size() <= i:
+		_glows.append(null)
+		_glow_amount.append(0.0)
+		_shot_glow_left.append(0.0)
+	var sprite: Sprite3D = _view_sprites[i]
+	var glow: MeshInstance3D = _glows[i]
+	if glow == null:
+		glow = MeshInstance3D.new()
+		glow.name = "FocusGlow"
+		glow.mesh = QuadMesh.new()
+		var material: ShaderMaterial = ShaderMaterial.new()
+		material.shader = load("res://shaders/sprite_glow.gdshader") as Shader
+		material.render_priority = -1
+		glow.material_override = material
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.visible = false
+		sprite.add_child(glow)
+		_glows[i] = glow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	# Il margine attorno allo sprite: quanto serve al contorno, più un filo.
+	var margin: float = focus_glow.width * 1.6
+	var quad: QuadMesh = glow.mesh as QuadMesh
+	quad.size = side * (1.0 + margin * 2.0)
+	quad.center_offset = Vector3(0.0, side.y * 0.5, GLOW_BEHIND)
+	var look: ShaderMaterial = glow.material_override as ShaderMaterial
+	look.set_shader_parameter(&"sprite", texture)
+	look.set_shader_parameter(&"margin", margin / (1.0 + margin * 2.0))
+	# Lo spessore è uguale in larghezza e altezza (in unità), anche se lo sprite non è quadrato.
+	look.set_shader_parameter(&"width", Vector2(focus_glow.width * side.y / side.x, focus_glow.width))
+	var color: Color = monsters[i].primary_type.color if monsters[i].primary_type != null else Color.WHITE
+	look.set_shader_parameter(&"glow_color", color.lerp(Color.WHITE, focus_glow.whiten))
+
+
+# Il contorno si accende (a tempo reale) sul mostro in risalto e, per un
+# attimo, su chi ha appena lanciato; respira piano
+# e segue lo specchiarsi dello sprite.
+func _update_glows(delta: float) -> void:
+	if focus_glow == null:
+		return
+	_glow_time += delta
+	var breath: float = 1.0 - focus_glow.pulse_amount * (0.5 + 0.5 * sin(_glow_time * TAU * focus_glow.pulse_hz))
+	for i: int in _glows.size():
+		var glow: MeshInstance3D = _glows[i]
+		if glow == null:
+			continue
+		_shot_glow_left[i] = maxf(_shot_glow_left[i] - delta, 0.0)
+		var target: float = 1.0 if i == _spotlight or _shot_glow_left[i] > 0.0 else 0.0
+		_glow_amount[i] = move_toward(_glow_amount[i], target, delta * focus_glow.fade_speed)
+		glow.visible = _glow_amount[i] > 0.0 and _view_sprites[i].visible
+		if glow.visible:
+			var look: ShaderMaterial = glow.material_override as ShaderMaterial
+			look.set_shader_parameter(&"strength", _glow_amount[i] * breath * focus_glow.strength)
+			look.set_shader_parameter(&"flip", _view_sprites[i].flip_h)
 
 
 func _current_tilt() -> float:
@@ -1643,6 +1723,16 @@ func _update_queue(sim_delta: float) -> void:
 	_launch(slot, a, b)
 
 
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## il mostro che sta per lanciare si accende del suo contorno.
+func on_windup_changed(active: bool) -> void:
+	if not active or _queue_slots.is_empty() or focus_glow == null:
+		return
+	var monster: int = _technique_owner[_queue_slots[0]]
+	if monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = maxf(_shot_glow_left[monster], focus_glow.launch_seconds)
+
+
 # Lancia una tecnica dal punto in cui il suo mostro è fermo (_hold_position):
 # parte la ricarica e il combattimento ne applica l'effetto.
 # Le senza mira partono dal mostro (a = b = dov'è), tranne lo scatto verso il
@@ -1723,6 +1813,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if _moves_monster(technique):
 		var arrival: Vector2 = b if technique.effect == TechniqueData.Effect.DASH or technique.effect == TechniqueData.Effect.DASH_AND_BURN else a
 		_start_formation(monster, arrival)
+	# Nella raffica chi lancia si accende del suo contorno per un attimo.
+	if focus_glow != null and monster < _shot_glow_left.size():
+		_shot_glow_left[monster] = focus_glow.launch_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
 
 
@@ -2352,6 +2445,7 @@ func _apply_sprite(i: int) -> void:
 	sprite.visible = true
 	body.visible = false
 	_apply_shadow(i, texture)
+	_apply_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 

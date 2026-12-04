@@ -16,3 +16,4 @@
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 
 [connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]

@@ -33,13 +33,52 @@ const MAX_VIEW_DISTANCE: float = 500.0
 @export_range(1.0, 100.0, 0.1) var aim_max_distance: float = 0.0
 
 @export_group("Raffica")
-## Inclinazione durante la raffica: la camera inquadra tutte le aree della coda.
+## Inclinazione durante la raffica: la camera inquadra un colpo alla volta.
 @export_range(10.0, 90.0, 0.5, "degrees") var burst_tilt_degrees: float = 0.0
-## Spazio in più attorno alle aree (in unità).
+## Spazio in più attorno al mostro e all'area del colpo (in unità).
 @export_range(0.0, 20.0, 0.1) var burst_margin: float = 0.0
 @export_range(1.0, 100.0, 0.1) var burst_max_distance: float = 0.0
+## Quota dello schermo coperta in alto e in basso dalle bande nere del cinema
+## (focus_cinema.tres): l'inquadratura di mira e raffica sta tra le bande
+## (2026-12-04: prima il colpo finiva sotto la banda di sopra).
+@export_range(0.0, 0.4, 0.005) var band_screen_top: float = 0.0
+@export_range(0.0, 0.4, 0.005) var band_screen_bottom: float = 0.0
 ## Secondi dopo l'ultimo colpo della raffica prima di tornare alla vista classica.
 @export_range(0.0, 5.0, 0.05) var burst_hold_seconds: float = 0.0
+## Regia di ogni colpo (2026-12-04, da far scegliere a Davide guardando i
+## video): durante la carica (windup_seconds in time.tres) primo piano basso
+## sul mostro che sta per lanciare, che si avvicina ancora un poco; poi
+## FOLLOW: al lancio la camera corre lungo la mossa fino all'area e si allarga;
+## CUT: al lancio stacco netto sull'area (e stacco netto anche sul primo piano).
+enum BurstStyle { FOLLOW, CUT }
+@export var burst_style: BurstStyle = BurstStyle.FOLLOW
+## Il primo piano della carica: inclinazione, distanza, spazio attorno al
+## mostro (unità) e di quanto si avvicina ancora durante la carica (quota).
+@export_range(10.0, 90.0, 0.5, "degrees") var windup_tilt_degrees: float = 30.0
+@export_range(2.0, 40.0, 0.1) var windup_distance: float = 7.0
+@export_range(0.0, 0.6, 0.01) var windup_push: float = 0.15
+@export_range(0.05, 3.0, 0.01) var windup_push_seconds: float = 0.45
+## FOLLOW: in quanti secondi veri la camera va dal mostro all'area, e quanto
+## in fretta insegue quel punto (più alto = più attaccata).
+@export_range(0.05, 2.0, 0.01) var follow_seconds: float = 0.4
+@export_range(1.0, 40.0, 0.5) var follow_speed: float = 14.0
+## Colpi della raffica (2026-12-04): scatto in avanti (quota della distanza)
+## e scossa (unità) a ogni colpo, più forti sul colpo finale; la scossa cresce
+## con i nemici mandati a terra, fino a shake_max. punch_recovery: quanto in
+## fretta lo scatto torna a zero (quota al secondo).
+@export_range(0.0, 0.8, 0.01) var punch: float = 0.0
+@export_range(0.0, 0.8, 0.01) var finale_punch: float = 0.0
+@export_range(0.1, 10.0, 0.05) var punch_recovery: float = 1.0
+@export_range(0.0, 2.0, 0.01) var shake: float = 0.0
+@export_range(0.0, 2.0, 0.01) var finale_shake: float = 0.0
+@export_range(0.0, 0.5, 0.005) var shake_per_knockdown: float = 0.0
+@export_range(0.0, 3.0, 0.01) var shake_max: float = 0.0
+@export_range(0.0, 2.0, 0.01) var shake_seconds: float = 0.0
+## Quanto resta sul colpo finale prima del ritorno.
+@export_range(0.0, 3.0, 0.05) var finale_hold_seconds: float = 0.0
+## Dopo il colpo finale la camera torna alla vista classica con calma: la
+## prontezza del ritorno (come transition_speed, ma più bassa = più lento).
+@export_range(0.5, 50.0, 0.1) var return_speed: float = 1.0
 
 @export_group("Passaggi")
 ## Quanto in fretta la camera raggiunge la nuova inquadratura: più è alto,
