@@ -2,8 +2,9 @@
  "_spiegazione": [
   "Correzioni applicate da tools/sprite_pipeline.py prima di fare gli sprite; le immagini di art/concept/ restano come sono.",
   "La chiave e' il nome del file in art/concept/ senza .png.",
-  "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); con erase: true li cancella col colore dello sfondo. Potrebbe anche cambiarne il colore (set_hue, set_sat, sat_mul, val_mul, val_add, val_curve), ma per decisione di Davide del 2026-12-02 i colori per ora non si toccano: si toglie solo lo sfondo.",
+  "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); con erase: true li cancella col colore dello sfondo. Oppure ne cambia il colore (set_hue, set_sat, sat_mul, val_mul, val_add, val_curve). Il 2026-12-02 Davide aveva fatto togliere tutti i cambi di colore; dal 2026-12-04 si fanno quelli che sceglie lui (elenco in docs/LINEE_EVOLUTIVE.md).",
   "seed (in una correzione di colors): [x, y] in frazioni dell'immagine; dei pixel scelti tiene solo la zona collegata che contiene quel punto (per esempio la pancia del cavalluccio 1, chiusa dal contorno e dalla sua linea).",
+  "zones (in una correzione di colors): elenco di zone {at: [x, y], e i cambi di colore di quella zona}; i pixel scelti si dividono fra le zone partendo dai punti at e allargandosi finche' non si incontrano, cosi' ogni pezzo prende il suo colore (per esempio i cristalli della talpa 3, ognuno di un colore).",
   "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo); oppure {recover_body: true} per riprendere le parti chiare senza contorno che il ritaglio normale prende per sfondo (la cresta del lemure 2, i getti dello squalo 2), con shadow_band (0-1) per dire fin dove arriva l'ombra a terra (di solito 0.12 dell'altezza, dai piedi in su) e shadow_under (0-1: un'ombra ha poco corpo sotto di se', di solito meno di 0.4 delle sue colonne); 0 e 0 se l'immagine non ha ombra a terra.",
   "clear: elenco di zone chiare da togliere, indicate da Davide: {max_dist, box}. Si toglie ogni zona chiara che in media si scosta dallo sfondo meno di max_dist (e, se c'e' box, ha il centro nel riquadro [x0, y0, x1, y1] in frazioni dell'immagine).",
   "soft: {solid_dist, min_alpha} per le parti semitrasparenti fuori dal corpo (gli sbuffi di sabbia della sfinge 3): ogni pixel fuori dal corpo diventa trasparente quanto somiglia allo sfondo; il colore pieno della parte e' la mediana dei pixel che si scostano dallo sfondo piu' di solid_dist; sotto min_alpha il pixel e' trasparente del tutto; reach e' fin dove arrivano dal corpo (frazione dell'immagine).",
@@ -83,6 +84,23 @@
   "clear": [
    {
     "max_dist": 6
+   }
+  ],
+  "colors": [
+   {
+    "hue": [
+     0,
+     24
+    ],
+    "sat": [
+     0.55,
+     1
+    ],
+    "val": [
+     0.5,
+     1
+    ],
+    "set_hue": 342
    }
   ]
  },
@@ -1058,6 +1076,1237 @@
   "clear": [
    {
     "max_dist": 20
+   }
+  ]
+ },
+ "talpa_geode_3": {
+  "colors": [
+   {
+    "hue": [
+     185,
+     230
+    ],
+    "sat": [
+     0.4,
+     1
+    ],
+    "val": [
+     0.12,
+     1
+    ],
+    "set_hue": 26,
+    "set_sat": 0.62,
+    "val_mul": 1.05
+   },
+   {
+    "hue": [
+     5,
+     50
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.4,
+     1
+    ],
+    "zones": [
+     {
+      "at": [
+       0.59,
+       0.17
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6
+     },
+     {
+      "at": [
+       0.55,
+       0.27
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6
+     },
+     {
+      "at": [
+       0.37,
+       0.19
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.72,
+       0.3
+      ],
+      "set_hue": 50,
+      "sat_mul": 0.85
+     },
+     {
+      "at": [
+       0.61,
+       0.35
+      ]
+     },
+     {
+      "at": [
+       0.48,
+       0.21
+      ],
+      "set_hue": 205,
+      "sat_mul": 0.7
+     },
+     {
+      "at": [
+       0.27,
+       0.3
+      ],
+      "set_hue": 50,
+      "sat_mul": 0.85
+     },
+     {
+      "at": [
+       0.68,
+       0.25
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.36,
+       0.47
+      ]
+     },
+     {
+      "at": [
+       0.24,
+       0.43
+      ]
+     }
+    ]
+   },
+   {
+    "hue": [
+     340,
+     40
+    ],
+    "sat": [
+     0.4,
+     1
+    ],
+    "val": [
+     0.5,
+     1
+    ],
+    "zones": [
+     {
+      "at": [
+       0.701,
+       0.618
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6
+     },
+     {
+      "at": [
+       0.728,
+       0.66
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6
+     },
+     {
+      "at": [
+       0.526,
+       0.567
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.553,
+       0.593
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.502,
+       0.653
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.469,
+       0.633
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.486,
+       0.618
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.536,
+       0.63
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.511,
+       0.613
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.508,
+       0.588
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.5,
+       0.61
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75
+     },
+     {
+      "at": [
+       0.249,
+       0.603
+      ],
+      "set_hue": 205,
+      "sat_mul": 0.7
+     }
+    ]
+   },
+   {
+    "hue": [
+     5,
+     40
+    ],
+    "sat": [
+     0.45,
+     1
+    ],
+    "val": [
+     0.6,
+     1
+    ],
+    "box": [
+     0.27,
+     0.35,
+     0.43,
+     0.415
+    ],
+    "set_hue": 172,
+    "sat_mul": 0.6
+   },
+   {
+    "hue": [
+     330,
+     15
+    ],
+    "sat": [
+     0.45,
+     1
+    ],
+    "val": [
+     0.1,
+     0.55
+    ],
+    "zones": [
+     {
+      "at": [
+       0.3,
+       0.33
+      ],
+      "set_hue": 50,
+      "sat_mul": 0.85,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.45,
+       0.35
+      ],
+      "set_hue": 50,
+      "sat_mul": 0.85,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.25,
+       0.6
+      ],
+      "set_hue": 205,
+      "sat_mul": 0.7,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.5,
+       0.6
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.72,
+       0.62
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.62,
+       0.5
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.45,
+       0.8
+      ],
+      "set_hue": 140,
+      "sat_mul": 0.75,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.75,
+       0.78
+      ],
+      "set_hue": 172,
+      "sat_mul": 0.6,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     },
+     {
+      "at": [
+       0.2,
+       0.75
+      ],
+      "set_hue": 205,
+      "sat_mul": 0.7,
+      "val_curve": [
+       [
+        0,
+        0
+       ],
+       [
+        0.15,
+        0.42
+       ],
+       [
+        0.55,
+        0.85
+       ],
+       [
+        1,
+        1
+       ]
+      ],
+      "set_sat": 0.7
+     }
+    ]
+   },
+   {
+    "hue": [
+     0,
+     30
+    ],
+    "sat": [
+     0.1,
+     0.4
+    ],
+    "val": [
+     0.35,
+     0.95
+    ],
+    "set_hue": 32,
+    "set_sat": 0.3
+   },
+   {
+    "hue": [
+     330,
+     360
+    ],
+    "sat": [
+     0.1,
+     0.4
+    ],
+    "val": [
+     0.35,
+     0.95
+    ],
+    "set_hue": 32,
+    "set_sat": 0.3
+   }
+  ]
+ },
+ "talpa_geode_1": {
+  "colors": [
+   {
+    "hue": [
+     325,
+     355
+    ],
+    "sat": [
+     0.45,
+     1
+    ],
+    "val": [
+     0.38,
+     1
+    ],
+    "set_hue": 12,
+    "sat_mul": 0.55
+   }
+  ]
+ },
+ "tasso_occhi_2": {
+  "colors": [
+   {
+    "hue": [
+     320,
+     30
+    ],
+    "sat": [
+     0.45,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "set_hue": 341,
+    "set_sat": 0.8
+   }
+  ]
+ },
+ "tasso_occhi_3": {
+  "colors": [
+   {
+    "hue": [
+     320,
+     30
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "box": [
+     0.15,
+     0.1,
+     0.5,
+     0.295
+    ],
+    "set_hue": 341,
+    "set_sat": 0.8
+   }
+  ]
+ },
+ "tartaruga_cyborg_1": {
+  "colors": [
+   {
+    "hue": [
+     30,
+     55
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "box": [
+     0,
+     0.58,
+     1,
+     0.8
+    ],
+    "set_hue": 30,
+    "set_sat": 0.08,
+    "val_mul": 0.8
+   }
+  ]
+ },
+ "tartaruga_cyborg_2": {
+  "colors": [
+   {
+    "hue": [
+     30,
+     55
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "box": [
+     0,
+     0.58,
+     1,
+     0.8
+    ],
+    "set_hue": 30,
+    "set_sat": 0.08,
+    "val_mul": 0.8
+   }
+  ]
+ },
+ "tartaruga_cyborg_3": {
+  "colors": [
+   {
+    "hue": [
+     30,
+     55
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.3,
+     1
+    ],
+    "box": [
+     0,
+     0.58,
+     1,
+     0.8
+    ],
+    "set_hue": 30,
+    "set_sat": 0.08,
+    "val_mul": 0.8
+   }
+  ]
+ },
+ "colibri_vortice_3": {
+  "colors": [
+   {
+    "hue": [
+     222,
+     280
+    ],
+    "sat": [
+     0.08,
+     1
+    ],
+    "val": [
+     0.15,
+     1
+    ],
+    "set_hue": 208
+   }
+  ]
+ },
+ "lombrico_3": {
+  "colors": [
+   {
+    "hue": [
+     10,
+     40
+    ],
+    "sat": [
+     0.5,
+     1
+    ],
+    "val": [
+     0.6,
+     1
+    ],
+    "box": [
+     0.15,
+     0.04,
+     0.31,
+     0.19
+    ],
+    "seed": [
+     0.27,
+     0.07
+    ],
+    "set_hue": 52,
+    "set_sat": 0.9
+   },
+   {
+    "hue": [
+     345,
+     16
+    ],
+    "sat": [
+     0.7,
+     1
+    ],
+    "val": [
+     0.55,
+     1
+    ],
+    "set_hue": 34,
+    "set_sat": 0.6,
+    "val_mul": 0.75
+   },
+   {
+    "hue": [
+     33,
+     52
+    ],
+    "sat": [
+     0.2,
+     0.68
+    ],
+    "val": [
+     0.88,
+     1
+    ],
+    "set_hue": 54,
+    "set_sat": 0.85
+   },
+   {
+    "hue": [
+     8,
+     50
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.66,
+     1
+    ],
+    "set_hue": 40,
+    "sat_mul": 0.5
+   }
+  ]
+ },
+ "barracuda_2": {
+  "colors": [
+   {
+    "hue": [
+     18,
+     45
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.25,
+     1
+    ],
+    "set_hue": 52,
+    "set_sat": 0.8,
+    "val_curve": [
+     [
+      0,
+      0
+     ],
+     [
+      0.3,
+      0.55
+     ],
+     [
+      0.5,
+      0.85
+     ],
+     [
+      0.9,
+      1
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   }
+  ]
+ },
+ "squalo_1": {
+  "colors": [
+   {
+    "hue": [
+     300,
+     355
+    ],
+    "sat": [
+     0.15,
+     1
+    ],
+    "val": [
+     0.15,
+     1
+    ],
+    "set_hue": 210,
+    "set_sat": 0.1,
+    "val_mul": 1.15
+   }
+  ]
+ },
+ "sfinge_1": {
+  "colors": [
+   {
+    "hue": [
+     195,
+     225
+    ],
+    "sat": [
+     0.3,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "box": [
+     0,
+     0.45,
+     1,
+     0.8
+    ],
+    "set_hue": 30,
+    "set_sat": 0.5,
+    "val_mul": 0.7
+   }
+  ]
+ },
+ "leone_2": {
+  "colors": [
+   {
+    "hue": [
+     335,
+     25
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 220,
+    "set_sat": 0.05,
+    "val_curve": [
+     [
+      0,
+      0.6
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "box": [
+     0,
+     0,
+     1,
+     0.4
+    ]
+   },
+   {
+    "hue": [
+     335,
+     25
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 220,
+    "set_sat": 0.05,
+    "val_curve": [
+     [
+      0,
+      0.6
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "box": [
+     0,
+     0.46,
+     1,
+     1
+    ]
+   },
+   {
+    "hue": [
+     335,
+     25
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 220,
+    "set_sat": 0.05,
+    "val_curve": [
+     [
+      0,
+      0.6
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "box": [
+     0,
+     0.4,
+     0.2,
+     0.46
+    ]
+   },
+   {
+    "hue": [
+     335,
+     25
+    ],
+    "sat": [
+     0.35,
+     1
+    ],
+    "val": [
+     0.2,
+     1
+    ],
+    "set_hue": 220,
+    "set_sat": 0.05,
+    "val_curve": [
+     [
+      0,
+      0.6
+     ],
+     [
+      1,
+      0.85
+     ]
+    ],
+    "box": [
+     0.32,
+     0.4,
+     1,
+     0.46
+    ]
+   }
+  ]
+ },
+ "medusa_ciclope_2": {
+  "colors": [
+   {
+    "hue": [
+     290,
+     360
+    ],
+    "sat": [
+     0.12,
+     1
+    ],
+    "val": [
+     0.4,
+     1
+    ],
+    "set_hue": 205,
+    "sat_mul": 0.6
+   }
+  ]
+ },
+ "furetto_mascherato_2": {
+  "colors": [
+   {
+    "hue": [
+     70,
+     200
+    ],
+    "sat": [
+     0.05,
+     0.4
+    ],
+    "val": [
+     0.4,
+     1
+    ],
+    "set_hue": 35,
+    "sat_mul": 1.2
+   },
+   {
+    "hue": [
+     215,
+     295
+    ],
+    "sat": [
+     0.05,
+     0.5
+    ],
+    "val": [
+     0.35,
+     1
+    ],
+    "set_hue": 28,
+    "sat_mul": 0.9
+   }
+  ]
+ },
+ "lumaca_felce_2": {
+  "colors": [
+   {
+    "hue": [
+     0,
+     35
+    ],
+    "sat": [
+     0.4,
+     1
+    ],
+    "val": [
+     0.75,
+     1
+    ],
+    "box": [
+     0.15,
+     0.4,
+     0.4,
+     0.53
+    ],
+    "set_hue": 42,
+    "set_sat": 0.27,
+    "val_mul": 1.05
+   },
+   {
+    "hue": [
+     0,
+     35
+    ],
+    "sat": [
+     0.4,
+     1
+    ],
+    "val": [
+     0.1,
+     0.75
+    ],
+    "box": [
+     0.15,
+     0.4,
+     0.4,
+     0.53
+    ],
+    "set_hue": 25,
+    "set_sat": 0.6,
+    "val_mul": 0.6
+   }
+  ]
+ },
+ "lumaca_felce_3": {
+  "colors": [
+   {
+    "hue": [
+     320,
+     30
+    ],
+    "sat": [
+     0.3,
+     0.75
+    ],
+    "val": [
+     0.75,
+     1
+    ],
+    "box": [
+     0.1,
+     0.44,
+     0.37,
+     0.58
+    ],
+    "set_hue": 42,
+    "set_sat": 0.27,
+    "val_mul": 1.05
+   },
+   {
+    "hue": [
+     320,
+     30
+    ],
+    "sat": [
+     0.75,
+     1
+    ],
+    "val": [
+     0.1,
+     1
+    ],
+    "box": [
+     0.1,
+     0.44,
+     0.37,
+     0.58
+    ],
+    "set_hue": 25,
+    "set_sat": 0.65,
+    "val_curve": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "hue": [
+     320,
+     30
+    ],
+    "sat": [
+     0.05,
+     0.3
+    ],
+    "val": [
+     0.8,
+     1
+    ],
+    "box": [
+     0.1,
+     0.44,
+     0.37,
+     0.58
+    ],
+    "set_hue": 42,
+    "set_sat": 0.12
+   }
+  ]
+ },
+ "falena_2": {
+  "colors": [
+   {
+    "sat": [
+     0,
+     0.7
+    ],
+    "val": [
+     0,
+     0.6
+    ],
+    "set_hue": 345,
+    "val_curve": [
+     [
+      0,
+      0
+     ],
+     [
+      0.025,
+      0.05
+     ],
+     [
+      0.08,
+      0.2
+     ],
+     [
+      0.2,
+      0.38
+     ],
+     [
+      0.5,
+      0.62
+     ],
+     [
+      0.6,
+      0.66
+     ]
+    ]
    }
   ]
  }

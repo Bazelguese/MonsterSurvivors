@@ -239,6 +239,45 @@ def border_color(rgb: np.ndarray) -> np.ndarray:
     return np.median(edge, axis=0)
 
 
+def recolor(part: np.ndarray, op: dict) -> np.ndarray:
+    """Cambia tinta, saturazione e luminosita' di un elenco di pixel hsv come dice op."""
+    part = part.copy()
+    if "set_hue" in op:
+        part[:, 0] = op["set_hue"]
+    if "set_sat" in op:
+        part[:, 1] = op["set_sat"]
+    part[:, 1] = np.clip(part[:, 1] * op.get("sat_mul", 1.0), 0, 1)
+    part[:, 2] = np.clip(part[:, 2] * op.get("val_mul", 1.0) + op.get("val_add", 0.0), 0, 1)
+    if "val_curve" in op:  # luminosita' rimappata per punti: [[prima, dopo], ...]
+        xs, ys = zip(*op["val_curve"])
+        part[:, 2] = np.interp(part[:, 2], xs, ys)
+    return part
+
+
+def grow_zones(sel: np.ndarray, points: list) -> np.ndarray:
+    """Divide i pixel scelti in zone: ogni zona parte dal suo punto [x, y] (frazioni, spostato sul
+    pixel scelto piu' vicino) e si allarga dentro la scelta; dove due zone si incontrano si fermano.
+    Restituisce per ogni pixel il numero della zona, -1 se nessuna zona lo raggiunge."""
+    h, w = sel.shape
+    zone = np.full((h, w), -1, dtype=np.int32)
+    ys, xs = np.nonzero(sel)
+    q = deque()
+    for k, (fx, fy) in enumerate(points):
+        if not len(ys):
+            break
+        i = np.argmin((xs - fx * w) ** 2 + (ys - fy * h) ** 2)
+        if zone[ys[i], xs[i]] < 0:
+            zone[ys[i], xs[i]] = k
+            q.append((ys[i], xs[i]))
+    while q:
+        y, x = q.popleft()
+        for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= ny < h and 0 <= nx < w and sel[ny, nx] and zone[ny, nx] < 0:
+                zone[ny, nx] = zone[y, x]
+                q.append((ny, nx))
+    return zone
+
+
 def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
     if not ops:
         return full
@@ -263,22 +302,23 @@ def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
         if "seed" in op:  # solo la zona collegata che contiene il punto seed [x, y] (frazioni)
             labels, _ = components(sel)
             sx, sy = op["seed"]
-            lab = labels[min(int(sy * h), h - 1), min(int(sx * w), w - 1)]
+            ys, xs = np.nonzero(sel)  # il punto si sposta sul pixel scelto piu' vicino
+            lab = labels[ys[i], xs[i]] if len(ys) and (i := np.argmin((xs - sx * w) ** 2 + (ys - sy * h) ** 2)) >= 0 else 0
             sel = (labels == lab) if lab else np.zeros((h, w), dtype=bool)
+        if "zones" in op:  # ogni pixel scelto prende il colore della zona il cui punto "at" lo raggiunge prima
+            zone_of = grow_zones(sel, [z["at"] for z in op["zones"]])
+            for k, z in enumerate(op["zones"]):
+                zsel = zone_of == k
+                if zsel.any():
+                    part = recolor(hsv[zsel], z)
+                    hsv[zsel] = part
+                    rgb[zsel] = hsv_to_rgb(part[None])[0]
+            continue
         if op.get("erase"):
             rgb[sel] = bg
             hsv[sel] = rgb_to_hsv(bg[None, None, :])[0, 0]
             continue
-        part = hsv[sel]
-        if "set_hue" in op:
-            part[:, 0] = op["set_hue"]
-        if "set_sat" in op:
-            part[:, 1] = op["set_sat"]
-        part[:, 1] = np.clip(part[:, 1] * op.get("sat_mul", 1.0), 0, 1)
-        part[:, 2] = np.clip(part[:, 2] * op.get("val_mul", 1.0) + op.get("val_add", 0.0), 0, 1)
-        if "val_curve" in op:  # luminosita' rimappata per punti: [[prima, dopo], ...]
-            xs, ys = zip(*op["val_curve"])
-            part[:, 2] = np.interp(part[:, 2], xs, ys)
+        part = recolor(hsv[sel], op)
         hsv[sel] = part
         rgb[sel] = hsv_to_rgb(part[None])[0]
     return Image.fromarray((np.clip(rgb, 0, 1) * 255).round().astype(np.uint8), "RGB")
