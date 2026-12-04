@@ -22,7 +22,7 @@ extends Node3D
 ## I fogli, nell'ordine in cui vengono preparati.
 ## Un effetto rifatto a volume vero va disegnato dal sistema VolumeEffects:
 ## da collegare al suo play.
-signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float, direction: Vector2, across: float)
+signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float, direction: Vector2, across: float, strength: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
@@ -36,6 +36,8 @@ const STRIDE: int = 16
 ## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
 @export var ghost: bool = false
 
+# Quanta forza ha l'effetto che si sta chiedendo (1 = piena): vedi base_attack_strength.
+var _strength: float = 1.0
 var _sheets: Array[VfxSheet] = []
 # Per ogni foglio, il suo posto in _sheets.
 var _index: Dictionary[VfxSheet, int] = {}
@@ -188,9 +190,12 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi. LINE: da a a b, size = larghezza.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
-	if attack.vfx_sheet != null and play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
-		return
-	play(shape, a, b, size, attack.attack_type.color, attack.vfx)
+	# Gli attacchi base partono di continuo: il loro effetto è più sobrio di
+	# quello di una tecnica (vedi base_attack_strength).
+	_strength = config.base_attack_strength
+	if attack.vfx_sheet == null or not play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
+		play(shape, a, b, size, attack.attack_type.color, attack.vfx)
+	_strength = 1.0
 
 
 ## Da collegare al segnale technique_launched della squadra: ogni effetto di
@@ -587,7 +592,7 @@ func _circle(sheet: int, center: Vector2, radius: float, color: Color, seconds: 
 		volume = _volumes[sheet]
 	if volume != null and not ghost:
 		# Qui "delay" è negativo (l'effetto parte più tardi): al sistema a volume va in positivo.
-		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay, Vector2.RIGHT, 0.0)
+		volume_requested.emit(volume, center, maxf(radius, volume.radius * config.min_scale), color, seconds, follow, -delay, Vector2.RIGHT, 0.0, _strength)
 		return
 	_flat_circle(sheet, center, radius, color, seconds, follow, delay)
 
@@ -609,7 +614,7 @@ func _cone(sheet: int, a: Vector2, b: Vector2, angle_degrees: float, color: Colo
 	var volume: VfxVolume = _volumes[sheet] if sheet < _volumes.size() else null
 	if volume != null and not ghost and reach.length_squared() > 0.0001:
 		# Rifatto a volume vero: il sistema VolumeEffects lo gira e lo allarga.
-		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, 0.0, reach.normalized(), wide)
+		volume_requested.emit(volume, a, reach.length(), color, 0.0, false, 0.0, reach.normalized(), wide, _strength)
 		return
 	_spawn(sheet, a, reach.normalized(), Vector2(long, wide), color, 0.0, false, 0.0)
 
@@ -622,7 +627,7 @@ func _line(sheet: int, a: Vector2, b: Vector2, width: float, color: Color, secon
 	var data: VfxSheet = _sheets[sheet]
 	var volume: VfxVolume = _volumes[sheet] if sheet < _volumes.size() else null
 	if volume != null and not ghost:
-		volume_requested.emit(volume, a, span.length(), color, seconds, false, 0.0, span.normalized(), width / data.width)
+		volume_requested.emit(volume, a, span.length(), color, seconds, false, 0.0, span.normalized(), width / data.width, _strength)
 		return
 	_spawn(sheet, a, span.normalized(), Vector2(span.length() / data.radius, width / data.width), color, seconds, false, 0.0)
 
