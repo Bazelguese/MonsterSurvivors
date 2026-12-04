@@ -111,9 +111,9 @@ extends Resource
 ## radius da lì; arrivato, lo attacca con il suo attacco base (la Raffica) e
 ## resta lì finché la Raffica finisce, poi torna al suo posto nella zona. Al
 ## massimo una volta ogni interval secondi di gioco.
-## CYCLONE_EYE: Occhio del ciclone (colibrì). Ogni nemico ucciso dalla sua
-## Tempesta di aghi (tecnica NEEDLE_STORM) la allunga di seconds secondi;
-## contano al massimo count uccisioni per Tempesta.
+## TURBINE: Turbine (colibrì, dal passo M13 al posto di Occhio del ciclone,
+## che allungava la Tempesta di aghi, ora di catalogo). Con il battito al
+## massimo ogni Raffica (attacco base) spara count aghi in più.
 ## SHARED_CHARGE: Carica condivisa (lemure). Quando la sua batteria si svuota,
 ## gli altri mostri della squadra hanno +bonus di Potenza (più danno da
 ## attacco base e tecniche) per seconds secondi di gioco.
@@ -152,7 +152,7 @@ extends Resource
 ## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
 ## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
 ## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

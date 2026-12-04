@@ -149,11 +149,10 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
-display_name = "Occhio del ciclone"
-description = "Ogni nemico ucciso da Needlestorm la allunga."
+display_name = "Turbine"
+description = "Col battito al massimo, ogni Raffica spara un ago in più."
 effect = 35
-seconds = 0.2
-count = 20
+count = 1
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
@@ -204,6 +203,14 @@ reach = 5
 movement = 4
 growth_main_a = 1
 growth_main_b = 0
+heartbeat_max = 10.0
+heartbeat_per_needle = 0.5
+heartbeat_idle_seconds = 1.5
+heartbeat_fade_per_second = 2.0
+heartbeat_attack_speed_bonus = 0.6
+heartbeat_move_speed_bonus = 0.5
+heartbeat_halo_size = 1.4
+heartbeat_halo_strength = 0.8
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])

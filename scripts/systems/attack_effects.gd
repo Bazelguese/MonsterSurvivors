@@ -256,8 +256,9 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			# mira non ha il combattimento: mostra il colpo nell'area mirata.
 			if ghost:
 				play(technique.shape, a, b, size, color, _launch_vfx(technique))
-		TechniqueData.Effect.STAT_BOOST:
-			# Potenziamento: la cura attorno al mostro.
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
+			# Potenziamento (e Wing Frenzy, il battito al massimo): la cura
+			# attorno al mostro.
 			_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
 		TechniqueData.Effect.NEEDLE_STORM:
 			# Needlestorm: un piccolo vortice attorno al mostro finché dura

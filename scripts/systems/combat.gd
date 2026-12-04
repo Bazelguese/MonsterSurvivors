@@ -393,9 +393,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(shape, a, b, size, attack)
-		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST:
-			# I potenziamenti e la Tempesta di aghi li tiene la squadra, che
-			# sa dov'è il mostro (come si vedono: AttackEffects e i proiettili).
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
+			# I potenziamenti, la Tempesta di aghi e il battito (Wing Frenzy)
+			# li tiene la squadra, che sa dov'è il mostro (come si vedono:
+			# AttackEffects e i proiettili).
 			pass
 		TechniqueData.Effect.BOLT_RAIN:
 			# Thunderhead: i fulmini cadono a intervalli regolari per duration

@@ -30,7 +30,8 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## (dalla sua parte), colpisce in un cerchio di raggio radius dove atterra e lo
 ## lascia a terra come DAMAGE_AND_BURN (Scatto in difesa del domatore).
 ## STAT_BOOST: senza mira; per duration secondi la statistica boost_stat del
-## mostro vale boost_multiplier volte tanto (Slancio, Frenesia d'ali).
+## mostro vale boost_multiplier volte tanto (Slancio; Wing Frenzy fino al
+## passo M13). Dal passo M13 nessuna mossa la usa più.
 ## CHAIN: senza mira; un lampo colpisce il nemico più vicino entro la gittata e
 ## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
 ## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
@@ -94,7 +95,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## raggio radius; più è carica, più crescono tutti e due, fino a
 ## (1 + battery_damage_bonus) e (1 + battery_area_bonus) volte con la batteria
 ## piena, in proporzione alla carica (Blow a Fuse).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE }
+## HEARTBEAT_RUSH: senza mira; porta il battito del mostro (colibrì,
+## MonsterData.heartbeat_max) al massimo. Niente danno (Wing Frenzy).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -308,6 +311,15 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var spends_ardor: bool = false
 @export var ardor_damage_bonus: float = 0.0
 @export var ardor_area_bonus: float = 0.0
+## Il battito (colibrì, MonsterData.heartbeat_max): ogni ago della mossa che
+## va a segno lo fa salire di tanto, come un ago della Raffica (Needlestorm,
+## che spara davvero aghi). 0 = non lo fa salire.
+@export var heartbeat_per_hit: float = 0.0
+## La mossa spende tutto il battito (Heartpiercer): il suo danno cresce di
+## heartbeat_damage_bonus (2 = x3) a battito pieno, in proporzione; poi il
+## battito torna a zero.
+@export var spends_heartbeat: bool = false
+@export var heartbeat_damage_bonus: float = 0.0
 ## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
 ## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
 ## nel cerchio cade solo sul mostro e non colpisce nessuno.

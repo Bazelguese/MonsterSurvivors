@@ -50,6 +50,8 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
 			parts.append("aghi per %s s su un nemico" % _number(technique.duration))
+		TechniqueData.Effect.HEARTBEAT_RUSH:
+			parts.append("porta il battito al massimo")
 		TechniqueData.Effect.SQUAD_BOOST:
 			var boosts: PackedStringArray = PackedStringArray()
 			if not is_equal_approx(technique.boost_multiplier, 1.0):
@@ -74,6 +76,10 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append(state)
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
+	if technique.heartbeat_per_hit > 0.0:
+		parts.append("ogni ago a segno fa salire il battito")
+	if technique.spends_heartbeat:
+		parts.append("spende il battito: pieno, danno x%s" % _number(1.0 + technique.heartbeat_damage_bonus))
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
