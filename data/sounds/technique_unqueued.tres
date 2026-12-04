@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+caption = "Tecnica tolta dalla coda"
 stream = ExtResource("2")
 channel = 1
 volume_db = -8.0

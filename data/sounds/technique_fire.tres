@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SoundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/sound_data.gd" id="1"]
+[ext_resource type="AudioStream" path="res://audio/sfx/technique_fire.wav" id="2"]
+
+[resource]
+script = ExtResource("1")
+caption = "Tecnica: Fuoco"
+stream = ExtResource("2")
+channel = 0
+volume_db = -4.0
+pitch_random = 0.03
+max_voices = 2
+min_interval = 0.0

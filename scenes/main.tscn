@@ -421,3 +421,8 @@ ghost = true
 [connection signal="charge_changed" from="AllOutSystem" to="Sounds" method="on_all_out_charge_changed"]
 [connection signal="gather_requested" from="AllOutSystem" to="Sounds" method="on_all_out_gather_requested"]
 [connection signal="all_out_hit" from="AllOutSystem" to="Sounds" method="on_all_out_hit"]
+[connection signal="base_attack_fired" from="Squad" to="Sounds" method="on_base_attack_fired"]
+[connection signal="base_area_attack_fired" from="Squad" to="Sounds" method="on_base_area_attack_fired"]
+[connection signal="technique_launched" from="Squad" to="Sounds" method="on_technique_launched"]
+[connection signal="enemies_hit" from="Horde" to="Sounds" method="on_enemies_hit"]
+[connection signal="reactions_triggered" from="Horde" to="Sounds" method="on_reactions_triggered"]

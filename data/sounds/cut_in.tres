@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+caption = "Cut-in"
 stream = ExtResource("2")
 channel = 1
 volume_db = -6.0

@@ -8,6 +8,8 @@ extends Resource
 ## limpida. Musica: la musica di sottofondo.
 enum Channel { WORLD, UI, MUSIC }
 
+## Il nome per le persone (pulsanti della prova, scritte nei video).
+@export var caption: String = ""
 ## Il file da suonare. Vuoto: il suono tace.
 @export var stream: AudioStream
 @export var channel: Channel = Channel.UI

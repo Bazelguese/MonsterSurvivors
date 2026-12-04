@@ -8,7 +8,8 @@ extends Node
 ##   proiettili): nessun nodo nasce o muore a ogni suono.
 ## - Ogni suono ha un limite di copie insieme, così 300 nemici non fanno 300 suoni.
 ## - Tre canali: Mondo, Interfaccia, Musica. In Focus Mondo e Musica si
-##   ovattano e si abbassano; l'Interfaccia resta limpida.
+##   ovattano e si abbassano, e i suoni del Mondo vanno più lenti e più gravi;
+##   l'Interfaccia resta limpida.
 ## - Tutto in tempo vero (regola 2: il suono, come la UI, non rallenta).
 
 ## Un suono è partito davvero (per le prove e per l'overlay).
@@ -24,8 +25,12 @@ const BUS_MUSIC: StringName = &"Music"
 @export var cut_in_config: FocusCutInConfig
 
 var _players: Array[AudioStreamPlayer] = []
-# Il suono che sta usando ogni lettore (null = libero).
+# Il suono che sta usando ogni lettore (null = libero) e il suo tono fuori
+# dal Focus.
 var _player_sound: Array[SoundData] = []
+var _player_pitch: PackedFloat32Array = PackedFloat32Array()
+# I suoni di ogni elemento (TypeData -> ElementSounds).
+var _by_element: Dictionary = {}
 # Quando è partito per l'ultima volta ogni suono (secondi veri).
 var _last_start: Dictionary = {}
 var _clock: float = 0.0
@@ -52,6 +57,10 @@ func _ready() -> void:
 		add_child(player)
 		_players.append(player)
 		_player_sound.append(null)
+		_player_pitch.append(1.0)
+	for element_set: ElementSounds in config.elements:
+		if element_set != null and element_set.element != null:
+			_by_element[element_set.element] = element_set
 	_apply_muffle()
 
 
@@ -88,7 +97,8 @@ func play(sound: SoundData, pitch: float = 1.0) -> bool:
 	player.stream = sound.stream
 	player.bus = _bus_name(sound.channel)
 	player.volume_db = sound.volume_db
-	player.pitch_scale = maxf(pitch * (1.0 + randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
+	_player_pitch[free] = maxf(pitch * (1.0 + randf_range(-sound.pitch_random, sound.pitch_random)), 0.01)
+	player.pitch_scale = _pitch_now(free, sound)
 	player.play()
 	_player_sound[free] = sound
 	_last_start[sound] = _clock
@@ -116,6 +126,19 @@ func playing_count(sound: SoundData) -> int:
 ## Quanto sono ovattati ora i canali Mondo e Musica (0-1, per le prove).
 func muffle_amount() -> float:
 	return _muffle
+
+
+## Il tono a cui suonano ora i suoni del Mondo (1 fuori dal Focus).
+func world_pitch() -> float:
+	return lerpf(1.0, config.focus_world_pitch, _muffle)
+
+
+## Il tono di un lettore, ora (per le prove; 0 se è libero).
+func voice_pitch(sound: SoundData) -> float:
+	for i: int in _players.size():
+		if _player_sound[i] == sound:
+			return _players[i].pitch_scale
+	return 0.0
 
 
 ## Il filtro degli acuti del canale Mondo, ora (Hz), e se è acceso (per le prove).
@@ -182,7 +205,51 @@ func on_all_out_hit() -> void:
 	play(config.all_out_hit)
 
 
+## Da collegare al segnale base_attack_fired della squadra (colpi che volano).
+func on_base_attack_fired(_origin: Vector2, _direction: Vector2, attack: AttackInfo, _homing: bool, _max_range: float, _bounces: int, _bounce_range: float) -> void:
+	_play_attack(attack)
+
+
+## Da collegare al segnale base_area_attack_fired della squadra (colpi ad area).
+func on_base_area_attack_fired(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void:
+	_play_attack(attack)
+
+
+## Da collegare al segnale technique_launched della squadra.
+func on_technique_launched(_slot: int, technique: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void:
+	var element_set: ElementSounds = _by_element.get(technique.type) if technique != null else null
+	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
+
+
+## Da collegare al segnale enemies_hit dell'orda: un suono per fotogramma,
+## più secco se almeno un nemico colpito era debole.
+func on_enemies_hit(positions: PackedVector2Array, _amounts: PackedFloat32Array, _colors: PackedColorArray, weak: PackedByteArray) -> void:
+	if positions.is_empty():
+		return
+	play(config.hit_weak if weak.has(1) else config.hit)
+
+
+## Da collegare al segnale reactions_triggered dell'orda.
+func on_reactions_triggered(_reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if not positions.is_empty():
+		play(config.reaction)
+
+
 # --- Interno --------------------------------------------------------------
+
+
+func _play_attack(attack: AttackInfo) -> void:
+	var element_set: ElementSounds = _by_element.get(attack.attack_type) if attack != null else null
+	play(element_set.attack if element_set != null and element_set.attack != null else config.neutral_attack)
+
+
+# Il tono di un lettore: quello scelto alla partenza, e in Focus più grave
+# se il suono è del Mondo.
+func _pitch_now(index: int, sound: SoundData) -> float:
+	if sound.channel == SoundData.Channel.WORLD:
+		return _player_pitch[index] * world_pitch()
+	return _player_pitch[index]
+
 
 
 func _play_cut_in() -> void:
@@ -236,3 +303,7 @@ func _apply_muffle() -> void:
 		_filters[i].cutoff_hz = cutoff
 		AudioServer.set_bus_effect_enabled(_filtered_buses[i], 0, _muffle > 0.0)
 		AudioServer.set_bus_volume_db(_filtered_buses[i], volumes[i] + config.focus_volume_db * _muffle)
+	# Anche i suoni del Mondo che stanno già suonando rallentano (o ripartono).
+	for i: int in _players.size():
+		if _player_sound[i] != null and _player_sound[i].channel == SoundData.Channel.WORLD:
+			_players[i].pitch_scale = _pitch_now(i, _player_sound[i])

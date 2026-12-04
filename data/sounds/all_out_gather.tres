@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+caption = "All-Out: carica"
 stream = ExtResource("2")
 channel = 0
 volume_db = -4.0

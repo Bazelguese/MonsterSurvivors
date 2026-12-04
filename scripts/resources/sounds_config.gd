@@ -20,6 +20,11 @@ extends Resource
 @export_range(100.0, 20000.0, 10.0) var normal_cutoff_hz: float = 20000.0
 ## Di quanto si abbassano mondo e musica in Focus (dB).
 @export_range(-30.0, 0.0, 0.5) var focus_volume_db: float = 0.0
+## In Focus i suoni del Mondo vanno anche più lenti e più gravi, come un
+## nastro rallentato (deciso da Davide il 2026-12-04): il loro tono e la loro
+## velocità si moltiplicano per questo (1 = come fuori, 0,5 = un'ottava sotto
+## e lunghi il doppio). L'Interfaccia non cambia.
+@export_range(0.1, 1.0, 0.01) var focus_world_pitch: float = 1.0
 ## Secondi veri per passare da limpido a ovattato (e ritorno).
 @export_range(0.0, 2.0, 0.01) var muffle_seconds: float = 0.0
 
@@ -41,3 +46,15 @@ extends Resource
 @export var all_out_gather: SoundData
 ## Il colpo dell'All-Out.
 @export var all_out_hit: SoundData
+
+@export_group("Colpi e tecniche")
+## Attacco base e tecnica per ogni elemento.
+@export var elements: Array[ElementSounds] = []
+## Attacco base (o tecnica) senza elemento, o di un elemento senza suoni.
+@export var neutral_attack: SoundData
+## Colpi a segno sui nemici (uno per fotogramma, anche se ne colpisce tanti).
+@export var hit: SoundData
+## Come sopra, quando almeno un nemico colpito è debole all'elemento.
+@export var hit_weak: SoundData
+## Una reazione fra due elementi.
+@export var reaction: SoundData

@@ -16,8 +16,15 @@ extends Control
 ## 8. un fendente per ogni cut-in, al ritmo dei cut-in;
 ## 9. All-Out: pronto una volta quando la barra si riempie (e di nuovo solo
 ##    dopo che si è svuotata), carica, colpo;
-## 10. i lettori sono sempre quelli creati all'avvio;
-## 11. nella scena di gioco il sistema Suoni c'è ed è collegato.
+## 10. colpi e tecniche (passo S2): ognuno degli elementi di data/types ha
+##     attacco base e tecnica; un attacco base (che vola o ad area) suona
+##     quello del suo elemento, senza elemento quello neutro; una tecnica
+##     lanciata suona la tecnica del suo elemento; i colpi a segno suonano,
+##     più secchi se c'è un nemico debole; le reazioni suonano;
+## 11. in Focus i suoni del Mondo vanno più lenti e gravi (focus_world_pitch),
+##     anche quelli che stavano già suonando, e tornano normali alla chiusura;
+## 12. i lettori sono sempre quelli creati all'avvio;
+## 13. nella scena di gioco il sistema Suoni c'è ed è collegato.
 ##
 ## Poi la scena resta aperta con un pulsante per ogni suono, per ascoltarli.
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
@@ -42,10 +49,17 @@ const MAIN_WIRES: Array = [
 	["AllOutSystem", "charge_changed", "on_all_out_charge_changed"],
 	["AllOutSystem", "gather_requested", "on_all_out_gather_requested"],
 	["AllOutSystem", "all_out_hit", "on_all_out_hit"],
+	["Squad", "base_attack_fired", "on_base_attack_fired"],
+	["Squad", "base_area_attack_fired", "on_base_area_attack_fired"],
+	["Squad", "technique_launched", "on_technique_launched"],
+	["Horde", "enemies_hit", "on_enemies_hit"],
+	["Horde", "reactions_triggered", "on_reactions_triggered"],
 ]
+## Il suono più lungo del Mondo (per vederlo rallentare mentre suona).
+const LONG_WORLD_SOUND: String = "res://data/sounds/technique_corruption.tres"
 
 @onready var _sounds: SoundSystem = %SoundSystem
-@onready var _buttons: VBoxContainer = %Buttons
+@onready var _buttons: GridContainer = %Buttons
 @onready var _status: Label = %Status
 
 var _checks: int = 0
@@ -195,11 +209,110 @@ func _run_checks() -> void:
 	_sounds.on_all_out_charge_changed(100.0, 100.0, 1.0)
 	_check(group, "svuotata e di nuovo piena: \"pronto\" suona di nuovo", _count(config.all_out_ready) == 2, "%d" % _count(config.all_out_ready))
 
+	await _check_hits_and_techniques(config)
+	await _check_focus_pitch(config)
+
 	group = "lettori"
 	_check(group, "i lettori sono sempre i %d creati all'avvio" % config.voices, voices_at_start == config.voices and _voices() == config.voices, "%d all'avvio, %d ora" % [voices_at_start, _voices()])
 
 	group = "gioco"
 	_check_main_scene(group)
+
+
+func _check_hits_and_techniques(config: SoundsConfig) -> void:
+	var group: String = "elementi"
+	_sounds.stop_all()
+	var types: Array[TypeData] = []
+	for file: String in DirAccess.get_files_at("res://data/types"):
+		var res: Resource = load("res://data/types/" + file.trim_suffix(".remap"))
+		if res is TypeData:
+			types.append(res)
+	var covered: PackedStringArray = PackedStringArray()
+	var missing: PackedStringArray = PackedStringArray()
+	for type: TypeData in types:
+		var found: ElementSounds = null
+		for element_set: ElementSounds in config.elements:
+			if element_set.element == type:
+				found = element_set
+		if found != null and found.attack != null and found.attack.stream != null and found.technique != null and found.technique.stream != null:
+			covered.append(type.display_name)
+		else:
+			missing.append(type.display_name)
+	_check(group, "ognuno degli %d elementi ha attacco base e tecnica" % types.size(), missing.is_empty() and types.size() >= 8, "mancano: %s" % ", ".join(missing))
+	for element_set: ElementSounds in config.elements:
+		_sounds.stop_all()
+		var before: int = _count(element_set.attack)
+		_sounds.on_base_attack_fired(Vector2.ZERO, Vector2.RIGHT, AttackInfo.new(1.0, element_set.element), false, 5.0, 0, 0.0)
+		var shot_ok: bool = _count(element_set.attack) == before + 1
+		_sounds.stop_all()
+		await _wait(element_set.attack.min_interval + 0.02)
+		_sounds.on_base_area_attack_fired(TechniqueData.Shape.CIRCLE, Vector2.ZERO, Vector2.ZERO, 1.0, AttackInfo.new(1.0, element_set.element))
+		var area_ok: bool = _count(element_set.attack) == before + 2
+		var technique: TechniqueData = TechniqueData.new()
+		technique.type = element_set.element
+		var tech_before: int = _count(element_set.technique)
+		_sounds.on_technique_launched(0, technique, Vector2.ZERO, Vector2.ZERO, Vector2.RIGHT)
+		_check(group, "%s: attacco che vola, attacco ad area e tecnica suonano i suoi" % element_set.element.display_name, shot_ok and area_ok and _count(element_set.technique) == tech_before + 1, "")
+	_sounds.stop_all()
+	var neutral_before: int = _count(config.neutral_attack)
+	_sounds.on_base_attack_fired(Vector2.ZERO, Vector2.RIGHT, AttackInfo.new(1.0, null), false, 5.0, 0, 0.0)
+	_check(group, "un attacco senza elemento suona quello neutro", _count(config.neutral_attack) == neutral_before + 1, "")
+
+	group = "colpi"
+	var hit_before: int = _count(config.hit)
+	var weak_before: int = _count(config.hit_weak)
+	_sounds.on_enemies_hit(PackedVector2Array(), PackedFloat32Array(), PackedColorArray(), PackedByteArray())
+	_check(group, "nessun nemico colpito: niente", _count(config.hit) == hit_before and _count(config.hit_weak) == weak_before, "")
+	var two: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ONE])
+	var amounts: PackedFloat32Array = PackedFloat32Array([1.0, 1.0])
+	var colors: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE])
+	_sounds.on_enemies_hit(two, amounts, colors, PackedByteArray([0, 0]))
+	_check(group, "due nemici colpiti nello stesso fotogramma: un colpo solo", _count(config.hit) == hit_before + 1, "%d" % (_count(config.hit) - hit_before))
+	_sounds.on_enemies_hit(two, amounts, colors, PackedByteArray([0, 1]))
+	_check(group, "uno dei due è debole: suona il colpo secco", _count(config.hit_weak) == weak_before + 1, "")
+	_sounds.stop_all()
+	await _wait(config.hit.min_interval + 0.02)
+	var burst_before: int = _count(config.hit)
+	for i: int in 10:
+		_sounds.on_enemies_hit(two, amounts, colors, PackedByteArray([0, 0]))
+	_check(group, "dieci colpi di fila: suonano solo quelli che il limite lascia passare", _count(config.hit) - burst_before <= config.hit.max_voices, "%d" % (_count(config.hit) - burst_before))
+	var reaction_before: int = _count(config.reaction)
+	_sounds.on_reactions_triggered(null, PackedVector2Array([Vector2.ZERO]), PackedVector2Array(), 0)
+	_check(group, "una reazione suona", _count(config.reaction) == reaction_before + 1, "")
+	var channels_ok: bool = config.hit.channel == SoundData.Channel.WORLD and config.reaction.channel == SoundData.Channel.WORLD
+	for element_set: ElementSounds in config.elements:
+		channels_ok = channels_ok and element_set.attack.channel == SoundData.Channel.WORLD and element_set.technique.channel == SoundData.Channel.WORLD
+	_check(group, "colpi, tecniche e reazioni suonano sul Mondo (in Focus si ovattano e rallentano)", channels_ok, "")
+
+
+func _check_focus_pitch(config: SoundsConfig) -> void:
+	var group: String = "Focus lento"
+	_sounds.stop_all()
+	var long_sound: SoundData = load(LONG_WORLD_SOUND)
+	_check(group, "in Focus il Mondo va più lento e grave (focus_world_pitch < 1)", config.focus_world_pitch < 1.0, "%.2f" % config.focus_world_pitch)
+	_sounds.play(long_sound)
+	var pitch_before: float = _sounds.voice_pitch(long_sound)
+	_sounds.on_focus_changed(true)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	var pitch_during: float = _sounds.voice_pitch(long_sound)
+	_check(group, "un suono del Mondo che stava suonando rallenta", pitch_during > 0.0 and absf(pitch_during - pitch_before * config.focus_world_pitch) < TOLERANCE, "da %.3f a %.3f" % [pitch_before, pitch_during])
+	_sounds.stop_all()
+	var technique: SoundData = config.elements[0].technique
+	_sounds.play(technique)
+	var fresh: float = _sounds.voice_pitch(technique)
+	var spread: float = technique.pitch_random
+	_check(group, "un suono del Mondo che parte in Focus è già lento", fresh >= config.focus_world_pitch * (1.0 - spread) - TOLERANCE and fresh <= config.focus_world_pitch * (1.0 + spread) + TOLERANCE, "%.3f" % fresh)
+	_sounds.stop_all()
+	_sounds.play(config.technique_unqueued)
+	_check(group, "i suoni dell'Interfaccia non rallentano", absf(_sounds.voice_pitch(config.technique_unqueued) - 1.0) < TOLERANCE, "%.3f" % _sounds.voice_pitch(config.technique_unqueued))
+	_sounds.stop_all()
+	_sounds.play(long_sound)
+	var started_in_focus: float = _sounds.voice_pitch(long_sound)
+	_sounds.on_focus_changed(false)
+	await _wait(config.muffle_seconds + TIME_SLACK)
+	var pitch_after: float = _sounds.voice_pitch(long_sound)
+	_check(group, "chiuso il Focus, anche un suono partito in Focus torna alla velocità normale", absf(_sounds.world_pitch() - 1.0) < TOLERANCE and absf(pitch_after - started_in_focus / config.focus_world_pitch) < TOLERANCE, "da %.3f a %.3f" % [started_in_focus, pitch_after])
+	_sounds.stop_all()
 
 
 func _check_main_scene(group: String) -> void:
@@ -224,7 +337,8 @@ func _build_buttons() -> void:
 	_status.text = "Clicca per ascoltare. Il Focus ovatta i suoni del Mondo (All-Out: carica e colpo)."
 	for entry: Array in _all_sounds():
 		var button: Button = Button.new()
-		button.text = "%s  (%s)" % [entry[0], ["Mondo", "Interfaccia", "Musica"][(entry[1] as SoundData).channel]]
+		var sound: SoundData = entry[1]
+		button.text = "%s  (%s)" % [sound.caption if sound.caption != "" else entry[0], ["Mondo", "Interfaccia", "Musica"][sound.channel]]
 		button.pressed.connect(func() -> void: _sounds.play(entry[1]))
 		_buttons.add_child(button)
 	var focus_button: Button = Button.new()
@@ -246,14 +360,20 @@ func _build_buttons() -> void:
 
 # --- Aiuti --------------------------------------------------------------------
 
+# Tutti i suoni dei dati: [nome, suono].
 func _all_sounds() -> Array:
 	var c: SoundsConfig = _sounds.config
-	return [
+	var list: Array = [
 		["focus_open", c.focus_open], ["focus_close", c.focus_close],
 		["technique_queued", c.technique_queued], ["technique_unqueued", c.technique_unqueued],
 		["cut_in", c.cut_in], ["all_out_ready", c.all_out_ready],
 		["all_out_gather", c.all_out_gather], ["all_out_hit", c.all_out_hit],
 	]
+	for element_set: ElementSounds in c.elements:
+		list.append(["attack " + element_set.element.display_name, element_set.attack])
+		list.append(["technique " + element_set.element.display_name, element_set.technique])
+	list.append_array([["neutral_attack", c.neutral_attack], ["hit", c.hit], ["hit_weak", c.hit_weak], ["reaction", c.reaction]])
+	return list
 
 
 func _count(sound: SoundData) -> int:

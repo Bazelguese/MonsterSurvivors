@@ -306,6 +306,226 @@ def all_out_hit():
     return finish(room(kick * 1.2 + crash * 0.6 + crunch * 0.6, size=1.6, mix=0.3, tail=0.8))
 
 
+# ---------------------------------------------------------------------------
+# Colpi e tecniche (passo S2): per ogni elemento un attacco base (corto,
+# suona spesso: leggero) e una tecnica (piu' piena). Piu' i colpi a segno e
+# le reazioni, uguali per tutti gli elementi.
+
+
+def crackle(t, density, seed, decay=0.004):
+    """Scoppiettio: tanti piccoli clic a caso (fuoco, scintille)."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    count = int(density * t[-1])
+    click_t = seconds(0.02)
+    click = highpass(noise(click_t.size, seed + 100), 1500.0) * np.exp(-click_t / decay)
+    for start in rng.uniform(0.0, t[-1], count):
+        i = int(start * RATE)
+        end = min(out.size, i + click.size)
+        out[i:end] += click[: end - i] * rng.uniform(0.3, 1.0)
+    return out
+
+
+def bubbles(t, count, seed, low=400.0, high=1400.0):
+    """Bollicine: piccoli 'blop' che salgono di tono."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    for start in rng.uniform(0.0, t[-1] * 0.8, count):
+        f = rng.uniform(low, high)
+        bt = seconds(rng.uniform(0.03, 0.07))
+        blop = sine(glide(bt, f, f * 1.8)) * envelope(bt, 0.002, 0.015)
+        out += place(t[-1] + 1.0 / RATE, blop * rng.uniform(0.4, 1.0), start)[: t.size]
+    return out
+
+
+def rocks(t, count, seed, start_at=0.0):
+    """Sassi che cadono: tonfi brevi e secchi a caso."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros_like(t)
+    for start in rng.uniform(start_at, t[-1] * 0.7, count):
+        rt = seconds(0.08)
+        f = rng.uniform(150.0, 500.0)
+        knock = (sine(f, rt) * 0.6 + bandpass(noise(rt.size, int(start * 1000) + seed), f, f * 6)) * envelope(rt, 0.001, 0.015)
+        out += place(t[-1] + 1.0 / RATE, knock * rng.uniform(0.3, 1.0), start)[: t.size]
+    return out
+
+
+def attack_fire():
+    """Attacco base di Fuoco: una vampata corta che scoppietta."""
+    t = seconds(0.3)
+    body = bandpass(noise(t.size, 11), 300.0, glide(t, 5000.0, 1200.0)) * envelope(t, 0.01, 0.07)
+    return finish(body + crackle(t, 60, 12) * 0.3)
+
+
+def technique_fire():
+    """Tecnica di Fuoco: un ruggito di fiamme che si gonfia e scoppietta."""
+    t = seconds(1.0)
+    roar = lowpass(noise(t.size, 13), glide(t, 600.0, 3000.0) * swell(t, 0.3, 0.5) + 200.0)
+    roar *= swell(t, 0.25, 1.2)
+    rumble = lowpass(saw(glide(t, 55.0, 45.0)), 300.0) * swell(t, 0.2, 1.5) * 0.5
+    body = (roar + rumble + crackle(t, 90, 14) * 0.25) * fade_out(t, 0.3)
+    return finish(room(body, size=1.2, mix=0.2, tail=0.3))
+
+
+def attack_water():
+    """Attacco base d'Acqua: una goccia che schizza."""
+    t = seconds(0.18)
+    drop = sine(glide(t, 500.0, 1400.0)) * envelope(t, 0.002, 0.03)
+    splash = bandpass(noise(t.size, 21), 1500.0, 7000.0) * envelope(t, 0.003, 0.025)
+    return finish(drop + splash * 0.5)
+
+
+def technique_water():
+    """Tecnica d'Acqua: un'onda che si alza e si rompe, con bolle."""
+    t = seconds(1.0)
+    wave_ = lowpass(noise(t.size, 22), glide(t, 400.0, 4000.0)) * swell(t, 0.35, 1.5)
+    crash = bandpass(noise(t.size, 23), 800.0, 8000.0) * place(1.0, envelope(seconds(0.65), 0.01, 0.15), 0.35)[: t.size]
+    return finish(room(wave_ + crash * 0.7 + bubbles(t, 14, 24) * 0.5, size=1.0, mix=0.25, tail=0.3))
+
+
+def attack_earth():
+    """Attacco base di Terra: un sasso che picchia."""
+    t = seconds(0.22)
+    thud = sine(glide(t, 160.0, 60.0)) * envelope(t, 0.001, 0.05)
+    crunch = bandpass(noise(t.size, 31), 300.0, 2500.0) * envelope(t, 0.001, 0.02)
+    return finish(thud + crunch * 0.7)
+
+
+def technique_earth():
+    """Tecnica di Terra: il terreno che trema e si spacca, sassi che ricadono."""
+    t = seconds(1.1)
+    rumble = lowpass(noise(t.size, 32), 180.0) * swell(t, 0.15, 1.0) * 2.0
+    crack = bandpass(noise(t.size, 33), 400.0, 4000.0) * envelope(t, 0.002, 0.06)
+    boom = sine(glide(t, 90.0, 35.0)) * envelope(t, 0.003, 0.25)
+    return finish(room(rumble + crack + boom + rocks(t, 12, 34, 0.1) * 0.6, size=1.3, mix=0.2, tail=0.3))
+
+
+def attack_nature():
+    """Attacco base di Natura: una foglia che taglia l'aria, con uno schiocco di legno."""
+    t = seconds(0.2)
+    swish = bandpass(noise(t.size, 41), glide(t, 1200.0, 2500.0), glide(t, 4000.0, 7000.0)) * swell(t, 0.4, 1.5)
+    wood = sine(820.0, t) * envelope(t, 0.001, 0.012) + sine(1230.0, t) * envelope(t, 0.001, 0.008)
+    return finish(swish * 0.8 + wood * 0.6)
+
+
+def technique_nature():
+    """Tecnica di Natura: un fruscio di foglie che cresce e una magia che sboccia."""
+    t = seconds(1.0)
+    rustle = bandpass(noise(t.size, 42), 1500.0, 6000.0) * (0.6 + 0.4 * np.sin(2 * np.pi * 9 * t) ** 2) * swell(t, 0.5, 1.0)
+    bloom = np.zeros_like(t)
+    for i, f in enumerate((392.0, 493.88, 587.33, 783.99)):
+        bt = seconds(1.0 - 0.12 * i)
+        bloom += place(1.0, bell(f, bt, 0.4, ((1.0, 1.0), (2.0, 0.3), (3.0, 0.1))) * envelope(bt, 0.02, 0.35), 0.12 * i)[: t.size]
+    return finish(room(rustle * 0.6 + bloom * 0.5, size=1.0, mix=0.3, tail=0.4))
+
+
+def attack_air():
+    """Attacco base d'Aria: una frustata di vento."""
+    t = seconds(0.22)
+    whip = bandpass(noise(t.size, 51), glide(t, 700.0, 2500.0), glide(t, 2500.0, 9000.0)) * swell(t, 0.35, 2.0)
+    return finish(whip)
+
+
+def technique_air():
+    """Tecnica d'Aria: una raffica che passa da una parte all'altra."""
+    t = seconds(1.0)
+    center = glide(t, 400.0, 2500.0) * (1.0 + 0.3 * np.sin(2 * np.pi * 3 * t))
+    gust = bandpass(noise(t.size, 52), center * 0.5, center * 2.5) * swell(t, 0.45, 1.5)
+    howl = sine(center * 0.8) * swell(t, 0.5, 2.0) * 0.12
+    return finish(room(gust + howl, size=1.2, mix=0.25, tail=0.3))
+
+
+def attack_lightning():
+    """Attacco base di Fulmine: una scintilla elettrica che ronza."""
+    t = seconds(0.2)
+    rng = np.random.default_rng(61)
+    jitter = np.repeat(rng.uniform(0.6, 1.6, t.size // 200 + 1), 200)[: t.size]
+    zap = lowpass(square(1800.0 * jitter * glide(t, 1.0, 0.5)), 6000.0) * envelope(t, 0.001, 0.05)
+    return finish(zap * 0.6 + crackle(t, 120, 62, 0.002) * 0.5)
+
+
+def technique_lightning():
+    """Tecnica di Fulmine: lo schiocco del fulmine e il tuono che rotola."""
+    t = seconds(1.3)
+    snap = highpass(noise(t.size, 63), 1500.0) * envelope(t, 0.0005, 0.03)
+    sizzle = crackle(t, 200, 64, 0.002) * envelope(t, 0.0, 0.12)
+    thunder = lowpass(noise(t.size, 65), glide(t, 900.0, 150.0)) * envelope(t, 0.05, 0.45) * (1.0 + 0.5 * np.sin(2 * np.pi * 5 * t))
+    return finish(room(snap + sizzle * 0.7 + thunder * 1.5, size=1.6, mix=0.25, tail=0.5))
+
+
+def attack_metal():
+    """Attacco base di Metallo: un rintocco di lama, corto."""
+    t = seconds(0.3)
+    clang = bell(1350.0, t, 0.08, ((1.0, 1.0), (1.47, 0.6), (2.09, 0.4), (2.56, 0.3), (3.9, 0.2))) * envelope(t, 0.001, 0.07)
+    tick = highpass(noise(t.size, 71), 4000.0) * envelope(t, 0.0005, 0.004)
+    return finish(clang + tick * 0.5)
+
+
+def technique_metal():
+    """Tecnica di Metallo: una lama sguainata e un colpo d'acciaio che risuona."""
+    t = seconds(1.2)
+    draw = bandpass(noise(t.size, 72), 3000.0, 9000.0) * place(1.2, swell(seconds(0.3), 0.8, 1.5), 0.0)[: t.size]
+    ring_t = seconds(0.95)
+    ring = bell(523.0, ring_t, 0.35, ((1.0, 1.0), (1.47, 0.7), (2.09, 0.5), (2.56, 0.4), (3.9, 0.25), (5.2, 0.15))) * envelope(ring_t, 0.001, 0.4)
+    hit = bandpass(noise(ring_t.size, 73), 500.0, 5000.0) * envelope(ring_t, 0.001, 0.015)
+    return finish(room(draw * 0.6 + place(1.2, ring + hit, 0.25)[: t.size], size=1.2, mix=0.25, tail=0.4))
+
+
+def attack_corruption():
+    """Attacco base di Corruzione: un sussurro scuro e umido."""
+    t = seconds(0.3)
+    hiss = bandpass(noise(t.size, 81), 600.0, 2500.0) * swell(t, 0.3, 1.5)
+    hiss *= 0.6 + 0.4 * np.sin(2 * np.pi * 37 * t)  # vibrato inquieto
+    low = sine(glide(t, 140.0, 90.0)) * envelope(t, 0.01, 0.08) * 0.5
+    return finish(hiss + low)
+
+
+def technique_corruption():
+    """Tecnica di Corruzione: un'ombra che si gonfia, voci stonate e un risucchio."""
+    t = seconds(1.2)
+    drone = np.zeros_like(t)
+    for f in (73.0, 77.5, 110.0, 116.0):  # note vicine che battono: stonato
+        drone += saw(f, t, harmonics=12)
+    drone = lowpass(drone, glide(t, 300.0, 1500.0)) * swell(t, 0.6, 1.5)
+    suck = bandpass(noise(t.size, 82), glide(t, 300.0, 2000.0), glide(t, 1200.0, 6000.0)) * curve(t, 0.0, 1.0, 3.0)
+    return finish(room((drone * 0.35 + suck * 0.6) * fade_out(t, 0.25), size=1.4, mix=0.35, tail=0.4))
+
+
+def attack_neutral():
+    """Attacco base senza elemento: un colpo d'aria semplice."""
+    t = seconds(0.15)
+    return finish(bandpass(noise(t.size, 91), 800.0, 5000.0) * envelope(t, 0.005, 0.04))
+
+
+def hit():
+    """Un colpo a segno su un nemico: un tonfo morbido e corto."""
+    t = seconds(0.12)
+    thump = sine(glide(t, 220.0, 90.0)) * envelope(t, 0.001, 0.03)
+    slap = bandpass(noise(t.size, 92), 500.0, 3000.0) * envelope(t, 0.001, 0.01)
+    return finish(thump + slap * 0.6)
+
+
+def hit_weak():
+    """Un colpo su un nemico debole all'elemento: piu' secco, con un 'ding'."""
+    t = seconds(0.35)
+    thump = sine(glide(t, 260.0, 80.0)) * envelope(t, 0.001, 0.04)
+    crunch = bandpass(noise(t.size, 93), 800.0, 6000.0) * envelope(t, 0.001, 0.02)
+    ding = bell(1760.0, t, 0.12) * envelope(t, 0.002, 0.1)
+    return finish(thump + crunch * 0.8 + ding * 0.5)
+
+
+def reaction():
+    """Una reazione fra due elementi: uno scoppio che brilla."""
+    t = seconds(0.8)
+    pop = lowpass(noise(t.size, 94), glide(t, 6000.0, 400.0)) * envelope(t, 0.002, 0.08)
+    boom = sine(glide(t, 180.0, 60.0)) * envelope(t, 0.002, 0.12)
+    sparkle = np.zeros_like(t)
+    for i, f in enumerate((1318.5, 1567.98, 2093.0)):
+        st = seconds(0.8 - 0.05 * i)
+        sparkle += place(0.8, bell(f, st, 0.15) * envelope(st, 0.002, 0.15), 0.05 + 0.05 * i)[: t.size]
+    return finish(room(pop + boom + sparkle * 0.4, size=1.0, mix=0.25, tail=0.3))
+
+
 SOUNDS = {
     "focus_open": focus_open,
     "focus_close": focus_close,
@@ -315,6 +535,26 @@ SOUNDS = {
     "all_out_ready": all_out_ready,
     "all_out_gather": all_out_gather,
     "all_out_hit": all_out_hit,
+    "attack_fire": attack_fire,
+    "technique_fire": technique_fire,
+    "attack_water": attack_water,
+    "technique_water": technique_water,
+    "attack_earth": attack_earth,
+    "technique_earth": technique_earth,
+    "attack_nature": attack_nature,
+    "technique_nature": technique_nature,
+    "attack_air": attack_air,
+    "technique_air": technique_air,
+    "attack_lightning": attack_lightning,
+    "technique_lightning": technique_lightning,
+    "attack_metal": attack_metal,
+    "technique_metal": technique_metal,
+    "attack_corruption": attack_corruption,
+    "technique_corruption": technique_corruption,
+    "attack_neutral": attack_neutral,
+    "hit": hit,
+    "hit_weak": hit_weak,
+    "reaction": reaction,
 }
 
 

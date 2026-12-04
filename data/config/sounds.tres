@@ -9,6 +9,19 @@
 [ext_resource type="Resource" path="res://data/sounds/all_out_ready.tres" id="s5"]
 [ext_resource type="Resource" path="res://data/sounds/all_out_gather.tres" id="s6"]
 [ext_resource type="Resource" path="res://data/sounds/all_out_hit.tres" id="s7"]
+[ext_resource type="Script" path="res://scripts/resources/element_sounds.gd" id="es"]
+[ext_resource type="Resource" path="res://data/sounds/elements/fire.tres" id="el_fire"]
+[ext_resource type="Resource" path="res://data/sounds/elements/water.tres" id="el_water"]
+[ext_resource type="Resource" path="res://data/sounds/elements/earth.tres" id="el_earth"]
+[ext_resource type="Resource" path="res://data/sounds/elements/nature.tres" id="el_nature"]
+[ext_resource type="Resource" path="res://data/sounds/elements/air.tres" id="el_air"]
+[ext_resource type="Resource" path="res://data/sounds/elements/lightning.tres" id="el_lightning"]
+[ext_resource type="Resource" path="res://data/sounds/elements/metal.tres" id="el_metal"]
+[ext_resource type="Resource" path="res://data/sounds/elements/corruption.tres" id="el_corruption"]
+[ext_resource type="Resource" path="res://data/sounds/attack_neutral.tres" id="x_attack_neutral"]
+[ext_resource type="Resource" path="res://data/sounds/hit.tres" id="x_hit"]
+[ext_resource type="Resource" path="res://data/sounds/hit_weak.tres" id="x_hit_weak"]
+[ext_resource type="Resource" path="res://data/sounds/reaction.tres" id="x_reaction"]
 
 [resource]
 script = ExtResource("1")
@@ -19,6 +32,7 @@ music_volume_db = 0.0
 focus_cutoff_hz = 900.0
 normal_cutoff_hz = 20000.0
 focus_volume_db = -6.0
+focus_world_pitch = 0.6
 muffle_seconds = 0.35
 focus_open = ExtResource("s0")
 focus_close = ExtResource("s1")
@@ -29,3 +43,8 @@ cut_in = ExtResource("s4")
 all_out_ready = ExtResource("s5")
 all_out_gather = ExtResource("s6")
 all_out_hit = ExtResource("s7")
+elements = Array[ExtResource("es")]([ExtResource("el_fire"), ExtResource("el_water"), ExtResource("el_earth"), ExtResource("el_nature"), ExtResource("el_air"), ExtResource("el_lightning"), ExtResource("el_metal"), ExtResource("el_corruption")])
+neutral_attack = ExtResource("x_attack_neutral")
+hit = ExtResource("x_hit")
+hit_weak = ExtResource("x_hit_weak")
+reaction = ExtResource("x_reaction")

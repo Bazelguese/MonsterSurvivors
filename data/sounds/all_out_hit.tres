@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+caption = "All-Out: colpo"
 stream = ExtResource("2")
 channel = 0
 volume_db = -1.0

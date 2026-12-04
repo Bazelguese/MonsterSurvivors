@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1")
+caption = "Focus: apertura"
 stream = ExtResource("2")
 channel = 1
 volume_db = -3.0
