@@ -1575,3 +1575,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - Con Davide: approvate le alterazioni proprie dell'Acqua (`docs/MOSSE.md`, sezione 5). Prossimo: la Terra.
 - Con Davide: approvate le alterazioni proprie della Terra (`docs/MOSSE.md`, sezione 5). Prossimo: la Natura.
 - Con Davide: approvate le alterazioni proprie della Natura (`docs/MOSSE.md`, sezione 5). Prossimo: l'Aria.
+- Con Davide: approvate le alterazioni proprie dell'Aria (`docs/MOSSE.md`, sezione 5). Prossimo: il Fulmine.

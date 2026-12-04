@@ -475,6 +475,20 @@ Stato più forte sul rallentato si somma alla reazione Ruggine (Acqua + Metallo)
 | Puffball | Trappola | **Finale:** ogni fungo che scoppia ne fa nascere uno nuovo vicino, una volta sola |
 | Honeypot | Esca | **Scambio:** attira da lontano il doppio, ma dura metà |
 | Sproutlings | Evocazione | **Forma:** i germogli seguono il domatore e combattono attorno a lui, invece che dove nascono |
+
+**Aria** (Davide, 2026-12-04). Le firme del colibrì restano sue. Niente lame che tornano indietro (Risacca), mulinelli che si spostano (Tempesta di sabbia), aree che si allargano (Vampata), nemici sollevati (Corrente ascensionale), tecniche che costano meno Focus (Affilatura), nemici che tornano dov'erano (Ritorno). Second Wind vale già per tutta la squadra: l'alterazione del gesto per lui è "dura il doppio".
+
+| Mossa | Gesto | Alterazione propria |
+| --- | --- | --- |
+| Slipstream | Scatto in linea | **Finale:** dove arriva, una folata spinge via i nemici attorno |
+| Wind Shear | Linea lunga | **Finale:** in fondo alla linea si apre una folata che confonde chi è attorno |
+| Sirocco | Cono | **Stato più forte:** il confuso dura il doppio |
+| Headwind | Cono | **Forma:** spinge i nemici di lato invece che indietro, e li ammucchia |
+| Needlestorm | Colpo singolo | **Scambio:** aghi il doppio più veloci, ma dura metà (per il colibrì il battito sale più in fretta, per meno tempo) |
+| Downdraft | Colpo singolo forte | **Scambio:** colpisce un attimo dopo, ma col doppio del danno |
+| Dust Devil | Risucchio | **Stato più forte:** chi esce dal mulinello resta confuso il doppio |
+| Second Wind | Potenziamento | **Scambio:** più forte, ma dura metà |
+| Fleetfoot | Potenziamento | **Scia:** il domatore lascia una scia di vento che confonde chi lo insegue |
 - **Una mossa sostituita perde i suoi potenziamenti** (Davide, 2026-12-04): non passano alla mossa nuova. Sostituire una mossa potenziata è una scelta che pesa.
 
 ### Le quote delle carte di un mostro (Davide, 2026-12-04)
@@ -590,7 +604,7 @@ Le passive restano tutte del loro mostro (`DESIGN.md`), ma alcune ripetono lo st
 - [ ] Quante volte si prende uno stesso tipo di potenziamento numerico su una mossa (X).
 - [x] I potenziamenti che alterano la mossa: sei famiglie, col confine degli elementi e niente reazioni rifatte (sezione 5; 2026-12-04).
 - [x] Chi decide quali alterazioni ha ogni mossa: 2 per gesto (scritte, sezione 5) e 1 propria per mossa (2026-12-04).
-- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra e Natura (2026-12-04).
+- [ ] Le alterazioni proprie delle mosse, un catalogo alla volta: fatti Fuoco, Acqua, Terra, Natura e Aria (2026-12-04).
 - [x] Le firme delle 8 linee: decise (sezione 7).
 - [x] La meccanica di ogni linea: decisa (sezione 8).
 - [x] Ordine (Davide, 2026-12-03): prima si riscrivono le 8 schede segnando i gesti che ogni mostro può imparare; **i cataloghi (le mosse precise e quando si imparano) si fanno alla fine**.
