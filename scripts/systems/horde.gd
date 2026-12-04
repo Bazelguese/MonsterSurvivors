@@ -95,7 +95,8 @@ signal burns_grown(count: int, source: int)
 ## nemici presi dai salti della catena (Forked Lightning) e i colpi che non
 ## fanno reagire ma lo chiedono (AttackInfo.counts_struck: i fulmini di
 ## Stormcatcher). Serve alla passiva Scavo rapido della talpa (Trivella) e
-## alla batteria del lemure.
+## alla batteria del lemure. Con technique vuota: un attacco base che lo
+## chiede (counts_struck: la stoccata del furetto, che accende l'ardore).
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
@@ -1757,7 +1758,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
-	if struck > 0 and attack.technique != null and (attack.can_react or attack.counts_struck):
+	if struck > 0 and (attack.counts_struck or (attack.technique != null and attack.can_react)):
 		enemies_struck.emit(struck, attack.source, attack.technique)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION

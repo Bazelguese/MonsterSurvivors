@@ -142,6 +142,28 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var battery_sparks: int = 0
 @export var battery_focus: float = 0.0
 
+@export_group("Ardore")
+## L'ardore (furetto, MOSSE.md sezione 8): una fiamma sulla maschera che va da
+## 0 a ardor_max (0 = il mostro non ha l'ardore). Cresce di ardor_per_dash a
+## ogni sua tecnica che lo sposta (scatti e balzi)
+## e di ardor_per_thrust a ogni attacco base che colpisce almeno un nemico (la
+## stoccata a segno). Dopo ardor_idle_seconds secondi di gioco senza crescere
+## si spegne di ardor_fade_per_second al secondo. Più è accesa, più fanno
+## danno le sue tecniche: fino a +ardor_damage_bonus (0.5 = +50%) a ardore
+## pieno, in proporzione. Le tecniche che lo consumano (Flèche,
+## TechniqueData.spends_ardor) usano i loro numeri al posto di questi.
+@export var ardor_max: float = 0.0
+@export var ardor_per_dash: float = 0.0
+@export var ardor_per_thrust: float = 0.0
+@export var ardor_idle_seconds: float = 0.0
+@export var ardor_fade_per_second: float = 0.0
+@export var ardor_damage_bonus: float = 0.0
+## Come si vede: un bagliore del colore dell'elemento sulla maschera (il punto
+## è in StageData.ardor_glow_point). Lato del bagliore a ardore pieno, come
+## quota del lato dello sprite, e quanto è forte (solo da vedere).
+@export var ardor_glow_size: float = 0.0
+@export var ardor_glow_strength: float = 0.0
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0

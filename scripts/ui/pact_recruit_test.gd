@@ -167,7 +167,11 @@ func _ready() -> void:
 	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _removals.append([Engine.get_process_frames(), id]))
 	_horde.elite_purified.connect(func(id: int, p: Vector2, _h: float) -> void: _purified.append([Engine.get_process_frames(), id, p, _game_time]))
 	_horde.enemies_died.connect(func(p: PackedVector2Array, _h: PackedFloat32Array, _c: PackedColorArray) -> void: _died_events += p.size())
-	_horde.enemies_struck.connect(func(count: int, source: int, technique: TechniqueData) -> void: _struck.append([count, source, technique]))
+	# Solo i colpi delle tecniche: dal passo M12 anche la stoccata del furetto
+	# a segno manda enemies_struck (senza tecnica), per l'ardore.
+	_horde.enemies_struck.connect(func(count: int, source: int, technique: TechniqueData) -> void:
+		if technique != null:
+			_struck.append([count, source, technique]))
 	_pact.pact_accepted.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void: _accepted.append([id, kind, offer, slot, _game_time]))
 	_progression.level_up_changed.connect(func(active: bool) -> void: _level_up_changes.append(active))
 	_progression.level_up_skipped.connect(func(level: int, why: String) -> void: _skipped.append([level, why]))

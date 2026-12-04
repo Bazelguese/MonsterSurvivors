@@ -91,6 +91,7 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _stages: PackedInt32Array = PackedInt32Array()  # stadio di ogni mostro (per il ritratto)
 # Batteria (lemure) di ogni mostro: [carica, capienza]; capienza 0 = niente batteria.
 var _battery: Array[Vector2i] = []
+var _ardor: Array[Vector2] = []  # per mostro: (ardore, massimo); massimo 0 = non ce l'ha
 var _current: int = 0  # il mostro aperto
 var _cursor: int = 0  # la riga evidenziata
 var _hover_tab: int = -1
@@ -267,6 +268,25 @@ func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	_battery[monster] = Vector2i(charge, capacity)
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
+
+
+## Da collegare al segnale ardor_changed della squadra (furetto).
+func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
+	while _ardor.size() <= monster:
+		_ardor.append(Vector2.ZERO)
+	_ardor[monster] = Vector2(ardor, maximum)
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
+
+
+## La riga sotto il nome nella scheda del mostro m: la batteria (lemure),
+## l'ardore (furetto), altrimenti se è pronto o in coda. Per le prove.
+func tab_line(m: int) -> String:
+	if m < _battery.size() and _battery[m].y > 0:
+		return "batteria %d/%d" % [_battery[m].x, _battery[m].y]
+	if m < _ardor.size() and _ardor[m].y > 0.0:
+		return "ardore %d/%d" % [floori(_ardor[m].x + 0.001), roundi(_ardor[m].y)]
+	return _monster_status(m)[0]
 
 
 ## Da collegare al segnale technique_confirmed della mira: si torna alla
@@ -627,9 +647,7 @@ func _draw_tab(font: Font, m: int) -> void:
 	var label: String = "%d  %s" % [m + 1, _name_of_monster(m)]
 	var size: int = OrnateUi.fit_size(font, label, 18, rect.size.x - 12.0, MIN_FONT_SIZE)
 	OrnateUi.text(_canvas, font, rect.position + Vector2(6.0, 26.0), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12.0, size, Color(OrnateUi.TEXT, alpha))
-	var line: String = status[0]
-	if m < _battery.size() and _battery[m].y > 0:
-		line = "batteria %d/%d" % [_battery[m].x, _battery[m].y]
+	var line: String = tab_line(m)
 	var line_color: Color = Color(0.75, 0.95, 0.7) if status[1] else (Color(0.6, 0.9, 1.0) if _monster_is_queued(m) else Color(0.95, 0.75, 0.5))
 	var line_size: int = OrnateUi.fit_size(font, line, 14, rect.size.x - 12.0, 11)
 	OrnateUi.text(_canvas, font, rect.position + Vector2(6.0, 48.0), line, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12.0, line_size, Color(line_color, alpha))

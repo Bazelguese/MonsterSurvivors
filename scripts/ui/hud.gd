@@ -41,6 +41,9 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _battery: Dictionary = {}
 var _battery_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
 var _battery_labels: Dictionary = {}  # mostro -> Label
+var _ardor: Dictionary = {}  # mostro -> Vector2(ardore, massimo)
+var _ardor_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _ardor_labels: Dictionary = {}  # mostro -> Label
 # Livello di ogni mostro: Vector3(livello, esperienza, quanta ne serve).
 var _levels: Dictionary = {}
 var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
@@ -473,6 +476,29 @@ func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 		_refresh()
 
 
+## Da collegare al segnale ardor_changed della squadra (furetto).
+func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
+	var known: bool = _ardor.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più l'ardore (patto: al suo posto ne è entrato un altro).
+		_ardor.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_ardor[monster] = Vector2(ardor, maximum)
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh_ardor()
+
+
+## Il testo dell'ardore nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_ardor(monster: int) -> String:
+	var label: Label = _ardor_labels.get(monster, null)
+	return label.text if label != null else ""
+
+
 ## Da collegare al segnale level_changed dei Livelli dei mostri.
 func on_monster_level_changed(monster: int, level: int, xp: float, needed: float) -> void:
 	var known: bool = _levels.has(monster)
@@ -543,6 +569,7 @@ func _refresh() -> void:
 		var goal: Label = _goal_labels[monster]
 		goal.text = _goal_texts.get(monster, "")
 		goal.visible = goal.text != ""
+	_refresh_ardor()
 	for monster: int in _battery_bars:
 		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
 		var bar: ProgressBar = _battery_bars[monster]
@@ -574,6 +601,8 @@ func _build_slots() -> void:
 	_cooldown_labels.resize(_techniques.size())
 	_battery_bars.clear()
 	_battery_labels.clear()
+	_ardor_bars.clear()
+	_ardor_labels.clear()
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
@@ -637,6 +666,13 @@ func _build_slots() -> void:
 			_goal_labels[monster] = goal
 		if _battery.has(monster):
 			_add_battery(box, monster, color)
+		if _ardor.has(monster):
+			var ardor_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(ardor_label)
+			var ardor_bar: ProgressBar = _thin_bar(color)
+			box.add_child(ardor_bar)
+			_ardor_bars[monster] = ardor_bar
+			_ardor_labels[monster] = ardor_label
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				box.add_child(_technique_row(k))
@@ -707,6 +743,16 @@ func _thin_bar(color: Color) -> ProgressBar:
 	back.bg_color = Color(1.0, 1.0, 1.0, 0.15)
 	bar.add_theme_stylebox_override(&"background", back)
 	return bar
+
+
+# L'ardore di ogni mostro che ce l'ha: "Ardore 7/10" e la barretta.
+func _refresh_ardor() -> void:
+	for monster: int in _ardor_bars:
+		var ardor: Vector2 = _ardor.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _ardor_bars[monster]
+		bar.max_value = maxf(ardor.y, 0.001)
+		bar.value = ardor.x
+		(_ardor_labels[monster] as Label).text = "Ardore %d/%d" % [floori(ardor.x + 0.001), roundi(ardor.y)]
 
 
 # La batteria di un mostro: una scritta e una barretta del colore del suo elemento.

@@ -198,7 +198,9 @@ func _ready() -> void:
 	combat.trap_sprung.connect(_on_trap_sprung)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_hit.connect(_on_enemies_hit)
-	horde.enemies_struck.connect(func(count: int, _source: int, _technique: TechniqueData) -> void: _cap_struck += count if _capturing else 0)
+	# Solo i colpi delle tecniche (dal passo M12 anche la stoccata del furetto
+	# a segno manda enemies_struck, senza tecnica, per l'ardore).
+	horde.enemies_struck.connect(func(count: int, _source: int, technique: TechniqueData) -> void: _cap_struck += count if _capturing and technique != null else 0)
 	horde.chain_struck.connect(_on_chain_struck)
 	horde.enemies_terrified.connect(func(count: int, _source: int) -> void: _cap_terrified += count if _capturing else 0)
 	horde.burns_ended.connect(func(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void: _burn_ends += positions.size())

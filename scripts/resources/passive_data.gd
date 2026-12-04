@@ -11,10 +11,11 @@ extends Resource
 ## NONE: niente (passiva non ancora programmata).
 ## DUELIST: Duellista (furetto). Se la sua tecnica è la prima della raffica
 ## uscita dalla coda del Focus, fa +bonus di danno.
-## FIRE_STEPS: Passo ardente (furetto). Il fuoco che le sue tecniche lasciano a
-## terra dura multiplier volte tanto; ogni scatto delle sue tecniche lascia
-## lungo il percorso una scia di fuoco larga width, col danno al secondo e la
-## bruciatura della tecnica, che dura quanto il suo fuoco.
+## FIRE_STEPS: Passo ardente (furetto). Ogni scatto delle sue tecniche (e il
+## balzo di Flèche) lascia lungo il percorso una scia di fuoco larga width,
+## col danno al secondo e la bruciatura della tecnica, che dura quanto il suo
+## fuoco. Dal passo M12 non fa più durare di più il fuoco delle tecniche
+## (Davide, 2026-12-04: era lo stesso schema di Fiamma purificatrice).
 ## STUNNED_TAKE_MORE: Veleno urticante (medusa). I nemici storditi prendono
 ## +bonus di danno da tutto.
 ## CROWD_PULSE: Occhio vigile (medusa). L'attacco base parte più spesso: +bonus
@@ -49,9 +50,10 @@ extends Resource
 ## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
 ## ai nemici terrorizzati.
 ## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
-## FIERY_MOMENTUM: Impeto ardente (furetto). Dopo una sua tecnica che scatta o
-## che colpisce con il suo elemento, il prossimo attacco base ha +bonus di danno
-## e +reach_bonus di portata.
+## LIVE_EMBER: Brace viva (furetto, dal passo M12 al posto di Impeto
+## ardente, che si sovrapponeva all'ardore). L'ardore non scende mai sotto
+## floor_fraction del massimo (0.5 = metà): né spegnendosi da fermo né quando
+## Flèche lo consuma; scelta la passiva, sale subito almeno lì.
 ## ETERNAL_BURN: Fiamma purificatrice (furetto). La bruciatura dei suoi colpi
 ## non scade più: i nemici bruciano fino alla morte.
 ## HEROIC_MOMENT: Momento eroico (furetto). Se la sua tecnica è la count-esima
@@ -150,7 +152,7 @@ extends Resource
 ## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
 ## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
 ## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -197,6 +199,8 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var heal_fraction: float = 0.0
 ## Quota del danno di un colpo (0.5 = metà): quanto fanno le schegge.
 @export var damage_fraction: float = 0.0
+## Quota del massimo sotto cui una carica non scende (Brace viva: 0.5 = metà).
+@export var floor_fraction: float = 0.0
 ## Quota usata al posto di bonus quando il nemico è un élite (Punizione: 0.05
 ## = 5% della vita massima). 0 = gli élite come gli altri.
 @export var elite_bonus: float = 0.0

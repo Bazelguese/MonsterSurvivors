@@ -74,6 +74,8 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append(state)
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
+	if technique.spends_ardor:
+		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:

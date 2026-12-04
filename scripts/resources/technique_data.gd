@@ -299,6 +299,15 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## +50%); con la batteria a metà cresce la metà (Blow a Fuse).
 @export var battery_damage_bonus: float = 0.0
 @export var battery_area_bonus: float = 0.0
+## L'ardore (furetto, MonsterData.ardor_max): la mossa lo consuma tutto
+## (Flèche). Al posto del danno in più che l'ardore dà alle altre tecniche,
+## il suo danno e la sua area crescono di ardor_damage_bonus e
+## ardor_area_bonus (3 = x4) a ardore pieno, in proporzione; poi l'ardore
+## torna a zero (o al minimo di Brace viva). Consumandolo non lo accende,
+## anche se sposta il mostro.
+@export var spends_ardor: bool = false
+@export var ardor_damage_bonus: float = 0.0
+@export var ardor_area_bonus: float = 0.0
 ## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
 ## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
 ## nel cerchio cade solo sul mostro e non colpisce nessuno.

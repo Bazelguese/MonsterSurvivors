@@ -567,7 +567,9 @@ func _test_goals() -> void:
 	_squad.replace_monster(slot_a, furetto, 1, null)
 	_squad.replace_monster(slot_b, talpa, 1, null)
 	await _frames(2)
-	_check(group, "furetto e talpa reclutati da capo: conti a zero, HUD (a pari merito il primo della lista) \"Bruciature cresciute 0/%d → Fan the Flames\" e \"A terra 0/%d → Upheaval\"" % [GOAL_TEST, GOAL_TEST], _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 0 and _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_KNOCKED_DOWN) == 0 and _hud.shown_goal(slot_a) == "Bruciature cresciute 0/%d → Fan the Flames" % GOAL_TEST and _hud.shown_goal(slot_b) == "A terra 0/%d → Upheaval" % GOAL_TEST, "%s | %s" % [_hud.shown_goal(slot_a), _hud.shown_goal(slot_b)])
+	# Dal passo M12 si conta anche l'ardore al massimo (Powder Keg), che è la
+	# prima riga della lista del furetto: a pari merito l'HUD mostra quella.
+	_check(group, "furetto e talpa reclutati da capo: conti a zero, HUD (a pari merito il primo della lista) \"Ardore al massimo 0/%d → Powder Keg\" e \"A terra 0/%d → Upheaval\"" % [GOAL_TEST, GOAL_TEST], _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 0 and _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_KNOCKED_DOWN) == 0 and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST and _hud.shown_goal(slot_b) == "A terra 0/%d → Upheaval" % GOAL_TEST, "%s | %s" % [_hud.shown_goal(slot_a), _hud.shown_goal(slot_b)])
 
 	# Tartaruga: le tagliole; poi una tartaruga nuova riparte da zero.
 	var points: PackedVector2Array = _place(3)
@@ -620,7 +622,8 @@ func _test_goals() -> void:
 	_hit(points[0], _burn(slot_a, false))
 	_hit(points[0], _kill(slot_b, null))
 	await _frames(3)
-	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, niente in attesa, HUD vuoto", _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and _moves.pending_moves(slot_a).is_empty() and _hud.shown_goal(slot_a) == "", _hud.shown_goal(slot_a))
+	# Resta l'ardore al massimo (Powder Keg, dal passo M12): l'HUD passa a quello.
+	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, niente in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and _moves.pending_moves(slot_a).is_empty() and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, _hud.shown_goal(slot_a))
 	_kill_all()
 	await _frames(3)
 
