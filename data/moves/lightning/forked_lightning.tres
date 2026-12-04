@@ -17,3 +17,4 @@ effect = 13
 damage = 12.0
 chain_jumps = 5
 chain_range = 4.0
+battery_per_hit = 1

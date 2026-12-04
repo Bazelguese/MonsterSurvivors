@@ -253,6 +253,7 @@ ghost = true
 [connection signal="passives_changed" from="Squad" to="PlaytestLog" method="on_passives_changed"]
 [connection signal="ground_area_dropped" from="Squad" to="CombatSystem" method="on_ground_area_dropped"]
 [connection signal="technique_empowered" from="Squad" to="CombatSystem" method="on_technique_empowered"]
+[connection signal="technique_battery_drained" from="Squad" to="CombatSystem" method="on_technique_battery_drained"]
 [connection signal="enemies_stunned" from="Horde" to="CombatSystem" method="on_enemies_stunned"]
 [connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
 [connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]

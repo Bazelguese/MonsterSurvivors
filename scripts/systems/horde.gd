@@ -91,8 +91,11 @@ signal enemies_trapped(count: int, source: int)
 signal burns_grown(count: int, source: int)
 ## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
 ## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
-## l'ha lanciata e quale (quella in campo della squadra). Serve alla passiva
-## Scavo rapido della talpa (Trivella).
+## l'ha lanciata e quale (quella in campo della squadra). Contano anche i
+## nemici presi dai salti della catena (Forked Lightning) e i colpi che non
+## fanno reagire ma lo chiedono (AttackInfo.counts_struck: i fulmini di
+## Stormcatcher). Serve alla passiva Scavo rapido della talpa (Trivella) e
+## alla batteria del lemure.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
@@ -339,6 +342,8 @@ var _purifying: PackedByteArray = PackedByteArray()
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
 var _stunned_now: int = 0
+# Quanti nemici hanno preso i salti della catena del colpo in corso (vedi _chain).
+var _chained_now: int = 0
 # Quanti nemici il colpo in corso ha rallentato, corrotto, confuso, caricato
 # e preso in una tagliola, e su quanti ha fatto crescere la bruciatura
 # (obiettivi delle mosse, vedi _report_goal_counts).
@@ -1784,15 +1789,17 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 				var side: Vector2 = direction.orthogonal()
 				away = side if rel.dot(side) >= 0.0 else -side
 			_push_away(i, away, attack, rooted)
+	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
+		struck += _chained_now
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
-	if struck > 0 and attack.technique != null and attack.can_react:
+	if struck > 0 and attack.technique != null and (attack.can_react or attack.counts_struck):
 		enemies_struck.emit(struck, attack.source, attack.technique)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
@@ -1865,7 +1872,7 @@ func _single_target(point: Vector2, radius: float) -> int:
 # Lampo a catena: dall'ultimo nemico colpito salta sul più vicino non ancora
 # colpito, entro chain_range, chain_jumps volte. Ogni salto è lo stesso colpo
 # (danno, debolezza, knockdown, stati, segno) ma non fa reagire. Risponde
-# quanti nemici ha mandato a terra.
+# quanti nemici ha mandato a terra; quanti ne ha presi li scrive in _chained_now.
 func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mark: int) -> int:
 	var touched: Dictionary = {}
 	for i: int in hit_list:
@@ -1887,6 +1894,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		if best == -1:
 			break
 		touched[best] = true
+		_chained_now += 1
 		links.append(current)
 		links.append(_pos[best])
 		current = _pos[best]

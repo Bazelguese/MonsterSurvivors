@@ -23,7 +23,7 @@ const EXPECTED_SIGNATURES: Dictionary = {
 	"talpa_geode.tres": [["Fault Line", 0, "signatures/fault_line"], ["Undermine", 1, "signatures/undermine"]],
 	"lumaca_felce.tres": [["Unfurl", 0, "signatures/unfurl"], ["Frond Fan", 2, "signatures/frond_fan"]],
 	"colibri_vortice.tres": [["Wing Frenzy", 0, "signatures/wing_frenzy"], ["Heartpiercer", 1, "signatures/heartpiercer"]],
-	"lemure.tres": [["Blow a Fuse", 0, ""], ["Stormcatcher", 2, ""]],
+	"lemure.tres": [["Blow a Fuse", 0, "signatures/blow_a_fuse"], ["Stormcatcher", 2, "signatures/stormcatcher"]],
 	"tartaruga_cyborg.tres": [["Bear Trap", 0, "signatures/bear_trap"], ["Clamp Down", 0, "signatures/clamp_down"]],
 	"tasso_occhi.tres": [["Third Eye", 0, "signatures/third_eye"], ["Ravage", 1, "signatures/ravage"]],
 }
@@ -39,7 +39,7 @@ const TEST_FOLDER: String = "test"
 const CATALOG_TOTAL: int = 74
 const CATALOG_EXISTING: int = 37
 const SIGNATURE_TOTAL: int = 16
-const SIGNATURE_EXISTING: int = 14
+const SIGNATURE_EXISTING: int = 16
 
 ## Le 8 linee da mostrare, nell'ordine degli elementi.
 @export var monsters: Array[MonsterData] = []

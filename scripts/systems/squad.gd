@@ -79,6 +79,10 @@ signal ground_area_dropped(shape: TechniqueData.Shape, a: Vector2, b: Vector2, s
 ## damage_multiplier volte tanto (Voltaggio elevato). Arriva appena prima di
 ## technique_launched.
 signal technique_empowered(slot: int, damage_multiplier: float)
+## La tecnica slot sta per partire svuotando tutta la batteria del suo mostro,
+## che era carica per charge (0 = vuota, 1 = piena): più era carica, più è
+## forte (Blow a Fuse, DISCHARGE). Arriva appena prima di technique_launched.
+signal technique_battery_drained(slot: int, charge: float)
 ## Un potenziamento a tempo (Slancio, Frenesia d'ali, Scintilla a tutti,
 ## Carica condivisa, Occhio della tempesta) è cambiato: la statistica stat del
 ## mostro monster ora vale multiplier volte tanto (1 = finito).
@@ -297,7 +301,8 @@ var _storms: Array = []
 # rimasti, quante volte più in fretta scorrono le sue ricariche (1 = come
 # sempre), mostro che lo dà]. Le tecniche STAT_BOOST (Wing Frenzy)
 # potenziano il loro mostro; SQUAD_BOOST (Quick Charge, Second Wind) tutta la squadra;
-# Carica condivisa e Occhio della tempesta gli altri mostri.
+# Carica condivisa e Occhio della tempesta gli altri mostri (Occhio della
+# tempesta senza scadenza: secondi INF, finché la batteria resta piena).
 var _boosts: Array = []
 # SIT_BESIDE (lemure seduto): 1 = sta facendo il balzo per raggiungere il
 # domatore, da dove a dove.
@@ -404,11 +409,15 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	_spike_count[monster] = 0
 	_claw_count[monster] = 0
 	_momentum[monster] = 0
-	# Voltaggio elevato tolto con la batteria piena: si svuota.
+	# Voltaggio elevato o Occhio della tempesta tolti con la batteria piena
+	# (la tenevano piena): si svuota, e gli altri mostri non attaccano più in
+	# fretta.
 	var data: MonsterData = monsters[monster]
-	if _has_effect(old, PassiveData.Effect.HIGH_VOLTAGE) and not _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
+	if _holds_battery(old) and not _holds_battery(passive) and data.battery_sparks > 0 and _battery[monster] >= data.battery_sparks:
 		_battery[monster] = 0
 		battery_changed.emit(monster, 0, data.battery_sparks)
+	if _has_effect(old, PassiveData.Effect.STORM_EYE) and not _has_effect(passive, PassiveData.Effect.STORM_EYE):
+		_end_storm_eye(monster)
 	# Tutti, non solo lui: Vento in poppa cambia anche gli altri della sua zona.
 	for m: int in monsters.size():
 		_refresh_monster(m)
@@ -992,12 +1001,17 @@ func on_tamer_damaged(_amount: int) -> void:
 
 
 ## Da collegare al segnale enemies_struck dell'orda: count nemici hanno preso
-## il colpo di lancio della tecnica technique del mostro source. Scavo rapido:
+## il colpo di lancio della tecnica technique del mostro source (o un colpo
+## che carica la batteria). Batteria: la caricano. Scavo rapido:
 ## se è la Trivella (BURROW) di un mostro che ha la passiva, ogni nemico
 ## colpito toglie secondi alla ricarica di tutte le sue tecniche.
 func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
 	if not _is_set_up or source < 0 or source >= monsters.size() or technique == null or count <= 0:
 		return
+	# La batteria: ogni nemico preso da una mossa che carica (Forked
+	# Lightning, i fulmini di Stormcatcher) la carica di battery_per_hit.
+	if technique.battery_per_hit > 0 and monsters[source].battery_sparks > 0:
+		_charge_battery(source, monsters[source], count * technique.battery_per_hit)
 	var dig: PassiveData = _passive_with(source, PassiveData.Effect.QUICK_DIG)
 	if dig == null or technique.effect != TechniqueData.Effect.BURROW:
 		return
@@ -1457,6 +1471,7 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_hit_timer[monster] = 0.0
 	_trail_anchor[monster] = Vector2(INF, INF)
 	_battery[monster] = 0
+	_end_storm_eye(monster)
 	_momentum[monster] = 0
 	for stat: int in MonsterData.STAT_NAMES.size():
 		_card_growth[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
@@ -1862,7 +1877,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	if fired and anim_config != null:
 		_start_attack_pose(i, data, aim)
 	if fired and data.battery_sparks > 0:
-		_charge_battery(i, data)
+		_charge_battery(i, data, 1)
 	if fired:
 		_momentum[i] = 0
 
@@ -1962,36 +1977,76 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 	_trail_anchor[i] = origin
 
 
-# Batteria: ogni attacco base lanciato la carica di 1. Piena, regala il suo
-# Focus e si svuota. Con Voltaggio elevato resta piena (e non si carica più)
-# finché una tecnica del mostro non la svuota (vedi _launch).
-func _charge_battery(i: int, data: MonsterData) -> void:
-	var high_voltage: bool = _passive_with(i, PassiveData.Effect.HIGH_VOLTAGE) != null
-	if high_voltage and _battery[i] >= data.battery_sparks:
-		return
-	_battery[i] += 1
-	if _battery[i] >= data.battery_sparks:
-		battery_changed.emit(i, data.battery_sparks, data.battery_sparks)
-		battery_filled.emit(i)
-		if data.battery_focus != 0.0:
-			focus_granted.emit(data.battery_focus)
-		if high_voltage:
+# Batteria: ogni attacco base lanciato la carica di 1, ogni nemico preso da
+# una mossa che carica (battery_per_hit: Forked Lightning, Stormcatcher) di
+# tanto. sparks scintille, una alla volta: piena, regala il suo Focus e si
+# svuota, e le scintille che restano ricominciano a caricarla. Con Voltaggio
+# elevato o Occhio della tempesta resta piena (e non si carica più) finché
+# il lemure non la svuota (vedi _launch); con Occhio della tempesta, finché
+# resta piena, gli altri mostri attaccano più in fretta.
+func _charge_battery(i: int, data: MonsterData, sparks: int = 1) -> void:
+	var holds: bool = _holds_battery(_passives[i])
+	for n: int in sparks:
+		if holds and _battery[i] >= data.battery_sparks:
 			return
-		_battery[i] = 0
-		_battery_emptied(i)
-	battery_changed.emit(i, _battery[i], data.battery_sparks)
+		_battery[i] += 1
+		if _battery[i] >= data.battery_sparks:
+			battery_changed.emit(i, data.battery_sparks, data.battery_sparks)
+			battery_filled.emit(i)
+			if data.battery_focus != 0.0:
+				focus_granted.emit(data.battery_focus)
+			if holds:
+				_start_storm_eye(i)
+				return
+			_battery[i] = 0
+			_battery_emptied(i)
+		battery_changed.emit(i, _battery[i], data.battery_sparks)
+
+
+# Se la passiva tiene piena la batteria finché il lemure non la svuota
+# (Voltaggio elevato, Occhio della tempesta).
+static func _holds_battery(passive: PassiveData) -> bool:
+	return _has_effect(passive, PassiveData.Effect.HIGH_VOLTAGE) or _has_effect(passive, PassiveData.Effect.STORM_EYE)
 
 
 # La batteria del mostro i si è appena svuotata (piena e scaricata, o svuotata
-# da una tecnica con Voltaggio elevato). Carica condivisa: gli altri mostri
-# fanno più danno per qualche secondo.
+# da una tecnica: Voltaggio elevato, Blow a Fuse). Carica condivisa: gli altri
+# mostri fanno più danno per qualche secondo. Occhio della tempesta: gli altri
+# smettono di attaccare più in fretta.
 func _battery_emptied(i: int) -> void:
+	_end_storm_eye(i)
 	var shared: PassiveData = _passive_with(i, PassiveData.Effect.SHARED_CHARGE)
 	if shared == null:
 		return
 	for m: int in monsters.size():
 		if m != i:
 			_add_boost(m, -1, MonsterData.Stat.POWER, 1.0 + shared.bonus, shared.seconds, 1.0, i)
+
+
+# Occhio della tempesta: la batteria del mostro i è piena e resta piena; gli
+# altri mostri attaccano +bonus più in fretta finché non si svuota (un
+# potenziamento senza scadenza, che toglie _end_storm_eye).
+func _start_storm_eye(i: int) -> void:
+	var eye: PassiveData = _passive_with(i, PassiveData.Effect.STORM_EYE)
+	if eye == null:
+		return
+	for m: int in monsters.size():
+		if m != i:
+			_add_boost(m, -1, MonsterData.Stat.ATTACK_SPEED, 1.0 + eye.bonus, INF, 1.0, i)
+
+
+# Toglie i potenziamenti di Occhio della tempesta dati dal mostro i (la
+# batteria si è svuotata, la passiva è cambiata o il mostro se n'è andato).
+func _end_storm_eye(i: int) -> void:
+	var k: int = 0
+	while k < _boosts.size():
+		var boost: Array = _boosts[k]
+		if boost[1] == -1 and boost[6] == i and boost[2] == MonsterData.Stat.ATTACK_SPEED and is_inf(boost[4] as float):
+			_boosts.remove_at(k)
+			_refresh_monster(boost[0])
+			boost_changed.emit(boost[0], boost[2], _boost_multiplier(boost[0], boost[2]))
+		else:
+			k += 1
 
 
 # Lo Spuntone (ROOT) sotto il nemico più vicino, target. Spuntoni a grappolo:
@@ -2283,25 +2338,26 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, seconds, technique.recharge_speed, monster)
 				if not is_equal_approx(technique.second_boost_multiplier, 1.0):
 					_add_boost(m, slot, technique.second_boost_stat, technique.second_boost_multiplier, seconds, 1.0, monster)
-		TechniqueData.Effect.BOLT_RAIN:
-			# Il Temporale lo tiene il combattimento. Occhio della tempesta:
-			# finché dura, gli altri mostri attaccano più in fretta.
-			var eye: PassiveData = _passive_with(monster, PassiveData.Effect.STORM_EYE)
-			if eye != null:
-				for m: int in monsters.size():
-					if m != monster:
-						_add_boost(m, slot, MonsterData.Stat.ATTACK_SPEED, 1.0 + eye.bonus, technique.duration, 1.0, monster)
 	# Voltaggio elevato: con la batteria piena la tecnica la svuota, fa più
 	# danno e si ricarica più lentamente.
 	var cooldown_scale: float = 1.0
 	var voltage: PassiveData = _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE)
 	var sparks: int = monsters[monster].battery_sparks
+	var charge: float = float(_battery[monster]) / sparks if sparks > 0 else 0.0
 	if voltage != null and sparks > 0 and _battery[monster] >= sparks:
 		_battery[monster] = 0
 		battery_changed.emit(monster, 0, sparks)
 		_battery_emptied(monster)
 		cooldown_scale = 1.0 + voltage.cooldown_increase
 		technique_empowered.emit(slot, 1.0 + voltage.bonus)
+	# Blow a Fuse: svuota tutta la batteria (quanto era carica lo dice al
+	# combattimento, che ne fa danno e area).
+	if technique.effect == TechniqueData.Effect.DISCHARGE:
+		technique_battery_drained.emit(slot, charge)
+		if sparks > 0 and _battery[monster] > 0:
+			_battery[monster] = 0
+			battery_changed.emit(monster, 0, sparks)
+			_battery_emptied(monster)
 	_start_cooldown(slot, cooldown_scale)
 	# Impeto ardente: una tecnica che scatta, o che colpisce con il suo
 	# elemento, potenzia il prossimo attacco base.

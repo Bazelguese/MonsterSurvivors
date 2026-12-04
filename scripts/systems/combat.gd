@@ -105,6 +105,9 @@ const LEAF_PUSH_OFFSET: float = 0.02
 ## cerchio non c'è nessuno cade sul punto.
 const BOLT_TRIES: int = 12
 const BOLT_SNAP: float = 2.0
+## Stormcatcher: quanto è largo il lampo dal mostro al nemico senza il suo
+## foglio (solo da vedere).
+const STORM_BEAM_WIDTH: float = 0.3
 ## Dominio minerale: quante ondate di terrore si fanno vedere al massimo per
 ## volta (le altre terrorizzano lo stesso). Lo stesso per i passaggi di
 ## corruzione del Raggio dal sottosuolo.
@@ -138,6 +141,10 @@ var _passives: Array[PassiveData] = []
 # (-1 = nessuna) e quanto vale il suo danno.
 var _empowered_slot: int = -1
 var _empowered_multiplier: float = 1.0
+# Blow a Fuse (DISCHARGE): la tecnica che sta per partire svuotando la
+# batteria (-1 = nessuna) e quanto era carica (0-1).
+var _drained_slot: int = -1
+var _drained_charge: float = 0.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
 # La classe del domatore (vuota = nessun bonus di classe).
@@ -193,7 +200,9 @@ var _seeds_left: PackedFloat32Array = PackedFloat32Array()
 # Thunderhead (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
 # tutto, fulmini già caduti, secondi fra due, secondi al prossimo, raggio del
 # cerchio attorno al mostro, raggio di un fulmine, colore, variante
-# d'aspetto, foglio della libreria, mostro, dov'era il mostro al lancio].
+# d'aspetto, foglio della libreria, mostro, dov'era il mostro al lancio, se
+# i fulmini cadono prima sul mostro (Stormcatcher), foglio del lampo dal
+# mostro al nemico (o null)].
 var _bolt_rains: Array = []
 # Flurry in corso: graffi a raffica sul nemico più vicino davanti. Ogni voce:
 # [colpo di lancio, graffi in tutto, graffi già fatti, secondi fra due,
@@ -265,6 +274,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if slot == _empowered_slot:
 		damage_scale *= _empowered_multiplier
 		_empowered_slot = -1
+	# Blow a Fuse: più era carica la batteria, più danno e area più grande.
+	if technique.effect == TechniqueData.Effect.DISCHARGE:
+		var charge: float = _drained_charge if slot == _drained_slot else 0.0
+		_drained_slot = -1
+		damage_scale *= 1.0 + technique.battery_damage_bonus * charge
+		size *= 1.0 + technique.battery_area_bonus * charge
 	# Passo ardente: il fuoco che la tecnica lascia a terra dura di più.
 	var burn_seconds: float = technique.duration
 	if effect == PassiveData.Effect.FIRE_STEPS:
@@ -358,6 +373,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
+		TechniqueData.Effect.DISCHARGE:
+			# Blow a Fuse: il cerchio attorno al mostro, grande quanto era
+			# carica la batteria. Si vede da qui, perché la misura la sa solo
+			# il combattimento.
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -371,7 +392,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# fulmine); il primo subito. Solo il primo fa reagire (è il colpo
 			# di lancio).
 			var bolts: int = maxi(technique.hits, 1)
-			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin])
+			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin, technique.bolts_strike_caster, technique.bolt_link_sheet])
 			_update_bolt_rains(0.0)
 		TechniqueData.Effect.FLURRY:
 			# Flurry: i graffi partono a intervalli regolari per duration
@@ -479,6 +500,9 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# delle trappole (le copie lo ereditano).
 	attack.source = monster
 	attack.technique = technique
+	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
+	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
+	attack.counts_struck = technique.battery_per_hit > 0
 	return attack
 
 
@@ -679,6 +703,14 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 	_empowered_slot = slot
 	_empowered_multiplier = damage_multiplier
+
+
+## Da collegare al segnale technique_battery_drained della squadra, che arriva
+## appena prima che la tecnica parta: la tecnica slot svuota la batteria del
+## suo mostro, che era carica per charge (0 = vuota, 1 = piena) (Blow a Fuse).
+func on_technique_battery_drained(slot: int, charge: float) -> void:
+	_drained_slot = slot
+	_drained_charge = clampf(charge, 0.0, 1.0)
 
 
 ## Da collegare al segnale ground_area_dropped della squadra: un'area che resta
@@ -972,6 +1004,20 @@ func _drop_bolt(storm: Array) -> void:
 	var launch: AttackInfo = storm[0]
 	# Il primo fulmine è il colpo di lancio (fa reagire); gli altri sono copie.
 	var bolt: AttackInfo = launch if storm[2] == 0 else launch.with_damage(launch.damage)
+	bolt.counts_struck = launch.counts_struck
+	if storm[12]:
+		# Stormcatcher: il fulmine cade sul mostro, che lo attira, e da lui
+		# salta sul nemico. Senza nemici nel cerchio resta sul mostro.
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, storm[6], storm[7], storm[8], storm[9])
+		if on_enemy:
+			var link: VfxSheet = storm[13]
+			hit_area_shown.emit(TechniqueData.Shape.LINE, center, point, link.width if link != null else STORM_BEAM_WIDTH, storm[7], TechniqueData.Vfx.BEAM, link)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], TechniqueData.Vfx.BURST, null)
+		else:
+			point = center
+		bolt_fell.emit(point, on_enemy, center, radius)
+		return
 	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], storm[8], storm[9])
 	bolt_fell.emit(point, on_enemy, center, radius)

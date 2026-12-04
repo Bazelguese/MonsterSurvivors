@@ -118,7 +118,7 @@ func _check_lines() -> void:
 				if _text_of(button).contains(move.display_name):
 					signatures_ok = false
 		if data.signature_moves_at(0).is_empty():
-			# Il lemure: le sue firme non hanno ancora un file (arrivano con M11).
+			# Una linea senza firme col file allo stadio 1 (dal passo M11 non ce ne sono più: era il lemure).
 			_check(who, "nessuna firma con un file allo stadio 1: si scelgono solo le 2 mosse", not head.contains("◆") and head.contains("scegline 2"), head)
 		else:
 			_check(who, "firme dello stadio 1 col rombo e senza pulsante: %s" % _names(data.signature_moves_at(0)), signatures_ok, head)

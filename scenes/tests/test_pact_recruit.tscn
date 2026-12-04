@@ -178,6 +178,7 @@ horde = NodePath("../Horde")
 [connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]
 [connection signal="technique_launched" from="Squad" to="AllOutSystem" method="on_technique_launched"]
 [connection signal="technique_empowered" from="Squad" to="CombatSystem" method="on_technique_empowered"]
+[connection signal="technique_battery_drained" from="Squad" to="CombatSystem" method="on_technique_battery_drained"]
 [connection signal="techniques_ready" from="Squad" to="CombatSystem" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="CombatSystem" method="on_techniques_ready"]
 [connection signal="techniques_ready" from="Squad" to="EvolutionSystem" method="on_techniques_ready"]

@@ -118,9 +118,11 @@ extends Resource
 ## DISCHARGE: Scarico continuo (lemure). Ogni interval secondi di gioco
 ## scarica attorno a sé un cerchio di raggio radius (segue l'Area) che fa
 ## damage di danno (segue la Potenza), anche se non c'è nessuno vicino.
-## STORM_EYE: Occhio della tempesta (lemure). Mentre dura il suo Temporale
-## (tecnica BOLT_RAIN), gli altri mostri della squadra hanno +bonus di
-## Velocità d'attacco.
+## STORM_EYE: Occhio della tempesta (lemure). La batteria piena dà il Focus e
+## resta piena (come con Voltaggio elevato, ma nessuna tecnica la svuota da
+## sola: solo Blow a Fuse); finché resta piena gli altri mostri della squadra
+## hanno +bonus di Velocità d'attacco (dal passo M11; prima valeva durante
+## Thunderhead).
 ## CHARGE_TRAP: Carica e tagliola (tartaruga). Dove finisce una sua tecnica
 ## DASH (Carica d'acciaio), quando arriva, lascia una tagliola della sua
 ## tecnica TRAP (Tagliola), con i suoi numeri; conta nel limite delle tagliole.

@@ -13,10 +13,12 @@ extends CanvasLayer
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Lemure stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
-## Dal passo M4 (quattro posti) gli stadi del lemure non portano mosse (le sue
-## firme, Blow a Fuse e Stormcatcher, non ci sono ancora): la prova gli dà a
-## inizio run Quick Charge e Thunderhead (set_start_moves) e controlla che
-## evolvendo non arrivi niente.
+## Dal passo M4 (quattro posti) la prova gli dà a inizio run Quick Charge e
+## Thunderhead (set_start_moves). Dal passo M11 ci sono le sue firme: parte
+## con Blow a Fuse, allo stadio 2 non arriva niente, allo stadio 3 arriva
+## Stormcatcher; Occhio della tempesta è legata alla batteria piena (non più
+## a Thunderhead). Le firme e la batteria si provano a fondo in
+## test_lemure_battery.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), che i colpi non uccidono;
@@ -44,6 +46,8 @@ const LEMURE: int = 0
 ## Le mosse che la prova usa (i file).
 const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
 const THUNDERHEAD: TechniqueData = preload("res://data/moves/lightning/thunderhead.tres")
+const BLOW_A_FUSE: TechniqueData = preload("res://data/moves/signatures/blow_a_fuse.tres")
+const STORMCATCHER: TechniqueData = preload("res://data/moves/signatures/stormcatcher.tres")
 const BLAZE_TRAIL: TechniqueData = preload("res://data/moves/fire/blaze_trail.tres")
 const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_line.tres")
 const FURETTO: int = 1
@@ -203,8 +207,8 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "gira attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
-	var start: Array[TechniqueData] = [QUICK_CHARGE, THUNDERHEAD]
-	_check("stadio 1", "parte con %s (nessuna firma col file)" % _names_of(start), _has_moves(LEMURE, start) and _data.signature_moves_at(0).is_empty(), "mosse: %s" % _moves_text(LEMURE))
+	var start: Array[TechniqueData] = [BLOW_A_FUSE, QUICK_CHARGE, THUNDERHEAD]
+	_check("stadio 1", "parte con %s (la firma Blow a Fuse e le 2 mosse date)" % _names_of(start), _has_moves(LEMURE, start) and _data.signature_moves_at(0) == ([BLOW_A_FUSE] as Array[TechniqueData]), "mosse: %s" % _moves_text(LEMURE))
 	var feat_text: String = "Evolve: Batteria piena 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD mostra l'impresa: %s" % feat_text, evolution.progress_text(LEMURE) == feat_text, evolution.progress_text(LEMURE))
 
@@ -214,7 +218,7 @@ func _run() -> void:
 	await _evolve(1, 0)
 	_check("stadio 2", "evolve con l'impresa (batteria piena %d volte), non con la riserva" % stage_2.evolution_count, _offered_how == "impresa: batteria piena %d" % stage_2.evolution_count, _offered_how)
 	var spark: int = _slot_of_move(LEMURE, QUICK_CHARGE)
-	_check("stadio 2", "nessuna mossa nuova (Quick Charge non arriva più con lo stadio): %s" % _names_of(start), _has_moves(LEMURE, start), "mosse: %s" % _moves_text(LEMURE))
+	_check("stadio 2", "nessuna mossa nuova (nessuna firma allo stadio 2): %s" % _names_of(start), _has_moves(LEMURE, start) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_2.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 2", "gira ancora attorno al domatore (ORBIT)", squad._behavior(LEMURE) == MonsterData.Behavior.ORBIT, "movimento %d" % squad._behavior(LEMURE))
 	var all_out_text: String = "Evolve: All-Out dal Liv. %d" % stage_3.evolution_level
@@ -232,7 +236,9 @@ func _run() -> void:
 	await _test_all_out_trigger(stage_3)
 	await _evolve(2, 0)
 	var storm: int = _slot_of_move(LEMURE, THUNDERHEAD)
-	_check("stadio 3", "nessuna mossa nuova (la firma Stormcatcher non c'è ancora): %s" % _names_of(start), _has_moves(LEMURE, start) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(LEMURE))
+	var with_storm: Array[TechniqueData] = start.duplicate()
+	with_storm.append(STORMCATCHER)
+	_check("stadio 3", "arriva la firma Stormcatcher nel quarto posto: %s" % _names_of(with_storm), _has_moves(LEMURE, with_storm) and _data.stage_signature_moves(2) == ([STORMCATCHER] as Array[TechniqueData]), "mosse: %s" % _moves_text(LEMURE))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > LEMURE and _names[LEMURE] == stage_3.display_name, "nome: %s" % (_names[LEMURE] if _names.size() > LEMURE else "?"))
 	_check("stadio 3", "si siede accanto al domatore (SIT_BESIDE)", squad._behavior(LEMURE) == MonsterData.Behavior.SIT_BESIDE, "movimento %d" % squad._behavior(LEMURE))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(LEMURE) == "", evolution.progress_text(LEMURE))
@@ -738,16 +744,20 @@ func _test_bolt_rain_empty(slot: int) -> void:
 
 # --- Occhio della tempesta ----------------------------------------------------------
 
-# Mentre dura il Temporale, furetto e talpa attaccano +bonus più in fretta; il
-# lemure no. Finito, tutto torna com'era. Senza la passiva non cambia niente.
+# Dal passo M11 la passiva è legata alla batteria piena, non più a Thunderhead:
+# Thunderhead non fa attaccare più in fretta nessuno. Con la passiva la
+# batteria piena (con la scintilla vera) resta piena e furetto e talpa
+# attaccano +bonus più in fretta (il lemure no), finché Blow a Fuse non la
+# svuota; allora tutto torna com'era. Senza la passiva la batteria piena si
+# svuota subito e nessuno attacca più in fretta.
 func _test_storm_eye(slot: int, p: PassiveData, with: bool) -> void:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
 	squad.set_passive(LEMURE, p if with else null)
 	var technique: TechniqueData = _techniques[slot]
+	var stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
 	await _wait_free([LEMURE])
 	await _wait(0.3)
-	var stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
 	var before: Array = _stats(stat)
 	_ready_now(slot)
 	_cast(slot)
@@ -756,20 +766,30 @@ func _test_storm_eye(slot: int, p: PassiveData, with: bool) -> void:
 	if launch.is_empty():
 		_check(group, "Thunderhead parte", false, "")
 		return
-	var during: Array = _stats(stat)
 	var started: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == launch[4] and e[3] == stat)
+	_check(group, "Thunderhead non fa attaccare più in fretta nessuno (la passiva non è più sua)", _same_stats(_stats(stat), before) and started.is_empty(), "%d avvisi" % started.size())
+	await _wait(technique.duration)
+	var fills: int = _fills.size()
+	var frame: int = await _fill_battery()
+	await _wait(0.1)
+	var during: Array = _stats(stat)
 	var detail: String = "lemure x%.3f, furetto x%.3f, talpa x%.3f" % [during[0] / before[0], during[1] / before[1], during[2] / before[2]]
+	var at_fill: Array = _boost_events.filter(func(e: Array) -> bool: return e[1] == frame and e[3] == stat)
 	if not with:
-		_check(group, "durante Thunderhead nessuno attacca più in fretta", _same_stats(during, before) and started.is_empty(), detail)
-		await _wait(technique.duration)
+		_check(group, "la batteria piena si svuota subito e nessuno attacca più in fretta", frame != -1 and squad._battery[LEMURE] < _data.battery_sparks and _same_stats(during, before) and at_fill.is_empty(), detail + ", batteria %d/%d" % [squad._battery[LEMURE], _data.battery_sparks])
 		return
-	_check(group, "durante Thunderhead furetto e talpa attaccano +%.0f%% più in fretta, il lemure no" % (p.bonus * 100.0), _near(during[0], before[0]) and _near(during[1], before[1] * (1.0 + p.bonus)) and _near(during[2], before[2] * (1.0 + p.bonus)) and started.size() == 2, detail + ", %d avvisi" % started.size())
-	await _wait(technique.duration + 0.2)
-	var ended: Array = _boost_events.filter(func(e: Array) -> bool: return e[0] > launch[0] and e[3] == stat and _near(e[4], 1.0))
-	var end_ok: bool = ended.size() == 2
-	for e: Array in ended:
-		end_ok = end_ok and absf(e[0] - launch[0] - technique.duration) <= TIME_TOLERANCE
-	_check(group, "finito Thunderhead (%.1f s) torna tutto com'era" % technique.duration, end_ok and _same_stats(_stats(stat), before), "%d fine" % ended.size())
+	_check(group, "la batteria piena resta piena; nel frame in cui si riempie furetto e talpa attaccano +%.0f%% più in fretta, il lemure no" % (p.bonus * 100.0), frame != -1 and squad._battery[LEMURE] == _data.battery_sparks and _near(during[0], before[0]) and _near(during[1], before[1] * (1.0 + p.bonus)) and _near(during[2], before[2] * (1.0 + p.bonus)) and at_fill.size() == 2, detail + ", %d avvisi" % at_fill.size())
+	# Le scintille vere continuano, ma la batteria resta piena e il potenziamento non scade.
+	await _wait(3.0)
+	_check(group, "3 s dopo è ancora piena (senza riempirsi di nuovo) e furetto e talpa sono ancora più veloci", squad._battery[LEMURE] == _data.battery_sparks and _fills.size() == fills + 1 and _same_stats(_stats(stat), during), "batteria %d/%d, riempita %d volte" % [squad._battery[LEMURE], _data.battery_sparks, _fills.size() - fills])
+	var fuse: int = _slot_of_move(LEMURE, BLOW_A_FUSE)
+	await _wait_free([LEMURE])
+	_ready_now(fuse)
+	_cast(fuse)
+	await _wait(0.2)
+	var fuse_launch: Array = _launches.get(fuse, [])
+	var ended: Array = _boost_events.filter(func(e: Array) -> bool: return not fuse_launch.is_empty() and e[1] == fuse_launch[4] and e[3] == stat and _near(e[4], 1.0))
+	_check(group, "Blow a Fuse la svuota: nel frame del lancio furetto e talpa tornano come prima", not fuse_launch.is_empty() and squad._battery[LEMURE] < _data.battery_sparks and ended.size() == 2 and _same_stats(_stats(stat), before), "batteria %d/%d, %d fine" % [squad._battery[LEMURE], _data.battery_sparks, ended.size()])
 
 
 # --- Scarico continuo -------------------------------------------------------------
