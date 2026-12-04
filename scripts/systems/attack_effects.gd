@@ -58,6 +58,9 @@ var _up: Vector3 = Vector3.UP
 var _right: Vector3 = Vector3.RIGHT
 # Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
 # raffica): gli sprite le seguono.
+# Carica della raffica: se è in corso e dov'è il mostro che sta per lanciare.
+var _windup: bool = false
+var _windup_subject: Vector2 = Vector2.ZERO
 var _view_tilt: float = 0.0
 var _view_turn: float = 0.0
 
@@ -163,7 +166,7 @@ func _process(delta: float) -> void:
 			i += 1
 	_counts.fill(0)
 	for k: int in _active:
-		if _age[k] >= 0.0:
+		if _age[k] >= 0.0 and not (not ghost and _hidden_at(_pos[k])):
 			_write(k)
 	for s: int in _sheets.size():
 		_multimeshes[s].visible_instance_count = _counts[s]
@@ -740,3 +743,21 @@ func _set_view() -> void:
 	var view: Basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 	_right = view.x
 	_up = view.y
+
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## di un colpo della raffica gli effetti vicini a chi sta per lanciare si
+## nascondono (sono congelati a metà e lo coprirebbero).
+func on_windup_changed(active: bool) -> void:
+	_windup = active
+
+
+## Da collegare al segnale shot_framed della camera: durante la carica dice
+## dov'è il mostro che sta per lanciare (un punto solo).
+func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
+	if points.size() == 1:
+		_windup_subject = points[0]
+
+
+# Se un effetto in quel punto va nascosto adesso (carica della raffica).
+func _hidden_at(at: Vector2) -> bool:
+	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius

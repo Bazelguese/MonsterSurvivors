@@ -160,6 +160,9 @@ var _sim_speed: float = 1.0
 var _view: Basis = Basis.IDENTITY
 # Inclinazione e rotazione della camera (la rotazione solo nel Focus e nella
 # raffica): gli sprite le seguono.
+# Carica della raffica: se è in corso e dov'è il mostro che sta per lanciare.
+var _windup: bool = false
+var _windup_subject: Vector2 = Vector2.ZERO
 var _view_tilt: float = 0.0
 var _view_turn: float = 0.0
 
@@ -582,6 +585,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 	for k: int in _layers:
 		if _l_age[k] < 0.0:
 			continue  # non ancora partito
+		if _hidden_at(_l_pos[k]):
+			continue  # congelato vicino a chi sta per lanciare
 		var s: int = _l_sheet[k]
 		var slot: int = _sheet_counts[s]
 		if slot >= config.layer_pool:
@@ -746,6 +751,9 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 				v = Vector3(v.x * 0.3, 0.0, v.z * 0.3)
 		_p_vel[i] = v
 		_p_pos[i] = p
+		if _hidden_at(Vector2(p.x, p.z)):
+			i += 1
+			continue  # congelato vicino a chi sta per lanciare
 		# --- il riquadro, girato verso la camera ---
 		var left: float = life / _p_max[i]
 		var pixel: float = _p_pixel[i]
@@ -847,3 +855,21 @@ func _write_shadow(slot: int, x: float, z: float, long: Vector2, wide: Vector2, 
 	_shadow_buffer[s + 17] = 0.0
 	_shadow_buffer[s + 18] = 0.0
 	_shadow_buffer[s + 19] = 0.0
+
+## Da collegare al segnale windup_changed del sistema Tempo: durante la carica
+## di un colpo della raffica gli effetti vicini a chi sta per lanciare si
+## nascondono (sono congelati a metà e lo coprirebbero).
+func on_windup_changed(active: bool) -> void:
+	_windup = active
+
+
+## Da collegare al segnale shot_framed della camera: durante la carica dice
+## dov'è il mostro che sta per lanciare (un punto solo).
+func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
+	if points.size() == 1:
+		_windup_subject = points[0]
+
+
+# Se un effetto in quel punto va nascosto adesso (carica della raffica).
+func _hidden_at(at: Vector2) -> bool:
+	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius

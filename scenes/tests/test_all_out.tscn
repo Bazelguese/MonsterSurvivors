@@ -295,3 +295,7 @@ ghost = true
 [connection signal="died" from="Tamer" to="Sounds" method="on_tamer_died"]
 [connection signal="elite_knocked_down" from="Horde" to="Sounds" method="on_elite_knocked_down"]
 [connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="windup_changed" from="TimeSystem" to="AttackEffects" method="on_windup_changed"]
+[connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
+[connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
+[connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]
