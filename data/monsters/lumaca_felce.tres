@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="tech_4"]
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m7_1"]
 
 [ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="m3_spore_burst"]
 [ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="m3_puffball"]
@@ -84,6 +85,7 @@ planned_name = "Sproutlings"
 goal = 9
 goal_count = 50
 goal_text = "nemici morti sui suoi rovi"
+goal_techniques = Array[ExtResource("m7_1")]([ExtResource("tech_3")])
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")

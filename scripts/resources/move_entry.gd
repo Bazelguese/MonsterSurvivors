@@ -6,8 +6,10 @@ extends Resource
 ## data/monsters/. I numeri (livelli, quante volte) sono segnaposto.
 
 ## Gli obiettivi delle mosse da obiettivo (MOSSE.md, sezione 5; uno per mossa,
-## sul modello delle imprese dell'evoluzione, StageData.Feat). Per ora nessun
-## sistema li conta: arrivano col passo M7 e con le meccaniche.
+## sul modello delle imprese dell'evoluzione, StageData.Feat). Li conta il
+## sistema Mosse (MovesSystem) da quando il mostro è in squadra; dal passo M7
+## quelli che il gioco sa già contare (MovesSystem.COUNTED_GOALS), gli altri
+## arrivano con le loro meccaniche (M11-M19).
 ## ARDOR_MAXED: portare l'ardore al massimo (furetto).
 ## BURN_GROWN: far crescere la bruciatura su un nemico.
 ## KILLS_WHILE_BURNING: nemici morti mentre bruciano.
@@ -40,6 +42,11 @@ enum Goal { NONE, ARDOR_MAXED, BURN_GROWN, KILLS_WHILE_BURNING, ENEMIES_SLOWED, 
 @export var goal: Goal = Goal.NONE
 @export var goal_count: int = 0
 @export var goal_text: String = ""
+## Lista da obiettivo: le mosse i cui colpi contano per l'obiettivo, oltre a
+## quello che l'obiettivo dice da sé. BRAMBLE_KILLS: i rovi della scia (il suo
+## attacco base) contano sempre, e in più quelli di queste mosse (la lumaca:
+## Bramble Patch).
+@export var goal_techniques: Array[TechniqueData] = []
 
 
 ## La mossa c'è nel gioco (il file esiste).

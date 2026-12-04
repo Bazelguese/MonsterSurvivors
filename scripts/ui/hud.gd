@@ -7,7 +7,8 @@ extends CanvasLayer
 ## barretta dell'esperienza (se nella scena ci sono i Livelli dei mostri;
 ## quando sale di livello la scritta diventa "Liv. N!" per un attimo), il nome
 ## della passiva attiva, a che punto è l'evoluzione ("Evolve: Liv. 5",
-## "Frammenti 3/10 · o Liv. 12") e, per il lemure, la batteria. Gira a tempo reale.
+## "Frammenti 3/10 · o Liv. 12"), sotto il prossimo obiettivo delle mosse
+## ("Rallenta 37/100 → Downpour") e, per il lemure, la batteria. Gira a tempo reale.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -15,6 +16,7 @@ const PANEL_WIDTH: float = 330.0
 const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
+const GOAL_COLOR: Color = Color(0.75, 0.88, 1.0, 0.9)
 
 ## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
 const SLOTS_SLIDE_DISTANCE: float = 60.0
@@ -48,6 +50,9 @@ var _passive_names: PackedStringArray = PackedStringArray()  # passiva attiva di
 # Evoluzione: mostro -> testo ("" = stadio finale), e le scritte nelle caselle.
 var _evolution_texts: Dictionary = {}
 var _evolution_labels: Dictionary = {}
+# Obiettivi delle mosse: mostro -> testo ("" = nessuno che si conta), e le scritte.
+var _goal_texts: Dictionary = {}
+var _goal_labels: Dictionary = {}
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
@@ -433,6 +438,24 @@ func on_evolution_progress_changed(monster: int, text: String) -> void:
 		_refresh()
 
 
+## Da collegare al segnale goal_progress_changed del sistema Mosse: il
+## prossimo obiettivo del mostro, sotto la riga dell'evoluzione.
+func on_goal_progress_changed(monster: int, text: String) -> void:
+	var known: bool = _goal_texts.has(monster)
+	_goal_texts[monster] = text
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh()
+
+
+## Il testo dell'obiettivo mostrato adesso nella casella del mostro (vuoto se
+## non si vede). Per le prove.
+func shown_goal(monster: int) -> String:
+	var label: Label = _goal_labels.get(monster, null)
+	return label.text if label != null and label.visible else ""
+
+
 ## Da collegare al segnale battery_changed della squadra.
 func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	var known: bool = _battery.has(monster)
@@ -516,6 +539,10 @@ func _refresh() -> void:
 		evolution.text = text
 		evolution.visible = text != ""
 		evolution.add_theme_color_override(&"font_color", LEVEL_UP_COLOR if text.ends_with("!") else EVOLUTION_COLOR)
+	for monster: int in _goal_labels:
+		var goal: Label = _goal_labels[monster]
+		goal.text = _goal_texts.get(monster, "")
+		goal.visible = goal.text != ""
 	for monster: int in _battery_bars:
 		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
 		var bar: ProgressBar = _battery_bars[monster]
@@ -550,6 +577,7 @@ func _build_slots() -> void:
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
+	_goal_labels.clear()
 	# I mostri nell'ordine della squadra, con le loro tecniche.
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
@@ -600,6 +628,13 @@ func _build_slots() -> void:
 			evolution.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
 			box.add_child(evolution)
 			_evolution_labels[monster] = evolution
+		if _goal_texts.has(monster):
+			var goal: Label = _make_label("", 14, GOAL_COLOR)
+			goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			goal.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
+			box.add_child(goal)
+			_goal_labels[monster] = goal
 		if _battery.has(monster):
 			_add_battery(box, monster, color)
 		for k: int in _techniques.size():

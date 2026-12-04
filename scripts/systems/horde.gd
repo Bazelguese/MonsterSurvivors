@@ -77,6 +77,18 @@ signal enemies_stunned(count: int, source: int)
 ## conta una volta sola per gorgo): quanti, chi ha lanciato la tecnica e quale
 ## (quella in campo della squadra). Serve all'impresa della medusa.
 signal enemies_pulled(count: int, source: int, technique: TechniqueData)
+## Obiettivi delle mosse (sistema Mosse, passo M7): dopo ogni colpo, quanti
+## nemici ha rallentato, reso corrotti, confusi o carichi (gli stati; prima
+## non li avevano), mandato a terra e preso in una tagliola, e su quanti ha
+## fatto crescere la bruciatura; e chi ha dato il colpo (lo slot del mostro,
+## o una delle costanti SOURCE_ di AttackInfo).
+signal enemies_slowed(count: int, source: int)
+signal enemies_knocked_down_by(count: int, source: int)
+signal enemies_corrupted(count: int, source: int)
+signal enemies_confused(count: int, source: int)
+signal enemies_charged(count: int, source: int)
+signal enemies_trapped(count: int, source: int)
+signal burns_grown(count: int, source: int)
 ## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
 ## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
 ## l'ha lanciata e quale (quella in campo della squadra). Serve alla passiva
@@ -324,6 +336,15 @@ var _purifying: PackedByteArray = PackedByteArray()
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
 var _stunned_now: int = 0
+# Quanti nemici il colpo in corso ha rallentato, corrotto, confuso, caricato
+# e preso in una tagliola, e su quanti ha fatto crescere la bruciatura
+# (obiettivi delle mosse, vedi _report_goal_counts).
+var _slowed_now: int = 0
+var _corrupted_now: int = 0
+var _confused_now: int = 0
+var _charged_now: int = 0
+var _trapped_now: int = 0
+var _burns_grown_now: int = 0
 # L'area che tirava ogni nemico per ultimo (il suo numero, vedi _pulls):
 # ognuno conta una volta sola per gorgo.
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
@@ -998,7 +1019,8 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
 	var rooted: bool = _rooted_before(best, attack)
-	if _strike(best, attack, attack_bit, deals_damage):
+	var knocked: bool = _strike(best, attack, attack_bit, deals_damage)
+	if knocked:
 		enemies_knocked_down.emit(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
@@ -1019,6 +1041,7 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
 	_flush_discharges()
+	_report_goal_counts(attack.source, 1 if knocked else 0)
 	return true
 
 
@@ -1064,6 +1087,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	_apply_attack_states(i, attack)
 	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
 	if attack.pin_seconds > 0.0:
+		_trapped_now += 1
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
 		_knock[i] = Vector2.ZERO
 	return knocked
@@ -1322,6 +1346,31 @@ func _report_burn_end(i: int, died: bool) -> void:
 	_burn_end_died.append(1 if died else 0)
 	_burn_end_sources.append(_burn_source[i])
 	_burn_end_elites.append(1 if _elite_id[i] >= 0 else 0)
+# Avvisa gli obiettivi delle mosse di quello che ha fatto il colpo di source
+# appena applicato (reazioni comprese), e riazzera i conti.
+func _report_goal_counts(source: int, knocked_down: int) -> void:
+	if knocked_down > 0:
+		enemies_knocked_down_by.emit(knocked_down, source)
+	if _slowed_now > 0:
+		enemies_slowed.emit(_slowed_now, source)
+	if _corrupted_now > 0:
+		enemies_corrupted.emit(_corrupted_now, source)
+	if _confused_now > 0:
+		enemies_confused.emit(_confused_now, source)
+	if _charged_now > 0:
+		enemies_charged.emit(_charged_now, source)
+	if _trapped_now > 0:
+		enemies_trapped.emit(_trapped_now, source)
+	if _burns_grown_now > 0:
+		burns_grown.emit(_burns_grown_now, source)
+	_slowed_now = 0
+	_corrupted_now = 0
+	_confused_now = 0
+	_charged_now = 0
+	_trapped_now = 0
+	_burns_grown_now = 0
+
+
 # Segna un nemico appena eliminato, per l'effetto di chi lo disegna.
 func _report_death(i: int) -> void:
 	if _died_positions.size() < config.hit_reports_per_frame:
@@ -1377,6 +1426,7 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 			_slow_factor[i] = minf(_slow_factor[i], factor)
 			_slow_left[i] = maxf(_slow_left[i], slow_seconds)
 		else:
+			_slowed_now += 1
 			_slow_factor[i] = factor
 			_slow_left[i] = slow_seconds
 		_slow_source[i] = _hit_source
@@ -1419,6 +1469,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		# Sugli élite il confuso dura meno.
 		var confused_for: float = attack.confuse_seconds * (_confuse_elite if _elite_id[i] >= 0 else 1.0)
 		if status & STATUS_CONFUSED == 0:
+			_confused_now += 1
 			_confuse_left[i] = confused_for
 			_confuse_victim[i] = -1
 			_confuse_target[i] = NO_ENEMY
@@ -1427,11 +1478,15 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_confuse_source[i] = _hit_source
 		updated |= STATUS_CONFUSED
 	if attack.charge_seconds > 0.0:
+		if status & STATUS_CHARGED == 0:
+			_charged_now += 1
 		_charge_left[i] = maxf(_charge_left[i], attack.charge_seconds) if status & STATUS_CHARGED != 0 else attack.charge_seconds
 		_charge_source[i] = _hit_source
 		_charge_technique[i] = _hit_technique
 		updated |= STATUS_CHARGED
 	if attack.corrupt_seconds > 0.0:
+		if status & STATUS_CORRUPTED == 0:
+			_corrupted_now += 1
 		_corrupt_left[i] = maxf(_corrupt_left[i], attack.corrupt_seconds) if status & STATUS_CORRUPTED != 0 else attack.corrupt_seconds
 		updated |= STATUS_CORRUPTED
 	if updated != status:
@@ -1450,6 +1505,7 @@ func _apply_burn(i: int, burn_dps: float, burn_seconds: float, grows: bool) -> v
 		_burn_left[i] = burn_seconds
 		_burn_steps[i] = 0
 	elif grows and _burn_steps[i] < _burn_max_steps:
+		_burns_grown_now += 1
 		_burn_steps[i] += 1
 		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) + burn_dps * _burn_growth
 		_burn_left[i] = maxf(_burn_left[i], burn_seconds) + _burn_growth_seconds
@@ -1702,6 +1758,7 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		_resolve_reaction(_reactions[key], reacting[key])
 	_hit_cause = KILL_HIT
 	_flush_discharges()
+	_report_goal_counts(attack.source, knocked_down)
 
 
 # Se il nemico i tocca l'area (stessa regola della mira).

@@ -123,6 +123,7 @@ var _quit_at_end: bool = false
 var _pact: bool = false
 var _pact_offer: int = 0  # 1-3; 0 = a caso
 var _pact_slot: int = 0  # 1-3; 0 = il livello più basso
+var _goals_reached: int = 0
 var _learn_mode: String = ""  # learn, replace, refuse, random; vuoto = impara se c'è posto
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
@@ -200,6 +201,9 @@ func _ready() -> void:
 	_evolution.evolved.connect(_on_evolved)
 	_moves.learning_changed.connect(func(active: bool) -> void: _learning_open = active)
 	_moves.move_learned.connect(_on_move_learned)
+	_moves.goal_reached.connect(func(monster: int, entry: MoveEntry) -> void:
+		_goals_reached += 1
+		_log("%s: obiettivo raggiunto, %d %s -> %s%s" % [_name_of(monster), entry.goal_count, entry.goal_text, entry.planned_name, "" if entry.exists() else " (la mossa non c'è ancora)"]))
 	_moves.move_refused.connect(func(monster: int, move: TechniqueData) -> void:
 		_refused_count += 1
 		_log("%s rifiuta %s" % [_name_of(monster), move.display_name]))
@@ -878,6 +882,11 @@ func _finish() -> void:
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
 	_log("mosse a livello: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode if _learn_mode != "" else "impara se c'è posto"])
+	var goals: PackedStringArray = PackedStringArray()
+	for monster: int in _monster_count():
+		var text: String = _moves.goal_text(monster)
+		goals.append("%s: %s" % [_name_of(monster), text if text != "" else "-"])
+	_log("obiettivi delle mosse: %d raggiunti; prossimi: %s" % [_goals_reached, "; ".join(goals)])
 	if _pact:
 		_log("PATTI: %d fatti, %d mancati" % [_pacts.size(), _pact_missed.size()])
 		for k: int in _pacts.size():

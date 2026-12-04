@@ -26,13 +26,24 @@ extends Node
 ## 5. niente doppioni: livelli persi e ripresi non ripropongono niente;
 ## 6. alla pausa del patto: la proposta prima delle offerte; il reclutato
 ##    (talpa al livello 9 al posto della talpa) ha le mosse già superate in
-##    attesa, una per pausa; una mossa che ha già non gli si propone.
+##    attesa, una per pausa; una mossa che ha già non gli si propone;
+## 7. le mosse da obiettivo (passo M7), con le soglie abbassate a GOAL_TEST
+##    (solo qui) e nemici messi a mano, fermi e lontani fra loro, la squadra
+##    ferma (non attacca da sola): ogni obiettivo che si conta (tagliole,
+##    morti mentre bruciano, bruciature cresciute, a terra, rallentati, morti
+##    sui rovi, batteria piena, carichi, corrotti, confusi) sale col colpo del
+##    mostro giusto e non con quello di un altro; un nemico che ha già lo
+##    stato non conta due volte; il reclutato riparte da zero; l'HUD mostra
+##    l'obiettivo più vicino a finire; raggiunto l'obiettivo, la mossa (se ha
+##    un file: Downpour, Thunderhead) va in attesa e si propone alla pausa;
+##    senza file non si propone ma l'obiettivo è fatto; registro di playtest.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
-## "Mosse a livello: tutto come previsto (N controlli)." oppure cosa non va.
+## "Mosse a livello e da obiettivo: tutto come previsto (N controlli)."
+## oppure cosa non va.
 ## Con -- --quit-at-end si chiude da sola. Pose (niente controlli dopo, la
 ## scena resta ferma lì): --pose=1 la proposta sopra le carte; --pose=2 la
 ## scelta della mossa da sostituire; --pose=3 la firma coi posti pieni nella
-## schermata dell'evoluzione.
+## schermata dell'evoluzione; --pose=4 le righe degli obiettivi nell'HUD.
 
 const TEAM_FILES: PackedStringArray = ["furetto_mascherato.tres", "talpa_geode.tres", "tartaruga_cyborg.tres"]
 const KEYS_MONSTER: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8]
@@ -43,6 +54,12 @@ const SETTLE: float = 0.45
 const KILL_DAMAGE: float = 10000000.0
 ## Solo qui: i patti che non toccano livelli, carte e level-up.
 const SAFE_OFFERS: PackedStringArray = ["patto_della_mente", "patto_della_furia", "patto_del_sangue"]
+## Solo qui: la soglia degli obiettivi che si contano.
+const GOAL_TEST: int = 4
+## Nemici messi a mano: a questa distanza dal domatore (davanti) e fra loro
+## (più del raggio della scarica e della ricerca del confuso).
+const ENEMY_AHEAD: float = 8.0
+const ENEMY_SPACING: float = 3.6
 
 @onready var _select: SquadSelect = $Main/SquadSelect
 @onready var _squad: Squad = $Main/Squad
@@ -59,6 +76,7 @@ const SAFE_OFFERS: PackedStringArray = ["patto_della_mente", "patto_della_furia"
 @onready var _pact_screen: PactScreen = $Main/PactScreen
 @onready var _tamer: Tamer = $Main/Tamer
 @onready var _log: PlaytestLog = $Main/PlaytestLog
+@onready var _hud: Hud = $Main/Hud
 
 var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
@@ -151,6 +169,7 @@ func _run() -> void:
 		return
 	await _test_no_duplicates()
 	await _test_pact_and_recruit()
+	await _test_goals()
 	_finish()
 
 
@@ -516,6 +535,329 @@ func _test_pact_and_recruit() -> void:
 	_check(group, "fine: il gioco va avanti", _time.sim_speed > 0.0 and not _moves.is_open(), "")
 
 
+# --- 7. Le mosse da obiettivo ------------------------------------------------------------------
+
+func _test_goals() -> void:
+	var group: String = "obiettivi"
+	# Solo qui: la squadra ferma, niente esperienza ai mostri, soglie basse.
+	_squad.set_process(false)
+	var level_config: MonsterLevelsConfig = _levels.config.duplicate() as MonsterLevelsConfig
+	level_config.xp_per_enemy = 0.0
+	_levels.config = level_config
+	for data: MonsterData in _select.roster.monsters:
+		for entry: MoveEntry in data.goal_moves:
+			if MovesSystem.COUNTED_GOALS.has(entry.goal):
+				entry.goal_count = GOAL_TEST
+	_kill_all()
+	await _frames(3)
+	var furetto: MonsterData = _roster("furetto_mascherato.tres")
+	var talpa: MonsterData = _roster("talpa_geode.tres")
+	var tartaruga: MonsterData = _roster("tartaruga_cyborg.tres")
+	var medusa: MonsterData = _roster("medusa_ciclope.tres")
+	var lumaca: MonsterData = _roster("lumaca_felce.tres")
+	var lemure: MonsterData = _roster("lemure.tres")
+	var tasso: MonsterData = _roster("tasso_occhi.tres")
+	var colibri: MonsterData = _roster("colibri_vortice.tres")
+	var slot_a: int = _ferret
+	var slot_b: int = _mole
+	var slot_c: int = _turtle
+	var reached: Array = []  # [slot, riga]
+	_moves.goal_reached.connect(func(monster: int, entry: MoveEntry) -> void: reached.append([monster, entry]))
+	# Si parte puliti: furetto e talpa nuovi, al livello 1.
+	_squad.replace_monster(slot_a, furetto, 1, null)
+	_squad.replace_monster(slot_b, talpa, 1, null)
+	await _frames(2)
+	_check(group, "furetto e talpa reclutati da capo: conti a zero, HUD (a pari merito il primo della lista) \"Bruciature cresciute 0/%d → Fan the Flames\" e \"A terra 0/%d → Upheaval\"" % [GOAL_TEST, GOAL_TEST], _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 0 and _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_KNOCKED_DOWN) == 0 and _hud.shown_goal(slot_a) == "Bruciature cresciute 0/%d → Fan the Flames" % GOAL_TEST and _hud.shown_goal(slot_b) == "A terra 0/%d → Upheaval" % GOAL_TEST, "%s | %s" % [_hud.shown_goal(slot_a), _hud.shown_goal(slot_b)])
+
+	# Tartaruga: le tagliole; poi una tartaruga nuova riparte da zero.
+	var points: PackedVector2Array = _place(3)
+	var before: int = _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES)
+	_hit(points[0], _trap(slot_c))
+	_hit(points[1], _trap(slot_c))
+	_hit(points[2], _trap(slot_b))
+	await _frames(2)
+	_check(group, "tagliole: 2 della tartaruga contano, quella della talpa no", _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == before + 2 and _hud.shown_goal(slot_c) == "Tagliole %d/%d → Tripwire" % [before + 2, GOAL_TEST], _hud.shown_goal(slot_c))
+	_squad.replace_monster(slot_c, tartaruga, 1, null)
+	await _frames(2)
+	_check(group, "una tartaruga nuova (patto) riparte da zero: \"Tagliole 0/%d\"" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == 0 and _hud.shown_goal(slot_c) == "Tagliole 0/%d → Tripwire" % GOAL_TEST, _hud.shown_goal(slot_c))
+	_kill_all()
+	await _frames(2)
+	points = _place(5)
+	for k: int in GOAL_TEST:
+		_hit(points[k], _trap(slot_c))
+	await _frames(2)
+	var trap_entry: MoveEntry = _goal_entry(tartaruga, MoveEntry.Goal.TRAP_CATCHES)
+	_check(group, "%d tagliole: obiettivo raggiunto (Tripwire), ma senza file non va in attesa" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_has(reached, slot_c, trap_entry) and _moves.pending_moves(slot_c).is_empty(), str(_moves.pending_moves(slot_c)))
+	_hit(points[4], _trap(slot_c))
+	await _frames(2)
+	_check(group, "raggiunto una volta sola; l'HUD non lo mostra più (l'altro obiettivo non si conta ancora)", _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_count(reached, slot_c) == 1 and _hud.shown_goal(slot_c) == "", _hud.shown_goal(slot_c))
+	_kill_all()
+	await _frames(3)
+
+	# Furetto: morti mentre bruciano (la bruciatura è sua) e bruciature cresciute.
+	points = _place(5)
+	for k: int in 3:
+		_hit(points[k], _burn(slot_a, false))
+	_hit(points[3], _burn(slot_b, false))
+	_hit(points[0], _kill(-1, null))
+	_hit(points[3], _kill(-1, null))
+	await _frames(3)
+	_check(group, "morto mentre brucia (fuoco del furetto, colpo di nessuno): conta; quello che bruciava per la talpa no", _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 1, "%d" % _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING))
+	for k: int in 3:
+		_hit(points[1], _burn(slot_a, true))
+	await _frames(2)
+	_check(group, "bruciatura cresciuta 3 volte: l'HUD mostra la più vicina a finire, \"Bruciature cresciute 3/%d → Fan the Flames\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == 3 and _hud.shown_goal(slot_a) == "Bruciature cresciute 3/%d → Fan the Flames" % GOAL_TEST, _hud.shown_goal(slot_a))
+	_hit(points[2], _burn(slot_b, true))
+	_hit(points[2], _burn(slot_a, true))
+	await _frames(2)
+	_check(group, "fatta crescere dalla talpa non conta; dal furetto sì: raggiunto, e l'HUD passa a \"Morti nel fuoco 1/%d\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.BURN_GROWN) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN)) and _hud.shown_goal(slot_a) == "Morti nel fuoco 1/%d → Wildfire" % GOAL_TEST, _hud.shown_goal(slot_a))
+	_hit(points[1], _kill(-1, null))
+	_hit(points[2], _kill(-1, null))
+	_hit(points[4], _kill(-1, null))
+	await _frames(3)
+	_check(group, "altri 2 morti mentre bruciano (e uno che non bruciava): 3/%d" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == 3, "%d" % _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING))
+	points = _place(1)
+	_hit(points[0], _burn(slot_a, false))
+	_hit(points[0], _kill(slot_b, null))
+	await _frames(3)
+	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, niente in attesa, HUD vuoto", _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and _moves.pending_moves(slot_a).is_empty() and _hud.shown_goal(slot_a) == "", _hud.shown_goal(slot_a))
+	_kill_all()
+	await _frames(3)
+
+	# Talpa: a terra (solo i deboli all'elemento del colpo).
+	points = _place(4)
+	var weak: TypeData = _weak_type()
+	_hit(points[0], _knock(slot_b, weak))
+	_hit(points[1], _knock(slot_b, weak))
+	_hit(points[2], _knock(slot_a, weak))
+	_hit(points[0], _knock(slot_b, weak))
+	await _frames(2)
+	_check(group, "a terra: 2 della talpa; quello del furetto no, e chi è già a terra non conta di nuovo", _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_KNOCKED_DOWN) == 2 and _hud.shown_goal(slot_b) == "A terra 2/%d → Upheaval" % GOAL_TEST, _hud.shown_goal(slot_b))
+	_kill_all()
+	await _frames(3)
+
+	# Medusa al posto del furetto: rallentati, poi Downpour alla pausa.
+	_squad.replace_monster(slot_a, medusa, 1, null)
+	await _frames(2)
+	var downpour: TechniqueData = _move(medusa, "Downpour")
+	points = _place(5)
+	for k: int in 3:
+		_hit(points[k], _slow(slot_a))
+	await _frames(2)
+	var slowed_ok: bool = _moves.goal_count(slot_a, MoveEntry.Goal.ENEMIES_SLOWED) == 3 and _hud.shown_goal(slot_a) == "Rallenta 3/%d → Downpour" % GOAL_TEST
+	for k: int in 3:
+		_hit(points[k], _slow(slot_a))
+	_hit(points[3], _slow(slot_b))
+	await _frames(2)
+	_check(group, "medusa: 3 rallentati (\"Rallenta 3/%d → Downpour\"); di nuovo gli stessi non contano, quello della talpa no" % GOAL_TEST, slowed_ok and _moves.goal_count(slot_a, MoveEntry.Goal.ENEMIES_SLOWED) == 3, _hud.shown_goal(slot_a))
+	_hit(points[4], _slow(slot_a))
+	await _frames(2)
+	_check(group, "il quarto: obiettivo raggiunto, Downpour in attesa, niente proposta prima della pausa", _reached_has(reached, slot_a, _goal_entry(medusa, MoveEntry.Goal.ENEMIES_SLOWED)) and _eq(_moves.pending_moves(slot_a), [downpour]) and not _moves.is_open() and _time.sim_speed > 0.0, _names(_moves.pending_moves(slot_a)))
+	_kill_all()
+	await _frames(3)
+	var medusa_moves: Array[TechniqueData] = _squad.moves_of(slot_a)
+	await _key(KEY_L)
+	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
+	await _wait(SETTLE)
+	_check(group, "alla pausa delle carte: \"%s può imparare Downpour\"" % medusa.name_at(0), opened and _level_up_open and _screen.shown_title() == "%s può imparare Downpour" % medusa.name_at(0), _screen.shown_title())
+	await _key(KEY_1)
+	await _frames(3)
+	medusa_moves.append(downpour)
+	_check(group, "Impara: la medusa ha Downpour", _eq(_squad.moves_of(slot_a), medusa_moves) and _screen.shown_page() == "", _names(_squad.moves_of(slot_a)))
+	await _wait(SETTLE)
+	await _key(KEY_1)
+	await _until(func() -> bool: return not _level_up_open)
+
+	# Lumaca al posto della talpa: morti sui suoi rovi (scia e Bramble Patch).
+	_squad.replace_monster(slot_b, lumaca, 1, null)
+	await _frames(2)
+	points = _place(5)
+	_hit(points[0], _kill(slot_b, null))
+	_hit(points[1], _kill(slot_b, _move(lumaca, "Bramble Patch")))
+	_hit(points[2], _kill(slot_b, _move(lumaca, "Spore Burst")))
+	_hit(points[3], _kill(slot_a, null))
+	await _frames(3)
+	_check(group, "lumaca: contano la scia e Bramble Patch, non Spore Burst né i colpi della medusa (\"Morti sui rovi 2/%d → Sproutlings\")" % GOAL_TEST, _moves.goal_count(slot_b, MoveEntry.Goal.BRAMBLE_KILLS) == 2 and _hud.shown_goal(slot_b) == "Morti sui rovi 2/%d → Sproutlings" % GOAL_TEST, _hud.shown_goal(slot_b))
+	_kill_all()
+	await _frames(3)
+
+	# Lemure al posto della tartaruga: batteria piena e carichi.
+	_squad.replace_monster(slot_c, lemure, 1, null)
+	await _frames(2)
+	for k: int in lemure.battery_sparks:
+		_squad._charge_battery(slot_c, lemure)
+	await _frames(2)
+	var battery_ok: bool = _moves.goal_count(slot_c, MoveEntry.Goal.BATTERY_FULL) == 1 and _hud.shown_goal(slot_c) == "Batteria piena 1/%d → Overclock" % GOAL_TEST
+	points = _place(5)
+	_hit(points[0], _charge(slot_c))
+	_hit(points[1], _charge(slot_c))
+	_hit(points[2], _charge(slot_a))
+	await _frames(2)
+	_check(group, "lemure: batteria piena 1 volta, poi 2 carichi suoi (non quello della medusa): l'HUD passa a \"Carica 2/%d → Thunderhead\"" % GOAL_TEST, battery_ok and _moves.goal_count(slot_c, MoveEntry.Goal.ENEMIES_CHARGED) == 2 and _hud.shown_goal(slot_c) == "Carica 2/%d → Thunderhead" % GOAL_TEST, _hud.shown_goal(slot_c))
+	_hit(points[3], _charge(slot_c))
+	_hit(points[4], _charge(slot_c))
+	await _frames(2)
+	_check(group, "4 carichi: Thunderhead in attesa; l'HUD torna alla batteria", _eq(_moves.pending_moves(slot_c), [_move(lemure, "Thunderhead")]) and _hud.shown_goal(slot_c) == "Batteria piena 1/%d → Overclock" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_c)), _hud.shown_goal(slot_c)])
+	_kill_all()
+	await _frames(3)
+
+	# Tasso al posto della medusa: corrotti (lo stato). Colibrì al posto della lumaca: confusi.
+	_squad.replace_monster(slot_a, tasso, 1, null)
+	_squad.replace_monster(slot_b, colibri, 1, null)
+	await _frames(2)
+	points = _place(4)
+	_hit(points[0], _corrupt(slot_a))
+	_hit(points[1], _corrupt(slot_a))
+	_hit(points[0], _corrupt(slot_a))
+	_hit(points[2], _corrupt(slot_b))
+	await _frames(2)
+	_check(group, "tasso: 2 corrotti (lo stato), di nuovo lo stesso non conta, quello del colibrì no: \"Corrompi 2/%d → Shadow Brood\"" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.ENEMIES_CORRUPTED) == 2 and _hud.shown_goal(slot_a) == "Corrompi 2/%d → Shadow Brood" % GOAL_TEST, _hud.shown_goal(slot_a))
+	_hit(points[3], _confuse(slot_b))
+	_hit(points[1], _confuse(slot_a))
+	await _frames(2)
+	_check(group, "colibrì: 1 confuso suo (non quello del tasso): \"Confondi 1/%d → Dust Devil\"" % GOAL_TEST, _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_CONFUSED) == 1 and _hud.shown_goal(slot_b) == "Confondi 1/%d → Dust Devil" % GOAL_TEST, _hud.shown_goal(slot_b))
+	var report: String = _log._build_report(true, 10.0)
+	_check(group, "registro di playtest: gli obiettivi raggiunti", report.contains("Obiettivi raggiunti: ") and report.contains("%d nemici presi dalle tagliole → Tripwire" % GOAL_TEST) and report.contains("%d nemici rallentati → Downpour (%s" % [GOAL_TEST, medusa.name_at(0)]) and report.contains("%d nemici morti mentre bruciano → Wildfire" % GOAL_TEST) and report.contains("la mossa non c'è ancora") and report.contains("→ Thunderhead"), report)
+	if _pose == 4:
+		print("Posa: le righe degli obiettivi nell'HUD.")
+		_quit_at_end = false
+
+
+# Il mostro del roster che sta nel file file.
+func _roster(file: String) -> MonsterData:
+	for data: MonsterData in _select.roster.monsters:
+		if data.resource_path.get_file() == file:
+			return data
+	push_error("Mostro %s non trovato" % file)
+	return null
+
+
+func _goal_entry(data: MonsterData, goal: MoveEntry.Goal) -> MoveEntry:
+	for entry: MoveEntry in data.goal_moves:
+		if entry.goal == goal:
+			return entry
+	return null
+
+
+func _reached_has(reached: Array, slot: int, entry: MoveEntry) -> bool:
+	for item: Array in reached:
+		if item[0] == slot and item[1] == entry:
+			return true
+	return false
+
+
+func _reached_count(reached: Array, slot: int) -> int:
+	return reached.filter(func(item: Array) -> bool: return item[0] == slot).size()
+
+
+# Una specie comune (non élite) e un elemento a cui è debole.
+func _plain_kind() -> int:
+	for k: int in _horde.enemy_types.size():
+		var kind: EnemyData = _horde.enemy_types[k]
+		if kind != null and not kind.elite and _horde._kind_weak_bits[k] != 0:
+			return k
+	return 0
+
+
+func _weak_type() -> TypeData:
+	var bits: int = _horde._kind_weak_bits[_plain_kind()]
+	for element: Variant in _horde._type_bit:
+		if bits & int(_horde._type_bit[element]) != 0:
+			return element as TypeData
+	return null
+
+
+# count nemici fermi (inchiodati per sempre) in fila davanti al domatore,
+# lontani fra loro: dove sono.
+func _place(count: int) -> PackedVector2Array:
+	var tamer_at: Vector2 = Vector2(_tamer.global_position.x, _tamer.global_position.z)
+	var points: PackedVector2Array = PackedVector2Array()
+	var first: int = _horde._count
+	_horde.spawn(count, _plain_kind())
+	for k: int in count:
+		var i: int = first + k
+		var point: Vector2 = tamer_at + Vector2((k - (count - 1) * 0.5) * ENEMY_SPACING, ENEMY_AHEAD)
+		_horde._pos[i] = point
+		_horde._knock[i] = Vector2.ZERO
+		_horde._pin_left[i] = INF
+		points.append(point)
+	return points
+
+
+# Toglie tutti i nemici (un colpo senza autore e senza stati).
+func _kill_all() -> void:
+	var tamer_at: Vector2 = Vector2(_tamer.global_position.x, _tamer.global_position.z)
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, tamer_at, tamer_at, 1000.0, _kill(-1, null, false))
+
+
+func _hit(point: Vector2, attack: AttackInfo) -> void:
+	_horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.3, attack)
+
+
+# Un colpo senza danno, senza segno e senza elemento, del mostro source.
+func _bare(source: int) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.0, null, false)
+	attack.leaves_mark = false
+	attack.single_target = true
+	attack.source = source
+	return attack
+
+
+func _kill(source: int, technique: TechniqueData, single: bool = true) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.damage = KILL_DAMAGE
+	attack.technique = technique
+	attack.single_target = single
+	return attack
+
+
+func _trap(source: int) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.pin_seconds = 3.0
+	return attack
+
+
+func _burn(source: int, grows: bool) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.burn_damage_per_second = 0.001
+	attack.burn_seconds = 60.0
+	attack.burn_grows = grows
+	return attack
+
+
+func _knock(source: int, element: TypeData) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.001, element, true)
+	attack.leaves_mark = false
+	attack.single_target = true
+	attack.source = source
+	return attack
+
+
+func _slow(source: int) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.slow_fraction = 0.3
+	attack.slow_seconds = 60.0
+	return attack
+
+
+func _charge(source: int) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.charge_seconds = 60.0
+	return attack
+
+
+func _corrupt(source: int) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.corrupt_seconds = 60.0
+	return attack
+
+
+func _confuse(source: int) -> AttackInfo:
+	var attack: AttackInfo = _bare(source)
+	attack.confuse_seconds = 60.0
+	return attack
+
+
 # --- Aiuti --------------------------------------------------------------------------------------
 
 # La mossa della linea data che nei documenti si chiama planned (firme,
@@ -618,9 +960,9 @@ func _check(group: String, what: String, ok: bool, detail: String) -> void:
 
 func _finish() -> void:
 	if _failures.is_empty():
-		print("Mosse a livello: tutto come previsto (%d controlli)." % _checks)
+		print("Mosse a livello e da obiettivo: tutto come previsto (%d controlli)." % _checks)
 	else:
-		print("Mosse a livello: %d controlli su %d non vanno:" % [_failures.size(), _checks])
+		print("Mosse a livello e da obiettivo: %d controlli su %d non vanno:" % [_failures.size(), _checks])
 		for line: String in _failures:
 			print("  - %s" % line)
 	if _quit_at_end:

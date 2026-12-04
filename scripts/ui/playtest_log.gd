@@ -52,6 +52,8 @@ var _start_moves: PackedStringArray = PackedStringArray()
 var _moves_learned: PackedStringArray = PackedStringArray()
 var _moves_replaced: PackedStringArray = PackedStringArray()
 var _moves_refused: PackedStringArray = PackedStringArray()
+# Gli obiettivi delle mosse raggiunti (M7), già in parole.
+var _goals_reached: PackedStringArray = PackedStringArray()
 # Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
 var _evolutions: PackedStringArray = PackedStringArray()
 var _run_clock: float = -1.0
@@ -232,6 +234,16 @@ func on_move_refused(monster: int, move: TechniqueData) -> void:
 		_moves_refused.append("%s (%s, %s)" % [move.display_name, _monster_name(monster), _clock(_now())])
 
 
+## Da collegare al segnale goal_reached del sistema Mosse: un obiettivo
+## raggiunto, con la sua mossa (se non ha ancora un file, non si propone).
+func on_goal_reached(monster: int, entry: MoveEntry) -> void:
+	if not _running or entry == null:
+		return
+	var move_name: String = entry.move.display_name if entry.move != null else entry.planned_name
+	var missing: String = "" if entry.exists() else "; la mossa non c'è ancora"
+	_goals_reached.append("%d %s → %s (%s, %s%s)" % [entry.goal_count, entry.goal_text, move_name, _monster_name(monster), _clock(_now()), missing])
+
+
 ## Da collegare al segnale signature_drop_picked della schermata
 ## dell'evoluzione: la firma nuova prende il posto di una mossa di catalogo.
 func on_signature_drop_picked(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
@@ -385,6 +397,8 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Mosse imparate: %s" % ("; ".join(_moves_learned) if not _moves_learned.is_empty() else "nessuna"))
 		lines.append("Mosse sostituite: %s" % ("; ".join(_moves_replaced) if not _moves_replaced.is_empty() else "nessuna"))
 		lines.append("Mosse rifiutate: %s" % ("; ".join(_moves_refused) if not _moves_refused.is_empty() else "nessuna"))
+	if not _goals_reached.is_empty():
+		lines.append("Obiettivi raggiunti: %s" % "; ".join(_goals_reached))
 	if not _evolutions.is_empty():
 		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":

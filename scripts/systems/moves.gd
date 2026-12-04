@@ -26,6 +26,15 @@ extends Node
 ##
 ## Chi impara davvero è la Squadra (move_learned): la mossa tolta se ne va con
 ## ricarica e carte, e se era in coda esce dalla coda (il Focus torna).
+##
+## Le mosse da obiettivo (passo M7; MonsterData.goal_moves): il sistema conta
+## gli obiettivi di ogni mostro dai segnali dell'orda e della squadra, come le
+## imprese dell'evoluzione, da quando il mostro è in squadra (un reclutato
+## riparte da zero: risposta 6 di Davide). Raggiunto un obiettivo, la sua
+## mossa va in attesa e si propone alla prossima pausa come quelle a livello;
+## se la mossa non ha ancora un file non si propone, ma il conto resta.
+## Si contano solo gli obiettivi di COUNTED_GOALS; gli altri arrivano con la
+## loro meccanica.
 
 ## La proposta è aperta (true) o finita (false). Si apre solo dentro una
 ## pausa (il gioco è già fermo); il Tempo resta fermo anche se la pausa sotto
@@ -41,6 +50,40 @@ signal move_offered(monster: int, data: MonsterData, stage: int, move: Technique
 signal move_learned(monster: int, move: TechniqueData, replaced: TechniqueData)
 ## Il mostro monster ha rifiutato move: non gli si ripropone più da sola.
 signal move_refused(monster: int, move: TechniqueData)
+## A che punto è il prossimo obiettivo del mostro monster, per l'HUD
+## ("Rallenta 37/100 → Downpour"); vuoto se non ne ha uno che si conta.
+signal goal_progress_changed(monster: int, text: String)
+## Il mostro monster ha raggiunto l'obiettivo della riga entry (la sua mossa,
+## se ha un file, è andata in attesa). Per il registro di playtest.
+signal goal_reached(monster: int, entry: MoveEntry)
+
+## Gli obiettivi che il gioco sa già contare (passo M7). Gli altri si
+## aggiungono qui quando arriva la loro meccanica.
+const COUNTED_GOALS: Array[MoveEntry.Goal] = [
+	MoveEntry.Goal.ENEMIES_SLOWED,
+	MoveEntry.Goal.ENEMIES_KNOCKED_DOWN,
+	MoveEntry.Goal.KILLS_WHILE_BURNING,
+	MoveEntry.Goal.ENEMIES_CORRUPTED,
+	MoveEntry.Goal.TRAP_CATCHES,
+	MoveEntry.Goal.BATTERY_FULL,
+	MoveEntry.Goal.BRAMBLE_KILLS,
+	MoveEntry.Goal.BURN_GROWN,
+	MoveEntry.Goal.ENEMIES_CONFUSED,
+	MoveEntry.Goal.ENEMIES_CHARGED,
+]
+## Come si chiama ogni obiettivo nell'HUD, in breve.
+const GOAL_WORDS: Dictionary = {
+	MoveEntry.Goal.ENEMIES_SLOWED: "Rallenta",
+	MoveEntry.Goal.ENEMIES_KNOCKED_DOWN: "A terra",
+	MoveEntry.Goal.KILLS_WHILE_BURNING: "Morti nel fuoco",
+	MoveEntry.Goal.ENEMIES_CORRUPTED: "Corrompi",
+	MoveEntry.Goal.TRAP_CATCHES: "Tagliole",
+	MoveEntry.Goal.BATTERY_FULL: "Batteria piena",
+	MoveEntry.Goal.BRAMBLE_KILLS: "Morti sui rovi",
+	MoveEntry.Goal.BURN_GROWN: "Bruciature cresciute",
+	MoveEntry.Goal.ENEMIES_CONFUSED: "Confondi",
+	MoveEntry.Goal.ENEMIES_CHARGED: "Carica",
+}
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
 @export var squad_config: SquadConfig
@@ -67,6 +110,12 @@ var _level_up: bool = false
 var _evolution: bool = false
 var _pact: bool = false
 var _run_over: bool = false
+# Obiettivi di ogni slot: quante volte (Dictionary obiettivo -> conto) e
+# quelli già raggiunti (Dictionary obiettivo -> true).
+var _goal_counts: Array = []
+var _goals_done: Array = []
+# L'ultimo testo dell'HUD mandato per ogni slot (si manda solo se cambia).
+var _goal_texts: Dictionary = {}
 
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della
@@ -81,9 +130,14 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_moves[slot] = none
 	for k: int in owner_slots.size():
 		var slot: int = owner_slots[k]
+		# Un mostro nuovo nello slot (inizio della run): i suoi obiettivi da zero.
+		if _squad[slot] != owners[k]:
+			_reset_goals(slot)
 		_squad[slot] = owners[k]
 		if k < techniques.size() and techniques[k] != null:
 			(_moves[slot] as Array[TechniqueData]).append(techniques[k].source_file())
+	for slot: int in count:
+		_emit_goal_progress(slot)
 
 
 ## Da collegare al segnale monster_stages_changed della squadra.
@@ -128,6 +182,9 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	for entry: MoveEntry in data.level_move_entries():
 		if entry.level <= _levels[monster]:
 			_add_pending(monster, entry.move, true)
+	# Gli obiettivi ripartono da zero (risposta 6 di Davide).
+	_reset_goals(monster)
+	_emit_goal_progress(monster)
 
 
 ## Da collegare al segnale level_up_changed della progressione.
@@ -192,6 +249,102 @@ func on_refuse_chosen() -> void:
 	(_refused[monster] as Array[TechniqueData]).append(move)
 	move_refused.emit(monster, move)
 	_offer_next()
+
+
+## Obiettivi. Da collegare al segnale enemies_slowed dell'orda.
+func on_enemies_slowed(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.ENEMIES_SLOWED, count)
+
+
+## Da collegare al segnale enemies_knocked_down_by dell'orda.
+func on_enemies_knocked_down_by(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.ENEMIES_KNOCKED_DOWN, count)
+
+
+## Da collegare al segnale enemies_corrupted dell'orda (lo stato corrotto).
+func on_enemies_corrupted(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.ENEMIES_CORRUPTED, count)
+
+
+## Da collegare al segnale enemies_confused dell'orda.
+func on_enemies_confused(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.ENEMIES_CONFUSED, count)
+
+
+## Da collegare al segnale enemies_charged dell'orda.
+func on_enemies_charged(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.ENEMIES_CHARGED, count)
+
+
+## Da collegare al segnale burns_grown dell'orda: ogni volta che una tecnica
+## di Fuoco fa crescere una bruciatura.
+func on_burns_grown(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.BURN_GROWN, count)
+
+
+## Da collegare al segnale enemies_trapped dell'orda: nemici presi da una tagliola.
+func on_enemies_trapped(count: int, source: int) -> void:
+	_count_goal(source, MoveEntry.Goal.TRAP_CATCHES, count)
+
+
+## Da collegare al segnale battery_filled della squadra (lemure).
+func on_battery_filled(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.BATTERY_FULL, 1)
+
+
+## Da collegare al segnale burns_ended dell'orda: i nemici morti mentre
+## bruciavano contano per chi aveva messo la bruciatura.
+func on_burns_ended(_positions: PackedVector2Array, _max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, _elites: PackedByteArray) -> void:
+	for k: int in mini(died.size(), sources.size()):
+		if died[k] == 1:
+			_count_goal(sources[k], MoveEntry.Goal.KILLS_WHILE_BURNING, 1)
+
+
+## Da collegare al segnale enemies_defeated_by dell'orda: i nemici morti sui
+## rovi del mostro. I rovi sono la scia (il suo attacco base, se è una scia)
+## e le mosse della riga (MoveEntry.goal_techniques: Bramble Patch). Contano
+## i colpi dei rovi, non le reazioni che hanno fatto scattare.
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+	for k: int in sources.size():
+		var monster: int = sources[k]
+		if monster < 0 or monster >= _squad.size() or _squad[monster] == null or causes[k] != Horde.KILL_HIT:
+			continue
+		var entry: MoveEntry = _goal_entry(monster, MoveEntry.Goal.BRAMBLE_KILLS)
+		if entry == null:
+			continue
+		var technique: TechniqueData = techniques[k].source_file() if techniques[k] != null else null
+		var on_trail: bool = technique == null and _squad[monster].base_attack_kind == MonsterData.BaseAttack.TRAIL
+		if on_trail or (technique != null and entry.goal_techniques.has(technique)):
+			_count_goal(monster, MoveEntry.Goal.BRAMBLE_KILLS, 1)
+
+
+## Quante volte il mostro monster ha fatto l'obiettivo goal da quando è in
+## squadra (per le prove e la partita automatica).
+func goal_count(monster: int, goal: MoveEntry.Goal) -> int:
+	if monster < 0 or monster >= _goal_counts.size():
+		return 0
+	return (_goal_counts[monster] as Dictionary).get(goal, 0)
+
+
+## Il testo dell'HUD del mostro monster adesso (lo stesso di
+## goal_progress_changed): il prossimo obiettivo che si conta, quello più
+## vicino a finire (a pari merito il primo della lista). Vuoto se non ce n'è.
+func goal_text(monster: int) -> String:
+	if monster < 0 or monster >= _squad.size() or _squad[monster] == null:
+		return ""
+	var best: MoveEntry = null
+	var best_share: float = -1.0
+	for entry: MoveEntry in _squad[monster].goal_moves:
+		if entry == null or entry.goal_count <= 0 or not COUNTED_GOALS.has(entry.goal) or (_goals_done[monster] as Dictionary).has(entry.goal):
+			continue
+		var share: float = float(goal_count(monster, entry.goal)) / entry.goal_count
+		if share > best_share:
+			best = entry
+			best_share = share
+	if best == null:
+		return ""
+	var move_name: String = best.move.display_name if best.move != null else best.planned_name
+	return "%s %d/%d → %s" % [GOAL_WORDS.get(best.goal, best.goal_text), goal_count(monster, best.goal), best.goal_count, move_name]
 
 
 ## Le mosse in attesa del mostro monster, in ordine (per le prove e l'HUD).
@@ -282,6 +435,49 @@ func _add_pending(monster: int, move: TechniqueData, backlog: bool) -> void:
 	_pending.append([monster, move, backlog])
 
 
+# Il mostro monster ha fatto amount volte l'obiettivo goal: se ce l'ha nella
+# sua lista e non l'ha ancora raggiunto, si conta; arrivato al numero della
+# riga, la mossa va in attesa (se ha un file) e l'obiettivo è fatto.
+func _count_goal(monster: int, goal: MoveEntry.Goal, amount: int) -> void:
+	if _run_over or amount <= 0 or monster < 0 or monster >= _squad.size() or _squad[monster] == null:
+		return
+	var done: Dictionary = _goals_done[monster]
+	var entry: MoveEntry = _goal_entry(monster, goal)
+	if entry == null or done.has(goal):
+		return
+	var counts: Dictionary = _goal_counts[monster]
+	counts[goal] = mini(int(counts.get(goal, 0)) + amount, entry.goal_count)
+	if counts[goal] >= entry.goal_count:
+		done[goal] = true
+		_add_pending(monster, entry.move, false)
+		goal_reached.emit(monster, entry)
+	_emit_goal_progress(monster)
+
+
+# La riga della lista da obiettivo del mostro monster per goal, se c'è e si
+# conta (null altrimenti).
+func _goal_entry(monster: int, goal: MoveEntry.Goal) -> MoveEntry:
+	if not COUNTED_GOALS.has(goal):
+		return null
+	for entry: MoveEntry in _squad[monster].goal_moves:
+		if entry != null and entry.goal == goal and entry.goal_count > 0:
+			return entry
+	return null
+
+
+func _reset_goals(monster: int) -> void:
+	_goal_counts[monster] = {}
+	_goals_done[monster] = {}
+
+
+func _emit_goal_progress(monster: int) -> void:
+	var text: String = goal_text(monster)
+	if _goal_texts.get(monster, null) == text:
+		return
+	_goal_texts[monster] = text
+	goal_progress_changed.emit(monster, text)
+
+
 func _free_slots(monster: int) -> int:
 	if squad_config == null or squad_config.move_slots <= 0:
 		return 1 << 30
@@ -298,3 +494,5 @@ func _ensure_size(count: int) -> void:
 		_seen.append({})
 		var refused: Array[TechniqueData] = []
 		_refused.append(refused)
+		_goal_counts.append({})
+		_goals_done.append({})
