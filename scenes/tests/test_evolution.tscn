@@ -365,6 +365,7 @@ ghost = true
 [connection signal="aim_technique_changed" from="AimPreview" to="AimGhost" method="on_aim_technique_changed"]
 [connection signal="position_changed" from="Tamer" to="AimGhost" method="on_tamer_position_changed"]
 [connection signal="aim_marks_changed" from="Horde" to="AimPreview" method="on_aim_marks_changed"]
+[connection signal="aim_elites_changed" from="Horde" to="AimPreview" method="on_aim_elites_changed"]
 [connection signal="techniques_ready" from="Squad" to="FocusCutIn" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="FocusCutIn" method="on_techniques_ready"]
 [connection signal="monster_stages_changed" from="Squad" to="FocusCutIn" method="on_monster_stages_changed"]
@@ -419,3 +420,4 @@ ghost = true
 [connection signal="technique_launched" from="Squad" to="AudioSystem" method="on_technique_launched"]
 [connection signal="enemies_knocked_down" from="Horde" to="AudioSystem" method="on_enemies_knocked_down"]
 [connection signal="reactions_triggered" from="Horde" to="AudioSystem" method="on_reactions_triggered"]
+[connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]

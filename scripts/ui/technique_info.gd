@@ -56,6 +56,8 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
 	if technique.slow_fraction > 0.0:
 		parts.append("rallenta")
+	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
+		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

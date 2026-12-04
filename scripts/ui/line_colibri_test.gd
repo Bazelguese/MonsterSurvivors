@@ -396,7 +396,9 @@ func _test_formation(p: PassiveData) -> void:
 	_check(group, "arrivato, lo attacca con la Raffica: %d aghi da lì, il primo subito" % _data.base_attack_hits, near_aim.size() >= _data.base_attack_hits and absf(near_aim[0][0] - arrived) <= TIME_TOLERANCE, "%d aghi da lì" % near_aim.size())
 	await _wait(1.0)
 	var home: Vector2 = squad._point_on_loop(squad._loop_pos[COLIBRI])
-	_check(group, "poi torna al suo posto sul bordo", squad._offsets[COLIBRI].distance_to(home) < SAME_POINT and _colibri_world().distance_to(aim) > 1.0, "a %.2f dal suo posto" % squad._offsets[COLIBRI].distance_to(home))
+	# Il suo posto può capitare vicino al nemico su cui era scattato: conta
+	# che sia di nuovo lì (l'arrivo sul nemico l'ha già controllato sopra).
+	_check(group, "poi torna al suo posto sul bordo", squad._offsets[COLIBRI].distance_to(home) < SAME_POINT, "a %.2f dal suo posto, a %.2f dal nemico (il suo posto a %.2f)" % [squad._offsets[COLIBRI].distance_to(home), _colibri_world().distance_to(aim), (_tamer_pos + home).distance_to(aim)])
 	# 2. Scatto in difesa prima che passino interval secondi: niente.
 	_ready_now(guard)
 	await _wait_free([COLIBRI, FURETTO])
@@ -406,15 +408,25 @@ func _test_formation(p: PassiveData) -> void:
 		probe_soon = await _wait_probe(guard)
 	_check(group, "un altro scatto prima di %.0f s: il colibrì non si muove" % p.interval, not probe_soon.is_empty() and not probe_soon[2] and not probe_soon[3], "dopo %.2f s" % ((probe_soon[0] - first) if not probe_soon.is_empty() else -1.0))
 	# 3. Passati interval secondi, lo Scatto in difesa (arriva vicino al domatore).
-	while _time - first < p.interval + 0.3:
+	# Si aspetta anche che la passiva sia davvero pronta: la squadra conta i
+	# suoi secondi dal frame del lancio, che con la macchina carica può
+	# arrivare un frame lungo dopo "first".
+	var ready_waited: float = 0.0
+	while (_time - first < p.interval + 0.3 or squad._passive_timer[COLIBRI] > 0.0) and ready_waited < WAIT_LIMIT:
 		await _wait(0.1)
+		ready_waited += 0.1
+	var ready_after: float = _time - probe[0]
 	_ready_now(guard)
 	await _wait_free([COLIBRI, FURETTO])
+	# Un nemico sicuro attorno al domatore, dove atterra il furetto: le
+	# uccisioni della squadra non devono lasciare vuoto il raggio della passiva.
+	_enemy_near(_tamer_pos, p.radius - _techniques[guard].dash_land_distance - 1.0)
 	_freeze()
 	await _wait(0.05)
 	_cast(guard)
 	var probe_late: Array = await _wait_probe(guard)
-	_check(group, "Scatto in difesa dopo %.0f s: il colibrì scatta sul nemico più vicino a dove atterra il furetto" % p.interval, not probe_late.is_empty() and probe_late[2] and probe_late[3] and (probe_late[5] as Vector2).is_finite() and (probe_late[4] as Vector2).distance_to(probe_late[5]) < 0.001 and (probe_late[6] as Vector2).distance_to(_tamer_pos) < _techniques[guard].dash_land_distance + 0.1, "scatta: %s" % (probe_late[2] if not probe_late.is_empty() else "?"))
+	var late_detail: String = "nessun lancio" if probe_late.is_empty() else "scatta: %s, in formazione: %s, verso %s, il più vicino %s, arrivo a %.2f dal domatore; passiva pronta %.2f s dopo il primo scatto" % [probe_late[2], probe_late[3], probe_late[4], probe_late[5], (probe_late[6] as Vector2).distance_to(_tamer_pos), ready_after]
+	_check(group, "Scatto in difesa dopo %.0f s: il colibrì scatta sul nemico più vicino a dove atterra il furetto" % p.interval, not probe_late.is_empty() and probe_late[2] and probe_late[3] and (probe_late[5] as Vector2).is_finite() and (probe_late[4] as Vector2).distance_to(probe_late[5]) < 0.001 and (probe_late[6] as Vector2).distance_to(_tamer_pos) < _techniques[guard].dash_land_distance + 0.1 and ready_after <= p.interval + 1.0, late_detail)
 	await _wait_arrival()
 	await _wait(1.0)
 	# 4. Una tecnica che non sposta (il Sasso lanciato della talpa): niente.
@@ -775,6 +787,22 @@ func _monster_world(monster: int) -> Vector2:
 
 
 # Ferma tutti i nemici: uno stordimento senza autore, senza danno né segno.
+# Se attorno al punto, entro distance, non c'è nessun nemico vivo, ci porta il
+# nemico vivo più vicino (lo mette a metà di quella distanza).
+func _enemy_near(point: Vector2, distance: float) -> void:
+	if horde.nearest_enemy_position(point, distance).is_finite():
+		return
+	var best: int = -1
+	var best_sq: float = INF
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_squared_to(point) < best_sq:
+			best_sq = horde._pos[i].distance_squared_to(point)
+			best = i
+	if best != -1:
+		horde._pos[best] = point + Vector2(distance * 0.5, 0.0)
+		horde._knock[best] = Vector2.ZERO
+
+
 func _freeze() -> void:
 	var hold: AttackInfo = AttackInfo.new(0.0, null, false)
 	hold.leaves_mark = false

@@ -25,3 +25,8 @@ extends Resource
 ## Di quanti colpi al massimo, in un frame, l'orda avvisa gli altri sistemi
 ## (servono a scintille e numeri del danno; un'area può colpirne centinaia).
 @export var hit_reports_per_frame: int = 0
+## Le icone sui nemici (tondini dell'elemento, segno dell'ultimo colpo, punto
+## esclamativo del terrore) crescono con lo sprite solo fino a uno sprite
+## grande così, in unità: sui più grandi (élite) restano di quella grandezza.
+## 0 = crescono sempre con lo sprite.
+@export var icon_sprite_size_cap: float = 0.0

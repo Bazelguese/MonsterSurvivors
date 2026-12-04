@@ -1506,8 +1506,13 @@ func _fire_spikes(i: int, data: MonsterData, origin: Vector2, target: Vector2, a
 			_spike_count[i] = 0
 			targets = _nearest_enemies(origin, attack_range, maxi(cluster.count, 1))
 	var ground: PassiveData = _passive_with(i, PassiveData.Effect.LOOSE_GROUND)
+	# Occhi aperti: più danno sugli élite.
+	var eyes: PassiveData = _passive_with(i, PassiveData.Effect.OPEN_EYES)
 	for point: Vector2 in targets:
-		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, point, point, radius, _base_attack(i, data))
+		var spike: AttackInfo = _base_attack(i, data)
+		if eyes != null:
+			spike.elite_multiplier = 1.0 + eyes.bonus
+		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, point, point, radius, spike)
 		if ground != null:
 			# Un colpo senza danno e senza segno: porta solo il rallentamento.
 			var slow: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
@@ -1902,6 +1907,7 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	var attack: AttackInfo = AttackInfo.new(damage, technique.type, true)
 	attack.source = i
 	attack.technique = technique
+	attack.elite_multiplier = technique.elite_damage_multiplier
 	attack.leaves_mark = technique.leaves_mark
 	attack.can_react = technique.leaves_mark and storm[5] == 0
 	var prey: PassiveData = _passive_with(i, PassiveData.Effect.PREY)

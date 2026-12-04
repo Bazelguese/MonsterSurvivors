@@ -1,0 +1,261 @@
+class_name EliteAttacks
+extends Node
+## Sistema Attacchi degli élite (fase 3, passo E3): l'élite usa contro il
+## domatore le tecniche della sua linea (EnemyData.elite_techniques), a turno,
+## con l'area segnata a terra un attimo prima, così si può schivare (deciso da
+## Davide il 2026-12-03).
+## Ogni elite_attack_interval secondi di gioco l'élite sceglie la prossima
+## tecnica che arriva fino al domatore e la mira verso di lui (o verso dove
+## sta andando): l'area resta segnata per elite_telegraph_seconds, poi il colpo
+## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
+## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
+## all'orda. A terra, stordito, terrorizzato o morto, l'élite non attacca, e il
+## colpo che stava caricando si perde.
+## L'élite vive negli array dell'orda: qui si sa di lui solo dai segnali
+## (elite_spawned, elites_changed). Tutto scorre in secondi di gioco (sim_speed).
+
+## Un élite ha cominciato un attacco: l'area è segnata a terra per "seconds"
+## secondi di gioco. attack: numero dell'attacco; elite: numero dell'élite.
+## Le aree sono una o più della stessa forma: per ognuna a[k] e b[k] come nei
+## colpi delle tecniche (CIRCLE: a = b = centro, size = raggio; LINE: da a a b,
+## size = larghezza; CONE: a = punta, b = centro del bordo lontano, size =
+## apertura in gradi).
+signal attack_telegraphed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, seconds: float)
+## Il colpo è partito. color: il colore degli effetti (la scala dei nemici).
+## hit_tamer: il domatore era dentro l'area.
+signal attack_landed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color, hit_tamer: bool)
+## L'attacco non parte più: l'élite è andato a terra, è stato stordito o
+## terrorizzato, o è morto mentre caricava.
+signal attack_cancelled(attack: int, elite: int)
+## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
+## come il tamer_hit dell'orda.
+signal tamer_hit(damage: float)
+
+@export var config: EliteAttacksConfig
+## Per non mirare troppo lontano: la velocità stimata del domatore non supera
+## la sua velocità massima.
+@export var tamer_data: TamerData
+
+var _sim_speed: float = 1.0
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _last_tamer_pos: Vector2 = Vector2.ZERO
+var _tamer_velocity: Vector2 = Vector2.ZERO
+var _attack_serial: int = 0
+## numero dell'élite -> stato (vedi _new_state).
+var _elites: Dictionary = {}
+
+
+func _process(delta: float) -> void:
+	var sim_delta: float = delta * _sim_speed
+	# Dove sta andando il domatore (in unità al secondo di gioco).
+	if sim_delta > 0.0:
+		_tamer_velocity = (_tamer_pos - _last_tamer_pos) / sim_delta
+		if tamer_data != null:
+			_tamer_velocity = _tamer_velocity.limit_length(tamer_data.move_speed)
+	_last_tamer_pos = _tamer_pos
+	for id: int in _elites.keys():
+		var state: Dictionary = _elites[id]
+		var kind: EnemyData = state["kind"]
+		if state["downed"] or state["held"]:
+			continue
+		if state["attack"] >= 0:
+			state["left"] -= sim_delta
+			if state["left"] <= 0.0:
+				_land(id, state)
+			continue
+		state["cooldown"] -= sim_delta
+		if state["cooldown"] <= 0.0:
+			state["cooldown"] = 0.0
+			_try_attack(id, state, kind)
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+## Da collegare al segnale elite_spawned dell'orda.
+func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
+	if kind.elite_techniques.is_empty():
+		return  # un élite senza tecniche non attacca
+	_elites[id] = {
+		"kind": kind,
+		"pos": at,
+		"downed": false,
+		"held": false,  # stordito o terrorizzato
+		"cooldown": kind.elite_attack_interval,
+		"next": 0,  # la prossima tecnica da provare, a turno
+		"attack": -1,  # l'attacco in carica (-1 = nessuno)
+		"technique": null,
+		"shape": TechniqueData.Shape.CIRCLE,
+		"a": PackedVector2Array(),
+		"b": PackedVector2Array(),
+		"size": 0.0,
+		"left": 0.0,
+	}
+
+
+## Da collegare al segnale elites_changed dell'orda: dove sono gli élite vivi
+## e chi è a terra, stordito o terrorizzato. Chi non c'è più è morto.
+func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, downed: PackedByteArray, _heights: PackedFloat32Array, held: PackedByteArray) -> void:
+	var alive: Dictionary = {}
+	for n: int in ids.size():
+		var id: int = ids[n]
+		alive[id] = true
+		if not _elites.has(id):
+			continue
+		var state: Dictionary = _elites[id]
+		state["pos"] = positions[n]
+		var down: bool = downed[n] == 1
+		if down and not state["downed"]:
+			# Appena andato a terra: il colpo in carica si perde, e rialzato
+			# aspetta di nuovo un giro intero.
+			_cancel(id, state)
+			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
+		state["downed"] = down
+		# Stordito o terrorizzato: come a terra, il colpo in carica si perde e,
+		# quando torna libero, aspetta di nuovo un giro intero.
+		var stopped: bool = held[n] == 1
+		if stopped and not state["held"]:
+			_cancel(id, state)
+			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
+		state["held"] = stopped
+	for id: int in _elites.keys():
+		if not alive.has(id):
+			_cancel(id, _elites[id])
+			_elites.erase(id)
+
+
+## Quanti attacchi sono in carica adesso (per le scene di prova).
+func charging_count() -> int:
+	var count: int = 0
+	for state: Dictionary in _elites.values():
+		if state["attack"] >= 0:
+			count += 1
+	return count
+
+
+# Sceglie la prossima tecnica (a turno) che arriva fino al domatore e la mira.
+# Se nessuna ci arriva, riprova al prossimo frame.
+func _try_attack(id: int, state: Dictionary, kind: EnemyData) -> void:
+	var techniques: Array[TechniqueData] = kind.elite_techniques
+	var from: Vector2 = state["pos"]
+	var distance: float = from.distance_to(_tamer_pos)
+	for step: int in techniques.size():
+		var index: int = (state["next"] + step) % techniques.size()
+		var technique: TechniqueData = techniques[index]
+		if technique == null or distance > _reach(technique):
+			continue
+		state["next"] = index + 1
+		var aim: Vector2 = _tamer_pos + _tamer_velocity * kind.elite_aim_lead_seconds
+		_aim(state, technique, from, aim)
+		_attack_serial += 1
+		state["attack"] = _attack_serial
+		state["technique"] = technique
+		state["left"] = kind.elite_telegraph_seconds
+		attack_telegraphed.emit(state["attack"], id, technique, state["shape"], state["a"], state["b"], state["size"], kind.elite_telegraph_seconds)
+		return
+
+
+# Fin dove arriva una tecnica dall'élite: oltre, non la usa.
+static func _reach(technique: TechniqueData) -> float:
+	match technique.shape:
+		TechniqueData.Shape.CIRCLE, TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+			return technique.attack_range
+	# Senza mira: il cerchio attorno all'élite (Temporale: quello in cui cadono i fulmini).
+	return technique.radius
+
+
+# Le aree dell'attacco, dalla forma della tecnica.
+func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vector2) -> void:
+	var a: PackedVector2Array = PackedVector2Array()
+	var b: PackedVector2Array = PackedVector2Array()
+	var shape: TechniqueData.Shape = technique.shape
+	var size: float = technique.radius
+	var toward: Vector2 = aim - from
+	var direction: Vector2 = toward.normalized() if toward.length_squared() > 0.0001 else Vector2.RIGHT
+	var scatter: bool = config.scatter_strikes > 1 and technique.hit_radius > 0.0 \
+			and (technique.effect == TechniqueData.Effect.BOLT_RAIN or technique.effect == TechniqueData.Effect.CRYSTAL_RAIN)
+	match shape:
+		TechniqueData.Shape.LINE:
+			a.append(from)
+			b.append(from + direction * technique.attack_range)
+			size = technique.width
+		TechniqueData.Shape.CONE:
+			a.append(from)
+			b.append(from + direction * technique.attack_range)
+			size = technique.angle_degrees
+		_:
+			# Cerchi: sul punto mirato (non oltre la gittata) o, senza mira,
+			# attorno all'élite. Il Temporale cade attorno al domatore.
+			var center: Vector2 = from + toward.limit_length(technique.attack_range)
+			if shape == TechniqueData.Shape.NO_AIM:
+				center = aim if technique.effect == TechniqueData.Effect.BOLT_RAIN else from
+			shape = TechniqueData.Shape.CIRCLE
+			if scatter:
+				size = technique.hit_radius
+				var spread: float = maxf(technique.radius - size, 0.0)
+				var count: int = config.scatter_strikes
+				var turn: float = _attack_serial * 1.1  # ogni attacco sparso un po' diverso
+				for k: int in count:
+					var point: Vector2 = center
+					if k > 0:
+						point += Vector2.from_angle(turn + k * 2.39996) * spread * sqrt(float(k) / (count - 1))
+					a.append(point)
+					b.append(point)
+			else:
+				a.append(center)
+				b.append(center)
+	state["shape"] = shape
+	state["a"] = a
+	state["b"] = b
+	state["size"] = size
+
+
+# Il colpo parte: danno al domatore solo se è ancora dentro.
+func _land(id: int, state: Dictionary) -> void:
+	var kind: EnemyData = state["kind"]
+	var hit: bool = inside(state["shape"], state["a"], state["b"], state["size"], _tamer_pos)
+	var attack: int = state["attack"]
+	state["attack"] = -1
+	state["cooldown"] = kind.elite_attack_interval
+	var color: Color = config.strike_element.color if config.strike_element != null else Color.WHITE
+	attack_landed.emit(attack, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], color, hit)
+	if hit:
+		tamer_hit.emit(kind.elite_attack_damage)
+
+
+func _cancel(id: int, state: Dictionary) -> void:
+	if state["attack"] < 0:
+		return
+	var attack: int = state["attack"]
+	state["attack"] = -1
+	attack_cancelled.emit(attack, id)
+
+
+## Vero se il punto è dentro almeno una delle aree (stesse regole dei colpi
+## delle tecniche; per il domatore conta il suo centro).
+static func inside(shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, point: Vector2) -> bool:
+	for k: int in a.size():
+		var rel: Vector2 = point - a[k]
+		var span: Vector2 = b[k] - a[k]
+		var length: float = span.length()
+		var direction: Vector2 = span / length if length > 0.0001 else Vector2.RIGHT
+		match shape:
+			TechniqueData.Shape.LINE:
+				var along: float = rel.dot(direction)
+				if along >= 0.0 and along <= length and absf(rel.cross(direction)) <= size * 0.5:
+					return true
+			TechniqueData.Shape.CONE:
+				var distance: float = rel.length()
+				if distance <= length and (distance < 0.0001 or absf(direction.angle_to(rel)) <= deg_to_rad(size) * 0.5):
+					return true
+			_:
+				if rel.length_squared() <= size * size:
+					return true
+	return false

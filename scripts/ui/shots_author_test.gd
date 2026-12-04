@@ -376,7 +376,7 @@ func _on_enemies_terrified(count: int, source: int) -> void:
 		_terrified_by[source] += count
 
 
-func _on_burns_ended(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray, sources: PackedInt32Array) -> void:
+func _on_burns_ended(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray, sources: PackedInt32Array, _elites: PackedByteArray) -> void:
 	for k: int in positions.size():
 		_burn_ends.append([positions[k], sources[k]])
 

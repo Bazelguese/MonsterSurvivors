@@ -3,6 +3,15 @@
 [ext_resource type="Script" path="res://scripts/resources/wave_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/wave_segment.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/fire_elite.tres" id="elite_fire"]
+[ext_resource type="Resource" path="res://data/enemies/water_elite.tres" id="elite_water"]
+[ext_resource type="Resource" path="res://data/enemies/earth_elite.tres" id="elite_earth"]
+[ext_resource type="Resource" path="res://data/enemies/nature_elite.tres" id="elite_nature"]
+[ext_resource type="Resource" path="res://data/enemies/air_elite.tres" id="elite_air"]
+[ext_resource type="Resource" path="res://data/enemies/lightning_elite.tres" id="elite_lightning"]
+[ext_resource type="Resource" path="res://data/enemies/metal_elite.tres" id="elite_metal"]
+[ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="elite_corruption"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="10"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="11"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="12"]
@@ -98,3 +107,6 @@ max_alive = 300
 segments = Array[ExtResource("2")]([SubResource("seg_0"), SubResource("seg_1"), SubResource("seg_2"), SubResource("seg_3"), SubResource("seg_4"), SubResource("seg_5"), SubResource("seg_6"), SubResource("seg_7"), SubResource("seg_8"), SubResource("seg_9")])
 elements = Array[ExtResource("3")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17")])
 announce_seconds = 5.0
+elite_seconds = PackedFloat32Array(180, 300, 420, 540)
+elites = Array[ExtResource("4")]([ExtResource("elite_fire"), ExtResource("elite_water"), ExtResource("elite_earth"), ExtResource("elite_nature"), ExtResource("elite_air"), ExtResource("elite_lightning"), ExtResource("elite_metal"), ExtResource("elite_corruption")])
+elite_announce_seconds = 5.0

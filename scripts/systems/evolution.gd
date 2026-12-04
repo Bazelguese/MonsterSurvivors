@@ -105,7 +105,8 @@ func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: flo
 
 
 ## Da collegare al segnale enemies_defeated_by dell'orda: le imprese di chi dà
-## il colpo finale (corrotti sconfitti, uccisioni con una tecnica) e gli
+## il colpo finale (corrotti sconfitti, uccisioni con una tecnica, colpo
+## finale a un élite) e gli
 ## oggetti che cadono dai nemici del tipo giusto.
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, _causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	if _run_over:
@@ -130,8 +131,12 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 						if _is_feat_technique(next, techniques[k]):
 							_progress[monster] += 1
 							changed[monster] = 1
-					# ELITE_FINAL_BLOW: gli élite arrivano con la fase 3; per
-					# ora vale solo il livello di riserva.
+					StageData.Feat.ELITE_FINAL_BLOW:
+						# Il colpo finale a un élite (furetto, stadio 3): con
+						# qualunque colpo del mostro, anche bruciatura o reazione.
+						if kinds[k] != null and kinds[k].elite:
+							_progress[monster] += 1
+							changed[monster] = 1
 		elif next.evolution == StageData.Evolution.ITEMS and next.item_dropped_by != null and _progress[monster] < next.evolution_count:
 			for k: int in kinds.size():
 				if kinds[k] != null and kinds[k].types.has(next.item_dropped_by) and randf() < next.item_drop_chance:
@@ -334,12 +339,11 @@ func _is_waiting(monster: int) -> bool:
 	return false
 
 
-# Se l'impresa si può già compiere nel gioco: gli élite arrivano con la fase 3,
-# e un'impresa di tecnica senza la tecnica nei dati non conta niente (vale la
-# riserva).
+# Se l'impresa si può compiere nel gioco: un'impresa di tecnica senza la
+# tecnica nei dati non conta niente (vale la riserva).
 static func _feat_possible(stage: StageData) -> bool:
 	match stage.evolution_feat:
-		StageData.Feat.ELITE_FINAL_BLOW, StageData.Feat.NONE:
+		StageData.Feat.NONE:
 			return false
 		StageData.Feat.TECHNIQUE_KILLS, StageData.Feat.TECHNIQUE_PULLS:
 			return stage.feat_technique != null
