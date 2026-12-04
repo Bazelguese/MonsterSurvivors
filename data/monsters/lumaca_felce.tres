@@ -88,7 +88,7 @@ goal_text = "nemici morti sui suoi rovi"
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
 display_name = "Spine velenose"
-description = "Chi passa sui suoi rovi resta indebolito e prende più danno da tutta la squadra."
+description = "Chi passa sui suoi rovi resta indebolito: i suoi colpi al domatore fanno meno male."
 effect = 7
 bonus = 0.2
 seconds = 3.0
@@ -113,7 +113,7 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
 display_name = "Radici profonde"
-description = "I nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
+description = "I nemici indeboliti dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
 effect = 29
 seconds = 1.0
 

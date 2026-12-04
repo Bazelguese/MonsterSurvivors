@@ -117,13 +117,12 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var base_slow_fraction: float = 0.0
 @export var base_slow_seconds: float = 0.0
 ## Stati che l'attacco base lascia addosso ai nemici colpiti (solo gli
-## attacchi ad area: GROUND_SLAM, CONE, ROOT, JET, CLAWS, TRAIL). Bruciatura e
-## sanguinamento: danno al secondo (segue la Potenza) e secondi di gioco;
-## terrore: secondi di gioco. 0 = niente.
+## attacchi ad area: GROUND_SLAM, CONE, ROOT, JET, CLAWS, TRAIL). Bruciatura:
+## danno al secondo (segue la Potenza) e secondi di gioco; terrore: secondi di
+## gioco. 0 = niente. (Gli stati li danno le tecniche, DESIGN.md: oggi nessun
+## mostro li usa.)
 @export var base_burn_damage_per_second: float = 0.0
 @export var base_burn_seconds: float = 0.0
-@export var base_bleed_damage_per_second: float = 0.0
-@export var base_bleed_seconds: float = 0.0
 @export var base_terror_seconds: float = 0.0
 ## BURST e CLAWS: quanti colpi fa ogni attacco, e quanti secondi di gioco
 ## passano fra un colpo e il successivo (la Velocità d'attacco li accorcia).

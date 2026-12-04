@@ -8,3 +8,4 @@ display_name = "Terra"
 color = Color(0.75, 0.55, 0.25, 1)
 gestures = Array[int]([1, 2, 4, 6, 8, 9, 17])
 element_state = 3
+state_seconds = 3.0

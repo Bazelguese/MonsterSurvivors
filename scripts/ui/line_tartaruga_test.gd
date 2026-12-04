@@ -8,7 +8,7 @@ extends CanvasLayer
 ## controlla nome, tecniche e movimento; lancia la Carica d'acciaio, la prova
 ## con In formazione del colibrì, poi prova Carica e tagliola e Tagliola
 ## ampia. Poi la porta allo stadio 3 (livello 12), lancia Dominio minerale
-## (punte, sanguinamento, terrore dei vicini di chi muore), prova Panico senza
+## (punte, armatura rotta, terrore dei vicini di chi muore), prova Panico senza
 ## e con, la Luce esca (si ferma, attira, i terrorizzati ne scappano) e il
 ## Pestone finale senza e con. Alla fine l'anteprima della mira e le 2 carte.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
@@ -414,7 +414,7 @@ func _test_charge(slot: int) -> void:
 	_check(group, "nel frame del lancio travolge chi è sulla linea (larga %.2f, danno %.1f)" % [technique.width, technique.damage], hit_ok, "%d colpi" % hits.size())
 	# Il nemico mirato (fermo) prende il danno della Carica.
 	await _wait(0.05)
-	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and _near(r[2], technique.damage))
+	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and _whole_hit(r[2], technique))
 	_check(group, "l'orda toglie il danno al nemico sulla linea", not on_target.is_empty(), "")
 	# Corre fino in fondo alla velocità dello scatto.
 	var arrived: float = -1.0
@@ -635,7 +635,7 @@ func _test_wide_trap(trap: int, p: PassiveData, with: bool) -> void:
 		return
 	await _wait(0.1)
 	# Chi ha preso il colpo nel frame dello scatto (il numero del danno della tagliola).
-	var struck: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= sprung_at and r[0] <= sprung_at + 2 and (r[1] as Vector2).distance_to(target) <= reach + ENEMY_RADIUS + 0.2 and _near(r[2], technique.damage))
+	var struck: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= sprung_at and r[0] <= sprung_at + 2 and (r[1] as Vector2).distance_to(target) <= reach + ENEMY_RADIUS + 0.2 and _whole_hit(r[2], technique))
 	var grab: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == sprung_at and (h[4] as AttackInfo).technique == technique)
 	if not with:
 		_check(group, "afferra un nemico solo", struck.size() == 1 and grab.size() == 1 and (grab[0][4] as AttackInfo).single_target and _wide.size() == wide_before, "%d colpiti" % struck.size())
@@ -675,7 +675,7 @@ func _test_wide_trap(trap: int, p: PassiveData, with: bool) -> void:
 # --- Dominio minerale ----------------------------------------------------------------
 
 # Nemici robusti e fragili attorno a lei, fermi: le punte colpiscono il cerchio
-# attorno a lei (danno, sanguinamento), poi restano a terra e pungono a scatti.
+# attorno a lei (danno, armatura rotta), poi restano a terra e pungono a scatti.
 # Per ogni nemico ucciso dalle punte, i vicini restano terrorizzati; chi muore
 # per altro non terrorizza nessuno.
 func _test_domain(slot: int) -> void:
@@ -710,8 +710,8 @@ func _test_domain(slot: int) -> void:
 	var first_ok: bool = first.size() == 1 and center.distance_to(launch[1]) < 0.001
 	if first_ok:
 		var attack: AttackInfo = first[0][4]
-		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], technique.radius) and _near(attack.damage, technique.damage) and _near(attack.bleed_damage_per_second, technique.bleed_damage_per_second) and _near(attack.bleed_seconds, technique.bleed_seconds) and attack.source == TARTARUGA
-	_check(group, "senza mira: le punte colpiscono il cerchio attorno a lei (raggio %.2f, danno %.1f, sanguinamento %.1f al secondo)" % [technique.radius, technique.damage, technique.bleed_damage_per_second], first_ok, "%d colpi" % first.size())
+		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], technique.radius) and _near(attack.damage, technique.damage) and _near(attack.armor_break_bonus, technique.type.state_amount) and _near(attack.armor_break_seconds, technique.type.state_seconds) and attack.source == TARTARUGA
+	_check(group, "senza mira: le punte colpiscono il cerchio attorno a lei (raggio %.2f, danno %.1f, armatura rotta +%d%% per %.0f s)" % [technique.radius, technique.damage, roundi(technique.type.state_amount * 100.0), technique.type.state_seconds], first_ok, "%d colpi" % first.size())
 	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[1] == launch[4])
 	_check(group, "restano a terra %.0f s, come spuntoni" % technique.duration, ground.size() == 1 and (ground[0][3] as Vector2).distance_to(center) < 0.001 and _near(ground[0][4], technique.radius) and _near(ground[0][5], technique.duration) and ground[0][6] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
 	await _wait(technique.duration + 0.4)
@@ -836,6 +836,13 @@ func _hit_one(point: Vector2, damage: float, source: int) -> void:
 	hit.single_target = true
 	hit.source = source
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.05, hit)
+
+
+# Il danno intero della tecnica: quello dei dati o, su chi ha già l'armatura
+# rotta lasciata da un colpo di Metallo di prima (passo M19), quello per
+# l'armatura rotta del Metallo.
+func _whole_hit(amount: float, technique: TechniqueData) -> bool:
+	return _near(amount, technique.damage) or _near(amount, technique.damage * (1.0 + technique.type.state_amount))
 
 
 # Se l'orda ha detto (da frame a poco dopo) un danno amount su un nemico in point.
@@ -1059,7 +1066,7 @@ func _test_preview(charge: int, domain: int) -> void:
 	var domain_text: String = preview._detail_of(_techniques[domain])
 	preview.free()
 	_check(group, "Carica d'acciaio: \"%s\"" % charge_text, charge_text.contains("scatto"), "")
-	_check(group, "Dominio minerale: \"%s\"" % domain_text, domain_text.contains("sanguina") and domain_text.contains("chi muore terrorizza i vicini"), "")
+	_check(group, "Dominio minerale: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("chi muore terrorizza i vicini"), "")
 
 
 func _test_cards(charge: int, domain: int) -> void:

@@ -439,20 +439,14 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# danno nel tempo non lo ereditano).
 	attack.can_react = true
 	attack.downed_multiplier = technique.downed_damage_multiplier
-	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
-	# portano a ogni scatto, perché le loro copie li ereditano).
-	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
-	attack.burn_seconds = technique.burn_seconds
-	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
-	attack.bleed_seconds = technique.bleed_seconds
-	attack.terror_seconds = technique.terror_seconds
-	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
-	attack.slow_fraction = technique.slow_fraction
-	attack.slow_seconds = technique.slow_seconds
-	# Armatura rotta (Can Opener, Caltrops): anche l'area a terra la porta.
-	attack.vulnerable_bonus = technique.armor_break_bonus
-	attack.vulnerable_seconds = technique.armor_break_seconds
-	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
+	# Lo stato del suo elemento (e il terrore delle mosse di controllo): anche
+	# le aree a terra lo portano a ogni scatto, perché le loro copie lo
+	# ereditano (ma solo il colpo di lancio fa crescere la bruciatura).
+	technique.fill_states(attack, damage_scale)
+	# Sangue cattivo: il corrotto delle sue tecniche dura di più.
+	if effect == PassiveData.Effect.BAD_BLOOD and attack.corrupt_seconds > 0.0:
+		attack.corrupt_seconds *= passive.multiplier
+	# Radici profonde: chi è indebolito dai suoi rovi e lei lo spinge, resta lì.
 	if effect == PassiveData.Effect.DEEP_ROOTS:
 		attack.root_slowed_seconds = passive.seconds
 	# Fiamma purificatrice: la sua bruciatura non scade più.
@@ -462,7 +456,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.state_multiplier = technique.state_damage_multiplier
 	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
-	# Fame: ancora più danno ai corrotti.
+	# Fame: ancora più danno ai corrotti (lo stato).
 	if effect == PassiveData.Effect.HUNGER:
 		attack.corrupted_multiplier = 1.0 + passive.bonus
 	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
@@ -577,8 +571,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 	var terror_shown: int = 0
 	var corrupt_shown: int = 0
 	for k: int in sources.size():
-		# Dominio minerale: chi muore per le punte (colpo o sanguinamento)
-		# terrorizza chi gli sta attorno.
+		# Dominio minerale: chi muore per le punte terrorizza chi gli sta attorno.
 		var technique: TechniqueData = techniques[k]
 		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
 			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
@@ -619,10 +612,11 @@ func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show:
 
 
 # Grave Burst: un nemico è morto in point per la tecnica:
-# il segno del suo elemento (la Corruzione) passa ai kill_corrupt_count nemici
-# più vicini a lui entro kill_corrupt_radius. Un colpo senza danno su ognuno,
-# che lascia il segno ma non fa reagire, del mostro della tecnica. Usa la
-# funzione di domanda dell'orda (nearest_enemy_position) come le schegge.
+# il segno e lo stato del suo elemento (il corrotto) passano ai
+# kill_corrupt_count nemici più vicini a lui entro kill_corrupt_radius. Un
+# colpo senza danno su ognuno, che lascia il segno ma non fa reagire, del
+# mostro della tecnica. Usa la funzione di domanda dell'orda
+# (nearest_enemy_position) come le schegge.
 # show: farlo vedere (filamenti da lui ai nuovi corrotti).
 func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, show: bool) -> void:
 	var targets: PackedVector2Array = PackedVector2Array()
@@ -639,6 +633,10 @@ func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, s
 	taint.can_react = false
 	taint.single_target = true
 	taint.source = source
+	technique.fill_states(taint)
+	var passive: PassiveData = _passive(source)
+	if passive != null and passive.effect == PassiveData.Effect.BAD_BLOOD and taint.corrupt_seconds > 0.0:
+		taint.corrupt_seconds *= passive.multiplier
 	for target: Vector2 in targets:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, taint)
 		if show:

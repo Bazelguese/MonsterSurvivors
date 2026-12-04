@@ -143,6 +143,7 @@ horde = NodePath("../Horde")
 [connection signal="progress_changed" from="EvolutionSystem" to="Hud" method="on_evolution_progress_changed"]
 [connection signal="elite_spawned" from="Horde" to="EliteAttacks" method="on_elite_spawned"]
 [connection signal="elites_changed" from="Horde" to="EliteAttacks" method="on_elites_changed"]
+[connection signal="elites_dealt_changed" from="Horde" to="EliteAttacks" method="on_elites_dealt_changed"]
 [connection signal="elites_changed" from="Horde" to="EliteBars" method="on_elites_changed"]
 [connection signal="defeated_elites_changed" from="Horde" to="EliteBars" method="on_defeated_elites_changed"]
 [connection signal="elite_knocked_down" from="Horde" to="TimeSystem" method="on_elite_knocked_down"]

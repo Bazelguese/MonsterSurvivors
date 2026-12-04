@@ -11,8 +11,8 @@ extends CanvasLayer
 ## - le misure dell'area chiesta all'orda (raggio, lunghezza, larghezza, cono);
 ## - il danno: chi è dentro perde esattamente il danno della mossa, chi è
 ##   fuori niente (i nemici di prova non hanno elemento: niente debolezze);
-## - lo stato lasciato (bruciatura, rallentato) o, se manca, che non ne
-##   lasci nessuno (gli stati nuovi arrivano col passo M19);
+## - lo stato lasciato, quello del suo elemento (dal passo M19 anche lo
+##   sbilanciato della Terra, e per le mosse del corpo quello della parte);
 ## - l'elemento del colpo (per le mosse del corpo quello degli artigli del
 ##   mostro: Terra per la talpa, Corruzione per il tasso);
 ## - l'effetto a schermo: l'effetto a volume chiesto a VolumeEffects, e che
@@ -42,17 +42,13 @@ const GESTURES: Array[TechniqueData.Gesture] = [
 	TechniqueData.Gesture.CONE, TechniqueData.Gesture.RING, TechniqueData.Gesture.RING,
 	TechniqueData.Gesture.CONE, TechniqueData.Gesture.SINGLE_STRIKE, TechniqueData.Gesture.LINGERING_AREA,
 ]
-## Lo stato che ogni mossa lascia oggi: lo stato del suo elemento quando nel
-## codice c'è già, NONE quando arriva con M19 (sbilanciato della Terra) o
-## dipende dalla parte del corpo (artigli).
+## Lo stato che ogni mossa lascia: quello del suo elemento (passo M19); Rend
+## e Flurry qui sono in mano alla talpa, coi suoi artigli di Terra.
 const STATES: Array[TypeData.ElementState] = [
 	TypeData.ElementState.BURN, TypeData.ElementState.BURN, TypeData.ElementState.SLOW,
-	TypeData.ElementState.SLOW, TypeData.ElementState.SLOW, TypeData.ElementState.NONE,
-	TypeData.ElementState.NONE, TypeData.ElementState.NONE, TypeData.ElementState.NONE,
+	TypeData.ElementState.SLOW, TypeData.ElementState.SLOW, TypeData.ElementState.UNBALANCED,
+	TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED, TypeData.ElementState.UNBALANCED,
 ]
-## Gli stati degli elementi che il codice sa già mettere (TypeData,
-## Horde._has_element_state); gli altri arrivano col passo M19.
-const IMPLEMENTED_STATES: Array[TypeData.ElementState] = [TypeData.ElementState.BURN, TypeData.ElementState.SLOW, TypeData.ElementState.ARMOR_BROKEN, TypeData.ElementState.CORRUPTED]
 const TALPA_PATH: String = "res://data/monsters/talpa_geode.tres"
 const TASSO_PATH: String = "res://data/monsters/tasso_occhi.tres"
 const MONSTERS_DIR: String = "res://data/monsters/"
@@ -198,10 +194,9 @@ func _check_data() -> void:
 			_check(tag, "in mano alla talpa è di Terra, al tasso di Corruzione", talpa_type == _talpa.primary_type and tasso_type == _tasso.primary_type, "%s, %s" % [talpa_type.display_name, tasso_type.display_name])
 		else:
 			_check(tag, "il gesto è uno di quelli del suo elemento (%s)" % move.type.display_name, move.type.gestures.has(move.gesture), str(move.type.gestures))
-			# Lo stato del suo elemento se c'è già nel codice, altrimenti nessuno.
-			var own: TypeData.ElementState = move.type.element_state
-			var expected: TypeData.ElementState = own if IMPLEMENTED_STATES.has(own) else TypeData.ElementState.NONE
-			_check(tag, "lascia lo stato del suo elemento, se c'è già nel codice (%s)" % _state_name(expected), STATES[k] == expected, "stato dell'elemento %d" % own)
+			# Lo stato del suo elemento.
+			var own: TypeData.ElementState = move.element_state()
+			_check(tag, "lascia lo stato del suo elemento (%s)" % _state_name(own), STATES[k] == own and own != TypeData.ElementState.NONE, "stato dell'elemento %d" % own)
 		# Il nome è quello di una riga delle liste dei mostri (gruppo d'inizio,
 		# livello o obiettivo), che non ha ancora un file o ha proprio questo.
 		var row: Array = rows.get(move.display_name, [])
@@ -350,7 +345,11 @@ func _test_flurry(k: int, fragile: bool) -> void:
 	_check(tag, "i graffi si vedono sul nemico preso, uno per graffio", on_target == scratches and _shown.size() == scratches, "%d su %d" % [on_target, _shown.size()])
 	var claws: VfxVolume = _library_volume(move.vfx_sheet)
 	_check(tag, "effetto a schermo: %s, uno per graffio" % (claws.resource_path.get_file() if claws != null else "-"), claws != null and _volumes.count(claws) == scratches, _volume_names())
-	_check(tag, "stato: nessuno (quello degli artigli arriva col passo M19)", _find(origin + second) == -1 or horde._status[_find(origin + second)] == 0, "")
+	# Lo stato degli artigli di Terra (lo sbilanciato): il primo graffio lo
+	# lascia, e i graffi dopo non lo fanno scattare (solo il colpo di lancio
+	# di una tecnica manda a terra chi è sbilanciato).
+	var hit_one: int = _find(origin + (second if fragile else first))
+	_check(tag, "stato: lo sbilanciato degli artigli di Terra, che i graffi dopo il primo non fanno scattare", hit_one != -1 and _state_of(hit_one, live) == "ok" and horde._state[hit_one] != Horde.STATE_DOWNED, _state_of(hit_one, live) if hit_one != -1 else "non trovato")
 
 
 # --- Le pose --------------------------------------------------------------------
@@ -454,6 +453,11 @@ func _state_of(i: int, live: TechniqueData) -> String:
 		TypeData.ElementState.SLOW:
 			var ok: bool = status == Horde.STATUS_SLOW and is_equal_approx(horde._slow_factor[i], 1.0 - live.slow_fraction) and is_equal_approx(horde._slow_left[i], live.slow_seconds)
 			return "ok" if ok else "stati %d, velocità x%s per %s s" % [status, _num(horde._slow_factor[i]), _num(horde._slow_left[i])]
+		TypeData.ElementState.UNBALANCED:
+			# I numeri della Terra (la mossa non ne ha di suoi); entro un frame lungo.
+			var seconds: float = live.unbalance_seconds if live.unbalance_seconds > 0.0 else live.type.state_seconds
+			var ok: bool = status == Horde.STATUS_UNBALANCED and horde._unbalance_left[i] <= seconds + 0.0001 and horde._unbalance_left[i] >= seconds - 1.0
+			return "ok" if ok else "stati %d, sbilanciato per %s s" % [status, _num(horde._unbalance_left[i])]
 	return "ok" if status == 0 else "stati %d" % status
 
 
@@ -463,7 +467,9 @@ func _state_name(state: TypeData.ElementState) -> String:
 			return "bruciatura"
 		TypeData.ElementState.SLOW:
 			return "rallentato"
-	return "nessuno (stato mancante, M19)"
+		TypeData.ElementState.UNBALANCED:
+			return "sbilanciato"
+	return "nessuno"
 
 
 # L'elemento che il colpo deve avere: per le mosse del corpo quello degli

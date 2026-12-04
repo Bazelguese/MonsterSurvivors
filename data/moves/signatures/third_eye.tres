@@ -16,3 +16,4 @@ vfx = 6
 effect = 0
 terror_seconds = 3.0
 leaves_mark = false
+leaves_element_state = false

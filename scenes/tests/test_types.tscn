@@ -30,6 +30,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+[ext_resource type="Script" path="res://scripts/ui/types_test.gd" id="types_test"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="types_chart"]
 
 [node name="TestTypes" type="Node3D"]
 
@@ -82,6 +84,10 @@ ghost = true
 [node name="FocusCinema" parent="." instance=ExtResource("cinema")]
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
+
+[node name="TypesTest" type="Node" parent="."]
+script = ExtResource("types_test")
+type_chart = ExtResource("types_chart")
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]

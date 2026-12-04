@@ -428,15 +428,33 @@ func _aim(technique: TechniqueData, origin: Vector2, nearest: Vector2) -> Array:
 
 
 # Prima di Chomp: i nemici davanti al mostro prendono lo stato dell'elemento
-# del morso (per la Corruzione il segno: un colpo senza danno), così si vede
-# il danno doppio.
+# del morso (un colpo senza danno né segno che porta solo lo stato, come lo
+# lascerebbe una mossa di quell'elemento), così si vede il danno doppio.
 func _state_around(technique: TechniqueData, center: Vector2, radius: float) -> void:
-	var corruption: TypeData = horde.states_config.corruption_element if horde.states_config != null else null
-	if corruption == null or technique.type.element_state != TypeData.ElementState.CORRUPTED:
-		push_warning("Prova: lo stato di %s non lo so ancora mettere." % technique.type.display_name)
+	if technique.element_state() == TypeData.ElementState.NONE:
+		push_warning("Prova: %s non lascia uno stato." % technique.display_name)
 		return
+	var attack: AttackInfo = AttackInfo.new(0.0, null, false)
+	attack.leaves_mark = false
+	technique.fill_states(attack)
 	_prep_frame = Engine.get_process_frames()
-	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, radius, AttackInfo.new(0.0, corruption, false))
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, radius, attack)
+
+
+# Per quanto può essere moltiplicato il danno di un colpo dagli stati che
+# fanno prendere più danno: niente, corrotto, armatura rotta (quella delle
+# mosse di Metallo), tutti e due.
+func _taken_factors() -> PackedFloat32Array:
+	var corrupted: float = 1.0 + horde.states_config.corrupted_damage_taken_bonus if horde.states_config != null else 1.0
+	var broken: float = 1.0 + _metal_armor_bonus()
+	return PackedFloat32Array([1.0, corrupted, broken, corrupted * broken])
+
+
+func _metal_armor_bonus() -> float:
+	for element: TypeData in horde.type_chart.elements():
+		if element.element_state == TypeData.ElementState.ARMOR_BROKEN:
+			return element.state_amount
+	return 0.0
 
 
 # La tagliola ha un massimo a terra: se ne posano 4 lontano da tutti e ne
@@ -586,12 +604,13 @@ func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array,
 				if counting and amount <= 0.0 and Engine.get_process_frames() - _prep_frame > 1:
 					check.zero_hits += 1
 				continue
-			# Senza segno o col segno della Corruzione (+25%), anche raddoppiato.
-			var corrupted: float = 1.0
-			if horde.states_config != null:
-				corrupted = 1.0 + horde.states_config.corrupted_damage_taken_bonus
-			var plain: bool = _near(amount, damage) or _near(amount, damage * corrupted)
-			var doubled: bool = technique.state_damage_multiplier != 1.0 and _near(amount, damage * technique.state_damage_multiplier * corrupted)
+			# Senza stati o con quelli che fanno prendere più danno (corrotto,
+			# armatura rotta delle mosse di Metallo), anche raddoppiato.
+			var plain: bool = false
+			var doubled: bool = false
+			for factor: float in _taken_factors():
+				plain = plain or _near(amount, damage * factor)
+				doubled = doubled or (technique.state_damage_multiplier != 1.0 and _near(amount, damage * technique.state_damage_multiplier * factor))
 			if not plain and not doubled:
 				continue
 			if spring:
@@ -829,7 +848,11 @@ func _check_stats(check: Dictionary, notes: PackedStringArray, problems: PackedS
 	_expect(is_equal_approx(technique.damage, source.damage * power), "danno %.2f invece di %.2f (Potenza)" % [technique.damage, source.damage * power], problems)
 	_expect(is_equal_approx(technique.radius, source.radius * area_m) and is_equal_approx(technique.width, source.width * area_m), "raggio o larghezza non seguono l'Area", problems)
 	_expect(is_equal_approx(technique.attack_range, source.attack_range * reach) and is_equal_approx(technique.chain_range, source.chain_range * reach), "gittata non segue la Portata", problems)
-	_expect(is_equal_approx(technique.burn_damage_per_second, source.burn_damage_per_second * power) and is_equal_approx(technique.bleed_damage_per_second, source.bleed_damage_per_second * power), "danno nel tempo non segue la Potenza", problems)
+	# La bruciatura: quella della mossa o, se non ne ha, quella del suo elemento.
+	var burn: float = source.burn_damage_per_second
+	if burn <= 0.0 and technique.type != null and technique.type.element_state == TypeData.ElementState.BURN:
+		burn = technique.type.state_amount
+	_expect(is_equal_approx(technique.burn_damage_per_second, burn * power), "danno nel tempo non segue la Potenza", problems)
 	var area: Array = _launch_area(check)
 	if area.is_empty():
 		return
@@ -962,10 +985,11 @@ func _check_trap(check: Dictionary, notes: PackedStringArray, problems: PackedSt
 	if check.spring_time < 0.0:
 		_expect(false, "nessun nemico ha calpestato la tagliola in %.0f s" % technique.duration, problems)
 		return
-	notes.append("scattata dopo %.1f s su %d nemico; immobilizzato %.1f s: %s (a %.2f dal punto); sanguinamento %.1f al s per %.1f s" % [check.spring_time - check.time, check.spring_hits, attack.stun_seconds if attack != null else 0.0, "sì" if check.get("immobile", false) else "no", check.get("still_distance", INF), attack.bleed_damage_per_second if attack != null else 0.0, attack.bleed_seconds if attack != null else 0.0])
+	notes.append("scattata dopo %.1f s su %d nemico; immobilizzato %.1f s: %s (a %.2f dal punto); armatura rotta +%d%% per %.1f s" % [check.spring_time - check.time, check.spring_hits, attack.stun_seconds if attack != null else 0.0, "sì" if check.get("immobile", false) else "no", check.get("still_distance", INF), roundi(attack.armor_break_bonus * 100.0) if attack != null else 0, attack.armor_break_seconds if attack != null else 0.0])
 	_expect(check.spring_hits == 1, "la tagliola ha preso %d nemici invece di 1" % check.spring_hits, problems)
 	_expect(attack != null and attack.single_target and is_equal_approx(attack.stun_seconds, technique.stun_seconds), "la tagliola non immobilizza", problems)
-	_expect(attack != null and attack.bleed_seconds > 0.0 and is_equal_approx(attack.bleed_damage_per_second, technique.bleed_damage_per_second), "la tagliola non fa sanguinare", problems)
+	# Bear Trap lascia l'armatura rotta, lo stato del Metallo (i numeri del Metallo).
+	_expect(attack != null and attack.armor_break_seconds > 0.0 and is_equal_approx(attack.armor_break_seconds, technique.type.state_seconds) and is_equal_approx(attack.armor_break_bonus, technique.type.state_amount), "la tagliola non rompe l'armatura", problems)
 	_expect(check.get("immobile", false), "il nemico preso non è rimasto fermo", problems)
 
 

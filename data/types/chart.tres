@@ -33,7 +33,7 @@ weak_to = Array[ExtResource("2")]([ExtResource("11"), ExtResource("12")])
 [sub_resource type="Resource" id="row_water"]
 script = ExtResource("3")
 element = ExtResource("11")
-weak_to = Array[ExtResource("2")]([ExtResource("15"), ExtResource("13")])
+weak_to = Array[ExtResource("2")]([ExtResource("15"), ExtResource("12")])
 
 [sub_resource type="Resource" id="row_earth"]
 script = ExtResource("3")

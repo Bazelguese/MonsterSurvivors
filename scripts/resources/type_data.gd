@@ -8,15 +8,24 @@ extends Resource
 ## I gesti che hanno le mosse del catalogo di questo elemento (MOSSE.md,
 ## sezione 4, "I gesti di ogni elemento"): da 6 a 8 dei 17.
 @export var gestures: Array[TechniqueData.Gesture] = []
-## Lo stato di questo elemento (MOSSE.md, sezione 2, "Stati"): quello che le
-## sue mosse lasciano e che Chomp guarda per il danno in più. Nel codice di
-## oggi ci sono solo bruciatura, rallentato, armatura rotta (il "prende più
-## danno" di Ruggine e Spine velenose) e corrotto (il segno della Corruzione);
-## gli altri arrivano col passo M19 e intanto non si trovano su nessun nemico.
+## Lo stato di questo elemento (DESIGN.md, Elementi, "Stati"): quello che
+## lasciano le sue mosse (TechniqueData.fill_states) e che Chomp guarda per il
+## danno in più.
 @export var element_state: ElementState = ElementState.NONE
+## I numeri dello stato che lascia una mossa normale di questo elemento, quando
+## la mossa non ne ha di suoi (una mossa "forte di effetto" li scrive nel suo
+## file). state_seconds: quanti secondi di gioco dura. state_amount: quanto è
+## forte, e cosa vuol dire dipende dallo stato: bruciatura = danno al secondo
+## (segue la Potenza), rallentato = quota di velocità tolta (0.35 = il 35%),
+## indebolito = quota di danno in meno al domatore (0.3 = -30%), armatura
+## rotta = danno in più preso da tutti (0.2 = +20%); sbilanciato, confuso,
+## carico e corrotto non lo usano (i loro numeri fissi sono in
+## data/config/enemy_states.tres).
+@export var state_seconds: float = 0.0
+@export var state_amount: float = 0.0
 
-## Gli stati degli elementi. BURN: bruciatura (Fuoco). SLOW: rallentato
-## (Acqua). UNBALANCED: sbilanciato (Terra). WEAKENED: indebolito (Natura).
-## CONFUSED: confuso (Aria). CHARGED: carico (Fulmine). ARMOR_BROKEN: armatura
-## rotta (Metallo). CORRUPTED: corrotto (Corruzione).
+## Gli stati degli elementi. BURN: bruciatura che cresce (Fuoco). SLOW:
+## rallentato (Acqua). UNBALANCED: sbilanciato (Terra). WEAKENED: indebolito
+## (Natura). CONFUSED: confuso (Aria). CHARGED: carico (Fulmine).
+## ARMOR_BROKEN: armatura rotta (Metallo). CORRUPTED: corrotto (Corruzione).
 enum ElementState { NONE, BURN, SLOW, UNBALANCED, WEAKENED, CONFUSED, CHARGED, ARMOR_BROKEN, CORRUPTED }

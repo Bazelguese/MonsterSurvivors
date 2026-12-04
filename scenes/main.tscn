@@ -421,6 +421,7 @@ ghost = true
 [connection signal="position_changed" from="Tamer" to="EliteAttacks" method="on_tamer_position_changed"]
 [connection signal="elite_spawned" from="Horde" to="EliteAttacks" method="on_elite_spawned"]
 [connection signal="elites_changed" from="Horde" to="EliteAttacks" method="on_elites_changed"]
+[connection signal="elites_dealt_changed" from="Horde" to="EliteAttacks" method="on_elites_dealt_changed"]
 [connection signal="tamer_hit" from="EliteAttacks" to="Tamer" method="take_damage"]
 [connection signal="attack_telegraphed" from="EliteAttacks" to="EliteTelegraphs" method="on_attack_telegraphed"]
 [connection signal="attack_landed" from="EliteAttacks" to="EliteTelegraphs" method="on_attack_landed"]

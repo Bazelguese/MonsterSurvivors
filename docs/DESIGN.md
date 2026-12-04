@@ -48,7 +48,7 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico **corrotto**, finché resta corrotto, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). Il corrotto è lo stato della Corruzione, che danno le tecniche e le passive; il segno della Corruzione è un segno come gli altri (Davide, 2026-12-04). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano.
 
 ### Cosa sono gli elementi
 
@@ -92,7 +92,7 @@ Un mostro alleato di Corruzione è una creatura che usa la propria deformità in
 
 Tolti: sanguinamento, indebolito come "prende più danno" (ora è l'armatura rotta del Metallo), bloccato. Lo slancio agli alleati (velocità di movimento e d'attacco) non è uno stato: è un gesto di potenziamento.
 
-*Nel codice ci sono ancora gli stati di prima (rallentato, stordito, bruciatura, sanguinamento, terrorizzato, corrotto): si cambiano quando il metodo delle mosse (`MOSSE.md`) entra nel gioco.*
+*Nel codice dal passo M19 delle mosse (2026-12-04): tutti e 8 gli stati, più stordito e terrorizzato; il sanguinamento non c'è più. Ogni mossa lascia lo stato del suo elemento (le mosse del corpo quello della parte), coi numeri dell'elemento (`data/types/`, `state_seconds` e `state_amount`) o coi suoi se è "forte di effetto"; le mosse di controllo (Transfix, Third Eye, Tangle) lasciano solo stordito o terrore. I numeri fissi (quanto cresce la bruciatura, la scarica del carico, quanto cerca il confuso) sono in `data/config/enemy_states.tres`. Scelte del codice, da confermare giocando: lo sbilanciato lo fa scattare solo il colpo di lancio di una tecnica (non gli scatti delle aree a terra, né i graffi o i cristalli dopo il primo) e non su una resistenza; sull'élite vale una tacca di Squilibrio; il confuso colpisce col suo danno il nemico più vicino (o il domatore, se è lui il più vicino), e sugli élite dura metà; la scarica del carico colpisce lui e chi gli sta attorno, senza elemento, e non fa scattare gli altri carichi; il corrotto e l'indebolito valgono anche per i colpi degli élite. Sui nemici gli stati si vedono come tessere quadrate sotto i piedi, del colore dell'elemento (lo sprite resta com'è, occhi rossi compresi).*
 
 ### Debolezze e resistenze
 
@@ -109,7 +109,7 @@ Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli
 | Metallo | Fuoco, Acqua | fonde, arrugginisce | Natura, Fulmine |
 | Corruzione | Natura, Aria | la vita e l'aria pulita la scacciano | — |
 
-*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) c'è ancora la tabella di prima.*
+*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) dal passo M19 delle mosse (2026-12-04).*
 
 Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
 
@@ -122,7 +122,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ### Reazioni
 
-*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima.*
+*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima, adattate agli stati nuovi (passo M19: la Ruggine lascia l'armatura rotta; la bruciatura di Arroventato non fa crescere quella che c'è); le 28 arrivano coi passi M32-M34.*
 
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.

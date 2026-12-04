@@ -19,9 +19,10 @@ extends Resource
 ## Quanta velocità perde (0.4 = il 40%) e per quanti secondi di gioco.
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
-## Quanto danno in più prende (0.25 = +25%) e per quanti secondi di gioco.
-@export var vulnerable_bonus: float = 0.0
-@export var vulnerable_seconds: float = 0.0
+## Armatura rotta: quanto danno in più prende (0.25 = +25%) e per quanti
+## secondi di gioco (Ruggine).
+@export var armor_break_bonus: float = 0.0
+@export var armor_break_seconds: float = 0.0
 ## Danno al secondo che continua a prendere, e per quanti secondi di gioco.
 @export var burn_damage_per_second: float = 0.0
 @export var burn_seconds: float = 0.0

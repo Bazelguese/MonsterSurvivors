@@ -19,5 +19,3 @@ duration = 4.0
 damage_per_second = 4.0
 kill_terror_radius = 2.5
 kill_terror_seconds = 3.0
-bleed_damage_per_second = 3.0
-bleed_seconds = 3.0

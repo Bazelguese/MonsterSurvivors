@@ -16,6 +16,4 @@ effect = 14
 damage = 6.0
 duration = 10.0
 stun_seconds = 2.5
-bleed_damage_per_second = 4.0
-bleed_seconds = 4.0
 max_active = 3

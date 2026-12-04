@@ -53,7 +53,7 @@ description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qu
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
 display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per Ravage diventano anche corrotti."
+description = "Il corrotto che lasciano le sue tecniche dura il doppio."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
