@@ -2722,3 +2722,9 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
   - Chomp dice "ogni morso cala la fame" anche in mano a chi non ha la fame (furetto, tartaruga): vero solo per il tasso.
   - Il salvataggio della medusa non è mai arrivato in una partita intera (la medusa arriva allo stadio 3 verso la fine, o esce col patto): c'è la sua prova, `test_medusa_immortal`.
   - Tutte le scelte da confermare, in `PIANO_MOSSE.md`, "Da decidere con Davide". Ora Davide gioca e decide.
+
+## 2026-12-05 — Analisi dei concorrenti
+
+- Fatto, chiesto da Davide (taglio "design e mercato"; quattro famiglie: survivors-like, survivors con creature, monster taming, pausa tattica): `docs/ANALISI_CONCORRENTI.md`, con le fonti di ogni dato, più una pagina web privata con lo stesso contenuto. Cinque ricerche in parallelo; ricontrollate a mano le pagine Steam dei concorrenti più vicini e il prezzo di Monster Sanctuary (29,99 $: una ricerca diceva 19,99 $). La durata della raffica (circa 4-5 s veri con 3 tecniche) è calcolata dai file `focus_cut_in.tres` e `time.tres`. Nessuna regola del design cambiata.
+- Trovato: nessun gioco ha il nostro gancio completo (il più vicino è Hear My Cult, che rallenta il tempo e comanda servitori); **"Monster Survivors" è già il nome di un gioco su Steam (Hard Shark Games, marzo 2027), su Xbox e su PlayStation**. Rischi principali: leggibilità, troppi sistemi insieme, cut-in ripetuti, arte AI da dichiarare su Steam.
+- Aperto: le 10 domande per Davide in fondo all'analisi (nome, arte dei mostri, durata dei cut-in, vincere con poco Focus, insegnare i sistemi, leggibilità, prezzo e demo, meta-progressione, élite a terra, concorrenti da ricontrollare).
