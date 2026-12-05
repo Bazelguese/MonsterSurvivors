@@ -665,6 +665,55 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var barrier_burst: float = 0.0
 @export var barrier_burst_reach: float = 0.0
 
+@export_group("Evocazioni (passo M25)")
+## Passo M25: le evocazioni (MOSSE.md, gesto 16: Sproutlings, Shadow Brood).
+## Una mossa con summon_count > 0 evoca summon_count creature, che le tiene il
+## sistema Evocazioni (scripts/systems/summons.gd): nessun colpo al lancio.
+## Si mira un cerchio (centro a gittata attack_range, raggio radius, che segue
+## l'Area): le creature nascono lì attorno e per duration secondi di gioco
+## danno la caccia ai nemici dentro il cerchio, ognuna per conto suo; ogni
+## summon_bite_seconds secondi mordono il nemico che toccano (hit_radius:
+## quanto arriva il morso, segue l'Area) con damage e lo stato dell'elemento.
+## Solo il primo morso fa reagire (è il colpo di lancio). Non sono nemici: non
+## si possono colpire; finito il tempo spariscono tutte insieme. Con
+## follows_tamer (la Forma di Sproutlings) il cerchio è attorno al domatore e
+## lo segue.
+@export var summon_count: int = 0
+## Quante creature della stessa evocazione al massimo in campo insieme (quelle
+## che nascono uccidendo si fermano lì). 0 = summon_count.
+@export var summon_max: int = 0
+## Sproutlings: ogni nemico ucciso da un morso fa nascere una creatura nuova
+## dove è morto (fino a summon_max), che vive il tempo che resta agli altri.
+@export var summon_multiply: bool = false
+## Ogni quanti secondi di gioco morde una creatura.
+@export var summon_bite_seconds: float = 0.0
+## Quanto corre una creatura, in unità al secondo.
+@export var summon_speed: float = 0.0
+## Quanto è alta una creatura a schermo, in unità (solo da vedere).
+@export var summon_size: float = 0.0
+## Lo sprite delle creature (solo da vedere) e il suo colore (bianco = come lo
+## sprite); il contorno ha il colore dell'elemento, come gli alleati.
+@export var summon_sprite: Texture2D
+@export var summon_tint: Color = Color.WHITE
+## Se nello sprite la creatura guarda a destra (spento: a sinistra); a
+## schermo si gira dalla parte dove corre.
+@export var summon_faces_right: bool = false
+## Shadow Brood: al lancio il domatore paga questa quota della sua vita
+## massima (0.05 = il 5%), mai fino a morire (resta almeno 1). Non è un
+## colpo: lo scudo non lo para. 0 = niente.
+@export var tamer_life_cost: float = 0.0
+## Evocazione, Forma: una creatura grande invece di tante piccole, alta
+## summon_big volte tanto; il suo morso prende tutti i nemici nel cerchio di
+## hit_radius x summon_big e fa il danno di tutte le piccole insieme
+## (damage x summon_count). Non si moltiplica. 0 = no.
+@export var summon_big: float = 0.0
+## Evocazione, Finale: quando una creatura sparisce scoppia, e chi è entro
+## summon_burst_size volte il suo morso (hit_radius; per quella grande anche
+## x summon_big) prende summon_burst volte il danno di un suo morso, senza
+## reazioni. 0 = no.
+@export var summon_burst: float = 0.0
+@export var summon_burst_size: float = 0.0
+
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")

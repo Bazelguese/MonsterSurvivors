@@ -219,6 +219,18 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("chi lo colpisce prende danno" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
 		if technique.barrier_burst > 0.0:
 			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
+	# Le evocazioni (passo M25).
+	if technique.summon_count > 0:
+		if technique.summon_big > 0.0:
+			parts.append("una creatura grande per %s s: il morso prende tutti quelli vicini (danno x%d)" % [_number(technique.duration), technique.summon_count])
+		else:
+			parts.append("%d creature per %s s: mordono ogni %s s" % [technique.summon_count, _number(technique.duration), _number(technique.summon_bite_seconds)])
+			if technique.summon_multiply:
+				parts.append("ogni nemico che uccidono ne fa nascere un'altra (fino a %d)" % maxi(technique.summon_max, technique.summon_count))
+		if technique.tamer_life_cost > 0.0:
+			parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
+		if technique.summon_burst > 0.0:
+			parts.append("sparendo scoppiano (danno x%s)" % _number(technique.summon_burst))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

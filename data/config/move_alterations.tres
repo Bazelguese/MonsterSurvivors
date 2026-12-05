@@ -613,6 +613,12 @@ in_game = true
 burst = 1
 changes = Array[ExtResource("3")]([SubResource("g_boost_burst_0"), SubResource("g_boost_burst_1"), SubResource("g_boost_burst_2")])
 
+[sub_resource type="Resource" id="g_summon_shape_0"]
+script = ExtResource("3")
+property = &"summon_big"
+mode = 3
+amount = 2.0
+
 [sub_resource type="Resource" id="g_summon_shape"]
 script = ExtResource("2")
 id = &"summon_shape"
@@ -621,7 +627,19 @@ short_name = "una creatura grande"
 text = "Una creatura grande invece di tante piccole."
 gesture = 16
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_summon_shape_0")])
+
+[sub_resource type="Resource" id="g_summon_finale_0"]
+script = ExtResource("3")
+property = &"summon_burst"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_summon_finale_1"]
+script = ExtResource("3")
+property = &"summon_burst_size"
+mode = 3
+amount = 3.0
 
 [sub_resource type="Resource" id="g_summon_finale"]
 script = ExtResource("2")
@@ -631,7 +649,7 @@ short_name = "scoppiano sparendo"
 text = "Quando una creatura sparisce, scoppia."
 gesture = 16
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_summon_finale_0"), SubResource("g_summon_finale_1")])
 
 [sub_resource type="Resource" id="g_barrier_shape_0"]
 script = ExtResource("3")

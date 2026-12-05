@@ -256,6 +256,14 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			var point: Vector2 = ends[0].lerp(ends[1], (k + 0.5) / puffs)
 			play(TechniqueData.Shape.CIRCLE, point, point, maxf(barrier.thickness, 0.5), color, vfx)
 		return
+	# Passo M25: le evocazioni. Le creature e la polvere quando nascono le
+	# disegna il sistema Evocazioni; il fantasma della mira mostra il cerchio
+	# della caccia (attorno al domatore, se lo seguono).
+	if technique.summon_count > 0:
+		if ghost:
+			var hunt: Vector2 = _tamer_pos if technique.follows_tamer else a
+			play(TechniqueData.Shape.CIRCLE, hunt, hunt, size, color, TechniqueData.Vfx.CRACKS)
+		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
@@ -856,3 +864,11 @@ func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
 # Se un effetto in quel punto va nascosto adesso (carica della raffica).
 func _hidden_at(at: Vector2) -> bool:
 	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius
+
+
+# --- Passo M25: le evocazioni ----------------------------------------------------------
+
+## Da collegare al segnale summon_born del sistema Evocazioni: una creatura
+## spunta in at da una nuvoletta di polvere.
+func on_summon_born(at: Vector2, radius: float, color: Color) -> void:
+	_circle(Sheet.POOF, at, radius, color)

@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="m3_miasma"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
 [ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="m21_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/corruption/shadow_brood.tres" id="m25_shadow_brood"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -93,6 +94,7 @@ goal_text = "volte saziato con la fame al massimo"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m25_shadow_brood")
 planned_name = "Shadow Brood"
 goal = 17
 goal_count = 200

@@ -39,6 +39,7 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+[ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 
 [node name="TestCameraTurn" type="Node3D"]
 
@@ -98,7 +99,7 @@ ghost = true
 
 [node name="EliteBars" parent="." instance=ExtResource("elite_bars")]
 
-[node name="CameraTurnTest" type="Node" parent="." node_paths=PackedStringArray("camera", "squad", "horde", "projectiles", "hit_effects", "attack_effects", "volume_effects", "elite_bars")]
+[node name="CameraTurnTest" type="Node" parent="." node_paths=PackedStringArray("camera", "squad", "horde", "projectiles", "hit_effects", "attack_effects", "volume_effects", "elite_bars", "summons")]
 script = ExtResource("turn_test")
 camera = NodePath("../CameraRig")
 squad = NodePath("../Squad")
@@ -108,6 +109,10 @@ hit_effects = NodePath("../HitEffects")
 attack_effects = NodePath("../AttackEffects")
 volume_effects = NodePath("../VolumeEffects")
 elite_bars = NodePath("../EliteBars")
+summons = NodePath("../Summons")
+
+[node name="Summons" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("summons")]
+horde = NodePath("../Horde")
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -333,3 +338,13 @@ elite_bars = NodePath("../EliteBars")
 [connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
 [connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
 [connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]
+[connection signal="summon_requested" from="CombatSystem" to="Summons" method="on_summon_requested"]
+[connection signal="enemies_defeated_by" from="Horde" to="Summons" method="on_enemies_defeated_by"]
+[connection signal="area_damage_requested" from="Summons" to="Horde" method="on_area_damage_requested"]
+[connection signal="hit_area_shown" from="Summons" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="summon_born" from="Summons" to="AttackEffects" method="on_summon_born"]
+[connection signal="tamer_life_cost_requested" from="Summons" to="Tamer" method="on_life_cost_requested"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Summons" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="Summons" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Summons" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Summons" method="on_camera_turn_changed"]
