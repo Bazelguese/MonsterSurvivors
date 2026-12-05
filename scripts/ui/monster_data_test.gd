@@ -37,7 +37,7 @@ const TEST_FOLDER: String = "test"
 ## I conti del piano (docs/PIANO_MOSSE.md, sezione 2.2): mosse di catalogo
 ## diverse nelle liste delle 8 linee, quante ci sono già nel gioco.
 const CATALOG_TOTAL: int = 74
-const CATALOG_EXISTING: int = 49
+const CATALOG_EXISTING: int = 50
 const SIGNATURE_TOTAL: int = 16
 const SIGNATURE_EXISTING: int = 16
 

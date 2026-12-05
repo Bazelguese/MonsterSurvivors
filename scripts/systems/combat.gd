@@ -324,6 +324,7 @@ func _process(delta: float) -> void:
 	_update_flashes(sim_delta)
 	_update_living(sim_delta)
 	_update_rings(sim_delta)
+	_update_barriers(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
@@ -413,6 +414,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 		damage_scale *= 1.0 + technique.strip_damage_bonus * grown
 		knock_scale = 1.0 + technique.strip_knockback_bonus * grown
 	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
+	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
+	if technique.barrier_life > 0.0:
+		_raise_barrier(technique, origin, a, size, attack, monster)
+		return
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			# Lo scatto che spinge da parte chi incontra (Battering Ram).
@@ -2151,3 +2156,131 @@ func _close_area(area: LivingArea) -> void:
 	var color: Color = area.element.color if area.element != null else Color.WHITE
 	area_damage_requested.emit(area.shape, area.a, area.b, area.size, area.close_attack)
 	hit_area_shown.emit(area.shape, area.a, area.b, area.size, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# --- Passo M23: le barriere ----------------------------------------------------
+
+## Le barriere in campo sono cambiate (una è nata, si è rotta o è scaduta):
+## l'elenco di quelle che ci sono adesso. L'orda le usa come ostacoli,
+## BarrierView le disegna.
+signal barriers_changed(barriers: Array[BarrierInfo])
+## La barriera id non c'è più: broken = rotta dai nemici (false: scaduta).
+signal barrier_fallen(id: int, broken: bool)
+
+# Una barriera in campo: i suoi dati (quelli che vede l'orda), la vita e i
+# secondi che restano, lo scoppio del Finale (null = niente).
+class Barrier:
+	var info: BarrierInfo
+	var life: float = 0.0
+	var seconds_left: float = 0.0
+	var burst: AttackInfo
+	var burst_reach: float = 0.0
+
+var _barriers: Array[Barrier] = []
+var _next_barrier: int = 0
+
+
+# Alza la barriera della tecnica technique lanciata dal mostro monster (da
+# origin, mirando in a; size = il raggio già cresciuto): colpisce chi sta
+# dove nasce (il colpo di lancio, che fa reagire) e la mette in campo.
+func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	var info: BarrierInfo = technique.barrier_at(origin, a, size)
+	info.id = _next_barrier
+	_next_barrier += 1
+	info.color = technique.type.color
+	info.source = monster
+	info.life = technique.barrier_life
+	info.seconds = technique.duration
+	if technique.barrier_thorns > 0.0:
+		# Hedgehog: chi la colpisce prende il colpo, con lo stato del suo
+		# elemento (la copia non fa reagire: non è il colpo di lancio).
+		info.thorns = attack.with_damage(attack.damage * technique.barrier_thorns)
+	if info.ring:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius + info.thickness * 0.5, attack)
+	else:
+		var ends: PackedVector2Array = info.ends()
+		area_damage_requested.emit(TechniqueData.Shape.LINE, ends[0], ends[1], info.thickness, attack)
+	var barrier: Barrier = Barrier.new()
+	barrier.info = info
+	barrier.life = technique.barrier_life
+	barrier.seconds_left = technique.duration
+	if technique.barrier_burst > 0.0:
+		barrier.burst = attack.with_damage(attack.damage * technique.barrier_burst)
+		barrier.burst_reach = technique.barrier_burst_reach
+	_barriers.append(barrier)
+	_emit_barriers()
+
+
+# Le barriere scadono col tempo di gioco.
+func _update_barriers(sim_delta: float) -> void:
+	if _barriers.is_empty():
+		return
+	var changed: bool = false
+	var k: int = 0
+	while k < _barriers.size():
+		var barrier: Barrier = _barriers[k]
+		barrier.seconds_left -= sim_delta
+		if barrier.seconds_left <= 0.0:
+			_barriers.remove_at(k)
+			barrier_fallen.emit(barrier.info.id, false)
+			changed = true
+			continue
+		k += 1
+	if changed:
+		_emit_barriers()
+
+
+## Da collegare al segnale barriers_struck dell'orda: i colpi dei nemici
+## sulle barriere in questo frame. Quando la vita finisce la barriera si
+## rompe (e, col Finale, scoppia su chi le sta attaccato).
+func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> void:
+	var changed: bool = false
+	for k: int in mini(ids.size(), damages.size()):
+		for j: int in _barriers.size():
+			var barrier: Barrier = _barriers[j]
+			if barrier.info.id != ids[k]:
+				continue
+			barrier.life -= damages[k]
+			if barrier.life <= 0.0:
+				_barriers.remove_at(j)
+				_break_barrier(barrier)
+				changed = true
+			break
+	if changed:
+		_emit_barriers()
+
+
+## La vita che resta alla barriera id (-1 se non c'è più): per le prove e
+## per chi la disegna.
+func barrier_life(id: int) -> float:
+	for barrier: Barrier in _barriers:
+		if barrier.info.id == id:
+			return barrier.life
+	return -1.0
+
+
+# Una barriera rotta dai nemici: col Finale scoppia e ferisce chi le sta
+# attaccato, cioè chi la colpiva (il muro allargato di burst_reach per parte,
+# o il cerchio dell'anello fino a burst_reach oltre la fascia).
+func _break_barrier(barrier: Barrier) -> void:
+	var info: BarrierInfo = barrier.info
+	barrier_fallen.emit(info.id, true)
+	if barrier.burst == null:
+		return
+	var color: Color = info.color
+	if info.ring:
+		var reach: float = info.radius + info.thickness * 0.5 + barrier.burst_reach
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, reach, barrier.burst)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, reach, color, TechniqueData.Vfx.BURST, null)
+	else:
+		var ends: PackedVector2Array = info.ends()
+		var width: float = info.thickness + barrier.burst_reach * 2.0
+		area_damage_requested.emit(TechniqueData.Shape.LINE, ends[0], ends[1], width, barrier.burst)
+		hit_area_shown.emit(TechniqueData.Shape.LINE, ends[0], ends[1], width, color, TechniqueData.Vfx.BEAM, null)
+
+
+func _emit_barriers() -> void:
+	var list: Array[BarrierInfo] = []
+	for barrier: Barrier in _barriers:
+		list.append(barrier.info)
+	barriers_changed.emit(list)

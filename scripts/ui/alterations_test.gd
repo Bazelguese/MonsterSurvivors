@@ -71,7 +71,8 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## passo M20, Forma, Finale e Scia delle mosse di Fuoco e del morso (più
 ## Whiplash, che è nella lista del furetto); dal passo M21 quelle delle mosse
 ## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
-## passo M22 quelle della Terra e degli artigli.
+## passo M22 quelle della Terra e degli artigli, dal passo M23 quelle delle
+## barriere (Rampart, Hedgehog).
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -109,7 +110,8 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/lightning/quick_charge.tres": ["boost_burst"],
 	"res://data/moves/metal/can_opener.tres": ["can_opener_trade"],
 	"res://data/moves/metal/caltrops.tres": [],
-	"res://data/moves/metal/hedgehog.tres": ["hedgehog_stronger"],
+	"res://data/moves/metal/hedgehog.tres": ["barrier_finale", "hedgehog_trade", "hedgehog_stronger"],
+	"res://data/moves/earth/rampart.tres": ["barrier_shape", "barrier_finale", "rampart_trade"],
 	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
 	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
 	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
@@ -307,7 +309,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 11, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 13, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
