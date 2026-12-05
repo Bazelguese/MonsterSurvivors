@@ -2747,3 +2747,10 @@ Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali)
 
 - Fatto: lo stesso mostro può avere più tecniche in coda (diverse; coda sempre di 3). La squadra dice al Tempo quante ne ha già (`technique_queued(repeat)`), il Tempo fa pagare 25 + 10 per ognuna (`focus_cost_repeat`, con lo sconto dell'Affilatura) e restituisce quanto pagato. Il mostro resta fermo finché non ha lanciato l'ultima (anche dopo uno scatto o la Trivella: resta dov'è arrivato e la prossima parte da lì). Lista: la tecnica già in coda non si può riprendere, le altre dello stesso mostro mostrano il costo ("pronta · 35"), "coda piena" quando la coda è piena; dopo una conferma la lista passa ancora al prossimo mostro senza tecniche in coda (A/D per tornare indietro).
 - Prove: lista 132 controlli giusti (nuovi: seconda tecnica dello stesso mostro, costo 35, restituzione), reazioni 110, suoni 281; tutte le scene senza errori.
+
+## 2026-12-05 — Parte B, passo 1: tre direzioni estetiche da confrontare
+
+- Scena di prova `scenes/tests/test_focus_skins.tscn`: il Focus vero sotto (lista funzionante ma nascosta, due tecniche dello stesso mostro in coda), sopra una "veste" che lo ridisegna coi dati veri. F1-F3 cambiano direzione, F5-F8 il momento (entrata, lista, mira, presentazione). `-- --snap=<cartella>` salva 12 immagini, `-- --tour=<0-2>` fa un giro per i video. Codice in `scripts/ui/focus_skins/` (strumenti di disegno comuni in `skin_draw.gd`).
+- Direzioni: Araldica d'inchiostro (Metaphor: stendardo di pergamena, scudi, sigilli di ceralacca, arazzi), Sigillo occulto (SMT: nero, osso e rosso, cerchi di evocazione, sequenza come sigillo triangolare, sagome nere davanti a cerchi bianchi), Taglio di scena (Persona nei nostri colori: schegge diagonali, lastre storte, carte sbattute, scritte enormi).
+- Caratteri liberi (OFL) in `art/fonts/` (Cinzel, Cormorant Garamond, Anton, Michroma, Rajdhani, Oswald), fonti in `art/fonts/CREDITS.md`.
+- Da fare: Davide sceglie o mescola; poi la direzione scelta diventa la veste vera del Focus (lista, coda, mira, presentazione, raffica, uscita).
