@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_ebb_tide_finale_0"]
+script = ExtResource("alt_change")
+property = &"strikers_state"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_ebb_tide_finale"]
+script = ExtResource("alt_data")
+id = &"ebb_tide_finale"
+family = 2
+short_name = "memoria: rallenta chi l'ha colpito"
+text = "I nemici che hanno colpito il domatore in quei secondi restano rallentati."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_ebb_tide_finale_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Ebb Tide"
+type = ExtResource("2")
+cooldown = 24.0
+move_kind = 2
+gesture = 14
+alterations = Array[ExtResource("alt_data")]([SubResource("own_ebb_tide_finale")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+shape = 3
+effect = 9
+duration = 4.0
+leaves_mark = false
+slow_fraction = 0.5
+slow_seconds = 3.0

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Corrente ascensionale"
+description = "I nemici vengono sollevati in aria: sospesi non attaccano, poi ricadono a terra (knockdown)."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+radius = 2.0
+lift_seconds = 2.0
+lift_elite_multiplier = 0.5
+lift_height = 1.2
+lift_rise_seconds = 0.3

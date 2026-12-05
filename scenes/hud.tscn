@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1"]
+[ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 
 [sub_resource type="StyleBoxFlat" id="bar_background"]
 bg_color = Color(0, 0, 0, 0.6)
@@ -16,6 +17,7 @@ bg_color = Color(0.6, 0.9, 1, 1)
 [node name="Hud" type="CanvasLayer"]
 layer = 50
 script = ExtResource("1")
+move_upgrades = ExtResource("move_upgrades")
 
 [node name="FocusVeil" type="ColorRect" parent="."]
 unique_name_in_owner = true

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/thrust.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_flame_lance_finale_0"]
+script = ExtResource("alt_change")
+property = &"finale_fire"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="own_flame_lance_finale_1"]
+script = ExtResource("alt_change")
+property = &"duration"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own_flame_lance_finale_2"]
+script = ExtResource("alt_change")
+property = &"damage_per_second"
+mode = 3
+amount = 4.0
+
+[sub_resource type="Resource" id="own_flame_lance_finale"]
+script = ExtResource("alt_data")
+id = &"flame_lance_finale"
+family = 2
+short_name = "si pianta e brucia in fondo"
+text = "In fondo alla linea si pianta a terra e brucia lì."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_flame_lance_finale_0"), SubResource("own_flame_lance_finale_1"), SubResource("own_flame_lance_finale_2")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Flame Lance"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 2
+gesture = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own_flame_lance_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 0
+attack_range = 11.0
+width = 0.8
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 10.0
+burn_damage_per_second = 3.0
+burn_seconds = 3.0

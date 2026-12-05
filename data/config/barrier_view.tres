@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BarrierViewConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/barrier_view_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/spikes.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+piece_sheet = ExtResource("2")
+ramps = ExtResource("3")
+brightness = 0.85
+spacing = 0.75
+piece_scale = 1.1
+min_radius = 0.45
+stagger_seconds = 0.02
+capacity = 256

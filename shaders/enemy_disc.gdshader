@@ -8,17 +8,22 @@ render_mode unshaded;
 //   Il colore d'istanza è una tinta grigia di partenza (0,5): più scuro vuol dire
 //   "a terra", più chiaro vuol dire "evidenziato in mira". Il primo numero del
 //   dato extra (che per i dischi è il rosso della fascia) dice se specchiarlo.
-// Il quarto numero del dato extra, per 1024, è un codice: i primi sei bit
-// sono gli stati a tempo (1 rallentato, 2 stordito, 4 prende più danno,
-// 8 bruciatura, 16 sanguinamento, 32 terrorizzato), il resto è il segno
-// dell'ultimo elemento che ha colpito il nemico (0 = nessuno).
-// Disco: rallentato = bordo verde, prende più danno = bordo ruggine,
-// corrotto = bordo rosa, stordito = punto giallo al centro, bruciatura =
-// anello arancio-rosso che tremola, sanguinamento = anello rosso scuro.
-// Sprite: una velatura dello stesso colore; la bruciatura tremola, chi
-// sanguina perde gocce rosso scuro che scendono, chi è corrotto pulsa di rosa.
-// Terrorizzato: velatura pallida e un punto esclamativo bianco in alto al centro.
-// Il segno è un rombo in alto a destra, del colore dell'elemento.
+// Il quarto numero del dato extra, per 32768, è un codice: i primi undici bit
+// sono gli stati a tempo (1 rallentato, 2 stordito, 4 armatura rotta,
+// 8 bruciatura, 16 sbilanciato, 32 terrorizzato, 64 indebolito, 128 confuso,
+// 256 carico, 512 corrotto, 1024 all'amo), il resto è il segno dell'ultimo
+// elemento che ha colpito il nemico (0 = nessuno). All'amo (l'esca della
+// tartaruga) non è lo stato di un elemento: la sua tessera è tonda, del
+// colore hooked_color dei numeri degli stati.
+// Gli stati si vedono come tessere quadrate in fila sotto i piedi, una per
+// stato, del colore dell'elemento che ce l'ha come stato (state_colors; lo
+// stordito bianco): lo sprite resta com'è, quindi niente colore
+// dell'elemento sul nemico e occhi rossi sempre visibili (le tessere stanno
+// sotto, lontano dalla faccia). La bruciatura tremola, il carico lampeggia.
+// Terrorizzato: un punto esclamativo bianco in alto al centro (niente tessera).
+// Il segno è un rombo in alto a destra, del colore dell'elemento; gli elementi
+// del nemico sono tondini in alto a sinistra: tondo = elemento, rombo = segno,
+// quadrato = stato.
 // Se il quarto numero è negativo l'élite si sta purificando (patto di
 // reclutamento): -quarto numero (0-1) dice quanto è svanita la corruzione;
 // stati, segno e tondini non ci sono più.
@@ -33,18 +38,25 @@ render_mode unshaded;
 // il domatore, quindi in Focus rallenta da solo; il respiro segue anim_time,
 // che l'orda manda in secondi di gioco.
 
-const vec3 SLOW_COLOR = vec3(0.35, 1.0, 0.3);
-const vec3 STUN_COLOR = vec3(1.0, 0.95, 0.3);
-const vec3 VULNERABLE_COLOR = vec3(0.85, 0.4, 0.1);
-const vec3 BURN_COLOR = vec3(1.0, 0.4, 0.06);
-const vec3 BLEED_COLOR = vec3(0.45, 0.0, 0.03);
-const vec3 TERROR_VEIL = vec3(0.85, 0.9, 1.0);
+const vec3 STUN_COLOR = vec3(0.95);
 const vec3 TERROR_ICON = vec3(1.0);
-const vec3 CORRUPT_COLOR = vec3(0.95, 0.3, 0.7);
-// Gocce di sangue: quante colonne, quanto grandi, quanto veloci (giri al secondo di gioco).
-const float DROP_COLUMNS = 3.0;
-const float DROP_RADIUS = 0.035;
-const float DROP_SPEED = 0.6;
+// Gli stati: quanti bit, quali non hanno la tessera (il terrore ha il "!"),
+// i bit di bruciatura e carico (che si muovono) e quello di all'amo (che non
+// è lo stato di un elemento: la sua tessera è tonda).
+const int STATUS_BITS = 11;
+const int STATUS_STUN_BIT = 2;
+const int STATUS_BURN_BIT = 8;
+const int STATUS_TERROR_BIT = 32;
+const int STATUS_CHARGED_BIT = 256;
+const int STATUS_HOOKED_BIT = 1024;
+// Le tessere degli stati: metà lato, distanza fra due centri (con tanti stati
+// si stringono per stare nel riquadro: al massimo TILE_ROW_WIDTH in tutto),
+// altezza della fila (in quota del riquadro, dall'alto), quanto lampeggia il carico.
+const float TILE_HALF = 0.085;
+const float TILE_STEP = 0.2;
+const float TILE_ROW_WIDTH = 0.96;
+const float TILE_ROW = 0.9;
+const float CHARGE_BLINK_SPEED = 6.0;
 // Tremolio della bruciatura: quanto e quanto veloce.
 const float BURN_FLICKER = 0.18;
 const float BURN_FLICKER_SPEED = 14.0;
@@ -54,14 +66,14 @@ const float MARK_RADIUS = 0.2;
 const vec3 PIP_BORDER = vec3(0.03);
 const float SPRITE_TINT = 0.5;
 const float SPRITE_LAYERS_SCALE = 32.0;
-const float STATUS_VEIL = 0.35;
 
 // Sprite lisci (non pixel art): filtro lineare con le mipmap, cosi' rimpiccioliti non tremolano.
 uniform sampler2DArray sprites : source_color, filter_linear_mipmap;
 // I colori degli elementi, nell'ordine della tabella; il primo è "nessuno".
 uniform vec3 element_colors[9] : source_color;
-// Il numero del segno della Corruzione (0 = nessuno): chi lo porta è corrotto.
-uniform int corruption_mark = 0;
+// Il colore della tessera di ogni stato, un posto per bit (lo mette l'orda:
+// il colore dell'elemento che ce l'ha come stato).
+uniform vec3 state_colors[11] : source_color;
 
 #include "res://shaders/enemy_anim.gdshaderinc"
 // La corruzione (sagoma viola con gli occhi rossi): spenta finché qualcuno non
@@ -186,13 +198,43 @@ bool bang(vec2 uv, inout vec3 color) {
 	return true;
 }
 
-// Una goccia di sangue che scende: vero se il punto è dentro una goccia.
-bool blood_drop(vec2 uv, float seed) {
-	float column = floor(uv.x * DROP_COLUMNS);
-	float x = (column + 0.5) / DROP_COLUMNS;
-	float y = 0.3 + 0.7 * fract(anim_time * DROP_SPEED + column * 0.37 + seed);
-	vec2 d = (uv - vec2(x, y)) * vec2(1.0, 0.6);
-	return length(d) < DROP_RADIUS;
+// Le tessere degli stati, in fila sotto i piedi e centrate: vero se il punto
+// è dentro una tessera, e il suo colore va in "color".
+bool state_tiles(vec2 uv, int status, float flicker, inout vec3 color) {
+	int shown = status & ~STATUS_TERROR_BIT;
+	if (shown == 0) {
+		return false;
+	}
+	int count = 0;
+	for (int k = 0; k < STATUS_BITS; k++) {
+		count += (shown >> k) & 1;
+	}
+	float step = min(TILE_STEP, TILE_ROW_WIDTH / float(count)) * icon_scale;
+	float half_side = min(TILE_HALF, step / icon_scale * 0.42);
+	float first = 0.5 - step * float(count - 1) * 0.5;
+	float row = 1.0 - (1.0 - TILE_ROW) * icon_scale;
+	int index = 0;
+	for (int k = 0; k < STATUS_BITS; k++) {
+		int bit = 1 << k;
+		if ((shown & bit) == 0) {
+			continue;
+		}
+		vec2 offset = abs(uv - vec2(first + step * float(index), row)) / icon_scale;
+		index += 1;
+		float d = bit == STATUS_HOOKED_BIT ? length(offset) : max(offset.x, offset.y);
+		if (d > half_side) {
+			continue;
+		}
+		vec3 fill = bit == STATUS_STUN_BIT ? STUN_COLOR : state_colors[k];
+		if (bit == STATUS_BURN_BIT) {
+			fill *= 1.0 + flicker;
+		} else if (bit == STATUS_CHARGED_BIT) {
+			fill = mix(fill, vec3(1.0), 0.5 + 0.5 * sin(anim_time * CHARGE_BLINK_SPEED));
+		}
+		color = d > half_side * 0.65 ? PIP_BORDER : fill;
+		return true;
+	}
+	return false;
 }
 
 void fragment() {
@@ -203,16 +245,18 @@ void fragment() {
 		}
 	}
 	float purify = clamp(-ring_color.a, 0.0, 1.0);
-	int code = int(max(ring_color.a, 0.0) * 1024.0 + 0.5);
-	int status = code & 63;
-	int mark = code >> 6;
+	int code = int(max(ring_color.a, 0.0) * 32768.0 + 0.5);
+	int status = code & 2047;
+	int mark = code >> 11;
 	bool is_sprite = COLOR.a < 0.99;
-	bool corrupted = corruption_mark > 0 && mark == corruption_mark;
-	float flicker = sin(anim_time * BURN_FLICKER_SPEED + UV.y * 12.0 + instance_seed) * BURN_FLICKER;
+	float flicker = sin(anim_time * BURN_FLICKER_SPEED + instance_seed) * BURN_FLICKER;
 	vec3 overlay = vec3(0.0);
 	bool covered = false;
-	if ((status & 32) != 0) {
+	if ((status & STATUS_TERROR_BIT) != 0) {
 		covered = bang(UV, overlay);
+	}
+	if (status != 0 && !covered) {
+		covered = state_tiles(UV, status, flicker, overlay);
 	}
 	if (mark > 0 && !covered && icons_shown > 0.5) {
 		covered = diamond(UV, vec2(1.0 - MARK_RADIUS * icon_scale, MARK_RADIUS * icon_scale), element_colors[mark], overlay);
@@ -244,30 +288,6 @@ void fragment() {
 		}
 		float light = COLOR.r / SPRITE_TINT;
 		vec3 color = light > 1.0 ? mix(body, vec3(1.0), light - 1.0) : body * light;
-		if ((status & 1) != 0) {
-			color = mix(color, SLOW_COLOR, STATUS_VEIL);
-		}
-		if ((status & 4) != 0) {
-			color = mix(color, VULNERABLE_COLOR, STATUS_VEIL);
-		}
-		if (corrupted) {
-			color = mix(color, CORRUPT_COLOR, STATUS_VEIL * (0.75 + 0.25 * sin(anim_time * 4.0)));
-		}
-		if ((status & 8) != 0) {
-			color = mix(color, BURN_COLOR, STATUS_VEIL + flicker);
-		}
-		if ((status & 16) != 0) {
-			color = mix(color, BLEED_COLOR, STATUS_VEIL);
-			if (blood_drop(UV, instance_seed * 0.13)) {
-				color = BLEED_COLOR;
-			}
-		}
-		if ((status & 32) != 0) {
-			color = mix(color, TERROR_VEIL, STATUS_VEIL);
-		}
-		if ((status & 2) != 0) {
-			color = mix(color, STUN_COLOR, STATUS_VEIL);
-		}
 		ALBEDO = color;
 	} else {
 		float d = length(UV * 2.0 - 1.0);
@@ -275,21 +295,7 @@ void fragment() {
 			discard;
 		}
 		vec3 body = mix(COLOR.rgb, ring_color.rgb, step(0.5, d));
-		vec3 border = (status & 1) != 0 ? SLOW_COLOR : ((status & 4) != 0 ? VULNERABLE_COLOR : (corrupted ? CORRUPT_COLOR : body * 0.3));
-		vec3 color = mix(body, border, step(0.8, d));
-		if ((status & 32) != 0) {
-			color = mix(color, TERROR_VEIL, STATUS_VEIL);
-		}
-		if ((status & 8) != 0 && d > 0.28 && d < 0.4) {
-			color = BURN_COLOR * (1.0 + flicker);
-		}
-		if ((status & 16) != 0 && d > 0.55 && d < 0.68) {
-			color = BLEED_COLOR;
-		}
-		if ((status & 2) != 0 && d < 0.2) {
-			color = STUN_COLOR;
-		}
-		ALBEDO = color;
+		ALBEDO = mix(body, body * 0.3, step(0.8, d));
 	}
 	ALBEDO += lit;
 }

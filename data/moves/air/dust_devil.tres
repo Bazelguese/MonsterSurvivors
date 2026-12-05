@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_dust_devil_stronger_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_dust_devil_stronger"]
+script = ExtResource("alt_data")
+id = &"dust_devil_stronger"
+family = 1
+short_name = "confuso doppio"
+text = "Chi esce dal mulinello resta confuso il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_dust_devil_stronger_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Dust Devil"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 2
+gesture = 11
+alterations = Array[ExtResource("alt_data")]([SubResource("own_dust_devil_stronger")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 1
+attack_range = 9.0
+radius = 3.0
+effect = 8
+damage = 4.0
+duration = 3.0
+pull_speed = 3.0
+vortex_state = true

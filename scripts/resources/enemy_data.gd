@@ -74,8 +74,14 @@ extends Resource
 ## Davide il 2026-12-03), a turno. Ogni attacco ha l'area segnata a terra un
 ## attimo prima, così si può schivare (sistema EliteAttacks). Forma e
 ## grandezza dell'area sono quelle della tecnica; NO_AIM con un raggio è un
-## cerchio attorno all'élite; Temporale e Pioggia di cristalli sono tanti
+## cerchio attorno all'élite; Thunderhead e Crystal Shower sono tanti
 ## cerchi piccoli sparsi (vedi data/config/elite_attacks.tres).
+## Con le mosse (passo M29, risposta 4 di Davide del 2026-12-04): le 2 mosse
+## di prima del metodo delle mosse, coi nomi nuovi, e coi loro numeri e aree
+## di allora. Della mossa l'élite usa solo forma, gittata e area (più velocità
+## e altezza di balzi e cariche): non le meccaniche delle linee (ardore,
+## battito, fame...), né la barriera di Hedgehog, che per lui resta un colpo
+## attorno a sé; il danno è il suo (elite_attack_damage).
 @export var elite_techniques: Array[TechniqueData] = []
 ## Secondi di gioco fra un attacco e il successivo (anche dall'arrivo al primo).
 @export var elite_attack_interval: float = 0.0

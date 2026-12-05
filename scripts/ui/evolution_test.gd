@@ -15,8 +15,10 @@ extends CanvasLayer
 ##    level-up: tutto deve arrivare uno dopo l'altro, senza perdere niente.
 ## Per ogni evoluzione controlla: la schermata si apre a gioco fermo, la
 ## passiva scelta (tasto o clic) è quella attiva, cambiano nome, sprite,
-## grandezza e movimento, la tecnica nuova entra nella ruota, nell'HUD e nelle
-## carte, e le statistiche fanno il salto atteso.
+## grandezza e movimento, la firma nuova dello stadio entra nei posti del
+## mostro (dal passo M4: niente più tecnica fissa per stadio; i mostri di prova
+## hanno la tecnica finta come firma), nella ruota, nell'HUD e nelle carte, e
+## le statistiche fanno il salto atteso.
 ## Il risultato: "Evoluzione: tutto come previsto".
 ## Da riga di comando: -- --group=2 fa solo il secondo gruppo, -- --quit-at-end
 ## chiude alla fine, -- --pose=1 non prova niente e lascia aperta la schermata
@@ -241,7 +243,7 @@ func _group_one() -> void:
 	# C. Impresa "sconfiggere nemici con una tecnica" (furetto, stadio 3).
 	print("C. Impresa con la tecnica (furetto, Prova dello stadio 2)")
 	var own: TechniqueData = _live_of(0, test_technique)
-	var other: TechniqueData = _live_of(0, squads[0].techniques_at(0)[0])
+	var other: TechniqueData = _live_of(0, squads[0].signature_moves_at(0)[0])
 	_expect(own != null and other != null, "tecniche del furetto non trovate")
 	await _kill_all(0, other)  # il furetto, ma con un'altra tecnica
 	await _kill_all(2, own, 0, 3)  # la stessa tecnica, ma colpo finale della talpa
@@ -252,7 +254,7 @@ func _group_one() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(0, 2, 0, "impresa: sconfitti con prova dello stadio 2 3", MonsterData.Behavior.GUARD)
+	_check_evolved(0, 2, 0, "impresa: sconfitti con Prova dello stadio 2 3", MonsterData.Behavior.GUARD)
 
 	# D. Oggetti da raccogliere (talpa): prima lo stadio 2 col livello.
 	print("D. Oggetti: frammenti di cristallo lasciati dai nemici di Terra (talpa)")
@@ -325,8 +327,8 @@ func _group_two() -> void:
 
 	# I. Nemici risucchiati da una tecnica (medusa, il conteggio pronto per il Gorgo).
 	print("I. Impresa dei risucchiati (medusa, con la sua tecnica)")
-	var own: TechniqueData = _live_of(1, squads[4].techniques_at(0)[0])
-	var other: TechniqueData = _live_of(1, squads[4].techniques_at(0)[1])
+	var own: TechniqueData = _live_of(1, squads[4].signature_moves_at(0)[0])
+	var other: TechniqueData = _live_of(1, squads[4].signature_moves_at(0)[1])
 	evolution.on_enemies_pulled(3, 1, other)
 	evolution.on_enemies_pulled(3, 0, own)
 	_expect(_texts.get(1, "").contains(" 0/5"), "contano risucchi non validi: '%s'" % _texts.get(1, ""))
@@ -337,7 +339,7 @@ func _group_two() -> void:
 	await _wait(0.5)
 	await _key(KEY_1)
 	await _frames(3)
-	_check_evolved(1, 1, 0, "impresa: risucchiati con sguardo paralizzante 5", MonsterData.Behavior.GUARD)
+	_check_evolved(1, 1, 0, "impresa: risucchiati con Transfix 5", MonsterData.Behavior.GUARD)
 
 	# J. Il furetto vero al livello 12 di colpo, mentre si aprono anche le carte.
 	print("J. Furetto vero al livello 12 insieme al level-up: tutto uno dopo l'altro")
@@ -399,15 +401,24 @@ func _check_evolved(monster: int, stage: int, passive_index: int, how: String, b
 	_expect(squad._behavior(monster) == behavior, "movimento %d invece di %d" % [squad._behavior(monster), behavior])
 	var passive: PassiveData = data.passives_at(stage)[passive_index]
 	_expect(_passives[monster] == passive, "passiva attiva %s invece di %s" % [_passives[monster].display_name if _passives[monster] != null else "nessuna", passive.display_name])
-	# Tecniche: quelle di prima più quelle nuove dello stadio, in ruota, HUD e carte.
-	var expected: int = data.techniques_at(stage).size()
+	# Mosse: quelle di prima più le firme nuove dello stadio (nessun posto
+	# pieno in questa prova), in ruota, HUD e carte.
+	var expected_moves: Array[TechniqueData] = data.signature_moves_at(0)
+	for move: TechniqueData in data.first_start_moves(squad.config.start_move_count):
+		if not expected_moves.has(move):
+			expected_moves.append(move)
+	for k: int in range(1, stage + 1):
+		expected_moves.append_array(data.stage_signature_moves(k))
+	var expected: int = expected_moves.size()
 	var owned: PackedInt32Array = _slots_of(monster)
 	_expect(owned.size() == expected, "%d tecniche invece di %d" % [owned.size(), expected])
+	_expect(squad.moves_of(monster) == expected_moves, "mosse nei posti diverse da firme e mosse d'inizio attese")
 	_expect(wheel._techniques.size() == _techniques.size() and hud._cooldown_labels.size() == _techniques.size(), "ruota o HUD con un numero di tecniche diverso")
-	for technique: TechniqueData in data.stages[stage].techniques:
-		_expect(_live_of(monster, technique) != null, "tecnica nuova %s non arrivata" % technique.display_name)
+	for technique: TechniqueData in data.stage_signature_moves(stage):
+		_expect(_live_of(monster, technique) != null, "firma nuova %s non arrivata" % technique.display_name)
+		_expect(squad.signatures_of(monster).has(technique), "%s non è segnata come firma" % technique.display_name)
 		var owner: int = progression._owner_of(_card_of(technique))
-		_expect(owner != -1 and _monsters[owner].techniques_at(_stages[owner]).has(technique), "le carte non vedono la tecnica nuova %s" % technique.display_name)
+		_expect(owner != -1 and squad.moves_of(owner).has(technique), "le carte non vedono la firma nuova %s" % technique.display_name)
 	# Il salto delle statistiche, misurato sul danno dell'attacco base (Potenza)
 	# fra la schermata (gioco fermo) e dopo: si aggiunge evolution_jump alla
 	# crescita, cioè il danno sale di base x scala della Potenza x evolution_jump.
@@ -464,12 +475,14 @@ func _drop_items(amount: int) -> void:
 	await _kill_all(AttackInfo.SOURCE_NONE, null, 1, amount, 4.0)
 
 
-# Sconfigge amount nemici col segno della Corruzione: colpo finale di source.
+# Sconfigge amount nemici corrotti (dal passo M19 lo stato, non più il solo
+# segno della Corruzione): colpo finale di source.
 func _kill_corrupted(source: int, amount: int) -> void:
 	horde.spawn(amount, 0)
 	await _wait(0.3)
 	var mark: AttackInfo = AttackInfo.new(0.001, corruption, false)
 	mark.source = AttackInfo.SOURCE_NONE
+	mark.corrupt_seconds = corruption.state_seconds
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 200.0, mark)
 	await _frames(1)
 	var attack: AttackInfo = AttackInfo.new(2.0e6, null, false)

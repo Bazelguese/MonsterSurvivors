@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/claws.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_flurry_burst_0"]
+script = ExtResource("alt_change")
+property = &"hits"
+mode = 1
+amount = 1.0
+
+[sub_resource type="Resource" id="own_flurry_burst"]
+script = ExtResource("alt_data")
+id = &"flurry_burst"
+family = 5
+short_name = "graffi in più in raffica"
+text = "Un graffio in più per ogni altra tecnica della raffica."
+in_game = true
+burst = 3
+changes = Array[ExtResource("alt_change")]([SubResource("own_flurry_burst_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Flurry"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 3
+gesture = 7
+body_part = 2
+alterations = Array[ExtResource("alt_data")]([SubResource("own_flurry_burst")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+shape = 2
+attack_range = 2.5
+angle_degrees = 90.0
+vfx_sheet = ExtResource("3")
+effect = 23
+damage = 2.5
+duration = 0.6
+hits = 6
+hit_radius = 0.6
+single_target = true

@@ -2,18 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="move_entry"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="tech_2"]
 
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_2.tres" id="t2"]
-[ext_resource type="Resource" path="res://data/techniques/test/prova_stadio_3.tres" id="t3"]
-[ext_resource type="Resource" path="res://data/types/earth.tres" id="earth"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_2.tres" id="t2"]
+[ext_resource type="Resource" path="res://data/moves/test/prova_stadio_3.tres" id="t3"]
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -30,13 +29,21 @@ effect = 12
 bonus = 0.6
 cooldown_increase = 0.5
 
+[sub_resource type="Resource" id="sig_stage_1_1"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_1")
+
+[sub_resource type="Resource" id="sig_stage_1_2"]
+script = ExtResource("move_entry")
+move = ExtResource("tech_2")
+
 [sub_resource type="Resource" id="stage_1"]
 script = ExtResource("2")
 display_name = "Voltino"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 3
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_1_1"), SubResource("sig_stage_1_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
@@ -49,6 +56,10 @@ script = ExtResource("3")
 display_name = "Pelo statico"
 description = "I nemici vicini al lemure prendono una piccola scossa ogni secondo."
 
+[sub_resource type="Resource" id="sig_stage_2_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t2")
+
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
 display_name = "Ampero"
@@ -56,7 +67,7 @@ sprite = ExtResource("7")
 sprite_size = 1.6
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
 behavior = 3
-techniques = Array[ExtResource("4")]([ExtResource("t2")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_2_1")])
 evolution = 2
 evolution_feat = 4
 evolution_count = 2
@@ -70,7 +81,11 @@ description = "Ogni tanto scarica attorno a sé un cerchio di energia elettrica.
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Occhio della tempesta"
-description = "Durante il Temporale gli altri mostri attaccano più in fretta."
+description = "Durante Thunderhead gli altri mostri attaccano più in fretta."
+
+[sub_resource type="Resource" id="sig_stage_3_1"]
+script = ExtResource("move_entry")
+move = ExtResource("t3")
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -79,7 +94,7 @@ sprite = ExtResource("8")
 sprite_size = 2.2
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
 behavior = 3
-techniques = Array[ExtResource("4")]([ExtResource("t3")])
+signatures = Array[ExtResource("move_entry")]([SubResource("sig_stage_3_1")])
 evolution = 4
 evolution_level = 3
 
@@ -102,7 +117,6 @@ battery_focus = 10.0
 orbit_radius = 2.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 3
 attack_speed = 4
 cooldown = 4

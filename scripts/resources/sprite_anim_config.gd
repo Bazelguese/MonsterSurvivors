@@ -24,6 +24,9 @@ extends Resource
 @export_range(0.01, 2.0, 0.01) var attack_pop_seconds: float = 0.1
 ## Colpo subito dal domatore: di che colore lampeggia (lui è già bianco).
 @export var tamer_hit_color: Color = Color.WHITE
+## Domatore avvolto dalla medusa (Abbraccio, passo M18: nessuno può colpirlo):
+## verso che colore va, e quanto (l'alfa: 0.5 = a metà strada).
+@export var tamer_embrace_color: Color = Color(1.0, 1.0, 1.0, 0.0)
 ## Colpo subito (nemici e domatore): quanto dura il lampo.
 @export_range(0.0, 2.0, 0.01) var hit_flash_seconds: float = 0.0
 ## Colpo subito (nemici con sprite): di quanto si schiaccia (quota dell'altezza).

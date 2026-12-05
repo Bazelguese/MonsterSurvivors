@@ -161,7 +161,15 @@ func _draw() -> void:
 				_draw_mote(at, k, age, life)
 	for k: int in _flash_at.size():
 		var t: float = _flash_age[k] / config.flash_seconds
-		var center: Vector2 = camera.unproject_position(Vector3(_flash_at[k].x, 0.3, _flash_at[k].y))
+		var flash_world: Vector3 = Vector3(_flash_at[k].x, 0.3, _flash_at[k].y)
+		if camera.is_position_behind(flash_world):
+			continue
+		var center: Vector2 = camera.unproject_position(flash_world)
+		# Solo i lampi sullo schermo (o appena fuori): un punto lontanissimo
+		# dà triangoli che Godot non sa disegnare ("triangulation failed").
+		var screen: Rect2 = get_viewport().get_visible_rect().grow(config.flash_radius * 2.0)
+		if not center.is_finite() or not screen.has_point(center):
+			continue
 		_flash(center, t, _flash_color[k])
 
 

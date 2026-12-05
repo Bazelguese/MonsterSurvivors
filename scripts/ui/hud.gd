@@ -7,7 +7,10 @@ extends CanvasLayer
 ## barretta dell'esperienza (se nella scena ci sono i Livelli dei mostri;
 ## quando sale di livello la scritta diventa "Liv. N!" per un attimo), il nome
 ## della passiva attiva, a che punto è l'evoluzione ("Evolve: Liv. 5",
-## "Frammenti 3/10 · o Liv. 12") e, per il lemure, la batteria. Gira a tempo reale.
+## "Frammenti 3/10 · o Liv. 12"), sotto il prossimo obiettivo delle mosse
+## ("Rallenta 37/100 → Downpour") e, per il lemure, la batteria. Sotto il
+## nome di una tecnica, i pallini dei potenziamenti presi (un gruppo per tipo,
+## del colore del tipo: passo M9 del piano delle mosse). Gira a tempo reale.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -15,10 +18,20 @@ const PANEL_WIDTH: float = 330.0
 const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
+const GOAL_COLOR: Color = Color(0.75, 0.88, 1.0, 0.9)
 
 ## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
 const SLOTS_SLIDE_DISTANCE: float = 60.0
 const SLOTS_SLIDE_SECONDS: float = 0.2
+## I pallini dei potenziamenti: lato (pixel), spazio fra due pallini e fra due tipi.
+const UPGRADE_DOT_SIZE: float = 10.0
+const UPGRADE_DOT_GAP: int = 3
+const UPGRADE_GROUP_GAP: float = 9.0
+## Di quanto la fila dei pallini rientra, per stare sotto il nome (pixel).
+const UPGRADE_ROW_INDENT: int = 20
+
+## I tipi di potenziamento delle mosse, per il colore dei pallini. Vuoto: pallini dorati.
+@export var move_upgrades: MoveUpgradesConfig
 
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
@@ -39,6 +52,18 @@ var _names: PackedStringArray = PackedStringArray()  # nome dello stadio di ogni
 var _battery: Dictionary = {}
 var _battery_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
 var _battery_labels: Dictionary = {}  # mostro -> Label
+var _ardor: Dictionary = {}  # mostro -> Vector2(ardore, massimo)
+var _ardor_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _ardor_labels: Dictionary = {}  # mostro -> Label
+var _heartbeat: Dictionary = {}  # mostro -> Vector2(battito, massimo)
+var _heartbeat_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _heartbeat_labels: Dictionary = {}  # mostro -> Label
+var _burrow: Dictionary = {}  # mostro -> Vector2(carica sotto terra, massimo)
+var _burrow_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _burrow_labels: Dictionary = {}  # mostro -> Label
+var _hunger: Dictionary = {}  # mostro -> Vector2(fame, massimo)
+var _hunger_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _hunger_labels: Dictionary = {}  # mostro -> Label
 # Livello di ogni mostro: Vector3(livello, esperienza, quanta ne serve).
 var _levels: Dictionary = {}
 var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
@@ -48,11 +73,18 @@ var _passive_names: PackedStringArray = PackedStringArray()  # passiva attiva di
 # Evoluzione: mostro -> testo ("" = stadio finale), e le scritte nelle caselle.
 var _evolution_texts: Dictionary = {}
 var _evolution_labels: Dictionary = {}
+# Obiettivi delle mosse: mostro -> testo ("" = nessuno che si conta), e le scritte.
+var _goal_texts: Dictionary = {}
+var _goal_labels: Dictionary = {}
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
 var _run_duration: float = 0.0
 var _cooldown_labels: Array[Label] = []
+# I potenziamenti presi da ogni tecnica (technique_upgrades_changed), e la
+# fila dei loro pallini sotto il nome.
+var _upgrades: Array = []
+var _upgrade_boxes: Array[HBoxContainer] = []
 
 # All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
 # La barra compare solo se nella scena c'è il sistema All-Out.
@@ -402,6 +434,31 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 		_refresh()
 
 
+## Da collegare al segnale technique_upgrades_changed della squadra: i
+## pallini dei potenziamenti sotto il nome di ogni tecnica.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_upgrades = upgrades.duplicate(true)
+	if is_node_ready():
+		_refresh_upgrades()
+
+
+## I pallini sotto la tecnica k (nell'ordine di techniques_ready), contati:
+## "2 1" = un gruppo di 2 e uno di 1 (vuoto: nessuno). Per le prove.
+func shown_upgrades(k: int) -> String:
+	if k < 0 or k >= _upgrade_boxes.size() or _upgrade_boxes[k] == null or not (_upgrade_boxes[k].get_parent() as Control).visible:
+		return ""
+	var parts: PackedStringArray = PackedStringArray()
+	for group: Node in _upgrade_boxes[k].get_children():
+		if group.is_queued_for_deletion():
+			continue
+		var dots: int = 0
+		for dot: Node in group.get_children():
+			if not dot.is_queued_for_deletion():
+				dots += 1
+		parts.append(str(dots))
+	return " ".join(parts)
+
+
 ## Da collegare al segnale monster_names_changed della squadra: il nome del
 ## mostro nelle caselle è quello del suo stadio.
 func on_monster_names_changed(names: PackedStringArray) -> void:
@@ -433,6 +490,24 @@ func on_evolution_progress_changed(monster: int, text: String) -> void:
 		_refresh()
 
 
+## Da collegare al segnale goal_progress_changed del sistema Mosse: il
+## prossimo obiettivo del mostro, sotto la riga dell'evoluzione.
+func on_goal_progress_changed(monster: int, text: String) -> void:
+	var known: bool = _goal_texts.has(monster)
+	_goal_texts[monster] = text
+	if is_node_ready():
+		if not known:
+			_build_slots()
+		_refresh()
+
+
+## Il testo dell'obiettivo mostrato adesso nella casella del mostro (vuoto se
+## non si vede). Per le prove.
+func shown_goal(monster: int) -> String:
+	var label: Label = _goal_labels.get(monster, null)
+	return label.text if label != null and label.visible else ""
+
+
 ## Da collegare al segnale battery_changed della squadra.
 func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 	var known: bool = _battery.has(monster)
@@ -448,6 +523,112 @@ func on_battery_changed(monster: int, charge: int, capacity: int) -> void:
 		if not known:
 			_build_slots()
 		_refresh()
+
+
+## Da collegare al segnale ardor_changed della squadra (furetto).
+func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
+	var known: bool = _ardor.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più l'ardore (patto: al suo posto ne è entrato un altro).
+		_ardor.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_ardor[monster] = Vector2(ardor, maximum)
+	if is_node_ready():
+		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
+			_build_slots()
+			_refresh()
+		else:
+			_refresh_ardor()
+
+
+## Da collegare al segnale heartbeat_changed della squadra (colibrì).
+func on_heartbeat_changed(monster: int, beat: float, maximum: float) -> void:
+	var known: bool = _heartbeat.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più il battito (patto: al suo posto ne è entrato un altro).
+		_heartbeat.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_heartbeat[monster] = Vector2(beat, maximum)
+	if is_node_ready():
+		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
+			_build_slots()
+			_refresh()
+		else:
+			_refresh_heartbeat()
+
+
+## Da collegare al segnale burrow_charge_changed della squadra (talpa, dallo
+## stadio 2).
+func on_burrow_charge_changed(monster: int, charge: float, maximum: float) -> void:
+	var known: bool = _burrow.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha la carica (la talpa allo stadio 1, o il patto).
+		_burrow.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_burrow[monster] = Vector2(charge, maximum)
+	if is_node_ready():
+		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
+			_build_slots()
+			_refresh()
+		else:
+			_refresh_burrow()
+
+
+## Da collegare al segnale hunger_changed della squadra (tasso, passo M17).
+func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
+	var known: bool = _hunger.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più la fame (patto: al suo posto ne è entrato un altro).
+		_hunger.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_hunger[monster] = Vector2(hunger, maximum)
+	if is_node_ready():
+		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
+			_build_slots()
+			_refresh()
+		else:
+			_refresh_hunger()
+
+
+## Il testo della fame nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_hunger(monster: int) -> String:
+	var label: Label = _hunger_labels.get(monster, null)
+	return label.text if label != null else ""
+
+
+## Il testo della carica sotto terra nella casella del mostro (vuoto se non
+## ce l'ha). Per le prove.
+func shown_burrow_charge(monster: int) -> String:
+	var label: Label = _burrow_labels.get(monster, null)
+	return label.text if label != null else ""
+
+
+## Il testo del battito nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_heartbeat(monster: int) -> String:
+	var label: Label = _heartbeat_labels.get(monster, null)
+	return label.text if label != null else ""
+
+
+## Il testo dell'ardore nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_ardor(monster: int) -> String:
+	var label: Label = _ardor_labels.get(monster, null)
+	return label.text if label != null else ""
 
 
 ## Da collegare al segnale level_changed dei Livelli dei mostri.
@@ -516,6 +697,14 @@ func _refresh() -> void:
 		evolution.text = text
 		evolution.visible = text != ""
 		evolution.add_theme_color_override(&"font_color", LEVEL_UP_COLOR if text.ends_with("!") else EVOLUTION_COLOR)
+	for monster: int in _goal_labels:
+		var goal: Label = _goal_labels[monster]
+		goal.text = _goal_texts.get(monster, "")
+		goal.visible = goal.text != ""
+	_refresh_ardor()
+	_refresh_heartbeat()
+	_refresh_burrow()
+	_refresh_hunger()
 	for monster: int in _battery_bars:
 		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
 		var bar: ProgressBar = _battery_bars[monster]
@@ -545,11 +734,22 @@ func _build_slots() -> void:
 		child.queue_free()
 	_cooldown_labels.clear()
 	_cooldown_labels.resize(_techniques.size())
+	_upgrade_boxes.clear()
+	_upgrade_boxes.resize(_techniques.size())
 	_battery_bars.clear()
 	_battery_labels.clear()
+	_ardor_bars.clear()
+	_ardor_labels.clear()
+	_heartbeat_bars.clear()
+	_heartbeat_labels.clear()
+	_burrow_bars.clear()
+	_burrow_labels.clear()
+	_hunger_bars.clear()
+	_hunger_labels.clear()
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
+	_goal_labels.clear()
 	# I mostri nell'ordine della squadra, con le loro tecniche.
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
@@ -600,12 +800,49 @@ func _build_slots() -> void:
 			evolution.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
 			box.add_child(evolution)
 			_evolution_labels[monster] = evolution
+		if _goal_texts.has(monster):
+			var goal: Label = _make_label("", 14, GOAL_COLOR)
+			goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			goal.custom_minimum_size = Vector2(PANEL_WIDTH - 20.0, 0.0)
+			box.add_child(goal)
+			_goal_labels[monster] = goal
 		if _battery.has(monster):
 			_add_battery(box, monster, color)
+		if _ardor.has(monster):
+			var ardor_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(ardor_label)
+			var ardor_bar: ProgressBar = _thin_bar(color)
+			box.add_child(ardor_bar)
+			_ardor_bars[monster] = ardor_bar
+			_ardor_labels[monster] = ardor_label
+		if _heartbeat.has(monster):
+			var beat_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(beat_label)
+			var beat_bar: ProgressBar = _thin_bar(color)
+			box.add_child(beat_bar)
+			_heartbeat_bars[monster] = beat_bar
+			_heartbeat_labels[monster] = beat_label
+		if _burrow.has(monster):
+			var burrow_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(burrow_label)
+			var burrow_bar: ProgressBar = _thin_bar(color)
+			box.add_child(burrow_bar)
+			_burrow_bars[monster] = burrow_bar
+			_burrow_labels[monster] = burrow_label
+		if _hunger.has(monster):
+			var hunger_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(hunger_label)
+			var hunger_bar: ProgressBar = _thin_bar(color)
+			box.add_child(hunger_bar)
+			_hunger_bars[monster] = hunger_bar
+			_hunger_labels[monster] = hunger_label
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				box.add_child(_technique_row(k))
+				box.add_child(_upgrade_row(k))
 		_slots.add_child(panel)
+	_refresh_upgrades()
 
 
 # La riga di una tecnica nella casella del suo mostro.
@@ -632,6 +869,62 @@ func _technique_row(k: int) -> HBoxContainer:
 	row.add_child(cooldown)
 	_cooldown_labels[k] = cooldown
 	return row
+
+
+# Sotto la riga di una tecnica, la fila dei pallini dei suoi potenziamenti
+# (allineata al nome, nascosta se non ce ne sono).
+func _upgrade_row(k: int) -> MarginContainer:
+	var margin: MarginContainer = MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override(&"margin_left", UPGRADE_ROW_INDENT)
+	margin.visible = false
+	var dots: HBoxContainer = HBoxContainer.new()
+	dots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dots.add_theme_constant_override(&"separation", roundi(UPGRADE_GROUP_GAP))
+	margin.add_child(dots)
+	_upgrade_boxes[k] = dots
+	return margin
+
+
+# I pallini dei potenziamenti sotto ogni tecnica: un gruppo per tipo preso,
+# un pallino per volta, del colore del tipo. Un'alterazione (passo M10) è un
+# quadratino solo, del colore della sua famiglia (nella lista del Focus un rombo).
+func _refresh_upgrades() -> void:
+	for k: int in _upgrade_boxes.size():
+		var box: HBoxContainer = _upgrade_boxes[k]
+		if box == null:
+			continue
+		for child: Node in box.get_children():
+			box.remove_child(child)
+			child.queue_free()
+		var taken: Dictionary = _upgrades[k] if k < _upgrades.size() else {}
+		var move: TechniqueData = _techniques[k] if k < _techniques.size() else null
+		for id: StringName in taken.keys():
+			var color: Color = move_upgrades.color_of(id, move, LEVEL_UP_COLOR) if move_upgrades != null else LEVEL_UP_COLOR
+			var diamond: bool = move_upgrades != null and move_upgrades.is_alteration(id, move)
+			var group: HBoxContainer = HBoxContainer.new()
+			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			group.add_theme_constant_override(&"separation", UPGRADE_DOT_GAP)
+			for n: int in int(taken[id]):
+				group.add_child(_upgrade_dot(color, diamond))
+			box.add_child(group)
+		(box.get_parent() as Control).visible = not taken.is_empty()
+
+
+# Un pallino tondo di un potenziamento (diamond: quadrato, per un'alterazione;
+# i contenitori non lasciano girare i figli, quindi niente rombo qui).
+func _upgrade_dot(color: Color, diamond: bool = false) -> Panel:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(0 if diamond else roundi(UPGRADE_DOT_SIZE * 0.5))
+	style.border_color = Color(0.0, 0.0, 0.0, 0.6)
+	style.set_border_width_all(1)
+	var dot: Panel = Panel.new()
+	dot.add_theme_stylebox_override(&"panel", style)
+	dot.custom_minimum_size = Vector2(UPGRADE_DOT_SIZE, UPGRADE_DOT_SIZE)
+	dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return dot
 
 
 # Il livello di un mostro: una scritta e una barretta dell'esperienza.
@@ -672,6 +965,46 @@ func _thin_bar(color: Color) -> ProgressBar:
 	back.bg_color = Color(1.0, 1.0, 1.0, 0.15)
 	bar.add_theme_stylebox_override(&"background", back)
 	return bar
+
+
+# L'ardore di ogni mostro che ce l'ha: "Ardore 7/10" e la barretta.
+func _refresh_ardor() -> void:
+	for monster: int in _ardor_bars:
+		var ardor: Vector2 = _ardor.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _ardor_bars[monster]
+		bar.max_value = maxf(ardor.y, 0.001)
+		bar.value = ardor.x
+		(_ardor_labels[monster] as Label).text = "Ardore %d/%d" % [floori(ardor.x + 0.001), roundi(ardor.y)]
+
+
+# Il battito di ogni mostro che ce l'ha: "Battito 7/10" e la barretta.
+func _refresh_heartbeat() -> void:
+	for monster: int in _heartbeat_bars:
+		var beat: Vector2 = _heartbeat.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _heartbeat_bars[monster]
+		bar.max_value = maxf(beat.y, 0.001)
+		bar.value = beat.x
+		(_heartbeat_labels[monster] as Label).text = "Battito %d/%d" % [floori(beat.x + 0.001), roundi(beat.y)]
+
+
+# La carica sotto terra di ogni mostro che ce l'ha: "Carica 7/10" e la barretta.
+func _refresh_burrow() -> void:
+	for monster: int in _burrow_bars:
+		var charge: Vector2 = _burrow.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _burrow_bars[monster]
+		bar.max_value = maxf(charge.y, 0.001)
+		bar.value = charge.x
+		(_burrow_labels[monster] as Label).text = "Carica %d/%d" % [floori(charge.x + 0.001), roundi(charge.y)]
+
+
+# La fame di ogni mostro che ce l'ha: "Fame 7/10" e la barretta.
+func _refresh_hunger() -> void:
+	for monster: int in _hunger_bars:
+		var hunger: Vector2 = _hunger.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _hunger_bars[monster]
+		bar.max_value = maxf(hunger.y, 0.001)
+		bar.value = hunger.x
+		(_hunger_labels[monster] as Label).text = "Fame %d/%d" % [floori(hunger.x + 0.001), roundi(hunger.y)]
 
 
 # La batteria di un mostro: una scritta e una barretta del colore del suo elemento.

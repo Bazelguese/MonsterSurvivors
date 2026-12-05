@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_puffball_finale_0"]
+script = ExtResource("alt_change")
+property = &"trap_respawn"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_puffball_finale"]
+script = ExtResource("alt_data")
+id = &"puffball_finale"
+family = 2
+short_name = "ogni fungo ne fa nascere uno"
+text = "Ogni fungo che scoppia ne fa nascere uno nuovo vicino, una volta sola."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_puffball_finale_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Puffball"
+type = ExtResource("2")
+cooldown = 9.0
+move_kind = 2
+gesture = 12
+alterations = Array[ExtResource("alt_data")]([SubResource("own_puffball_finale")])
+replaced_gesture_alterations = PackedInt32Array(2)
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 1
+attack_range = 6.0
+radius = 0.7
+vfx = 7
+effect = 14
+damage = 8.0
+duration = 12.0
+max_active = 6
+trap_count = 3
+trap_spread = 1.6
+burst_radius = 1.8

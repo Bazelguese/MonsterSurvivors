@@ -5,10 +5,15 @@ extends CanvasLayer
 ## La porta allo stadio 2 e poi al 3 con il sistema Evoluzione (livello 5, poi
 ## l'impresa dei nemici risucchiati col Gorgo), controlla nome, tecniche e
 ## movimento (guardia), lancia le due tecniche nuove (Gorgo, Diluvio) e prova
-## le 4 passive nuove (Fare materno, Gemmazione, Acqua viva, Padrona
-## dell'acqua), misurando senza e con. Ogni controllo nel pannello Output:
+## le passive (Fare materno e Gemmazione misurando senza e con; dal passo M18
+## Ritorno veloce e Abbraccio al posto di Acqua viva e Padrona dell'acqua, con
+## un salvataggio vero del domatore: la medusa immortale). Ogni controllo nel pannello Output:
 ## "[ok]" oppure "[NO]". Alla fine: "Medusa stadi 2-3: tutto come previsto"
 ## oppure l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la medusa parte con la firma Transfix e Bubble
+## Guard; allo stadio 2 arriva la firma Maelstrom, allo stadio 3 niente.
+## Downpour la impara (lista da obiettivo): la prova gliela dà a inizio run
+## (set_start_moves, con Bubble Guard).
 ##
 ## -- --pose=1 (Gorgo), --pose=2 (Diluvio sul domatore) o --pose=3 (sfere della
 ## Gemmazione): niente prove, solo quella cosa ripetuta, per guardarla.
@@ -22,6 +27,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La medusa è l'unica della squadra.
 const MEDUSA: int = 0
+## Le mosse che la prova usa (i file).
+const TRANSFIX: TechniqueData = preload("res://data/moves/signatures/transfix.tres")
+const BUBBLE_GUARD: TechniqueData = preload("res://data/moves/water/bubble_guard.tres")
+const DOWNPOUR: TechniqueData = preload("res://data/moves/water/downpour.tres")
+const MAELSTROM: TechniqueData = preload("res://data/moves/signatures/maelstrom.tres")
 ## Gorgo: quanti nemici almeno nel cerchio per sceglierlo come centro.
 const GORGO_MIN_INSIDE: int = 4
 ## Gorgo, preparazione della prova: nel cerchio restano solo pochi nemici
@@ -53,12 +63,6 @@ const GUARD_SLACK: float = 0.35
 const RUSH_END_NEAR_TAMER: float = 1.6
 const RUSH_ARRIVE: float = 0.3
 const RUSH_TIME_SLACK: float = 1.0
-## Padrona dell'acqua: i nemici di prova, lontani dal domatore e fra loro.
-const MARK_PROBE_DISTANCE: float = 9.0
-const MARK_PROBE_SPACING: float = 5.0
-const PIN_SECONDS: float = 40.0
-## Quando si prova il segno normale ancora attivo (secondi dopo averlo messo).
-const MARK_EARLY: float = 1.0
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Guardia: si guarda solo quando il nemico più vicino (quello che l'orda dice
@@ -99,7 +103,6 @@ var _time: float = 0.0
 var _spawn_left: float = 0.0
 var _label: Label
 var _current: String = ""
-var _fire: TypeData
 
 # Quello che si registra mentre si prova.
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b]
@@ -130,7 +133,6 @@ func _ready() -> void:
 	# veri del Gorgo non bastano mai da soli (a volte erano più di 100) e la
 	# prova "con uno in meno non evolve" resta sensata.
 	_data.stages[2].evolution_count = FEAT_COUNT_IN_TEST
-	_fire = load("res://data/types/fire.tres") as TypeData
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -168,6 +170,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio della medusa: Bubble Guard e Downpour (vedi sopra).
+	squad.set_start_moves(MEDUSA, [BUBBLE_GUARD, DOWNPOUR] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2)
 	_spawn_left = spawn_every
@@ -198,14 +202,17 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "salta accanto al domatore (HOP_BESIDE)", squad._behavior(MEDUSA) == MonsterData.Behavior.HOP_BESIDE, "movimento %d" % squad._behavior(MEDUSA))
+	var start: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(MEDUSA, start), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(MEDUSA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(MEDUSA))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(MEDUSA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var gorgo: int = _slot_of(MEDUSA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, gorgo != -1 and _slot_of(MEDUSA, 3) == -1 and _techniques[gorgo].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[gorgo].display_name if gorgo != -1 else "nessuna"))
+	var gorgo: int = _slot_of_move(MEDUSA, MAELSTROM)
+	var full: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR, MAELSTROM]
+	_check("stadio 2", "arriva la firma Maelstrom nel quarto posto: %s" % _names_of(full), _has_moves(MEDUSA, full), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > MEDUSA and _names[MEDUSA] == stage_2.display_name, "nome: %s" % (_names[MEDUSA] if _names.size() > MEDUSA else "?"))
 	await _test_guard("stadio 2")
 	var feat_word: String = "Risucchiati con %s" % stage_3.feat_technique.display_name
@@ -226,15 +233,14 @@ func _run() -> void:
 	_check("stadio 3", "con un risucchiato in meno non evolve", not _offered and _names[MEDUSA] == stage_2.display_name, "HUD: %s" % evolution.progress_text(MEDUSA))
 	evolution.on_enemies_pulled(1, MEDUSA, _techniques[gorgo])
 	await _evolve(2, 0)
-	_check("stadio 3", "ci arriva con l'impresa del Gorgo", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name.to_lower()), "come: %s" % _evolved_how)
-	var rain: int = _slot_of(MEDUSA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, rain != -1 and _techniques[rain].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[rain].display_name if rain != -1 else "nessuna"))
+	_check("stadio 3", "ci arriva con l'impresa di Maelstrom", _evolved_how.begins_with("impresa") and _evolved_how.contains(stage_3.feat_technique.display_name), "come: %s" % _evolved_how)
+	var rain: int = _slot_of_move(MEDUSA, DOWNPOUR)
+	_check("stadio 3", "nessuna mossa nuova (Downpour non arriva più con lo stadio): %s" % _names_of(full), _has_moves(MEDUSA, full) and _data.stage_signature_moves(2).is_empty(), "mosse: %s" % _moves_text(MEDUSA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > MEDUSA and _names[MEDUSA] == stage_3.display_name, "nome: %s" % (_names[MEDUSA] if _names.size() > MEDUSA else "?"))
-	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(MEDUSA) == "", evolution.progress_text(MEDUSA))
+	_check("stadio 3", "l'HUD non dice più come evolve (stadio finale): dice che è pronta a salvare il domatore", evolution.progress_text(MEDUSA) == EvolutionSystem.RESCUE_READY_TEXT, evolution.progress_text(MEDUSA))
 	await _test_guard("stadio 3")
 	await _test_rain(rain)
-	await _test_living_water(stage_3.passives[0])
-	await _test_water_mistress(stage_3.passives[1])
+	await _test_immortal(stage_3)
 	# Alla fine con la prima passiva dello stadio 3, per vederla nell'HUD.
 	squad.set_passive(MEDUSA, stage_3.passives[0])
 	_report()
@@ -274,7 +280,7 @@ func _show_pose() -> void:
 	if _pose == 2:
 		await _wait(0.2)
 		_offered = false
-		evolution.on_enemies_pulled(_data.stages[2].evolution_count, MEDUSA, _techniques[_slot_of(MEDUSA, 2)])
+		evolution.on_enemies_pulled(_data.stages[2].evolution_count, MEDUSA, _techniques[_slot_of_move(MEDUSA, MAELSTROM)])
 		await _wait_offered()
 		evolution.on_passive_picked(0)
 	await _wait(0.2)
@@ -284,7 +290,7 @@ func _show_pose() -> void:
 	if _pose == 3:
 		_current = "posa: Gemmazione"
 		return
-	var slot: int = _slot_of(MEDUSA, 2 if _pose == 1 else 3)
+	var slot: int = _slot_of_move(MEDUSA, MAELSTROM if _pose == 1 else DOWNPOUR)
 	_current = "posa: %s" % _techniques[slot].display_name
 	while true:
 		await _wait_ready([slot])
@@ -415,7 +421,7 @@ func _test_other_vortices() -> void:
 	horde.on_vortex_changed(true, _tamer_pos, 4.0, 6.0, AttackInfo.SOURCE_NONE, null)
 	await _wait(0.5)
 	horde.on_vortex_changed(false, _tamer_pos, 4.0, 0.0, AttackInfo.SOURCE_NONE, null)
-	var gaze: TechniqueData = _techniques[_slot_of(MEDUSA, 0)]
+	var gaze: TechniqueData = _techniques[_slot_of_move(MEDUSA, TRANSFIX)]
 	horde.on_vortex_changed(true, _tamer_pos, 4.0, 6.0, MEDUSA, gaze)
 	await _wait(0.5)
 	horde.on_vortex_changed(false, _tamer_pos, 4.0, 0.0, MEDUSA, gaze)
@@ -426,10 +432,11 @@ func _test_other_vortices() -> void:
 	_check("gorghi di altri", "senza autore o con un'altra tecnica: l'orda li conta, l'impresa no", counted >= 1 and _pulled_progress() == before, "%d risucchiati, impresa %d → %d" % [counted, before, _pulled_progress()])
 
 
-# Diluvio: si mira un cerchio grande; poco danno e il segno d'Acqua su chi c'è
-# dentro, per qualche secondo; cura il domatore solo se lui è sotto.
+# Downpour: si mira un cerchio grande; poco danno e il segno d'Acqua su chi c'è
+# dentro, per qualche secondo. Dal passo M2 non cura più il domatore, neanche
+# quando lui è sotto (un effetto principale per mossa, MOSSE.md).
 func _test_rain(slot: int) -> void:
-	_current = "Diluvio"
+	_current = "Downpour"
 	squad.set_passive(MEDUSA, null)
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
@@ -445,10 +452,10 @@ func _test_rain(slot: int) -> void:
 		await _wait(0.05)
 		var hit: Array = _launch_hits.get(slot, [])
 		if hit.is_empty():
-			_check("Diluvio", "%s: parte e colpisce" % tag, false, "nessun colpo")
+			_check("Downpour", "%s: parte e colpisce" % tag, false, "nessun colpo")
 			continue
 		var attack: AttackInfo = hit[0]
-		_check("Diluvio", "%s: cerchio di raggio %.2f (base %.2f), danno %.2f, Acqua, lascia il segno e fa reagire" % [tag, technique.radius, source.radius, technique.damage], (hit[3] as Vector2).distance_to(center) < 0.01 and _near(hit[1], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.leaves_mark and attack.can_react, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
+		_check("Downpour", "%s: cerchio di raggio %.2f (base %.2f), danno %.2f, Acqua, lascia il segno e fa reagire" % [tag, technique.radius, source.radius, technique.damage], (hit[3] as Vector2).distance_to(center) < 0.01 and _near(hit[1], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.leaves_mark and attack.can_react, "raggio %.2f, danno %.2f" % [hit[1], attack.damage])
 		await _wait(technique.duration + 0.5)
 		# La pioggia a terra: scatti col segno d'Acqua (le copie del colpo).
 		var ticks: Array = _area_hits.filter(func(h: Array) -> bool: return h[0] >= start and (h[4] as AttackInfo).technique == technique and not (h[4] as AttackInfo).can_react)
@@ -456,18 +463,14 @@ func _test_rain(slot: int) -> void:
 		for tick: Array in ticks:
 			marks = marks and (tick[4] as AttackInfo).leaves_mark and (tick[4] as AttackInfo).attack_type == source.type and (tick[2] as Vector2).distance_to(center) < 0.01
 		var span: float = ticks[ticks.size() - 1][0] - start if not ticks.is_empty() else -1.0
-		_check("Diluvio", "%s: la pioggia resta %.1f s e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
+		_check("Downpour", "%s: la pioggia resta %.1f s e a ogni scatto lascia il segno d'Acqua" % [tag, technique.duration], marks and absf(span - technique.duration) <= CombatSystem.BURN_TICK + TIME_TOLERANCE, "%d scatti, l'ultimo dopo %.2f s" % [ticks.size(), span])
 		var heals: Array = _heals.filter(func(h: Array) -> bool: return h[0] >= start)
-		var each: float = technique.heal_fraction * CombatSystem.HEAL_TICK
 		if over_tamer:
-			var right: bool = not heals.is_empty()
-			for heal: Array in heals:
-				right = right and _near(heal[1], each)
-			var expected: int = roundi(technique.duration / CombatSystem.HEAL_TICK)
-			_check("Diluvio", "%s: cura %.0f%% degli HP ogni %.0f s, %d volte" % [tag, each * 100.0, CombatSystem.HEAL_TICK, expected], right and absi(heals.size() - expected) <= 1, "%d cure" % heals.size())
+			var inside: float = _tamer_pos.distance_to(center)
+			_check("Downpour", "%s (domatore a %.2f, raggio %.2f): non cura più (la mossa non ha cura)" % [tag, inside, technique.radius], inside <= technique.radius and is_zero_approx(source.heal_fraction) and heals.is_empty(), "%d cure" % heals.size())
 		else:
 			var outside: float = _tamer_pos.distance_to(center)
-			_check("Diluvio", "%s (domatore a %.2f, raggio %.2f): nessuna cura" % [tag, outside, technique.radius], outside > technique.radius and heals.is_empty(), "%d cure" % heals.size())
+			_check("Downpour", "%s (domatore a %.2f, raggio %.2f): nessuna cura" % [tag, outside, technique.radius], outside > technique.radius and heals.is_empty(), "%d cure" % heals.size())
 
 
 # --- Le passive dello stadio 2 ------------------------------------------------
@@ -569,119 +572,64 @@ func _test_budding(p: PassiveData) -> void:
 	_check(p.display_name, "senza: nessuna sfera", _spheres.filter(func(s: Array) -> bool: return s[0] >= plain_start).is_empty(), "")
 
 
-# --- Le passive dello stadio 3 ------------------------------------------------
+# --- Lo stadio 3: la medusa immortale (passo M18) ------------------------------
 
-# Acqua viva: per ogni nemico che la medusa stordisce, il domatore recupera un
-# po' di HP. Gli storditi da altri non contano.
-func _test_living_water(p: PassiveData) -> void:
-	_current = p.display_name
-	var gaze: int = _slot_of(MEDUSA, 0)
-	for with: bool in [true, false]:
-		squad.set_passive(MEDUSA, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		await _wait_ready([gaze])
-		var start: float = _time
-		_cast(gaze)
-		await _wait(0.2)
-		var stunned: int = 0
-		var stun_times: Dictionary = {}
-		for stun: Array in _stuns:
-			if stun[0] >= start and stun[2] == MEDUSA:
-				stunned += stun[1]
-				stun_times[stun[0]] = true
-		var healed: float = 0.0
-		var heals: Array = _heals.filter(func(h: Array) -> bool: return h[0] >= start)
-		var same_frames: bool = true
-		for heal: Array in heals:
-			healed += heal[1]
-			same_frames = same_frames and stun_times.has(heal[0])
-		if with:
-			_check(p.display_name, "%s: Sguardo paralizzante stordisce %d nemici e il domatore recupera %.0f%% per ognuno" % [tag, stunned, p.heal_fraction * 100.0], stunned >= 1 and same_frames and _near(healed, p.heal_fraction * stunned), "storditi %d, cura %.3f" % [stunned, healed])
-		else:
-			_check(p.display_name, "%s: stordisce ma nessuna cura" % tag, stunned >= 1 and heals.is_empty(), "storditi %d, %d cure" % [stunned, heals.size()])
-	# Con la passiva, gli storditi da un colpo che non è della medusa: niente cura.
-	squad.set_passive(MEDUSA, p)
+# Le due passive nuove dello stadio 3 (Ritorno veloce e Abbraccio, al posto di
+# Acqua viva e Padrona dell'acqua), Transfix e Maelstrom più forti allo
+# stadio 3, e un salvataggio vero con l'Abbraccio: il domatore resta vivo, la
+# medusa torna Gocciolo senza Maelstrom, tiene le mosse di catalogo e ricresce
+# più in fretta. Le prove fini sono in test_medusa_immortal.
+func _test_immortal(stage_3: StageData) -> void:
+	_current = "medusa immortale"
+	var group: String = "medusa immortale"
+	var fast: PassiveData = stage_3.passives[0]
+	var embrace: PassiveData = stage_3.passives[1]
+	_check(group, "le passive dello stadio 3 sono Ritorno veloce (x%.1f) e Abbraccio (%.1f s)" % [fast.multiplier, embrace.seconds], fast.display_name == "Ritorno veloce" and fast.effect == PassiveData.Effect.FAST_RETURN and fast.multiplier > 1.0 and embrace.display_name == "Abbraccio" and embrace.effect == PassiveData.Effect.EMBRACE and embrace.seconds > 0.0, "%s (%d), %s (%d)" % [fast.display_name, fast.effect, embrace.display_name, embrace.effect])
+	var gaze: int = _slot_of_move(MEDUSA, TRANSFIX)
+	var gorgo: int = _slot_of_move(MEDUSA, MAELSTROM)
+	var gaze_factor: float = TRANSFIX.stage_factor(2)
+	var gorgo_factor: float = MAELSTROM.stage_factor(2)
+	_check(group, "allo stadio 3 Transfix stordisce x%.1f (%.1f s) e Maelstrom dura e tira x%.1f" % [gaze_factor, TRANSFIX.stun_seconds * gaze_factor, gorgo_factor], gaze_factor > 1.0 and gorgo_factor > 1.0 and _near(_techniques[gaze].stun_seconds, TRANSFIX.stun_seconds * gaze_factor) and _near(_techniques[gorgo].duration, MAELSTROM.duration * gorgo_factor) and _near(_techniques[gorgo].pull_speed, MAELSTROM.pull_speed * gorgo_factor), "stordisce %.2f, Maelstrom %.2f s a %.2f" % [_techniques[gaze].stun_seconds, _techniques[gorgo].duration, _techniques[gorgo].pull_speed])
+	_check(group, "allo stadio 3 l'HUD dice \"%s\" e il domatore sa che lei lo salva" % EvolutionSystem.RESCUE_READY_TEXT, evolution.progress_text(MEDUSA) == EvolutionSystem.RESCUE_READY_TEXT and squad.rescuing_monster() == MEDUSA, "HUD: %s, chi salva: %d" % [evolution.progress_text(MEDUSA), squad.rescuing_monster()])
+	squad.set_passive(MEDUSA, embrace)
 	await _wait(0.2)
-	var other_start: float = _time
-	var stun: AttackInfo = AttackInfo.new(0.0, null, false)
-	stun.leaves_mark = false
-	stun.stun_seconds = 1.0
-	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 4.0, stun)
+	# Il colpo che lo ucciderebbe.
+	var rescued_by: Array = []
+	var on_rescued: Callable = func(rescuer: int) -> void: rescued_by.append(rescuer)
+	tamer.rescued.connect(on_rescued)
+	var died: Array = []
+	var on_died: Callable = func() -> void: died.append(true)
+	tamer.died.connect(on_died)
+	var level: int = _evolution_level()
+	tamer.take_damage(float(tamer.hp + 10))
+	await _wait(0.2)
+	tamer.rescued.disconnect(on_rescued)
+	tamer.died.disconnect(on_died)
+	var expected_hp: int = ceili(tamer.data.max_hp * _data.rescue_hp_fraction)
+	_check(group, "il colpo che l'ucciderebbe: il domatore resta vivo con il %.0f%% degli HP (%d), salvato dalla medusa" % [_data.rescue_hp_fraction * 100.0, expected_hp], died.is_empty() and rescued_by == [MEDUSA] and tamer.hp > 0, "HP %d, salvato da %s, morto %s" % [tamer.hp, str(rescued_by), str(not died.is_empty())])
+	_check(group, "torna %s, salta accanto al domatore" % _data.name_at(0), _names.size() > MEDUSA and _names[MEDUSA] == _data.name_at(0) and squad._behavior(MEDUSA) == MonsterData.Behavior.HOP_BESIDE, "nome %s, movimento %d" % [_names[MEDUSA] if _names.size() > MEDUSA else "?", squad._behavior(MEDUSA)])
+	var polyp: Array[TechniqueData] = [TRANSFIX, BUBBLE_GUARD, DOWNPOUR]
+	_check(group, "perde Maelstrom, tiene le mosse di catalogo: %s" % _names_of(polyp), _has_moves(MEDUSA, polyp), "mosse: %s" % _moves_text(MEDUSA))
+	gaze = _slot_of_move(MEDUSA, TRANSFIX)
+	_check(group, "Transfix torna come allo stadio 1 (stordisce %.1f s)" % TRANSFIX.stun_seconds, _near(_techniques[gaze].stun_seconds, TRANSFIX.stun_seconds), "stordisce %.2f" % _techniques[gaze].stun_seconds)
+	# Ricresce: la metà dei livelli che di solito separano lo stadio 2 dal primo.
+	var gap: int = _data.stages[1].evolution_level - 1
+	var expected_level: int = level + maxi(ceili(gap * _data.regrowth_factor - 0.0001), 1)
+	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (dal livello %d, metà dei %d livelli)" % [expected_level, level, gap], evolution.progress_text(MEDUSA) == "Ricresce: Liv. %d" % expected_level, evolution.progress_text(MEDUSA))
+	_check(group, "non può salvarlo di nuovo finché non torna allo stadio 3", squad.rescuing_monster() == -1, "chi salva: %d" % squad.rescuing_monster())
+	# Abbraccio: per qualche secondo nessuno lo colpisce, neanche un colpo enorme.
+	var hp_before: int = tamer.hp
+	tamer.take_damage(float(tamer.hp * 4))
 	await _wait(0.1)
-	var others: int = 0
-	for entry: Array in _stuns:
-		if entry[0] >= other_start and entry[2] == AttackInfo.SOURCE_NONE:
-			others += entry[1]
-	var other_heals: int = _heals.filter(func(h: Array) -> bool: return h[0] >= other_start).size()
-	_check(p.display_name, "con la passiva: gli storditi da altri non curano", others >= 1 and other_heals == 0, "storditi da altri %d, %d cure" % [others, other_heals])
+	_check(group, "Abbraccio: avvolto, un colpo enorme non gli toglie niente", tamer.is_embraced() and tamer.hp == hp_before, "HP %d (prima %d)" % [tamer.hp, hp_before])
+	await _wait(embrace.seconds + 0.2)
+	_check(group, "Abbraccio: dopo %.1f s finisce" % embrace.seconds, not tamer.is_embraced(), "")
 
 
-# Padrona dell'acqua: il segno d'Acqua dei colpi della medusa dura il doppio.
-# Prima i colpi (attacco base e tecnica) portano il moltiplicatore; poi l'orda
-# lo rispetta: un segno normale è finito quando arriva il fuoco, uno doppio no.
-func _test_water_mistress(p: PassiveData) -> void:
-	_current = p.display_name
-	var gaze: int = _slot_of(MEDUSA, 0)
-	for with: bool in [true, false]:
-		squad.set_passive(MEDUSA, p if with else null)
-		var tag: String = "con la passiva" if with else "senza"
-		var expected: float = p.multiplier if with else 1.0
-		await _wait_ready([gaze])
-		var start: float = _time
-		_cast(gaze)
-		await _wait(2.0)
-		var hit: Array = _launch_hits.get(gaze, [])
-		var pulses: Array = _base_hits.filter(func(h: Array) -> bool: return h[0] >= start)
-		var pulse_ok: bool = not pulses.is_empty()
-		for pulse: Array in pulses:
-			pulse_ok = pulse_ok and _near((pulse[5] as AttackInfo).mark_seconds_multiplier, expected)
-		_check(p.display_name, "%s: Pulsazione e Sguardo paralizzante lasciano un segno che dura x%.0f" % [tag, expected], pulse_ok and not hit.is_empty() and _near((hit[0] as AttackInfo).mark_seconds_multiplier, expected), "%d pulsazioni; Sguardo: %s" % [pulses.size(), str((hit[0] as AttackInfo).mark_seconds_multiplier) if not hit.is_empty() else "nessun colpo"])
-	# L'orda: tre nemici lontani, inchiodati (fermi, niente li sposta), segnati
-	# d'Acqua: uno col segno doppio, due normali. Il fuoco fa la reazione solo
-	# dove il segno c'è ancora.
-	squad.set_passive(MEDUSA, null)
-	var mark_seconds: float = horde.type_chart.mark_seconds
-	var probes: PackedVector2Array = await _spread_enemies(MARK_PROBE_DISTANCE, MARK_PROBE_SPACING, 3)
-	if probes.size() < 3:
-		_check(p.display_name, "l'orda: tre nemici lontani da segnare", false, "trovati %d" % probes.size())
-		return
-	for k: int in 3:
-		var pin: AttackInfo = AttackInfo.new(0.0, null, false)
-		pin.leaves_mark = false
-		pin.single_target = true
-		pin.pin_seconds = PIN_SECONDS
-		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, probes[k], probes[k], 0.05, pin)
-		var water: AttackInfo = AttackInfo.new(0.0, _data.primary_type, false)
-		water.single_target = true
-		water.mark_seconds_multiplier = p.multiplier if k == 0 else 1.0
-		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, probes[k], probes[k], 0.05, water)
-	# Il segno normale, subito: c'è (la prova funziona).
-	await _wait(MARK_EARLY)
-	var early: bool = await _fire_reacts(probes[2])
-	# Dopo una volta e mezza la durata normale: il normale è finito, il doppio no.
-	await _wait(mark_seconds * 1.5 - MARK_EARLY)
-	var plain: bool = await _fire_reacts(probes[1])
-	var doubled: bool = await _fire_reacts(probes[0])
-	_check(p.display_name, "l'orda: segno normale, fuoco dopo %.1f s: reazione" % MARK_EARLY, early, "")
-	_check(p.display_name, "l'orda: segno normale, fuoco dopo %.1f s: niente reazione (dura %.1f s)" % [mark_seconds * 1.5, mark_seconds], not plain, "")
-	_check(p.display_name, "l'orda: segno x%.0f, fuoco dopo %.1f s: reazione (dura %.1f s)" % [p.multiplier, mark_seconds * 1.5, mark_seconds * p.multiplier], doubled, "")
-
-
-# Un colpo di Fuoco solo sul nemico in point: risponde se ha fatto una reazione lì.
-func _fire_reacts(point: Vector2) -> bool:
-	var start: float = _time
-	var fire: AttackInfo = AttackInfo.new(0.0, _fire, false)
-	fire.single_target = true
-	fire.can_react = true
-	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.05, fire)
-	await _wait(0.05)
-	for reaction: Array in _reactions:
-		if reaction[0] < start:
-			continue
-		for where: Vector2 in reaction[2]:
-			if where.distance_to(point) < 0.1:
-				return true
-	return false
+# Il livello della medusa come lo sa il sistema Evoluzione (la prova lo porta
+# su a mano, con on_monster_level_changed).
+func _evolution_level() -> int:
+	return evolution._level[MEDUSA]
 
 
 # --- Segnali registrati --------------------------------------------------------
@@ -780,31 +728,6 @@ func _gorgo_center(technique: TechniqueData, from_tamer: float = 3.0, sparse: bo
 		await _wait(0.1)
 		waited += 0.1
 	return _tamer_pos + Vector2.UP * 3.0
-
-
-# Fino a count nemici lontani almeno min_distance dal domatore e almeno
-# spacing fra loro (aspetta al massimo WAIT_LIMIT che ce ne siano abbastanza).
-func _spread_enemies(min_distance: float, spacing: float, count: int) -> PackedVector2Array:
-	var found: PackedVector2Array = PackedVector2Array()
-	var waited: float = 0.0
-	while waited < WAIT_LIMIT:
-		found.clear()
-		var skip: float = min_distance
-		while found.size() < count:
-			var enemy: Vector2 = horde.nearest_enemy_position(_tamer_pos, 1000.0, skip)
-			if not enemy.is_finite():
-				break
-			skip = _tamer_pos.distance_to(enemy) + 0.001
-			var apart: bool = true
-			for other: Vector2 in found:
-				apart = apart and other.distance_to(enemy) >= spacing
-			if apart:
-				found.append(enemy)
-		if found.size() >= count:
-			break
-		await _wait(0.1)
-		waited += 0.1
-	return found
 
 
 # Fino a GORGO_KEEP_MAX nemici dentro il cerchio, lontani almeno
@@ -914,12 +837,36 @@ func _cast_at(slot: int, center: Vector2) -> void:
 	squad.on_technique_confirmed(slot, center, center)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

@@ -7,7 +7,7 @@
 [resource]
 script = ExtResource("1")
 display_name = "Ruggine"
+description = "Il nemico invecchia: gli stati che ha addosso durano il doppio."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-vulnerable_bonus = 0.25
-vulnerable_seconds = 5.0
+state_time_multiplier = 2.0

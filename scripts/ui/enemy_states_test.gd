@@ -1,570 +1,964 @@
 extends CanvasLayer
-## Scena di prova del passo 18: gli stati dei nemici (bruciatura,
-## sanguinamento, terrore, Corruzione).
-## Fa da combattimento: chiede all'orda colpi ad area che portano gli stati,
-## come farebbero le tecniche. Prima fa da sola una serie di prove, una alla
-## volta, ognuna con un gruppo di nemici nuovo; alla fine scrive
-## "Stati dei nemici: tutto come previsto" oppure cosa no. Poi i nemici
-## continuano ad arrivare e gli stati si danno coi tasti, attorno al cursore:
-## 1 bruciatura, 2 sanguinamento, 3 terrore, 4 segno della Corruzione,
-## 5 altri nemici, F tempo rallentato come in Focus.
-## Misura tutto con i segnali dell'orda (colpi, nemici sconfitti, danno al
-## domatore, bruciature finite) e con la sua funzione di domanda
-## nearest_enemy_position: non legge i dati dell'orda.
+## Scena di prova degli stati dei nemici (passo M19 delle mosse; prima era
+## quella del passo 18, con bruciatura, sanguinamento, terrore e Corruzione).
+## Gli stati sono uno per elemento (DESIGN.md, "Stati"): bruciatura che cresce,
+## rallentato, sbilanciato, indebolito, confuso, carico, armatura rotta,
+## corrotto; più stordito e terrorizzato delle mosse di controllo.
+## Fa da combattimento: chiede all'orda colpi che portano gli stati, su nemici
+## messi a mano (fermi, o che camminano quando serve), senza niente lasciato
+## al caso. Per ogni stato controlla l'effetto, la durata, la crescita (la
+## bruciatura), come si vede (il codice per lo shader: tessere degli stati,
+## segno, nessun colore sullo sprite) e cosa fa su un élite; poi il danno in
+## più di Chomp su chi ha lo stato del suo elemento, la reazione Ruggine
+## (gli stati durano il doppio) e Incendio (bruciatura che non cresce).
+## Alla fine 300 nemici con tutti gli stati: quanto tempo prende l'orda a ogni
+## frame, senza stati e con tutti gli stati.
+## Nel pannello Output un "[ok]" o "[NO]" per controllo, poi
+## "Stati dei nemici: tutto come previsto (N controlli)."
+## Da riga di comando: -- --quit-at-end chiude alla fine; -- --pose=1 dieci
+## nemici attorno al domatore, ognuno con uno stato (e uno con tutti), per
+## guardarli; -- --pose=2 i 300 nemici con tutti gli stati.
 
-## I colpi di prova, come li chiederebbe il combattimento.
-signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
-
-## Tolleranza sui tempi (secondi di gioco) e sui danni.
-const TIME_TOLERANCE: float = 0.15
-const DAMAGE_TOLERANCE: float = 0.01
+## Le specie di prova (stesso ordine di enemy_types dell'orda nella scena).
+const STATIC: int = 0
+const WALKER: int = 1
+const FRAGILE: int = 2
+const METAL: int = 3
+const SPRITE: int = 4
+const ELITE: int = 5
+const STRESS_KINDS: Array[int] = [WALKER, 8]
+## Chi dà i colpi di prova (uno slot di mostro qualsiasi).
+const SOURCE_A: int = 1
+const SOURCE_B: int = 2
+## Tolleranze: tempi (secondi di gioco: un frame lungo della macchina carica),
+## danni.
+const TIME_TOLERANCE: float = 0.25
+const TOLERANCE: float = 0.001
+const PROBE_DAMAGE: float = 10.0
+const KILL_DAMAGE: float = 10000000.0
+## Un colpo "su un nemico solo": cerchio piccolo sul suo centro.
+const ONE_RADIUS: float = 0.05
+## La prova di carico: quanti nemici, quanti secondi di misura.
+const STRESS_COUNT: int = 300
+const STRESS_GATHER: float = 3.0
+const STRESS_SECONDS: float = 3.0
+## Il tempo a frame (tutta la logica) misurato con la prova di prima (passo 18,
+## 300 nemici con 4 stati) sulla macchina delle prove, prima di questo passo.
+const BEFORE_FRAME_MS: float = 6.9
 
 @export var horde: Horde
 @export var tamer: Tamer
-## La tabella degli elementi: serve a controllare che la Corruzione non faccia knockdown.
 @export var type_chart: TypeChart
-## Gli stessi numeri che usa l'orda.
 @export var states_config: EnemyStatesConfig
-## Quanti nemici per ogni prova, e quanti secondi aspettare che arrivino dal domatore.
-@export var group_size: int = 10
-@export var arrive_seconds: float = 7.0
-## Raggio dei colpi di prova attorno al domatore (prende tutto il gruppo arrivato).
-@export var hit_radius: float = 4.0
-## Vita e colpo dei nemici di prova (devono essere quelli dei loro dati).
-@export var enemy_hp: float = 30.0
-@export var enemy_attack: float = 4.0
-## I numeri delle prove: bruciatura e sanguinamento che uccidono (danno al
-## secondo per secondi), bruciatura breve che finisce, bruciatura per sempre,
-## terrore, danno del colpo per misurare la Corruzione.
-@export var lethal_dps: float = 10.0
-@export var lethal_seconds: float = 5.0
-@export var short_dps: float = 2.0
-@export var short_seconds: float = 2.0
-@export var endless_dps: float = 5.0
-@export var terror_seconds: float = 4.0
-@export var probe_damage: float = 10.0
-## Il rallentamento usato nella prova del sanguinamento (come in Focus).
-@export var slow_sim_speed: float = 0.5
-## Raggio dei colpi dati coi tasti.
-@export var key_radius: float = 3.0
 
-enum Phase { BURN_KILL, BURN_SHORT, BLEED, TERROR, FLEE_POINT, CORRUPT_TAKEN, CORRUPT_DEALT, SHOW, STRESS, FREE }
-const PHASE_NAMES: PackedStringArray = ["bruciatura che uccide", "bruciatura che finisce, poi per sempre", "sanguinamento (tempo a metà)", "terrore", "terrore con un punto da cui fuggire", "Corruzione: prende più danno", "Corruzione: fa più danno al domatore", "tutti gli stati insieme", "300 nemici con tutti gli stati", "prova libera"]
+static var _quit_at_end: bool = false
+static var _pose: int = 0
 
 var _label: Label
-var _phase: Phase = Phase.BURN_KILL
-var _phase_time: float = 0.0  # secondi di gioco dall'inizio della prova
-var _real_time: float = 0.0  # secondi veri dall'inizio della prova
-var _step: int = 0  # a che punto della prova siamo
-var _step_time: float = 0.0  # secondi di gioco dall'ultimo colpo dato
-var _sim_speed: float = 1.0
+var _time: float = 0.0
+var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
-var _reported: bool = false
-var _free_spawn_left: float = 0.0
-
-# Misure, azzerate a ogni prova.
-var _enemy_count: int = 0
-var _defeated: int = 0
-var _defeated_at_start: int = -1
-var _death_times: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
-var _hit_count: int = 0  # nemici toccati dall'ultimo colpo
-var _hit_amounts: PackedFloat32Array = PackedFloat32Array()
-var _hit_amounts_before: PackedFloat32Array = PackedFloat32Array()  # le misure di prima del segno
-var _burn_ends: int = 0
-var _burn_deaths: int = 0
-var _burn_end_times: PackedFloat32Array = PackedFloat32Array()
-var _burn_max_hp_ok: bool = true
+# Quello che l'orda annuncia.
+var _tamer_hits: Array = []  # [tempo, danno]
+var _kills: Array = []  # [autore, tecnica, corrotto, causa, punto]
+var _burn_ends: Array = []  # [tempo, morto, autore]
 var _knockdowns: int = 0
-var _tamer_damage: float = 0.0
-var _tamer_hits: PackedFloat32Array = PackedFloat32Array()
-var _nearest_to_tamer: float = 0.0
-var _tamer_pos: Vector2 = Vector2.ZERO
-var _flee_point: Vector2 = Vector2.ZERO
-var _process_ms: PackedFloat32Array = PackedFloat32Array()
+var _elite_downs: int = 0
+var _chains: Array = []  # [tratti, elemento]
+var _elite_held: Dictionary = {}  # numero dell'élite -> 0/1
+var _elite_dealt: Dictionary = {}  # numero dell'élite -> moltiplicatore
+# La prova di carico: l'orda la fa andare la prova, per misurarla da sola.
+var _manual_horde: bool = false
+var _horde_ms: PackedFloat32Array = PackedFloat32Array()
+var _frame_ms: PackedFloat32Array = PackedFloat32Array()
 var _last_ticks: int = 0
 
 
 func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--quit-at-end":
+			_quit_at_end = true
+		elif arg.begins_with("--pose="):
+			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 2)
 	_label = Label.new()
-	_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_label.position.x = 16.0
-	_label.offset_bottom = -16.0
+	_label.position = Vector2(16.0, 820.0)
 	_label.add_theme_font_size_override(&"font_size", 22)
 	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
 	_label.add_theme_constant_override(&"outline_size", 6)
 	add_child(_label)
-	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
-	horde.enemies_defeated.connect(_on_enemies_defeated)
-	horde.enemies_hit.connect(_on_enemies_hit)
-	horde.burns_ended.connect(_on_burns_ended)
+	horde.tamer_hit.connect(func(damage: float) -> void: _tamer_hits.append([_time, damage]))
+	horde.enemies_defeated_by.connect(_on_defeated)
+	horde.burns_ended.connect(func(_p: PackedVector2Array, _m: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, _e: PackedByteArray) -> void:
+		for k: int in died.size():
+			_burn_ends.append([_time, died[k], sources[k]]))
 	horde.enemies_knocked_down.connect(func(count: int) -> void: _knockdowns += count)
-	horde.tamer_hit.connect(_on_tamer_hit)
-	horde.threat_updated.connect(_on_threat_updated)
-	tamer.position_changed.connect(func(p: Vector3) -> void: _tamer_pos = Vector2(p.x, p.z))
-	_check_chart()
-	# Da riga di comando si può partire da un'altra prova: -- --phase=8 (la prima è la 1).
-	var first: Phase = Phase.BURN_KILL
-	for arg: String in OS.get_cmdline_user_args():
-		if arg.begins_with("--phase="):
-			first = clampi(arg.trim_prefix("--phase=").to_int() - 1, 0, Phase.FREE) as Phase
-	_start_phase(first)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	var center: Vector2 = _cursor_on_ground()
-	match key.physical_keycode:
-		KEY_1:
-			_hit_states(center, key_radius, 0.0, null, lethal_dps * 0.3, lethal_seconds, 0.0, 0.0, 0.0)
-		KEY_2:
-			_hit_states(center, key_radius, 0.0, null, 0.0, 0.0, lethal_dps * 0.3, lethal_seconds, 0.0)
-		KEY_3:
-			_hit_states(center, key_radius, 0.0, null, 0.0, 0.0, 0.0, 0.0, terror_seconds)
-		KEY_4:
-			_hit_states(center, key_radius, 0.0, states_config.corruption_element, 0.0, 0.0, 0.0, 0.0, 0.0)
-		KEY_5:
-			horde.spawn(group_size * 2, randi() % 2)
-		KEY_F:
-			_set_sim_speed(1.0 if _sim_speed < 1.0 else 0.15)
+	horde.elite_knocked_down.connect(func(_id: int, _p: Vector2) -> void: _elite_downs += 1)
+	horde.chain_struck.connect(func(links: PackedVector2Array, element: TypeData) -> void: _chains.append([links, element]))
+	horde.elites_changed.connect(func(ids: PackedInt32Array, _p: PackedVector2Array, _h: PackedFloat32Array, _m: PackedFloat32Array, _s: PackedInt32Array, _sm: PackedInt32Array, _d: PackedByteArray, _ht: PackedFloat32Array, held: PackedByteArray) -> void:
+		for k: int in ids.size():
+			_elite_held[ids[k]] = held[k])
+	horde.elites_dealt_changed.connect(func(ids: PackedInt32Array, multipliers: PackedFloat32Array) -> void:
+		for k: int in ids.size():
+			_elite_dealt[ids[k]] = multipliers[k])
+	print("Stati dei nemici: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
+	if _pose == 1:
+		_play_pose_states.call_deferred()
+	elif _pose == 2:
+		_play_pose_stress.call_deferred()
+	else:
+		_play.call_deferred()
 
 
 func _process(delta: float) -> void:
-	var sim_delta: float = delta * _sim_speed
-	_phase_time += sim_delta
-	_step_time += sim_delta
-	_real_time += delta
-	match _phase:
-		Phase.BURN_KILL:
-			_run_burn_kill()
-		Phase.BURN_SHORT:
-			_run_burn_short()
-		Phase.BLEED:
-			_run_bleed()
-		Phase.TERROR:
-			_run_terror()
-		Phase.FLEE_POINT:
-			_run_flee_point()
-		Phase.CORRUPT_TAKEN:
-			_run_corrupt_taken()
-		Phase.CORRUPT_DEALT:
-			_run_corrupt_dealt()
-		Phase.SHOW:
-			_run_show()
-		Phase.STRESS:
-			_run_stress()
-		Phase.FREE:
-			_free_spawn_left -= sim_delta
-			if _free_spawn_left <= 0.0:
-				_free_spawn_left = 5.0
-				if _enemy_count < 120:
-					horde.spawn(group_size * 2, randi() % 2)
-	_update_label()
-
-
-# --- Le prove ---------------------------------------------------------------
-
-# Bruciatura che uccide: un colpo solo, poi i nemici restano fuori da ogni
-# area e muoiono dopo vita / danno al secondo.
-func _run_burn_kill() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, lethal_dps, lethal_seconds, 0.0, 0.0, 0.0)
-		_step = 1
-	elif _step == 1 and _step_time >= enemy_hp / lethal_dps + 1.0:
-		var expected: float = enemy_hp / lethal_dps
-		print("Bruciatura: colpiti %d di %d; morti %d, tra %.2f e %.2f s dal colpo (attesi %.2f s); bruciature finite con la morte: %d, scadute: %d." % [_hit_count, group_size, _death_times.size(), _min(_death_times), _max(_death_times), expected, _burn_deaths, _burn_ends - _burn_deaths])
-		_expect(_hit_count == group_size, "bruciatura: il colpo non ha preso tutto il gruppo (%d di %d)" % [_hit_count, group_size])
-		_expect(_death_times.size() == group_size, "bruciatura: morti %d invece di %d" % [_death_times.size(), group_size])
-		_expect(_all_near(_death_times, expected), "bruciatura: i nemici non sono morti dopo %.2f s" % expected)
-		_expect(_burn_deaths == group_size and _burn_ends == group_size, "bruciatura: il segnale di fine bruciatura (morte) è arrivato %d volte invece di %d" % [_burn_deaths, group_size])
-		_expect(_burn_max_hp_ok, "bruciatura: la vita massima nel segnale non è %.0f" % enemy_hp)
-		_next_phase()
-
-
-# Bruciatura breve: finisce senza uccidere e lo segnala. Poi una bruciatura
-# per sempre, che non scade mai e uccide.
-func _run_burn_short() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, short_dps, short_seconds, 0.0, 0.0, 0.0)
-		_step = 1
-	elif _step == 1 and _step_time >= short_seconds + 1.0:
-		print("Bruciatura breve: colpiti %d; finite %d (con la morte %d), tra %.2f e %.2f s dal colpo (attese %.2f s); morti %d." % [_hit_count, _burn_ends, _burn_deaths, _min(_burn_end_times), _max(_burn_end_times), short_seconds, _death_times.size()])
-		_expect(_burn_ends == group_size and _burn_deaths == 0, "bruciatura breve: il segnale di fine è arrivato %d volte (%d con la morte) invece di %d" % [_burn_ends, _burn_deaths, group_size])
-		_expect(_all_near(_burn_end_times, short_seconds), "bruciatura breve: non è finita dopo %.2f s" % short_seconds)
-		_expect(_death_times.is_empty(), "bruciatura breve: sono morti %d nemici" % _death_times.size())
-		_reset_measures()
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, endless_dps, INF, 0.0, 0.0, 0.0)
-		_step = 2
-	elif _step == 2 and _step_time >= (enemy_hp - short_dps * short_seconds) / endless_dps + 1.0:
-		var expected: float = (enemy_hp - short_dps * short_seconds) / endless_dps
-		print("Bruciatura per sempre: morti %d, tra %.2f e %.2f s (attesi %.2f s); finite prima della morte: %d." % [_death_times.size(), _min(_death_times), _max(_death_times), expected, _burn_ends - _burn_deaths])
-		_expect(_burn_ends == _burn_deaths, "bruciatura per sempre: è scaduta %d volte" % (_burn_ends - _burn_deaths))
-		_expect(_death_times.size() == group_size and _all_near(_death_times, expected), "bruciatura per sempre: i nemici non sono morti dopo %.2f s" % expected)
-		_expect(_burn_deaths == group_size, "bruciatura per sempre: il segnale di morte bruciando è arrivato %d volte" % _burn_deaths)
-		_next_phase()
-
-
-# Sanguinamento, col tempo di gioco a metà: muoiono dopo vita / danno al
-# secondo in secondi di gioco (il doppio in secondi veri), e niente segnale
-# di fine bruciatura.
-func _run_bleed() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_set_sim_speed(slow_sim_speed)
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, 0.0, 0.0, lethal_dps, lethal_seconds, 0.0)
-		_real_time = 0.0
-		_step = 1
-	elif _step == 1 and _step_time >= enemy_hp / lethal_dps + 1.0:
-		var expected: float = enemy_hp / lethal_dps
-		print("Sanguinamento: colpiti %d; morti %d, tra %.2f e %.2f s di gioco dal colpo (attesi %.2f; secondi veri %.2f); segnali di fine bruciatura: %d." % [_hit_count, _death_times.size(), _min(_death_times), _max(_death_times), expected, _real_time, _burn_ends])
-		_expect(_death_times.size() == group_size and _all_near(_death_times, expected), "sanguinamento: i nemici non sono morti dopo %.2f s di gioco" % expected)
-		_expect(_burn_ends == 0, "sanguinamento: è arrivato il segnale della bruciatura")
-		_set_sim_speed(1.0)
-		_next_phase()
-
-
-# Terrore: chi colpiva il domatore smette, scappa, e dopo torna a colpire.
-func _run_terror() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_tamer_damage = 0.0
-		_step_time = 0.0
-		_step = 1
-	elif _step == 1 and _step_time >= 2.0:
-		print("Terrore: prima del colpo i nemici hanno fatto %.0f di danno al domatore in 2 s." % _tamer_damage)
-		_expect(_tamer_damage > 0.0, "terrore: i nemici non colpivano il domatore neanche prima")
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, 0.0, 0.0, 0.0, 0.0, terror_seconds)
-		_tamer_damage = 0.0
-		_step = 2
-	elif _step == 2 and _step_time >= terror_seconds - 0.2:
-		print("Terrore: colpiti %d; in %.1f s di terrore danno al domatore %.0f; il più vicino ora è a %.1f unità." % [_hit_count, terror_seconds, _tamer_damage, _nearest_to_tamer])
-		_expect(_tamer_damage == 0.0, "terrore: i terrorizzati hanno colpito il domatore (%.0f)" % _tamer_damage)
-		_expect(_nearest_to_tamer > hit_radius * 2.0, "terrore: i terrorizzati non si sono allontanati (il più vicino è a %.1f)" % _nearest_to_tamer)
-		_tamer_damage = 0.0
-		_step = 3
-	elif _step == 3 and _step_time >= terror_seconds + 7.0:
-		print("Terrore finito: i nemici sono tornati e hanno fatto %.0f di danno al domatore." % _tamer_damage)
-		_expect(_tamer_damage > 0.0, "terrore: finito il terrore i nemici non sono tornati a colpire")
-		_next_phase()
-
-
-# Terrore con un punto da cui fuggire (l'esca-luce della tartaruga, più avanti):
-# i terrorizzati si allontanano dal domatore e da quel punto.
-func _run_flee_point() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_flee_point = _tamer_pos + Vector2(hit_radius, 0.0)
-		horde.on_flee_point_changed(true, _flee_point)
-		_hit_states(_tamer_pos, hit_radius, 0.0, null, 0.0, 0.0, 0.0, 0.0, terror_seconds)
-		_step = 1
-	elif _step == 1 and _step_time >= terror_seconds - 0.5:
-		var near_point: Vector2 = horde.nearest_enemy_position(_flee_point, 1000.0)
-		var distance: float = near_point.distance_to(_flee_point) if near_point.is_finite() else INF
-		print("Punto da cui fuggire: il nemico più vicino al punto è a %.1f unità, il più vicino al domatore a %.1f." % [distance, _nearest_to_tamer])
-		_expect(distance > hit_radius * 2.0 and _nearest_to_tamer > hit_radius * 2.0, "terrore: i nemici non scappano anche dal punto (%.1f) e dal domatore (%.1f)" % [distance, _nearest_to_tamer])
-		horde.on_flee_point_changed(false, Vector2.ZERO)
-		_next_phase()
-
-
-# Corruzione, danno preso: lo stesso colpo senza elemento prima e dopo il segno.
-func _run_corrupt_taken() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_hit_states(_tamer_pos, hit_radius, probe_damage, null, 0.0, 0.0, 0.0, 0.0, 0.0)
-		_step = 1
-	elif _step == 1 and _step_time >= 0.2:
-		var before: PackedFloat32Array = _hit_amounts.duplicate()
-		_hit_amounts.clear()
-		# Il segno: un colpo di Corruzione che può mandare a terra, come una tecnica.
-		var mark: AttackInfo = AttackInfo.new(0.0, states_config.corruption_element, true)
-		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, hit_radius, mark)
-		_hit_states(_tamer_pos, hit_radius, probe_damage, null, 0.0, 0.0, 0.0, 0.0, 0.0)
-		_step_time = 0.0
-		_step = 2
-		_hit_amounts_before = before
-		_knockdowns = 0
-	elif _step == 2 and _step_time >= 0.2:
-		var corrupted: float = probe_damage * (1.0 + states_config.corrupted_damage_taken_bonus)
-		var after: PackedFloat32Array = PackedFloat32Array()
-		for amount: float in _hit_amounts:
-			if amount > 0.0:
-				after.append(amount)
-		print("Corruzione: colpo da %.1f, prima del segno %.2f-%.2f (%d nemici), col segno %.2f-%.2f (%d nemici, attesi %.2f); knockdown dal colpo di Corruzione: %d." % [probe_damage, _min(_hit_amounts_before), _max(_hit_amounts_before), _hit_amounts_before.size(), _min(after), _max(after), after.size(), corrupted, _knockdowns])
-		_expect(_hit_amounts_before.size() == group_size and _all_near(_hit_amounts_before, probe_damage, DAMAGE_TOLERANCE), "Corruzione: senza segno il colpo non fa %.1f" % probe_damage)
-		_expect(after.size() == group_size and _all_near(after, corrupted, DAMAGE_TOLERANCE), "Corruzione: col segno il colpo non fa %.2f" % corrupted)
-		_expect(_knockdowns == 0, "Corruzione: il suo colpo ha mandato a terra %d nemici" % _knockdowns)
-		_next_phase()
-
-
-# Corruzione, danno fatto: un nemico solo, così ogni colpo al domatore si
-# legge da solo. Il segno si rinnova ogni 2 secondi.
-func _run_corrupt_dealt() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_tamer_hits.clear()
-		_step_time = 0.0
-		_step = 1
-	elif _step == 1 and _step_time >= 3.5:
-		_hit_amounts_before = _tamer_hits.duplicate()
-		_tamer_hits.clear()
-		_corrupt_around_tamer()
-		_step = 2
-	elif _step == 2:
-		if _step_time >= 2.0:
-			_corrupt_around_tamer()
-			_step = 3
-	elif _step == 3 and _step_time >= 2.0:
-		var corrupted: float = enemy_attack * (1.0 + states_config.corrupted_damage_dealt_bonus)
-		var after: PackedFloat32Array = _tamer_hits
-		print("Corruzione: colpi al domatore senza segno %s, col segno %s (attesi %.1f e %.1f)." % [_amounts_text(_hit_amounts_before), _amounts_text(_tamer_hits), enemy_attack, corrupted])
-		_expect(not _hit_amounts_before.is_empty() and _all_near(_hit_amounts_before, enemy_attack, DAMAGE_TOLERANCE), "Corruzione: senza segno il colpo al domatore non fa %.1f" % enemy_attack)
-		_expect(not after.is_empty() and _all_near(after, corrupted, DAMAGE_TOLERANCE), "Corruzione: col segno il colpo al domatore non fa %.1f" % corrupted)
-		_next_phase()
-
-
-# Tutti gli stati insieme, per guardarli: quattro spicchi attorno al domatore.
-func _run_show() -> void:
-	if _step == 0 and _phase_time >= arrive_seconds:
-		_show_cones()
-		_step = 1
-	elif _step == 1 and _step_time >= 3.0:
-		_show_cones()
-		_step = 2
-	elif _step == 2 and _step_time >= 3.0:
-		_next_phase()
-
-
-func _show_cones() -> void:
-	var length: float = hit_radius + 1.0
-	for k: int in 4:
-		var direction: Vector2 = Vector2.from_angle(k * PI * 0.5 + PI * 0.25)
-		var attack: AttackInfo = AttackInfo.new(0.0, null, false)
-		match k:
-			0:
-				attack.burn_damage_per_second = 0.5
-				attack.burn_seconds = INF
-			1:
-				attack.bleed_damage_per_second = 0.5
-				attack.bleed_seconds = 10.0
-			2:
-				attack.terror_seconds = 1.5
-			3:
-				attack.attack_type = states_config.corruption_element
-		area_damage_requested.emit(TechniqueData.Shape.CONE, _tamer_pos, _tamer_pos + direction * length, 90.0, attack)
-	_step_time = 0.0
-
-
-# 300 nemici con tutti gli stati (a turno): quanto tempo prende un frame.
-func _run_stress() -> void:
-	if _step == 0:
-		horde.spawn(300 - _enemy_count, -1)
-		_step = 1
-	elif _step == 1 and _phase_time >= 2.0:
-		for k: int in 4:
-			var attack: AttackInfo = AttackInfo.new(0.0, states_config.corruption_element if k == 3 else null, false)
-			attack.burn_damage_per_second = 0.1 if k == 0 else 0.0
-			attack.burn_seconds = 30.0 if k == 0 else 0.0
-			attack.bleed_damage_per_second = 0.1 if k == 1 else 0.0
-			attack.bleed_seconds = 30.0 if k == 1 else 0.0
-			attack.terror_seconds = 2.0 if k == 2 else 0.0
-			var direction: Vector2 = Vector2.from_angle(k * PI * 0.5)
-			area_damage_requested.emit(TechniqueData.Shape.CONE, _tamer_pos, _tamer_pos + direction * 100.0, 90.0, attack)
-		_process_ms.clear()
-		_last_ticks = Time.get_ticks_usec()
-		_step = 2
-	elif _step == 2:
-		# Tempo vero fra un frame e l'altro: tutto il gioco, non solo l'orda.
+	_time += delta
+	if _manual_horde:
+		var start: int = Time.get_ticks_usec()
+		horde._process(delta)
+		_horde_ms.append((Time.get_ticks_usec() - start) / 1000.0)
 		var now: int = Time.get_ticks_usec()
-		_process_ms.append((now - _last_ticks) / 1000.0)
+		_frame_ms.append((now - _last_ticks) / 1000.0)
 		_last_ticks = now
-		if _step_time >= 3.0:
-			var total: float = 0.0
-			for ms: float in _process_ms:
-				total += ms
-			print("300 nemici con tutti gli stati: %d nemici, frame (tutta la logica) in media %.2f ms, al massimo %.2f ms." % [_enemy_count, total / maxi(_process_ms.size(), 1), _max(_process_ms)])
-			_next_phase()
 
 
-# --- Pezzi comuni -----------------------------------------------------------
+func _play() -> void:
+	await _wait_ready()
+	_label.text = "Stati dei nemici: prova in corso..."
+	_test_data()
+	await _test_look()
+	await _test_burn()
+	await _test_slow()
+	await _test_unbalanced()
+	await _test_weakened()
+	await _test_confused()
+	await _test_charged()
+	await _test_armor_broken()
+	await _test_corrupted()
+	await _test_control()
+	await _test_chomp()
+	await _test_reactions()
+	await _test_stress()
+	_finish()
 
 
-func _start_phase(phase: Phase) -> void:
-	_phase = phase
-	_phase_time = 0.0
-	_step = 0
-	_step_time = 0.0
-	_reset_measures()
-	if phase == Phase.FREE:
-		_report()
-		return
-	if phase == Phase.STRESS:
-		return
-	var amount: int = 1 if phase == Phase.CORRUPT_DEALT else group_size
-	if phase == Phase.SHOW:
-		amount = group_size * 4
-	# Metà dischi e metà sprite, per vedere tutti e due i disegni.
-	horde.spawn(int(amount / 2.0), 0)
-	horde.spawn(amount - int(amount / 2.0), 1)
-	print("Prova: %s (%d nemici)." % [PHASE_NAMES[phase], amount])
+# --- I dati -------------------------------------------------------------------
 
-
-# Toglie i nemici della prova e passa alla successiva (poco dopo, così i
-# segnali di questi nemici non finiscono nelle misure di quella dopo).
-func _next_phase() -> void:
-	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, AttackInfo.new(100000.0, null, false))
-	var next: Phase = (_phase + 1) as Phase
-	_step = -1  # la prova finita non fa più niente
-	get_tree().create_timer(0.5, true, false, true).timeout.connect(_start_phase.bind(next))
-
-
-func _reset_measures() -> void:
-	_defeated_at_start = _defeated
-	_death_times.clear()
-	_hit_count = 0
-	_hit_amounts.clear()
-	_burn_ends = 0
-	_burn_deaths = 0
-	_burn_end_times.clear()
-	_burn_max_hp_ok = true
-	_knockdowns = 0
-	_tamer_damage = 0.0
-	_tamer_hits.clear()
-
-
-# Un colpo ad area con gli stati dati. Il tempo delle misure riparte da qui.
-func _hit_states(center: Vector2, radius: float, damage: float, element: TypeData, burn_dps: float, burn_seconds: float, bleed_dps: float, bleed_seconds: float, terror: float) -> void:
-	var attack: AttackInfo = AttackInfo.new(damage, element, false)
-	attack.burn_damage_per_second = burn_dps
-	attack.burn_seconds = burn_seconds
-	attack.bleed_damage_per_second = bleed_dps
-	attack.bleed_seconds = bleed_seconds
-	attack.terror_seconds = terror
-	_hit_count = 0
-	_hit_amounts.clear()
-	_step_time = 0.0
-	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, attack)
-
-
-func _corrupt_around_tamer() -> void:
-	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, hit_radius, AttackInfo.new(0.0, states_config.corruption_element, false))
-	_step_time = 0.0
-
-
-func _set_sim_speed(speed: float) -> void:
-	_sim_speed = speed
-	horde.on_sim_speed_changed(speed)
-
-
-# La Corruzione non fa mai knockdown: nessun elemento le è debole.
-func _check_chart() -> void:
-	var corruption: TypeData = states_config.corruption_element
-	var weak: PackedStringArray = PackedStringArray()
+# Ogni elemento ha il suo stato (uno solo per elemento), coi numeri di una
+# mossa normale; i numeri fissi degli stati ci sono.
+func _test_data() -> void:
+	var group: String = "Dati"
+	var seen: Dictionary = {}
 	for element: TypeData in type_chart.elements():
-		var defender: Array[TypeData] = [element]
-		if type_chart.hits_weakness(corruption, defender):
-			weak.append(element.display_name)
-	print("Tabella: elementi deboli alla Corruzione: %s." % ("nessuno" if weak.is_empty() else ", ".join(weak)))
-	_expect(weak.is_empty(), "la Corruzione prende la debolezza di: %s" % ", ".join(weak))
+		var state: TypeData.ElementState = element.element_state
+		_check(group, "%s ha uno stato, che dura (%.1f s)" % [element.display_name, element.state_seconds], state != TypeData.ElementState.NONE and element.state_seconds > 0.0 and not seen.has(state), "stato %d" % state)
+		seen[state] = true
+		var needs_amount: bool = state in [TypeData.ElementState.BURN, TypeData.ElementState.SLOW, TypeData.ElementState.WEAKENED, TypeData.ElementState.ARMOR_BROKEN]
+		_check(group, "%s: quanto è forte lo stato (%s)" % [element.display_name, "serve" if needs_amount else "non serve"], (element.state_amount > 0.0) == needs_amount, "%.2f" % element.state_amount)
+	_check(group, "8 stati diversi, uno per elemento", seen.size() == 8, "%d" % seen.size())
+	_check(group, "bruciatura che cresce, confuso, carico e corrotto hanno i loro numeri", states_config.burn_growth > 0.0 and states_config.burn_growth_seconds > 0.0 and states_config.burn_max_steps > 0 and states_config.confused_search_radius > 0.0 and states_config.confused_elite_multiplier < 1.0 and states_config.charge_damage > 0.0 and states_config.charge_radius > 0.0 and states_config.corrupted_damage_taken_bonus > 0.0 and states_config.corrupted_damage_dealt_bonus > 0.0, "")
 
 
-func _expect(ok: bool, failure: String) -> void:
-	if not ok:
-		_failures.append(failure)
-		print("  NO: " + failure)
+# --- Come si vede ------------------------------------------------------------
+
+# Un nemico con lo sprite e tutti gli stati: il codice che l'orda passa allo
+# shader dice tutti gli stati e il segno; lo sprite resta del suo colore (la
+# tinta grigia di partenza: nessun colore dell'elemento, occhi rossi intatti);
+# lo shader sa il colore della tessera di ogni stato (quello del suo elemento).
+func _test_look() -> void:
+	var group: String = "Come si vede"
+	await _clear()
+	var i: int = _place(SPRITE, [_at(-4.0, -3.0)])[0]
+	# Prima il segno (un colpo che lo lascia è un colpo: farebbe scattare il
+	# carico), poi tutti gli stati.
+	var fire: TypeData = _element_with(TypeData.ElementState.BURN)
+	_hit_one(i, AttackInfo.new(0.0, fire, false))
+	var every: AttackInfo = _all_states()
+	every.stun_seconds = 5.0
+	every.terror_seconds = 5.0
+	# All'amo (l'esca della tartaruga, passo M15): non è lo stato di un elemento.
+	every.hook_seconds = 5.0
+	_hit_one(i, every)
+	await _wait(0.5)
+	var b: int = i * Horde.STRIDE
+	var code: int = roundi(horde._buffer[b + 19] * Horde.LOOK_CODE_SCALE)
+	var all_bits: int = (1 << Horde.STATUS_BITS) - 1
+	_check(group, "il codice per lo shader ha tutti e %d gli stati (con all'amo)" % Horde.STATUS_BITS, code & (Horde.LOOK_MARK_STEP - 1) == all_bits and horde.status_of(i) == all_bits, "codice %d, stati %d" % [code, horde.status_of(i)])
+	_check(group, "e il segno del Fuoco", code / Horde.LOOK_MARK_STEP == horde._type_index.get(fire, -1), "segno %d" % (code / Horde.LOOK_MARK_STEP))
+	var tint: bool = is_equal_approx(horde._buffer[b + 12], Horde.SPRITE_TINT) and is_equal_approx(horde._buffer[b + 13], Horde.SPRITE_TINT) and is_equal_approx(horde._buffer[b + 14], Horde.SPRITE_TINT)
+	_check(group, "lo sprite resta della sua tinta: nessun colore degli stati sul nemico", tint, "%.2f %.2f %.2f" % [horde._buffer[b + 12], horde._buffer[b + 13], horde._buffer[b + 14]])
+	var colors: Variant = horde._material.get_shader_parameter(&"state_colors")
+	var colors_ok: bool = colors is PackedColorArray and (colors as PackedColorArray).size() == Horde.STATUS_BITS
+	if colors_ok:
+		for element: TypeData in type_chart.elements():
+			var bit: int = Horde._state_bit(element.element_state)
+			colors_ok = colors_ok and (colors as PackedColorArray)[Horde._bit_index(bit)].is_equal_approx(element.color)
+	_check(group, "ogni stato ha la tessera del colore del suo elemento", colors_ok, str(colors))
+	var hook_color_ok: bool = colors is PackedColorArray and (colors as PackedColorArray).size() == Horde.STATUS_BITS and (colors as PackedColorArray)[Horde._bit_index(Horde.STATUS_HOOKED)].is_equal_approx(states_config.hooked_color)
+	_check(group, "all'amo ha la tessera del suo colore (hooked_color)", hook_color_ok, "")
+	var source: String = FileAccess.get_file_as_string("res://shaders/enemy_disc.gdshader")
+	_check(group, "lo shader disegna gli stati come tessere sotto i piedi, non come velature sullo sprite", source.contains("state_tiles") and not source.contains("STATUS_VEIL"), "")
 
 
-func _report() -> void:
-	if _reported:
-		return
-	_reported = true
-	if _failures.is_empty():
-		print("Stati dei nemici: tutto come previsto.")
-	else:
-		print("Stati dei nemici: %d controlli non tornano:" % _failures.size())
-		for failure: String in _failures:
-			print("  - " + failure)
+# --- Bruciatura che cresce -----------------------------------------------------
+
+func _test_burn() -> void:
+	var group: String = "Bruciatura"
+	await _clear()
+	var ids: PackedInt32Array = _place(STATIC, [_at(-4.0, -3.0), _at(4.0, -3.0)])
+	var i: int = ids[0]
+	var dps: float = 3.0
+	var seconds: float = 3.0
+	# Il primo colpo di una tecnica di Fuoco: la mette.
+	_hit_one(i, _burn(dps, seconds, true))
+	_check(group, "il primo colpo la mette (%.1f al secondo per %.1f s)" % [dps, seconds], _has(i, Horde.STATUS_BURN) and _near(horde._burn_dps[i], dps) and _near(horde._burn_left[i], seconds) and horde._burn_steps[i] == 0, _burn_text(i))
+	# Una nuova tecnica di Fuoco: cresce di un passo.
+	_hit_one(i, _burn(dps, seconds, true))
+	var grown: float = dps + dps * states_config.burn_growth
+	_check(group, "ogni nuova tecnica di Fuoco la fa crescere: %.2f al secondo, %.1f s" % [grown, seconds + states_config.burn_growth_seconds], _near(horde._burn_dps[i], grown) and _near(horde._burn_left[i], seconds + states_config.burn_growth_seconds) and horde._burn_steps[i] == 1, _burn_text(i))
+	# Gli scatti delle aree a terra (non fanno crescere) la rinnovano e basta.
+	_hit_one(i, _burn(dps, seconds, false))
+	_check(group, "gli scatti delle aree a terra non la fanno crescere", _near(horde._burn_dps[i], grown) and horde._burn_steps[i] == 1, _burn_text(i))
+	for n: int in states_config.burn_max_steps + 2:
+		_hit_one(i, _burn(dps, seconds, true))
+	var top: float = dps + dps * states_config.burn_growth * states_config.burn_max_steps
+	_check(group, "cresce al massimo %d volte (%.2f al secondo)" % [states_config.burn_max_steps, top], horde._burn_steps[i] == states_config.burn_max_steps and _near(horde._burn_dps[i], top), _burn_text(i))
+	# Danno nel tempo e durata: brucia (2 al secondo per 2 s) e poi finisce.
+	var j: int = ids[1]
+	var hp: float = horde._hp[j]
+	_burn_ends.clear()
+	_hit_one(j, _burn(2.0, 2.0, true, SOURCE_A))
+	var start: float = _time
+	await _wait(2.0 + TIME_TOLERANCE + 0.1)
+	var lost: float = hp - horde._hp[j]
+	var ended: Array = _burn_ends.filter(func(e: Array) -> bool: return e[1] == 0 and e[2] == SOURCE_A)
+	_check(group, "fa danno nel tempo (circa %.1f in 2 s) e finisce dopo 2 s, col segnale" % 4.0, absf(lost - 4.0) <= 2.0 * TIME_TOLERANCE + TOLERANCE and not _has(j, Horde.STATUS_BURN) and ended.size() == 1 and absf(ended[0][0] - start - 2.0) <= TIME_TOLERANCE, "perso %.2f, finita a %.2f s" % [lost, (ended[0][0] - start) if not ended.is_empty() else -1.0])
+	# Chi muore bruciando è di chi l'ha messa, ucciso dal danno nel tempo.
+	await _clear()
+	var f: int = _place(FRAGILE, [_at(0.0, -4.0)])[0]
+	_kills.clear()
+	_burn_ends.clear()
+	_hit_one(f, _burn(2.0, 10.0, true, SOURCE_B))
+	start = _time
+	await _wait(2.0 + TIME_TOLERANCE + 0.1)
+	var killed: Array = _kills.filter(func(k: Array) -> bool: return k[0] == SOURCE_B and k[3] == Horde.KILL_OVER_TIME)
+	var died: Array = _burn_ends.filter(func(e: Array) -> bool: return e[1] == 1)
+	_check(group, "uccide (4 di vita a 2 al secondo: 2 s) e l'uccisione è di chi l'ha messa", killed.size() == 1 and died.size() == 1 and absf(died[0][0] - start - 2.0) <= TIME_TOLERANCE, "%d uccisi, morto a %.2f s" % [killed.size(), (died[0][0] - start) if not died.is_empty() else -1.0])
 
 
-func _all_near(values: PackedFloat32Array, expected: float, tolerance: float = TIME_TOLERANCE) -> bool:
-	if values.is_empty():
-		return false
+# --- Rallentato --------------------------------------------------------------
+
+# Due nemici che camminano verso il domatore, alla stessa distanza: quello
+# rallentato fa la strada dell'altro per (1 - quota); poi torna normale.
+func _test_slow() -> void:
+	var group: String = "Rallentato"
+	await _clear()
+	var ids: PackedInt32Array = _place(WALKER, [_at(-12.0, 0.0), _at(12.0, 0.0)])
+	var slow: AttackInfo = AttackInfo.new(0.0, null, false)
+	slow.leaves_mark = false
+	slow.slow_fraction = 0.5
+	slow.slow_seconds = 1.5
+	_hit_one(ids[0], slow)
+	var from: PackedVector2Array = PackedVector2Array([horde._pos[ids[0]], horde._pos[ids[1]]])
+	await _wait(1.0)
+	var slowed: float = from[0].distance_to(horde._pos[ids[0]])
+	var free: float = from[1].distance_to(horde._pos[ids[1]])
+	_check(group, "si muove a metà velocità (%.2f contro %.2f)" % [slowed, free], free > 1.0 and absf(slowed / free - 0.5) <= 0.1, "rapporto %.2f" % (slowed / maxf(free, 0.001)))
+	await _wait(0.5 + TIME_TOLERANCE)
+	_check(group, "dopo 1,5 s non è più rallentato", not _has(ids[0], Horde.STATUS_SLOW), "stati %d" % horde.status_of(ids[0]))
+
+
+# --- Sbilanciato -------------------------------------------------------------
+
+func _test_unbalanced() -> void:
+	var group: String = "Sbilanciato"
+	await _clear()
+	var ids: PackedInt32Array = _place(STATIC, [_at(-4.0, -3.0), _at(4.0, -3.0)])
+	var resists: int = _place(METAL, [_at(0.0, -5.0)])[0]
+	var i: int = ids[0]
+	# Il colpo che lo sbilancia (un colpo di lancio, con danno) non lo manda a terra.
+	var opener: AttackInfo = _launch_hit(1.0, null)
+	opener.unbalance_seconds = 3.0
+	_hit_one(i, opener)
+	_hit_one(resists, opener)
+	_hit_one(ids[1], opener)
+	_check(group, "il colpo che lo sbilancia non lo manda a terra", _has(i, Horde.STATUS_UNBALANCED) and horde._state[i] != Horde.STATE_DOWNED and _near(horde._unbalance_left[i], 3.0), "stati %d" % horde.status_of(i))
+	_knockdowns = 0
+	# Un attacco base (non manda mai a terra) e uno scatto di un'area a terra no.
+	var base: AttackInfo = AttackInfo.new(1.0, null, false)
+	base.leaves_mark = false
+	_hit_one(i, base)
+	var tick: AttackInfo = AttackInfo.new(1.0, null, true)
+	tick.leaves_mark = false
+	_hit_one(i, tick)
+	_check(group, "un attacco base e lo scatto di un'area a terra non lo fanno cadere", horde._state[i] != Horde.STATE_DOWNED and _has(i, Horde.STATUS_UNBALANCED) and _knockdowns == 0, "stato %d" % horde._state[i])
+	# Il colpo di lancio di una tecnica, senza debolezza: a terra.
+	_hit_one(i, _launch_hit(1.0, null))
+	_check(group, "il prossimo colpo di tecnica lo manda a terra anche senza debolezza, e lo sbilanciato se ne va", horde._state[i] == Horde.STATE_DOWNED and not _has(i, Horde.STATUS_UNBALANCED) and _knockdowns == 1, "stato %d, stati %d, a terra %d" % [horde._state[i], horde.status_of(i), _knockdowns])
+	# Chi resiste al colpo non cade (e resta sbilanciato).
+	var nature: TypeData = _element_with(TypeData.ElementState.WEAKENED)
+	_hit_one(resists, _launch_hit(1.0, nature))
+	_check(group, "su una resistenza (Natura sul Metallo) non cade, e resta sbilanciato", horde._state[resists] != Horde.STATE_DOWNED and _has(resists, Horde.STATUS_UNBALANCED), "stato %d" % horde._state[resists])
+	await _wait(3.0 + TIME_TOLERANCE)
+	_check(group, "dopo 3 s non è più sbilanciato", not _has(ids[1], Horde.STATUS_UNBALANCED) and not _has(resists, Horde.STATUS_UNBALANCED), "stati %d, %d" % [horde.status_of(ids[1]), horde.status_of(resists)])
+	# L'élite: lo sbilanciato vale una tacca di Squilibrio, non il knockdown.
+	await _clear()
+	var e: int = _place_elite(_at(0.0, -5.0))
+	_elite_downs = 0
+	for n: int in 3:
+		var shake: AttackInfo = AttackInfo.new(0.0, null, false)
+		shake.leaves_mark = false
+		shake.unbalance_seconds = 3.0
+		_hit_one(e, shake)
+		_hit_one(e, _launch_hit(1.0, null))
+		if n < 2:
+			_check(group, "élite: il colpo dopo lo sbilanciato è una tacca di Squilibrio (%d di %d), non va a terra" % [n + 1, horde._kind_stagger_hits[ELITE]], horde._stagger[e] == n + 1 and horde._state[e] != Horde.STATE_DOWNED and not _has(e, Horde.STATUS_UNBALANCED), "tacche %d, stato %d" % [horde._stagger[e], horde._state[e]])
+	_check(group, "élite: alla terza tacca va a terra (Squilibrio pieno)", _elite_downs == 1 and horde._state[e] == Horde.STATE_DOWNED, "a terra %d" % _elite_downs)
+
+
+# --- Indebolito --------------------------------------------------------------
+
+# Un nemico fermo che tocca il domatore: indebolito, i suoi colpi fanno meno
+# male; finito l'indebolito, di nuovo il danno pieno. L'élite lo dice a chi
+# tiene i suoi colpi (elites_dealt_changed).
+func _test_weakened() -> void:
+	var group: String = "Indebolito"
+	await _clear()
+	var data: EnemyData = horde.enemy_types[STATIC]
+	var i: int = _place(STATIC, [_beside_tamer()])[0]
+	var weak: AttackInfo = AttackInfo.new(0.0, null, false)
+	weak.leaves_mark = false
+	weak.weaken_fraction = 0.5
+	weak.weaken_seconds = 2.6
+	_hit_one(i, weak)
+	_tamer_hits.clear()
+	var start: float = _time
+	await _wait(2.4)
+	var during: Array = _tamer_hits.duplicate()
+	await _wait(1.6)
+	var after: Array = _tamer_hits.filter(func(h: Array) -> bool: return h[0] > start + 2.6 + TIME_TOLERANCE)
+	_check(group, "i suoi colpi al domatore fanno %.1f invece di %.1f" % [data.attack_damage * 0.5, data.attack_damage], during.size() >= 2 and during.all(func(h: Array) -> bool: return _near(h[1], data.attack_damage * 0.5)), _hits_text(during))
+	_check(group, "finito l'indebolito (2,6 s), di nuovo %.1f" % data.attack_damage, not after.is_empty() and after.all(func(h: Array) -> bool: return _near(h[1], data.attack_damage)) and not _has(i, Horde.STATUS_WEAKENED), _hits_text(after))
+	# L'élite indebolito e corrotto: il danno dei suoi colpi.
+	await _clear()
+	var e: int = _place_elite(_at(0.0, -5.0))
+	var id: int = horde._elite_id[e]
+	var both: AttackInfo = AttackInfo.new(0.0, null, false)
+	both.leaves_mark = false
+	both.weaken_fraction = 0.5
+	both.weaken_seconds = 5.0
+	both.corrupt_seconds = 5.0
+	_hit_one(e, both)
+	await _frames(2)
+	var expected: float = 0.5 * (1.0 + states_config.corrupted_damage_dealt_bonus)
+	_check(group, "élite indebolito e corrotto: i suoi colpi valgono x%.3f" % expected, _elite_dealt.has(id) and _near(_elite_dealt[id], expected), "x%s" % str(_elite_dealt.get(id, "?")))
+
+
+# --- Confuso -----------------------------------------------------------------
+
+# Un nemico che cammina, confuso, vicino a un altro fermo e lontano dal
+# domatore: va a colpirlo (il suo danno, a ogni giro d'attacco), non tocca il
+# domatore; finito il confuso torna verso il domatore. Chi muore per i suoi
+# colpi è di chi l'ha confuso. Se il domatore è più vicino, colpisce lui.
+func _test_confused() -> void:
+	var group: String = "Confuso"
+	await _clear()
+	var data: EnemyData = horde.enemy_types[WALKER]
+	var victim_spot: Vector2 = _at(8.0, 0.0)
+	var victim: int = _place(STATIC, [victim_spot])[0]
+	# Lontano: quando il fragile muore, chi lo colpiva torna verso il domatore
+	# e non deve arrivarci durante la misura.
+	var fragile_spot: Vector2 = _at(-16.0, 0.0)
+	var fragile: int = _place(FRAGILE, [fragile_spot])[0]
+	var walkers: PackedInt32Array = _place(WALKER, [victim_spot + Vector2(0.0, 1.4), fragile_spot + Vector2(0.0, 1.4)])
+	var confuse: AttackInfo = AttackInfo.new(0.0, null, false)
+	confuse.leaves_mark = false
+	confuse.confuse_seconds = 3.0
+	confuse.source = SOURCE_B
+	_hit_one(walkers[0], confuse)
+	_hit_one(walkers[1], confuse)
+	_check(group, "confuso per 3 s", _has(walkers[0], Horde.STATUS_CONFUSED) and _near(horde._confuse_left[walkers[0]], 3.0), "stati %d" % horde.status_of(walkers[0]))
+	var hp: float = horde._hp[victim]
+	_tamer_hits.clear()
+	_kills.clear()
+	await _wait(2.7)
+	var lost: float = hp - horde._hp[victim]
+	var hits: int = roundi(lost / data.attack_damage)
+	_check(group, "va a colpire il nemico vicino: %d colpi da %.1f" % [hits, data.attack_damage], hits >= 2 and absf(lost - hits * data.attack_damage) <= TOLERANCE and horde._pos[walkers[0]].distance_to(victim_spot) < 1.0, "perso %.2f, a %.2f dal nemico" % [lost, horde._pos[walkers[0]].distance_to(victim_spot)])
+	_check(group, "il domatore, lontano, non prende niente", _tamer_hits.is_empty(), _hits_text(_tamer_hits))
+	var killed: Array = _kills.filter(func(k: Array) -> bool: return k[0] == SOURCE_B and k[3] == Horde.KILL_STATE and k[1] == null)
+	_check(group, "chi muore per i suoi colpi è di chi l'ha confuso (uccisione per uno stato)", killed.size() == 1, "%d uccisioni: %s" % [_kills.size(), str(_kills)])
+	await _wait(0.3 + TIME_TOLERANCE)
+	hp = horde._hp[victim]
+	await _wait(1.2)
+	_check(group, "finito il confuso (3 s) smette di colpirlo e torna verso il domatore", not _has(walkers[0], Horde.STATUS_CONFUSED) and _near(horde._hp[victim], hp) and horde._pos[walkers[0]].distance_to(horde._tamer_pos) < victim_spot.distance_to(horde._tamer_pos) - 2.0, "perso %.2f" % (hp - horde._hp[victim]))
+	# Il domatore più vicino del nemico: colpisce il domatore.
+	await _clear()
+	var near_tamer: int = _place(WALKER, [_beside_tamer()])[0]
+	_place(STATIC, [_beside_tamer() + Vector2(2.4, 0.0)])
+	_hit_one(near_tamer, confuse)
+	_tamer_hits.clear()
+	await _wait(1.5)
+	_check(group, "se il domatore è il più vicino, colpisce il domatore", not _tamer_hits.is_empty() and horde._confuse_victim[near_tamer] == -1, _hits_text(_tamer_hits))
+	# L'élite: dura meno, e intanto non lancia i suoi colpi.
+	await _clear()
+	var e: int = _place_elite(_at(0.0, -5.0))
+	var id: int = horde._elite_id[e]
+	_hit_one(e, confuse)
+	await _frames(2)
+	var expected: float = 3.0 * states_config.confused_elite_multiplier
+	_check(group, "élite: confuso per %.1f s invece di 3 (x%.1f), e intanto non lancia i suoi colpi" % [expected, states_config.confused_elite_multiplier], absf(horde._confuse_left[e] - expected) <= TIME_TOLERANCE and _elite_held.get(id, 0) == 1, "restano %.2f s, fermo %s" % [horde._confuse_left[e], str(_elite_held.get(id, "?"))])
+
+
+# --- Carico ------------------------------------------------------------------
+
+# Un nemico carico con due vicini (entro il raggio della scarica) e uno più
+# in là: il colpo che lo prende fa scattare la scarica, a lui e ai vicini, e il
+# carico se ne va. Il colpo che carica non scarica; un colpo di Fulmine su un
+# carico scarica e ricarica. Chi muore per la scarica è di chi l'ha caricato.
+func _test_charged() -> void:
+	var group: String = "Carico"
+	await _clear()
+	var c: Vector2 = _at(0.0, -5.0)
+	var ids: PackedInt32Array = _place(STATIC, [c, c + Vector2(1.2, 0.0), c + Vector2(0.0, 1.2), c + Vector2(-states_config.charge_radius - 1.5, 0.0)])
+	var fragile: int = _place(FRAGILE, [c + Vector2(-1.0, -1.0)])[0]
+	# La scarica cerca i vicini nella griglia dell'orda, rifatta a ogni frame.
+	await _frames(2)
+	var charge: AttackInfo = AttackInfo.new(PROBE_DAMAGE, null, false)
+	charge.leaves_mark = false
+	charge.charge_seconds = 4.0
+	charge.source = SOURCE_A
+	var before: PackedFloat32Array = _hps(ids)
+	_hit_one(ids[0], charge)
+	var lost: PackedFloat32Array = _lost(ids, before)
+	_check(group, "il colpo che carica non scarica (solo il suo danno)", _near(lost[0], PROBE_DAMAGE) and _near(lost[1], 0.0) and _has(ids[0], Horde.STATUS_CHARGED) and _near(horde._charge_left[ids[0]], 4.0), "persi %s" % str(lost))
+	_chains.clear()
+	_kills.clear()
+	before = _hps(ids)
+	var probe: AttackInfo = AttackInfo.new(PROBE_DAMAGE, null, false)
+	probe.leaves_mark = false
+	_hit_one(ids[0], probe)
+	lost = _lost(ids, before)
+	var boom: float = states_config.charge_damage
+	_check(group, "il prossimo colpo fa scattare la scarica: lui %.1f + %.1f, i vicini %.1f, quello più in là niente" % [PROBE_DAMAGE, boom, boom], _near(lost[0], PROBE_DAMAGE + boom) and _near(lost[1], boom) and _near(lost[2], boom) and _near(lost[3], 0.0), "persi %s" % str(lost))
+	_check(group, "il carico se ne va", not _has(ids[0], Horde.STATUS_CHARGED), "stati %d" % horde.status_of(ids[0]))
+	var lightning: TypeData = _element_with(TypeData.ElementState.CHARGED)
+	_check(group, "si vede: lampi dal carico ai nemici presi, del colore del Fulmine", _chains.size() == 1 and (_chains[0][0] as PackedVector2Array).size() == 6 and _chains[0][1] == lightning, "%d lampi" % _chains.size())
+	var fragile_dead: bool = horde._hp[fragile] <= 0.0
+	# Le uccisioni si annunciano al frame dopo.
+	await _frames(2)
+	var killed: Array = _kills.filter(func(k: Array) -> bool: return k[0] == SOURCE_A and k[3] == Horde.KILL_STATE)
+	_check(group, "il fragile vicino muore per la scarica, ed è di chi l'aveva caricato", killed.size() == 1 and fragile_dead, "%d uccisioni" % killed.size())
+	before = _hps(ids)
+	_hit_one(ids[0], probe)
+	lost = _lost(ids, before)
+	_check(group, "un colpo dopo: niente più scarica", _near(lost[0], PROBE_DAMAGE) and _near(lost[1], 0.0), "persi %s" % str(lost))
+	# Un colpo di Fulmine su un carico: scarica, e lo ricarica.
+	_hit_one(ids[1], charge)
+	before = _hps(ids)
+	_hit_one(ids[1], charge)
+	lost = _lost(ids, before)
+	_check(group, "un colpo che carica su un carico: scarica e lo ricarica", _near(lost[1], PROBE_DAMAGE + boom) and _near(lost[0], boom) and _has(ids[1], Horde.STATUS_CHARGED), "persi %s" % str(lost))
+	await _wait(4.0 + TIME_TOLERANCE)
+	before = _hps(ids)
+	_hit_one(ids[1], probe)
+	lost = _lost(ids, before)
+	_check(group, "dopo 4 s il carico se ne va da solo (niente scarica)", not _has(ids[1], Horde.STATUS_CHARGED) and _near(lost[1], PROBE_DAMAGE) and _near(lost[0], 0.0), "persi %s" % str(lost))
+	# L'élite carico scarica come gli altri.
+	await _clear()
+	var e: int = _place_elite(c)
+	var near: int = _place(STATIC, [c + Vector2(1.5, 0.0)])[0]
+	await _frames(2)
+	_hit_one(e, charge)
+	var hp_near: float = horde._hp[near]
+	_hit_one(e, probe)
+	_check(group, "élite: carico, il colpo dopo fa scattare la scarica anche su di lui", _near(hp_near - horde._hp[near], boom), "il vicino ha perso %.2f" % (hp_near - horde._hp[near]))
+
+
+# --- Armatura rotta ----------------------------------------------------------
+
+func _test_armor_broken() -> void:
+	var group: String = "Armatura rotta"
+	await _clear()
+	var i: int = _place(STATIC, [_at(0.0, -5.0)])[0]
+	var broken: AttackInfo = AttackInfo.new(0.0, null, false)
+	broken.leaves_mark = false
+	broken.armor_break_bonus = 0.2
+	broken.armor_break_seconds = 2.0
+	_hit_one(i, broken)
+	_check(group, "prende +20%% da tutti (%.1f invece di %.1f)" % [PROBE_DAMAGE * 1.2, PROBE_DAMAGE], _near(_probe(i), PROBE_DAMAGE * 1.2), "")
+	var strong: AttackInfo = AttackInfo.new(0.0, null, false)
+	strong.leaves_mark = false
+	strong.armor_break_bonus = 0.5
+	strong.armor_break_seconds = 1.0
+	_hit_one(i, strong)
+	_hit_one(i, broken)
+	_check(group, "tiene la più forte (+50%%) e la più lunga (2 s)", _near(horde._armor_bonus[i], 0.5) and _near(horde._armor_left[i], 2.0) and _near(_probe(i), PROBE_DAMAGE * 1.5), "+%.2f per %.2f s" % [horde._armor_bonus[i], horde._armor_left[i]])
+	await _wait(2.0 + TIME_TOLERANCE)
+	_check(group, "dopo 2 s se ne va", not _has(i, Horde.STATUS_ARMOR_BROKEN) and _near(_probe(i), PROBE_DAMAGE), "stati %d" % horde.status_of(i))
+
+
+# --- Corrotto ----------------------------------------------------------------
+
+# Il doppio taglio (DESIGN.md): prende più danno dalla squadra e ne fa di più
+# al domatore. Viene dallo stato, non dal segno (risposta 1 di Davide).
+func _test_corrupted() -> void:
+	var group: String = "Corrotto"
+	await _clear()
+	var corruption: TypeData = _element_with(TypeData.ElementState.CORRUPTED)
+	var ids: PackedInt32Array = _place(STATIC, [_at(-3.0, -5.0), _at(3.0, -5.0)])
+	var taint: AttackInfo = AttackInfo.new(0.0, null, false)
+	taint.leaves_mark = false
+	taint.corrupt_seconds = 2.0
+	_hit_one(ids[0], taint)
+	_hit_one(ids[1], AttackInfo.new(0.0, corruption, false))
+	var taken: float = PROBE_DAMAGE * (1.0 + states_config.corrupted_damage_taken_bonus)
+	_check(group, "prende +%d%% da tutti" % roundi(states_config.corrupted_damage_taken_bonus * 100.0), _near(_probe(ids[0]), taken), "")
+	_check(group, "il solo segno della Corruzione non fa prendere più danno", horde._mark[ids[1]] == horde._type_index.get(corruption, -1) and not _has(ids[1], Horde.STATUS_CORRUPTED) and _near(_probe(ids[1]), PROBE_DAMAGE), "")
+	await _wait(2.0 + TIME_TOLERANCE)
+	_check(group, "dopo 2 s non è più corrotto", not _has(ids[0], Horde.STATUS_CORRUPTED) and _near(_probe(ids[0]), PROBE_DAMAGE), "stati %d" % horde.status_of(ids[0]))
+	# Fa più danno al domatore.
+	await _clear()
+	var data: EnemyData = horde.enemy_types[STATIC]
+	var i: int = _place(STATIC, [_beside_tamer()])[0]
+	taint.corrupt_seconds = 2.6
+	_hit_one(i, taint)
+	_tamer_hits.clear()
+	await _wait(2.4)
+	var dealt: float = data.attack_damage * (1.0 + states_config.corrupted_damage_dealt_bonus)
+	_check(group, "i suoi colpi al domatore fanno %.1f invece di %.1f" % [dealt, data.attack_damage], _tamer_hits.size() >= 2 and _tamer_hits.all(func(h: Array) -> bool: return _near(h[1], dealt)), _hits_text(_tamer_hits))
+	# Chi muore corrotto lo dice l'uccisione (imprese, Divorare).
+	_kills.clear()
+	_hit_one(i, _kill_attack())
+	await _frames(2)
+	_check(group, "chi muore corrotto è contato come corrotto", _kills.size() == 1 and _kills[0][2] == 1, str(_kills))
+
+
+# --- Stordito e terrorizzato ---------------------------------------------------
+
+func _test_control() -> void:
+	var group: String = "Stordito e terrorizzato"
+	await _clear()
+	var stunned: int = _place(STATIC, [_beside_tamer()])[0]
+	var hold: AttackInfo = AttackInfo.new(0.0, null, false)
+	hold.leaves_mark = false
+	hold.stun_seconds = 1.5
+	_hit_one(stunned, hold)
+	_tamer_hits.clear()
+	await _wait(1.2)
+	_check(group, "lo stordito non attacca", _tamer_hits.is_empty() and _has(stunned, Horde.STATUS_STUN), _hits_text(_tamer_hits))
+	await _wait(1.3)
+	_check(group, "finito lo stordito torna ad attaccare", not _tamer_hits.is_empty() and not _has(stunned, Horde.STATUS_STUN), _hits_text(_tamer_hits))
+	await _clear()
+	var scared: int = _place(WALKER, [_beside_tamer()])[0]
+	var fear: AttackInfo = AttackInfo.new(0.0, null, false)
+	fear.leaves_mark = false
+	fear.terror_seconds = 1.5
+	_hit_one(scared, fear)
+	_tamer_hits.clear()
+	await _wait(1.3)
+	_check(group, "il terrorizzato scappa e non attacca", _tamer_hits.is_empty() and horde._pos[scared].distance_to(horde._tamer_pos) > 3.0, "a %.2f dal domatore" % horde._pos[scared].distance_to(horde._tamer_pos))
+
+
+# --- Chomp: più danno su chi ha lo stato del suo elemento ---------------------
+
+func _test_chomp() -> void:
+	var group: String = "Chomp"
+	await _clear()
+	var spots: Array[Vector2] = []
+	for k: int in 8:
+		spots.append(_at(-7.0 + k * 2.0, -5.0))
+	var ids: PackedInt32Array = _place(STATIC, spots)
+	var elements: Array[TypeData] = type_chart.elements()
+	var all_ok: bool = true
+	var detail: PackedStringArray = PackedStringArray()
+	for k: int in elements.size():
+		var element: TypeData = elements[k]
+		var i: int = ids[k]
+		_hit_one(i, _state_of(element))
+		var expected: float = PROBE_DAMAGE * 2.0 * horde._taken_multiplier(i)
+		if element.element_state == TypeData.ElementState.CHARGED:
+			expected += states_config.charge_damage
+		var bite: AttackInfo = AttackInfo.new(PROBE_DAMAGE, element, false)
+		bite.leaves_mark = false
+		bite.state_multiplier = 2.0
+		var hp: float = horde._hp[i]
+		_hit_one(i, bite)
+		var lost: float = hp - horde._hp[i]
+		var ok: bool = horde._has_element_state(i, element.element_state) or element.element_state == TypeData.ElementState.CHARGED
+		ok = ok and _near(lost, expected)
+		all_ok = all_ok and ok
+		detail.append("%s %.2f (atteso %.2f)" % [element.display_name, lost, expected])
+	_check(group, "per ognuno degli 8 elementi, il morso fa x2 su chi ha il suo stato", all_ok, ", ".join(detail))
+
+
+# --- Le reazioni che usano gli stati (le prova tutte test_reactions) -------
+
+func _test_reactions() -> void:
+	var group: String = "Reazioni"
+	await _clear()
+	var ids: PackedInt32Array = _place(STATIC, [_at(-3.0, -5.0), _at(3.0, -5.0)])
+	# Ruggine (passo M32): gli stati che ha addosso durano il doppio.
+	var rust: ReactionData = _reaction_with(&"state_time_multiplier")
+	_check(group, "c'è una reazione che allunga gli stati (%s)" % (rust.display_name if rust != null else "?"), rust != null and rust.state_time_multiplier > 1.0, "")
+	if rust != null:
+		var broken: AttackInfo = AttackInfo.new(0.0, null, false)
+		broken.leaves_mark = false
+		broken.armor_break_bonus = 0.2
+		broken.armor_break_seconds = 3.0
+		_hit_one(ids[0], broken)
+		var before: float = horde._armor_left[ids[0]]
+		_react(ids[0], rust)
+		_check(group, "%s: l'armatura rotta che c'era dura %s volte (%.2f s invece di %.2f), forte uguale" % [rust.display_name, str(rust.state_time_multiplier), horde._armor_left[ids[0]], before], _has(ids[0], Horde.STATUS_ARMOR_BROKEN) and _near(horde._armor_bonus[ids[0]], 0.2) and _near(horde._armor_left[ids[0]], before * rust.state_time_multiplier), "stati %d" % horde.status_of(ids[0]))
+	# Incendio: la sua bruciatura non fa crescere quella che c'è.
+	var hot: ReactionData = _reaction_with(&"burn_seconds")
+	_check(group, "c'è una reazione che brucia (%s)" % (hot.display_name if hot != null else "?"), hot != null and hot.burn_damage_per_second > 0.0, "")
+	if hot != null:
+		_hit_one(ids[1], _burn(1.0, 2.0, true))
+		_react(ids[1], hot)
+		_check(group, "%s: brucia (%.1f al secondo) ma non fa crescere la bruciatura" % [hot.display_name, hot.burn_damage_per_second], _has(ids[1], Horde.STATUS_BURN) and horde._burn_steps[ids[1]] == 0 and _near(horde._burn_dps[ids[1]], maxf(1.0, hot.burn_damage_per_second)), _burn_text(ids[1]))
+
+
+# --- 300 nemici con tutti gli stati --------------------------------------------
+
+# Quanto tempo prende l'orda a ogni frame con 300 nemici: senza stati, poi con
+# tutti gli stati (a spicchi, uno per stato; i carichi presi da un colpo
+# leggero ogni mezzo secondo, così scaricano). Lo misura facendo andare lei
+# stessa l'orda (solo l'orda) e il frame intero.
+func _test_stress() -> void:
+	var group: String = "300 nemici"
+	await _clear()
+	_spawn_stress()
+	var spawned: int = horde._count
+	await _wait(STRESS_GATHER)
+	var gathered: int = horde._count
+	_manual_horde = true
+	horde.set_process(false)
+	_horde_ms.clear()
+	_frame_ms.clear()
+	_last_ticks = Time.get_ticks_usec()
+	await _wait(STRESS_SECONDS)
+	var plain_horde: float = _mean(_horde_ms)
+	var plain_frame: float = _mean(_frame_ms)
+	_states_on_everyone()
+	_horde_ms.clear()
+	_frame_ms.clear()
+	var tick_left: float = 0.0
+	var end: float = _time + STRESS_SECONDS
+	while _time < end:
+		await get_tree().process_frame
+		tick_left -= get_process_delta_time()
+		if tick_left <= 0.0:
+			tick_left = 0.5
+			_tap_everyone()
+	var states_horde: float = _mean(_horde_ms)
+	var states_frame: float = _mean(_frame_ms)
+	_manual_horde = false
+	horde.set_process(true)
+	var confused: int = 0
+	for i: int in horde._count:
+		confused += 1 if _has(i, Horde.STATUS_CONFUSED) else 0
+	print("300 nemici: orda %.2f ms a frame senza stati, %.2f ms con tutti gli stati (al massimo %.2f); frame intero %.2f e %.2f ms (prima di questo passo, con la prova vecchia a 4 stati: %.1f ms)." % [plain_horde, states_horde, _max(_horde_ms), plain_frame, states_frame, BEFORE_FRAME_MS])
+	# Le scariche, nella folla fitta, uccidono qualcuno: è giusto così.
+	_check(group, "ci sono (%d nati, %d dopo il raduno, %d alla fine) e hanno gli stati (%d confusi)" % [spawned, gathered, horde._count, confused], spawned == STRESS_COUNT and gathered == STRESS_COUNT and confused >= 10, "")
+
+
+func _spawn_stress() -> void:
+	for n: int in STRESS_COUNT:
+		horde.spawn(1, STRESS_KINDS[n % STRESS_KINDS.size()])
+
+
+func _states_on_everyone() -> void:
+	var states: Array[AttackInfo] = []
+	for element: TypeData in type_chart.elements():
+		var attack: AttackInfo = _long(_state_of(element))
+		# Una bruciatura che non uccide nessuno durante la misura.
+		if attack.burn_damage_per_second > 0.0:
+			attack.burn_damage_per_second = 0.01
+		states.append(attack)
+	for k: int in states.size():
+		var direction: Vector2 = Vector2.from_angle(TAU * k / states.size())
+		var tamer: Vector2 = horde._tamer_pos
+		horde.on_area_damage_requested(TechniqueData.Shape.CONE, tamer, tamer + direction * 100.0, 360.0 / states.size(), states[k])
+
+
+# Un colpo leggero a tutti: i carichi scaricano; poi si ricaricano (il loro spicchio).
+func _tap_everyone() -> void:
+	var tap: AttackInfo = AttackInfo.new(0.001, null, false)
+	tap.leaves_mark = false
+	var tamer: Vector2 = horde._tamer_pos
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, tamer, tamer, 1000.0, tap)
+	var lightning: TypeData = _element_with(TypeData.ElementState.CHARGED)
+	var k: int = type_chart.elements().find(lightning)
+	var count: int = type_chart.elements().size()
+	var recharge: AttackInfo = AttackInfo.new(0.0, null, false)
+	recharge.leaves_mark = false
+	recharge.charge_seconds = 60.0
+	horde.on_area_damage_requested(TechniqueData.Shape.CONE, tamer, tamer + Vector2.from_angle(TAU * k / count) * 100.0, 360.0 / count, recharge)
+
+
+# --- Le pose -------------------------------------------------------------------
+
+# Dieci nemici attorno al domatore, ognuno con uno stato (gli 8 degli elementi,
+# stordito e terrorizzato), e uno in mezzo con tutti; si rinnovano.
+func _play_pose_states() -> void:
+	await _wait_ready()
+	var kinds: PackedInt32Array = [SPRITE, 6, 7]
+	var ring: Array[Vector2] = []
+	for k: int in 10:
+		ring.append(_at(0.0, 0.0) + Vector2.from_angle(TAU * k / 10.0 - PI * 0.5) * 3.2)
+	while true:
+		await _clear()
+		var ids: PackedInt32Array = PackedInt32Array()
+		for k: int in ring.size():
+			ids.append(_place(kinds[k % kinds.size()], [ring[k]])[0])
+		var all_one: int = _place(SPRITE, [_at(0.0, -1.6)])[0]
+		var elements: Array[TypeData] = type_chart.elements()
+		for k: int in elements.size():
+			_hit_one(ids[k], _long(_state_of(elements[k])))
+		var hold: AttackInfo = AttackInfo.new(0.0, null, false)
+		hold.leaves_mark = false
+		hold.stun_seconds = 60.0
+		_hit_one(ids[8], hold)
+		var fear: AttackInfo = AttackInfo.new(0.0, null, false)
+		fear.leaves_mark = false
+		fear.terror_seconds = 1.0
+		_hit_one(ids[9], fear)
+		_hit_one(all_one, _long(_all_states()))
+		_label.text = "Posa 1: uno stato per nemico, in mezzo tutti (tessere sotto i piedi)"
+		await _wait(6.0)
+
+
+func _play_pose_stress() -> void:
+	await _wait_ready()
+	_spawn_stress()
+	await _wait(STRESS_GATHER)
+	while true:
+		_states_on_everyone()
+		_label.text = "Posa 2: 300 nemici con tutti gli stati"
+		await _wait(0.5)
+		_tap_everyone()
+		await _wait(4.5)
+
+
+# --- Aiuti ----------------------------------------------------------------------
+
+# Un colpo con lo stato dell'elemento element, coi suoi numeri (come una
+# mossa normale di quell'elemento), senza danno né segno.
+func _state_of(element: TypeData) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.0, null, false)
+	attack.leaves_mark = false
+	var move: TechniqueData = TechniqueData.new()
+	move.type = element
+	move.fill_states(attack)
+	return attack
+
+
+# Tutti gli 8 stati degli elementi insieme, a lungo.
+func _all_states() -> AttackInfo:
+	var every: AttackInfo = AttackInfo.new(0.0, null, false)
+	every.leaves_mark = false
+	for element: TypeData in type_chart.elements():
+		var one: AttackInfo = _state_of(element)
+		every.burn_damage_per_second = maxf(every.burn_damage_per_second, one.burn_damage_per_second * 0.01)
+		every.burn_seconds = maxf(every.burn_seconds, one.burn_seconds)
+		every.slow_fraction = maxf(every.slow_fraction, one.slow_fraction)
+		every.slow_seconds = maxf(every.slow_seconds, one.slow_seconds)
+		every.unbalance_seconds = maxf(every.unbalance_seconds, one.unbalance_seconds)
+		every.weaken_fraction = maxf(every.weaken_fraction, one.weaken_fraction)
+		every.weaken_seconds = maxf(every.weaken_seconds, one.weaken_seconds)
+		every.confuse_seconds = maxf(every.confuse_seconds, one.confuse_seconds)
+		every.charge_seconds = maxf(every.charge_seconds, one.charge_seconds)
+		every.armor_break_bonus = maxf(every.armor_break_bonus, one.armor_break_bonus)
+		every.armor_break_seconds = maxf(every.armor_break_seconds, one.armor_break_seconds)
+		every.corrupt_seconds = maxf(every.corrupt_seconds, one.corrupt_seconds)
+	return _long(every)
+
+
+# Lo stesso colpo, con tutti gli stati lunghi un minuto.
+func _long(attack: AttackInfo) -> AttackInfo:
+	for field: StringName in [&"burn_seconds", &"slow_seconds", &"unbalance_seconds", &"weaken_seconds", &"confuse_seconds", &"charge_seconds", &"armor_break_seconds", &"corrupt_seconds"]:
+		if attack.get(field) > 0.0:
+			attack.set(field, 60.0)
+	return attack
+
+
+func _burn(dps: float, seconds: float, grows: bool, source: int = AttackInfo.SOURCE_NONE) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(0.0, null, false)
+	attack.leaves_mark = false
+	attack.burn_damage_per_second = dps
+	attack.burn_seconds = seconds
+	attack.burn_grows = grows
+	attack.source = source
+	return attack
+
+
+# Il colpo di lancio di una tecnica: può mandare a terra e far reagire.
+func _launch_hit(damage: float, element: TypeData) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(damage, element, true)
+	attack.can_react = true
+	attack.leaves_mark = element != null
+	return attack
+
+
+func _kill_attack() -> AttackInfo:
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	return kill
+
+
+# Fa scattare la reazione su un nemico: il segno di un elemento, poi il colpo
+# di lancio dell'altro.
+func _react(i: int, reaction: ReactionData) -> void:
+	_hit_one(i, AttackInfo.new(0.0, reaction.element_a, false))
+	var trigger: AttackInfo = _launch_hit(0.0, reaction.element_b)
+	trigger.can_knock_down = false
+	_hit_one(i, trigger)
+
+
+func _reaction_with(field: StringName) -> ReactionData:
+	for reaction: ReactionData in type_chart.reactions:
+		if reaction.get(field) > 0.0:
+			return reaction
+	return null
+
+
+func _element_with(state: TypeData.ElementState) -> TypeData:
+	for element: TypeData in type_chart.elements():
+		if element.element_state == state:
+			return element
+	return null
+
+
+func _hit_one(i: int, attack: AttackInfo) -> void:
+	attack.single_target = true
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, horde._pos[i], horde._pos[i], ONE_RADIUS, attack)
+
+
+func _probe(i: int) -> float:
+	var before: float = horde._hp[i]
+	var probe: AttackInfo = AttackInfo.new(PROBE_DAMAGE, null, false)
+	probe.leaves_mark = false
+	_hit_one(i, probe)
+	return before - horde._hp[i]
+
+
+func _has(i: int, bit: int) -> bool:
+	return horde.status_of(i) & bit != 0
+
+
+# Un punto rispetto al domatore.
+func _at(x: float, z: float) -> Vector2:
+	return horde._tamer_pos + Vector2(x, z)
+
+
+# Un posto dove un nemico tocca il domatore.
+func _beside_tamer() -> Vector2:
+	return horde._tamer_pos + Vector2(horde.tamer_data.radius + 0.4, 0.0)
+
+
+func _place(kind: int, points: Array[Vector2]) -> PackedInt32Array:
+	var first: int = horde._count
+	horde.spawn(points.size(), kind)
+	var ids: PackedInt32Array = PackedInt32Array()
+	for k: int in points.size():
+		horde._pos[first + k] = points[k]
+		ids.append(first + k)
+	return ids
+
+
+func _place_elite(point: Vector2) -> int:
+	horde.on_elite_requested(horde.enemy_types[ELITE])
+	var i: int = horde._count - 1
+	horde._pos[i] = point
+	return i
+
+
+# Toglie tutti i nemici (anche gli élite: spariscono subito).
+func _clear() -> void:
+	var tamer: Vector2 = horde._tamer_pos
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, tamer, tamer, 1000.0, _kill_attack())
+	await _frames(3)
+	_check("Pulizia", "nessun nemico rimasto", horde._count == 0, "%d" % horde._count)
+
+
+func _hps(ids: PackedInt32Array) -> PackedFloat32Array:
+	var hp: PackedFloat32Array = PackedFloat32Array()
+	for i: int in ids:
+		hp.append(horde._hp[i])
+	return hp
+
+
+func _lost(ids: PackedInt32Array, before: PackedFloat32Array) -> PackedFloat32Array:
+	var lost: PackedFloat32Array = PackedFloat32Array()
+	for k: int in ids.size():
+		lost.append(snappedf(before[k] - horde._hp[ids[k]], 0.0001))
+	return lost
+
+
+func _burn_text(i: int) -> String:
+	return "%.2f al secondo, %.2f s, %d passi" % [horde._burn_dps[i], horde._burn_left[i], horde._burn_steps[i]]
+
+
+func _hits_text(hits: Array) -> String:
+	return str(hits.map(func(h: Array) -> float: return snappedf(h[1], 0.01)))
+
+
+func _mean(values: PackedFloat32Array) -> float:
+	var total: float = 0.0
 	for value: float in values:
-		if absf(value - expected) > tolerance:
-			return false
-	return true
-
-
-func _min(values: PackedFloat32Array) -> float:
-	var best: float = INF
-	for value: float in values:
-		best = minf(best, value)
-	return best if not values.is_empty() else 0.0
+		total += value
+	return total / maxi(values.size(), 1)
 
 
 func _max(values: PackedFloat32Array) -> float:
-	var best: float = -INF
+	var best: float = 0.0
 	for value: float in values:
 		best = maxf(best, value)
-	return best if not values.is_empty() else 0.0
+	return best
 
 
-func _amounts_text(values: PackedFloat32Array) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for value: float in values:
-		parts.append("%.1f" % value)
-	return "[" + ", ".join(parts) + "]"
+func _wait_ready() -> void:
+	var waited: int = 0
+	while horde._spawn_outline.is_empty() and waited < 300:
+		await _frames(1)
+		waited += 1
 
 
-func _cursor_on_ground() -> Vector2:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	if camera == null:
-		return _tamer_pos
-	var mouse: Vector2 = get_viewport().get_mouse_position()
-	var from: Vector3 = camera.project_ray_origin(mouse)
-	var direction: Vector3 = camera.project_ray_normal(mouse)
-	if absf(direction.y) < 0.0001:
-		return _tamer_pos
-	var hit: Vector3 = from - direction * (from.y / direction.y)
-	return Vector2(hit.x, hit.z)
+func _wait(seconds: float) -> void:
+	var end: float = _time + seconds
+	while _time < end:
+		await get_tree().process_frame
 
 
-func _update_label() -> void:
-	var lines: PackedStringArray = PackedStringArray()
-	lines.append("Prova: %s" % PHASE_NAMES[_phase])
-	lines.append("Nemici: %d   Sconfitti: %d" % [_enemy_count, _defeated])
-	lines.append("Bruciature finite: %d (con la morte %d)" % [_burn_ends, _burn_deaths])
-	if _reported:
-		lines.append("Controlli: " + ("tutto come previsto" if _failures.is_empty() else "%d non tornano (vedi Output)" % _failures.size()))
-	lines.append("Attorno al cursore: 1 bruciatura, 2 sanguinamento, 3 terrore, 4 Corruzione")
-	lines.append("5 altri nemici   F tempo rallentato" + (" (acceso)" if _sim_speed < 1.0 else ""))
-	_label.text = "\n".join(lines)
+func _frames(count: int) -> void:
+	for n: int in count:
+		await get_tree().process_frame
 
 
-# --- Segnali dell'orda ------------------------------------------------------
-
-func _on_enemies_defeated(total: int) -> void:
-	var newly: int = total - _defeated
-	_defeated = total
-	for k: int in newly:
-		_death_times.append(_step_time)
+func _near(value: float, expected: float) -> bool:
+	return absf(value - expected) <= TOLERANCE * maxf(absf(expected), 1.0)
 
 
-func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
-	_hit_count += positions.size()
-	_hit_amounts.append_array(amounts)
+func _check(group: String, what: String, ok: bool, detail: String) -> void:
+	_checks += 1
+	print("  [%s] %s: %s (%s)" % ["ok" if ok else "NO", group, what, detail])
+	if not ok:
+		_failures.append("%s: %s (%s)" % [group, what, detail])
 
 
-func _on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void:
-	for k: int in positions.size():
-		_burn_ends += 1
-		_burn_end_times.append(_step_time)
-		if died[k] == 1:
-			_burn_deaths += 1
-		if absf(max_hps[k] - enemy_hp) > DAMAGE_TOLERANCE:
-			_burn_max_hp_ok = false
+func _finish() -> void:
+	var title: String = "Stati dei nemici"
+	if _failures.is_empty():
+		print("%s: tutto come previsto (%d controlli)." % [title, _checks])
+		_label.text = "%s: tutto come previsto (%d controlli)." % [title, _checks]
+	else:
+		print("%s: qualcosa non va (%d controlli su %d):" % [title, _failures.size(), _checks])
+		for line: String in _failures:
+			print("  - " + line)
+		_label.text = "%s: %d controlli non vanno (vedi Output)" % [title, _failures.size()]
+	if _quit_at_end:
+		get_tree().quit()
 
 
-func _on_tamer_hit(damage: float) -> void:
-	_tamer_damage += damage
-	_tamer_hits.append(damage)
-
-
-func _on_threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, _side_counts: PackedInt32Array, _strongest: Vector2, _densest: Vector2) -> void:
-	_nearest_to_tamer = nearest_to_tamer.distance_to(_tamer_pos) if has_enemies else INF
+func _on_defeated(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	for k: int in sources.size():
+		_kills.append([sources[k], techniques[k], corrupted[k], causes[k], positions[k]])

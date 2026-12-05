@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Clamp Down"
+type = ExtResource("2")
+cooldown = 8.0
+move_kind = 1
+shape = 2
+attack_range = 2.8
+angle_degrees = 70.0
+effect = 0
+damage = 22.0
+hooked_damage_multiplier = 4.0

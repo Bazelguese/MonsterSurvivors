@@ -47,7 +47,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], _owners: Array[Monst
 
 ## Da collegare al segnale enemies_defeated_by dell'orda.
 ## Un nemico vale quanti comuni dice il suo xp_worth (un élite molti).
-func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, positions: PackedVector2Array) -> void:
 	if _run_over or _level.is_empty():
 		return
 	var gained: PackedFloat32Array = PackedFloat32Array()
@@ -58,6 +58,9 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 		var xp: float = config.xp_per_enemy
 		if k < kinds.size() and kinds[k] != null:
 			xp *= kinds[k].xp_worth
+		# Passo M33b, Filone: ucciso in una zona che vale di più.
+		if k < positions.size() and not _xp_zone_centers.is_empty():
+			xp *= ReactionData.xp_multiplier_at(positions[k], _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers)
 		if source >= 0 and source < _level.size():
 			gained[source] += xp
 		elif source == AttackInfo.SOURCE_SQUAD:
@@ -167,3 +170,19 @@ func _announce(monster: int, before: int) -> void:
 	for level: int in range(before + 1, _level[monster] + 1):
 		leveled_up.emit(monster, level)
 	level_changed.emit(monster, _level[monster], _xp[monster], needed_for(_level[monster]))
+
+
+# --- Passo M33b: Filone -----------------------------------------------------------
+
+# Le zone del Filone (Terra + Metallo), come le manda il combattimento.
+var _xp_zone_centers: PackedVector2Array = PackedVector2Array()
+var _xp_zone_radii: PackedFloat32Array = PackedFloat32Array()
+var _xp_zone_multipliers: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale xp_zones_changed del combattimento: i nemici uccisi
+## dentro una zona del Filone danno più esperienza al mostro.
+func on_xp_zones_changed(centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array) -> void:
+	_xp_zone_centers = centers
+	_xp_zone_radii = radii
+	_xp_zone_multipliers = multipliers

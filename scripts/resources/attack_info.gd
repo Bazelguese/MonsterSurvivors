@@ -22,6 +22,12 @@ var downed_multiplier: float = 1.0
 ## Di quante unità respinge i nemici colpiti, lontano dall'origine dell'area
 ## (0 = non respinge).
 var knockback: float = 0.0
+## Per una linea: la spinta va di lato, via dalla linea, invece che lontano
+## dal suo inizio (lo scatto di Battering Ram spinge da parte chi incontra).
+var knockback_sideways: bool = false
+## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
+## di Whiplash che tira verso il mostro, passo M20).
+var knockback_inward: bool = false
 ## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
 ## in secondi di gioco (0 = non rallenta).
 var slow_fraction: float = 0.0
@@ -38,19 +44,42 @@ var weakness_pool: Array[TypeData] = []
 ## All-Out del Cacciatore: i nemici a terra con meno di questa quota di HP
 ## vengono eliminati subito (0 = no).
 var execute_downed_below: float = 0.0
-## Stati che restano addosso al nemico colpito, anche fuori dall'area.
-## Bruciatura e sanguinamento: danno al secondo e per quanti secondi di gioco
+## Stati che restano addosso al nemico colpito, anche fuori dall'area. Li
+## mette TechniqueData.fill_states (lo stato dell'elemento della mossa) o una
+## passiva. Bruciatura: danno al secondo e per quanti secondi di gioco
 ## (0 = niente; INF = per sempre, finché il nemico muore).
 var burn_damage_per_second: float = 0.0
 var burn_seconds: float = 0.0
-var bleed_damage_per_second: float = 0.0
-var bleed_seconds: float = 0.0
+## Se il colpo fa crescere la bruciatura di chi brucia già: vero solo per il
+## colpo di lancio di una tecnica di Fuoco (non le copie per gli scatti delle
+## aree a terra).
+var burn_grows: bool = false
+## Di quanti passi cresce (alterazione Stato più forte di Flare: 2).
+var burn_growth_steps: int = 1
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0
-## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
-## corrotto: 2).
+## Sbilanciato: per quanti secondi di gioco il prossimo colpo di tecnica lo
+## manda a terra anche senza debolezza (0 = no).
+var unbalance_seconds: float = 0.0
+## Indebolito: quota di danno in meno al domatore (0.3 = -30%) e per quanti
+## secondi di gioco (0 = no).
+var weaken_fraction: float = 0.0
+var weaken_seconds: float = 0.0
+## Confuso: per quanti secondi di gioco colpisce chi ha vicino (0 = no).
+var confuse_seconds: float = 0.0
+## Carico: per quanti secondi di gioco il prossimo colpo fa scattare la
+## scarica attorno a lui (0 = no).
+var charge_seconds: float = 0.0
+## Corrotto: per quanti secondi di gioco prende più danno dalla squadra e ne fa
+## di più al domatore (0 = no).
+var corrupt_seconds: float = 0.0
+## Moltiplicatore del danno sui nemici corrotti (passiva Fame del tasso).
+## 1 = nessuno.
 var corrupted_multiplier: float = 1.0
+## Moltiplicatore del danno sui nemici che hanno già lo stato dell'elemento
+## del colpo (TypeData.element_state; Chomp: 2). 1 = nessuno.
+var state_multiplier: float = 1.0
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2, dalla tecnica;
 ## Spuntone con Occhi aperti: 1 + il bonus della passiva). 1 = come sui comuni.
 var elite_multiplier: float = 1.0
@@ -59,20 +88,34 @@ var elite_multiplier: float = 1.0
 var leaves_mark: bool = true
 ## Moltiplicatore del danno sui nemici terrorizzati (passiva Brivido del tasso).
 var terrified_multiplier: float = 1.0
-## Indebolisce i nemici colpiti: per vulnerable_seconds secondi di gioco
-## prendono +vulnerable_bonus di danno da tutto (passiva Spine velenose della
-## lumaca; lo stesso stato della reazione Ruggine). 0 = no.
-var vulnerable_bonus: float = 0.0
-var vulnerable_seconds: float = 0.0
+## Armatura rotta, lo stato del Metallo: per armor_break_seconds secondi di
+## gioco il nemico colpito prende +armor_break_bonus di danno da tutto (Can
+## Opener, Bear Trap, reazione Ruggine). 0 = no.
+var armor_break_bonus: float = 0.0
+var armor_break_seconds: float = 0.0
 ## Più danno quanto più il nemico è lontano da distance_origin: fino a
 ## +distance_bonus alla distanza distance_full (passiva Mira lontana del
 ## colibrì). 0 = no.
 var distance_bonus: float = 0.0
 var distance_origin: Vector2 = Vector2.ZERO
 var distance_full: float = 0.0
+## La punta di una linea (Whiplash): i nemici più lontani di tip_start da
+## tip_origin (l'inizio della linea) prendono tip_multiplier volte il danno.
+## 1 = nessuna punta.
+var tip_multiplier: float = 1.0
+var tip_origin: Vector2 = Vector2.ZERO
+var tip_start: float = 0.0
 ## Colpisce un nemico solo: il più vicino al centro del cerchio (tagliola,
-## primo colpo del lampo a catena).
+## primo colpo del lampo a catena); per un cono o una linea il più vicino
+## all'inizio, dentro l'area (Chomp).
 var single_target: bool = false
+## Con single_target (passo M20, alterazioni del colpo singolo forte e di
+## Chomp): second_target > 0 prende anche il secondo nemico più vicino dentro
+## l'area, con second_target volte il danno; strongest_state sceglie, invece
+## del più vicino, chi ha più forte lo stato dell'elemento del colpo (a
+## parità il più vicino).
+var second_target: float = 0.0
+var strongest_state: bool = false
 ## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
 ## in più del precedente, fino a prey_count volte. 0 = no.
 var prey_bonus: float = 0.0
@@ -80,14 +123,32 @@ var prey_count: int = 0
 ## Per quanti secondi di gioco il nemico colpito resta inchiodato (tagliola):
 ## non si muove e niente lo sposta, né la folla né le spinte. 0 = no.
 var pin_seconds: float = 0.0
+## All'amo (l'esca della tartaruga, passo M15): per quanti secondi di gioco il
+## nemico preso resta all'amo (Bear Trap; 0 = no), e quante volte il danno su
+## chi era già all'amo prima del colpo (Clamp Down, Bear Trap; 1 = nessuno).
+var hook_seconds: float = 0.0
+var hooked_multiplier: float = 1.0
 ## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
-## spingere via, se è rallentato da un colpo dello stesso autore (i suoi
-## rovi), resta invece inchiodato sul posto per tanti secondi di gioco. 0 = no.
+## spingere via, se è sui rovi dello stesso autore (punto dai suoi rovi negli
+## ultimi root_window secondi di gioco), resta invece inchiodato sul posto per
+## root_slowed_seconds secondi di gioco. 0 = no.
 var root_slowed_seconds: float = 0.0
+var root_window: float = 0.0
+## Il colpo è una puntura dei rovi del suo autore (la scia della lumaca, il
+## Campo di rovi, i rovi del Frond Fan, i cerchi di Semi): l'orda si ricorda
+## chi ha punto il nemico e quando (Radici profonde).
+var thorns: bool = false
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
 var chain_range: float = 0.0
+## Anche se non fa reagire, conta fra i nemici colpiti dalla tecnica (segnale
+## enemies_struck dell'orda): i fulmini di Stormcatcher dopo il primo, perché
+## ognuno carica la batteria. Anche un attacco base (senza tecnica) può
+## chiederlo: la stoccata del furetto, che a segno accende l'ardore. E i
+## colpi che volano (hit_first_enemy): gli aghi del colibrì, per il battito.
+## Le copie di with_damage non lo ereditano.
+var counts_struck: bool = false
 ## Quante volte più a lungo del solito dura il segno che lascia (passiva
 ## Padrona dell'acqua della medusa: 2). 1 = come sempre.
 var mark_seconds_multiplier: float = 1.0
@@ -103,6 +164,43 @@ var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
 ## Un effetto preciso al posto di quello scelto dalla forma (deve stare nella
 ## libreria di AttackEffects). Vuoto = decide vfx.
 var vfx_sheet: VfxSheet
+## Passo M22: un cerchio col buco (l'anello che si allarga di Ground Pound
+## con la Forma del salto): i nemici già dentro il buco, cioè col bordo più
+## vicino al centro di inner_radius, non sono presi (li ha presi un pezzo
+## dell'anello di prima). 0 = cerchio pieno. Le copie non lo ereditano.
+var inner_radius: float = 0.0
+## Passo M26. Headwind con la sua Forma: chi è preso da un cono o da una
+## linea è spinto di lato verso l'asse (da a verso b), fino all'asse.
+var knockback_to_axis: bool = false
+## Forked Lightning: la catena si divide in due al primo salto
+## (chain_split), i salti vanno al più lontano entro la portata (chain_farthest).
+var chain_split: bool = false
+var chain_farthest: bool = false
+## Thunderhead con la sua Forma: il colpo cerca un nemico carico dentro il
+## cerchio (a, raggio) vicino al punto b; colpisce il cerchio di seek_radius
+## attorno a lui (o, senza carichi, attorno a b) e l'orda dice dove con
+## seek_landed. 0 = colpo normale.
+var seek_radius: float = 0.0
+## Passo M28 (Corruzione). Wither: il colpo toglie in più max_hp_share della
+## vita massima del nemico (elite_max_hp_share sugli élite). Le copie non lo
+## ereditano (il secondo nemico della Forma lo riceve a parte, dall'orda).
+var max_hp_share: float = 0.0
+var elite_max_hp_share: float = 0.0
+## Il prezzo di Blight e lo Scambio di Grave Burst: chi è preso (e resta vivo)
+## corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds secondi
+## di gioco. Le aree a terra lo ereditano (lo rinnovano a ogni scatto).
+var haste_fraction: float = 0.0
+var haste_seconds: float = 0.0
+## Contagion col suo Finale: a ogni salto della catena il nemico da cui parte
+## prende chain_source_hit volte il danno (0 = niente).
+var chain_source_hit: float = 0.0
+## Passo M27, Coup de Grâce: se dopo il colpo il nemico ha meno di questa
+## quota della vita massima, è finito subito (0 = no); sugli élite vale
+## execute_elite_below. weakest_target (la sua Forma): con single_target
+## prende, dentro l'area, il nemico con meno vita invece del più vicino.
+var execute_below: float = 0.0
+var execute_elite_below: float = 0.0
+var weakest_target: bool = false
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -116,33 +214,62 @@ func with_damage(new_damage: float) -> AttackInfo:
 	var copy: AttackInfo = AttackInfo.new(new_damage, attack_type, can_knock_down)
 	copy.downed_multiplier = downed_multiplier
 	copy.knockback = knockback
+	copy.knockback_sideways = knockback_sideways
+	copy.knockback_inward = knockback_inward
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
 	copy.burn_damage_per_second = burn_damage_per_second
 	copy.burn_seconds = burn_seconds
-	copy.bleed_damage_per_second = bleed_damage_per_second
-	copy.bleed_seconds = bleed_seconds
 	copy.terror_seconds = terror_seconds
+	copy.unbalance_seconds = unbalance_seconds
+	copy.weaken_fraction = weaken_fraction
+	copy.weaken_seconds = weaken_seconds
+	copy.confuse_seconds = confuse_seconds
+	copy.charge_seconds = charge_seconds
+	copy.corrupt_seconds = corrupt_seconds
 	copy.corrupted_multiplier = corrupted_multiplier
+	copy.state_multiplier = state_multiplier
 	copy.elite_multiplier = elite_multiplier
 	copy.terrified_multiplier = terrified_multiplier
-	copy.vulnerable_bonus = vulnerable_bonus
-	copy.vulnerable_seconds = vulnerable_seconds
+	copy.armor_break_bonus = armor_break_bonus
+	copy.armor_break_seconds = armor_break_seconds
 	copy.distance_bonus = distance_bonus
 	copy.distance_origin = distance_origin
 	copy.distance_full = distance_full
+	copy.tip_multiplier = tip_multiplier
+	copy.tip_origin = tip_origin
+	copy.tip_start = tip_start
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
+	copy.second_target = second_target
+	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
 	copy.prey_bonus = prey_bonus
 	copy.prey_count = prey_count
 	copy.pin_seconds = pin_seconds
+	copy.hook_seconds = hook_seconds
+	copy.hooked_multiplier = hooked_multiplier
 	copy.root_slowed_seconds = root_slowed_seconds
+	copy.root_window = root_window
+	copy.thorns = thorns
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet
+	# Passo M26.
+	copy.knockback_to_axis = knockback_to_axis
+	copy.chain_split = chain_split
+	copy.chain_farthest = chain_farthest
+	copy.seek_radius = seek_radius
+	# Passo M28.
+	copy.haste_fraction = haste_fraction
+	copy.haste_seconds = haste_seconds
+	copy.chain_source_hit = chain_source_hit
+	# Passo M27.
+	copy.execute_below = execute_below
+	copy.execute_elite_below = execute_elite_below
+	copy.weakest_target = weakest_target
 	return copy

@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_honeypot_trade_0"]
+script = ExtResource("alt_change")
+property = &"radius"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_honeypot_trade_1"]
+script = ExtResource("alt_change")
+property = &"duration"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_honeypot_trade"]
+script = ExtResource("alt_data")
+id = &"honeypot_trade"
+family = 4
+short_name = "attira dal doppio, dura metà"
+text = "Attira da lontano il doppio, ma dura metà."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_honeypot_trade_0"), SubResource("own_honeypot_trade_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Honeypot"
+type = ExtResource("2")
+cooldown = 14.0
+move_kind = 2
+gesture = 13
+alterations = Array[ExtResource("alt_data")]([SubResource("own_honeypot_trade")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+attack_range = 9.0
+radius = 5.0
+effect = 3
+duration = 6.0
