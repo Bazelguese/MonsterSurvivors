@@ -820,6 +820,15 @@ func _test_panic(p: PassiveData, with: bool) -> void:
 	if not scared.is_finite() or not calm.is_finite() or scared.distance_to(calm) < 1.0:
 		_check(group, "ci sono due nemici", false, "")
 		return
+	# Mentre i nemici arrivano, il morso della tartaruga (Metallo) può aver già
+	# rotto l'armatura a uno dei due (+20% di danno preso, passo M19): qui
+	# conta solo Panico, quindi si parte da nemici senza armatura rotta.
+	for point: Vector2 in [scared, calm]:
+		var i: int = _index_at(point)
+		if i != -1:
+			horde._status[i] &= ~Horde.STATUS_ARMOR_BROKEN
+			horde._armor_left[i] = 0.0
+			horde._armor_bonus[i] = 0.0
 	var frame: int = Engine.get_process_frames()
 	var fear: AttackInfo = AttackInfo.new(0.0, null, false)
 	fear.leaves_mark = false
@@ -834,12 +843,32 @@ func _test_panic(p: PassiveData, with: bool) -> void:
 	var from_colibri: bool = _reported_at(frame, scared, PANIC_HIT_COLIBRI * scale)
 	var from_turtle: bool = _reported_at(frame, scared, PANIC_HIT_TURTLE * scale)
 	var calm_ok: bool = _reported_at(frame, calm, PANIC_HIT_COLIBRI)
+	# Se un controllo non passa, cosa ha detto l'orda attorno ai due punti.
+	var seen: String = "terrorizzato %s, l'altro %s" % [_reported_near(frame, scared), _reported_near(frame, calm)]
 	if with:
-		_check(group, "il terrorizzato prende +%.0f%% dal colibrì e dalla tartaruga (%.1f e %.1f)" % [p.bonus * 100.0, PANIC_HIT_COLIBRI * scale, PANIC_HIT_TURTLE * scale], from_colibri and from_turtle, "")
-		_check(group, "chi non è terrorizzato prende il danno normale (%.1f)" % PANIC_HIT_COLIBRI, calm_ok, "")
+		_check(group, "il terrorizzato prende +%.0f%% dal colibrì e dalla tartaruga (%.1f e %.1f)" % [p.bonus * 100.0, PANIC_HIT_COLIBRI * scale, PANIC_HIT_TURTLE * scale], from_colibri and from_turtle, seen)
+		_check(group, "chi non è terrorizzato prende il danno normale (%.1f)" % PANIC_HIT_COLIBRI, calm_ok, seen)
 	else:
-		_check(group, "tutti prendono il danno normale", from_colibri and from_turtle and calm_ok, "")
+		_check(group, "tutti prendono il danno normale", from_colibri and from_turtle and calm_ok, seen)
 	squad.set_passive(TARTARUGA, null)
+
+
+# L'indice del nemico vivo in point (-1 = nessuno).
+func _index_at(point: Vector2) -> int:
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(point) < SAME_POINT:
+			return i
+	return -1
+
+
+# I danni detti dall'orda vicino a point da frame in poi (frame in più, danno),
+# per capire un controllo che non passa.
+func _reported_near(frame: int, point: Vector2) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for r: Array in _reported:
+		if r[0] >= frame and r[0] <= frame + 30 and (r[1] as Vector2).distance_to(point) < 1.0:
+			parts.append("+%d: %.1f a %.2f" % [r[0] - frame, r[2], (r[1] as Vector2).distance_to(point)])
+	return "[%s]" % ", ".join(parts)
 
 
 # Un colpo di prova sul nemico in point (uno solo), di autore source.
