@@ -478,7 +478,7 @@ func _refresh() -> void:
 			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_monsters.size(), 1), unqueue, leave]
 		State.CHOSEN:
 			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla lista" % [
-				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(time_config.focus_cost_per_technique)]
+				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(_cost())]
 	_canvas.queue_redraw()
 	_emit_spotlight()
 
@@ -500,7 +500,7 @@ func _emit_spotlight() -> void:
 # coda e c'è abbastanza Focus per pagarla.
 func _is_available(slot: int) -> bool:
 	return _cooldown_of(slot) <= 0.0 and not _monster_is_queued(_owner_slots[slot]) \
-			and _focus >= time_config.focus_cost_per_technique
+			and _focus >= _cost()
 
 
 func _monster_is_queued(monster: int) -> bool:
@@ -529,8 +529,8 @@ func _technique_status(slot: int) -> String:
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
-	if _focus < time_config.focus_cost_per_technique:
-		return "serve %d Focus" % int(time_config.focus_cost_per_technique)
+	if _focus < _cost():
+		return "serve %d Focus" % int(_cost())
 	return "pronta"
 
 
@@ -548,8 +548,8 @@ func _monster_status(monster: int) -> Array:
 			ready_count += 1
 	if ready_count == 0:
 		return ["in ricarica", false]
-	if _focus < time_config.focus_cost_per_technique:
-		return ["serve %d Focus" % int(time_config.focus_cost_per_technique), false]
+	if _focus < _cost():
+		return ["serve %d Focus" % int(_cost()), false]
 	return ["%d di %d pronte" % [ready_count, slots.size()], true]
 
 
@@ -797,7 +797,7 @@ func _footer_title() -> String:
 		return ""
 	var slot: int = _monster_techniques[_current][_cursor]
 	var technique: TechniqueData = _techniques[slot]
-	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(time_config.focus_cost_per_technique)]
+	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(_cost())]
 	var taken: Dictionary = _upgrades_of(slot)
 	if not taken.is_empty() and move_upgrades != null:
 		title += "  ·  " + move_upgrades.summary(taken, technique)
@@ -863,3 +863,23 @@ func _badge(font: Font, at: Vector2, number: int) -> void:
 	var size: float = 11.0
 	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0.0, -size), at + Vector2(size, 0.0), at + Vector2(0.0, size), at + Vector2(-size, 0.0)]), OrnateUi.GOLD)
 	_canvas.draw_string(font, at + Vector2(-size, 5.0), str(number), HORIZONTAL_ALIGNMENT_CENTER, size * 2.0, 14, Color(0.08, 0.06, 0.02))
+
+
+# --- Passo M33b: Affilatura -------------------------------------------------------
+
+# Quanto costa adesso una tecnica, come lo dice il sistema Tempo (-1 = non
+# l'ha detto: vale quello del file).
+var _focus_cost: float = -1.0
+
+
+## Da collegare al segnale focus_cost_changed del sistema Tempo: con
+## l'Affilatura le tecniche costano meno per qualche secondo.
+func on_focus_cost_changed(cost: float) -> void:
+	_focus_cost = cost
+	if _state != State.HIDDEN and is_node_ready():
+		_canvas.queue_redraw()
+
+
+# Il costo di una tecnica adesso.
+func _cost() -> float:
+	return _focus_cost if _focus_cost >= 0.0 else time_config.focus_cost_per_technique

@@ -17,7 +17,7 @@ extends CanvasLayer
 ## Nel pannello Output un "[ok]" o "[NO]" per controllo, poi
 ## "Reazioni: tutto come previsto (N controlli)."
 ## Da riga di comando: -- --quit-at-end chiude alla fine; -- --pose=N
-## (1-7, nell'ordine della tabella) fa scattare la reazione N ogni 3 secondi
+## (nell'ordine della tabella: 1-7 passo M32, 8-14 M33a, 15-21 M33b) fa scattare la reazione N ogni 3 secondi
 ## su un gruppo di nemici, per guardarla.
 
 ## Le specie di prova (stesso ordine di enemy_types dell'orda nella scena).
@@ -85,7 +85,7 @@ func _ready() -> void:
 		if arg == "--quit-at-end":
 			_quit_at_end = true
 		elif arg.begins_with("--pose="):
-			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 28)
+			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 99)
 	_label = Label.new()
 	_label.position = Vector2(16.0, 820.0)
 	_label.add_theme_font_size_override(&"font_size", 22)
@@ -133,10 +133,9 @@ func _test_data() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for reaction: ReactionData in type_chart.reactions:
 		names.append(reaction.display_name)
-	var expected_all: Dictionary = _expected_all()
-	_check(group, "nella tabella ci sono le %d reazioni dei passi fatti, una volta ciascuna" % expected_all.size(), names.size() == expected_all.size() and expected_all.keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
+	_check(group, "nella tabella ci sono le %d reazioni di questo passo, una volta ciascuna" % _expected().size(), names.size() == _expected().size() and _expected().keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
 	for reaction: ReactionData in type_chart.reactions:
-		var pair: Array = expected_all.get(reaction.display_name, [])
+		var pair: Array = _expected().get(reaction.display_name, [])
 		var a: String = reaction.element_a.display_name if reaction.element_a != null else "?"
 		var b: String = reaction.element_b.display_name if reaction.element_b != null else "?"
 		_check(group, "%s: coppia %s + %s, con la descrizione" % [reaction.display_name, a, b], pair.size() == 2 and ((pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a)) and not reaction.description.is_empty(), reaction.description)
@@ -158,7 +157,7 @@ func _test_data() -> void:
 				wrong.append("%s + %s: %s invece di %s" % [all[x].display_name, all[y].display_name, got, expected])
 			if forward != -1:
 				reacting += 1
-	_check(group, "delle %d coppie reagiscono solo le %d dei passi fatti, la stessa reazione nei due ordini" % [pairs, expected_all.size()], wrong.is_empty() and reacting == expected_all.size() and pairs == 28, "; ".join(wrong))
+	_check(group, "delle %d coppie reagiscono solo le %d di questo passo, la stessa reazione nei due ordini" % [pairs, _expected().size()], wrong.is_empty() and reacting == _expected().size() and pairs == 28, "; ".join(wrong))
 	# L'orda usa una copia per la run: il file resta com'è.
 	_check(group, "l'orda lavora su copie delle reazioni (le carte non toccano i file)", horde._reactions.size() == type_chart.reactions.size() and not is_same(horde._reactions[0], type_chart.reactions[0]), "")
 
@@ -559,11 +558,6 @@ func _reaction(display_name: String) -> ReactionData:
 	return null
 
 
-# Le reazioni attese, di tutti i passi fatti (nome -> coppia).
-func _expected_all() -> Dictionary:
-	return EXPECTED.merged(EXPECTED_M33A)
-
-
 # La prima coppia di elementi diversi che non reagisce ancora ([] se
 # reagiscono tutte).
 func _free_pair() -> Array:
@@ -576,9 +570,8 @@ func _free_pair() -> Array:
 
 
 func _expected_name(a: String, b: String) -> String:
-	var expected_all: Dictionary = _expected_all()
-	for reaction_name: String in expected_all:
-		var pair: Array = expected_all[reaction_name]
+	for reaction_name: String in _expected():
+		var pair: Array = _expected()[reaction_name]
 		if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
 			return reaction_name
 	return ""
@@ -745,6 +738,7 @@ func _test_m33a() -> void:
 	await _test_tempesta()
 	await _test_innesto()
 	await _test_corrente_ascensionale()
+	await _test_m33a_renew()
 	await _test_m33a_time()
 	_m33a_clear_field()
 
@@ -1032,6 +1026,23 @@ func _test_corrente_ascensionale() -> void:
 	await _m33a_other_order(reaction, func() -> bool: return horde._lift_left[_index_at(_at(TARGET))] > 0.0)
 
 
+# Rigoglio (passo M33b) fa ricominciare anche la nube di Vapore e la
+# tempesta di sabbia che gli sono vicine.
+func _test_m33a_renew() -> void:
+	var group: String = "Rigoglio su nube e tempesta"
+	var ids: PackedInt32Array = await _m33a_setup()
+	_react(ids[0], _reaction("Vapore"), 0)
+	_react(ids[1], _reaction("Tempesta di sabbia"), 0)
+	await _wait(1.0)
+	var cloud_before: float = combat._clouds[0][0]
+	var storm_before: float = combat._storms[0][0]
+	var renew: ReactionData = _reaction("Rigoglio")
+	_fired.clear()
+	_react(ids[0], renew, 0)
+	_check(group, "dopo 1 s la nube e la tempesta tornano alla durata piena (%s s e %s s)" % [_num(_reaction("Vapore").fog_seconds), _num(_reaction("Tempesta di sabbia").storm_seconds)], _fired.size() == 1 and cloud_before < _reaction("Vapore").fog_seconds - 0.5 and _near(combat._clouds[0][0], _reaction("Vapore").fog_seconds) and _near(combat._storms[0][0], _reaction("Tempesta di sabbia").storm_seconds), "nube %.2f -> %.2f, tempesta %.2f -> %.2f" % [cloud_before, combat._clouds[0][0], storm_before, combat._storms[0][0]])
+	_m33a_clear_field()
+
+
 # Il tempo a frame: 300 nemici, e le 7 reazioni del passo che scattano tutte
 # insieme su 7 gruppi attorno al domatore. Si misura il ciclo dell'orda con
 # gli stati del passo e senza (stessa folla, il tempo di gioco non scorre), a
@@ -1190,3 +1201,25 @@ func _test_m33a_cards() -> void:
 	_react(ids[0], _reaction("Radici"), 0)
 	_check(group, "Radici tenaci: resta albero %s s (prima %s)" % [_num(tree_card.tree_seconds), _num(_reaction("Radici").tree_seconds)], _near(horde._tree_left[ids[0]], tree_card.tree_seconds) and tree_card.tree_seconds > _reaction("Radici").tree_seconds, "%.2f s" % horde._tree_left[ids[0]])
 	_m33a_clear_field()
+# --- Passo M33b ------------------------------------------------------------------
+# Le 7 reazioni che passano da combattimento, Focus, oggetti, livelli,
+# evocazioni e proiettili. Qui contano solo nei dati (coppie, carte) e nelle
+# pose; quello che fanno lo controlla la loro prova,
+# scenes/tests/test_reactions_systems.tscn, che ha tutti quei sistemi.
+const EXPECTED_M33B: Dictionary = {
+	"Vampata": ["Fuoco", "Aria"],
+	"Fioritura": ["Acqua", "Natura"],
+	"Risacca": ["Acqua", "Aria"],
+	"Filone": ["Terra", "Metallo"],
+	"Rigoglio": ["Natura", "Fulmine"],
+	"Affilatura": ["Aria", "Metallo"],
+	"Calamita": ["Fulmine", "Metallo"],
+}
+
+
+# Le reazioni che devono esserci: quelle del passo M32 più quelle dei passi dopo.
+func _expected() -> Dictionary:
+	var all: Dictionary = EXPECTED.duplicate()
+	all.merge(EXPECTED_M33A)
+	all.merge(EXPECTED_M33B)
+	return all

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Filone"
+description = "Una zona dove i nemici uccisi danno il doppio dell'esperienza, al giocatore e ai mostri."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+xp_zone_seconds = 6.0
+xp_zone_radius = 3.0
+xp_zone_multiplier = 2.0
+area_color_element = ExtResource("3")
+area_vfx = 7
