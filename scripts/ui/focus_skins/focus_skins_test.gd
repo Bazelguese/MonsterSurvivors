@@ -163,7 +163,7 @@ func _data() -> Dictionary:
 		queue.append({"technique": wheel._techniques[slot].display_name, "monster": owner,
 				"name": monsters[owner].name, "sprite": monsters[owner].sprite, "faces_right": monsters[owner].faces_right,
 				"color": wheel._techniques[slot].type.color, "element": wheel._techniques[slot].type.display_name, "cost": paid,
-				"slot": slot})
+				"slot": slot, "at": _aimed_at(slot, owner)})
 	var focus_on: bool = time_system.focus_active
 	if focus_on:
 		_sequence = queue
@@ -203,6 +203,15 @@ func _data() -> Dictionary:
 				"color": squad._techniques[slot].type.color, "at": points[0],
 				"from": squad._world_positions[owner]}
 	return result
+
+
+# Dove è stata mirata una tecnica in coda (dalla camera, che se lo ricorda).
+func _aimed_at(slot: int, owner: int) -> Vector2:
+	if camera_rig._queued.has(slot):
+		var points: PackedVector2Array = camera_rig._queued[slot]
+		if not points.is_empty():
+			return points[0]
+	return squad._world_positions[owner] if owner < squad._world_positions.size() else Vector2.ZERO
 
 
 func _faces_right(info: MonsterData, stage: int) -> bool:
