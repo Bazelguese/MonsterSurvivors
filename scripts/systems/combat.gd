@@ -358,6 +358,7 @@ func _process(delta: float) -> void:
 	_update_seeds(sim_delta)
 	_update_water(sim_delta)
 	_update_nature(sim_delta)
+	_update_metal(sim_delta)
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -488,6 +489,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				_water_extras(technique, shape, a, b, size, attack, monster)
 			# Passo M26: la Scia e il Finale degli scatti e delle linee.
 			_air_extras(technique, shape, start, b, size, attack)
+			# Passo M27: la Scia e il Finale degli scatti del Metallo.
+			if technique.effect == TechniqueData.Effect.DASH:
+				_metal_dash_extras(technique, start, b, size, attack, damage_scale)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
@@ -498,6 +502,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			var pieces: PackedVector2Array = PackedVector2Array([a, b])
 			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.LINE:
 				pieces = technique.line_pieces(a, b, size)
+			# Passo M27: Caltrops con la Forma della trappola, tre aree più
+			# piccole a triangolo attorno al punto.
+			elif technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+				pieces = _split_circle(technique, origin, a, size)
 			for k: int in range(0, pieces.size(), 2):
 				var hit: AttackInfo = attack if k == 0 else _piece(attack)
 				# Passo M24: Bramble Patch con la sua Forma, un anello vuoto al centro.
@@ -644,6 +652,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			attack.chain_farthest = technique.chain_farthest
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
+			# Passo M27: Tripwire, il filo teso dal mostro lungo la linea.
+			if technique.shape == TechniqueData.Shape.LINE:
+				_lay_wires(technique, a, b, size, attack)
+				return
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
 			# Puffball ne posa più d'una, in cerchio attorno al centro mirato.
 			for center: Vector2 in trap_spots(technique, origin, a):
@@ -696,6 +708,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_shield_finale_radius = technique.finale_state_radius
 			shield_rules_changed.emit(clampf(technique.guard_share, 0.0, 1.0), technique.shield_hits)
 			shield_changed.emit(true)
+			# Passo M27: Ironclad col suo Scambio rallenta il domatore finché dura.
+			_set_guard_slow(technique.guard_slow)
 
 
 # Il colpo di lancio della tecnica technique del mostro monster (passiva
@@ -745,6 +759,11 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# che morde chi ha lo stato più forte.
 	attack.second_target = technique.second_target
 	attack.strongest_state = technique.strongest_state_target
+	# Passo M27: Coup de Grâce (finisce chi resta sotto la soglia; con la
+	# Forma prende chi ha meno vita).
+	attack.execute_below = technique.execute_below
+	attack.execute_elite_below = technique.execute_elite_below
+	attack.weakest_target = technique.weakest_target
 	# Vento che resta (colibrì): il suo segno dura di più (anche quello delle aree a terra).
 	if effect == PassiveData.Effect.WATER_MISTRESS:
 		attack.mark_seconds_multiplier = passive.multiplier
@@ -2076,6 +2095,8 @@ func on_shield_broken() -> void:
 # danno e, col Finale, lo stato ai nemici vicini.
 func _end_shield() -> void:
 	shield_changed.emit(false)
+	# Passo M27: finita la corazza, il domatore cammina come prima.
+	_set_guard_slow(0.0)
 	if _shield_finale != null:
 		_guard_finale(_shield_finale, _shield_finale_radius)
 		_shield_finale = null
@@ -2735,6 +2756,190 @@ func on_seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo) -> voi
 		return
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, attack.seek_radius, technique.type.color, technique.vfx, technique.vfx_sheet)
 	bolt_fell.emit(point, on_charged, point, technique.radius)
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+## Ironclad col suo Scambio: finché dura la corazza il domatore cammina più
+## piano, di questa quota (0 = come sempre, quando finisce).
+signal tamer_slow_changed(fraction: float)
+
+## Tripwire: ogni quanti secondi di gioco un filo guarda se qualcuno lo tocca
+## (i nemici si spostano di poco nel frattempo; così costa meno con l'orda).
+const WIRE_CHECK_SECONDS: float = 0.05
+## Tripwire, solo da vedere: il filo a terra è una fila di piccole tagliole a
+## questa distanza (unità); le lame che scattano restano a vista tanto.
+const WIRE_DOT_SPACING: float = 0.8
+const WIRE_BLADE_SECONDS: float = 0.4
+
+# I fili di Tripwire tesi a terra. Ognuno: [inizio, fine, larghezza, colpo,
+# secondi rimasti, tecnica, colore, punti mostrati, secondi al prossimo controllo].
+var _wires: Array = []
+# Bayonet Charge col suo Finale: gli arrivi che aspettano il mostro. Ognuno:
+# [secondi all'arrivo, centro, raggio, colpo (solo stati), colore].
+var _stops: Array = []
+# Quanto è rallentato adesso il domatore dalla corazza (Ironclad).
+var _guard_slow_now: float = 0.0
+
+
+func _update_metal(sim_delta: float) -> void:
+	_update_wires(sim_delta)
+	_update_stops(sim_delta)
+
+
+# Dopo il colpo di lancio di uno scatto (DASH; start: da dove parte, b: dove
+# arriva, size: larghezza): i triboli di Bayonet Charge lungo il percorso (la
+# sua Scia) e lo stato a chi è attorno all'arrivo (il suo Finale, quando il
+# mostro ci arriva). La Scia del gesto (trail_seconds, anche per Battering
+# Ram) la posa _air_extras del passo M26.
+func _metal_dash_extras(technique: TechniqueData, start: Vector2, b: Vector2, size: float, attack: AttackInfo, _damage_scale: float) -> void:
+	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
+		var ground: AttackInfo = attack.with_damage(attack.damage * technique.caltrop_damage * BURN_TICK)
+		ground.knockback = 0.0
+		ground.knockback_sideways = false
+		_add_burn([start, b, size, ground, technique.caltrop_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.SPIKES)
+	if technique.stop_state_radius > 0.0:
+		var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+		_stops.append([travel, b, size * technique.stop_state_radius, _state_only(attack), technique.type.color])
+		if travel <= 0.0:
+			_update_stops(0.0)
+
+
+func _update_stops(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _stops.size():
+		var stop: Array = _stops[k]
+		stop[0] -= sim_delta
+		if stop[0] > 0.0:
+			k += 1
+			continue
+		_stops.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, stop[1], stop[1], stop[2], stop[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, stop[1], stop[1], stop[2], stop[4], TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Caltrops con la Forma della trappola: i centri delle aree più piccole a
+# triangolo attorno al punto mirato, come coppie [centro, centro].
+static func _split_circle(technique: TechniqueData, origin: Vector2, a: Vector2, size: float) -> PackedVector2Array:
+	var pieces: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in technique.strike_points(origin, a, size):
+		pieces.append(point)
+		pieces.append(point)
+	return pieces
+
+
+## Tripwire: i fili tesi da un lancio da a (il mostro) a b (la fine della
+## linea mirata), come coppie [inizio, fine] una dopo l'altra. Un filo solo;
+## con la sua Forma due fili lunghi uguali incrociati a metà strada (aperti
+## fra loro di wire_cross_degrees); con la Forma della trappola ogni filo è
+## diviso in split_strikes fili più corti, uno dopo l'altro, che scattano
+## ognuno per conto suo. Lo usano il combattimento e le prove.
+static func wire_lines(technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var lines: PackedVector2Array = PackedVector2Array()
+	if a.distance_squared_to(b) <= 0.0001:
+		return lines
+	if technique.wire_cross_degrees > 0.0:
+		var middle: Vector2 = (a + b) * 0.5
+		var half: Vector2 = (b - a) * 0.5
+		for side: float in [-0.5, 0.5]:
+			var arm: Vector2 = half.rotated(deg_to_rad(technique.wire_cross_degrees) * side)
+			lines.append(middle - arm)
+			lines.append(middle + arm)
+	else:
+		lines.append(a)
+		lines.append(b)
+	if technique.split_strikes < 2:
+		return lines
+	var split: PackedVector2Array = PackedVector2Array()
+	var parts: int = technique.split_strikes
+	for k: int in range(0, lines.size(), 2):
+		for j: int in parts:
+			split.append(lines[k].lerp(lines[k + 1], float(j) / parts))
+			split.append(lines[k].lerp(lines[k + 1], float(j + 1) / parts))
+	return split
+
+
+# Tende i fili di un lancio di Tripwire. Oltre max_active lanci a terra
+# (contando i fili di un lancio) spariscono i fili più vecchi.
+func _lay_wires(technique: TechniqueData, a: Vector2, b: Vector2, width: float, attack: AttackInfo) -> void:
+	var lines: PackedVector2Array = wire_lines(technique, a, b)
+	if lines.is_empty():
+		return
+	attack.single_target = false
+	var color: Color = technique.type.color
+	for k: int in range(0, lines.size(), 2):
+		var dots: PackedVector2Array = PackedVector2Array()
+		var count: int = maxi(ceili(lines[k].distance_to(lines[k + 1]) / WIRE_DOT_SPACING), 1)
+		for j: int in count:
+			dots.append(lines[k].lerp(lines[k + 1], (j + 0.5) / count))
+		_wires.append([lines[k], lines[k + 1], width, attack, technique.duration, technique, color, dots, 0.0])
+		for dot: Vector2 in dots:
+			trap_placed.emit(dot, width * 0.5, technique.duration, color)
+	if technique.max_active <= 0:
+		return
+	var limit: int = technique.max_active * (lines.size() / 2)
+	var mine: Array = _wires.filter(func(wire: Array) -> bool: return wire[5] == technique)
+	while mine.size() > limit:
+		_remove_wire(mine[0])
+		_wires.erase(mine[0])
+		mine.remove_at(0)
+	if horde == null:
+		push_warning("Filo senza orda collegata al combattimento: non scatterà.")
+
+
+func _update_wires(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _wires.size():
+		var wire: Array = _wires[k]
+		wire[4] -= sim_delta
+		wire[8] -= sim_delta
+		var victim: Vector2 = Horde.NO_ENEMY
+		if wire[8] <= 0.0 and horde != null:
+			wire[8] = WIRE_CHECK_SECONDS
+			victim = _wire_touched(wire[0], wire[1], wire[2])
+		if victim.is_finite():
+			_wires.remove_at(k)
+			_spring_wire(wire, victim)
+		elif wire[4] <= 0.0:
+			_wires.remove_at(k)
+			_remove_wire(wire)
+		else:
+			k += 1
+
+
+# Il nemico che tocca il filo da p a q, largo width (NO_ENEMY = nessuno): si
+# guarda a passi lunghi width lungo il filo, con la funzione di domanda che
+# c'è (nearest_enemy_position), chi ha il centro entro width da un passo.
+func _wire_touched(p: Vector2, q: Vector2, width: float) -> Vector2:
+	var reach: float = maxf(width, 0.25)
+	var steps: int = maxi(ceili(p.distance_to(q) / reach), 1)
+	for j: int in steps + 1:
+		var found: Vector2 = horde.nearest_enemy_position(p.lerp(q, float(j) / steps), reach)
+		if found.is_finite():
+			return found
+	return Horde.NO_ENEMY
+
+
+# Il filo scatta: le lame su tutto il filo (il colpo a tutti quelli sulla
+# linea), poi sparisce.
+func _spring_wire(wire: Array, victim: Vector2) -> void:
+	_remove_wire(wire)
+	area_damage_requested.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], wire[3])
+	ground_area_started.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], WIRE_BLADE_SECONDS, wire[6], TechniqueData.Vfx.SPIKES, null)
+	trap_sprung.emit(victim)
+
+
+func _remove_wire(wire: Array) -> void:
+	for dot: Vector2 in wire[7]:
+		trap_removed.emit(dot)
+
+
+# Ironclad col suo Scambio: quanto è rallentato il domatore (lo si dice solo
+# quando cambia).
+func _set_guard_slow(fraction: float) -> void:
+	fraction = clampf(fraction, 0.0, 0.95)
+	if is_equal_approx(fraction, _guard_slow_now):
+		return
+	_guard_slow_now = fraction
+	tamer_slow_changed.emit(fraction)
 
 
 # --- Passo M28: Corruzione ----------------------------------------------------

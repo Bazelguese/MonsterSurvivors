@@ -18,6 +18,11 @@
 [ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="m3_caltrops"]
 [ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m3_can_opener"]
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m15_1"]
+[ext_resource type="Resource" path="res://data/moves/metal/ironclad.tres" id="m27_ironclad"]
+[ext_resource type="Resource" path="res://data/moves/metal/bayonet_charge.tres" id="m27_bayonet_charge"]
+[ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m27_railshot"]
+[ext_resource type="Resource" path="res://data/moves/metal/tripwire.tres" id="m27_tripwire"]
+[ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="m27_coup_de_grace"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -71,21 +76,25 @@ level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m27_ironclad")
 planned_name = "Ironclad"
 level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m27_bayonet_charge")
 planned_name = "Bayonet Charge"
 level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m27_railshot")
 planned_name = "Railshot"
 level = 12
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m27_tripwire")
 planned_name = "Tripwire"
 goal = 14
 goal_count = 30
@@ -93,6 +102,7 @@ goal_text = "nemici presi dalle tagliole"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m27_coup_de_grace")
 planned_name = "Coup de Grâce"
 goal = 15
 goal_count = 50

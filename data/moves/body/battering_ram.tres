@@ -35,6 +35,7 @@ move_kind = 3
 gesture = 3
 body_part = 6
 alterations = Array[ExtResource("alt_data")]([SubResource("own_battering_ram_trade")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 0
 attack_range = 8.0
 width = 1.6

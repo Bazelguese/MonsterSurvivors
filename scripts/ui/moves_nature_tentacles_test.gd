@@ -229,8 +229,8 @@ func _check_data() -> void:
 		_check(move.display_name, "le sue alterazioni nel gioco (%s)" % ", ".join(names), names == PackedStringArray(row[1]), "attese %s" % ", ".join(PackedStringArray(row[1])))
 	# Le Forme dei gesti accese qui restano spente per le mosse degli altri gruppi.
 	var others: PackedStringArray = PackedStringArray()
-	# (Dal passo M28 Miasma ha la Forma del cono, e Caltrops avrà quella della
-	# trappola col Metallo: le provano copie delle mosse di questo passo che non
+	# (Dal passo M28 Miasma ha la Forma del cono, e Caltrops quella della
+	# trappola dal passo M27: le provano copie delle mosse di questo passo che non
 	# le accendono per sé, cioè senza gesture_alterations_ready.)
 	for row: Array in MOVES_IN_STEP:
 		var move: TechniqueData = (row[0] as TechniqueData).duplicate() as TechniqueData

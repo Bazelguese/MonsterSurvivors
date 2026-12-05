@@ -268,8 +268,9 @@ func _check_data() -> void:
 	# Le Forme accese qui restano spente per le mosse degli altri gruppi.
 	var others: PackedStringArray = PackedStringArray()
 	# (Dal passo M28 le provano copie delle mosse di questo passo che non le
-	# accendono per sé, cioè senza gesture_alterations_ready: Grave Burst, che
-	# si usava prima, ora le ha; Caltrops e Battering Ram arrivano col Metallo.)
+	# accendono per sé, cioè senza gesture_alterations_ready: Grave Burst e
+	# Miasma, che si usavano prima, ora le hanno; così Caltrops e Battering Ram,
+	# dal passo M27.)
 	for row: Array in MOVES_IN_STEP:
 		var move: TechniqueData = (row[0] as TechniqueData).duplicate() as TechniqueData
 		move.gesture_alterations_ready = PackedInt32Array()

@@ -109,7 +109,8 @@ func _process(delta: float) -> void:
 	if input == Vector2.ZERO:
 		return
 	# Sullo schermo "su" è lontano dalla camera, cioè -Z.
-	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * delta * _sim_speed
+	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
+	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
 	var limit: float = arena.size * 0.5 - arena.edge_margin
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
@@ -328,6 +329,22 @@ func on_life_cost_requested(fraction: float) -> void:
 	life_paid.emit(paid)
 	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		_flash_left = anim_config.hit_flash_seconds
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+# Quanto è rallentato dalla corazza (Ironclad col suo Scambio; 0 = niente).
+var _guard_slow: float = 0.0
+
+
+## Da collegare al segnale tamer_slow_changed del combattimento: finché dura la
+## corazza di Ironclad col suo Scambio cammina più piano, di questa quota
+## (0.3 = -30%; 0 = come sempre).
+func on_guard_slow_changed(fraction: float) -> void:
+	_guard_slow = clampf(fraction, 0.0, 0.95)
+
+
+## Quanto è rallentato adesso (per le prove e l'HUD).
+func guard_slow() -> float:
+	return _guard_slow
 
 
 # --- Passo M28: Bloodlust ---------------------------------------------------------

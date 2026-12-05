@@ -85,7 +85,8 @@ const WITHER: TechniqueData = preload("res://data/moves/corruption/wither.tres")
 ## passo M22 quelle della Terra e degli artigli, dal passo M23 quelle delle
 ## barriere (Rampart, Hedgehog), dal passo M24 quelle della Natura e dei
 ## tentacoli, dal passo M25 quelle delle evocazioni (Sproutlings, Shadow Brood),
-## dal passo M26 quelle dell'Aria, del Fulmine e delle ali.
+## dal passo M26 quelle dell'Aria, del Fulmine e delle ali, dal passo M27
+## quelle del Metallo (e la Scia di Battering Ram).
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -132,8 +133,13 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/lightning/thunderhead.tres": ["rain_shape", "rain_burst", "thunderhead_shape"],
 	"res://data/moves/lightning/quick_charge.tres": ["boost_shape", "boost_burst", "quick_charge_shape"],
 	"res://data/moves/lightning/overclock.tres": ["boost_shape", "boost_burst", "overclock_trade"],
-	"res://data/moves/metal/can_opener.tres": ["can_opener_trade"],
-	"res://data/moves/metal/caltrops.tres": [],
+	"res://data/moves/metal/can_opener.tres": ["single_strike_shape", "single_strike_finale", "can_opener_trade"],
+	"res://data/moves/metal/caltrops.tres": ["trap_shape", "caltrops_shape"],
+	"res://data/moves/metal/bayonet_charge.tres": ["dash_burst", "bayonet_charge_trail", "bayonet_charge_finale"],
+	"res://data/moves/metal/railshot.tres": ["long_line_shape", "long_line_burst", "railshot_stronger"],
+	"res://data/moves/metal/coup_de_grace.tres": ["single_strike_shape", "single_strike_finale", "coup_de_grace_shape"],
+	"res://data/moves/metal/ironclad.tres": ["guard_finale", "guard_trade", "ironclad_trade"],
+	"res://data/moves/metal/tripwire.tres": ["trap_shape", "tripwire_shape"],
 	"res://data/moves/metal/hedgehog.tres": ["barrier_finale", "hedgehog_trade", "hedgehog_stronger"],
 	"res://data/moves/earth/rampart.tres": ["barrier_shape", "barrier_finale", "rampart_trade"],
 	# Passo M28: la Corruzione (Forma e Finale dei gesti, e le proprie).
@@ -146,7 +152,7 @@ const EXPECTED: Dictionary = {
 	# Passo M25: le evocazioni (Forma e Finale del gesto, e le proprie).
 	"res://data/moves/nature/sproutlings.tres": ["summon_shape", "summon_finale", "sproutlings_shape"],
 	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
-	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
+	"res://data/moves/body/battering_ram.tres": ["dash_trail", "dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
 	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst"],
 	"res://data/moves/body/wing_buffet.tres": ["cone_shape", "cone_burst", "wing_buffet_trade"],

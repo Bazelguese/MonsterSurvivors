@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_coup_de_grace_shape_0"]
+script = ExtResource("alt_change")
+property = &"weakest_target"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_coup_de_grace_shape"]
+script = ExtResource("alt_data")
+id = &"coup_de_grace_shape"
+family = 0
+short_name = "chi ha meno vita"
+text = "Colpisce il nemico con meno vita vicino al punto mirato, invece del più vicino."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_coup_de_grace_shape_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Coup de Grâce"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 2
+gesture = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_coup_de_grace_shape")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+shape = 1
+attack_range = 7.0
+radius = 1.5
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 22.0
+single_target = true
+execute_below = 0.15
+execute_elite_below = 0.05

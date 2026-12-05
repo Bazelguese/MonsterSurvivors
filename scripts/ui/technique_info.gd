@@ -60,7 +60,11 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.CHAIN:
 			parts.append("salta %d volte" % technique.chain_jumps)
 		TechniqueData.Effect.TRAP:
-			parts.append("tagliola")
+			# Passo M27: Tripwire è un filo teso, non una tagliola.
+			if technique.shape == TechniqueData.Shape.LINE:
+				parts.append("filo teso per %s s: chi lo tocca fa scattare le lame su tutto il filo" % _number(technique.duration))
+			else:
+				parts.append("tagliola")
 			if technique.reopen_seconds > 0.0:
 				parts.append("si riapre dopo %s s" % _number(technique.reopen_seconds))
 		TechniqueData.Effect.STAT_BOOST:
@@ -281,6 +285,19 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("finita, il domatore recupera il %s%% della vita per ogni nemico ucciso" % _number(technique.kill_heal * 100.0))
 	if technique.chain_source_hit > 0.0:
 		parts.append("chi il corrotto lascia prende un colpo")
+	# Metallo (passo M27).
+	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
+		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))
+	if technique.stop_state_radius > 0.0:
+		parts.append("all'arrivo %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.guard_slow > 0.0:
+		parts.append("il domatore è più lento del %d%%" % roundi(technique.guard_slow * 100.0))
+	if technique.execute_below > 0.0:
+		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
+	if technique.weakest_target:
+		parts.append("colpisce chi ha meno vita")
+	if technique.wire_cross_degrees > 0.0:
+		parts.append("due fili incrociati")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 
