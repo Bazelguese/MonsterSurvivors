@@ -156,8 +156,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, _origin: Vector2
 				pass  # carica solo con i knockdown
 	gain *= _next_multiplier
 	_active_multiplier = _next_multiplier
-	# L'Inchino prepara il raddoppio per la tecnica dopo; ogni altra lo consuma.
-	_next_multiplier = technique.allout_charge_multiplier if technique.effect == TechniqueData.Effect.ALLOUT_BOOST else 1.0
+	# L'Inchino (che preparava il raddoppio per la tecnica dopo) non c'è più
+	# dal passo M21: ogni tecnica consuma il raddoppio, se c'era.
+	_next_multiplier = 1.0
 	_add_charge(gain)
 	_emit_class_status()
 

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/surge.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_bloodlust_finale_0"]
+script = ExtResource("alt_change")
+property = &"kill_heal"
+mode = 3
+amount = 0.005
+
+[sub_resource type="Resource" id="own_bloodlust_finale"]
+script = ExtResource("alt_data")
+id = &"bloodlust_finale"
+family = 2
+short_name = "alla fine, vita per ogni ucciso"
+text = "Quando finisce, il domatore recupera un po' di vita per ogni nemico ucciso intanto (il prezzo resta)."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_bloodlust_finale_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Bloodlust"
+type = ExtResource("2")
+cooldown = 20.0
+move_kind = 2
+gesture = 15
+alterations = Array[ExtResource("alt_data")]([SubResource("own_bloodlust_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 3
+vfx_sheet = ExtResource("3")
+effect = 21
+duration = 8.0
+boost_stat = 0
+boost_multiplier = 1.5
+leaves_element_state = false
+tamer_damage_taken = 0.5

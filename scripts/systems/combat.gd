@@ -10,14 +10,17 @@ extends Node3D
 ## domanda all'orda: qual è il nemico più vicino a un punto
 ## (nearest_enemy_position), per le trappole, i cristalli della Pioggia di
 ## cristalli e le loro schegge, le foglie del Ventaglio di foglie, i fulmini
-## del Temporale e i nemici che prendono la corruzione del Raggio dal
-## sottosuolo. Le morti (Dominio minerale, Raggio dal sottosuolo, Linfa
-## vitale, Semi) arrivano col segnale enemies_defeated_by dell'orda.
+## del Temporale, i nemici che prendono la corruzione del Raggio dal
+## sottosuolo e dove disegnare i graffi di Flurry. Le morti (Dominio
+## minerale, Raggio dal sottosuolo, Linfa vitale, Semi) arrivano col segnale
+## enemies_defeated_by dell'orda.
 
 ## Danno a tutti i nemici che toccano un'area.
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 signal area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
 ## Un'illusione attira i nemici dentro il raggio (active = false: è finita).
+## Dal passo M24 non lo manda più nessuno: le esche (DECOY, Honeypot) vanno
+## all'orda con trap_lures_changed, perché possono essere più d'una.
 signal decoy_changed(active: bool, center: Vector2, radius: float)
 ## Lo scudo del domatore si è acceso o spento.
 signal shield_changed(active: bool)
@@ -35,7 +38,8 @@ signal trap_sprung(point: Vector2)
 signal spheres_changed(count: int)
 ## Un cristallo della Pioggia di cristalli è caduto in point; hit = il punto
 ## del nemico che ha colpito (NO_ENEMY dell'orda se non ha colpito nessuno).
-## shards: i punti dei nemici presi dalle sue schegge (passiva Schegge).
+## shards: sempre vuoto dal passo M14 (la passiva Schegge non c'è più: al suo
+## posto Gallerie profonde); resta per chi ascolta il segnale.
 signal crystal_fell(point: Vector2, hit: Vector2, shards: PackedVector2Array)
 ## È nata un'area che resta a terra e fa danno nel tempo (terreno ardente,
 ## scia della lumaca, terra smossa, tempesta di una reazione): serve a chi la
@@ -59,8 +63,8 @@ signal trap_removed(center: Vector2)
 signal leaf_flew(start: Vector2, end: Vector2, hits: PackedVector2Array)
 ## Semi: è nato un cerchio di rovi dove un nemico è morto sui rovi della lumaca.
 signal seed_planted(center: Vector2, radius: float, seconds: float)
-## Temporale (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
-## attorno al domatore (center, raggio radius); on_enemy = è caduto su un nemico.
+## Thunderhead (BOLT_RAIN): un fulmine è caduto in point, dentro il cerchio
+## attorno al mostro (center, raggio radius); on_enemy = è caduto su un nemico.
 signal bolt_fell(point: Vector2, on_enemy: bool, center: Vector2, radius: float)
 ## Dominio minerale: un nemico è morto per la tecnica in point, e i nemici
 ## entro radius da lì sono stati terrorizzati per seconds secondi di gioco.
@@ -68,9 +72,54 @@ signal kill_terror_spread(point: Vector2, radius: float, seconds: float, source:
 ## Tagliola ampia: la tagliola scattata in center ha afferrato tutti i nemici
 ## entro radius (non uno solo).
 signal trap_grabbed_wide(center: Vector2, radius: float)
-## Raggio dal sottosuolo: un nemico corrotto è morto per la tecnica in point, e
+## Esca nelle tagliole (passiva della tartaruga, passo M15): le tagliole a
+## terra che attirano i nemici vicini, centro e raggio di ognuna (elenchi
+## vuoti = nessuna). Arriva solo quando cambiano.
+signal trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array)
+## Grave Burst: un nemico è morto per la tecnica in point, e
 ## la corruzione è passata ai nemici in targets (i più vicini a lui).
 signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
+## I rovi che crescono (lumaca, passo M16). Un rovo del mostro (pezzo di scia,
+## Campo di rovi, rovi del Frond Fan) è nato o è cresciuto di un gradino: id
+## lo distingue, forma e misure come area_damage_requested (size già
+## cresciuta), level da 0 a steps (steps = al massimo), seconds_left quanto
+## resta a terra. Serve a chi lo disegna (BrambleView).
+signal bramble_grown(id: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, level: int, steps: int, seconds_left: float, color: Color)
+## Il rovo id non c'è più: scaduto, o strappato (stripped) da Unfurl.
+signal bramble_removed(id: int, stripped: bool)
+## I rovi del mostro source sono arrivati al massimo: una volta per gruppo
+## (un lancio del Campo di rovi o del Frond Fan; un tratto di scia: tutta
+## quella posata da quando un tratto è arrivato al massimo l'ultima volta).
+signal brambles_maxed(source: int)
+## Unfurl ha strappato count rovi del mostro source, cresciuti in media
+## growth (0 = appena nati, 1 = al massimo).
+signal brambles_stripped(source: int, count: int, growth: float)
+## Fiori di spine: un fiore è sbocciato in center (resta al massimo seconds
+## secondi di gioco), e il fiore id non c'è più (popped = è scoppiato).
+signal flower_bloomed(id: int, center: Vector2, seconds: float, color: Color)
+signal flower_gone(id: int, popped: bool)
+## Passo M21 (Acqua e occhi). Lo scudo che si sta accendendo para la quota
+## share del danno (1 = tutto) e solo hits colpi, poi scoppia (0 = quanti ne
+## arrivano finché dura): arriva subito prima di shield_changed(true).
+signal shield_rules_changed(share: float, hits: int)
+## Ebb Tide: il domatore recupera la quota share della vita persa negli ultimi
+## seconds secondi di gioco.
+signal tamer_rewind_requested(seconds: float, share: float)
+## Ebb Tide col Finale "Memoria": i nemici che hanno colpito il domatore negli
+## ultimi seconds secondi di gioco prendono gli stati di attack (solo stati:
+## niente danno né segno).
+signal tamer_strikers_struck(seconds: float, attack: AttackInfo)
+## Passo M25: un'evocazione (Sproutlings, Shadow Brood) lanciata dal mostro
+## monster, mirata in center con raggio radius (già cresciuto coi bonus del
+## lancio). attack: il colpo di lancio, che va al primo morso. Le creature le
+## tiene il sistema Evocazioni (SummonSystem.on_summon_requested).
+signal summon_requested(technique: TechniqueData, attack: AttackInfo, monster: int, origin: Vector2, center: Vector2, radius: float)
+## Passo M28 (Corruzione). Il domatore paga la quota fraction della sua vita
+## massima come prezzo di una mossa (Wither col suo Scambio): Tamer.on_life_cost_requested.
+signal tamer_life_cost_requested(fraction: float)
+## Bloodlust: da adesso il domatore prende multiplier volte il danno (1 = come
+## sempre; Tamer.on_vulnerability_changed).
+signal tamer_vulnerability_changed(multiplier: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -83,13 +132,11 @@ const TRAP_GRAB_RADIUS: float = 0.05
 const HEAL_TICK: float = 1.0
 ## Pioggia di cristalli: i cristalli cadono su una spirale che copre il cerchio
 ## in modo uniforme (angolo d'oro fra uno e il successivo). Il lampo di ogni
-## cristallo e la larghezza delle linee delle schegge (solo da vedere: le
-## disegna AttackEffects).
+## cristallo (solo da vedere: lo disegna AttackEffects).
 const GOLDEN_ANGLE: float = 2.39996323
 const CRYSTAL_FLASH_RADIUS: float = 0.45
-const SHARD_LINE_WIDTH: float = 0.12
-## Le schegge cercano i nemici vicini saltando chi è più vicino dell'ultimo
-## trovato più tanto (unità), come fa la squadra per i nemici più vicini.
+## Per cercare i nemici vicini uno dopo l'altro si salta chi è più vicino
+## dell'ultimo trovato più tanto (unità), come fa la squadra.
 const NEAREST_STEP: float = 0.001
 ## Ventaglio di foglie: la strada di una foglia si guarda a passi lunghi
 ## questa quota della sua larghezza (hit_radius), così nessun nemico le
@@ -104,6 +151,9 @@ const LEAF_PUSH_OFFSET: float = 0.02
 ## cerchio non c'è nessuno cade sul punto.
 const BOLT_TRIES: int = 12
 const BOLT_SNAP: float = 2.0
+## Stormcatcher: quanto è largo il lampo dal mostro al nemico senza il suo
+## foglio (solo da vedere).
+const STORM_BEAM_WIDTH: float = 0.3
 ## Dominio minerale: quante ondate di terrore si fanno vedere al massimo per
 ## volta (le altre terrorizzano lo stesso). Lo stesso per i passaggi di
 ## corruzione del Raggio dal sottosuolo.
@@ -111,6 +161,28 @@ const MAX_TERROR_SHOWN: int = 12
 ## Raggio dal sottosuolo: la larghezza dei filamenti di corruzione da chi
 ## muore ai nemici che la prendono (solo da vedere).
 const CORRUPT_LINE_WIDTH: float = 0.15
+## Flurry: i graffi si disegnano sul nemico più vicino se è dentro
+## l'apertura del cono più questo margine, in radianti (il nemico ha un
+## ingombro: l'orda lo prende anche se solo il bordo è dentro). Solo da vedere.
+const FLURRY_ANGLE_MARGIN: float = 0.35
+## Flurry: quanti nemici fuori dal cono (dietro, di lato) salta al massimo per
+## trovare quello su cui disegnare i graffi.
+const FLURRY_LOOKUPS: int = 8
+## Le aree che crescono (passo M20: Wildfire, Lava Flow con la sua Forma) si
+## fanno rivedere ogni volta che sono cresciute di questa quota della loro
+## misura di partenza (solo da vedere: il danno segue la misura vera).
+const GROW_SHOW_STEP: float = 0.15
+## Le aree che seguono il mostro (Forma dell'area che resta) si fanno
+## rivedere dove sono ogni tanti secondi, e ogni volta restano a vista un po'
+## di più, perché non ci siano buchi (solo da vedere).
+const FOLLOW_SHOW_SECONDS: float = 0.4
+const FOLLOW_SHOW_OVERLAP: float = 1.5
+## Le braci di Wildfire stanno su una spirale dentro questa quota del raggio
+## dell'area che si spegne (come i cristalli: angolo d'oro).
+const EMBER_SPREAD: float = 0.8
+## Passo M24: un nemico afferrato da Grapple si ritrova, a ogni frame, entro
+## questa distanza da dove era (più quanto può essersi mosso intanto).
+const GRAB_TRACK_RADIUS: float = 0.5
 
 ## L'orda a cui chiedere se un nemico è sopra una trappola. Senza, le trappole
 ## restano a terra e non scattano.
@@ -118,6 +190,8 @@ const CORRUPT_LINE_WIDTH: float = 0.15
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+# Dove sono i mostri della squadra (uno per slot): Thunderhead li segue.
+var _monster_positions: PackedVector2Array = PackedVector2Array()
 
 # Lo slot del mostro di ogni tecnica (stesso ordine dell'elenco della
 # squadra): è l'autore dei suoi colpi (esperienza) e dice di chi è la passiva.
@@ -128,6 +202,15 @@ var _passives: Array[PassiveData] = []
 # (-1 = nessuna) e quanto vale il suo danno.
 var _empowered_slot: int = -1
 var _empowered_multiplier: float = 1.0
+# Blow a Fuse (DISCHARGE): la tecnica che sta per partire svuotando la
+# batteria (-1 = nessuna) e quanto era carica (0-1).
+var _drained_slot: int = -1
+var _drained_charge: float = 0.0
+# Ardore (furetto): la tecnica che sta per partire e quanto valgono per lei
+# danno e area (technique_ardor_used della squadra).
+var _ardor_slot: int = -1
+var _ardor_damage: float = 1.0
+var _ardor_area: float = 1.0
 # Vero da quando il Focus si chiude a quando parte la prima tecnica della coda.
 var _burst_first_pending: bool = false
 # La classe del domatore (vuota = nessun bonus di classe).
@@ -149,11 +232,12 @@ var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
 var _shield_left: float = 0.0
-var _vortex_left: float = 0.0
-var _vortex_center: Vector2 = Vector2.ZERO
-var _vortex_radius: float = 0.0
-var _vortex_source: int = AttackInfo.SOURCE_NONE
-var _vortex_technique: TechniqueData
+# I gorghi (PULL) in corso, uno per mostro e tecnica (passo M26: prima uno
+# solo; Maelstrom e Dust Devil possono girare insieme). Ogni voce: [secondi
+# che restano, centro, raggio, autore, tecnica in campo, stato a scatti
+# (AttackInfo o null), tempo dall'ultimo scatto]. Lo scoppio del Finale del
+# risucchio è a parte (_pull_bursts, passo M24).
+var _vortices: Array = []
 # Piogge (Diluvio) che curano il domatore se è sotto. Ogni voce: [centro,
 # raggio, secondi rimasti, cura a scatto, secondi dall'ultimo scatto]. Il
 # danno e il segno a terra sono una voce di _burns.
@@ -171,7 +255,7 @@ var _traps: Array = []
 var _leaps: Array = []
 # Piogge di cristalli. Ogni voce: [centro, raggio, raggio di un cristallo, colpo
 # di lancio, cristalli in tutto, cristalli già caduti, secondi fra due,
-# secondi al prossimo, passiva Schegge del mostro (o null), colore].
+# secondi al prossimo, colore].
 var _crystal_rains: Array = []
 # L'elemento di ogni mostro (uno per slot): colora gli scoppi della Punizione.
 var _monster_types: Array[TypeData] = []
@@ -180,17 +264,72 @@ var _monster_types: Array[TypeData] = []
 var _monster_data: Array[MonsterData] = []
 # Semi: i secondi che restano a ogni cerchio di rovi nato (per il massimo).
 var _seeds_left: PackedFloat32Array = PackedFloat32Array()
-# Temporali (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
+# Thunderhead (BOLT_RAIN) in corso. Ogni voce: [colpo di lancio, fulmini in
 # tutto, fulmini già caduti, secondi fra due, secondi al prossimo, raggio del
-# cerchio attorno al domatore, raggio di un fulmine, colore, variante
-# d'aspetto, foglio della libreria].
+# cerchio attorno al mostro, raggio di un fulmine, colore, variante
+# d'aspetto, foglio della libreria, mostro, dov'era il mostro al lancio, se
+# i fulmini cadono prima sul mostro (Stormcatcher), foglio del lampo dal
+# mostro al nemico (o null)].
 var _bolt_rains: Array = []
-# Carica e tagliola: tagliole che aspettano che lo scatto arrivi in fondo. Ogni
-# voce: [secondi di gioco all'arrivo, dove, mostro].
-var _charge_traps: Array = []
-# Le tecniche in campo della squadra e il mostro di ognuna (stesso ordine):
-# Carica e tagliola usa la Tagliola del suo mostro.
-var _live_techniques: Array[TechniqueData] = []
+# Flurry in corso: graffi a raffica sul nemico più vicino davanti. Ogni voce:
+# [colpo di lancio, graffi in tutto, graffi già fatti, secondi fra due,
+# secondi al prossimo, punta del cono, centro del bordo lontano, apertura,
+# grandezza dei graffi disegnati, colore, variante d'aspetto, foglio della libreria].
+var _flurries: Array = []
+# Hot Breath con lo Scambio (passo M20): i soffi in corso. Ognuno: [colpo,
+# colpi in tutto, colpi fatti, intervallo, secondi al prossimo, forma, mostro,
+# da dove è partito, direzione, lunghezza (o raggio), apertura, colore,
+# variante d'aspetto, foglio della libreria].
+var _breaths: Array = []
+# Blaze Trail col suo Finale (passo M20): le scie che si accendono quando lo
+# scatto arriva. Ognuna: [secondi all'arrivo, inizio, fine, larghezza, colpo, colore].
+var _flashes: Array = []
+# Le aree che restano e cambiano mentre durano (passo M20): Wildfire che si
+# allarga, Lava Flow che si allunga, le aree che seguono il mostro, le braci.
+var _living: Array[LivingArea] = []
+# Passo M22: gli anelli che si allargano (l'atterraggio di Ground Pound con
+# la Forma del salto). Ognuno: [centro, raggio raggiunto, raggio finale,
+# velocità, colpo di lancio, pezzi già fatti].
+var _rings: Array = []
+# Esca nelle tagliole: le tagliole che attirano, come le sa l'orda adesso
+# (centri e raggi mandati con trap_lures_changed).
+var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
+var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
+# I rovi che crescono (lumaca): quelli a terra adesso, il prossimo numero da
+# dare a un rovo, a un gruppo e a un fiore, i gruppi già arrivati al massimo,
+# il tratto di scia in corso per ogni mostro (slot -> gruppo) e i fiori di
+# Fiori di spine (ognuno: [id, centro, secondi rimasti, colpo, raggio in cui
+# scatta, raggio dello scoppio, colore, mostro]).
+var _brambles: Array[Bramble] = []
+var _next_bramble: int = 0
+var _next_group: int = 0
+var _maxed_groups: Dictionary = {}
+var _trail_groups: Dictionary = {}
+var _flowers: Array = []
+var _next_flower: int = 0
+# Passo M21 (Acqua e occhi): il Finale dello scudo (lo stato ai vicini quando
+# finisce; null = niente) e il suo raggio; le pozze di Hot Spring; i getti che
+# girano (Water Jet con la sua Forma: ognuno [colpo di lancio, colpi in tutto,
+# colpi fatti, intervallo, secondi al prossimo, mostro, da dove è partito,
+# direzione, quanto gira a ogni colpo, lunghezza, larghezza, mossa, colore,
+# foglio della libreria]); gli anelli che si ritirano (Ripple col suo Finale:
+# ognuno [secondi al ritiro, centro, raggio, colpo che tira, colore]).
+var _shield_finale: AttackInfo
+var _shield_finale_radius: float = 0.0
+var _springs: Array[Spring] = []
+var _sweeps: Array = []
+var _recoils: Array = []
+# Passo M26: gli scoppi del Finale che arrivano dopo (l'arrivo di uno scatto).
+# Ogni voce: [secondi che mancano, centro, raggio, colpo, colore].
+var _end_bursts: Array = []
+# Passo M24 (Natura e tentacoli): le esche di Honeypot (ognuna [centro,
+# raggio in cui attira, secondi rimasti, colpo del Finale (solo stati; null =
+# niente), raggio del Finale, colore]); i nemici afferrati da Grapple (Grab);
+# gli scoppi del Finale del risucchio che aspettano la fine (ognuno [secondi
+# rimasti, mostro (-1 = resta nel centro), centro, colpo, raggio, colore]).
+var _lures: Array = []
+var _grabs: Array[Grab] = []
+var _pull_bursts: Array = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -200,15 +339,27 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
+	_update_m34(sim_delta)  # Passo M34: prima degli scatti delle aree
 	_update_burns(sim_delta)
+	_update_brambles(sim_delta)
+	_update_flowers(sim_delta)
 	_update_traps(sim_delta)
-	_update_charge_traps(sim_delta)
+	_update_trap_lures()
 	_update_leaps(sim_delta)
 	_update_crystal_rains(sim_delta)
 	_update_bolt_rains(sim_delta)
+	_update_flurries(sim_delta)
+	_update_breaths(sim_delta)
+	_update_flashes(sim_delta)
+	_update_living(sim_delta)
+	_update_rings(sim_delta)
+	_update_barriers(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
+	_update_water(sim_delta)
+	_update_nature(sim_delta)
+	_update_metal(sim_delta)
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -216,11 +367,12 @@ func _process(delta: float) -> void:
 	if _shield_left > 0.0:
 		_shield_left -= sim_delta
 		if _shield_left <= 0.0:
-			shield_changed.emit(false)
-	if _vortex_left > 0.0:
-		_vortex_left -= sim_delta
-		if _vortex_left <= 0.0:
-			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0, _vortex_source, _vortex_technique)
+			_end_shield()
+	_update_vortices(sim_delta)
+	_update_end_bursts(sim_delta)
+	_update_bloodlusts(sim_delta)
+	_update_m33a(sim_delta)  # Passo M33a
+	_update_m33b(sim_delta)  # Passo M33b
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -249,10 +401,22 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if slot == _empowered_slot:
 		damage_scale *= _empowered_multiplier
 		_empowered_slot = -1
-	# Passo ardente: il fuoco che la tecnica lascia a terra dura di più.
+	# Blow a Fuse: più era carica la batteria, più danno e area più grande.
+	if technique.effect == TechniqueData.Effect.DISCHARGE:
+		var charge: float = _drained_charge if slot == _drained_slot else 0.0
+		_drained_slot = -1
+		damage_scale *= 1.0 + technique.battery_damage_bonus * charge
+		size *= 1.0 + technique.battery_area_bonus * charge
+	# Ardore: più è acceso, più la tecnica fa danno; Flèche lo consuma per un
+	# colpo enorme, anche più largo.
+	if slot == _ardor_slot:
+		_ardor_slot = -1
+		damage_scale *= _ardor_damage
+		size *= _ardor_area
+		if technique.shape == TechniqueData.Shape.CONE:
+			size = minf(size, 360.0)
+	# Il fuoco che la tecnica lascia a terra (Passo ardente non lo allunga più).
 	var burn_seconds: float = technique.duration
-	if effect == PassiveData.Effect.FIRE_STEPS:
-		burn_seconds *= passive.multiplier
 	_burst_count += 1
 	# Momento eroico: la sua tecnica alla posizione giusta della raffica (la
 	# terza) fa più danno e ha l'area più grande.
@@ -275,25 +439,113 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
 				if _monster_count > 1 and _burst_count == _monster_count:
 					damage_scale *= 1.0 + _class.burst_last_damage_bonus
+	# Unfurl: strappa i rovi attorno; più erano cresciuti, più forte l'onda.
+	var knock_scale: float = 1.0
+	if technique.strips_brambles:
+		var grown: float = _strip_brambles(monster, a, size)
+		damage_scale *= 1.0 + technique.strip_damage_bonus * grown
+		knock_scale = 1.0 + technique.strip_knockback_bonus * grown
 	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
+	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
+	if technique.barrier_life > 0.0:
+		_raise_barrier(technique, origin, a, size, attack, monster)
+		return
+	# Passo M25: le evocazioni, al posto del loro effetto (nessun colpo al lancio).
+	if technique.summon_count > 0:
+		summon_requested.emit(technique, attack, monster, origin, a, size)
+		return
+	# Passo M28: il prezzo in vita di Wither (Scambio) e Bloodlust.
+	_corruption_launch(technique)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
-			area_damage_requested.emit(shape, a, b, size, attack)
+			# Lo scatto che spinge da parte chi incontra (Battering Ram).
+			if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
+				attack.knockback = technique.knockback_distance
+				attack.knockback_sideways = true
+			# Whiplash: la punta della linea fa più danno.
+			if technique.shape == TechniqueData.Shape.LINE and technique.tip_damage_multiplier != 1.0:
+				attack.tip_multiplier = technique.tip_damage_multiplier
+				attack.tip_origin = a
+				attack.tip_start = a.distance_to(b) * (1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
+			# Solo la punta (alterazione Scambio di Whiplash): la linea colpita
+			# comincia dove comincia la punta.
+			var start: Vector2 = a
+			if technique.shape == TechniqueData.Shape.LINE and technique.tip_only:
+				start = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
+			if technique.effect == TechniqueData.Effect.DASH:
+				area_damage_requested.emit(shape, start, b, size, attack)
+			else:
+				# Le Forme (tre colpi a triangolo, tre linee a ventaglio), la
+				# miccia di Powder Keg e il fuoco a terra del Finale.
+				_strike_pieces(technique, shape, origin, start, b, size, attack, damage_scale)
+			# Whiplash col suo Finale: la punta tira verso il mostro chi prende.
+			if technique.tip_pull > 0.0 and technique.shape == TechniqueData.Shape.LINE:
+				_pull_tip(technique, a, b, size, monster)
+			# Hot Breath con lo Scambio: continua a soffiare nella stessa direzione.
+			if technique.breath_hits > 1 and technique.effect == TechniqueData.Effect.DAMAGE:
+				var reach: float = a.distance_to(b) if shape != TechniqueData.Shape.CIRCLE else size
+				var direction: Vector2 = (b - a).normalized() if a.distance_squared_to(b) > 0.0001 else Vector2.RIGHT
+				var interval: float = technique.breath_seconds / technique.breath_hits
+				_breaths.append([attack, technique.breath_hits, 1, interval, interval, shape, monster, a, direction, reach, size, technique.type.color, technique.vfx, technique.vfx_sheet])
+			# Passo M21: il getto che gira (Water Jet) e l'anello che si ritira (Ripple).
+			if technique.effect == TechniqueData.Effect.DAMAGE:
+				_water_extras(technique, shape, a, b, size, attack, monster)
+			# Passo M26: la Scia e il Finale degli scatti e delle linee.
+			_air_extras(technique, shape, start, b, size, attack)
+			# Passo M27: la Scia e il Finale degli scatti del Metallo.
+			if technique.effect == TechniqueData.Effect.DASH:
+				_metal_dash_extras(technique, start, b, size, attack, damage_scale)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
-			# Carica e tagliola: dove finisce lo scatto, quando ci arriva, una
-			# tagliola della sua Tagliola (la squadra lo muove alla stessa velocità).
-			if effect == PassiveData.Effect.CHARGE_TRAP and technique.effect == TechniqueData.Effect.DASH:
-				var run: float = origin.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
-				_charge_traps.append([run, b, monster])
-				if run <= 0.0:
-					_update_charge_traps(0.0)
 		TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
-			# bruciatura a ogni scatto, perché la copia la eredita).
-			area_damage_requested.emit(shape, a, b, size, attack)
-			_add_burn([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
+			# bruciatura a ogni scatto, perché la copia la eredita). Con la
+			# Forma a ventaglio (Lava Flow) le linee sono tre, ognuna col suo fuoco.
+			var pieces: PackedVector2Array = PackedVector2Array([a, b])
+			if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.LINE:
+				pieces = technique.line_pieces(a, b, size)
+			# Passo M27: Caltrops con la Forma della trappola, tre aree più
+			# piccole a triangolo attorno al punto.
+			elif technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN and shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+				pieces = _split_circle(technique, origin, a, size)
+			for k: int in range(0, pieces.size(), 2):
+				var hit: AttackInfo = attack if k == 0 else _piece(attack)
+				# Passo M24: Bramble Patch con la sua Forma, un anello vuoto al centro.
+				if technique.ring_hole > 0.0 and shape == TechniqueData.Shape.CIRCLE:
+					hit.inner_radius = size * technique.ring_hole
+				area_damage_requested.emit(shape, pieces[k], pieces[k + 1], size, hit)
+				var group: int = _new_group()
+				# L'area a terra: una, o i cerchi in fila dell'anello (passo M24).
+				for spot: Array in _ground_spots(technique, shape, pieces[k], pieces[k + 1], size):
+					var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+					if technique.thorns and _grows(monster):
+						# I rovi del Campo di rovi, quando lo lancia la lumaca, crescono come la scia.
+						var bramble: Bramble = _add_bramble(shape, spot[0], spot[1], spot[2], ground, burn_seconds, BURN_TICK, monster, group, 0.0, technique.vfx, technique.vfx_sheet)
+						# Passo M24: con la Forma dell'area che resta seguono la lumaca.
+						if technique.follows_caster:
+							_follow_bramble(bramble, monster, origin)
+					elif technique.area_growth > 0.0 or technique.follows_caster or technique.embers > 0 or technique.close_hit > 0.0 or technique.finale_traps > 0:
+						# Passo M20: l'area che si allarga o si allunga, che segue il
+						# mostro, che lascia le braci. Passo M22: che si richiude
+						# colpendo chi è ancora dentro (Sinkhole). Passo M24: che
+						# lascia le vesce quando sparisce (Fairy Ring).
+						var living: LivingArea = _add_living(technique, shape, spot[0], spot[1], spot[2], ground, burn_seconds, monster, origin)
+						if living != null and technique.close_hit > 0.0:
+							living.close_attack = attack.with_damage(attack.damage * technique.close_hit)
+						if living != null and technique.finale_traps > 0:
+							living.finale_traps = technique.finale_traps
+							living.trap_technique = technique
+							living.trap_attack = attack.with_damage(attack.damage)
+					else:
+						_add_burn([spot[0], spot[1], spot[2], ground, burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
+			# Blaze Trail col suo Finale: quando lo scatto arriva, tutta la scia
+			# si accende insieme e colpisce chi ci sta sopra.
+			if technique.trail_flash > 0.0 and technique.effect == TechniqueData.Effect.DASH_AND_BURN:
+				var travel: float = a.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+				_flashes.append([travel, a, b, size, attack.with_damage(attack.damage * technique.trail_flash), technique.type.color])
+				if travel <= 0.0:
+					_update_flashes(0.0)
 			# Passo ardente: lo scatto verso il domatore lascia la scia lungo il
 			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
@@ -304,7 +556,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# alla stessa velocità, col tempo di gioco).
 			var flight: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
 			var ground: Array = [a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK]
-			_leaps.append([flight, a, size, attack, ground, technique.type.color, _landing_vfx(technique)])
+			# Passo M22: un salto senza fiamme (Ground Pound) non lascia niente a
+			# terra; con la Forma del salto l'atterraggio è un anello che si allarga.
+			if burn_seconds <= 0.0:
+				ground = []
+			var leap: Array = [flight, a, size, attack, ground, technique.type.color, _landing_vfx(technique)]
+			if technique.landing_ring > 0.0:
+				leap.append([size * technique.landing_ring, technique.ring_seconds])
+			_leaps.append(leap)
 			# Passo ardente: la scia di fuoco lungo tutto il salto.
 			if effect == PassiveData.Effect.FIRE_STEPS:
 				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
@@ -322,72 +581,139 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# I cristalli cadono a intervalli regolari per duration secondi; il
 			# primo subito. Solo il primo fa reagire (è il colpo di lancio).
 			var count: int = maxi(technique.hits, 1)
-			var shards: PassiveData = passive if effect == PassiveData.Effect.SHARDS else null
-			_crystal_rains.append([a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, shards, technique.type.color])
+			var rain: Array = [a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, technique.type.color]
+			# Passo M22: la Forma della pioggia (segue il domatore) e il Finale
+			# di Crystal Shower (le schegge a terra).
+			var shard: AttackInfo = null
+			if technique.shard_seconds > 0.0 and technique.shard_damage_per_second > 0.0:
+				shard = attack.with_damage(technique.shard_damage_per_second * BURN_TICK * damage_scale)
+			rain.append_array([technique.follows_tamer, _tamer_pos, shard, technique.shard_seconds, technique.type])
+			_crystal_rains.append(rain)
 			_update_crystal_rains(0.0)
 		TechniqueData.Effect.LEAF_FAN:
 			# Le foglie: ognuna spinge il primo nemico e trapassa gli altri.
+			# Frond Fan: dove passano fanno crescere i rovi (le punture dei
+			# rovi nuovi sono una copia fatta prima della spinta).
+			var thorns: AttackInfo = null
+			if technique.grows_brambles:
+				thorns = attack.with_damage(technique.bramble_damage_per_second * BURN_TICK * damage_scale)
+				thorns.root_slowed_seconds = 0.0
 			attack.knockback = technique.knockback_distance
 			attack.single_target = true
-			_throw_leaves(a, b, size, technique, attack)
+			if technique.shape == TechniqueData.Shape.NO_AIM:
+				# Passo M24: il cono diventato un cerchio attorno al mostro (Forma
+				# del cono, Thorn Volley): le spine partono tutto attorno, lunghe
+				# quanto il raggio, a distanze uguali.
+				var count: int = maxi(technique.hits, 1)
+				_throw_leaves(a, a + Vector2.RIGHT * size, 360.0 * (count - 1) / count, technique, attack, thorns, monster)
+			else:
+				_throw_leaves(a, b, size, technique, attack, thorns, monster)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
+		TechniqueData.Effect.DISCHARGE:
+			# Blow a Fuse: il cerchio attorno al mostro, grande quanto era
+			# carica la batteria. Si vede da qui, perché la misura la sa solo
+			# il combattimento.
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.KNOCKBACK:
-			attack.knockback = technique.knockback_distance
+			attack.knockback = technique.knockback_distance * knock_scale
+			# Passo M26: Headwind con la sua Forma spinge verso l'asse del cono.
+			attack.knockback_to_axis = technique.push_to_axis
 			area_damage_requested.emit(shape, a, b, size, attack)
-		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST:
-			# I potenziamenti e la Tempesta di aghi li tiene la squadra, che
-			# sa dov'è il mostro (come si vedono: AttackEffects e i proiettili).
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
+			# I potenziamenti, la Tempesta di aghi e il battito (Wing Frenzy)
+			# li tiene la squadra, che sa dov'è il mostro (come si vedono:
+			# AttackEffects e i proiettili).
 			pass
 		TechniqueData.Effect.BOLT_RAIN:
-			# Temporale: i fulmini cadono a intervalli regolari per duration
-			# secondi attorno al domatore; il primo subito. Solo il primo fa
-			# reagire (è il colpo di lancio).
+			# Thunderhead: i fulmini cadono a intervalli regolari per duration
+			# secondi attorno al mostro che l'ha lanciata (dov'è a ogni
+			# fulmine); il primo subito. Solo il primo fa reagire (è il colpo
+			# di lancio).
 			var bolts: int = maxi(technique.hits, 1)
-			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet])
+			# Passo M26: in fondo, la Forma della pioggia (segue il domatore) e
+			# quella di Thunderhead (cerca i carichi).
+			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin, technique.bolts_strike_caster, technique.bolt_link_sheet, technique.follows_tamer, technique.seeks_charged])
 			_update_bolt_rains(0.0)
+		TechniqueData.Effect.FLURRY:
+			# Flurry: i graffi partono a intervalli regolari per duration
+			# secondi, tutti dal punto e nella direzione del lancio; il primo
+			# subito. Ognuno prende il nemico più vicino davanti.
+			var scratches: int = maxi(technique.hits, 1)
+			attack.single_target = true
+			_flurries.append([attack, scratches, 0, technique.duration / scratches, 0.0, a, b, size, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet])
+			_update_flurries(0.0)
 		TechniqueData.Effect.CHAIN:
 			# Il primo colpo prende un nemico solo; i salti li fa l'orda.
 			attack.single_target = true
 			attack.chain_jumps = technique.chain_jumps
 			attack.chain_range = technique.chain_range
+			# Passo M26: la Forma della catena e quella di Forked Lightning.
+			attack.chain_split = technique.chain_split
+			attack.chain_farthest = technique.chain_farthest
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
+			# Passo M27: Tripwire, il filo teso dal mostro lungo la linea.
+			if technique.shape == TechniqueData.Shape.LINE:
+				_lay_wires(technique, a, b, size, attack)
+				return
 			# Niente colpo al lancio: scatta quando un nemico ci passa sopra.
-			_place_trap(a, size, technique, attack)
+			# Puffball ne posa più d'una, in cerchio attorno al centro mirato.
+			for center: Vector2 in trap_spots(technique, origin, a):
+				_place_trap(center, size, technique, attack)
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			# Senza mira: cura il domatore e scotta chi gli sta attorno.
-			tamer_heal_requested.emit(technique.heal_fraction)
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+			if technique.duration > 0.0:
+				# Hot Spring (passo M21): la pozza sotto il domatore.
+				_start_spring(technique, attack)
+			else:
+				# Senza mira: cura il domatore e scotta chi gli sta attorno.
+				tamer_heal_requested.emit(technique.heal_fraction)
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+		TechniqueData.Effect.REWIND:
+			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
+			_rewind(technique, attack)
 		TechniqueData.Effect.PULL:
+			# Passo M24: Grapple, i tentacoli afferrano e trascinano.
+			if technique.grab_count > 0:
+				_start_grabs(technique, attack, monster, origin, a)
+				return
+			# Passo M24: il Finale del risucchio, quando il gorgo finisce.
+			_add_pull_burst(technique, attack, -1, a)
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_vortex_left = technique.duration
-			_vortex_center = a
-			_vortex_radius = technique.radius
-			_vortex_source = monster
-			_vortex_technique = technique
-			vortex_changed.emit(true, a, technique.radius, technique.pull_speed, monster, technique)
+			# Passo M26: più gorghi insieme, con lo stato a scatti (Dust Devil).
+			_start_vortex(technique, a, monster, attack)
 		TechniqueData.Effect.RAIN:
 			# Il colpo, poi la pioggia resta a terra: danno poco a scatti e
-			# rinnova il segno; cura il domatore solo se è sotto (vedi _update_rains).
+			# rinnova il segno; con heal_fraction cura il domatore solo se è
+			# sotto (vedi _update_rains).
 			# La pioggia la disegna AttackEffects dal lancio della tecnica.
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
-			# Il primo scatto di cura subito.
-			_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
-		TechniqueData.Effect.ALLOUT_BOOST:
-			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
-			pass
+			var rain_ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+			if technique.follows_tamer:
+				# Passo M21, Forma della pioggia: si sposta col domatore.
+				_add_living(technique, shape, a, b, size, rain_ground, technique.duration, monster, origin)
+			else:
+				# Passo M33b: in fondo durata piena e aspetto, per il Rigoglio.
+				_burns.append([a, b, size, rain_ground, technique.duration, 0.0, technique.type, shape, BURN_TICK, technique.duration, TechniqueData.Vfx.AUTO, null])
+			# Il primo scatto di cura subito (solo se la pioggia cura: Downpour no).
+			if technique.heal_fraction > 0.0:
+				_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
 		TechniqueData.Effect.DECOY:
-			_decoy_left = technique.duration
-			_decoy_center = a
-			_decoy_radius = technique.radius
-			decoy_changed.emit(true, a, technique.radius)
+			# Passo M24 (Honeypot): le esche sono una lista, mandata all'orda
+			# insieme alle tagliole che attirano (una, o due con la Forma).
+			_start_lures(technique, attack, origin, a)
 		TechniqueData.Effect.SHIELD:
 			_shield_left = technique.duration
+			# Passo M21: quanto para e quanti colpi (Scambi), e il Finale.
+			_shield_finale = _state_only(attack) if technique.finale_state_radius > 0.0 else null
+			_shield_finale_radius = technique.finale_state_radius
+			shield_rules_changed.emit(clampf(technique.guard_share, 0.0, 1.0), technique.shield_hits)
 			shield_changed.emit(true)
+			# Passo M27: Ironclad col suo Scambio rallenta il domatore finché dura.
+			_set_guard_slow(technique.guard_slow)
 
 
 # Il colpo di lancio della tecnica technique del mostro monster (passiva
@@ -401,28 +727,25 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# danno nel tempo non lo ereditano).
 	attack.can_react = true
 	attack.downed_multiplier = technique.downed_damage_multiplier
-	# Stati che restano addosso ai nemici colpiti (anche le aree a terra li
-	# portano a ogni scatto, perché le loro copie li ereditano).
-	attack.burn_damage_per_second = technique.burn_damage_per_second * damage_scale
-	attack.burn_seconds = technique.burn_seconds
-	attack.bleed_damage_per_second = technique.bleed_damage_per_second * damage_scale
-	attack.bleed_seconds = technique.bleed_seconds
-	attack.terror_seconds = technique.terror_seconds
-	# Rallentamento (Campo di rovi): anche l'area a terra lo porta a ogni scatto.
-	attack.slow_fraction = technique.slow_fraction
-	attack.slow_seconds = technique.slow_seconds
-	# Radici profonde: chi è rallentato dai suoi rovi e lei lo spinge, resta lì.
+	# Lo stato del suo elemento (e il terrore delle mosse di controllo): anche
+	# le aree a terra lo portano a ogni scatto, perché le loro copie lo
+	# ereditano (ma solo il colpo di lancio fa crescere la bruciatura).
+	technique.fill_states(attack, damage_scale)
+	# Radici profonde: chi è indebolito dai suoi rovi e lei lo spinge, resta lì.
 	if effect == PassiveData.Effect.DEEP_ROOTS:
 		attack.root_slowed_seconds = passive.seconds
+		attack.root_window = passive.interval
 	# Fiamma purificatrice: la sua bruciatura non scade più.
 	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
 		attack.burn_seconds = INF
-	attack.corrupted_multiplier = technique.corrupted_damage_multiplier
-	# Colpo al cuore: doppio sugli élite.
+	# Chomp: più danno su chi ha già lo stato del suo elemento.
+	attack.state_multiplier = technique.state_damage_multiplier
+	# Heartpiercer: doppio sugli élite.
 	attack.elite_multiplier = technique.elite_damage_multiplier
-	# Fame: ancora più danno ai corrotti.
-	if effect == PassiveData.Effect.HUNGER:
-		attack.corrupted_multiplier *= 1.0 + passive.bonus
+	# L'esca della tartaruga: Bear Trap mette all'amo; Clamp Down e Bear Trap
+	# fanno di più su chi è all'amo.
+	attack.hook_seconds = technique.hook_seconds
+	attack.hooked_multiplier = technique.hooked_damage_multiplier
 	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
 	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
 		attack.distance_bonus = passive.bonus
@@ -436,13 +759,27 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
 	attack.single_target = technique.single_target
-	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
+	# Passo M20: colpo singolo forte che prende anche un secondo nemico; Chomp
+	# che morde chi ha lo stato più forte.
+	attack.second_target = technique.second_target
+	attack.strongest_state = technique.strongest_state_target
+	# Passo M27: Coup de Grâce (finisce chi resta sotto la soglia; con la
+	# Forma prende chi ha meno vita).
+	attack.execute_below = technique.execute_below
+	attack.execute_elite_below = technique.execute_elite_below
+	attack.weakest_target = technique.weakest_target
+	# Vento che resta (colibrì): il suo segno dura di più (anche quello delle aree a terra).
 	if effect == PassiveData.Effect.WATER_MISTRESS:
 		attack.mark_seconds_multiplier = passive.multiplier
 	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
 	# delle trappole (le copie lo ereditano).
 	attack.source = monster
 	attack.technique = technique
+	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
+	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
+	attack.counts_struck = technique.battery_per_hit > 0
+	# Passo M28: Wither, il prezzo di Blight, il Finale di Contagion.
+	_corruption_attack(attack, technique)
 	return attack
 
 
@@ -460,31 +797,43 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 	if sting_seconds <= 0.0:
 		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
 		sting_seconds = BURN_TICK
+	if _grows(attack.source):
+		# I rovi che crescono: tutta la scia posata finché un suo tratto non
+		# arriva al massimo è un gruppo (vedi brambles_maxed).
+		if not _trail_groups.has(attack.source):
+			_trail_groups[attack.source] = _new_group()
+		_add_bramble(TechniqueData.Shape.LINE, a, b, width, attack, seconds, sting_seconds, attack.source, _trail_groups[attack.source], 0.0, attack.vfx, attack.vfx_sheet)
+		return
 	_add_burn([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds], attack.vfx, attack.vfx_sheet)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: fa la parte delle
-## reazioni che non riguarda i nemici (come si vedono lo decide AttackEffects).
+## reazioni che non riguarda subito i nemici, l'area che resta a terra
+## (Corrente, Folgorite, Sabbie mobili). Come si vedono le reazioni lo decide
+## AttackEffects.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
-	if reaction.heal_fraction > 0.0:
-		tamer_heal_requested.emit(reaction.heal_fraction * positions.size())
-	if reaction.storm_seconds > 0.0 and not positions.is_empty():
-		# Un'area sola, al centro dei nemici che hanno reagito.
-		var center: Vector2 = Vector2.ZERO
-		for point: Vector2 in positions:
-			center += point
-		center /= positions.size()
-		# La tempesta è del mostro della tecnica che ha fatto scattare la reazione.
-		var storm: AttackInfo = AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false)
-		storm.source = source
-		_add_burn([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+	_m33a_on_reaction(reaction, positions)  # Passo M33a: nube, tempesta, albero
+	_m33b_reaction(reaction, positions)  # Passo M33b: Filone e Rigoglio
+	if reaction.area_seconds <= 0.0 or reaction.area_radius <= 0.0 or positions.is_empty():
+		return
+	# Un'area sola, al centro dei nemici che hanno reagito.
+	var center: Vector2 = Vector2.ZERO
+	for point: Vector2 in positions:
+		center += point
+	center /= positions.size()
+	# L'area è del mostro della tecnica che ha fatto scattare la reazione.
+	var tick: float = reaction.area_tick_seconds if reaction.area_tick_seconds > 0.0 else BURN_TICK
+	var area: AttackInfo = reaction.area_attack(tick)
+	area.source = source
+	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+	_add_burn([center, center, reaction.area_radius, area, reaction.area_seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], reaction.area_vfx)
+	_m34_area(reaction, area, center, tick)  # Passo M34: Escrescenza
 
 
 ## Da collegare al segnale techniques_ready della squadra (e a
 ## techniques_changed, quando l'evoluzione aggiunge una tecnica).
-func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
 	_owner_slots = owner_slots
-	_live_techniques = techniques
 	for k: int in owners.size():
 		var owner_data: MonsterData = owners[k]
 		var monster: int = owner_slots[k]
@@ -531,19 +880,20 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## reazioni né il danno nel tempo). Dominio minerale e Raggio dal sottosuolo:
 ## chi muore per la tecnica passa terrore o corruzione ai vicini.
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	# Passo M28: i nemici uccisi dalla squadra mentre dura Bloodlust.
+	_count_bloodlust_kills(sources)
 	var heal: float = 0.0
 	var terror_shown: int = 0
 	var corrupt_shown: int = 0
 	for k: int in sources.size():
-		# Dominio minerale: chi muore per le punte (colpo o sanguinamento)
-		# terrorizza chi gli sta attorno.
+		# Dominio minerale: chi muore per le punte terrorizza chi gli sta attorno.
 		var technique: TechniqueData = techniques[k]
 		if technique != null and technique.kill_terror_seconds > 0.0 and causes[k] != Horde.KILL_REACTION:
 			_spread_terror(positions[k], technique, sources[k], terror_shown < MAX_TERROR_SHOWN)
 			terror_shown += 1
-		# Raggio dal sottosuolo: un corrotto ucciso dal raggio passa la
-		# corruzione ai nemici più vicini.
-		if technique != null and technique.kill_corrupt_count > 0 and corrupted[k] == 1 and causes[k] != Horde.KILL_REACTION:
+		# Grave Burst: chi muore per l'esplosione (anche se non era corrotto)
+		# passa la corruzione ai nemici più vicini.
+		if technique != null and technique.kill_corrupt_count > 0 and causes[k] != Horde.KILL_REACTION:
 			_spread_corruption(positions[k], technique, sources[k], corrupt_shown < MAX_TERROR_SHOWN)
 			corrupt_shown += 1
 		if causes[k] != Horde.KILL_HIT:
@@ -576,11 +926,12 @@ func _spread_terror(point: Vector2, technique: TechniqueData, source: int, show:
 	kill_terror_spread.emit(point, technique.kill_terror_radius, technique.kill_terror_seconds, source)
 
 
-# Raggio dal sottosuolo: un nemico corrotto è morto in point per la tecnica:
-# il segno del suo elemento (la Corruzione) passa ai kill_corrupt_count nemici
-# più vicini a lui entro kill_corrupt_radius. Un colpo senza danno su ognuno,
-# che lascia il segno ma non fa reagire, del mostro della tecnica. Usa la
-# funzione di domanda dell'orda (nearest_enemy_position) come le schegge.
+# Grave Burst: un nemico è morto in point per la tecnica:
+# il segno e lo stato del suo elemento (il corrotto) passano ai
+# kill_corrupt_count nemici più vicini a lui entro kill_corrupt_radius. Un
+# colpo senza danno su ognuno, che lascia il segno ma non fa reagire, del
+# mostro della tecnica. Usa la funzione di domanda dell'orda
+# (nearest_enemy_position) come le schegge.
 # show: farlo vedere (filamenti da lui ai nuovi corrotti).
 func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, show: bool) -> void:
 	var targets: PackedVector2Array = PackedVector2Array()
@@ -597,6 +948,7 @@ func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, s
 	taint.can_react = false
 	taint.single_target = true
 	taint.source = source
+	technique.fill_states(taint)
 	for target: Vector2 in targets:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, taint)
 		if show:
@@ -604,13 +956,12 @@ func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, s
 	kill_corruption_spread.emit(point, targets, source)
 
 
-## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
-## nemico stordito dai colpi di un mostro che ha la passiva, il domatore
-## recupera una quota dei suoi HP massimi.
-func on_enemies_stunned(count: int, source: int) -> void:
-	var passive: PassiveData = _passive(source)
-	if passive != null and passive.effect == PassiveData.Effect.LIVING_WATER and count > 0:
-		tamer_heal_requested.emit(passive.heal_fraction * count)
+## Da collegare al segnale enemies_stunned dell'orda. Serviva ad Acqua viva
+## (la medusa curava il domatore per ogni nemico stordito), tolta col passo
+## M18 (al suo posto Ritorno veloce, nella Squadra): oggi non fa niente. Resta
+## perché è collegato in molte scene; nessun'altra passiva cura così.
+func on_enemies_stunned(_count: int, _source: int) -> void:
+	pass
 
 
 ## Da collegare al segnale sphere_dropped della squadra (Gemmazione): una sfera
@@ -628,7 +979,7 @@ func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_
 
 
 ## Da collegare al segnale passives_changed della squadra: la passiva attiva
-## di ogni mostro (Duellista, Passo ardente, Fame e Mira lontana cambiano i
+## di ogni mostro (Duellista, Passo ardente e Mira lontana cambiano i
 ## colpi delle tecniche).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_passives = passives
@@ -639,6 +990,24 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 func on_technique_empowered(slot: int, damage_multiplier: float) -> void:
 	_empowered_slot = slot
 	_empowered_multiplier = damage_multiplier
+
+
+## Da collegare al segnale technique_battery_drained della squadra, che arriva
+## appena prima che la tecnica parta: la tecnica slot svuota la batteria del
+## suo mostro, che era carica per charge (0 = vuota, 1 = piena) (Blow a Fuse).
+func on_technique_battery_drained(slot: int, charge: float) -> void:
+	_drained_slot = slot
+	_drained_charge = clampf(charge, 0.0, 1.0)
+
+
+## Da collegare al segnale technique_ardor_used della squadra, che arriva
+## appena prima che la tecnica parta: l'ardore del suo mostro (furetto)
+## moltiplica il suo danno per damage_multiplier e la sua area per
+## area_multiplier.
+func on_technique_ardor_used(slot: int, damage_multiplier: float, area_multiplier: float) -> void:
+	_ardor_slot = slot
+	_ardor_damage = damage_multiplier
+	_ardor_area = area_multiplier
 
 
 ## Da collegare al segnale ground_area_dropped della squadra: un'area che resta
@@ -666,6 +1035,12 @@ func on_class_chosen(tamer_class: ClassData) -> void:
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
 func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
+
+
+## Da collegare al segnale monster_positions_changed della squadra: dove sono
+## i mostri (Thunderhead cade attorno a chi l'ha lanciato).
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_monster_positions = positions
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -707,6 +1082,7 @@ func _plant_seed(center: Vector2, monster: int, passive: PassiveData) -> void:
 	var element: TypeData = _monster_types[monster] if monster < _monster_types.size() else null
 	var sting: AttackInfo = AttackInfo.new(passive.damage, element, false)
 	sting.source = monster
+	sting.thorns = true
 	sting.vfx = TechniqueData.Vfx.SPIKES
 	var tick: float = passive.interval if passive.interval > 0.0 else BURN_TICK
 	_add_burn([center, center, passive.radius, sting, passive.seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], TechniqueData.Vfx.SPIKES)
@@ -728,7 +1104,10 @@ func _update_seeds(sim_delta: float) -> void:
 # Ventaglio di foglie: hits foglie sparse su tutta l'apertura del cono (a =
 # punta, b = centro del bordo lontano, angle = apertura in gradi). Solo la
 # prima foglia porta il colpo di lancio (fa reagire); le altre una copia.
-func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo) -> void:
+# Frond Fan (thorns = le punture dei rovi, vuoto = niente rovi): quando sono
+# volate tutte, i rovi del mostro che le foglie hanno toccato vanno al
+# massimo, e lungo ogni foglia nascono rovi nuovi (un gruppo per lancio).
+func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo, thorns: AttackInfo = null, monster: int = AttackInfo.SOURCE_NONE) -> void:
 	var reach: Vector2 = b - a
 	var length: float = reach.length()
 	if length <= 0.0001:
@@ -736,6 +1115,7 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 	var count: int = maxi(technique.hits, 1)
 	var half: float = deg_to_rad(angle_degrees) * 0.5
 	var color: Color = technique.type.color
+	var paths: Array[Vector2] = []
 	for k: int in count:
 		var turn: float = 0.0 if count == 1 else lerpf(-half, half, float(k) / (count - 1))
 		var direction: Vector2 = (reach / length).rotated(turn)
@@ -743,6 +1123,20 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 		var hits: PackedVector2Array = _fly_leaf(a, direction, length, technique, leaf) if horde != null else PackedVector2Array()
 		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM, null)
 		leaf_flew.emit(a, a + direction * length, hits)
+		paths.append(direction)
+	if thorns == null:
+		return
+	for direction: Vector2 in paths:
+		_grow_brambles_on(monster, a, a + direction * length, technique.hit_radius)
+	var group: int = _new_group()
+	for direction: Vector2 in paths:
+		var from: Vector2 = a + direction * length * clampf(technique.bramble_from, 0.0, 1.0)
+		var sting: AttackInfo = thorns.with_damage(thorns.damage)
+		if _grows(monster):
+			_add_bramble(TechniqueData.Shape.LINE, from, a + direction * length, technique.bramble_width, sting, technique.bramble_seconds, BURN_TICK, monster, group, technique.bramble_start_growth, TechniqueData.Vfx.SPIKES)
+		else:
+			sting.thorns = true
+			_add_burn([from, a + direction * length, technique.bramble_width, sting, technique.bramble_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.SPIKES)
 
 
 # Una foglia da start verso direction per length unità: si guarda la sua
@@ -785,6 +1179,9 @@ func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: Tec
 # Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna
 # (sheet: un effetto preciso della libreria, se c'è).
 func _add_burn(burn: Array, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
+	# Passo M33b: in fondo alla voce la durata piena e l'aspetto (Rigoglio).
+	if burn.size() == 9:
+		burn.append_array([burn[4], vfx, sheet])
 	_burns.append(burn)
 	var element: TypeData = burn[6]
 	var color: Color = element.color if element != null else Color.WHITE
@@ -823,6 +1220,10 @@ func _update_leaps(sim_delta: float) -> void:
 			k += 1
 			continue
 		_leaps.remove_at(k)
+		# Passo M22: l'atterraggio che diventa un anello che si allarga.
+		if leap.size() > 7:
+			_start_ring(leap)
+			continue
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], null)
 		if not (leap[4] as Array).is_empty():
@@ -831,8 +1232,7 @@ func _update_leaps(sim_delta: float) -> void:
 
 # Le piogge di cristalli: a ogni intervallo cade il cristallo successivo, sul
 # punto successivo della spirale. Colpisce il nemico più vicino al punto, se
-# ce n'è uno entro il raggio del cristallo (un colpo solo, su di lui); con
-# Schegge si spezza e colpisce i nemici più vicini a lui.
+# ce n'è uno entro il raggio del cristallo (un colpo solo, su di lui).
 func _update_crystal_rains(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _crystal_rains.size():
@@ -852,37 +1252,29 @@ func _drop_crystal(rain: Array) -> void:
 	var n: int = rain[5]
 	var count: int = rain[4]
 	var center: Vector2 = rain[0]
+	# Passo M22: la pioggia che segue il domatore si sposta con lui.
+	if rain.size() > 9 and rain[9]:
+		center += _tamer_pos - (rain[10] as Vector2)
 	var point: Vector2 = center + Vector2.from_angle(GOLDEN_ANGLE * n) * (rain[1] as float) * sqrt((n + 0.5) / count)
 	var launch: AttackInfo = rain[3]
 	# Il primo cristallo è il colpo di lancio (fa reagire); gli altri sono copie.
 	var crystal: AttackInfo = launch if n == 0 else launch.with_damage(launch.damage)
 	crystal.single_target = true
-	var color: Color = rain[9]
+	var color: Color = rain[8]
 	var victim: Vector2 = horde.nearest_enemy_position(point, rain[2]) if horde != null else Horde.NO_ENEMY
-	var shard_points: PackedVector2Array = PackedVector2Array()
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO, null)
 	if victim.is_finite():
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
-		var shards: PassiveData = rain[8]
-		if shards != null and shards.count > 0:
-			var piece: AttackInfo = launch.with_damage(launch.damage * shards.damage_fraction)
-			piece.single_target = true
-			# I più vicini al nemico colpito (lui escluso), entro il raggio.
-			var skip: float = NEAREST_STEP
-			while shard_points.size() < shards.count:
-				var next: Vector2 = horde.nearest_enemy_position(victim, shards.radius, skip)
-				if not next.is_finite():
-					break
-				shard_points.append(next)
-				skip = victim.distance_to(next) + NEAREST_STEP
-			for target: Vector2 in shard_points:
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, piece)
-				hit_area_shown.emit(TechniqueData.Shape.LINE, victim, target, SHARD_LINE_WIDTH, color, TechniqueData.Vfx.BEAM, null)
-	crystal_fell.emit(point, victim, shard_points)
+	crystal_fell.emit(point, victim, PackedVector2Array())
+	# Passo M22: Crystal Shower col suo Finale: il cristallo resta a terra come
+	# scheggia, grande quanto il suo colpo, e ferisce chi ci passa.
+	if rain.size() > 11 and rain[11] != null:
+		var shard: AttackInfo = rain[11]
+		_add_burn([point, point, rain[2], shard.with_damage(shard.damage), rain[12], 0.0, rain[13], TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.SPIKES)
 
 
-# I Temporali: a ogni intervallo cade il fulmine successivo, attorno al
-# domatore dov'è adesso.
+# I Thunderhead: a ogni intervallo cade il fulmine successivo, attorno al
+# mostro che l'ha lanciato, dov'è adesso.
 func _update_bolt_rains(sim_delta: float) -> void:
 	var k: int = 0
 	while k < _bolt_rains.size():
@@ -898,11 +1290,17 @@ func _update_bolt_rains(sim_delta: float) -> void:
 			k += 1
 
 
-# Un fulmine del Temporale: un punto a caso nel cerchio attorno al domatore e
+# Un fulmine di Thunderhead: un punto a caso nel cerchio attorno al mostro e
 # un nemico lì vicino, dentro il cerchio (vedi BOLT_TRIES). Colpisce un
 # piccolo cerchio attorno a lui; senza nemici nel cerchio cade sul punto a caso.
+# Senza le posizioni dei mostri (scene di prova che non le collegano) il
+# cerchio resta dove il mostro era al lancio.
 func _drop_bolt(storm: Array) -> void:
-	var center: Vector2 = _tamer_pos
+	var monster: int = storm[10]
+	var center: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else storm[11]
+	# Passo M26: con la Forma della pioggia i fulmini cadono attorno al domatore.
+	if storm.size() > 14 and storm[14]:
+		center = _tamer_pos
 	var radius: float = storm[5]
 	var target: Vector2 = Horde.NO_ENEMY
 	var point: Vector2 = center
@@ -923,9 +1321,83 @@ func _drop_bolt(storm: Array) -> void:
 	var launch: AttackInfo = storm[0]
 	# Il primo fulmine è il colpo di lancio (fa reagire); gli altri sono copie.
 	var bolt: AttackInfo = launch if storm[2] == 0 else launch.with_damage(launch.damage)
+	bolt.counts_struck = launch.counts_struck
+	# Passo M26: Thunderhead con la sua Forma: l'orda fa cadere il fulmine sul
+	# carico più vicino al punto scelto (o lì, senza carichi) e lo dice con
+	# seek_landed (on_seek_landed lo disegna).
+	if storm.size() > 15 and storm[15] and not storm[12]:
+		bolt.seek_radius = storm[6]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, point, radius, bolt)
+		bolt.seek_radius = 0.0
+		return
+	if storm[12]:
+		# Stormcatcher: il fulmine cade sul mostro, che lo attira, e da lui
+		# salta sul nemico. Senza nemici nel cerchio resta sul mostro.
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, storm[6], storm[7], storm[8], storm[9])
+		if on_enemy:
+			var link: VfxSheet = storm[13]
+			hit_area_shown.emit(TechniqueData.Shape.LINE, center, point, link.width if link != null else STORM_BEAM_WIDTH, storm[7], TechniqueData.Vfx.BEAM, link)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], TechniqueData.Vfx.BURST, null)
+		else:
+			point = center
+		bolt_fell.emit(point, on_enemy, center, radius)
+		return
 	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], bolt)
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, storm[6], storm[7], storm[8], storm[9])
 	bolt_fell.emit(point, on_enemy, center, radius)
+
+
+# Flurry: i graffi di ogni raffica in corso, quando tocca a loro.
+func _update_flurries(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flurries.size():
+		var flurry: Array = _flurries[k]
+		flurry[4] -= sim_delta
+		while flurry[4] <= 0.0 and flurry[2] < flurry[1]:
+			flurry[4] += flurry[3]
+			_scratch(flurry)
+			flurry[2] += 1
+		if flurry[2] >= flurry[1]:
+			_flurries.remove_at(k)
+		else:
+			k += 1
+
+
+# Un graffio di Flurry: colpisce il nemico più vicino alla punta dentro il cono
+# (lo sceglie l'orda). Per disegnarlo chiede all'orda, prima del colpo, i
+# nemici più vicini alla punta, uno dopo l'altro saltando quelli fuori dal
+# cono (dietro, di lato): il primo dentro è lo stesso, e lì si vedono i
+# graffi (anche quello che lo uccide). Se non c'è nessuno il graffio va a vuoto.
+func _scratch(flurry: Array) -> void:
+	var tip: Vector2 = flurry[5]
+	var far: Vector2 = flurry[6]
+	var target: Vector2 = _scratch_target(tip, far, flurry[7], flurry[8])
+	var launch: AttackInfo = flurry[0]
+	# Il primo graffio è il colpo di lancio (fa reagire); gli altri sono copie.
+	var scratch: AttackInfo = launch if flurry[2] == 0 else launch.with_damage(launch.damage)
+	area_damage_requested.emit(TechniqueData.Shape.CONE, tip, far, flurry[7], scratch)
+	if target.is_finite():
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, flurry[8], flurry[9], flurry[10], flurry[11])
+
+
+# Dove disegnare un graffio di Flurry (cono da tip a far, apertura in gradi):
+# il nemico più vicino a tip dentro il cono; NO_ENEMY se non ce n'è.
+func _scratch_target(tip: Vector2, far: Vector2, angle_degrees: float, margin: float) -> Vector2:
+	if horde == null:
+		return Horde.NO_ENEMY
+	var reach: float = tip.distance_to(far) + margin
+	var direction: Vector2 = far - tip
+	var half: float = deg_to_rad(angle_degrees) * 0.5 + FLURRY_ANGLE_MARGIN
+	var skip: float = 0.0
+	for attempt: int in FLURRY_LOOKUPS:
+		var near: Vector2 = horde.nearest_enemy_position(tip, reach, skip)
+		if not near.is_finite():
+			return Horde.NO_ENEMY
+		if near.distance_to(tip) <= 0.0001 or absf(direction.angle_to(near - tip)) <= half:
+			return near
+		skip = near.distance_to(tip) + NEAREST_STEP
+	return Horde.NO_ENEMY
 
 
 # La pioggia del Diluvio: finché dura, a ogni scatto cura il domatore se lui
@@ -969,15 +1441,43 @@ func _update_spheres(sim_delta: float) -> void:
 		spheres_changed.emit(_spheres.size())
 
 
-# Posa una trappola (tagliola) della tecnica technique in center, col colpo
-# attack: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
-# sposta) per il suo stordimento. Oltre il massimo della tecnica sparisce la
-# più vecchia.
-func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo) -> void:
-	attack.single_target = true
-	attack.stun_seconds = technique.stun_seconds
-	attack.pin_seconds = technique.stun_seconds
-	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color])
+## Dove vanno le trappole di un lancio della tecnica technique mirata sul
+## cerchio di centro a, dal mostro in origin: una nel centro, oppure
+## trap_count in cerchio a trap_spread dal centro, la prima dalla parte
+## opposta al mostro (Puffball). Statica: la usa anche la scena di prova.
+static func trap_spots(technique: TechniqueData, origin: Vector2, a: Vector2) -> PackedVector2Array:
+	var spots: PackedVector2Array = PackedVector2Array()
+	var count: int = maxi(technique.trap_count, 1)
+	if count == 1 or technique.trap_spread <= 0.0:
+		spots.append(a)
+	else:
+		var away: Vector2 = (a - origin).normalized() if a.distance_squared_to(origin) > 0.0001 else Vector2.RIGHT
+		for k: int in count:
+			spots.append(a + away.rotated(TAU * k / count) * technique.trap_spread)
+	# Passo M24, Forma della trappola: ognuna diventa tre più piccole, a
+	# triangolo attorno al suo punto (come i tre colpi del colpo su un punto).
+	if technique.split_strikes > 1:
+		var split: PackedVector2Array = PackedVector2Array()
+		for spot: Vector2 in spots:
+			split.append_array(technique.strike_points(origin, spot, technique.radius))
+		return split
+	return spots
+
+
+# Posa una trappola della tecnica technique in center, col colpo attack. Una
+# tagliola: il primo nemico che ci entra resta inchiodato (fermo, e niente lo
+# sposta) per il suo stordimento. Una che scoppia (burst_radius, Puffball):
+# colpisce tutti quelli attorno, senza afferrare nessuno. Oltre il massimo
+# della tecnica sparisce la più vecchia.
+func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attack: AttackInfo, respawned: bool = false) -> void:
+	if technique.burst_radius <= 0.0:
+		attack.single_target = true
+		attack.stun_seconds = technique.stun_seconds
+		attack.pin_seconds = technique.stun_seconds
+	# Passo M24, in fondo alla voce: secondi in cui resta chiusa (Flytrap),
+	# quante volte ha mangiato, se è nata da un'altra (Puffball, Finale),
+	# raggio e danno di quando è nata (per farla crescere).
+	_traps.append([center, radius, attack, technique.duration, technique, technique.type.color, 0.0, 0, respawned, radius, attack.damage])
 	trap_placed.emit(center, radius, technique.duration, technique.type.color)
 	var mine: Array = _traps.filter(func(trap: Array) -> bool: return trap[4] == technique)
 	if technique.max_active > 0 and mine.size() > technique.max_active:
@@ -988,28 +1488,28 @@ func _place_trap(center: Vector2, radius: float, technique: TechniqueData, attac
 	traps_changed.emit(_traps.size())
 
 
-# Carica e tagliola: quando lo scatto arriva in fondo, lì una tagliola della
-# Tagliola del mostro (i numeri di quella in campo, senza bonus di raffica né
-# di classe: non è un lancio). Senza la Tagliola non succede niente.
-func _update_charge_traps(sim_delta: float) -> void:
-	var k: int = 0
-	while k < _charge_traps.size():
-		var pending: Array = _charge_traps[k]
-		pending[0] -= sim_delta
-		if pending[0] > 0.0:
-			k += 1
-			continue
-		_charge_traps.remove_at(k)
-		var monster: int = pending[2]
-		var trap: TechniqueData = null
-		for slot: int in mini(_live_techniques.size(), _owner_slots.size()):
-			if _owner_slots[slot] == monster and _live_techniques[slot].effect == TechniqueData.Effect.TRAP:
-				trap = _live_techniques[slot]
-				break
-		if trap == null:
-			continue
-		var attack: AttackInfo = _technique_attack(trap, monster, _passive(monster), 1.0, pending[1])
-		_place_trap(pending[1], trap.radius, trap, attack)
+# Esca nelle tagliole: le tagliole (non i funghi che scoppiano) di un mostro
+# con la passiva attirano i nemici entro il raggio della passiva. Si dice
+# all'orda solo quando cambiano (tagliola posata, scattata, scaduta, passiva
+# cambiata).
+func _update_trap_lures() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	for trap: Array in _traps:
+		var technique: TechniqueData = trap[4]
+		var passive: PassiveData = _passive((trap[2] as AttackInfo).source)
+		if technique.burst_radius <= 0.0 and passive != null and passive.effect == PassiveData.Effect.TRAP_LURE and passive.radius > 0.0:
+			centers.append(trap[0])
+			radii.append(passive.radius)
+	# Passo M24: le esche di Honeypot attirano allo stesso modo.
+	for lure: Array in _lures:
+		centers.append(lure[0])
+		radii.append(lure[1])
+	if centers == _trap_lure_centers and radii == _trap_lure_radii:
+		return
+	_trap_lure_centers = centers
+	_trap_lure_radii = radii
+	trap_lures_changed.emit(centers, radii)
 
 
 # Una trappola dura un certo tempo di gioco. Se un nemico entra nel suo raggio
@@ -1017,15 +1517,42 @@ func _update_charge_traps(sim_delta: float) -> void:
 # quelli attorno.
 func _update_traps(sim_delta: float) -> void:
 	var before: int = _traps.size()
+	# Passo M24: i funghi che nascono da quelli scoppiati (Puffball, Finale),
+	# posati dopo il giro: [centro, trappola da cui nascono].
+	var respawns: Array = []
 	var k: int = 0
 	while k < _traps.size():
 		var trap: Array = _traps[k]
 		trap[3] -= sim_delta
+		# Passo M24: Flytrap chiusa su chi ha preso; si riapre dopo un po'.
+		if trap[6] > 0.0:
+			trap[6] -= sim_delta
+			if trap[3] <= 0.0:
+				_traps.remove_at(k)
+				trap_removed.emit(trap[0])
+			else:
+				k += 1
+			continue
 		var victim: Vector2 = horde.nearest_enemy_position(trap[0], trap[1]) if horde != null else Horde.NO_ENEMY
 		if victim.is_finite():
 			var attack: AttackInfo = trap[2]
 			var wide: PassiveData = _passive(attack.source)
-			if wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
+			var technique: TechniqueData = trap[4]
+			if technique.burst_radius > 0.0:
+				# Puffball: il fungo scoppia in una nube attorno a sé.
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], technique.burst_radius, trap[5], technique.vfx, technique.vfx_sheet)
+				# Passo M24, Finale di Puffball: ne nasce uno accanto, una volta.
+				if technique.trap_respawn and not trap[8]:
+					var away: Vector2 = (trap[0] as Vector2) - victim
+					away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+					respawns.append([(trap[0] as Vector2) + away * technique.burst_radius, trap])
+			elif technique.trap_catches_all:
+				# Passo M24, Scambio della trappola: prende tutti quelli dentro.
+				attack.single_target = false
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
+			elif wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
 				var reach: float = maxf(wide.radius, trap[1])
 				attack.single_target = false
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, attack)
@@ -1034,6 +1561,13 @@ func _update_traps(sim_delta: float) -> void:
 			else:
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
 				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
+			# Passo M24: Flytrap non sparisce, si chiude e poi si riapre.
+			if technique.reopen_seconds > 0.0 and trap[3] > 0.0:
+				trap[6] = technique.reopen_seconds
+				_grow_trap(trap)
+				trap_sprung.emit(victim)
+				k += 1
+				continue
 			_traps.remove_at(k)
 			trap_removed.emit(trap[0])
 			trap_sprung.emit(victim)
@@ -1042,6 +1576,1793 @@ func _update_traps(sim_delta: float) -> void:
 			trap_removed.emit(trap[0])
 		else:
 			k += 1
-	if _traps.size() != before:
+	for respawn: Array in respawns:
+		var from: Array = respawn[1]
+		_place_trap(respawn[0], from[1], from[4], from[2], true)
+	if _traps.size() != before or not respawns.is_empty():
 		traps_changed.emit(_traps.size())
 
+
+
+# --- I rovi che crescono (lumaca, passo M16) ----------------------------------
+
+## Un rovo che cresce: un'area di _burns (che punge a scatti come le altre)
+## più quello che serve per farla crescere.
+class Bramble:
+	var id: int = 0
+	## La voce in _burns: la misura (2) e il danno del colpo di uno scatto (3,
+	## sempre lo stesso colpo) cambiano col gradino.
+	var burn: Array = []
+	var source: int = AttackInfo.SOURCE_NONE
+	var group: int = 0
+	var data: MonsterData
+	## Il danno di una puntura e la misura di quando è nato (gradino 0).
+	var base_damage: float = 0.0
+	var base_size: float = 0.0
+	var level: int = -1
+	## Secondi di crescita (parte da più di 0 se nasce già cresciuto).
+	var age: float = 0.0
+	## Passo M24: il mostro che segue (-1 = resta dov'è nato), dov'era lui
+	## quando il rovo è nato, e dov'era il rovo.
+	var follow: int = -1
+	var anchor: Vector2 = Vector2.ZERO
+	var start_a: Vector2 = Vector2.ZERO
+	var start_b: Vector2 = Vector2.ZERO
+
+
+# Se i rovi del mostro monster crescono (MonsterData.bramble_grow_seconds).
+func _grows(monster: int) -> bool:
+	var data: MonsterData = _monster_data[monster] if monster >= 0 and monster < _monster_data.size() else null
+	return data != null and data.bramble_grow_seconds > 0.0 and data.bramble_growth_steps > 0
+
+
+func _new_group() -> int:
+	_next_group += 1
+	return _next_group
+
+
+# Un rovo nuovo del mostro source: un'area a terra (forma, misure, colpo di
+# una puntura, secondi a terra, secondi fra due punture) che parte cresciuta
+# di start_growth (0-1) e sale di gradino col tempo. vfx e sheet: come si
+# vede se nessuno disegna i rovi che crescono (le scene senza BrambleView).
+func _add_bramble(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, seconds: float, tick: float, source: int, group: int, start_growth: float, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> Bramble:
+	attack.thorns = true
+	var bramble: Bramble = Bramble.new()
+	_next_bramble += 1
+	bramble.id = _next_bramble
+	bramble.source = source
+	bramble.group = group
+	bramble.data = _monster_data[source]
+	bramble.base_damage = attack.damage
+	bramble.base_size = size
+	bramble.age = clampf(start_growth, 0.0, 1.0) * bramble.data.bramble_grow_seconds
+	bramble.burn = [a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick, seconds, vfx, sheet]  # Passo M33b: durata piena e aspetto
+	_burns.append(bramble.burn)
+	_brambles.append(bramble)
+	if bramble_grown.get_connections().is_empty():
+		# Nessuno li disegna mentre crescono: si vedono come prima, fissi.
+		var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
+		ground_area_started.emit(shape, a, b, size, seconds, color, vfx, sheet)
+	_set_bramble_level(bramble, _bramble_level(bramble))
+	return bramble
+
+
+# Il gradino a cui è arrivato il rovo (0 = appena nato, steps = al massimo).
+func _bramble_level(bramble: Bramble) -> int:
+	var steps: int = bramble.data.bramble_growth_steps
+	var step_seconds: float = bramble.data.bramble_grow_seconds / steps
+	return mini(floori(bramble.age / step_seconds + 0.0001), steps)
+
+
+# Porta il rovo al gradino level: punture e misura crescono in proporzione.
+# Al massimo conta per il suo gruppo (e fa sbocciare un fiore).
+func _set_bramble_level(bramble: Bramble, level: int) -> void:
+	if level == bramble.level:
+		return
+	bramble.level = level
+	var data: MonsterData = bramble.data
+	var share: float = float(level) / data.bramble_growth_steps
+	var damage: float = lerpf(1.0, data.bramble_max_damage_multiplier, share)
+	var burn: Array = bramble.burn
+	(burn[3] as AttackInfo).damage = bramble.base_damage * damage
+	burn[2] = bramble.base_size * lerpf(1.0, data.bramble_max_size_multiplier, share)
+	var element: TypeData = burn[6]
+	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], level, data.bramble_growth_steps, burn[4], element.color if element != null else Color.WHITE)
+	if level == data.bramble_growth_steps:
+		_bramble_maxed(bramble)
+
+
+# Un rovo è al massimo: la prima volta per il suo gruppo conta (brambles_maxed)
+# e, con Fiori di spine, lì sboccia un fiore. Se era il tratto di scia in
+# corso, la scia che viene dopo è un gruppo nuovo.
+func _bramble_maxed(bramble: Bramble) -> void:
+	if _maxed_groups.has(bramble.group):
+		return
+	_maxed_groups[bramble.group] = true
+	if _trail_groups.get(bramble.source, -1) == bramble.group:
+		_trail_groups[bramble.source] = _new_group()
+	brambles_maxed.emit(bramble.source)
+	var passive: PassiveData = _passive(bramble.source)
+	if passive != null and passive.effect == PassiveData.Effect.THORN_FLOWERS:
+		var burn: Array = bramble.burn
+		var center: Vector2 = burn[0] if burn[7] != TechniqueData.Shape.LINE else ((burn[0] as Vector2) + (burn[1] as Vector2)) * 0.5
+		_bloom(center, bramble.source, passive)
+
+
+# I rovi crescono col tempo di gioco; quelli scaduti (già tolti da _burns) spariscono.
+func _update_brambles(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _brambles.size():
+		var bramble: Bramble = _brambles[k]
+		if (bramble.burn[4] as float) <= 0.0:
+			_brambles.remove_at(k)
+			bramble_removed.emit(bramble.id, false)
+			continue
+		bramble.age += sim_delta
+		_set_bramble_level(bramble, _bramble_level(bramble))
+		# Passo M24: il rovo che segue la lumaca (Forma dell'area che resta).
+		if bramble.follow >= 0:
+			_move_bramble(bramble)
+		k += 1
+
+
+# Unfurl: toglie tutti i rovi del mostro monster che toccano il cerchio di
+# centro center e raggio reach. Risponde quanto erano cresciuti in media
+# (0-1; 0 se non ce n'erano).
+func _strip_brambles(monster: int, center: Vector2, reach: float) -> float:
+	var count: int = 0
+	var grown: float = 0.0
+	var k: int = 0
+	while k < _brambles.size():
+		var bramble: Bramble = _brambles[k]
+		if bramble.source != monster or not _bramble_touches(bramble, center, center, reach):
+			k += 1
+			continue
+		count += 1
+		grown += float(bramble.level) / bramble.data.bramble_growth_steps
+		_brambles.remove_at(k)
+		for j: int in _burns.size():
+			if is_same(_burns[j], bramble.burn):
+				_burns.remove_at(j)
+				break
+		bramble_removed.emit(bramble.id, true)
+	var average: float = grown / count if count > 0 else 0.0
+	brambles_stripped.emit(monster, count, average)
+	return average
+
+
+# Frond Fan: i rovi del mostro monster che toccano la strada di una foglia
+# (da start a end, larga reach per parte) vanno subito al massimo.
+func _grow_brambles_on(monster: int, start: Vector2, end: Vector2, reach: float) -> void:
+	for bramble: Bramble in _brambles.duplicate():
+		if bramble.source != monster or not _bramble_touches(bramble, start, end, reach):
+			continue
+		bramble.age = maxf(bramble.age, bramble.data.bramble_grow_seconds)
+		_set_bramble_level(bramble, _bramble_level(bramble))
+
+
+# Se il rovo tocca il tratto da p a q allargato di reach (p == q: un cerchio).
+func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) -> bool:
+	var burn: Array = bramble.burn
+	var a: Vector2 = burn[0]
+	var b: Vector2 = burn[1]
+	var size: float = burn[2]
+	if burn[7] == TechniqueData.Shape.LINE:
+		var closest: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, p, q)
+		return closest[0].distance_to(closest[1]) <= reach + size * 0.5
+	return Geometry2D.get_closest_point_to_segment(a, p, q).distance_to(a) <= reach + size
+
+
+# Fiori di spine: un fiore del mostro monster in center. Oltre il massimo
+# della passiva sparisce il suo fiore più vecchio.
+func _bloom(center: Vector2, monster: int, passive: PassiveData) -> void:
+	var mine: Array = _flowers.filter(func(flower: Array) -> bool: return flower[7] == monster)
+	while mine.size() >= maxi(passive.count, 1):
+		var oldest: Array = mine.pop_front()
+		_flowers.erase(oldest)
+		flower_gone.emit(oldest[0], false)
+	var element: TypeData = _monster_types[monster] if monster < _monster_types.size() else null
+	var rain: AttackInfo = AttackInfo.new(passive.damage, element, false)
+	rain.source = monster
+	rain.vfx = TechniqueData.Vfx.SPIKES
+	var color: Color = element.color if element != null else Color.WHITE
+	_next_flower += 1
+	_flowers.append([_next_flower, center, passive.seconds, rain, passive.width, passive.radius, color, monster])
+	flower_bloomed.emit(_next_flower, center, passive.seconds, color)
+
+
+# I fiori: il primo nemico che arriva vicino li fa scoppiare in una pioggia
+# di spine sui nemici attorno; se nessuno arriva, appassiscono.
+func _update_flowers(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flowers.size():
+		var flower: Array = _flowers[k]
+		flower[2] -= sim_delta
+		var center: Vector2 = flower[1]
+		var trigger: Vector2 = horde.nearest_enemy_position(center, flower[4]) if horde != null else Horde.NO_ENEMY
+		if trigger.is_finite():
+			_flowers.remove_at(k)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, flower[5], flower[3])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, flower[5], flower[6], TechniqueData.Vfx.SPIKES, null)
+			flower_gone.emit(flower[0], true)
+		elif flower[2] <= 0.0:
+			_flowers.remove_at(k)
+			flower_gone.emit(flower[0], false)
+		else:
+			k += 1
+
+
+# --- Passo M20: Fuoco e morso (Forma, Finale e Scia) -------------------------
+
+# Un'area che resta e cambia mentre dura: cresce (area_growth: il raggio di
+# un cerchio, la lunghezza di una linea), segue il mostro che l'ha creata
+# (follows_caster), lascia le braci quando si spegne (embers).
+class LivingArea:
+	var shape: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
+	## Com'era quando è nata, e com'è adesso.
+	var start_a: Vector2 = Vector2.ZERO
+	var start_b: Vector2 = Vector2.ZERO
+	var start_size: float = 0.0
+	var a: Vector2 = Vector2.ZERO
+	var b: Vector2 = Vector2.ZERO
+	var size: float = 0.0
+	## Il colpo di ogni scatto (sempre lo stesso).
+	var attack: AttackInfo
+	var total: float = 0.0
+	var left: float = 0.0
+	var tick: float = 0.0
+	var growth: float = 0.0
+	## Il mostro da seguire (-1 = resta dov'è nata) e dov'era quando è nata.
+	var monster: int = -1
+	## Passo M21: segue il domatore invece del mostro (anchor = dov'era lui).
+	var follows_tamer: bool = false
+	var anchor: Vector2 = Vector2.ZERO
+	var element: TypeData
+	var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
+	var sheet: VfxSheet
+	## Fin dove si è già fatta vedere (cerchio: raggio; linea: lunghezza), e
+	## fra quanto rifarla vedere (se segue il mostro).
+	var shown: float = 0.0
+	var show_left: float = 0.0
+	var embers: int = 0
+	var ember_size: float = 0.0
+	var ember_seconds: float = 0.0
+	## Passo M22: il colpo di quando si richiude (Sinkhole; null = niente).
+	var close_attack: AttackInfo
+	## Passo M24: le vesce che lascia quando sparisce (Fairy Ring): quante, la
+	## mossa (raggio in cui scattano, nube, durata) e il colpo della nube.
+	var finale_traps: int = 0
+	var trap_technique: TechniqueData
+	var trap_attack: AttackInfo
+
+
+# Una copia del colpo di lancio per un altro pezzo dello stesso lancio (le
+# Forme: tre colpi a triangolo, tre linee a ventaglio): prende nemici diversi,
+# quindi fa ancora reagire e crescere la bruciatura come il primo.
+static func _piece(attack: AttackInfo) -> AttackInfo:
+	var copy: AttackInfo = attack.with_damage(attack.damage)
+	copy.can_react = attack.can_react
+	copy.burn_grows = attack.burn_grows
+	copy.burn_growth_steps = attack.burn_growth_steps
+	copy.counts_struck = attack.counts_struck
+	return copy
+
+
+# Il colpo di una mossa che colpisce le sue aree (DAMAGE): una, o quelle della
+# sua Forma (tre colpi a triangolo attorno al punto mirato, tre linee a
+# ventaglio). Il primo pezzo porta il colpo di lancio, gli altri una copia
+# (_piece). Con la miccia (Powder Keg) ogni colpo arriva dopo fuse_seconds,
+# come l'atterraggio di un balzo; col Finale del fuoco a terra (Powder Keg,
+# Flame Lance) dove finisce ogni pezzo resta un cerchio che brucia.
+func _strike_pieces(technique: TechniqueData, shape: TechniqueData.Shape, origin: Vector2, a: Vector2, b: Vector2, size: float, attack: AttackInfo, damage_scale: float) -> void:
+	var pieces: PackedVector2Array = PackedVector2Array()
+	if shape == TechniqueData.Shape.LINE:
+		pieces = technique.line_pieces(a, b, size)
+	elif shape == TechniqueData.Shape.CIRCLE and technique.shape == TechniqueData.Shape.CIRCLE:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			pieces.append(point)
+			pieces.append(point)
+	else:
+		pieces = PackedVector2Array([a, b])
+	for k: int in range(0, pieces.size(), 2):
+		var hit: AttackInfo = attack if k == 0 else _piece(attack)
+		var fire: Array = _finale_fire(technique, shape, pieces[k + 1], size, attack, damage_scale)
+		# Passo M22: Boulder Toss col suo Finale rimbalza più avanti.
+		_bounce(technique, shape, origin, a, pieces[k], size, hit)
+		if technique.fuse_seconds > 0.0 and shape == TechniqueData.Shape.CIRCLE:
+			_leaps.append([technique.fuse_seconds, pieces[k], size, hit, fire, technique.type.color, _landing_vfx(technique)])
+			continue
+		area_damage_requested.emit(shape, pieces[k], pieces[k + 1], size, hit)
+		if not fire.is_empty():
+			_add_burn(fire, TechniqueData.Vfx.AUTO)
+
+
+# Il fuoco a terra del Finale (TechniqueData.finale_fire) dove finisce un colpo
+# (end: il centro del cerchio, o il fondo della linea): la voce per _burns, o
+# vuota se la mossa non ce l'ha. Il raggio è finale_fire volte quello del
+# colpo (per una linea: la sua larghezza; per un cono: il raggio della mossa).
+func _finale_fire(technique: TechniqueData, shape: TechniqueData.Shape, end: Vector2, size: float, attack: AttackInfo, damage_scale: float) -> Array:
+	if technique.finale_fire <= 0.0 or technique.duration <= 0.0 or technique.damage_per_second <= 0.0:
+		return []
+	var radius: float = size * technique.finale_fire
+	if shape == TechniqueData.Shape.CONE:
+		radius = technique.radius * technique.finale_fire
+	var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+	return [end, end, radius, ground, technique.duration, 0.0, technique.type, TechniqueData.Shape.CIRCLE, BURN_TICK]
+
+
+# Whiplash col suo Finale: chi è sulla punta (l'ultimo tratto della linea, da
+# a verso b) viene tirato verso il mostro di tip_pull unità. Un colpo senza
+# danno né segno che tira verso l'inizio della punta, lungo la linea.
+func _pull_tip(technique: TechniqueData, a: Vector2, b: Vector2, width: float, monster: int) -> void:
+	var tip: Vector2 = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
+	var pull: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+	pull.leaves_mark = false
+	pull.can_react = false
+	pull.knockback = technique.tip_pull
+	pull.knockback_inward = true
+	pull.source = monster
+	area_damage_requested.emit(TechniqueData.Shape.LINE, tip, b, width, pull)
+
+
+# I soffi di Hot Breath (Scambio): a ogni intervallo un altro colpo, dal mostro
+# dov'è adesso, nella stessa direzione e con la stessa forma del lancio (un
+# cono, o il cerchio attorno a lui se ha anche la Forma). Solo il primo (il
+# colpo di lancio) fa reagire.
+func _update_breaths(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _breaths.size():
+		var breath: Array = _breaths[k]
+		breath[4] -= sim_delta
+		while breath[4] <= 0.0 and breath[2] < breath[1]:
+			breath[4] += breath[3]
+			_blow(breath)
+			breath[2] += 1
+		if breath[2] >= breath[1]:
+			_breaths.remove_at(k)
+		else:
+			k += 1
+
+
+# Un soffio di Hot Breath dopo il primo.
+func _blow(breath: Array) -> void:
+	var monster: int = breath[6]
+	var from: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else breath[7]
+	var shape: TechniqueData.Shape = breath[5]
+	var b: Vector2 = from
+	if shape != TechniqueData.Shape.CIRCLE:
+		b = from + (breath[8] as Vector2) * (breath[9] as float)
+	var launch: AttackInfo = breath[0]
+	area_damage_requested.emit(shape, from, b, breath[10], launch.with_damage(launch.damage))
+	hit_area_shown.emit(shape, from, b, breath[10], breath[11], breath[12], breath[13])
+
+
+# Blaze Trail col suo Finale: quando lo scatto arriva, la scia si accende.
+func _update_flashes(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flashes.size():
+		var flash: Array = _flashes[k]
+		flash[0] -= sim_delta
+		if flash[0] > 0.0:
+			k += 1
+			continue
+		_flashes.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.LINE, flash[1], flash[2], flash[3], flash[4])
+		hit_area_shown.emit(TechniqueData.Shape.LINE, flash[1], flash[2], flash[3], flash[5], TechniqueData.Vfx.BEAM, null)
+
+
+# Un'area che resta e cambia mentre dura (LivingArea), del mostro monster
+# lanciata da origin. Risponde l'area (null se non dura niente).
+func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, ground: AttackInfo, seconds: float, monster: int, origin: Vector2) -> LivingArea:
+	if seconds <= 0.0:
+		return null
+	var area: LivingArea = LivingArea.new()
+	area.shape = shape
+	area.start_a = a
+	area.start_b = b
+	area.start_size = size
+	area.a = a
+	area.b = b
+	area.size = size
+	area.attack = ground
+	area.total = seconds
+	area.left = seconds
+	area.growth = technique.area_growth
+	area.element = technique.type
+	area.vfx = technique.vfx
+	area.sheet = technique.vfx_sheet
+	area.embers = technique.embers
+	area.ember_size = technique.ember_size
+	area.ember_seconds = technique.ember_seconds
+	if technique.follows_caster:
+		area.monster = monster
+		area.anchor = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else origin
+	# Passo M21: la pioggia che segue il domatore, disegnata come la pioggia
+	# (la nebbia d'acqua), non come un fuoco.
+	if technique.follows_tamer:
+		area.follows_tamer = true
+		area.anchor = _tamer_pos
+		if technique.effect == TechniqueData.Effect.RAIN:
+			area.vfx = TechniqueData.Vfx.CRACKS
+			area.sheet = null
+	area.shown = _living_extent(area)
+	_living.append(area)
+	var color: Color = area.element.color if area.element != null else Color.WHITE
+	if area.monster >= 0 or area.follows_tamer:
+		area.show_left = FOLLOW_SHOW_SECONDS
+		ground_area_started.emit(shape, a, b, size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, seconds), color, area.vfx, area.sheet)
+	else:
+		ground_area_started.emit(shape, a, b, size, seconds, color, area.vfx, area.sheet)
+	return area
+
+
+# Quanto è grande adesso un'area (cerchio: raggio; linea: lunghezza).
+static func _living_extent(area: LivingArea) -> float:
+	return area.a.distance_to(area.b) if area.shape == TechniqueData.Shape.LINE else area.size
+
+
+# Le aree che cambiano: crescono col tempo che passa, seguono il loro mostro,
+# colpiscono a scatti come le altre aree a terra; spente, lasciano le braci.
+func _update_living(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _living.size():
+		var area: LivingArea = _living[k]
+		area.left -= sim_delta
+		var grown: float = 1.0 + area.growth * clampf(1.0 - area.left / area.total, 0.0, 1.0)
+		var shift: Vector2 = Vector2.ZERO
+		if area.follows_tamer:
+			shift = _tamer_pos - area.anchor
+		elif area.monster >= 0 and area.monster < _monster_positions.size():
+			shift = _monster_positions[area.monster] - area.anchor
+		area.a = area.start_a + shift
+		if area.shape == TechniqueData.Shape.LINE:
+			area.b = area.a + (area.start_b - area.start_a) * grown
+			area.size = area.start_size
+		else:
+			area.b = area.start_b + shift
+			area.size = area.start_size * grown
+		area.tick += sim_delta
+		while area.tick >= BURN_TICK:
+			area.tick -= BURN_TICK
+			area_damage_requested.emit(area.shape, area.a, area.b, area.size, area.attack)
+		if area.left <= 0.0:
+			_living.remove_at(k)
+			_drop_embers(area)
+			_close_area(area)
+			_drop_finale_traps(area)
+			continue
+		_show_living(area, sim_delta)
+		k += 1
+
+
+# Come si vede un'area che cambia: se segue il mostro, rifatta vedere dov'è
+# ogni FOLLOW_SHOW_SECONDS; se cresce, il pezzo nuovo (la linea dal fondo di
+# prima) o il cerchio nuovo, ogni volta che è cresciuta di GROW_SHOW_STEP.
+func _show_living(area: LivingArea, sim_delta: float) -> void:
+	var color: Color = area.element.color if area.element != null else Color.WHITE
+	if area.monster >= 0 or area.follows_tamer:
+		area.show_left -= sim_delta
+		if area.show_left <= 0.0:
+			area.show_left += FOLLOW_SHOW_SECONDS
+			area.shown = _living_extent(area)
+			ground_area_started.emit(area.shape, area.a, area.b, area.size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, area.left), color, area.vfx, area.sheet)
+		return
+	var extent: float = _living_extent(area)
+	var start: float = area.start_a.distance_to(area.start_b) if area.shape == TechniqueData.Shape.LINE else area.start_size
+	if extent - area.shown < start * GROW_SHOW_STEP:
+		return
+	if area.shape == TechniqueData.Shape.LINE:
+		var direction: Vector2 = (area.b - area.a) / extent
+		ground_area_started.emit(area.shape, area.a + direction * area.shown, area.b, area.size, area.left, color, area.vfx, area.sheet)
+	else:
+		ground_area_started.emit(area.shape, area.a, area.b, area.size, area.left, color, area.vfx, area.sheet)
+	area.shown = extent
+
+
+# Wildfire col suo Finale: quando l'area si spegne lascia le braci, cerchi
+# piccoli (ember_size volte la sua misura) sparsi dentro, su una spirale come i
+# cristalli (lungo una linea: in fila), che bruciano ancora.
+func _drop_embers(area: LivingArea) -> void:
+	if area.embers <= 0 or area.ember_seconds <= 0.0:
+		return
+	var radius: float = area.size * area.ember_size
+	for k: int in area.embers:
+		var point: Vector2 = area.a + Vector2.from_angle(GOLDEN_ANGLE * k) * area.size * EMBER_SPREAD * sqrt((k + 0.5) / area.embers)
+		if area.shape == TechniqueData.Shape.LINE:
+			point = area.a.lerp(area.b, (k + 0.5) / area.embers)
+		_add_burn([point, point, radius, area.attack.with_damage(area.attack.damage), area.ember_seconds, 0.0, area.element, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+# La pozza di Hot Spring: sta dove era il domatore al lancio (o gli resta
+# sotto, con la sua Forma); finché lui ci sta dentro lo cura a scatti, e chi
+# è dentro prende lo stato della mossa a ogni scatto (senza danno né segno).
+class Spring:
+	var center: Vector2 = Vector2.ZERO
+	var radius: float = 0.0
+	var left: float = 0.0
+	## La quota degli HP massimi restituita a ogni scatto di cura.
+	var heal: float = 0.0
+	var heal_tick: float = 0.0
+	var tick: float = 0.0
+	## Il colpo di ogni scatto: solo lo stato.
+	var ground: AttackInfo
+	var follows_tamer: bool = false
+	## Il Finale della protezione: lo stato ai vicini quando finisce (null = no).
+	var finale: AttackInfo
+	var finale_radius: float = 0.0
+	var color: Color = Color.WHITE
+
+
+## Da collegare al segnale shield_broken del domatore: lo scudo che para pochi
+## colpi (Scambio di Bubble Guard) è scoppiato prima del tempo.
+func on_shield_broken() -> void:
+	if _shield_left <= 0.0:
+		return
+	_shield_left = 0.0
+	_end_shield()
+
+
+# Lo scudo finisce (tempo scaduto o scoppiato): il domatore torna a prendere
+# danno e, col Finale, lo stato ai nemici vicini.
+func _end_shield() -> void:
+	shield_changed.emit(false)
+	# Passo M27: finita la corazza, il domatore cammina come prima.
+	_set_guard_slow(0.0)
+	if _shield_finale != null:
+		_guard_finale(_shield_finale, _shield_finale_radius)
+		_shield_finale = null
+
+
+# Una copia del colpo di lancio che porta solo gli stati: niente danno, niente
+# segno, niente reazioni, nessuno a terra.
+static func _state_only(attack: AttackInfo) -> AttackInfo:
+	var copy: AttackInfo = attack.with_damage(0.0)
+	copy.can_knock_down = false
+	copy.leaves_mark = false
+	copy.can_react = false
+	copy.knockback = 0.0
+	copy.single_target = false
+	return copy
+
+
+# Il Finale delle protezioni del domatore: lo stato della mossa (attack, solo
+# stati) a chi è entro radius da lui.
+func _guard_finale(attack: AttackInfo, radius: float) -> void:
+	if radius <= 0.0:
+		return
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, radius, attack)
+	var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Hot Spring: la pozza nasce sotto il domatore; il primo scatto dello stato
+# subito, la prima cura dopo un secondo.
+func _start_spring(technique: TechniqueData, attack: AttackInfo) -> void:
+	var spring: Spring = Spring.new()
+	spring.center = _tamer_pos
+	spring.radius = technique.radius
+	spring.left = technique.duration
+	spring.heal = technique.heal_fraction * HEAL_TICK * clampf(technique.guard_share, 0.0, 1.0)
+	spring.ground = _state_only(attack)
+	spring.follows_tamer = technique.follows_tamer
+	if technique.finale_state_radius > 0.0:
+		spring.finale = _state_only(attack)
+		spring.finale_radius = technique.finale_state_radius
+	spring.color = technique.type.color
+	_springs.append(spring)
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, spring.center, spring.center, spring.radius, spring.ground)
+
+
+# Ebb Tide: il domatore recupera la vita persa negli ultimi duration secondi
+# (la quota guard_share); con la Memoria chi l'ha colpito resta rallentato;
+# col Finale delle protezioni lo stato ai vicini (subito: non dura).
+func _rewind(technique: TechniqueData, attack: AttackInfo) -> void:
+	tamer_rewind_requested.emit(technique.duration, clampf(technique.guard_share, 0.0, 1.0))
+	if technique.strikers_state:
+		tamer_strikers_struck.emit(technique.duration, _state_only(attack))
+	if technique.finale_state_radius > 0.0:
+		_guard_finale(_state_only(attack), technique.finale_state_radius)
+
+
+# Dopo il colpo di lancio di una mossa che colpisce subito: il getto che gira
+# (Water Jet con la sua Forma) e l'anello che si ritira (Ripple col suo Finale).
+func _water_extras(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	if technique.sweep_hits > 1 and shape == TechniqueData.Shape.LINE and a.distance_squared_to(b) > 0.0001:
+		var steps: int = technique.sweep_hits - 1
+		var interval: float = technique.sweep_seconds / steps
+		var turn: float = deg_to_rad(technique.sweep_degrees) / steps
+		_sweeps.append([attack, technique.sweep_hits, 1, interval, interval, monster, a, (b - a).normalized(), turn, a.distance_to(b), size, technique, technique.type.color, technique.vfx_sheet])
+		if interval <= 0.0:
+			_update_sweeps(0.0)
+	if technique.ring_recoil > 0.0 and shape == TechniqueData.Shape.CIRCLE:
+		var pull: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+		pull.leaves_mark = false
+		pull.can_react = false
+		pull.knockback = technique.ring_recoil
+		pull.knockback_inward = true
+		pull.source = monster
+		_recoils.append([technique.recoil_seconds, a, size, pull, technique.type.color])
+		if technique.recoil_seconds <= 0.0:
+			_update_recoils(0.0)
+
+
+func _update_water(sim_delta: float) -> void:
+	_update_springs(sim_delta)
+	_update_sweeps(sim_delta)
+	_update_recoils(sim_delta)
+
+
+# Le pozze: lo stato a scatti, la cura a scatti se il domatore è dentro; finita
+# la pozza, il Finale.
+func _update_springs(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _springs.size():
+		var spring: Spring = _springs[k]
+		if spring.follows_tamer:
+			spring.center = _tamer_pos
+		spring.tick += sim_delta
+		while spring.tick >= BURN_TICK:
+			spring.tick -= BURN_TICK
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, spring.center, spring.center, spring.radius, spring.ground)
+		spring.heal_tick += sim_delta
+		while spring.heal_tick >= HEAL_TICK and spring.left > 0.0:
+			spring.heal_tick -= HEAL_TICK
+			if _tamer_pos.distance_to(spring.center) <= spring.radius and spring.heal > 0.0:
+				tamer_heal_requested.emit(spring.heal)
+		spring.left -= sim_delta
+		if spring.left <= 0.0:
+			_springs.remove_at(k)
+			if spring.finale != null:
+				_guard_finale(spring.finale, spring.finale_radius)
+		else:
+			k += 1
+
+
+# --- Passo M22: Terra e artigli (Forma, Finale) -----------------------------------
+
+# Ground Pound con la Forma del salto: all'atterraggio parte un anello che si
+# allarga (leap è la voce di _leaps, con in fondo [raggio finale, secondi]).
+# Si vede subito l'onda grande quanto l'anello finale; il fuoco a terra, se il
+# salto ne lascia, resta come sempre.
+func _start_ring(leap: Array) -> void:
+	var info: Array = leap[7]
+	var reach: float = info[0]
+	var seconds: float = info[1]
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], reach, leap[5], leap[6], null)
+	# Velocità negativa: l'anello arriva subito in fondo (secondi a zero).
+	_rings.append([leap[1], 0.0, reach, reach / seconds if seconds > 0.0 else -1.0, leap[3], 0])
+	if not (leap[4] as Array).is_empty():
+		_add_burn(leap[4], TechniqueData.Vfx.AUTO)
+	if seconds <= 0.0:
+		_update_rings(0.0)
+
+
+# Gli anelli che si allargano: a ogni frame il pezzo nuovo, dal raggio di
+# prima a quello di adesso (un cerchio col buco: chi era già nel buco è stato
+# preso). Ogni nemico è preso una volta, e tutti i pezzi fanno reagire come
+# il colpo di lancio (prendono nemici diversi).
+func _update_rings(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _rings.size():
+		var ring: Array = _rings[k]
+		var before: float = ring[1]
+		var speed: float = ring[3]
+		var now: float = ring[2] if speed < 0.0 else minf(before + speed * sim_delta, ring[2])
+		if now > before:
+			var launch: AttackInfo = ring[4]
+			var piece: AttackInfo = launch if ring[5] == 0 else _piece(launch)
+			piece.inner_radius = before
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, ring[0], ring[0], now, piece)
+			ring[1] = now
+			ring[5] += 1
+		if ring[1] >= ring[2]:
+			_rings.remove_at(k)
+		else:
+			k += 1
+
+
+# I getti che girano: a ogni intervallo un altro colpo, dal mostro dov'è
+# adesso, girato ancora un po' (sempre dalla stessa parte), con le linee della
+# Forma a ventaglio se ce l'ha. Solo il primo (il colpo di lancio) fa reagire.
+func _update_sweeps(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _sweeps.size():
+		var sweep: Array = _sweeps[k]
+		sweep[4] -= sim_delta
+		while sweep[4] <= 0.0 and sweep[2] < sweep[1]:
+			sweep[4] += sweep[3]
+			_sweep_step(sweep)
+			sweep[2] += 1
+		if sweep[2] >= sweep[1]:
+			_sweeps.remove_at(k)
+		else:
+			k += 1
+
+
+func _sweep_step(sweep: Array) -> void:
+	var monster: int = sweep[5]
+	var from: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else sweep[6]
+	var direction: Vector2 = (sweep[7] as Vector2).rotated(float(sweep[8]) * int(sweep[2]))
+	var technique: TechniqueData = sweep[11]
+	var width: float = sweep[10]
+	var pieces: PackedVector2Array = technique.line_pieces(from, from + direction * float(sweep[9]), width)
+	var launch: AttackInfo = sweep[0]
+	for p: int in range(0, pieces.size(), 2):
+		area_damage_requested.emit(TechniqueData.Shape.LINE, pieces[p], pieces[p + 1], width, launch.with_damage(launch.damage))
+		hit_area_shown.emit(TechniqueData.Shape.LINE, pieces[p], pieces[p + 1], width, sweep[12], TechniqueData.Vfx.BEAM, sweep[13])
+
+
+# Gli anelli che si ritirano: al momento giusto tirano chi è dentro verso il
+# centro.
+func _update_recoils(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _recoils.size():
+		var recoil: Array = _recoils[k]
+		recoil[0] -= sim_delta
+		if recoil[0] > 0.0:
+			k += 1
+			continue
+		_recoils.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[4], TechniqueData.Vfx.WAVES, null)
+
+
+# Boulder Toss col suo Finale: il colpo in point (mirato in aim da origin)
+# rimbalza più avanti nella direzione del lancio e colpisce lì, dopo
+# bounce_seconds (più la miccia, se c'è), un cerchio uguale con meno danno.
+func _bounce(technique: TechniqueData, shape: TechniqueData.Shape, origin: Vector2, aim: Vector2, point: Vector2, size: float, hit: AttackInfo) -> void:
+	if technique.bounce_damage <= 0.0 or shape != TechniqueData.Shape.CIRCLE or technique.shape != TechniqueData.Shape.CIRCLE:
+		return
+	var away: Vector2 = aim - origin
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var land: Vector2 = point + away * size * technique.bounce_distance
+	var delay: float = technique.bounce_seconds + maxf(technique.fuse_seconds, 0.0)
+	_leaps.append([delay, land, size, hit.with_damage(hit.damage * technique.bounce_damage), [], technique.type.color, _landing_vfx(technique)])
+	if delay <= 0.0:
+		_update_leaps(0.0)
+
+
+# Sinkhole col suo Finale: quando l'area si richiude colpisce chi è ancora
+# dentro (il colpo è una copia di quello di lancio: niente reazioni).
+func _close_area(area: LivingArea) -> void:
+	if area.close_attack == null:
+		return
+	var color: Color = area.element.color if area.element != null else Color.WHITE
+	area_damage_requested.emit(area.shape, area.a, area.b, area.size, area.close_attack)
+	hit_area_shown.emit(area.shape, area.a, area.b, area.size, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# --- Passo M24: Natura e tentacoli ----------------------------------------------
+
+# Un nemico afferrato da Grapple: dov'era l'ultima volta che lo si è visto, il
+# mostro che lo trascina (e dov'era al lancio, se la squadra non dice dov'è),
+# quanto può ancora trascinarlo, a che velocità, fin dove (a che distanza dal
+# mostro si ferma), di chi è e di che elemento.
+class Grab:
+	var target: Vector2 = Vector2.ZERO
+	var monster: int = -1
+	var home: Vector2 = Vector2.ZERO
+	var left: float = 0.0
+	var speed: float = 0.0
+	var stop: float = 0.0
+	var element: TypeData
+
+
+# Dove resta a terra l'area di un colpo che resta (cerchio di centro a o linea
+# da a a b, misura size): lei stessa, oppure, con la Forma di Bramble Patch
+# (ring_hole), i cerchi in fila lungo l'anello, che si toccano senza
+# sovrapporsi (così nessuno è punto due volte). Ogni voce: [a, b, misura].
+static func _ground_spots(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> Array:
+	if technique.ring_hole <= 0.0 or shape != TechniqueData.Shape.CIRCLE:
+		return [[a, b, size]]
+	var hole: float = size * clampf(technique.ring_hole, 0.0, 0.95)
+	var middle: float = (size + hole) * 0.5
+	var half: float = (size - hole) * 0.5
+	var count: int = maxi(floori(PI / asin(clampf(half / middle, 0.0001, 1.0))), 3)
+	var spots: Array = []
+	for k: int in count:
+		var point: Vector2 = a + Vector2.from_angle(TAU * k / count) * middle
+		spots.append([point, point, half])
+	return spots
+
+
+# Un rovo della lumaca che la segue (Bramble Patch con la Forma dell'area che
+# resta): si sposta con lei, alla stessa distanza e dalla stessa parte di
+# quando è nato.
+func _follow_bramble(bramble: Bramble, monster: int, origin: Vector2) -> void:
+	if bramble == null:
+		return
+	bramble.follow = monster
+	bramble.anchor = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else origin
+	bramble.start_a = bramble.burn[0]
+	bramble.start_b = bramble.burn[1]
+
+
+# Sposta il rovo che segue il suo mostro e, se si è mosso, lo dice a chi lo
+# disegna (bramble_grown, allo stesso gradino).
+func _move_bramble(bramble: Bramble) -> void:
+	if bramble.follow >= _monster_positions.size():
+		return
+	var shift: Vector2 = _monster_positions[bramble.follow] - bramble.anchor
+	var burn: Array = bramble.burn
+	var a: Vector2 = bramble.start_a + shift
+	if a.is_equal_approx(burn[0]):
+		return
+	burn[0] = a
+	burn[1] = bramble.start_b + shift
+	var element: TypeData = burn[6]
+	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], bramble.level, bramble.data.bramble_growth_steps, burn[4], element.color if element != null else Color.WHITE)
+
+
+# Fairy Ring col suo Finale: quando sparisce lascia le vesce, sparse dentro
+# su una spirale come le braci; scoppiano come i funghi di Puffball.
+func _drop_finale_traps(area: LivingArea) -> void:
+	if area.finale_traps <= 0 or area.trap_technique == null or area.trap_attack == null:
+		return
+	for k: int in area.finale_traps:
+		var point: Vector2 = area.a + Vector2.from_angle(GOLDEN_ANGLE * k) * area.size * EMBER_SPREAD * sqrt((k + 0.5) / area.finale_traps)
+		_place_trap(point, area.trap_technique.hit_radius, area.trap_technique, area.trap_attack.with_damage(area.trap_attack.damage))
+
+
+# Flytrap con la sua Forma: ogni volta che mangia cresce (raggio e danno),
+# fino al massimo; si rifà vedere più grande.
+func _grow_trap(trap: Array) -> void:
+	var technique: TechniqueData = trap[4]
+	if technique.trap_growth <= 0.0 or trap[7] >= technique.trap_growth_max:
+		return
+	trap[7] += 1
+	var factor: float = 1.0 + technique.trap_growth * (trap[7] as int)
+	trap[1] = (trap[9] as float) * factor
+	(trap[2] as AttackInfo).damage = (trap[10] as float) * factor
+	trap_removed.emit(trap[0])
+	trap_placed.emit(trap[0], trap[1], trap[3], trap[5])
+
+
+# Honeypot: un fiore dove si mira (o, con la Forma, due più deboli attorno al
+# punto, come i tre colpi a triangolo) che attira i nemici entro il suo
+# raggio per duration secondi. Col Finale, quando sparisce, lo stato della
+# mossa a chi è attorno (chi ha attirato), senza danno né segno.
+func _start_lures(technique: TechniqueData, attack: AttackInfo, origin: Vector2, a: Vector2) -> void:
+	var finale: AttackInfo = _state_only(attack) if technique.finale_state_radius > 0.0 else null
+	for point: Vector2 in technique.strike_points(origin, a, technique.radius):
+		_lures.append([point, technique.radius, technique.duration, finale, technique.finale_state_radius, technique.type.color])
+	_update_trap_lures()
+
+
+# Grapple: i tentacoli afferrano i nemici più vicini al centro mirato (uno, o
+# due con lo Scambio) e li colpiscono; poi li trascinano verso il mostro
+# (_update_grabs). Si vede il tentacolo dal mostro a chi afferra.
+func _start_grabs(technique: TechniqueData, attack: AttackInfo, monster: int, origin: Vector2, a: Vector2) -> void:
+	_add_pull_burst(technique, attack, monster, origin)
+	var color: Color = technique.type.color
+	var skip: float = 0.0
+	var grabbed: int = 0
+	for n: int in technique.grab_count:
+		var target: Vector2 = horde.nearest_enemy_position(a, technique.radius, skip) if horde != null else Horde.NO_ENEMY
+		if not target.is_finite():
+			break
+		skip = a.distance_to(target) + NEAREST_STEP
+		var hit: AttackInfo = attack if n == 0 else _piece(attack)
+		hit.single_target = true
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, hit)
+		hit_area_shown.emit(TechniqueData.Shape.LINE, origin, target, technique.hit_radius, color, TechniqueData.Vfx.BEAM, technique.vfx_sheet)
+		var grab: Grab = Grab.new()
+		grab.target = target
+		grab.monster = monster
+		grab.home = origin
+		grab.left = technique.duration
+		grab.speed = technique.pull_speed
+		grab.stop = technique.grab_stop
+		grab.element = technique.type
+		_grabs.append(grab)
+		grabbed += 1
+	if grabbed == 0:
+		# Nessuno da afferrare: il tentacolo si allunga a vuoto.
+		hit_area_shown.emit(TechniqueData.Shape.LINE, origin, a, technique.hit_radius, color, TechniqueData.Vfx.BEAM, technique.vfx_sheet)
+
+
+# Il Finale del risucchio: fra duration secondi uno scoppio al centro (quello
+# del gorgo; per Grapple dov'è il mostro allora). monster -1: resta in center.
+func _add_pull_burst(technique: TechniqueData, attack: AttackInfo, monster: int, center: Vector2) -> void:
+	if technique.pull_burst <= 0.0 or technique.pull_burst_radius <= 0.0:
+		return
+	_pull_bursts.append([technique.duration, monster, center, attack.with_damage(attack.damage * technique.pull_burst), technique.pull_burst_radius, technique.type.color])
+
+
+# Esche, nemici afferrati e scoppi del risucchio, col tempo di gioco.
+func _update_nature(sim_delta: float) -> void:
+	_update_lures(sim_delta)
+	_update_grabs(sim_delta)
+	var k: int = 0
+	while k < _pull_bursts.size():
+		var burst: Array = _pull_bursts[k]
+		burst[0] -= sim_delta
+		if burst[0] > 0.0:
+			k += 1
+			continue
+		_pull_bursts.remove_at(k)
+		var monster: int = burst[1]
+		var center: Vector2 = burst[2]
+		if monster >= 0 and monster < _monster_positions.size():
+			center = _monster_positions[monster]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, burst[4], burst[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, burst[4], burst[5], TechniqueData.Vfx.BURST, null)
+
+
+# Le esche finiscono col tempo; col Finale lasciano lo stato a chi è attorno.
+func _update_lures(sim_delta: float) -> void:
+	var before: int = _lures.size()
+	var k: int = 0
+	while k < _lures.size():
+		var lure: Array = _lures[k]
+		lure[2] -= sim_delta
+		if lure[2] > 0.0:
+			k += 1
+			continue
+		_lures.remove_at(k)
+		if lure[3] != null:
+			var center: Vector2 = lure[0]
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, lure[4], lure[3])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, lure[4], lure[5], TechniqueData.Vfx.BURST, null)
+	if _lures.size() != before:
+		_update_trap_lures()
+
+
+# I nemici afferrati: a ogni frame si ritrova il nemico vicino a dove era (la
+# funzione di domanda dell'orda) e lo si spinge verso il mostro di quanto
+# avanza in questo frame, con una spinta che parte da dietro di lui (come le
+# foglie). Finisce quando è vicino al mostro, quando il tempo è finito o se
+# il nemico non c'è più.
+func _update_grabs(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _grabs.size():
+		var grab: Grab = _grabs[k]
+		grab.left -= sim_delta
+		var track: float = GRAB_TRACK_RADIUS + grab.speed * sim_delta * 2.0
+		var at: Vector2 = horde.nearest_enemy_position(grab.target, track) if horde != null else Horde.NO_ENEMY
+		var home: Vector2 = _monster_positions[grab.monster] if grab.monster >= 0 and grab.monster < _monster_positions.size() else grab.home
+		var to: Vector2 = home - at if at.is_finite() else Vector2.ZERO
+		if grab.left <= 0.0 or not at.is_finite() or to.length() <= grab.stop:
+			_grabs.remove_at(k)
+			continue
+		grab.target = at
+		var step: float = minf(grab.speed * sim_delta, to.length() - grab.stop)
+		if step > 0.0:
+			var direction: Vector2 = to.normalized()
+			var drag: AttackInfo = AttackInfo.new(0.0, grab.element, false)
+			drag.leaves_mark = false
+			drag.can_react = false
+			drag.single_target = true
+			drag.knockback = step
+			var push_from: Vector2 = at - direction * LEAF_PUSH_OFFSET
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, drag)
+		k += 1
+
+
+# --- Passo M23: le barriere ----------------------------------------------------
+
+## Le barriere in campo sono cambiate (una è nata, si è rotta o è scaduta):
+## l'elenco di quelle che ci sono adesso. L'orda le usa come ostacoli,
+## BarrierView le disegna.
+signal barriers_changed(barriers: Array[BarrierInfo])
+## La barriera id non c'è più: broken = rotta dai nemici (false: scaduta).
+signal barrier_fallen(id: int, broken: bool)
+
+# Una barriera in campo: i suoi dati (quelli che vede l'orda), la vita e i
+# secondi che restano, lo scoppio del Finale (null = niente).
+class Barrier:
+	var info: BarrierInfo
+	var life: float = 0.0
+	var seconds_left: float = 0.0
+	var burst: AttackInfo
+	var burst_reach: float = 0.0
+
+var _barriers: Array[Barrier] = []
+var _next_barrier: int = 0
+
+
+# Alza la barriera della tecnica technique lanciata dal mostro monster (da
+# origin, mirando in a; size = il raggio già cresciuto): colpisce chi sta
+# dove nasce (il colpo di lancio, che fa reagire) e la mette in campo.
+func _raise_barrier(technique: TechniqueData, origin: Vector2, a: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	var info: BarrierInfo = technique.barrier_at(origin, a, size)
+	info.id = _next_barrier
+	_next_barrier += 1
+	info.color = technique.type.color
+	info.source = monster
+	info.life = technique.barrier_life
+	info.seconds = technique.duration
+	if technique.barrier_thorns > 0.0:
+		# Hedgehog: chi la colpisce prende il colpo, con lo stato del suo
+		# elemento (la copia non fa reagire: non è il colpo di lancio).
+		info.thorns = attack.with_damage(attack.damage * technique.barrier_thorns)
+	if info.ring:
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, info.radius + info.thickness * 0.5, attack)
+	else:
+		var ends: PackedVector2Array = info.ends()
+		area_damage_requested.emit(TechniqueData.Shape.LINE, ends[0], ends[1], info.thickness, attack)
+	var barrier: Barrier = Barrier.new()
+	barrier.info = info
+	barrier.life = technique.barrier_life
+	barrier.seconds_left = technique.duration
+	if technique.barrier_burst > 0.0:
+		barrier.burst = attack.with_damage(attack.damage * technique.barrier_burst)
+		barrier.burst_reach = technique.barrier_burst_reach
+	_barriers.append(barrier)
+	_emit_barriers()
+
+
+# Le barriere scadono col tempo di gioco.
+func _update_barriers(sim_delta: float) -> void:
+	if _barriers.is_empty():
+		return
+	var changed: bool = false
+	var k: int = 0
+	while k < _barriers.size():
+		var barrier: Barrier = _barriers[k]
+		barrier.seconds_left -= sim_delta
+		if barrier.seconds_left <= 0.0:
+			_barriers.remove_at(k)
+			barrier_fallen.emit(barrier.info.id, false)
+			changed = true
+			continue
+		k += 1
+	if changed:
+		_emit_barriers()
+
+
+## Da collegare al segnale barriers_struck dell'orda: i colpi dei nemici
+## sulle barriere in questo frame. Quando la vita finisce la barriera si
+## rompe (e, col Finale, scoppia su chi le sta attaccato).
+func on_barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array) -> void:
+	var changed: bool = false
+	for k: int in mini(ids.size(), damages.size()):
+		for j: int in _barriers.size():
+			var barrier: Barrier = _barriers[j]
+			if barrier.info.id != ids[k]:
+				continue
+			barrier.life -= damages[k]
+			if barrier.life <= 0.0:
+				_barriers.remove_at(j)
+				_break_barrier(barrier)
+				changed = true
+			break
+	if changed:
+		_emit_barriers()
+
+
+## La vita che resta alla barriera id (-1 se non c'è più): per le prove e
+## per chi la disegna.
+func barrier_life(id: int) -> float:
+	for barrier: Barrier in _barriers:
+		if barrier.info.id == id:
+			return barrier.life
+	return -1.0
+
+
+# Una barriera rotta dai nemici: col Finale scoppia e ferisce chi le sta
+# attaccato, cioè chi la colpiva (il muro allargato di burst_reach per parte,
+# o il cerchio dell'anello fino a burst_reach oltre la fascia).
+func _break_barrier(barrier: Barrier) -> void:
+	var info: BarrierInfo = barrier.info
+	barrier_fallen.emit(info.id, true)
+	if barrier.burst == null:
+		return
+	var color: Color = info.color
+	if info.ring:
+		var reach: float = info.radius + info.thickness * 0.5 + barrier.burst_reach
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, reach, barrier.burst)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, info.center, info.center, reach, color, TechniqueData.Vfx.BURST, null)
+	else:
+		var ends: PackedVector2Array = info.ends()
+		var width: float = info.thickness + barrier.burst_reach * 2.0
+		area_damage_requested.emit(TechniqueData.Shape.LINE, ends[0], ends[1], width, barrier.burst)
+		hit_area_shown.emit(TechniqueData.Shape.LINE, ends[0], ends[1], width, color, TechniqueData.Vfx.BEAM, null)
+
+
+func _emit_barriers() -> void:
+	var list: Array[BarrierInfo] = []
+	for barrier: Barrier in _barriers:
+		list.append(barrier.info)
+	barriers_changed.emit(list)
+
+
+# --- Passo M26: Aria e Fulmine (Forma, Finale e Scia) --------------------------
+
+# Dopo il colpo di lancio di uno scatto o di una linea (DAMAGE, DASH; start: da
+# dove parte la linea colpita, b: dove finisce): la Scia dello scatto (lo
+# stato lungo il percorso) e il Finale "scoppio alla fine" (all'arrivo dello
+# scatto, quando il mostro ci arriva; in fondo a ogni linea, subito).
+func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if shape != TechniqueData.Shape.LINE:
+		return
+	var color: Color = technique.type.color
+	if technique.effect == TechniqueData.Effect.DASH:
+		if technique.trail_seconds > 0.0:
+			_add_burn([start, b, size, _state_only(attack), technique.trail_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.CRACKS)
+		if technique.end_burst > 0.0:
+			var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color])
+			if travel <= 0.0:
+				_update_end_bursts(0.0)
+		return
+	if technique.end_burst > 0.0:
+		var pieces: PackedVector2Array = technique.line_pieces(start, b, size)
+		for k: int in range(0, pieces.size(), 2):
+			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color)
+
+
+# Il colpo dello scoppio del Finale degli scatti e delle linee: una copia del
+# colpo di lancio con end_burst_damage volte il danno (0 = solo lo stato,
+# senza segno) che spinge via dal centro di end_burst_push. Non fa reagire.
+static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	var hit: AttackInfo = attack.with_damage(attack.damage * technique.end_burst_damage) if technique.end_burst_damage > 0.0 else _state_only(attack)
+	hit.knockback = technique.end_burst_push
+	hit.knockback_sideways = false
+	hit.knockback_inward = false
+	hit.knockback_to_axis = false
+	hit.single_target = false
+	hit.second_target = 0.0
+	hit.chain_jumps = 0
+	hit.tip_multiplier = 1.0
+	return hit
+
+
+func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color) -> void:
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, hit)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Gli scoppi del Finale degli scatti: quando il mostro arriva.
+func _update_end_bursts(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _end_bursts.size():
+		var burst: Array = _end_bursts[k]
+		burst[0] -= sim_delta
+		if burst[0] > 0.0:
+			k += 1
+			continue
+		_end_bursts.remove_at(k)
+		_end_burst(burst[1], burst[2], burst[3], burst[4])
+
+
+# Un gorgo (PULL) parte: l'orda tira verso il centro finché dura. Lo stesso
+# mostro con la stessa tecnica lo fa ripartire da capo. Con vortex_state chi
+# è dentro riprende lo stato a ogni scatto (Dust Devil). Il Finale del
+# risucchio (lo scoppio al centro quando finisce) è _add_pull_burst, del
+# passo M24, uguale per il gorgo e per Grapple.
+func _start_vortex(technique: TechniqueData, center: Vector2, monster: int, attack: AttackInfo) -> void:
+	for k: int in _vortices.size():
+		if _vortices[k][3] == monster and _vortices[k][4] == technique:
+			_vortices.remove_at(k)
+			break
+	var ground: AttackInfo = _state_only(attack) if technique.vortex_state else null
+	_vortices.append([technique.duration, center, technique.radius, monster, technique, ground, 0.0])
+	vortex_changed.emit(true, center, technique.radius, technique.pull_speed, monster, technique)
+
+
+func _update_vortices(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _vortices.size():
+		var vortex: Array = _vortices[k]
+		vortex[0] -= sim_delta
+		if vortex[5] != null:
+			vortex[6] += sim_delta
+			while vortex[6] >= BURN_TICK:
+				vortex[6] -= BURN_TICK
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, vortex[1], vortex[1], vortex[2], vortex[5])
+		if vortex[0] > 0.0:
+			k += 1
+			continue
+		_vortices.remove_at(k)
+		vortex_changed.emit(false, vortex[1], vortex[2], 0.0, vortex[3], vortex[4])
+
+
+## Da collegare al segnale seek_landed dell'orda: dove è caduto un fulmine di
+## Thunderhead con la sua Forma (sul carico scelto, o dove era mandato): lì si
+## vede, come gli altri fulmini.
+func on_seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo) -> void:
+	var technique: TechniqueData = attack.technique
+	if technique == null:
+		return
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, attack.seek_radius, technique.type.color, technique.vfx, technique.vfx_sheet)
+	bolt_fell.emit(point, on_charged, point, technique.radius)
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+## Ironclad col suo Scambio: finché dura la corazza il domatore cammina più
+## piano, di questa quota (0 = come sempre, quando finisce).
+signal tamer_slow_changed(fraction: float)
+
+## Tripwire: ogni quanti secondi di gioco un filo guarda se qualcuno lo tocca
+## (i nemici si spostano di poco nel frattempo; così costa meno con l'orda).
+const WIRE_CHECK_SECONDS: float = 0.05
+## Tripwire, solo da vedere: il filo a terra è una fila di piccole tagliole a
+## questa distanza (unità); le lame che scattano restano a vista tanto.
+const WIRE_DOT_SPACING: float = 0.8
+const WIRE_BLADE_SECONDS: float = 0.4
+
+# I fili di Tripwire tesi a terra. Ognuno: [inizio, fine, larghezza, colpo,
+# secondi rimasti, tecnica, colore, punti mostrati, secondi al prossimo controllo].
+var _wires: Array = []
+# Bayonet Charge col suo Finale: gli arrivi che aspettano il mostro. Ognuno:
+# [secondi all'arrivo, centro, raggio, colpo (solo stati), colore].
+var _stops: Array = []
+# Quanto è rallentato adesso il domatore dalla corazza (Ironclad).
+var _guard_slow_now: float = 0.0
+
+
+func _update_metal(sim_delta: float) -> void:
+	_update_wires(sim_delta)
+	_update_stops(sim_delta)
+
+
+# Dopo il colpo di lancio di uno scatto (DASH; start: da dove parte, b: dove
+# arriva, size: larghezza): i triboli di Bayonet Charge lungo il percorso (la
+# sua Scia) e lo stato a chi è attorno all'arrivo (il suo Finale, quando il
+# mostro ci arriva). La Scia del gesto (trail_seconds, anche per Battering
+# Ram) la posa _air_extras del passo M26.
+func _metal_dash_extras(technique: TechniqueData, start: Vector2, b: Vector2, size: float, attack: AttackInfo, _damage_scale: float) -> void:
+	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
+		var ground: AttackInfo = attack.with_damage(attack.damage * technique.caltrop_damage * BURN_TICK)
+		ground.knockback = 0.0
+		ground.knockback_sideways = false
+		_add_burn([start, b, size, ground, technique.caltrop_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.SPIKES)
+	if technique.stop_state_radius > 0.0:
+		var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+		_stops.append([travel, b, size * technique.stop_state_radius, _state_only(attack), technique.type.color])
+		if travel <= 0.0:
+			_update_stops(0.0)
+
+
+func _update_stops(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _stops.size():
+		var stop: Array = _stops[k]
+		stop[0] -= sim_delta
+		if stop[0] > 0.0:
+			k += 1
+			continue
+		_stops.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, stop[1], stop[1], stop[2], stop[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, stop[1], stop[1], stop[2], stop[4], TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Caltrops con la Forma della trappola: i centri delle aree più piccole a
+# triangolo attorno al punto mirato, come coppie [centro, centro].
+static func _split_circle(technique: TechniqueData, origin: Vector2, a: Vector2, size: float) -> PackedVector2Array:
+	var pieces: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in technique.strike_points(origin, a, size):
+		pieces.append(point)
+		pieces.append(point)
+	return pieces
+
+
+## Tripwire: i fili tesi da un lancio da a (il mostro) a b (la fine della
+## linea mirata), come coppie [inizio, fine] una dopo l'altra. Un filo solo;
+## con la sua Forma due fili lunghi uguali incrociati a metà strada (aperti
+## fra loro di wire_cross_degrees); con la Forma della trappola ogni filo è
+## diviso in split_strikes fili più corti, uno dopo l'altro, che scattano
+## ognuno per conto suo. Lo usano il combattimento e le prove.
+static func wire_lines(technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var lines: PackedVector2Array = PackedVector2Array()
+	if a.distance_squared_to(b) <= 0.0001:
+		return lines
+	if technique.wire_cross_degrees > 0.0:
+		var middle: Vector2 = (a + b) * 0.5
+		var half: Vector2 = (b - a) * 0.5
+		for side: float in [-0.5, 0.5]:
+			var arm: Vector2 = half.rotated(deg_to_rad(technique.wire_cross_degrees) * side)
+			lines.append(middle - arm)
+			lines.append(middle + arm)
+	else:
+		lines.append(a)
+		lines.append(b)
+	if technique.split_strikes < 2:
+		return lines
+	var split: PackedVector2Array = PackedVector2Array()
+	var parts: int = technique.split_strikes
+	for k: int in range(0, lines.size(), 2):
+		for j: int in parts:
+			split.append(lines[k].lerp(lines[k + 1], float(j) / parts))
+			split.append(lines[k].lerp(lines[k + 1], float(j + 1) / parts))
+	return split
+
+
+# Tende i fili di un lancio di Tripwire. Oltre max_active lanci a terra
+# (contando i fili di un lancio) spariscono i fili più vecchi.
+func _lay_wires(technique: TechniqueData, a: Vector2, b: Vector2, width: float, attack: AttackInfo) -> void:
+	var lines: PackedVector2Array = wire_lines(technique, a, b)
+	if lines.is_empty():
+		return
+	attack.single_target = false
+	var color: Color = technique.type.color
+	for k: int in range(0, lines.size(), 2):
+		var dots: PackedVector2Array = PackedVector2Array()
+		var count: int = maxi(ceili(lines[k].distance_to(lines[k + 1]) / WIRE_DOT_SPACING), 1)
+		for j: int in count:
+			dots.append(lines[k].lerp(lines[k + 1], (j + 0.5) / count))
+		_wires.append([lines[k], lines[k + 1], width, attack, technique.duration, technique, color, dots, 0.0])
+		for dot: Vector2 in dots:
+			trap_placed.emit(dot, width * 0.5, technique.duration, color)
+	if technique.max_active <= 0:
+		return
+	var limit: int = technique.max_active * (lines.size() / 2)
+	var mine: Array = _wires.filter(func(wire: Array) -> bool: return wire[5] == technique)
+	while mine.size() > limit:
+		_remove_wire(mine[0])
+		_wires.erase(mine[0])
+		mine.remove_at(0)
+	if horde == null:
+		push_warning("Filo senza orda collegata al combattimento: non scatterà.")
+
+
+func _update_wires(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _wires.size():
+		var wire: Array = _wires[k]
+		wire[4] -= sim_delta
+		wire[8] -= sim_delta
+		var victim: Vector2 = Horde.NO_ENEMY
+		if wire[8] <= 0.0 and horde != null:
+			wire[8] = WIRE_CHECK_SECONDS
+			victim = _wire_touched(wire[0], wire[1], wire[2])
+		if victim.is_finite():
+			_wires.remove_at(k)
+			_spring_wire(wire, victim)
+		elif wire[4] <= 0.0:
+			_wires.remove_at(k)
+			_remove_wire(wire)
+		else:
+			k += 1
+
+
+# Il nemico che tocca il filo da p a q, largo width (NO_ENEMY = nessuno): si
+# guarda a passi lunghi width lungo il filo, con la funzione di domanda che
+# c'è (nearest_enemy_position), chi ha il centro entro width da un passo.
+func _wire_touched(p: Vector2, q: Vector2, width: float) -> Vector2:
+	var reach: float = maxf(width, 0.25)
+	var steps: int = maxi(ceili(p.distance_to(q) / reach), 1)
+	for j: int in steps + 1:
+		var found: Vector2 = horde.nearest_enemy_position(p.lerp(q, float(j) / steps), reach)
+		if found.is_finite():
+			return found
+	return Horde.NO_ENEMY
+
+
+# Il filo scatta: le lame su tutto il filo (il colpo a tutti quelli sulla
+# linea), poi sparisce.
+func _spring_wire(wire: Array, victim: Vector2) -> void:
+	_remove_wire(wire)
+	area_damage_requested.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], wire[3])
+	ground_area_started.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], WIRE_BLADE_SECONDS, wire[6], TechniqueData.Vfx.SPIKES, null)
+	trap_sprung.emit(victim)
+
+
+func _remove_wire(wire: Array) -> void:
+	for dot: Vector2 in wire[7]:
+		trap_removed.emit(dot)
+
+
+# Ironclad col suo Scambio: quanto è rallentato il domatore (lo si dice solo
+# quando cambia).
+func _set_guard_slow(fraction: float) -> void:
+	fraction = clampf(fraction, 0.0, 0.95)
+	if is_equal_approx(fraction, _guard_slow_now):
+		return
+	_guard_slow_now = fraction
+	tamer_slow_changed.emit(fraction)
+
+
+# --- Passo M28: Corruzione ----------------------------------------------------
+
+# Bloodlust in corso: ogni voce [secondi che restano, danno in più preso dal
+# domatore, vita per nemico ucciso alla fine (Finale), nemici uccisi intanto].
+var _bloodlusts: Array = []
+
+
+# I numeri della Corruzione sul colpo di lancio (le copie delle aree a terra
+# ereditano il prezzo di Blight).
+func _corruption_attack(attack: AttackInfo, technique: TechniqueData) -> void:
+	attack.max_hp_share = technique.max_hp_damage
+	attack.elite_max_hp_share = technique.elite_max_hp_damage
+	attack.haste_fraction = technique.haste_fraction
+	attack.haste_seconds = technique.haste_seconds
+	attack.chain_source_hit = technique.chain_source_hit
+
+
+# Al lancio: il prezzo in vita (Wither col suo Scambio; le evocazioni lo
+# pagano dal loro sistema) e Bloodlust, che fa prendere più danno al domatore
+# finché dura (il danno in più della squadra lo dà la squadra, SQUAD_BOOST).
+func _corruption_launch(technique: TechniqueData) -> void:
+	if technique.tamer_life_cost > 0.0:
+		tamer_life_cost_requested.emit(technique.tamer_life_cost)
+	if technique.tamer_damage_taken > 0.0 and technique.duration > 0.0:
+		_bloodlusts.append([technique.duration, technique.tamer_damage_taken, technique.kill_heal, 0])
+		tamer_vulnerability_changed.emit(_vulnerability())
+
+
+# Quante volte il danno prende adesso il domatore (i Bloodlust in corso si
+# sommano).
+func _vulnerability() -> float:
+	var extra: float = 0.0
+	for lust: Array in _bloodlusts:
+		extra += float(lust[1])
+	return 1.0 + extra
+
+
+# I nemici uccisi dalla squadra (un mostro qualunque) contano per ogni
+# Bloodlust in corso.
+func _count_bloodlust_kills(sources: PackedInt32Array) -> void:
+	if _bloodlusts.is_empty():
+		return
+	var kills: int = 0
+	for source: int in sources:
+		if source >= 0:
+			kills += 1
+	for lust: Array in _bloodlusts:
+		lust[3] = int(lust[3]) + kills
+
+
+# Bloodlust scorre col tempo di gioco; quando finisce il domatore torna a
+# prendere il danno di sempre e, col Finale, recupera vita per ogni nemico
+# ucciso intanto.
+func _update_bloodlusts(sim_delta: float) -> void:
+	if _bloodlusts.is_empty():
+		return
+	var ended: bool = false
+	var k: int = 0
+	while k < _bloodlusts.size():
+		var lust: Array = _bloodlusts[k]
+		lust[0] = float(lust[0]) - sim_delta
+		if float(lust[0]) > 0.0:
+			k += 1
+			continue
+		_bloodlusts.remove_at(k)
+		ended = true
+		var heal: float = float(lust[2]) * int(lust[3])
+		if heal > 0.0:
+			tamer_heal_requested.emit(heal)
+	if ended:
+		tamer_vulnerability_changed.emit(_vulnerability())
+
+
+## Per le scene di prova: quanti Bloodlust sono in corso e quanti nemici hanno
+## contato (lettura sola).
+func bloodlust_kills() -> PackedInt32Array:
+	var kills: PackedInt32Array = PackedInt32Array()
+	for lust: Array in _bloodlusts:
+		kills.append(int(lust[3]))
+	return kills
+
+
+# --- Passo M33a: le nubi di Vapore e le tempeste di sabbia ----------------------
+# Le reazioni del passo M33a che lasciano qualcosa sul campo: la nube di
+# Vapore (ferma) e la Tempesta di sabbia (un vortice che si sposta da solo).
+# Le tiene il combattimento e le manda all'orda coi due segnali qui sotto;
+# l'albero delle Radici si vede a terra (l'albero vero è il nemico, nell'orda).
+
+## Le nubi di Vapore a terra (elenchi vuoti = nessuna): centro, raggio, quanto
+## veloci ci vagano dentro i nemici (quota della loro velocità) e quanto
+## girano (radianti al secondo di gioco). Parte quando una nube nasce o finisce.
+signal vapor_clouds_changed(centers: PackedVector2Array, radii: PackedFloat32Array, wander_speeds: PackedFloat32Array, wander_turns: PackedFloat32Array)
+## Le tempeste di sabbia (elenchi vuoti = nessuna): dove sono adesso, raggio e
+## velocità con cui tirano. Parte a ogni frame finché ce n'è una (si spostano),
+## e una volta con elenchi vuoti quando finisce l'ultima.
+signal sandstorms_changed(centers: PackedVector2Array, radii: PackedFloat32Array, pull_speeds: PackedFloat32Array)
+
+var _clouds: Array = []  # [secondi, centro, raggio, velocità del vagare, giro, durata piena, colore]
+var _storms: Array = []  # [secondi, centro, direzione, raggio, tira, passo, curva, sbuffo, ogni quanto, colore, durata piena]
+
+
+# Una reazione del passo M33a: nasce la nube, la tempesta o l'albero (che si
+# vede), al centro dei nemici che hanno reagito.
+func _m33a_on_reaction(reaction: ReactionData, positions: PackedVector2Array) -> void:
+	if positions.is_empty():
+		return
+	var center: Vector2 = Vector2.ZERO
+	for point: Vector2 in positions:
+		center += point
+	center /= positions.size()
+	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+	if reaction.fog_seconds > 0.0 and reaction.fog_radius > 0.0:
+		_clouds.append([reaction.fog_seconds, center, reaction.fog_radius, reaction.fog_wander_speed, deg_to_rad(reaction.fog_wander_turn_degrees), reaction.fog_seconds, element.color])
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.fog_radius, reaction.fog_seconds, element.color, TechniqueData.Vfx.CRACKS, null)
+		_emit_clouds()
+	if reaction.storm_seconds > 0.0 and reaction.storm_radius > 0.0:
+		# Parte lontano dal domatore (verso dove sono i nemici).
+		var away: Vector2 = center - _tamer_pos
+		var direction: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+		_storms.append([reaction.storm_seconds, center, direction, reaction.storm_radius, reaction.storm_pull_speed, reaction.storm_move_speed, deg_to_rad(reaction.storm_turn_degrees), 0.0, reaction.storm_puff_seconds, element.color, reaction.storm_seconds])
+	if reaction.tree_seconds > 0.0 and reaction.tree_view_radius > 0.0:
+		for point: Vector2 in positions:
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, point, point, reaction.tree_view_radius, reaction.tree_seconds, element.color, TechniqueData.Vfx.SPIKES, null)
+
+
+# Le nubi finiscono, le tempeste si spostano (curvando piano) e lasciano uno
+# sbuffo di sabbia ogni tanto.
+func _update_m33a(sim_delta: float) -> void:
+	if not _clouds.is_empty():
+		var gone: bool = false
+		var k: int = 0
+		while k < _clouds.size():
+			_clouds[k][0] = float(_clouds[k][0]) - sim_delta
+			if float(_clouds[k][0]) <= 0.0:
+				_clouds.remove_at(k)
+				gone = true
+			else:
+				k += 1
+		if gone:
+			_emit_clouds()
+	if _storms.is_empty():
+		return
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var pulls: PackedFloat32Array = PackedFloat32Array()
+	var s: int = 0
+	while s < _storms.size():
+		var storm: Array = _storms[s]
+		storm[0] = float(storm[0]) - sim_delta
+		if float(storm[0]) <= 0.0:
+			_storms.remove_at(s)
+			continue
+		storm[2] = (storm[2] as Vector2).rotated(float(storm[6]) * sim_delta)
+		storm[1] = (storm[1] as Vector2) + (storm[2] as Vector2) * float(storm[5]) * sim_delta
+		storm[7] = float(storm[7]) - sim_delta
+		if float(storm[7]) <= 0.0 and float(storm[8]) > 0.0:
+			storm[7] = float(storm[8])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, storm[1], storm[1], storm[3], storm[9], TechniqueData.Vfx.CRACKS, null)
+		centers.append(storm[1])
+		radii.append(storm[3])
+		pulls.append(storm[4])
+		s += 1
+	sandstorms_changed.emit(centers, radii, pulls)
+
+
+# Rigoglio (passo M33b) anche sulle nubi di Vapore e sulle tempeste di sabbia
+# che toccano il cerchio: ricominciano con la durata piena.
+func _m33a_renew_near(points: PackedVector2Array, reach: float) -> void:
+	for cloud: Array in _clouds:
+		if _touches(points, reach, TechniqueData.Shape.CIRCLE, cloud[1], cloud[1], cloud[2]):
+			cloud[0] = cloud[5]
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, cloud[1], cloud[1], cloud[2], cloud[5], cloud[6], TechniqueData.Vfx.CRACKS, null)
+	for storm: Array in _storms:
+		if _touches(points, reach, TechniqueData.Shape.CIRCLE, storm[1], storm[1], storm[3]):
+			storm[0] = storm[10]
+
+
+func _emit_clouds() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var speeds: PackedFloat32Array = PackedFloat32Array()
+	var turns: PackedFloat32Array = PackedFloat32Array()
+	for cloud: Array in _clouds:
+		centers.append(cloud[1])
+		radii.append(cloud[2])
+		speeds.append(cloud[3])
+		turns.append(cloud[4])
+	vapor_clouds_changed.emit(centers, radii, speeds, turns)
+
+
+## Per le scene di prova: quante nubi di Vapore e quante tempeste ci sono, e
+## dove sono le tempeste (lettura sola).
+func m33a_cloud_count() -> int:
+	return _clouds.size()
+
+
+func m33a_storm_centers() -> PackedVector2Array:
+	var centers: PackedVector2Array = PackedVector2Array()
+	for storm: Array in _storms:
+		centers.append(storm[1])
+	return centers
+# --- Passo M34: le reazioni della Corruzione --------------------------------
+
+## Escrescenza: l'area della reazione ferisce anche il domatore che ci passa
+## (da collegare a take_damage del domatore, come tamer_hit dell'orda).
+signal reaction_tamer_hit(damage: float)
+
+# Le aree delle reazioni che crescono o feriscono il domatore:
+# [voce di _burns, danno di partenza, età, crescita, danno al domatore per
+#  scatto, ogni quanto, tempo allo scatto, secondi che restavano].
+# Si guarda la voce del terreno stessa: se Rigoglio (passo M33b) la fa
+# ricominciare con la durata piena, anche la crescita riparte da capo.
+var _growing_areas: Array = []
+
+
+# L'area di una reazione appena posata (Escrescenza, l'ultima voce di _burns):
+# se cresce o ferisce il domatore, la si segue. Il colpo dello scatto è lo
+# stesso oggetto che usa il terreno: cambiarne il danno cambia gli scatti.
+func _m34_area(reaction: ReactionData, area: AttackInfo, _center: Vector2, tick: float) -> void:
+	if reaction.area_damage_growth <= 0.0 and reaction.area_tamer_damage_per_second <= 0.0:
+		return
+	if _burns.is_empty() or not is_same(_burns[_burns.size() - 1][3], area):
+		return
+	var burn: Array = _burns[_burns.size() - 1]
+	_growing_areas.append([burn, area.damage, 0.0, reaction.area_damage_growth, reaction.area_tamer_damage_per_second * tick, tick, tick, burn[4]])
+
+
+func _update_m34(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _growing_areas.size():
+		var grow: Array = _growing_areas[k]
+		var burn: Array = grow[0]
+		var left: float = burn[4]
+		if left <= 0.0:
+			_growing_areas.remove_at(k)
+			continue
+		# Ricominciata con la durata piena (Rigoglio): cresce di nuovo da capo.
+		if left > (grow[7] as float) + 0.0001:
+			grow[2] = 0.0
+			grow[6] = grow[5]
+		grow[2] += sim_delta
+		grow[7] = left - sim_delta  # quanto resterà dopo gli scatti di questo frame
+		var full: float = burn[9] if burn.size() > 9 else burn[4]
+		var share: float = clampf((grow[2] as float) / maxf(full, 0.0001), 0.0, 1.0)
+		var factor: float = 1.0 + (grow[3] as float) * share
+		(burn[3] as AttackInfo).damage = (grow[1] as float) * factor
+		# Il domatore dentro l'area: un colpo a ogni scatto (cresce con l'area).
+		grow[6] -= sim_delta
+		while (grow[6] as float) <= 0.0 and (grow[2] as float) <= full:
+			grow[6] += grow[5]
+			var radius: float = burn[2]
+			if (grow[4] as float) > 0.0 and _tamer_pos.distance_squared_to(burn[0]) <= radius * radius:
+				reaction_tamer_hit.emit((grow[4] as float) * factor)
+		k += 1
+
+
+# --- Passo M33b: le reazioni che passano dal combattimento --------------------
+
+## Filone: le zone dove i nemici uccisi danno più esperienza, ogni volta che
+## cambiano (una nasce o finisce): centro, raggio e quante volte l'esperienza
+## (elenchi vuoti = nessuna). Le ricevono Progressione e Livelli dei mostri,
+## che guardano dove muore ogni nemico (enemies_defeated_by dell'orda).
+signal xp_zones_changed(centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array)
+
+# Risacca: le tecniche che tornano. Ogni voce: [secondi che mancano, forma,
+# a, b, misura, colpo, colore].
+var _echoes: Array = []
+# Filone: le zone. Ogni voce: [centro, raggio, secondi rimasti, quante volte
+# l'esperienza].
+var _xp_zones: Array = []
+
+
+## Da collegare al segnale reaction_area_echoed dell'orda: Vampata (l'area del
+## colpo di lancio si allarga e colpisce subito) e Risacca (la stessa area
+## colpisce di nuovo un attimo dopo, gratis). I colpi nuovi sono della stessa
+## tecnica e dello stesso mostro, ma non fanno reagire (niente catene di
+## reazioni) e non contano come colpo di lancio.
+func on_reaction_area_echoed(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if reaction.blaze_area_bonus > 0.0:
+		_blaze(reaction, shape, a, b, size, attack)
+	if reaction.echo_delay_seconds > 0.0:
+		var again: AttackInfo = attack.with_damage(attack.damage * reaction.echo_damage_share)
+		again.inner_radius = attack.inner_radius
+		var color: Color = attack.attack_type.color if attack.attack_type != null else reaction.element_a.color
+		_echoes.append([reaction.echo_delay_seconds, shape, a, b, size, again, color])
+
+
+# Vampata: l'area più grande di blaze_area_bonus. Il cerchio prende solo
+# l'anello nuovo (chi era già dentro ha preso il colpo); linea e cono si
+# allungano (la linea anche più larga) e colpiscono di nuovo tutta l'area.
+func _blaze(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	var grow: float = 1.0 + reaction.blaze_area_bonus
+	var blaze: AttackInfo = attack.with_damage(attack.damage * reaction.blaze_damage_share)
+	var far: Vector2 = a + (b - a) * grow
+	var wide: float = size
+	match shape:
+		TechniqueData.Shape.CIRCLE:
+			far = b
+			wide = size * grow
+			blaze.inner_radius = size
+		TechniqueData.Shape.LINE:
+			wide = size * grow
+	area_damage_requested.emit(shape, a, far, wide, blaze)
+	hit_area_shown.emit(shape, a, far, wide, reaction.element_a.color, attack.vfx if attack.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.BURST, attack.vfx_sheet)
+
+
+# Filone e Rigoglio, quando la reazione scatta (positions: chi ha reagito).
+func _m33b_reaction(reaction: ReactionData, positions: PackedVector2Array) -> void:
+	if positions.is_empty():
+		return
+	if reaction.xp_zone_seconds > 0.0 and reaction.xp_zone_radius > 0.0 and reaction.xp_zone_multiplier > 0.0:
+		var center: Vector2 = Vector2.ZERO
+		for point: Vector2 in positions:
+			center += point
+		center /= positions.size()
+		_xp_zones.append([center, reaction.xp_zone_radius, reaction.xp_zone_seconds, reaction.xp_zone_multiplier])
+		var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.xp_zone_radius, reaction.xp_zone_seconds, element.color, reaction.area_vfx, null)
+		_emit_xp_zones()
+	if reaction.renew_radius > 0.0:
+		_renew_near(positions, reaction.renew_radius)
+		for point: Vector2 in positions.slice(0, MAX_TERROR_SHOWN):
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, reaction.renew_radius, reaction.element_a.color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Rigoglio: le aree a terra (anche i rovi e quelle che cambiano) e le
+# trappole che toccano il cerchio di raggio reach attorno a uno dei punti
+# ricominciano con la durata piena (le aree che crescono ripartono piccole).
+# Le evocazioni le rinnova il loro sistema (SummonSystem.on_reactions_triggered).
+func _renew_near(points: PackedVector2Array, reach: float) -> void:
+	var bramble_burns: Array = []
+	for bramble: Bramble in _brambles:
+		bramble_burns.append(bramble.burn)
+		var burn: Array = bramble.burn
+		if float(burn[4]) > 0.0 and _touches(points, reach, burn[7], burn[0], burn[1], burn[2]):
+			burn[4] = burn[9]
+			var element: TypeData = burn[6]
+			var color: Color = element.color if element != null else Color.WHITE
+			if bramble_grown.get_connections().is_empty():
+				ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, burn[10], burn[11])
+			else:
+				bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], bramble.level, bramble.data.bramble_growth_steps, burn[4], color)
+	for burn: Array in _burns:
+		if burn.size() < 12 or float(burn[4]) <= 0.0 or bramble_burns.any(func(other: Array) -> bool: return is_same(other, burn)):
+			continue
+		if _touches(points, reach, burn[7], burn[0], burn[1], burn[2]):
+			burn[4] = burn[9]
+			var element: TypeData = burn[6]
+			ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], element.color if element != null else Color.WHITE, burn[10], burn[11])
+	for area: LivingArea in _living:
+		if _touches(points, reach, area.shape, area.a, area.b, area.size):
+			area.left = area.total
+			area.shown = area.start_a.distance_to(area.start_b) if area.shape == TechniqueData.Shape.LINE else area.start_size
+			if area.monster < 0 and not area.follows_tamer:
+				ground_area_started.emit(area.shape, area.start_a, area.start_b, area.start_size, area.total, area.element.color if area.element != null else Color.WHITE, area.vfx, area.sheet)
+	for trap: Array in _traps:
+		var technique: TechniqueData = trap[4]
+		if _touches(points, reach, TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1]):
+			trap[3] = technique.duration
+			trap_removed.emit(trap[0])
+			trap_placed.emit(trap[0], trap[1], technique.duration, trap[5])
+	_m33a_renew_near(points, reach)  # Passo M33a: nubi di Vapore e tempeste
+
+
+# Se l'area (forma e misure come area_damage_requested) tocca il cerchio di
+# raggio reach attorno a uno dei punti. Il cono si guarda come la sua linea.
+static func _touches(points: PackedVector2Array, reach: float, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> bool:
+	var margin: float = size if shape == TechniqueData.Shape.CIRCLE else (size * 0.5 if shape == TechniqueData.Shape.LINE else 0.0)
+	for point: Vector2 in points:
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, a, b)
+		if point.distance_to(closest) - margin <= reach:
+			return true
+	return false
+
+
+# Risacca e Filone scorrono col tempo di gioco.
+func _update_m33b(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _echoes.size():
+		var echo: Array = _echoes[k]
+		echo[0] = float(echo[0]) - sim_delta
+		if float(echo[0]) > 0.0:
+			k += 1
+			continue
+		_echoes.remove_at(k)
+		var attack: AttackInfo = echo[5]
+		area_damage_requested.emit(echo[1], echo[2], echo[3], echo[4], attack)
+		hit_area_shown.emit(echo[1], echo[2], echo[3], echo[4], echo[6], attack.vfx if attack.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.WAVES, attack.vfx_sheet)
+	var ended: bool = false
+	k = 0
+	while k < _xp_zones.size():
+		var zone: Array = _xp_zones[k]
+		zone[2] = float(zone[2]) - sim_delta
+		if float(zone[2]) > 0.0:
+			k += 1
+			continue
+		_xp_zones.remove_at(k)
+		ended = true
+	if ended:
+		_emit_xp_zones()
+
+
+func _emit_xp_zones() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var multipliers: PackedFloat32Array = PackedFloat32Array()
+	for zone: Array in _xp_zones:
+		centers.append(zone[0])
+		radii.append(zone[1])
+		multipliers.append(zone[3])
+	xp_zones_changed.emit(centers, radii, multipliers)

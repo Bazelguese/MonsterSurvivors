@@ -3,24 +3,117 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://0ascubrb0hjw" path="res://art/sprites/tasso_occhi_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://cn5asmqr2sm23" path="res://art/sprites/tasso_occhi_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cir8uc8qst4ad" path="res://art/sprites/tasso_occhi_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/occhio_si_apre.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/morso_sul_corrotto.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/artigliata.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/raggio_dal_sottosuolo.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/third_eye.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/signatures/ravage.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/corruption/grave_burst.tres" id="tech_4"]
 [ext_resource type="Resource" path="res://data/vfx/bite.tres" id="vfx_bite"]
-[ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+
+[ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="m3_miasma"]
+[ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="m21_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/corruption/shadow_brood.tres" id="m25_shadow_brood"]
+[ext_resource type="Resource" path="res://data/moves/corruption/contagion.tres" id="m28_contagion"]
+[ext_resource type="Resource" path="res://data/moves/corruption/blight.tres" id="m28_blight"]
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="m28_bloodlust"]
+[ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="m28_wither"]
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 5
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_3"]
+script = ExtResource("m1_2")
+part = 1
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Third Eye"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Ravage"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Grave Burst"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_miasma")
+planned_name = "Miasma"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_rend")
+planned_name = "Rend"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Chomp"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m28_contagion")
+planned_name = "Contagion"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m28_blight")
+planned_name = "Blight"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m21_evil_eye")
+planned_name = "Evil Eye"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m28_bloodlust")
+planned_name = "Bloodlust"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m28_wither")
+planned_name = "Wither"
+goal = 16
+goal_count = 10
+goal_text = "volte saziato con la fame al massimo"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m25_shadow_brood")
+planned_name = "Shadow Brood"
+goal = 17
+goal_count = 200
+goal_text = "nemici corrotti"
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
-display_name = "Fame"
-description = "Fa ancora più danno ai nemici corrotti."
+display_name = "Stomaco senza fondo"
+description = "La fame sale il doppio più in fretta: più danno, ma esce prima dalla sua zona."
 effect = 15
-bonus = 0.3
+multiplier = 2.0
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
@@ -35,8 +128,10 @@ display_name = "Demonasso"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
+hunger_glow_point = Vector2(0.235, 0.46)
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
@@ -49,9 +144,10 @@ seconds = 4.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
-display_name = "Sangue cattivo"
-description = "I nemici che sanguinano per l'Artigliata diventano anche corrotti, finché sanguinano."
+display_name = "Bava corrotta"
+description = "Quando è molto affamato, i nemici che graffia restano corrotti il doppio del tempo."
 effect = 44
+multiplier = 2.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -59,8 +155,10 @@ display_name = "Tessonasso"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
+hunger_glow_point = Vector2(0.275, 0.45)
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 2
 evolution_count = 50
 fallback_level = 6
@@ -79,13 +177,9 @@ vfx_sheet = ExtResource("vfx_bite")
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Ruggito"
-description = "Ogni 8 secondi ruggisce e terrorizza i nemici vicini."
+display_name = "Occhi sulle strisce"
+description = "Quando usa Third Eye si aprono anche gli occhi sulle strisce: il cono diventa un cerchio tutto attorno a lui."
 effect = 46
-interval = 8.0
-radius = 4.0
-seconds = 3.0
-vfx_sheet = ExtResource("vfx_pulse")
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -93,8 +187,10 @@ display_name = "Rampasso"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 1
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
+hunger_glow_point = Vector2(0.325, 0.18)
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 2
 evolution_count = 150
 fallback_level = 12
@@ -119,7 +215,6 @@ base_attack_hits = 4
 base_hit_gap = 0.1
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 4
 attack_speed = 5
 cooldown = 3
@@ -128,4 +223,17 @@ reach = 1
 movement = 4
 growth_main_a = 1
 growth_main_b = 0
+hunger_max = 10.0
+hunger_per_second = 0.4
+hunger_per_kill = 1.0
+hunger_damage_bonus = 0.5
+hunger_hunt_share = 0.8
+hunger_calm_share = 0.4
+hunger_hunt_speed_bonus = 0.3
+hunger_glow_size = 0.35
+hunger_glow_strength = 0.9
+hunger_hunt_pulses = 3.0
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

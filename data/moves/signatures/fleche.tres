@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Flèche"
+type = ExtResource("2")
+cooldown = 11.0
+move_kind = 1
+shape = 1
+attack_range = 10.0
+radius = 2.8
+effect = 15
+damage = 18.0
+duration = 3.0
+damage_per_second = 5.0
+dash_speed = 22.0
+leap_height = 2.5
+burn_damage_per_second = 4.0
+burn_seconds = 3.0
+spends_ardor = true
+ardor_damage_bonus = 3.0
+ardor_area_bonus = 0.6

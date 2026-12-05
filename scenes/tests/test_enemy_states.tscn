@@ -15,14 +15,19 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="32"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="33"]
 [ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="34"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="35"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="36"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="37"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="38"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="39"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="40"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 
-[sub_resource type="Resource" id="test_disc"]
+[sub_resource type="Resource" id="kind_static"]
 script = ExtResource("22")
-display_name = "Bersaglio di prova (disco)"
-types = Array[ExtResource("25")]([ExtResource("32")])
-max_hp = 30.0
-move_speed = 4.0
+display_name = "Bersaglio fermo"
+max_hp = 1000.0
+move_speed = 0.0
 attack_damage = 4.0
 attack_interval = 1.0
 attack_windup = 0.3
@@ -30,20 +35,119 @@ radius = 0.4
 color = Color(0.6, 0.6, 0.65, 1)
 ring_color = Color(0.6, 0.6, 0.65, 1)
 
-[sub_resource type="Resource" id="test_sprite"]
+[sub_resource type="Resource" id="kind_walker"]
 script = ExtResource("22")
-display_name = "Bersaglio di prova (sprite)"
-types = Array[ExtResource("25")]([ExtResource("33")])
-max_hp = 30.0
+display_name = "Bersaglio che cammina"
+max_hp = 1000.0
 move_speed = 4.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.55, 0.45, 0.7, 1)
+ring_color = Color(0.55, 0.45, 0.7, 1)
+
+[sub_resource type="Resource" id="kind_fragile"]
+script = ExtResource("22")
+display_name = "Bersaglio fragile"
+max_hp = 4.0
+move_speed = 0.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.8, 0.8, 0.8, 1)
+ring_color = Color(0.8, 0.8, 0.8, 1)
+
+[sub_resource type="Resource" id="kind_metal"]
+script = ExtResource("22")
+display_name = "Bersaglio di Metallo"
+types = Array[ExtResource("25")]([ExtResource("32")])
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.6, 0.6, 0.65, 1)
+ring_color = Color(0.6, 0.6, 0.65, 1)
+
+[sub_resource type="Resource" id="kind_sprite"]
+script = ExtResource("22")
+display_name = "Bersaglio sprite (furetto)"
+types = Array[ExtResource("25")]([ExtResource("33")])
+max_hp = 1000.0
+move_speed = 0.0
 attack_damage = 4.0
 attack_interval = 1.0
 attack_windup = 0.3
 radius = 0.4
 color = Color(0.85, 0.3, 0.25, 1)
 ring_color = Color(0.85, 0.3, 0.25, 1)
-sprite_size = 1.0
+sprite_size = 1.1
 monster = ExtResource("34")
+stage = 1
+
+[sub_resource type="Resource" id="kind_elite"]
+script = ExtResource("22")
+display_name = "Élite di prova"
+max_hp = 5000.0
+move_speed = 0.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.6
+color = Color(0.5, 0.3, 0.6, 1)
+ring_color = Color(0.5, 0.3, 0.6, 1)
+elite = true
+stagger_hits = 3
+
+[sub_resource type="Resource" id="kind_sprite_tasso"]
+script = ExtResource("22")
+display_name = "Bersaglio sprite (tasso)"
+types = Array[ExtResource("25")]([ExtResource("38")])
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.85, 0.3, 0.6, 1)
+ring_color = Color(0.85, 0.3, 0.6, 1)
+sprite_size = 1.1
+monster = ExtResource("35")
+stage = 1
+
+[sub_resource type="Resource" id="kind_sprite_lemure"]
+script = ExtResource("22")
+display_name = "Bersaglio sprite (lemure)"
+types = Array[ExtResource("25")]([ExtResource("39")])
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.9, 0.85, 0.3, 1)
+ring_color = Color(0.9, 0.85, 0.3, 1)
+sprite_size = 1.1
+monster = ExtResource("36")
+stage = 1
+
+[sub_resource type="Resource" id="kind_sprite_medusa"]
+script = ExtResource("22")
+display_name = "Bersaglio sprite (medusa)"
+types = Array[ExtResource("25")]([ExtResource("40")])
+max_hp = 1000.0
+move_speed = 4.0
+attack_damage = 4.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.3, 0.5, 0.9, 1)
+ring_color = Color(0.3, 0.5, 0.9, 1)
+sprite_size = 1.1
+monster = ExtResource("37")
 stage = 1
 
 [sub_resource type="Resource" id="test_horde_config"]
@@ -75,7 +179,7 @@ data = SubResource("test_tamer_data")
 
 [node name="Horde" parent="." instance=ExtResource("6")]
 config = SubResource("test_horde_config")
-enemy_types = Array[ExtResource("22")]([SubResource("test_disc"), SubResource("test_sprite")])
+enemy_types = Array[ExtResource("22")]([SubResource("kind_static"), SubResource("kind_walker"), SubResource("kind_fragile"), SubResource("kind_metal"), SubResource("kind_sprite"), SubResource("kind_elite"), SubResource("kind_sprite_tasso"), SubResource("kind_sprite_lemure"), SubResource("kind_sprite_medusa")])
 spawn_initial = false
 
 [node name="EnemyStatesTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("horde", "tamer")]
@@ -98,7 +202,6 @@ states_config = ExtResource("31")
 [connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
 [connection signal="enemies_defeated" from="Horde" to="DebugOverlay" method="on_enemies_defeated"]
 [connection signal="on_screen_count_changed" from="Horde" to="DebugOverlay" method="on_screen_count_changed"]
-[connection signal="area_damage_requested" from="EnemyStatesTest" to="Horde" method="on_area_damage_requested"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
 [connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
 [connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]

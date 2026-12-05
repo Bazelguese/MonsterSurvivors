@@ -6,7 +6,9 @@ extends CanvasLayer
 ## ruota). Li confronta con quelli attesi (numero del file per il moltiplicatore
 ## della statistica) e scrive OK o DIVERSO a schermo e nel pannello Output.
 ## Dopo card_after secondi applica le carte di prova, per vedere che una carta
-## e una statistica sulla stessa tecnica si sommano senza ripetersi.
+## e una statistica sulla stessa tecnica si sommano senza ripetersi: carte di
+## un numero preciso e potenziamenti veri (passo M9: la crescita del
+## potenziamento si somma sul numero del file, +20% e +20% = +40%), mescolati.
 
 ## Per far arrivare le carte di prova alla squadra.
 signal card_applied(card: CardData)
@@ -19,6 +21,8 @@ const INTERVAL_MARGIN: float = 0.005
 ## Velocità: scarto relativo ammesso, e sotto quale velocità il mostro è fermo.
 const SPEED_TOLERANCE: float = 0.03
 const STILL_SPEED: float = 0.5
+## Un mostro è "sul bordo dell'Attorno" se ne dista meno di tanto (unità).
+const EDGE_TOLERANCE: float = 0.02
 ## I primi secondi non si misura la velocità: i mostri si piazzano.
 const SPEED_WARMUP: float = 0.5
 const LABEL_REFRESH: float = 0.5
@@ -30,6 +34,8 @@ const LABEL_REFRESH: float = 0.5
 ## Le carte da provare, applicate in ordine dopo card_after secondi di gioco.
 @export var cards: Array[CardData] = []
 @export var card_after: float = 2.0
+## I tipi di potenziamento, per i numeri attesi delle carte di potenziamento.
+@export var move_upgrades: MoveUpgradesConfig
 ## Dopo quanti secondi di gioco scrivere il resoconto nel pannello Output.
 @export var report_after: float = 15.0
 
@@ -56,6 +62,15 @@ var _damage: PackedFloat32Array = PackedFloat32Array()
 var _reach: PackedFloat32Array = PackedFloat32Array()  # quanto arriva il colpo
 var _size: PackedFloat32Array = PackedFloat32Array()  # quanto è grande l'area (0 = nessuna)
 var _speeds: Array[PackedFloat32Array] = []
+# La velocità dell'ultimo frame, che si conta solo se nel frame dopo il mostro
+# si muove ancora: nel frame in cui arriva fa solo il pezzo di strada che
+# manca, e con i frame lunghi (macchina carica) quei pezzi abbassavano la
+# mediana dei mostri lenti che camminano a tratti (-1 = nessuna).
+var _pending_speeds: PackedFloat32Array = PackedFloat32Array()
+# Frame non contati perché il mostro scivolava sul bordo dell'Attorno.
+var _edge_frames: int = 0
+# La squadra della scena (solo per sapere chi scivola sul bordo dell'Attorno).
+@onready var _squad: Squad = get_node_or_null("../Squad") as Squad
 var _last_positions: PackedVector2Array = PackedVector2Array()
 var _base_damages: PackedFloat32Array = PackedFloat32Array()
 
@@ -105,6 +120,8 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_speeds.clear()
 	for i: int in count:
 		_speeds.append(PackedFloat32Array())
+	_pending_speeds.resize(count)
+	_pending_speeds.fill(-1.0)
 
 
 ## Da collegare al segnale base_damages_changed della squadra.
@@ -144,9 +161,28 @@ func on_monster_positions_changed(positions: PackedVector2Array) -> void:
 	if _last_positions.size() == positions.size() and sim_delta > 0.0 and _clock > SPEED_WARMUP:
 		for i: int in mini(positions.size(), _speeds.size()):
 			var speed: float = positions[i].distance_to(_last_positions[i]) / sim_delta
-			if speed > STILL_SPEED:
-				_speeds[i].append(speed)
+			if _on_around_edge(i):
+				# Scivola lungo il bordo dell'Attorno (il gruppo di nemici è
+				# addosso al domatore): il passo viene riportato sul cerchio ed
+				# è più corto. Non è la sua velocità: non si conta.
+				_edge_frames += 1
+				_pending_speeds[i] = -1.0
+			elif speed > STILL_SPEED:
+				if _pending_speeds[i] >= 0.0:
+					_speeds[i].append(_pending_speeds[i])
+				_pending_speeds[i] = speed
+			else:
+				_pending_speeds[i] = -1.0
 	_last_positions = positions.duplicate()
+
+
+# Se il mostro i è sul bordo del cerchio dell'Attorno che i mostri del Campo
+# non attraversano (come in Squad._step_around_circle).
+func _on_around_edge(i: int) -> bool:
+	if _squad == null or i >= _squad.monsters.size() or i >= _squad._offsets.size():
+		return false
+	var keep_out: float = _squad._around_radius + _squad.monsters[i].radius
+	return absf(_squad._offsets[i].length() - keep_out) < EDGE_TOLERANCE
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -251,7 +287,7 @@ func _report() -> String:
 			expected += _monsters[slot].base_damage * _mult(slot, MonsterData.Stat.POWER)
 		lines.append("All-Out: " + _check("somma degli attacchi base", total, expected, NUMBER_TOLERANCE))
 	var cards_text: String = "carte applicate: %d" % _applied.size() if _cards_done else "carte dopo %.0f s" % card_after
-	lines.append("%s · tempo di gioco %.1f s · valori diversi: %d" % [cards_text, _clock, _mismatches])
+	lines.append("%s · tempo di gioco %.1f s · frame sul bordo dell'Attorno non contati: %d · valori diversi: %d" % [cards_text, _clock, _edge_frames, _mismatches])
 	return "\n".join(lines)
 
 
@@ -259,12 +295,9 @@ func _report() -> String:
 # confrontato con quello del file, carte e moltiplicatore.
 func _technique_line(k: int, slot: int) -> String:
 	var live: TechniqueData = _techniques[k]
-	var data: MonsterData = _monsters[slot]
-	var index: int = 0
-	for j: int in k:
-		if _owner_slots[j] == slot:
-			index += 1
-	var source: TechniqueData = data.techniques_at(0)[index]
+	# Il file da cui viene la copia in campo (dal passo M4 le mosse stanno nei
+	# posti della squadra, non più negli stadi).
+	var source: TechniqueData = live.source_file()
 	var power: float = _mult(slot, MonsterData.Stat.POWER)
 	var area: float = _mult(slot, MonsterData.Stat.AREA)
 	var parts: PackedStringArray = PackedStringArray()
@@ -293,12 +326,23 @@ func _technique_line(k: int, slot: int) -> String:
 	return "%s: %s" % [source.display_name, ", ".join(parts)]
 
 
-# Il numero del file dopo le carte già applicate a quella tecnica.
+# Il numero del file dopo le carte già applicate a quella tecnica: le carte di
+# un numero lo moltiplicano, i potenziamenti (contati per tipo) lo portano a
+# (1 + step x volte) volte.
 func _with_cards(source: TechniqueData, property: StringName) -> float:
 	var value: float = source.get(property)
+	var times: Dictionary = {}
 	for card: CardData in _applied:
-		if card.technique == source and card.property == property:
+		if card.technique != source:
+			continue
+		if card.kind == CardData.Kind.UPGRADE:
+			times[card.upgrade] = int(times.get(card.upgrade, 0)) + 1
+		elif card.property == property:
 			value = card.apply_to(value)
+	for id: StringName in times.keys():
+		var kind: MoveUpgradeData = move_upgrades.kind(id)
+		if kind.properties.has(String(property)):
+			value *= kind.factor(times[id])
 	return value
 
 

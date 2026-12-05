@@ -39,7 +39,7 @@ Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knock
 
 ## Elementi, debolezze e reazioni
 
-*Sezione riscritta il 2026-12-01 con Davide: sostituisce i 4 tipi in ciclo (Fuoco, Natura, Terra, Acqua). Nel codice il passaggio è un passo dedicato della fase 2; fino ad allora il gioco usa ancora i 4 tipi.*
+*Sezione riscritta il 2026-12-01 con Davide: sostituisce i 4 tipi in ciclo (Fuoco, Natura, Terra, Acqua). Nel codice dal passo 9 della fase 2 (2026-12-01): tabella in `data/types/chart.tres`, reazioni in `data/reactions/`.*
 
 Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione.** Ogni mostro e ogni nemico ne ha uno o due. Gli elementi lavorano su due livelli, con compiti diversi:
 
@@ -48,7 +48,7 @@ Otto elementi: **Fuoco, Acqua, Terra, Natura, Aria, Fulmine, Metallo, Corruzione
 
 **Colori** (nel prototipo e nella style bible): Fuoco rosso, Acqua blu, Terra ocra/marrone, Natura verde, Aria azzurrino (più chiaro del blu dell'Acqua), Fulmine giallo, Metallo grigio, Corruzione rosa. L'orda è viola. Con 8 elementi il colore da solo non basta: sopra i nemici c'è un'icona dell'elemento.
 
-**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico colpito dalla Corruzione, finché porta il suo segno, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano.
+**La Corruzione** è un elemento come gli altri e possono averla anche i mostri alleati. Non è forte contro nessun elemento, quindi le sue tecniche non fanno mai knockdown: compensa col danno. **La sua particolarità** (decisa da Davide il 2026-12-02): un nemico **corrotto**, finché resta corrotto, **prende più danno da tutta la squadra ma fa anche più danno al domatore** (numeri segnaposto). Il corrotto è lo stato della Corruzione, che danno le tecniche e le passive; il segno della Corruzione è un segno come gli altri (Davide, 2026-12-04). È un'arma a doppio taglio: lo indebolisci, ma diventa più pericoloso. **Bersagli** (Davide, 2026-12-03): un mostro di Corruzione, con i suoi attacchi automatici, non torna a colpire un nemico già corrotto se ha altri bersagli disponibili: dopo averlo corrotto passa a un altro. Le tecniche le mira il giocatore e non cambiano. *Nel codice dal passo M34 delle mosse (2026-12-05): vale per gli attacchi base dei mostri che hanno la Corruzione come primo elemento (oggi il tasso); "già corrotto" vuol dire col segno o con lo stato della Corruzione.*
 
 ### Cosa sono gli elementi
 
@@ -92,7 +92,7 @@ Un mostro alleato di Corruzione è una creatura che usa la propria deformità in
 
 Tolti: sanguinamento, indebolito come "prende più danno" (ora è l'armatura rotta del Metallo), bloccato. Lo slancio agli alleati (velocità di movimento e d'attacco) non è uno stato: è un gesto di potenziamento.
 
-*Nel codice ci sono ancora gli stati di prima (rallentato, stordito, bruciatura, sanguinamento, terrorizzato, corrotto): si cambiano quando il metodo delle mosse (`MOSSE.md`) entra nel gioco.*
+*Nel codice dal passo M19 delle mosse (2026-12-04): tutti e 8 gli stati, più stordito e terrorizzato; il sanguinamento non c'è più. Ogni mossa lascia lo stato del suo elemento (le mosse del corpo quello della parte), coi numeri dell'elemento (`data/types/`, `state_seconds` e `state_amount`) o coi suoi se è "forte di effetto"; le mosse di controllo (Transfix, Third Eye, Tangle) lasciano solo stordito o terrore. I numeri fissi (quanto cresce la bruciatura, la scarica del carico, quanto cerca il confuso) sono in `data/config/enemy_states.tres`. Scelte del codice, da confermare giocando: lo sbilanciato lo fa scattare solo il colpo di lancio di una tecnica (non gli scatti delle aree a terra, né i graffi o i cristalli dopo il primo) e non su una resistenza; sull'élite vale una tacca di Squilibrio; il confuso colpisce col suo danno il nemico più vicino (o il domatore, se è lui il più vicino), e sugli élite dura metà; la scarica del carico colpisce lui e chi gli sta attorno, senza elemento, e non fa scattare gli altri carichi; il corrotto e l'indebolito valgono anche per i colpi degli élite. Sui nemici gli stati si vedono come tessere quadrate sotto i piedi, del colore dell'elemento (lo sprite resta com'è, occhi rossi compresi).*
 
 ### Debolezze e resistenze
 
@@ -109,7 +109,7 @@ Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli
 | Metallo | Fuoco, Acqua | fonde, arrugginisce | Natura, Fulmine |
 | Corruzione | Natura, Aria | la vita e l'aria pulita la scacciano | — |
 
-*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) c'è ancora la tabella di prima.*
+*Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) dal passo M19 delle mosse (2026-12-04).*
 
 Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
 
@@ -122,7 +122,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ### Reazioni
 
-*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima.*
+*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`, un file per reazione) **tutte e 28**, ognuna con la sua carta del level-up: dal passo M32 delle mosse (2026-12-05) le 7 che si fanno con gli stati e le aree che c'erano già (Incendio, Detonazione, Ruggine, Corrente, Folgorite, Polline, Sabbie mobili; le 12 reazioni di prima sono tolte); dal passo M33a le 7 che cambiano come i nemici si muovono o agiscono (Vapore, Fusione, Vetrificato, Radici, Tempesta di sabbia, Innesto, Corrente ascensionale); dal passo M33b le 7 che passano da altri sistemi (Vampata, Fioritura, Risacca, Filone, Rigoglio, Affilatura, Calamita); dal passo M34 le 7 della Corruzione (Mutazione, Oblio, Spolpato, Escrescenza, Ritorno, Fermo immagine, Proiettile vivo). Come le fa il codice: `docs/DIARIO.md`, voci dei passi M32, M33a, M33b e M34.*
 
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.
@@ -178,7 +178,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ## I mostri
 
-*Sezione scritta il 2026-12-02 con Davide, una domanda alla volta (il percorso è nel diario). Nel codice non c'è ancora: oggi i mostri sono quelli del roster di oggi, più sotto. La scheda di ogni mostro si compila in `MOSTRI.md`, una linea alla volta.*
+*Sezione scritta il 2026-12-02 con Davide, una domanda alla volta (il percorso è nel diario). Nel codice: le 8 linee sono il roster dal passo 20 della fase 2 (2026-12-03), e il metodo delle mosse (firme, cataloghi, 4 posti, mosse a livello, da obiettivo e da carta, potenziamenti e alterazioni, le 8 meccaniche) c'è tutto dal piano delle mosse, passi M1-M35 (2026-12-04/05, `PIANO_MOSSE.md`). La scheda di ogni mostro si compila in `MOSTRI.md`, una linea alla volta.*
 
 **Cosa fa un mostro.** Combatte da solo nella sua zona (vedi Zone di combattimento) con l'attacco base automatico. Le tecniche le lancia quando lo decide il giocatore, **solo dal Focus**: fuori dal Focus i mostri usano solo l'attacco base.
 
@@ -205,7 +205,7 @@ Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le 
 
 Quando sale di livello le sue statistiche crescono da sole, senza fermare il gioco, secondo il suo **profilo di crescita** (ogni mostro cresce di più in statistiche diverse). Il livello del giocatore resta a parte (vedi Level-up), e con le carte il giocatore può far crescere anche i mostri: spingere chi è già alto o aiutare chi è rimasto indietro.
 
-**Tecniche (mosse).** Deciso da Davide il 2026-12-03, al posto della regola di prima (4 tecniche fisse, una per stadio): modello **misto**. Ogni linea ha **2 mosse firma**, solo sue, che nascono da quello che il mostro ha sullo sprite; la scheda della linea dice quando si sbloccano (a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi). Tutte le altre mosse vengono da due **cataloghi** condivisi: quello dell'**elemento** e quello del **corpo** (le mosse di una parte del corpo, che prendono l'elemento del mostro). In battaglia un mostro porta **4 mosse**: a inizio run il giocatore ne sceglie almeno 2, poi ne impara altre salendo di livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta oppure si rifiuta. Le carte potenziano e personalizzano le mosse che il mostro ha già. Il metodo (vocabolario, scheda della mossa a campi fissi, cataloghi) è in `MOSSE.md`.
+**Tecniche (mosse).** Deciso da Davide il 2026-12-03, al posto della regola di prima (4 tecniche fisse, una per stadio): modello **misto**. Ogni linea ha **2 mosse firma**, solo sue, che nascono da quello che il mostro ha sullo sprite; la scheda della linea dice quando si sbloccano (a volte una c'è già dallo stadio 1, a volte arrivano con gli stadi). Tutte le altre mosse vengono da due **cataloghi** condivisi: quello dell'**elemento** e quello del **corpo** (le mosse di una parte del corpo, che prendono l'elemento del mostro). In battaglia un mostro porta **4 mosse**: a inizio run il giocatore ne sceglie almeno 2 (nel gioco, come nel piano delle mosse approvato il 2026-12-04: 2 del gruppo d'inizio, meno solo se le firme lasciano meno posti), poi ne impara altre salendo di livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta oppure si rifiuta. Le carte potenziano e personalizzano le mosse che il mostro ha già. Il metodo (vocabolario, scheda della mossa a campi fissi, cataloghi) è in `MOSSE.md`.
 
 **Passive.** Una sola attiva alla volta: un effetto sempre acceso, che non si lancia e non è una statistica. Ogni mostro ha diverse passive possibili, tutte sue, e ogni stadio ha le sue: 2 per stadio, 6 in tutto (deciso da Davide il 2026-12-02). Il giocatore ne sceglie una a inizio run; a ogni evoluzione sceglie di nuovo fra quelle del nuovo stadio. Un mostro reclutato col patto ne prende una a caso. Le passive non vengono dalle carte. Prendono il posto del tratto firma.
 
@@ -239,11 +239,11 @@ Deciso da Davide il 2026-12-02: **il roster sono le 8 linee evolutive** di `LINE
 | Metallo | Tartaruga alligatore cyborg |
 | Corruzione | Tasso degli occhi |
 
-### Il roster di oggi nel codice (da sostituire)
+### Il roster di prima (tolto dal gioco il 2026-12-03)
 
 Sei mostri, uno per ogni coppia dei 4 tipi originali. Ognuno ha due tecniche manuali, una per tipo, con cooldown tra 6 e 12 s: azioni frequenti, non ultimate. Il primo tipo indicato è quello dell'attacco base. I nomi sono segnaposto presi dal folklore, scelti per non coincidere con quelli di Aethermancer.
 
-*Il roster qui sotto è un segnaposto, ancora usato nel codice. Il nuovo roster è quello scritto sopra: le 8 linee a un elemento. Le 8 linee a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) arriveranno più avanti (deciso da Davide il 2026-12-03).*
+*Il roster qui sotto era un segnaposto: è stato tolto dal gioco col passo 20 della fase 2 (2026-12-03) e resta qui come storia (i suoi nomi compaiono ancora come esempi nelle Zone e nel Sistema Focus). Il roster è quello scritto sopra: le 8 linee a un elemento. Le 8 linee a due elementi del secondo giro (`LINEE_EVOLUTIVE.md`, sezioni 9-16) arriveranno più avanti (deciso da Davide il 2026-12-03).*
 
 | Mostro | Tipi | Ruolo | Attacco base (auto) | Tecniche (manuali) | Tratto firma |
 | --- | --- | --- | --- | --- | --- |
@@ -268,6 +268,8 @@ Anche il monotipo ha i suoi compromessi, ed è giusto così. Gli abbinamenti tra
 ## Zone di combattimento
 
 Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zone seguono il domatore, perché la camera lo segue. Due mostri per zona, così con 3 slot scegliere la squadra significa anche scegliere quali zone coprire.
+
+*Gli esempi di questa sezione (Kitsune, Golem e gli altri) sono del roster di prima. Le zone e i movimenti delle 8 linee nel gioco sono nelle schede di `MOSTRI.md`: Attorno la medusa e il lemure, Campo il furetto, la lumaca, la tartaruga e il tasso, Perimetro la talpa e il colibrì.*
 
 **Le tre zone** — ogni mostro combatte nella sua zona, che segue il domatore. Dall'esterno verso l'interno:
 
@@ -345,7 +347,7 @@ Il modello è la mira di Persona 5 Strikers dentro il rallentamento di The Burea
 - **Raffica, un colpo alla volta (2026-12-04):** poi il tempo torna normale e le tecniche partono in catena, uno alla volta. La camera segue un colpo alla volta, come nella catena di Persona, con la regia "zoom e segui" (scelta da Davide il 2026-12-04 tra due video, perché il mostro e la sua mossa fossero protagonisti): prima di ogni colpo una **carica** di 0,45 s a gioco fermo, in primo piano basso sul mostro che sta per lanciare (30°, 7 unità, che si avvicinano ancora del 15%), acceso del suo contorno; al lancio la camera corre in 0,4 s dal mostro lungo la mossa fino all'area e si allarga sul colpo. L'altra regia provata, "primo piano poi stacco" (tagli netti), resta nel codice (`burst_style` in `camera.tres`). **La camera gira** (deciso da Davide il 2026-12-04, solo nel Focus e nella raffica): nel Focus, scegliendo un mostro, la camera gira di qualche grado verso il lato in cui sta rispetto al domatore e resta così mentre si mira; nella raffica, durante la carica gira attorno al mostro (a un colpo da un lato, al colpo dopo dall'altro) e nel viaggio verso l'area torna in parte verso il centro. Gli sprite girano con lei (un disegno solo per mostro: lo si vede sempre dallo stesso lato), le ombre restano fisse nel mondo come sotto un sole vero, i tasti di movimento restano legati al mondo. Quanto gira: 20 gradi, sia nel Focus sia nella raffica (scelto da Davide il 2026-12-04 tra due video, 20 e 45 gradi; `focus_turn_degrees`, `burst_turn_degrees` in `camera.tres`). L'inquadratura sta tra le bande nere e, per le tecniche senza mira (scudo, cura), è attorno al domatore. A ogni colpo il gioco va al ralenti (0,5 s al 30%: deciso da Davide il 2026-12-04, prima era un colpo fermo di 0,12 s al 5%) così si vede la tecnica; il resto della scena si scurisce attorno al mostro che lancia e alla sua area (deciso da Davide lo stesso giorno); chi lancia si accende del suo contorno e un lampo di luce segna dove colpisce. Dopo l'ultimo colpo la camera torna alla vista classica, con lo stesso passaggio di prima. Finché la raffica non è finita il Focus non si riapre. *Prima (2026-12-03) la camera si allargava per inquadrare tutte le aree insieme: Davide l'ha trovata poco chiara.*
 - Numeri segnaposto in `data/config/camera.tres`, `focus_cut_in.tres`, `time.tres`, `hd2d.tres` e `sparkles.tres`.
 
-**Forme e valori di partenza** (roster di oggi, da sostituire; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
+**Forme e valori di partenza** (roster di prima, tolto dal gioco il 2026-12-03: le mosse di oggi e i loro numeri sono nei file di `data/moves/`; in unità Godot; riferimento: schermo largo circa 24 unità, da verificare con la camera):
 
 | Tecnica | Mostro | Tipo | Forma | Dimensione | Gittata |
 | --- | --- | --- | --- | --- | --- |
@@ -417,6 +419,7 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 - **Élite (minuti 3, 5, 7, 9):** una creatura del roster più grande, con HP alti e la barra di Squilibrio. Attacchi telegrafati, da schivare.
   - Decisioni di Davide del 2026-12-03/04: l'élite è la creatura della linea dell'elemento dominante dell'ondata, allo **stadio 3**; al minuto 9 l'ondata è mista, quindi è una creatura a caso fra le 8. Usa contro il domatore **le tecniche della sua linea**, con l'area segnata a terra un attimo prima. Lo **Squilibrio** lo riempie solo il colpo di lancio di una tecnica sulla debolezza: non le aree che restano a terra, non i salti di una catena, non l'All-Out. Le spinte dei colpi non lo spostano. Un élite a terra dà +25 Focus e, col Cacciatore, +20 All-Out **al posto** del +4 normale. Sconfitto, finché il patto non c'è, resta a terra 8 s, poi sparisce, e dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
   - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
+  - *Le mosse degli élite (risposta 4 di Davide del 2026-12-04; nel codice dal passo M29 delle mosse, 2026-12-05):* ogni élite tiene le **2 tecniche di prima, col nome nuovo**, e coi numeri e le aree di allora: furetto Flèche e Tail Sweep, medusa Maelstrom e Downpour, talpa Undermine e Crystal Shower, lumaca Bramble Patch e Frond Fan, colibrì Feather Dart e Heartpiercer, lemure Skybolt e Thunderhead, tartaruga Battering Ram e Hedgehog, tasso Ravage e Grave Burst. Della mossa l'élite usa solo forma, gittata e area (e velocità e altezza di balzo e carica): non le meccaniche delle linee (ardore, battito, fame, rovi...), e Hedgehog per lui resta un colpo attorno a sé, non la barriera; il danno è il suo. Le usa a turno, ma salta quella che da dov'è non arriva fino al domatore (ci torna la volta dopo).
 - **Boss (minuto 10):** un élite con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra.
 
 **Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
@@ -426,6 +429,8 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
 - accettarlo senza costo, ma al livello 1.
 
 Il mostro reclutato prende una passiva a caso fra quelle del suo stadio (vedi I mostri).
+
+*Le mosse del reclutato (risposta 5 di Davide del 2026-12-04, nel piano delle mosse; nel gioco dal passo M30, 2026-12-05):* arriva con le **firme del suo stadio 1** e **2 mosse del gruppo d'inizio scelte dal giocatore**, in una pagina in più della schermata del patto (dopo "chi lasci"); le mosse a livello già superate gli si propongono alle pause dopo, una per pausa; i suoi obiettivi delle mosse contano da quando entra in squadra.
 
 Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite sconfitto (non in Focus, né con carte o evoluzioni a schermo; con più élite a terra vale il più vicino); il reclutato è della linea dell'élite e riparte dallo **stadio 1**, al livello del mostro che sostituisce (o al livello 1 col Patto puro), e se il livello basta evolve subito; le 3 offerte si pescano a caso da un elenco di 6 (Patto del sangue: HP massimi −20%, si può prendere più volte; della rinuncia: salti la prossima scelta di level-up; puro: gratis ma al livello 1; della mente: Focus massimo −20; del compagno: il mostro col livello più alto fra gli altri due perde 2 livelli, lo stadio resta; della furia: carica dell'All-Out a zero); si può reclutare una linea già in squadra. L'élite si purifica: il velo viola e **gli occhi rossi svaniscono** (unica eccezione alla regola degli occhi sempre rossi, perché in quel momento torna alleato), poi sparisce in una luce da cui esce il nuovo mostro.
 
@@ -441,7 +446,7 @@ Il livello del giocatore sale con tutti i nemici sconfitti (ogni nemico conta du
 
 | Quota | Tipo di carta | Esempio |
 | --- | --- | --- |
-| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Colata lascia terreno ardente per 6 s invece di 4; +1 livello a un mostro |
+| 60% | Carta di un mostro: +1 livello, un po' di esperienza, una statistica o una tecnica (deciso da Davide il 2026-12-02). Le quote dentro il 60% sono decise (Davide, 2026-12-04; segnaposto): mossa nuova 15%, potenziamento di una mossa 30%, statistica 25%, +1 livello 15%, esperienza 15% (`MOSSE.md`, sezione 5). Dal 2026-12-03 la carta di una tecnica può far imparare una mossa nuova o potenziare e personalizzare una mossa che il mostro ha già (vedi `MOSSE.md`) | Lava Flow: il fuoco resta a terra più a lungo (potenziamento di durata); +1 livello a un mostro |
 | 25% | Potenziamento di una reazione, che appare solo se in squadra ci sono i suoi due elementi | Vapore: la nube dura il doppio e si allarga |
 | 15% | Potenziamento del domatore | +20 Focus massimo, +10% velocità |
 
@@ -483,7 +488,7 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 **Le regole:**
 
 - **Dati come Resource (.tres):** ogni mostro, tecnica, tratto, tipo e ondata è un file di dati. Per aggiungere un mostro si crea un file, non si scrive codice.
-- **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,15 in Focus) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
+- **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,1 in Focus: deciso da Davide il 2026-12-03, prima era 0,15) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
 - **L'orda non è fatta di nodi:** i nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo, disegnati con un `MultiMeshInstance3D`. Le collisioni passano da una griglia spaziale, non dalla fisica. Obiettivo: 300 nemici a 60 fps su un PC medio.
 - **Sprite rivolti alla camera:** la camera non ruota mai in orizzontale, quindi gli sprite sono quad orientati verso di lei. In Focus la camera si abbassa e gli sprite seguono la sua inclinazione (deciso da Davide il 2026-12-03). Niente billboard, quindi niente problemi noti di ombre e ordinamento.
 - **Proiettili in un pool:** creati all'inizio e riutilizzati, mai istanziati e distrutti a ogni colpo.
@@ -539,9 +544,9 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
 - [ ] Ambientazione e nome del gioco.
 - [ ] Quanti mostri al lancio, e quanta meta-progressione tra le run? *(2026-12-03: il gioco finito avrà circa 50 linee evolutive complete, Davide; al lancio e meta-progressione restano aperti.)*
-- [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi).
+- [ ] Le domande aperte del metodo delle mosse: sono in `MOSSE.md` (fra quali mosse si sceglie a inizio run, se le mosse firma occupano posti fissi, gli stati, i cataloghi). *Quelle del piano delle mosse hanno avuto risposta da Davide il 2026-12-04 (`PIANO_MOSSE.md`, "Risposte di Davide") e sono nel gioco; le scelte ancora da confermare sono in `PIANO_MOSSE.md`, "Da decidere con Davide".*
 - [x] La particolarità della Corruzione: decisa il 2026-12-02 (vedi Elementi, debolezze e reazioni).
-- [ ] Le reazioni della Corruzione: per ora nessuna.
+- [x] Le reazioni della Corruzione: sono 7, tutte a doppio taglio (decise il 2026-12-03, vedi Reazioni; nel codice dal passo M34 delle mosse).
 - [ ] Come ripensare la classe Specialista con gli 8 elementi. Con mostri di un elemento solo e un posto per mostro nella coda del Focus, la sua serie dello stesso elemento è quasi impossibile: si ripensa dopo che le 8 linee sono nel gioco (Davide, 2026-12-03).
 - [ ] Nomi ed effetti definitivi delle reazioni.
 - [x] Come funzionano le evoluzioni nel gioco: decise il 2026-12-02 (vedi I mostri).
@@ -585,7 +590,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Fase 2 (2026-12-01):**
 
-- I 4 tipi in ciclo diventano 8 elementi con debolezze scelte a mano, resistenze a specchio e reazioni: vedi Elementi, debolezze e reazioni. Nel codice arriva con un passo dedicato, prima delle classi.
+- I 4 tipi in ciclo diventano 8 elementi con debolezze scelte a mano, resistenze a specchio e reazioni: vedi Elementi, debolezze e reazioni. Nel codice arriva con un passo dedicato, prima delle classi (fatto: passo 9 della fase 2, 2026-12-01).
 - I tratti di coppia sono assorbiti dalle reazioni; la quota del 25% delle carte di level-up potenzia le reazioni.
 - Ambientazione e stile sono descritti in `AMBIENTAZIONE.md`.
 - Eccezione al piano approvata da Davide: lo script di post-processing degli sprite e la proposta di palette sono stati anticipati dalla fase 3. Gli sprite sono nel gioco come segnaposto: Salamandra furetto, Kitsune furetto evoluto, Ondina medusa, Kappa medusa evoluta, Golem talpa, Driade talpa evoluta; gli sciami di Fuoco, Acqua e Terra usano le versioni corrotte di furetto, medusa e talpa. Gli altri nemici restano dischi colorati.
@@ -623,7 +628,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 - Modello misto: 2 mosse firma per linea (nate dallo sprite, sblocco deciso linea per linea), tutte le altre dai cataloghi dell'elemento e del corpo. 4 mosse in battaglia; almeno 2 scelte a inizio run; le altre si imparano col livello, con obiettivi secondari o con una carta; con i posti pieni la nuova sostituisce una mossa a scelta o si rifiuta; le carte potenziano e personalizzano le mosse. Il gioco finito avrà circa 50 linee evolutive complete. Sostituisce la regola delle 4 tecniche fisse, una per stadio. Metodo in `MOSSE.md`; le 8 schede di `MOSTRI.md` sono da rileggere con questo metodo.
 - Le firme delle 8 linee (2 per linea, con lo stadio in cui si sbloccano) e dove vanno le altre tecniche: `MOSSE.md`, sezione 7. Il lemure ha due firme nuove sulla coda-batteria, Scarica e Parafulmine (nomi provvisori).
-- Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima: il metodo delle mosse non è ancora applicato al gioco.
+- Nel codice le 8 linee sono entrate (2026-12-03) con le 4 tecniche fisse delle schede di prima. *Il metodo delle mosse è nel gioco dal piano delle mosse (`PIANO_MOSSE.md`, passi M1-M35, 2026-12-04/05): firme, cataloghi, mosse a livello, da obiettivo e da carta, potenziamenti e alterazioni, le 8 meccaniche, gli stati nuovi e le 28 reazioni.*
 - Ogni linea ha una **meccanica** sua, che le due firme usano: furetto l'ardore, medusa la medusa immortale, talpa sotto e sopra, lumaca i rovi che crescono, colibrì il battito, lemure la batteria, tartaruga l'esca, tasso la fame. Vedi `MOSSE.md`, sezione 8.
 
 **Elementi e stati (2026-12-03):**

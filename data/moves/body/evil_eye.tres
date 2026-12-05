@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/eye.tres" id="3"]
+
+[sub_resource type="Resource" id="own_evil_eye_burst_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 1.5
+
+[sub_resource type="Resource" id="own_evil_eye_burst"]
+script = ExtResource("alt_data")
+id = &"evil_eye_burst"
+family = 5
+short_name = "stato triplo da prima"
+text = "Se è la prima della raffica, lo stato dura il triplo."
+in_game = true
+burst = 1
+changes = Array[ExtResource("alt_change")]([SubResource("own_evil_eye_burst_0")])
+
+[sub_resource type="Resource" id="own_evil_eye_trade_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 1.5
+
+[sub_resource type="Resource" id="own_evil_eye_trade_1"]
+script = ExtResource("alt_change")
+property = &"cooldown"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_evil_eye_trade"]
+script = ExtResource("alt_data")
+id = &"evil_eye_trade"
+family = 4
+short_name = "stato triplo, ricarica doppia"
+text = "Lo stato dura il triplo, ma la ricarica è doppia."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_evil_eye_trade_0"), SubResource("own_evil_eye_trade_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Evil Eye"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 3
+gesture = 7
+body_part = 5
+alterations = Array[ExtResource("alt_data")]([SubResource("own_evil_eye_burst"), SubResource("own_evil_eye_trade")])
+replaced_gesture_alterations = PackedInt32Array(2)
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 1
+attack_range = 9.0
+radius = 1.5
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 6.0
+single_target = true
+state_seconds_multiplier = 2.0

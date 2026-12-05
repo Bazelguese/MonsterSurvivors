@@ -30,10 +30,11 @@
 [ext_resource type="Resource" path="res://data/config/monster_stats.tres" id="29"]
 [ext_resource type="Resource" path="res://data/config/projectile.tres" id="30"]
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="31"]
-[ext_resource type="Resource" path="res://data/cards/sasso_grosso.tres" id="32"]
-[ext_resource type="Resource" path="res://data/cards/fiamme_lunghe.tres" id="33"]
-[ext_resource type="Resource" path="res://data/cards/guardia_ardente.tres" id="34"]
-[ext_resource type="Resource" path="res://data/cards/morsa.tres" id="35"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="m32"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="m33"]
+[ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="m34"]
+[ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="m35"]
+[ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cut_in.tscn" id="cut_in"]
 
@@ -43,6 +44,70 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+
+[sub_resource type="Resource" id="card_32"]
+script = ExtResource("31")
+display_name = "Sasso grosso"
+description = "Boulder Toss: raggio più largo del 25%"
+kind = 0
+technique = ExtResource("m32")
+property = &"radius"
+multiplier = 1.25
+
+[sub_resource type="Resource" id="card_33"]
+script = ExtResource("31")
+display_name = "Fiamme lunghe"
+description = "Blaze Trail: il fuoco a terra dura il 50% in più"
+kind = 0
+technique = ExtResource("m33")
+property = &"duration"
+multiplier = 1.5
+
+[sub_resource type="Resource" id="card_34"]
+script = ExtResource("31")
+display_name = "Guardia ardente"
+description = "Riposte: colpo più largo del 25%"
+kind = 0
+technique = ExtResource("m34")
+property = &"radius"
+multiplier = 1.25
+
+[sub_resource type="Resource" id="card_35"]
+script = ExtResource("31")
+display_name = "Morsa"
+description = "Clamp Down: danno +30%"
+kind = 0
+technique = ExtResource("m35")
+property = &"damage"
+multiplier = 1.3
+
+[sub_resource type="Resource" id="card_36"]
+script = ExtResource("31")
+display_name = "Boulder Toss: più danno"
+kind = 7
+technique = ExtResource("m32")
+upgrade = &"damage"
+
+[sub_resource type="Resource" id="card_37"]
+script = ExtResource("31")
+display_name = "Blaze Trail: dura di più"
+kind = 7
+technique = ExtResource("m33")
+upgrade = &"duration"
+
+[sub_resource type="Resource" id="card_38"]
+script = ExtResource("31")
+display_name = "Riposte: più area"
+kind = 7
+technique = ExtResource("m34")
+upgrade = &"area"
+
+[sub_resource type="Resource" id="card_39"]
+script = ExtResource("31")
+display_name = "Clamp Down: ricarica più corta"
+kind = 7
+technique = ExtResource("m35")
+upgrade = &"cooldown"
 
 [node name="TestStats" type="Node3D"]
 
@@ -85,7 +150,8 @@ layer = 5
 script = ExtResource("28")
 stats_config = ExtResource("29")
 projectile_config = ExtResource("30")
-cards = Array[ExtResource("31")]([ExtResource("32"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35")])
+cards = Array[ExtResource("31")]([SubResource("card_32"), SubResource("card_36"), SubResource("card_32"), SubResource("card_33"), SubResource("card_36"), SubResource("card_34"), SubResource("card_35"), SubResource("card_37"), SubResource("card_38"), SubResource("card_39")])
+move_upgrades = ExtResource("move_upgrades")
 card_after = 2.0
 report_after = 15.0
 
@@ -148,10 +214,12 @@ ghost = true
 [connection signal="focus_changed" from="TimeSystem" to="Hud" method="on_focus_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="TechniqueWheel" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="TechniqueWheel" method="on_technique_cooldowns_changed"]
 [connection signal="techniques_ready" from="Squad" to="AimPreview" method="on_techniques_ready"]
 [connection signal="monster_positions_changed" from="Squad" to="AimPreview" method="on_monster_positions_changed"]
@@ -171,6 +239,7 @@ ghost = true
 [connection signal="sim_speed_changed" from="TimeSystem" to="CombatSystem" method="on_sim_speed_changed"]
 [connection signal="position_changed" from="Tamer" to="CombatSystem" method="on_tamer_position_changed"]
 [connection signal="technique_launched" from="Squad" to="CombatSystem" method="on_technique_launched"]
+[connection signal="monster_positions_changed" from="Squad" to="CombatSystem" method="on_monster_positions_changed"]
 [connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
 [connection signal="decoy_changed" from="CombatSystem" to="Horde" method="on_decoy_changed"]
 [connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]

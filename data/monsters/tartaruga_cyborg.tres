@@ -1,17 +1,113 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://c04p5pg54m8wg" path="res://art/sprites/tartaruga_cyborg_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://c8fnddtcegaq4" path="res://art/sprites/tartaruga_cyborg_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://bspusbcob2qvh" path="res://art/sprites/tartaruga_cyborg_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/tagliola.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/azzannata.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/carica_d_acciaio.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/dominio_minerale.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/bear_trap.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/clamp_down.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/metal/hedgehog.tres" id="tech_4"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
+
+[ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="m3_caltrops"]
+[ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m3_can_opener"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m15_1"]
+[ext_resource type="Resource" path="res://data/moves/metal/ironclad.tres" id="m27_ironclad"]
+[ext_resource type="Resource" path="res://data/moves/metal/bayonet_charge.tres" id="m27_bayonet_charge"]
+[ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m27_railshot"]
+[ext_resource type="Resource" path="res://data/moves/metal/tripwire.tres" id="m27_tripwire"]
+[ext_resource type="Resource" path="res://data/moves/metal/coup_de_grace.tres" id="m27_coup_de_grace"]
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 1
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 6
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_3"]
+script = ExtResource("m1_2")
+part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Bear Trap"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Clamp Down"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Battering Ram"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_caltrops")
+planned_name = "Caltrops"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Hedgehog"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_can_opener")
+planned_name = "Can Opener"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m1_3")
+planned_name = "Chomp"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m27_ironclad")
+planned_name = "Ironclad"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m27_bayonet_charge")
+planned_name = "Bayonet Charge"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m27_railshot")
+planned_name = "Railshot"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m27_tripwire")
+planned_name = "Tripwire"
+goal = 14
+goal_count = 30
+goal_text = "nemici presi dalle tagliole"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m27_coup_de_grace")
+planned_name = "Coup de Grâce"
+goal = 15
+goal_count = 50
+goal_text = "nemici all'amo morsi da Clamp Down"
+goal_techniques = Array[ExtResource("m15_1")]([ExtResource("tech_2")])
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -35,14 +131,16 @@ display_name = "Ferruga"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 7
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1"), SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
-display_name = "Carica e tagliola"
-description = "Dove finisce la Carica d'acciaio lascia una tagliola, che conta nel limite."
+display_name = "Esca nelle tagliole"
+description = "Ogni tagliola a terra attira un poco i nemici vicini, come una piccola esca."
 effect = 39
+radius = 3.0
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
@@ -57,8 +155,9 @@ display_name = "Elmuga"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 7
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 1
 evolution_level = 5
 
@@ -83,8 +182,9 @@ display_name = "Fortezzuga"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 11
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
 evolution = 1
 evolution_level = 12
 
@@ -110,7 +210,6 @@ lure_radius = 6.0
 lure_pull_speed = 3.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 5
 attack_speed = 2
 cooldown = 3
@@ -120,3 +219,6 @@ movement = 1
 growth_main_a = 0
 growth_main_b = 3
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

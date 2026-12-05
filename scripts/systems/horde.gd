@@ -34,8 +34,8 @@ signal enemies_defeated(total: int)
 ## posto in tutti gli elenchi: chi ha dato il colpo finale (lo slot del mostro,
 ## o AttackInfo.SOURCE_SQUAD per l'All-Out, SOURCE_NONE se nessuno), con quale tecnica (vuota = attacco base o All-Out),
 ## che nemico era (la sua specie: da lì elemento, e più avanti se è un élite),
-## se portava il segno della Corruzione (1) e come è morto (KILL_HIT,
-## KILL_REACTION, KILL_OVER_TIME) e dov'era (x = X, y = Z). Serve all'esperienza
+## se era corrotto (lo stato della Corruzione, 1) e come è morto (KILL_HIT,
+## KILL_REACTION, KILL_OVER_TIME, KILL_STATE) e dov'era (x = X, y = Z). Serve all'esperienza
 ## dei mostri, alle imprese e agli oggetti che cadono (evoluzione).
 signal enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array)
 ## Danno che i nemici a contatto hanno fatto al domatore in questo frame.
@@ -49,10 +49,11 @@ signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, c
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
 ## tra quelli a schermo e dov'è il centro del gruppo più fitto a schermo
 ## (NO_ENEMY tutti e due se a schermo non c'è nessuno).
-## Dei nemici hanno reagito: quale reazione, dov'erano, i tratti della
-## scossa a catena (a coppie di punti: inizio e fine di ogni salto) e chi ha
-## lanciato la tecnica che l'ha fatta scattare (lo slot del mostro, o una
-## delle costanti SOURCE_ di AttackInfo).
+## Dei nemici hanno reagito: quale reazione (la copia di questa run, con le
+## carte), dov'erano, dei tratti da disegnare (a coppie di punti: inizio e
+## fine; nessuna reazione di oggi li usa, restano vuoti) e chi ha lanciato la
+## tecnica che l'ha fatta scattare (lo slot del mostro, o una delle costanti
+## SOURCE_ di AttackInfo).
 signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int)
 ## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
@@ -61,7 +62,9 @@ signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array
 ## se quel nemico era un élite (1). Serve alla passiva Punizione del furetto.
 signal burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, died: PackedByteArray, sources: PackedInt32Array, elites: PackedByteArray)
 ## Un lampo a catena è saltato da un nemico all'altro: i tratti a coppie di
-## punti (inizio e fine di ogni salto) e l'elemento del colpo.
+## punti (inizio e fine di ogni salto) e l'elemento del colpo. Lo manda anche
+## la scarica del carico (dal nemico carico a ognuno di quelli che prende,
+## con l'elemento che ha il carico come stato).
 signal chain_struck(links: PackedVector2Array, attack_type: TypeData)
 ## Dei nemici sono stati terrorizzati da un colpo: quanti, e chi ha dato il
 ## colpo (lo slot del mostro, o una delle costanti SOURCE_ di AttackInfo).
@@ -75,11 +78,43 @@ signal enemies_stunned(count: int, source: int)
 ## conta una volta sola per gorgo): quanti, chi ha lanciato la tecnica e quale
 ## (quella in campo della squadra). Serve all'impresa della medusa.
 signal enemies_pulled(count: int, source: int, technique: TechniqueData)
+## Obiettivi delle mosse (sistema Mosse, passo M7): dopo ogni colpo, quanti
+## nemici ha rallentato, reso corrotti, confusi o carichi (gli stati; prima
+## non li avevano), mandato a terra e preso in una tagliola, e su quanti ha
+## fatto crescere la bruciatura; e chi ha dato il colpo (lo slot del mostro,
+## o una delle costanti SOURCE_ di AttackInfo).
+signal enemies_slowed(count: int, source: int)
+signal enemies_knocked_down_by(count: int, source: int)
+signal enemies_corrupted(count: int, source: int)
+signal enemies_confused(count: int, source: int)
+signal enemies_charged(count: int, source: int)
+signal enemies_trapped(count: int, source: int)
+signal burns_grown(count: int, source: int)
+## Dei nemici all'amo (l'esca della tartaruga, passo M15; lo erano già prima
+## del colpo) hanno preso il danno di una tecnica: quanti, chi l'ha lanciata e
+## quale (quella in campo della squadra). Serve all'obiettivo "all'amo morsi
+## da Clamp Down" (il sistema Mosse guarda quale tecnica).
+signal hooked_struck(count: int, source: int, technique: TechniqueData)
 ## Dei nemici hanno preso il colpo di lancio di una tecnica (quello che può
 ## far reagire, non il danno che l'area continua a fare dopo): quanti, chi
-## l'ha lanciata e quale (quella in campo della squadra). Serve alla passiva
-## Scavo rapido della talpa (Trivella).
+## l'ha lanciata e quale (quella in campo della squadra). Contano anche i
+## nemici presi dai salti della catena (Forked Lightning) e i colpi che non
+## fanno reagire ma lo chiedono (AttackInfo.counts_struck: i fulmini di
+## Stormcatcher). Serve alla passiva Scavo rapido della talpa (Trivella) e
+## alla batteria del lemure. Con technique vuota: un attacco base che lo
+## chiede (counts_struck: la stoccata del furetto, che accende l'ardore).
+## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
+## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
+## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
+## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
+signal charged_struck(count: int, source: int, technique: TechniqueData)
+## Passo M26. Un colpo che cerca da sé un nemico carico (Thunderhead con la sua
+## Forma, AttackInfo.seek_radius) è caduto in point: sul carico scelto
+## (on_charged) o, senza carichi, dove l'aveva mandato chi l'ha chiesto. Serve
+## a chi lo disegna (il combattimento).
+signal seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
 signal enemies_fell(positions: PackedVector2Array, heights: PackedFloat32Array, seconds: float)
@@ -95,8 +130,12 @@ signal elite_spawned(id: int, kind: EnemyData, position: Vector2)
 ## vuoti quando non ce n'è più): per ognuno il numero, dove sta, vita e vita
 ## massima, colpi di Squilibrio presi e quanti ne servono, se è a terra (1),
 ## quanto è alto il suo disegno (unità, per la barra sopra di lui) e se è
-## stordito o terrorizzato (1: come a terra, non può attaccare).
+## stordito, terrorizzato o confuso (1: come a terra, non lancia i suoi colpi).
 signal elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, hps: PackedFloat32Array, max_hps: PackedFloat32Array, staggers: PackedInt32Array, stagger_maxes: PackedInt32Array, downed: PackedByteArray, heights: PackedFloat32Array, held: PackedByteArray)
+## Insieme a elites_changed: per ogni élite vivo quanto vale il danno che fa
+## al domatore coi suoi colpi, per i suoi stati (corrotto: di più; indebolito:
+## di meno; 1 = come sempre).
+signal elites_dealt_changed(ids: PackedInt32Array, multipliers: PackedFloat32Array)
 ## Un élite è andato a terra (lo Squilibrio era pieno): ricarica il Focus e,
 ## al Cacciatore, l'All-Out. Non conta in enemies_knocked_down.
 signal elite_knocked_down(id: int, position: Vector2)
@@ -118,6 +157,11 @@ signal elite_purified(id: int, position: Vector2, height: float)
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
 signal defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, heights: PackedFloat32Array, seconds_left: PackedFloat32Array, seconds_total: PackedFloat32Array)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
+## La risposta a hunters_changed della squadra (la fame del tasso, passo
+## M17): per ogni mostro che insegue (hunters, come li ha mandati la squadra)
+## dov'è il nemico vivo non corrotto (lo stato) più vicino a lui, dovunque
+## (NO_ENEMY = nessuno). Parte a ogni frame finché qualcuno insegue.
+signal hunt_targets_changed(hunters: PackedInt32Array, targets: PackedVector2Array)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
@@ -146,6 +190,8 @@ const STATE_DOWNED: int = 1
 const KILL_HIT: int = 0
 const KILL_REACTION: int = 1
 const KILL_OVER_TIME: int = 2
+## Uno stato: la scarica del carico, o il colpo di un nemico confuso.
+const KILL_STATE: int = 3
 ## Un nemico a terra è disegnato schiacciato e più scuro.
 const DOWNED_SQUASH: float = 0.45
 const DOWNED_DIM: float = 0.55
@@ -156,27 +202,44 @@ const LYING_LIFT: float = 0.5
 ## (serve al segno sopra l'élite sconfitto).
 const LYING_HEIGHT: float = 0.6
 ## Stati a tempo, che si sommano tra loro e a quello sopra: un bit ciascuno.
+## Uno per elemento (DESIGN.md, "Stati"), più stordito e terrorizzato delle
+## mosse di controllo.
+## Rallentato (Acqua): si muove più piano.
 const STATUS_SLOW: int = 1
+## Stordito: fermo, non attacca.
 const STATUS_STUN: int = 2
-## Più danno subito, per un po' (reazione Ruggine).
-const STATUS_VULNERABLE: int = 4
-## Bruciatura: danno che continua nel tempo (fuoco del furetto, reazione Arroventato).
+## Armatura rotta (Metallo): prende più danno da tutti (Can Opener, reazione Ruggine).
+const STATUS_ARMOR_BROKEN: int = 4
+## Bruciatura che cresce (Fuoco): danno nel tempo (anche reazione Arroventato).
 const STATUS_BURN: int = 8
-## Sanguinamento: danno che continua nel tempo (tartaruga, tasso).
-const STATUS_BLEED: int = 16
+## Sbilanciato (Terra): il prossimo colpo di tecnica lo manda a terra.
+const STATUS_UNBALANCED: int = 16
 ## Terrorizzato: scappa dal domatore (e dal punto da cui fuggire) e non attacca.
 const STATUS_TERROR: int = 32
-## Il dato che dice allo shader stati e segno: stati nei primi sei bit,
+## Indebolito (Natura): fa meno danno al domatore.
+const STATUS_WEAKENED: int = 64
+## Confuso (Aria): colpisce chi ha vicino, anche gli altri nemici.
+const STATUS_CONFUSED: int = 128
+## Carico (Fulmine): il prossimo colpo che lo prende fa scattare la scarica.
+const STATUS_CHARGED: int = 256
+## Corrotto (Corruzione): prende più danno dalla squadra, ne fa di più al domatore.
+const STATUS_CORRUPTED: int = 512
+## All'amo (l'esca della tartaruga, passo M15; non è lo stato di un
+## elemento): lo mettono Bear Trap e la Luce esca; Clamp Down e Bear Trap fanno
+## più danno su chi lo è (AttackInfo.hooked_multiplier).
+const STATUS_HOOKED: int = 1024
+## Quanti bit di stato ci sono (lo shader li legge tutti).
+const STATUS_BITS: int = 11
+## Il dato che dice allo shader stati e segno: stati nei primi undici bit,
 ## segno (0 = nessuno, poi il numero dell'elemento) nei successivi, il tutto
 ## diviso per questo numero.
-const LOOK_CODE_SCALE: float = 1024.0
-const LOOK_MARK_STEP: int = 64
+const LOOK_CODE_SCALE: float = 32768.0
+const LOOK_MARK_STEP: int = 2048
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
-## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
-## da questo numero di nemici, e le scosse a catena da questo.
+## Quando reagiscono in tanti insieme, gli effetti ad area (i vicini, gli
+## scoppi della Detonazione) partono al massimo da questo numero di nemici.
 const MAX_REACTION_SOURCES: int = 12
-const MAX_CHAIN_SOURCES: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
@@ -218,8 +281,8 @@ const STRIKE_PEAK: float = 0.25
 @export var combat_config: CombatConfig
 ## Come si muovono gli sprite (respiro, molleggio, lampo). Senza, restano fermi.
 @export var anim_config: SpriteAnimConfig
-## Corruzione e terrore. Senza, la Corruzione non cambia il danno e i
-## terrorizzati scappano alla loro velocità.
+## I numeri fissi degli stati (bruciatura che cresce, confuso, carico,
+## corrotto, terrore). Senza, gli stati restano senza i loro effetti in più.
 @export var states_config: EnemyStatesConfig
 ## Se far nascere subito i nemici iniziali di HordeConfig. Nella scena di gioco
 ## è spento, perché ci pensano le ondate della run.
@@ -250,7 +313,7 @@ var _attack_timer: PackedFloat32Array = PackedFloat32Array()
 var _pop_left: PackedFloat32Array = PackedFloat32Array()
 var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora a terra
 var _knock: PackedVector2Array = PackedVector2Array()  # strada che resta da fare a chi è stato respinto
-var _status: PackedByteArray = PackedByteArray()  # somma dei bit STATUS_ attivi
+var _status: PackedInt32Array = PackedInt32Array()  # somma dei bit STATUS_ attivi
 var _facing_right: PackedByteArray = PackedByteArray()  # 1 se il nemico guarda a destra
 var _flash_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di lampo bianco che restano
 var _move_blend: PackedFloat32Array = PackedFloat32Array()  # 0 = fermo, 1 = in cammino (per l'animazione)
@@ -265,20 +328,36 @@ var _stun_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco an
 # dell'elemento nella tabella, da 1), e per quanti secondi di gioco resta.
 var _mark: PackedByteArray = PackedByteArray()
 var _mark_left: PackedFloat32Array = PackedFloat32Array()
-var _vuln_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco in cui prende più danno
-var _vuln_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto in più (0.25 = +25%)
+var _armor_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco con l'armatura rotta
+var _armor_bonus: PackedFloat32Array = PackedFloat32Array()  # quanto danno in più prende (0.25 = +25%)
 var _burn_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di danno nel tempo
 var _burn_dps: PackedFloat32Array = PackedFloat32Array()
-var _bleed_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco di sanguinamento
-var _bleed_dps: PackedFloat32Array = PackedFloat32Array()
+var _burn_steps: PackedByteArray = PackedByteArray()  # quante volte è cresciuta la bruciatura
 var _terror_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora terrorizzato
-# Chi ha messo bruciatura e sanguinamento (l'ultimo che li ha messi o rinnovati):
-# il colpo finale del danno nel tempo è suo.
+# Chi ha messo la bruciatura (l'ultimo che l'ha messa o rinnovata): il colpo
+# finale del danno nel tempo è suo.
 var _burn_source: PackedInt32Array = PackedInt32Array()
 var _burn_technique: Array[TechniqueData] = []
-var _bleed_source: PackedInt32Array = PackedInt32Array()
-var _bleed_technique: Array[TechniqueData] = []
+var _unbalance_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sbilanciato
+var _weaken_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora indebolito
+var _weaken_factor: PackedFloat32Array = PackedFloat32Array()  # quota del danno al domatore che gli resta
+var _thorn_source: PackedInt32Array = PackedInt32Array()  # chi l'ha punto coi suoi rovi per ultimo (Radici profonde)
+var _thorn_time: PackedFloat32Array = PackedFloat32Array()  # quando (secondi di gioco, come _anim_time)
+var _struck_tamer_at: PackedFloat32Array = PackedFloat32Array()  # Passo M21: quando ha colpito il domatore l'ultima volta (come _anim_time)
+# Confuso: secondi che restano, chi l'ha confuso (suo il colpo finale di chi
+# muore per i suoi colpi), chi sta colpendo (il nemico, -1 = il domatore) e
+# dov'era quel nemico al frame prima (NO_ENEMY = va verso il domatore).
+var _confuse_left: PackedFloat32Array = PackedFloat32Array()
+var _confuse_source: PackedInt32Array = PackedInt32Array()
+var _confuse_victim: PackedInt32Array = PackedInt32Array()
+var _confuse_target: PackedVector2Array = PackedVector2Array()
+# Carico: secondi che restano, e chi l'ha caricato (sua la scarica).
+var _charge_left: PackedFloat32Array = PackedFloat32Array()
+var _charge_source: PackedInt32Array = PackedInt32Array()
+var _charge_technique: Array[TechniqueData] = []
+var _corrupt_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora corrotto
 var _pin_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora inchiodato (tagliola)
+var _hook_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora all'amo (esca della tartaruga)
 var _prey_hits: PackedByteArray = PackedByteArray()  # colpi presi da chi ha Preda (fino al suo limite)
 var _stagger: PackedByteArray = PackedByteArray()  # colpi di Squilibrio presi (élite)
 var _elite_id: PackedInt32Array = PackedInt32Array()  # numero dell'élite, -1 per i nemici comuni
@@ -292,6 +371,21 @@ var _purifying: PackedByteArray = PackedByteArray()
 var _terrified_now: int = 0
 # Quanti nemici ha stordito il colpo in corso (Acqua viva).
 var _stunned_now: int = 0
+# Quanti nemici hanno preso i salti della catena del colpo in corso (vedi _chain).
+var _chained_now: int = 0
+# Quanti nemici il colpo in corso ha rallentato, corrotto, confuso, caricato
+# e preso in una tagliola, e su quanti ha fatto crescere la bruciatura
+# (obiettivi delle mosse, vedi _report_goal_counts).
+var _slowed_now: int = 0
+var _corrupted_now: int = 0
+var _confused_now: int = 0
+var _charged_now: int = 0
+var _trapped_now: int = 0
+var _burns_grown_now: int = 0
+# Quanti nemici all'amo ha preso il colpo in corso, e con quale tecnica
+# (obiettivo "all'amo morsi da Clamp Down", vedi _report_goal_counts).
+var _hooked_struck_now: int = 0
+var _hooked_struck_technique: TechniqueData
 # L'area che tirava ogni nemico per ultimo (il suo numero, vedi _pulls):
 # ognuno conta una volta sola per gorgo.
 var _pulled_serial: PackedInt32Array = PackedInt32Array()
@@ -451,24 +545,44 @@ var _decoy_radius: float = 0.0
 # può essere una per autore e tecnica.
 var _pulls: Array = []
 var _pull_serial: int = 0
+# Esca nelle tagliole (passiva della tartaruga): le tagliole a terra che
+# attirano i nemici vicini (centro e raggio, dal combattimento). Chi è dentro
+# il raggio cammina verso la tagliola invece che verso il domatore.
+var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
+var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
+# La fame del tasso: chi insegue e dov'era (dalla squadra, hunters_changed).
+var _hunters: PackedInt32Array = PackedInt32Array()
+var _hunter_positions: PackedVector2Array = PackedVector2Array()
+# All'amo: quanto resta all'amo chi è tirato dalla Luce esca, dopo la luce.
+var _lure_hook_seconds: float = 0.0
 # Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
 # tartaruga allo stadio 3).
 var _flee_active: bool = false
 var _flee_center: Vector2 = Vector2.ZERO
-# Corruzione: il numero del suo segno (0 = nessuno) e i due moltiplicatori.
-var _corruption_mark: int = 0
+# Corrotto: i due moltiplicatori (preso dalla squadra, fatto al domatore).
 var _corrupted_taken: float = 1.0
 var _corrupted_dealt: float = 1.0
 var _terror_speed: float = 1.0
+# Bruciatura che cresce, confuso e carico (EnemyStatesConfig).
+var _burn_growth: float = 0.0
+var _burn_growth_seconds: float = 0.0
+var _burn_max_steps: int = 0
+var _confuse_radius: float = 0.0
+var _confuse_reach: float = 0.0
+var _confuse_elite: float = 1.0
+var _charge_damage: float = 0.0
+var _charge_radius: float = 0.0
+# L'elemento che ha il carico come stato (per il lampo della scarica).
+var _charge_type: TypeData
+# Le scariche da far scattare appena finito il colpo in corso: per ognuna
+# dov'è il nemico carico, il suo posto, chi l'aveva caricato e con cosa.
+var _discharges: Array = []
 # Passiva Veleno urticante (medusa): quanto danno in più prendono gli storditi
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _stunned_taken_bonus: float = 0.0
 # Passiva Panico (tartaruga): quanto danno in più prendono i terrorizzati
 # (0.3 = +30%; 0 = nessuno), da qualunque colpo.
 var _terrified_taken_bonus: float = 0.0
-# Passiva Sangue cattivo (tasso): per ogni mostro (slot), 1 se chi sanguina per
-# una sua tecnica resta corrotto finché sanguina.
-var _bad_blood: PackedByteArray = PackedByteArray()
 # Le bruciature finite in questo frame, da comunicare tutte insieme.
 var _burn_end_positions: PackedVector2Array = PackedVector2Array()
 var _burn_end_max_hp: PackedFloat32Array = PackedFloat32Array()
@@ -503,6 +617,7 @@ func _ready() -> void:
 	_attack_windup.resize(config.capacity)
 	_attack_timer.resize(config.capacity)
 	_pop_left.resize(config.capacity)
+	_struck_tamer_at.resize(config.capacity)
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
@@ -515,21 +630,36 @@ func _ready() -> void:
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
+	_resize_haste(config.capacity)  # Passo M28
+	_m33a_resize(config.capacity)  # Passo M33a
+	_m34_ready(config.capacity)  # Passo M34
+	_resize_m33b(config.capacity)  # Passo M33b
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
-	_vuln_left.resize(config.capacity)
-	_vuln_bonus.resize(config.capacity)
+	_armor_left.resize(config.capacity)
+	_armor_bonus.resize(config.capacity)
 	_burn_left.resize(config.capacity)
 	_burn_dps.resize(config.capacity)
-	_bleed_left.resize(config.capacity)
-	_bleed_dps.resize(config.capacity)
+	_burn_steps.resize(config.capacity)
 	_terror_left.resize(config.capacity)
 	_burn_source.resize(config.capacity)
 	_burn_technique.resize(config.capacity)
-	_bleed_source.resize(config.capacity)
-	_bleed_technique.resize(config.capacity)
+	_unbalance_left.resize(config.capacity)
+	_weaken_left.resize(config.capacity)
+	_weaken_factor.resize(config.capacity)
+	_thorn_source.resize(config.capacity)
+	_thorn_time.resize(config.capacity)
+	_confuse_left.resize(config.capacity)
+	_confuse_source.resize(config.capacity)
+	_confuse_victim.resize(config.capacity)
+	_confuse_target.resize(config.capacity)
+	_charge_left.resize(config.capacity)
+	_charge_source.resize(config.capacity)
+	_charge_technique.resize(config.capacity)
+	_corrupt_left.resize(config.capacity)
 	_pin_left.resize(config.capacity)
+	_hook_left.resize(config.capacity)
 	_prey_hits.resize(config.capacity)
 	_stagger.resize(config.capacity)
 	_elite_id.resize(config.capacity)
@@ -549,10 +679,32 @@ func _ready() -> void:
 		element_colors.append(elements[k].color)
 	_knockdown_seconds = combat_config.knockdown_seconds
 	if states_config != null:
-		_corruption_mark = _type_index.get(states_config.corruption_element, 0)
 		_corrupted_taken = 1.0 + states_config.corrupted_damage_taken_bonus
 		_corrupted_dealt = 1.0 + states_config.corrupted_damage_dealt_bonus
 		_terror_speed = states_config.terror_speed_multiplier
+		_burn_growth = states_config.burn_growth
+		_burn_growth_seconds = states_config.burn_growth_seconds
+		_burn_max_steps = states_config.burn_max_steps
+		_confuse_radius = states_config.confused_search_radius
+		_confuse_reach = states_config.confused_reach
+		_confuse_elite = states_config.confused_elite_multiplier
+		_charge_damage = states_config.charge_damage
+		_charge_radius = states_config.charge_radius
+		_lure_hook_seconds = states_config.lure_hook_seconds
+	# Il colore di ogni stato, per le sue tessere sotto i nemici (lo shader):
+	# quello dell'elemento che ce l'ha come stato; lo stordito ha il suo.
+	var state_colors: PackedColorArray = PackedColorArray()
+	state_colors.resize(STATUS_BITS)
+	state_colors.fill(Color.WHITE)
+	for element: TypeData in elements:
+		var bit: int = _state_bit(element.element_state)
+		if bit != 0:
+			state_colors[_bit_index(bit)] = element.color
+		if element.element_state == TypeData.ElementState.CHARGED:
+			_charge_type = element
+	# All'amo non è lo stato di un elemento: il suo colore dai numeri degli stati.
+	if states_config != null:
+		state_colors[_bit_index(STATUS_HOOKED)] = states_config.hooked_color
 	_reaction_of.resize(ELEMENT_SLOTS * ELEMENT_SLOTS)
 	_reaction_of.fill(-1)
 	for k: int in type_chart.reactions.size():
@@ -639,7 +791,7 @@ func _ready() -> void:
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
-	material.set_shader_parameter(&"corruption_mark", _corruption_mark)
+	material.set_shader_parameter(&"state_colors", state_colors)
 	# Le icone sopra gli élite restano grandi quasi come quelle dei comuni.
 	material.set_shader_parameter(&"icon_size_cap", config.icon_sprite_size_cap)
 	_material = material
@@ -713,6 +865,7 @@ func _process(delta: float) -> void:
 		if spawn_initial:
 			spawn(config.initial_count)
 	_update_enemies(delta * _sim_speed)
+	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 
 
@@ -775,15 +928,22 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_rise_left[i] = 0.0
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
+		_haste_left[i] = 0.0  # Passo M28
+		_m33a_reset(i)  # Passo M33a
+		_m34_spawn(i)  # Passo M34
+		_magnet_left[i] = 0.0  # Passo M33b
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
-		_bleed_left[i] = 0.0
+		_burn_steps[i] = 0
 		_terror_left[i] = 0.0
 		_burn_source[i] = AttackInfo.SOURCE_NONE
 		_burn_technique[i] = null
-		_bleed_source[i] = AttackInfo.SOURCE_NONE
-		_bleed_technique[i] = null
+		_thorn_source[i] = AttackInfo.SOURCE_NONE
+		_confuse_victim[i] = -1
+		_confuse_target[i] = NO_ENEMY
+		_charge_technique[i] = null
 		_pin_left[i] = 0.0
+		_hook_left[i] = 0.0
 		_prey_hits[i] = 0
 		_stagger[i] = 0
 		_elite_id[i] = -1
@@ -799,6 +959,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_attack_windup[i] = data.attack_windup
 		_attack_timer[i] = data.attack_windup
 		_pop_left[i] = 0.0
+		_struck_tamer_at[i] = -INF
 		_write_look(i)
 		_count += 1
 	enemy_count_changed.emit(_count - _lying_elites)
@@ -808,7 +969,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 # ogni volta che cambia stato. La posizione invece si aggiorna a ogni frame.
 func _write_look(i: int) -> void:
 	var kind: int = _type[i]
-	var r: float = _kind_draw_half[kind]
+	var r: float = _kind_draw_half[kind] * _grown(i)  # Passo M34: Mutazione
 	var downed: bool = _state[i] == STATE_DOWNED
 	# Solo i dischi si schiacciano: gli sprite a terra si sdraiano (_write_lying).
 	var squash: float = DOWNED_SQUASH if downed and _kind_is_sprite[kind] == 0 else 1.0
@@ -850,18 +1011,33 @@ func _write_look(i: int) -> void:
 ## (si riconosce con is_finite(), che dà false).
 ## Con min_distance si saltano i nemici più vicini di così: serve ai colpi che
 ## rimbalzano, per non ritrovare quello appena colpito.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0) -> Vector2:
+## Passo M34, la regola dei bersagli della Corruzione (DESIGN.md): con avoid
+## (un elemento) si preferisce il più vicino che non ha né il segno né lo
+## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
 	var min_sq: float = min_distance * min_distance
+	var avoid_mark: int = _type_index.get(avoid, 0) if avoid != null else 0
+	var avoid_bit: int = _state_bit(avoid.element_state) if avoid != null else 0
+	var clean: Vector2 = NO_ENEMY
+	var clean_sq: float = best_sq
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
+		# Passo M33a: chi è innestato combatte per la squadra, i mostri non lo mirano.
+		if _m33a_on and _graft_left[i] > 0.0:
+			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
-		if dist_sq < best_sq and dist_sq >= min_sq:
+		if dist_sq < min_sq:
+			continue
+		if dist_sq < best_sq:
 			best_sq = dist_sq
 			best = _pos[i]
-	return best
+		if avoid_mark != 0 and dist_sq < clean_sq and _mark[i] != avoid_mark and _status[i] & avoid_bit == 0:
+			clean_sq = dist_sq
+			clean = _pos[i]
+	return clean if avoid_mark != 0 and clean.is_finite() else best
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più
@@ -905,6 +1081,7 @@ func strongest_enemy_position(center: Vector2, radius: float) -> Vector2:
 ## colpi ad area (deciso da Davide il 2026-12-03).
 ## Guarda solo le celle della griglia attorno al punto, non tutta l'orda.
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
+	_m34_origin = center  # Passo M34
 	var head: PackedInt32Array = _grid.head
 	var next: PackedInt32Array = _grid.next
 	var cols: int = _grid.cols
@@ -930,7 +1107,9 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
-	if _strike(best, attack, attack_bit, deals_damage):
+	var rooted: bool = _rooted_before(best, attack)
+	var knocked: bool = _strike(best, attack, attack_bit, deals_damage)
+	if knocked:
 		enemies_knocked_down.emit(1)
 	# Reazione (solo se il colpo può farla: oggi nessun colpo che vola).
 	var reaction: int = _reaction_of[_mark[best] * ELEMENT_SLOTS + mark] if attack.can_react and mark != 0 and _mark[best] != 0 else -1
@@ -945,63 +1124,144 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 		_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if attack.knockback > 0.0 and _hp[best] > 0.0 and _pin_left[best] <= 0.0:
 		var away: Vector2 = _pos[best] - center
-		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack)
+		_push_away(best, away.normalized() if away.length_squared() > 0.0001 else Vector2.UP, attack, rooted)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
+	_flush_discharges()
+	_report_goal_counts(attack.source, 1 if knocked else 0)
+	# Un colpo che vola e lo chiede (gli aghi del colibrì, per il battito).
+	if attack.counts_struck:
+		enemies_struck.emit(1, attack.source, attack.technique)
 	return true
 
 
 # Il colpo attack sul nemico i (vivo, dentro l'area): il danno coi suoi
-# moltiplicatori (terrore, distanza, corrotti, Preda), poi stati, indebolimento,
-# stati che restano e tagliola. Segno, reazioni e spinte li fa chi chiama.
-# Conta i terrorizzati in _terrified_now e gli storditi in _stunned_now.
-# Risponde true se il colpo conta come knockdown.
+# moltiplicatori (terrore, distanza, corrotti, Preda), la scarica se era
+# carico, poi gli stati e la tagliola. Segno, reazioni e spinte li fa chi
+# chiama. Conta i terrorizzati in _terrified_now e gli storditi in
+# _stunned_now. Risponde true se il colpo conta come knockdown.
 func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
 	var damage: float = attack.damage
+	# Passo M28: Wither toglie una parte della vita massima (meno sugli élite).
+	damage += _max_hp_damage(i, attack)
+	# Passo M34: Spolpato, ogni colpo toglie in più una parte della vita massima.
+	damage += _flay_damage(i)
 	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
 	if _status[i] & STATUS_TERROR != 0:
 		damage *= attack.terrified_multiplier
 	# Mira lontana: più lontano dal colibrì, più danno.
 	if attack.distance_bonus > 0.0 and attack.distance_full > 0.0:
 		damage *= 1.0 + attack.distance_bonus * minf(_pos[i].distance_to(attack.distance_origin) / attack.distance_full, 1.0)
-	# Morso sul corrotto: guarda il segno prima che il colpo lasci il suo.
-	if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[i] == _corruption_mark:
+	# Whiplash: la punta della frustata fa più danno.
+	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
+		damage *= attack.tip_multiplier
+	# Più danno ai corrotti (prima che il colpo corrompa): era di Fame, che dal passo M17 non c'è più.
+	if attack.corrupted_multiplier != 1.0 and _status[i] & STATUS_CORRUPTED != 0:
 		damage *= attack.corrupted_multiplier
+	# Chomp: più danno su chi ha già lo stato del suo elemento (prima che il
+	# colpo lo metta).
+	if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(i, attack.attack_type.element_state):
+		damage *= attack.state_multiplier
 	# Colpo al cuore, Occhi aperti: più danno sugli élite.
 	if attack.elite_multiplier != 1.0 and _elite_id[i] >= 0:
 		damage *= attack.elite_multiplier
+	# All'amo (prima del colpo): Clamp Down lo morde con danno enorme, Bear
+	# Trap scatta più forte. Conta per l'obiettivo dei morsi all'amo.
+	if _status[i] & STATUS_HOOKED != 0:
+		damage *= attack.hooked_multiplier
+		if deals_damage and attack.technique != null:
+			_hooked_struck_now += 1
+			_hooked_struck_technique = attack.technique
 	# Preda: ogni colpo su questo nemico fa un po' più del precedente.
 	if attack.prey_bonus > 0.0 and deals_damage:
 		var stacks: int = _prey_hits[i]
 		damage *= 1.0 + attack.prey_bonus * stacks
 		_prey_hits[i] = clampi(stacks + 1, 0, mini(attack.prey_count, 255))
+	# Carico: un colpo vero (danno o segno) fa scattare la scarica, anche se
+	# lo uccide; il carico nuovo di questo colpo arriva dopo.
+	var discharge: bool = deals_damage and _status[i] & STATUS_CHARGED != 0
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
+	if discharge:
+		_queue_discharge(i)
+	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
+	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0 and _freeze_left[i] <= 0.0:
+		_try_execute(i, attack)
 	if _hp[i] <= 0.0:
 		return knocked
-	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
-		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
-		if attack.stun_seconds > 0.0:
-			_stunned_now += 1
-	if attack.vulnerable_seconds > 0.0 and attack.vulnerable_bonus > 0.0:
-		_apply_vulnerable(i, attack.vulnerable_bonus, attack.vulnerable_seconds)
-	if attack.burn_seconds > 0.0 or attack.bleed_seconds > 0.0 or attack.terror_seconds > 0.0:
-		_apply_lasting(i, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
-		if attack.terror_seconds > 0.0:
-			_terrified_now += 1
+	_apply_attack_states(i, attack)
 	# Tagliola: inchiodato, e la spinta che stava facendo si ferma.
 	if attack.pin_seconds > 0.0:
+		_trapped_now += 1
 		_pin_left[i] = maxf(_pin_left[i], attack.pin_seconds)
 		_knock[i] = Vector2.ZERO
+	# Bear Trap: resta all'amo.
+	if attack.hook_seconds > 0.0:
+		_apply_hook(i, attack.hook_seconds)
 	return knocked
 
 
+# All'amo per seconds secondi di gioco (chi lo è già tiene la durata più lunga).
+func _apply_hook(i: int, seconds: float) -> void:
+	var status: int = _status[i]
+	if status & STATUS_HOOKED != 0:
+		_hook_left[i] = maxf(_hook_left[i], seconds)
+		return
+	_hook_left[i] = seconds
+	_status[i] = status | STATUS_HOOKED
+	_write_look(i)
+
+
+# Se il nemico i ha adesso lo stato di un elemento (Chomp).
+func _has_element_state(i: int, state: TypeData.ElementState) -> bool:
+	var bit: int = _state_bit(state)
+	return bit != 0 and _status[i] & bit != 0
+
+
+# Il bit di STATUS_ dello stato di un elemento (0 = nessuno).
+static func _state_bit(state: TypeData.ElementState) -> int:
+	match state:
+		TypeData.ElementState.BURN:
+			return STATUS_BURN
+		TypeData.ElementState.SLOW:
+			return STATUS_SLOW
+		TypeData.ElementState.UNBALANCED:
+			return STATUS_UNBALANCED
+		TypeData.ElementState.WEAKENED:
+			return STATUS_WEAKENED
+		TypeData.ElementState.CONFUSED:
+			return STATUS_CONFUSED
+		TypeData.ElementState.CHARGED:
+			return STATUS_CHARGED
+		TypeData.ElementState.ARMOR_BROKEN:
+			return STATUS_ARMOR_BROKEN
+		TypeData.ElementState.CORRUPTED:
+			return STATUS_CORRUPTED
+	return 0
+
+
+# Il posto di un bit (1 -> 0, 2 -> 1, 4 -> 2...).
+static func _bit_index(bit: int) -> int:
+	var k: int = 0
+	while bit > 1:
+		bit >>= 1
+		k += 1
+	return k
+
+
+## Gli stati che il nemico i ha adesso (somma dei bit STATUS_), per le scene
+## di prova: lettura sola, nessun sistema la usa.
+func status_of(i: int) -> int:
+	return _status[i] if i >= 0 and i < _count else 0
+
+
 # Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
-# Radici profonde: se il colpo ce l'ha e il nemico è rallentato da un colpo
-# dello stesso autore (i rovi della lumaca), resta invece inchiodato sul posto.
-func _push_away(i: int, away: Vector2, attack: AttackInfo) -> void:
-	if attack.root_slowed_seconds > 0.0 and _status[i] & STATUS_SLOW != 0 and _slow_source[i] == attack.source and attack.source >= 0:
+# Radici profonde: se il colpo ce l'ha e il nemico era sui rovi dello stesso
+# autore (punto dai rovi della lumaca da poco) già prima di questo colpo
+# (rooted, vedi _rooted_before), resta invece inchiodato sul posto.
+func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void:
+	if rooted:
 		_pin_left[i] = maxf(_pin_left[i], attack.root_slowed_seconds)
 		_knock[i] = Vector2.ZERO
 		return
@@ -1013,32 +1273,52 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo) -> void:
 # attack_bit è il bit del tipo del colpo: se il nemico è debole, il danno vale
 # di più e, se il colpo può farlo (tecniche), il nemico va a terra.
 # Chi è già a terra prende più danno ma non può essere rimandato a terra.
+# Sbilanciato: il prossimo colpo di lancio di una tecnica (staggers: non gli
+# scatti delle aree a terra, i graffi o i cristalli dopo il primo, i salti
+# della catena) lo manda a terra anche senza debolezza (non se gli resiste), e
+# lo sbilanciato si consuma.
 # Un élite invece ha la barra di Squilibrio: va a terra al colpo numero
-# stagger_hits sulla sua debolezza, e contano solo i colpi di lancio delle
-# tecniche (staggers: quelli che possono fare reazione), non gli scatti delle
-# aree che restano a terra né i salti della catena. Il suo knockdown non conta
-# nella risposta: lo annuncia elite_knocked_down.
+# stagger_hits sulla sua debolezza (o sbilanciato), e contano solo i colpi di
+# lancio delle tecniche (staggers: quelli che possono fare reazione), non gli
+# scatti delle aree che restano a terra né i salti della catena. Il suo
+# knockdown non conta nella risposta: lo annuncia elite_knocked_down.
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	# Passo M34: Fermo immagine, chi è fermo non prende danno.
+	if _freeze_left[i] > 0.0:
+		return false
 	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
 	var already_down: bool = _state[i] == STATE_DOWNED
+	var resisted: bool = false
 	if weak:
 		damage *= type_chart.weakness_multiplier
 	elif _kind_resist_bits[_type[i]] & attack_bit != 0:
 		# Resistenza: metà danno, e mai a terra (weak è falso).
 		damage *= type_chart.resistance_multiplier
+		resisted = true
 	if already_down:
 		damage *= combat_config.downed_damage_taken * downed_multiplier
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
+	# Passo M33a: di vetro, un colpo che lo lascia sotto la soglia lo manda in frantumi.
+	if _m33a_on and _glass_left[i] > 0.0 and _hp[i] > 0.0 and _hp[i] < _kind_max_hp[_type[i]] * _glass_threshold[i]:
+		_hp[i] = 0.0
 	_flash_left[i] = _flash_seconds
 	if _hit_positions.size() < config.hit_reports_per_frame:
 		_hit_positions.append(_pos[i])
 		_hit_amounts.append(damage)
 		_hit_colors.append(_bit_color.get(attack_bit, Color.WHITE))
 		_hit_weak.append(1 if weak else 0)
-	var knocked: bool = weak and can_knock_down and not already_down
+	var unbalanced: bool = _status[i] & STATUS_UNBALANCED != 0 and can_knock_down and staggers and not resisted and not already_down
+	var knocked: bool = (weak or unbalanced) and can_knock_down and not already_down
 	var elite_knocked: bool = false
 	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	# Lo sbilanciato se ne va col colpo che lo manda a terra (sull'élite, con
+	# quello che aggiunge una tacca di Squilibrio).
+	if unbalanced:
+		_status[i] &= ~STATUS_UNBALANCED
+		_unbalance_left[i] = 0.0
+		if _hp[i] > 0.0:
+			_write_look(i)
 	if knocked and stagger_max > 0:
 		knocked = false
 		if staggers:
@@ -1068,17 +1348,18 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 	return knocked
 
 
-# Quanto più danno prende il nemico i per i suoi stati: Ruggine e segno della
-# Corruzione. Vale per i colpi e per il danno nel tempo.
+# Quanto più danno prende il nemico i per i suoi stati: armatura rotta,
+# corrotto (e stordito e terrorizzato con le passive). Vale per i colpi e per
+# il danno nel tempo.
 func _taken_multiplier(i: int) -> float:
 	var multiplier: float = 1.0
-	if _status[i] & STATUS_VULNERABLE != 0:
-		multiplier *= 1.0 + _vuln_bonus[i]
+	if _status[i] & STATUS_ARMOR_BROKEN != 0:
+		multiplier *= 1.0 + _armor_bonus[i]
 	if _stunned_taken_bonus > 0.0 and _status[i] & STATUS_STUN != 0:
 		multiplier *= 1.0 + _stunned_taken_bonus
 	if _terrified_taken_bonus > 0.0 and _status[i] & STATUS_TERROR != 0:
 		multiplier *= 1.0 + _terrified_taken_bonus
-	if _corruption_mark != 0 and _mark[i] == _corruption_mark:
+	if _status[i] & STATUS_CORRUPTED != 0:
 		multiplier *= _corrupted_taken
 	return multiplier
 
@@ -1091,9 +1372,10 @@ func _count_kill(i: int) -> void:
 	_kill_sources.append(_hit_source)
 	_kill_techniques.append(_hit_technique)
 	_kill_kinds.append(enemy_types[_type[i]])
-	_kill_corrupted.append(1 if _corruption_mark != 0 and _mark[i] == _corruption_mark else 0)
+	_kill_corrupted.append(1 if _status[i] & STATUS_CORRUPTED != 0 else 0)
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
+	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
 	if _elite_id[i] >= 0:
@@ -1191,6 +1473,35 @@ func _report_burn_end(i: int, died: bool) -> void:
 	_burn_end_died.append(1 if died else 0)
 	_burn_end_sources.append(_burn_source[i])
 	_burn_end_elites.append(1 if _elite_id[i] >= 0 else 0)
+# Avvisa gli obiettivi delle mosse di quello che ha fatto il colpo di source
+# appena applicato (reazioni comprese), e riazzera i conti.
+func _report_goal_counts(source: int, knocked_down: int) -> void:
+	if knocked_down > 0:
+		enemies_knocked_down_by.emit(knocked_down, source)
+	if _slowed_now > 0:
+		enemies_slowed.emit(_slowed_now, source)
+	if _corrupted_now > 0:
+		enemies_corrupted.emit(_corrupted_now, source)
+	if _confused_now > 0:
+		enemies_confused.emit(_confused_now, source)
+	if _charged_now > 0:
+		enemies_charged.emit(_charged_now, source)
+	if _trapped_now > 0:
+		enemies_trapped.emit(_trapped_now, source)
+	if _burns_grown_now > 0:
+		burns_grown.emit(_burns_grown_now, source)
+	if _hooked_struck_now > 0:
+		hooked_struck.emit(_hooked_struck_now, source, _hooked_struck_technique)
+	_hooked_struck_now = 0
+	_hooked_struck_technique = null
+	_slowed_now = 0
+	_corrupted_now = 0
+	_confused_now = 0
+	_charged_now = 0
+	_trapped_now = 0
+	_burns_grown_now = 0
+
+
 # Segna un nemico appena eliminato, per l'effetto di chi lo disegna.
 func _report_death(i: int) -> void:
 	if _died_positions.size() < config.hit_reports_per_frame:
@@ -1203,7 +1514,7 @@ func _report_death(i: int) -> void:
 # piedi, sul piano che guarda la camera. lying va da 0 (in piedi) a 1 (sdraiato
 # sul fianco), lift è quanto è sollevato da terra (in quota dell'altezza).
 func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
-	var r: float = _kind_draw_half[_type[i]]
+	var r: float = _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
 	var angle: float = lying * PI * 0.5 * (1.0 if _fall_right[i] == 1 else -1.0)
 	var right: Vector3 = _quad_basis.x
 	var up: Vector3 = _quad_basis.y
@@ -1246,6 +1557,7 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 			_slow_factor[i] = minf(_slow_factor[i], factor)
 			_slow_left[i] = maxf(_slow_left[i], slow_seconds)
 		else:
+			_slowed_now += 1
 			_slow_factor[i] = factor
 			_slow_left[i] = slow_seconds
 		_slow_source[i] = _hit_source
@@ -1258,55 +1570,168 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 		_write_look(i)
 
 
-# Mette o rinnova gli stati che restano addosso: bruciatura, sanguinamento
-# (danno al secondo e secondi; INF = per sempre) e terrore (secondi). Chi ha
-# già lo stato tiene il danno più forte e la durata più lunga.
-func _apply_lasting(i: int, burn_dps: float, burn_seconds: float, bleed_dps: float, bleed_seconds: float, terror_seconds: float) -> void:
+# Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
+func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	# I rovi di un mostro: chi l'ha punto e quando (Radici profonde).
+	if attack.thorns and _hit_source >= 0:
+		_thorn_source[i] = _hit_source
+		_thorn_time[i] = _anim_time
+	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
+		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
+		if attack.stun_seconds > 0.0:
+			_stunned_now += 1
+	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
+		_apply_armor_break(i, attack.armor_break_bonus, attack.armor_break_seconds)
+	if attack.burn_seconds > 0.0 and attack.burn_damage_per_second > 0.0:
+		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows, attack.burn_growth_steps)
 	var status: int = _status[i]
 	var updated: int = status
-	if burn_seconds > 0.0 and burn_dps > 0.0:
-		var burning: bool = status & STATUS_BURN != 0
-		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) if burning else burn_dps
-		_burn_left[i] = maxf(_burn_left[i], burn_seconds) if burning else burn_seconds
-		_burn_source[i] = _hit_source
-		_burn_technique[i] = _hit_technique
-		updated |= STATUS_BURN
-	if bleed_seconds > 0.0 and bleed_dps > 0.0:
-		var bleeding: bool = status & STATUS_BLEED != 0
-		_bleed_dps[i] = maxf(_bleed_dps[i], bleed_dps) if bleeding else bleed_dps
-		_bleed_left[i] = maxf(_bleed_left[i], bleed_seconds) if bleeding else bleed_seconds
-		_bleed_source[i] = _hit_source
-		_bleed_technique[i] = _hit_technique
-		updated |= STATUS_BLEED
-	if terror_seconds > 0.0:
-		_terror_left[i] = maxf(_terror_left[i], terror_seconds) if status & STATUS_TERROR != 0 else terror_seconds
+	if attack.terror_seconds > 0.0:
+		_terror_left[i] = maxf(_terror_left[i], attack.terror_seconds) if status & STATUS_TERROR != 0 else attack.terror_seconds
 		updated |= STATUS_TERROR
+		_terrified_now += 1
+	if attack.unbalance_seconds > 0.0:
+		_unbalance_left[i] = maxf(_unbalance_left[i], attack.unbalance_seconds) if status & STATUS_UNBALANCED != 0 else attack.unbalance_seconds
+		updated |= STATUS_UNBALANCED
+	if attack.weaken_seconds > 0.0 and attack.weaken_fraction > 0.0:
+		var factor: float = clampf(1.0 - attack.weaken_fraction, 0.0, 1.0)
+		var weakened: bool = status & STATUS_WEAKENED != 0
+		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
+		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
+		updated |= STATUS_WEAKENED
+	if attack.confuse_seconds > 0.0:
+		# Sugli élite il confuso dura meno.
+		var confused_for: float = attack.confuse_seconds * (_confuse_elite if _elite_id[i] >= 0 else 1.0)
+		if status & STATUS_CONFUSED == 0:
+			_confused_now += 1
+			_confuse_left[i] = confused_for
+			_confuse_victim[i] = -1
+			_confuse_target[i] = NO_ENEMY
+		else:
+			_confuse_left[i] = maxf(_confuse_left[i], confused_for)
+		_confuse_source[i] = _hit_source
+		updated |= STATUS_CONFUSED
+	if attack.charge_seconds > 0.0:
+		if status & STATUS_CHARGED == 0:
+			_charged_now += 1
+		_charge_left[i] = maxf(_charge_left[i], attack.charge_seconds) if status & STATUS_CHARGED != 0 else attack.charge_seconds
+		_charge_source[i] = _hit_source
+		_charge_technique[i] = _hit_technique
+		updated |= STATUS_CHARGED
+	# Passo M28: il prezzo di Blight e di Grave Burst (nemici più veloci).
+	if attack.haste_seconds > 0.0 and attack.haste_fraction > 0.0:
+		_apply_haste(i, attack.haste_fraction, attack.haste_seconds)
+	if attack.corrupt_seconds > 0.0:
+		if status & STATUS_CORRUPTED == 0:
+			_corrupted_now += 1
+		_corrupt_left[i] = maxf(_corrupt_left[i], attack.corrupt_seconds) if status & STATUS_CORRUPTED != 0 else attack.corrupt_seconds
+		updated |= STATUS_CORRUPTED
 	if updated != status:
 		_status[i] = updated
 		_write_look(i)
 
 
-# Indebolisce un nemico: per seconds secondi di gioco prende +bonus di danno
-# da tutto. Chi è già indebolito tiene il bonus più forte e la durata più lunga.
-func _apply_vulnerable(i: int, bonus: float, seconds: float) -> void:
+# Mette o rinnova la bruciatura (danno al secondo e secondi; INF = per sempre).
+# Chi brucia già tiene il danno più forte e la durata più lunga; se il colpo
+# la fa crescere (una tecnica di Fuoco), cresce di un passo (steps passi con
+# l'alterazione Stato più forte di Flare): più danno e più tempo, fino a
+# burn_max_steps passi. Per gli obiettivi conta una crescita per nemico.
+func _apply_burn(i: int, burn_dps: float, burn_seconds: float, grows: bool, steps: int = 1) -> void:
 	var status: int = _status[i]
-	var already: bool = status & STATUS_VULNERABLE != 0
-	_vuln_bonus[i] = maxf(_vuln_bonus[i], bonus) if already else bonus
-	_vuln_left[i] = maxf(_vuln_left[i], seconds) if already else seconds
-	if not already:
-		_status[i] = status | STATUS_VULNERABLE
+	if status & STATUS_BURN == 0:
+		_burn_dps[i] = burn_dps
+		_burn_left[i] = burn_seconds
+		_burn_steps[i] = 0
+	elif grows and _burn_steps[i] < _burn_max_steps:
+		var grown: int = mini(maxi(steps, 1), _burn_max_steps - _burn_steps[i])
+		_burns_grown_now += 1
+		_burn_steps[i] += grown
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) + burn_dps * _burn_growth * grown
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds) + _burn_growth_seconds * grown
+	else:
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps)
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds)
+	_burn_source[i] = _hit_source
+	_burn_technique[i] = _hit_technique
+	if status & STATUS_BURN == 0:
+		_status[i] = status | STATUS_BURN
 		_write_look(i)
+
+
+# Armatura rotta: per seconds secondi di gioco prende +bonus di danno da
+# tutto. Chi ce l'ha già tiene il bonus più forte e la durata più lunga.
+func _apply_armor_break(i: int, bonus: float, seconds: float) -> void:
+	var status: int = _status[i]
+	var already: bool = status & STATUS_ARMOR_BROKEN != 0
+	_armor_bonus[i] = maxf(_armor_bonus[i], bonus) if already else bonus
+	_armor_left[i] = maxf(_armor_left[i], seconds) if already else seconds
+	if not already:
+		_status[i] = status | STATUS_ARMOR_BROKEN
+		_write_look(i)
+
+
+# Il nemico i era carico ed è stato colpito: il carico se ne va e la scarica
+# parte appena finito il colpo in corso (_flush_discharges).
+func _queue_discharge(i: int) -> void:
+	_status[i] &= ~STATUS_CHARGED
+	_charge_left[i] = 0.0
+	_discharges.append([_pos[i], i, _charge_source[i], _charge_technique[i]])
+	if _hp[i] > 0.0:
+		_write_look(i)
+
+
+# Le scariche dei carichi colpiti: danno senza elemento a chi era carico (se
+# è ancora vivo) e a chi gli sta attorno, entro charge_radius. Non fanno
+# scattare altri carichi, non lasciano segni e non mandano a terra. Chi muore
+# per la scarica è di chi l'aveva caricato (KILL_STATE).
+func _flush_discharges() -> void:
+	if _discharges.is_empty():
+		return
+	var pending: Array = _discharges
+	_discharges = []
+	var keep_source: int = _hit_source
+	var keep_technique: TechniqueData = _hit_technique
+	var keep_cause: int = _hit_cause
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var span: int = ceili(_charge_radius / config.grid_cell_size) + 1
+	for item: Array in pending:
+		var center: Vector2 = item[0]
+		var charged: int = item[1]
+		_hit_source = item[2]
+		_hit_technique = item[3]
+		_hit_cause = KILL_STATE
+		var links: PackedVector2Array = PackedVector2Array()
+		if charged < _count and _hp[charged] > 0.0:
+			_apply_damage(charged, _charge_damage, 0, false, 1.0, false)
+		var middle: int = _grid.cell_of(center)
+		var middle_col: int = middle % cols
+		var middle_row: int = middle / cols
+		for row: int in range(maxi(middle_row - span, 0), mini(middle_row + span, cols - 1) + 1):
+			for col: int in range(maxi(middle_col - span, 0), mini(middle_col + span, cols - 1) + 1):
+				var j: int = head[row * cols + col]
+				while j != -1:
+					if j < _count and j != charged and _hp[j] > 0.0:
+						var reach: float = _charge_radius + _radius[j]
+						if _pos[j].distance_squared_to(center) <= reach * reach:
+							_apply_damage(j, _charge_damage, 0, false, 1.0, false)
+							links.append(center)
+							links.append(_pos[j])
+					j = next[j]
+		if not links.is_empty():
+			chain_struck.emit(links, _charge_type)
+	_hit_source = keep_source
+	_hit_technique = keep_technique
+	_hit_cause = keep_cause
 
 
 ## Da collegare al segnale passives_changed della squadra: le passive che
 ## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
-## Panico: i terrorizzati) e Sangue cattivo (chi sanguina resta corrotto).
+## Panico: i terrorizzati).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_stunned_taken_bonus = 0.0
 	_terrified_taken_bonus = 0.0
-	_bad_blood.resize(passives.size())
-	for k: int in passives.size():
-		_bad_blood[k] = 1 if passives[k] != null and passives[k].effect == PassiveData.Effect.BAD_BLOOD else 0
 	for passive: PassiveData in passives:
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
@@ -1424,6 +1849,7 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 ## CONE: a = punta, b = centro del bordo lontano, size = apertura in gradi.
 func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	_m34_origin = a  # Passo M34: da dove viene il colpo (Proiettile vivo)
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
 	var length: float = a.distance_to(b)
@@ -1433,16 +1859,42 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
+	# Passo M26: il fulmine che cerca un carico (Thunderhead con la sua Forma).
+	if attack.seek_radius > 0.0:
+		_seek_charged(a, b, size, attack)
+		return
 	_set_hitter(attack.source, attack.technique)
+	var discharges_before: int = _discharges.size()
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var can_react: bool = attack.can_react and mark != 0
 	# Senza danno e senza segno porta solo gli stati: nessun numero, nessun knockdown.
 	var deals_damage: bool = attack.damage > 0.0 or attack.leaves_mark
-	# Un nemico solo: il più vicino al centro, dentro il cerchio (-1 = nessuno).
-	var only: int = _single_target(a, size) if attack.single_target else -1
-	if attack.single_target and only == -1:
-		return
+	# Un nemico solo: il più vicino al centro, dentro il cerchio; per un cono o
+	# una linea il più vicino alla punta, dentro l'area (-1 = nessuno).
+	var only: int = -1
+	# Passo M20: anche un secondo nemico, con meno danno (colpo singolo forte,
+	# Forma); e Chomp con la sua Forma sceglie chi ha lo stato più forte.
+	var second: int = -1
+	var second_hit: AttackInfo = null
+	if attack.single_target:
+		var state: TypeData.ElementState = attack.attack_type.element_state if attack.strongest_state and attack.attack_type != null else TypeData.ElementState.NONE
+		if shape == TechniqueData.Shape.CIRCLE:
+			only = _single_target(a, size)
+		else:
+			only = _single_in_shape(shape, a, direction, length, size, half_angle, -1, state)
+		# Passo M27: Coup de Grâce con la sua Forma prende chi ha meno vita.
+		if attack.weakest_target:
+			only = _weakest_in_area(shape, a, direction, length, size, half_angle)
+		if only == -1:
+			return
+		if attack.second_target > 0.0:
+			second = _single_target(a, size, only) if shape == TechniqueData.Shape.CIRCLE else _single_in_shape(shape, a, direction, length, size, half_angle, only)
+			second_hit = attack.with_damage(attack.damage * attack.second_target)
+			second_hit.max_hp_share = attack.max_hp_share * attack.second_target  # Passo M28
+			second_hit.elite_max_hp_share = attack.elite_max_hp_share * attack.second_target
+			second_hit.burn_grows = attack.burn_grows
+			second_hit.burn_growth_steps = attack.burn_growth_steps
 	var hit_list: PackedInt32Array = PackedInt32Array()
 	var struck: int = 0
 	_terrified_now = 0
@@ -1452,28 +1904,17 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		if only != -1 and i != only:
+		if only != -1 and i != only and i != second:
 			continue
-		var r: float = _radius[i]
 		var rel: Vector2 = _pos[i] - a
-		var inside: bool = false
-		match shape:
-			TechniqueData.Shape.LINE:
-				var along: float = rel.dot(direction)
-				inside = along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
-			TechniqueData.Shape.CONE:
-				# Dentro la lunghezza del cono, e dentro la sua apertura (con un
-				# margine pari a quanto è largo il nemico visto dalla punta).
-				var distance: float = rel.length()
-				if distance <= length + r:
-					inside = distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
-			_:
-				var reach: float = size + r
-				inside = rel.length_squared() <= reach * reach
-		if not inside:
+		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
+			continue
+		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
+		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
 			continue
 		struck += 1
-		if _strike(i, attack, attack_bit, deals_damage):
+		var rooted: bool = _rooted_before(i, attack)
+		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
 			knocked_down += 1
 		if attack.chain_jumps > 0:
 			hit_list.append(i)
@@ -1492,33 +1933,130 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		elif mark != 0 and _hp[i] > 0.0:
 			_set_mark(i, mark, attack.mark_seconds_multiplier)
 		if attack.knockback > 0.0 and _hp[i] > 0.0 and _pin_left[i] <= 0.0:
-			# Respinto lontano dall'origine dell'area (chi è nella tagliola no).
+			# Respinto lontano dall'origine dell'area (chi è nella tagliola no);
+			# una linea che spinge di lato lo manda via dalla linea, dalla sua parte.
 			var away: Vector2 = rel.normalized() if rel.length_squared() > 0.0001 else direction
-			_push_away(i, away, attack)
+			if attack.knockback_sideways and shape == TechniqueData.Shape.LINE and direction != Vector2.ZERO:
+				var side: Vector2 = direction.orthogonal()
+				away = side if rel.dot(side) >= 0.0 else -side
+			# La punta di Whiplash tira verso il mostro (passo M20).
+			if attack.knockback_inward:
+				away = -away
+			# Passo M26: Headwind con la sua Forma spinge di lato verso l'asse,
+			# fin sopra l'asse (lì si ammucchiano).
+			if attack.knockback_to_axis and shape != TechniqueData.Shape.CIRCLE and direction != Vector2.ZERO:
+				var side: Vector2 = direction.orthogonal()
+				var off: float = rel.dot(side)
+				away = -side * signf(off) * minf(absf(off) / maxf(attack.knockback * _kind_knockback[_type[i]], 0.0001), 1.0)
+			_push_away(i, away, attack, rooted)
+	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
 		knocked_down += _chain(hit_list, attack, attack_bit, mark)
+		struck += _chained_now
 	if knocked_down > 0:
 		enemies_knocked_down.emit(knocked_down)
 	if _terrified_now > 0:
 		enemies_terrified.emit(_terrified_now, attack.source)
 	if _stunned_now > 0:
 		enemies_stunned.emit(_stunned_now, attack.source)
-	if struck > 0 and attack.technique != null and attack.can_react:
+	if struck > 0 and (attack.counts_struck or (attack.technique != null and attack.can_react)):
 		enemies_struck.emit(struck, attack.source, attack.technique)
+	# Passo M26: il colpo di lancio ha fatto scattare dei carichi (Skybolt).
+	if attack.technique != null and attack.can_react and _discharges.size() > discharges_before:
+		charged_struck.emit(_discharges.size() - discharges_before, attack.source, attack.technique)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
 		_resolve_reaction(_reactions[key], reacting[key])
 	_hit_cause = KILL_HIT
+	_flush_discharges()
+	_report_goal_counts(attack.source, knocked_down)
+	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
+	_echo_reactions(reacting, shape, a, b, size, attack)
+
+
+# Se il nemico i tocca l'area (stessa regola della mira).
+# CIRCLE: a = centro, size = raggio. LINE: a = inizio, direction e length,
+# size = larghezza. CONE: a = punta, direction e length, half_angle.
+func _inside_area(i: int, shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> bool:
+	var r: float = _radius[i]
+	var rel: Vector2 = _pos[i] - a
+	match shape:
+		TechniqueData.Shape.LINE:
+			var along: float = rel.dot(direction)
+			return along >= -r and along <= length + r and absf(rel.cross(direction)) <= size * 0.5 + r
+		TechniqueData.Shape.CONE:
+			# Dentro la lunghezza del cono, e dentro la sua apertura (con un
+			# margine pari a quanto è largo il nemico visto dalla punta).
+			var distance: float = rel.length()
+			if distance > length + r:
+				return false
+			return distance <= r or absf(direction.angle_to(rel)) <= half_angle + atan2(r, distance)
+	var reach: float = size + r
+	return rel.length_squared() <= reach * reach
+
+
+# Radici profonde: vero se il colpo ce l'ha e il nemico i, prima di prenderlo,
+# era sui rovi dello stesso autore: punto da loro negli ultimi
+# attack.root_window secondi di gioco (il colpo stesso non conta).
+func _rooted_before(i: int, attack: AttackInfo) -> bool:
+	return attack.root_slowed_seconds > 0.0 and attack.source >= 0 and _thorn_source[i] == attack.source and _anim_time - _thorn_time[i] <= attack.root_window
+
+
+# Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
+# (Chomp: il nemico più vicino davanti); -1 se non ce n'è. skip: un nemico da
+# saltare (il primo, quando si cerca il secondo). Con state (Chomp con la sua
+# Forma, passo M20) vince chi ha più forte quello stato; a parità il più vicino.
+func _single_in_shape(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float, skip: int = -1, state: TypeData.ElementState = TypeData.ElementState.NONE) -> int:
+	var best: int = -1
+	var best_sq: float = INF
+	var best_strength: float = 0.0
+	for i: int in _count:
+		if i == skip or _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(a)
+		var strength: float = _state_strength(i, state)
+		if strength > best_strength or (strength == best_strength and dist_sq < best_sq):
+			best_sq = dist_sq
+			best_strength = strength
+			best = i
+	return best
+
+
+# Quanto è forte adesso lo stato state sul nemico i (0 = non ce l'ha): la
+# forza per gli stati che ne hanno una (bruciatura: danno al secondo;
+# rallentato e indebolito: quanto toglie; armatura rotta: danno in più), i
+# secondi che restano per gli altri.
+func _state_strength(i: int, state: TypeData.ElementState) -> float:
+	if state == TypeData.ElementState.NONE or not _has_element_state(i, state):
+		return 0.0
+	match state:
+		TypeData.ElementState.BURN:
+			return _burn_dps[i]
+		TypeData.ElementState.SLOW:
+			return 1.0 - _slow_factor[i]
+		TypeData.ElementState.WEAKENED:
+			return 1.0 - _weaken_factor[i]
+		TypeData.ElementState.ARMOR_BROKEN:
+			return _armor_bonus[i]
+		TypeData.ElementState.UNBALANCED:
+			return _unbalance_left[i]
+		TypeData.ElementState.CONFUSED:
+			return _confuse_left[i]
+		TypeData.ElementState.CHARGED:
+			return _charge_left[i]
+		TypeData.ElementState.CORRUPTED:
+			return _corrupt_left[i]
+	return 0.0
 
 
 # Il nemico vivo più vicino al punto, dentro il cerchio di raggio radius (col
-# suo ingombro); -1 se non ce n'è.
-func _single_target(point: Vector2, radius: float) -> int:
+# suo ingombro); -1 se non ce n'è. skip: un nemico da saltare.
+func _single_target(point: Vector2, radius: float, skip: int = -1) -> int:
 	var best: int = -1
 	var best_sq: float = INF
 	for i: int in _count:
-		if _hp[i] <= 0.0:
+		if _hp[i] <= 0.0 or i == skip:
 			continue
 		var reach: float = radius + _radius[i]
 		var dist_sq: float = _pos[i].distance_squared_to(point)
@@ -1531,44 +2069,62 @@ func _single_target(point: Vector2, radius: float) -> int:
 # Lampo a catena: dall'ultimo nemico colpito salta sul più vicino non ancora
 # colpito, entro chain_range, chain_jumps volte. Ogni salto è lo stesso colpo
 # (danno, debolezza, knockdown, stati, segno) ma non fa reagire. Risponde
-# quanti nemici ha mandato a terra.
+# quanti nemici ha mandato a terra; quanti ne ha presi li scrive in _chained_now.
 func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mark: int) -> int:
 	var touched: Dictionary = {}
 	for i: int in hit_list:
 		touched[i] = true
 	var links: PackedVector2Array = PackedVector2Array()
 	var knocked_down: int = 0
-	var current: Vector2 = _pos[hit_list[hit_list.size() - 1]]
+	var start: Vector2 = _pos[hit_list[hit_list.size() - 1]]
 	var range_sq: float = attack.chain_range * attack.chain_range
-	for jump: int in attack.chain_jumps:
-		var best: int = -1
-		var best_sq: float = range_sq
-		for j: int in _count:
-			if _hp[j] <= 0.0 or touched.has(j):
-				continue
-			var dist_sq: float = _pos[j].distance_squared_to(current)
-			if dist_sq < best_sq:
-				best_sq = dist_sq
-				best = j
-		if best == -1:
-			break
-		touched[best] = true
-		links.append(current)
-		links.append(_pos[best])
-		current = _pos[best]
-		var damage: float = attack.damage
-		if attack.corrupted_multiplier != 1.0 and _corruption_mark != 0 and _mark[best] == _corruption_mark:
-			damage *= attack.corrupted_multiplier
-		if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
-			damage *= attack.elite_multiplier
-		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
-			knocked_down += 1
-		if _hp[best] > 0.0:
-			_apply_statuses(best, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
-			if attack.stun_seconds > 0.0:
-				_stunned_now += 1
-			_apply_lasting(best, attack.burn_damage_per_second, attack.burn_seconds, attack.bleed_damage_per_second, attack.bleed_seconds, attack.terror_seconds)
-			_set_mark(best, mark, attack.mark_seconds_multiplier)
+	# Passo M26: con la Forma della catena si divide in due al primo salto
+	# (due catene dallo stesso nemico, su nemici diversi); con quella di
+	# Forked Lightning ogni salto va al più lontano entro la portata.
+	var branches: int = 2 if attack.chain_split else 1
+	for _branch: int in branches:
+		var current: Vector2 = start
+		# Passo M28: il nemico da cui parte il salto (Contagion col suo Finale).
+		var from: int = hit_list[hit_list.size() - 1]
+		for jump: int in attack.chain_jumps:
+			var best: int = -1
+			var best_sq: float = -1.0 if attack.chain_farthest else range_sq
+			for j: int in _count:
+				if _hp[j] <= 0.0 or touched.has(j):
+					continue
+				var dist_sq: float = _pos[j].distance_squared_to(current)
+				var better: bool = dist_sq < best_sq
+				if attack.chain_farthest:
+					better = dist_sq > best_sq and dist_sq <= range_sq
+				if better:
+					best_sq = dist_sq
+					best = j
+			if best == -1:
+				break
+			touched[best] = true
+			_chained_now += 1
+			links.append(current)
+			links.append(_pos[best])
+			current = _pos[best]
+			# Passo M28: chi il contagio lascia prende un colpo.
+			if attack.chain_source_hit > 0.0 and _hp[from] > 0.0:
+				_chain_source_strike(from, attack, attack_bit)
+			from = best
+			var damage: float = attack.damage
+			if attack.corrupted_multiplier != 1.0 and _status[best] & STATUS_CORRUPTED != 0:
+				damage *= attack.corrupted_multiplier
+			if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(best, attack.attack_type.element_state):
+				damage *= attack.state_multiplier
+			if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
+				damage *= attack.elite_multiplier
+			var discharge: bool = _status[best] & STATUS_CHARGED != 0
+			if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
+				knocked_down += 1
+			if discharge:
+				_queue_discharge(best)
+			if _hp[best] > 0.0:
+				_apply_attack_states(best, attack)
+				_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
@@ -1576,12 +2132,16 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
 # negli array) e avvisa gli altri sistemi. Il danno delle reazioni non ha
-# elemento: niente debolezze, niente segni, niente altre reazioni.
+# elemento: niente debolezze, niente segni, niente altre reazioni. Il segno di
+# chi ha reagito è già stato consumato.
 func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
+	_m33a_reaction_started()  # Passo M33a
 	var positions: PackedVector2Array = PackedVector2Array()
 	for i: int in who:
 		positions.append(_pos[i])
-	var links: PackedVector2Array = PackedVector2Array()
+	# Detonazione: prima che gli altri effetti tocchino la bruciatura.
+	if reaction.detonation_burn_share > 0.0 or reaction.detonation_damage > 0.0:
+		_detonate(reaction, who)
 	# Chi ha reagito prende l'effetto una volta sola.
 	var touched: Dictionary = {}
 	for i: int in who:
@@ -1589,7 +2149,8 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 		if _hp[i] > 0.0:
 			_apply_reaction_to(i, reaction)
 	if reaction.radius > 0.0:
-		# E lo prendono i nemici attorno, una volta per ogni vicino che ha reagito.
+		# E lo prendono i nemici attorno, una volta sola anche se hanno vicini
+		# più nemici che hanno reagito.
 		for s: int in mini(who.size(), MAX_REACTION_SOURCES):
 			var center: Vector2 = positions[s]
 			for j: int in _count:
@@ -1597,31 +2158,10 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 					continue
 				var reach: float = reaction.radius + _radius[j]
 				if _pos[j].distance_squared_to(center) <= reach * reach:
+					touched[j] = true
 					_apply_reaction_to(j, reaction)
-	if reaction.chain_jumps > 0:
-		# Scossa a catena: da chi ha reagito al nemico più vicino non ancora
-		# toccato, e da lì avanti.
-		var range_sq: float = reaction.chain_range * reaction.chain_range
-		for s: int in mini(who.size(), MAX_CHAIN_SOURCES):
-			var current: Vector2 = positions[s]
-			for jump: int in reaction.chain_jumps:
-				var best: int = -1
-				var best_sq: float = range_sq
-				for j: int in _count:
-					if _hp[j] <= 0.0 or touched.has(j):
-						continue
-					var dist_sq: float = _pos[j].distance_squared_to(current)
-					if dist_sq < best_sq:
-						best_sq = dist_sq
-						best = j
-				if best == -1:
-					break
-				touched[best] = true
-				links.append(current)
-				links.append(_pos[best])
-				current = _pos[best]
-				_apply_damage(best, reaction.chain_damage, 0, false, 1.0, false)
-	reactions_triggered.emit(reaction, positions, links, _hit_source)
+	_magnetize(reaction, who)  # Passo M33b: Calamita
+	reactions_triggered.emit(reaction, positions, PackedVector2Array(), _hit_source)
 
 
 # Gli effetti di una reazione su un nemico vivo.
@@ -1630,13 +2170,85 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 		_apply_damage(i, reaction.damage, 0, false, 1.0, false)
 		if _hp[i] <= 0.0:
 			return
+	# Ruggine: gli stati che ha addosso durano di più (prima di quelli nuovi
+	# della reazione stessa).
+	if reaction.state_time_multiplier > 1.0:
+		_stretch_states(i, reaction.state_time_multiplier)
 	if reaction.stun_seconds > 0.0 or reaction.slow_seconds > 0.0:
 		_apply_statuses(i, reaction.slow_fraction, reaction.slow_seconds, reaction.stun_seconds)
-	if reaction.vulnerable_seconds > 0.0:
-		_apply_vulnerable(i, reaction.vulnerable_bonus, reaction.vulnerable_seconds)
-	# Arroventato: il suo danno nel tempo è una bruciatura.
-	if reaction.burn_seconds > 0.0:
-		_apply_lasting(i, reaction.burn_damage_per_second, reaction.burn_seconds, 0.0, 0.0, 0.0)
+	if reaction.armor_break_seconds > 0.0:
+		_apply_armor_break(i, reaction.armor_break_bonus, reaction.armor_break_seconds)
+	# Incendio: una bruciatura che non fa crescere quella che c'è.
+	if reaction.burn_seconds > 0.0 and reaction.burn_damage_per_second > 0.0:
+		_apply_burn(i, reaction.burn_damage_per_second, reaction.burn_seconds, false)
+	# Polline: il segno di un elemento, per le reazioni dopo.
+	if reaction.spread_mark != null:
+		_set_mark(i, _type_index.get(reaction.spread_mark, 0))
+	_m33a_apply_to(i, reaction)  # Passo M33a
+	_apply_m34_to(i, reaction)  # Passo M34: le reazioni della Corruzione
+
+
+# Ruggine: i secondi che restano a ogni stato a tempo del nemico i (gli 8
+# degli elementi, stordito e terrorizzato) diventano multiplier volte tanti.
+# All'amo e la tagliola non sono stati: restano come sono.
+func _stretch_states(i: int, multiplier: float) -> void:
+	var status: int = _status[i]
+	if status & STATUS_SLOW != 0:
+		_slow_left[i] *= multiplier
+	if status & STATUS_STUN != 0:
+		_stun_left[i] *= multiplier
+	if status & STATUS_ARMOR_BROKEN != 0:
+		_armor_left[i] *= multiplier
+	if status & STATUS_BURN != 0:
+		_burn_left[i] *= multiplier
+	if status & STATUS_TERROR != 0:
+		_terror_left[i] *= multiplier
+	if status & STATUS_UNBALANCED != 0:
+		_unbalance_left[i] *= multiplier
+	if status & STATUS_WEAKENED != 0:
+		_weaken_left[i] *= multiplier
+	if status & STATUS_CONFUSED != 0:
+		_confuse_left[i] *= multiplier
+	if status & STATUS_CHARGED != 0:
+		_charge_left[i] *= multiplier
+	if status & STATUS_CORRUPTED != 0:
+		_corrupt_left[i] *= multiplier
+
+
+# Detonazione: la bruciatura di chi ha reagito esplode tutta insieme. Lo
+# scoppio vale detonation_damage più detonation_burn_share del danno che la
+# bruciatura avrebbe fatto nei secondi che le restavano (una bruciatura per
+# sempre vale come detonation_damage e basta); lo prende lui e chi gli sta
+# entro detonation_radius (uno scoppio per ogni nemico che esplode, al massimo
+# MAX_REACTION_SOURCES). La bruciatura se ne va (se lo scoppio lo uccide, è
+# morto mentre bruciava).
+func _detonate(reaction: ReactionData, who: Array) -> void:
+	var blasts: Array = []  # [centro, danno]
+	for s: int in mini(who.size(), MAX_REACTION_SOURCES):
+		var i: int = who[s]
+		var blast: float = reaction.detonation_damage
+		if _status[i] & STATUS_BURN != 0 and is_finite(_burn_left[i]):
+			blast += _burn_dps[i] * maxf(_burn_left[i], 0.0) * reaction.detonation_burn_share
+		if blast > 0.0:
+			blasts.append([_pos[i], blast, i])
+	for item: Array in blasts:
+		var center: Vector2 = item[0]
+		var blast: float = item[1]
+		var exploding: int = item[2]
+		if _hp[exploding] > 0.0:
+			_apply_damage(exploding, blast, 0, false, 1.0, false)
+			if _hp[exploding] > 0.0 and _status[exploding] & STATUS_BURN != 0:
+				_burn_left[exploding] = 0.0
+				_status[exploding] &= ~STATUS_BURN
+				_write_look(exploding)
+		if reaction.detonation_radius <= 0.0:
+			continue
+		for j: int in _count:
+			if j == exploding or _hp[j] <= 0.0:
+				continue
+			var reach: float = reaction.detonation_radius + _radius[j]
+			if _pos[j].distance_squared_to(center) <= reach * reach:
+				_apply_damage(j, blast, 0, false, 1.0, false)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che
@@ -1718,6 +2330,18 @@ func on_elite_requested(kind: EnemyData) -> void:
 	elite_spawned.emit(_elite_id[i], kind, _pos[i])
 
 
+# Quanto vale il danno che il nemico i fa al domatore, per i suoi stati:
+# corrotto (di più) e indebolito (di meno).
+func _dealt_multiplier(i: int) -> float:
+	var multiplier: float = 1.0
+	if _status[i] & STATUS_CORRUPTED != 0:
+		multiplier *= _corrupted_dealt
+	if _status[i] & STATUS_WEAKENED != 0:
+		multiplier *= _weaken_factor[i]
+	multiplier *= _mutation_dealt(i)  # Passo M34: Mutazione
+	return multiplier
+
+
 # Gli élite vivi, per chi disegna la barra sopra di loro e per chi li aspetta.
 func _report_elites() -> void:
 	var ids: PackedInt32Array = PackedInt32Array()
@@ -1729,6 +2353,7 @@ func _report_elites() -> void:
 	var downed: PackedByteArray = PackedByteArray()
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	var held: PackedByteArray = PackedByteArray()
+	var dealt: PackedFloat32Array = PackedFloat32Array()
 	if _elites_alive > 0:
 		for i: int in _count:
 			if _elite_id[i] < 0 or _hp[i] <= 0.0:
@@ -1742,9 +2367,11 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
-			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 else 0)
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) else 0)
+			dealt.append(_dealt_multiplier(i))
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
+	elites_dealt_changed.emit(ids, dealt)
 	# Gli élite sconfitti, sdraiati in attesa di sparire (per il segno sopra di loro).
 	var lying_ids: PackedInt32Array = PackedInt32Array()
 	var lying_positions: PackedVector2Array = PackedVector2Array()
@@ -1830,9 +2457,12 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 
 
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
-func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	var i: int = _elite_index(elite)
 	if i != -1:
+		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
+		if hit_tamer:
+			_struck_tamer_at[i] = _anim_time
 		if _elite_moves.has(elite):
 			# Il colpo parte: l'élite è arrivato (anche se il frame è stato lungo).
 			_pos[i] = _elite_moves[elite][1]
@@ -1907,14 +2537,53 @@ func on_vortex_changed(active: bool, center: Vector2, radius: float, pull_speed:
 ## Da collegare al segnale lure_changed della squadra: la Luce esca del mostro
 ## monster (tartaruga allo stadio 3). Finché è accesa tira verso di lei i
 ## nemici entro radius, come il gorgo (con enemies_pulled, senza tecnica);
-## i terrorizzati invece ne scappano, oltre che dal domatore.
+## i terrorizzati invece ne scappano, oltre che dal domatore. Chi è tirato è
+## all'amo, finché la luce lo tira e per lure_hook_seconds dopo (passo M15).
 func on_lure_changed(monster: int, active: bool, center: Vector2, radius: float, pull_speed: float, _seconds: float, _color: Color) -> void:
-	_set_pull(active, center, radius, pull_speed, monster, null, true)
+	_set_pull(active, center, radius, pull_speed, monster, null, true, _lure_hook_seconds)
 	on_flee_point_changed(active, center)
 
 
+## Da collegare al segnale hunters_changed della squadra (la fame del tasso,
+## passo M17): i mostri che inseguono i nemici non corrotti e dove sono.
+## L'orda risponde a ogni frame con hunt_targets_changed.
+func on_hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array) -> void:
+	_hunters = hunters
+	_hunter_positions = positions
+
+
+# Per ogni mostro che insegue, il nemico vivo non corrotto più vicino a lui
+# (dovunque; non i morti, gli élite sconfitti né chi si sta purificando).
+func _report_hunt_targets() -> void:
+	var targets: PackedVector2Array = PackedVector2Array()
+	for k: int in mini(_hunters.size(), _hunter_positions.size()):
+		var from: Vector2 = _hunter_positions[k]
+		var best: Vector2 = NO_ENEMY
+		var best_sq: float = INF
+		for i: int in _count:
+			if _hp[i] <= 0.0 or _status[i] & STATUS_CORRUPTED != 0 or _purifying[i] == 1:
+				continue
+			var dist_sq: float = _pos[i].distance_squared_to(from)
+			if dist_sq < best_sq:
+				best_sq = dist_sq
+				best = _pos[i]
+		targets.append(best)
+	hunt_targets_changed.emit(_hunters, targets)
+
+
+## Da collegare al segnale trap_lures_changed del combattimento: le tagliole
+## a terra che attirano i nemici vicini (Esca nelle tagliole), centro e
+## raggio di ognuna (elenchi vuoti = nessuna). Chi è dentro il raggio cammina
+## verso la tagliola (alla sua velocità) invece che verso il domatore; il
+## gorgo e la Luce esca vincono su di lei. Non mette all'amo.
+func on_trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array) -> void:
+	_trap_lure_centers = centers
+	_trap_lure_radii = radii
+
+
 # Accende (o cambia) o spegne l'area che tira di source con technique.
-func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData, spares_terrified: bool) -> void:
+# hook_seconds > 0: chi è tirato resta all'amo (la Luce esca).
+func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData, spares_terrified: bool, hook_seconds: float = 0.0) -> void:
 	for k: int in _pulls.size():
 		if _pulls[k][3] == source and _pulls[k][4] == technique:
 			_pulls.remove_at(k)
@@ -1922,7 +2591,7 @@ func _set_pull(active: bool, center: Vector2, radius: float, pull_speed: float, 
 	if active:
 		# Un'area nuova: ogni nemico può essere contato di nuovo.
 		_pull_serial += 1
-		_pulls.append([center, radius, pull_speed, source, technique, _pull_serial, 1 if spares_terrified else 0])
+		_pulls.append([center, radius, pull_speed, source, technique, _pull_serial, 1 if spares_terrified else 0, hook_seconds])
 
 
 ## Punto da cui i terrorizzati scappano, oltre che dal domatore: l'esca-luce
@@ -1975,10 +2644,15 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
+	_update_m34(sim_delta)  # Passo M34: le reazioni della Corruzione
 	if _dead_pending > 0:
 		_remove_dead()
 	if not _elite_moves.is_empty():
 		_move_elites(sim_delta)
+	# Passo M33a: i blocchi della Fusione, e se servono i conti del passo.
+	var m33a: bool = _m33a_frame_start(sim_delta)
+	var storm_count: int = _storm_centers.size()
+	var fog_count: int = _fog_centers.size()
 	var target: Vector2 = _tamer_pos
 	var tamer_radius: float = tamer_data.radius
 	var head: PackedInt32Array = _grid.head
@@ -1996,11 +2670,20 @@ func _update_enemies(sim_delta: float) -> void:
 	var pulled_now: PackedInt32Array = PackedInt32Array()
 	pulled_now.resize(pull_count)
 	var vortex_step: float = 0.0
+	var trap_lures: PackedVector2Array = _trap_lure_centers
+	var trap_lure_radii: PackedFloat32Array = _trap_lure_radii
+	var trap_lure_count: int = mini(trap_lures.size(), trap_lure_radii.size())
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
-	var corruption_mark: int = _corruption_mark
-	var corrupted_dealt: float = _corrupted_dealt
+	# Passo M23: le barriere (chi ferma ognuno, chi ci è vicino, i colpi presi).
+	var bar_count: int = _bar_count
+	if bar_count > 0:
+		_bar_blocked.resize(_count)
+		_bar_blocked.fill(-1)
+		_bar_near.resize(_count)
+		_bar_near.fill(0)
+		_bar_hits.fill(0.0)
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
@@ -2013,6 +2696,8 @@ func _update_enemies(sim_delta: float) -> void:
 					_end_defeat(i)
 			continue
 		var p: Vector2 = _pos[i]
+		var p_start: Vector2 = p
+		var walked: bool = false
 		# Inchiodato dalla tagliola: non si muove e niente lo sposta.
 		var pinned: bool = false
 		if _pin_left[i] > 0.0:
@@ -2020,6 +2705,15 @@ func _update_enemies(sim_delta: float) -> void:
 			pinned = _pin_left[i] > 0.0
 			if not pinned:
 				_pin_left[i] = 0.0
+		# Passo M33a: albero, sospeso o saldato in un blocco: niente lo sposta
+		# (il blocco lo muove dopo); innestato: va verso il nemico da colpire.
+		var m33a_move: int = M33A_FREE
+		if m33a:
+			_m33a_flags[i] = 0
+			if _m33a_on:
+				m33a_move = _m33a_tick(i, sim_delta)
+				if m33a_move == M33A_STAY or m33a_move == M33A_FUSED:
+					pinned = true
 		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
 		var knock: Vector2 = _knock[i]
 		if pinned:
@@ -2035,6 +2729,15 @@ func _update_enemies(sim_delta: float) -> void:
 		var goal: Vector2 = target
 		if decoy_active and p.distance_squared_to(decoy) <= decoy_reach_sq:
 			goal = decoy
+		# Esca nelle tagliole: va verso la tagliola (fin sopra, per calpestarla).
+		var to_trap: bool = false
+		if trap_lure_count > 0 and not pinned:
+			for k: int in trap_lure_count:
+				var lure_reach: float = trap_lure_radii[k]
+				if p.distance_squared_to(trap_lures[k]) <= lure_reach * lure_reach:
+					goal = trap_lures[k]
+					to_trap = true
+					break
 		# Il gorgo vince su tutto: trascina anche chi è a terra o stordito
 		# (la Luce esca non i terrorizzati). Se ce n'è più d'uno, il primo.
 		var pulled: bool = false
@@ -2049,14 +2752,35 @@ func _update_enemies(sim_delta: float) -> void:
 				pulled = true
 				goal = pull[0]
 				vortex_step = (pull[2] as float) * sim_delta
+				# La Luce esca: chi è tirato è all'amo.
+				if (pull[7] as float) > 0.0 and _hp[i] > 0.0:
+					_apply_hook(i, pull[7])
 				# Tirato da quest'area per la prima volta: si conta.
 				if _pulled_serial[i] != pull[5] and _hp[i] > 0.0:
 					_pulled_serial[i] = pull[5]
 					pulled_now[k] += 1
 				break
+		# Passo M33a: la Tempesta di sabbia trascina come un gorgo (il gorgo vince).
+		if storm_count > 0 and not pulled and not pinned:
+			for k: int in storm_count:
+				var storm_reach: float = _storm_radii[k]
+				if p.distance_squared_to(_storm_centers[k]) <= storm_reach * storm_reach:
+					pulled = true
+					goal = _storm_centers[k]
+					vortex_step = _storm_pulls[k] * sim_delta
+					break
+		# Passo M33a: dentro la nube di Vapore non vede il domatore e vaga.
+		var in_fog: bool = false
+		if fog_count > 0:
+			for k: int in fog_count:
+				var fog_reach: float = _fog_radii[k]
+				if p.distance_squared_to(_fog_centers[k]) <= fog_reach * fog_reach:
+					in_fog = true
+					_m33a_flags[i] |= M33A_NO_ATTACK
+					break
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
-		var gap: float = dist - (_radius[i] + tamer_radius)
+		var gap: float = dist if to_trap and not pulled else dist - (_radius[i] + tamer_radius)
 		var v: Vector2 = Vector2.ZERO
 		# Il segno dell'ultimo colpo svanisce da solo.
 		if _mark[i] != 0:
@@ -2066,6 +2790,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_look(i)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
+		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
+		speed *= _haste_speed(i, sim_delta)
 		var status: int = _status[i]
 		if status != 0:
 			var kept: int = status
@@ -2079,47 +2805,55 @@ func _update_enemies(sim_delta: float) -> void:
 				_stun_left[i] -= sim_delta
 				if _stun_left[i] <= 0.0:
 					kept &= ~STATUS_STUN
-			if status & STATUS_VULNERABLE != 0:
-				_vuln_left[i] -= sim_delta
-				if _vuln_left[i] <= 0.0:
-					kept &= ~STATUS_VULNERABLE
-			if status & (STATUS_BURN | STATUS_BLEED) != 0:
+			if status & STATUS_ARMOR_BROKEN != 0:
+				_armor_left[i] -= sim_delta
+				if _armor_left[i] <= 0.0:
+					kept &= ~STATUS_ARMOR_BROKEN
+			if status & STATUS_BURN != 0:
 				# Danno nel tempo: continua ovunque sia il nemico.
-				var dot: float = 0.0
-				if status & STATUS_BURN != 0:
-					_burn_left[i] -= sim_delta
-					dot += _burn_dps[i]
-				if status & STATUS_BLEED != 0:
-					# Sangue cattivo: chi sanguina per una tecnica del mostro
-					# che ha la passiva resta corrotto finché sanguina.
-					var bleeder: int = _bleed_source[i]
-					if corruption_mark != 0 and _bleed_technique[i] != null and bleeder >= 0 and bleeder < _bad_blood.size() and _bad_blood[bleeder] == 1 and _hp[i] > 0.0:
-						_mark_left[i] = maxf(_mark_left[i], _bleed_left[i])
-						if _mark[i] != corruption_mark:
-							_mark[i] = corruption_mark
-							_write_look(i)
-					_bleed_left[i] -= sim_delta
-					dot += _bleed_dps[i]
-					if _bleed_left[i] <= 0.0:
-						kept &= ~STATUS_BLEED
-				if _hp[i] > 0.0:
-					_hp[i] -= dot * _taken_multiplier(i) * sim_delta
+				_burn_left[i] -= sim_delta
+				if _hp[i] > 0.0 and _freeze_left[i] <= 0.0:  # Passo M34: Fermo immagine
+					_hp[i] -= _burn_dps[i] * _taken_multiplier(i) * sim_delta
 					if _hp[i] <= 0.0:
-						# Il colpo finale è di chi ha messo il danno più forte.
-						var burn_wins: bool = status & STATUS_BURN != 0 and (status & STATUS_BLEED == 0 or _burn_dps[i] >= _bleed_dps[i])
-						_hit_source = _burn_source[i] if burn_wins else _bleed_source[i]
-						_hit_technique = _burn_technique[i] if burn_wins else _bleed_technique[i]
+						# Il colpo finale è di chi ha messo la bruciatura.
+						_hit_source = _burn_source[i]
+						_hit_technique = _burn_technique[i]
 						_hit_cause = KILL_OVER_TIME
 						_count_kill(i)
 						_hit_cause = KILL_HIT
-				if status & STATUS_BURN != 0 and _burn_left[i] <= 0.0:
+				if _burn_left[i] <= 0.0:
 					kept &= ~STATUS_BURN
 					if _hp[i] > 0.0:
 						_report_burn_end(i, false)
+			if status & (STATUS_UNBALANCED | STATUS_WEAKENED | STATUS_CONFUSED | STATUS_CHARGED | STATUS_CORRUPTED) != 0:
+				if status & STATUS_UNBALANCED != 0:
+					_unbalance_left[i] -= sim_delta
+					if _unbalance_left[i] <= 0.0:
+						kept &= ~STATUS_UNBALANCED
+				if status & STATUS_WEAKENED != 0:
+					_weaken_left[i] -= sim_delta
+					if _weaken_left[i] <= 0.0:
+						kept &= ~STATUS_WEAKENED
+				if status & STATUS_CONFUSED != 0:
+					_confuse_left[i] -= sim_delta
+					if _confuse_left[i] <= 0.0:
+						kept &= ~STATUS_CONFUSED
+				if status & STATUS_CHARGED != 0:
+					_charge_left[i] -= sim_delta
+					if _charge_left[i] <= 0.0:
+						kept &= ~STATUS_CHARGED
+				if status & STATUS_CORRUPTED != 0:
+					_corrupt_left[i] -= sim_delta
+					if _corrupt_left[i] <= 0.0:
+						kept &= ~STATUS_CORRUPTED
 			if status & STATUS_TERROR != 0:
 				_terror_left[i] -= sim_delta
 				if _terror_left[i] <= 0.0:
 					kept &= ~STATUS_TERROR
+			if status & STATUS_HOOKED != 0:
+				_hook_left[i] -= sim_delta
+				if _hook_left[i] <= 0.0:
+					kept &= ~STATUS_HOOKED
 			if kept != status:
 				status = kept
 				_status[i] = kept
@@ -2142,6 +2876,18 @@ func _update_enemies(sim_delta: float) -> void:
 			pass
 		elif being_pushed or status & STATUS_STUN != 0:
 			pass  # chi è respinto o stordito non si muove da solo
+		elif (status & STATUS_CONFUSED != 0 or m33a_move == M33A_GRAFTED) and _confuse_victim[i] != -1:
+			# Confuso (o innestato, passo M33a): va verso il nemico che ha
+			# scelto di colpire (dove era al frame prima), fino a toccarlo.
+			var to_victim: Vector2 = _confuse_target[i] - p
+			var victim_dist: float = to_victim.length()
+			var victim_gap: float = victim_dist - _radius[i] * 2.0
+			if victim_gap > 0.0 and victim_dist > 0.0001:
+				v = to_victim * (speed / victim_dist)
+				p += v * minf(sim_delta, victim_gap / speed)
+				_pos[i] = p
+		elif m33a_move == M33A_GRAFTED:
+			pass  # Passo M33a: innestato senza nemici vicini, aspetta
 		elif status & STATUS_TERROR != 0:
 			# Terrorizzato: scappa dal domatore e, se c'è, dal punto da cui fuggire.
 			var away: Vector2 = p - target
@@ -2155,11 +2901,37 @@ func _update_enemies(sim_delta: float) -> void:
 			v = away * (speed * terror_speed)
 			p += v * sim_delta
 			_pos[i] = p
+		elif in_fog:
+			# Passo M33a: vaga senza meta dentro la nube.
+			v = _fog_wander(i, p, speed)
+			p += v * sim_delta
+			_pos[i] = p
 		elif gap > 0.0:
 			# Chi è rallentato avanza più piano.
 			v = to_target * (speed / dist)
 			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
+			walked = true
+		# Passo M33a: saldato, sta al suo posto nel blocco.
+		if m33a_move == M33A_FUSED:
+			v = _fused_place(i)
+			p = _pos[i]
+		# Passo M23: le barriere fermano chi ci va contro (vedi _barrier_resolve).
+		if bar_count > 0:
+			for k: int in bar_count:
+				var rel: Vector2 = p - _bar_center[k]
+				if _bar_ring[k] == 1:
+					if rel.length_squared() > _bar_bound_sq[k]:
+						continue
+				elif absf(rel.dot(_bar_normal[k])) > _bar_reach_across[k] or absf(rel.dot(_bar_dir[k])) > _bar_reach_along[k]:
+					continue
+				if _bar_near[i] == 0:
+					_bar_near[i] = 1
+				p = _barrier_resolve(i, k, p_start, p, walked, pinned)
+			if _bar_near[i] != 0:
+				_pos[i] = p
+				if _bar_blocked[i] != -1:
+					v = Vector2.ZERO
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
 		_dist_sq[i] = p.distance_squared_to(goal)
@@ -2170,6 +2942,8 @@ func _update_enemies(sim_delta: float) -> void:
 	for k: int in pull_count:
 		if pulled_now[k] > 0:
 			enemies_pulled.emit(pulled_now[k], pulls[k][3], pulls[k][4])
+	if m33a:
+		_m33a_frame_end()
 
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
@@ -2182,7 +2956,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
-		var i_pinned: bool = _pin_left[i] > 0.0
+		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0)
 		for k: int in 5:
 			var j: int = -1
 			match k:
@@ -2205,7 +2979,7 @@ func _update_enemies(sim_delta: float) -> void:
 						shove = Vector2.from_angle(float(i)) * min_dist
 					var i_moves: bool = my_dist_sq >= _dist_sq[j]
 					# Se uno dei due è nella tagliola, si sposta l'altro.
-					if i_pinned != (_pin_left[j] > 0.0):
+					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0)):
 						i_moves = not i_pinned
 					if i_moves:
 						_push[i] += shove
@@ -2269,8 +3043,11 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
-		if not downed and _pin_left[i] <= 0.0:
+		if not downed and _pin_left[i] <= 0.0 and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
 			p += _push[i] * push_share
+			# Passo M23: la folla non spinge nessuno dentro una barriera.
+			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
+				p = _barrier_after_push(i, p)
 		var from_tamer: Vector2 = p - target
 		var dist_sq: float = from_tamer.length_squared()
 		# Un élite sconfitto non è più un nemico: non blocca il domatore, non lo
@@ -2285,15 +3062,44 @@ func _update_enemies(sim_delta: float) -> void:
 					p = target + Vector2.from_angle(float(i)) * contact
 				dist_sq = contact * contact
 			var reach: float = contact + CONTACT_TOLERANCE
-			if dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
+			var confused: bool = _status[i] & STATUS_CONFUSED != 0
+			# Passo M33a: innestato, cerca solo nemici (mai il domatore); albero,
+			# sospeso, innestato o nella nube di Vapore non colpisce il domatore.
+			var grafted: bool = m33a and _graft_left[i] > 0.0
+			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0
+			if confused or grafted:
+				_pick_confused_victim(i, p, INF if grafted else dist_sq)
+			if grafted and _confuse_victim[i] != -1:
+				_grafted_strike(i, p, downed, sim_delta)
+			elif confused and _confuse_victim[i] != -1 and not grafted:
+				# Confuso: colpisce il nemico che ha vicino invece del domatore.
+				_confused_strike(i, p, downed, sim_delta)
+			elif holds_fire:
+				_attack_timer[i] = _attack_windup[i]
+			elif dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
 				# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
-				# Chi è terrorizzato non attacca; chi è corrotto colpisce più forte.
+				# Chi è terrorizzato non attacca; chi è corrotto colpisce più
+				# forte, chi è indebolito più piano.
 				var wait: float = _attack_timer[i] - sim_delta
 				if wait <= 0.0:
-					damage += _attack_damage[i] * (corrupted_dealt if corruption_mark != 0 and _mark[i] == corruption_mark else 1.0)
+					damage += _attack_damage[i] * _dealt_multiplier(i)
 					wait = _attack_interval[i]
 					_pop_left[i] = _pop_seconds
+					_struck_tamer_at[i] = _anim_time
 				_attack_timer[i] = wait
+			elif bar_count > 0 and _bar_blocked[i] != -1 and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
+				# Passo M23: fermo davanti a una barriera, la colpisce come
+				# colpirebbe il domatore (Hedgehog lo ferisce a ogni colpo).
+				var hit_wait: float = _attack_timer[i] - sim_delta
+				if hit_wait <= 0.0:
+					var struck_barrier: int = _bar_blocked[i]
+					_bar_hits[struck_barrier] += _attack_damage[i] * _dealt_multiplier(i)
+					hit_wait = _attack_interval[i]
+					_pop_left[i] = _pop_seconds
+					if _bar_thorns[struck_barrier] != null:
+						_bar_thorn_queue.append(i)
+						_bar_thorn_queue.append(struck_barrier)
+				_attack_timer[i] = hit_wait
 			else:
 				_attack_timer[i] = _attack_windup[i]
 			p.x = clampf(p.x, r - limit, limit - r)
@@ -2327,7 +3133,7 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]]
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -2362,14 +3168,17 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
 			else:
 				_write_look(i)
-				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
 		elif _elite_id[i] >= 0:
 			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
-			var high: float = _kind_draw_half[_type[i]] + _elite_lift(i)
+			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
 		else:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
+		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
+		if m33a and not downed and _lift_left[i] > 0.0:
+			_draw_lift(i, b, p)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -2466,6 +3275,9 @@ func _update_enemies(sim_delta: float) -> void:
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 		if _purifying[i] == 1:
 			_write_purify(i, b)
+	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
+	if bar_count > 0:
+		_flush_barrier_hits()
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
@@ -2481,6 +3293,8 @@ func _update_enemies(sim_delta: float) -> void:
 		_multimesh.buffer = _buffer
 	if damage > 0.0:
 		tamer_hit.emit(damage)
+	# Le scariche dei carichi colpiti dai nemici confusi.
+	_flush_discharges()
 	if not _burn_end_positions.is_empty():
 		# Si svuotano prima di mandarle: chi ascolta può colpire subito altri
 		# nemici che bruciano (Punizione), e quelle bruciature finite vanno
@@ -2523,6 +3337,8 @@ func _update_enemies(sim_delta: float) -> void:
 			densest_count = _density_count[box]
 			densest = _density_sum[box] / densest_count
 	threat_updated.emit(_count - defeated_lying > 0, nearest, _side_counts, strongest, densest)
+	if not _hunters.is_empty():
+		_report_hunt_targets()
 	if _elites_alive > 0 or _elites_shown or _defeated_shown:
 		_report_elites()
 	if not _defeat_ids.is_empty():
@@ -2560,6 +3376,67 @@ func _update_enemies(sim_delta: float) -> void:
 		on_screen_count_changed.emit(on_screen)
 
 
+# Confuso: sceglie chi colpire fra il domatore (a distanza tamer_dist_sq) e
+# il nemico vivo più vicino entro confused_search_radius, guardando la
+# griglia un anello di celle alla volta (si ferma al primo anello dove trova
+# qualcuno). Lo scrive in _confuse_victim (-1 = il domatore) e _confuse_target.
+func _pick_confused_victim(i: int, p: Vector2, tamer_dist_sq: float) -> void:
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var middle: int = _cell[i]
+	var middle_col: int = middle % cols
+	var middle_row: int = middle / cols
+	var span: int = ceili(_confuse_radius / config.grid_cell_size)
+	var best: int = -1
+	var best_sq: float = minf(_confuse_radius * _confuse_radius, tamer_dist_sq)
+	for ring: int in range(0, span + 1):
+		for row: int in range(maxi(middle_row - ring, 0), mini(middle_row + ring, cols - 1) + 1):
+			var edge_row: bool = row == middle_row - ring or row == middle_row + ring
+			var step: int = 1 if edge_row or ring == 0 else ring * 2
+			var col: int = maxi(middle_col - ring, 0)
+			while col <= mini(middle_col + ring, cols - 1):
+				var j: int = head[row * cols + col]
+				while j != -1:
+					if j != i and j < _count and _hp[j] > 0.0:
+						var dist_sq: float = _pos[j].distance_squared_to(p)
+						if dist_sq < best_sq:
+							best_sq = dist_sq
+							best = j
+					j = next[j]
+				col += step
+		if best != -1:
+			break
+	_confuse_victim[i] = best
+	_confuse_target[i] = _pos[best] if best != -1 else NO_ENEMY
+
+
+# Il nemico confuso i colpisce il nemico che ha scelto, se lo tocca: come col
+# domatore, aspetta un attimo, poi un colpo ogni tot secondi, del suo danno.
+# Senza elemento: niente debolezze, segni, reazioni o knockdown. Chi muore è
+# di chi l'ha confuso (KILL_STATE).
+func _confused_strike(i: int, p: Vector2, downed: bool, sim_delta: float) -> void:
+	var j: int = _confuse_victim[i]
+	var reach: float = _radius[i] + _radius[j] + _confuse_reach
+	if downed or _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 or p.distance_squared_to(_pos[j]) > reach * reach:
+		_attack_timer[i] = _attack_windup[i]
+		return
+	var wait: float = _attack_timer[i] - sim_delta
+	if wait <= 0.0:
+		wait = _attack_interval[i]
+		_pop_left[i] = _pop_seconds
+		var keep_source: int = _hit_source
+		var keep_technique: TechniqueData = _hit_technique
+		_hit_source = _confuse_source[i]
+		_hit_technique = null
+		_hit_cause = KILL_STATE
+		_apply_damage(j, _attack_damage[i], 0, false, 1.0, false)
+		_hit_source = keep_source
+		_hit_technique = keep_technique
+		_hit_cause = KILL_HIT
+	_attack_timer[i] = wait
+
+
 # Toglie i nemici a 0 HP: l'ultimo della lista prende il posto di chi esce,
 # così i vivi restano tutti in fila all'inizio degli array.
 func _remove_dead() -> void:
@@ -2591,21 +3468,36 @@ func _remove_dead() -> void:
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]
+		_copy_haste(i, last)  # Passo M28
+		_m33a_copy(i, last)  # Passo M33a
+		_m34_copy(i, last)  # Passo M34
+		_copy_m33b(i, last)  # Passo M33b
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
-		_vuln_left[i] = _vuln_left[last]
-		_vuln_bonus[i] = _vuln_bonus[last]
+		_armor_left[i] = _armor_left[last]
+		_armor_bonus[i] = _armor_bonus[last]
 		_burn_left[i] = _burn_left[last]
 		_burn_dps[i] = _burn_dps[last]
-		_bleed_left[i] = _bleed_left[last]
-		_bleed_dps[i] = _bleed_dps[last]
+		_burn_steps[i] = _burn_steps[last]
 		_terror_left[i] = _terror_left[last]
 		_burn_source[i] = _burn_source[last]
 		_burn_technique[i] = _burn_technique[last]
-		_bleed_source[i] = _bleed_source[last]
-		_bleed_technique[i] = _bleed_technique[last]
+		_unbalance_left[i] = _unbalance_left[last]
+		_weaken_left[i] = _weaken_left[last]
+		_weaken_factor[i] = _weaken_factor[last]
+		_thorn_source[i] = _thorn_source[last]
+		_thorn_time[i] = _thorn_time[last]
+		_confuse_left[i] = _confuse_left[last]
+		_confuse_source[i] = _confuse_source[last]
+		_confuse_victim[i] = _confuse_victim[last]
+		_confuse_target[i] = _confuse_target[last]
+		_charge_left[i] = _charge_left[last]
+		_charge_source[i] = _charge_source[last]
+		_charge_technique[i] = _charge_technique[last]
+		_corrupt_left[i] = _corrupt_left[last]
 		_pin_left[i] = _pin_left[last]
+		_hook_left[i] = _hook_left[last]
 		_prey_hits[i] = _prey_hits[last]
 		_stagger[i] = _stagger[last]
 		_elite_id[i] = _elite_id[last]
@@ -2619,6 +3511,7 @@ func _remove_dead() -> void:
 		_attack_windup[i] = _attack_windup[last]
 		_attack_timer[i] = _attack_timer[last]
 		_pop_left[i] = _pop_left[last]
+		_struck_tamer_at[i] = _struck_tamer_at[last]
 		var from: int = last * STRIDE
 		var to: int = i * STRIDE
 		for k: int in STRIDE:
@@ -2663,3 +3556,1238 @@ func _random_spawn_offset() -> Vector2:
 			return point + (point - _spawn_center).normalized() * randf() * config.spawn_depth
 		pick -= length
 	return _spawn_outline[0]
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+## Da collegare al segnale tamer_strikers_struck del combattimento (Ebb Tide
+## col Finale "Memoria"): i nemici vivi che hanno colpito il domatore negli
+## ultimi seconds secondi di gioco (anche gli élite col loro attacco) prendono
+## gli stati di attack. Solo stati: niente danno, segno o reazioni.
+func on_tamer_strikers_struck(seconds: float, attack: AttackInfo) -> void:
+	_set_hitter(attack.source, attack.technique)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _is_defeated_elite(i) or _anim_time - _struck_tamer_at[i] > seconds:
+			continue
+		_apply_attack_states(i, attack)
+	_report_goal_counts(attack.source, 0)
+
+
+# --- Passo M23: le barriere ----------------------------------------------------
+
+## I nemici fermi davanti alle barriere le hanno colpite in questo frame: per
+## ogni barriera colpita (ids) il danno preso (damages), come quello che
+## avrebbero fatto al domatore. La vita la tiene il combattimento.
+signal barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array)
+
+## Di quanto un nemico può stare dentro una barriera senza contare come
+## "dentro" (arrotondamenti del contatto); oltre, ne esce spinto.
+const BARRIER_SLACK: float = 0.02
+## Il margine con cui chi è dentro ne esce (oltre il contatto).
+const BARRIER_EXIT: float = 0.05
+## Il margine del controllo veloce "è vicino alla barriera?": il raggio del
+## nemico più grosso (gli élite) più quanto si sposta in un frame.
+const BARRIER_NEAR: float = 1.5
+
+var _bar_count: int = 0
+var _bar_ids: PackedInt32Array = PackedInt32Array()
+var _bar_center: PackedVector2Array = PackedVector2Array()
+var _bar_dir: PackedVector2Array = PackedVector2Array()  # lungo il muro
+var _bar_normal: PackedVector2Array = PackedVector2Array()  # di traverso al muro
+var _bar_half: PackedFloat32Array = PackedFloat32Array()  # muro: metà lunghezza; anello: raggio
+var _bar_thick: PackedFloat32Array = PackedFloat32Array()  # metà dello spessore
+var _bar_ring: PackedByteArray = PackedByteArray()
+# Il controllo veloce: anello, quadrato della distanza dal centro; muro, il
+# rettangolo attorno (di traverso e lungo il muro).
+var _bar_bound_sq: PackedFloat32Array = PackedFloat32Array()
+var _bar_reach_across: PackedFloat32Array = PackedFloat32Array()
+var _bar_reach_along: PackedFloat32Array = PackedFloat32Array()
+var _bar_thorns: Array[AttackInfo] = []
+var _bar_hits: PackedFloat32Array = PackedFloat32Array()  # danno preso in questo frame
+var _bar_blocked: PackedInt32Array = PackedInt32Array()  # per nemico: la barriera che lo ferma (-1)
+# Per nemico: 0 lontano dalle barriere, 1 vicino, 2 dentro una (ne esce spinto).
+var _bar_near: PackedByteArray = PackedByteArray()
+var _bar_thorn_queue: PackedInt32Array = PackedInt32Array()  # coppie nemico, barriera
+
+
+## Da collegare al segnale barriers_changed del combattimento: le barriere in
+## campo adesso. Chi è già dentro una barriera ne esce spinto, dalla sua parte
+## (da un anello sempre verso fuori).
+func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
+	_bar_count = barriers.size()
+	_bar_ids.resize(_bar_count)
+	_bar_center.resize(_bar_count)
+	_bar_dir.resize(_bar_count)
+	_bar_normal.resize(_bar_count)
+	_bar_half.resize(_bar_count)
+	_bar_thick.resize(_bar_count)
+	_bar_ring.resize(_bar_count)
+	_bar_bound_sq.resize(_bar_count)
+	_bar_reach_across.resize(_bar_count)
+	_bar_reach_along.resize(_bar_count)
+	_bar_hits.resize(_bar_count)
+	_bar_hits.fill(0.0)
+	_bar_thorns.clear()
+	for k: int in _bar_count:
+		var info: BarrierInfo = barriers[k]
+		_bar_ids[k] = info.id
+		_bar_center[k] = info.center
+		_bar_dir[k] = info.direction
+		_bar_normal[k] = info.direction.orthogonal()
+		_bar_half[k] = info.radius if info.ring else info.half_length
+		_bar_thick[k] = info.thickness * 0.5
+		_bar_ring[k] = 1 if info.ring else 0
+		var bound: float = _bar_half[k] + _bar_thick[k] + BARRIER_NEAR
+		_bar_bound_sq[k] = bound * bound
+		_bar_reach_across[k] = _bar_thick[k] + BARRIER_NEAR
+		_bar_reach_along[k] = bound
+		_bar_thorns.append(info.thorns)
+
+
+## Gli id delle barriere che l'orda conosce adesso (per le prove).
+func barrier_ids() -> PackedInt32Array:
+	return _bar_ids.duplicate()
+
+
+# Di quanto va spostato un nemico di raggio r in p per toccare appena la
+# barriera k senza esserci dentro (ZERO se non la tocca). Muro: dalla parte
+# side (+1 o -1, vedi _bar_normal); il muro ha i capi tondi. Un anello è
+# pieno per i nemici: chi è dentro va spinto fuori. spin: per un nemico
+# proprio nel centro, una direzione qualsiasi ma stabile.
+func _barrier_out(k: int, p: Vector2, r: float, side: float, spin: int) -> Vector2:
+	var rel: Vector2 = p - _bar_center[k]
+	var contact: float = _bar_thick[k] + r
+	if _bar_ring[k] == 1:
+		var reach: float = _bar_half[k] + contact
+		var dist_sq: float = rel.length_squared()
+		if dist_sq >= reach * reach:
+			return Vector2.ZERO
+		var dist: float = sqrt(dist_sq)
+		var away: Vector2 = rel / dist if dist > 0.0001 else Vector2.from_angle(float(spin))
+		return away * (reach - dist)
+	var along_dir: Vector2 = _bar_dir[k]
+	var normal: Vector2 = _bar_normal[k]
+	var half: float = _bar_half[k]
+	var along: float = rel.dot(along_dir)
+	if absf(along) <= half:
+		# Lungo il muro: fuori dalla sua parte, a contatto.
+		var across: float = rel.dot(normal) * side
+		if across >= contact or across < -contact * 2.0:
+			return Vector2.ZERO
+		return normal * (side * (contact - across))
+	# Oltre un capo del muro: il capo è tondo.
+	var edge: Vector2 = rel - along_dir * clampf(along, -half, half)
+	var edge_sq: float = edge.length_squared()
+	if edge_sq >= contact * contact:
+		return Vector2.ZERO
+	var edge_dist: float = sqrt(edge_sq)
+	var out: Vector2 = edge / edge_dist if edge_dist > 0.0001 else normal * side
+	return out * (contact - edge_dist)
+
+
+# Il nemico i, partito da p_start in questo frame, è arrivato in p vicino
+# alla barriera k: dove deve stare davvero. Se era già dentro (la barriera è
+# appena nata, o un salto ce l'ha portato) ne esce spinto (salvo nella
+# tagliola). Se ci va contro camminando (walked) si ferma a contatto, senza
+# scivolare di lato, e la colpisce (_bar_blocked); spinto, trascinato o in
+# fuga si ferma lì e non la attraversa. La parte di un muro è quella in cui
+# stava a inizio frame.
+func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool, pinned: bool) -> Vector2:
+	var r: float = _radius[i]
+	var side: float = 1.0
+	if _bar_ring[k] == 0 and (p_start - _bar_center[k]).dot(_bar_normal[k]) < 0.0:
+		side = -1.0
+	var out: Vector2 = _barrier_out(k, p, r, side, i)
+	if out == Vector2.ZERO:
+		return p
+	var inside: Vector2 = _barrier_out(k, p_start, r, side, i)
+	if inside.length_squared() > BARRIER_SLACK * BARRIER_SLACK:
+		_bar_near[i] = 2
+		if not pinned:
+			_knock[i] = inside + inside.normalized() * BARRIER_EXIT
+		return p
+	if not walked:
+		_knock[i] = Vector2.ZERO
+		return p + out
+	# Solo verso la barriera, non di lato (sui capi tondi e sull'anello resta
+	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
+	if _bar_blocked[i] == -1:
+		_bar_blocked[i] = k
+	var normal: Vector2 = out.normalized()
+	return p_start + normal * maxf((p + out - p_start).dot(normal), 0.0)
+
+
+# Dopo la spinta della folla: il nemico i (in p) non entra in nessuna
+# barriera dalla parte in cui stava.
+func _barrier_after_push(i: int, p: Vector2) -> Vector2:
+	var r: float = _radius[i]
+	var before: Vector2 = _pos[i]
+	for k: int in _bar_count:
+		var rel: Vector2 = before - _bar_center[k]
+		var side: float = 1.0
+		if _bar_ring[k] == 1:
+			if rel.length_squared() > _bar_bound_sq[k]:
+				continue
+		else:
+			var across: float = rel.dot(_bar_normal[k])
+			if absf(across) > _bar_reach_across[k] or absf(rel.dot(_bar_dir[k])) > _bar_reach_along[k]:
+				continue
+			if across < 0.0:
+				side = -1.0
+		p += _barrier_out(k, p, r, side, i)
+	return p
+
+
+# Alla fine del frame: le spine di Hedgehog su chi l'ha colpita, poi il danno
+# preso da ogni barriera (barriers_struck: il combattimento può romperla e
+# cambiare l'elenco, quindi va mandato per ultimo).
+func _flush_barrier_hits() -> void:
+	if not _bar_thorn_queue.is_empty():
+		var queue: PackedInt32Array = _bar_thorn_queue
+		_bar_thorn_queue = PackedInt32Array()
+		for q: int in range(0, queue.size(), 2):
+			var i: int = queue[q]
+			var thorns: AttackInfo = _bar_thorns[queue[q + 1]]
+			if i < _count and _hp[i] > 0.0 and thorns != null:
+				_thorn_strike(i, thorns)
+	var ids: PackedInt32Array = PackedInt32Array()
+	var damages: PackedFloat32Array = PackedFloat32Array()
+	for k: int in _bar_count:
+		if _bar_hits[k] > 0.0:
+			ids.append(_bar_ids[k])
+			damages.append(_bar_hits[k])
+	if not ids.is_empty():
+		barriers_struck.emit(ids, damages)
+
+
+# Le spine (attack) sul nemico i che ha colpito Hedgehog: danno e stato, come
+# uno scatto di un'area a terra (niente reazioni).
+func _thorn_strike(i: int, attack: AttackInfo) -> void:
+	_set_hitter(attack.source, attack.technique)
+	_terrified_now = 0
+	_stunned_now = 0
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
+	var knocked: bool = _strike(i, attack, attack_bit, true)
+	if knocked:
+		enemies_knocked_down.emit(1)
+	if mark != 0 and _hp[i] > 0.0:
+		_set_mark(i, mark, attack.mark_seconds_multiplier)
+	if _terrified_now > 0:
+		enemies_terrified.emit(_terrified_now, attack.source)
+	if _stunned_now > 0:
+		enemies_stunned.emit(_stunned_now, attack.source)
+	_flush_discharges()
+	_report_goal_counts(attack.source, 1 if knocked else 0)
+
+
+# --- Passo M26: Aria e Fulmine ------------------------------------------------
+
+# Thunderhead con la sua Forma: il fulmine cade sul nemico carico più vicino a
+# point dentro il cerchio (center, radius); senza carichi, in point. Colpisce
+# il cerchio di attack.seek_radius attorno a lì (lo stesso colpo, coi suoi
+# stati e le sue reazioni) e dice dove con seek_landed. Non è una domanda:
+# chi manda il colpo non usa la risposta per decidere niente, solo per
+# disegnarlo (regola 6).
+func _seek_charged(center: Vector2, point: Vector2, radius: float, attack: AttackInfo) -> void:
+	var best: int = -1
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _status[i] & STATUS_CHARGED == 0 or _is_defeated_elite(i):
+			continue
+		var reach: float = radius + _radius[i]
+		if _pos[i].distance_squared_to(center) > reach * reach:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = i
+	var landing: Vector2 = _pos[best] if best != -1 else point
+	var strike: float = attack.seek_radius
+	attack.seek_radius = 0.0
+	on_area_damage_requested(TechniqueData.Shape.CIRCLE, landing, landing, strike, attack)
+	attack.seek_radius = strike
+	seek_landed.emit(landing, best != -1, attack)
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+# Coup de Grâce: il nemico i, ancora vivo dopo il colpo, è finito subito se ha
+# meno della soglia della sua vita massima (sugli élite la soglia più piccola:
+# DESIGN.md, "Regole per gli effetti forti"). Conta come ucciso dal colpo.
+func _try_execute(i: int, attack: AttackInfo) -> void:
+	var threshold: float = attack.execute_elite_below if _elite_id[i] >= 0 else attack.execute_below
+	if threshold <= 0.0 or _hp[i] >= _kind_max_hp[_type[i]] * threshold:
+		return
+	_hp[i] = 0.0
+	_count_kill(i)
+
+
+# Coup de Grâce con la sua Forma: dentro l'area (cerchio, cono o linea), il
+# nemico vivo con meno vita; a parità il più vicino ad a (-1 = nessuno).
+func _weakest_in_area(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> int:
+	var best: int = -1
+	var best_hp: float = INF
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(a)
+		if _hp[i] < best_hp or (_hp[i] == best_hp and dist_sq < best_sq):
+			best_hp = _hp[i]
+			best_sq = dist_sq
+			best = i
+	return best
+
+
+# --- Passo M28: Corruzione ----------------------------------------------------
+
+# Nemici spinti a correre (il prezzo di Blight e lo Scambio di Grave Burst):
+# per quanti secondi di gioco ancora e quanto più in fretta (0.3 = +30%). Non
+# è uno stato degli elementi: non ha bit né icona, cambia solo la velocità.
+var _haste_left: PackedFloat32Array = PackedFloat32Array()
+var _haste_factor: PackedFloat32Array = PackedFloat32Array()
+
+
+func _resize_haste(capacity: int) -> void:
+	_haste_left.resize(capacity)
+	_haste_factor.resize(capacity)
+
+
+func _copy_haste(i: int, from: int) -> void:
+	_haste_left[i] = _haste_left[from]
+	_haste_factor[i] = _haste_factor[from]
+
+
+# Spinto a correre: chi corre già tiene il più forte e il più lungo.
+func _apply_haste(i: int, fraction: float, seconds: float) -> void:
+	if _haste_left[i] > 0.0:
+		_haste_factor[i] = maxf(_haste_factor[i], fraction)
+		_haste_left[i] = maxf(_haste_left[i], seconds)
+	else:
+		_haste_factor[i] = fraction
+		_haste_left[i] = seconds
+
+
+# Quante volte più in fretta corre adesso il nemico i (1 = come sempre); il
+# tempo scorre col tempo di gioco.
+func _haste_speed(i: int, sim_delta: float) -> float:
+	if _haste_left[i] <= 0.0:
+		return 1.0
+	_haste_left[i] -= sim_delta
+	return 1.0 + _haste_factor[i]
+
+
+## Quanto più in fretta corre adesso il nemico i (0 = come sempre), per le
+## scene di prova: lettura sola, nessun sistema la usa.
+func haste_of(i: int) -> float:
+	return _haste_factor[i] if i >= 0 and i < _count and _haste_left[i] > 0.0 else 0.0
+
+
+# Wither: la parte della vita massima del nemico i che il colpo gli toglie in
+# più (quella degli élite, più piccola, sugli élite). 0 = niente.
+func _max_hp_damage(i: int, attack: AttackInfo) -> float:
+	var share: float = attack.elite_max_hp_share if _elite_id[i] >= 0 else attack.max_hp_share
+	return _kind_max_hp[_type[i]] * share if share > 0.0 else 0.0
+
+
+# Contagion col suo Finale: il nemico i, da cui il corrotto salta, prende un
+# colpo (chain_source_hit volte il danno), senza stati, segno né reazioni.
+func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
+	var damage: float = attack.damage * attack.chain_source_hit
+	if damage <= 0.0:
+		return
+	_apply_damage(i, damage, attack_bit, false, attack.downed_multiplier, false)
+
+
+# --- Passo M33a: reazioni che cambiano come i nemici si muovono o agiscono ----
+# Vapore (nube in cui si vaga), Fusione (blocchi saldati), Vetrificato (vetro
+# che va in frantumi), Radici (albero fermo), Tempesta di sabbia (vortice che
+# si sposta), Innesto (combatte per la squadra), Corrente ascensionale
+# (sollevati, poi a terra). Le nubi e le tempeste le tiene il combattimento e
+# arrivano coi segnali; il resto sono stati per nemico, senza bit (le tessere
+# sotto i piedi restano quelle degli elementi).
+
+## Come si muove un nemico, per i conti del passo M33a.
+const M33A_FREE: int = 0
+## Albero o sospeso: non si muove e niente lo sposta.
+const M33A_STAY: int = 1
+## Saldato in un blocco: lo muove il blocco.
+const M33A_FUSED: int = 2
+## Innestato: va verso un nemico da colpire.
+const M33A_GRAFTED: int = 3
+## Bit di _m33a_flags, rifatti a ogni frame: fermo per la folla (gli altri gli
+## girano attorno, la folla non lo sposta) e non colpisce il domatore.
+const M33A_FIXED: int = 1
+const M33A_NO_ATTACK: int = 2
+
+# Se qualche nemico ha uno stato del passo (o c'è un blocco saldato): senza,
+# il ciclo dell'orda non fa nessun conto in più.
+var _m33a_on: bool = false
+var _m33a_live: int = 0
+var _m33a_flags: PackedByteArray = PackedByteArray()
+var _glass_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora di vetro
+var _glass_threshold: PackedFloat32Array = PackedFloat32Array()  # sotto questa quota della vita va in frantumi
+var _tree_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora albero
+var _tree_share: PackedFloat32Array = PackedFloat32Array()  # quota della vita massima persa alla fine
+var _tree_source: PackedInt32Array = PackedInt32Array()
+var _lift_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sospeso
+var _lift_total: PackedFloat32Array = PackedFloat32Array()
+var _lift_height: PackedFloat32Array = PackedFloat32Array()
+var _lift_rise: PackedFloat32Array = PackedFloat32Array()  # secondi per salire in cima
+var _lift_source: PackedInt32Array = PackedInt32Array()
+var _graft_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora innestato
+var _graft_power: PackedFloat32Array = PackedFloat32Array()  # quante volte il suo danno
+var _graft_source: PackedInt32Array = PackedInt32Array()
+var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 = nessuno)
+var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
+# I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
+# distanza dal domatore del più vicino (frame prima), fermo (frame prima),
+# pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame].
+var _fuse_groups: Dictionary = {}
+var _fuse_serial: int = 0
+var _fuse_current: int = -1  # il blocco della reazione che si sta risolvendo
+var _fuse_speed: float = 1.0
+# Atterraggi della Corrente ascensionale di questo frame, per chi li conta.
+var _landed: int = 0
+var _landed_by: Dictionary = {}  # autore -> quanti
+# Le nubi di Vapore e le tempeste di sabbia (dal combattimento).
+var _fog_centers: PackedVector2Array = PackedVector2Array()
+var _fog_radii: PackedFloat32Array = PackedFloat32Array()
+var _fog_speeds: PackedFloat32Array = PackedFloat32Array()
+var _fog_turns: PackedFloat32Array = PackedFloat32Array()
+var _storm_centers: PackedVector2Array = PackedVector2Array()
+var _storm_radii: PackedFloat32Array = PackedFloat32Array()
+var _storm_pulls: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale vapor_clouds_changed del combattimento (Vapore):
+## le nubi a terra, centro e raggio, quanto veloci ci si vaga dentro (quota
+## della velocità) e quanto si gira (radianti al secondo di gioco).
+func on_vapor_clouds_changed(centers: PackedVector2Array, radii: PackedFloat32Array, wander_speeds: PackedFloat32Array, wander_turns: PackedFloat32Array) -> void:
+	var count: int = mini(mini(centers.size(), radii.size()), mini(wander_speeds.size(), wander_turns.size()))
+	_fog_centers = centers.slice(0, count)
+	_fog_radii = radii.slice(0, count)
+	_fog_speeds = wander_speeds.slice(0, count)
+	_fog_turns = wander_turns.slice(0, count)
+
+
+## Da collegare al segnale sandstorms_changed del combattimento (Tempesta di
+## sabbia): dove sono adesso i vortici, raggio e velocità con cui tirano.
+## Chi è dentro è trascinato verso il centro come dal gorgo (il gorgo vince).
+func on_sandstorms_changed(centers: PackedVector2Array, radii: PackedFloat32Array, pull_speeds: PackedFloat32Array) -> void:
+	var count: int = mini(centers.size(), mini(radii.size(), pull_speeds.size()))
+	_storm_centers = centers.slice(0, count)
+	_storm_radii = radii.slice(0, count)
+	_storm_pulls = pull_speeds.slice(0, count)
+
+
+func _m33a_resize(capacity: int) -> void:
+	_m33a_flags.resize(capacity)
+	_glass_left.resize(capacity)
+	_glass_threshold.resize(capacity)
+	_tree_left.resize(capacity)
+	_tree_share.resize(capacity)
+	_tree_source.resize(capacity)
+	_lift_left.resize(capacity)
+	_lift_total.resize(capacity)
+	_lift_height.resize(capacity)
+	_lift_rise.resize(capacity)
+	_lift_source.resize(capacity)
+	_graft_left.resize(capacity)
+	_graft_power.resize(capacity)
+	_graft_source.resize(capacity)
+	_fuse_group.resize(capacity)
+	_fuse_offset.resize(capacity)
+	_fuse_group.fill(-1)
+
+
+func _m33a_reset(i: int) -> void:
+	_m33a_flags[i] = 0
+	_glass_left[i] = 0.0
+	_tree_left[i] = 0.0
+	_lift_left[i] = 0.0
+	_graft_left[i] = 0.0
+	_fuse_group[i] = -1
+
+
+func _m33a_copy(i: int, from: int) -> void:
+	_m33a_flags[i] = _m33a_flags[from]
+	_glass_left[i] = _glass_left[from]
+	_glass_threshold[i] = _glass_threshold[from]
+	_tree_left[i] = _tree_left[from]
+	_tree_share[i] = _tree_share[from]
+	_tree_source[i] = _tree_source[from]
+	_lift_left[i] = _lift_left[from]
+	_lift_total[i] = _lift_total[from]
+	_lift_height[i] = _lift_height[from]
+	_lift_rise[i] = _lift_rise[from]
+	_lift_source[i] = _lift_source[from]
+	_graft_left[i] = _graft_left[from]
+	_graft_power[i] = _graft_power[from]
+	_graft_source[i] = _graft_source[from]
+	_fuse_group[i] = _fuse_group[from]
+	_fuse_offset[i] = _fuse_offset[from]
+
+
+# Una reazione comincia a risolversi: la Fusione farà un blocco nuovo.
+func _m33a_reaction_started() -> void:
+	_fuse_current = -1
+
+
+# Gli effetti del passo M33a di una reazione sul nemico vivo i (chi ha reagito
+# e chi gli sta entro radius).
+func _m33a_apply_to(i: int, reaction: ReactionData) -> void:
+	var elite: bool = _elite_id[i] >= 0
+	# Fusione: saldato nel blocco di questa reazione (gli élite no).
+	if reaction.fuse_seconds > 0.0 and not elite:
+		if _fuse_current == -1:
+			_fuse_serial += 1
+			_fuse_current = _fuse_serial
+			_fuse_groups[_fuse_current] = [Vector2.ZERO, reaction.fuse_seconds, 0.0, INF, false, false, INF, false, Vector2.ZERO]
+			_fuse_speed = reaction.fuse_speed_multiplier
+		_fuse_group[i] = _fuse_current
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+	# Vetrificato: di vetro (chi lo è già tiene il tempo più lungo).
+	if reaction.glass_seconds > 0.0:
+		_glass_left[i] = maxf(_glass_left[i], reaction.glass_seconds)
+		_glass_threshold[i] = reaction.glass_elite_threshold if elite else reaction.glass_threshold
+		_m33a_on = true
+	# Radici: un albero (sugli élite più corto).
+	if reaction.tree_seconds > 0.0:
+		var seconds: float = reaction.tree_seconds * (reaction.tree_elite_multiplier if elite else 1.0)
+		if _tree_left[i] <= 0.0:
+			_tree_share[i] = reaction.tree_elite_max_hp_share if elite else reaction.tree_max_hp_share
+		_tree_left[i] = maxf(_tree_left[i], seconds)
+		_tree_source[i] = _hit_source
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+	# Innesto: combatte per la squadra (sugli élite più corto).
+	if reaction.graft_seconds > 0.0:
+		_graft_left[i] = maxf(_graft_left[i], reaction.graft_seconds * (reaction.graft_elite_multiplier if elite else 1.0))
+		_graft_power[i] = reaction.graft_damage_multiplier
+		_graft_source[i] = _hit_source
+		_confuse_victim[i] = -1
+		_m33a_on = true
+	# Corrente ascensionale: sollevato (chi è a terra resta a terra).
+	if reaction.lift_seconds > 0.0 and _state[i] != STATE_DOWNED and _lift_left[i] <= 0.0:
+		var lift: float = reaction.lift_seconds * (reaction.lift_elite_multiplier if elite else 1.0)
+		_lift_left[i] = lift
+		_lift_total[i] = lift
+		_lift_height[i] = reaction.lift_height
+		_lift_rise[i] = minf(reaction.lift_rise_seconds, lift * 0.5)
+		_lift_source[i] = _hit_source
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+
+
+# Se l'élite i è tenuto fermo da uno stato del passo (albero, sospeso,
+# innestato): come a terra, non lancia i suoi colpi.
+func _m33a_holds(i: int) -> bool:
+	return _m33a_on and (_tree_left[i] > 0.0 or _lift_left[i] > 0.0 or _graft_left[i] > 0.0)
+
+
+# Albero, sospeso o saldato in un blocco: lo tiene fermo il passo M33a, e
+# niente lo sposta (né il Ritorno né il Proiettile vivo del passo M34: la
+# regola è che lo stato che tiene fermo vince sui movimenti).
+func _m33a_held_in_place(i: int) -> bool:
+	return _m33a_on and (_tree_left[i] > 0.0 or _lift_left[i] > 0.0 or _fuse_group[i] != -1)
+
+
+# Inizio del ciclo: i blocchi della Fusione si muovono (coi conti del frame
+# prima). Risponde se servono i conti del passo in questo frame.
+func _m33a_frame_start(sim_delta: float) -> bool:
+	_m33a_live = 0
+	if not _fuse_groups.is_empty():
+		_move_fuse_groups(sim_delta)
+	return _m33a_on or not _fog_centers.is_empty()
+
+
+# Fine della prima passata: chi è atterrato va contato come knockdown, e se
+# non resta nessuno stato del passo il ciclo torna leggero.
+func _m33a_frame_end() -> void:
+	if _landed > 0:
+		enemies_knocked_down.emit(_landed)
+		for source: int in _landed_by:
+			enemies_knocked_down_by.emit(_landed_by[source], source)
+		_landed = 0
+		_landed_by.clear()
+	_m33a_on = _m33a_live > 0 or not _fuse_groups.is_empty()
+
+
+# I timer del passo per il nemico i (prima passata). Risponde come si muove.
+func _m33a_tick(i: int, sim_delta: float) -> int:
+	var move: int = M33A_FREE
+	var live: bool = false
+	if _glass_left[i] > 0.0:
+		_glass_left[i] -= sim_delta
+		live = true
+	if _graft_left[i] > 0.0:
+		_graft_left[i] -= sim_delta
+		if _graft_left[i] > 0.0:
+			move = M33A_GRAFTED
+			_m33a_flags[i] |= M33A_NO_ATTACK
+			live = true
+	if _fuse_group[i] != -1:
+		var group: Array = _fuse_groups.get(_fuse_group[i], [])
+		if group.is_empty():
+			_fuse_group[i] = -1
+		elif group[5]:
+			move = M33A_FUSED
+			_m33a_flags[i] |= M33A_FIXED
+			# Il blocco si ferma se uno dei suoi è a terra, stordito o inchiodato,
+			# e quando il più vicino arriva al domatore.
+			if _state[i] == STATE_DOWNED or _status[i] & STATUS_STUN != 0 or _pin_left[i] > 0.0:
+				group[7] = true
+			var reach: float = _pos[i].distance_to(_tamer_pos) - _radius[i] - tamer_data.radius
+			if reach < group[6]:
+				group[6] = reach
+	if _tree_left[i] > 0.0:
+		_tree_left[i] -= sim_delta
+		if _tree_left[i] > 0.0:
+			move = M33A_STAY
+			_m33a_flags[i] |= M33A_FIXED | M33A_NO_ATTACK
+			live = true
+		else:
+			_tree_left[i] = 0.0
+			_free_tree(i)
+	if _lift_left[i] > 0.0:
+		if _state[i] == STATE_DOWNED:
+			# Mandato a terra da un colpo mentre era sospeso: è già giù.
+			_lift_left[i] = 0.0
+		else:
+			_lift_left[i] -= sim_delta
+			if _lift_left[i] > 0.0:
+				move = M33A_STAY
+				_m33a_flags[i] |= M33A_FIXED | M33A_NO_ATTACK
+				live = true
+			else:
+				_lift_left[i] = 0.0
+				_land(i)
+	if live:
+		_m33a_live += 1
+	return move
+
+
+# Radici: torna libero e perde la sua parte della vita massima (del mostro
+# che ha fatto scattare la reazione, se lo uccide).
+func _free_tree(i: int) -> void:
+	if _hp[i] <= 0.0 or _tree_share[i] <= 0.0:
+		return
+	var keep_source: int = _hit_source
+	var keep_technique: TechniqueData = _hit_technique
+	var keep_cause: int = _hit_cause
+	_hit_source = _tree_source[i]
+	_hit_technique = null
+	_hit_cause = KILL_REACTION
+	_apply_damage(i, _kind_max_hp[_type[i]] * _tree_share[i], 0, false, 1.0, false)
+	_hit_source = keep_source
+	_hit_technique = keep_technique
+	_hit_cause = keep_cause
+
+
+# Corrente ascensionale: ricade a terra. Il comune va in knockdown; l'élite
+# prende una tacca di Squilibrio (a terra se la barra è piena).
+func _land(i: int) -> void:
+	_write_look(i)
+	if _hp[i] <= 0.0:
+		return
+	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	if stagger_max > 0:
+		_stagger[i] += 1
+		if _stagger[i] < stagger_max:
+			return
+		_stagger[i] = 0
+		elite_knocked_down.emit(_elite_id[i], _pos[i])
+	else:
+		_landed += 1
+		_landed_by[_lift_source[i]] = int(_landed_by.get(_lift_source[i], 0)) + 1
+	_state[i] = STATE_DOWNED
+	_down_left[i] = _knockdown_seconds
+	_down_age[i] = 0.0
+	_rise_left[i] = 0.0
+	_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+	_write_look(i)
+	if _fell_positions.size() < config.hit_reports_per_frame:
+		_fell_positions.append(_pos[i])
+		_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+
+
+# I blocchi della Fusione: quelli nuovi trovano centro, velocità (il più lento
+# dei loro) e il posto di ognuno; poi ognuno avanza verso il domatore coi conti
+# del frame prima (fermo se uno dei suoi è tenuto, finché il più vicino non lo
+# tocca). Quelli finiti si sciolgono.
+func _move_fuse_groups(sim_delta: float) -> void:
+	var fresh: Dictionary = {}
+	for g: int in _fuse_groups.keys():
+		var group: Array = _fuse_groups[g]
+		group[1] -= sim_delta
+		if group[1] <= 0.0:
+			_fuse_groups.erase(g)
+			continue
+		if not group[5]:
+			fresh[g] = [Vector2.ZERO, 0, INF]  # somma, quanti, il più lento
+	if not fresh.is_empty():
+		for i: int in _count:
+			if _hp[i] <= 0.0 or not fresh.has(_fuse_group[i]):
+				continue
+			var sums: Array = fresh[_fuse_group[i]]
+			sums[0] += _pos[i]
+			sums[1] += 1
+			sums[2] = minf(sums[2], _speed[i])
+		for g: int in fresh:
+			var sums: Array = fresh[g]
+			var group: Array = _fuse_groups[g]
+			if sums[1] == 0:
+				_fuse_groups.erase(g)
+				continue
+			group[0] = sums[0] / float(sums[1])
+			group[2] = sums[2] * _fuse_speed
+			group[5] = true
+		for i: int in _count:
+			if fresh.has(_fuse_group[i]) and _fuse_groups.has(_fuse_group[i]):
+				_fuse_offset[i] = _pos[i] - (_fuse_groups[_fuse_group[i]][0] as Vector2)
+	for g: int in _fuse_groups:
+		var group: Array = _fuse_groups[g]
+		if not group[5]:
+			continue
+		var gap: float = group[6]
+		var held: bool = group[7]
+		group[3] = gap
+		group[4] = held
+		group[6] = INF
+		group[7] = false
+		group[8] = Vector2.ZERO
+		if held or gap <= 0.0 or not is_finite(gap) or sim_delta <= 0.0:
+			continue
+		var to_tamer: Vector2 = _tamer_pos - (group[0] as Vector2)
+		var dist: float = to_tamer.length()
+		if dist <= 0.0001:
+			continue
+		var step: Vector2 = to_tamer * (minf(group[2] * sim_delta, gap) / dist)
+		group[0] += step
+		group[8] = step / sim_delta
+
+
+# Il nemico saldato i va al suo posto nel blocco; risponde la velocità del
+# blocco (per l'animazione e per dove guarda).
+func _fused_place(i: int) -> Vector2:
+	var group: Array = _fuse_groups.get(_fuse_group[i], [])
+	if group.is_empty():
+		return Vector2.ZERO
+	_pos[i] = (group[0] as Vector2) + _fuse_offset[i]
+	return group[8]
+
+
+# Dentro la nube di Vapore: una direzione che gira piano, diversa per ognuno.
+func _fog_wander(i: int, p: Vector2, speed: float) -> Vector2:
+	var wander: float = 0.0
+	var turn: float = 0.0
+	for k: int in _fog_centers.size():
+		if p.distance_squared_to(_fog_centers[k]) <= _fog_radii[k] * _fog_radii[k]:
+			wander = _fog_speeds[k]
+			turn = _fog_turns[k]
+			break
+	return Vector2.from_angle(float(i) * 2.39996323 + _anim_time * turn) * (speed * wander)
+
+
+# Innestato: colpisce il nemico che ha scelto, come un confuso ma col suo
+# danno per graft_power e mai il domatore. Chi muore è di chi l'ha innestato
+# (KILL_STATE).
+func _grafted_strike(i: int, p: Vector2, downed: bool, sim_delta: float) -> void:
+	var j: int = _confuse_victim[i]
+	var reach: float = _radius[i] + _radius[j] + _confuse_reach
+	if downed or _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 or p.distance_squared_to(_pos[j]) > reach * reach:
+		_attack_timer[i] = _attack_windup[i]
+		return
+	var wait: float = _attack_timer[i] - sim_delta
+	if wait <= 0.0:
+		wait = _attack_interval[i]
+		_pop_left[i] = _pop_seconds
+		var keep_source: int = _hit_source
+		var keep_technique: TechniqueData = _hit_technique
+		_hit_source = _graft_source[i]
+		_hit_technique = null
+		_hit_cause = KILL_STATE
+		_apply_damage(j, _attack_damage[i] * _graft_power[i], 0, false, 1.0, false)
+		_hit_source = keep_source
+		_hit_technique = keep_technique
+		_hit_cause = KILL_HIT
+	_attack_timer[i] = wait
+
+
+# Quanto è alto da terra adesso il nemico sollevato i: sale in fretta, resta
+# su, poi ricade nell'ultimo pezzo (lungo quanto la salita).
+func _lift_now(i: int) -> float:
+	var total: float = maxf(_lift_total[i], 0.0001)
+	var done: float = total - _lift_left[i]
+	var rise: float = _lift_rise[i]
+	var up: float = 1.0
+	if rise > 0.0 and done < rise:
+		up = sin(done / rise * PI * 0.5)
+	elif rise > 0.0 and _lift_left[i] < rise:
+		up = _lift_left[i] / rise
+		up *= up
+	return _lift_height[i] * up
+
+
+# Lo sprite (o il disco) del nemico sollevato i sale lungo il cartoncino, come
+# un élite in volo: anche la sua ombra a terra si sposta (lo shader delle
+# ombre la fa dalla posa del riquadro).
+func _draw_lift(i: int, b: int, p: Vector2) -> void:
+	var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i) + _lift_now(i)
+	_buffer[b + 3] = p.x + _quad_basis.y.x * high
+	_buffer[b + 7] = _quad_basis.y.y * high
+	_buffer[b + 11] = p.y + _quad_basis.y.z * high
+
+
+## Quanto è alto adesso il nemico i sollevato dalla Corrente ascensionale (0 =
+## a terra), per le scene di prova: lettura sola, nessun sistema la usa.
+func lift_of(i: int) -> float:
+	return _lift_now(i) if i >= 0 and i < _count and _lift_left[i] > 0.0 else 0.0
+# --- Passo M34: le reazioni della Corruzione ------------------------------------
+# Le sette reazioni della Corruzione (DESIGN.md, "Le reazioni della
+# Corruzione"), tutte a doppio taglio. I numeri sono nel file della reazione
+# (ReactionData, gruppi del passo M34); qui i pezzi sui nemici. L'area di
+# Escrescenza la tiene il combattimento, il prezzo di Ritorno la squadra.
+
+## Come si vede un pezzo delle reazioni della Corruzione (per AttackEffects):
+## kind SHOW_BURSTS = scoppi in a (Mutazione, alla morte; size = raggio);
+## SHOW_FLINGS = scie da a a b (Proiettile vivo; size = larghezza);
+## SHOW_REWINDS = da dove (a) a dove (b) sono tornati (Ritorno; size = raggio).
+signal reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color)
+
+const SHOW_BURSTS: int = 0
+const SHOW_FLINGS: int = 1
+const SHOW_REWINDS: int = 2
+## Ritorno: ogni quanti secondi di gioco si ricorda dove sta ogni nemico.
+const HISTORY_STEP: float = 0.25
+## Tutti gli stati a tempo (gli 8 degli elementi, stordito e terrorizzato):
+## quelli che conta e toglie Oblio. All'amo non è uno stato.
+const TIMED_STATES: int = STATUS_SLOW | STATUS_STUN | STATUS_ARMOR_BROKEN | STATUS_BURN | STATUS_UNBALANCED | STATUS_TERROR | STATUS_WEAKENED | STATUS_CONFUSED | STATUS_CHARGED | STATUS_CORRUPTED
+
+# Da dove viene l'ultimo colpo chiesto all'orda (il punto a dell'area).
+var _m34_origin: Vector2 = Vector2.ZERO
+# Fermo immagine: secondi di gioco ancora fermo (e senza danno).
+var _freeze_left: PackedFloat32Array = PackedFloat32Array()
+# Spolpato: secondi di gioco ancora fragile, e quanta vita massima per colpo.
+var _flay_left: PackedFloat32Array = PackedFloat32Array()
+var _flay_share: PackedFloat32Array = PackedFloat32Array()
+# Mutazione: la reazione (posto in _reactions più 1; 0 = non mutato) e chi
+# l'ha fatta scattare (sua l'esplosione).
+var _mutated: PackedInt32Array = PackedInt32Array()
+var _mutate_source: PackedInt32Array = PackedInt32Array()
+# Proiettile vivo: la reazione (posto più 1; 0 = non vola), chi l'ha
+# scagliato, il numero del lancio, l'ultimo lancio che ha travolto questo
+# nemico, se ha già colpito il domatore.
+var _fling_reaction: PackedInt32Array = PackedInt32Array()
+var _fling_source: PackedInt32Array = PackedInt32Array()
+var _fling_serial: PackedInt32Array = PackedInt32Array()
+var _fling_hit: PackedInt32Array = PackedInt32Array()
+var _fling_tamer: PackedByteArray = PackedByteArray()
+var _fling_next: int = 0
+# Se qualcuno è fermo, fragile o in volo (per saltare i giri quando no).
+var _m34_busy: bool = false
+# Mutazione: chi è morto mutato e deve esplodere [punto, reazione, autore].
+var _bursts: Array = []
+# Ritorno: dove stava ogni nemico negli ultimi secondi (un giro di posti:
+# _history_slots istantanee, una ogni HISTORY_STEP, ognuna grande capacity).
+var _history: PackedVector2Array = PackedVector2Array()
+var _history_slots: int = 0
+var _history_head: int = 0
+var _history_clock: float = 0.0
+var _history_capacity: int = 0
+# Quello da mostrare al frame dopo: [kind, a, b, misura, colore].
+var _m34_shows: Array = []
+
+
+func _m34_ready(capacity: int) -> void:
+	_freeze_left.resize(capacity)
+	_flay_left.resize(capacity)
+	_flay_share.resize(capacity)
+	_mutated.resize(capacity)
+	_mutate_source.resize(capacity)
+	_fling_reaction.resize(capacity)
+	_fling_source.resize(capacity)
+	_fling_serial.resize(capacity)
+	_fling_hit.resize(capacity)
+	_fling_tamer.resize(capacity)
+	# Quanto indietro serve ricordare: il Ritorno più lungo fra le reazioni
+	# (le carte non lo allungano), più un posto di margine.
+	var longest: float = 0.0
+	if type_chart != null:
+		for reaction: ReactionData in type_chart.reactions:
+			longest = maxf(longest, maxf(reaction.rewind_seconds, reaction.rewind_elite_seconds))
+	_history_capacity = capacity
+	_history_slots = ceili(longest / HISTORY_STEP) + 2 if longest > 0.0 else 0
+	_history.resize(_history_slots * capacity)
+
+
+func _m34_spawn(i: int) -> void:
+	_freeze_left[i] = 0.0
+	_flay_left[i] = 0.0
+	_flay_share[i] = 0.0
+	_mutated[i] = 0
+	_mutate_source[i] = AttackInfo.SOURCE_NONE
+	_fling_reaction[i] = 0
+	_fling_hit[i] = 0
+	_fling_tamer[i] = 0
+	for slot: int in _history_slots:
+		_history[slot * _history_capacity + i] = _pos[i]
+
+
+func _m34_copy(i: int, from: int) -> void:
+	_freeze_left[i] = _freeze_left[from]
+	_flay_left[i] = _flay_left[from]
+	_flay_share[i] = _flay_share[from]
+	_mutated[i] = _mutated[from]
+	_mutate_source[i] = _mutate_source[from]
+	_fling_reaction[i] = _fling_reaction[from]
+	_fling_source[i] = _fling_source[from]
+	_fling_serial[i] = _fling_serial[from]
+	_fling_hit[i] = _fling_hit[from]
+	_fling_tamer[i] = _fling_tamer[from]
+	for slot: int in _history_slots:
+		_history[slot * _history_capacity + i] = _history[slot * _history_capacity + from]
+
+
+# Mutazione: quanto è più grande il nemico i (1 = come sempre).
+func _grown(i: int) -> float:
+	return 1.0 + _reactions[_mutated[i] - 1].mutation_growth if _mutated[i] > 0 else 1.0
+
+
+# Mutazione: quanto più forte colpisce il domatore (1 = come sempre).
+func _mutation_dealt(i: int) -> float:
+	return 1.0 + _reactions[_mutated[i] - 1].mutation_dealt_bonus if _mutated[i] > 0 else 1.0
+
+
+# Spolpato: il danno in più di ogni colpo (una parte della vita massima).
+func _flay_damage(i: int) -> float:
+	return _kind_max_hp[_type[i]] * _flay_share[i] if _flay_left[i] > 0.0 else 0.0
+
+
+# Il nemico i è appena morto: se era mutato, esploderà (al prossimo giro).
+func _m34_on_kill(i: int) -> void:
+	if _mutated[i] > 0:
+		_bursts.append([_pos[i], _mutated[i] - 1, _mutate_source[i]])
+		_m34_busy = true
+
+
+# I pezzi della Corruzione sul nemico i (vivo), dopo gli altri della reazione.
+func _apply_m34_to(i: int, reaction: ReactionData) -> void:
+	var index: int = _reactions.find(reaction)
+	var elite: bool = _elite_id[i] >= 0
+	# Mutazione: più grande e più forte finché non muore, poi esplode.
+	if reaction.mutation_burst_radius > 0.0 and _mutated[i] == 0 and index != -1:
+		_mutated[i] = index + 1
+		_mutate_source[i] = _hit_source
+		_radius[i] *= 1.0 + reaction.mutation_growth
+		_write_look(i)
+	# Oblio: una parte della vita massima per ogni stato e il segno; gli stati
+	# se ne vanno tutti.
+	if reaction.oblivion_max_hp_share > 0.0:
+		_oblivion(i, reaction.oblivion_elite_max_hp_share if elite else reaction.oblivion_max_hp_share)
+		if _hp[i] <= 0.0:
+			return
+	# Spolpato: fragile, e corre.
+	if reaction.flay_seconds > 0.0:
+		_flay_left[i] = maxf(_flay_left[i], reaction.flay_seconds)
+		_flay_share[i] = reaction.flay_elite_max_hp_share_per_hit if elite else reaction.flay_max_hp_share_per_hit
+		if reaction.flay_haste > 0.0:
+			_apply_haste(i, reaction.flay_haste, reaction.flay_seconds)
+		_m34_busy = true
+	# Ritorno: torna dov'era qualche secondo fa.
+	if reaction.rewind_seconds > 0.0:
+		_rewind(i, reaction.rewind_elite_seconds if elite else reaction.rewind_seconds, reaction.element_a.color)
+	# Fermo immagine: fermo del tutto, senza danno.
+	if reaction.freeze_seconds > 0.0:
+		var seconds: float = reaction.freeze_elite_seconds if elite else reaction.freeze_seconds
+		if seconds > 0.0:
+			_freeze_left[i] = maxf(_freeze_left[i], seconds)
+			_pin_left[i] = maxf(_pin_left[i], seconds)
+			_knock[i] = Vector2.ZERO
+			# Non attacca: lo stordito (si vede la sua tessera).
+			_apply_statuses(i, 0.0, 0.0, seconds)
+			_m34_busy = true
+	# Proiettile vivo: scagliato via dal punto da cui veniva il colpo.
+	if reaction.fling_distance > 0.0 and index != -1 and _freeze_left[i] <= 0.0:
+		_fling(i, index, reaction)
+
+
+# Oblio sul nemico i: conta stati e segno, li toglie, poi la vita massima.
+func _oblivion(i: int, share: float) -> void:
+	var count: int = 1  # il segno che l'ha fatto reagire (già consumato)
+	var bits: int = _status[i] & TIMED_STATES
+	while bits != 0:
+		count += bits & 1
+		bits >>= 1
+	_status[i] &= ~TIMED_STATES
+	_slow_left[i] = 0.0
+	_stun_left[i] = 0.0
+	_armor_left[i] = 0.0
+	_burn_left[i] = 0.0
+	_burn_steps[i] = 0
+	_terror_left[i] = 0.0
+	_unbalance_left[i] = 0.0
+	_weaken_left[i] = 0.0
+	_confuse_left[i] = 0.0
+	_confuse_victim[i] = -1
+	_charge_left[i] = 0.0
+	_corrupt_left[i] = 0.0
+	_mark[i] = 0
+	_write_look(i)
+	if share > 0.0:
+		_apply_damage(i, _kind_max_hp[_type[i]] * share * count, 0, false, 1.0, false)
+
+
+# Ritorno: il nemico i torna dove stava seconds secondi di gioco fa.
+func _rewind(i: int, seconds: float, color: Color) -> void:
+	# Chi è inchiodato (tagliola, Fermo immagine) resta dov'è: niente lo sposta.
+	# Passo M33a: anche chi è albero, sospeso o saldato in un blocco.
+	if _history_slots < 2 or seconds <= 0.0 or _is_defeated_elite(i) or _pin_left[i] > 0.0 or _m33a_held_in_place(i):
+		return
+	var steps: int = clampi(roundi(seconds / HISTORY_STEP), 1, _history_slots - 1)
+	var slot: int = posmod(_history_head - steps, _history_slots)
+	var back: Vector2 = _history[slot * _history_capacity + i]
+	var limit: float = arena.size * 0.5 - _radius[i]
+	back.x = clampf(back.x, -limit, limit)
+	back.y = clampf(back.y, -limit, limit)
+	_m34_shows.append([SHOW_REWINDS, _pos[i], back, _radius[i], color])
+	_pos[i] = back
+	_vel[i] = Vector2.ZERO
+	_knock[i] = Vector2.ZERO
+
+
+# Proiettile vivo: il nemico i parte in volo (la spinta che c'è già per chi
+# viene respinto, lunga quanto il lancio).
+func _fling(i: int, index: int, reaction: ReactionData) -> void:
+	var distance: float = reaction.fling_elite_distance if _elite_id[i] >= 0 else reaction.fling_distance
+	if distance <= 0.0 or _pin_left[i] > 0.0 or _m33a_held_in_place(i):
+		return
+	var away: Vector2 = _pos[i] - _m34_origin
+	if away.length_squared() < 0.0001:
+		away = _pos[i] - _tamer_pos
+	var direction: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.UP
+	_knock[i] = direction * distance
+	_fling_next += 1
+	_fling_reaction[i] = index + 1
+	_fling_source[i] = _hit_source
+	_fling_serial[i] = _fling_next
+	_fling_hit[i] = _fling_next  # non travolge sé stesso
+	_fling_tamer[i] = 0
+	_m34_busy = true
+	_m34_shows.append([SHOW_FLINGS, _pos[i], _pos[i] + direction * distance, _radius[i] * 2.0, reaction.element_a.color])
+
+
+# A ogni frame, prima del resto: le istantanee per Ritorno, i tempi di Fermo
+# immagine e Spolpato, i voli di Proiettile vivo, le esplosioni di Mutazione,
+# e quello da mostrare.
+func _update_m34(sim_delta: float) -> void:
+	if _history_slots > 0:
+		_history_clock += sim_delta
+		while _history_clock >= HISTORY_STEP:
+			_history_clock -= HISTORY_STEP
+			_history_head = (_history_head + 1) % _history_slots
+			var base: int = _history_head * _history_capacity
+			for i: int in _count:
+				_history[base + i] = _pos[i]
+	if _m34_busy:
+		_m34_busy = false
+		for i: int in _count:
+			if _freeze_left[i] > 0.0:
+				_freeze_left[i] = maxf(_freeze_left[i] - sim_delta, 0.0)
+				_m34_busy = true
+			if _flay_left[i] > 0.0:
+				_flay_left[i] = maxf(_flay_left[i] - sim_delta, 0.0)
+				_m34_busy = true
+			if _fling_reaction[i] > 0:
+				if _hp[i] <= 0.0 or _knock[i] == Vector2.ZERO:
+					_fling_reaction[i] = 0
+				else:
+					_fling_step(i)
+					_m34_busy = true
+		if not _bursts.is_empty():
+			_flush_bursts()
+	if _m34_shows.is_empty():
+		return
+	# Un segnale per tipo, con tutti i punti insieme.
+	for kind: int in [SHOW_FLINGS, SHOW_REWINDS]:
+		var from: PackedVector2Array = PackedVector2Array()
+		var to: PackedVector2Array = PackedVector2Array()
+		var size: float = 0.0
+		var color: Color = Color.WHITE
+		for show: Array in _m34_shows:
+			if show[0] == kind:
+				from.append(show[1])
+				to.append(show[2])
+				size = maxf(size, show[3])
+				color = show[4]
+		if not from.is_empty():
+			reaction_shown.emit(kind, from, to, size, color)
+	_m34_shows.clear()
+
+
+# Proiettile vivo in volo: travolge chi tocca (una volta per lancio; non chi
+# vola anche lui) e, se passa sul domatore, colpisce anche lui.
+func _fling_step(i: int) -> void:
+	var reaction: ReactionData = _reactions[_fling_reaction[i] - 1]
+	var p: Vector2 = _pos[i]
+	var r: float = _radius[i]
+	var serial: int = _fling_serial[i]
+	var direction: Vector2 = _knock[i].normalized()
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var cell: int = _grid.cell_of(p)
+	_set_hitter(_fling_source[i], null)
+	_hit_cause = KILL_REACTION
+	for row: int in range(-1, 2):
+		for col: int in range(-1, 2):
+			var j: int = head[cell + row * cols + col]
+			while j != -1:
+				# Chi vola a sua volta è un proiettile, non uno da travolgere.
+				if j < _count and j != i and _hp[j] > 0.0 and _fling_hit[j] != serial and _fling_reaction[j] == 0 and not _is_defeated_elite(j):
+					var reach: float = r + _radius[j]
+					var rel: Vector2 = _pos[j] - p
+					if rel.length_squared() <= reach * reach:
+						_fling_hit[j] = serial
+						if reaction.fling_damage > 0.0:
+							_apply_damage(j, reaction.fling_damage, 0, false, 1.0, false)
+						if _hp[j] > 0.0 and reaction.fling_push > 0.0 and _pin_left[j] <= 0.0:
+							var side: Vector2 = direction.orthogonal()
+							if rel.dot(side) < 0.0:
+								side = -side
+							_knock[j] = side * reaction.fling_push * _kind_knockback[_type[j]]
+				j = next[j]
+	_hit_cause = KILL_HIT
+	if _fling_tamer[i] == 0 and reaction.fling_tamer_damage > 0.0:
+		var touch: float = r + tamer_data.radius + CONTACT_TOLERANCE
+		if p.distance_squared_to(_tamer_pos) <= touch * touch:
+			_fling_tamer[i] = 1
+			tamer_hit.emit(reaction.fling_tamer_damage)
+
+
+# Mutazione: chi è morto mutato esplode; i nemici attorno perdono una parte
+# della loro vita massima. Chi muore mutato per lo scoppio esplode a sua volta.
+func _flush_bursts() -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	var shown_radius: float = 0.0
+	var color: Color = Color.WHITE
+	var done: int = 0
+	while done < _bursts.size():
+		var burst: Array = _bursts[done]
+		done += 1
+		var center: Vector2 = burst[0]
+		var reaction: ReactionData = _reactions[burst[1]]
+		var radius: float = reaction.mutation_burst_radius
+		points.append(center)
+		shown_radius = maxf(shown_radius, radius)
+		color = reaction.element_a.color
+		_set_hitter(burst[2], null)
+		_hit_cause = KILL_REACTION
+		for j: int in _count:
+			if _hp[j] <= 0.0:
+				continue
+			var reach: float = radius + _radius[j]
+			if _pos[j].distance_squared_to(center) > reach * reach:
+				continue
+			var share: float = reaction.mutation_burst_elite_max_hp_share if _elite_id[j] >= 0 else reaction.mutation_burst_max_hp_share
+			if share > 0.0:
+				_apply_damage(j, _kind_max_hp[_type[j]] * share, 0, false, 1.0, false)
+		_hit_cause = KILL_HIT
+	_bursts.clear()
+	_flush_discharges()
+	reaction_shown.emit(SHOW_BURSTS, points, PackedVector2Array(), shown_radius, color)
+
+
+## Fermo immagine, Spolpato, Mutazione e Proiettile vivo sul nemico i, per le
+## scene di prova (lettura sola, nessun sistema la usa).
+func corruption_state_of(i: int) -> Dictionary:
+	if i < 0 or i >= _count:
+		return {}
+	return {"frozen": _freeze_left[i], "flayed": _flay_left[i], "mutated": _mutated[i] > 0, "flying": _fling_reaction[i] > 0, "grown": _grown(i)}
+
+
+# --- Passo M33b: le reazioni che passano da altri sistemi ---------------------
+
+## Vampata e Risacca: la reazione ha bisogno dell'area del colpo di lancio che
+## l'ha fatta scattare (forma, misure come area_damage_requested, e il colpo,
+## col suo danno, autore e tecnica). Lo riceve il combattimento, che la rifà
+## più grande subito (Vampata) o uguale un attimo dopo (Risacca). Arriva alla
+## fine del colpo, una volta per reazione e per colpo.
+signal reaction_area_echoed(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Calamita: a ogni frame, finché c'è almeno un nemico-magnete (e una volta
+## con elenchi vuoti quando non ce n'è più): dove sono (x = X, y = Z), entro
+## che raggio attirano i proiettili e di quanti gradi al secondo di gioco li
+## fanno girare al massimo. Lo riceve il sistema Proiettili.
+signal magnets_changed(positions: PackedVector2Array, radii: PackedFloat32Array, turn_degrees: PackedFloat32Array)
+
+# Calamita: per quanti secondi di gioco ancora il nemico è un magnete, e con
+# quali numeri (raggio e quanto fa girare, dalla reazione che l'ha fatto).
+var _magnet_left: PackedFloat32Array = PackedFloat32Array()
+var _magnet_radius: PackedFloat32Array = PackedFloat32Array()
+var _magnet_turn: PackedFloat32Array = PackedFloat32Array()
+# Se nell'ultimo frame c'era almeno un magnete (per mandare una volta gli
+# elenchi vuoti quando finiscono).
+var _magnets_on: bool = false
+
+
+func _resize_m33b(capacity: int) -> void:
+	_magnet_left.resize(capacity)
+	_magnet_radius.resize(capacity)
+	_magnet_turn.resize(capacity)
+
+
+func _copy_m33b(i: int, from: int) -> void:
+	_magnet_left[i] = _magnet_left[from]
+	_magnet_radius[i] = _magnet_radius[from]
+	_magnet_turn[i] = _magnet_turn[from]
+
+
+# Vampata e Risacca: avvisa il combattimento con l'area di questo colpo, per
+# ogni reazione che ne ha bisogno (reacting: indice della reazione -> chi ha
+# reagito, come in on_area_damage_requested).
+func _echo_reactions(reacting: Dictionary, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	for key: int in reacting:
+		var reaction: ReactionData = _reactions[key]
+		if reaction.blaze_area_bonus > 0.0 or reaction.echo_delay_seconds > 0.0:
+			reaction_area_echoed.emit(reaction, shape, a, b, size, attack)
+
+
+# Calamita: chi ha reagito (ancora vivo) diventa un magnete.
+func _magnetize(reaction: ReactionData, who: Array) -> void:
+	if reaction.magnet_seconds <= 0.0 or reaction.magnet_radius <= 0.0:
+		return
+	for i: int in who:
+		if _hp[i] > 0.0:
+			_magnet_left[i] = maxf(_magnet_left[i], reaction.magnet_seconds)
+			_magnet_radius[i] = reaction.magnet_radius
+			_magnet_turn[i] = reaction.magnet_turn_degrees
+			_magnets_on = true
+
+
+# Calamita: il tempo dei magneti scorre col tempo di gioco; a ogni frame i
+# proiettili sanno dove sono (un magnete morto smette subito).
+func _update_magnets(sim_delta: float) -> void:
+	if not _magnets_on:
+		return
+	var positions: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var turns: PackedFloat32Array = PackedFloat32Array()
+	for i: int in _count:
+		if _magnet_left[i] <= 0.0:
+			continue
+		_magnet_left[i] -= sim_delta
+		if _hp[i] <= 0.0 or _magnet_left[i] <= 0.0:
+			_magnet_left[i] = 0.0
+			continue
+		positions.append(_pos[i])
+		radii.append(_magnet_radius[i])
+		turns.append(_magnet_turn[i])
+	_magnets_on = not positions.is_empty()
+	magnets_changed.emit(positions, radii, turns)
+
+
+## Quanti secondi di gioco resta magnete il nemico i (0 = non lo è), per le
+## scene di prova: lettura sola, nessun sistema la usa.
+func magnet_left_of(i: int) -> float:
+	return _magnet_left[i] if i >= 0 and i < _count else 0.0

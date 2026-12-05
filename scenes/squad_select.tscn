@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/ui/squad_select.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="3"]
 
 [node name="SquadSelect" type="CanvasLayer"]
 layer = 120
 script = ExtResource("1")
 roster = ExtResource("2")
+squad_config = ExtResource("3")
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true
@@ -33,21 +35,21 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 alignment = 1
 
 [node name="Title" type="Label" parent="Screen/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 40
 text = "Scegli i mostri"
 horizontal_alignment = 1
 
 [node name="Help" type="Label" parent="Screen/Layout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.7)
-theme_override_font_sizes/font_size = 24
-text = "Clic su una carta, o tasti da 1 a 8, per mettere o togliere un mostro. Clic sulla passiva di ogni mostro. Clic o tasti Z, X, C per la classe."
+theme_override_font_sizes/font_size = 20
+text = "Clic su una carta, o tasti da 1 a 8, per mettere o togliere un mostro. Clic sulla passiva e sulle 2 mosse di ogni mostro\n(da tastiera: A / D il mostro, Q E R F le sue mosse). Clic o tasti Z, X, C per la classe."
 horizontal_alignment = 1
 
 [node name="Cards" type="HBoxContainer" parent="Screen/Layout"]
@@ -71,23 +73,23 @@ alignment = 1
 [node name="Status" type="Label" parent="Screen/Layout"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 26
 text = "Scelti 0"
 horizontal_alignment = 1
 
 [node name="Start" type="Button" parent="Screen/Layout"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(360, 60)
+custom_minimum_size = Vector2(360, 52)
 layout_mode = 2
 size_flags_horizontal = 4
 focus_mode = 0
-theme_override_font_sizes/font_size = 30
+theme_override_font_sizes/font_size = 28
 disabled = true
 text = "Inizia la run"
 
 [node name="Keys" type="Label" parent="Screen/Layout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
-theme_override_font_sizes/font_size = 22
-text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe e le stesse passive, C torna a questa schermata."
+theme_override_font_sizes/font_size = 18
+text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata."
 horizontal_alignment = 1

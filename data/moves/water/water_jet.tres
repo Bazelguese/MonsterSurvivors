@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_water_jet_shape_0"]
+script = ExtResource("alt_change")
+property = &"sweep_hits"
+mode = 3
+amount = 5.0
+
+[sub_resource type="Resource" id="own_water_jet_shape_1"]
+script = ExtResource("alt_change")
+property = &"sweep_degrees"
+mode = 3
+amount = 60.0
+
+[sub_resource type="Resource" id="own_water_jet_shape_2"]
+script = ExtResource("alt_change")
+property = &"sweep_seconds"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_water_jet_shape"]
+script = ExtResource("alt_data")
+id = &"water_jet_shape"
+family = 0
+short_name = "il getto gira"
+text = "Mentre spara, il getto gira piano di lato e copre un arco."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_water_jet_shape_0"), SubResource("own_water_jet_shape_1"), SubResource("own_water_jet_shape_2")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Water Jet"
+type = ExtResource("2")
+cooldown = 6.0
+move_kind = 2
+gesture = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own_water_jet_shape")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 0
+attack_range = 11.0
+width = 1.0
+effect = 0
+damage = 8.0
+slow_fraction = 0.35
+slow_seconds = 2.0

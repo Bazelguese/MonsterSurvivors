@@ -62,18 +62,44 @@ def tname(p):
     return m.group(1) if m else p
 
 game = {}
+learn_lists = {}
 for f in glob.glob(f'{REPO}/data/monsters/*.tres'):
     s = open(f, encoding='utf-8').read()
     ext = {m.group(2): m.group(1) for m in re.finditer(r'\[ext_resource type="Resource" path="([^"]+)" id="([^"]+)"\]', s)}
     subs = {m.group(1): m.group(2) for m in re.finditer(r'\[sub_resource type="Resource" id="([^"]+)"\]\n(.*?)(?=\n\[|\Z)', s, re.S)}
+    # Le firme che arrivano a ogni stadio (passo M4); le mosse d'inizio le
+    # sceglie il giocatore (passo M5) e stanno con le liste qui sotto.
+    def moves_of(listed):
+        out = []
+        for sub in re.findall(r'SubResource\("([^"]+)"\)', listed.group(0)) if listed else []:
+            mv = re.search(r'^move = ExtResource\("([^"]+)"\)', subs.get(sub, ''), re.M)
+            if mv and mv.group(1) in ext:
+                out.append(tname(ext[mv.group(1)]))
+        return out
     st = []
     for k in sorted(x for x in subs if x.startswith('stage')):
         v = subs[k]
-        tl = re.search(r'techniques = .*', v)
-        techs = [tname(ext[t]) for t in re.findall(r'ExtResource\("([^"]+)"\)', tl.group(0)) if t in ext] if tl else []
+        techs = moves_of(re.search(r'signatures = .*', v))
         pl = re.search(r'passives = .*', v)
         pas = [re.search(r'display_name = "(.*)"', subs[p]).group(1) for p in re.findall(r'SubResource\("([^"]+)"\)', pl.group(0))] if pl else []
         st.append((re.search(r'display_name = "(.*)"', v).group(1), techs, pas))
+    # Le liste di apprendimento (passo M31): gruppo d'inizio, a livello e da
+    # obiettivo, con le mosse che non hanno ancora un file segnate.
+    def entries(field):
+        listed = re.search(rf'^{field} = .*', s, re.M)
+        out = []
+        for sub in re.findall(r'SubResource\("([^"]+)"\)', listed.group(0)) if listed else []:
+            body = subs.get(sub, '')
+            mv = re.search(r'^move = ExtResource\("([^"]+)"\)', body, re.M)
+            name = tname(ext[mv.group(1)]) if mv and mv.group(1) in ext else (re.search(r'^planned_name = "(.*)"', body, re.M) or [None, '?'])[1]
+            level = re.search(r'^level = (\d+)', body, re.M)
+            count = re.search(r'^goal_count = (\d+)', body, re.M)
+            text = re.search(r'^goal_text = "(.*)"', body, re.M)
+            out.append(dict(name=name, has_file=bool(mv), level=int(level.group(1)) if level else 0,
+                            goal=f'{count.group(1)} {text.group(1)}' if count and text else ''))
+        return out
+    learn_lists[f.split('/')[-1][:-5]] = dict(start=entries('start_moves'), level=entries('level_moves'),
+                                              goal=entries('goal_moves'))
     game[f.split('/')[-1][:-5]] = st
 
 
@@ -172,9 +198,26 @@ def section(L):
     facts = ''.join(f'<dt>{inline(a)}</dt><dd>{inline(b)}</dd>' for a, b in L['rows'] if not a.startswith(SKIP))
     gm = game.get(L['pre'])
     if gm:
-        g = ''.join(f'<li><b>{html.escape(nm)}</b>: tecniche {html.escape(", ".join(t)) or "nessuna"}; passive {html.escape(", ".join(p))}</li>' for nm, t, p in gm)
-        ingame = (f'<div class="game"><h4>Nel gioco oggi</h4><p>Nel codice c\'è ancora la versione di prima del metodo delle mosse: '
-                  f'una tecnica fissa per stadio e le passive vecchie. La scheda sopra entra nel gioco quando il metodo verrà applicato.</p><ul>{g}</ul></div>')
+        g = ''.join(f'<li><b>{html.escape(nm)}</b>: firme nuove {html.escape(", ".join(t)) or "nessuna"}; passive {html.escape(", ".join(p))}</li>' for nm, t, p in gm)
+        lists = learn_lists.get(L['pre'], {})
+
+        def names_of(items, extra):
+            return ', '.join(html.escape(x['name']) + extra(x) + ('' if x['has_file'] else ' <i>(non ancora nel gioco)</i>')
+                             for x in items) or 'nessuna'
+        def at_level(x):
+            return ' (%d)' % x['level'] if x['level'] else ''
+
+        def at_goal(x):
+            return ' (%s)' % html.escape(x['goal']) if x['goal'] else ''
+
+        g += '<li><b>Gruppo d\'inizio</b> (se ne scelgono 2): %s</li>' % names_of(lists.get('start', []), lambda x: '')
+        g += '<li><b>A livello</b>: %s</li>' % names_of(lists.get('level', []), at_level)
+        g += '<li><b>Da obiettivo</b>: %s</li>' % names_of(lists.get('goal', []), at_goal)
+        ingame = (f'<div class="game"><h4>Nel gioco oggi</h4><p>Nel gioco c\'è il metodo delle mosse: 4 posti per mostro, '
+                  f'le firme arrivano allo stadio della scheda e non si tolgono, a inizio run si scelgono 2 mosse del gruppo d\'inizio; '
+                  f'le mosse a livello e quelle da obiettivo si propongono alla pausa dopo (impara, sostituisci o rifiuta); '
+                  f'le carte del level-up danno mosse nuove, potenziamenti di numeri e alterazioni. '
+                  f'La meccanica della linea e le passive della scheda ci sono; le reazioni sono ancora le 12 di prima.</p><ul>{g}</ul></div>')
     else:
         ingame = '<div class="game"><h4>Nel gioco oggi</h4><p>Non ancora nel gioco: ci sono solo gli sprite. Arriva con le linee a due elementi.</p></div>'
     know = (f'<div class="know"><h4>Da sapere</h4><ul>{"".join(f"<li>{inline(k)}</li>" for k in L["know"])}</ul></div>'

@@ -1,17 +1,120 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=20 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://gsik0w41vklf" path="res://art/sprites/furetto_mascherato_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://chlu8aftgoq7q" path="res://art/sprites/furetto_mascherato_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://cq6umyk8s6kyd" path="res://art/sprites/furetto_mascherato_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/scatto_fiammante.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/scatto_in_difesa.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/frustata_di_coda.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/balzo_fiammante.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/fire/blaze_trail.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/signatures/riposte.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="tech_4"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Resource" path="res://data/moves/body/chomp.tres" id="m1_3"]
+
+[ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="m3_flame_lance"]
+[ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="m3_flare"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/fire/hot_breath.tres" id="m20_hot_breath"]
+[ext_resource type="Resource" path="res://data/moves/fire/lava_flow.tres" id="m20_lava_flow"]
+[ext_resource type="Resource" path="res://data/moves/fire/powder_keg.tres" id="m20_powder_keg"]
+[ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="m20_fan_the_flames"]
+[ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="m20_wildfire"]
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 1
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_3"]
+script = ExtResource("m1_2")
+part = 3
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Riposte"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Flèche"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Blaze Trail"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_flame_lance")
+planned_name = "Flame Lance"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_flare")
+planned_name = "Flare"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_whiplash")
+planned_name = "Whiplash"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m20_hot_breath")
+planned_name = "Hot Breath"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Tail Sweep"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m20_lava_flow")
+planned_name = "Lava Flow"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m1_3")
+planned_name = "Chomp"
+level = 11
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m20_powder_keg")
+planned_name = "Powder Keg"
+goal = 1
+goal_count = 5
+goal_text = "volte con l'ardore al massimo"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m20_fan_the_flames")
+planned_name = "Fan the Flames"
+goal = 2
+goal_count = 5
+goal_text = "volte che la bruciatura cresce su un nemico"
+
+[sub_resource type="Resource" id="goal_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m20_wildfire")
+planned_name = "Wildfire"
+goal = 3
+goal_count = 30
+goal_text = "nemici morti mentre bruciano"
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -23,9 +126,8 @@ bonus = 0.4
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
 display_name = "Passo ardente"
-description = "Ogni scatto delle sue tecniche lascia una scia di fuoco; il fuoco che già lasciano dura il doppio."
+description = "Ogni scatto o balzo delle sue tecniche lascia una scia di fuoco lungo il percorso."
 effect = 2
-multiplier = 2.0
 width = 0.8
 
 [sub_resource type="Resource" id="stage_1"]
@@ -34,16 +136,17 @@ display_name = "Scintillo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 5
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
+ardor_glow_point = Vector2(0.14, 0.4)
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
-display_name = "Impeto ardente"
-description = "Dopo uno scatto o il colpo diretto di una sua tecnica, la prossima stoccata ha più danno e portata."
+display_name = "Brace viva"
+description = "L'ardore non si spegne più del tutto: resta sempre almeno a metà."
 effect = 17
-bonus = 0.5
-reach_bonus = 0.5
+floor_fraction = 0.5
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
@@ -57,8 +160,10 @@ display_name = "Mascardo"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 5
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
+ardor_glow_point = Vector2(0.11, 0.7)
 evolution = 1
 evolution_level = 5
 
@@ -86,8 +191,10 @@ display_name = "Fioretto"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 5
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2"), SubResource("body_part_3")])
+ardor_glow_point = Vector2(0.11, 0.6)
 evolution = 2
 evolution_count = 1
 fallback_level = 12
@@ -111,7 +218,6 @@ base_attack_width = 0.7
 lunge_pause = 1.0
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 3
 attack_speed = 4
 cooldown = 3
@@ -120,4 +226,15 @@ reach = 2
 movement = 5
 growth_main_a = 1
 growth_main_b = 0
+ardor_max = 10.0
+ardor_per_dash = 3.0
+ardor_per_thrust = 0.5
+ardor_idle_seconds = 2.0
+ardor_fade_per_second = 1.0
+ardor_damage_bonus = 0.5
+ardor_glow_size = 0.3
+ardor_glow_strength = 0.9
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2"), SubResource("goal_3")])

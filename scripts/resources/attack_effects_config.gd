@@ -98,6 +98,9 @@ extends Resource
 @export var dash_width: float = 0.0
 ## Raggio dello scudo e del potenziamento attorno al domatore, in unità.
 @export var tamer_ring_radius: float = 0.0
+## Powder Keg (passo M20): quanto è grande la miccia accesa dove scoppierà,
+## rispetto al raggio dello scoppio.
+@export var fuse_flame_scale: float = 0.0
 ## Nebbia: quanti sbuffi dentro il cono.
 @export var mist_puffs: int = 0
 ## Striscia che brucia: ogni fuoco copre questa quota della larghezza.

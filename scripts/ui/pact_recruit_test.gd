@@ -4,7 +4,9 @@ extends Node3D
 ## gioco: Orda, Tempo, Squadra, Colpi che volano, Combattimento, Livelli dei
 ## mostri, Evoluzione, Oggetti a terra, Progressione, All-Out, barre degli
 ## élite, mira, lista del Focus, effetti, HUD, Patto e la sua schermata. Il patto si fa
-## coi tasti veri (E, poi 1 per l'offerta, poi il tasto del mostro da lasciare);
+## coi tasti veri (E, poi 1 per l'offerta, poi il tasto del mostro da lasciare,
+## poi le mosse d'inizio della creatura con Q E R F e Invio, o il clic su
+## "Stringi il patto");
 ## per avere l'offerta voluta, solo qui l'elenco da cui si pesca ha quella sola.
 ## Le schermate dell'evoluzione non ci sono: quando un'evoluzione si apre la
 ## prova sceglie la prima passiva (come farebbe il giocatore col tasto 1).
@@ -33,6 +35,14 @@ extends Node3D
 ## l'élite. Alla fine la partita continua: il nuovo mostro attacca, lancia la
 ## sua tecnica e prende esperienza.
 ##
+## Dal passo M30 il reclutato arriva con le firme del suo stadio 1 e le 2
+## mosse d'inizio scelte nella pagina delle mosse del patto (risposta 5 di
+## Davide), più le firme degli stadi a cui evolve subito: la prova controlla
+## proprio queste, nell'ordine dei posti (_expected_moves). Ogni patto sceglie
+## mosse diverse (a volte le prime 2 già scelte, a volte altre, coi tasti), e
+## controlla che la pagina parta dalle prime 2 e che recruit_moves_chosen
+## porti proprio le mosse scelte.
+##
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
 ## "Reclutamento: tutto come previsto (N controlli)." oppure l'elenco di cosa non va.
 ## Opzioni (dopo "--"):
@@ -49,6 +59,8 @@ extends Node3D
 ##                   Focus sulla sua scheda nella lista
 
 const FURETTO: int = 0
+## La mossa che il colibrì reclutato lancia alla fine (un colpo che vola).
+const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
 const TALPA: int = 1
 const COLIBRI: int = 2
 ## I tipi di nemico della scena (enemy_types dell'orda).
@@ -122,6 +134,7 @@ var _purified: Array = []  # [frame, numero, posizione, tempo di gioco]
 var _died_events: int = 0
 # Patto.
 var _accepted: Array = []  # [numero, creatura, offerta, slot, tempo di gioco]
+var _recruit_moves: Array = []  # [numero, slot, mosse]
 # Registro di playtest: per ogni patto [élite, offerta, chi esce, chi entra], come deve scriverlo.
 var _expected_pacts: Array = []
 # Progressione.
@@ -160,8 +173,13 @@ func _ready() -> void:
 	_horde.elite_removed.connect(func(id: int, _p: Vector2) -> void: _removals.append([Engine.get_process_frames(), id]))
 	_horde.elite_purified.connect(func(id: int, p: Vector2, _h: float) -> void: _purified.append([Engine.get_process_frames(), id, p, _game_time]))
 	_horde.enemies_died.connect(func(p: PackedVector2Array, _h: PackedFloat32Array, _c: PackedColorArray) -> void: _died_events += p.size())
-	_horde.enemies_struck.connect(func(count: int, source: int, technique: TechniqueData) -> void: _struck.append([count, source, technique]))
+	# Solo i colpi delle tecniche: dal passo M12 anche la stoccata del furetto
+	# a segno manda enemies_struck (senza tecnica), per l'ardore.
+	_horde.enemies_struck.connect(func(count: int, source: int, technique: TechniqueData) -> void:
+		if technique != null:
+			_struck.append([count, source, technique]))
 	_pact.pact_accepted.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void: _accepted.append([id, kind, offer, slot, _game_time]))
+	_pact.recruit_moves_chosen.connect(func(id: int, slot: int, moves: Array[TechniqueData]) -> void: _recruit_moves.append([id, slot, moves.duplicate()]))
 	_progression.level_up_changed.connect(func(active: bool) -> void: _level_up_changes.append(active))
 	_progression.level_up_skipped.connect(func(level: int, why: String) -> void: _skipped.append([level, why]))
 	_all_out.charge_changed.connect(func(c: float, _m: float, _n: float) -> void: _charge = c)
@@ -267,7 +285,8 @@ func _case_blood(offer: PactOfferData) -> void:
 	var max_before: int = _tamer.data.max_hp
 	var snapshot: Dictionary = _snapshot()
 	var line: MonsterData = _line_of(METAL_ELITE)
-	var result: Dictionary = await _do_pact(METAL_ELITE, offer, COLIBRI)
+	# Le mosse: lascia la prima, prende la terza.
+	var result: Dictionary = await _do_pact(METAL_ELITE, offer, COLIBRI, [KEY_Q, KEY_R])
 	await _check_recruit(group, result, line, 12, 2, squad_members[COLIBRI])
 	var expected_max: int = roundi(max_before * (1.0 - offer.amount))
 	_check(group, "HP massimi da %d a %d (-%d%%)" % [max_before, _tamer.data.max_hp, roundi(offer.amount * 100.0)], _tamer.data.max_hp == expected_max, "attesi %d" % expected_max)
@@ -281,7 +300,8 @@ func _case_renounce(offer: PactOfferData) -> void:
 	var snapshot: Dictionary = _snapshot()
 	var line: MonsterData = _line_of(WATER_ELITE)
 	var old: MonsterData = squad_members[FURETTO]
-	var result: Dictionary = await _do_pact(WATER_ELITE, offer, FURETTO)
+	# Le mosse: lascia la seconda, prende la quarta.
+	var result: Dictionary = await _do_pact(WATER_ELITE, offer, FURETTO, [KEY_E, KEY_F])
 	await _check_recruit(group, result, line, 1, 0, old)
 	_check(group, "si salterà %d scelta di level-up" % roundi(offer.amount), _progression.skips_left() == roundi(offer.amount), "%d" % _progression.skips_left())
 	_check_other_costs(group, snapshot, PactOfferData.Effect.SKIP_LEVEL_UP, FURETTO)
@@ -329,7 +349,8 @@ func _case_pure(offer: PactOfferData) -> void:
 	var line: MonsterData = _line_of(NATURE_ELITE)
 	var old: MonsterData = _squad.monsters[COLIBRI]
 	_check(group, "prima: nello slot 3 c'è la tartaruga al Liv. 12", _levels.level_of(COLIBRI) == 12 and old == _line_of(METAL_ELITE), "Liv. %d, %s" % [_levels.level_of(COLIBRI), old.name_at(0)])
-	var result: Dictionary = await _do_pact(NATURE_ELITE, offer, COLIBRI)
+	# Le mosse: le prime 2, col clic su "Stringi il patto".
+	var result: Dictionary = await _do_pact(NATURE_ELITE, offer, COLIBRI, [], true)
 	await _check_recruit(group, result, line, roundi(offer.amount), 0, old)
 	_check(group, "entra al livello %d (non al 12 della tartaruga) e non evolve" % roundi(offer.amount), _levels.level_of(COLIBRI) == roundi(offer.amount) and result["evolutions"].is_empty(), "")
 	_check_other_costs(group, snapshot, PactOfferData.Effect.RECRUIT_LEVEL, COLIBRI)
@@ -345,7 +366,8 @@ func _case_mind(offer: PactOfferData) -> void:
 	var max_before: float = _time_system.config.focus_max
 	var snapshot: Dictionary = _snapshot()
 	var line: MonsterData = _line_of(LIGHTNING_ELITE)
-	var result: Dictionary = await _do_pact(LIGHTNING_ELITE, offer, TALPA)
+	# Le mosse: la terza e la quarta.
+	var result: Dictionary = await _do_pact(LIGHTNING_ELITE, offer, TALPA, [KEY_Q, KEY_E, KEY_R, KEY_F])
 	await _check_recruit(group, result, line, 6, 1, squad_members[TALPA])
 	_check(group, "Focus massimo da %.0f a %.0f" % [max_before, _time_system.config.focus_max], is_equal_approx(_time_system.config.focus_max, max_before - offer.amount), "")
 	_check(group, "il Focus non supera il nuovo massimo", _time_system.focus <= _time_system.config.focus_max + 0.001, "%.1f" % _time_system.focus)
@@ -365,7 +387,8 @@ func _case_companion(offer: PactOfferData) -> void:
 	var damage_before: float = _base_damages[TALPA]
 	var evolutions_before: int = _evolutions.size()
 	var line: MonsterData = _line_of(AIR_ELITE)
-	var result: Dictionary = await _do_pact(AIR_ELITE, offer, COLIBRI)
+	# Le mosse: la prima e la terza.
+	var result: Dictionary = await _do_pact(AIR_ELITE, offer, COLIBRI, [KEY_E, KEY_R])
 	await _check_recruit(group, result, line, 1, 0, _line_of(NATURE_ELITE))
 	var lost: int = roundi(offer.amount)
 	_check(group, "il lemure perde %d livelli: da 6 a %d" % [lost, _levels.level_of(TALPA)], _levels.level_of(TALPA) == 6 - lost and _level_info[TALPA][0] == 6 - lost, "")
@@ -384,7 +407,8 @@ func _case_fury(offer: PactOfferData) -> void:
 	var before: float = _charge
 	var snapshot: Dictionary = _snapshot()
 	var line: MonsterData = _line_of(CORRUPTION_ELITE)
-	var result: Dictionary = await _do_pact(CORRUPTION_ELITE, offer, FURETTO)
+	# Le mosse: la seconda e la quarta.
+	var result: Dictionary = await _do_pact(CORRUPTION_ELITE, offer, FURETTO, [KEY_Q, KEY_F])
 	await _check_recruit(group, result, line, 1, 0, _line_of(WATER_ELITE))
 	_check(group, "la carica dell'All-Out da %.0f a 0" % before, before > 0.0 and is_zero_approx(_charge) and is_zero_approx(_all_out.charge), "%.1f" % _charge)
 	_check_other_costs(group, snapshot, PactOfferData.Effect.ALL_OUT_RESET, FURETTO)
@@ -395,19 +419,20 @@ func _case_duplicate(offer: PactOfferData) -> void:
 	var group: String = "Doppione"
 	var line: MonsterData = _line_of(AIR_ELITE)
 	_check(group, "prima: nello slot 3 c'è già il colibrì", _squad.monsters[COLIBRI] == line, "")
+	# Le mosse: le prime 2, con Invio (l'altro colibrì ha la prima e la terza).
 	var result: Dictionary = await _do_pact(AIR_ELITE, offer, FURETTO)
 	await _check_recruit(group, result, line, 1, 0, _line_of(CORRUPTION_ELITE))
 	_check(group, "due colibrì in squadra, slot 1 e 3", _squad.monsters[FURETTO] == line and _squad.monsters[COLIBRI] == line and _names[FURETTO] == _names[COLIBRI], "%s" % [_names])
 	var first: PackedInt32Array = _technique_slots_of(FURETTO)
 	var second: PackedInt32Array = _technique_slots_of(COLIBRI)
-	var separate: bool = first.size() == line.techniques_at(0).size() and second.size() == first.size()
+	var separate: bool = first.size() == _expected_moves(line, 0, result["moves"]).size() and second.size() == first.size()
 	for k: int in first.size():
 		separate = separate and not second.has(first[k]) and _techniques[first[k]] != _techniques[second[k]]
 	_check(group, "ognuno ha le sue tecniche (copie diverse)", separate, "%s / %s" % [first, second])
 	_check(group, "lista del Focus: tutti e due hanno le loro tecniche", _wheel._monster_techniques.size() > COLIBRI and _wheel._monster_techniques[FURETTO] == first and _wheel._monster_techniques[COLIBRI] == second, "")
 	_check(group, "combattimento e All-Out contano 3 mostri", _combat._monster_count == 3 and _all_out._monster_count == 3, "%d e %d" % [_combat._monster_count, _all_out._monster_count])
 	# Le carte di tecnica: una per ognuno dei due, e ognuna cambia solo la sua copia.
-	var card: CardData = _technique_card_for(line.techniques_at(0))
+	var card: CardData = _technique_card_for(_expected_moves(line, 0, result["moves"]))
 	if card == null:
 		_check(group, "c'è una carta per una tecnica del colibrì", false, "")
 		return
@@ -439,9 +464,21 @@ func _test_play_on() -> void:
 	var start: float = _time
 	await _until(func() -> bool: return _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot))
 	_check(group, "il colibrì nuovo fa il suo attacco base", _base_sources.any(func(b: Array) -> bool: return b[0] >= start and b[1] == slot), "")
-	# La sua tecnica, mirata a un nemico.
-	var piuma: TechniqueData = _squad.monsters[slot].techniques_at(0)[0]
+	# La sua tecnica, mirata a un nemico: Feather Dart, un colpo che vola. Dal
+	# passo M3 non è più fra le prime mosse del gruppo d'inizio del colibrì:
+	# la prova gliela dà (set_start_moves, in corsa: le firme restano).
+	var piuma: TechniqueData = FEATHER_DART
+	_squad.set_start_moves(slot, [piuma] as Array[TechniqueData])
+	await _frames(2)
 	var tech_slot: int = _slot_with(slot, piuma)
+	var expected: Array[TechniqueData] = _line_of(AIR_ELITE).signature_moves_at(0)
+	expected.append(piuma)
+	var moves: Array[TechniqueData] = []
+	for k: int in _technique_slots_of(slot):
+		moves.append(_techniques[k].source_file())
+	_check(group, "ha le firme e %s (set_start_moves)" % piuma.display_name, tech_slot != -1 and moves == expected and _technique_slots_of(COLIBRI).size() == _expected_moves(_line_of(AIR_ELITE), 0).size(), "%s" % [moves.map(func(t: TechniqueData) -> String: return t.display_name)])
+	if tech_slot == -1:
+		return
 	var target: Vector2 = _positions[slot] + Vector2(2.5, 0.0)
 	_spawn_common(target, TOUGH_HP)
 	await _frames(2)
@@ -477,9 +514,12 @@ func _finish() -> void:
 # --- Il patto e i controlli comuni ----------------------------------------------
 
 # Un élite di quel tipo, sconfitto senza autore; il domatore gli va vicino e fa
-# il patto coi tasti veri: E, 1 (l'unica offerta), il tasto del mostro da lasciare.
-func _do_pact(kind: int, offer: PactOfferData, slot: int) -> Dictionary:
-	var result: Dictionary = {"id": -1, "slot": slot, "body": Vector2.INF, "evolutions": []}
+# il patto coi tasti veri: E, 1 (l'unica offerta), il tasto del mostro da
+# lasciare, poi nella pagina delle mosse i tasti toggles (Q E R F) e Invio, o
+# il clic su "Stringi il patto" (click_confirm).
+func _do_pact(kind: int, offer: PactOfferData, slot: int, toggles: Array[Key] = [], click_confirm: bool = false) -> Dictionary:
+	var empty: Array[TechniqueData] = []
+	var result: Dictionary = {"id": -1, "slot": slot, "body": Vector2.INF, "evolutions": [], "moves": empty}
 	await _move_tamer(Vector2.ZERO)
 	await _spawn_elite(kind, _tamer_pos + Vector2(3.0, -1.0))
 	var id: int = _horde._elite_serial - 1
@@ -504,6 +544,22 @@ func _do_pact(kind: int, offer: PactOfferData, slot: int) -> Dictionary:
 	await _key(KEY_1)
 	await _key((KEY_1 + slot) as Key)
 	await _frames(2)
+	# La pagina delle mosse della creatura: già scelte le prime 2.
+	var line: MonsterData = _line_of(kind)
+	var count: int = line.start_move_pick_count(_squad.config.move_slots, _squad.config.start_move_count)
+	result["moves_page"] = _screen.shown_page() == "mosse" and _accepted.size() == accepted_before
+	result["first_picked"] = _screen.picked_moves() == line.first_start_moves(count)
+	for code: Key in toggles:
+		await _key(code)
+	var chosen: Array[TechniqueData] = _screen.picked_moves()
+	result["moves"] = chosen
+	var moves_before: int = _recruit_moves.size()
+	if click_confirm:
+		await _click(_screen.click_point(-2))
+	else:
+		await _key(KEY_ENTER)
+	await _frames(2)
+	result["moves_sent"] = _recruit_moves.size() == moves_before + 1 and _recruit_moves.back()[0] == id and _recruit_moves.back()[1] == slot and _recruit_moves.back()[2] == chosen
 	var accepted: bool = _accepted.size() == accepted_before + 1 and _accepted.back()[0] == id and _accepted.back()[2] == offer and _accepted.back()[3] == slot
 	result["accepted"] = accepted
 	if accepted and _replaced.size() > replaced_before:
@@ -532,6 +588,9 @@ func _do_pact(kind: int, offer: PactOfferData, slot: int) -> Dictionary:
 func _check_recruit(group: String, result: Dictionary, line: MonsterData, level: int, stage: int, old: MonsterData) -> void:
 	var slot: int = result["slot"]
 	var id: int = result["id"]
+	var chosen: Array[TechniqueData] = result["moves"]
+	_check(group, "dopo il mostro, la pagina delle mosse di %s, già scelte le prime 2" % line.name_at(0), result.get("moves_page", false) and result.get("first_picked", false), "")
+	_check(group, "scelte %s: recruit_moves_chosen le porta" % ", ".join(chosen.map(func(t: TechniqueData) -> String: return t.display_name)), chosen.size() == 2 and result.get("moves_sent", false), "")
 	_check(group, "il patto è fatto (élite %d, slot %d)" % [id, slot + 1], result.get("accepted", false), "")
 	# Il mostro nuovo.
 	var name_ok: bool = slot < _names.size() and _names[slot] == line.name_at(stage)
@@ -549,10 +608,8 @@ func _check_recruit(group: String, result: Dictionary, line: MonsterData, level:
 	for k: int in _owner_slots.size():
 		if _owner_slots[k] == slot:
 			sources.append(_techniques[k].source_file())
-	var wanted_techniques: Array[TechniqueData] = line.techniques_at(stage)
-	var techniques_ok: bool = sources.size() == wanted_techniques.size()
-	for technique: TechniqueData in wanted_techniques:
-		techniques_ok = techniques_ok and sources.has(technique)
+	var wanted_techniques: Array[TechniqueData] = _expected_moves(line, stage, chosen)
+	var techniques_ok: bool = sources == wanted_techniques
 	_check(group, "le sue tecniche: %s" % ", ".join(sources.map(func(t: TechniqueData) -> String: return t.display_name)), techniques_ok, "")
 	_check(group, "lista del Focus: il mostro nuovo con le sue %d tecniche" % wanted_techniques.size(), _wheel._monsters.size() > slot and _wheel._monsters[slot] == line and _wheel._monster_techniques[slot].size() == wanted_techniques.size() and _wheel._names[slot] == line.name_at(stage), "")
 	await _check_focus_list(group, slot, line, stage, wanted_techniques)
@@ -700,6 +757,13 @@ func _slow_pact() -> void:
 	await _key(KEY_1)
 	await _wait(4.5)
 	await _key((KEY_1 + COLIBRI) as Key)
+	# Le mosse della tartaruga: si lascia la prima e si prende la terza.
+	await _wait(3.0)
+	await _key(KEY_Q)
+	await _wait(0.8)
+	await _key(KEY_R)
+	await _wait(2.5)
+	await _key(KEY_ENTER)
 	# Purificazione, il nuovo mostro che arriva e combatte.
 	await _until(func() -> bool: return _removal_count(id) > 0 and _arrived_for(COLIBRI) != [])
 	print("Posa 2: nello slot %d ora c'è %s" % [COLIBRI + 1, _names[COLIBRI] if COLIBRI < _names.size() else "?"])
@@ -755,11 +819,26 @@ func _line_of(kind: int) -> MonsterData:
 	return _horde.enemy_types[kind].monster
 
 
+# Una mossa che un mostro della linea può avere arrivando col patto: le sue
+# firme e tutto il suo gruppo d'inizio.
 func _line_has_technique(line: MonsterData, technique: TechniqueData) -> bool:
-	for k: int in line.stages.size():
-		if line.techniques_at(k).has(technique):
-			return true
-	return false
+	return line.signature_moves_at(line.stages.size() - 1).has(technique) or line.start_move_choices().has(technique)
+
+
+# Le mosse che un mostro della linea line ha allo stadio stage, arrivato in
+# squadra col patto: le firme del suo stadio 1, le mosse d'inizio scelte nella
+# pagina delle mosse (start; vuoto = le prime del gruppo d'inizio), poi le
+# firme degli stadi a cui è evoluto (nell'ordine dei posti; in questa prova i
+# posti non si riempiono mai).
+func _expected_moves(line: MonsterData, stage: int, start: Array[TechniqueData] = []) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = line.signature_moves_at(0)
+	var first: Array[TechniqueData] = start if not start.is_empty() else line.first_start_moves(_squad.config.start_move_count)
+	for move: TechniqueData in first:
+		if not list.has(move):
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(line.stage_signature_moves(k))
+	return list
 
 
 func _technique_slots_of(monster: int) -> PackedInt32Array:
@@ -777,11 +856,20 @@ func _slot_with(monster: int, technique: TechniqueData) -> int:
 	return -1
 
 
+# Una carta di potenziamento (TECHNIQUE, la strada dei potenziamenti di M9)
+# per la prima delle mosse, fatta dal codice e messa fra le carte della
+# progressione di questa prova: le carte di tecnica di prima sono state tolte
+# col passo M8.
 func _technique_card_for(techniques: Array[TechniqueData]) -> CardData:
-	for card: CardData in _progression.config.cards:
-		if card.kind == CardData.Kind.TECHNIQUE and techniques.has(card.technique):
-			return card
-	return null
+	if techniques.is_empty():
+		return null
+	var card: CardData = CardData.technique_card(techniques[0], &"cooldown", 1.5, 0.0, "Prova: %s" % techniques[0].display_name)
+	var config: ProgressionConfig = _progression.config.duplicate() as ProgressionConfig
+	var cards: Array[CardData] = config.cards.duplicate()
+	cards.append(card)
+	config.cards = cards
+	_progression.config = config
+	return card
 
 
 func _purified_count(id: int) -> int:
@@ -879,6 +967,23 @@ func _key(code: Key) -> void:
 		event.keycode = code
 		event.pressed = pressed
 		Input.parse_input_event(event)
+		await _frames(2)
+
+
+# Un clic vero col tasto sinistro in quel punto dello schermo.
+func _click(at: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	get_viewport().push_input(motion, true)
+	await _frames(1)
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = at
+		event.global_position = at
+		get_viewport().push_input(event, true)
 		await _frames(2)
 
 

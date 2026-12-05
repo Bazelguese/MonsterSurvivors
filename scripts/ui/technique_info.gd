@@ -3,9 +3,24 @@ extends RefCounted
 ## Le parole che descrivono una tecnica, dai suoi dati (danno, effetto,
 ## ricarica): le usano il riquadro della mira e la lista del Focus.
 
+## Come si dice lo stato che lascia una mossa, uno per elemento.
+const STATE_WORDS: Dictionary = {
+	TypeData.ElementState.BURN: "brucia",
+	TypeData.ElementState.SLOW: "rallenta",
+	TypeData.ElementState.UNBALANCED: "sbilancia",
+	TypeData.ElementState.WEAKENED: "indebolisce",
+	TypeData.ElementState.CONFUSED: "confonde",
+	TypeData.ElementState.CHARGED: "carica",
+	TypeData.ElementState.ARMOR_BROKEN: "rompe l'armatura",
+	TypeData.ElementState.CORRUPTED: "corrompe",
+}
+
 
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
-static func describe(technique: TechniqueData) -> String:
+## element: l'elemento della mossa in mano a chi la usa (element_in), per le
+## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
+## stato detto è il suo, non quello del file (null = quello del file).
+static func describe(technique: TechniqueData, element: TypeData = null) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if technique.damage > 0.0:
 		parts.append("Danno %s" % _number(technique.damage))
@@ -17,13 +32,28 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.KNOCKBACK:
 			parts.append("respinge")
 		TechniqueData.Effect.PULL:
-			parts.append("attira")
+			if technique.grab_count > 0:
+				if technique.grab_count == 1:
+					parts.append("afferra il nemico più vicino e lo trascina a sé")
+				else:
+					parts.append("afferra %d nemici e li trascina a sé" % technique.grab_count)
+			else:
+				parts.append("attira")
 		TechniqueData.Effect.DECOY:
 			parts.append("esca per %s s" % _number(technique.duration))
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
+			if technique.guard_share < 1.0:
+				parts.append("para il %d%% del danno" % roundi(technique.guard_share * 100.0))
+			if technique.shield_hits > 0:
+				parts.append("para %d colp%s" % [technique.shield_hits, "o" if technique.shield_hits == 1 else "i"])
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+			if technique.duration > 0.0:
+				parts.append("pozza sotto il domatore per %s s: dentro cura il %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
+			else:
+				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+		TechniqueData.Effect.REWIND:
+			parts.append("torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
@@ -33,31 +63,247 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.CHAIN:
 			parts.append("salta %d volte" % technique.chain_jumps)
 		TechniqueData.Effect.TRAP:
-			parts.append("tagliola")
+			# Passo M27: Tripwire è un filo teso, non una tagliola.
+			if technique.shape == TechniqueData.Shape.LINE:
+				parts.append("filo teso per %s s: chi lo tocca fa scattare le lame su tutto il filo" % _number(technique.duration))
+			else:
+				parts.append("tagliola")
+			if technique.reopen_seconds > 0.0:
+				parts.append("si riapre dopo %s s" % _number(technique.reopen_seconds))
 		TechniqueData.Effect.STAT_BOOST:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
-			parts.append("aghi per %s s" % _number(technique.duration))
+			parts.append("aghi per %s s su un nemico" % _number(technique.duration))
+		TechniqueData.Effect.HEARTBEAT_RUSH:
+			parts.append("porta il battito al massimo")
 		TechniqueData.Effect.SQUAD_BOOST:
-			parts.append("squadra x%s %s per %s s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower(), _number(technique.duration)])
+			var boosts: PackedStringArray = PackedStringArray()
+			if not is_equal_approx(technique.boost_multiplier, 1.0):
+				boosts.append("x%s %s" % [_number(technique.boost_multiplier), MonsterData.STAT_NAMES[technique.boost_stat].to_lower()])
+			if not is_equal_approx(technique.second_boost_multiplier, 1.0):
+				boosts.append("x%s %s" % [_number(technique.second_boost_multiplier), MonsterData.STAT_NAMES[technique.second_boost_stat].to_lower()])
 			if technique.recharge_speed > 1.0:
-				parts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+				boosts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
+			# Passo M26: Overclock non potenzia statistiche; Quick Charge con la
+			# sua Forma vale solo per chi la lancia.
+			if technique.overclock_count > 0:
+				if technique.overclock_count == 1:
+					parts.append("la prossima tecnica della squadra si ricarica subito (entro %s s)" % _number(technique.duration))
+				else:
+					parts.append("le prossime %d tecniche della squadra si ricaricano subito (entro %s s)" % [technique.overclock_count, _number(technique.duration)])
+			if not boosts.is_empty():
+				parts.append("%s %s per %s s" % ["solo lui" if technique.boost_self_only else "squadra", ", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
-			parts.append("%d fulmini in %s s attorno al domatore" % [technique.hits, _number(technique.duration)])
-	if technique.burn_damage_per_second > 0.0:
-		parts.append("brucia")
-	if technique.bleed_damage_per_second > 0.0:
-		parts.append("sanguina")
+			if technique.bolts_strike_caster:
+				parts.append("attira %d fulmini in %s s e li scarica sui vicini" % [technique.hits, _number(technique.duration)])
+			else:
+				parts.append("%d fulmini in %s s attorno a sé" % [technique.hits, _number(technique.duration)])
+		TechniqueData.Effect.DISCHARGE:
+			parts.append("svuota la batteria: piena, danno x%s e area x%s" % [_number(1.0 + technique.battery_damage_bonus), _number(1.0 + technique.battery_area_bonus)])
+		TechniqueData.Effect.FLURRY:
+			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
+	# Lo stato del suo elemento (DESIGN.md, "Stati").
+	var element_state: TypeData.ElementState = technique.element_state()
+	if element != null and technique.leaves_element_state:
+		element_state = element.element_state
+	var state: String = STATE_WORDS.get(element_state, "")
+	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
+	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
+	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
+		parts.append(state)
+	if technique.battery_per_hit > 0:
+		parts.append("ogni nemico preso carica la batteria")
+	if technique.heartbeat_per_hit > 0.0:
+		parts.append("ogni ago a segno fa salire il battito")
+	if technique.spends_heartbeat:
+		parts.append("spende il battito: pieno, danno x%s" % _number(1.0 + technique.heartbeat_damage_bonus))
+	if technique.spends_burrow_charge:
+		parts.append("spende la carica sotto terra: piena, danno x%s" % _number(1.0 + technique.burrow_damage_bonus))
+	if technique.hunger_gain > 0.0:
+		parts.append("fa salire la fame")
+	if technique.sates_hunger:
+		parts.append("sazia la fame: piena, danno x%s" % _number(1.0 + technique.hunger_sate_damage_bonus))
+	if technique.hunger_relief_per_hit > 0.0:
+		parts.append("ogni morso cala la fame")
+	if technique.spends_ardor:
+		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:
 		parts.append("terrore")
 	if technique.kill_terror_seconds > 0.0:
 		parts.append("chi muore terrorizza i vicini")
 	if technique.kill_corrupt_count > 0:
-		parts.append("se uccide un corrotto, corrompe %d vicini" % technique.kill_corrupt_count)
-	if technique.slow_fraction > 0.0:
-		parts.append("rallenta")
+		parts.append("se uccide, corrompe %d vicini" % technique.kill_corrupt_count)
+	if not is_equal_approx(technique.state_damage_multiplier, 1.0):
+		parts.append("x%s su chi ha già il suo stato" % _number(technique.state_damage_multiplier))
+	if technique.effect == TechniqueData.Effect.DASH and technique.knockback_distance > 0.0:
+		parts.append("spinge da parte")
 	if not is_equal_approx(technique.elite_damage_multiplier, 1.0):
 		parts.append("x%s sugli élite" % _number(technique.elite_damage_multiplier))
+	# L'esca della tartaruga (passo M15).
+	if technique.hook_seconds > 0.0:
+		parts.append("mette all'amo")
+	if not is_equal_approx(technique.hooked_damage_multiplier, 1.0):
+		parts.append("x%s su chi è all'amo" % _number(technique.hooked_damage_multiplier))
+	# I rovi della lumaca (passo M16).
+	if technique.strips_brambles:
+		parts.append("strappa i rovi attorno: cresciuti, danno x%s" % _number(1.0 + technique.strip_damage_bonus))
+	if technique.grows_brambles:
+		parts.append("fa crescere i rovi dove passa")
+	# La medusa immortale (passo M18): Transfix e Maelstrom crescono con lo stadio.
+	var strongest: float = 1.0
+	for factor: float in technique.stage_strength:
+		strongest = maxf(strongest, factor)
+	if strongest > 1.0:
+		parts.append("più forte con lo stadio (fino a x%s)" % _number(strongest))
+	# Fuoco e morso (passo M20): le mosse nuove e le alterazioni di Forma,
+	# Finale e Scia.
+	if technique.fuse_seconds > 0.0:
+		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
+	if technique.burn_growth_steps > 1:
+		parts.append("la bruciatura cresce di %d passi" % technique.burn_growth_steps)
+	if technique.split_strikes > 1:
+		match technique.effect:
+			TechniqueData.Effect.TRAP:
+				parts.append("ognuna diventa %d più piccole" % technique.split_strikes)
+			TechniqueData.Effect.DECOY:
+				parts.append("%d esche più deboli" % technique.split_strikes)
+			_:
+				parts.append("%d colpi attorno al punto" % technique.split_strikes)
+	if technique.fan_lines > 1:
+		parts.append("%d linee a ventaglio" % technique.fan_lines)
+	if technique.area_growth > 0.0:
+		parts.append("si allunga" if technique.shape == TechniqueData.Shape.LINE else "si allarga")
+	if technique.follows_caster:
+		parts.append("segue il mostro")
+	if technique.finale_fire > 0.0:
+		parts.append("lascia fuoco a terra")
+	if technique.embers > 0:
+		parts.append("spenta, lascia %d braci" % technique.embers)
+	if technique.trail_flash > 0.0:
+		parts.append("all'arrivo la scia si accende")
+	if technique.breath_hits > 1:
+		parts.append("%d soffi in %s s" % [technique.breath_hits, _number(technique.breath_seconds)])
+	if technique.second_target > 0.0:
+		parts.append("anche un secondo nemico")
+	if technique.kill_recharge < 1.0:
+		parts.append("se uccide, ricarica x%s" % _number(technique.kill_recharge))
+	if technique.strongest_state_target:
+		parts.append("morde chi ha lo stato più forte")
+	if technique.tip_pull > 0.0:
+		parts.append("la punta tira verso di sé")
+	# Acqua e occhi (passo M21).
+	if technique.single_target and technique.shape == TechniqueData.Shape.LINE:
+		parts.append("non trapassa: solo il primo nemico")
+	if technique.state_seconds_multiplier > 1.0 and technique.element_state() != TypeData.ElementState.NONE:
+		parts.append("lo stato dura x%s" % _number(technique.state_seconds_multiplier))
+	# Terra e artigli (passo M22).
+	if technique.landing_ring > 0.0:
+		parts.append("atterra con un anello che si allarga")
+	if technique.from_tamer:
+		parts.append("parte dal domatore")
+	if technique.follows_tamer:
+		parts.append("segue il domatore")
+	if technique.sweep_hits > 1:
+		parts.append("il getto gira di %s°" % _number(technique.sweep_degrees))
+	if technique.ring_recoil > 0.0:
+		parts.append("poi si ritira e tira verso il centro")
+	if technique.finale_state_radius > 0.0:
+		parts.append("finita, %s chi è vicino" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.strikers_state:
+		parts.append("%s chi ha colpito il domatore" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.bounce_damage > 0.0:
+		parts.append("rimbalza più avanti")
+	if technique.close_hit > 0.0:
+		parts.append("si richiude colpendo chi è dentro")
+	if technique.shard_seconds > 0.0:
+		parts.append("lascia schegge a terra")
+	# Natura e tentacoli (passo M24).
+	if technique.trap_growth > 0.0 and technique.trap_growth_max > 0:
+		parts.append("cresce a ogni nemico che mangia (fino a x%s)" % _number(1.0 + technique.trap_growth * technique.trap_growth_max))
+	if technique.trap_catches_all:
+		parts.append("scatta su tutti quelli vicini")
+	if technique.trap_respawn:
+		parts.append("ogni fungo che scoppia ne fa nascere uno")
+	if technique.finale_traps > 0:
+		parts.append("sparendo lascia %d vesce" % technique.finale_traps)
+	if technique.ring_hole > 0.0:
+		parts.append("anello vuoto al centro")
+	if technique.pull_burst > 0.0:
+		parts.append("alla fine scoppia al centro")
+	# Le barriere (passo M23).
+	if technique.barrier_life > 0.0:
+		parts.append("%s che ferma i nemici (vita %s, %s s)" % ["anello" if technique.barrier_ring else "muro", _number(technique.barrier_life), _number(technique.duration)])
+		if technique.barrier_thorns > 0.0:
+			parts.append("chi lo colpisce prende danno" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
+		if technique.barrier_burst > 0.0:
+			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
+	# Aria e Fulmine (passo M26).
+	if technique.trail_seconds > 0.0:
+		parts.append("lascia una scia che %s (%s s)" % [STATE_WORDS.get(technique.element_state(), "resta"), _number(technique.trail_seconds)])
+	if technique.end_burst > 0.0:
+		var burst: String = "all'arrivo" if technique.effect == TechniqueData.Effect.DASH else "in fondo"
+		var what: PackedStringArray = PackedStringArray()
+		if technique.end_burst_damage > 0.0:
+			what.append("scoppia (danno x%s)" % _number(technique.end_burst_damage))
+		if technique.end_burst_push > 0.0:
+			what.append("spinge via chi è attorno")
+		if what.is_empty():
+			what.append("una folata che %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+		parts.append("%s %s" % [burst, " e ".join(what)])
+	if technique.push_to_axis:
+		parts.append("spinge di lato e ammucchia")
+	if technique.chain_split:
+		parts.append("si divide in due catene")
+	if technique.chain_farthest:
+		parts.append("salta al più lontano")
+	if technique.seeks_charged:
+		parts.append("i fulmini cadono sui carichi")
+	if technique.charged_recharge:
+		parts.append("se prende un carico, si ricarica subito")
+	if technique.vortex_state:
+		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.element_state(), "tiene"))
+	# Le evocazioni (passo M25).
+	if technique.summon_count > 0:
+		if technique.summon_big > 0.0:
+			parts.append("una creatura grande per %s s: il morso prende tutti quelli vicini (danno x%d)" % [_number(technique.duration), technique.summon_count])
+		else:
+			parts.append("%d creature per %s s: mordono ogni %s s" % [technique.summon_count, _number(technique.duration), _number(technique.summon_bite_seconds)])
+			if technique.summon_multiply:
+				parts.append("ogni nemico che uccidono ne fa nascere un'altra (fino a %d)" % maxi(technique.summon_max, technique.summon_count))
+		if technique.tamer_life_cost > 0.0:
+			parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
+		if technique.summon_burst > 0.0:
+			parts.append("sparendo scoppiano (danno x%s)" % _number(technique.summon_burst))
+	# La Corruzione (passo M28): Wither, il prezzo di Blight e di Grave Burst,
+	# Bloodlust, il Finale di Contagion.
+	if technique.max_hp_damage > 0.0:
+		parts.append("toglie il %s%% della vita massima (%s%% sugli élite)" % [_number(technique.max_hp_damage * 100.0), _number(technique.elite_max_hp_damage * 100.0)])
+	if technique.tamer_life_cost > 0.0 and technique.summon_count <= 0:
+		parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
+	if technique.haste_fraction > 0.0 and technique.haste_seconds > 0.0:
+		if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+			parts.append("chi è dentro corre il %d%% più in fretta" % roundi(technique.haste_fraction * 100.0))
+		else:
+			parts.append("chi sopravvive corre il %d%% più in fretta per %s s" % [roundi(technique.haste_fraction * 100.0), _number(technique.haste_seconds)])
+	if technique.tamer_damage_taken > 0.0:
+		parts.append("intanto il domatore prende il %d%% di danno in più" % roundi(technique.tamer_damage_taken * 100.0))
+	if technique.kill_heal > 0.0:
+		parts.append("finita, il domatore recupera il %s%% della vita per ogni nemico ucciso" % _number(technique.kill_heal * 100.0))
+	if technique.chain_source_hit > 0.0:
+		parts.append("chi il corrotto lascia prende un colpo")
+	# Metallo (passo M27).
+	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
+		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))
+	if technique.stop_state_radius > 0.0:
+		parts.append("all'arrivo %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.guard_slow > 0.0:
+		parts.append("il domatore è più lento del %d%%" % roundi(technique.guard_slow * 100.0))
+	if technique.execute_below > 0.0:
+		parts.append("finisce chi resta sotto il %d%% della vita (élite: %d%%)" % [roundi(technique.execute_below * 100.0), roundi(technique.execute_elite_below * 100.0)])
+	if technique.weakest_target:
+		parts.append("colpisce chi ha meno vita")
+	if technique.wire_cross_degrees > 0.0:
+		parts.append("due fili incrociati")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

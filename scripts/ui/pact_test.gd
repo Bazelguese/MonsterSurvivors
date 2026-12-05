@@ -16,10 +16,20 @@ extends Node3D
 ## 5. le pescate: sempre 3 diverse, e tutte e 6 escono;
 ## 6. scelta dell'offerta (tasti e clic), pagina dei mostri con nome dello
 ##    stadio, livello, passiva e l'avviso; "Indietro" (Esc e clic) torna alle
-##    stesse offerte; la scelta del mostro manda pact_accepted una volta sola
-##    con i dati giusti, il gioco riparte, la squadra non cambia, l'élite
+##    stesse offerte;
+## 7. la pagina delle mosse (piano delle mosse, M30), dopo la scelta del
+##    mostro: titolo, offerta e chi si lascia, firme dello stadio 1 col rombo,
+##    il gruppo d'inizio intero (tasto, nome, elemento, descrizione), già
+##    scelte le prime 2; Q E R F e clic prendono e lasciano, la terza è
+##    rifiutata, con una sola Invio e "Stringi il patto" non chiudono;
+##    "Indietro" (Esc, tasto 4, clic) torna alla scelta del mostro con la
+##    stessa offerta e la pagina riaperta riparte dalle prime 2; il sistema
+##    Patto non accetta mosse sbagliate (troppe, poche, fuori dal gruppo,
+##    doppie); Invio manda recruit_moves_chosen con le mosse scelte e subito
+##    dopo pact_accepted, una volta sola, con i dati giusti; il gioco riparte,
+##    la squadra non cambia (qui la Squadra non ascolta pact_accepted), l'élite
 ##    resta a terra e il patto non si rifà;
-## 7. sparito l'élite (elite_removed), il patto non si apre più.
+## 8. sparito l'élite (elite_removed), il patto non si apre più.
 ## Solo in questa prova: gli élite restano a terra più a lungo (così il conto
 ## alla rovescia non finisce mentre la prova guarda altro) e il secondo élite
 ## meno (così sparisce presto).
@@ -31,6 +41,8 @@ extends Node3D
 ##   --pose=1        niente controlli: la schermata delle offerte
 ##   --pose=2        niente controlli: la scelta del mostro da lasciare
 ##   --pose=3        niente controlli: il cartellino "E · Patto" sopra l'élite
+##   --pose=4        niente controlli: la pagina delle mosse (la creatura che
+##                   arriva al posto della talpa, con una mossa cambiata)
 
 const FURETTO: int = 0
 const TALPA: int = 1
@@ -86,6 +98,10 @@ var _pact_changes: Array = []  # [tempo, attivo, tempo di gioco]
 var _shown: Array = []  # [numero, creatura, offerte]
 var _asked: Array = []  # [numero, creatura, offerta]
 var _accepted: Array = []  # [numero, creatura, offerta, slot]
+var _moves_asked: Array = []  # [numero, creatura, offerta, slot]
+var _recruit_moves: Array = []  # [numero, slot, mosse]
+# L'ordine dei segnali finali del patto ("mosse", "patto").
+var _final_order: PackedStringArray = PackedStringArray()
 var _declined: PackedInt32Array = PackedInt32Array()
 
 
@@ -106,7 +122,13 @@ func _ready() -> void:
 	_pact.pact_changed.connect(func(active: bool) -> void: _pact_changes.append([_time, active, _game_time]))
 	_pact.offers_shown.connect(func(id: int, kind: EnemyData, offers: Array[PactOfferData]) -> void: _shown.append([id, kind, offers.duplicate()]))
 	_pact.replacement_asked.connect(func(id: int, kind: EnemyData, offer: PactOfferData) -> void: _asked.append([id, kind, offer]))
-	_pact.pact_accepted.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void: _accepted.append([id, kind, offer, slot]))
+	_pact.pact_accepted.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+		_accepted.append([id, kind, offer, slot])
+		_final_order.append("patto"))
+	_pact.moves_asked.connect(func(id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void: _moves_asked.append([id, kind, offer, slot]))
+	_pact.recruit_moves_chosen.connect(func(id: int, slot: int, moves: Array[TechniqueData]) -> void:
+		_recruit_moves.append([id, slot, moves.duplicate()])
+		_final_order.append("mosse"))
 	_pact.pact_declined.connect(func(id: int) -> void: _declined.append(id))
 	# Una passiva per mostro (la seconda del primo stadio), come dalla scelta della squadra.
 	var passives: Array[PassiveData] = []
@@ -361,14 +383,23 @@ func _test_choose(id: int) -> void:
 	await _key(KEY_3)
 	_check(group, "il tasto 3 sceglie la terza offerta", _screen.shown_page() == "mostri" and _asked.size() == 3 and _asked[2][2] == offers[2], "")
 	_check(group, "fin qui nessun pact_accepted", _accepted.is_empty(), "")
-	# Il clic sul secondo mostro (la talpa): il patto è fatto.
+	# Il clic sul secondo mostro (la talpa): le mosse della creatura che arriva.
+	var talpa_name: String = names_before[TALPA]
 	await _click(_screen.click_point(TALPA))
+	await _frames(2)
+	var chosen: Array[TechniqueData] = await _test_moves_page(id, kind, offers[2], titles, talpa_name)
+	# Invio: il patto è fatto.
+	await _key(KEY_ENTER)
 	await _frames(3)
+	group = "Scegliere"
+	var moves_ok: bool = _recruit_moves.size() == 1 and _recruit_moves[0][0] == id and _recruit_moves[0][1] == TALPA and _recruit_moves[0][2] == chosen
+	_check(group, "Invio: recruit_moves_chosen una volta, con le mosse scelte (%s)" % _names_of(chosen), moves_ok, "%s" % [_recruit_moves])
 	var accepted_ok: bool = _accepted.size() == 1 and _accepted[0][0] == id and _accepted[0][1] == kind and _accepted[0][2] == offers[2] and _accepted[0][3] == TALPA
 	_check(group, "pact_accepted una volta: élite %d, %s, %s, slot %d" % [id, kind.display_name, (offers[2] as PactOfferData).display_name, TALPA], accepted_ok, "%s" % [_accepted])
+	_check(group, "prima le mosse, poi il patto", _final_order == PackedStringArray(["mosse", "patto"]), "%s" % [_final_order])
 	_check(group, "la schermata si chiude e il gioco riparte", not _pact.is_open() and _screen.shown_page() == "" and _time_system.sim_speed > 0.0 and _pact_changes.back()[1] == false, "")
 	await _frames(10)
-	_check(group, "dopo, nessun pact_accepted in più", _accepted.size() == 1, "%d" % _accepted.size())
+	_check(group, "dopo, nessun pact_accepted in più", _accepted.size() == 1 and _recruit_moves.size() == 1, "%d" % _accepted.size())
 	_check(group, "la squadra non cambia (lo farà il passo P4)", _names == names_before, "%s" % [_names])
 	_check(group, "l'élite resta a terra (non sparisce)", _lying.has(id) and not _removals.has(id), "")
 	_check(group, "patto fatto: \"E · Patto\" non torna, anche vicino", _pact.prompt_id() == -1 and _bars.shown_prompt().is_empty() and _tamer_pos.distance_to(_lying[id]["pos"]) < _config.radius, "")
@@ -377,7 +408,99 @@ func _test_choose(id: int) -> void:
 	_check(group, "patto fatto: il tasto non lo riapre", not _pact.is_open() and _shown.size() == shown_count, "")
 
 
-# 7. Sparito l'élite, il patto non si apre più.
+# 7. La pagina delle mosse della creatura che arriva al posto della talpa. Alla
+# fine la pagina è aperta con le mosse restituite già scelte (le manda l'Invio
+# della prova).
+func _test_moves_page(id: int, kind: EnemyData, offer: PactOfferData, titles: PackedStringArray, left_name: String) -> Array[TechniqueData]:
+	var group: String = "Mosse"
+	var line: MonsterData = kind.monster
+	var choices: Array[TechniqueData] = line.start_move_choices()
+	var count: int = _pact.squad_config.start_move_count
+	_check(group, "la creatura (%s) ha %d mosse nel gruppo d'inizio, se ne scelgono %d" % [line.name_at(0), choices.size(), count], choices.size() == 4 and count == 2 and _screen.move_pick_count() == count and _pact.move_pick_count(kind) == count, "%d, %d" % [choices.size(), _screen.move_pick_count()])
+	_check(group, "il clic sul mostro apre la pagina delle mosse (moves_asked: élite %d, %s, slot %d)" % [id, offer.display_name, TALPA], _screen.shown_page() == "mosse" and _moves_asked.size() == 1 and _moves_asked[0][0] == id and _moves_asked[0][1] == kind and _moves_asked[0][2] == offer and _moves_asked[0][3] == TALPA, "pagina \"%s\", %s" % [_screen.shown_page(), _moves_asked])
+	_check(group, "ancora fermo, nessun patto fatto", _time_system.sim_speed == 0.0 and _pact.is_open() and _accepted.is_empty() and _recruit_moves.is_empty(), "")
+	var texts: PackedStringArray = _screen.shown_moves_texts()
+	_check(group, "il titolo: \"%s\"" % texts[0], texts[0] == "Le mosse di %s" % line.name_at(0), "")
+	_check(group, "l'offerta e chi si lascia: \"%s\"" % texts[1], texts[1].contains(offer.display_name) and texts[1].contains("al posto di %s" % left_name), "")
+	var signatures: Array[TechniqueData] = line.signature_moves_at(0)
+	var signatures_ok: bool = not signatures.is_empty()
+	for move: TechniqueData in signatures:
+		signatures_ok = signatures_ok and texts[2].contains("◆ %s" % move.display_name)
+	_check(group, "le firme dello stadio 1 col rombo: \"%s\"" % texts[2], signatures_ok, "")
+	_check(group, "la richiesta: \"%s\"" % texts[3], texts[3].contains("Scegli %d" % count), "")
+	# Le carte: tutto il gruppo d'inizio, coi tasti Q E R F.
+	var cards: PackedStringArray = _screen.shown_card_texts()
+	var cards_ok: bool = cards.size() == choices.size() and _screen.move_choices() == choices
+	var keys: PackedStringArray = ["Q", "E", "R", "F"]
+	for k: int in mini(cards.size(), choices.size()):
+		var move: TechniqueData = choices[k]
+		for piece: String in ["[%s]" % keys[k], move.display_name, move.element_in(line, 0).display_name, TechniqueInfo.describe(move)]:
+			cards_ok = cards_ok and cards[k].contains(piece)
+		for signature: TechniqueData in signatures:
+			cards_ok = cards_ok and not cards[k].contains("| %s |" % signature.display_name)
+	_check(group, "una carta per mossa del gruppo d'inizio: tasto, nome, elemento, descrizione (le firme no)", cards_ok, " / ".join(cards).left(260))
+	var first: Array[TechniqueData] = [choices[0], choices[1]]
+	_check(group, "già scelte le prime 2 (%s), segnate \"✓ Scelta\"" % _names_of(first), _screen.picked_moves() == first and _marked(cards) == [true, true, false, false] and texts[4].contains(choices[0].display_name), "%s" % [_marked(cards)])
+	# R: la terza è rifiutata.
+	await _wait(0.05)
+	await _key(KEY_R)
+	_check(group, "R con 2 già prese: rifiutata, non cambia niente", _screen.picked_moves() == first and _screen.move_refusals() == 1, _names_of(_screen.picked_moves()))
+	# Q: lascia la prima.
+	await _key(KEY_Q)
+	var one: Array[TechniqueData] = [choices[1]]
+	_check(group, "Q lascia %s; la riga dice che ne manca una" % choices[0].display_name, _screen.picked_moves() == one and _marked(_screen.shown_card_texts()) == [false, true, false, false] and _screen.shown_moves_texts()[4].contains("manca"), _screen.shown_moves_texts()[4])
+	await _key(KEY_ENTER)
+	_check(group, "con una sola Invio non chiude", _screen.shown_page() == "mosse" and _pact.is_open() and _accepted.is_empty() and _screen.move_refusals() == 2, "")
+	await _click(_screen.click_point(-2))
+	_check(group, "con una sola il clic su \"Stringi il patto\" non chiude", _screen.shown_page() == "mosse" and _pact.is_open() and _accepted.is_empty() and _screen.move_refusals() == 3, "")
+	# Il sistema Patto non accetta mosse sbagliate.
+	var wrong: Array = [
+		[choices[1]] as Array[TechniqueData],
+		[choices[0], choices[1], choices[2]] as Array[TechniqueData],
+		[choices[1], choices[1]] as Array[TechniqueData],
+		[choices[1], signatures[0]] as Array[TechniqueData],
+		[choices[1], null] as Array[TechniqueData],
+	]
+	for list: Array[TechniqueData] in wrong:
+		_pact.on_moves_picked(list)
+	_check(group, "il sistema Patto rifiuta mosse sbagliate (una, tre, doppie, una firma, vuota)", _pact.is_open() and _accepted.is_empty() and _recruit_moves.is_empty(), "")
+	# F prende la quarta; poi il clic lascia la seconda e prende la terza.
+	await _key(KEY_F)
+	var pair: Array[TechniqueData] = [choices[1], choices[3]]
+	_check(group, "F prende %s" % choices[3].display_name, _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, true, false, true], _names_of(_screen.picked_moves()))
+	await _click(_screen.click_point(1))
+	await _click(_screen.click_point(2))
+	pair = [choices[2], choices[3]]
+	_check(group, "il clic lascia %s e prende %s" % [choices[1].display_name, choices[2].display_name], _screen.picked_moves() == pair and _marked(_screen.shown_card_texts()) == [false, false, true, true], _names_of(_screen.picked_moves()))
+	await _click(_screen.click_point(0))
+	_check(group, "il clic su una terza: rifiutata", _screen.picked_moves() == pair and _screen.move_refusals() == 4, _names_of(_screen.picked_moves()))
+	# Indietro: Esc, poi il clic, poi il tasto 4.
+	var asked: int = _asked.size()
+	await _key(KEY_ESCAPE)
+	_check(group, "Esc (Indietro) torna alla scelta del mostro, con la stessa offerta", _screen.shown_page() == "mostri" and _asked.size() == asked + 1 and _asked.back()[2] == offer and _pact.is_open() and _accepted.is_empty() and _declined.size() == 3, "pagina \"%s\"" % _screen.shown_page())
+	await _key(KEY_2)
+	_check(group, "di nuovo la talpa (tasto 2): la pagina riparte dalle prime 2", _screen.shown_page() == "mosse" and _moves_asked.size() == 2 and _screen.picked_moves() == first and _screen.move_refusals() == 0, _names_of(_screen.picked_moves()))
+	await _click(_screen.click_point(-1))
+	_check(group, "il clic su \"Indietro\" torna alla scelta del mostro", _screen.shown_page() == "mostri" and _asked.size() == asked + 2, "")
+	await _key(KEY_2)
+	await _key(KEY_4)
+	_check(group, "il tasto 4 torna alla scelta del mostro", _screen.shown_page() == "mostri" and _asked.size() == asked + 3 and _moves_asked.size() == 3, "")
+	# Esc dalla scelta del mostro: ancora le stesse offerte.
+	await _key(KEY_ESCAPE)
+	_check(group, "e da lì Esc torna alle stesse offerte", _screen.shown_page() == "offerte" and _screen.shown_offer_titles() == titles, "")
+	await _key(KEY_3)
+	await _key(KEY_2)
+	_check(group, "offerta 3, talpa: di nuovo le mosse", _screen.shown_page() == "mosse" and _moves_asked.size() == 4 and _moves_asked[3][2] == offer and _moves_asked[3][3] == TALPA, "")
+	# Le mosse che si tengono: la seconda e la terza (Q lascia, R prende).
+	await _key(KEY_Q)
+	await _key(KEY_R)
+	pair = [choices[1], choices[2]]
+	_check(group, "Q e R: %s" % _names_of(pair), _screen.picked_moves() == pair and _screen.shown_moves_texts()[4] == "Scelte: %s" % _names_of(pair), _screen.shown_moves_texts()[4])
+	_check(group, "fin qui nessun patto fatto", _accepted.is_empty() and _recruit_moves.is_empty(), "")
+	return pair
+
+
+# 8. Sparito l'élite, il patto non si apre più.
 func _test_removed() -> void:
 	var group: String = "Sparito"
 	await _move_tamer(Vector2(-6.0, 3.0))
@@ -422,15 +545,39 @@ func _play_pose() -> void:
 	await _until(func() -> bool: return _lying.has(id))
 	await _move_tamer(_lying[id]["pos"] + Vector2(0.0, _config.radius - 0.3))
 	await _frames(10)
-	if _pose >= 3:
+	if _pose == 3:
 		return
 	await _key(KEY_E)
-	if _pose == 2:
+	if _pose >= 2:
 		await _wait(SETTLE)
 		await _key(KEY_1)
+	if _pose == 4:
+		await _key((KEY_1 + TALPA) as Key)
+		await _key(KEY_Q)
+		await _key(KEY_R)
+		# Il mouse sopra una carta, per vedere il bordo acceso.
+		var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+		motion.position = _screen.click_point(3)
+		motion.global_position = motion.position
+		get_viewport().push_input(motion, true)
 
 
 # --- Aiuti ----------------------------------------------------------------------
+
+# Per ogni carta della pagina delle mosse: se è segnata "✓ Scelta".
+func _marked(cards: PackedStringArray) -> Array[bool]:
+	var marks: Array[bool] = []
+	for text: String in cards:
+		marks.append(text.contains("✓ Scelta"))
+	return marks
+
+
+func _names_of(moves: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in moves:
+		names.append(move.display_name if move != null else "-")
+	return ", ".join(names)
+
 
 func _check_offers(group: String, offers: Array) -> void:
 	var titles: PackedStringArray = _screen.shown_offer_titles()

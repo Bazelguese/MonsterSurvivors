@@ -116,6 +116,7 @@ base_attack_strength = 0.5
 dash_tail_seconds = 0.25
 dash_width = 0.9
 tamer_ring_radius = 1.4
+fuse_flame_scale = 0.3
 mist_puffs = 7
 strip_flame_scale = 0.75
 strip_spike_scale = 0.45

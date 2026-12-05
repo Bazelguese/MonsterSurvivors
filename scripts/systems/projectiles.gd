@@ -94,6 +94,9 @@ func _process(delta: float) -> void:
 			if distance > 0.001:
 				_dir[i] = to_target / distance
 			can_hit = distance <= move + HOMING_HIT_DISTANCE
+		# Passo M33b, Calamita: vicino a un nemico-magnete curva su di lui.
+		if not _magnet_pos.is_empty() and _steer_to_magnet(i, sim_delta):
+			can_hit = true
 		if _blind_left[i] > 0.0:
 			_blind_left[i] -= move
 			can_hit = false
@@ -233,3 +236,42 @@ func _set_view() -> void:
 	var view: Basis = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 	_right = view.x
 	_up = view.y
+
+
+# --- Passo M33b: Calamita ---------------------------------------------------------
+
+# I nemici-magnete di adesso (dall'orda): dove sono, entro che raggio
+# attirano, quanti gradi al secondo di gioco fanno girare al massimo.
+var _magnet_pos: PackedVector2Array = PackedVector2Array()
+var _magnet_radius: PackedFloat32Array = PackedFloat32Array()
+var _magnet_turn: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale magnets_changed dell'orda (Calamita, Fulmine +
+## Metallo): i proiettili dei mostri che passano vicino a un magnete curvano
+## su di lui.
+func on_magnets_changed(positions: PackedVector2Array, radii: PackedFloat32Array, turn_degrees: PackedFloat32Array) -> void:
+	_magnet_pos = positions
+	_magnet_radius = radii
+	_magnet_turn = turn_degrees
+
+
+# Il proiettile i, se è entro il raggio di un magnete (il più vicino), gira
+# verso di lui di quanto può in sim_delta secondi di gioco. Risponde se c'era
+# un magnete (allora il proiettile può colpire, anche se insegue).
+func _steer_to_magnet(i: int, sim_delta: float) -> bool:
+	var best: int = -1
+	var best_sq: float = INF
+	for k: int in _magnet_pos.size():
+		var dist_sq: float = _pos[i].distance_squared_to(_magnet_pos[k])
+		if dist_sq <= _magnet_radius[k] * _magnet_radius[k] and dist_sq < best_sq:
+			best = k
+			best_sq = dist_sq
+	if best == -1:
+		return false
+	var to_magnet: Vector2 = _magnet_pos[best] - _pos[i]
+	if to_magnet.length_squared() > 0.000001:
+		var turn: float = _dir[i].angle_to(to_magnet)
+		var most: float = deg_to_rad(_magnet_turn[best]) * sim_delta
+		_dir[i] = _dir[i].rotated(clampf(turn, -most, most)).normalized()
+	return true

@@ -3,20 +3,106 @@
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://hqxpjj2m0yw1" path="res://art/sprites/lumaca_felce_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://0pmod3ian31p" path="res://art/sprites/lumaca_felce_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://crxe05ostqta5" path="res://art/sprites/lumaca_felce_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/slancio.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/srotolata.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/campo_di_rovi.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/ventaglio_di_foglie.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/signatures/unfurl.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/signatures/frond_fan.tres" id="tech_4"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="m7_1"]
+
+[ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="m3_spore_burst"]
+[ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="m3_puffball"]
+[ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="m3_tangle"]
+[ext_resource type="Resource" path="res://data/moves/nature/fairy_ring.tres" id="m24_fairy_ring"]
+[ext_resource type="Resource" path="res://data/moves/nature/thorn_volley.tres" id="m24_thorn_volley"]
+[ext_resource type="Resource" path="res://data/moves/nature/honeypot.tres" id="m24_honeypot"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="m24_grapple"]
+[ext_resource type="Resource" path="res://data/moves/nature/flytrap.tres" id="m24_flytrap"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="m25_sproutlings"]
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 7
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Unfurl"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Frond Fan"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Bramble Patch"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_spore_burst")
+planned_name = "Spore Burst"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_puffball")
+planned_name = "Puffball"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_tangle")
+planned_name = "Tangle"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m24_fairy_ring")
+planned_name = "Fairy Ring"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m24_thorn_volley")
+planned_name = "Thorn Volley"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m24_honeypot")
+planned_name = "Honeypot"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m24_grapple")
+planned_name = "Grapple"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m24_flytrap")
+planned_name = "Flytrap"
+goal = 8
+goal_count = 20
+goal_text = "volte coi rovi al massimo"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m25_sproutlings")
+planned_name = "Sproutlings"
+goal = 9
+goal_count = 50
+goal_text = "nemici morti sui suoi rovi"
+goal_techniques = Array[ExtResource("m7_1")]([ExtResource("tech_3")])
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
 display_name = "Spine velenose"
-description = "Chi passa sui suoi rovi resta indebolito e prende più danno da tutta la squadra."
+description = "Chi passa sui suoi rovi resta indebolito: i suoi colpi al domatore fanno meno male."
 effect = 7
 bonus = 0.2
 seconds = 3.0
@@ -34,23 +120,28 @@ display_name = "Germolo"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
 display_name = "Radici profonde"
-description = "I nemici rallentati dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
+description = "I nemici sui suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
 effect = 29
 seconds = 1.0
+interval = 0.6
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
-display_name = "Corsa verde"
-description = "Lo Slancio dura di più e, finché dura, la scia di rovi è più larga."
+display_name = "Fiori di spine"
+description = "I rovi cresciuti al massimo mettono un fiore: il primo nemico che lo calpesta lo fa scoppiare in una pioggia di spine sui vicini."
 effect = 30
-multiplier = 1.5
-area_bonus = 1.0
+count = 6
+seconds = 8.0
+width = 0.7
+radius = 2.5
+damage = 15.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -58,8 +149,9 @@ display_name = "Uncinella"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
 evolution = 1
 evolution_level = 5
 
@@ -87,8 +179,9 @@ display_name = "Selvalla"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 6
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
 evolution = 1
 evolution_level = 12
 
@@ -109,9 +202,12 @@ base_attack_width = 1.0
 base_trail_seconds = 3.0
 base_trail_step = 0.8
 spiral_turns = 1.5
+bramble_grow_seconds = 2.4
+bramble_growth_steps = 2
+bramble_max_damage_multiplier = 2.5
+bramble_max_size_multiplier = 1.4
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 2
 attack_speed = 3
 cooldown = 3
@@ -121,3 +217,6 @@ movement = 2
 growth_main_a = 3
 growth_main_b = 0
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

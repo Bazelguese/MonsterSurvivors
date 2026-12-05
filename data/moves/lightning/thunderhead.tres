@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_thunderhead_shape_0"]
+script = ExtResource("alt_change")
+property = &"seeks_charged"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_thunderhead_shape"]
+script = ExtResource("alt_data")
+id = &"thunderhead_shape"
+family = 0
+short_name = "fulmini sui carichi"
+text = "I fulmini cadono sui nemici carichi invece che a caso."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_thunderhead_shape_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Thunderhead"
+type = ExtResource("2")
+cooldown = 18.0
+move_kind = 2
+gesture = 9
+alterations = Array[ExtResource("alt_data")]([SubResource("own_thunderhead_shape")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 3
+radius = 7.0
+vfx_sheet = ExtResource("3")
+effect = 22
+damage = 10.0
+duration = 5.0
+hits = 15
+hit_radius = 1.2

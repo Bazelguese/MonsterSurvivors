@@ -95,7 +95,7 @@ horde = NodePath("../Horde")
 [node name="LineTechniquesTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("squad", "tamer", "horde", "combat", "time_system")]
 layer = 5
 script = ExtResource("20")
-squads = Array[ExtResource("21")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("30")])
+squads = Array[ExtResource("21")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("35")])
 squad = NodePath("../Squad")
 tamer = NodePath("../Tamer")
 horde = NodePath("../Horde")
@@ -146,10 +146,12 @@ ghost = true
 [connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="Hud" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_changed"]
 [connection signal="focus_amount_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_amount_changed"]
 [connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="TechniqueWheel" method="on_technique_upgrades_changed"]
 [connection signal="technique_cooldowns_changed" from="Squad" to="TechniqueWheel" method="on_technique_cooldowns_changed"]
 [connection signal="techniques_ready" from="Squad" to="AimPreview" method="on_techniques_ready"]
 [connection signal="monster_positions_changed" from="Squad" to="AimPreview" method="on_monster_positions_changed"]
