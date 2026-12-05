@@ -2722,3 +2722,23 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
   - Chomp dice "ogni morso cala la fame" anche in mano a chi non ha la fame (furetto, tartaruga): vero solo per il tasso.
   - Il salvataggio della medusa non è mai arrivato in una partita intera (la medusa arriva allo stadio 3 verso la fine, o esce col patto): c'è la sua prova, `test_medusa_immortal`.
   - Tutte le scelte da confermare, in `PIANO_MOSSE.md`, "Da decidere con Davide". Ora Davide gioca e decide.
+
+## Piano: sequenze di mosse e nuova veste del Focus (2026-12-05, da approvare)
+
+Chiesto da Davide: poter mettere in coda più mosse dello stesso mostro (ogni mossa oltre la prima dello stesso mostro costa Focus in più); poi animazione e HUD del Focus molto migliori ("ora va bene per il prototipo ma è banale, piatta, scontata"), valutando prima diverse estetiche. Risposte sue: coda sempre di 3; il costo in più cresce (seconda mossa dello stesso mostro +10, terza +20: numeri segnaposto); solo tecniche diverse (ogni tecnica una volta per sequenza); estetica ispirata a Persona, Metaphor: ReFantazio e Shin Megami Tensei, ma che stia bene col nostro stile (HD-2D, blu notte e oro).
+
+### Parte A — Sequenze di mosse
+Cosa ho controllato nel codice: la squadra rifiuta una tecnica se il suo mostro ne ha già una in coda (`_held` vale 0 o 1); la lista segna il mostro "in coda" e passa da sola al mostro libero dopo; il Focus costa sempre `focus_cost_per_technique` (25, con lo sconto dell'Affilatura) e quando una tecnica torna indietro si restituisce quanto era stato pagato (questo già funziona).
+1. **Squadra:** un mostro può avere più tecniche in coda (diverse tra loro); resta fermo finché non ha lanciato l'ultima; togliere dalla coda l'ultima lo libera solo se non ne ha altre. La squadra dice quante mosse ha già in coda il mostro, così il Tempo sa quanto far pagare.
+2. **Costo:** 25 + 10 per ogni mossa che lo stesso mostro ha già in coda (`focus_cost_repeat` in `time.tres`), sempre con lo sconto dell'Affilatura; torna indietro quanto pagato.
+3. **Lista del Focus:** ogni tecnica mostra il suo costo (25, 35, 45) e "in coda" se c'è già; il mostro con mosse in coda resta sceglibile; dopo una conferma la lista resta sullo stesso mostro se può aggiungere ancora, altrimenti passa al prossimo (da confermare guardando il video). Striscia della coda, cut-in "tutti insieme", camera e carica della raffica funzionano già per colpo, non per mostro: da controllare con lo stesso mostro due volte.
+4. Prove: prova della lista aggiornata (oggi controlla "una per mostro"), prova nuova per costi e restituzioni, scene senza errori, video. `DESIGN.md` (regola della coda), diario.
+
+### Parte B — Nuova veste del Focus
+Cosa prendo dai riferimenti: da **Persona** il ritmo e l'energia (menu che entrano di taglio, tipografia grande e inclinata, ogni azione con la sua animazione, mai un pannello fermo); da **Metaphor: ReFantazio** il fantasy dipinto (pennellate d'inchiostro, cornici dorate ornate, pergamena, transizioni che sembrano pagine e sipari); da **Shin Megami Tensei** il simbolo occulto (cerchi magici geometrici, glifi, contrasti netti e un colore d'accento). Il tutto dentro la nostra atmosfera HD-2D (luce calda, sfocatura a modellino, blu notte e oro).
+1. **Tre direzioni, come immagini vere nel gioco** (stessa scena: entrata nel Focus, lista con coda di 3 con lo stesso mostro due volte, mira, presentazione "tutti insieme"), molto diverse tra loro. Proposta: (a) *Araldica d'inchiostro* (Metaphor: stendardi a pennellate che si srotolano, cornici dorate, sigilli di ceralacca per la coda); (b) *Sigillo occulto* (SMT: cerchi magici che ruotano attorno al mostro, glifi, lista come anelli concentrici, la sequenza come un sigillo che si completa); (c) *Taglio di scena* (Persona, nei nostri colori: schegge diagonali, tipografia enorme, la coda come carte sbattute sul tavolo). Davide guarda e sceglie, o mescola.
+2. **Direzione scelta su tutto il Focus**: entrata (transizione), lista e schede dei mostri, coda (e come cresce col costo), mira e scheda della tecnica, presentazione, raffica (scritte sui colpi), uscita. Ogni elemento con la sua animazione d'entrata, di scelta e di uscita; numeri in `data/config/`.
+3. **Giri di rifinitura** con video e commenti di Davide.
+4. Chiusura: prova della lista, tutte le scene, `DESIGN.md`, diario, PR.
+
+Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali): tutto si costruisce con forme, luce, particelle, shader, tipografia e animazione, più gli sprite che già abbiamo.
