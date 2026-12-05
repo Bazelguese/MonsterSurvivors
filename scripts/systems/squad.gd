@@ -59,6 +59,19 @@ signal burrow_charge_changed(monster: int, charge: float, maximum: float)
 ## piena conta una volta sola, alla prima uscita): conta per l'obiettivo di
 ## Ground Pound.
 signal burrow_full_surfaced(monster: int)
+## La fame del mostro monster (tasso, passo M17) è cambiata: quanta è adesso e
+## il massimo (maximum = 0: il mostro non ce l'ha, per esempio dopo il patto).
+## Parte con la squadra; mentre sale arriva a piccoli passi.
+signal hunger_changed(monster: int, hunger: float, maximum: float)
+## Il mostro monster ha saziato la fame (Ravage) quando era al massimo: conta
+## per l'obiettivo di Wither.
+signal hunger_sated_at_max(monster: int)
+## I mostri molto affamati che inseguono i nemici non corrotti (tasso, passo
+## M17) e dove sono adesso: parte a ogni frame finché ce n'è almeno uno, e una
+## volta con gli elenchi vuoti quando smettono. L'orda risponde col segnale
+## hunt_targets_changed (dove sono i loro bersagli), che si collega a
+## on_hunt_targets_changed: niente funzioni di domanda nuove (regola 6).
+signal hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -247,6 +260,18 @@ const BURROW_MOUND_TINT: float = 0.6
 const RESCUE_GLOW_BEHIND: float = -0.025
 const RESCUE_GLOW_BEATS: float = 0.6
 const RESCUE_GLOW_PULSE: float = 0.35
+## Fame: mentre sale, hunger_changed parte ogni volta che è salita di questa
+## quota del massimo. Il bagliore sugli occhi sta appena davanti allo sprite
+## (unità), con poca fame è grande così (quota del suo lato) e quando insegue
+## pulsa di questa quota (solo da vedere). Mentre insegue si ferma a questa
+## quota della distanza dei graffi dal bersaglio.
+const HUNGER_SIGNAL_STEP: float = 0.02
+const HUNGER_GLOW_FRONT: float = 0.025
+const HUNGER_GLOW_MIN_SCALE: float = 0.4
+const HUNGER_GLOW_PULSE: float = 0.3
+## Sotto questa quota del massimo il bagliore della fame è spento.
+const HUNGER_GLOW_MIN_SHARE: float = 0.05
+const HUNT_STOP_SHARE: float = 0.5
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -394,6 +419,13 @@ var _burrow_glows: Array[MeshInstance3D] = []
 var _rescue_glows: Array[MeshInstance3D] = []
 var _rescue_glow_phase: float = 0.0
 var _rescue_sent: Array = []
+var _hunger: PackedFloat32Array = PackedFloat32Array()  # fame (tasso): quanta
+var _hunger_shown: PackedFloat32Array = PackedFloat32Array()  # l'ultimo valore mandato con hunger_changed
+var _hunting: PackedByteArray = PackedByteArray()  # 1 = molto affamato: insegue i non corrotti
+var _hunt_target: PackedVector2Array = PackedVector2Array()  # dove è il suo bersaglio (dall'orda; infinito = nessuno)
+var _hunters_sent: bool = false  # l'ultimo hunters_changed aveva qualcuno
+var _hunger_glows: Array[MeshInstance3D] = []  # il bagliore sugli occhi (uno per mostro, vuoto se non c'è)
+var _hunger_phase: float = 0.0  # a che punto è la pulsazione del bagliore (giri)
 # La terra smossa: mucchietti a terra. Ogni voce: [punto, secondi rimasti, colore].
 var _dirt: Array = []
 var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
@@ -724,6 +756,15 @@ func _setup() -> void:
 	_emerge_left.fill(0.0)
 	_burrow_glows.resize(count)
 	_rescue_glows.resize(count)
+	_hunger.resize(count)
+	_hunger.fill(0.0)
+	_hunger_shown.resize(count)
+	_hunger_shown.fill(0.0)
+	_hunting.resize(count)
+	_hunting.fill(0)
+	_hunt_target.resize(count)
+	_hunt_target.fill(Vector2(INF, INF))
+	_hunger_glows.resize(count)
 	_formation.resize(count)
 	_formation.fill(0)
 	_sit_leap.resize(count)
@@ -763,6 +804,8 @@ func _setup() -> void:
 			heartbeat_changed.emit(i, _heartbeat[i], monsters[i].heartbeat_max)
 		if monsters[i].burrow_charge_max > 0.0:
 			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
+		if monsters[i].hunger_max > 0.0:
+			hunger_changed.emit(i, _hunger[i], monsters[i].hunger_max)
 	_emit_rescue()
 
 
@@ -784,6 +827,8 @@ func _process(delta: float) -> void:
 	_update_heartbeat_halos(delta)
 	_update_burrow_glows()
 	_update_rescue_glows(delta)
+	_update_hunger(sim_delta)
+	_update_hunger_glows(delta)
 	if _gather_left > 0.0:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
@@ -858,6 +903,10 @@ func _process(delta: float) -> void:
 			# Sotto e sopra: lo Spuntone l'ha fatta uscire; resta ferma fuori un
 			# momento, poi torna sotto per spostarsi.
 			_emerge_left[i] = maxf(_emerge_left[i] - sim_delta, 0.0)
+		elif _hunting[i] == 1 and _hunt_target[i].is_finite():
+			# La fame: molto affamato, esce dalla sua zona e insegue i nemici
+			# non corrotti, dovunque (il bersaglio lo dice l'orda).
+			_update_hunt(i, data, sim_delta)
 		else:
 			match _behavior(i):
 				MonsterData.Behavior.GUARD:
@@ -1309,6 +1358,9 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 		if data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0:
 			_gain_heartbeat(source, data.heartbeat_per_needle * count)
 		return
+	# La fame: i morsi di Chomp la calano un po'.
+	if technique.hunger_relief_per_hit > 0.0 and monsters[source].hunger_max > 0.0:
+		_set_hunger(source, _hunger[source] - technique.hunger_relief_per_hit * count)
 	# Battito: gli aghi delle mosse che lo fanno salire (Needlestorm).
 	if technique.heartbeat_per_hit > 0.0 and monsters[source].heartbeat_max > 0.0:
 		_gain_heartbeat(source, technique.heartbeat_per_hit * count)
@@ -1330,15 +1382,23 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 		technique_cooldowns_changed.emit(_cooldown_left)
 
 
-## Da collegare al segnale enemies_defeated_by dell'orda. Divorare: ogni
+## Da collegare al segnale enemies_defeated_by dell'orda. La fame (tasso):
+## ogni nemico che sbrana col suo attacco base la fa calare. Divorare: ogni
 ## corrotto ucciso dal mostro che ha la passiva (qualunque colpo) gli dà
 ## graffi più veloci per un po'. (Occhio del ciclone, che allungava la
 ## Tempesta di aghi, non c'è più dal passo M13: al suo posto Turbine.)
-func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
 	for k: int in sources.size():
-		if corrupted[k] == 0 or sources[k] < 0 or sources[k] >= monsters.size():
+		if sources[k] < 0 or sources[k] >= monsters.size():
+			continue
+		# La fame: ogni nemico che sbrana (ucciso da un colpo del suo attacco
+		# base: graffi e Morso mostruoso) la fa calare.
+		var data: MonsterData = monsters[sources[k]]
+		if data.hunger_max > 0.0 and data.hunger_per_kill > 0.0 and techniques[k] == null and causes[k] == Horde.KILL_HIT:
+			_set_hunger(sources[k], _hunger[sources[k]] - data.hunger_per_kill)
+		if corrupted[k] == 0:
 			continue
 		var devour: PassiveData = _passive_with(sources[k], PassiveData.Effect.DEVOUR)
 		if devour != null:
@@ -1506,6 +1566,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_ardor_glows[monster] = null
 	_heartbeat_halos[monster] = null
 	_burrow_glows[monster] = null
+	_hunger_glows[monster] = null
 	# Il contorno del Focus stava sullo sprite vecchio: se ne fa uno nuovo.
 	if monster < _glows.size():
 		_glows[monster] = null
@@ -1545,6 +1606,9 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
 	_rescue_glows[monster] = null
 	_emit_rescue()
+	if data.hunger_max > 0.0 or old.hunger_max > 0.0:
+		_hunger_shown[monster] = _hunger[monster]
+		hunger_changed.emit(monster, _hunger[monster], data.hunger_max)
 	monster_replaced.emit(monster, data, level, passive)
 
 
@@ -1798,6 +1862,9 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_heartbeat[monster] = 0.0
 	_heartbeat_idle[monster] = 0.0
 	_heartbeat_at_max[monster] = 0.0
+	_hunger[monster] = 0.0
+	_hunting[monster] = 0
+	_hunt_target[monster] = Vector2(INF, INF)
 	for stat: int in MonsterData.STAT_NAMES.size():
 		_card_growth[monster * MonsterData.STAT_NAMES.size() + stat] = 0.0
 	_attack_timer[monster] = 0.0
@@ -2115,7 +2182,6 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 	_update_spiked_shell(i, data, origin, sim_delta)
 	_update_budding(i, data, origin, sim_delta)
 	_update_discharge(i, data, origin, sim_delta)
-	_update_roar(i, data, origin, sim_delta)
 	# Fare materno e In formazione: la passiva torna pronta col tempo di gioco.
 	if _passive_timer[i] > 0.0 and (_passive_with(i, PassiveData.Effect.MATERNAL_RUSH) != null or _passive_with(i, PassiveData.Effect.FORMATION) != null):
 		_passive_timer[i] -= sim_delta
@@ -2759,28 +2825,6 @@ func _update_discharge(i: int, data: MonsterData, origin: Vector2, sim_delta: fl
 		_start_attack_pose(i, data, Vector2.ZERO)
 
 
-# Ruggito: ogni interval secondi un ruggito attorno al mostro che terrorizza
-# chi c'è (niente danno né segno). Parte anche se non c'è nessuno vicino.
-func _update_roar(i: int, data: MonsterData, origin: Vector2, sim_delta: float) -> void:
-	var roar: PassiveData = _passive_with(i, PassiveData.Effect.ROAR)
-	if roar == null or roar.interval <= 0.0:
-		return
-	_passive_timer[i] -= sim_delta
-	if _passive_timer[i] > 0.0:
-		return
-	_passive_timer[i] += roar.interval
-	var fear: AttackInfo = AttackInfo.new(0.0, data.primary_type, false)
-	fear.leaves_mark = false
-	fear.can_react = false
-	fear.terror_seconds = roar.seconds
-	fear.source = i
-	fear.vfx = roar.vfx
-	fear.vfx_sheet = roar.vfx_sheet
-	base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, roar.radius * _stat_multiplier(i, MonsterData.Stat.AREA), fear)
-	if anim_config != null:
-		_start_attack_pose(i, data, Vector2.ZERO)
-
-
 # Gemmazione: ogni tanto lascia dov'è una sfera che pulsa e rallenta, e che
 # alla fine scoppia e stordisce. I suoi colpi sono del mostro (Acqua viva,
 # esperienza) e non lasciano il segno.
@@ -2857,10 +2901,13 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	# Battito: anche ogni ago della Raffica a segno (enemies_struck senza
 	# tecnica, dal colpo che vola).
 	attack.counts_struck = attack.counts_struck or (data.heartbeat_max > 0.0 and data.heartbeat_per_needle > 0.0)
-	# Fame: più danno ai corrotti. Brivido: più danno ai terrorizzati.
-	var hunger: PassiveData = _passive_with(i, PassiveData.Effect.HUNGER)
-	if hunger != null:
-		attack.corrupted_multiplier = 1.0 + hunger.bonus
+	# La fame (tasso): più è affamato, più i graffi fanno danno. Bava
+	# corrotta: molto affamato, i graffi lasciano anche il corrotto.
+	attack.damage *= _hunger_damage_multiplier(i)
+	var drool: PassiveData = _passive_with(i, PassiveData.Effect.CORRUPT_DROOL)
+	if drool != null and _very_hungry(i) and data.primary_type != null:
+		attack.corrupt_seconds = data.primary_type.state_seconds * drool.multiplier
+	# Brivido: più danno ai terrorizzati.
 	var thrill: PassiveData = _passive_with(i, PassiveData.Effect.THRILL)
 	if thrill != null:
 		attack.terrified_multiplier = 1.0 + thrill.bonus
@@ -2880,7 +2927,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 # danno già calcolato alla partenza (Mira lontana compresa).
 func _shot_attack(i: int, data: MonsterData, damage: float) -> AttackInfo:
 	var attack: AttackInfo = _base_attack(i, data)
-	attack.damage = damage
+	attack.damage = damage * _hunger_damage_multiplier(i)
 	return attack
 
 
@@ -2953,6 +3000,14 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# Una linea o un cono più lunghi arrivano più lontano nella stessa direzione.
 	if burst_before.has("attack_range") and float(burst_before["attack_range"]) > 0.0 and (technique.shape == TechniqueData.Shape.LINE or technique.shape == TechniqueData.Shape.CONE):
 		b = a + (b - a) * (technique.attack_range / float(burst_before["attack_range"]))
+	# Occhi sulle strisce: Third Eye si apre tutto attorno a lui (un cerchio
+	# grande quanto la gittata del cono), solo per questo lancio.
+	if technique.hunger_gain > 0.0 and technique.shape == TechniqueData.Shape.CONE and _passive_with(monster, PassiveData.Effect.STRIPE_EYES) != null:
+		for property: String in ["shape", "radius"]:
+			if not burst_before.has(property):
+				burst_before[property] = technique.get(property)
+		technique.radius = technique.attack_range
+		technique.shape = TechniqueData.Shape.NO_AIM
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		a = origin
 		b = origin
@@ -3024,6 +3079,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	_use_ardor(monster, slot, technique)
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)
+	_use_hunger(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
 		# spostano il mostro (scatti, balzo, Trivella) lo fanno saltare sul posto.
@@ -3698,6 +3754,7 @@ func _apply_sprite(i: int) -> void:
 	_apply_heartbeat_halo(i, texture)
 	_apply_burrow_glow(i, texture)
 	_apply_rescue_glow(i, texture)
+	_apply_hunger_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 
@@ -3920,6 +3977,186 @@ func _passive_with(i: int, effect: PassiveData.Effect) -> PassiveData:
 
 static func _has_effect(passive: PassiveData, effect: PassiveData.Effect) -> bool:
 	return passive != null and passive.effect == effect
+
+
+# --- Fame (tasso) -----------------------------------------------------------------
+
+## Quanta fame ha il mostro monster (0 se non ce l'ha). Per l'HUD delle prove
+## e per chi deve saperlo senza aspettare il segnale.
+func hunger_of(monster: int) -> float:
+	return _hunger[monster] if monster >= 0 and monster < _hunger.size() else 0.0
+
+
+## Se il mostro monster sta inseguendo i nemici non corrotti (molto affamato).
+func is_hunting(monster: int) -> bool:
+	return monster >= 0 and monster < _hunting.size() and _hunting[monster] == 1
+
+
+## Da collegare al segnale hunt_targets_changed dell'orda: per ogni mostro
+## che insegue (hunters) dove è il nemico non corrotto più vicino a lui
+## (infinito = nessuno: allora resta nella sua zona).
+func on_hunt_targets_changed(hunters: PackedInt32Array, targets: PackedVector2Array) -> void:
+	if not _is_set_up:
+		return
+	for k: int in mini(hunters.size(), targets.size()):
+		var m: int = hunters[k]
+		if m >= 0 and m < _hunting.size() and _hunting[m] == 1:
+			_hunt_target[m] = targets[k]
+
+
+# Mette la fame del mostro i a value (dentro 0 e il massimo): lo dice con
+# hunger_changed (mentre sale a piccoli passi) e decide se insegue: da
+# hunger_hunt_share in su sì, sotto hunger_calm_share torna nella sua zona.
+func _set_hunger(i: int, value: float) -> void:
+	var data: MonsterData = monsters[i]
+	if data.hunger_max <= 0.0:
+		return
+	value = clampf(value, 0.0, data.hunger_max)
+	_hunger[i] = value
+	var step: float = data.hunger_max * HUNGER_SIGNAL_STEP
+	if absf(value - _hunger_shown[i]) >= step or (value != _hunger_shown[i] and (value <= 0.0 or value >= data.hunger_max)):
+		_hunger_shown[i] = value
+		hunger_changed.emit(i, value, data.hunger_max)
+	var share: float = value / data.hunger_max
+	if _hunting[i] == 0 and share >= data.hunger_hunt_share:
+		_hunting[i] = 1
+		_hunt_target[i] = Vector2(INF, INF)
+	elif _hunting[i] == 1 and share < data.hunger_calm_share:
+		_hunting[i] = 0
+		_hunt_target[i] = Vector2(INF, INF)
+
+
+# Se il mostro i è molto affamato (dalla soglia della caccia in su): Bava corrotta.
+func _very_hungry(i: int) -> bool:
+	var data: MonsterData = monsters[i]
+	return data.hunger_max > 0.0 and _hunger[i] >= data.hunger_max * data.hunger_hunt_share
+
+
+# Quanto la fame fa crescere il danno del mostro i adesso (1 = niente).
+func _hunger_damage_multiplier(i: int) -> float:
+	if i < 0 or i >= _hunger.size():
+		return 1.0
+	var data: MonsterData = monsters[i]
+	if data.hunger_max <= 0.0:
+		return 1.0
+	return 1.0 + data.hunger_damage_bonus * clampf(_hunger[i] / data.hunger_max, 0.0, 1.0)
+
+
+# La fame sale col tempo di gioco (Stomaco senza fondo: più in fretta); chi
+# insegue dice all'orda dove è, perché gli dica dov'è il suo bersaglio.
+func _update_hunger(sim_delta: float) -> void:
+	var hunters: PackedInt32Array = PackedInt32Array()
+	var positions: PackedVector2Array = PackedVector2Array()
+	for i: int in monsters.size():
+		var data: MonsterData = monsters[i]
+		if data.hunger_max <= 0.0:
+			continue
+		if sim_delta > 0.0 and not _run_over and _arriving[i] == 0 and data.hunger_per_second > 0.0:
+			var rate: float = data.hunger_per_second
+			var stomach: PassiveData = _passive_with(i, PassiveData.Effect.BOTTOMLESS_STOMACH)
+			if stomach != null:
+				rate *= stomach.multiplier
+			_set_hunger(i, _hunger[i] + rate * sim_delta)
+		if _hunting[i] == 1:
+			hunters.append(i)
+			positions.append(_world_positions[i])
+	if not hunters.is_empty() or _hunters_sent:
+		_hunters_sent = not hunters.is_empty()
+		hunters_changed.emit(hunters, positions)
+
+
+# Molto affamato: va verso il nemico non corrotto che gli ha indicato l'orda,
+# fuori dalla sua zona, più in fretta del solito; si ferma a tiro dei graffi.
+func _update_hunt(i: int, data: MonsterData, sim_delta: float) -> void:
+	var target: Vector2 = _hunt_target[i] - _tamer_pos
+	var away: float = _offsets[i].distance_to(target)
+	var stop: float = data.base_attack_range * _stat_multiplier(i, MonsterData.Stat.REACH) * HUNT_STOP_SHARE
+	if away <= stop:
+		return
+	var speed: float = _move_speed(i) * (1.0 + data.hunger_hunt_speed_bonus)
+	_offsets[i] = _offsets[i].move_toward(target, minf(speed * sim_delta, away - stop))
+
+
+# Una tecnica del mostro i parte (slot): la fame la fa più forte (Ravage:
+# coi suoi numeri, e la sazia del tutto); Third Eye la fa salire di colpo.
+func _use_hunger(i: int, slot: int, technique: TechniqueData) -> void:
+	var data: MonsterData = monsters[i]
+	if data.hunger_max <= 0.0:
+		return
+	var share: float = clampf(_hunger[i] / data.hunger_max, 0.0, 1.0)
+	if technique.sates_hunger:
+		if _hunger[i] >= data.hunger_max:
+			hunger_sated_at_max.emit(i)
+		technique_empowered.emit(slot, 1.0 + technique.hunger_sate_damage_bonus * share)
+		_set_hunger(i, 0.0)
+	elif share > 0.0 and data.hunger_damage_bonus > 0.0:
+		technique_empowered.emit(slot, 1.0 + data.hunger_damage_bonus * share)
+	if technique.hunger_gain > 0.0:
+		_set_hunger(i, _hunger[i] + technique.hunger_gain)
+
+
+# Il bagliore della fame: un riquadro attaccato allo sprite del mostro i (ne
+# segue inclinazione, giro della camera, salti e pieghe), appena davanti,
+# sugli occhi, del colore dell'elemento. Solo per chi ha la fame e un punto
+# degli occhi nello stadio.
+func _apply_hunger_glow(i: int, texture: Texture2D) -> void:
+	if i >= _hunger_glows.size():
+		return
+	var data: MonsterData = monsters[i]
+	var stage: StageData = _current_stage(i)
+	var point: Vector2 = stage.hunger_glow_point if stage != null else Vector2.ZERO
+	var glow: MeshInstance3D = _hunger_glows[i]
+	if data.hunger_max <= 0.0 or data.hunger_glow_size <= 0.0 or point == Vector2.ZERO:
+		if glow != null and is_instance_valid(glow):
+			glow.visible = false
+		return
+	var sprite: Sprite3D = _view_sprites[i]
+	if glow == null or not is_instance_valid(glow):
+		glow = MeshInstance3D.new()
+		glow.name = "HungerGlow"
+		glow.mesh = QuadMesh.new()
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.render_priority = 1
+		material.albedo_texture = _ardor_glow_texture()
+		glow.material_override = material
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.visible = false
+		sprite.add_child(glow)
+		_hunger_glows[i] = glow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	(glow.mesh as QuadMesh).size = Vector2.ONE * side.y * data.hunger_glow_size
+	glow.set_meta(&"point", Vector3((point.x - 0.5) * side.x, (1.0 - point.y) * side.y, HUNGER_GLOW_FRONT))
+
+
+# Il bagliore cresce e si accende con la fame; mentre insegue pulsa (col
+# tempo reale: si vede anche nel Focus). Segue lo specchiarsi dello sprite.
+func _update_hunger_glows(delta: float) -> void:
+	var pulses: bool = false
+	for i: int in _hunger_glows.size():
+		var glow: MeshInstance3D = _hunger_glows[i]
+		if glow == null or not is_instance_valid(glow) or not glow.has_meta(&"point"):
+			continue
+		var data: MonsterData = monsters[i]
+		var share: float = clampf(_hunger[i] / data.hunger_max, 0.0, 1.0) if data.hunger_max > 0.0 else 0.0
+		glow.visible = share >= HUNGER_GLOW_MIN_SHARE and _view_sprites[i].visible
+		if not glow.visible:
+			continue
+		var point: Vector3 = glow.get_meta(&"point")
+		if _view_sprites[i].flip_h:
+			point.x = -point.x
+		glow.position = point
+		var pulse: float = 0.0
+		if _hunting[i] == 1 and data.hunger_hunt_pulses > 0.0:
+			pulses = true
+			pulse = HUNGER_GLOW_PULSE * (0.5 + 0.5 * sin(TAU * _hunger_phase * data.hunger_hunt_pulses))
+		glow.scale = Vector3.ONE * lerpf(HUNGER_GLOW_MIN_SCALE, 1.0, share) * (1.0 + pulse)
+		var color: Color = data.primary_type.color if data.primary_type != null else Color.DEEP_PINK
+		(glow.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(share * data.hunger_glow_strength * (1.0 + pulse), 0.0, 1.0))
+	_hunger_phase = fmod(_hunger_phase + delta, 1000.0) if pulses else 0.0
 
 
 # --- Stadio corrente ----------------------------------------------------------

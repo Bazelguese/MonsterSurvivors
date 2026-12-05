@@ -254,8 +254,8 @@ func _test_passive(m: int, p: PassiveData) -> void:
 			await _test_more_traps(m, p)
 		PassiveData.Effect.SPIKED_SHELL:
 			await _test_spiked_shell(m, p)
-		PassiveData.Effect.HUNGER:
-			await _test_hunger(m, p)
+		PassiveData.Effect.BOTTOMLESS_STOMACH:
+			await _test_stomach(m, p)
 		PassiveData.Effect.THRILL:
 			await _test_thrill(m, p)
 		_:
@@ -657,44 +657,28 @@ func _test_spiked_shell(m: int, p: PassiveData) -> void:
 		_check(p, "con la passiva: chi la tocca prende %.1f di danno, al massimo ogni %.1f s" % [damage, p.interval], shells.size() >= 2 and right == shells.size() and closest >= p.interval - 0.02, "%d colpi, %d giusti, pausa più corta %.2f s" % [shells.size(), right, closest])
 
 
-# Fame: più danno ai corrotti, coi graffi e con le tecniche.
-func _test_hunger(m: int, p: PassiveData) -> void:
-	var slot: int = _corrupted_slot_of(m)
+# Stomaco senza fondo (dal passo M17, al posto di Fame): la fame del tasso
+# sale multiplier volte più in fretta. Graffi fermi mentre si misura (i nemici
+# che sbrana la farebbero calare); la prova frame per frame è in
+# test_tasso_hunger.
+func _test_stomach(m: int, p: PassiveData) -> void:
+	var data: MonsterData = _monsters[m]
 	for with: bool in [false, true]:
 		squad.set_passive(m, p if with else null)
 		var tag: String = "con la passiva" if with else "senza"
-		var from: int = _base_areas.size()
-		await _wait(1.5)
-		var claws: Array = _claws_since(m, from)
-		var expected: float = 1.0 + p.bonus if with else 1.0
-		var right: int = 0
-		for attack: AttackInfo in claws:
-			if is_equal_approx(attack.corrupted_multiplier, expected):
-				right += 1
-		_check(p, "%s: i graffi fanno x%.2f ai corrotti" % [tag, expected], claws.size() >= 2 and right == claws.size(), "%d graffi, %d giusti" % [claws.size(), right])
-		if slot != -1:
-			await _wait_ready([slot])
-			_cast(slot)
-			await _wait(0.2)
-			var attack: AttackInfo = _launch_attacks.get(slot)
-			var technique: TechniqueData = _techniques[slot]
-			# Dal passo M2 il danno in più di Chomp (su chi ha lo stato del suo
-			# elemento: per il tasso il corrotto) è un numero suo;
-			# Fame si aggiunge: sui corrotti x(Chomp) x(1 + bonus), come prima.
-			var want: float = technique.state_damage_multiplier * expected
-			_check(p, "%s: %s fa x%.2f ai corrotti (x%.0f del morso, x%.2f di Fame)" % [tag, technique.display_name, want, technique.state_damage_multiplier, expected], attack != null and is_equal_approx(attack.corrupted_multiplier, expected) and is_equal_approx(attack.state_multiplier, technique.state_damage_multiplier) and technique.type.element_state == TypeData.ElementState.CORRUPTED, "x%s" % ("?" if attack == null else "%.2f e x%.2f" % [attack.state_multiplier, attack.corrupted_multiplier]))
-		# L'orda: un graffio su nemici appena corrotti vale x(1 + bonus) più di un colpo normale.
-		if claws.is_empty():
-			continue
-		var copy: AttackInfo = (claws[0] as AttackInfo).with_damage(PROBE_DAMAGE)
-		copy.leaves_mark = false
-		# Corrotti: lo stato della Corruzione (un colpo senza danno né segno).
-		var corrupt: AttackInfo = AttackInfo.new(0.0, null, false)
-		corrupt.leaves_mark = false
-		corrupt.corrupt_seconds = 4.0
-		var center: Vector2 = _tamer_pos
-		var by_pos: Dictionary = await _measure([_area(center, INNER_RADIUS, corrupt), _area(center, OUTER_RADIUS, _probe_attack()), _area(center, OUTER_RADIUS, copy)])
-		_check_ratios(p, "%s: l'orda, graffio sui corrotti" % tag, by_pos, center, expected, -1.0, 0.9)
+		var rate: float = data.hunger_per_second * (p.multiplier if with else 1.0)
+		squad._set_hunger(m, 0.0)
+		var started: float = _time
+		var grown: float = 0.0
+		while _time - started < 1.0:
+			squad._attack_timer[m] = INF
+			squad._hits_left[m] = 0
+			await get_tree().process_frame
+			grown = squad.hunger_of(m)
+		var elapsed: float = _time - started
+		_check(p, "%s: la fame sale di %.2f al secondo" % [tag, rate], data.hunger_max > 0.0 and absf(grown - rate * elapsed) <= rate * elapsed * DAMAGE_TOLERANCE * 3.0 + 0.01, "%.3f in %.2f s" % [grown, elapsed])
+		squad._attack_timer[m] = 0.0
+		squad._set_hunger(m, 0.0)
 
 
 # Brivido: i graffi fanno più danno ai terrorizzati.

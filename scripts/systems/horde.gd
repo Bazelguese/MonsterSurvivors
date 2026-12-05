@@ -147,6 +147,11 @@ signal elite_purified(id: int, position: Vector2, height: float)
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
 signal defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, heights: PackedFloat32Array, seconds_left: PackedFloat32Array, seconds_total: PackedFloat32Array)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
+## La risposta a hunters_changed della squadra (la fame del tasso, passo
+## M17): per ogni mostro che insegue (hunters, come li ha mandati la squadra)
+## dov'è il nemico vivo non corrotto (lo stato) più vicino a lui, dovunque
+## (NO_ENEMY = nessuno). Parte a ogni frame finché qualcuno insegue.
+signal hunt_targets_changed(hunters: PackedInt32Array, targets: PackedVector2Array)
 
 ## Numeri per nemico nel buffer del MultiMesh: 12 di posizione/forma, 4 di
 ## colore (primo tipo) e 4 di dato extra (colore della fascia, secondo tipo).
@@ -535,6 +540,9 @@ var _pull_serial: int = 0
 # il raggio cammina verso la tagliola invece che verso il domatore.
 var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
 var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
+# La fame del tasso: chi insegue e dov'era (dalla squadra, hunters_changed).
+var _hunters: PackedInt32Array = PackedInt32Array()
+var _hunter_positions: PackedVector2Array = PackedVector2Array()
 # All'amo: quanto resta all'amo chi è tirato dalla Luce esca, dopo la luce.
 var _lure_hook_seconds: float = 0.0
 # Punto da cui scappano i terrorizzati, oltre al domatore (esca-luce della
@@ -1108,7 +1116,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	# Whiplash: la punta della frustata fa più danno.
 	if attack.tip_multiplier != 1.0 and _pos[i].distance_to(attack.tip_origin) >= attack.tip_start:
 		damage *= attack.tip_multiplier
-	# Fame: più danno ai corrotti (prima che il colpo corrompa).
+	# Più danno ai corrotti (prima che il colpo corrompa): era di Fame, che dal passo M17 non c'è più.
 	if attack.corrupted_multiplier != 1.0 and _status[i] & STATUS_CORRUPTED != 0:
 		damage *= attack.corrupted_multiplier
 	# Chomp: più danno su chi ha già lo stato del suo elemento (prima che il
@@ -2338,6 +2346,33 @@ func on_lure_changed(monster: int, active: bool, center: Vector2, radius: float,
 	on_flee_point_changed(active, center)
 
 
+## Da collegare al segnale hunters_changed della squadra (la fame del tasso,
+## passo M17): i mostri che inseguono i nemici non corrotti e dove sono.
+## L'orda risponde a ogni frame con hunt_targets_changed.
+func on_hunters_changed(hunters: PackedInt32Array, positions: PackedVector2Array) -> void:
+	_hunters = hunters
+	_hunter_positions = positions
+
+
+# Per ogni mostro che insegue, il nemico vivo non corrotto più vicino a lui
+# (dovunque; non i morti, gli élite sconfitti né chi si sta purificando).
+func _report_hunt_targets() -> void:
+	var targets: PackedVector2Array = PackedVector2Array()
+	for k: int in mini(_hunters.size(), _hunter_positions.size()):
+		var from: Vector2 = _hunter_positions[k]
+		var best: Vector2 = NO_ENEMY
+		var best_sq: float = INF
+		for i: int in _count:
+			if _hp[i] <= 0.0 or _status[i] & STATUS_CORRUPTED != 0 or _purifying[i] == 1:
+				continue
+			var dist_sq: float = _pos[i].distance_squared_to(from)
+			if dist_sq < best_sq:
+				best_sq = dist_sq
+				best = _pos[i]
+		targets.append(best)
+	hunt_targets_changed.emit(_hunters, targets)
+
+
 ## Da collegare al segnale trap_lures_changed del combattimento: le tagliole
 ## a terra che attirano i nemici vicini (Esca nelle tagliole), centro e
 ## raggio di ognuna (elenchi vuoti = nessuna). Chi è dentro il raggio cammina
@@ -2999,6 +3034,8 @@ func _update_enemies(sim_delta: float) -> void:
 			densest_count = _density_count[box]
 			densest = _density_sum[box] / densest_count
 	threat_updated.emit(_count - defeated_lying > 0, nearest, _side_counts, strongest, densest)
+	if not _hunters.is_empty():
+		_report_hunt_targets()
 	if _elites_alive > 0 or _elites_shown or _defeated_shown:
 		_report_elites()
 	if not _defeat_ids.is_empty():

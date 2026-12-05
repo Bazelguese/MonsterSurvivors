@@ -18,3 +18,4 @@ effect = 0
 damage = 12.0
 state_damage_multiplier = 2.0
 single_target = true
+hunger_relief_per_hit = 3.0

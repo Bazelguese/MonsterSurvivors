@@ -61,6 +61,9 @@ var _heartbeat_labels: Dictionary = {}  # mostro -> Label
 var _burrow: Dictionary = {}  # mostro -> Vector2(carica sotto terra, massimo)
 var _burrow_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
 var _burrow_labels: Dictionary = {}  # mostro -> Label
+var _hunger: Dictionary = {}  # mostro -> Vector2(fame, massimo)
+var _hunger_bars: Dictionary = {}  # mostro -> ProgressBar nella sua casella
+var _hunger_labels: Dictionary = {}  # mostro -> Label
 # Livello di ogni mostro: Vector3(livello, esperienza, quanta ne serve).
 var _levels: Dictionary = {}
 var _level_bars: Dictionary = {}  # mostro -> ProgressBar nella sua prima casella
@@ -535,8 +538,11 @@ func on_ardor_changed(monster: int, ardor: float, maximum: float) -> void:
 	_ardor[monster] = Vector2(ardor, maximum)
 	if is_node_ready():
 		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
 			_build_slots()
-		_refresh_ardor()
+			_refresh()
+		else:
+			_refresh_ardor()
 
 
 ## Da collegare al segnale heartbeat_changed della squadra (colibrì).
@@ -552,8 +558,11 @@ func on_heartbeat_changed(monster: int, beat: float, maximum: float) -> void:
 	_heartbeat[monster] = Vector2(beat, maximum)
 	if is_node_ready():
 		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
 			_build_slots()
-		_refresh_heartbeat()
+			_refresh()
+		else:
+			_refresh_heartbeat()
 
 
 ## Da collegare al segnale burrow_charge_changed della squadra (talpa, dallo
@@ -570,8 +579,37 @@ func on_burrow_charge_changed(monster: int, charge: float, maximum: float) -> vo
 	_burrow[monster] = Vector2(charge, maximum)
 	if is_node_ready():
 		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
 			_build_slots()
-		_refresh_burrow()
+			_refresh()
+		else:
+			_refresh_burrow()
+
+
+## Da collegare al segnale hunger_changed della squadra (tasso, passo M17).
+func on_hunger_changed(monster: int, hunger: float, maximum: float) -> void:
+	var known: bool = _hunger.has(monster)
+	if maximum <= 0.0:
+		# Il mostro non ha più la fame (patto: al suo posto ne è entrato un altro).
+		_hunger.erase(monster)
+		if known and is_node_ready():
+			_build_slots()
+			_refresh()
+		return
+	_hunger[monster] = Vector2(hunger, maximum)
+	if is_node_ready():
+		if not known:
+			# Le caselle rifatte da capo: si riscrive tutto, non solo questa riga.
+			_build_slots()
+			_refresh()
+		else:
+			_refresh_hunger()
+
+
+## Il testo della fame nella casella del mostro (vuoto se non ce l'ha). Per le prove.
+func shown_hunger(monster: int) -> String:
+	var label: Label = _hunger_labels.get(monster, null)
+	return label.text if label != null else ""
 
 
 ## Il testo della carica sotto terra nella casella del mostro (vuoto se non
@@ -666,6 +704,7 @@ func _refresh() -> void:
 	_refresh_ardor()
 	_refresh_heartbeat()
 	_refresh_burrow()
+	_refresh_hunger()
 	for monster: int in _battery_bars:
 		var battery: Vector2i = _battery.get(monster, Vector2i.ZERO)
 		var bar: ProgressBar = _battery_bars[monster]
@@ -705,6 +744,8 @@ func _build_slots() -> void:
 	_heartbeat_labels.clear()
 	_burrow_bars.clear()
 	_burrow_labels.clear()
+	_hunger_bars.clear()
+	_hunger_labels.clear()
 	_level_bars.clear()
 	_level_labels.clear()
 	_evolution_labels.clear()
@@ -789,6 +830,13 @@ func _build_slots() -> void:
 			box.add_child(burrow_bar)
 			_burrow_bars[monster] = burrow_bar
 			_burrow_labels[monster] = burrow_label
+		if _hunger.has(monster):
+			var hunger_label: Label = _make_label("", 15, color.lightened(0.4))
+			box.add_child(hunger_label)
+			var hunger_bar: ProgressBar = _thin_bar(color)
+			box.add_child(hunger_bar)
+			_hunger_bars[monster] = hunger_bar
+			_hunger_labels[monster] = hunger_label
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				box.add_child(_technique_row(k))
@@ -947,6 +995,16 @@ func _refresh_burrow() -> void:
 		bar.max_value = maxf(charge.y, 0.001)
 		bar.value = charge.x
 		(_burrow_labels[monster] as Label).text = "Carica %d/%d" % [floori(charge.x + 0.001), roundi(charge.y)]
+
+
+# La fame di ogni mostro che ce l'ha: "Fame 7/10" e la barretta.
+func _refresh_hunger() -> void:
+	for monster: int in _hunger_bars:
+		var hunger: Vector2 = _hunger.get(monster, Vector2.ZERO)
+		var bar: ProgressBar = _hunger_bars[monster]
+		bar.max_value = maxf(hunger.y, 0.001)
+		bar.value = hunger.x
+		(_hunger_labels[monster] as Label).text = "Fame %d/%d" % [floori(hunger.x + 0.001), roundi(hunger.y)]
 
 
 # La batteria di un mostro: una scritta e una barretta del colore del suo elemento.

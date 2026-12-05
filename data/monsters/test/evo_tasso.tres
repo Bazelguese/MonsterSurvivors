@@ -16,10 +16,10 @@
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
-display_name = "Fame"
-description = "Fa ancora più danno ai nemici corrotti."
+display_name = "Stomaco senza fondo"
+description = "La fame sale il doppio più in fretta."
 effect = 15
-bonus = 0.3
+multiplier = 2.0
 
 [sub_resource type="Resource" id="passive_1_2"]
 script = ExtResource("3")
@@ -52,8 +52,8 @@ description = "Ogni nemico corrotto che uccide gli dà graffi più veloci per qu
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
-display_name = "Sangue cattivo"
-description = "Il corrotto che lasciano le sue tecniche dura il doppio."
+display_name = "Bava corrotta"
+description = "Molto affamato, i nemici che graffia restano corrotti il doppio del tempo."
 
 [sub_resource type="Resource" id="sig_stage_2_1"]
 script = ExtResource("move_entry")
@@ -78,8 +78,8 @@ description = "Ogni quattro graffi, il quinto è un morso enorme ad area."
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Ruggito"
-description = "Ogni tanto ruggisce e terrorizza i nemici vicini."
+display_name = "Occhi sulle strisce"
+description = "Third Eye si apre tutto attorno a lui."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")
