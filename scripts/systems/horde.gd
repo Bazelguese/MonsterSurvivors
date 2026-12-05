@@ -630,6 +630,7 @@ func _ready() -> void:
 	_slow_left.resize(config.capacity)
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
+	_resize_haste(config.capacity)  # Passo M28
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
@@ -923,6 +924,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_rise_left[i] = 0.0
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
+		_haste_left[i] = 0.0  # Passo M28
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
 		_burn_steps[i] = 0
@@ -1119,6 +1121,8 @@ func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool
 # _stunned_now. Risponde true se il colpo conta come knockdown.
 func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) -> bool:
 	var damage: float = attack.damage
+	# Passo M28: Wither toglie una parte della vita massima (meno sugli élite).
+	damage += _max_hp_damage(i, attack)
 	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
 	if _status[i] & STATUS_TERROR != 0:
 		damage *= attack.terrified_multiplier
@@ -1579,6 +1583,9 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		_charge_source[i] = _hit_source
 		_charge_technique[i] = _hit_technique
 		updated |= STATUS_CHARGED
+	# Passo M28: il prezzo di Blight e di Grave Burst (nemici più veloci).
+	if attack.haste_seconds > 0.0 and attack.haste_fraction > 0.0:
+		_apply_haste(i, attack.haste_fraction, attack.haste_seconds)
 	if attack.corrupt_seconds > 0.0:
 		if status & STATUS_CORRUPTED == 0:
 			_corrupted_now += 1
@@ -1845,6 +1852,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		if attack.second_target > 0.0:
 			second = _single_target(a, size, only) if shape == TechniqueData.Shape.CIRCLE else _single_in_shape(shape, a, direction, length, size, half_angle, only)
 			second_hit = attack.with_damage(attack.damage * attack.second_target)
+			second_hit.max_hp_share = attack.max_hp_share * attack.second_target  # Passo M28
+			second_hit.elite_max_hp_share = attack.elite_max_hp_share * attack.second_target
 			second_hit.burn_grows = attack.burn_grows
 			second_hit.burn_growth_steps = attack.burn_growth_steps
 	var hit_list: PackedInt32Array = PackedInt32Array()
@@ -2034,6 +2043,8 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 	var branches: int = 2 if attack.chain_split else 1
 	for _branch: int in branches:
 		var current: Vector2 = start
+		# Passo M28: il nemico da cui parte il salto (Contagion col suo Finale).
+		var from: int = hit_list[hit_list.size() - 1]
 		for jump: int in attack.chain_jumps:
 			var best: int = -1
 			var best_sq: float = -1.0 if attack.chain_farthest else range_sq
@@ -2054,6 +2065,10 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 			links.append(current)
 			links.append(_pos[best])
 			current = _pos[best]
+			# Passo M28: chi il contagio lascia prende un colpo.
+			if attack.chain_source_hit > 0.0 and _hp[from] > 0.0:
+				_chain_source_strike(from, attack, attack_bit)
+			from = best
 			var damage: float = attack.damage
 			if attack.corrupted_multiplier != 1.0 and _status[best] & STATUS_CORRUPTED != 0:
 				damage *= attack.corrupted_multiplier
@@ -2646,6 +2661,8 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_look(i)
 		# Stati a tempo: scorrono, e quando uno finisce il nemico torna com'era.
 		var speed: float = _speed[i]
+		# Passo M28: chi è stato spinto a correre (Blight, Grave Burst) va più in fretta.
+		speed *= _haste_speed(i, sim_delta)
 		var status: int = _status[i]
 		if status != 0:
 			var kept: int = status
@@ -3298,6 +3315,7 @@ func _remove_dead() -> void:
 		_slow_left[i] = _slow_left[last]
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]
+		_copy_haste(i, last)  # Passo M28
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
@@ -3634,3 +3652,63 @@ func _seek_charged(center: Vector2, point: Vector2, radius: float, attack: Attac
 	on_area_damage_requested(TechniqueData.Shape.CIRCLE, landing, landing, strike, attack)
 	attack.seek_radius = strike
 	seek_landed.emit(landing, best != -1, attack)
+
+
+# --- Passo M28: Corruzione ----------------------------------------------------
+
+# Nemici spinti a correre (il prezzo di Blight e lo Scambio di Grave Burst):
+# per quanti secondi di gioco ancora e quanto più in fretta (0.3 = +30%). Non
+# è uno stato degli elementi: non ha bit né icona, cambia solo la velocità.
+var _haste_left: PackedFloat32Array = PackedFloat32Array()
+var _haste_factor: PackedFloat32Array = PackedFloat32Array()
+
+
+func _resize_haste(capacity: int) -> void:
+	_haste_left.resize(capacity)
+	_haste_factor.resize(capacity)
+
+
+func _copy_haste(i: int, from: int) -> void:
+	_haste_left[i] = _haste_left[from]
+	_haste_factor[i] = _haste_factor[from]
+
+
+# Spinto a correre: chi corre già tiene il più forte e il più lungo.
+func _apply_haste(i: int, fraction: float, seconds: float) -> void:
+	if _haste_left[i] > 0.0:
+		_haste_factor[i] = maxf(_haste_factor[i], fraction)
+		_haste_left[i] = maxf(_haste_left[i], seconds)
+	else:
+		_haste_factor[i] = fraction
+		_haste_left[i] = seconds
+
+
+# Quante volte più in fretta corre adesso il nemico i (1 = come sempre); il
+# tempo scorre col tempo di gioco.
+func _haste_speed(i: int, sim_delta: float) -> float:
+	if _haste_left[i] <= 0.0:
+		return 1.0
+	_haste_left[i] -= sim_delta
+	return 1.0 + _haste_factor[i]
+
+
+## Quanto più in fretta corre adesso il nemico i (0 = come sempre), per le
+## scene di prova: lettura sola, nessun sistema la usa.
+func haste_of(i: int) -> float:
+	return _haste_factor[i] if i >= 0 and i < _count and _haste_left[i] > 0.0 else 0.0
+
+
+# Wither: la parte della vita massima del nemico i che il colpo gli toglie in
+# più (quella degli élite, più piccola, sugli élite). 0 = niente.
+func _max_hp_damage(i: int, attack: AttackInfo) -> float:
+	var share: float = attack.elite_max_hp_share if _elite_id[i] >= 0 else attack.max_hp_share
+	return _kind_max_hp[_type[i]] * share if share > 0.0 else 0.0
+
+
+# Contagion col suo Finale: il nemico i, da cui il corrotto salta, prende un
+# colpo (chain_source_hit volte il danno), senza stati, segno né reazioni.
+func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
+	var damage: float = attack.damage * attack.chain_source_hit
+	if damage <= 0.0:
+		return
+	_apply_damage(i, damage, attack_bit, false, attack.downed_multiplier, false)

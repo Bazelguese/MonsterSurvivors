@@ -19,6 +19,10 @@
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
 [ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="m21_evil_eye"]
 [ext_resource type="Resource" path="res://data/moves/corruption/shadow_brood.tres" id="m25_shadow_brood"]
+[ext_resource type="Resource" path="res://data/moves/corruption/contagion.tres" id="m28_contagion"]
+[ext_resource type="Resource" path="res://data/moves/corruption/blight.tres" id="m28_blight"]
+[ext_resource type="Resource" path="res://data/moves/corruption/bloodlust.tres" id="m28_bloodlust"]
+[ext_resource type="Resource" path="res://data/moves/corruption/wither.tres" id="m28_wither"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -66,11 +70,13 @@ planned_name = "Chomp"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m28_contagion")
 planned_name = "Contagion"
 level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m28_blight")
 planned_name = "Blight"
 level = 6
 
@@ -82,11 +88,13 @@ level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m28_bloodlust")
 planned_name = "Bloodlust"
 level = 12
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m28_wither")
 planned_name = "Wither"
 goal = 16
 goal_count = 10

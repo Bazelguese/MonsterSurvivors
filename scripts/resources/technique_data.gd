@@ -760,6 +760,33 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var summon_burst: float = 0.0
 @export var summon_burst_size: float = 0.0
 
+@export_group("Corruzione (passo M28)")
+## Passo M28: le mosse e le alterazioni della Corruzione (Contagion, Blight,
+## Bloodlust, Wither). Il prezzo in vita del domatore dello Scambio di Wither
+## è tamer_life_cost (gruppo "Evocazioni"): per una mossa che non evoca lo
+## paga il combattimento al lancio.
+## Wither: il colpo toglie in più max_hp_damage della vita massima del nemico
+## (0.3 = il 30%), elite_max_hp_damage sugli élite (meno). 0 = niente.
+@export var max_hp_damage: float = 0.0
+@export var elite_max_hp_damage: float = 0.0
+## Il prezzo di Blight (anche lo Scambio di Grave Burst): chi è preso e resta
+## vivo corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds
+## secondi di gioco; un'area che resta lo rinnova a ogni scatto, così corre
+## finché ci sta dentro. 0 = niente.
+@export var haste_fraction: float = 0.0
+@export var haste_seconds: float = 0.0
+## Bloodlust: finché dura (duration) il domatore prende tamer_damage_taken di
+## danno in più (0.3 = +30%). Il danno in più della squadra è il potenziamento
+## (SQUAD_BOOST di Potenza). 0 = niente.
+@export var tamer_damage_taken: float = 0.0
+## Bloodlust, Finale: quando finisce il domatore recupera kill_heal della sua
+## vita massima per ogni nemico ucciso intanto dalla squadra (0.005 = lo
+## 0,5% a nemico). 0 = niente.
+@export var kill_heal: float = 0.0
+## Contagion, Finale: a ogni salto della catena, il nemico da cui il corrotto
+## parte prende chain_source_hit volte il danno della mossa (0 = niente).
+@export var chain_source_hit: float = 0.0
+
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")

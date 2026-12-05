@@ -114,6 +114,12 @@ signal tamer_strikers_struck(seconds: float, attack: AttackInfo)
 ## lancio). attack: il colpo di lancio, che va al primo morso. Le creature le
 ## tiene il sistema Evocazioni (SummonSystem.on_summon_requested).
 signal summon_requested(technique: TechniqueData, attack: AttackInfo, monster: int, origin: Vector2, center: Vector2, radius: float)
+## Passo M28 (Corruzione). Il domatore paga la quota fraction della sua vita
+## massima come prezzo di una mossa (Wither col suo Scambio): Tamer.on_life_cost_requested.
+signal tamer_life_cost_requested(fraction: float)
+## Bloodlust: da adesso il domatore prende multiplier volte il danno (1 = come
+## sempre; Tamer.on_vulnerability_changed).
+signal tamer_vulnerability_changed(multiplier: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -362,6 +368,7 @@ func _process(delta: float) -> void:
 			_end_shield()
 	_update_vortices(sim_delta)
 	_update_end_bursts(sim_delta)
+	_update_bloodlusts(sim_delta)
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -443,6 +450,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	if technique.summon_count > 0:
 		summon_requested.emit(technique, attack, monster, origin, a, size)
 		return
+	# Passo M28: il prezzo in vita di Wither (Scambio) e Bloodlust.
+	_corruption_launch(technique)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
 			# Lo scatto che spinge da parte chi incontra (Battering Ram).
@@ -746,6 +755,8 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# La batteria del lemure si carica coi nemici presi: anche i colpi che non
 	# fanno reagire (i fulmini di Stormcatcher dopo il primo) vanno contati.
 	attack.counts_struck = technique.battery_per_hit > 0
+	# Passo M28: Wither, il prezzo di Blight, il Finale di Contagion.
+	_corruption_attack(attack, technique)
 	return attack
 
 
@@ -840,6 +851,8 @@ func on_burns_ended(positions: PackedVector2Array, max_hps: PackedFloat32Array, 
 ## reazioni né il danno nel tempo). Dominio minerale e Raggio dal sottosuolo:
 ## chi muore per la tecnica passa terrore o corruzione ai vicini.
 func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	# Passo M28: i nemici uccisi dalla squadra mentre dura Bloodlust.
+	_count_bloodlust_kills(sources)
 	var heal: float = 0.0
 	var terror_shown: int = 0
 	var corrupt_shown: int = 0
@@ -2722,3 +2735,85 @@ func on_seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo) -> voi
 		return
 	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, attack.seek_radius, technique.type.color, technique.vfx, technique.vfx_sheet)
 	bolt_fell.emit(point, on_charged, point, technique.radius)
+
+
+# --- Passo M28: Corruzione ----------------------------------------------------
+
+# Bloodlust in corso: ogni voce [secondi che restano, danno in più preso dal
+# domatore, vita per nemico ucciso alla fine (Finale), nemici uccisi intanto].
+var _bloodlusts: Array = []
+
+
+# I numeri della Corruzione sul colpo di lancio (le copie delle aree a terra
+# ereditano il prezzo di Blight).
+func _corruption_attack(attack: AttackInfo, technique: TechniqueData) -> void:
+	attack.max_hp_share = technique.max_hp_damage
+	attack.elite_max_hp_share = technique.elite_max_hp_damage
+	attack.haste_fraction = technique.haste_fraction
+	attack.haste_seconds = technique.haste_seconds
+	attack.chain_source_hit = technique.chain_source_hit
+
+
+# Al lancio: il prezzo in vita (Wither col suo Scambio; le evocazioni lo
+# pagano dal loro sistema) e Bloodlust, che fa prendere più danno al domatore
+# finché dura (il danno in più della squadra lo dà la squadra, SQUAD_BOOST).
+func _corruption_launch(technique: TechniqueData) -> void:
+	if technique.tamer_life_cost > 0.0:
+		tamer_life_cost_requested.emit(technique.tamer_life_cost)
+	if technique.tamer_damage_taken > 0.0 and technique.duration > 0.0:
+		_bloodlusts.append([technique.duration, technique.tamer_damage_taken, technique.kill_heal, 0])
+		tamer_vulnerability_changed.emit(_vulnerability())
+
+
+# Quante volte il danno prende adesso il domatore (i Bloodlust in corso si
+# sommano).
+func _vulnerability() -> float:
+	var extra: float = 0.0
+	for lust: Array in _bloodlusts:
+		extra += float(lust[1])
+	return 1.0 + extra
+
+
+# I nemici uccisi dalla squadra (un mostro qualunque) contano per ogni
+# Bloodlust in corso.
+func _count_bloodlust_kills(sources: PackedInt32Array) -> void:
+	if _bloodlusts.is_empty():
+		return
+	var kills: int = 0
+	for source: int in sources:
+		if source >= 0:
+			kills += 1
+	for lust: Array in _bloodlusts:
+		lust[3] = int(lust[3]) + kills
+
+
+# Bloodlust scorre col tempo di gioco; quando finisce il domatore torna a
+# prendere il danno di sempre e, col Finale, recupera vita per ogni nemico
+# ucciso intanto.
+func _update_bloodlusts(sim_delta: float) -> void:
+	if _bloodlusts.is_empty():
+		return
+	var ended: bool = false
+	var k: int = 0
+	while k < _bloodlusts.size():
+		var lust: Array = _bloodlusts[k]
+		lust[0] = float(lust[0]) - sim_delta
+		if float(lust[0]) > 0.0:
+			k += 1
+			continue
+		_bloodlusts.remove_at(k)
+		ended = true
+		var heal: float = float(lust[2]) * int(lust[3])
+		if heal > 0.0:
+			tamer_heal_requested.emit(heal)
+	if ended:
+		tamer_vulnerability_changed.emit(_vulnerability())
+
+
+## Per le scene di prova: quanti Bloodlust sono in corso e quanti nemici hanno
+## contato (lettura sola).
+func bloodlust_kills() -> PackedInt32Array:
+	var kills: PackedInt32Array = PackedInt32Array()
+	for lust: Array in _bloodlusts:
+		kills.append(int(lust[3]))
+	return kills

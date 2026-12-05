@@ -181,6 +181,19 @@ var chain_farthest: bool = false
 ## attorno a lui (o, senza carichi, attorno a b) e l'orda dice dove con
 ## seek_landed. 0 = colpo normale.
 var seek_radius: float = 0.0
+## Passo M28 (Corruzione). Wither: il colpo toglie in più max_hp_share della
+## vita massima del nemico (elite_max_hp_share sugli élite). Le copie non lo
+## ereditano (il secondo nemico della Forma lo riceve a parte, dall'orda).
+var max_hp_share: float = 0.0
+var elite_max_hp_share: float = 0.0
+## Il prezzo di Blight e lo Scambio di Grave Burst: chi è preso (e resta vivo)
+## corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds secondi
+## di gioco. Le aree a terra lo ereditano (lo rinnovano a ogni scatto).
+var haste_fraction: float = 0.0
+var haste_seconds: float = 0.0
+## Contagion col suo Finale: a ogni salto della catena il nemico da cui parte
+## prende chain_source_hit volte il danno (0 = niente).
+var chain_source_hit: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -244,4 +257,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.chain_split = chain_split
 	copy.chain_farthest = chain_farthest
 	copy.seek_radius = seek_radius
+	# Passo M28.
+	copy.haste_fraction = haste_fraction
+	copy.haste_seconds = haste_seconds
+	copy.chain_source_hit = chain_source_hit
 	return copy

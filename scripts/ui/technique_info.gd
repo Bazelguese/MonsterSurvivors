@@ -264,6 +264,23 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
 		if technique.summon_burst > 0.0:
 			parts.append("sparendo scoppiano (danno x%s)" % _number(technique.summon_burst))
+	# La Corruzione (passo M28): Wither, il prezzo di Blight e di Grave Burst,
+	# Bloodlust, il Finale di Contagion.
+	if technique.max_hp_damage > 0.0:
+		parts.append("toglie il %s%% della vita massima (%s%% sugli élite)" % [_number(technique.max_hp_damage * 100.0), _number(technique.elite_max_hp_damage * 100.0)])
+	if technique.tamer_life_cost > 0.0 and technique.summon_count <= 0:
+		parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
+	if technique.haste_fraction > 0.0 and technique.haste_seconds > 0.0:
+		if technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+			parts.append("chi è dentro corre il %d%% più in fretta" % roundi(technique.haste_fraction * 100.0))
+		else:
+			parts.append("chi sopravvive corre il %d%% più in fretta per %s s" % [roundi(technique.haste_fraction * 100.0), _number(technique.haste_seconds)])
+	if technique.tamer_damage_taken > 0.0:
+		parts.append("intanto il domatore prende il %d%% di danno in più" % roundi(technique.tamer_damage_taken * 100.0))
+	if technique.kill_heal > 0.0:
+		parts.append("finita, il domatore recupera il %s%% della vita per ogni nemico ucciso" % _number(technique.kill_heal * 100.0))
+	if technique.chain_source_hit > 0.0:
+		parts.append("chi il corrotto lascia prende un colpo")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

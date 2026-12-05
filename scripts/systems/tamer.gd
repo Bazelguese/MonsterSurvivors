@@ -141,6 +141,8 @@ func _update_tint() -> void:
 func take_damage(amount: float) -> void:
 	if hp <= 0 or _embrace_left > 0.0:
 		return
+	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
+	amount *= _vulnerability
 	if _shielded:
 		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
 		# che para pochi colpi scoppia all'ultimo (passo M21).
@@ -326,3 +328,21 @@ func on_life_cost_requested(fraction: float) -> void:
 	life_paid.emit(paid)
 	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
 		_flash_left = anim_config.hit_flash_seconds
+
+
+# --- Passo M28: Bloodlust ---------------------------------------------------------
+
+# Quante volte il danno prende adesso (1 = come sempre).
+var _vulnerability: float = 1.0
+
+
+## Da collegare al segnale tamer_vulnerability_changed del combattimento:
+## finché dura Bloodlust prende multiplier volte il danno dei colpi (non i
+## prezzi in vita delle mosse, che non passano di qui).
+func on_vulnerability_changed(multiplier: float) -> void:
+	_vulnerability = maxf(multiplier, 0.0)
+
+
+## Quante volte il danno prende adesso (per le prove).
+func vulnerability() -> float:
+	return _vulnerability
