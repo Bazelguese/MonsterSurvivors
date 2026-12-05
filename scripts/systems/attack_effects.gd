@@ -238,6 +238,24 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 				if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, b, b, scratches, color):
 					_circle(Sheet.HIT, b, scratches, color)
 			return
+	# Passo M23: le barriere spuntano da terra (finché durano le disegna
+	# BarrierView): qui il colpo di lancio, nell'anello o in fila lungo il
+	# muro. Il fantasma della mira mostra il muro come una striscia.
+	if technique.barrier_life > 0.0:
+		var barrier: BarrierInfo = technique.barrier_at(origin, a, size)
+		var vfx: TechniqueData.Vfx = _launch_vfx(technique)
+		if barrier.ring:
+			play(TechniqueData.Shape.CIRCLE, barrier.center, barrier.center, barrier.radius + barrier.thickness * 0.5, color, vfx)
+			return
+		var ends: PackedVector2Array = barrier.ends()
+		if ghost:
+			_line(Sheet.BEAM, ends[0], ends[1], barrier.thickness, color)
+			return
+		var puffs: int = maxi(ceili(ends[0].distance_to(ends[1])), 1)
+		for k: int in puffs:
+			var point: Vector2 = ends[0].lerp(ends[1], (k + 0.5) / puffs)
+			play(TechniqueData.Shape.CIRCLE, point, point, maxf(barrier.thickness, 0.5), color, vfx)
+		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
@@ -265,6 +283,12 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			for k: int in range(0, pieces.size(), 2):
 				_launch_piece(technique, origin, pieces[k], pieces[k + 1], size, color)
 			return
+	# Passo M24: le due esche più deboli (Forma dell'esca), negli stessi punti
+	# del combattimento.
+	if technique.effect == TechniqueData.Effect.DECOY and technique.split_strikes > 1:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			_launch_piece(technique, origin, point, point, size, color)
+		return
 	_launch_piece(technique, origin, a, b, size, color)
 
 
@@ -333,7 +357,13 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			_circle(Sheet.WAVES, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.PULL:
-			_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
+			# Passo M24: Grapple, il tentacolo verso chi afferra lo manda il
+			# combattimento; il fantasma della mira mostra dove cerca.
+			if technique.grab_count > 0:
+				if ghost:
+					play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
+			else:
+				_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.DECOY:
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:

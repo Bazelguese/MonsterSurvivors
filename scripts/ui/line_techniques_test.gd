@@ -26,6 +26,15 @@ extends CanvasLayer
 ## misure di velocità si mescolavano).
 ## Dal passo M13 Wing Frenzy non è più un potenziamento a tempo: porta il
 ## battito del colibrì al massimo (si controlla quello, e che non colpisce).
+## La tagliola (2026-12-05) si controlla sui colpi di QUELLA tagliola: quale
+## tagliola è scattata lo dice il combattimento (trap_removed col suo centro,
+## subito prima di trap_sprung), quanti nemici ha preso lo dice l'orda
+## (enemies_struck della tagliola, nello stesso momento); il danno è il numero
+## sul punto del nemico preso. Prima contava tutti i numeri grigi uguali al
+## danno della tagliola per un fattore: anche il morso base della tartaruga
+## (9 x 1,4 = 12,6, uguale a 8,4 x corrotto x armatura rotta), e un nemico
+## preso, morto per altri colpi, veniva cercato fra i vicini.
+## Con -- --quit-at-end si chiude da sola dopo il resoconto.
 
 const EFFECT_NAMES: PackedStringArray = ["danno", "danno e area a terra", "scatto", "illusione", "scudo", "spinta", "cura e scotta", "stordisce", "gorgo", "All-Out", "scatto con scia di fuoco", "scatto verso il domatore", "potenziamento", "catena", "trappola", "balzo", "pioggia", "sotto terra", "pioggia di cristalli", "ventaglio di foglie", "aghi", "potenziamento alla squadra", "fulmini attorno", "raffica di graffi", "scarica della batteria", "battito al massimo"]
 ## Le 2 tecniche dello stadio 1 di ogni linea prima del passo M4, in ordine:
@@ -58,17 +67,23 @@ const DAMAGE_TOLERANCE: float = 0.02
 const SIZE_TOLERANCE: float = 0.01
 ## Uno scatto è arrivato se il mostro passa così vicino al punto d'arrivo.
 const ARRIVE_TOLERANCE: float = 0.3
-## Un nemico immobilizzato dalla tagliola non si allontana più di così: non
-## cammina, ma la calca attorno lo può spingere un poco (come ogni stordito);
-## uno che cammina, nel tempo in cui si guarda, fa 2 unità. Si guarda presto
-## (a 0,4 dello stordimento) perché il nemico preso può morire per altri colpi.
-const IMMOBILE_TOLERANCE: float = 1.0
+## Il nemico preso dalla tagliola è inchiodato: niente lo sposta, neanche la
+## calca, quindi resta esattamente sul punto. Lo si cerca lì, con questo
+## margine (il vicino più stretto, per la calca, sta a un raggio di nemico).
+## Si guarda a ogni frame fino a 0,4 dello stordimento; se sparisce prima
+## dev'essere morto lì (enemies_defeated_by su quel punto), altrimenti si è
+## mosso.
+const IMMOBILE_TOLERANCE: float = 0.05
+## Quanti frame aspettare la notizia della morte del nemico preso (l'orda
+## toglie i morti al frame dopo) prima di dire che si è mosso.
+const DEATH_NEWS_FRAMES: int = 3
 ## Quanto lontano mettere le tagliole della prova del massimo (nessun nemico).
 const FAR_AWAY: Vector2 = Vector2(400.0, 400.0)
 
 # Il gruppo resta tra un ricaricamento della scena e l'altro.
 static var _group: int = 0
 static var _args_read: bool = false
+static var _quit_at_end: bool = false
 
 ## Le 8 linee a gruppi di tre, uno dopo l'altro.
 @export var squads: Array[MonsterData] = []
@@ -148,6 +163,11 @@ var _last_problems: Array = [[], [], [], [], [], []]
 var _max_test_done: bool = false
 var _max_traps_seen: int = 0
 var _trap_count: int = 0
+# La tagliola che sta scattando: il centro dell'ultima tolta (il combattimento
+# la toglie subito prima di dire trap_sprung) e i nemici presi dalle tagliole
+# dall'ultimo scatto (enemies_struck arriva durante il colpo, prima).
+var _removed_trap_center: Vector2 = Vector2.INF
+var _trap_struck: int = 0
 # Il giro di Focus fatto dalla prova: 0 = da fare, 1 = aperto, 2 = in coda, 3 = fatto.
 var _focus_step: int = 0
 var _focus_wait: float = 0.0
@@ -161,6 +181,8 @@ func _ready() -> void:
 		for arg: String in OS.get_cmdline_user_args():
 			if arg.begins_with("--group="):
 				_group = maxi(arg.trim_prefix("--group=").to_int() - 1, 0)
+			elif arg == "--quit-at-end":
+				_quit_at_end = true
 	var groups: int = maxi(int(squads.size() / 3.0), 1)
 	_group = _group % groups
 	for k: int in 3:
@@ -197,12 +219,16 @@ func _ready() -> void:
 	combat.area_damage_requested.connect(_on_area_damage_requested)
 	combat.shield_changed.connect(_on_shield_changed)
 	combat.traps_changed.connect(_on_traps_changed)
+	combat.trap_removed.connect(func(center: Vector2) -> void: _removed_trap_center = center)
 	combat.trap_sprung.connect(_on_trap_sprung)
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_hit.connect(_on_enemies_hit)
 	# Solo i colpi delle tecniche (dal passo M12 anche la stoccata del furetto
 	# a segno manda enemies_struck, senza tecnica, per l'ardore).
 	horde.enemies_struck.connect(func(count: int, _source: int, technique: TechniqueData) -> void: _cap_struck += count if _capturing and technique != null else 0)
+	# I nemici presi da una tagliola: l'orda lo dice durante il colpo dello scatto.
+	horde.enemies_struck.connect(func(count: int, _source: int, technique: TechniqueData) -> void: _trap_struck += count if technique != null and technique.effect == TechniqueData.Effect.TRAP else 0)
+	horde.enemies_defeated_by.connect(_on_enemies_defeated_by)
 	horde.chain_struck.connect(_on_chain_struck)
 	horde.enemies_terrified.connect(func(count: int, _source: int) -> void: _cap_terrified += count if _capturing else 0)
 	horde.burns_ended.connect(func(positions: PackedVector2Array, _max_hps: PackedFloat32Array, _died: PackedByteArray, _sources: PackedInt32Array, _elites: PackedByteArray) -> void: _burn_ends += positions.size())
@@ -509,6 +535,7 @@ func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vect
 		"dash_min": INF, "done": false, "notes": PackedStringArray(), "problems": PackedStringArray(),
 		"burn_ends": _burn_ends, "ground": 0, "boost_on": 0.0, "boost_off": false,
 		"near_before": INF, "spring_time": -1.0, "spring_point": Vector2.ZERO, "spring_hits": 0,
+		"spring_frame": -1, "spring_damage": 0, "spring_others": 0,
 		"spring_attack": null, "attempts": 0, "damaged": 0,
 	}
 	match technique.effect:
@@ -527,6 +554,10 @@ func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vect
 		TechniqueData.Effect.HEARTBEAT_RUSH:
 			# Wing Frenzy (dal passo M13): il battito del colibrì al lancio.
 			check.beat = squad.heartbeat_of(monster)
+		TechniqueData.Effect.TRAP:
+			# Dove sono le tagliole di questo lancio: lo scatto è suo solo se
+			# il combattimento toglie una di queste.
+			check.trap_centers = CombatSystem.trap_spots(technique, origin, a)
 	if technique.single_target and technique.shape == TechniqueData.Shape.CONE:
 		check.front_distance = _cap_front
 		check.hit_distance = INF
@@ -564,12 +595,38 @@ func _on_traps_changed(count: int) -> void:
 		_cap_traps = count
 
 
+# Una tagliola è scattata su point: è del lancio che l'aveva posata lì (il
+# centro della tagliola appena tolta), e i nemici presi sono quelli che l'orda
+# ha appena contato per una tagliola. Gli scatti di tagliole di lanci già
+# controllati (o di quelle della prova del massimo) non contano.
 func _on_trap_sprung(point: Vector2) -> void:
+	var struck: int = _trap_struck
+	_trap_struck = 0
 	for check: Dictionary in _checks:
-		if not check.done and (check.tech as TechniqueData).effect == TechniqueData.Effect.TRAP and check.spring_time < 0.0:
-			check.spring_time = _time
-			check.spring_point = point
-			return
+		if check.done or (check.tech as TechniqueData).effect != TechniqueData.Effect.TRAP or check.spring_time >= 0.0:
+			continue
+		var mine: bool = false
+		for center: Vector2 in check.get("trap_centers", PackedVector2Array()):
+			mine = mine or center.is_equal_approx(_removed_trap_center)
+		if not mine:
+			continue
+		check.spring_time = _time
+		check.spring_frame = Engine.get_process_frames()
+		check.spring_point = point
+		check.spring_hits = struck
+		return
+
+
+# Nemici morti: se uno era sul punto di una tagliola scattata e ancora
+# guardata, è il nemico preso, morto lì (quindi fermo fino ad allora).
+func _on_enemies_defeated_by(_sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	for check: Dictionary in _checks:
+		if check.done or check.spring_time < 0.0 or check.has("died_at"):
+			continue
+		for position: Vector2 in positions:
+			if position.distance_to(check.spring_point) <= IMMOBILE_TOLERANCE:
+				check.died_at = _time
+				break
 
 
 func _on_chain_struck(links: PackedVector2Array, _attack_type: TypeData) -> void:
@@ -598,7 +655,7 @@ func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array,
 		# HIT_WINDOW secondi di gioco, o nei primi frame dopo il lancio (con la
 		# macchina carica un frame può valere molti secondi di gioco).
 		var counting: bool = _time - check.time <= HIT_WINDOW or Engine.get_process_frames() - int(check.frame) <= HIT_FRAMES
-		var spring: bool = check.spring_time >= 0.0 and _time - check.spring_time <= HIT_WINDOW
+		var spring: bool = check.spring_time >= 0.0 and (_time - check.spring_time <= HIT_WINDOW or Engine.get_process_frames() - int(check.spring_frame) <= HIT_FRAMES)
 		if not counting and not spring:
 			continue
 		var damage: float = technique.damage
@@ -618,11 +675,19 @@ func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array,
 			for factor: float in _taken_factors():
 				plain = plain or _near(amount, damage * factor)
 				doubled = doubled or (technique.state_damage_multiplier != 1.0 and _near(amount, damage * technique.state_damage_multiplier * factor))
+				# Bear Trap scatta più forte su chi è già all'amo (passo M15).
+				plain = plain or (spring and technique.hooked_damage_multiplier != 1.0 and _near(amount, damage * technique.hooked_damage_multiplier * factor))
+			if spring:
+				# Il numero del colpo della tagliola sta sul nemico preso; gli
+				# altri uguali (il morso base della tartaruga) non sono suoi.
+				if plain and positions[n].distance_to(check.spring_point) <= IMMOBILE_TOLERANCE:
+					check.spring_damage += 1
+				elif plain:
+					check.spring_others += 1
+				continue
 			if not plain and not doubled:
 				continue
-			if spring:
-				check.spring_hits += 1
-			elif counting:
+			if counting:
 				check.hits += 1
 				if check.has("hit_distance"):
 					check.hit_distance = minf(check.hit_distance, (check.origin as Vector2).distance_to(positions[n]))
@@ -733,12 +798,30 @@ func _update_check(check: Dictionary) -> void:
 			if age >= 1.8 and not check.has("speed_during"):
 				check.speed_during = _path_speed(check.monster, check.time + 0.3, _time)
 		TechniqueData.Effect.TRAP:
-			if check.spring_time >= 0.0 and not check.has("immobile") and _time - check.spring_time >= technique.stun_seconds * 0.4:
-				var still: Vector2 = horde.nearest_enemy_position(check.spring_point, 100.0)
-				check.still_distance = (check.spring_point as Vector2).distance_to(still) if still.is_finite() else INF
-				check.immobile = check.still_distance <= IMMOBILE_TOLERANCE
-	if age >= _check_length(check) and Engine.get_process_frames() - int(check.frame) > HIT_FRAMES:
+			_watch_trapped(check, technique)
+			# Sparito dal punto: si aspetta di sapere se è morto lì.
+			if check.has("missing_frame") and not check.has("died_at") and Engine.get_process_frames() - int(check.missing_frame) <= DEATH_NEWS_FRAMES:
+				return
+	if age >= _check_length(check) and Engine.get_process_frames() - int(check.frame) > HIT_FRAMES and Engine.get_process_frames() - int(check.spring_frame) > HIT_FRAMES:
 		_finish(check)
+
+
+# Il nemico preso dalla tagliola, a ogni frame fino a 0,4 dello stordimento:
+# è ancora esattamente sul punto? Quando non c'è più si segna il frame (morto
+# lì, o si è mosso: lo dice enemies_defeated_by).
+func _watch_trapped(check: Dictionary, technique: TechniqueData) -> void:
+	if check.spring_time < 0.0 or check.has("missing_frame") or check.has("immobile"):
+		return
+	var point: Vector2 = check.spring_point
+	var still: Vector2 = horde.nearest_enemy_position(point, 100.0)
+	var distance: float = point.distance_to(still) if still.is_finite() else INF
+	if distance > IMMOBILE_TOLERANCE:
+		check.missing_frame = Engine.get_process_frames()
+		check.still_distance = distance
+		return
+	if _time - check.spring_time >= technique.stun_seconds * 0.4:
+		check.still_distance = distance
+		check.immobile = true
 
 
 # Quanti secondi di gioco serve guardare un lancio.
@@ -1007,12 +1090,22 @@ func _check_trap(check: Dictionary, notes: PackedStringArray, problems: PackedSt
 	if check.spring_time < 0.0:
 		_expect(false, "nessun nemico ha calpestato la tagliola in %.0f s" % technique.duration, problems)
 		return
-	notes.append("scattata dopo %.1f s su %d nemico; immobilizzato %.1f s: %s (a %.2f dal punto); armatura rotta +%d%% per %.1f s" % [check.spring_time - check.time, check.spring_hits, attack.stun_seconds if attack != null else 0.0, "sì" if check.get("immobile", false) else "no", check.get("still_distance", INF), roundi(attack.armor_break_bonus * 100.0) if attack != null else 0, attack.armor_break_seconds if attack != null else 0.0])
+	# Fermo: visto sul punto fino a 0,4 dello stordimento, oppure sparito
+	# perché è morto lì (fermo finché è vissuto; se l'ha ucciso la tagliola
+	# stessa non c'è niente da tenere fermo).
+	var died_there: bool = check.has("missing_frame") and check.has("died_at")
+	var still: String = "sì"
+	if died_there:
+		still = "morto sul punto dopo %.2f s, fermo fino ad allora" % (float(check.died_at) - float(check.spring_time))
+	elif not check.get("immobile", false):
+		still = "no (a %.2f dal punto)" % check.get("still_distance", INF)
+	notes.append("scattata dopo %.1f s su %d nemico (numeri del suo danno sul nemico preso: %d; numeri uguali di altri colpi attorno: %d); immobilizzato %.1f s: %s; armatura rotta +%d%% per %.1f s" % [check.spring_time - check.time, check.spring_hits, check.spring_damage, check.spring_others, attack.stun_seconds if attack != null else 0.0, still, roundi(attack.armor_break_bonus * 100.0) if attack != null else 0, attack.armor_break_seconds if attack != null else 0.0])
 	_expect(check.spring_hits == 1, "la tagliola ha preso %d nemici invece di 1" % check.spring_hits, problems)
+	_expect(check.spring_damage == 1, "sul nemico preso %d numeri col danno della tagliola invece di 1" % check.spring_damage, problems)
 	_expect(attack != null and attack.single_target and is_equal_approx(attack.stun_seconds, technique.stun_seconds), "la tagliola non immobilizza", problems)
 	# Bear Trap lascia l'armatura rotta, lo stato del Metallo (i numeri del Metallo).
 	_expect(attack != null and attack.armor_break_seconds > 0.0 and is_equal_approx(attack.armor_break_seconds, technique.type.state_seconds) and is_equal_approx(attack.armor_break_bonus, technique.type.state_amount), "la tagliola non rompe l'armatura", problems)
-	_expect(check.get("immobile", false), "il nemico preso non è rimasto fermo", problems)
+	_expect(check.get("immobile", false) or died_there, "il nemico preso non è rimasto fermo (a %.2f dal punto)" % check.get("still_distance", INF), problems)
 
 
 func _report() -> void:
@@ -1041,6 +1134,8 @@ func _report() -> void:
 		print("Mosse di oggi: qualcosa non va (gruppo %d):" % (_group + 1))
 		for problem: String in problems:
 			push_error(problem)
+	if _quit_at_end:
+		get_tree().quit()
 
 
 # --- Aiuti ---------------------------------------------------------------------

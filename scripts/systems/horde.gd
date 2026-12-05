@@ -2559,6 +2559,14 @@ func _update_enemies(sim_delta: float) -> void:
 	var flee_active: bool = _flee_active
 	var flee: Vector2 = _flee_center
 	var terror_speed: float = _terror_speed
+	# Passo M23: le barriere (chi ferma ognuno, chi ci è vicino, i colpi presi).
+	var bar_count: int = _bar_count
+	if bar_count > 0:
+		_bar_blocked.resize(_count)
+		_bar_blocked.fill(-1)
+		_bar_near.resize(_count)
+		_bar_near.fill(0)
+		_bar_hits.fill(0.0)
 	for i: int in _count:
 		if _is_defeated_elite(i):
 			# Élite sconfitto: resta sdraiato dov'è finché il suo tempo finisce.
@@ -2571,6 +2579,8 @@ func _update_enemies(sim_delta: float) -> void:
 					_end_defeat(i)
 			continue
 		var p: Vector2 = _pos[i]
+		var p_start: Vector2 = p
+		var walked: bool = false
 		# Inchiodato dalla tagliola: non si muove e niente lo sposta.
 		var pinned: bool = false
 		if _pin_left[i] > 0.0:
@@ -2748,6 +2758,23 @@ func _update_enemies(sim_delta: float) -> void:
 			v = to_target * (speed / dist)
 			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
+			walked = true
+		# Passo M23: le barriere fermano chi ci va contro (vedi _barrier_resolve).
+		if bar_count > 0:
+			for k: int in bar_count:
+				var rel: Vector2 = p - _bar_center[k]
+				if _bar_ring[k] == 1:
+					if rel.length_squared() > _bar_bound_sq[k]:
+						continue
+				elif absf(rel.dot(_bar_normal[k])) > _bar_reach_across[k] or absf(rel.dot(_bar_dir[k])) > _bar_reach_along[k]:
+					continue
+				if _bar_near[i] == 0:
+					_bar_near[i] = 1
+				p = _barrier_resolve(i, k, p_start, p, walked, pinned)
+			if _bar_near[i] != 0:
+				_pos[i] = p
+				if _bar_blocked[i] != -1:
+					v = Vector2.ZERO
 		_vel[i] = v
 		_push[i] = Vector2.ZERO
 		_dist_sq[i] = p.distance_squared_to(goal)
@@ -2859,6 +2886,9 @@ func _update_enemies(sim_delta: float) -> void:
 		var p: Vector2 = _pos[i]
 		if not downed and _pin_left[i] <= 0.0:
 			p += _push[i] * push_share
+			# Passo M23: la folla non spinge nessuno dentro una barriera.
+			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
+				p = _barrier_after_push(i, p)
 		var from_tamer: Vector2 = p - target
 		var dist_sq: float = from_tamer.length_squared()
 		# Un élite sconfitto non è più un nemico: non blocca il domatore, non lo
@@ -2890,6 +2920,19 @@ func _update_enemies(sim_delta: float) -> void:
 					_pop_left[i] = _pop_seconds
 					_struck_tamer_at[i] = _anim_time
 				_attack_timer[i] = wait
+			elif bar_count > 0 and _bar_blocked[i] != -1 and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
+				# Passo M23: fermo davanti a una barriera, la colpisce come
+				# colpirebbe il domatore (Hedgehog lo ferisce a ogni colpo).
+				var hit_wait: float = _attack_timer[i] - sim_delta
+				if hit_wait <= 0.0:
+					var struck_barrier: int = _bar_blocked[i]
+					_bar_hits[struck_barrier] += _attack_damage[i] * _dealt_multiplier(i)
+					hit_wait = _attack_interval[i]
+					_pop_left[i] = _pop_seconds
+					if _bar_thorns[struck_barrier] != null:
+						_bar_thorn_queue.append(i)
+						_bar_thorn_queue.append(struck_barrier)
+				_attack_timer[i] = hit_wait
 			else:
 				_attack_timer[i] = _attack_windup[i]
 			p.x = clampf(p.x, r - limit, limit - r)
@@ -3062,6 +3105,9 @@ func _update_enemies(sim_delta: float) -> void:
 					+ floorf(pop * pop_scale * FLASH_STEPS) * POP_SHIFT + blend * MOVE_BLEND_MAX
 		if _purifying[i] == 1:
 			_write_purify(i, b)
+	# Passo M23: le spine di Hedgehog e i colpi presi dalle barriere.
+	if bar_count > 0:
+		_flush_barrier_hits()
 	if paint:
 		aim_marks_changed.emit(weak_marks, resist_marks)
 		aim_elites_changed.emit(aim_elites, aim_elite_heights, aim_elite_staggers, aim_elite_maxes, aim_elite_weak)
@@ -3351,6 +3397,214 @@ func on_tamer_strikers_struck(seconds: float, attack: AttackInfo) -> void:
 			continue
 		_apply_attack_states(i, attack)
 	_report_goal_counts(attack.source, 0)
+
+
+# --- Passo M23: le barriere ----------------------------------------------------
+
+## I nemici fermi davanti alle barriere le hanno colpite in questo frame: per
+## ogni barriera colpita (ids) il danno preso (damages), come quello che
+## avrebbero fatto al domatore. La vita la tiene il combattimento.
+signal barriers_struck(ids: PackedInt32Array, damages: PackedFloat32Array)
+
+## Di quanto un nemico può stare dentro una barriera senza contare come
+## "dentro" (arrotondamenti del contatto); oltre, ne esce spinto.
+const BARRIER_SLACK: float = 0.02
+## Il margine con cui chi è dentro ne esce (oltre il contatto).
+const BARRIER_EXIT: float = 0.05
+## Il margine del controllo veloce "è vicino alla barriera?": il raggio del
+## nemico più grosso (gli élite) più quanto si sposta in un frame.
+const BARRIER_NEAR: float = 1.5
+
+var _bar_count: int = 0
+var _bar_ids: PackedInt32Array = PackedInt32Array()
+var _bar_center: PackedVector2Array = PackedVector2Array()
+var _bar_dir: PackedVector2Array = PackedVector2Array()  # lungo il muro
+var _bar_normal: PackedVector2Array = PackedVector2Array()  # di traverso al muro
+var _bar_half: PackedFloat32Array = PackedFloat32Array()  # muro: metà lunghezza; anello: raggio
+var _bar_thick: PackedFloat32Array = PackedFloat32Array()  # metà dello spessore
+var _bar_ring: PackedByteArray = PackedByteArray()
+# Il controllo veloce: anello, quadrato della distanza dal centro; muro, il
+# rettangolo attorno (di traverso e lungo il muro).
+var _bar_bound_sq: PackedFloat32Array = PackedFloat32Array()
+var _bar_reach_across: PackedFloat32Array = PackedFloat32Array()
+var _bar_reach_along: PackedFloat32Array = PackedFloat32Array()
+var _bar_thorns: Array[AttackInfo] = []
+var _bar_hits: PackedFloat32Array = PackedFloat32Array()  # danno preso in questo frame
+var _bar_blocked: PackedInt32Array = PackedInt32Array()  # per nemico: la barriera che lo ferma (-1)
+# Per nemico: 0 lontano dalle barriere, 1 vicino, 2 dentro una (ne esce spinto).
+var _bar_near: PackedByteArray = PackedByteArray()
+var _bar_thorn_queue: PackedInt32Array = PackedInt32Array()  # coppie nemico, barriera
+
+
+## Da collegare al segnale barriers_changed del combattimento: le barriere in
+## campo adesso. Chi è già dentro una barriera ne esce spinto, dalla sua parte
+## (da un anello sempre verso fuori).
+func on_barriers_changed(barriers: Array[BarrierInfo]) -> void:
+	_bar_count = barriers.size()
+	_bar_ids.resize(_bar_count)
+	_bar_center.resize(_bar_count)
+	_bar_dir.resize(_bar_count)
+	_bar_normal.resize(_bar_count)
+	_bar_half.resize(_bar_count)
+	_bar_thick.resize(_bar_count)
+	_bar_ring.resize(_bar_count)
+	_bar_bound_sq.resize(_bar_count)
+	_bar_reach_across.resize(_bar_count)
+	_bar_reach_along.resize(_bar_count)
+	_bar_hits.resize(_bar_count)
+	_bar_hits.fill(0.0)
+	_bar_thorns.clear()
+	for k: int in _bar_count:
+		var info: BarrierInfo = barriers[k]
+		_bar_ids[k] = info.id
+		_bar_center[k] = info.center
+		_bar_dir[k] = info.direction
+		_bar_normal[k] = info.direction.orthogonal()
+		_bar_half[k] = info.radius if info.ring else info.half_length
+		_bar_thick[k] = info.thickness * 0.5
+		_bar_ring[k] = 1 if info.ring else 0
+		var bound: float = _bar_half[k] + _bar_thick[k] + BARRIER_NEAR
+		_bar_bound_sq[k] = bound * bound
+		_bar_reach_across[k] = _bar_thick[k] + BARRIER_NEAR
+		_bar_reach_along[k] = bound
+		_bar_thorns.append(info.thorns)
+
+
+## Gli id delle barriere che l'orda conosce adesso (per le prove).
+func barrier_ids() -> PackedInt32Array:
+	return _bar_ids.duplicate()
+
+
+# Di quanto va spostato un nemico di raggio r in p per toccare appena la
+# barriera k senza esserci dentro (ZERO se non la tocca). Muro: dalla parte
+# side (+1 o -1, vedi _bar_normal); il muro ha i capi tondi. Un anello è
+# pieno per i nemici: chi è dentro va spinto fuori. spin: per un nemico
+# proprio nel centro, una direzione qualsiasi ma stabile.
+func _barrier_out(k: int, p: Vector2, r: float, side: float, spin: int) -> Vector2:
+	var rel: Vector2 = p - _bar_center[k]
+	var contact: float = _bar_thick[k] + r
+	if _bar_ring[k] == 1:
+		var reach: float = _bar_half[k] + contact
+		var dist_sq: float = rel.length_squared()
+		if dist_sq >= reach * reach:
+			return Vector2.ZERO
+		var dist: float = sqrt(dist_sq)
+		var away: Vector2 = rel / dist if dist > 0.0001 else Vector2.from_angle(float(spin))
+		return away * (reach - dist)
+	var along_dir: Vector2 = _bar_dir[k]
+	var normal: Vector2 = _bar_normal[k]
+	var half: float = _bar_half[k]
+	var along: float = rel.dot(along_dir)
+	if absf(along) <= half:
+		# Lungo il muro: fuori dalla sua parte, a contatto.
+		var across: float = rel.dot(normal) * side
+		if across >= contact or across < -contact * 2.0:
+			return Vector2.ZERO
+		return normal * (side * (contact - across))
+	# Oltre un capo del muro: il capo è tondo.
+	var edge: Vector2 = rel - along_dir * clampf(along, -half, half)
+	var edge_sq: float = edge.length_squared()
+	if edge_sq >= contact * contact:
+		return Vector2.ZERO
+	var edge_dist: float = sqrt(edge_sq)
+	var out: Vector2 = edge / edge_dist if edge_dist > 0.0001 else normal * side
+	return out * (contact - edge_dist)
+
+
+# Il nemico i, partito da p_start in questo frame, è arrivato in p vicino
+# alla barriera k: dove deve stare davvero. Se era già dentro (la barriera è
+# appena nata, o un salto ce l'ha portato) ne esce spinto (salvo nella
+# tagliola). Se ci va contro camminando (walked) si ferma a contatto, senza
+# scivolare di lato, e la colpisce (_bar_blocked); spinto, trascinato o in
+# fuga si ferma lì e non la attraversa. La parte di un muro è quella in cui
+# stava a inizio frame.
+func _barrier_resolve(i: int, k: int, p_start: Vector2, p: Vector2, walked: bool, pinned: bool) -> Vector2:
+	var r: float = _radius[i]
+	var side: float = 1.0
+	if _bar_ring[k] == 0 and (p_start - _bar_center[k]).dot(_bar_normal[k]) < 0.0:
+		side = -1.0
+	var out: Vector2 = _barrier_out(k, p, r, side, i)
+	if out == Vector2.ZERO:
+		return p
+	var inside: Vector2 = _barrier_out(k, p_start, r, side, i)
+	if inside.length_squared() > BARRIER_SLACK * BARRIER_SLACK:
+		_bar_near[i] = 2
+		if not pinned:
+			_knock[i] = inside + inside.normalized() * BARRIER_EXIT
+		return p
+	if not walked:
+		_knock[i] = Vector2.ZERO
+		return p + out
+	# Solo verso la barriera, non di lato (sui capi tondi e sull'anello resta
+	# dentro di un niente, meno di BARRIER_SLACK: il frame dopo si corregge).
+	if _bar_blocked[i] == -1:
+		_bar_blocked[i] = k
+	var normal: Vector2 = out.normalized()
+	return p_start + normal * maxf((p + out - p_start).dot(normal), 0.0)
+
+
+# Dopo la spinta della folla: il nemico i (in p) non entra in nessuna
+# barriera dalla parte in cui stava.
+func _barrier_after_push(i: int, p: Vector2) -> Vector2:
+	var r: float = _radius[i]
+	var before: Vector2 = _pos[i]
+	for k: int in _bar_count:
+		var rel: Vector2 = before - _bar_center[k]
+		var side: float = 1.0
+		if _bar_ring[k] == 1:
+			if rel.length_squared() > _bar_bound_sq[k]:
+				continue
+		else:
+			var across: float = rel.dot(_bar_normal[k])
+			if absf(across) > _bar_reach_across[k] or absf(rel.dot(_bar_dir[k])) > _bar_reach_along[k]:
+				continue
+			if across < 0.0:
+				side = -1.0
+		p += _barrier_out(k, p, r, side, i)
+	return p
+
+
+# Alla fine del frame: le spine di Hedgehog su chi l'ha colpita, poi il danno
+# preso da ogni barriera (barriers_struck: il combattimento può romperla e
+# cambiare l'elenco, quindi va mandato per ultimo).
+func _flush_barrier_hits() -> void:
+	if not _bar_thorn_queue.is_empty():
+		var queue: PackedInt32Array = _bar_thorn_queue
+		_bar_thorn_queue = PackedInt32Array()
+		for q: int in range(0, queue.size(), 2):
+			var i: int = queue[q]
+			var thorns: AttackInfo = _bar_thorns[queue[q + 1]]
+			if i < _count and _hp[i] > 0.0 and thorns != null:
+				_thorn_strike(i, thorns)
+	var ids: PackedInt32Array = PackedInt32Array()
+	var damages: PackedFloat32Array = PackedFloat32Array()
+	for k: int in _bar_count:
+		if _bar_hits[k] > 0.0:
+			ids.append(_bar_ids[k])
+			damages.append(_bar_hits[k])
+	if not ids.is_empty():
+		barriers_struck.emit(ids, damages)
+
+
+# Le spine (attack) sul nemico i che ha colpito Hedgehog: danno e stato, come
+# uno scatto di un'area a terra (niente reazioni).
+func _thorn_strike(i: int, attack: AttackInfo) -> void:
+	_set_hitter(attack.source, attack.technique)
+	_terrified_now = 0
+	_stunned_now = 0
+	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
+	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
+	var knocked: bool = _strike(i, attack, attack_bit, true)
+	if knocked:
+		enemies_knocked_down.emit(1)
+	if mark != 0 and _hp[i] > 0.0:
+		_set_mark(i, mark, attack.mark_seconds_multiplier)
+	if _terrified_now > 0:
+		enemies_terrified.emit(_terrified_now, attack.source)
+	if _stunned_now > 0:
+		enemies_stunned.emit(_stunned_now, attack.source)
+	_flush_discharges()
+	_report_goal_counts(attack.source, 1 if knocked else 0)
 
 
 # --- Passo M26: Aria e Fulmine ------------------------------------------------

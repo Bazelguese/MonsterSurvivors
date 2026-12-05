@@ -2,6 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_bramble_patch_shape_0"]
+script = ExtResource("alt_change")
+property = &"radius"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_bramble_patch_shape_1"]
+script = ExtResource("alt_change")
+property = &"ring_hole"
+mode = 3
+amount = 0.5
+
+[sub_resource type="Resource" id="own_bramble_patch_shape"]
+script = ExtResource("alt_data")
+id = &"bramble_patch_shape"
+family = 0
+short_name = "anello largo il doppio"
+text = "Diventa un anello vuoto al centro, largo il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_bramble_patch_shape_0"), SubResource("own_bramble_patch_shape_1")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +33,8 @@ type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
 gesture = 8
+alterations = Array[ExtResource("alt_data")]([SubResource("own_bramble_patch_shape")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 3
 radius = 3.0
 vfx = 4

@@ -16,6 +16,10 @@ extends CanvasLayer
 ## 3. Ogni alterazione di Forma, Finale e Scia (e le proprie di numeri delle
 ##    mosse nuove), presa sulla copia della mossa come fa la squadra
 ##    (MoveAlterationData.apply_to): cambia quello che dice e niente altro.
+## 4. Le barriere (passo M23) fermano ogni spostamento dei nemici, anche quelli
+##    di queste mosse: la spinta verso l'asse di Headwind, la spinta di Wing
+##    Buffet, la folata all'arrivo di Slipstream, il risucchio di Dust Devil;
+##    i colpi invece le passano.
 ## Overclock, Quick Charge con la sua Forma, Skybolt col suo Finale e
 ## Needlestorm con la Forma del colpo singolo forte si provano nella squadra,
 ## in test_alterations (parte 10).
@@ -114,6 +118,11 @@ const CLEAR_RADIUS: float = 200.0
 ## Quanto si aspetta al massimo che finiscano le aree delle prove di prima.
 const CLEAR_WAIT: float = 8.0
 const KILL_DAMAGE: float = 1.0e9
+## Le barriere (passo M23): quanto sono spesse le barriere di prova, quanto è
+## grande un nemico di prova e quanto si può sbagliare il punto di contatto.
+const WALL_THICKNESS: float = 0.2
+const ENEMY_RADIUS: float = 0.4
+const CONTACT_TOLERANCE: float = 0.08
 ## Forked Lightning: dove stanno i nemici attorno al primo.
 ## (lontano dal domatore, che sposterebbe chi gli sta addosso).
 const CHAIN_FIRST: Vector2 = Vector2(0.0, 4.0)
@@ -228,6 +237,7 @@ func _run() -> void:
 	await _test_chain_farthest()
 	await _test_thunderhead_follows()
 	await _test_thunderhead_seeks()
+	await _test_barriers()
 	_test_numbers_only()
 	_finish()
 
@@ -672,14 +682,15 @@ func _test_downdraft_second() -> void:
 	_check("Downdraft, se uccide ricarica a metà", "segnata sulla mossa (ricarica x0.5 se uccide), niente altro cambia (la squadra la dimezza come per Chomp e Flurry)", is_equal_approx(finale.kill_recharge, 0.5) and is_equal_approx(finale.damage, DOWNDRAFT.damage) and TechniqueInfo.describe(finale).contains("se uccide"), TechniqueInfo.describe(finale))
 
 
-# Il Finale del risucchio (Dust Devil): alla fine scoppia e ferisce chi è al centro.
+# Il Finale del risucchio (Dust Devil): alla fine scoppia e ferisce chi è al
+# centro (lo stesso codice del passo M24 per Grapple: pull_burst).
 func _test_dust_devil_finale() -> void:
 	var tag: String = "Dust Devil, scoppio al centro"
 	var live: TechniqueData = _live(DUST_DEVIL, [&"pull_finale"])
 	var origin: Vector2 = _caster()
 	var center: Vector2 = origin + CIRCLE_AT
-	var radius: float = live.radius * live.end_burst
-	var damage: float = live.damage * live.end_burst_damage
+	var radius: float = live.pull_burst_radius
+	var damage: float = live.damage * live.pull_burst
 	var middle: Vector2 = center + SIDE * radius * 0.5
 	var edge: Vector2 = center + SIDE * (radius + 0.8)
 	await _clear_field()
@@ -872,6 +883,82 @@ func _test_thunderhead_seeks() -> void:
 	_check(tag, "senza carichi nel cerchio cade come sempre (sul nemico vicino al punto scelto)", _seeks.size() == 1 and not _seeks[0][1] and (_seeks[0][0] as Vector2).distance_to(other_at) <= SIZE_TOLERANCE and _hp_at(other_at) < ENEMY_HP, str(_seeks))
 
 
+# --- 4. Le barriere -----------------------------------------------------------
+
+# Un muro di prova (come quelli di Rampart) da center, lungo direction per
+# half_length da ogni parte, dato all'orda come fa il combattimento.
+func _wall(center: Vector2, direction: Vector2, half_length: float) -> void:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.id = 9000
+	info.center = center
+	info.direction = direction.normalized()
+	info.half_length = half_length
+	info.thickness = WALL_THICKNESS
+	info.life = 100000.0
+	info.seconds = 100.0
+	horde.on_barriers_changed([info] as Array[BarrierInfo])
+
+
+func _no_walls() -> void:
+	horde.on_barriers_changed([] as Array[BarrierInfo])
+
+
+# Le spinte e il risucchio di queste mosse si fermano contro un muro (la
+# barriera del passo M23: ferma i corpi dei nemici, non i colpi).
+func _test_barriers() -> void:
+	var tag: String = "Barriere"
+	var origin: Vector2 = _caster()
+	var stop: float = WALL_THICKNESS * 0.5 + ENEMY_RADIUS
+	# Headwind con la sua Forma: il muro sta fra il nemico e l'asse del cono.
+	var axis: TechniqueData = _live(HEADWIND, [&"headwind_shape"])
+	var off: Vector2 = origin + AIM * HEADWIND.attack_range * 0.6 + SIDE * 1.2
+	var wall_y: float = 0.3
+	await _clear_field()
+	var i: int = _free(_place(off, ENEMY_HP))
+	_wall(origin + AIM * HEADWIND.attack_range * 0.6 + SIDE * wall_y, AIM, 3.0)
+	await get_tree().process_frame
+	_launch(axis, origin)
+	await _wait(0.6)
+	var across: float = (horde._pos[i] - origin).dot(SIDE)
+	_check(tag, "Headwind spinge verso l'asse: si ferma contro il muro (a %s dall'asse, contatto %s), non arriva all'asse; il colpo passa il muro" % [_num(across), _num(wall_y + stop)], absf(across - wall_y - stop) <= CONTACT_TOLERANCE and horde._hp[i] < ENEMY_HP, "")
+	# Wing Buffet: spinto lontano dal mostro, contro un muro di traverso.
+	var buffet: TechniqueData = _live(WING_BUFFET)
+	var start: Vector2 = origin + AIM * 2.0
+	var wall_x: float = 3.2
+	await _clear_field()
+	i = _free(_place(start, ENEMY_HP))
+	_wall(origin + AIM * wall_x, SIDE, 3.0)
+	await get_tree().process_frame
+	_launch(buffet, origin)
+	await _wait(0.6)
+	var along: float = (horde._pos[i] - origin).dot(AIM)
+	_check(tag, "Wing Buffet spinge lontano: si ferma contro il muro (a %s dal mostro, contatto %s)" % [_num(along), _num(wall_x - stop)], absf(along - wall_x + stop) <= CONTACT_TOLERANCE, "")
+	# Slipstream col suo Finale: la folata all'arrivo spinge contro un muro.
+	var gust: TechniqueData = _live(SLIPSTREAM, [&"slipstream_finale"])
+	var arrival: Vector2 = origin + AIM * gust.attack_range
+	await _clear_field()
+	i = _free(_place(arrival + SIDE * 1.0, ENEMY_HP))
+	_wall(arrival + SIDE * 1.6, AIM, 3.0)
+	await get_tree().process_frame
+	_launch(gust, origin)
+	await _wait(0.8)
+	var away: float = (horde._pos[i] - arrival).dot(SIDE)
+	_check(tag, "Slipstream, la folata all'arrivo: si ferma contro il muro (a %s dall'arrivo, contatto %s)" % [_num(away), _num(1.6 - stop)], absf(away - 1.6 + stop) <= CONTACT_TOLERANCE, "")
+	# Dust Devil: il mulinello tira verso il centro, il muro in mezzo lo ferma.
+	var devil: TechniqueData = _live(DUST_DEVIL)
+	var center: Vector2 = origin + CIRCLE_AT
+	await _clear_field()
+	i = _free(_place(center + SIDE * devil.radius * 0.7, ENEMY_HP))
+	_wall(center + SIDE * 1.0, AIM, 3.0)
+	await get_tree().process_frame
+	_launch(devil, origin)
+	await _wait(devil.duration * 0.7)
+	var from_center: float = (horde._pos[i] - center).dot(SIDE)
+	_check(tag, "Dust Devil, il risucchio: si ferma contro il muro (a %s dal centro, contatto %s), non arriva al centro; il colpo passa e confonde" % [_num(from_center), _num(1.0 + stop)], absf(from_center - 1.0 - stop) <= CONTACT_TOLERANCE and horde._status[i] & Horde.STATUS_CONFUSED != 0, "")
+	_no_walls()
+	await _wait(devil.duration * 0.3 + WAIT_SHORT)
+
+
 # Le alterazioni che sono solo numeri sulle mosse di Aria e Fulmine (le
 # provano nella squadra test_alterations): qui che cambino solo quello.
 func _test_numbers_only() -> void:
@@ -1001,7 +1088,7 @@ func _check_volumes(tag: String) -> void:
 func _clear_field() -> void:
 	# Prima finiscono le aree e i colpi lasciati dalle prove di prima.
 	var waited: float = 0.0
-	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._leaps.is_empty() and combat._bolt_rains.is_empty() and combat._vortices.is_empty() and combat._end_bursts.is_empty()):
+	while waited < CLEAR_WAIT and not (combat._burns.is_empty() and combat._living.is_empty() and combat._leaps.is_empty() and combat._bolt_rains.is_empty() and combat._vortices.is_empty() and combat._end_bursts.is_empty() and combat._pull_bursts.is_empty()):
 		await get_tree().process_frame
 		waited += get_process_delta_time()
 	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)

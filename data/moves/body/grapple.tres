@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_grapple_trade_0"]
+script = ExtResource("alt_change")
+property = &"grab_count"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="own_grapple_trade_1"]
+script = ExtResource("alt_change")
+property = &"pull_speed"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_grapple_trade"]
+script = ExtResource("alt_data")
+id = &"grapple_trade"
+family = 4
+short_name = "afferra due, trascina meno"
+text = "Afferra due nemici, ma li trascina meno (metà velocità)."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_grapple_trade_0"), SubResource("own_grapple_trade_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Grapple"
+type = ExtResource("2")
+cooldown = 9.0
+move_kind = 3
+gesture = 11
+body_part = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_grapple_trade")])
+gesture_alterations_ready = PackedInt32Array(1)
+attack_range = 8.0
+radius = 1.5
+effect = 8
+damage = 6.0
+duration = 0.8
+pull_speed = 10.0
+hit_radius = 0.3
+grab_count = 1
+grab_stop = 1.2

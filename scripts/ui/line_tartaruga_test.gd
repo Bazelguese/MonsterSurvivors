@@ -8,8 +8,8 @@ extends CanvasLayer
 ## controlla nome, tecniche e movimento; lancia la Carica d'acciaio, la prova
 ## con In formazione del colibrì, poi prova Esca nelle tagliole (dal passo
 ## M15, al posto di Carica e tagliola) e Tagliola ampia. Poi la porta allo
-## stadio 3 (livello 12), lancia Dominio minerale
-## (punte, armatura rotta, terrore dei vicini di chi muore), prova Panico senza
+## stadio 3 (livello 12), lancia Hedgehog (dal passo M23 un anello di
+## spuntoni che ferma i nemici e ferisce chi lo colpisce), prova Panico senza
 ## e con, la Luce esca (si ferma, attira, i terrorizzati ne scappano) e il
 ## Pestone finale senza e con. Alla fine l'anteprima della mira e le 2 carte.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
@@ -24,9 +24,8 @@ extends CanvasLayer
 ## gruppo d'inizio ha Caltrops al secondo posto, prima di Hedgehog.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
-## - usa nemici di prova robusti (300 HP) e, solo per Dominio minerale, anche
-##   nemici fragili (1 HP), e aspetta di averne di tutti e due i tipi nella
-##   zona;
+## - usa nemici di prova robusti (300 HP) e, solo per Hedgehog, anche un
+##   nemico fragile (1 HP), messo a mano appena fuori dall'anello;
 ## - ferma i nemici con uno stordimento senza autore quando conta dove sono;
 ## - libera dai nemici i posti delle tagliole (un colpo senza autore);
 ## - segue i nemici uno per uno leggendo i dati dell'orda (solo la prova lo
@@ -690,14 +689,17 @@ func _test_wide_trap(trap: int, p: PassiveData, with: bool) -> void:
 	squad.set_passive(TARTARUGA, null)
 
 
-# --- Dominio minerale ----------------------------------------------------------------
+# --- Hedgehog (Dominio minerale di prima) --------------------------------------------
 
-# Nemici robusti e fragili attorno a lei, fermi: le punte colpiscono il cerchio
-# attorno a lei (danno, armatura rotta), poi restano a terra e pungono a scatti.
-# Per ogni nemico ucciso dalle punte, i vicini restano terrorizzati; chi muore
-# per altro non terrorizza nessuno.
+# Dal passo M23 Hedgehog è una barriera: un anello di spuntoni attorno a lei
+# che resta dove nasce. Nemici fermi attorno a lei: il colpo di lancio
+# (danno, armatura rotta) sul cerchio dentro l'anello, e chi è dentro esce
+# spinto. Poi due nemici messi a mano appena fuori (uno robusto, uno
+# fragile), dalla parte opposta al domatore: camminando verso di lui si
+# fermano contro l'anello e lo colpiscono; le spine li feriscono (il fragile
+# muore, ucciso da lei con Hedgehog) e nessuno resta terrorizzato.
 func _test_domain(slot: int) -> void:
-	var group: String = "Dominio minerale"
+	var group: String = "Hedgehog"
 	_current = group
 	var technique: TechniqueData = _techniques[slot]
 	await _wait_free([TARTARUGA])
@@ -705,17 +707,17 @@ func _test_domain(slot: int) -> void:
 	_kill_all()
 	await _wait(0.3)
 	horde.spawn(60, PLAIN_KIND)
-	horde.spawn(60, FRAGILE_KIND)
 	var waited: float = 0.0
 	while waited < WAIT_LIMIT and not _domain_crowd_ready(technique):
 		await _wait(0.1)
 		waited += 0.1
-	_check(group, "prima: nella zona ci sono almeno 3 nemici fragili e 3 robusti", _domain_crowd_ready(technique), "dopo %.1f s" % waited)
+	_check(group, "prima: dentro l'anello che nascerà ci sono almeno 3 nemici", _domain_crowd_ready(technique), "dopo %.1f s" % waited)
 	_freeze()
 	await _wait(0.05)
 	var origin: Vector2 = _turtle_world()
 	var kills_before: int = _kills.size()
 	var spreads_before: int = _spreads.size()
+	var terrified_before: int = _terrified.size()
 	_ready_now(slot)
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, origin)
@@ -724,71 +726,64 @@ func _test_domain(slot: int) -> void:
 		_check(group, "parte", false, "")
 		return
 	var center: Vector2 = launch[2]
+	var reach: float = technique.radius + technique.barrier_thickness * 0.5
 	var first: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == launch[4] and (h[4] as AttackInfo).technique == technique)
 	var first_ok: bool = first.size() == 1 and center.distance_to(launch[1]) < 0.001
 	if first_ok:
 		var attack: AttackInfo = first[0][4]
-		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], technique.radius) and _near(attack.damage, technique.damage) and _near(attack.armor_break_bonus, technique.type.state_amount) and _near(attack.armor_break_seconds, technique.type.state_seconds) and attack.source == TARTARUGA
-	_check(group, "senza mira: le punte colpiscono il cerchio attorno a lei (raggio %.2f, danno %.1f, armatura rotta +%d%% per %.0f s)" % [technique.radius, technique.damage, roundi(technique.type.state_amount * 100.0), technique.type.state_seconds], first_ok, "%d colpi" % first.size())
-	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[1] == launch[4])
-	_check(group, "restano a terra %.0f s, come spuntoni" % technique.duration, ground.size() == 1 and (ground[0][3] as Vector2).distance_to(center) < 0.001 and _near(ground[0][4], technique.radius) and _near(ground[0][5], technique.duration) and ground[0][6] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
-	await _wait(technique.duration + 0.4)
-	var ticks: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] > launch[4] and (h[4] as AttackInfo).technique == technique and h[0] <= launch[0] + technique.duration + 0.05)
-	var tick_ok: bool = absi(ticks.size() - roundi(technique.duration / CombatSystem.BURN_TICK)) <= 1
-	for h: Array in ticks:
-		tick_ok = tick_ok and (h[2] as Vector2).distance_to(center) < 0.001 and _near((h[4] as AttackInfo).damage, technique.damage_per_second * CombatSystem.BURN_TICK)
-	_check(group, "pungono a scatti per %.0f s (%d scatti da %.2f)" % [technique.duration, roundi(technique.duration / CombatSystem.BURN_TICK), technique.damage_per_second * CombatSystem.BURN_TICK], tick_ok, "%d scatti" % ticks.size())
-	# Morti per le punte e terrore attorno.
+		first_ok = first[0][1] == TechniqueData.Shape.CIRCLE and (first[0][2] as Vector2).distance_to(center) < 0.001 and _near(first[0][3], reach) and _near(attack.damage, technique.damage) and _near(attack.armor_break_bonus, technique.type.state_amount) and _near(attack.armor_break_seconds, technique.type.state_seconds) and attack.source == TARTARUGA
+	_check(group, "senza mira: l'anello nasce attorno a lei, e chi è dentro (raggio %.2f) prende %.1f e l'armatura rotta (+%d%% per %.0f s)" % [reach, technique.damage, roundi(technique.type.state_amount * 100.0), technique.type.state_seconds], first_ok, "%d colpi" % first.size())
+	var ids: PackedInt32Array = horde.barrier_ids()
+	_check(group, "l'orda ha l'anello come ostacolo", ids.size() == 1, str(ids))
+	if ids.size() != 1:
+		_spawning = true
+		return
+	var id: int = ids[0]
+	await _wait(0.4)
+	var outer: float = reach + ENEMY_RADIUS
+	var inside: int = 0
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(center) < outer - 0.08:
+			inside += 1
+	_check(group, "chi era dentro esce spinto fuori (anche se stordito)", inside == 0, "%d ancora dentro" % inside)
+	# Due nemici messi a mano appena fuori, dalla parte opposta al domatore.
+	_kill_all()
+	await _wait(0.1)
+	var away: Vector2 = center - _tamer_pos
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var plain: int = _place_enemy(PLAIN_KIND, center + away * (outer + 0.05))
+	_place_enemy(FRAGILE_KIND, center + away.rotated(0.35) * (outer + 0.05))
+	var plain_hp: float = horde._hp[plain]
+	var life_before: float = combat.barrier_life(id)
+	await _wait(2.0)
+	var blocked: bool = horde._pos[plain].distance_to(center) >= outer - 0.08 and horde._pos[plain].distance_to(center) <= outer + 0.3
+	_check(group, "chi arriva si ferma contro l'anello e lo colpisce (la vita cala)", blocked and combat.barrier_life(id) < life_before and combat.barrier_life(id) >= 0.0, "a %.2f dal centro, vita %.1f → %.1f" % [horde._pos[plain].distance_to(center), life_before, combat.barrier_life(id)])
+	_check(group, "le spine feriscono chi lo colpisce e gli rompono l'armatura", horde._hp[plain] <= plain_hp - technique.damage + 0.01 and horde._status[plain] & Horde.STATUS_ARMOR_BROKEN != 0, "vita %.1f" % horde._hp[plain])
 	var kills: Array = _kills.slice(kills_before)
-	var domain_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] == technique and k[4] != Horde.KILL_REACTION)
-	var other_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] != technique)
-	var spreads: Array = _spreads.slice(spreads_before)
-	_check(group, "le punte uccidono i fragili nella zona", domain_kills.size() >= 3, "%d uccisi dalle punte, %d da altri" % [domain_kills.size(), other_kills.size()])
-	var matched: bool = spreads.size() == domain_kills.size()
-	for k: Array in domain_kills:
-		var found: bool = false
-		for s: Array in spreads:
-			found = found or (s[1] == k[1] and (s[2] as Vector2).distance_to(k[5]) < 0.001 and _near(s[3], technique.kill_terror_radius) and _near(s[4], technique.kill_terror_seconds) and s[5] == TARTARUGA)
-		matched = matched and found
-	_check(group, "per ogni nemico ucciso dalle punte, nello stesso frame e dove è morto, il terrore entro %.2f per %.0f s (e per chi muore d'altro niente)" % [technique.kill_terror_radius, technique.kill_terror_seconds], matched, "%d morti dalle punte, %d terrori" % [domain_kills.size(), spreads.size()])
-	var fear: Array = _area_hits.filter(func(h: Array) -> bool:
-		var attack: AttackInfo = h[4]
-		return h[0] >= launch[0] and attack.terror_seconds > 0.0 and attack.source == TARTARUGA and attack.technique == null)
-	var fear_ok: bool = fear.size() == spreads.size()
-	for h: Array in fear:
-		var attack: AttackInfo = h[4]
-		fear_ok = fear_ok and attack.damage == 0.0 and not attack.leaves_mark and _near(h[3], technique.kill_terror_radius) and _near(attack.terror_seconds, technique.kill_terror_seconds)
-	_check(group, "il terrore è un colpo senza danno né segno, della tartaruga", fear_ok, "%d colpi" % fear.size())
-	var frames: Array = spreads.map(func(s: Array) -> int: return s[1])
-	var terrified: int = 0
-	for t: Array in _terrified:
-		if t[3] == TARTARUGA and frames.has(t[1]):
-			terrified += t[2]
-	_check(group, "i nemici vicini a chi muore restano terrorizzati", terrified >= 1, "%d terrorizzati" % terrified)
+	var thorn_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] == technique and k[2] == TARTARUGA)
+	_check(group, "il fragile muore sulle spine: ucciso da lei con Hedgehog", thorn_kills.size() >= 1, "%d uccisi dalle spine" % thorn_kills.size())
+	_check(group, "niente terrore quando uccide (Davide, 2026-12-03)", _spreads.size() == spreads_before and _terrified.slice(terrified_before).filter(func(t: Array) -> bool: return t[3] == TARTARUGA).is_empty(), "")
 	_spawning = true
 
 
-# Nella zona di Dominio minerale (dalla tartaruga) ci sono almeno 3 nemici
-# fragili e 3 robusti, e almeno un robusto è vicino a un fragile (dentro il
-# raggio del terrore). Legge i dati dell'orda (solo la prova).
+# Dentro l'anello che nascerà attorno alla tartaruga ci sono almeno 3
+# nemici. Legge i dati dell'orda (solo la prova).
 func _domain_crowd_ready(technique: TechniqueData) -> bool:
 	var origin: Vector2 = _turtle_world()
-	var fragile: PackedVector2Array = PackedVector2Array()
-	var plain: PackedVector2Array = PackedVector2Array()
+	var count: int = 0
 	for i: int in horde._count:
-		if horde._hp[i] <= 0.0 or horde._pos[i].distance_to(origin) > technique.radius - 0.5:
-			continue
-		if horde._type[i] == FRAGILE_KIND:
-			fragile.append(horde._pos[i])
-		else:
-			plain.append(horde._pos[i])
-	if fragile.size() < 3 or plain.size() < 3:
-		return false
-	for f: Vector2 in fragile:
-		for q: Vector2 in plain:
-			if f.distance_to(q) < technique.kill_terror_radius - 0.5:
-				return true
-	return false
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(origin) <= technique.radius - 0.5:
+			count += 1
+	return count >= 3
+
+
+# Un nemico di prova della specie kind in at (solo la prova).
+func _place_enemy(kind: int, at: Vector2) -> int:
+	horde.spawn(1, kind)
+	var i: int = horde._count - 1
+	horde._pos[i] = at
+	horde._knock[i] = Vector2.ZERO
+	return i
 
 
 # --- Panico ---------------------------------------------------------------------------
@@ -1130,7 +1125,7 @@ func _test_preview(charge: int, domain: int) -> void:
 	var domain_text: String = preview._detail_of(_techniques[domain])
 	preview.free()
 	_check(group, "Carica d'acciaio: \"%s\"" % charge_text, charge_text.contains("scatto"), "")
-	_check(group, "Dominio minerale: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("chi muore terrorizza i vicini"), "")
+	_check(group, "Hedgehog: \"%s\"" % domain_text, domain_text.contains("rompe l'armatura") and domain_text.contains("anello che ferma i nemici") and domain_text.contains("chi lo colpisce prende danno") and not domain_text.contains("terrorizza"), "")
 
 
 func _test_cards(charge: int, domain: int) -> void:

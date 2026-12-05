@@ -15,7 +15,8 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## (Colata: terreno ardente; Rovi).
 ## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe,
 ## Carica d'acciaio della tartaruga).
-## DECOY: un'illusione attira i nemici (Inganno).
+## DECOY: un'esca attira i nemici entro radius per duration secondi (Inganno;
+## dal passo M24 Honeypot, un fiore dove si mira: i nemici ci vanno sopra).
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
@@ -25,7 +26,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## stato della mossa (il rallentato) a ogni scatto, senza danno né segno.
 ## STUN: i nemici nell'area restano storditi (Nebbia).
 ## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
-## conta i nemici risucchiati (impresa della medusa).
+## conta i nemici risucchiati (impresa della medusa). Con grab_count > 0
+## (Grapple, passo M24) i tentacoli afferrano i nemici più vicini al centro
+## mirato e li trascinano verso il mostro.
 ## REWIND (passo M21; al posto di ALLOUT_BOOST, l'Inchino, che non c'è più):
 ## senza mira; il domatore recupera la vita persa negli ultimi duration
 ## secondi di gioco, come se l'acqua tornasse indietro (Ebb Tide).
@@ -522,6 +525,52 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## rallentato), senza danno né segno.
 @export var strikers_state: bool = false
 
+@export_group("Natura e tentacoli (passo M24)")
+## Le mosse e le alterazioni del passo M24 (Natura e tentacoli). "Tre
+## trappole più piccole" (Forma della trappola) e "due esche più deboli"
+## (Forma dell'esca) usano split_strikes e split_spread, come i tre colpi a
+## triangolo: ogni trappola (ogni esca) diventa split_strikes copie attorno al
+## suo punto, a split_spread volte il suo raggio. Il Finale dell'esca usa
+## finale_state_radius, come quello delle protezioni (attorno all'esca invece
+## che al domatore). "Segue il mostro" (Forma dell'area che resta) è
+## follows_caster, anche per i rovi della lumaca.
+## TRAP (Flytrap): scattata, resta chiusa reopen_seconds secondi di gioco
+## (tiene chi ha preso) e poi si riapre per il prossimo, finché dura
+## (duration). 0 = sparisce appena scatta (Tagliola, Puffball).
+@export var reopen_seconds: float = 0.0
+## TRAP, Forma di Flytrap: ogni nemico che mangia (ogni volta che scatta) la
+## fa crescere, raggio e danno, di trap_growth volte quelli di quando è nata,
+## fino a trap_growth_max volte (0 = non cresce).
+@export var trap_growth: float = 0.0
+@export var trap_growth_max: int = 0
+## TRAP, Scambio della trappola: scatta su tutti quelli dentro il suo raggio,
+## non solo sul primo (col danno che l'alterazione abbassa).
+@export var trap_catches_all: bool = false
+## TRAP che scoppia, Finale di Puffball: ogni fungo che scoppia ne fa nascere
+## uno nuovo accanto (dalla parte opposta a chi l'ha calpestato, a
+## burst_radius da lui), una volta sola: quello nuovo non ne fa nascere altri.
+@export var trap_respawn: bool = false
+## Area che resta, Finale di Fairy Ring: quando sparisce lascia finale_traps
+## vesce, funghi che scoppiano (come Puffball) quando un nemico arriva entro
+## hit_radius, in una nube di raggio burst_radius col colpo di lancio; restano
+## duration secondi (0 = niente).
+@export var finale_traps: int = 0
+## Area che resta, Forma di Bramble Patch: un anello vuoto al centro; la
+## parte vuota è ring_hole volte il raggio (0 = cerchio pieno). A terra
+## l'anello è fatto di cerchi piccoli in fila, che si toccano.
+@export var ring_hole: float = 0.0
+## PULL, Grapple: invece del gorgo i tentacoli afferrano i grab_count nemici
+## più vicini al centro mirato (entro radius) e li trascinano verso il mostro
+## alla velocità pull_speed, per duration secondi al massimo, finché sono a
+## grab_stop unità da lui (0 = il gorgo di sempre).
+@export var grab_count: int = 0
+@export var grab_stop: float = 0.0
+## PULL, Finale del risucchio: alla fine scoppia e ferisce chi sta al centro
+## (il centro del gorgo; per Grapple il mostro, dove ha trascinato i nemici),
+## in un cerchio di raggio pull_burst_radius (segue l'Area) con pull_burst
+## volte il danno di lancio, senza reazioni (0 = no).
+@export var pull_burst: float = 0.0
+@export var pull_burst_radius: float = 0.0
 @export_group("Aria e Fulmine (passo M26)")
 ## Le mosse e le alterazioni del passo M26 (Aria, Fulmine e ali). Come al
 ## passo M20, le misure sono "quante volte" un numero della mossa che segue
@@ -530,14 +579,13 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
 ## ci passa lo prende a ogni scatto, senza danno né segno (0 = no).
 @export var trail_seconds: float = 0.0
-## Il Finale "scoppio alla fine": dove finisce la mossa (l'arrivo di uno
-## scatto, il fondo di ogni linea, il centro del risucchio quando finisce) un
-## cerchio di raggio end_burst volte la sua misura (scatto e linea: la
-## larghezza; risucchio: il raggio) colpisce con end_burst_damage volte il
-## danno di lancio (0 = niente danno né segno: solo lo stato) e spinge via dal
+## Il Finale "scoppio alla fine" degli scatti e delle linee: dove finisce la
+## mossa (l'arrivo di uno scatto, il fondo di ogni linea) un cerchio di raggio
+## end_burst volte la larghezza colpisce con end_burst_damage volte il danno
+## di lancio (0 = niente danno né segno: solo lo stato) e spinge via dal
 ## centro di end_burst_push unità. Slipstream (la folata che spinge), Flash
-## Step (l'anello di scariche), Wind Shear (la folata che confonde), il Finale
-## del risucchio (Dust Devil). 0 = no. Non fa reagire.
+## Step (l'anello di scariche), Wind Shear (la folata che confonde). 0 = no.
+## Non fa reagire. (Il Finale del risucchio è pull_burst, passo M24.)
 @export var end_burst: float = 0.0
 @export var end_burst_damage: float = 0.0
 @export var end_burst_push: float = 0.0
@@ -634,6 +682,35 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## applica la Squadra sulla copia in campo, insieme alle statistiche.
 @export var stage_strength: PackedFloat32Array = PackedFloat32Array()
 
+@export_group("Barriere")
+## Passo M23: le barriere (MOSSE.md, sezione 4, "Le barriere": Rampart,
+## Hedgehog). Una mossa con barrier_life > 0 alza una barriera che ferma solo
+## i nemici (domatore, mostri e colpi la attraversano): chi la trova sulla
+## sua strada si ferma e la colpisce finché si rompe, consumandone la vita
+## come consumerebbe quella del domatore; élite compresi. Dura duration
+## secondi di gioco, se non si rompe prima. Al lancio colpisce chi sta dove
+## nasce (damage e lo stato del suo elemento), e l'orda spinge fuori chi ci
+## è dentro. Un nemico spinto o trascinato contro la barriera si ferma lì.
+## Muro (Rampart): si mira un cerchio; il muro sta nel punto mirato, di
+## traverso alla mira (come una T), lungo 2 volte radius (segue l'Area).
+## Anello (barrier_ring): di raggio radius attorno al punto mirato o, senza
+## mira, attorno al mostro (Hedgehog); resta dove nasce.
+@export var barrier_life: float = 0.0
+## Quanto è spessa (unità): il muro, o la fascia dell'anello.
+@export var barrier_thickness: float = 0.0
+## Anello invece di muro (alterazione Forma del gesto Barriera: il muro
+## diventa un anello).
+@export var barrier_ring: bool = false
+## Hedgehog: chi la colpisce prende, a ogni colpo, barrier_thorns volte il
+## danno della mossa e lo stato del suo elemento (0 = non ferisce; il suo
+## Scambio: 2).
+@export var barrier_thorns: float = 0.0
+## Finale del gesto Barriera: quando i nemici la rompono scoppia, e chi le sta
+## attaccato (entro barrier_burst_reach unità dal bordo) prende barrier_burst
+## volte il danno della mossa (0 = no). Se scade e basta, niente scoppio.
+@export var barrier_burst: float = 0.0
+@export var barrier_burst_reach: float = 0.0
+
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
@@ -668,6 +745,24 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 
 ## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
 ## non ne lascia (leaves_element_state spento, o elemento senza stato).
+## Passo M23: la barriera alzata da un mostro in origin che mira in a, con
+## raggio radius (già cresciuto con l'Area e i bonus del lancio): l'anello
+## attorno ad a, o il muro centrato in a e di traverso alla mira. Lo usano il
+## combattimento e AttackEffects, così ostacolo e disegno coincidono.
+func barrier_at(origin: Vector2, a: Vector2, radius: float) -> BarrierInfo:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.ring = barrier_ring
+	info.center = a
+	info.thickness = barrier_thickness
+	if barrier_ring:
+		info.radius = radius
+	else:
+		info.half_length = radius
+		var aim: Vector2 = a - origin
+		info.direction = aim.normalized().orthogonal() if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	return info
+
+
 func element_state() -> TypeData.ElementState:
 	if not leaves_element_state or type == null:
 		return TypeData.ElementState.NONE
