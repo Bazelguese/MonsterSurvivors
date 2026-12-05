@@ -50,6 +50,10 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## calpesta la fa scoppiare: colpo a tutti quelli nel cerchio di burst_radius
 ## attorno a lei, senza afferrare né stordire nessuno (Puffball: tre funghi
 ## che scoppiano in una nube di spore).
+## Passo M27, TRAP con forma LINE (Tripwire): un filo teso dal mostro per
+## tutta la linea mirata, largo width; il primo nemico che lo tocca fa
+## scattare le lame su tutto il filo (il colpo a tutti quelli sulla linea,
+## senza afferrare nessuno). Al massimo max_active fili a terra.
 ## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
 ## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
@@ -664,6 +668,41 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## volte il danno della mossa (0 = no). Se scade e basta, niente scoppio.
 @export var barrier_burst: float = 0.0
 @export var barrier_burst_reach: float = 0.0
+
+@export_group("Metallo (passo M27)")
+## Le mosse e le alterazioni del passo M27 (Metallo). Come al passo M20, le
+## misure sono "quante volte" un numero della mossa che segue già le
+## statistiche (larghezza, danno), così crescono con Area e Potenza.
+## Scatto in linea, Scia del gesto (Battering Ram): lo scatto lascia lo stato
+## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
+## ci passa lo prende a ogni scatto, senza danno né segno (0 = no). È lo stesso
+## campo del passo M26 (Slipstream, Flash Step): chi unisce ne tiene uno.
+@export var trail_seconds: float = 0.0
+## Bayonet Charge, Scia: lo scatto lascia triboli lungo il percorso per
+## caltrop_seconds secondi di gioco (0 = no); chi ci passa prende, al secondo,
+## caltrop_damage volte il danno della mossa e lo stato del suo elemento (come
+## Caltrops).
+@export var caltrop_seconds: float = 0.0
+@export var caltrop_damage: float = 0.0
+## Bayonet Charge, Finale: dove lo scatto si ferma, quando il mostro ci
+## arriva, lo stato del suo elemento a tutti quelli entro stop_state_radius
+## volte la larghezza dello scatto, senza danno né segno (0 = no).
+@export var stop_state_radius: float = 0.0
+## Protezione del domatore (Ironclad, il suo Scambio): finché dura il
+## domatore cammina più piano, di questa quota (0.3 = -30%; 0 = no).
+@export var guard_slow: float = 0.0
+## Coup de Grâce: se dopo il colpo il nemico ha meno di questa quota della sua
+## vita massima, è finito subito (0 = no); sugli élite la soglia è
+## execute_elite_below (più piccola: DESIGN.md, "Regole per gli effetti forti").
+@export var execute_below: float = 0.0
+@export var execute_elite_below: float = 0.0
+## Coup de Grâce, Forma: con single_target colpisce, dentro l'area, il nemico
+## con meno vita invece del più vicino al centro.
+@export var weakest_target: bool = false
+## Tripwire, Forma: invece di un filo solo, due fili lunghi uguali che si
+## incrociano a metà strada fra il mostro e il punto mirato, aperti fra loro
+## di wire_cross_degrees gradi (90 = una X; 0 = un filo solo).
+@export var wire_cross_degrees: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la

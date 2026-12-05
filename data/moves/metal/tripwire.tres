@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_tripwire_shape_0"]
+script = ExtResource("alt_change")
+property = &"wire_cross_degrees"
+mode = 3
+amount = 90.0
+
+[sub_resource type="Resource" id="own_tripwire_shape"]
+script = ExtResource("alt_data")
+id = &"tripwire_shape"
+family = 0
+short_name = "due fili a X"
+text = "Due fili incrociati a X."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_tripwire_shape_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Tripwire"
+type = ExtResource("2")
+cooldown = 8.0
+move_kind = 2
+gesture = 12
+replaced_gesture_alterations = PackedInt32Array(2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own_tripwire_shape")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 0
+attack_range = 8.0
+width = 0.8
+effect = 14
+damage = 16.0
+duration = 12.0
+max_active = 2

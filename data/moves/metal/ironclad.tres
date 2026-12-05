@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_ironclad_trade_0"]
+script = ExtResource("alt_change")
+property = &"guard_share"
+mode = 3
+amount = 0.8
+
+[sub_resource type="Resource" id="own_ironclad_trade_1"]
+script = ExtResource("alt_change")
+property = &"guard_slow"
+mode = 3
+amount = 0.35
+
+[sub_resource type="Resource" id="own_ironclad_trade"]
+script = ExtResource("alt_data")
+id = &"ironclad_trade"
+family = 4
+short_name = "corazza pesante"
+text = "Riduce di più il danno (80%), ma il domatore è più lento finché dura."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_ironclad_trade_0"), SubResource("own_ironclad_trade_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Ironclad"
+type = ExtResource("2")
+cooldown = 16.0
+move_kind = 2
+gesture = 14
+alterations = Array[ExtResource("alt_data")]([SubResource("own_ironclad_trade")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+shape = 3
+effect = 4
+duration = 8.0
+guard_share = 0.5

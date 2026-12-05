@@ -21,8 +21,8 @@ extends CanvasLayer
 ## 6. stadio 3, la Luce esca: chi è tirato è all'amo (chi è fuori dal raggio
 ##    no), lo resta finché la luce lo tira e per lure_hook_seconds dopo; Clamp
 ##    Down su di lui è enorme e con questo morso l'obiettivo è raggiunto (soglia
-##    abbassata solo qui): Coup de Grâce non ha ancora un file, quindi non si
-##    propone niente.
+##    abbassata solo qui): Coup de Grâce (che ha il suo file dal passo M27) va
+##    in attesa della prossima pausa.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Tartaruga all'amo: tutto come previsto (N controlli)." oppure cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
@@ -207,7 +207,7 @@ func _test_data() -> void:
 	_check(group, "Caltrops (trappola di catalogo) e Can Opener non mettono all'amo", CALTROPS.hook_seconds == 0.0 and CAN_OPENER.hook_seconds == 0.0 and is_equal_approx(CALTROPS.hooked_damage_multiplier, 1.0), "")
 	var lure: PassiveData = _data.stages[1].passives[0]
 	_check(group, "stadio 2: Esca nelle tagliole al posto di Carica e tagliola (attira entro %.1f)" % lure.radius, lure.display_name == "Esca nelle tagliole" and lure.effect == PassiveData.Effect.TRAP_LURE and lure.radius > 0.0, lure.display_name)
-	_check(group, "l'obiettivo \"%d %s\" → %s si conta, coi morsi di Clamp Down" % [_goal_entry.goal_count if _goal_entry != null else 0, _goal_entry.goal_text if _goal_entry != null else "?", _goal_entry.planned_name if _goal_entry != null else "?"], _goal_entry != null and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.HOOKED_CLAMP_BITES) and _goal_entry.goal_techniques == ([CLAMP_DOWN] as Array[TechniqueData]) and _goal_entry.planned_name == "Coup de Grâce" and not _goal_entry.exists(), "")
+	_check(group, "l'obiettivo \"%d %s\" → %s si conta, coi morsi di Clamp Down (Coup de Grâce ha il suo file dal passo M27)" % [_goal_entry.goal_count if _goal_entry != null else 0, _goal_entry.goal_text if _goal_entry != null else "?", _goal_entry.planned_name if _goal_entry != null else "?"], _goal_entry != null and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.HOOKED_CLAMP_BITES) and _goal_entry.goal_techniques == ([CLAMP_DOWN] as Array[TechniqueData]) and _goal_entry.planned_name == "Coup de Grâce" and _goal_entry.exists(), "")
 	_check(group, "la Luce esca mette all'amo per %.1f s dopo la luce" % horde.states_config.lure_hook_seconds, horde.states_config.lure_hook_seconds > 0.0, "")
 	var trap_text: String = TechniqueInfo.describe(BEAR_TRAP)
 	var clamp_text: String = TechniqueInfo.describe(CLAMP_DOWN)
@@ -386,8 +386,7 @@ func _test_hook_ends() -> void:
 # Evoluzione vera fino allo stadio 3; la prova accende la Luce esca. Un nemico
 # libero dentro il raggio (tirato: all'amo), uno inchiodato fuori (no). Finita
 # la luce resta all'amo per lure_hook_seconds; Clamp Down su di lui è enorme
-# e raggiunge l'obiettivo (soglia abbassata): Coup de Grâce senza file, niente
-# in attesa.
+# e raggiunge l'obiettivo (soglia abbassata): Coup de Grâce va in attesa.
 func _test_lure() -> void:
 	var group: String = "Luce esca"
 	_current = group
@@ -441,7 +440,8 @@ func _test_lure() -> void:
 	_check(group, "Clamp Down su chi è all'amo per la luce: %.1f x%.1f = %.1f" % [attack.damage, attack.hooked_multiplier, expected], _was_hit(at, bites[0][0], expected), _hits_text(at, bites[0][0]))
 	var reached: Array = _goals.slice(goals_before)
 	_check(group, "l'obiettivo è raggiunto (%d morsi all'amo) → Coup de Grâce" % GOAL_TEST, moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES) == GOAL_TEST and reached.size() == 1 and reached[0][1] == TARTARUGA and reached[0][2] == _goal_entry, "%d morsi" % moves.goal_count(TARTARUGA, MoveEntry.Goal.HOOKED_CLAMP_BITES))
-	_check(group, "Coup de Grâce non ha ancora un file: niente in attesa", moves.pending_moves(TARTARUGA).is_empty(), "%d in attesa" % moves.pending_moves(TARTARUGA).size())
+	# Dal passo M27 Coup de Grâce ha il suo file: va in attesa della pausa, una volta.
+	_check(group, "Coup de Grâce va in attesa della prossima pausa, una volta", moves.pending_moves(TARTARUGA).size() == 1 and moves.pending_moves(TARTARUGA)[0] == _goal_entry.move, "%d in attesa" % moves.pending_moves(TARTARUGA).size())
 	_check(group, "l'HUD non dice più i morsi all'amo", not hud.shown_goal(TARTARUGA).contains("amo"), "HUD: \"%s\"" % hud.shown_goal(TARTARUGA))
 
 

@@ -35,8 +35,10 @@ extends Node
 ##    mostro giusto e non con quello di un altro; un nemico che ha già lo
 ##    stato non conta due volte; il reclutato riparte da zero; l'HUD mostra
 ##    l'obiettivo più vicino a finire; raggiunto l'obiettivo, la mossa (se ha
-##    un file: Downpour, Thunderhead) va in attesa e si propone alla pausa;
-##    senza file non si propone ma l'obiettivo è fatto; registro di playtest.
+##    un file: Downpour, Thunderhead, dal passo M27 Tripwire, che la tartaruga
+##    rifiuta nella stessa pausa di Downpour) va in attesa e si propone alla pausa;
+##    senza file non si propone ma l'obiettivo è fatto (dal passo M27 tutti
+##    quelli raggiunti qui hanno un file); registro di playtest.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Mosse a livello e da obiettivo: tutto come previsto (N controlli)."
 ## oppure cosa non va.
@@ -601,7 +603,8 @@ func _test_goals() -> void:
 		_hit(points[k], _trap(slot_c))
 	await _frames(2)
 	var trap_entry: MoveEntry = _goal_entry(tartaruga, MoveEntry.Goal.TRAP_CATCHES)
-	_check(group, "%d tagliole: obiettivo raggiunto (Tripwire), ma senza file non va in attesa" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_has(reached, slot_c, trap_entry) and _moves.pending_moves(slot_c).is_empty(), str(_moves.pending_moves(slot_c)))
+	# Dal passo M27 Tripwire ha il suo file: raggiunto l'obiettivo va in attesa.
+	_check(group, "%d tagliole: obiettivo raggiunto, Tripwire in attesa" % GOAL_TEST, _moves.goal_count(slot_c, MoveEntry.Goal.TRAP_CATCHES) == GOAL_TEST and _reached_has(reached, slot_c, trap_entry) and _eq(_moves.pending_moves(slot_c), [trap_entry.move]), _names(_moves.pending_moves(slot_c)))
 	_hit(points[4], _trap(slot_c))
 	await _frames(2)
 	# Dal passo M15 si conta anche l'altro obiettivo della tartaruga (i morsi
@@ -683,7 +686,16 @@ func _test_goals() -> void:
 	await _key(KEY_1)
 	await _frames(3)
 	medusa_moves.append(downpour)
-	_check(group, "Impara: la medusa ha Downpour", _eq(_squad.moves_of(slot_a), medusa_moves) and _screen.shown_page() == "", _names(_squad.moves_of(slot_a)))
+	_check(group, "Impara: la medusa ha Downpour", _eq(_squad.moves_of(slot_a), medusa_moves), _names(_squad.moves_of(slot_a)))
+	# Dal passo M27 Tripwire ha il suo file: nella stessa pausa si propone
+	# anche alla tartaruga (in attesa dall'obiettivo delle tagliole). Rifiutata.
+	var tripwire: TechniqueData = trap_entry.move
+	var tripwire_open: bool = await _until(func() -> bool: return _screen.shown_title().ends_with("Tripwire"))
+	await _wait(SETTLE)
+	_check(group, "poi, nella stessa pausa, \"%s può imparare Tripwire\" (posti pieni)" % tartaruga.name_at(0), tripwire_open and _screen.shown_title() == "%s può imparare Tripwire" % tartaruga.name_at(0) and _eq(_screen.shown_choices(), [false, true, true]), "%s | %s" % [_screen.shown_title(), _screen.shown_details()])
+	await _key(KEY_3)
+	await _frames(3)
+	_check(group, "tasto 3: Tripwire rifiutata, niente più in attesa", _eq(_moves.refused_moves(slot_c), [tripwire]) and _moves.pending_moves(slot_c).is_empty() and _screen.shown_page() == "", _names(_moves.pending_moves(slot_c)))
 	await _wait(SETTLE)
 	await _key(KEY_1)
 	await _until(func() -> bool: return not _level_up_open)
@@ -736,8 +748,10 @@ func _test_goals() -> void:
 	_hit(points[1], _confuse(slot_a))
 	await _frames(2)
 	_check(group, "colibrì: 1 confuso suo (non quello del tasso): \"Confondi 1/%d → Dust Devil\"" % GOAL_TEST, _moves.goal_count(slot_b, MoveEntry.Goal.ENEMIES_CONFUSED) == 1 and _hud.shown_goal(slot_b) == "Confondi 1/%d → Dust Devil" % GOAL_TEST, _hud.shown_goal(slot_b))
+	# Dal passo M27 anche Tripwire ha il suo file: nessuno degli obiettivi
+	# raggiunti qui dice più "la mossa non c'è ancora".
 	var report: String = _log._build_report(true, 10.0)
-	_check(group, "registro di playtest: gli obiettivi raggiunti", report.contains("Obiettivi raggiunti: ") and report.contains("%d nemici presi dalle tagliole → Tripwire" % GOAL_TEST) and report.contains("%d nemici rallentati → Downpour (%s" % [GOAL_TEST, medusa.name_at(0)]) and report.contains("%d nemici morti mentre bruciano → Wildfire" % GOAL_TEST) and report.contains("la mossa non c'è ancora") and report.contains("→ Thunderhead"), report)
+	_check(group, "registro di playtest: gli obiettivi raggiunti", report.contains("Obiettivi raggiunti: ") and report.contains("%d nemici presi dalle tagliole → Tripwire (%s" % [GOAL_TEST, tartaruga.name_at(0)]) and report.contains("%d nemici rallentati → Downpour (%s" % [GOAL_TEST, medusa.name_at(0)]) and report.contains("%d nemici morti mentre bruciano → Wildfire" % GOAL_TEST) and not report.contains("la mossa non c'è ancora") and report.contains("→ Thunderhead"), report)
 	if _pose == 4:
 		print("Posa: le righe degli obiettivi nell'HUD.")
 		_quit_at_end = false

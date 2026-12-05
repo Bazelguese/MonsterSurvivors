@@ -93,6 +93,12 @@ gesture = 2
 in_game = true
 changes = Array[ExtResource("3")]([SubResource("g_leap_trade_0"), SubResource("g_leap_trade_1")])
 
+[sub_resource type="Resource" id="g_dash_trail_0"]
+script = ExtResource("3")
+property = &"trail_seconds"
+mode = 3
+amount = 3.0
+
 [sub_resource type="Resource" id="g_dash_trail"]
 script = ExtResource("2")
 id = &"dash_trail"
@@ -101,7 +107,7 @@ short_name = "scia dell'elemento"
 text = "Lascia lo stato dell'elemento lungo il percorso."
 gesture = 3
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_dash_trail_0")])
 
 [sub_resource type="Resource" id="g_dash_burst_0"]
 script = ExtResource("3")

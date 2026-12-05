@@ -1147,6 +1147,9 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var knocked: bool = deals_damage and _apply_damage(i, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, attack.can_react)
 	if discharge:
 		_queue_discharge(i)
+	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
+	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0:
+		_try_execute(i, attack)
 	if _hp[i] <= 0.0:
 		return knocked
 	_apply_attack_states(i, attack)
@@ -1826,6 +1829,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			only = _single_target(a, size)
 		else:
 			only = _single_in_shape(shape, a, direction, length, size, half_angle, -1, state)
+		# Passo M27: Coup de Grâce con la sua Forma prende chi ha meno vita.
+		if attack.weakest_target:
+			only = _weakest_in_area(shape, a, direction, length, size, half_angle)
 		if only == -1:
 			return
 		if attack.second_target > 0.0:
@@ -3573,3 +3579,33 @@ func _thorn_strike(i: int, attack: AttackInfo) -> void:
 		enemies_stunned.emit(_stunned_now, attack.source)
 	_flush_discharges()
 	_report_goal_counts(attack.source, 1 if knocked else 0)
+
+
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+# Coup de Grâce: il nemico i, ancora vivo dopo il colpo, è finito subito se ha
+# meno della soglia della sua vita massima (sugli élite la soglia più piccola:
+# DESIGN.md, "Regole per gli effetti forti"). Conta come ucciso dal colpo.
+func _try_execute(i: int, attack: AttackInfo) -> void:
+	var threshold: float = attack.execute_elite_below if _elite_id[i] >= 0 else attack.execute_below
+	if threshold <= 0.0 or _hp[i] >= _kind_max_hp[_type[i]] * threshold:
+		return
+	_hp[i] = 0.0
+	_count_kill(i)
+
+
+# Coup de Grâce con la sua Forma: dentro l'area (cerchio, cono o linea), il
+# nemico vivo con meno vita; a parità il più vicino ad a (-1 = nessuno).
+func _weakest_in_area(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> int:
+	var best: int = -1
+	var best_hp: float = INF
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(a)
+		if _hp[i] < best_hp or (_hp[i] == best_hp and dist_sq < best_sq):
+			best_hp = _hp[i]
+			best_sq = dist_sq
+			best = i
+	return best

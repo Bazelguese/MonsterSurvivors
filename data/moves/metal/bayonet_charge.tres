@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_bayonet_charge_trail_0"]
+script = ExtResource("alt_change")
+property = &"caltrop_seconds"
+mode = 3
+amount = 4.0
+
+[sub_resource type="Resource" id="own_bayonet_charge_trail_1"]
+script = ExtResource("alt_change")
+property = &"caltrop_damage"
+mode = 3
+amount = 0.25
+
+[sub_resource type="Resource" id="own_bayonet_charge_trail"]
+script = ExtResource("alt_data")
+id = &"bayonet_charge_trail"
+family = 3
+short_name = "triboli lungo il percorso"
+text = "Lascia triboli lungo il percorso: chi ci passa prende danno e armatura rotta."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_bayonet_charge_trail_0"), SubResource("own_bayonet_charge_trail_1")])
+
+[sub_resource type="Resource" id="own_bayonet_charge_finale_0"]
+script = ExtResource("alt_change")
+property = &"stop_state_radius"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="own_bayonet_charge_finale"]
+script = ExtResource("alt_data")
+id = &"bayonet_charge_finale"
+family = 2
+short_name = "armatura rotta all'arrivo"
+text = "Dove si ferma rompe l'armatura a tutti quelli attorno."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_bayonet_charge_finale_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Bayonet Charge"
+type = ExtResource("2")
+cooldown = 9.0
+move_kind = 2
+gesture = 3
+replaced_gesture_alterations = PackedInt32Array(1)
+alterations = Array[ExtResource("alt_data")]([SubResource("own_bayonet_charge_trail"), SubResource("own_bayonet_charge_finale")])
+shape = 0
+attack_range = 9.0
+width = 1.4
+effect = 2
+damage = 14.0
+dash_speed = 28.0

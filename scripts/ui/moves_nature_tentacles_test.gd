@@ -229,12 +229,13 @@ func _check_data() -> void:
 		_check(move.display_name, "le sue alterazioni nel gioco (%s)" % ", ".join(names), names == PackedStringArray(row[1]), "attese %s" % ", ".join(PackedStringArray(row[1])))
 	# Le Forme dei gesti accese qui restano spente per le mosse degli altri gruppi.
 	var others: PackedStringArray = PackedStringArray()
-	for path: String in ["res://data/moves/metal/caltrops.tres", "res://data/moves/corruption/miasma.tres"]:
+	# (Dal passo M27 Caltrops accende la Forma della trappola: resta Miasma.)
+	for path: String in ["res://data/moves/corruption/miasma.tres"]:
 		var move: TechniqueData = load(path) as TechniqueData
 		for alteration: MoveAlterationData in ALTERATIONS.of_gesture(move.gesture):
 			if alteration.family != MoveAlterationData.Family.TRADE and alteration.family != MoveAlterationData.Family.BURST and ALTERATIONS.is_in_game(alteration, move):
 				others.append("%s: %s" % [move.display_name, alteration.id])
-	_check("dati", "la Forma della trappola e quella del cono non si accendono da sole per Caltrops e Miasma", others.is_empty(), ", ".join(others))
+	_check("dati", "la Forma del cono non si accende da sola per Miasma", others.is_empty(), ", ".join(others))
 
 
 # Le regole dei potenziamenti, come le legge la squadra.

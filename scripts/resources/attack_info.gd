@@ -169,6 +169,13 @@ var vfx_sheet: VfxSheet
 ## vicino al centro di inner_radius, non sono presi (li ha presi un pezzo
 ## dell'anello di prima). 0 = cerchio pieno. Le copie non lo ereditano.
 var inner_radius: float = 0.0
+## Passo M27, Coup de Grâce: se dopo il colpo il nemico ha meno di questa
+## quota della vita massima, è finito subito (0 = no); sugli élite vale
+## execute_elite_below. weakest_target (la sua Forma): con single_target
+## prende, dentro l'area, il nemico con meno vita invece del più vicino.
+var execute_below: float = 0.0
+var execute_elite_below: float = 0.0
+var weakest_target: bool = false
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -227,4 +234,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet
+	# Passo M27.
+	copy.execute_below = execute_below
+	copy.execute_elite_below = execute_elite_below
+	copy.weakest_target = weakest_target
 	return copy

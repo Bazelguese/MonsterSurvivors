@@ -73,7 +73,7 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
 ## passo M22 quelle della Terra e degli artigli, dal passo M23 quelle delle
 ## barriere (Rampart, Hedgehog), dal passo M24 quelle della Natura e dei
-## tentacoli.
+## tentacoli, dal passo M27 quelle del Metallo (e la Scia di Battering Ram).
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -113,13 +113,18 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/lightning/forked_lightning.tres": ["chain_burst"],
 	"res://data/moves/lightning/thunderhead.tres": ["rain_burst"],
 	"res://data/moves/lightning/quick_charge.tres": ["boost_burst"],
-	"res://data/moves/metal/can_opener.tres": ["can_opener_trade"],
-	"res://data/moves/metal/caltrops.tres": [],
+	"res://data/moves/metal/can_opener.tres": ["single_strike_shape", "single_strike_finale", "can_opener_trade"],
+	"res://data/moves/metal/caltrops.tres": ["trap_shape", "caltrops_shape"],
+	"res://data/moves/metal/bayonet_charge.tres": ["dash_burst", "bayonet_charge_trail", "bayonet_charge_finale"],
+	"res://data/moves/metal/railshot.tres": ["long_line_shape", "long_line_burst", "railshot_stronger"],
+	"res://data/moves/metal/coup_de_grace.tres": ["single_strike_shape", "single_strike_finale", "coup_de_grace_shape"],
+	"res://data/moves/metal/ironclad.tres": ["guard_finale", "guard_trade", "ironclad_trade"],
+	"res://data/moves/metal/tripwire.tres": ["trap_shape", "tripwire_shape"],
 	"res://data/moves/metal/hedgehog.tres": ["barrier_finale", "hedgehog_trade", "hedgehog_stronger"],
 	"res://data/moves/earth/rampart.tres": ["barrier_shape", "barrier_finale", "rampart_trade"],
 	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
 	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
-	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
+	"res://data/moves/body/battering_ram.tres": ["dash_trail", "dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
 	"res://data/moves/body/feather_dart.tres": ["long_line_burst"],
 	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
@@ -315,7 +320,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 18, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 19, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
