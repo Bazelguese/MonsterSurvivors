@@ -1,0 +1,177 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/time_system.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/pickups.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/monster_levels.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="17"]
+[ext_resource type="Script" path="res://scripts/ui/reactions_systems_test.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/resources/horde_config.gd" id="23"]
+[ext_resource type="Script" path="res://scripts/resources/tamer_data.gd" id="24"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="30"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="31"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+
+[sub_resource type="Resource" id="kind_static"]
+script = ExtResource("22")
+display_name = "Bersaglio fermo"
+max_hp = 1000.0
+move_speed = 0.0
+attack_damage = 0.0
+attack_interval = 1.0
+attack_windup = 0.3
+radius = 0.4
+color = Color(0.6, 0.45, 0.75, 1)
+ring_color = Color(0.6, 0.45, 0.75, 1)
+
+[sub_resource type="Resource" id="test_horde_config"]
+script = ExtResource("23")
+capacity = 400
+initial_count = 0
+debug_spawn_count = 0
+spawn_margin = 2.0
+spawn_depth = 6.0
+grid_cell_size = 1.0
+separation_strength = 20.0
+density_cell_size = 3.0
+hit_reports_per_frame = 200
+
+[sub_resource type="Resource" id="test_tamer_data"]
+script = ExtResource("24")
+max_hp = 1000000
+move_speed = 6.0
+radius = 0.4
+
+[node name="TestReactionsSystems" type="Node3D"]
+
+[node name="TimeSystem" parent="." instance=ExtResource("4")]
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+
+[node name="Tamer" parent="." instance=ExtResource("3")]
+data = SubResource("test_tamer_data")
+
+[node name="Horde" parent="." instance=ExtResource("6")]
+config = SubResource("test_horde_config")
+enemy_types = Array[ExtResource("22")]([SubResource("kind_static")])
+spawn_initial = false
+type_chart = ExtResource("30")
+
+[node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
+horde = NodePath("../Horde")
+
+[node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("7")]
+horde = NodePath("../Horde")
+
+[node name="Pickups" parent="." instance=ExtResource("8")]
+
+[node name="Summons" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+horde = NodePath("../Horde")
+
+[node name="ProgressionSystem" parent="." instance=ExtResource("17")]
+
+[node name="MonsterLevels" parent="." instance=ExtResource("10")]
+
+[node name="TechniqueWheel" parent="." instance=ExtResource("11")]
+
+[node name="HitEffects" parent="." instance=ExtResource("12")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+
+[node name="ReactionsSystemsTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("horde", "combat", "time_system", "pickups", "projectiles", "summons", "progression", "levels", "wheel")]
+layer = 5
+script = ExtResource("20")
+horde = NodePath("../Horde")
+combat = NodePath("../CombatSystem")
+time_system = NodePath("../TimeSystem")
+pickups = NodePath("../Pickups")
+projectiles = NodePath("../Projectiles")
+summons = NodePath("../Summons")
+progression = NodePath("../ProgressionSystem")
+levels = NodePath("../MonsterLevels")
+wheel = NodePath("../TechniqueWheel")
+type_chart = ExtResource("30")
+summon_move = ExtResource("31")
+
+[node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
+[connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
+[connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="CombatSystem" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Summons" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Horde" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="CombatSystem" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Projectiles" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Pickups" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Summons" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="AttackEffects" method="on_sim_speed_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="VolumeEffects" method="on_sim_speed_changed"]
+[connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
+[connection signal="on_screen_count_changed" from="Horde" to="DebugOverlay" method="on_screen_count_changed"]
+[connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
+[connection signal="reactions_triggered" from="Horde" to="Pickups" method="on_reactions_triggered"]
+[connection signal="reactions_triggered" from="Horde" to="TimeSystem" method="on_reactions_triggered"]
+[connection signal="reactions_triggered" from="Horde" to="Summons" method="on_reactions_triggered"]
+[connection signal="reaction_area_echoed" from="Horde" to="CombatSystem" method="on_reaction_area_echoed"]
+[connection signal="magnets_changed" from="Horde" to="Projectiles" method="on_magnets_changed"]
+[connection signal="enemies_defeated" from="Horde" to="ProgressionSystem" method="on_enemies_defeated"]
+[connection signal="enemies_defeated_by" from="Horde" to="ProgressionSystem" method="on_enemies_defeated_by"]
+[connection signal="enemies_defeated_by" from="Horde" to="MonsterLevels" method="on_enemies_defeated_by"]
+[connection signal="enemies_defeated_by" from="Horde" to="Summons" method="on_enemies_defeated_by"]
+[connection signal="chain_struck" from="Horde" to="AttackEffects" method="on_chain_struck"]
+[connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="trap_placed" from="CombatSystem" to="AttackEffects" method="on_trap_placed"]
+[connection signal="trap_removed" from="CombatSystem" to="AttackEffects" method="on_trap_removed"]
+[connection signal="xp_zones_changed" from="CombatSystem" to="ProgressionSystem" method="on_xp_zones_changed"]
+[connection signal="xp_zones_changed" from="CombatSystem" to="MonsterLevels" method="on_xp_zones_changed"]
+[connection signal="summon_requested" from="CombatSystem" to="Summons" method="on_summon_requested"]
+[connection signal="area_damage_requested" from="Summons" to="Horde" method="on_area_damage_requested"]
+[connection signal="hit_area_shown" from="Summons" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="summon_born" from="Summons" to="AttackEffects" method="on_summon_born"]
+[connection signal="focus_flower_collected" from="Pickups" to="TimeSystem" method="on_focus_granted"]
+[connection signal="focus_cost_changed" from="TimeSystem" to="TechniqueWheel" method="on_focus_cost_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="HitEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Projectiles" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Summons" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="HitEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="AttackEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Projectiles" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Summons" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]

@@ -134,4 +134,5 @@ card_squad = Array[ExtResource("25")]([ExtResource("31"), ExtResource("32"), Ext
 [connection signal="turn_changed" from="CameraRig" to="HitEffects" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="AttackEffects" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="reaction_area_echoed" from="Horde" to="CombatSystem" method="on_reaction_area_echoed"]
 [connection signal="reaction_shown" from="Horde" to="AttackEffects" method="on_reaction_shown"]

@@ -67,9 +67,11 @@ func _ready() -> void:
 	_refresh_speed()
 	focus_changed.emit(focus_active)
 	focus_amount_changed.emit(focus, config.focus_max)
+	focus_cost_changed.emit(focus_cost())  # Passo M33b
 
 
 func _process(delta: float) -> void:
+	_update_discount(delta * sim_speed)  # Passo M33b: Affilatura
 	if _hit_stop_left > 0.0:
 		_hit_stop_left -= delta
 		if _hit_stop_left <= 0.0:
@@ -114,6 +116,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## sapere se alla chiusura del Focus c'è una raffica da annunciare.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue_size = slots.size()
+	# Passo M33b: le tecniche partite (in testa alla coda) non tornano più.
+	while _paid.size() > _queue_size:
+		_paid.remove_at(0)
 	if _burst_lock and _queue_size == 0:
 		_reopen_left = config.focus_reopen_delay
 
@@ -174,17 +179,26 @@ func on_card_applied(card: CardData) -> void:
 	config.set(card.property, card.apply_to(config.get(card.property)))
 	focus = minf(focus, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
+	focus_cost_changed.emit(focus_cost())  # Passo M33b
 
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
 func on_technique_queued() -> void:
-	focus = maxf(focus - config.focus_cost_per_technique, 0.0)
+	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
+	var cost: float = focus_cost()
+	_paid.append(cost)
+	focus = maxf(focus - cost, 0.0)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
 ## Da collegare al segnale technique_unqueued della squadra: il costo torna indietro.
 func on_technique_unqueued() -> void:
-	focus = minf(focus + config.focus_cost_per_technique, config.focus_max)
+	# Passo M33b: torna quello che era stato pagato (l'ultima messa in coda).
+	var refund: float = config.focus_cost_per_technique
+	if not _paid.is_empty():
+		refund = _paid[_paid.size() - 1]
+		_paid.remove_at(_paid.size() - 1)
+	focus = minf(focus + refund, config.focus_max)
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
@@ -294,3 +308,52 @@ func _refresh_speed() -> void:
 func _set_sim_speed(value: float) -> void:
 	sim_speed = value
 	sim_speed_changed.emit(sim_speed)
+
+
+# --- Passo M33b: Affilatura -------------------------------------------------------
+
+## Quanto costa adesso confermare una tecnica: parte con la run, poi ogni volta
+## che cambia (Affilatura comincia o finisce, una carta del domatore). Lo
+## ascolta chi controlla se il Focus basta (la ruota delle tecniche).
+signal focus_cost_changed(cost: float)
+
+# Affilatura: per quanti secondi di gioco ancora le tecniche costano meno, e
+# quanto meno (0.5 = la metà).
+var _discount_left: float = 0.0
+var _discount_share: float = 0.0
+# Quanto è costata ognuna delle tecniche in coda (in ordine): se una torna
+# indietro si restituisce quello, anche se intanto lo sconto è finito.
+var _paid: PackedFloat32Array = PackedFloat32Array()
+
+
+## Quanto costa adesso una tecnica (con lo sconto dell'Affilatura, se c'è).
+func focus_cost() -> float:
+	var share: float = clampf(_discount_share, 0.0, 1.0) if _discount_left > 0.0 else 0.0
+	return config.focus_cost_per_technique * (1.0 - share)
+
+
+## Da collegare al segnale reactions_triggered dell'orda: l'Affilatura (Aria +
+## Metallo) fa costare meno le tecniche per qualche secondo di gioco. Se scatta
+## di nuovo mentre dura riparte (vale lo sconto più forte).
+func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction.focus_discount_share <= 0.0 or reaction.focus_discount_seconds <= 0.0:
+		return
+	_discount_share = maxf(_discount_share, reaction.focus_discount_share) if _discount_left > 0.0 else reaction.focus_discount_share
+	_discount_left = maxf(_discount_left, reaction.focus_discount_seconds)
+	focus_cost_changed.emit(focus_cost())
+
+
+## Per quanti secondi di gioco ancora le tecniche costano meno (per le prove).
+func focus_discount_left() -> float:
+	return maxf(_discount_left, 0.0)
+
+
+# Lo sconto scorre col tempo di gioco (in Focus, al rallentatore).
+func _update_discount(sim_delta: float) -> void:
+	if _discount_left <= 0.0:
+		return
+	_discount_left -= sim_delta
+	if _discount_left <= 0.0:
+		_discount_left = 0.0
+		_discount_share = 0.0
+		focus_cost_changed.emit(focus_cost())
