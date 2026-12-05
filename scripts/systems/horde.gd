@@ -4022,7 +4022,8 @@ func _oblivion(i: int, share: float) -> void:
 
 # Ritorno: il nemico i torna dove stava seconds secondi di gioco fa.
 func _rewind(i: int, seconds: float, color: Color) -> void:
-	if _history_slots < 2 or seconds <= 0.0 or _is_defeated_elite(i):
+	# Chi è inchiodato (tagliola, Fermo immagine) resta dov'è: niente lo sposta.
+	if _history_slots < 2 or seconds <= 0.0 or _is_defeated_elite(i) or _pin_left[i] > 0.0:
 		return
 	var steps: int = clampi(roundi(seconds / HISTORY_STEP), 1, _history_slots - 1)
 	var slot: int = posmod(_history_head - steps, _history_slots)

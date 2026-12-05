@@ -540,7 +540,7 @@ func _after_launch(slot: int, technique: TechniqueData, origin: Vector2, a: Vect
 	}
 	match technique.effect:
 		TechniqueData.Effect.KNOCKBACK:
-			var near: Vector2 = horde.nearest_enemy_position(a, 1000.0)
+			var near: Vector2 = _nearest_movable(a, true)
 			check.near_before = a.distance_to(near) if near.is_finite() else INF
 		TechniqueData.Effect.STAT_BOOST:
 			if is_equal_approx(_last_boost[monster][0], _time):
@@ -792,7 +792,7 @@ func _update_check(check: Dictionary) -> void:
 				check.left_after = _boosts_of(check.slot, check.monster).size()
 		TechniqueData.Effect.KNOCKBACK:
 			if age >= 0.5 and not check.has("near_after"):
-				var near: Vector2 = horde.nearest_enemy_position(check.a, 1000.0)
+				var near: Vector2 = _nearest_movable(check.a, false)
 				check.near_after = (check.a as Vector2).distance_to(near) if near.is_finite() else INF
 		TechniqueData.Effect.STAT_BOOST:
 			if age >= 1.8 and not check.has("speed_during"):
@@ -1208,3 +1208,28 @@ func _old_moves(k: int) -> Array[TechniqueData]:
 	for path: String in OLD_STAGE_ONE.get(_monsters[k].resource_path, []):
 		list.append(load(path) as TechniqueData)
 	return list
+
+
+# Passo M34: il nemico vivo più vicino a point che una spinta può spostare.
+# Chi è fermo per Fermo immagine (Corruzione + Fulmine: i graffi del tasso
+# lasciano il segno della Corruzione, Tail Sweep del lemure è di Fulmine)
+# non si sposta per design: non conta; al lancio non conta nemmeno chi ha il
+# segno della Corruzione (si fermerà). Lettura dei dati dell'orda, solo prova.
+func _nearest_movable(point: Vector2, skip_corruption_mark: bool) -> Vector2:
+	var corruption_mark: int = 0
+	if skip_corruption_mark:
+		for element: TypeData in horde.type_chart.elements():
+			if element.element_state == TypeData.ElementState.CORRUPTED:
+				corruption_mark = horde._type_index[element]
+	var best: Vector2 = Horde.NO_ENEMY
+	var best_sq: float = INF
+	for i: int in horde._count:
+		if horde._hp[i] <= 0.0 or horde._freeze_left[i] > 0.0:
+			continue
+		if corruption_mark != 0 and horde._mark[i] == corruption_mark:
+			continue
+		var dist_sq: float = horde._pos[i].distance_squared_to(point)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = horde._pos[i]
+	return best
