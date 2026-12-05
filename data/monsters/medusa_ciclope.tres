@@ -157,17 +157,17 @@ evolution_level = 5
 
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
-display_name = "Acqua viva"
-description = "Il domatore guarisce un poco per ogni nemico paralizzato."
+display_name = "Ritorno veloce"
+description = "Quando torna polipo per salvare il domatore, ricresce il doppio più in fretta."
 effect = 23
-heal_fraction = 0.01
+multiplier = 2.0
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Padrona dell'acqua"
-description = "Il segno d'Acqua che lascia dura il doppio."
-effect = 24
-multiplier = 2.0
+display_name = "Abbraccio"
+description = "Quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessuno può colpirlo."
+effect = 47
+seconds = 3.0
 
 [sub_resource type="Resource" id="stage_3"]
 script = ExtResource("2")
@@ -208,6 +208,12 @@ hop_slack = 0.4
 sprite = ExtResource("6")
 sprite_size = 1.1
 sprite_faces_right = true
+rescue_from_stage = 3
+rescue_hp_fraction = 0.5
+regrowth_factor = 0.5
+rescue_glow_color = Color(0.35, 0.65, 1, 1)
+rescue_glow_size = 1.5
+rescue_glow_strength = 0.55
 power = 2
 attack_speed = 3
 cooldown = 4

@@ -558,7 +558,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	attack.can_react = technique.leaves_mark
 	# Colpo al cuore: un nemico solo, il più vicino al centro del cerchio mirato.
 	attack.single_target = technique.single_target
-	# Padrona dell'acqua: il suo segno dura di più (anche quello delle aree a terra).
+	# Vento che resta (colibrì): il suo segno dura di più (anche quello delle aree a terra).
 	if effect == PassiveData.Effect.WATER_MISTRESS:
 		attack.mark_seconds_multiplier = passive.multiplier
 	# Chi la lancia: suoi i colpi finali, anche quelli delle aree a terra e
@@ -739,13 +739,12 @@ func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, s
 	kill_corruption_spread.emit(point, targets, source)
 
 
-## Da collegare al segnale enemies_stunned dell'orda. Acqua viva: per ogni
-## nemico stordito dai colpi di un mostro che ha la passiva, il domatore
-## recupera una quota dei suoi HP massimi.
-func on_enemies_stunned(count: int, source: int) -> void:
-	var passive: PassiveData = _passive(source)
-	if passive != null and passive.effect == PassiveData.Effect.LIVING_WATER and count > 0:
-		tamer_heal_requested.emit(passive.heal_fraction * count)
+## Da collegare al segnale enemies_stunned dell'orda. Serviva ad Acqua viva
+## (la medusa curava il domatore per ogni nemico stordito), tolta col passo
+## M18 (al suo posto Ritorno veloce, nella Squadra): oggi non fa niente. Resta
+## perché è collegato in molte scene; nessun'altra passiva cura così.
+func on_enemies_stunned(_count: int, _source: int) -> void:
+	pass
 
 
 ## Da collegare al segnale sphere_dropped della squadra (Gemmazione): una sfera

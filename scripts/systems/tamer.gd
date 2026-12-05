@@ -7,6 +7,10 @@ signal hp_changed(hp: int, max_hp: int)
 signal died
 ## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
 signal damaged(amount: int)
+## Un colpo l'avrebbe ucciso, ma il mostro rescuer della squadra l'ha salvato
+## (la medusa immortale, passo M18): è ancora vivo. La Squadra fa tornare
+## polipo quel mostro.
+signal rescued(rescuer: int)
 
 @export var data: TamerData
 @export var arena: ArenaConfig
@@ -27,6 +31,13 @@ var _pending_damage: float = 0.0
 var _body_material: StandardMaterial3D
 var _body_color: Color = Color.WHITE
 var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
+# Chi lo salva se sta per morire (la medusa immortale), come lo dice la
+# Squadra (on_rescue_changed): -1 = nessuno.
+var _rescuer: int = -1
+var _rescue_hp_fraction: float = 0.0
+var _rescue_embrace_seconds: float = 0.0
+var _embrace_left: float = 0.0  # Abbraccio: secondi di gioco in cui nessuno lo colpisce
+var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
 
 
 func _ready() -> void:
@@ -64,10 +75,11 @@ func _build_shadow() -> void:
 
 
 func _process(delta: float) -> void:
-	if _flash_left > 0.0:
-		# Il lampo del colpo sfuma, in secondi di gioco.
-		_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
-		_body_material.albedo_color = _body_color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
+	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
+	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
+	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
+	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
+		_update_tint()
 	if hp <= 0:
 		return  # KO: non si muove più
 	if _focus_active:
@@ -89,15 +101,33 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
-## Da collegare al segnale tamer_hit dell'orda.
+# Il colore del corpo: verso quello dell'abbraccio finché dura, col lampo
+# del colpo sopra; tornato bianco, smette di cambiarlo.
+func _update_tint() -> void:
+	var color: Color = _body_color
+	if _embrace_left > 0.0 and anim_config != null:
+		var embrace: Color = anim_config.tamer_embrace_color
+		color = color.lerp(Color(embrace.r, embrace.g, embrace.b, color.a), embrace.a)
+	if _flash_left > 0.0 and anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		color = color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
+	_body_material.albedo_color = color
+	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
+
+
+## Da collegare al segnale tamer_hit dell'orda (e a quello degli attacchi
+## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
+## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _shielded:
+	if hp <= 0 or _shielded or _embrace_left > 0.0:
 		return
 	_pending_damage += amount
 	var whole: int = int(_pending_damage)
 	if whole <= 0:
 		return
 	_pending_damage -= whole
+	if hp - whole <= 0 and _rescuer >= 0:
+		_rescue(whole)
+		return
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
@@ -105,6 +135,39 @@ func take_damage(amount: float) -> void:
 		_flash_left = anim_config.hit_flash_seconds
 	if hp == 0:
 		died.emit()
+
+
+# Salvato dalla medusa: invece di morire resta con la quota di HP che lei
+# dice, e se ha l'Abbraccio per un po' nessuno lo colpisce. Il colpo lo
+# sente lo stesso (damaged, il lampo). Chi l'ha salvato non può rifarlo
+# finché la Squadra non lo dice di nuovo.
+func _rescue(whole: int) -> void:
+	var rescuer: int = _rescuer
+	_rescuer = -1
+	_pending_damage = 0.0
+	hp = clampi(ceili(data.max_hp * _rescue_hp_fraction), 1, data.max_hp)
+	_embrace_left = _rescue_embrace_seconds
+	hp_changed.emit(hp, data.max_hp)
+	damaged.emit(whole)
+	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		_flash_left = anim_config.hit_flash_seconds
+	_update_tint()
+	rescued.emit(rescuer)
+
+
+## Da collegare al segnale tamer_rescue_changed della Squadra: chi lo salva
+## se sta per morire (rescuer, uno slot della squadra; -1 = nessuno), con
+## quale quota degli HP massimi resta (hp_fraction) e per quanti secondi di
+## gioco poi nessuno lo colpisce (embrace_seconds, 0 = niente Abbraccio).
+func on_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float) -> void:
+	_rescuer = rescuer
+	_rescue_hp_fraction = hp_fraction
+	_rescue_embrace_seconds = embrace_seconds
+
+
+## Vero finché l'Abbraccio della medusa lo protegge (per le prove).
+func is_embraced() -> bool:
+	return _embrace_left > 0.0
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo.

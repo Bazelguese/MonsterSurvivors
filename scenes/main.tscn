@@ -618,3 +618,7 @@ ghost = true
 [connection signal="tilt_changed" from="CameraRig" to="BrambleView" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="BrambleView" method="on_camera_turn_changed"]
 [connection signal="brambles_maxed" from="CombatSystem" to="MovesSystem" method="on_brambles_maxed"]
+[connection signal="tamer_rescue_changed" from="Squad" to="Tamer" method="on_rescue_changed"]
+[connection signal="rescued" from="Tamer" to="Squad" method="on_tamer_rescued"]
+[connection signal="tamer_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
+[connection signal="tamer_saved" from="Squad" to="MovesSystem" method="on_tamer_saved"]

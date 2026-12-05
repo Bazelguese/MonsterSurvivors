@@ -78,13 +78,13 @@ fallback_level = 30
 
 [sub_resource type="Resource" id="passive_3_1"]
 script = ExtResource("3")
-display_name = "Acqua viva"
-description = "Il domatore guarisce un poco per ogni nemico paralizzato."
+display_name = "Ritorno veloce"
+description = "Quando torna polipo per salvare il domatore, ricresce il doppio più in fretta."
 
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
-display_name = "Padrona dell'acqua"
-description = "Il segno d'Acqua che lascia dura il doppio."
+display_name = "Abbraccio"
+description = "Quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessuno può colpirlo."
 
 [sub_resource type="Resource" id="sig_stage_3_1"]
 script = ExtResource("move_entry")

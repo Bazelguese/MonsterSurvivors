@@ -432,6 +432,15 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var state_seconds_multiplier: float = 1.0
 @export var state_amount_multiplier: float = 1.0
 
+@export_group("Più forte con lo stadio")
+## Quanto è più forte a ogni stadio del mostro che la usa (indice 0 = stadio
+## 1; x1 = come il file; vuoto = x1; oltre l'ultimo vale l'ultimo): raggio, larghezza,
+## apertura e lunghezza del cono, durata, stordimento e velocità del
+## risucchio crescono di tanto (MOSTRI.md, medusa: Transfix e Maelstrom più
+## forti con lo stadio; tornata polipo, tornano come allo stadio 1). Lo
+## applica la Squadra sulla copia in campo, insieme alle statistiche.
+@export var stage_strength: PackedFloat32Array = PackedFloat32Array()
+
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
@@ -442,6 +451,15 @@ var origin: TechniqueData
 ## La tecnica del file: questa, o quella da cui è stata copiata.
 func source_file() -> TechniqueData:
 	return origin if origin != null else self
+
+
+## Quanto è più forte allo stadio stage (0 = il primo) del suo mostro: vedi
+## stage_strength (1 = come il file).
+func stage_factor(stage: int) -> float:
+	if stage < 0 or stage_strength.is_empty():
+		return 1.0
+	var factor: float = stage_strength[mini(stage, stage_strength.size() - 1)]
+	return factor if factor > 0.0 else 1.0
 
 
 ## L'elemento della mossa in mano al mostro monster allo stadio stage (0 = il

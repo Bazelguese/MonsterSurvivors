@@ -16,6 +16,14 @@ extends Node
 ## I conti dell'impresa e degli oggetti valgono per il prossimo stadio e
 ## ripartono da zero a ogni evoluzione.
 ##
+## Medusa immortale (passo M18): quando un mostro torna allo stadio 1 per
+## salvare il domatore (tamer_saved della Squadra), rifà le condizioni da
+## capo ma più in fretta: per ogni stadio servono regrowth volte i livelli che
+## di solito separano quello stadio dal precedente (contati dal livello a cui
+## è tornato, o a cui è arrivato allo stadio di prima) e regrowth volte le
+## imprese e gli oggetti (arrotondati per eccesso, almeno 1). Tornato allo
+## stadio finale, le condizioni tornano quelle di sempre.
+##
 ## Arrivato alla condizione, il mostro evolve da solo, appena si può: a Focus
 ## chiuso, con la coda delle tecniche vuota e senza una scelta di carte aperta.
 ## Il gioco si ferma (evolution_changed), si vede il mostro che cambia e si
@@ -43,6 +51,9 @@ signal item_drop_requested(position: Vector2, monster: int, color: Color)
 ## Gli oggetti a terra del mostro monster non servono più (è evoluto).
 signal items_cleared(monster: int)
 
+## Medusa immortale: cosa dice l'HUD di chi, allo stadio finale, è pronta a
+## salvare il domatore.
+const RESCUE_READY_TEXT: String = "Pronta a salvare il domatore"
 ## Come si chiama ogni impresa nell'HUD (StageData.Feat). Le tecniche usano il
 ## loro nome.
 const FEAT_WORDS: Dictionary = {
@@ -60,6 +71,11 @@ var _level: PackedInt32Array = PackedInt32Array()  # livello di ogni mostro
 var _progress: PackedInt32Array = PackedInt32Array()
 # Mostri arrivati alla condizione che aspettano il loro turno: [mostro, come].
 var _pending: Array = []
+# Medusa immortale: quanto valgono le condizioni mentre ricresce (0 = non
+# ricresce, condizioni di sempre) e da che livello si contano i livelli del
+# prossimo stadio.
+var _regrowth: PackedFloat32Array = PackedFloat32Array()
+var _regrow_level: PackedInt32Array = PackedInt32Array()
 # L'evoluzione aperta adesso (-1 = nessuna).
 var _current: int = -1
 var _current_how: String = ""
@@ -86,6 +102,7 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 	_ensure_size(_squad.size())
 	_stage.fill(0)
 	_progress.fill(0)
+	_regrowth.fill(0.0)
 	_pending.clear()
 	for monster: int in _squad.size():
 		_check(monster)
@@ -107,6 +124,7 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, _passive: 
 	_stage[monster] = 0
 	_level[monster] = maxi(level, 1)
 	_progress[monster] = 0
+	_regrowth[monster] = 0.0
 	var k: int = 0
 	while k < _pending.size():
 		if _pending[k][0] == monster:
@@ -163,7 +181,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[Techniq
 						if kinds[k] != null and kinds[k].elite:
 							_progress[monster] += 1
 							changed[monster] = 1
-		elif next.evolution == StageData.Evolution.ITEMS and next.item_dropped_by != null and _progress[monster] < next.evolution_count:
+		elif next.evolution == StageData.Evolution.ITEMS and next.item_dropped_by != null and _progress[monster] < _needed_count(monster, next):
 			for k: int in kinds.size():
 				if kinds[k] != null and kinds[k].types.has(next.item_dropped_by) and randf() < next.item_drop_chance:
 					item_drop_requested.emit(positions[k], monster, next.item_color)
@@ -217,9 +235,32 @@ func on_all_out_hit() -> void:
 		var next: StageData = _next_stage(monster)
 		if next == null or next.evolution != StageData.Evolution.ALL_OUT_AFTER_LEVEL or _is_waiting(monster):
 			continue
-		if _level[monster] >= next.evolution_level:
+		if _level[monster] >= _needed_level(monster, next.evolution_level):
 			_pending.append([monster, "All-Out al livello %d" % _level[monster]])
 			_emit_progress(monster)
+
+
+## Da collegare al segnale tamer_saved della Squadra (medusa immortale): il
+## mostro monster ha salvato il domatore ed è tornato allo stadio stage.
+## Ricresce da lì: le condizioni del prossimo stadio ripartono da zero e
+## valgono regrowth volte tanto (vedi in cima). Se aspettava di evolvere, non
+## aspetta più.
+func on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
+	if monster < 0 or monster >= _squad.size() or _squad[monster] == null or monster == _current:
+		return
+	_stage[monster] = clampi(stage, 0, maxi(_squad[monster].stages.size() - 1, 0))
+	_progress[monster] = 0
+	_regrowth[monster] = clampf(regrowth, 0.01, 1.0)
+	_regrow_level[monster] = _level[monster]
+	var k: int = 0
+	while k < _pending.size():
+		if _pending[k][0] == monster:
+			_pending.remove_at(k)
+		else:
+			k += 1
+	items_cleared.emit(monster)
+	_check(monster)
+	_emit_progress(monster)
 
 
 ## Da collegare al segnale focus_changed del sistema Tempo: in Focus si aspetta.
@@ -261,6 +302,12 @@ func on_passive_picked(index: int) -> void:
 	_current = -1
 	_stage[monster] = to_stage
 	_progress[monster] = 0
+	# Medusa immortale: mentre ricresce, i livelli del prossimo stadio si
+	# contano da qui; tornata allo stadio finale, condizioni di sempre.
+	if _regrowth[monster] > 0.0:
+		_regrow_level[monster] = _level[monster]
+		if to_stage >= data.stages.size() - 1:
+			_regrowth[monster] = 0.0
 	stage_change_requested.emit(monster, to_stage, passive)
 	if had_items:
 		items_cleared.emit(monster)
@@ -272,26 +319,36 @@ func on_passive_picked(index: int) -> void:
 
 
 ## Il testo dell'HUD del mostro monster adesso (lo stesso di progress_changed).
+## Mentre ricresce (medusa immortale) dice "Ricresce:" invece di "Evolve:";
+## allo stadio finale, chi può salvare il domatore lo dice.
 func progress_text(monster: int) -> String:
 	var next: StageData = _next_stage(monster)
 	if next == null:
+		if monster >= 0 and monster < _squad.size() and _squad[monster] != null:
+			var from_stage: int = _squad[monster].rescue_from_stage
+			if from_stage > 0 and _stage[monster] + 1 >= from_stage:
+				return RESCUE_READY_TEXT
 		return ""
+	var word: String = "Ricresce" if _regrowth[monster] > 0.0 else "Evolve"
 	if _is_waiting(monster):
-		return "Evolve: pronto!"
-	var fallback: String = "  ·  o Liv. %d" % next.fallback_level if next.fallback_level > 0 else ""
+		return "%s: pronto!" % word
+	var fallback_level: int = _needed_level(monster, next.fallback_level)
+	var fallback: String = "  ·  o Liv. %d" % fallback_level if fallback_level > 0 else ""
+	var count: int = _needed_count(monster, next)
 	match next.evolution:
 		StageData.Evolution.LEVEL:
-			return "Evolve: Liv. %d" % next.evolution_level
+			return "%s: Liv. %d" % [word, _needed_level(monster, next.evolution_level)]
 		StageData.Evolution.FEAT:
 			if not _feat_possible(next):
-				return "Evolve: Liv. %d" % next.fallback_level if next.fallback_level > 0 else ""
-			return "Evolve: %s %d/%d%s" % [_feat_word(next), _progress[monster], next.evolution_count, fallback]
+				return "%s: Liv. %d" % [word, fallback_level] if fallback_level > 0 else ""
+			return "%s: %s %d/%d%s" % [word, _feat_word(next), _progress[monster], count, fallback]
 		StageData.Evolution.ITEMS:
-			return "Evolve: %s %d/%d%s" % [next.item_short_name.capitalize(), _progress[monster], next.evolution_count, fallback]
+			return "%s: %s %d/%d%s" % [word, next.item_short_name.capitalize(), _progress[monster], count, fallback]
 		StageData.Evolution.ALL_OUT_AFTER_LEVEL:
-			if _level[monster] < next.evolution_level:
-				return "Evolve: All-Out dal Liv. %d" % next.evolution_level
-			return "Evolve: lancia un All-Out!"
+			var level: int = _needed_level(monster, next.evolution_level)
+			if _level[monster] < level:
+				return "%s: All-Out dal Liv. %d" % [word, level]
+			return "%s: lancia un All-Out!" % word
 	return ""
 
 
@@ -317,23 +374,28 @@ func _check(monster: int) -> void:
 		return
 	var how: String = ""
 	var level: int = _level[monster]
+	var count: int = _needed_count(monster, next)
 	match next.evolution:
 		StageData.Evolution.LEVEL:
-			if level >= next.evolution_level:
-				how = "livello %d" % next.evolution_level
+			var needed: int = _needed_level(monster, next.evolution_level)
+			if level >= needed:
+				how = "livello %d" % needed
 		StageData.Evolution.FEAT, StageData.Evolution.ITEMS:
-			var done: bool = next.evolution_count > 0 and _progress[monster] >= next.evolution_count
+			var done: bool = count > 0 and _progress[monster] >= count
 			if next.evolution == StageData.Evolution.FEAT and not _feat_possible(next):
 				done = false
+			var fallback_level: int = _needed_level(monster, next.fallback_level)
 			if done and next.evolution == StageData.Evolution.FEAT:
 				# Minuscola solo l'iniziale: il nome della mossa (inglese) resta com'è.
 				var word: String = _feat_word(next)
-				how = "impresa: %s%s %d" % [word.left(1).to_lower(), word.substr(1), next.evolution_count]
+				how = "impresa: %s%s %d" % [word.left(1).to_lower(), word.substr(1), count]
 			elif done:
-				how = "%s raccolti: %d" % [next.item_name, next.evolution_count]
-			elif next.fallback_level > 0 and level >= next.fallback_level:
-				how = "riserva: livello %d" % next.fallback_level
+				how = "%s raccolti: %d" % [next.item_name, count]
+			elif fallback_level > 0 and level >= fallback_level:
+				how = "riserva: livello %d" % fallback_level
 	if how != "":
+		if _regrowth[monster] > 0.0:
+			how = "ricrescita, %s" % how
 		_pending.append([monster, how])
 
 
@@ -346,6 +408,41 @@ func _count_feat(monster: int, feat: StageData.Feat, amount: int) -> void:
 	_progress[monster] += amount
 	_check(monster)
 	_emit_progress(monster)
+
+
+# Il livello che serve al mostro per una condizione che di solito chiede il
+# livello level (0 = nessuno). Mentre ricresce (medusa immortale): dal livello
+# da cui si conta, regrowth volte i livelli che di solito separano il
+# prossimo stadio da quello in cui è (almeno 1).
+func _needed_level(monster: int, level: int) -> int:
+	if level <= 0 or _regrowth[monster] <= 0.0:
+		return level
+	var gap: int = maxi(level - _stage_level(_squad[monster], _stage[monster]), 1)
+	return _regrow_level[monster] + maxi(ceili(gap * _regrowth[monster] - 0.0001), 1)
+
+
+# Quante volte serve l'impresa o quanti oggetti (mentre ricresce, regrowth
+# volte tanto, arrotondato per eccesso, almeno 1).
+func _needed_count(monster: int, next: StageData) -> int:
+	if _regrowth[monster] <= 0.0 or next.evolution_count <= 0:
+		return next.evolution_count
+	return maxi(ceili(next.evolution_count * _regrowth[monster] - 0.0001), 1)
+
+
+# Il livello a cui di solito si arriva allo stadio stage (0 = il primo: 1):
+# quello della condizione a livello, o il livello di riserva; senza nessuno
+# dei due, quello dello stadio prima.
+static func _stage_level(data: MonsterData, stage: int) -> int:
+	if data == null or stage <= 0 or stage >= data.stages.size():
+		return 1
+	var stage_data: StageData = data.stages[stage]
+	match stage_data.evolution:
+		StageData.Evolution.LEVEL, StageData.Evolution.ALL_OUT_AFTER_LEVEL:
+			return stage_data.evolution_level
+		StageData.Evolution.FEAT, StageData.Evolution.ITEMS:
+			if stage_data.fallback_level > 0:
+				return stage_data.fallback_level
+	return _stage_level(data, stage - 1)
 
 
 # Il prossimo stadio del mostro (null se è all'ultimo o non ha stadi).
@@ -403,7 +500,11 @@ func _ensure_size(count: int) -> void:
 	_stage.resize(count)
 	_level.resize(count)
 	_progress.resize(count)
+	_regrowth.resize(count)
+	_regrow_level.resize(count)
 	for k: int in range(old, count):
 		_stage[k] = 0
 		_level[k] = 1
 		_progress[k] = 0
+		_regrowth[k] = 0.0
+		_regrow_level[k] = 1

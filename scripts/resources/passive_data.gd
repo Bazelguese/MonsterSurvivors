@@ -72,10 +72,14 @@ extends Resource
 ## che dura seconds secondi: ogni pulse_interval secondi pulsa e rallenta i
 ## nemici entro radius (toglie slow_fraction della velocità per slow_seconds);
 ## quando finisce scoppia e li stordisce per stun_seconds, una volta sola.
-## LIVING_WATER: Acqua viva (medusa). Per ogni nemico che i suoi colpi
-## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
-## WATER_MISTRESS: Padrona dell'acqua (medusa) e Vento che resta (colibrì). Il
-## segno che lasciano i suoi colpi dura multiplier volte tanto.
+## FAST_RETURN: Ritorno veloce (medusa, dal passo M18 al posto di Acqua
+## viva, che era uno schema comune). Quando torna polipo per salvare il
+## domatore (la medusa immortale, MonsterData.rescue_from_stage), ricresce
+## multiplier volte più in fretta (2 = rifà le condizioni dell'evoluzione in
+## metà del tempo: si moltiplica con MonsterData.regrowth_factor).
+## WATER_MISTRESS: Vento che resta (colibrì; era anche Padrona dell'acqua
+## della medusa, tolta col passo M18). Il segno che lasciano i suoi colpi dura
+## multiplier volte tanto.
 ## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
 ## movimento sottoterra, con lo Spuntone o con la Trivella) fa uno Spuntone attorno a sé: un
 ## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
@@ -161,7 +165,10 @@ extends Resource
 ## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
 ## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
 ## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, THORN_FLOWERS, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+## EMBRACE: Abbraccio (medusa, dal passo M18 al posto di Padrona dell'acqua).
+## Quando torna polipo per salvare il domatore, per seconds secondi di gioco
+## lo avvolge e nessun nemico può colpirlo.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, FAST_RETURN, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, THORN_FLOWERS, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR, EMBRACE }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

@@ -150,6 +150,17 @@ signal monster_replaced(monster: int, data: MonsterData, level: int, passive: Pa
 ## Il mostro reclutato è comparso in campo, in position (dove stava l'élite
 ## purificato, o nella sua zona), e corre al suo posto.
 signal monster_arrived(monster: int, position: Vector2)
+## La medusa immortale (passo M18): chi salva il domatore se sta per morire,
+## lo slot rescuer (-1 = nessuno), con che quota degli HP massimi lo lascia e
+## per quanti secondi di gioco poi nessuno lo colpisce (Abbraccio; 0 =
+## niente). Si manda all'inizio e quando cambia (stadio, passiva, squadra):
+## così il domatore sa che c'è chi lo salva senza leggere la squadra.
+signal tamer_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float)
+## Il mostro monster ha salvato il domatore ed è tornato allo stadio stage
+## (polipo): ricresce rifacendo le condizioni dell'evoluzione, che valgono
+## regrowth volte tanto (0.5 = metà). Per l'Evoluzione e per l'obiettivo
+## "tornare polipo" (Ebb Tide) del sistema Mosse.
+signal tamer_saved(monster: int, stage: int, regrowth: float)
 
 ## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
 const GLOW_BEHIND: float = -0.01
@@ -230,6 +241,12 @@ const BURROW_SIGNAL_STEP: float = 0.02
 const BURROW_GLOW_BEHIND: float = -0.02
 const BURROW_GLOW_MIN_SCALE: float = 0.5
 const BURROW_MOUND_TINT: float = 0.6
+## Medusa immortale: il bagliore di chi è pronta a salvare il domatore sta
+## appena dietro lo sprite (unità), pulsa così tante volte al secondo (tempo
+## reale) e di quanto cambia la sua forza pulsando (quota).
+const RESCUE_GLOW_BEHIND: float = -0.025
+const RESCUE_GLOW_BEATS: float = 0.6
+const RESCUE_GLOW_PULSE: float = 0.35
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -371,6 +388,12 @@ var _burrow_charge_shown: PackedFloat32Array = PackedFloat32Array()
 var _burrow_full_counted: PackedByteArray = PackedByteArray()
 var _emerge_left: PackedFloat32Array = PackedFloat32Array()
 var _burrow_glows: Array[MeshInstance3D] = []
+# Medusa immortale: il bagliore di chi può salvare il domatore (uno per
+# mostro, vuoto se non c'è), a che punto è il suo pulsare (giri) e l'ultimo
+# tamer_rescue_changed mandato ([soccorritore, quota di HP, abbraccio]).
+var _rescue_glows: Array[MeshInstance3D] = []
+var _rescue_glow_phase: float = 0.0
+var _rescue_sent: Array = []
 # La terra smossa: mucchietti a terra. Ogni voce: [punto, secondi rimasti, colore].
 var _dirt: Array = []
 var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
@@ -511,6 +534,8 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	for m: int in monsters.size():
 		_refresh_monster(m)
 	passives_changed.emit(_passives)
+	# Abbraccio: cambia quello che il domatore sa del suo salvataggio.
+	_emit_rescue()
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
@@ -698,6 +723,7 @@ func _setup() -> void:
 	_emerge_left.resize(count)
 	_emerge_left.fill(0.0)
 	_burrow_glows.resize(count)
+	_rescue_glows.resize(count)
 	_formation.resize(count)
 	_formation.fill(0)
 	_sit_leap.resize(count)
@@ -737,6 +763,7 @@ func _setup() -> void:
 			heartbeat_changed.emit(i, _heartbeat[i], monsters[i].heartbeat_max)
 		if monsters[i].burrow_charge_max > 0.0:
 			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
+	_emit_rescue()
 
 
 func _process(delta: float) -> void:
@@ -756,6 +783,7 @@ func _process(delta: float) -> void:
 	_update_heartbeat(sim_delta)
 	_update_heartbeat_halos(delta)
 	_update_burrow_glows()
+	_update_rescue_glows(delta)
 	if _gather_left > 0.0:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
@@ -1388,6 +1416,8 @@ func set_stage(monster: int, stage: int) -> void:
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
+	# Medusa immortale: dallo stadio giusto può salvare il domatore.
+	_emit_rescue()
 
 
 ## Da collegare al segnale stage_change_requested dell'evoluzione: il mostro
@@ -1513,6 +1543,8 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.burrow_charge_max > 0.0 or old.burrow_charge_max > 0.0:
 		_burrow_charge_shown[monster] = _burrow_charge[monster]
 		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
+	_rescue_glows[monster] = null
+	_emit_rescue()
 	monster_replaced.emit(monster, data, level, passive)
 
 
@@ -2837,7 +2869,7 @@ func _base_attack(i: int, data: MonsterData) -> AttackInfo:
 	if prey != null:
 		attack.prey_bonus = prey.bonus
 		attack.prey_count = prey.count
-	# Padrona dell'acqua: il segno dura di più.
+	# Vento che resta (colibrì): il segno dura di più.
 	var mistress: PassiveData = _passive_with(i, PassiveData.Effect.WATER_MISTRESS)
 	if mistress != null:
 		attack.mark_seconds_multiplier = mistress.multiplier
@@ -3307,6 +3339,18 @@ func _refresh_technique(slot: int) -> void:
 	live.bramble_width = base.bramble_width * area
 	live.bramble_damage_per_second = base.bramble_damage_per_second * power
 	live.trap_spread = base.trap_spread * area
+	# Più forte con lo stadio (Transfix e Maelstrom della medusa): sempre
+	# dalla base, così tornando polipo tornano come allo stadio 1.
+	if not base.stage_strength.is_empty():
+		var strength: float = base.stage_factor(_stage[monster])
+		live.radius *= strength
+		live.width *= strength
+		live.angle_degrees = _scaled_angle(base.angle_degrees, area * strength)
+		if base.shape == TechniqueData.Shape.CONE:
+			live.attack_range *= strength
+		live.duration = base.duration * strength
+		live.stun_seconds = base.stun_seconds * strength
+		live.pull_speed = base.pull_speed * strength
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active
 	var traps: PassiveData = _passive_with(monster, PassiveData.Effect.MORE_TRAPS)
@@ -3653,6 +3697,7 @@ func _apply_sprite(i: int) -> void:
 	_apply_ardor_glow(i, texture)
 	_apply_heartbeat_halo(i, texture)
 	_apply_burrow_glow(i, texture)
+	_apply_rescue_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 
@@ -3910,3 +3955,135 @@ func _faces_right(i: int) -> bool:
 func _floats(i: int) -> bool:
 	var stage: StageData = _current_stage(i)
 	return monsters[i].floats if stage == null else stage.floats
+
+
+# --- Medusa immortale (medusa) --------------------------------------------------
+
+## Da collegare al segnale rescued del domatore: il colpo che l'avrebbe ucciso
+## l'ha fermato il mostro rescuer, che torna polipo (_revert_to_first_stage).
+func on_tamer_rescued(rescuer: int) -> void:
+	if not _is_set_up or rescuer < 0 or rescuer >= monsters.size():
+		return
+	_revert_to_first_stage(rescuer)
+
+
+## Chi salva il domatore adesso (-1 = nessuno): per le prove.
+func rescuing_monster() -> int:
+	return _rescuer() if _is_set_up else -1
+
+
+# Il mostro i torna allo stadio 1 (MOSTRI.md, medusa: "torna polipo"): via le
+# firme arrivate dopo lo stadio 1 (Maelstrom: il suo posto resta libero, e le
+# carte che aveva se ne vanno con lei), restano le mosse di catalogo (con le
+# loro carte) e la passiva; cambiano sprite, movimento e statistiche
+# (set_stage), e le firme più forti con lo stadio tornano come allo stadio 1.
+# Poi lo dice all'Evoluzione e alle Mosse (tamer_saved), con quanto in fretta
+# ricresce: regrowth_factor, diviso per Ritorno veloce se ce l'ha.
+func _revert_to_first_stage(i: int) -> void:
+	var data: MonsterData = monsters[i]
+	if data.stages.is_empty():
+		return
+	var keep: Array[TechniqueData] = data.signature_moves_at(0)
+	var drop: PackedByteArray = PackedByteArray()
+	drop.resize(_techniques.size())
+	var dropped: bool = false
+	for slot: int in _techniques.size():
+		var gone: bool = _technique_owner[slot] == i and _technique_signature[slot] == 1 and not keep.has(_technique_sources[slot])
+		drop[slot] = 1 if gone else 0
+		dropped = dropped or gone
+	if dropped:
+		_drop_slots(drop)
+	# Le scelte "chi lascia il posto" della prossima firma valgono da capo.
+	_signature_drops.erase(i)
+	set_stage(i, 0)
+	techniques_changed.emit(_techniques, _technique_owners(), _technique_owner)
+	_emit_upgrades()
+	technique_cooldowns_changed.emit(_cooldown_left)
+	_level_labels[i].text = "%s!" % data.name_at(0)
+	_level_label_left[i] = LEVEL_LABEL_SECONDS
+	var regrowth: float = data.regrowth_factor
+	var fast: PassiveData = _passive_with(i, PassiveData.Effect.FAST_RETURN)
+	if fast != null and fast.multiplier > 0.0:
+		regrowth /= fast.multiplier
+	tamer_saved.emit(i, 0, regrowth)
+
+
+# Chi può salvare il domatore adesso: il primo mostro della squadra arrivato
+# allo stadio da cui lo fa (MonsterData.rescue_from_stage), già in campo; -1
+# se nessuno.
+func _rescuer() -> int:
+	for i: int in monsters.size():
+		var from_stage: int = monsters[i].rescue_from_stage
+		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0:
+			return i
+	return -1
+
+
+# Lo dice al domatore (tamer_rescue_changed), solo se è cambiato qualcosa.
+func _emit_rescue() -> void:
+	if not _is_set_up:
+		return
+	var rescuer: int = _rescuer()
+	var hp_fraction: float = 0.0
+	var embrace_seconds: float = 0.0
+	if rescuer >= 0:
+		hp_fraction = monsters[rescuer].rescue_hp_fraction
+		var embrace: PassiveData = _passive_with(rescuer, PassiveData.Effect.EMBRACE)
+		if embrace != null:
+			embrace_seconds = embrace.seconds
+	var state: Array = [rescuer, hp_fraction, embrace_seconds]
+	if state == _rescue_sent:
+		return
+	_rescue_sent = state
+	tamer_rescue_changed.emit(rescuer, hp_fraction, embrace_seconds)
+
+
+# Il bagliore di chi può salvare il domatore: un riquadro attaccato allo
+# sprite del mostro i (ne segue inclinazione, giro della camera e salti),
+# appena dietro, centrato sul disegno. Solo per chi ha la meccanica.
+func _apply_rescue_glow(i: int, texture: Texture2D) -> void:
+	if i >= _rescue_glows.size():
+		return
+	var data: MonsterData = monsters[i]
+	var glow: MeshInstance3D = _rescue_glows[i]
+	if data.rescue_from_stage <= 0 or data.rescue_glow_size <= 0.0:
+		if glow != null and is_instance_valid(glow):
+			glow.visible = false
+		return
+	var sprite: Sprite3D = _view_sprites[i]
+	if glow == null or not is_instance_valid(glow):
+		glow = MeshInstance3D.new()
+		glow.name = "RescueGlow"
+		glow.mesh = QuadMesh.new()
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_texture = _ardor_glow_texture()
+		glow.material_override = material
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.visible = false
+		sprite.add_child(glow)
+		_rescue_glows[i] = glow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	(glow.mesh as QuadMesh).size = Vector2.ONE * side.y * data.rescue_glow_size
+	glow.position = Vector3(0.0, side.y * 0.5, RESCUE_GLOW_BEHIND)
+
+
+# Acceso solo su chi è pronto a salvare il domatore; pulsa piano (tempo reale:
+# anche nel Focus).
+func _update_rescue_glows(delta: float) -> void:
+	_rescue_glow_phase = fmod(_rescue_glow_phase + delta * RESCUE_GLOW_BEATS, 1.0)
+	var ready_slot: int = _rescuer()
+	for i: int in _rescue_glows.size():
+		var glow: MeshInstance3D = _rescue_glows[i]
+		if glow == null or not is_instance_valid(glow):
+			continue
+		glow.visible = i == ready_slot and _view_sprites[i].visible
+		if not glow.visible:
+			continue
+		var data: MonsterData = monsters[i]
+		var pulse: float = 1.0 - RESCUE_GLOW_PULSE * 0.5 * (1.0 + cos(TAU * _rescue_glow_phase))
+		var color: Color = data.rescue_glow_color
+		(glow.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(data.rescue_glow_strength * pulse, 0.0, 1.0))

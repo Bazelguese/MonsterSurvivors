@@ -225,6 +225,28 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var burrow_glow_size: float = 0.0
 @export var burrow_glow_strength: float = 0.0
 
+@export_group("Medusa immortale")
+## La medusa immortale (medusa, MOSSE.md sezione 8; passo M18): dallo stadio
+## rescue_from_stage (1, 2 o 3; 0 = il mostro non lo fa) salva il domatore
+## che sta per morire: il colpo che lo ucciderebbe lo lascia con
+## rescue_hp_fraction dei suoi HP massimi (0.5 = metà), e il mostro torna
+## allo stadio 1 (polipo): perde le firme degli stadi dopo il primo (il loro
+## posto resta libero), tiene le mosse di catalogo. Lo dice la Squadra al
+## domatore con un segnale (tamer_rescue_changed). Poi ricresce rifacendo le
+## condizioni dell'evoluzione, che valgono regrowth_factor volte tanto (0.5 =
+## metà dei livelli da salire e metà delle imprese; vedi EvolutionSystem). Può
+## salvarlo di nuovo solo tornato allo stadio rescue_from_stage.
+@export_range(0, 3) var rescue_from_stage: int = 0
+@export_range(0.0, 1.0) var rescue_hp_fraction: float = 0.0
+@export_range(0.05, 1.0) var regrowth_factor: float = 1.0
+## Come si vede (solo da vedere): finché è pronta a salvare il domatore, un
+## bagliore di rescue_glow_color dietro lo sprite, grande rescue_glow_size
+## (quota dell'altezza dello sprite) e forte rescue_glow_strength, che pulsa
+## piano.
+@export var rescue_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var rescue_glow_size: float = 0.0
+@export var rescue_glow_strength: float = 0.0
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0

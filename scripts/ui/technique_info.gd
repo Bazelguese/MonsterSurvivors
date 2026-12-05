@@ -106,6 +106,12 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("strappa i rovi attorno: cresciuti, danno x%s" % _number(1.0 + technique.strip_damage_bonus))
 	if technique.grows_brambles:
 		parts.append("fa crescere i rovi dove passa")
+	# La medusa immortale (passo M18): Transfix e Maelstrom crescono con lo stadio.
+	var strongest: float = 1.0
+	for factor: float in technique.stage_strength:
+		strongest = maxf(strongest, factor)
+	if strongest > 1.0:
+		parts.append("più forte con lo stadio (fino a x%s)" % _number(strongest))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

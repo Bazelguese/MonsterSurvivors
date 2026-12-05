@@ -85,6 +85,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.HOOKED_CLAMP_BITES,
 	MoveEntry.Goal.FULL_CHARGE_SURFACING,
 	MoveEntry.Goal.BRAMBLES_MAXED,
+	MoveEntry.Goal.TAMER_SAVED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -103,6 +104,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.HOOKED_CLAMP_BITES: "Morsi all'amo",
 	MoveEntry.Goal.FULL_CHARGE_SURFACING: "Uscite a carica piena",
 	MoveEntry.Goal.BRAMBLES_MAXED: "Rovi al massimo",
+	MoveEntry.Goal.TAMER_SAVED: "Torna polipo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -363,6 +365,12 @@ func on_heartbeat_max_second(monster: int) -> void:
 ## M14): è uscita da sotto terra con la carica piena.
 func on_burrow_full_surfaced(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.FULL_CHARGE_SURFACING, 1)
+
+
+## Da collegare al segnale tamer_saved della squadra (medusa, passo M18): è
+## tornata polipo per salvare il domatore.
+func on_tamer_saved(monster: int, _stage: int, _regrowth: float) -> void:
+	_count_goal(monster, MoveEntry.Goal.TAMER_SAVED, 1)
 
 
 ## Da collegare al segnale hooked_struck dell'orda (passo M15): nemici all'amo
