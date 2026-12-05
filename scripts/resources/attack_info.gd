@@ -169,6 +169,18 @@ var vfx_sheet: VfxSheet
 ## vicino al centro di inner_radius, non sono presi (li ha presi un pezzo
 ## dell'anello di prima). 0 = cerchio pieno. Le copie non lo ereditano.
 var inner_radius: float = 0.0
+## Passo M26. Headwind con la sua Forma: chi è preso da un cono o da una
+## linea è spinto di lato verso l'asse (da a verso b), fino all'asse.
+var knockback_to_axis: bool = false
+## Forked Lightning: la catena si divide in due al primo salto
+## (chain_split), i salti vanno al più lontano entro la portata (chain_farthest).
+var chain_split: bool = false
+var chain_farthest: bool = false
+## Thunderhead con la sua Forma: il colpo cerca un nemico carico dentro il
+## cerchio (a, raggio) vicino al punto b; colpisce il cerchio di seek_radius
+## attorno a lui (o, senza carichi, attorno a b) e l'orda dice dove con
+## seek_landed. 0 = colpo normale.
+var seek_radius: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:
@@ -227,4 +239,9 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.technique = technique
 	copy.vfx = vfx
 	copy.vfx_sheet = vfx_sheet
+	# Passo M26.
+	copy.knockback_to_axis = knockback_to_axis
+	copy.chain_split = chain_split
+	copy.chain_farthest = chain_farthest
+	copy.seek_radius = seek_radius
 	return copy

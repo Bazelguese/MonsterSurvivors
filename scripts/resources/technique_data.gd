@@ -522,6 +522,54 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## rallentato), senza danno né segno.
 @export var strikers_state: bool = false
 
+@export_group("Aria e Fulmine (passo M26)")
+## Le mosse e le alterazioni del passo M26 (Aria, Fulmine e ali). Come al
+## passo M20, le misure sono "quante volte" un numero della mossa che segue
+## già le statistiche (larghezza, raggio, danno).
+## Scatto in linea, Scia (Slipstream, Flash Step): lo scatto lascia lo stato
+## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
+## ci passa lo prende a ogni scatto, senza danno né segno (0 = no).
+@export var trail_seconds: float = 0.0
+## Il Finale "scoppio alla fine": dove finisce la mossa (l'arrivo di uno
+## scatto, il fondo di ogni linea, il centro del risucchio quando finisce) un
+## cerchio di raggio end_burst volte la sua misura (scatto e linea: la
+## larghezza; risucchio: il raggio) colpisce con end_burst_damage volte il
+## danno di lancio (0 = niente danno né segno: solo lo stato) e spinge via dal
+## centro di end_burst_push unità. Slipstream (la folata che spinge), Flash
+## Step (l'anello di scariche), Wind Shear (la folata che confonde), il Finale
+## del risucchio (Dust Devil). 0 = no. Non fa reagire.
+@export var end_burst: float = 0.0
+@export var end_burst_damage: float = 0.0
+@export var end_burst_push: float = 0.0
+## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
+## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
+## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge
+## lontano come sempre.
+@export var push_to_axis: bool = false
+## Catena, Forma (Forked Lightning): al primo salto si divide in due catene,
+## che saltano ognuna chain_jumps volte su nemici diversi.
+@export var chain_split: bool = false
+## Forked Lightning, Forma: ogni salto va al nemico più lontano entro la
+## portata del salto, invece che al più vicino.
+@export var chain_farthest: bool = false
+## Thunderhead, Forma: ogni fulmine cade sul nemico carico più vicino al
+## punto scelto a caso, dentro il cerchio; senza carichi nel cerchio, come
+## sempre.
+@export var seeks_charged: bool = false
+## Skybolt, Finale: se il colpo prende un nemico carico (la sua scarica
+## scatta), la mossa si ricarica subito.
+@export var charged_recharge: bool = false
+## Risucchio (Dust Devil): finché dura, chi è dentro riprende lo stato della
+## mossa a ogni scatto (senza danno né segno), così resta confuso finché non
+## esce.
+@export var vortex_state: bool = false
+## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
+@export var boost_self_only: bool = false
+## SQUAD_BOOST (Overclock): per duration secondi di gioco, le prossime
+## overclock_count tecniche lanciate dalla squadra (non un altro Overclock) si
+## ricaricano subito. 0 = no.
+@export var overclock_count: int = 0
+
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
 ## mosse del corpo quello della parte): fill_states lo mette sul colpo. I

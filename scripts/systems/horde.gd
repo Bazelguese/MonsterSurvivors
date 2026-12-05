@@ -105,6 +105,15 @@ signal hooked_struck(count: int, source: int, technique: TechniqueData)
 ## Anche i colpi che volano, se lo chiedono (hit_first_enemy, un nemico per
 ## colpo): gli aghi della Raffica e di Needlestorm, per il battito del colibrì.
 signal enemies_struck(count: int, source: int, technique: TechniqueData)
+## Passo M26. Il colpo di lancio di una tecnica ha preso dei nemici carichi
+## (la loro scarica è scattata): quanti, chi l'ha lanciata e quale (quella in
+## campo della squadra). Serve al Finale di Skybolt (si ricarica subito).
+signal charged_struck(count: int, source: int, technique: TechniqueData)
+## Passo M26. Un colpo che cerca da sé un nemico carico (Thunderhead con la sua
+## Forma, AttackInfo.seek_radius) è caduto in point: sul carico scelto
+## (on_charged) o, senza carichi, dove l'aveva mandato chi l'ha chiesto. Serve
+## a chi lo disegna (il combattimento).
+signal seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo)
 ## I nemici appena mandati a terra, per chi ne disegna l'effetto: dove sono,
 ## quanto sono alti (unità) e per quanti secondi di gioco restano giù.
 signal enemies_fell(positions: PackedVector2Array, heights: PackedFloat32Array, seconds: float)
@@ -1807,7 +1816,12 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# guardia, non avendo direzione, prenderebbe tutti).
 	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
 		return
+	# Passo M26: il fulmine che cerca un carico (Thunderhead con la sua Forma).
+	if attack.seek_radius > 0.0:
+		_seek_charged(a, b, size, attack)
+		return
 	_set_hitter(attack.source, attack.technique)
+	var discharges_before: int = _discharges.size()
 	# Un colpo che non lascia il segno (L'occhio si apre) non fa neanche reagire.
 	var mark: int = _type_index.get(attack.attack_type, 0) if attack.leaves_mark else 0
 	var can_react: bool = attack.can_react and mark != 0
@@ -1880,6 +1894,12 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			# La punta di Whiplash tira verso il mostro (passo M20).
 			if attack.knockback_inward:
 				away = -away
+			# Passo M26: Headwind con la sua Forma spinge di lato verso l'asse,
+			# fin sopra l'asse (lì si ammucchiano).
+			if attack.knockback_to_axis and shape != TechniqueData.Shape.CIRCLE and direction != Vector2.ZERO:
+				var side: Vector2 = direction.orthogonal()
+				var off: float = rel.dot(side)
+				away = -side * signf(off) * minf(absf(off) / maxf(attack.knockback * _kind_knockback[_type[i]], 0.0001), 1.0)
 			_push_away(i, away, attack, rooted)
 	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
@@ -1893,6 +1913,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		enemies_stunned.emit(_stunned_now, attack.source)
 	if struck > 0 and (attack.counts_struck or (attack.technique != null and attack.can_react)):
 		enemies_struck.emit(struck, attack.source, attack.technique)
+	# Passo M26: il colpo di lancio ha fatto scattare dei carichi (Skybolt).
+	if attack.technique != null and attack.can_react and _discharges.size() > discharges_before:
+		charged_struck.emit(_discharges.size() - discharges_before, attack.source, attack.technique)
 	# Chi muore per la reazione è del mostro della tecnica che l'ha fatta scattare.
 	_hit_cause = KILL_REACTION
 	for key: int in reacting:
@@ -2003,40 +2026,49 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		touched[i] = true
 	var links: PackedVector2Array = PackedVector2Array()
 	var knocked_down: int = 0
-	var current: Vector2 = _pos[hit_list[hit_list.size() - 1]]
+	var start: Vector2 = _pos[hit_list[hit_list.size() - 1]]
 	var range_sq: float = attack.chain_range * attack.chain_range
-	for jump: int in attack.chain_jumps:
-		var best: int = -1
-		var best_sq: float = range_sq
-		for j: int in _count:
-			if _hp[j] <= 0.0 or touched.has(j):
-				continue
-			var dist_sq: float = _pos[j].distance_squared_to(current)
-			if dist_sq < best_sq:
-				best_sq = dist_sq
-				best = j
-		if best == -1:
-			break
-		touched[best] = true
-		_chained_now += 1
-		links.append(current)
-		links.append(_pos[best])
-		current = _pos[best]
-		var damage: float = attack.damage
-		if attack.corrupted_multiplier != 1.0 and _status[best] & STATUS_CORRUPTED != 0:
-			damage *= attack.corrupted_multiplier
-		if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(best, attack.attack_type.element_state):
-			damage *= attack.state_multiplier
-		if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
-			damage *= attack.elite_multiplier
-		var discharge: bool = _status[best] & STATUS_CHARGED != 0
-		if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
-			knocked_down += 1
-		if discharge:
-			_queue_discharge(best)
-		if _hp[best] > 0.0:
-			_apply_attack_states(best, attack)
-			_set_mark(best, mark, attack.mark_seconds_multiplier)
+	# Passo M26: con la Forma della catena si divide in due al primo salto
+	# (due catene dallo stesso nemico, su nemici diversi); con quella di
+	# Forked Lightning ogni salto va al più lontano entro la portata.
+	var branches: int = 2 if attack.chain_split else 1
+	for _branch: int in branches:
+		var current: Vector2 = start
+		for jump: int in attack.chain_jumps:
+			var best: int = -1
+			var best_sq: float = -1.0 if attack.chain_farthest else range_sq
+			for j: int in _count:
+				if _hp[j] <= 0.0 or touched.has(j):
+					continue
+				var dist_sq: float = _pos[j].distance_squared_to(current)
+				var better: bool = dist_sq < best_sq
+				if attack.chain_farthest:
+					better = dist_sq > best_sq and dist_sq <= range_sq
+				if better:
+					best_sq = dist_sq
+					best = j
+			if best == -1:
+				break
+			touched[best] = true
+			_chained_now += 1
+			links.append(current)
+			links.append(_pos[best])
+			current = _pos[best]
+			var damage: float = attack.damage
+			if attack.corrupted_multiplier != 1.0 and _status[best] & STATUS_CORRUPTED != 0:
+				damage *= attack.corrupted_multiplier
+			if attack.state_multiplier != 1.0 and attack.attack_type != null and _has_element_state(best, attack.attack_type.element_state):
+				damage *= attack.state_multiplier
+			if attack.elite_multiplier != 1.0 and _elite_id[best] >= 0:
+				damage *= attack.elite_multiplier
+			var discharge: bool = _status[best] & STATUS_CHARGED != 0
+			if _apply_damage(best, damage, attack_bit, attack.can_knock_down, attack.downed_multiplier, false):
+				knocked_down += 1
+			if discharge:
+				_queue_discharge(best)
+			if _hp[best] > 0.0:
+				_apply_attack_states(best, attack)
+				_set_mark(best, mark, attack.mark_seconds_multiplier)
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
@@ -3319,3 +3351,32 @@ func on_tamer_strikers_struck(seconds: float, attack: AttackInfo) -> void:
 			continue
 		_apply_attack_states(i, attack)
 	_report_goal_counts(attack.source, 0)
+
+
+# --- Passo M26: Aria e Fulmine ------------------------------------------------
+
+# Thunderhead con la sua Forma: il fulmine cade sul nemico carico più vicino a
+# point dentro il cerchio (center, radius); senza carichi, in point. Colpisce
+# il cerchio di attack.seek_radius attorno a lì (lo stesso colpo, coi suoi
+# stati e le sue reazioni) e dice dove con seek_landed. Non è una domanda:
+# chi manda il colpo non usa la risposta per decidere niente, solo per
+# disegnarlo (regola 6).
+func _seek_charged(center: Vector2, point: Vector2, radius: float, attack: AttackInfo) -> void:
+	var best: int = -1
+	var best_sq: float = INF
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _status[i] & STATUS_CHARGED == 0 or _is_defeated_elite(i):
+			continue
+		var reach: float = radius + _radius[i]
+		if _pos[i].distance_squared_to(center) > reach * reach:
+			continue
+		var dist_sq: float = _pos[i].distance_squared_to(point)
+		if dist_sq < best_sq:
+			best_sq = dist_sq
+			best = i
+	var landing: Vector2 = _pos[best] if best != -1 else point
+	var strike: float = attack.seek_radius
+	attack.seek_radius = 0.0
+	on_area_damage_requested(TechniqueData.Shape.CIRCLE, landing, landing, strike, attack)
+	attack.seek_radius = strike
+	seek_landed.emit(landing, best != -1, attack)

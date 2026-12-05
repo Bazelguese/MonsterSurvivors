@@ -189,14 +189,16 @@ func _check_data() -> void:
 		_check(move.display_name, "le sue 3 alterazioni sono nel gioco (%s)" % ", ".join(names), names == PackedStringArray(row[1]), "attese %s" % ", ".join(PackedStringArray(row[1])))
 	# Le Forme dei gesti accese qui restano spente per le mosse degli altri gruppi.
 	var others: PackedStringArray = PackedStringArray()
-	# (Ripple e Downpour le accendono per sé dal passo M21: qui le mosse di
-	# Fulmine, che ancora non le hanno.)
-	for path: String in ["res://data/moves/lightning/skybolt.tres", "res://data/moves/lightning/static_pulse.tres", "res://data/moves/lightning/thunderhead.tres"]:
+	# (Ripple e Downpour le accendono per sé dal passo M21, Skybolt, Static
+	# Pulse e Thunderhead dal passo M26: qui Grave Burst, della Corruzione, che
+	# ancora non ce l'ha; onda e pioggia sono ormai accese per tutte le mosse
+	# nel gioco che le hanno.)
+	for path: String in ["res://data/moves/corruption/grave_burst.tres"]:
 		var move: TechniqueData = load(path) as TechniqueData
 		for alteration: MoveAlterationData in ALTERATIONS.of_gesture(move.gesture):
 			if alteration.family == MoveAlterationData.Family.SHAPE and ALTERATIONS.is_in_game(alteration, move):
 				others.append("%s: %s" % [move.display_name, alteration.id])
-	_check("dati", "la Forma del colpo su un punto, dell'onda e della pioggia non si accende da sola per Skybolt, Static Pulse e Thunderhead", others.is_empty(), ", ".join(others))
+	_check("dati", "la Forma del colpo su un punto non si accende da sola per Grave Burst", others.is_empty(), ", ".join(others))
 
 
 # Le regole dei potenziamenti, come le legge la squadra.

@@ -23,6 +23,7 @@ move_kind = 3
 gesture = 4
 body_part = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_feather_dart_trade")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 0
 attack_range = 16.0
 width = 0.6

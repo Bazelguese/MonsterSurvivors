@@ -17,6 +17,11 @@
 
 [ext_resource type="Resource" path="res://data/moves/air/wind_shear.tres" id="m3_wind_shear"]
 [ext_resource type="Resource" path="res://data/moves/air/slipstream.tres" id="m3_slipstream"]
+[ext_resource type="Resource" path="res://data/moves/air/sirocco.tres" id="m26_sirocco"]
+[ext_resource type="Resource" path="res://data/moves/body/wing_buffet.tres" id="m26_wing_buffet"]
+[ext_resource type="Resource" path="res://data/moves/air/headwind.tres" id="m26_headwind"]
+[ext_resource type="Resource" path="res://data/moves/air/downdraft.tres" id="m26_downdraft"]
+[ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="m26_dust_devil"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 4
@@ -59,16 +64,19 @@ planned_name = "Slipstream"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_sirocco")
 planned_name = "Sirocco"
 level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_wing_buffet")
 planned_name = "Wing Buffet"
 level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_headwind")
 planned_name = "Headwind"
 level = 9
 
@@ -80,6 +88,7 @@ level = 12
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_downdraft")
 planned_name = "Downdraft"
 goal = 10
 goal_count = 60
@@ -87,6 +96,7 @@ goal_text = "secondi col battito al massimo"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_dust_devil")
 planned_name = "Dust Devil"
 goal = 11
 goal_count = 50
