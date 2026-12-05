@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_wither_trade_0"]
+script = ExtResource("alt_change")
+property = &"max_hp_damage"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_wither_trade_1"]
+script = ExtResource("alt_change")
+property = &"elite_max_hp_damage"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_wither_trade_2"]
+script = ExtResource("alt_change")
+property = &"tamer_life_cost"
+mode = 3
+amount = 0.04
+
+[sub_resource type="Resource" id="own_wither_trade"]
+script = ExtResource("alt_data")
+id = &"wither_trade"
+family = 4
+short_name = "il doppio della vita, a un prezzo"
+text = "Toglie il doppio della vita massima (sempre meno sugli élite), ma costa un po' di vita al domatore."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_wither_trade_0"), SubResource("own_wither_trade_1"), SubResource("own_wither_trade_2")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Wither"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 2
+gesture = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_wither_trade")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+shape = 1
+attack_range = 10.0
+radius = 1.5
+vfx_sheet = ExtResource("3")
+effect = 0
+damage = 10.0
+single_target = true
+max_hp_damage = 0.35
+elite_max_hp_damage = 0.1

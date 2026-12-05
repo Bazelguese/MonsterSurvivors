@@ -5,7 +5,8 @@ extends Node
 ## con l'area segnata a terra un attimo prima, così si può schivare (deciso da
 ## Davide il 2026-12-03).
 ## Ogni elite_attack_interval secondi di gioco l'élite sceglie la prossima
-## tecnica che arriva fino al domatore e la mira verso di lui (o verso dove
+## tecnica che arriva fino al domatore (a turno, ma salta quella che da lì non
+## ci arriva: tocca a lei la volta dopo) e la mira verso di lui (o verso dove
 ## sta andando): l'area resta segnata per elite_telegraph_seconds, poi il colpo
 ## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
@@ -87,7 +88,8 @@ func on_elite_spawned(id: int, kind: EnemyData, at: Vector2) -> void:
 		"kind": kind,
 		"pos": at,
 		"downed": false,
-		"held": false,  # stordito o terrorizzato
+		"held": false,  # stordito, terrorizzato o confuso
+		"dealt": 1.0,  # quanto vale il suo danno (corrotto: di più; indebolito: di meno)
 		"cooldown": kind.elite_attack_interval,
 		"next": 0,  # la prossima tecnica da provare, a turno
 		"attack": -1,  # l'attacco in carica (-1 = nessuno)
@@ -118,7 +120,7 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hp
 			_cancel(id, state)
 			state["cooldown"] = (state["kind"] as EnemyData).elite_attack_interval
 		state["downed"] = down
-		# Stordito o terrorizzato: come a terra, il colpo in carica si perde e,
+		# Stordito, terrorizzato o confuso: come a terra, il colpo in carica si perde e,
 		# quando torna libero, aspetta di nuovo un giro intero.
 		var stopped: bool = held[n] == 1
 		if stopped and not state["held"]:
@@ -129,6 +131,14 @@ func on_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, _hp
 		if not alive.has(id):
 			_cancel(id, _elites[id])
 			_elites.erase(id)
+
+
+## Da collegare al segnale elites_dealt_changed dell'orda: quanto vale il
+## danno di ogni élite per i suoi stati (corrotto, indebolito).
+func on_elites_dealt_changed(ids: PackedInt32Array, multipliers: PackedFloat32Array) -> void:
+	for n: int in ids.size():
+		if _elites.has(ids[n]):
+			_elites[ids[n]]["dealt"] = multipliers[n]
 
 
 ## Quanti attacchi sono in carica adesso (per le scene di prova).
@@ -167,7 +177,7 @@ static func _reach(technique: TechniqueData) -> float:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE, TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			return technique.attack_range
-	# Senza mira: il cerchio attorno all'élite (Temporale: quello in cui cadono i fulmini).
+	# Senza mira: il cerchio attorno all'élite (Thunderhead: quello in cui cadono i fulmini).
 	return technique.radius
 
 
@@ -192,7 +202,7 @@ func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vecto
 			size = technique.angle_degrees
 		_:
 			# Cerchi: sul punto mirato (non oltre la gittata) o, senza mira,
-			# attorno all'élite. Il Temporale cade attorno al domatore.
+			# attorno all'élite. Thunderhead cade attorno al domatore.
 			var center: Vector2 = from + toward.limit_length(technique.attack_range)
 			if shape == TechniqueData.Shape.NO_AIM:
 				center = aim if technique.effect == TechniqueData.Effect.BOLT_RAIN else from
@@ -227,7 +237,7 @@ func _land(id: int, state: Dictionary) -> void:
 	var color: Color = config.strike_element.color if config.strike_element != null else Color.WHITE
 	attack_landed.emit(attack, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], color, hit)
 	if hit:
-		tamer_hit.emit(kind.elite_attack_damage)
+		tamer_hit.emit(kind.elite_attack_damage * (state["dealt"] as float))
 
 
 func _cancel(id: int, state: Dictionary) -> void:

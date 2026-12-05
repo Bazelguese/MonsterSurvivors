@@ -215,7 +215,7 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
 - **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
 
-Nel codice serve tutto nuovo: oggi l'orda va dritta verso il domatore (o verso un'esca o un gorgo) e non conosce ostacoli.
+Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene il combattimento (vita e durata) e le passa all'orda come dati, che le usa come ostacoli nel suo ciclo; le disegna BarrierView. Standing Stones non è ancora scritta (non è in nessuna lista delle 8 linee). Fermano solo i corpi dei nemici: colpi, onde, anelli che si allargano e aree le attraversano; spinte, risucchi e ritiri si fermano contro.
 
 #### Natura (approvato da Davide il 2026-12-03)
 
@@ -581,7 +581,7 @@ Al posto delle "4 tecniche, una per stadio", la scheda in `MOSTRI.md` dirà:
 
 Decise da Davide il 2026-12-03, rivedendo una per una le 32 tecniche delle schede di `MOSTRI.md`. Le tecniche che non sono firme vanno nei cataloghi. Le schede di `MOSTRI.md` non sono ancora state riscritte.
 
-**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice le tecniche hanno ancora i nomi italiani.
+**Nomi in inglese** (approvati da Davide il 2026-12-04, con la regola dei cataloghi). Prima si chiamavano: Riposte = Scatto in difesa del domatore, Flèche = Balzo fiammante, Transfix = Sguardo paralizzante, Maelstrom = Gorgo, Fault Line = Colpo d'artigli, Undermine = Trivella, Unfurl = Srotolata, Frond Fan = Ventaglio di foglie, Wing Frenzy = Frenesia d'ali, Heartpiercer = Colpo al cuore, Blow a Fuse = Scarica, Stormcatcher = Parafulmine, Bear Trap = Tagliola, Clamp Down = Azzannata, Third Eye = L'occhio si apre, Ravage = Artigliata. Nel codice i nomi inglesi ci sono dal passo M2 del piano delle mosse (2026-12-04): i file sono in `data/moves/` (firme in `signatures/`, catalogo di ogni elemento nella sua cartella, catalogo del corpo in `body/`). Le due firme nuove del lemure, Blow a Fuse e Stormcatcher, ci sono dal passo M11.
 
 | Linea | Firma 1 | Firma 2 | Ai cataloghi |
 | --- | --- | --- | --- |

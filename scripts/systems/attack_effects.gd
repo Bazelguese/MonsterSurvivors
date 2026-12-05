@@ -214,14 +214,94 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			return
 		TechniqueData.Effect.BOLT_RAIN:
-			# Temporale: un lampo dal mostro che chiama il fulmine; i fulmini
+			# Thunderhead: un lampo dal mostro che chiama il fulmine; i fulmini
 			# arrivano dal combattimento. Il fantasma della mira non ha il
 			# combattimento: fa cadere qualche fulmine nel cerchio attorno al
-			# domatore.
+			# mostro.
 			_circle(Sheet.BLAST, origin, config.tamer_ring_radius, color)
 			if ghost:
-				_ghost_bolts(technique, color)
+				_ghost_bolts(technique, color, origin)
 			return
+		TechniqueData.Effect.DISCHARGE:
+			# Blow a Fuse: lo scoppio arriva dal combattimento, grande quanto
+			# era carica la batteria. Il fantasma della mira non ha il
+			# combattimento: mostra lo scoppio con la batteria vuota.
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, origin, origin, technique.radius, color, _launch_vfx(technique))
+			return
+		TechniqueData.Effect.FLURRY:
+			# Flurry: i graffi arrivano dal combattimento, uno per volta, sul
+			# nemico che prendono. Il fantasma della mira non ha il
+			# combattimento: mostra i graffi in fondo al cono.
+			if ghost:
+				var scratches: float = maxf(technique.hit_radius, config.reaction_min_radius)
+				if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, b, b, scratches, color):
+					_circle(Sheet.HIT, b, scratches, color)
+			return
+	# Passo M23: le barriere spuntano da terra (finché durano le disegna
+	# BarrierView): qui il colpo di lancio, nell'anello o in fila lungo il
+	# muro. Il fantasma della mira mostra il muro come una striscia.
+	if technique.barrier_life > 0.0:
+		var barrier: BarrierInfo = technique.barrier_at(origin, a, size)
+		var vfx: TechniqueData.Vfx = _launch_vfx(technique)
+		if barrier.ring:
+			play(TechniqueData.Shape.CIRCLE, barrier.center, barrier.center, barrier.radius + barrier.thickness * 0.5, color, vfx)
+			return
+		var ends: PackedVector2Array = barrier.ends()
+		if ghost:
+			_line(Sheet.BEAM, ends[0], ends[1], barrier.thickness, color)
+			return
+		var puffs: int = maxi(ceili(ends[0].distance_to(ends[1])), 1)
+		for k: int in puffs:
+			var point: Vector2 = ends[0].lerp(ends[1], (k + 0.5) / puffs)
+			play(TechniqueData.Shape.CIRCLE, point, point, maxf(barrier.thickness, 0.5), color, vfx)
+		return
+	# Passo M25: le evocazioni. Le creature e la polvere quando nascono le
+	# disegna il sistema Evocazioni; il fantasma della mira mostra il cerchio
+	# della caccia (attorno al domatore, se lo seguono).
+	if technique.summon_count > 0:
+		if ghost:
+			var hunt: Vector2 = _tamer_pos if technique.follows_tamer else a
+			play(TechniqueData.Shape.CIRCLE, hunt, hunt, size, color, TechniqueData.Vfx.CRACKS)
+		return
+	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
+	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
+	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, point, point, size, color, _launch_vfx(technique))
+			else:
+				# Passo M26: un colpo che arriva dopo ma non brucia (Downdraft
+				# col suo Scambio) mostra un piccolo vortice al posto della miccia.
+				var fuse: Sheet = Sheet.FLAMES if technique.element_state() == TypeData.ElementState.BURN else Sheet.VORTEX
+				_circle(fuse, point, size * config.fuse_flame_scale, color, technique.fuse_seconds)
+		return
+	# Le Forme del passo M20: tre colpi a triangolo, tre linee a ventaglio
+	# (gli stessi punti del combattimento).
+	if technique.effect == TechniqueData.Effect.DAMAGE or technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+		var pieces: PackedVector2Array = PackedVector2Array([a, b])
+		if technique.shape == TechniqueData.Shape.LINE:
+			pieces = technique.line_pieces(a, b, size)
+		elif technique.shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+			pieces = PackedVector2Array()
+			for point: Vector2 in technique.strike_points(origin, a, size):
+				pieces.append(point)
+				pieces.append(point)
+		if pieces.size() > 2:
+			for k: int in range(0, pieces.size(), 2):
+				_launch_piece(technique, origin, pieces[k], pieces[k + 1], size, color)
+			return
+	# Passo M24: le due esche più deboli (Forma dell'esca), negli stessi punti
+	# del combattimento.
+	if technique.effect == TechniqueData.Effect.DECOY and technique.split_strikes > 1:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			_launch_piece(technique, origin, point, point, size, color)
+		return
+	_launch_piece(technique, origin, a, b, size, color)
+
+
+# Il colpo di lancio di una tecnica (o di uno dei pezzi della sua Forma).
+func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, size: float, color: Color) -> void:
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
 	match technique.effect:
@@ -240,32 +320,58 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			# mira non ha il combattimento: mostra il colpo nell'area mirata.
 			if ghost:
 				play(technique.shape, a, b, size, color, _launch_vfx(technique))
-		TechniqueData.Effect.STAT_BOOST:
-			# Potenziamento: la cura attorno al mostro.
+		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
+			# Potenziamento (e Wing Frenzy, il battito al massimo): la cura
+			# attorno al mostro.
 			_circle(Sheet.HEAL, origin, config.tamer_ring_radius, color)
 		TechniqueData.Effect.NEEDLE_STORM:
-			# Tempesta di aghi: un piccolo vortice attorno al mostro finché dura
-			# (gli aghi sono proiettili: li disegna il loro sistema).
+			# Needlestorm: un piccolo vortice attorno al mostro finché dura
+			# (gli aghi sono proiettili: li disegna il loro sistema). Il
+			# fantasma della mira mostra dove li manda.
 			_circle(Sheet.VORTEX, origin, config.tamer_ring_radius, color, technique.duration)
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
 			_line(Sheet.BEAM, origin, a, config.chain_width, color)
 			_circle(Sheet.BLAST, a, maxf(technique.radius, config.reaction_min_radius), color)
 		TechniqueData.Effect.RAIN:
-			# Il colpo di lancio, poi la pioggia che resta nel cerchio.
+			# Il colpo di lancio, poi la pioggia che resta nel cerchio (o lungo
+			# la striscia: Forma di Downpour). Quella che segue il domatore la
+			# fa rivedere il combattimento dov'è (passo M21); il fantasma la mostra.
 			play(technique.shape, a, b, size, color, _launch_vfx(technique))
-			_puffs(a, technique.radius, color, technique.duration)
+			if not technique.follows_tamer or ghost:
+				if technique.shape == TechniqueData.Shape.LINE:
+					on_ground_area_started(TechniqueData.Shape.LINE, a, b, size, technique.duration, color, TechniqueData.Vfx.CRACKS)
+				else:
+					_puffs(a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.STUN:
 			play(technique.shape, a, b, size, color, technique.vfx)
 			if technique.shape == TechniqueData.Shape.CONE:
 				_mist(a, b, size, color, technique.stun_seconds)
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			_circle(Sheet.BLAST, _tamer_pos, technique.radius, color)
+			if technique.duration > 0.0:
+				# Hot Spring (passo M21): la pozza d'acqua sotto il domatore, che
+				# resta dov'è o (con la sua Forma) gli resta sotto.
+				if technique.follows_tamer:
+					_circle(Sheet.MIST, _tamer_pos, technique.radius, color, technique.duration, true)
+				else:
+					_puffs(_tamer_pos, technique.radius, color, technique.duration)
+			else:
+				_circle(Sheet.BLAST, _tamer_pos, technique.radius, color)
+			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
+		TechniqueData.Effect.REWIND:
+			# Ebb Tide (passo M21): l'acqua che torna indietro sul domatore.
+			_circle(Sheet.WAVES, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.PULL:
-			_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
-		TechniqueData.Effect.ALLOUT_BOOST:
-			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
+			# Passo M24: Grapple, il tentacolo verso chi afferra lo manda il
+			# combattimento; il fantasma della mira mostra dove cerca.
+			if technique.grab_count > 0:
+				if ghost:
+					play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
+			else:
+				_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.DECOY:
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:
@@ -383,7 +489,7 @@ func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
 ## nemico che ha reagito e un lampo per ogni anello della scossa a catena.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, _source: int) -> void:
 	var color: Color = reaction.element_a.color
-	var radius: float = maxf(reaction.radius, config.reaction_min_radius)
+	var radius: float = maxf(reaction.burst_radius(), config.reaction_min_radius)
 	for k: int in mini(positions.size(), config.reaction_bursts_max):
 		_circle(Sheet.BLAST, positions[k], radius, color)
 	for k: int in range(0, links.size() - 1, 2):
@@ -552,13 +658,13 @@ func _update_ghost(delta: float) -> void:
 		_ghost_wait = maxf(config.ghost_pause_seconds, 0.001)
 
 
-# Il fantasma del Temporale: qualche fulmine (il foglio della tecnica, o uno
-# scoppio) sparso nel cerchio attorno al domatore, uno dopo l'altro.
-func _ghost_bolts(technique: TechniqueData, color: Color) -> void:
+# Il fantasma di Thunderhead: qualche fulmine (il foglio della tecnica, o uno
+# scoppio) sparso nel cerchio attorno al mostro (center), uno dopo l'altro.
+func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> void:
 	var sheet: int = _index[technique.vfx_sheet] if technique.vfx_sheet != null and _index.has(technique.vfx_sheet) else Sheet.BLAST
 	var count: int = clampi(technique.hits, 1, config.ghost_bolts)
 	for k: int in count:
-		var point: Vector2 = _tamer_pos + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
+		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
 		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
 
 
@@ -567,7 +673,7 @@ func _ghost_bolts(technique: TechniqueData, color: Color) -> void:
 func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
 	var sheet: VfxSheet = technique.vfx_sheet
 	match technique.effect:
-		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.ALLOUT_BOOST:
+		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
 		TechniqueData.Effect.DAMAGE_AND_BURN:
@@ -761,3 +867,30 @@ func on_shot_framed(points: PackedVector2Array, _pad: float) -> void:
 # Se un effetto in quel punto va nascosto adesso (carica della raffica).
 func _hidden_at(at: Vector2) -> bool:
 	return _windup and config.windup_clear_radius > 0.0 and at.distance_squared_to(_windup_subject) < config.windup_clear_radius * config.windup_clear_radius
+
+
+# --- Passo M25: le evocazioni ----------------------------------------------------------
+
+## Da collegare al segnale summon_born del sistema Evocazioni: una creatura
+## spunta in at da una nuvoletta di polvere.
+func on_summon_born(at: Vector2, radius: float, color: Color) -> void:
+	_circle(Sheet.POOF, at, radius, color)
+
+
+# --- Passo M34: le reazioni della Corruzione ------------------------------------
+
+## Da collegare al segnale reaction_shown dell'orda: gli scoppi di chi muore
+## mutato (Mutazione), la scia di chi è scagliato (Proiettile vivo), da dove e
+## dove torna chi va indietro nel tempo (Ritorno). Con gli effetti che ci sono.
+func on_reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color) -> void:
+	match kind:
+		Horde.SHOW_BURSTS:
+			for k: int in mini(a.size(), config.reaction_bursts_max):
+				_circle(Sheet.BLAST, a[k], maxf(size, config.reaction_min_radius), color)
+		Horde.SHOW_FLINGS:
+			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
+				_line(Sheet.BEAM, a[k], b[k], maxf(size, config.chain_width), color)
+		Horde.SHOW_REWINDS:
+			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
+				_circle(Sheet.MIST, a[k], maxf(size, config.reaction_min_radius), color)
+				_circle(Sheet.MIST, b[k], maxf(size, config.reaction_min_radius), color)

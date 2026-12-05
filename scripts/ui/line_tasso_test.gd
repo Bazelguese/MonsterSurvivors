@@ -5,15 +5,26 @@ extends CanvasLayer
 ## nemici: così si vede chi è corrotto e perché).
 ## Porta il tasso allo stadio 2 con l'impresa vera (terrorizzare 50 nemici con
 ## L'occhio si apre, lanciato dalla coda) e controlla nome, tecniche, movimento
-## e HUD; lancia l'Artigliata (linea davanti a sé, danno e sanguinamento), prova
-## Sangue cattivo senza e con e Divorare senza e con (e il conto dei corrotti
+## e HUD; lancia l'Artigliata (linea davanti a sé, danno e corrotto) e la
+## lancia a fame piena (la sazia: danno più forte, fame a zero), prova Bava
+## corrotta senza e con e Divorare senza e con (e il conto dei corrotti
 ## sconfitti verso lo stadio 3). Poi lo porta allo stadio 3 (riserva al livello
 ## 12), lancia il Raggio dal sottosuolo (colonna nel cerchio mirato; i corrotti
-## che uccide passano la corruzione ai vicini), prova Morso mostruoso e Ruggito
-## senza e con. Alla fine l'anteprima della mira e le 2 carte.
+## che uccide passano la corruzione ai vicini), prova Morso mostruoso e Occhi
+## sulle strisce senza e con. Alla fine l'anteprima della mira e le 2 carte.
+## Dal passo M17 (la fame del tasso, provata tutta in test_tasso_hunger) la
+## prova tiene la fame a zero, tranne dove serve (Bava corrotta a fame alta,
+## Ravage che la sazia): così i danni restano quelli della mossa. In questa
+## scena la caccia ai non corrotti non è collegata: il tasso resta nel Campo.
 ## Ogni controllo nel pannello Output: "[ok]" oppure "[NO]". Alla fine:
 ## "Tasso stadi 2-3: tutto come previsto" oppure l'elenco di cosa non va.
 ## Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) il tasso parte con la firma Third Eye e le
+## prime 2 mosse del gruppo d'inizio che hanno un file; allo stadio 2 arriva la
+## firma Ravage, allo stadio 3 niente (Grave Burst c'è dall'inizio). Le mosse
+## attese si calcolano dai dati; la prova dà a inizio run (set_start_moves) le
+## prime 2 del gruppo d'inizio ma con dentro di sicuro Grave Burst, che le
+## serve allo stadio 3 (_start_moves_for).
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP) e, per il Raggio dal sottosuolo,
@@ -31,7 +42,8 @@ extends CanvasLayer
 ##   comunque la squadra, dalla coda).
 ##
 ## -- --pose=1 (Artigliata), --pose=2 (Raggio dal sottosuolo, con dei corrotti
-## nel cerchio), --pose=3 (Morso mostruoso) o --pose=4 (Ruggito): niente
+## nel cerchio), --pose=3 (Morso mostruoso) o --pose=4 (Third Eye con Occhi
+## sulle strisce): niente
 ## prove, solo quella cosa ripetuta, per guardarla.
 
 ## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
@@ -43,6 +55,10 @@ const WAIT_LIMIT: float = 30.0
 const TERROR_LIMIT: float = 90.0
 ## Il mostro della squadra.
 const TASSO: int = 0
+## Le mosse che la prova usa (i file).
+const THIRD_EYE: TechniqueData = preload("res://data/moves/signatures/third_eye.tres")
+const GRAVE_BURST: TechniqueData = preload("res://data/moves/corruption/grave_burst.tres")
+const RAVAGE: TechniqueData = preload("res://data/moves/signatures/ravage.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -52,15 +68,23 @@ const ENEMY_RADIUS: float = 0.4
 const FREEZE_SECONDS: float = 7.0
 ## Un punto "è lì" se dista meno di tanto (unità).
 const SAME_POINT: float = 0.1
+## Grave Burst: due nemici a distanze diverse meno di così da chi muore valgono
+## uno l'altro (il combattimento salta chi è entro 0,001 dall'ultimo trovato).
+const NEAR_TIE: float = 0.0015
 ## Gli HP del domatore durante le prove.
 const TAMER_HP: int = 100000
 ## Un colpo che uccide di sicuro.
 const KILL_DAMAGE: float = 10000000.0
 ## Per tenere fermi i graffi del tasso (secondi al prossimo attacco base).
 const CLAWS_OFF: float = 1000.0
-## Sangue cattivo: quando si mette il segno dell'Acqua sui nemici che
-## sanguinano (secondi dopo l'Artigliata).
-const PROBE_TIMES: Array[float] = [0.5, 2.0, 3.2]
+## Di quanto (secondi di gioco) il corrotto può durare più o meno di quanto
+## dice la mossa (i frame lunghi della macchina carica).
+const CORRUPT_TOLERANCE: float = 0.25
+## Bava corrotta: un nemico è "quello graffiato" se è entro tanto dal centro del graffio.
+const CLAW_SPOT: float = 0.5
+## Occhi sulle strisce: a che distanza dal tasso la prova mette i nemici,
+## davanti e dietro di lui.
+const EYE_PLACE_DISTANCE: float = 2.5
 
 static var _quit_at_end: bool = false
 static var _pose: int = 0
@@ -85,6 +109,8 @@ static var _pose: int = 0
 var _failures: PackedStringArray = PackedStringArray()
 var _checks: int = 0
 var _data: MonsterData
+## Le mosse d'inizio date dalla prova al mostro della linea.
+var _start: Array[TechniqueData] = []
 var _techniques: Array[TechniqueData] = []  # quelle in campo, dalla squadra
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _names: PackedStringArray = PackedStringArray()
@@ -108,6 +134,10 @@ var _reported: Array = []  # [frame, punto, danno] dall'orda
 # Raggio dal sottosuolo: [tempo, frame, punto, bersagli, autore, i bersagli
 # che la prova si aspetta (i più vicini, calcolati da lei in quel momento)].
 var _spreads: Array = []
+# La fame: la prova la tiene a questo valore a ogni frame (meno di zero = libera).
+var _hunger_hold: float = 0.0
+var _empowered: Array = []  # [frame, slot, danno x]
+var _sated: Array = []  # frame delle volte che Ravage ha saziato la fame al massimo
 
 
 func _ready() -> void:
@@ -134,8 +164,13 @@ func _ready() -> void:
 	squad.technique_launched.connect(_on_technique_launched)
 	squad.base_area_attack_fired.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 		_base_areas.append([_time, shape, a, size, attack, Engine.get_process_frames(), b, _tasso_world()])
-		if (_pose == 3 and shape == TechniqueData.Shape.CONE) or (_pose == 4 and attack.terror_seconds > 0.0):
-			print("posa: %s al frame %d" % ["morso" if _pose == 3 else "ruggito", Engine.get_process_frames()]))
+		if _pose == 3 and shape == TechniqueData.Shape.CONE:
+			print("posa: morso al frame %d" % Engine.get_process_frames()))
+	squad.technique_empowered.connect(func(slot: int, damage_multiplier: float) -> void:
+		_empowered.append([Engine.get_process_frames(), slot, damage_multiplier]))
+	squad.hunger_sated_at_max.connect(func(monster: int) -> void:
+		if monster == TASSO:
+			_sated.append(Engine.get_process_frames()))
 	combat.area_damage_requested.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 		_area_hits.append([_time, shape, a, size, attack, Engine.get_process_frames(), b]))
 	combat.kill_corruption_spread.connect(_on_corruption_spread)
@@ -150,6 +185,9 @@ func _ready() -> void:
 	# Il domatore non deve morire durante le prove.
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
+	# Le mosse d'inizio: quelle dei dati, con dentro quelle che servono.
+	_start = _start_moves_for(_data, [GRAVE_BURST] as Array[TechniqueData])
+	squad.set_start_moves(TASSO, _start)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
@@ -169,6 +207,8 @@ func _process(delta: float) -> void:
 			horde.spawn(spawn_amount, PLAIN_KIND)
 	if tamer.hp > 0 and tamer.hp * 2 < tamer.data.max_hp:
 		tamer.on_heal_requested(1.0)
+	if _hunger_hold >= 0.0 and squad._hunger.size() > TASSO:
+		squad._set_hunger(TASSO, _hunger_hold)
 	var shown: String = _names[TASSO] if _names.size() > TASSO else ""
 	_label.text = "Tasso, stadi 2 e 3: %s\n%s\n%s\nNemici: %d" % [shown, _current, evolution.progress_text(TASSO), _enemy_count]
 
@@ -181,6 +221,9 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
+	var start: Array[TechniqueData] = _expected_moves(_data, _start, 0)
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(TASSO, start) and start.has(GRAVE_BURST) and start.size() < squad.config.move_slots, "mosse: %s" % _moves_text(TASSO))
+	_check("stadio 1", "la firma è Third Eye", squad.signatures_of(TASSO) == ([THIRD_EYE] as Array[TechniqueData]), "firme: %d" % squad.signatures_of(TASSO).size())
 	var hud_1: String = "Evolve: Terrore 0/%d  ·  o Liv. %d" % [stage_2.evolution_count, stage_2.fallback_level]
 	_check("stadio 1", "l'HUD dice \"%s\"" % hud_1, evolution.progress_text(TASSO) == hud_1, evolution.progress_text(TASSO))
 
@@ -188,8 +231,9 @@ func _run() -> void:
 	print("Stadio 2: %s" % stage_2.display_name)
 	await _reach_stage_2_by_terror(stage_2)
 	await _evolve(1, 0)
-	var claws_slot: int = _slot_of(TASSO, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, claws_slot != -1 and _slot_of(TASSO, 3) == -1 and _techniques[claws_slot].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[claws_slot].display_name if claws_slot != -1 else "nessuna"))
+	var claws_slot: int = _slot_of_move(TASSO, RAVAGE)
+	var full: Array[TechniqueData] = _expected_moves(_data, _start, 1)
+	_check("stadio 2", "arriva la firma Ravage, in fondo: %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(1) == ([RAVAGE] as Array[TechniqueData]), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > TASSO and _names[TASSO] == stage_2.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 2", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	var hud_2: String = "Evolve: Corrotti sconfitti 0/%d  ·  o Liv. %d" % [stage_3.evolution_count, stage_3.fallback_level]
@@ -199,8 +243,9 @@ func _run() -> void:
 		return
 	squad.set_passive(TASSO, null)
 	await _test_artigliata(claws_slot)
-	await _test_bad_blood(claws_slot, stage_2.passives[1], false)
-	await _test_bad_blood(claws_slot, stage_2.passives[1], true)
+	await _test_ravage_sates(claws_slot)
+	await _test_drool(stage_2.passives[1], false)
+	await _test_drool(stage_2.passives[1], true)
 	await _test_devour(stage_2.passives[0], false)
 	await _test_devour(stage_2.passives[0], true)
 
@@ -209,8 +254,8 @@ func _run() -> void:
 	squad.set_passive(TASSO, null)
 	evolution.on_monster_level_changed(TASSO, stage_3.fallback_level, 0.0, 1.0)
 	await _evolve(2, 0)
-	var ray_slot: int = _slot_of(TASSO, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, ray_slot != -1 and _techniques[ray_slot].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[ray_slot].display_name if ray_slot != -1 else "nessuna"))
+	var ray_slot: int = _slot_of_move(TASSO, GRAVE_BURST)
+	_check("stadio 3", "nessuna mossa nuova (Grave Burst c'è dall'inizio): %s" % _names_of(full), _has_moves(TASSO, full) and _data.stage_signature_moves(2).is_empty() and full == _expected_moves(_data, _start, 2), "mosse: %s" % _moves_text(TASSO))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > TASSO and _names[TASSO] == stage_3.display_name, "nome: %s" % (_names[TASSO] if _names.size() > TASSO else "?"))
 	_check("stadio 3", "zig-zag nel Campo (ZIGZAG)", squad._behavior(TASSO) == MonsterData.Behavior.ZIGZAG, "movimento %d" % squad._behavior(TASSO))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(TASSO) == "", evolution.progress_text(TASSO))
@@ -221,8 +266,8 @@ func _run() -> void:
 	await _test_ray(ray_slot)
 	await _test_bite(stage_3.passives[0], false)
 	await _test_bite(stage_3.passives[0], true)
-	await _test_roar(stage_3.passives[1], false)
-	await _test_roar(stage_3.passives[1], true)
+	await _test_stripe_eyes(stage_3.passives[1], false)
+	await _test_stripe_eyes(stage_3.passives[1], true)
 	_test_preview(claws_slot, ray_slot)
 	_test_cards(claws_slot, ray_slot)
 	# Alla fine con la seconda passiva dello stadio 3, per vederla nell'HUD.
@@ -270,7 +315,7 @@ func _wait_offered(limit: float = 3.0) -> void:
 func _reach_stage_2_by_terror(stage_2: StageData) -> void:
 	var group: String = "stadio 2 con l'impresa"
 	_current = group
-	var eye: int = _slot_of(TASSO, 0)
+	var eye: int = _slot_of_move(TASSO, THIRD_EYE)
 	var technique: TechniqueData = _techniques[eye]
 	var casts: int = 0
 	var total: int = 0
@@ -308,8 +353,9 @@ func _reach_stage_2_by_terror(stage_2: StageData) -> void:
 # --- Artigliata ---------------------------------------------------------------------
 
 # Si mira una direzione: gli artigli squarciano una striscia davanti a lui
-# (linea fino alla gittata, larga width), con danno e sanguinamento; il
-# nemico colpito sanguina (del tasso, per l'Artigliata) ed è corrotto.
+# (linea fino alla gittata, larga width), con danno e il corrotto (lo stato
+# della Corruzione; dal passo M19 al posto del sanguinamento): il nemico
+# colpito è corrotto per i secondi della mossa.
 func _test_artigliata(slot: int) -> void:
 	var group: String = "Artigliata"
 	_current = group
@@ -338,33 +384,32 @@ func _test_artigliata(slot: int) -> void:
 	var hit_ok: bool = hits.size() == 1
 	if hit_ok:
 		var attack: AttackInfo = hits[0][4]
-		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and _near(attack.bleed_damage_per_second, technique.bleed_damage_per_second) and _near(attack.bleed_seconds, technique.bleed_seconds) and attack.source == TASSO and attack.attack_type == corruption and attack.leaves_mark
-	_check(group, "nel frame del lancio colpisce la striscia (larga %.2f, danno %.1f, sanguinamento %.1f al secondo per %.0f s, Corruzione)" % [technique.width, technique.damage, technique.bleed_damage_per_second, technique.bleed_seconds], hit_ok, "%d colpi" % hits.size())
+		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and _near(attack.corrupt_seconds, technique.corrupt_seconds) and technique.corrupt_seconds > 0.0 and attack.burn_seconds == 0.0 and attack.armor_break_seconds == 0.0 and attack.source == TASSO and attack.attack_type == corruption and attack.leaves_mark
+	_check(group, "nel frame del lancio colpisce la striscia (larga %.2f, danno %.1f, corrotto per %.0f s, Corruzione)" % [technique.width, technique.damage, technique.corrupt_seconds], hit_ok, "%d colpi" % hits.size())
 	_check(group, "si vede con il foglio crack (la terra squarciata)", technique.vfx_sheet != null and technique.vfx_sheet.resource_path.ends_with("crack.tres"), str(technique.vfx_sheet))
 	await _wait(0.05)
 	var corrupted_taken: float = horde.states_config.corrupted_damage_taken_bonus + 1.0 if horde.states_config != null else 1.0
 	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and (_near(r[2], technique.damage) or _near(r[2], technique.damage * corrupted_taken)))
 	_check(group, "l'orda toglie il danno al nemico mirato", not on_target.is_empty(), "")
 	var i: int = _index_at(target)
-	var bleeding: bool = i != -1 and horde._status[i] & Horde.STATUS_BLEED != 0 and horde._bleed_source[i] == TASSO and horde._bleed_technique[i] == technique
-	_check(group, "il nemico mirato sanguina (del tasso, per l'Artigliata) ed è corrotto", bleeding and _is_corrupted(i), "indice %d" % i)
+	var left: float = horde._corrupt_left[i] if i != -1 else 0.0
+	_check(group, "il nemico mirato è corrotto (lo stato) per %.0f s e porta il segno della Corruzione" % technique.corrupt_seconds, i != -1 and _is_corrupted(i) and absf(left - technique.corrupt_seconds) <= CORRUPT_TOLERANCE and horde._mark[i] == horde._type_index.get(corruption, -1), "indice %d, restano %.2f s" % [i, left])
 
 
-# --- Sangue cattivo -----------------------------------------------------------------
+# --- Ravage sazia la fame ---------------------------------------------------------
 
-# L'Artigliata fa sanguinare dei nemici fermi; la prova ci mette sopra il segno
-# dell'Acqua (un colpo senza danno né autore) mentre sanguinano. Senza la
-# passiva il segno resta Acqua; con la passiva torna subito la Corruzione, e
-# resta finché sanguinano; finito il sanguinamento il segno dell'Acqua resta.
-# Un sanguinamento del tasso che non viene da una sua tecnica non conta.
-func _test_bad_blood(slot: int, p: PassiveData, with: bool) -> void:
-	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
+# Dal passo M17: a fame piena Ravage fa (1 + hunger_sate_damage_bonus) volte
+# il suo danno (il moltiplicatore lo manda la squadra al combattimento,
+# technique_empowered), poi la fame torna a zero; saziarla dal massimo conta
+# per l'obiettivo di Wither (hunger_sated_at_max), una volta.
+func _test_ravage_sates(slot: int) -> void:
+	var group: String = "Ravage sazia la fame"
 	_current = group
-	squad.set_passive(TASSO, p if with else null)
 	var technique: TechniqueData = _techniques[slot]
+	_check(group, "Ravage sazia la fame (danno x%.1f a fame piena)" % (1.0 + technique.hunger_sate_damage_bonus), technique.sates_hunger and technique.hunger_sate_damage_bonus > 0.0, "")
 	_ready_now(slot)
 	await _wait_free([TASSO])
-	await _wait_crowd_near_tasso(technique.attack_range * 0.8, 4)
+	await _wait_crowd_near_tasso(technique.attack_range * 0.8, 3)
 	_freeze()
 	await _wait(0.05)
 	var origin: Vector2 = _tasso_world()
@@ -372,75 +417,76 @@ func _test_bad_blood(slot: int, p: PassiveData, with: bool) -> void:
 	if not target.is_finite():
 		_check(group, "c'è un nemico a tiro", false, "")
 		return
+	_hunger_hold = -1.0
+	squad._set_hunger(TASSO, _data.hunger_max)
+	var sated_from: int = _sated.size()
 	_launches.erase(slot)
 	squad.on_technique_confirmed(slot, origin, origin + (target - origin).normalized() * technique.attack_range)
 	var launch: Array = await _wait_launch(slot)
-	# Niente graffi intanto: metterebbero anche loro la Corruzione.
-	_claws_off()
-	await _wait(0.05)
-	var victims: PackedInt32Array = PackedInt32Array()
-	for k: int in horde._count:
-		if horde._hp[k] > 0.0 and horde._status[k] & Horde.STATUS_BLEED != 0 and horde._bleed_source[k] == TASSO and horde._bleed_technique[k] == technique:
-			victims.append(k)
-	# Uno che sanguina del tasso ma senza tecnica (un colpo di prova suo).
-	var other: int = -1
-	for k: int in horde._count:
-		if horde._hp[k] > 0.0 and not victims.has(k) and horde._status[k] & Horde.STATUS_BLEED == 0 and horde._pos[k].distance_to(origin) < 8.0:
-			other = k
-			break
-	if other != -1:
-		var cut: AttackInfo = AttackInfo.new(0.0, null, false)
-		cut.leaves_mark = false
-		cut.single_target = true
-		cut.source = TASSO
-		cut.bleed_damage_per_second = 0.01
-		cut.bleed_seconds = 4.0
-		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, horde._pos[other], horde._pos[other], 0.05, cut)
-	_check(group, "l'Artigliata fa sanguinare dei nemici, tutti corrotti", not launch.is_empty() and victims.size() >= 1 and _all_corrupted(victims), "%d sanguinanti" % victims.size())
-	var all_ok: bool = true
-	var detail: String = ""
-	var elapsed: float = 0.05
-	for at: float in PROBE_TIMES:
-		await _wait(at - elapsed)
-		elapsed = at
-		_mark_all(water)
-		await _wait(0.05)
-		elapsed += 0.05
-		var still: PackedInt32Array = _still_bleeding(victims, technique)
-		var good: bool = _all_corrupted(still) if with else _none_corrupted(still)
-		if still.is_empty() or not good:
-			all_ok = false
-			detail += "a %.1f s: %d sanguinanti, %s; " % [at, still.size(), "corrotti" if _all_corrupted(still) else "non tutti corrotti"]
-	if with:
-		_check(group, "chi sanguina per l'Artigliata e prende il segno dell'Acqua torna subito corrotto, finché sanguina (%d prove)" % PROBE_TIMES.size(), all_ok, detail)
-	else:
-		_check(group, "senza la passiva il segno dell'Acqua resta (%d prove)" % PROBE_TIMES.size(), all_ok, detail)
-	var other_ok: bool = other != -1 and horde._hp[other] > 0.0 and horde._status[other] & Horde.STATUS_BLEED != 0 and not _is_corrupted(other)
-	_check(group, "chi sanguina del tasso ma non per una sua tecnica non diventa corrotto", other_ok, "indice %d" % other)
-	if with:
-		# Finito il sanguinamento il segno dell'Acqua resta.
-		var waited: float = 0.0
-		while waited < technique.bleed_seconds + 1.0 and not _still_bleeding(victims, technique).is_empty():
-			await _wait(0.1)
-			waited += 0.1
-		_mark_all(water)
-		await _wait(0.1)
-		var alive: PackedInt32Array = PackedInt32Array()
-		for k: int in victims:
-			if horde._hp[k] > 0.0:
-				alive.append(k)
-		_check(group, "finito il sanguinamento non torna più corrotto", not alive.is_empty() and _none_corrupted(alive), "%d nemici" % alive.size())
-	squad.set_passive(TASSO, null)
+	var after: float = squad.hunger_of(TASSO)
+	_hunger_hold = 0.0
+	if launch.is_empty():
+		_check(group, "parte", false, "")
+		return
+	var expected: float = 1.0 + technique.hunger_sate_damage_bonus
+	var used: Array = _empowered.filter(func(u: Array) -> bool: return u[0] == launch[4] and u[1] == slot)
+	_check(group, "a fame piena il danno di Ravage è x%.1f" % expected, used.size() == 1 and _near(used[0][2], expected), "%s" % str(used))
+	var hits: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == launch[4] and (h[4] as AttackInfo).technique == technique)
+	_check(group, "il colpo fa %.1f (%.1f x%.1f)" % [technique.damage * expected, technique.damage, expected], hits.size() == 1 and _near((hits[0][4] as AttackInfo).damage, technique.damage * expected), "%d colpi" % hits.size())
+	_check(group, "poi la fame torna a zero", after < 0.1, "fame %.2f" % after)
+	_check(group, "saziata dal massimo: conta una volta per Wither", _sated.size() - sated_from == 1 and _sated[sated_from] == launch[4], "%d volte" % (_sated.size() - sated_from))
+
+
+# --- Bava corrotta --------------------------------------------------------------------
+
+# Dal passo M17, al posto di Sangue cattivo: quando è molto affamato (dalla
+# soglia della caccia in su) i suoi graffi lasciano il corrotto per
+# multiplier volte i secondi del corrotto della Corruzione. Con poca fame no;
+# senza la passiva mai.
+func _test_drool(p: PassiveData, with: bool) -> void:
+	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
+	_current = group
+	_check(group, "la passiva: molto affamato, i graffi corrompono per x%.1f" % p.multiplier, p.effect == PassiveData.Effect.CORRUPT_DROOL and p.multiplier > 1.0, "x%.2f" % p.multiplier)
+	squad.set_passive(TASSO, p if with else null)
+	var lasts: float = corruption.state_seconds * p.multiplier
+	# Con poca fame (sotto la soglia): i graffi non corrompono.
+	_hold_hunger(_data.hunger_max * _data.hunger_hunt_share * 0.5)
 	_claws_on()
+	await _wait_crowd_near_tasso(_data.base_attack_range, 3)
+	_freeze()
+	var from: int = _base_areas.size()
+	await _wait(1.5)
+	var calm: Array = _claws_since(from)
+	_check(group, "con poca fame i graffi non lasciano il corrotto", calm.size() >= 2 and calm.all(func(h: Array) -> bool: return (h[4] as AttackInfo).corrupt_seconds == 0.0), "%d graffi" % calm.size())
+	# Molto affamato: fame alla soglia della caccia, tenuta lì.
+	_hold_hunger(_data.hunger_max * _data.hunger_hunt_share)
+	await _wait_crowd_near_tasso(_data.base_attack_range, 3)
+	_freeze()
+	from = _base_areas.size()
+	await _wait(1.5)
+	var hungry: Array = _claws_since(from)
+	var expected: float = lasts if with else 0.0
+	var right: int = hungry.filter(func(h: Array) -> bool: return absf((h[4] as AttackInfo).corrupt_seconds - expected) < 0.001).size()
+	_check(group, ("molto affamato i graffi lasciano il corrotto per %.1f s" % lasts) if with else "molto affamato, senza la passiva, i graffi non corrompono", hungry.size() >= 2 and right == hungry.size(), "%d graffi, %d giusti" % [hungry.size(), right])
+	if with and not hungry.is_empty():
+		var last: Array = hungry.back()
+		var k: int = _index_near(last[2], CLAW_SPOT)
+		var left: float = horde._corrupt_left[k] if k != -1 else 0.0
+		_check(group, "il nemico graffiato è corrotto (restano %.1f s o poco meno)" % lasts, k != -1 and _is_corrupted(k) and left <= lasts + 0.01 and left >= lasts - 1.0, "indice %d, restano %.2f s" % [k, left])
+	_hunger_hold = 0.0
+	squad.set_passive(TASSO, null)
 
 
-# Quelli di victims ancora vivi che sanguinano ancora per la tecnica.
-func _still_bleeding(victims: PackedInt32Array, technique: TechniqueData) -> PackedInt32Array:
-	var still: PackedInt32Array = PackedInt32Array()
-	for k: int in victims:
-		if horde._hp[k] > 0.0 and horde._status[k] & Horde.STATUS_BLEED != 0 and horde._bleed_technique[k] == technique:
-			still.append(k)
-	return still
+# La fame va subito a value (anche per i graffi di questo frame) e la prova
+# la tiene lì.
+func _hold_hunger(value: float) -> void:
+	_hunger_hold = value
+	squad._set_hunger(TASSO, value)
+
+
+# I graffi del tasso registrati dopo i primi from (cerchi, senza terrore).
+func _claws_since(from: int) -> Array:
+	return _base_areas.slice(from).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).source == TASSO and h[1] == TechniqueData.Shape.CIRCLE and (h[4] as AttackInfo).terror_seconds == 0.0)
 
 
 # --- Divorare --------------------------------------------------------------------------
@@ -538,14 +584,15 @@ func _kills_by(from: int, source: int, corrupted: int) -> int:
 	return _kills.slice(from).filter(func(k: Array) -> bool: return k[2] == source and k[6] == corrupted).size()
 
 
-# --- Raggio dal sottosuolo ----------------------------------------------------------
+# --- Grave Burst -----------------------------------------------------------------
 
 # Nel cerchio mirato solo nemici fragili, alcuni corrotti e altri no; attorno,
-# fuori dal cerchio, nemici robusti. La colonna li uccide tutti: per ogni
-# corrotto ucciso la corruzione passa ai nemici più vicini a lui (fino al
-# numero dei dati, entro il raggio dei dati), per gli altri no.
+# fuori dal cerchio, nemici robusti. L'esplosione li uccide tutti: per ogni
+# nemico ucciso, corrotto o no (dal passo M2, come nel catalogo: "se uccide,
+# corrompe i nemici vicini"; prima solo per i corrotti), la corruzione passa
+# ai nemici più vicini a lui (fino al numero dei dati, entro il raggio dei dati).
 func _test_ray(slot: int) -> void:
-	var group: String = "Raggio dal sottosuolo"
+	var group: String = "Grave Burst"
 	_current = group
 	var technique: TechniqueData = _techniques[slot]
 	await _wait_free([TASSO])
@@ -616,37 +663,45 @@ func _test_ray(slot: int) -> void:
 	var corrupted_kills: Array = kills.filter(func(k: Array) -> bool: return k[6] == 1)
 	_check(group, "la colonna uccide i fragili nel cerchio, corrotti e non", corrupted_kills.size() >= 1 and kills.size() > corrupted_kills.size() and kills.size() >= inside.size(), "%d uccisi, %d corrotti (nel cerchio %d, segnati %d)" % [kills.size(), corrupted_kills.size(), inside.size(), tainted.size()])
 	var spreads: Array = _spreads.slice(spreads_before)
-	var matched: bool = spreads.size() == corrupted_kills.size()
-	for k: Array in corrupted_kills:
+	var hit_kills: Array = kills.filter(func(k: Array) -> bool: return k[4] != Horde.KILL_REACTION)
+	var matched: bool = spreads.size() == hit_kills.size() and hit_kills.size() > corrupted_kills.size()
+	for k: Array in hit_kills:
 		var found: bool = false
 		for s: Array in spreads:
 			found = found or (s[1] == k[1] and (s[2] as Vector2).distance_to(k[5]) < 0.001 and s[4] == TASSO)
 		matched = matched and found
-	_check(group, "per ogni corrotto ucciso, nello stesso frame e dove è morto, la corruzione passa ai vicini (e per gli altri no)", matched, "%d corrotti uccisi, %d passaggi" % [corrupted_kills.size(), spreads.size()])
+	_check(group, "per ogni nemico ucciso, corrotto o no, nello stesso frame e dove è morto, la corruzione passa ai vicini", matched, "%d uccisi (%d corrotti), %d passaggi" % [hit_kills.size(), corrupted_kills.size(), spreads.size()])
 	var nearest_ok: bool = spreads.any(func(sp: Array) -> bool: return (sp[3] as PackedVector2Array).size() >= 1)
 	var outside: int = 0
 	var newly: int = 0
 	var all_targets: PackedVector2Array = PackedVector2Array()
+	var first_bad: String = ""
 	for s: Array in spreads:
 		var targets: PackedVector2Array = s[3]
 		var expected: PackedVector2Array = s[5]
-		nearest_ok = nearest_ok and targets.size() == expected.size() and targets.size() <= technique.kill_corrupt_count
+		var right: bool = targets.size() <= technique.kill_corrupt_count and _are_nearest(s[2], targets, s[6], technique.kill_corrupt_count)
+		if not right and first_bad == "":
+			var chosen: PackedStringArray = PackedStringArray()
+			for t: Vector2 in targets:
+				chosen.append("%.4f" % t.distance_to(s[2]))
+			var all_near: PackedStringArray = PackedStringArray()
+			for d: float in s[6]:
+				all_near.append("%.4f" % d)
+			first_bad = "; scelti a %s, vicini a %s" % [", ".join(chosen), ", ".join(all_near)]
+		nearest_ok = nearest_ok and right
 		for t: Vector2 in targets:
 			all_targets.append(t)
-			var in_expected: bool = false
-			for e: Vector2 in expected:
-				in_expected = in_expected or e.distance_to(t) < 0.001
-			nearest_ok = nearest_ok and in_expected and t.distance_to(s[2]) <= technique.kill_corrupt_radius + 0.001
+			nearest_ok = nearest_ok and t.distance_to(s[2]) <= technique.kill_corrupt_radius + 0.001
 			if t.distance_to(center) > technique.radius + ENEMY_RADIUS:
 				outside += 1
-	_check(group, "la corruzione passa ai %d nemici più vicini a chi muore, entro %.2f" % [technique.kill_corrupt_count, technique.kill_corrupt_radius], nearest_ok, "%d bersagli" % all_targets.size())
+	_check(group, "la corruzione passa ai %d nemici più vicini a chi muore, entro %.2f" % [technique.kill_corrupt_count, technique.kill_corrupt_radius], nearest_ok, "%d bersagli%s" % [all_targets.size(), first_bad])
 	var taints: Array = _area_hits.slice(hits_before).filter(func(h: Array) -> bool:
 		var attack: AttackInfo = h[4]
-		return attack.source == TASSO and attack.technique == null and attack.damage == 0.0 and attack.leaves_mark and not attack.can_react and attack.single_target and attack.attack_type == corruption)
+		return attack.source == TASSO and attack.technique == null and attack.damage == 0.0 and attack.leaves_mark and not attack.can_react and attack.single_target and attack.attack_type == corruption and attack.corrupt_seconds > 0.0)
 	var taint_ok: bool = taints.size() == all_targets.size()
 	for t: Vector2 in all_targets:
 		taint_ok = taint_ok and taints.any(func(h: Array) -> bool: return (h[2] as Vector2).distance_to(t) < 0.001)
-	_check(group, "su ognuno un colpo del tasso senza danno, che lascia il segno della Corruzione e non fa reagire", taint_ok, "%d colpi per %d bersagli" % [taints.size(), all_targets.size()])
+	_check(group, "su ognuno un colpo del tasso senza danno, che lascia segno e stato della Corruzione e non fa reagire", taint_ok, "%d colpi per %d bersagli" % [taints.size(), all_targets.size()])
 	var now_ok: bool = not all_targets.is_empty()
 	for t: Vector2 in all_targets:
 		var k: int = _index_at(t)
@@ -656,6 +711,30 @@ func _test_ray(slot: int) -> void:
 	_check(group, "i vicini ora sono corrotti, anche fuori dal cerchio (%d fuori, %d che prima non lo erano)" % [outside, newly], now_ok and outside >= 1 and newly >= 1, "")
 	_spawning = true
 	_claws_on()
+
+
+# I bersagli di un passaggio di corruzione sono i nemici più vicini a chi è
+# morto (point), al massimo count. Si confrontano le distanze, non i nemici:
+# a pari distanza (entro NEAR_TIE) uno vale l'altro, e chi cerca uno dopo
+# l'altro salta chi è alla stessa distanza dell'ultimo trovato (come fa il
+# combattimento con la funzione di domanda dell'orda). distances: le distanze
+# di tutti i nemici vivi entro il raggio in quel momento, in ordine.
+func _are_nearest(point: Vector2, targets: PackedVector2Array, distances: PackedFloat32Array, count: int) -> bool:
+	var chosen: Array[float] = []
+	for t: Vector2 in targets:
+		chosen.append(t.distance_to(point))
+	chosen.sort()
+	var last: float = chosen.back() if not chosen.is_empty() else -1.0
+	for d: float in distances:
+		if d > last + NEAR_TIE:
+			# Più lontano dell'ultimo scelto: va bene solo se i posti erano finiti.
+			return chosen.size() == count
+		var matched: bool = false
+		for c: float in chosen:
+			matched = matched or absf(d - c) <= NEAR_TIE
+		if not matched:
+			return false
+	return true
 
 
 # Un posto per la colonna: un nemico fragile a tiro del tasso, con almeno 3
@@ -751,56 +830,88 @@ func _bites_since(from: int) -> Array:
 	return _base_areas.slice(from).filter(func(h: Array) -> bool: return h[1] == TechniqueData.Shape.CONE and (h[4] as AttackInfo).source == TASSO)
 
 
-# --- Ruggito ---------------------------------------------------------------------------
+# --- Occhi sulle strisce -----------------------------------------------------------
 
-# Con la passiva: un ruggito subito e poi ogni interval secondi, un cerchio
-# attorno al tasso (raggio con l'Area) che terrorizza per seconds secondi,
-# senza danno né segno; ruggisce anche senza nessuno vicino. Senza: niente.
-func _test_roar(p: PassiveData, with: bool) -> void:
+# Dal passo M17, al posto di Ruggito: con la passiva Third Eye si apre tutto
+# attorno al tasso (un cerchio grande quanto la gittata del cono) e terrorizza
+# anche chi gli sta dietro; senza, resta il cono davanti. Dopo il lancio la
+# mossa torna un cono. La prova mette lei due nemici davanti e due dietro di
+# lui, inchiodati, e mira verso quelli davanti.
+func _test_stripe_eyes(p: PassiveData, with: bool) -> void:
 	var group: String = p.display_name + (" (con la passiva)" if with else " (senza)")
 	_current = group
-	squad.set_passive(TASSO, null)
-	var area: float = squad._stat_multiplier(TASSO, MonsterData.Stat.AREA)
-	await _wait_crowd_near_tasso(p.radius * area - 0.5, 3)
-	var from: int = _base_areas.size()
-	var terrified_from: int = _terrified.size()
-	var set_at: float = _time
+	_check(group, "la passiva apre Third Eye tutto attorno", p.effect == PassiveData.Effect.STRIPE_EYES, "effetto %d" % p.effect)
 	squad.set_passive(TASSO, p if with else null)
-	if not with:
-		await _wait(3.0)
-		_check(group, "nessun ruggito in 3 s", _roars_since(from).is_empty(), "%d ruggiti" % _roars_since(from).size())
+	var eye: int = _slot_of_move(TASSO, THIRD_EYE)
+	var technique: TechniqueData = _techniques[eye]
+	var angle: float = technique.angle_degrees
+	_ready_now(eye)
+	await _wait_free([TASSO])
+	_claws_off()
+	# Due nemici davanti e due dietro di lui, inchiodati; poi si mira verso
+	# quelli davanti (il tasso parte al prossimo giro della squadra: si sposta
+	# di pochissimo).
+	var origin: Vector2 = _tasso_world()
+	var direction: Vector2 = (_tamer_pos - origin).normalized() if _tamer_pos.distance_to(origin) > 0.1 else Vector2.RIGHT
+	var side: Vector2 = Vector2(-direction.y, direction.x) * 0.6
+	var front: PackedVector2Array = PackedVector2Array([origin + direction * EYE_PLACE_DISTANCE + side, origin + direction * EYE_PLACE_DISTANCE - side])
+	var back: PackedVector2Array = PackedVector2Array([origin - direction * EYE_PLACE_DISTANCE + side, origin - direction * EYE_PLACE_DISTANCE - side])
+	_place(front)
+	_place(back)
+	var terrified_from: int = _terrified.size()
+	_launches.erase(eye)
+	squad.on_technique_confirmed(eye, origin, origin + direction * technique.attack_range)
+	var launch: Array = await _wait_launch(eye)
+	await _wait(0.05)
+	if launch.is_empty():
+		_check(group, "parte", false, "")
+		_claws_on()
+		squad.set_passive(TASSO, null)
 		return
-	await _wait(0.2)
-	var roars: Array = _roars_since(from)
-	var first_ok: bool = roars.size() == 1 and (roars[0][0] as float) - set_at <= 0.1
-	if first_ok:
-		var attack: AttackInfo = roars[0][4]
-		first_ok = roars[0][1] == TechniqueData.Shape.CIRCLE and (roars[0][2] as Vector2).distance_to(roars[0][7]) < 0.01 and _near(roars[0][3], p.radius * area) and _near(attack.terror_seconds, p.seconds) and attack.damage == 0.0 and not attack.leaves_mark and attack.vfx_sheet == p.vfx_sheet
-	_check(group, "subito un ruggito attorno al tasso (raggio %.2f, terrore %.0f s, niente danno né segno)" % [p.radius * area, p.seconds], first_ok, "%d ruggiti" % roars.size())
-	var scared: int = 0
-	if not roars.is_empty():
-		for t: Array in _terrified.slice(terrified_from):
-			if t[3] == TASSO and t[1] == roars[0][5]:
-				scared += t[2]
-	_check(group, "i nemici vicini restano terrorizzati", scared >= 1, "%d terrorizzati" % scared)
-	# Niente nemici: il prossimo ruggito arriva lo stesso, dopo interval secondi.
-	_spawning = false
-	_kill_all()
-	var waited: float = 0.0
-	while waited < p.interval + 2.0 and _roars_since(from).size() < 2:
-		await _wait(0.1)
-		waited += 0.1
-	roars = _roars_since(from)
-	var gap: float = (roars[1][0] as float) - (roars[0][0] as float) if roars.size() >= 2 else -1.0
-	var none_scared: bool = roars.size() >= 2 and not _terrified.slice(terrified_from).any(func(t: Array) -> bool: return t[1] == roars[1][5])
-	_check(group, "il ruggito dopo arriva dopo %.0f s anche senza nessuno vicino" % p.interval, absf(gap - p.interval) <= TIME_TOLERANCE and none_scared, "dopo %.2f s" % gap)
-	_spawning = true
-	horde.spawn(spawn_amount * 2, PLAIN_KIND)
+	var hits: Array = _area_hits.filter(func(h: Array) -> bool: return h[5] == launch[4] and (h[4] as AttackInfo).technique == technique)
+	var shape_ok: bool = hits.size() == 1
+	if shape_ok and with:
+		shape_ok = hits[0][1] == TechniqueData.Shape.CIRCLE and (hits[0][2] as Vector2).distance_to(launch[1]) < 0.01 and _near(hits[0][3], technique.attack_range)
+	elif shape_ok:
+		shape_ok = hits[0][1] == TechniqueData.Shape.CONE and _near(hits[0][3], angle)
+	_check(group, ("un cerchio attorno al tasso, grande quanto la gittata (%.2f)" % technique.attack_range) if with else ("un cono davanti (%.0f°)" % angle), shape_ok, "%d colpi" % hits.size())
+	_check(group, "dopo il lancio la mossa è di nuovo un cono (%.0f°)" % angle, technique.shape == TechniqueData.Shape.CONE and _near(technique.angle_degrees, angle), "forma %d" % technique.shape)
+	var front_scared: int = 0
+	for point: Vector2 in front:
+		var k: int = _index_near(point, SAME_POINT)
+		if k != -1 and horde.status_of(k) & Horde.STATUS_TERROR != 0:
+			front_scared += 1
+	var back_scared: int = 0
+	for point: Vector2 in back:
+		var k: int = _index_near(point, SAME_POINT)
+		if k != -1 and horde.status_of(k) & Horde.STATUS_TERROR != 0:
+			back_scared += 1
+	_check(group, "terrorizza i due davanti" + (" e i due dietro" if with else ", non i due dietro"), front_scared == 2 and back_scared == (2 if with else 0), "davanti %d, dietro %d" % [front_scared, back_scared])
+	var counted: int = 0
+	for t: Array in _terrified.slice(terrified_from):
+		if t[3] == TASSO:
+			counted += t[2]
+	_check(group, "l'orda li conta per il tasso (almeno %d)" % (4 if with else 2), counted >= (4 if with else 2), "%d" % counted)
+	# Via i nemici messi dalla prova.
+	for point: Vector2 in front + back:
+		_kill_one(point, AttackInfo.SOURCE_NONE)
+	_claws_on()
 	squad.set_passive(TASSO, null)
 
 
-func _roars_since(from: int) -> Array:
-	return _base_areas.slice(from).filter(func(h: Array) -> bool: return (h[4] as AttackInfo).source == TASSO and (h[4] as AttackInfo).terror_seconds > 0.0)
+# Mette nemici di prova nei punti dati, inchiodati (non si muovono): risponde
+# i loro indici nell'orda.
+func _place(points: PackedVector2Array) -> PackedInt32Array:
+	var ids: PackedInt32Array = PackedInt32Array()
+	var first: int = horde._count
+	horde.spawn(points.size(), PLAIN_KIND)
+	for k: int in points.size():
+		var i: int = first + k
+		horde._pos[i] = points[k]
+		horde._knock[i] = Vector2.ZERO
+		horde._pin_left[i] = INF
+		ids.append(i)
+	return ids
 
 
 # --- Anteprima e carte --------------------------------------------------------------
@@ -811,29 +922,31 @@ func _test_preview(claws: int, ray: int) -> void:
 	var claws_text: String = preview._detail_of(_techniques[claws])
 	var ray_text: String = preview._detail_of(_techniques[ray])
 	preview.free()
-	_check(group, "Artigliata: \"%s\"" % claws_text, claws_text.contains("sanguina"), "")
+	_check(group, "Artigliata: \"%s\"" % claws_text, claws_text.contains("corrompe"), "")
 	_check(group, "Raggio dal sottosuolo: \"%s\"" % ray_text, ray_text.contains("corrompe %d vicini" % _techniques[ray].kill_corrupt_count), "")
 
 
 func _test_cards(claws: int, ray: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var deep: CardData = load("res://data/cards/artigli_profondi.tres") as CardData
-	var wide: CardData = load("res://data/cards/colonna_larga.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [deep.display_name, wide.display_name], progression.cards.has(deep) and progression.cards.has(wide), "")
+	var deep: CardData = CardData.technique_card(load("res://data/moves/signatures/ravage.tres") as TechniqueData, &"corrupt_seconds", 1.5, 0.0, "Artigli profondi")
+	var wide: CardData = CardData.technique_card(load("res://data/moves/corruption/grave_burst.tres") as TechniqueData, &"radius", 1.25, 0.0, "Colonna larga")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [deep.display_name, wide.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è dell'Artigliata, %s del Raggio dal sottosuolo" % [deep.display_name, wide.display_name], deep.technique == _techniques[claws].source_file() and wide.technique == _techniques[ray].source_file(), "")
-	var bleed_before: float = _techniques[claws].bleed_damage_per_second
+	var corrupt_before: float = _techniques[claws].corrupt_seconds
 	var radius_before: float = _techniques[ray].radius
 	squad.on_card_applied(deep)
 	squad.on_card_applied(wide)
-	_check(group, "%s: sanguinamento dell'Artigliata %.2f → %.2f al secondo" % [deep.display_name, bleed_before, bleed_before * deep.multiplier], _near(_techniques[claws].bleed_damage_per_second, bleed_before * deep.multiplier), "%.2f" % _techniques[claws].bleed_damage_per_second)
+	_check(group, "%s: il corrotto dell'Artigliata %.2f → %.2f s" % [deep.display_name, corrupt_before, corrupt_before * deep.multiplier], _near(_techniques[claws].corrupt_seconds, corrupt_before * deep.multiplier), "%.2f" % _techniques[claws].corrupt_seconds)
 	_check(group, "%s: raggio della colonna %.2f → %.2f" % [wide.display_name, radius_before, radius_before * wide.multiplier], _near(_techniques[ray].radius, radius_before * wide.multiplier), "%.2f" % _techniques[ray].radius)
 
 
 # --- Pose da guardare ---------------------------------------------------------------
 
 # Per guardare: Artigliata, Raggio dal sottosuolo (con dei corrotti nel
-# cerchio, così la corruzione passa ai vicini), Morso mostruoso o Ruggito,
+# cerchio, così la corruzione passa ai vicini), Morso mostruoso o Third Eye con Occhi sulle strisce,
 # ripetuti. Il tasso evolve col sistema Evoluzione (riserve: livello 6, poi 12).
 func _show_pose() -> void:
 	evolution.on_monster_level_changed(TASSO, _data.stages[1].fallback_level, 0.0, 1.0)
@@ -860,11 +973,11 @@ func _show_pose() -> void:
 		3:
 			_current = "posa: Morso mostruoso"
 		_:
-			_current = "posa: Ruggito"
+			_current = "posa: Occhi sulle strisce"
 	while true:
 		match _pose:
 			1:
-				var slot: int = _slot_of(TASSO, 2)
+				var slot: int = _slot_of_move(TASSO, RAVAGE)
 				_ready_now(slot)
 				await _wait_free([TASSO])
 				var origin: Vector2 = _tasso_world()
@@ -874,7 +987,7 @@ func _show_pose() -> void:
 				print("posa: Artigliata al frame %d" % Engine.get_process_frames())
 				await _wait(2.5)
 			2:
-				var slot: int = _slot_of(TASSO, 3)
+				var slot: int = _slot_of_move(TASSO, GRAVE_BURST)
 				_ready_now(slot)
 				await _wait_free([TASSO])
 				var origin: Vector2 = _tasso_world()
@@ -889,6 +1002,15 @@ func _show_pose() -> void:
 				squad.on_technique_confirmed(slot, center, center)
 				print("posa: Raggio al frame %d" % Engine.get_process_frames())
 				await _wait(3.0)
+			4:
+				var eye: int = _slot_of_move(TASSO, THIRD_EYE)
+				_ready_now(eye)
+				await _wait_free([TASSO])
+				var origin: Vector2 = _tasso_world()
+				var direction: Vector2 = (_tamer_pos - origin).normalized() if _tamer_pos.distance_to(origin) > 0.1 else Vector2.RIGHT
+				squad.on_technique_confirmed(eye, origin, origin + direction * _techniques[eye].attack_range)
+				print("posa: Third Eye al frame %d" % Engine.get_process_frames())
+				await _wait(3.5)
 			_:
 				await _wait(1.0)
 
@@ -909,7 +1031,7 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 # Raggio dal sottosuolo: la prova calcola da sé, in questo momento, i nemici
 # vivi più vicini a chi è morto (entro il raggio), per confrontarli.
 func _on_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int) -> void:
-	var technique: TechniqueData = _techniques[_slot_of(TASSO, 3)] if _slot_of(TASSO, 3) != -1 else null
+	var technique: TechniqueData = _techniques[_slot_of_move(TASSO, GRAVE_BURST)] if _slot_of_move(TASSO, GRAVE_BURST) != -1 else null
 	var near: Array = []
 	if technique != null:
 		for k: int in horde._count:
@@ -919,7 +1041,10 @@ func _on_corruption_spread(point: Vector2, targets: PackedVector2Array, source: 
 	var expected: PackedVector2Array = PackedVector2Array()
 	for n: int in mini(near.size(), technique.kill_corrupt_count if technique != null else 0):
 		expected.append(near[n])
-	_spreads.append([_time, Engine.get_process_frames(), point, targets, source, expected])
+	var distances: PackedFloat32Array = PackedFloat32Array()
+	for q: Vector2 in near:
+		distances.append(q.distance_to(point))
+	_spreads.append([_time, Engine.get_process_frames(), point, targets, source, expected, distances])
 
 
 func _on_enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, _weak: PackedByteArray) -> void:
@@ -950,6 +1075,18 @@ func _tasso_world() -> Vector2:
 	return squad._world_positions[TASSO] if squad._world_positions.size() > TASSO else Vector2.ZERO
 
 
+# Il nemico vivo più vicino a point entro reach (-1 se non c'è; dai dati
+# dell'orda: solo la prova).
+func _index_near(point: Vector2, reach: float) -> int:
+	var best: int = -1
+	var best_distance: float = reach
+	for k: int in horde._count:
+		if horde._hp[k] > 0.0 and horde._pos[k].distance_to(point) < best_distance:
+			best_distance = horde._pos[k].distance_to(point)
+			best = k
+	return best
+
+
 # Il nemico vivo in point (-1 se non c'è; dai dati dell'orda: solo la prova).
 func _index_at(point: Vector2) -> int:
 	var best: int = -1
@@ -961,9 +1098,9 @@ func _index_at(point: Vector2) -> int:
 	return best
 
 
-# Se il nemico k ha adesso il segno della Corruzione.
+# Se il nemico k è adesso corrotto (lo stato della Corruzione).
 func _is_corrupted(k: int) -> bool:
-	return horde._corruption_mark != 0 and horde._mark[k] == horde._corruption_mark
+	return horde.status_of(k) & Horde.STATUS_CORRUPTED != 0
 
 
 func _all_corrupted(list: PackedInt32Array) -> bool:
@@ -988,11 +1125,12 @@ func _mark_all(element: TypeData) -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, mark)
 
 
-# Il segno della Corruzione sul nemico in point (uno solo, senza danno né autore).
+# Il corrotto (stato e segno) sul nemico in point (uno solo, senza danno né autore).
 func _corrupt_one(point: Vector2) -> void:
 	var mark: AttackInfo = AttackInfo.new(0.0, corruption, false)
 	mark.can_react = false
 	mark.single_target = true
+	mark.corrupt_seconds = corruption.state_seconds
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, point, point, 0.05, mark)
 
 
@@ -1092,12 +1230,68 @@ func _wait_free(members: Array) -> void:
 		waited += get_process_delta_time()
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Le mosse d'inizio che la prova dà al mostro data: le prime start_move_count
+# del suo gruppo d'inizio che hanno un file (come a inizio run), ma con dentro
+# di sicuro le mosse needed che servono alle prove: quella che manca prende il
+# posto dell'ultima che non serve.
+func _start_moves_for(data: MonsterData, needed: Array[TechniqueData]) -> Array[TechniqueData]:
+	var count: int = squad.config.start_move_count
+	var list: Array[TechniqueData] = data.first_start_moves(count)
+	for move: TechniqueData in needed:
+		if list.has(move) or data.signature_moves_at(0).has(move):
+			continue
+		if list.size() >= count:
+			for k: int in range(list.size() - 1, -1, -1):
+				if not needed.has(list[k]):
+					list.remove_at(k)
+					break
+		list.append(move)
+	return list
+
+
+# Le mosse che il mostro data deve avere allo stadio stage (0 = il primo), dai
+# dati: le firme dello stadio 1, le mosse d'inizio start (finché c'è posto),
+# poi le firme degli stadi raggiunti, in fondo (qui i posti non si riempiono).
+func _expected_moves(data: MonsterData, start: Array[TechniqueData], stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = data.signature_moves_at(0)
+	for move: TechniqueData in start:
+		if not list.has(move) and list.size() < squad.config.move_slots:
+			list.append(move)
+	for k: int in range(1, stage + 1):
+		list.append_array(data.stage_signature_moves(k))
+	return list
+
+
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)

@@ -11,10 +11,11 @@ extends Resource
 ## NONE: niente (passiva non ancora programmata).
 ## DUELIST: Duellista (furetto). Se la sua tecnica è la prima della raffica
 ## uscita dalla coda del Focus, fa +bonus di danno.
-## FIRE_STEPS: Passo ardente (furetto). Il fuoco che le sue tecniche lasciano a
-## terra dura multiplier volte tanto; ogni scatto delle sue tecniche lascia
-## lungo il percorso una scia di fuoco larga width, col danno al secondo e la
-## bruciatura della tecnica, che dura quanto il suo fuoco.
+## FIRE_STEPS: Passo ardente (furetto). Ogni scatto delle sue tecniche (e il
+## balzo di Flèche) lascia lungo il percorso una scia di fuoco larga width,
+## col danno al secondo e la bruciatura della tecnica, che dura quanto il suo
+## fuoco. Dal passo M12 non fa più durare di più il fuoco delle tecniche
+## (Davide, 2026-12-04: era lo stesso schema di Fiamma purificatrice).
 ## STUNNED_TAKE_MORE: Veleno urticante (medusa). I nemici storditi prendono
 ## +bonus di danno da tutto.
 ## CROWD_PULSE: Occhio vigile (medusa). L'attacco base parte più spesso: +bonus
@@ -27,7 +28,8 @@ extends Resource
 ## sta sopra: toglie slow_fraction della velocità, rinnovata ogni interval
 ## secondi per slow_seconds.
 ## WEAKENING_THORNS: Spine velenose (lumaca). Chi è punto dai rovi della scia
-## resta indebolito per seconds secondi: prende +bonus di danno da tutto.
+## resta indebolito per seconds secondi: fa bonus di danno in meno al domatore
+## (0.2 = -20%).
 ## LONG_TRAIL: Scia lunga (lumaca). I rovi della scia durano multiplier volte tanto.
 ## FAR_AIM: Mira lontana (colibrì). I colpi fanno fino a +bonus di danno in più
 ## quanto più il bersaglio è lontano (tutto il bonus alla gittata massima).
@@ -43,14 +45,17 @@ extends Resource
 ## SPIKED_SHELL: Guscio a punte (tartaruga) e Pelo statico (lemure). Ogni
 ## interval secondi i nemici entro radius da lei prendono damage di danno
 ## (segue la Potenza); se nessuno è vicino, riprova poco dopo.
-## HUNGER: Fame (tasso). Tutti i suoi colpi fanno +bonus di danno ai nemici
-## col segno della Corruzione (oltre al danno in più che prendono già).
+## BOTTOMLESS_STOMACH: Stomaco senza fondo (tasso, dal passo M17 al posto di
+## Fame, stesso numero). La fame (MonsterData.hunger_max) sale col tempo
+## multiplier volte più in fretta (2 = il doppio): più danno, ma esce prima
+## dalla sua zona.
 ## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
 ## ai nemici terrorizzati.
 ## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
-## FIERY_MOMENTUM: Impeto ardente (furetto). Dopo una sua tecnica che scatta o
-## che colpisce con il suo elemento, il prossimo attacco base ha +bonus di danno
-## e +reach_bonus di portata.
+## LIVE_EMBER: Brace viva (furetto, dal passo M12 al posto di Impeto
+## ardente, che si sovrapponeva all'ardore). L'ardore non scende mai sotto
+## floor_fraction del massimo (0.5 = metà): né spegnendosi da fermo né quando
+## Flèche lo consuma; scelta la passiva, sale subito almeno lì.
 ## ETERNAL_BURN: Fiamma purificatrice (furetto). La bruciatura dei suoi colpi
 ## non scade più: i nemici bruciano fino alla morte.
 ## HEROIC_MOMENT: Momento eroico (furetto). Se la sua tecnica è la count-esima
@@ -69,12 +74,16 @@ extends Resource
 ## che dura seconds secondi: ogni pulse_interval secondi pulsa e rallenta i
 ## nemici entro radius (toglie slow_fraction della velocità per slow_seconds);
 ## quando finisce scoppia e li stordisce per stun_seconds, una volta sola.
-## LIVING_WATER: Acqua viva (medusa). Per ogni nemico che i suoi colpi
-## stordiscono, il domatore recupera heal_fraction dei suoi HP massimi.
-## WATER_MISTRESS: Padrona dell'acqua (medusa) e Vento che resta (colibrì). Il
-## segno che lasciano i suoi colpi dura multiplier volte tanto.
+## FAST_RETURN: Ritorno veloce (medusa, dal passo M18 al posto di Acqua
+## viva, che era uno schema comune). Quando torna polipo per salvare il
+## domatore (la medusa immortale, MonsterData.rescue_from_stage), ricresce
+## multiplier volte più in fretta (2 = rifà le condizioni dell'evoluzione in
+## metà del tempo: si moltiplica con MonsterData.regrowth_factor).
+## WATER_MISTRESS: Vento che resta (colibrì; era anche Padrona dell'acqua
+## della medusa, tolta col passo M18). Il segno che lasciano i suoi colpi dura
+## multiplier volte tanto.
 ## RESURFACE: Riemersione (talpa). Ogni volta che esce dal terreno (col
-## movimento sottoterra o con la Trivella) fa uno Spuntone attorno a sé: un
+## movimento sottoterra, con lo Spuntone o con la Trivella) fa uno Spuntone attorno a sé: un
 ## cerchio di raggio radius (segue l'Area) col colpo dell'attacco base.
 ## QUICK_DIG: Scavo rapido (talpa). Ogni nemico colpito dalla sua Trivella
 ## (tecnica BURROW) toglie seconds secondi alla ricarica di tutte le sue
@@ -82,15 +91,22 @@ extends Resource
 ## OPEN_EYES: Occhi aperti (talpa). Lo Spuntone colpisce il nemico con più vita
 ## dentro il suo raggio invece del più vicino (strongest_enemy_position
 ## dell'orda); +bonus di danno sugli élite (0.5 = +50%).
-## SHARDS: Schegge (talpa). Ogni cristallo della Pioggia che colpisce un
-## nemico si spezza in count schegge, che colpiscono i nemici più vicini a lui
-## entro radius con damage_fraction del danno del cristallo.
-## DEEP_ROOTS: Radici profonde (lumaca). I nemici rallentati dai suoi colpi (i
-## rovi del Campo di rovi) che le sue tecniche spingono via restano invece
-## inchiodati sul posto per seconds secondi.
-## GREEN_RUN: Corsa verde (lumaca). Le sue tecniche STAT_BOOST (Slancio)
-## durano multiplier volte tanto e, finché dura il potenziamento, la sua scia
-## è +area_bonus più larga.
+## DEEP_TUNNELS: Gallerie profonde (talpa, dal passo M14 al posto di Schegge,
+## che potenziava Crystal Shower, ora di catalogo; stesso numero). Sotto terra
+## la carica (MonsterData.burrow_charge_max) cresce multiplier volte più in
+## fretta (2 = il doppio).
+## DEEP_ROOTS: Radici profonde (lumaca). I nemici sui suoi rovi (punti dai
+## suoi rovi, scia o Campo di rovi o rovi del Frond Fan, negli ultimi interval
+## secondi di gioco) che le sue tecniche spingono via restano invece inchiodati
+## sul posto per seconds secondi. Dal passo M16 non basta più essere
+## indeboliti da un suo colpo qualunque (il Frond Fan indebolisce ma non è un rovo).
+## THORN_FLOWERS: Fiori di spine (lumaca, dal passo M16 al posto di Corsa
+## verde, stesso numero). Quando i suoi rovi arrivano al massimo (una volta
+## per gruppo: un lancio, o un tratto di scia, vedi CombatSystem) lì sbuccia un
+## fiore, che resta seconds secondi di gioco (al massimo count fiori insieme:
+## il più vecchio sparisce). Il primo nemico che arriva entro width dal fiore
+## lo fa scoppiare: una pioggia di spine che colpisce i nemici entro radius
+## con damage di danno (Natura, della lumaca).
 ## LIFE_SAP: Linfa vitale (lumaca). Per ogni nemico che muore sui suoi rovi
 ## (scia, Campo di rovi, cerchi di Semi) il domatore recupera heal_fraction
 ## dei suoi HP massimi.
@@ -108,21 +124,25 @@ extends Resource
 ## radius da lì; arrivato, lo attacca con il suo attacco base (la Raffica) e
 ## resta lì finché la Raffica finisce, poi torna al suo posto nella zona. Al
 ## massimo una volta ogni interval secondi di gioco.
-## CYCLONE_EYE: Occhio del ciclone (colibrì). Ogni nemico ucciso dalla sua
-## Tempesta di aghi (tecnica NEEDLE_STORM) la allunga di seconds secondi;
-## contano al massimo count uccisioni per Tempesta.
+## TURBINE: Turbine (colibrì, dal passo M13 al posto di Occhio del ciclone,
+## che allungava la Tempesta di aghi, ora di catalogo). Con il battito al
+## massimo ogni Raffica (attacco base) spara count aghi in più.
 ## SHARED_CHARGE: Carica condivisa (lemure). Quando la sua batteria si svuota,
 ## gli altri mostri della squadra hanno +bonus di Potenza (più danno da
 ## attacco base e tecniche) per seconds secondi di gioco.
 ## DISCHARGE: Scarico continuo (lemure). Ogni interval secondi di gioco
 ## scarica attorno a sé un cerchio di raggio radius (segue l'Area) che fa
 ## damage di danno (segue la Potenza), anche se non c'è nessuno vicino.
-## STORM_EYE: Occhio della tempesta (lemure). Mentre dura il suo Temporale
-## (tecnica BOLT_RAIN), gli altri mostri della squadra hanno +bonus di
-## Velocità d'attacco.
-## CHARGE_TRAP: Carica e tagliola (tartaruga). Dove finisce una sua tecnica
-## DASH (Carica d'acciaio), quando arriva, lascia una tagliola della sua
-## tecnica TRAP (Tagliola), con i suoi numeri; conta nel limite delle tagliole.
+## STORM_EYE: Occhio della tempesta (lemure). La batteria piena dà il Focus e
+## resta piena (come con Voltaggio elevato, ma nessuna tecnica la svuota da
+## sola: solo Blow a Fuse); finché resta piena gli altri mostri della squadra
+## hanno +bonus di Velocità d'attacco (dal passo M11; prima valeva durante
+## Thunderhead).
+## TRAP_LURE: Esca nelle tagliole (tartaruga, dal passo M15 al posto di
+## Carica e tagliola, stesso numero). Ogni sua tagliola a terra (non i funghi
+## che scoppiano) attira un poco i nemici entro radius: invece che verso il
+## domatore camminano verso la tagliola, alla loro velocità, come verso una
+## piccola esca (non li mette all'amo: lo fa la tagliola quando scatta).
 ## WIDE_TRAP: Tagliola ampia (tartaruga). Quando una sua tagliola scatta,
 ## afferra tutti i nemici entro radius dal centro della tagliola (almeno il
 ## raggio della tagliola), non uno solo: tutti prendono il colpo e restano
@@ -132,22 +152,29 @@ extends Resource
 ## FINAL_STOMP: Pestone finale (tartaruga). Quando la sua Luce esca (movimento
 ## LURE_LIGHT) si spegne, stordisce per stun_seconds i nemici entro radius da
 ## lei (segue l'Area). Niente danno.
-## DEVOUR: Divorare (tasso). Ogni nemico col segno della Corruzione ucciso da
+## DEVOUR: Divorare (tasso). Ogni nemico corrotto ucciso da
 ## lui (qualunque colpo) gli dà +bonus di Velocità d'attacco (graffi più
 ## veloci) per seconds secondi di gioco; ogni uccisione è un potenziamento a
 ## sé, che si moltiplica con gli altri, al massimo count insieme (con uno in
 ## più si rinnova quello che finisce prima).
-## BAD_BLOOD: Sangue cattivo (tasso). I nemici che sanguinano per una sua
-## tecnica (l'Artigliata) hanno il segno della Corruzione finché sanguinano:
-## se lo perdono (reazione, segno di un altro elemento) torna subito.
+## CORRUPT_DROOL: Bava corrotta (tasso, dal passo M17 al posto di Sangue
+## cattivo, stesso numero). Quando è molto affamato (dalla soglia della caccia,
+## MonsterData.hunger_hunt_share, in su) i suoi graffi (attacco base, anche il
+## Morso mostruoso) lasciano anche il corrotto, per multiplier volte i secondi
+## del corrotto della Corruzione (TypeData.state_seconds).
 ## MONSTROUS_BITE: Morso mostruoso (tasso). Dopo every graffi del suo attacco
 ## base, il colpo dopo è un morso: un cono davanti a lui verso il nemico più
 ## vicino, lungo radius (segue l'Area) e aperto angle_degrees, con
 ## damage_fraction volte il danno di un graffio.
-## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
-## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
-## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, FIERY_MOMENTUM, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, SHARDS, DEEP_ROOTS, GREEN_RUN, LIFE_SAP, SEEDS, TAILWIND, FORMATION, CYCLONE_EYE, SHARED_CHARGE, DISCHARGE, STORM_EYE, CHARGE_TRAP, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+## STRIPE_EYES: Occhi sulle strisce (tasso, dal passo M17 al posto di
+## Ruggito, stesso numero). Quando usa Third Eye (la mossa a cono che fa
+## salire la fame, TechniqueData.hunger_gain) si aprono anche gli occhi sulle
+## strisce: il cono diventa un cerchio tutto attorno a lui, grande quanto la
+## gittata del cono.
+## EMBRACE: Abbraccio (medusa, dal passo M18 al posto di Padrona dell'acqua).
+## Quando torna polipo per salvare il domatore, per seconds secondi di gioco
+## lo avvolge e nessun nemico può colpirlo.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, BOTTOMLESS_STOMACH, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, FAST_RETURN, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, THORN_FLOWERS, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, CORRUPT_DROOL, MONSTROUS_BITE, STRIPE_EYES, EMBRACE }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.
@@ -194,6 +221,8 @@ enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER
 @export var heal_fraction: float = 0.0
 ## Quota del danno di un colpo (0.5 = metà): quanto fanno le schegge.
 @export var damage_fraction: float = 0.0
+## Quota del massimo sotto cui una carica non scende (Brace viva: 0.5 = metà).
+@export var floor_fraction: float = 0.0
 ## Quota usata al posto di bonus quando il nemico è un élite (Punizione: 0.05
 ## = 5% della vita massima). 0 = gli élite come gli altri.
 @export var elite_bonus: float = 0.0

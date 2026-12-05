@@ -13,6 +13,16 @@ extends Node3D
 ## - il domatore lo sposta la prova: messo a 2 unità dall'élite, poi fermo
 ##   (deve prendere il colpo) o a piedi, alla sua velocità, fino al punto
 ##   sicuro più vicino (deve schivarlo).
+## Passo M29 delle mosse: le 2 mosse di ogni élite sono quelle di prima col
+## nome nuovo (risposta 4 di Davide), con l'area dei loro dati a ogni attacco.
+## "A turno" segue la regola del gioco: a turno, ma l'élite salta la mossa che
+## da dov'è non arriva fino al domatore (con la folla attorno, a volte il
+## domatore gli finisce più lontano di quanto arriva la mossa corta: per
+## questo la prova calcola la mossa attesa da dove sono tutti e due quando
+## l'attacco parte). In più, per ogni élite, una parte col domatore tenuto a
+## ogni frame alla distanza giusta: vicino le due mosse si alternano; dove una
+## mossa arriva molto meno lontano dell'altra, fuori dalla sua portata l'élite
+## usa due volte di fila l'altra e, di nuovo vicino, torna quella saltata.
 ##
 ## Nel pannello Output: un "[ok]" o "[NO]" per controllo, poi la riga finale
 ## "Attacchi degli élite: tutto come previsto (N controlli)." oppure l'elenco
@@ -83,6 +93,28 @@ const KILL_TRIES: int = 10
 @onready var _hud: Hud = $Hud
 
 const ELITES: Array[String] = ["fire", "water", "earth", "nature", "air", "lightning", "metal", "corruption"]
+## Le 2 mosse di ogni élite (passo M29, risposta 4 di Davide del 2026-12-04:
+## quelle di prima, col nome nuovo), nello stesso ordine di ELITES.
+const ELITE_MOVES: Array = [
+	["res://data/moves/signatures/fleche.tres", "res://data/moves/body/tail_sweep.tres"],
+	["res://data/moves/signatures/maelstrom.tres", "res://data/moves/water/downpour.tres"],
+	["res://data/moves/signatures/undermine.tres", "res://data/moves/earth/crystal_shower.tres"],
+	["res://data/moves/nature/bramble_patch.tres", "res://data/moves/signatures/frond_fan.tres"],
+	["res://data/moves/body/feather_dart.tres", "res://data/moves/signatures/heartpiercer.tres"],
+	["res://data/moves/lightning/skybolt.tres", "res://data/moves/lightning/thunderhead.tres"],
+	["res://data/moves/body/battering_ram.tres", "res://data/moves/metal/hedgehog.tres"],
+	["res://data/moves/signatures/ravage.tres", "res://data/moves/corruption/grave_burst.tres"],
+]
+const ELITE_MOVE_NAMES: Array = [
+	["Flèche", "Tail Sweep"], ["Maelstrom", "Downpour"], ["Undermine", "Crystal Shower"], ["Bramble Patch", "Frond Fan"],
+	["Feather Dart", "Heartpiercer"], ["Skybolt", "Thunderhead"], ["Battering Ram", "Hedgehog"], ["Ravage", "Grave Burst"],
+]
+## A turno e fuori portata: vicino il domatore sta a questa parte della
+## portata della mossa corta (non oltre TAMER_DISTANCE, non addosso all'élite);
+## fuori portata a metà fra le due portate, e solo se sono lontane almeno
+## FAR_GAP (fra un frame e l'altro l'élite si sposta un poco: così c'è margine).
+const NEAR_SHARE: float = 0.5
+const FAR_GAP: float = 3.0
 
 var _quit_at_end: bool = false
 var _pose: int = 0
@@ -118,6 +150,10 @@ var _stray_deaths: int = 0
 var _crowd_inside: int = 0  # colpi partiti con nemici comuni dentro l'area
 # Le tecniche usate da ogni élite.
 var _used: Dictionary = {}  # numero dell'élite -> Array[TechniqueData]
+# La regola "a turno" rifatta qui: di chi è ogni élite, e quale mossa
+# tocca adesso (l'indice nella sua lista).
+var _kind_of: Dictionary = {}  # numero dell'élite -> EnemyData
+var _turn_next: Dictionary = {}  # numero dell'élite -> indice
 # Effetti dei colpi: quanti a volume sono stati chiesti, e i conti a inizio frame.
 var _volume_requests: int = 0
 var _frame_volume_requests: int = 0
@@ -134,7 +170,9 @@ func _ready() -> void:
 	_attacks.attack_landed.connect(_on_landed)
 	_attacks.attack_cancelled.connect(func(attack: int, _elite: int) -> void: _cancels[attack] = _game_time)
 	_attacks.tamer_hit.connect(func(damage: float) -> void: _elite_damage.append(damage))
-	_horde.elite_spawned.connect(func(id: int, kind: EnemyData, _p: Vector2) -> void: _spawned.append([id, kind, _game_time]))
+	_horde.elite_spawned.connect(func(id: int, kind: EnemyData, _p: Vector2) -> void:
+		_spawned.append([id, kind, _game_time])
+		_kind_of[id] = kind)
 	_horde.elites_changed.connect(_on_elites_changed)
 	_effects.volume_requested.connect(func(_v: VfxVolume, _at: Vector2, _s: float, _c: Color, _sec: float, _f: bool, _d: float, _dir: Vector2, _ac: float) -> void: _volume_requests += 1)
 	_horde.enemies_hit.connect(func(positions: PackedVector2Array, _a: PackedFloat32Array, _c: PackedColorArray, _w: PackedByteArray) -> void:
@@ -168,8 +206,17 @@ func _process(delta: float) -> void:
 
 
 func _on_telegraphed(attack: int, elite: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, seconds: float) -> void:
+	# La mossa che la regola vuole, da dove sono adesso domatore ed élite
+	# (gli stessi dati che ha avuto il sistema per scegliere); poi la regola
+	# riparte dalla mossa usata davvero, così un errore non si trascina.
+	var elite_pos: Vector2 = _elites.get(elite, {}).get("pos", Vector2.INF)
+	var expected: Dictionary = _expected_move(elite, elite_pos.distance_to(_tamer_flat()))
+	if _kind_of.has(elite):
+		var moves: Array[TechniqueData] = (_kind_of[elite] as EnemyData).elite_techniques
+		if moves.has(technique):
+			_turn_next[elite] = (moves.find(technique) + 1) % moves.size()
 	_telegraphs_seen.append({"attack": attack, "elite": elite, "technique": technique, "shape": shape, "a": a, "b": b, "size": size, "seconds": seconds, "time": _game_time, "step": _step,
-			"tamer": _tamer_flat(), "elite_pos": _elites.get(elite, {}).get("pos", Vector2.INF), "elite_hp": _elites.get(elite, {}).get("hp", -1.0)})
+			"tamer": _tamer_flat(), "elite_pos": elite_pos, "elite_hp": _elites.get(elite, {}).get("hp", -1.0), "expected": expected})
 	var used: Array = _used.get(elite, [])
 	used.append(technique)
 	_used[elite] = used
@@ -224,6 +271,14 @@ func _play() -> void:
 	var kinds: Array[EnemyData] = _kinds()
 	_check("dati", "8 élite, ognuno con 2 tecniche della sua linea", _all_have_two(kinds), "")
 	for n: int in kinds.size():
+		var files: PackedStringArray = PackedStringArray()
+		var names: PackedStringArray = PackedStringArray()
+		for technique: TechniqueData in kinds[n].elite_techniques:
+			files.append(technique.resource_path)
+			names.append(technique.display_name)
+		_check("dati", "%s: le 2 mosse di prima col nome nuovo (risposta 4 di Davide): %s" % [kinds[n].stage_data().display_name, " e ".join(PackedStringArray(ELITE_MOVE_NAMES[n]))],
+				files == PackedStringArray(ELITE_MOVES[n]) and names == PackedStringArray(ELITE_MOVE_NAMES[n]), ", ".join(files))
+	for n: int in kinds.size():
 		await _line_test(n, kinds[n])
 	_check("nemici", "i colpi degli élite non toccano i nemici (né comuni né l'élite)", _stray_hits == 0 and _stray_deaths == 0, "%d colpiti, %d sconfitti fuori dai colpi di prova" % [_stray_hits, _stray_deaths])
 	_check("nemici", "più volte il colpo è partito con nemici comuni dentro l'area", _crowd_inside >= 3, "%d colpi" % _crowd_inside)
@@ -255,8 +310,8 @@ func _line_test(n: int, kind: EnemyData) -> void:
 		if real_interval and turn == 0:
 			_check(group, "primo attacco %.1f s di gioco dopo l'arrivo (dati), nel primo frame in cui sono passati" % kind.elite_attack_interval, _on_time(t["time"] - spawn_time, kind.elite_attack_interval, t["step"]), _timing(t["time"] - spawn_time, t["step"]))
 		_check(group, "%s: è una delle sue 2 tecniche" % what, techniques.has(technique), technique.display_name)
-		var order: int = (_used[id] as Array).size() - 1
-		_check(group, "%s: a turno, la tecnica %d" % [what, order % 2 + 1], technique == techniques[order % 2], technique.display_name)
+		_check_turn(group, what, t)
+		_check(group, "%s: l'area è quella della mossa (%s)" % [what, _area_words(technique)], _area_matches(t), _area_detail(t))
 		await _frames(1)
 		var shown: Dictionary = _shown(t["attack"])
 		_check(group, "%s: l'area è segnata a terra prima del colpo" % what, not shown.is_empty() and shown["progress"] < 0.5 and not _landings.has(t["attack"]), str(shown.get("progress", "-")))
@@ -301,6 +356,7 @@ func _line_test(n: int, kind: EnemyData) -> void:
 		_place_tamer(id)
 	var used: Array = _used.get(id, [])
 	_check(group, "ha usato solo le sue 2 tecniche, tutte e due", _only_and_both(used, techniques), _names(used))
+	await _rotation_test(group, id, kind)
 	# Casi speciali, uno per linea quanto basta.
 	match n:
 		0:
@@ -409,6 +465,162 @@ func _death_test(group: String, id: int) -> void:
 	_check(group, "morto mentre carica: il colpo si perde, e non attacca più", _cancels.has(t["attack"]) and not _landings.has(t["attack"]) and _telegraphs_seen.size() == count and _tamer.hp == hp_before and _attacks.charging_count() == 0, "")
 
 
+# A turno e fuori portata, col domatore tenuto a ogni frame alla distanza
+# voluta (la folla non lo sposta): vicino, dove arrivano tutte e due, le due
+# mosse si alternano; se una arriva molto meno lontano dell'altra, fuori dalla
+# sua portata l'élite usa due volte di fila l'altra (una delle due volte
+# salta il turno di quella corta), e di nuovo vicino tocca a quella saltata.
+func _rotation_test(group: String, id: int, kind: EnemyData) -> void:
+	var moves: Array[TechniqueData] = kind.elite_techniques
+	var short: int = 0 if _move_reach(moves[0]) <= _move_reach(moves[1]) else 1
+	var long: int = 1 - short
+	var short_reach: float = _move_reach(moves[short])
+	var long_reach: float = _move_reach(moves[long])
+	var near: float = clampf(short_reach * NEAR_SHARE, kind.radius + _tamer.data.radius, TAMER_DISTANCE)
+	kind.elite_attack_interval = _test_interval()
+	var first: Dictionary = await _held_telegraph(id, near)
+	var second: Dictionary = await _held_telegraph(id, near)
+	var alternate: bool = not first.is_empty() and not second.is_empty() and moves.has(first["technique"]) and moves.has(second["technique"]) \
+			and first["technique"] != second["technique"]
+	_check(group, "vicino (a %.1f, arrivano tutte e due): le due mosse a turno" % near, alternate, "%s, poi %s" % [_name_of(first), _name_of(second)])
+	if long_reach - short_reach < FAR_GAP:
+		return
+	var far: float = (short_reach + long_reach) * 0.5
+	var x: Dictionary = await _held_telegraph(id, far)
+	var y: Dictionary = await _held_telegraph(id, far)
+	var skips: bool = not x.is_empty() and not y.is_empty() and x["technique"] == moves[long] and y["technique"] == moves[long]
+	_check(group, "fuori portata di %s (a %.1f, arriva a %.1f): due volte di fila %s (arriva a %.1f)" % [moves[short].display_name, far, short_reach, moves[long].display_name, long_reach],
+			skips, "%s, poi %s" % [_name_of(x), _name_of(y)])
+	var back: Dictionary = await _held_telegraph(id, near)
+	_check(group, "di nuovo vicino (a %.1f): tocca a %s, saltata prima" % [near, moves[short].display_name], not back.is_empty() and back["technique"] == moves[short], _name_of(back))
+
+
+# Tiene il domatore a "distance" dall'élite, a ogni frame, finché arriva il
+# prossimo attacco di questo élite e il suo colpo parte (o si perde). Ridà
+# l'attacco, o {} se non arriva.
+func _held_telegraph(id: int, distance: float) -> Dictionary:
+	var start: int = _telegraphs_seen.size()
+	var found: Dictionary = {}
+	var waited: float = 0.0
+	_tamer.on_heal_requested(1.0)
+	while waited < WAIT_LIMIT and _elites.has(id):
+		if found.is_empty():
+			for k: int in range(start, _telegraphs_seen.size()):
+				if _telegraphs_seen[k]["elite"] == id:
+					found = _telegraphs_seen[k]
+					break
+		if not found.is_empty() and (_landings.has(found["attack"]) or _cancels.has(found["attack"])):
+			return found
+		_place_tamer(id, distance)
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return found
+
+
+# "A turno", con la regola del gioco: la mossa a cui tocca, o se da lì non
+# arriva fino al domatore la prossima che ci arriva.
+func _check_turn(group: String, what: String, t: Dictionary) -> void:
+	var expected: Dictionary = t["expected"]
+	var technique: TechniqueData = t["technique"]
+	if not expected.has("move"):
+		_check(group, "%s: a turno" % what, false, "per la regola nessuna mossa arriva fino al domatore (a %.2f)" % expected.get("distance", -1.0))
+		return
+	var label: String = "%s: a turno, la tecnica %d" % [what, expected["index"] + 1]
+	if expected["skipped"]:
+		label = "%s: a turno toccava alla tecnica %d, che non arriva fino al domatore (a %.1f, arriva a %.1f): la %d" % [what, expected["turn"] + 1, expected["distance"], expected["turn_reach"], expected["index"] + 1]
+	_check(group, label, technique == expected["move"], "%s, domatore a %.2f" % [technique.display_name, expected["distance"]])
+
+
+# La regola del gioco (EliteAttacks), rifatta qui: a turno, ma se la mossa a
+# cui tocca non arriva fino al domatore, la prossima che ci arriva.
+func _expected_move(id: int, distance: float) -> Dictionary:
+	if not _kind_of.has(id):
+		return {"distance": distance}
+	var moves: Array[TechniqueData] = (_kind_of[id] as EnemyData).elite_techniques
+	var turn: int = _turn_next.get(id, 0)
+	for step: int in moves.size():
+		var index: int = (turn + step) % moves.size()
+		if moves[index] != null and distance <= _move_reach(moves[index]):
+			return {"move": moves[index], "index": index, "skipped": step > 0, "turn": turn, "turn_reach": _move_reach(moves[turn]), "distance": distance}
+	return {"distance": distance}
+
+
+# Fin dove arriva una mossa dall'élite: la gittata se si mira, il raggio
+# attorno a sé se non si mira.
+func _move_reach(technique: TechniqueData) -> float:
+	return technique.radius if technique.shape == TechniqueData.Shape.NO_AIM else technique.attack_range
+
+
+# Se la mossa fa piovere colpi piccoli sparsi (Thunderhead, Crystal Shower).
+func _scattered(technique: TechniqueData) -> bool:
+	return _attacks.config.scatter_strikes > 1 and technique.hit_radius > 0.0 \
+			and technique.effect in [TechniqueData.Effect.BOLT_RAIN, TechniqueData.Effect.CRYSTAL_RAIN]
+
+
+# L'area dell'attacco è quella dei dati della mossa ("numeri e aree come
+# oggi", passo M29): forma, grandezza, gittata, e da dove parte.
+func _area_matches(t: Dictionary) -> bool:
+	var technique: TechniqueData = t["technique"]
+	var a: PackedVector2Array = t["a"]
+	var b: PackedVector2Array = t["b"]
+	var from: Vector2 = t["elite_pos"]
+	if a.is_empty() or a.size() != b.size():
+		return false
+	match technique.shape:
+		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+			var size: float = technique.width if technique.shape == TechniqueData.Shape.LINE else technique.angle_degrees
+			return t["shape"] == technique.shape and a.size() == 1 and a[0].distance_to(from) <= TOLERANCE \
+					and absf(a[0].distance_to(b[0]) - technique.attack_range) <= TOLERANCE and _near(t["size"], size)
+	if t["shape"] != TechniqueData.Shape.CIRCLE:
+		return false
+	var center: Vector2 = a[0]
+	if technique.shape == TechniqueData.Shape.CIRCLE:
+		if center.distance_to(from) > technique.attack_range + TOLERANCE:
+			return false
+	elif technique.effect == TechniqueData.Effect.BOLT_RAIN:
+		# Cade dove va il domatore (dov'è, più il pezzo di strada che fa nel
+		# tempo della mira).
+		var lead: float = (_kind_of[t["elite"]] as EnemyData).elite_aim_lead_seconds if _kind_of.has(t["elite"]) else 0.0
+		if center.distance_to(t["tamer"]) > _tamer.data.move_speed * lead + TOLERANCE:
+			return false
+	elif center.distance_to(from) > TOLERANCE:
+		return false
+	if not _scattered(technique):
+		return a.size() == 1 and _near(t["size"], technique.radius)
+	if a.size() != _attacks.config.scatter_strikes or not _near(t["size"], technique.hit_radius):
+		return false
+	for point: Vector2 in a:
+		if point.distance_to(center) > technique.radius - technique.hit_radius + TOLERANCE:
+			return false
+	return true
+
+
+func _area_words(technique: TechniqueData) -> String:
+	match technique.shape:
+		TechniqueData.Shape.LINE:
+			return "linea lunga %.1f, larga %.1f" % [technique.attack_range, technique.width]
+		TechniqueData.Shape.CONE:
+			return "cono lungo %.1f, aperto %.0f°" % [technique.attack_range, technique.angle_degrees]
+	var where: String = "entro %.1f" % technique.attack_range
+	if technique.shape == TechniqueData.Shape.NO_AIM:
+		where = "attorno al domatore" if technique.effect == TechniqueData.Effect.BOLT_RAIN else "attorno a sé"
+	if _scattered(technique):
+		return "%d cerchi di raggio %.1f sparsi in %.1f, %s" % [_attacks.config.scatter_strikes, technique.hit_radius, technique.radius, where]
+	return "cerchio di raggio %.1f, %s" % [technique.radius, where]
+
+
+func _area_detail(t: Dictionary) -> String:
+	var a: PackedVector2Array = t["a"]
+	var b: PackedVector2Array = t["b"]
+	if a.is_empty():
+		return "nessuna area"
+	return "%d aree, grandezza %.2f, da %.2f dall'élite, lunga %.2f" % [a.size(), t["size"], a[0].distance_to(t["elite_pos"]), a[0].distance_to(b[0])]
+
+
+func _name_of(t: Dictionary) -> String:
+	return (t["technique"] as TechniqueData).display_name if not t.is_empty() else "nessun attacco"
+
+
 # --- Posa ------------------------------------------------------------------------
 
 func _play_pose() -> void:
@@ -450,10 +662,16 @@ func _all_have_two(kinds: Array[EnemyData]) -> bool:
 	for kind: EnemyData in kinds:
 		if kind.elite_techniques.size() != 2 or kind.elite_attack_interval <= 0.0 or kind.elite_telegraph_seconds <= 0.0 or kind.elite_attack_damage <= 0.0:
 			return false
-		# Le tecniche sono della sua linea.
-		var own: Array[TechniqueData] = []
-		for stage: StageData in kind.monster.stages:
-			own.append_array(stage.techniques)
+		# Le tecniche sono della sua linea: le sue firme o le mosse delle sue
+		# liste (dal passo M4 gli stadi non hanno più tecniche fisse).
+		var own: Array[TechniqueData] = kind.monster.signature_moves_at(kind.monster.stages.size() - 1)
+		var entries: Array[MoveEntry] = []
+		entries.append_array(kind.monster.start_moves)
+		entries.append_array(kind.monster.level_moves)
+		entries.append_array(kind.monster.goal_moves)
+		for entry: MoveEntry in entries:
+			if entry.exists():
+				own.append(entry.move)
 		for technique: TechniqueData in kind.elite_techniques:
 			if not own.has(technique):
 				return false
@@ -558,7 +776,7 @@ func _walk_to(target: Vector2, attack: int) -> void:
 		await get_tree().process_frame
 
 
-# Se la tecnica sposta l'élite (Balzo fiammante, Carica d'acciaio).
+# Se la tecnica sposta l'élite (Flèche, Battering Ram).
 func _moves(technique: TechniqueData) -> bool:
 	return technique.dash_speed > 0.0 and technique.effect in [TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN]
 

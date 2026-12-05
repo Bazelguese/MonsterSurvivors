@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/thunder.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/spark_arc.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Stormcatcher"
+type = ExtResource("2")
+cooldown = 16.0
+move_kind = 1
+shape = 3
+radius = 4.0
+vfx_sheet = ExtResource("3")
+effect = 22
+damage = 9.0
+duration = 4.0
+hits = 12
+hit_radius = 0.9
+battery_per_hit = 1
+bolts_strike_caster = true
+bolt_link_sheet = ExtResource("4")

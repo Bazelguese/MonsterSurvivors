@@ -7,7 +7,8 @@
 [resource]
 script = ExtResource("1")
 display_name = "Vampata"
+description = "L'area della tecnica si allarga: la tecnica colpisce di nuovo, subito, in un'area più grande della metà (col cerchio, solo l'anello nuovo)."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-radius = 3.0
-damage = 4.0
+blaze_area_bonus = 0.5
+blaze_damage_share = 1.0

@@ -1,0 +1,46 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/progression_system.tscn" id="5"]
+[ext_resource type="Script" path="res://scripts/ui/move_slots_test.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="11"]
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="12"]
+[ext_resource type="Resource" path="res://data/monsters/furetto_mascherato.tres" id="20"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="21"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="22"]
+[ext_resource type="Resource" path="res://data/monsters/lumaca_felce.tres" id="23"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="24"]
+[ext_resource type="Resource" path="res://data/monsters/lemure.tres" id="25"]
+[ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="26"]
+[ext_resource type="Resource" path="res://data/monsters/tasso_occhi.tres" id="27"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="30"]
+[ext_resource type="Resource" path="res://data/moves/water/downpour.tres" id="31"]
+[ext_resource type="Resource" path="res://data/moves/earth/crystal_shower.tres" id="32"]
+[ext_resource type="Resource" path="res://data/moves/nature/bramble_patch.tres" id="33"]
+[ext_resource type="Resource" path="res://data/moves/earth/boulder_toss.tres" id="34"]
+[ext_resource type="Resource" path="res://data/moves/water/bubble_guard.tres" id="35"]
+
+[node name="TestMoveSlots" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+
+[node name="ProgressionSystem" parent="." instance=ExtResource("5")]
+
+[node name="Hud" parent="." instance=ExtResource("3")]
+
+[node name="TechniqueWheel" parent="." instance=ExtResource("4")]
+
+[node name="MoveSlotsTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("wheel", "hud", "progression")]
+layer = 5
+script = ExtResource("10")
+lines = Array[ExtResource("11")]([ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27")])
+team = Array[ExtResource("11")]([ExtResource("20"), ExtResource("26"), ExtResource("24")])
+filler_moves = Array[ExtResource("12")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35")])
+wheel = NodePath("../TechniqueWheel")
+hud = NodePath("../Hud")
+progression = NodePath("../ProgressionSystem")

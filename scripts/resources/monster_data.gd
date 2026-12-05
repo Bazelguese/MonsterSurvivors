@@ -88,10 +88,6 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## ondeggia a mezz'aria, e non alza polvere quando si muove.
 @export var floats: bool = false
 
-## Le due tecniche manuali del mostro, una per tipo (i 6 del folklore). Per i
-## mostri con gli stadi le tecniche stanno negli stadi: vedi techniques_at().
-@export var techniques: Array[TechniqueData] = []
-
 @export_group("Attacco base")
 @export var base_attack_kind: BaseAttack = BaseAttack.PROJECTILE
 ## Come si vede l'attacco base quando colpisce un'area: AUTO sceglie dalla
@@ -121,13 +117,12 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var base_slow_fraction: float = 0.0
 @export var base_slow_seconds: float = 0.0
 ## Stati che l'attacco base lascia addosso ai nemici colpiti (solo gli
-## attacchi ad area: GROUND_SLAM, CONE, ROOT, JET, CLAWS, TRAIL). Bruciatura e
-## sanguinamento: danno al secondo (segue la Potenza) e secondi di gioco;
-## terrore: secondi di gioco. 0 = niente.
+## attacchi ad area: GROUND_SLAM, CONE, ROOT, JET, CLAWS, TRAIL). Bruciatura:
+## danno al secondo (segue la Potenza) e secondi di gioco; terrore: secondi di
+## gioco. 0 = niente. (Gli stati li danno le tecniche, DESIGN.md: oggi nessun
+## mostro li usa.)
 @export var base_burn_damage_per_second: float = 0.0
 @export var base_burn_seconds: float = 0.0
-@export var base_bleed_damage_per_second: float = 0.0
-@export var base_bleed_seconds: float = 0.0
 @export var base_terror_seconds: float = 0.0
 ## BURST e CLAWS: quanti colpi fa ogni attacco, e quanti secondi di gioco
 ## passano fra un colpo e il successivo (la Velocità d'attacco li accorcia).
@@ -146,6 +141,139 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## (0 = nessuna batteria).
 @export var battery_sparks: int = 0
 @export var battery_focus: float = 0.0
+
+@export_group("Rovi")
+## I rovi che crescono (lumaca, MOSSE.md sezione 8): i suoi rovi (i pezzi
+## della scia, il Campo di rovi quando lo lancia lei, i rovi che il Frond Fan
+## fa nascere) sono vivi. Partono piccoli e crescono a gradini: dopo
+## bramble_grow_seconds secondi di gioco a terra sono al massimo, in
+## bramble_growth_steps gradini uguali (0 = i suoi rovi non crescono). Al
+## massimo pungono bramble_max_damage_multiplier volte tanto e sono
+## bramble_max_size_multiplier volte più larghi; a metà strada, metà del di più.
+@export var bramble_grow_seconds: float = 0.0
+@export var bramble_growth_steps: int = 0
+@export var bramble_max_damage_multiplier: float = 1.0
+@export var bramble_max_size_multiplier: float = 1.0
+
+@export_group("Ardore")
+## L'ardore (furetto, MOSSE.md sezione 8): una fiamma sulla maschera che va da
+## 0 a ardor_max (0 = il mostro non ha l'ardore). Cresce di ardor_per_dash a
+## ogni sua tecnica che lo sposta (scatti e balzi)
+## e di ardor_per_thrust a ogni attacco base che colpisce almeno un nemico (la
+## stoccata a segno). Dopo ardor_idle_seconds secondi di gioco senza crescere
+## si spegne di ardor_fade_per_second al secondo. Più è accesa, più fanno
+## danno le sue tecniche: fino a +ardor_damage_bonus (0.5 = +50%) a ardore
+## pieno, in proporzione. Le tecniche che lo consumano (Flèche,
+## TechniqueData.spends_ardor) usano i loro numeri al posto di questi.
+@export var ardor_max: float = 0.0
+@export var ardor_per_dash: float = 0.0
+@export var ardor_per_thrust: float = 0.0
+@export var ardor_idle_seconds: float = 0.0
+@export var ardor_fade_per_second: float = 0.0
+@export var ardor_damage_bonus: float = 0.0
+## Come si vede: un bagliore del colore dell'elemento sulla maschera (il punto
+## è in StageData.ardor_glow_point). Lato del bagliore a ardore pieno, come
+## quota del lato dello sprite, e quanto è forte (solo da vedere).
+@export var ardor_glow_size: float = 0.0
+@export var ardor_glow_strength: float = 0.0
+
+@export_group("Battito")
+## Il battito (colibrì, MOSSE.md sezione 8): le ali che battono più in fretta,
+## da 0 a heartbeat_max (0 = il mostro non ha il battito). Cresce di
+## heartbeat_per_needle a ogni ago della sua Raffica (attacco base) che va a
+## segno, e degli aghi delle mosse che lo dicono (TechniqueData.heartbeat_per_hit:
+## Needlestorm). Dopo heartbeat_idle_seconds secondi di gioco senza aghi a
+## segno cala di heartbeat_fade_per_second al secondo. Più battito, più
+## Velocità d'attacco e di movimento: fino a +heartbeat_attack_speed_bonus e
+## +heartbeat_move_speed_bonus (0.5 = +50%) a battito pieno, in proporzione.
+## Wing Frenzy lo porta al massimo, Heartpiercer lo spende tutto.
+@export var heartbeat_max: float = 0.0
+@export var heartbeat_per_needle: float = 0.0
+@export var heartbeat_idle_seconds: float = 0.0
+@export var heartbeat_fade_per_second: float = 0.0
+@export var heartbeat_attack_speed_bonus: float = 0.0
+@export var heartbeat_move_speed_bonus: float = 0.0
+## Come si vede: un alone del colore dell'elemento attorno al mostro, che
+## pulsa più in fretta e si accende di più con più battito. Lato dell'alone a
+## battito pieno, come quota dell'altezza dello sprite, e quanto è forte
+## (solo da vedere).
+@export var heartbeat_halo_size: float = 0.0
+@export var heartbeat_halo_strength: float = 0.0
+
+@export_group("Carica sotto terra")
+## Sotto e sopra (talpa, MOSSE.md sezione 8): la carica sotto terra, da 0 a
+## burrow_charge_max (0 = il mostro non ce l'ha). C'è dallo stadio in cui il
+## mostro va sotto terra per spostarsi (movimento UNDERGROUND_EDGE: la talpa
+## dallo stadio 2). Cresce di burrow_charge_per_second a ogni secondo di gioco
+## passato a spostarsi sotto terra (non durante Undermine, che la spende); non
+## cala da sola. La spendono tutta il colpo dell'uscita: lo Spuntone (attacco
+## base ROOT: danno +burrow_spike_damage_bonus e raggio
+## +burrow_spike_area_bonus a carica piena, in proporzione) e le firme che lo
+## dicono (TechniqueData.spends_burrow_charge). Le mosse di catalogo la fanno
+## uscire senza spenderla.
+@export var burrow_charge_max: float = 0.0
+@export var burrow_charge_per_second: float = 0.0
+@export var burrow_spike_damage_bonus: float = 0.0
+@export var burrow_spike_area_bonus: float = 0.0
+## Come si vede (solo da vedere): sotto terra il mucchio di terra sopra il
+## mostro cresce fino a +burrow_mound_growth (0.8 = +80%) a carica piena e
+## schiarisce verso burrow_glow_color; fuori, con la carica ancora da
+## spendere, un bagliore di quel colore dietro lo sprite, grande
+## burrow_glow_size (quota dell'altezza dello sprite) e forte burrow_glow_strength.
+@export var burrow_mound_growth: float = 0.0
+@export var burrow_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var burrow_glow_size: float = 0.0
+@export var burrow_glow_strength: float = 0.0
+
+@export_group("Medusa immortale")
+## La medusa immortale (medusa, MOSSE.md sezione 8; passo M18): dallo stadio
+## rescue_from_stage (1, 2 o 3; 0 = il mostro non lo fa) salva il domatore
+## che sta per morire: il colpo che lo ucciderebbe lo lascia con
+## rescue_hp_fraction dei suoi HP massimi (0.5 = metà), e il mostro torna
+## allo stadio 1 (polipo): perde le firme degli stadi dopo il primo (il loro
+## posto resta libero), tiene le mosse di catalogo. Lo dice la Squadra al
+## domatore con un segnale (tamer_rescue_changed). Poi ricresce rifacendo le
+## condizioni dell'evoluzione, che valgono regrowth_factor volte tanto (0.5 =
+## metà dei livelli da salire e metà delle imprese; vedi EvolutionSystem). Può
+## salvarlo di nuovo solo tornato allo stadio rescue_from_stage.
+@export_range(0, 3) var rescue_from_stage: int = 0
+@export_range(0.0, 1.0) var rescue_hp_fraction: float = 0.0
+@export_range(0.05, 1.0) var regrowth_factor: float = 1.0
+## Come si vede (solo da vedere): finché è pronta a salvare il domatore, un
+## bagliore di rescue_glow_color dietro lo sprite, grande rescue_glow_size
+## (quota dell'altezza dello sprite) e forte rescue_glow_strength, che pulsa
+## piano.
+@export var rescue_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var rescue_glow_size: float = 0.0
+@export var rescue_glow_strength: float = 0.0
+@export_group("Fame")
+## La fame (tasso, MOSSE.md sezione 8; passo M17): da 0 a hunger_max (0 = il
+## mostro non ce l'ha). Sale di hunger_per_second a ogni secondo di gioco
+## (Stomaco senza fondo: più in fretta) e cala di hunger_per_kill per ogni
+## nemico che sbrana (ucciso dal suo attacco base: graffi e Morso mostruoso).
+## Third Eye la fa salire di colpo, Chomp la cala un po', Ravage la sazia del
+## tutto (TechniqueData, gruppo "Effetti delle linee"). Più è affamato, più fa
+## danno: fino a +hunger_damage_bonus (0.5 = +50%) a fame piena, in
+## proporzione, coi graffi e con le tecniche (Ravage usa i suoi numeri).
+## Da hunger_hunt_share del massimo in su è "molto affamato": esce dalla sua
+## zona e insegue i nemici non ancora corrotti, dovunque, con la Velocità di
+## movimento per (1 + hunger_hunt_speed_bonus); torna nella sua zona quando
+## la fame scende sotto hunger_calm_share del massimo (o se non c'è nessun
+## nemico non corrotto).
+@export var hunger_max: float = 0.0
+@export var hunger_per_second: float = 0.0
+@export var hunger_per_kill: float = 0.0
+@export var hunger_damage_bonus: float = 0.0
+@export var hunger_hunt_share: float = 1.0
+@export var hunger_calm_share: float = 0.0
+@export var hunger_hunt_speed_bonus: float = 0.0
+## Come si vede (solo da vedere): un bagliore del colore dell'elemento sugli
+## occhi (il punto è in StageData.hunger_glow_point), grande hunger_glow_size
+## (quota dell'altezza dello sprite) a fame piena e forte hunger_glow_strength;
+## mentre insegue pulsa hunger_hunt_pulses volte al secondo reale.
+@export var hunger_glow_size: float = 0.0
+@export var hunger_glow_strength: float = 0.0
+@export var hunger_hunt_pulses: float = 0.0
 
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
@@ -206,17 +334,17 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 ## stadio in cui è il mostro; velocità e numeri del movimento restano qui.
 @export var stages: Array[StageData] = []
 
-
-## Le tecniche che il mostro ha allo stadio stage (0 = il primo): per i mostri
-## con gli stadi, quelle di tutti gli stadi raggiunti, in ordine; per gli
-## altri, quelle di techniques.
-func techniques_at(stage: int) -> Array[TechniqueData]:
-	if stages.is_empty():
-		return techniques
-	var list: Array[TechniqueData] = []
-	for k: int in mini(stage + 1, stages.size()):
-		list.append_array(stages[k].techniques)
-	return list
+@export_group("Mosse da imparare")
+## La lista di apprendimento della linea (MOSTRI.md; MOSSE.md, sezione 5).
+## Le righe senza file sono mosse che non ci sono ancora: il gioco le salta.
+## Il gruppo d'inizio: 3-4 mosse di catalogo, fra cui si scelgono le 2 d'inizio
+## run nella schermata di scelta (start_move_choices; senza scelta la Squadra
+## prende le prime che hanno un file: first_start_moves).
+@export var start_moves: Array[MoveEntry] = []
+## La lista a livello: mossa e livello (MoveEntry.level), in ordine crescente.
+@export var level_moves: Array[MoveEntry] = []
+## La lista da obiettivo: mossa e obiettivo (MoveEntry.goal e goal_count).
+@export var goal_moves: Array[MoveEntry] = []
 
 
 ## Gli elementi del mostro: il primo e, se c'è, il secondo.
@@ -270,3 +398,104 @@ func stat_value(stat: Stat) -> int:
 		_:
 			return movement
 
+
+## Le firme del mostro fino allo stadio stage compreso (0 = il primo), con le
+## righe delle firme che non ci sono ancora.
+func signatures_at(stage: int) -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for k: int in mini(stage + 1, stages.size()):
+		list.append_array(stages[k].signatures)
+	return list
+
+
+## Le firme che si sbloccano proprio allo stadio stage (0 = il primo), solo
+## quelle che hanno un file, in ordine.
+func stage_signature_moves(stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	if stage < 0 or stage >= stages.size():
+		return list
+	for entry: MoveEntry in stages[stage].signatures:
+		if entry != null and entry.exists():
+			list.append(entry.move)
+	return list
+
+
+## Le firme del mostro fino allo stadio stage compreso (0 = il primo), solo
+## quelle che hanno un file, in ordine.
+func signature_moves_at(stage: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for k: int in mini(stage + 1, stages.size()):
+		list.append_array(stage_signature_moves(k))
+	return list
+
+
+## Se move è una firma della linea, a qualunque stadio (le firme hanno il
+## loro posto e non si tolgono mai).
+func is_signature(move: TechniqueData) -> bool:
+	if move == null:
+		return false
+	for stage: StageData in stages:
+		for entry: MoveEntry in stage.signatures:
+			if entry != null and entry.move == move:
+				return true
+	return false
+
+
+## Le righe della lista a livello che hanno un file, in ordine: le mosse che
+## il mostro può imparare salendo di livello (sistema Mosse, piano M6).
+func level_move_entries() -> Array[MoveEntry]:
+	var list: Array[MoveEntry] = []
+	for entry: MoveEntry in level_moves:
+		if entry != null and entry.exists() and entry.level > 0:
+			list.append(entry)
+	return list
+
+
+## Le mosse del gruppo d'inizio che hanno un file, in ordine e senza doppioni:
+## quelle fra cui il giocatore sceglie le mosse d'inizio run (schermata di
+## scelta della squadra, piano delle mosse M5).
+func start_move_choices() -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for entry: MoveEntry in start_moves:
+		if entry != null and entry.exists() and not list.has(entry.move):
+			list.append(entry.move)
+	return list
+
+
+## Quante mosse del gruppo d'inizio sceglie il giocatore per questo mostro
+## allo stadio 1: count (start_move_count di squad.tres), se il gruppo ne ha
+## abbastanza e se stanno nei move_slots posti lasciati liberi dalle firme.
+## La stessa regola per la scelta della squadra (M5) e per il patto (M30).
+func start_move_pick_count(move_slots: int, count: int) -> int:
+	var room: int = move_slots - signature_moves_at(0).size()
+	return clampi(mini(count, start_move_choices().size()), 0, maxi(room, 0))
+
+
+## Le prime count mosse del gruppo d'inizio che hanno un file, in ordine: le
+## mosse d'inizio run quando il giocatore non le sceglie (e i valori di
+## partenza della scelta).
+func first_start_moves(count: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for move: TechniqueData in start_move_choices():
+		if list.size() >= count:
+			break
+		list.append(move)
+	return list
+
+
+## Le parti del corpo del mostro allo stadio stage (0 = il primo).
+func body_parts_at(stage: int) -> Array[BodyPartData]:
+	var list: Array[BodyPartData] = []
+	if not stages.is_empty():
+		list.append_array(stages[clampi(stage, 0, stages.size() - 1)].body_parts)
+	return list
+
+
+## L'elemento della parte del corpo part allo stadio stage (0 = il primo):
+## quello scritto accanto alla parte; se la parte non c'è, o non ha un
+## elemento, il primo elemento del mostro (MOSSE.md, "Catalogo del corpo").
+func body_part_type(stage: int, part: TechniqueData.BodyPart) -> TypeData:
+	for item: BodyPartData in body_parts_at(stage):
+		if item.part == part and item.type != null:
+			return item.type
+	return primary_type

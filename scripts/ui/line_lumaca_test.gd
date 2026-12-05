@@ -4,20 +4,33 @@ extends CanvasLayer
 ## La porta allo stadio 2 (livello 5) e al 3 (livello 12) col sistema
 ## Evoluzione vero; controlla nome, tecniche e movimento (spirale), lancia le
 ## due tecniche nuove (Campo di rovi, Ventaglio di foglie) e prova le 4
-## passive nuove (Radici profonde, Corsa verde, Linfa vitale, Semi), senza e
+## passive nuove (Radici profonde, Fiori di spine, Linfa vitale, Semi), senza e
 ## con. Alla fine le 2 carte nuove. Ogni controllo nel pannello Output: "[ok]"
 ## oppure "[NO]". Alla fine: "Lumaca stadi 2-3: tutto come previsto" oppure
 ## l'elenco di cosa non va. Con -- --quit-at-end si chiude da sola.
+## Dal passo M4 (quattro posti) la lumaca parte con la firma Unfurl e Bramble
+## Patch (gruppo d'inizio); Second Wind non è più sua (è nella lista del
+## colibrì), ma la prova gliela dà a inizio run (set_start_moves): dal passo
+## M16 Corsa verde non c'è più (al posto suo Fiori di spine, provata in
+## test_lumaca_brambles), e qui si controlla che con Fiori di spine Second
+## Wind e la scia restino come senza. Allo stadio 2 non arriva niente, allo
+## stadio 3 la firma Frond Fan. I rovi che crescono (scia, Campo di rovi,
+## Unfurl, Frond Fan) li prova test_lumaca_brambles; qui il Campo di rovi
+## controlla che le sue punture crescano coi gradini.
 ##
 ## Per avere situazioni sicure (non lasciate al caso) la prova:
 ## - usa nemici di prova robusti (300 HP), e nemici fragili (1 HP) quando
 ##   servono nemici che muoiono (Linfa vitale, Semi);
 ## - prima delle spinte ferma tutti i nemici con uno stordimento senza autore
 ##   (la spinta muove anche gli storditi), così nessuno entra o esce camminando;
-## - per Radici profonde li rallenta anche tutti, senza autore: solo quelli che
-##   poi rallenta il Campo di rovi sono "rallentati da lei"; e lì toglie tutti
+## - per Radici profonde li indebolisce anche tutti, senza autore: solo quelli
+##   che poi indebolisce il Campo di rovi sono "indeboliti da lei" (dal passo
+##   M19 il Campo lascia l'indebolito, lo stato della Natura, al posto del
+##   rallentato); e lì toglie tutti
 ##   i nemici e ne mette di nuovi a mano, pochi e distanziati: un gruppo dentro
-##   il Campo e uno fuori, tutti sotto la Srotolata.
+##   il Campo e uno fuori, tutti sotto la Srotolata;
+## - per il Ventaglio di foglie toglie tutti i nemici e ne mette di nuovi a
+##   mano davanti alla lumaca, ognuno sulla strada di una foglia sola.
 ##
 ## -- --pose=1 (Campo di rovi), --pose=2 (Ventaglio di foglie) o --pose=3
 ## (Semi, coi nemici fragili): niente prove, solo quella cosa ripetuta, per
@@ -30,6 +43,11 @@ const TIME_TOLERANCE: float = 0.15
 const WAIT_LIMIT: float = 30.0
 ## La lumaca è l'unica della squadra.
 const LUMACA: int = 0
+## Le mosse che la prova usa (i file).
+const UNFURL: TechniqueData = preload("res://data/moves/signatures/unfurl.tres")
+const BRAMBLE_PATCH: TechniqueData = preload("res://data/moves/nature/bramble_patch.tres")
+const SECOND_WIND: TechniqueData = preload("res://data/moves/air/second_wind.tres")
+const FROND_FAN: TechniqueData = preload("res://data/moves/signatures/frond_fan.tres")
 ## I tipi di nemico della scena: quello di prova e quello fragile.
 const PLAIN_KIND: int = 0
 const FRAGILE_KIND: int = 1
@@ -63,6 +81,12 @@ const FREEZE_SLOW: float = 0.4
 ## domatore è un ostacolo: si guardano solo le spinte che gli passano lontano.
 const FAN_MIN_INSIDE: int = 4
 const FAN_CROWD_RADIUS: float = 1.5
+## Ventaglio, i nemici messi a mano: quanti dietro al primo sulla strada della
+## foglia di mezzo (da trapassare); quanto di margine oltre hit_radius dalla
+## strada delle altre foglie; il più lontano entro questa parte della gittata.
+const FAN_PIERCED: int = 2
+const FAN_LANE_MARGIN: float = 0.5
+const FAN_REACH: float = 0.9
 const GONE_SLACK: float = 0.05
 const TAMER_CLEARANCE: float = 1.5
 ## Linfa vitale e Semi: quanti nemici fragili, quanti almeno vicino alla
@@ -115,7 +139,7 @@ var _offered: bool = false
 
 # Quello che si registra mentre si prova.
 var _launches: Dictionary = {}  # slot -> [tempo, origine, a, b, frame]
-var _area_hits: Array = []  # [tempo, forma, a, misura, colpo, frame, foglie già volate]
+var _area_hits: Array = []  # [tempo, forma, a, misura, colpo, frame, foglie già volate, danno in quel momento]
 var _ground: Array = []  # [tempo, forma, a, misura, secondi, variante]
 var _leaves: Array = []  # [tempo, inizio, fine, nemici presi, frame]
 var _leaf_count: int = 0
@@ -124,7 +148,7 @@ var _heals: Array = []  # [tempo, quota, frame]
 var _kills: Array = []  # [tempo, autore, tecnica, causa, punto, frame]
 var _kill_batches: Array = []  # [frame, uccisioni sui rovi della lumaca, cerchi di Semi dopo]
 var _boosts: Array = []  # [tempo, mostro, statistica, moltiplicatore]
-var _trail: Array = []  # [tempo, larghezza]
+var _trail: Array = []  # [tempo, larghezza, inizio, fine, secondi a terra]
 var _reported: Array = []  # [frame, punto, danno] dall'orda
 # Radici profonde: la Srotolata da guardare, e cosa c'era sotto quando è partita.
 var _watch_sweep: TechniqueData
@@ -155,9 +179,9 @@ func _ready() -> void:
 	squad.passives_changed.connect(func(passives: Array[PassiveData]) -> void: _passives = passives.duplicate())
 	squad.technique_launched.connect(_on_technique_launched)
 	squad.boost_changed.connect(func(monster: int, stat: MonsterData.Stat, multiplier: float) -> void: _boosts.append([_time, monster, stat, multiplier]))
-	squad.trail_dropped.connect(func(_a: Vector2, _b: Vector2, width: float, attack: AttackInfo, _sting: float, _seconds: float) -> void:
+	squad.trail_dropped.connect(func(a: Vector2, b: Vector2, width: float, attack: AttackInfo, _sting: float, seconds: float) -> void:
 		if attack.source == LUMACA:
-			_trail.append([_time, width]))
+			_trail.append([_time, width, a, b, seconds]))
 	horde.enemy_count_changed.connect(func(count: int) -> void: _enemy_count = count)
 	horde.enemies_defeated_by.connect(_on_defeated)
 	horde.enemies_hit.connect(_on_enemies_hit)
@@ -172,6 +196,8 @@ func _ready() -> void:
 	tamer.data.max_hp = TAMER_HP
 	tamer.on_heal_requested(1.0)
 	# Nessuna passiva scelta all'inizio: le mette la prova, una alla volta.
+	# Le mosse d'inizio della lumaca: Bramble Patch e Second Wind (vedi sopra).
+	squad.set_start_moves(LUMACA, [BRAMBLE_PATCH, SECOND_WIND] as Array[TechniqueData])
 	squad.on_squad_chosen(squad_members)
 	horde.spawn(spawn_amount * 2, PLAIN_KIND)
 	_spawn_left = spawn_every
@@ -202,14 +228,17 @@ func _run() -> void:
 	var stage_2: StageData = _data.stages[1]
 	var stage_3: StageData = _data.stages[2]
 	_check("stadio 1", "si muove a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
+	var start: Array[TechniqueData] = [UNFURL, BRAMBLE_PATCH, SECOND_WIND]
+	_check("stadio 1", "parte con %s" % _names_of(start), _has_moves(LUMACA, start), "mosse: %s" % _moves_text(LUMACA))
+	_check("stadio 1", "Second Wind non è più nel suo gruppo d'inizio (nemmeno nelle firme)", not _start_group_has(SECOND_WIND) and not _data.signature_moves_at(2).has(SECOND_WIND), "")
 	_check("stadio 1", "l'HUD dice Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(LUMACA) == "Evolve: Liv. %d" % stage_2.evolution_level, evolution.progress_text(LUMACA))
 
 	_current = "stadio 2"
 	print("Stadio 2: %s" % stage_2.display_name)
 	evolution.on_monster_level_changed(LUMACA, stage_2.evolution_level, 0.0, 1.0)
 	await _evolve(1, 0)
-	var field: int = _slot_of(LUMACA, 2)
-	_check("stadio 2", "tre tecniche, la terza è %s" % stage_2.techniques[0].display_name, field != -1 and _slot_of(LUMACA, 3) == -1 and _techniques[field].source_file() == stage_2.techniques[0], "terza: %s" % (_techniques[field].display_name if field != -1 else "nessuna"))
+	var field: int = _slot_of_move(LUMACA, BRAMBLE_PATCH)
+	_check("stadio 2", "nessuna mossa nuova (Bramble Patch non arriva più con lo stadio): %s" % _names_of(start), _has_moves(LUMACA, start) and _data.stage_signature_moves(1).is_empty(), "mosse: %s" % _moves_text(LUMACA))
 	_check("stadio 2", "si chiama %s" % stage_2.display_name, _names.size() > LUMACA and _names[LUMACA] == stage_2.display_name, "nome: %s" % (_names[LUMACA] if _names.size() > LUMACA else "?"))
 	_check("stadio 2", "si muove ancora a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
 	_check("stadio 2", "l'HUD dice Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(LUMACA) == "Evolve: Liv. %d" % stage_3.evolution_level, evolution.progress_text(LUMACA))
@@ -222,17 +251,18 @@ func _run() -> void:
 	# prova si ripete (DEEP_ROOTS_ATTEMPTS).
 	for with: bool in [false, true]:
 		for attempt: int in DEEP_ROOTS_ATTEMPTS:
-			if await _test_deep_roots(field, _slot_of(LUMACA, 1), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
+			if await _test_deep_roots(field, _slot_of_move(LUMACA, UNFURL), stage_2.passives[0], with, attempt == DEEP_ROOTS_ATTEMPTS - 1):
 				break
-	await _test_green_run(_slot_of(LUMACA, 0), stage_2.passives[1])
+	await _test_no_green_run(_slot_of_move(LUMACA, SECOND_WIND), stage_2.passives[1])
 
 	_current = "stadio 3"
 	print("Stadio 3: %s" % stage_3.display_name)
 	squad.set_passive(LUMACA, null)
 	evolution.on_monster_level_changed(LUMACA, stage_3.evolution_level, 0.0, 1.0)
 	await _evolve(2, 0)
-	var fan: int = _slot_of(LUMACA, 3)
-	_check("stadio 3", "quattro tecniche, la quarta è %s" % stage_3.techniques[0].display_name, fan != -1 and _techniques[fan].source_file() == stage_3.techniques[0], "quarta: %s" % (_techniques[fan].display_name if fan != -1 else "nessuna"))
+	var fan: int = _slot_of_move(LUMACA, FROND_FAN)
+	var full: Array[TechniqueData] = [UNFURL, BRAMBLE_PATCH, SECOND_WIND, FROND_FAN]
+	_check("stadio 3", "arriva la firma Frond Fan nel quarto posto: %s" % _names_of(full), _has_moves(LUMACA, full), "mosse: %s" % _moves_text(LUMACA))
 	_check("stadio 3", "si chiama %s" % stage_3.display_name, _names.size() > LUMACA and _names[LUMACA] == stage_3.display_name, "nome: %s" % (_names[LUMACA] if _names.size() > LUMACA else "?"))
 	_check("stadio 3", "si muove ancora a spirale (SPIRAL)", squad._behavior(LUMACA) == MonsterData.Behavior.SPIRAL, "movimento %d" % squad._behavior(LUMACA))
 	_check("stadio 3", "l'HUD non dice più niente (stadio finale)", evolution.progress_text(LUMACA) == "", evolution.progress_text(LUMACA))
@@ -300,7 +330,7 @@ func _show_pose() -> void:
 	if _pose != 3:
 		squad.set_passive(LUMACA, null)
 	await _wait(2.0)
-	var slot: int = _slot_of(LUMACA, 3 if _pose == 2 else 2)
+	var slot: int = _slot_of_move(LUMACA, FROND_FAN if _pose == 2 else BRAMBLE_PATCH)
 	_current = "posa: %s" % ("Semi" if _pose == 3 else _techniques[slot].display_name)
 	while true:
 		await _wait_ready([slot])
@@ -315,7 +345,8 @@ func _show_pose() -> void:
 
 # Senza mira: rovi attorno a lei per un raggio (che segue l'Area), un colpo al
 # lancio, poi restano a terra duration secondi pungendo a scatti chi ci sta
-# dentro; ogni colpo rallenta. Si vedono come spuntoni a terra.
+# dentro; ogni colpo indebolisce (lo stato della Natura, coi suoi numeri).
+# Si vedono come spuntoni a terra.
 func _test_field(slot: int) -> void:
 	var group: String = "Campo di rovi"
 	_current = group
@@ -335,27 +366,38 @@ func _test_field(slot: int) -> void:
 	_check(group, "senza mira: il cerchio è attorno a lei, raggio %.2f (base %.1f per l'Area)" % [technique.radius, source.radius], (launch[2] as Vector2).distance_to(center) < 0.001 and _near(technique.radius, source.radius * area), "a %.3f da lei" % (launch[2] as Vector2).distance_to(center))
 	var first: Array = hits[0]
 	var attack: AttackInfo = first[4]
-	_check(group, "colpo al lancio: %.2f di Natura nel cerchio, della lumaca, fa reagire, rallenta del %.0f%% per %.1f s" % [technique.damage, source.slow_fraction * 100.0, source.slow_seconds], first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and _near(attack.slow_fraction, source.slow_fraction) and _near(attack.slow_seconds, source.slow_seconds) and attack.knockback == 0.0, "danno %.2f, rallenta %.2f per %.2f" % [attack.damage, attack.slow_fraction, attack.slow_seconds])
+	var weaken: float = source.type.state_amount
+	var weaken_for: float = source.type.state_seconds
+	_check(group, "colpo al lancio: %.2f di Natura nel cerchio, della lumaca, fa reagire, indebolisce (-%.0f%% al domatore) per %.1f s, non rallenta" % [technique.damage, weaken * 100.0, weaken_for], first[5] == launch[4] and first[1] == TechniqueData.Shape.CIRCLE and (first[2] as Vector2).distance_to(center) < 0.001 and _near(first[3], technique.radius) and _near(attack.damage, technique.damage) and attack.attack_type == source.type and attack.source == LUMACA and attack.can_react and _near(attack.weaken_fraction, weaken) and _near(attack.weaken_seconds, weaken_for) and attack.slow_seconds == 0.0 and attack.knockback == 0.0, "danno %.2f, indebolisce %.2f per %.2f, rallenta per %.2f" % [attack.damage, attack.weaken_fraction, attack.weaken_seconds, attack.slow_seconds])
 	var ticks: Array = hits.slice(1)
 	var expected_ticks: int = roundi(technique.duration / CombatSystem.BURN_TICK)
 	var tick_damage: float = technique.damage_per_second * CombatSystem.BURN_TICK
 	var ticks_ok: bool = absi(ticks.size() - expected_ticks) <= 1
+	# Dal passo M16 i rovi del Campo, quando lo lancia lei, crescono come la
+	# scia (la scena non ascolta bramble_grown, così il combattimento li fa
+	# vedere come prima): il gradino di ogni puntura si legge da quanto è
+	# larga, e il danno deve essere quello di quel gradino.
+	var steps: int = _data.bramble_growth_steps
+	var seen: Dictionary = {}
 	for tick: Array in ticks:
 		var sting: AttackInfo = tick[4]
-		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius) and _near(sting.damage, tick_damage) and sting.source == LUMACA and not sting.can_react and _near(sting.slow_fraction, source.slow_fraction) and _near(sting.slow_seconds, source.slow_seconds)
+		var level: int = roundi((tick[3] / technique.radius - 1.0) / (_data.bramble_max_size_multiplier - 1.0) * steps)
+		var share: float = float(level) / steps
+		seen[level] = true
+		ticks_ok = ticks_ok and tick[1] == TechniqueData.Shape.CIRCLE and (tick[2] as Vector2).distance_to(center) < 0.001 and _near(tick[3], technique.radius * lerpf(1.0, _data.bramble_max_size_multiplier, share)) and _near(tick[7], tick_damage * lerpf(1.0, _data.bramble_max_damage_multiplier, share)) and sting.source == LUMACA and not sting.can_react and _near(sting.weaken_fraction, weaken) and _near(sting.weaken_seconds, weaken_for)
 	var span: float = (ticks[ticks.size() - 1][0] - launch[0]) if not ticks.is_empty() else 0.0
-	_check(group, "poi resta %.1f s: %d punture da %.2f (%.2f al secondo), che rallentano anche loro" % [technique.duration, expected_ticks, tick_damage, technique.damage_per_second], ticks_ok and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s" % [ticks.size(), span])
+	_check(group, "poi resta %.1f s: %d punture da %.2f (%.2f al secondo), che crescono coi rovi fino a x%.1f e indeboliscono anche loro" % [technique.duration, expected_ticks, tick_damage, technique.damage_per_second, _data.bramble_max_damage_multiplier], ticks_ok and seen.size() == _data.bramble_growth_steps + 1 and absf(span - technique.duration) <= TIME_TOLERANCE, "%d punture in %.2f s, gradini %s" % [ticks.size(), span, seen.keys()])
 	var ground: Array = _ground.filter(func(g: Array) -> bool: return g[0] >= start and (g[2] as Vector2).distance_to(center) < 0.001)
-	_check(group, "a terra si vedono gli spuntoni (SPIKES) nel cerchio per %.1f s" % technique.duration, ground.size() == 1 and ground[0][1] == TechniqueData.Shape.CIRCLE and _near(ground[0][3], technique.radius) and _near(ground[0][4], technique.duration) and ground[0][5] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
+	_check(group, "a terra si vedono gli spuntoni (SPIKES) nel cerchio per %.1f s (la scena non ha BrambleView: si vedono fissi come prima)" % technique.duration, ground.size() == 1 and ground[0][1] == TechniqueData.Shape.CIRCLE and _near(ground[0][3], technique.radius) and _near(ground[0][4], technique.duration) and ground[0][5] == TechniqueData.Vfx.SPIKES, "%d aree" % ground.size())
 	_check(group, "sono i suoi rovi (contano per Linfa vitale e Semi)", source.thorns and technique.thorns, "")
 
 
 # --- Radici profonde -----------------------------------------------------------
 
-# Nemici nuovi messi a mano, fermi (storditi) e rallentati senza autore; il
-# Campo di rovi rallenta quelli dentro (da lei); poi la Srotolata li spinge.
+# Nemici nuovi messi a mano, fermi (storditi) e indeboliti senza autore; il
+# Campo di rovi indebolisce quelli dentro (da lei); poi la Srotolata li spinge.
 # Con la passiva, chi è dentro il Campo resta dov'è (inchiodato), chi è fuori
-# (rallentato ma non da lei) vola via; senza, volano via tutti.
+# (indebolito ma non da lei) vola via; senza, volano via tutti.
 # Niente lasciato al caso: prima si tolgono tutti i nemici e si fermano i
 # rinforzi (i nemici vecchi, consumati dalla scia e dalle prove di prima, a
 # volte morivano sui rovi proprio durante la prova: il loro posto restava
@@ -401,8 +443,8 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 	var inside_count: int = mini(inside_spots.size(), spawned)
 	for k: int in inside_count:
 		_place_enemy(k, inside_spots[k])
-	# Tutti fermi e rallentati senza autore (anche quelli che aspettano dove
-	# sono nati di andare fuori dal Campo); poi il Campo rallenta quelli dentro.
+	# Tutti fermi e indeboliti senza autore (anche quelli che aspettano dove
+	# sono nati di andare fuori dal Campo); poi il Campo indebolisce quelli dentro.
 	_freeze(true)
 	var frozen_frame: int = Engine.get_process_frames()
 	var ticked: bool = false
@@ -472,15 +514,15 @@ func _test_deep_roots(field: int, sweep: int, p: PassiveData, with: bool, last_a
 	var detail: String = "nel Campo %d (restano %d), fuori %d (restano %d)" % [inside, inside_stayed, outside, outside_stayed]
 	_check(group, "sotto la Srotolata ci sono proprio i nemici messi a mano, nessuno sui bordi", inside == inside_count and outside == outside_count and others == 0 and probe_center.distance_to(sweep_center) < 0.01, "%s, sui bordi %d; centro a %.3f da dove era la lumaca" % [detail, others, probe_center.distance_to(sweep_center)])
 	if with:
-		_check(group, "i nemici rallentati dal suo Campo di rovi che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= DEEP_ROOTS_MIN_SIDE and inside_stayed == inside, detail)
-		_check(group, "quelli rallentati da altri (non dai suoi rovi) volano via lo stesso", outside >= DEEP_ROOTS_MIN_SIDE and outside_stayed == 0, detail)
+		_check(group, "i nemici sui suoi rovi (punti dal Campo di rovi) che la Srotolata spinge restano fermi sul posto (inchiodati %.1f s)" % p.seconds, inside >= DEEP_ROOTS_MIN_SIDE and inside_stayed == inside, detail)
+		_check(group, "quelli indeboliti da altri (non sui suoi rovi) volano via lo stesso", outside >= DEEP_ROOTS_MIN_SIDE and outside_stayed == 0, detail)
 	else:
-		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli rallentati dal Campo", inside >= DEEP_ROOTS_MIN_SIDE and outside >= DEEP_ROOTS_MIN_SIDE and inside_stayed + outside_stayed == 0, detail)
+		_check(group, "senza la passiva la Srotolata spinge via tutti, anche quelli indeboliti dal Campo", inside >= DEEP_ROOTS_MIN_SIDE and outside >= DEEP_ROOTS_MIN_SIDE and inside_stayed + outside_stayed == 0, detail)
 	_end_deep_roots()
 	return true
 
 
-# Dopo Radici profonde: via i nemici messi a mano, tornano i rinforzi.
+# Dopo Radici profonde e il Ventaglio: via i nemici messi a mano, tornano i rinforzi.
 func _end_deep_roots() -> void:
 	_kill_all()
 	_spawning = true
@@ -520,7 +562,7 @@ func _spots_outside(sweep_center: Vector2, inner: float, field_center: Vector2, 
 		while ring > 0.0 and spots.size() < DEEP_ROOTS_SIDE:
 			var spot: Vector2 = sweep_center + Vector2.from_angle(angle) * ring
 			ring -= 0.3
-			if spot.distance_to(field_center) < outer or spot.distance_to(_tamer_pos) < TAMER_CLEARANCE:
+			if spot.distance_to(field_center) < outer or spot.distance_to(_tamer_pos) < TAMER_CLEARANCE or _on_trail(spot):
 				continue
 			var end: Vector2 = _landing(spot, sweep_center, knock)
 			if Geometry2D.get_closest_point_to_segment(_tamer_pos, spot, end).distance_to(_tamer_pos) < TAMER_CLEARANCE:
@@ -533,6 +575,19 @@ func _spots_outside(sweep_center: Vector2, inner: float, field_center: Vector2, 
 			if clear:
 				spots.append(spot)
 	return spots
+
+
+# Dal passo M16 Radici profonde guarda chi è sui suoi rovi (anche la scia,
+# non solo il Campo): un posto fuori dal Campo non deve stare sulla scia
+# ancora a terra (cresciuta al massimo, più il nemico e un margine).
+func _on_trail(spot: Vector2) -> bool:
+	for piece: Array in _trail:
+		if _time - (piece[0] as float) > (piece[4] as float) + 0.5:
+			continue
+		var reach: float = (piece[1] as float) * _data.bramble_max_size_multiplier * 0.5 + ENEMY_RADIUS + DEEP_ROOTS_MARGIN
+		if Geometry2D.get_closest_point_to_segment(spot, piece[2], piece[3]).distance_to(spot) <= reach:
+			return true
+	return false
 
 
 # Dove arriva un nemico in spot spinto via da center di knock.
@@ -564,11 +619,12 @@ func _kill_enemy(i: int) -> void:
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 0.01, kill)
 
 
-# --- Corsa verde ---------------------------------------------------------------
+# --- Fiori di spine al posto di Corsa verde --------------------------------
 
-# Lo Slancio dura multiplier volte tanto e, finché dura, i pezzi di scia sono
-# +area_bonus più larghi; dopo, tornano normali. Senza la passiva, come prima.
-func _test_green_run(slot: int, p: PassiveData) -> void:
+# Dal passo M16 la seconda passiva dello stadio 2 è Fiori di spine, non più
+# Corsa verde (che allungava lo Slancio e allargava la scia): con lei e senza,
+# lo Slancio dura uguale e la scia è larga uguale.
+func _test_no_green_run(slot: int, p: PassiveData) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	var width: float = _data.base_attack_width * squad._stat_multiplier(LUMACA, MonsterData.Stat.AREA)
 	for with: bool in [false, true]:
@@ -591,12 +647,12 @@ func _test_green_run(slot: int, p: PassiveData) -> void:
 			_check(group, "lo Slancio parte e finisce", false, "")
 			continue
 		var lasted: float = off[0][0] - on[0][0]
-		var expected: float = technique.duration * (p.multiplier if with else 1.0)
+		var expected: float = technique.duration
 		_check(group, "lo Slancio dura %.1f s" % expected, absf(lasted - expected) <= TIME_TOLERANCE, "%.2f s" % lasted)
 		await _wait(1.0)
 		var during: Array = _trail.filter(func(t: Array) -> bool: return t[0] > on[0][0] + 0.05 and t[0] < off[0][0] - 0.05)
 		var after: Array = _trail.filter(func(t: Array) -> bool: return t[0] > off[0][0] + 0.05)
-		var wide: float = width * (1.0 + p.area_bonus) if with else width
+		var wide: float = width
 		var during_ok: bool = during.size() >= 3 and during.all(func(t: Array) -> bool: return _near(t[1], wide))
 		var after_ok: bool = after.size() >= 1 and after.all(func(t: Array) -> bool: return _near(t[1], width))
 		_check(group, "mentre dura la scia è larga %.2f, dopo torna %.2f" % [wide, width], during_ok and after_ok, "%d pezzi durante (%s), %d dopo (%s)" % [during.size(), _widths(during), after.size(), _widths(after)])
@@ -618,17 +674,67 @@ func _widths(entries: Array) -> String:
 # il primo nemico che incontra (danno pieno, spinto indietro nel verso della
 # foglia) e poi trapassa gli altri, sempre meno danno, senza spinta. Con
 # Radici profonde (passive) il colpo che spinge porta l'inchiodo, ma questi
-# nemici non sono rallentati da lei: volano via lo stesso.
+# nemici non sono indeboliti da lei: volano via lo stesso.
+# Niente lasciato al caso: via tutti i nemici e niente rinforzi; nascono
+# nemici nuovi, messi a mano davanti alla lumaca (vedi _place_fan_targets).
+# Con la folla lasciata al caso due foglie vicine a volte prendevano come
+# primo lo stesso nemico: la prima lo indeboliva (dal passo M19 il Ventaglio
+# lascia l'indebolito, lo stato della Natura) e con Radici profonde la
+# seconda lo trovava "indebolito da lei" e lo inchiodava sul posto.
 func _test_fan(slot: int, passive: PassiveData) -> void:
 	var group: String = "Ventaglio di foglie" + (" con %s" % passive.display_name if passive != null else "")
 	_current = group
 	squad.set_passive(LUMACA, passive)
+	await _wait_ready([slot])
+	_spawning = false
+	_kill_all()
+	await _wait(0.1)
+	var technique: TechniqueData = _techniques[slot]
+	var expected: int = maxi(technique.hits, 1) + FAN_PIERCED
+	var target: Vector2 = _place_fan_targets(technique)
+	if not target.is_finite():
+		_check(group, "preparazione: %d nemici nuovi messi a mano sulle strade delle foglie" % expected, false, "nati %d, gittata %.2f" % [horde._count, technique.attack_range])
+	else:
+		# Fermi subito, e il lancio nello stesso frame: la lumaca non si sposta.
+		_freeze(false)
+		await _fan_checks(slot, passive, group, target)
+	_end_deep_roots()
+
+
+# Fa nascere i nemici del Ventaglio e li mette davanti alla lumaca, dalla
+# parte opposta al domatore (così nessuna spinta gli passa vicino): uno sulla
+# strada di ogni foglia e, su quella di mezzo, altri FAN_PIERCED dietro al
+# primo (da trapassare), distanti DEEP_ROOTS_SPACING. Ognuno sta sulla strada
+# di una foglia sola (dalle strade delle altre dista almeno hit_radius +
+# FAN_LANE_MARGIN), quindi ogni primo nemico è preso da una foglia sola e
+# nessuno lo indebolisce prima del suo colpo. Risponde il punto da mirare
+# (INF se i nemici non sono nati tutti o non stanno nella gittata).
+func _place_fan_targets(technique: TechniqueData) -> Vector2:
+	var count: int = maxi(technique.hits, 1)
+	horde.spawn(count + FAN_PIERCED, PLAIN_KIND)
+	var origin: Vector2 = _lumaca_world()
+	var away: Vector2 = origin - _tamer_pos
+	var aim: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var half: float = deg_to_rad(technique.angle_degrees) * 0.5
+	var gap: float = minf(2.0 * half / (count - 1), PI * 0.5) if count > 1 else PI * 0.5
+	var near: float = (technique.hit_radius + FAN_LANE_MARGIN) / sin(gap)
+	if horde._count != count + FAN_PIERCED or near + FAN_PIERCED * DEEP_ROOTS_SPACING > technique.attack_range * FAN_REACH:
+		return Vector2.INF
+	var n: int = 0
+	var middle: int = count / 2
+	for k: int in count:
+		var turn: float = lerpf(-half, half, float(k) / (count - 1)) if count > 1 else 0.0
+		var direction: Vector2 = aim.rotated(turn)
+		for row: int in 1 + (FAN_PIERCED if k == middle else 0):
+			_place_enemy(n, origin + direction * (near + DEEP_ROOTS_SPACING * row))
+			n += 1
+	return origin + aim * technique.attack_range
+
+
+# I controlli del Ventaglio, coi nemici già messi a mano e fermi.
+func _fan_checks(slot: int, passive: PassiveData, group: String, target: Vector2) -> void:
 	var technique: TechniqueData = _techniques[slot]
 	var source: TechniqueData = technique.source_file()
-	await _wait_ready([slot])
-	var target: Vector2 = await _crowd_in_range(technique, FAN_MIN_INSIDE, FAN_CROWD_RADIUS)
-	_freeze(false)
-	await _wait(0.05)
 	var start: float = _time
 	_cast_toward(slot, target)
 	var waited: float = 0.0
@@ -837,9 +943,11 @@ func _is_thorn_kill(kill: Array) -> bool:
 func _test_cards(field: int, fan: int) -> void:
 	var group: String = "carte"
 	var progression: ProgressionConfig = load("res://data/config/progression.tres") as ProgressionConfig
-	var wide: CardData = load("res://data/cards/rovi_invadenti.tres") as CardData
-	var sharp: CardData = load("res://data/cards/foglie_affilate.tres") as CardData
-	_check(group, "%s e %s sono fra le carte del level-up" % [wide.display_name, sharp.display_name], progression.cards.has(wide) and progression.cards.has(sharp), "")
+	var wide: CardData = CardData.technique_card(load("res://data/moves/nature/bramble_patch.tres") as TechniqueData, &"radius", 1.25, 0.0, "Rovi invadenti")
+	var sharp: CardData = CardData.technique_card(load("res://data/moves/signatures/frond_fan.tres") as TechniqueData, &"damage", 1.3, 0.0, "Foglie affilate")
+	# Le carte di tecnica sono state tolte col passo M8 (arrivano i potenziamenti, M9):
+	# queste due sono fatte dal codice e passano per la stessa strada.
+	_check(group, "nessuna carta di tecnica fra le carte del level-up (%s e %s sono di prova)" % [wide.display_name, sharp.display_name], progression.cards.all(func(c: CardData) -> bool: return c.kind != CardData.Kind.TECHNIQUE), "")
 	_check(group, "%s è del Campo di rovi, %s del Ventaglio di foglie" % [wide.display_name, sharp.display_name], wide.technique == _techniques[field].source_file() and sharp.technique == _techniques[fan].source_file(), "")
 	var radius_before: float = _techniques[field].radius
 	var damage_before: float = _techniques[fan].damage
@@ -861,7 +969,7 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 
 
 func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, attack: AttackInfo) -> void:
-	_area_hits.append([_time, shape, a, size, attack, Engine.get_process_frames(), _leaf_count])
+	_area_hits.append([_time, shape, a, size, attack, Engine.get_process_frames(), _leaf_count, attack.damage])
 	# Radici profonde: dove sono i nemici sotto la Srotolata quando parte (la
 	# spinta li muove dal frame dopo).
 	if _watch_sweep != null and attack.technique == _watch_sweep and attack.can_react:
@@ -921,8 +1029,9 @@ func _freeze(slow: bool) -> void:
 	hold.leaves_mark = false
 	hold.stun_seconds = FREEZE_SECONDS
 	if slow:
-		hold.slow_fraction = FREEZE_SLOW
-		hold.slow_seconds = FREEZE_SECONDS
+		# Indeboliti senza autore (Radici profonde guarda chi li ha indeboliti).
+		hold.weaken_fraction = FREEZE_SLOW
+		hold.weaken_seconds = FREEZE_SECONDS
 	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, 1000.0, hold)
 
 
@@ -1015,12 +1124,44 @@ func _cast_toward(slot: int, toward: Vector2) -> void:
 	squad.on_technique_confirmed(slot, origin, origin + direction * _techniques[slot].attack_range)
 
 
-# Lo slot della tecnica numero index (0, 1, 2, 3) del mostro m (-1 se non c'è).
-func _slot_of(m: int, index: int) -> int:
-	var seen: int = 0
-	for slot: int in _owner_slots.size():
-		if _owner_slots[slot] == m:
-			if seen == index:
-				return slot
-			seen += 1
+# Lo slot della mossa move (il file) del mostro m (-1 se non ce l'ha).
+func _slot_of_move(m: int, move: TechniqueData) -> int:
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m and _techniques[slot].source_file() == move:
+			return slot
 	return -1
+
+
+# Se il mostro m ha nei suoi posti proprio le mosse expected (i file), in
+# quest'ordine e nessun'altra.
+func _has_moves(m: int, expected: Array[TechniqueData]) -> bool:
+	var moves: Array[TechniqueData] = []
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			moves.append(_techniques[slot].source_file())
+	return moves == expected
+
+
+# Le mosse del mostro m, in parole (per i controlli).
+func _moves_text(m: int) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for slot: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[slot] == m:
+			names.append(_techniques[slot].display_name)
+	return ", ".join(names) if not names.is_empty() else "nessuna"
+
+
+# I nomi delle mosse expected, per la frase del controllo.
+func _names_of(expected: Array[TechniqueData]) -> String:
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in expected:
+		names.append(move.display_name)
+	return ", ".join(names)
+
+
+# Se il gruppo d'inizio della lumaca ha la mossa move.
+func _start_group_has(move: TechniqueData) -> bool:
+	for entry: MoveEntry in _data.start_moves:
+		if entry.move == move:
+			return true
+	return false

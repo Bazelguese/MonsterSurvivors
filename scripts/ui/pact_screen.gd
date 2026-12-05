@@ -1,13 +1,20 @@
 class_name PactScreen
 extends CanvasLayer
 ## La schermata del patto di reclutamento (fase 3, passi P2-P3). Il gioco è
-## fermo. Due pagine:
+## fermo. Tre pagine:
 ## 1. le offerte: la creatura che torna (lo sprite carino dello stadio 1 della
 ##    sua linea, nome ed elemento) e le offerte pescate, coi tasti 1-3 o col
 ##    clic; "Rifiuta" col tasto 4, con Esc o col clic;
 ## 2. chi lasciare: i 3 mostri della squadra (sprite, nome dello stadio,
 ##    livello, passiva), coi tasti 1-3 o col clic; "Indietro" col tasto 4, con
-##    Esc o col clic torna alle offerte.
+##    Esc o col clic torna alle offerte;
+## 3. le mosse della creatura che arriva (piano delle mosse, M30): le sue firme
+##    dello stadio 1 col rombo ◆ (ci sono da sole) e il suo gruppo d'inizio, da
+##    cui se ne scelgono 2 come nella scelta della squadra (stessa regola:
+##    MonsterData.start_move_pick_count); già scelte le prime 2; clic o tasti
+##    Q, E, R, F per prendere o lasciare una mossa (con 2 già prese la terza è
+##    rifiutata), Invio o clic su "Stringi il patto" per finire; "Indietro"
+##    (tasto 4, Esc o clic) torna alla scelta del mostro.
 ## Quello che si sceglie lo decide il sistema Patto: qui si mostra e si
 ## mandano i segnali. La squadra la sa dai segnali della squadra e dei
 ## livelli dei mostri, senza leggere i loro dati. Finché è aperta ferma tutti
@@ -17,17 +24,28 @@ extends CanvasLayer
 signal offer_picked(index: int)
 ## Il giocatore ha scelto il mostro da lasciare (slot della squadra).
 signal slot_picked(slot: int)
-## Dalla scelta del mostro, torna alle offerte.
+## Le mosse d'inizio scelte per la creatura che arriva (nell'ordine del suo
+## gruppo d'inizio): il patto è fatto.
+signal moves_picked(moves: Array[TechniqueData])
+## Dalla scelta del mostro torna alle offerte; dalla scelta delle mosse, alla
+## scelta del mostro.
 signal back_requested
 ## Il giocatore rifiuta il patto.
 signal declined
 
-enum Page { NONE, OFFERS, REPLACEMENT }
+enum Page { NONE, OFFERS, REPLACEMENT, MOVES }
 
 const OFFER_CARD_SIZE: Vector2 = Vector2(430.0, 230.0)
 const MONSTER_CARD_SIZE: Vector2 = Vector2(430.0, 480.0)
 const CREATURE_SPRITE_SIZE: float = 230.0
 const MONSTER_SPRITE_SIZE: float = 130.0
+const MOVE_CARD_SIZE: Vector2 = Vector2(330.0, 250.0)
+const MOVE_SPRITE_SIZE: float = 150.0
+## I tasti delle mosse del gruppo d'inizio (azioni focus_technique_1-4), come
+## nella scelta della squadra e nella lista del Focus.
+const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
+const CHOSEN_COLOR: Color = Color(0.55, 1.0, 0.6)
+const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 ## Per tanti secondi dopo l'apertura i tasti e i clic non scelgono (un tasto
 ## premuto un attimo prima non sceglie per sbaglio).
 const ACCEPT_DELAY: float = 0.3
@@ -35,6 +53,10 @@ const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livel
 const WARNING_COLOR: Color = Color(1.0, 0.55, 0.45)
 const PASSIVE_COLOR: Color = Color(0.85, 0.8, 1.0)
 const HELP_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
+
+## I posti delle mosse e quante se ne scelgono dal gruppo d'inizio (move_slots,
+## start_move_count di squad.tres).
+@export var squad_config: SquadConfig
 
 var _page: Page = Page.NONE
 var _open_seconds: float = 0.0
@@ -50,6 +72,12 @@ var _monsters: Array[MonsterData] = []
 var _kind: EnemyData
 var _offer_titles: PackedStringArray = PackedStringArray()
 var _card_buttons: Array[Button] = []
+# La pagina delle mosse: il gruppo d'inizio della creatura, quante se ne
+# scelgono e quelle scelte (indici nel gruppo, in ordine).
+var _move_choices: Array[TechniqueData] = []
+var _move_count: int = 0
+var _picked: PackedInt32Array = PackedInt32Array()
+var _refusals: int = 0
 
 var _screen: Control
 var _offers_page: VBoxContainer
@@ -64,6 +92,16 @@ var _replace_offer: Label
 var _monster_cards: HBoxContainer
 var _warning: Label
 var _back_button: Button
+var _moves_page: VBoxContainer
+var _moves_title: Label
+var _moves_offer: Label
+var _moves_picture: TextureRect
+var _moves_signatures: Label
+var _moves_head: Label
+var _move_cards: HBoxContainer
+var _moves_status: Label
+var _confirm_button: Button
+var _moves_back_button: Button
 
 
 ## Un pannello con gli ornamenti del Focus, dietro una carta o un bottone;
@@ -93,7 +131,15 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if _page == Page.NONE or not event is InputEventKey:
 		return
-	if _open_seconds >= ACCEPT_DELAY:
+	if _open_seconds >= ACCEPT_DELAY and _page == Page.MOVES:
+		for k: int in MOVE_KEYS.size():
+			if event.is_action_pressed(StringName("focus_technique_%d" % (k + 1))):
+				_toggle_move(k)
+		if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
+			_confirm_moves()
+		elif event.is_action_pressed(&"pick_4") or event.is_action_pressed(&"pact_back"):
+			_leave()
+	elif _open_seconds >= ACCEPT_DELAY:
 		var done: bool = false
 		for k: int in _count:
 			if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
@@ -148,6 +194,39 @@ func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData)
 	_show_page(Page.REPLACEMENT)
 
 
+## Da collegare al segnale moves_asked del sistema Patto: la terza pagina, le
+## mosse d'inizio della creatura che arriva al posto del mostro dello slot.
+func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+	_kind = kind
+	var line: MonsterData = kind.monster if kind != null else null
+	if line == null:
+		return
+	var color: Color = _element_color(line)
+	_moves_title.text = "Le mosse di %s" % line.name_at(0)
+	var left: String = _names[slot] if slot >= 0 and slot < _names.size() else "?"
+	_moves_offer.text = "%s · al posto di %s" % [offer.display_name if offer != null else "", left]
+	_moves_picture.texture = line.sprite_at(0)
+	var signatures: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in line.signature_moves_at(0):
+		signatures.append("◆ %s" % move.display_name)
+	_moves_signatures.text = ("Firme: %s" % "   ".join(signatures)) if not signatures.is_empty() else "Nessuna firma allo stadio 1"
+	_moves_signatures.add_theme_color_override(&"font_color", color.lightened(0.45))
+	_move_choices = line.start_move_choices()
+	_move_count = line.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count) if squad_config != null else 0
+	_moves_head.text = "Scegli %d mosse d'inizio dal suo gruppo" % _move_count
+	# Già scelte le prime, come nella scelta della squadra.
+	_picked = PackedInt32Array()
+	for k: int in _move_count:
+		_picked.append(k)
+	_refusals = 0
+	_clear(_move_cards)
+	for k: int in _move_choices.size():
+		_move_cards.add_child(_move_card(k, _move_choices[k], line))
+	_count = _move_choices.size()
+	_refresh_moves()
+	_show_page(Page.MOVES)
+
+
 ## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
 ## quale mostro sta in ogni slot (per il colore e la sua linea).
 func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
@@ -188,13 +267,15 @@ func on_monster_level_changed(monster: int, level: int, _xp: float, _needed: flo
 	_levels[monster] = level
 
 
-## Per le prove: la pagina aperta ("offerte", "mostri" o "").
+## Per le prove: la pagina aperta ("offerte", "mostri", "mosse" o "").
 func shown_page() -> String:
 	match _page:
 		Page.OFFERS:
 			return "offerte"
 		Page.REPLACEMENT:
 			return "mostri"
+		Page.MOVES:
+			return "mosse"
 	return ""
 
 
@@ -214,6 +295,38 @@ func shown_card_texts() -> PackedStringArray:
 	return texts
 
 
+## Per le prove e la partita automatica: le mosse scelte adesso nella pagina
+## delle mosse (nell'ordine del gruppo d'inizio).
+func picked_moves() -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for k: int in _picked:
+		list.append(_move_choices[k])
+	return list
+
+
+## Per le prove e la partita automatica: le mosse fra cui si sceglie nella
+## pagina delle mosse (il gruppo d'inizio della creatura, coi tasti Q, E, R, F).
+func move_choices() -> Array[TechniqueData]:
+	return _move_choices.duplicate()
+
+
+## Per le prove: quante mosse si scelgono nella pagina delle mosse.
+func move_pick_count() -> int:
+	return _move_count
+
+
+## Per le prove: quante volte una scelta di mossa è stata rifiutata (la terza
+## con 2 già prese, o "Stringi il patto" con meno di 2) da quando la pagina è aperta.
+func move_refusals() -> int:
+	return _refusals
+
+
+## Per le prove: le righe in alto della pagina delle mosse (titolo, offerta,
+## firme, richiesta) e la riga dello stato sotto le mosse.
+func shown_moves_texts() -> PackedStringArray:
+	return PackedStringArray([_moves_title.text, _moves_offer.text, _moves_signatures.text, _moves_head.text, _moves_status.text])
+
+
 ## Per le prove: il testo della creatura che torna (nome · elemento).
 func shown_creature() -> String:
 	return "%s · %s" % [_creature_name.text, _creature_element.text]
@@ -230,10 +343,16 @@ func shown_warning() -> String:
 
 
 ## Per le prove: dove cliccare la carta k della pagina aperta, o il bottone
-## per uscire (k = -1: Rifiuta o Indietro).
+## per uscire (k = -1: Rifiuta o Indietro), o "Stringi il patto" (k = -2).
 func click_point(k: int) -> Vector2:
+	if k == -2:
+		return _confirm_button.get_global_rect().get_center()
 	if k < 0:
-		var button: Button = _decline_button if _page == Page.OFFERS else _back_button
+		var button: Button = _back_button
+		if _page == Page.OFFERS:
+			button = _decline_button
+		elif _page == Page.MOVES:
+			button = _moves_back_button
 		return button.get_global_rect().get_center()
 	return _card_buttons[k].get_global_rect().get_center()
 
@@ -252,15 +371,71 @@ func _leave() -> void:
 		return
 	if _page == Page.OFFERS:
 		declined.emit()
-	elif _page == Page.REPLACEMENT:
+	elif _page == Page.REPLACEMENT or _page == Page.MOVES:
 		back_requested.emit()
+
+
+# Clic, o Q, E, R, F: prende o lascia la mossa choice del gruppo d'inizio. Se
+# ne sono già prese tante quante se ne scelgono, prima se ne lascia una.
+func _toggle_move(choice: int) -> void:
+	if _open_seconds < ACCEPT_DELAY or _page != Page.MOVES or choice < 0 or choice >= _move_choices.size():
+		return
+	var at: int = _picked.find(choice)
+	if at != -1:
+		_picked.remove_at(at)
+	elif _picked.size() >= _move_count:
+		_refusals += 1
+	else:
+		_picked.append(choice)
+		_picked.sort()
+	_refresh_moves()
+
+
+# Invio, o clic su "Stringi il patto": con tutte le mosse scelte il patto è
+# fatto; con meno, rifiutato (la riga dello stato dice quante mancano).
+func _confirm_moves() -> void:
+	if _open_seconds < ACCEPT_DELAY or _page != Page.MOVES:
+		return
+	if _picked.size() < _move_count:
+		_refusals += 1
+		_refresh_moves()
+		return
+	moves_picked.emit(picked_moves())
+
+
+# Le carte delle mosse (accese quelle scelte) e la riga dello stato, senza
+# rifare i bottoni (uno di loro può essere quello appena cliccato).
+func _refresh_moves() -> void:
+	for k: int in _move_cards.get_child_count():
+		var button: Button = _move_cards.get_child(k) as Button
+		if button == null:
+			continue
+		var chosen: bool = _picked.has(k)
+		button.modulate = Color.WHITE if chosen else IDLE_TINT
+		var mark: Label = button.find_child("Mark", true, false) as Label
+		if mark != null:
+			mark.text = "✓ Scelta" if chosen else " "
+	var missing: int = _move_count - _picked.size()
+	if missing > 0:
+		_moves_status.text = ("Ne manca 1: scegline ancora una." if missing == 1 else "Ne mancano %d: scegline ancora %d." % [missing, missing])
+		_moves_status.add_theme_color_override(&"font_color", WARNING_COLOR)
+	else:
+		var names: PackedStringArray = PackedStringArray()
+		for move: TechniqueData in picked_moves():
+			names.append(move.display_name)
+		_moves_status.text = "Scelte: %s" % ", ".join(names)
+		_moves_status.add_theme_color_override(&"font_color", CHOSEN_COLOR)
+	_confirm_button.modulate = Color.WHITE if missing <= 0 else Color(1.0, 1.0, 1.0, 0.45)
 
 
 func _show_page(page: Page) -> void:
 	_page = page
 	_offers_page.visible = page == Page.OFFERS
 	_replace_page.visible = page == Page.REPLACEMENT
+	_moves_page.visible = page == Page.MOVES
 	var cards: HBoxContainer = _offer_cards if page == Page.OFFERS else _monster_cards
+	if page == Page.MOVES:
+		cards = _move_cards
 	_card_buttons.clear()
 	for child: Node in cards.get_children():
 		if child is Button and not child.is_queued_for_deletion():
@@ -293,6 +468,7 @@ func _build() -> void:
 	_screen.add_child(backdrop)
 	_build_offers_page()
 	_build_replace_page()
+	_build_moves_page()
 
 
 func _build_offers_page() -> void:
@@ -327,6 +503,33 @@ func _build_replace_page() -> void:
 	_back_button = _wide_button("[4 / Esc]  Indietro", _leave)
 	_replace_page.add_child(_back_button)
 	_replace_page.add_child(_label("Clic su un mostro, o tasti 1, 2, 3. Si può lasciare anche un mostro della stessa linea.", 20, HELP_COLOR))
+
+
+func _build_moves_page() -> void:
+	_moves_page = _page_box()
+	_moves_title = _label("", 50, OrnateUi.GOLD)
+	_moves_page.add_child(_moves_title)
+	_moves_offer = _label("", 24, OrnateUi.TEXT)
+	_moves_page.add_child(_moves_offer)
+	_moves_picture = _picture(MOVE_SPRITE_SIZE)
+	_moves_page.add_child(_moves_picture)
+	_moves_signatures = _label("", 28, Color.WHITE)
+	_moves_page.add_child(_moves_signatures)
+	_moves_head = _label("", 26, OrnateUi.TEXT)
+	_moves_page.add_child(_moves_head)
+	_move_cards = _cards_row()
+	_moves_page.add_child(_move_cards)
+	_moves_status = _label("", 24, CHOSEN_COLOR)
+	_moves_page.add_child(_moves_status)
+	var buttons: HBoxContainer = HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override(&"separation", 28)
+	_moves_back_button = _wide_button("[4 / Esc]  Indietro", _leave)
+	buttons.add_child(_moves_back_button)
+	_confirm_button = _wide_button("[Invio]  Stringi il patto", _confirm_moves)
+	buttons.add_child(_confirm_button)
+	_moves_page.add_child(buttons)
+	_moves_page.add_child(_label("Clic su una mossa, o tasti Q, E, R, F, per prenderla o lasciarla. Le altre le potrà imparare salendo di livello o con le carte.", 20, HELP_COLOR))
 
 
 func _page_box() -> VBoxContainer:
@@ -391,6 +594,34 @@ func _monster_card(slot: int, line: MonsterData) -> Button:
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(text)
 	return parts[0]
+
+
+# Una mossa del gruppo d'inizio: tasto, nome, elemento, la riga che la
+# descrive (come nella lista del Focus) e il segno "✓ Scelta".
+func _move_card(choice: int, move: TechniqueData, line: MonsterData) -> Button:
+	var element: TypeData = move.element_in(line, 0)
+	var color: Color = element.color if element != null else OrnateUi.GOLD
+	var button: Button = _plain_button(func() -> void: _toggle_move(choice))
+	button.custom_minimum_size = MOVE_CARD_SIZE
+	_ornate_back(button, color)
+	var box: VBoxContainer = VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
+	box.add_theme_constant_override(&"separation", 6)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	button.add_child(box)
+	var key: String = MOVE_KEYS[choice] if choice < MOVE_KEYS.size() else "-"
+	box.add_child(_label("[%s]" % key, 20, Color(1.0, 1.0, 1.0, 0.55)))
+	box.add_child(_label(move.display_name, 30, color.lightened(0.45)))
+	box.add_child(_label(element.display_name if element != null else "", 20, color.lightened(0.25)))
+	var text: Label = _label(TechniqueInfo.describe(move, element), 18, Color(1.0, 1.0, 1.0, 0.8))
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text.custom_minimum_size = Vector2(MOVE_CARD_SIZE.x - 50.0, 0.0)
+	box.add_child(text)
+	var mark: Label = _label(" ", 22, CHOSEN_COLOR)
+	mark.name = "Mark"
+	box.add_child(mark)
+	return button
 
 
 # Una carta: un bottone col pannello ornato dietro e una colonna dentro.

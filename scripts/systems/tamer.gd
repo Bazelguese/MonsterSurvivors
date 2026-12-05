@@ -7,6 +7,21 @@ signal hp_changed(hp: int, max_hp: int)
 signal died
 ## Il domatore ha perso HP (non scatta se lo scudo ha fermato il colpo).
 signal damaged(amount: int)
+## Un colpo l'avrebbe ucciso, ma il mostro rescuer della squadra l'ha salvato
+## (la medusa immortale, passo M18): è ancora vivo. La Squadra fa tornare
+## polipo quel mostro.
+signal rescued(rescuer: int)
+## Lo scudo che para pochi colpi (Scambio di Bubble Guard, passo M21) ha parato
+## l'ultimo ed è scoppiato: il combattimento lo spegne.
+signal shield_broken
+## Ebb Tide (passo M21): sono tornati amount HP persi negli ultimi secondi.
+signal rewound(amount: int)
+## Passo M25: ha pagato amount HP come prezzo di una mossa (Shadow Brood).
+signal life_paid(amount: int)
+
+## Per quanti secondi di gioco ricorda la vita persa (Ebb Tide chiede gli
+## ultimi secondi: qualunque richiesta più corta di così). Solo memoria.
+const LOSS_MEMORY_SECONDS: float = 60.0
 
 @export var data: TamerData
 @export var arena: ArenaConfig
@@ -27,6 +42,22 @@ var _pending_damage: float = 0.0
 var _body_material: StandardMaterial3D
 var _body_color: Color = Color.WHITE
 var _flash_left: float = 0.0  # secondi di gioco di lampo che restano
+# Chi lo salva se sta per morire (la medusa immortale), come lo dice la
+# Squadra (on_rescue_changed): -1 = nessuno.
+var _rescuer: int = -1
+var _rescue_hp_fraction: float = 0.0
+var _rescue_embrace_seconds: float = 0.0
+var _embrace_left: float = 0.0  # Abbraccio: secondi di gioco in cui nessuno lo colpisce
+var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
+# Passo M21. Lo scudo acceso: quanto para (1 = tutto) e quanti colpi ancora
+# (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
+var _shield_share: float = 1.0
+var _shield_hits_left: int = 0
+# Il tempo di gioco passato e la vita persa: per ogni perdita quando
+# (_clock) e quanta (Ebb Tide).
+var _clock: float = 0.0
+var _loss_times: PackedFloat32Array = PackedFloat32Array()
+var _loss_amounts: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -64,10 +95,12 @@ func _build_shadow() -> void:
 
 
 func _process(delta: float) -> void:
-	if _flash_left > 0.0:
-		# Il lampo del colpo sfuma, in secondi di gioco.
-		_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
-		_body_material.albedo_color = _body_color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
+	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
+	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
+	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
+	_clock += delta * _sim_speed
+	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
+		_update_tint()
 	if hp <= 0:
 		return  # KO: non si muove più
 	if _focus_active:
@@ -76,7 +109,8 @@ func _process(delta: float) -> void:
 	if input == Vector2.ZERO:
 		return
 	# Sullo schermo "su" è lontano dalla camera, cioè -Z.
-	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * delta * _sim_speed
+	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
+	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
 	var limit: float = arena.size * 0.5 - arena.edge_margin
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
@@ -89,15 +123,47 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 	_sim_speed = sim_speed
 
 
-## Da collegare al segnale tamer_hit dell'orda.
+# Il colore del corpo: verso quello dell'abbraccio finché dura, col lampo
+# del colpo sopra; tornato bianco, smette di cambiarlo.
+func _update_tint() -> void:
+	var color: Color = _body_color
+	if _embrace_left > 0.0 and anim_config != null:
+		var embrace: Color = anim_config.tamer_embrace_color
+		color = color.lerp(Color(embrace.r, embrace.g, embrace.b, color.a), embrace.a)
+	if _flash_left > 0.0 and anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		color = color.lerp(anim_config.tamer_hit_color, _flash_left / anim_config.hit_flash_seconds)
+	_body_material.albedo_color = color
+	_tinted = _flash_left > 0.0 or _embrace_left > 0.0
+
+
+## Da collegare al segnale tamer_hit dell'orda (e a quello degli attacchi
+## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
+## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _shielded:
+	if hp <= 0 or _embrace_left > 0.0:
 		return
+	# Passo M28: con Bloodlust prende più danno (prima dello scudo).
+	amount *= _vulnerability
+	if _shielded:
+		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
+		# che para pochi colpi scoppia all'ultimo (passo M21).
+		amount *= 1.0 - _shield_share
+		if _shield_hits_left > 0:
+			_shield_hits_left -= 1
+			if _shield_hits_left == 0:
+				_shielded = false
+				shield_broken.emit()
+		if amount <= 0.0:
+			return
 	_pending_damage += amount
 	var whole: int = int(_pending_damage)
 	if whole <= 0:
 		return
 	_pending_damage -= whole
+	if hp - whole <= 0 and _rescuer >= 0:
+		_rescue(whole)
+		return
+	_remember_loss(mini(whole, hp))
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
@@ -107,15 +173,51 @@ func take_damage(amount: float) -> void:
 		died.emit()
 
 
+# Salvato dalla medusa: invece di morire resta con la quota di HP che lei
+# dice, e se ha l'Abbraccio per un po' nessuno lo colpisce. Il colpo lo
+# sente lo stesso (damaged, il lampo). Chi l'ha salvato non può rifarlo
+# finché la Squadra non lo dice di nuovo.
+func _rescue(whole: int) -> void:
+	var rescuer: int = _rescuer
+	_rescuer = -1
+	_pending_damage = 0.0
+	hp = clampi(ceili(data.max_hp * _rescue_hp_fraction), 1, data.max_hp)
+	_embrace_left = _rescue_embrace_seconds
+	hp_changed.emit(hp, data.max_hp)
+	damaged.emit(whole)
+	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		_flash_left = anim_config.hit_flash_seconds
+	_update_tint()
+	rescued.emit(rescuer)
+
+
+## Da collegare al segnale tamer_rescue_changed della Squadra: chi lo salva
+## se sta per morire (rescuer, uno slot della squadra; -1 = nessuno), con
+## quale quota degli HP massimi resta (hp_fraction) e per quanti secondi di
+## gioco poi nessuno lo colpisce (embrace_seconds, 0 = niente Abbraccio).
+func on_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: float) -> void:
+	_rescuer = rescuer
+	_rescue_hp_fraction = hp_fraction
+	_rescue_embrace_seconds = embrace_seconds
+
+
+## Vero finché l'Abbraccio della medusa lo protegge (per le prove).
+func is_embraced() -> bool:
+	return _embrace_left > 0.0
+
+
 ## Da collegare al segnale focus_changed del sistema Tempo.
 func on_focus_changed(active: bool) -> void:
 	_focus_active = active
 
 
 ## Da collegare al segnale shield_changed del combattimento: con lo scudo
-## acceso il domatore non prende danno.
+## acceso il domatore non prende danno (o ne prende meno: on_shield_rules_changed).
 func on_shield_changed(active: bool) -> void:
 	_shielded = active
+	if not active:
+		_shield_share = 1.0
+		_shield_hits_left = 0
 
 
 ## Da collegare al segnale tamer_heal_requested del combattimento: restituisce
@@ -153,3 +255,111 @@ func on_card_applied(card: CardData) -> void:
 		# Gli HP in più si hanno subito.
 		hp = mini(hp + maxi(data.max_hp - int(before), 0), data.max_hp)
 		hp_changed.emit(hp, data.max_hp)
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+## Da collegare al segnale shield_rules_changed del combattimento: lo scudo che
+## si sta accendendo para la quota share del danno (1 = tutto; Scambio delle
+## protezioni: metà) e solo hits colpi, poi scoppia (0 = quanti ne arrivano).
+func on_shield_rules_changed(share: float, hits: int) -> void:
+	_shield_share = clampf(share, 0.0, 1.0)
+	_shield_hits_left = maxi(hits, 0)
+
+
+## Da collegare al segnale tamer_rewind_requested del combattimento (Ebb
+## Tide): torna la quota share della vita persa negli ultimi seconds secondi di
+## gioco, e quella vita non torna una seconda volta.
+func on_rewind_requested(seconds: float, share: float) -> void:
+	if hp <= 0:
+		return
+	var lost: int = 0
+	var k: int = 0
+	while k < _loss_times.size():
+		if _clock - _loss_times[k] <= seconds:
+			lost += _loss_amounts[k]
+			_loss_times.remove_at(k)
+			_loss_amounts.remove_at(k)
+		else:
+			k += 1
+	var back: int = mini(ceili(lost * clampf(share, 0.0, 1.0)), data.max_hp - hp)
+	if back <= 0:
+		return
+	hp += back
+	hp_changed.emit(hp, data.max_hp)
+	rewound.emit(back)
+
+
+## La vita persa negli ultimi seconds secondi di gioco (per le prove e l'HUD).
+func lost_in_last(seconds: float) -> int:
+	var lost: int = 0
+	for k: int in _loss_times.size():
+		if _clock - _loss_times[k] <= seconds:
+			lost += _loss_amounts[k]
+	return lost
+
+
+# Si ricorda quanta vita ha perso adesso; quella più vecchia della memoria se
+# ne va.
+func _remember_loss(amount: int) -> void:
+	if amount <= 0:
+		return
+	_loss_times.append(_clock)
+	_loss_amounts.append(amount)
+	while not _loss_times.is_empty() and _clock - _loss_times[0] > LOSS_MEMORY_SECONDS:
+		_loss_times.remove_at(0)
+		_loss_amounts.remove_at(0)
+
+
+# --- Passo M25: il prezzo in vita delle evocazioni ---------------------------------
+
+## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni:
+## il domatore paga la quota fraction della sua vita massima (Shadow Brood),
+## arrotondata in su, ma non muore mai per questo: resta almeno 1. Non è un
+## colpo: lo scudo non lo para, l'Abbraccio non lo ferma e non conta per la
+## Memoria di Ebb Tide (non è vita persa per i nemici). Si vede il lampo.
+func on_life_cost_requested(fraction: float) -> void:
+	if hp <= 1 or fraction <= 0.0:
+		return
+	var paid: int = mini(ceili(data.max_hp * fraction), hp - 1)
+	if paid <= 0:
+		return
+	hp -= paid
+	hp_changed.emit(hp, data.max_hp)
+	life_paid.emit(paid)
+	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		_flash_left = anim_config.hit_flash_seconds
+# --- Passo M27: Metallo -----------------------------------------------------------
+
+# Quanto è rallentato dalla corazza (Ironclad col suo Scambio; 0 = niente).
+var _guard_slow: float = 0.0
+
+
+## Da collegare al segnale tamer_slow_changed del combattimento: finché dura la
+## corazza di Ironclad col suo Scambio cammina più piano, di questa quota
+## (0.3 = -30%; 0 = come sempre).
+func on_guard_slow_changed(fraction: float) -> void:
+	_guard_slow = clampf(fraction, 0.0, 0.95)
+
+
+## Quanto è rallentato adesso (per le prove e l'HUD).
+func guard_slow() -> float:
+	return _guard_slow
+
+
+# --- Passo M28: Bloodlust ---------------------------------------------------------
+
+# Quante volte il danno prende adesso (1 = come sempre).
+var _vulnerability: float = 1.0
+
+
+## Da collegare al segnale tamer_vulnerability_changed del combattimento:
+## finché dura Bloodlust prende multiplier volte il danno dei colpi (non i
+## prezzi in vita delle mosse, che non passano di qui).
+func on_vulnerability_changed(multiplier: float) -> void:
+	_vulnerability = maxf(multiplier, 0.0)
+
+
+## Quante volte il danno prende adesso (per le prove).
+func vulnerability() -> float:
+	return _vulnerability

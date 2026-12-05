@@ -2,27 +2,34 @@
 
 [ext_resource type="Script" path="res://scripts/resources/progression_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="2"]
-[ext_resource type="Resource" path="res://data/cards/fiamme_lunghe.tres" id="10"]
-[ext_resource type="Resource" path="res://data/cards/guardia_ardente.tres" id="11"]
-[ext_resource type="Resource" path="res://data/cards/sguardo_fisso.tres" id="12"]
-[ext_resource type="Resource" path="res://data/cards/bolla_spessa.tres" id="13"]
-[ext_resource type="Resource" path="res://data/cards/artigli_affilati.tres" id="14"]
-[ext_resource type="Resource" path="res://data/cards/sasso_grosso.tres" id="15"]
-[ext_resource type="Resource" path="res://data/cards/slancio_lungo.tres" id="16"]
-[ext_resource type="Resource" path="res://data/cards/srotolata_possente.tres" id="17"]
-[ext_resource type="Resource" path="res://data/cards/piuma_d_acciaio.tres" id="18"]
-[ext_resource type="Resource" path="res://data/cards/frenesia_lunga.tres" id="19"]
-[ext_resource type="Resource" path="res://data/cards/fulmine_pronto.tres" id="20"]
-[ext_resource type="Resource" path="res://data/cards/catena_lunga.tres" id="21"]
-[ext_resource type="Resource" path="res://data/cards/tagliole_in_piu.tres" id="22"]
-[ext_resource type="Resource" path="res://data/cards/morsa.tres" id="23"]
-[ext_resource type="Resource" path="res://data/cards/sguardo_terribile.tres" id="24"]
-[ext_resource type="Resource" path="res://data/cards/fame_di_corrotti.tres" id="25"]
-[ext_resource type="Resource" path="res://data/cards/vapore_denso.tres" id="26"]
 [ext_resource type="Resource" path="res://data/cards/incendio_vasto.tres" id="27"]
-[ext_resource type="Resource" path="res://data/cards/fango_denso.tres" id="28"]
-[ext_resource type="Resource" path="res://data/cards/fioritura_ricca.tres" id="29"]
-[ext_resource type="Resource" path="res://data/cards/radici_tenaci.tres" id="30"]
+[ext_resource type="Resource" path="res://data/cards/detonazione_ampia.tres" id="40"]
+[ext_resource type="Resource" path="res://data/cards/ruggine_profonda.tres" id="41"]
+[ext_resource type="Resource" path="res://data/cards/corrente_larga.tres" id="42"]
+[ext_resource type="Resource" path="res://data/cards/folgorite_salda.tres" id="43"]
+[ext_resource type="Resource" path="res://data/cards/polline_nel_vento.tres" id="44"]
+[ext_resource type="Resource" path="res://data/cards/sabbie_larghe.tres" id="45"]
+[ext_resource type="Resource" path="res://data/cards/vapore_denso.tres" id="m33a_vapore_denso"]
+[ext_resource type="Resource" path="res://data/cards/fusione_lunga.tres" id="m33a_fusione_lunga"]
+[ext_resource type="Resource" path="res://data/cards/vetro_sottile.tres" id="m33a_vetro_sottile"]
+[ext_resource type="Resource" path="res://data/cards/radici_tenaci.tres" id="m33a_radici_tenaci"]
+[ext_resource type="Resource" path="res://data/cards/tempesta_larga.tres" id="m33a_tempesta_larga"]
+[ext_resource type="Resource" path="res://data/cards/innesto_saldo.tres" id="m33a_innesto_saldo"]
+[ext_resource type="Resource" path="res://data/cards/corrente_ampia.tres" id="m33a_corrente_ampia"]
+[ext_resource type="Resource" path="res://data/cards/vampata_ampia.tres" id="m33b_vampata_ampia"]
+[ext_resource type="Resource" path="res://data/cards/fioritura_ricca.tres" id="m33b_fioritura_ricca"]
+[ext_resource type="Resource" path="res://data/cards/risacca_forte.tres" id="m33b_risacca_forte"]
+[ext_resource type="Resource" path="res://data/cards/filone_ricco.tres" id="m33b_filone_ricco"]
+[ext_resource type="Resource" path="res://data/cards/rigoglio_vasto.tres" id="m33b_rigoglio_vasto"]
+[ext_resource type="Resource" path="res://data/cards/affilatura_lunga.tres" id="m33b_affilatura_lunga"]
+[ext_resource type="Resource" path="res://data/cards/calamita_forte.tres" id="m33b_calamita_forte"]
+[ext_resource type="Resource" path="res://data/cards/mutazione_esplosiva.tres" id="m34c1"]
+[ext_resource type="Resource" path="res://data/cards/oblio_profondo.tres" id="m34c2"]
+[ext_resource type="Resource" path="res://data/cards/ossa_scoperte.tres" id="m34c3"]
+[ext_resource type="Resource" path="res://data/cards/escrescenza_vasta.tres" id="m34c4"]
+[ext_resource type="Resource" path="res://data/cards/ritorno_ampio.tres" id="m34c5"]
+[ext_resource type="Resource" path="res://data/cards/fermo_ampio.tres" id="m34c6"]
+[ext_resource type="Resource" path="res://data/cards/proiettile_pesante.tres" id="m34c7"]
 [ext_resource type="Resource" path="res://data/cards/focus_ampio.tres" id="31"]
 [ext_resource type="Resource" path="res://data/cards/passo_svelto.tres" id="32"]
 [ext_resource type="Resource" path="res://data/cards/tempra.tres" id="33"]
@@ -30,22 +37,8 @@
 [ext_resource type="Resource" path="res://data/cards/allenamento.tres" id="35"]
 [ext_resource type="Resource" path="res://data/cards/lezione.tres" id="36"]
 [ext_resource type="Resource" path="res://data/cards/esercizio.tres" id="37"]
-[ext_resource type="Resource" path="res://data/cards/coda_possente.tres" id="38"]
-[ext_resource type="Resource" path="res://data/cards/atterraggio_rovente.tres" id="39"]
-[ext_resource type="Resource" path="res://data/cards/gorgo_largo.tres" id="40"]
-[ext_resource type="Resource" path="res://data/cards/pioggia_ristoratrice.tres" id="41"]
-[ext_resource type="Resource" path="res://data/cards/punta_di_diamante.tres" id="42"]
-[ext_resource type="Resource" path="res://data/cards/cristalli_taglienti.tres" id="43"]
-[ext_resource type="Resource" path="res://data/cards/rovi_invadenti.tres" id="44"]
-[ext_resource type="Resource" path="res://data/cards/foglie_affilate.tres" id="45"]
-[ext_resource type="Resource" path="res://data/cards/ago_nel_cuore.tres" id="46"]
-[ext_resource type="Resource" path="res://data/cards/tempesta_fitta.tres" id="47"]
-[ext_resource type="Resource" path="res://data/cards/scintilla_lunga.tres" id="48"]
-[ext_resource type="Resource" path="res://data/cards/temporale_fitto.tres" id="49"]
-[ext_resource type="Resource" path="res://data/cards/carica_possente.tres" id="50"]
-[ext_resource type="Resource" path="res://data/cards/dominio_esteso.tres" id="51"]
-[ext_resource type="Resource" path="res://data/cards/artigli_profondi.tres" id="52"]
-[ext_resource type="Resource" path="res://data/cards/colonna_larga.tres" id="53"]
+[ext_resource type="Resource" path="res://data/cards/mossa_nuova.tres" id="38"]
+[ext_resource type="Resource" path="res://data/cards/potenziamento.tres" id="39"]
 
 [resource]
 script = ExtResource("1")
@@ -57,10 +50,10 @@ rerolls_per_run = 2
 monster_share = 0.6
 reaction_share = 0.25
 tamer_share = 0.15
-monster_technique_share = 0.4
-monster_stat_share = 0.3
+monster_new_move_share = 0.15
+monster_upgrade_share = 0.3
+monster_stat_share = 0.25
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25
-max_cards_per_monster = 4
-cards = Array[ExtResource("2")]([ExtResource("10"), ExtResource("11"), ExtResource("12"), ExtResource("13"), ExtResource("14"), ExtResource("15"), ExtResource("16"), ExtResource("17"), ExtResource("18"), ExtResource("19"), ExtResource("20"), ExtResource("21"), ExtResource("22"), ExtResource("23"), ExtResource("24"), ExtResource("25"), ExtResource("26"), ExtResource("27"), ExtResource("28"), ExtResource("29"), ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("46"), ExtResource("47"), ExtResource("48"), ExtResource("49"), ExtResource("50"), ExtResource("51"), ExtResource("52"), ExtResource("53")])
+cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m33b_vampata_ampia"), ExtResource("m33b_fioritura_ricca"), ExtResource("m33b_risacca_forte"), ExtResource("m33b_filone_ricco"), ExtResource("m33b_rigoglio_vasto"), ExtResource("m33b_affilatura_lunga"), ExtResource("m33b_calamita_forte"), ExtResource("m34c1"), ExtResource("m34c2"), ExtResource("m34c3"), ExtResource("m34c4"), ExtResource("m34c5"), ExtResource("m34c6"), ExtResource("m34c7"), ExtResource("m33a_vapore_denso"), ExtResource("m33a_fusione_lunga"), ExtResource("m33a_vetro_sottile"), ExtResource("m33a_radici_tenaci"), ExtResource("m33a_tempesta_larga"), ExtResource("m33a_innesto_saldo"), ExtResource("m33a_corrente_ampia"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])

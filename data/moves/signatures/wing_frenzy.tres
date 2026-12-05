@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Wing Frenzy"
+type = ExtResource("2")
+cooldown = 12.0
+move_kind = 1
+shape = 3
+effect = 25
+leaves_element_state = false

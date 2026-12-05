@@ -56,9 +56,9 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ## Struttura delle cartelle
 
 ```
-data/          file .tres (monsters/, techniques/, types/, waves/, vfx/, sounds/)
+data/          file .tres (monsters/, moves/ (signatures/, una cartella per elemento, body/), types/, waves/, vfx/, sounds/)
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, hit_effects, attack_effects, volume_effects, sounds
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, moves, evolution, monster_levels, elite_attacks, pact, summons (creature evocate), hit_effects, attack_effects, volume_effects, barrier_view, bramble_view, sounds, e altri (arena, zones, pickups, projectiles, camera_rig, all_out, spatial_grid)
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/

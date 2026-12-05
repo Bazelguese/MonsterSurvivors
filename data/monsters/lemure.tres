@@ -1,18 +1,107 @@
-[gd_resource type="Resource" script_class="MonsterData" load_steps=22 format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/stage_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/passive_data.gd" id="3"]
-[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="5"]
 [ext_resource type="Texture2D" uid="uid://dwt45bcotnynt" path="res://art/sprites/lemure_1.png" id="6"]
 [ext_resource type="Texture2D" uid="uid://bq4k0rve3ov0e" path="res://art/sprites/lemure_2.png" id="7"]
 [ext_resource type="Texture2D" uid="uid://dsw81frrxlwrh" path="res://art/sprites/lemure_3.png" id="8"]
-[ext_resource type="Resource" path="res://data/techniques/fulmine_mirato.tres" id="tech_1"]
-[ext_resource type="Resource" path="res://data/techniques/lampo_a_catena.tres" id="tech_2"]
-[ext_resource type="Resource" path="res://data/techniques/scintilla_a_tutti.tres" id="tech_3"]
-[ext_resource type="Resource" path="res://data/techniques/temporale.tres" id="tech_4"]
+[ext_resource type="Resource" path="res://data/moves/lightning/skybolt.tres" id="tech_1"]
+[ext_resource type="Resource" path="res://data/moves/lightning/forked_lightning.tres" id="tech_2"]
+[ext_resource type="Resource" path="res://data/moves/lightning/quick_charge.tres" id="tech_3"]
+[ext_resource type="Resource" path="res://data/moves/lightning/thunderhead.tres" id="tech_4"]
 [ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="vfx_pulse"]
+[ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
+[ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
+[ext_resource type="Resource" path="res://data/moves/body/tail_sweep.tres" id="m1_3"]
+
+[ext_resource type="Resource" path="res://data/moves/lightning/static_pulse.tres" id="m3_static_pulse"]
+[ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/signatures/blow_a_fuse.tres" id="m11_blow_a_fuse"]
+[ext_resource type="Resource" path="res://data/moves/signatures/stormcatcher.tres" id="m11_stormcatcher"]
+[ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="m26_ball_lightning"]
+[ext_resource type="Resource" path="res://data/moves/lightning/flash_step.tres" id="m26_flash_step"]
+[ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="m26_overclock"]
+[sub_resource type="Resource" id="body_part_1"]
+script = ExtResource("m1_2")
+part = 3
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="body_part_2"]
+script = ExtResource("m1_2")
+part = 2
+type = ExtResource("5")
+
+[sub_resource type="Resource" id="signature_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m11_blow_a_fuse")
+planned_name = "Blow a Fuse"
+
+[sub_resource type="Resource" id="signature_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m11_stormcatcher")
+planned_name = "Stormcatcher"
+
+[sub_resource type="Resource" id="start_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_1")
+planned_name = "Skybolt"
+
+[sub_resource type="Resource" id="start_2"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_2")
+planned_name = "Forked Lightning"
+
+[sub_resource type="Resource" id="start_3"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_3")
+planned_name = "Quick Charge"
+
+[sub_resource type="Resource" id="start_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_static_pulse")
+planned_name = "Static Pulse"
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("m1_1")
+move = ExtResource("m26_ball_lightning")
+planned_name = "Ball Lightning"
+level = 3
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m3_whiplash")
+planned_name = "Whiplash"
+level = 6
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("m1_1")
+move = ExtResource("m26_flash_step")
+planned_name = "Flash Step"
+level = 9
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("m1_1")
+move = ExtResource("m1_3")
+planned_name = "Tail Sweep"
+level = 12
+
+[sub_resource type="Resource" id="goal_1"]
+script = ExtResource("m1_1")
+move = ExtResource("tech_4")
+planned_name = "Thunderhead"
+goal = 12
+goal_count = 50
+goal_text = "nemici carichi"
+
+[sub_resource type="Resource" id="goal_2"]
+script = ExtResource("m1_1")
+move = ExtResource("m26_overclock")
+planned_name = "Overclock"
+goal = 13
+goal_count = 20
+goal_text = "batterie piene"
 
 [sub_resource type="Resource" id="passive_1_1"]
 script = ExtResource("3")
@@ -35,8 +124,9 @@ display_name = "Voltino"
 sprite = ExtResource("6")
 sprite_size = 1.1
 behavior = 3
-techniques = Array[ExtResource("4")]([ExtResource("tech_1"), ExtResource("tech_2")])
 passives = Array[ExtResource("3")]([SubResource("passive_1_1"), SubResource("passive_1_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_1")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
@@ -62,8 +152,9 @@ display_name = "Ampero"
 sprite = ExtResource("7")
 sprite_size = 1.6
 behavior = 3
-techniques = Array[ExtResource("4")]([ExtResource("tech_3")])
 passives = Array[ExtResource("3")]([SubResource("passive_2_1"), SubResource("passive_2_2")])
+signatures = Array[ExtResource("m1_1")]([])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 2
 evolution_count = 10
 fallback_level = 6
@@ -82,7 +173,7 @@ vfx_sheet = ExtResource("vfx_pulse")
 [sub_resource type="Resource" id="passive_3_2"]
 script = ExtResource("3")
 display_name = "Occhio della tempesta"
-description = "Durante il Temporale gli altri mostri attaccano più in fretta."
+description = "Quando la batteria è piena resta piena, e gli altri mostri attaccano più in fretta finché il lemure non la svuota."
 effect = 38
 bonus = 0.5
 
@@ -92,8 +183,9 @@ display_name = "Lampuro"
 sprite = ExtResource("8")
 sprite_size = 2.2
 behavior = 10
-techniques = Array[ExtResource("4")]([ExtResource("tech_4")])
 passives = Array[ExtResource("3")]([SubResource("passive_3_1"), SubResource("passive_3_2")])
+signatures = Array[ExtResource("m1_1")]([SubResource("signature_2")])
+body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1"), SubResource("body_part_2")])
 evolution = 4
 evolution_level = 10
 
@@ -121,7 +213,6 @@ leap_speed = 14.0
 leap_height = 1.2
 sprite = ExtResource("6")
 sprite_size = 1.1
-techniques = Array[ExtResource("4")]([])
 power = 3
 attack_speed = 4
 cooldown = 4
@@ -131,3 +222,6 @@ movement = 3
 growth_main_a = 1
 growth_main_b = 2
 stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2"), SubResource("stage_3")])
+start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
+level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
+goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])

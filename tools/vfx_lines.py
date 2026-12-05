@@ -1001,6 +1001,56 @@ class Brambles(Effect):
                 frame.put(last[0], last[1] - 1, 6, MAIN, alpha)
 
 
+class ThornFlower(Effect):
+    """Fiori di spine: un fiore che sboccia sui rovi cresciuti al massimo, ondeggia finche' resta e poi appassisce.
+
+    Gambo e foglie con la scala dell'elemento; i petali con quella del fuoco
+    vero (WARM), perche' si distinguano dai rovi verdi."""
+
+    SIZE = (28, 34)
+    ORIGIN = (14, 30)
+    INTRO = 0.3
+    LOOP = 0.8
+    SECONDS = 1.45
+    FPS = 20
+    RADIUS = 0.6
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        out_at = self.INTRO + self.LOOP
+        gone = min(max((t - out_at) / 0.35, 0.0), 1.0)
+        grown = ease_out(min(t / self.INTRO, 1.0))
+        phase = ((t - self.INTRO) % self.LOOP) / self.LOOP if t >= self.INTRO else 0.0
+        alpha = 1.0 - gone
+        sway = math.sin(phase * math.tau) * 1.2
+        height = 16.0 * grown * (1.0 - 0.4 * gone)
+        top_x = sway * grown + gone * 3.0
+        top_y = -height
+        frame.disc(0, 0, 5, 1, GREY, 0.45 * alpha, GROUND)
+        # Il gambo, con due foglie.
+        frame.line(0, 0, top_x, top_y, lambda u: 3 + int(u * 2), MAIN, alpha)
+        for side, at in ((-1, 0.35), (1, 0.6)):
+            lx, ly = top_x * at, top_y * at
+            frame.line(lx, ly, lx + side * 4 * grown, ly - 2 * grown, 4, MAIN, alpha)
+            frame.put(lx + side * 2 * grown, ly - 2 * grown, 5, MAIN, alpha)
+        if grown < 0.4:
+            return
+        # La corolla: cinque petali e il cuore, piu' piccola mentre appassisce.
+        open_k = min((grown - 0.4) / 0.6, 1.0) * (1.0 - 0.5 * gone)
+        petal = 3.2 * open_k
+        for k in range(5):
+            a = math.tau * k / 5 + phase * 0.6
+            px = top_x + math.cos(a) * petal
+            py = top_y + math.sin(a) * petal * 0.8
+            frame.disc(px, py, 1.9 * open_k + 0.4, 5 if k % 2 == 0 else 4, WARM, alpha)
+        frame.disc(top_x, top_y, 1.3 * open_k + 0.3, 7, WARM, alpha)
+        # Le spine attorno alla corolla.
+        for k in range(5):
+            a = math.tau * (k + 0.5) / 5
+            frame.put(top_x + math.cos(a) * (petal + 2.6), top_y + math.sin(a) * (petal + 2.0), 6, MAIN, alpha)
+
+
 class Unfurl(Effect):
     """Srotolata: la felce si srotola di colpo tutto attorno, come una frusta a spirale, e spinge via."""
 
@@ -1732,6 +1782,7 @@ LINE_EFFECTS = {
     "drill": Drill,
     "crystal_rain": CrystalRain,
     "brambles": Brambles,
+    "thorn_flower": ThornFlower,
     "unfurl": Unfurl,
     "leaf_fan": LeafFan,
     "needle": Needle,

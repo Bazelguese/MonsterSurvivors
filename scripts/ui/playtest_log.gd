@@ -4,6 +4,10 @@ extends CanvasLayer
 ## registrare (uso del Focus, classe e All-Out, squadra, esito e causa della
 ## sconfitta, carte di level-up) e a fine run mostra un riepilogo, lo stampa
 ## nel pannello Output di Godot e lo aggiunge a un file. Gira a tempo reale.
+## Dal passo M31 del piano delle mosse scrive anche le mosse (d'inizio,
+## imparate, sostituite, rifiutate, prese con la carta "mossa nuova"), i
+## potenziamenti di numeri e le alterazioni presi con le carte (e quelli persi
+## quando la mossa è sostituita) e i salvataggi della medusa immortale.
 ## Tiene anche il conto delle vittorie che servono al gate della fase 2:
 ## "vincere con due squadre diverse e con classi diverse" (due squadre sono
 ## diverse se non hanno gli stessi 3 mostri).
@@ -45,6 +49,29 @@ var _squad_names: PackedStringArray = PackedStringArray()
 var _passives: PackedStringArray = PackedStringArray()
 var _passive_changes: PackedStringArray = PackedStringArray()
 var _passive_change_slots: Array = []  # per ogni cambio: [slot, frame]
+# Le mosse d'inizio scelte per ogni mostro (le firme no), già in parole.
+var _start_moves: PackedStringArray = PackedStringArray()
+# Le mosse a livello (sistema Mosse, M6) e le firme arrivate coi posti
+# pieni, già in parole: imparate in un posto libero, sostituite, rifiutate.
+var _moves_learned: PackedStringArray = PackedStringArray()
+var _moves_replaced: PackedStringArray = PackedStringArray()
+var _moves_refused: PackedStringArray = PackedStringArray()
+# Gli obiettivi delle mosse raggiunti (M7), già in parole.
+var _goals_reached: PackedStringArray = PackedStringArray()
+# Le carte "mossa nuova" scelte (M8), i potenziamenti di numeri (M9) e le
+# alterazioni (M10) presi con le carte, già in parole.
+var _new_move_cards: PackedStringArray = PackedStringArray()
+var _upgrades_taken: PackedStringArray = PackedStringArray()
+var _alterations_taken: PackedStringArray = PackedStringArray()
+# Quanti potenziamenti e alterazioni ha ogni mossa di ogni mostro (chiave
+# "slot:percorso del file"): una mossa sostituita li perde, e il registro lo
+# dice nella riga della sostituzione.
+var _upgrade_counts: Dictionary = {}
+# I salvataggi della medusa immortale (M18), già in parole.
+var _saves: PackedStringArray = PackedStringArray()
+# I nomi della squadra prima dell'ultimo cambio: il salvataggio arriva dopo
+# che la medusa è già tornata polipo, e si vuole scrivere chi era.
+var _names_before: PackedStringArray = PackedStringArray()
 # Le evoluzioni, già in parole: chi, quando (tempo della run) e come.
 var _evolutions: PackedStringArray = PackedStringArray()
 var _run_clock: float = -1.0
@@ -141,10 +168,45 @@ func on_cards_resolved(chosen: CardData, discarded: Array[CardData]) -> void:
 		return
 	if chosen != null:
 		_cards_chosen.append(chosen.log_name())
+		_note_move_card(chosen)
 	else:
 		_rerolls += 1
 	for card: CardData in discarded:
 		_cards_discarded.append(card.log_name())
+
+
+# Le carte che toccano le mosse: la mossa nuova, il potenziamento di numeri e
+# l'alterazione, ognuna nella sua riga del riepilogo.
+func _note_move_card(card: CardData) -> void:
+	if card.technique == null:
+		return
+	var who: String = card.monster_name if not card.monster_name.is_empty() else _monster_name(card.monster)
+	if card.kind == CardData.Kind.NEW_MOVE:
+		_new_move_cards.append("%s (%s, %s)" % [card.technique.display_name, who, _clock(_now())])
+	elif card.kind == CardData.Kind.UPGRADE:
+		if card.alteration != null:
+			_alterations_taken.append("%s (%s, %s)" % [card.display_name, who, _clock(_now())])
+		else:
+			_upgrades_taken.append("%s, volta %d (%s, %s)" % [card.display_name, card.upgrade_times, who, _clock(_now())])
+		var key: String = _upgrade_key(card.monster, card.technique)
+		_upgrade_counts[key] = int(_upgrade_counts.get(key, 0)) + 1
+
+
+# La chiave del conto dei potenziamenti della mossa move del mostro slot.
+func _upgrade_key(slot: int, move: TechniqueData) -> String:
+	var file: TechniqueData = move.source_file() if move != null else null
+	return "%d:%s" % [slot, file.resource_path if file != null else ""]
+
+
+# " (persi N potenziamenti)" se la mossa move del mostro slot ne aveva, e il
+# conto si azzera: chi lascia il posto li perde (MOSSE.md, sezione 5).
+func _lost_upgrades(slot: int, move: TechniqueData) -> String:
+	var key: String = _upgrade_key(slot, move)
+	var lost: int = int(_upgrade_counts.get(key, 0))
+	_upgrade_counts.erase(key)
+	if lost <= 0:
+		return ""
+	return " (perso 1 potenziamento)" if lost == 1 else " (persi %d potenziamenti)" % lost
 
 
 ## Da collegare al segnale class_chosen della schermata di scelta.
@@ -180,6 +242,18 @@ func on_squad_chosen(monsters: Array[MonsterData]) -> void:
 	_squad_elements = ", ".join(elements)
 
 
+## Da collegare al segnale start_moves_chosen della schermata di scelta: le
+## mosse d'inizio scelte per ogni mostro (un Array[TechniqueData] per mostro,
+## nell'ordine della squadra).
+func on_start_moves_chosen(moves: Array) -> void:
+	_start_moves.clear()
+	for list: Array in moves:
+		var names: PackedStringArray = PackedStringArray()
+		for move: TechniqueData in list:
+			names.append(move.display_name)
+		_start_moves.append(", ".join(names) if not names.is_empty() else "nessuna")
+
+
 ## Da collegare al segnale passives_changed della squadra: la prima volta sono
 ## le passive scelte; dopo, ogni passiva cambiata finisce fra i cambi.
 func on_passives_changed(passives: Array[PassiveData]) -> void:
@@ -194,6 +268,40 @@ func on_passives_changed(passives: Array[PassiveData]) -> void:
 			_passive_changes.append("%s a %s: %s" % [_monster_name(k), _clock(_now()), names[k]])
 			_passive_change_slots.append([k, Engine.get_process_frames()])
 	_passives = names
+
+
+## Da collegare al segnale move_learned del sistema Mosse: una mossa
+## imparata in un posto libero, o al posto di un'altra.
+func on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
+	if not _running or move == null:
+		return
+	if replaced == null:
+		_moves_learned.append("%s (%s, %s)" % [move.display_name, _monster_name(monster), _clock(_now())])
+	else:
+		_moves_replaced.append("%s al posto di %s (%s, %s)%s" % [move.display_name, replaced.display_name, _monster_name(monster), _clock(_now()), _lost_upgrades(monster, replaced)])
+
+
+## Da collegare al segnale move_refused del sistema Mosse.
+func on_move_refused(monster: int, move: TechniqueData) -> void:
+	if _running and move != null:
+		_moves_refused.append("%s (%s, %s)" % [move.display_name, _monster_name(monster), _clock(_now())])
+
+
+## Da collegare al segnale goal_reached del sistema Mosse: un obiettivo
+## raggiunto, con la sua mossa (se non ha ancora un file, non si propone).
+func on_goal_reached(monster: int, entry: MoveEntry) -> void:
+	if not _running or entry == null:
+		return
+	var move_name: String = entry.move.display_name if entry.move != null else entry.planned_name
+	var missing: String = "" if entry.exists() else "; la mossa non c'è ancora"
+	_goals_reached.append("%d %s → %s (%s, %s%s)" % [entry.goal_count, entry.goal_text, move_name, _monster_name(monster), _clock(_now()), missing])
+
+
+## Da collegare al segnale signature_drop_picked della schermata
+## dell'evoluzione: la firma nuova prende il posto di una mossa di catalogo.
+func on_signature_drop_picked(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
+	if _running and signature != null and dropped != null:
+		_moves_replaced.append("%s (firma) al posto di %s (%s, %s)%s" % [signature.display_name, dropped.display_name, _monster_name(monster), _clock(_now()), _lost_upgrades(monster, dropped)])
 
 
 ## Da collegare al segnale evolved dell'evoluzione: chi è evoluto, quando
@@ -232,6 +340,7 @@ func on_enemy_count_changed(count: int) -> void:
 ## Da collegare al segnale monster_names_changed della squadra: i nomi
 ## (stadio attuale) della squadra di adesso.
 func on_monster_names_changed(names: PackedStringArray) -> void:
+	_names_before = _names
 	_names = names.duplicate()
 
 
@@ -277,6 +386,10 @@ func on_pact_accepted(_elite_id: int, kind: EnemyData, offer: PactOfferData, slo
 ## squadra col patto (nome, livello, passiva).
 func on_monster_replaced(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
 	_replaced_at["%d:%d" % [monster, Engine.get_process_frames()]] = true
+	# Il mostro che esce si porta via i suoi potenziamenti.
+	for key: String in _upgrade_counts.keys():
+		if key.begins_with("%d:" % monster):
+			_upgrade_counts.erase(key)
 	var arrival: String = _with_level(data.name_at(0) if data != null else "?", level)
 	if passive != null:
 		arrival += ", passiva %s" % passive.display_name
@@ -286,6 +399,17 @@ func on_monster_replaced(monster: int, data: MonsterData, level: int, passive: P
 			_pacts[k]["in"] = arrival
 			return
 	_arrivals[monster] = arrival
+
+
+## Da collegare al segnale tamer_saved della squadra: la medusa immortale ha
+## salvato il domatore ed è tornata allo stadio stage (polipo); ricresce con
+## regrowth volte le condizioni dell'evoluzione.
+func on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
+	if not _running:
+		return
+	var now_name: String = _monster_name(monster)
+	var was: String = _names_before[monster] if monster < _names_before.size() and _names_before[monster] != now_name else now_name
+	_saves.append("%s salva il domatore a %s e torna %s (stadio %d), ricresce con il %d%% delle condizioni" % [was, _clock(_now()), now_name, stage + 1, roundi(regrowth * 100.0)])
 
 
 ## Da collegare al segnale run_ended del sistema Run.
@@ -304,10 +428,19 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	_save(report)
 
 
-func _build_report(survived: bool, elapsed: float) -> String:
+## Il riepilogo della run fin qui, senza chiuderla e senza salvarlo né
+## toccare il conto del gate: per la partita automatica, che si ferma prima
+## della fine della run (--seconds).
+func report_so_far() -> String:
+	return _build_report(false, _now(), false)
+
+
+func _build_report(survived: bool, elapsed: float, finished: bool = true) -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("=== Run del %s ===" % Time.get_datetime_string_from_system(false, true))
-	if survived:
+	if not finished:
+		lines.append("Esito: run ancora in corso a %s di gioco (riepilogo fin qui)" % _clock(elapsed))
+	elif survived:
 		lines.append("Esito: VITTORIA, sopravvissuto fino a %s di gioco" % _clock(elapsed))
 	else:
 		lines.append("Esito: SCONFITTA a %s di gioco (minuto %d)" % [_clock(elapsed), int(elapsed) / 60 + 1])
@@ -333,6 +466,24 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		var changes: PackedStringArray = _real_passive_changes()
 		if not changes.is_empty():
 			lines.append("Passive cambiate: %s" % ", ".join(changes))
+	if not _start_moves.is_empty():
+		var picked: PackedStringArray = PackedStringArray()
+		for k: int in _start_moves.size():
+			picked.append("%s (%s)" % [_start_moves[k], _squad_names[k] if k < _squad_names.size() else "mostro %d" % (k + 1)])
+		lines.append("Mosse d'inizio: %s" % "; ".join(picked))
+	if not _moves_learned.is_empty() or not _moves_replaced.is_empty() or not _moves_refused.is_empty():
+		lines.append("Mosse imparate: %s" % ("; ".join(_moves_learned) if not _moves_learned.is_empty() else "nessuna"))
+		lines.append("Mosse sostituite: %s" % ("; ".join(_moves_replaced) if not _moves_replaced.is_empty() else "nessuna"))
+		lines.append("Mosse rifiutate: %s" % ("; ".join(_moves_refused) if not _moves_refused.is_empty() else "nessuna"))
+	if not _new_move_cards.is_empty():
+		lines.append("Mosse nuove da carta: %s" % "; ".join(_new_move_cards))
+	if not _goals_reached.is_empty():
+		lines.append("Obiettivi raggiunti: %s" % "; ".join(_goals_reached))
+	if not _upgrades_taken.is_empty() or not _alterations_taken.is_empty():
+		lines.append("Potenziamenti presi: %s" % ("; ".join(_upgrades_taken) if not _upgrades_taken.is_empty() else "nessuno"))
+		lines.append("Alterazioni prese: %s" % ("; ".join(_alterations_taken) if not _alterations_taken.is_empty() else "nessuna"))
+	if not _saves.is_empty():
+		lines.append("Salvataggi della medusa: %s" % "; ".join(_saves))
 	if not _evolutions.is_empty():
 		lines.append("Evoluzioni: %s" % "; ".join(_evolutions))
 	if _class_name != "":
@@ -360,7 +511,7 @@ func _build_report(survived: bool, elapsed: float) -> String:
 		lines.append("Carte scartate: %s" % (", ".join(_cards_discarded) if not _cards_discarded.is_empty() else "nessuna"))
 	lines.append("Nemici che hanno fatto una reazione: %d" % _reactions)
 	lines.append("Nemici sconfitti: %d" % _defeated)
-	if counts_for_gate and _class_name != "" and _squad_key != "":
+	if finished and counts_for_gate and _class_name != "" and _squad_key != "":
 		lines.append_array(_gate_lines(survived))
 	return "\n".join(lines)
 

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_caltrops_shape_0"]
+script = ExtResource("alt_change")
+property = &"shape"
+mode = 3
+amount = 0.0
+
+[sub_resource type="Resource" id="own_caltrops_shape_1"]
+script = ExtResource("alt_change")
+property = &"width"
+mode = 4
+amount = 0.8
+from = &"radius"
+
+[sub_resource type="Resource" id="own_caltrops_shape"]
+script = ExtResource("alt_data")
+id = &"caltrops_shape"
+family = 0
+short_name = "triboli in linea"
+text = "I triboli si spargono in una linea dal mostro al punto mirato."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_caltrops_shape_0"), SubResource("own_caltrops_shape_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Caltrops"
+type = ExtResource("2")
+cooldown = 10.0
+move_kind = 2
+gesture = 12
+replaced_gesture_alterations = PackedInt32Array(2)
+alterations = Array[ExtResource("alt_data")]([SubResource("own_caltrops_shape")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 1
+attack_range = 7.0
+radius = 2.0
+vfx = 4
+effect = 1
+damage = 3.0
+duration = 6.0
+damage_per_second = 3.0
+armor_break_bonus = 0.2
+armor_break_seconds = 3.0

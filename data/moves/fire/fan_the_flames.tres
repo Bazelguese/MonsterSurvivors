@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_fan_the_flames_trade_0"]
+script = ExtResource("alt_change")
+property = &"damage"
+mode = 3
+amount = 0.0
+
+[sub_resource type="Resource" id="own_fan_the_flames_trade_1"]
+script = ExtResource("alt_change")
+property = &"burn_growth_steps"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own_fan_the_flames_trade"]
+script = ExtResource("alt_data")
+id = &"fan_the_flames_trade"
+family = 4
+short_name = "niente danno, bruciatura +3 passi"
+text = "Non fa danno, ma la bruciatura cresce di tre passi."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_fan_the_flames_trade_0"), SubResource("own_fan_the_flames_trade_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Fan the Flames"
+type = ExtResource("2")
+cooldown = 8.0
+move_kind = 2
+gesture = 5
+alterations = Array[ExtResource("alt_data")]([SubResource("own_fan_the_flames_trade")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 2
+attack_range = 5.0
+angle_degrees = 80.0
+vfx = 6
+effect = 0
+damage = 2.0
+burn_damage_per_second = 3.0
+burn_seconds = 3.0
+burn_growth_steps = 2

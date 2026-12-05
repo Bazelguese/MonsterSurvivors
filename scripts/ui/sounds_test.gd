@@ -50,7 +50,7 @@ const TOLERANCE: float = 0.01
 ## Quante tecniche in coda alla chiusura, nella prova dei cut-in.
 const CUT_IN_QUEUE: int = 3
 ## Una tecnica qualunque, per le prove della raffica.
-const ANY_TECHNIQUE: String = "res://data/techniques/artigliata.tres"
+const ANY_TECHNIQUE: String = "res://data/moves/signatures/ravage.tres"
 
 ## I collegamenti che la scena di gioco deve avere: [da, segnale, funzione].
 const MAIN_WIRES: Array = [

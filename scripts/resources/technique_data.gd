@@ -1,6 +1,9 @@
 class_name TechniqueData
 extends Resource
-## Dati di una tecnica manuale. Un file .tres per tecnica in data/techniques/.
+## Dati di una tecnica manuale (una mossa, nel metodo delle mosse). Un file
+## .tres per mossa in data/moves/: le firme in signatures/, il catalogo di ogni
+## elemento nella cartella dell'elemento (fire/, water/...), il catalogo del
+## corpo in body/, le tecniche di prova in test/.
 
 ## Forma dell'area, come nella tabella del design.
 ## LINE: linea che parte dal mostro. CIRCLE: cerchio a distanza.
@@ -12,14 +15,23 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## (Colata: terreno ardente; Rovi).
 ## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe,
 ## Carica d'acciaio della tartaruga).
-## DECOY: un'illusione attira i nemici (Inganno).
+## DECOY: un'esca attira i nemici entro radius per duration secondi (Inganno;
+## dal passo M24 Honeypot, un fiore dove si mira: i nemici ci vanno sopra).
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
+## Con duration > 0 (Hot Spring, passo M21) è invece una pozza sotto il
+## domatore, dove si trova al lancio: per duration secondi, finché lui ci sta
+## dentro, lo cura di heal_fraction al secondo; i nemici dentro prendono lo
+## stato della mossa (il rallentato) a ogni scatto, senza danno né segno.
 ## STUN: i nemici nell'area restano storditi (Nebbia).
 ## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
-## conta i nemici risucchiati (impresa della medusa).
-## ALLOUT_BOOST: la prossima tecnica della squadra carica di più l'All-Out (Inchino).
+## conta i nemici risucchiati (impresa della medusa). Con grab_count > 0
+## (Grapple, passo M24) i tentacoli afferrano i nemici più vicini al centro
+## mirato e li trascinano verso il mostro.
+## REWIND (passo M21; al posto di ALLOUT_BOOST, l'Inchino, che non c'è più):
+## senza mira; il domatore recupera la vita persa negli ultimi duration
+## secondi di gioco, come se l'acqua tornasse indietro (Ebb Tide).
 ## Effetti nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
 ## DASH_AND_BURN: il mostro percorre la linea come DASH, e la linea resta a terra
 ## in fiamme come DAMAGE_AND_BURN (Scatto fiammante).
@@ -27,19 +39,29 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## (dalla sua parte), colpisce in un cerchio di raggio radius dove atterra e lo
 ## lascia a terra come DAMAGE_AND_BURN (Scatto in difesa del domatore).
 ## STAT_BOOST: senza mira; per duration secondi la statistica boost_stat del
-## mostro vale boost_multiplier volte tanto (Slancio, Frenesia d'ali).
+## mostro vale boost_multiplier volte tanto (Slancio; Wing Frenzy fino al
+## passo M13). Dal passo M13 nessuna mossa la usa più.
 ## CHAIN: senza mira; un lampo colpisce il nemico più vicino entro la gittata e
 ## salta chain_jumps volte su un altro nemico entro chain_range (Lampo a catena).
 ## TRAP: lascia una trappola nel cerchio mirato; il primo nemico che entra nel
 ## raggio la fa scattare e prende il colpo (danno, stordimento, stati). Resta
-## duration secondi; al massimo max_active a terra (Tagliola).
+## duration secondi; al massimo max_active a terra (Tagliola). Con trap_count
+## ne posa più d'una attorno al cerchio mirato; con burst_radius > 0 chi la
+## calpesta la fa scoppiare: colpo a tutti quelli nel cerchio di burst_radius
+## attorno a lei, senza afferrare né stordire nessuno (Puffball: tre funghi
+## che scoppiano in una nube di spore).
+## Passo M27, TRAP con forma LINE (Tripwire): un filo teso dal mostro per
+## tutta la linea mirata, largo width; il primo nemico che lo tocca fa
+## scattare le lame su tutto il filo (il colpo a tutti quelli sulla linea,
+## senza afferrare nessuno). Al massimo max_active fili a terra.
 ## LEAP_AND_BURN: si mira un cerchio; il mostro ci salta sopra alla velocità
 ## dash_speed (in alto fino a leap_height) e, quando atterra, colpisce il
 ## cerchio e lo lascia a terra come DAMAGE_AND_BURN (Balzo fiammante).
 ## RAIN: si mira un cerchio; colpo al lancio, poi la pioggia resta a terra
 ## duration secondi come DAMAGE_AND_BURN (danno al secondo e segno del suo
-## elemento a ogni scatto) e, finché dura, cura il domatore di heal_fraction
-## al secondo solo se lui è dentro il cerchio (Diluvio).
+## elemento a ogni scatto). Con heal_fraction > 0, finché dura, cura il
+## domatore di heal_fraction al secondo solo se lui è dentro il cerchio
+## (Downpour non cura più: un effetto principale per mossa, MOSSE.md).
 ## BURROW: si mira un cerchio; il mostro ci va sottoterra alla velocità
 ## dash_speed e, quando riemerge, colpisce il cerchio (danno per
 ## downed_damage_multiplier sui nemici già a terra); poi torna nella sua zona
@@ -54,22 +76,41 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## pieno ed è spinto indietro di knockback_distance; poi la foglia va oltre e
 ## trapassa gli altri, ognuno con pierce_falloff volte il danno del
 ## precedente, al massimo pierce_max (Ventaglio di foglie).
-## NEEDLE_STORM: senza mira; per duration secondi il mostro spara hits aghi
-## (colpi che volano, danno damage ognuno), a intervalli regolari, ai nemici
-## entro attack_range da lui, uno dopo l'altro: ogni ago va al nemico più
-## vicino oltre quello dell'ago prima, e finito il giro si riparte dal più
-## vicino. Lo tiene la squadra, che sa dov'è il mostro (Tempesta di aghi).
+## NEEDLE_STORM: si mira un cerchio (centro entro attack_range, raggio
+## radius); per duration secondi il mostro spara hits aghi (colpi che volano,
+## danno damage ognuno), a intervalli regolari, sempre sullo stesso nemico: il
+## primo è il più vicino al centro mirato, entro radius; poi ogni ago va al
+## nemico più vicino a dove era quello di prima (lo segue mentre si muove),
+## entro radius, così quando muore passa al suo vicino. Senza nessuno lì
+## vicino l'ago salta. Lo tiene la squadra, che sa dov'è il mostro (Needlestorm).
 ## SQUAD_BOOST: senza mira; per duration secondi la statistica boost_stat di
 ## tutti i mostri della squadra (lui compreso) vale boost_multiplier volte
-## tanto, e le ricariche delle loro tecniche scorrono recharge_speed volte più
-## in fretta. Lo tiene la squadra (Scintilla a tutti).
+## tanto (e second_boost_stat second_boost_multiplier volte tanto), e le
+## ricariche delle loro tecniche scorrono recharge_speed volte più in fretta.
+## Un moltiplicatore 1 non cambia niente. Lo tiene la squadra (Quick Charge:
+## solo le ricariche; Second Wind: movimento e attacco).
 ## BOLT_RAIN: senza mira; per duration secondi cadono hits fulmini, a
 ## intervalli regolari (il primo subito), a caso sui nemici dentro il cerchio
-## di raggio radius attorno al domatore (che lo segue se si sposta); ogni
-## fulmine colpisce un cerchio di raggio hit_radius (Temporale del lemure; nel
-## codice BOLT_RAIN, per non confonderlo con la reazione Temporale, la
-## "tempesta" delle reazioni).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN }
+## di raggio radius attorno al mostro che l'ha lanciata (che lo segue se si
+## sposta); ogni fulmine colpisce un cerchio di raggio hit_radius
+## (Thunderhead; nel codice BOLT_RAIN, per non confonderlo con la reazione
+## Temporale, la "tempesta" delle reazioni). Con bolts_strike_caster ogni
+## fulmine cade prima sul mostro, che lo attira, e da lui salta sul nemico
+## (Stormcatcher).
+## FLURRY: si mira un cono (come Chomp); in duration secondi partono hits
+## graffi, a intervalli regolari (il primo subito), tutti dal punto e nella
+## direzione del lancio: ognuno colpisce un nemico solo, il più vicino al
+## mostro dentro il cono (danno damage ognuno), così quando il primo muore
+## passa al suo vicino. Solo il primo fa reagire (è il colpo di lancio).
+## hit_radius: quanto sono grandi i graffi disegnati sul nemico (Flurry).
+## DISCHARGE: senza mira; svuota tutta la batteria del mostro (lemure) e
+## colpisce un cerchio attorno a lui. Con la batteria vuota fa damage nel
+## raggio radius; più è carica, più crescono tutti e due, fino a
+## (1 + battery_damage_bonus) e (1 + battery_area_bonus) volte con la batteria
+## piena, in proporzione alla carica (Blow a Fuse).
+## HEARTBEAT_RUSH: senza mira; porta il battito del mostro (colibrì,
+## MonsterData.heartbeat_max) al massimo. Niente danno (Wing Frenzy).
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -86,12 +127,60 @@ enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_
 ## fuori finché durano (anche lungo una striscia), CRACKS = polvere, il
 ## resto brucia.
 enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
+## Il genere della mossa (MOSSE.md, sezione 3). NONE: tecnica fuori dal metodo
+## delle mosse (le tecniche di prova). SIGNATURE: firma, di una linea sola.
+## ELEMENT: del catalogo dell'elemento (`type`). BODY: del catalogo del corpo
+## (l'elemento viene dalla parte del corpo del mostro che la impara: in
+## campo lo mette la Squadra, vedi element_in; type nel file è solo il ripiego).
+enum MoveKind { NONE, SIGNATURE, ELEMENT, BODY }
+## I 17 gesti del vocabolario (MOSSE.md, sezione 4), nello stesso ordine
+## (1-17); NONE per le firme, che non vengono da un catalogo. Quali gesti ha
+## ogni elemento lo dice TypeData.gestures.
+## POINT_STRIKE: colpo su un punto. LEAP: salto su un punto. DASH: scatto in
+## linea. LONG_LINE: linea lunga. CONE: cono davanti. RING: onda attorno a sé.
+## SINGLE_STRIKE: colpo singolo forte. LINGERING_AREA: area che resta.
+## RAIN: pioggia. CHAIN: catena. PULL: risucchio. TRAP: trappola. LURE: esca.
+## TAMER_GUARD: protezione del domatore. BOOST: potenziamento.
+## SUMMON: evocazione. BARRIER: barriera.
+enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STRIKE, LINGERING_AREA, RAIN, CHAIN, PULL, TRAP, LURE, TAMER_GUARD, BOOST, SUMMON, BARRIER }
+## Le 7 parti del catalogo del corpo (MOSSE.md, sezione 4); NONE per le mosse
+## che non sono del corpo.
+## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
+## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici.
+enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 
 @export var display_name: String = ""
-## Il tipo della tecnica: uno dei due tipi del mostro.
+## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
+## corpo vale quello della parte del corpo del mostro che la usa (element_in):
+## qui c'è solo il ripiego (per gli élite e chi non sa di che mostro è).
 @export var type: TypeData
 ## Secondi di gioco tra un uso e il successivo.
 @export var cooldown: float = 0.0
+
+@export_group("Mossa")
+## Firma, catalogo dell'elemento o catalogo del corpo. Per ora nessun sistema
+## lo legge: lo useranno i quattro posti e l'apprendimento (piano delle mosse).
+@export var move_kind: MoveKind = MoveKind.NONE
+## Il gesto della mossa (solo per le mosse di catalogo).
+@export var gesture: Gesture = Gesture.NONE
+## La parte del corpo (solo per le mosse del catalogo del corpo).
+@export var body_part: BodyPart = BodyPart.NONE
+
+@export_group("Alterazioni")
+## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
+## M10): di solito una, due se ne sostituisce una del gesto. Le 2 del gesto
+## sono in data/config/move_alterations.tres. Le firme non ne hanno.
+@export var alterations: Array[MoveAlterationData] = []
+## Quali alterazioni del gesto la mossa non ha (1 = la prima, 2 = la
+## seconda), perché fa già quello che dicono o perché non hanno senso per
+## lei: al loro posto ne ha di sue (la "sostituzione" di MOSSE.md).
+@export var replaced_gesture_alterations: PackedInt32Array = PackedInt32Array()
+## Quali alterazioni del gesto (1 = la prima, 2 = la seconda) sono già nel
+## gioco per questa mossa, anche se per il gesto non lo sono ancora
+## (MoveAlterationData.in_game spento): le Forme, i Finali e le Scie dei
+## gesti si accendono un gruppo di mosse alla volta (Parte F del piano; dal
+## passo M20 per le mosse di Fuoco e del morso).
+@export var gesture_alterations_ready: PackedInt32Array = PackedInt32Array()
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
@@ -100,10 +189,12 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 @export var attack_range: float = 0.0
 ## LINE: larghezza della linea, in unità.
 @export var width: float = 0.0
-## CIRCLE: raggio del cerchio, in unità. NO_AIM con un'area (KNOCKBACK,
+## CIRCLE: raggio del cerchio, in unità (NEEDLE_STORM: fin dove cerca il
+## nemico attorno al centro mirato, e poi attorno al nemico di prima). NO_AIM con un'area (KNOCKBACK,
 ## DASH_TO_TAMER): raggio del cerchio attorno al mostro. TRAP: quanto vicino
 ## deve passare un nemico per farla scattare. CHAIN: il cerchio del primo colpo.
-## BOLT_RAIN: il cerchio attorno al domatore in cui cadono i fulmini.
+## BOLT_RAIN: il cerchio attorno al mostro in cui cadono i fulmini.
+## DISCHARGE: il cerchio attorno al mostro con la batteria vuota.
 @export var radius: float = 0.0
 ## CONE: apertura del cono, in gradi.
 @export var angle_degrees: float = 0.0
@@ -127,23 +218,25 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 @export var damage_per_second: float = 0.0
 ## Moltiplicatore del danno sui nemici già a terra (Eruzione: 2; 1 = nessuno).
 @export var downed_damage_multiplier: float = 1.0
-## KNOCKBACK: di quante unità vengono respinti i nemici.
+## KNOCKBACK: di quante unità vengono respinti i nemici. DASH: di quante
+## unità lo scatto spinge da parte chi incontra, di lato rispetto alla linea
+## (Battering Ram; 0 = non spinge).
 @export var knockback_distance: float = 0.0
-## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
+## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%);
+## con la pozza (duration > 0, Hot Spring) per ogni secondo che lui ci sta dentro.
 ## RAIN: la stessa quota, ma per ogni secondo che il domatore passa sotto la pioggia.
 @export var heal_fraction: float = 0.0
 ## STUN: per quanti secondi di gioco i nemici restano storditi.
 @export var stun_seconds: float = 0.0
 ## PULL: velocità, in unità al secondo, con cui i nemici vengono trascinati.
 @export var pull_speed: float = 0.0
-## ALLOUT_BOOST: per quanto vale la tecnica successiva nella carica
-## dell'All-Out (2 = il doppio).
-@export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
-## Moltiplicatore del danno sui nemici col segno della Corruzione (Morso sul
-## corrotto: 2; 1 = nessuno). Si somma al danno in più che i corrotti prendono già.
-@export var corrupted_damage_multiplier: float = 1.0
+## Moltiplicatore del danno sui nemici che hanno già lo stato del suo
+## elemento (TypeData.element_state: un morso di Fuoco su chi brucia, uno di
+## Corruzione su chi è corrotto). Chomp: 2; 1 = nessuno. Si somma al danno in
+## più che i corrotti prendono già.
+@export var state_damage_multiplier: float = 1.0
 ## Se il colpo lascia il segno del suo elemento (e quindi può far scattare
 ## reazioni). Spento: L'occhio si apre, che non corrompe; un colpo senza danno e
 ## senza segno porta solo gli stati.
@@ -159,6 +252,10 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## per duration secondi di gioco. SQUAD_BOOST: lo stesso, per tutta la squadra.
 @export var boost_stat: MonsterData.Stat = MonsterData.Stat.MOVE_SPEED
 @export var boost_multiplier: float = 1.0
+## SQUAD_BOOST: una seconda statistica che cresce insieme alla prima (Second
+## Wind: movimento e Velocità d'attacco); 1 = nessuna.
+@export var second_boost_stat: MonsterData.Stat = MonsterData.Stat.ATTACK_SPEED
+@export var second_boost_multiplier: float = 1.0
 ## SQUAD_BOOST: quante volte più in fretta scorrono le ricariche delle
 ## tecniche della squadra mentre dura (1.5 = +50%; 1 = come sempre).
 @export var recharge_speed: float = 1.0
@@ -170,15 +267,25 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 ## TRAP: quante trappole di questa tecnica possono stare a terra insieme; con
 ## una in più sparisce la più vecchia (una passiva lo porterà a 5).
 @export var max_active: int = 0
+## TRAP: quante trappole posa a ogni lancio (Puffball: 3; 0 o 1 = una sola,
+## nel centro mirato). Con più d'una stanno in cerchio attorno al centro, a
+## trap_spread unità da lui, la prima dalla parte opposta al mostro.
+@export var trap_count: int = 1
+@export var trap_spread: float = 0.0
+## TRAP: raggio dello scoppio quando un nemico la calpesta (segue l'Area come
+## radius). 0 = trappola che afferra il nemico (Tagliola).
+@export var burst_radius: float = 0.0
 ## CRYSTAL_RAIN: quanti cristalli cadono (il danno di ognuno è damage).
 ## LEAF_FAN: quante foglie partono. NEEDLE_STORM: quanti aghi spara in duration
 ## secondi (uno ogni duration / hits). BOLT_RAIN: quanti fulmini cadono in
+## duration secondi (danno di ognuno: damage). FLURRY: quanti graffi in
 ## duration secondi (danno di ognuno: damage).
 @export var hits: int = 0
 ## CRYSTAL_RAIN: quanto vicino al punto in cui cade un cristallo deve essere un
 ## nemico per essere colpito, in unità (segue l'Area). LEAF_FAN: quanto vicino
 ## alla strada di una foglia deve passare il centro di un nemico. BOLT_RAIN:
-## il raggio del cerchio colpito da ogni fulmine (segue l'Area).
+## il raggio del cerchio colpito da ogni fulmine (segue l'Area). FLURRY:
+## quanto sono grandi i graffi disegnati sul nemico (solo da vedere).
 @export var hit_radius: float = 0.0
 ## LEAF_FAN: ogni nemico trapassato prende pierce_falloff volte il danno del
 ## precedente (0.7 = il 30% in meno ogni volta); il primo, quello spinto,
@@ -186,44 +293,533 @@ enum Vfx { AUTO, SHOCKWAVE, SWEEP, BEAM, SPIKES, BURST, WAVES, CRACKS }
 @export var pierce_falloff: float = 1.0
 ## LEAF_FAN: quanti nemici al massimo trapassa una foglia dopo il primo.
 @export var pierce_max: int = 0
-## Colpisce un nemico solo: il più vicino al centro del cerchio mirato, se
-## è dentro (Colpo al cuore: si mira un nemico).
+## Colpisce un nemico solo: per un cerchio il più vicino al centro mirato, se
+## è dentro (Heartpiercer: si mira un nemico); per un cono o una linea il più
+## vicino al mostro, dentro l'area (Chomp: il nemico più vicino davanti).
 @export var single_target: bool = false
 ## Moltiplicatore del danno sugli élite (Colpo al cuore: 2). Vale per ogni
 ## colpo della tecnica, anche quelli delle aree che restano a terra.
 @export var elite_damage_multiplier: float = 1.0
+## Linea: la punta, cioè l'ultimo tratto lungo tip_fraction della linea (0.35 =
+## l'ultimo 35%), fa tip_damage_multiplier volte il danno (Whiplash: la
+## frustata fa più danno con la punta). 1 = nessuna punta.
+@export var tip_fraction: float = 0.0
+@export var tip_damage_multiplier: float = 1.0
+## Colpisce solo con la punta: il resto della linea non prende nessuno
+## (alterazione Scambio di Whiplash: lunga il doppio, solo la punta).
+@export var tip_only: bool = false
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
 ## Dominio minerale (tartaruga): quando un nemico muore per questa tecnica
-## (un suo colpo, anche dell'area che resta a terra, o il sanguinamento che ha
-## messo), i nemici entro kill_terror_radius da lui (segue l'Area) restano
+## (un suo colpo, anche dell'area che resta a terra), i nemici entro kill_terror_radius da lui (segue l'Area) restano
 ## terrorizzati per kill_terror_seconds secondi di gioco (0 = no).
 @export var kill_terror_radius: float = 0.0
 @export var kill_terror_seconds: float = 0.0
-## Raggio dal sottosuolo (tasso): quando un suo colpo uccide un nemico che
-## portava il segno della Corruzione, il segno dell'elemento della tecnica (la
-## Corruzione) passa ai kill_corrupt_count nemici più vicini a lui, entro
-## kill_corrupt_radius (segue l'Area): diventano corrotti (0 = no).
+## Grave Burst (tasso): quando un suo colpo uccide un nemico, il segno e lo
+## stato dell'elemento della tecnica (il corrotto) passano ai
+## kill_corrupt_count nemici più vicini a lui, entro kill_corrupt_radius
+## (segue l'Area). 0 = no.
 @export var kill_corrupt_count: int = 0
 @export var kill_corrupt_radius: float = 0.0
+## La batteria (lemure, MonsterData.battery_sparks): ogni nemico preso da un
+## colpo della mossa carica di tanto la batteria del mostro che la lancia,
+## come una scintilla dell'attacco base. Contano i nemici presi dal colpo di
+## lancio, quelli dei salti della catena (Forked Lightning) e quelli di ogni
+## fulmine (Stormcatcher). 0 = non carica.
+@export var battery_per_hit: int = 0
+## DISCHARGE: quanto crescono danno e raggio con la batteria piena (0.5 =
+## +50%); con la batteria a metà cresce la metà (Blow a Fuse).
+@export var battery_damage_bonus: float = 0.0
+@export var battery_area_bonus: float = 0.0
+## L'ardore (furetto, MonsterData.ardor_max): la mossa lo consuma tutto
+## (Flèche). Al posto del danno in più che l'ardore dà alle altre tecniche,
+## il suo danno e la sua area crescono di ardor_damage_bonus e
+## ardor_area_bonus (3 = x4) a ardore pieno, in proporzione; poi l'ardore
+## torna a zero (o al minimo di Brace viva). Consumandolo non lo accende,
+## anche se sposta il mostro.
+@export var spends_ardor: bool = false
+@export var ardor_damage_bonus: float = 0.0
+@export var ardor_area_bonus: float = 0.0
+## Il battito (colibrì, MonsterData.heartbeat_max): ogni ago della mossa che
+## va a segno lo fa salire di tanto, come un ago della Raffica (Needlestorm,
+## che spara davvero aghi). 0 = non lo fa salire.
+@export var heartbeat_per_hit: float = 0.0
+## La mossa spende tutto il battito (Heartpiercer): il suo danno cresce di
+## heartbeat_damage_bonus (2 = x3) a battito pieno, in proporzione; poi il
+## battito torna a zero.
+@export var spends_heartbeat: bool = false
+@export var heartbeat_damage_bonus: float = 0.0
+## La carica sotto terra (talpa, MonsterData.burrow_charge_max): la mossa la
+## spende tutta (le firme: Fault Line, Undermine). Il suo danno cresce di
+## burrow_damage_bonus (1.5 = x2.5) a carica piena, in proporzione; poi la
+## carica torna a zero. Le altre mosse non la toccano (la fanno solo uscire).
+@export var spends_burrow_charge: bool = false
+@export var burrow_damage_bonus: float = 0.0
+## La fame (tasso, passo M17, MonsterData.hunger_max). hunger_gain: al lancio
+## la fa salire di tanto (Third Eye: vede le prede). hunger_relief_per_hit:
+## ogni nemico preso dal colpo di lancio la fa calare di tanto (Chomp: un
+## morso). sates_hunger (Ravage): la sazia del tutto; il suo danno cresce di
+## hunger_sate_damage_bonus (2 = x3) a fame piena, in proporzione, al posto
+## del danno in più normale della fame.
+@export var hunger_gain: float = 0.0
+@export var hunger_relief_per_hit: float = 0.0
+@export var sates_hunger: bool = false
+@export var hunger_sate_damage_bonus: float = 0.0
+## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
+## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
+## nel cerchio cade solo sul mostro e non colpisce nessuno.
+@export var bolts_strike_caster: bool = false
+## BOLT_RAIN con bolts_strike_caster: come si vede il lampo dal mostro al
+## nemico (un foglio della libreria di AttackEffects, steso fra i due punti:
+## l'arco della scintilla). Vuoto = un getto semplice.
+@export var bolt_link_sheet: VfxSheet
+## L'esca della tartaruga (passo M15): "all'amo" è uno stato dei nemici
+## (Horde.STATUS_HOOKED). hook_seconds: per quanti secondi di gioco il nemico
+## preso dal colpo resta all'amo (Bear Trap: chi la calpesta; 0 = non mette
+## all'amo: le trappole di catalogo no). hooked_damage_multiplier: quante
+## volte il danno su chi è già all'amo prima del colpo (Clamp Down: enorme;
+## Bear Trap: scatta più forte; 1 = come sugli altri).
+@export var hook_seconds: float = 0.0
+@export var hooked_damage_multiplier: float = 1.0
+## I rovi che crescono (lumaca, passo M16, MonsterData.bramble_grow_seconds).
+## strips_brambles (Unfurl): al lancio strappa tutti i rovi del mostro attorno
+## a lui (quelli che toccano il cerchio della mossa); il colpo fa
+## (1 + strip_damage_bonus x g) volte il danno e spinge (1 +
+## strip_knockback_bonus x g) volte tanto, dove g è quanto erano cresciuti in
+## media i rovi strappati (0 = appena nati, 1 = tutti al massimo; senza rovi 0).
+@export var strips_brambles: bool = false
+@export var strip_damage_bonus: float = 0.0
+@export var strip_knockback_bonus: float = 0.0
+## grows_brambles (Frond Fan): dove passa ogni foglia i rovi del mostro che
+## tocca vanno subito al massimo, e lungo la strada (da bramble_from della
+## gittata in poi: 0.3 = dopo il primo 30%) nascono rovi nuovi, larghi
+## bramble_width, che restano bramble_seconds secondi di gioco, pungono con
+## bramble_damage_per_second al secondo (a scatti) e partono già cresciuti di
+## bramble_start_growth (0.5 = a metà strada; 1 = al massimo).
+@export var grows_brambles: bool = false
+@export var bramble_from: float = 0.0
+@export var bramble_width: float = 0.0
+@export var bramble_seconds: float = 0.0
+@export var bramble_damage_per_second: float = 0.0
+@export var bramble_start_growth: float = 0.0
+
+@export_group("Forma, Finale e Scia")
+## Le mosse e le alterazioni di Forma, Finale e Scia del passo M20 (Fuoco e
+## morso). Tutti i numeri sono "quante volte" un numero della mossa che segue
+## già le statistiche (raggio, larghezza, danno), così crescono con loro.
+## Powder Keg: il colpo scoppia fuse_seconds secondi di gioco dopo il lancio,
+## nel punto mirato (fino ad allora si vede la miccia). 0 = subito.
+@export var fuse_seconds: float = 0.0
+## Colpo su un punto, Forma (tre colpi a triangolo): quanti colpi al posto di
+## uno (0 o 1 = uno solo), in cerchio attorno al punto mirato, a split_spread
+## volte il raggio del colpo dal punto; il primo dalla parte opposta al mostro.
+@export var split_strikes: int = 0
+@export var split_spread: float = 0.0
+## Linea lunga, Forma (tre linee a ventaglio): quante linee (0 o 1 = una
+## sola), aperte in tutto fan_degrees gradi attorno alla mira. Le linee di
+## lato partono dove si staccano da quella di mezzo (larghezza compresa),
+## così chi è attaccato al mostro non è preso da tutte.
+@export var fan_lines: int = 0
+@export var fan_degrees: float = 0.0
+## Area che resta: quanto cresce mentre dura, in proporzione al tempo: alla
+## fine è (1 + area_growth) volte tanto (cerchio: il raggio; linea: la
+## lunghezza). Wildfire; Lava Flow con la sua Forma. 0 = non cresce.
+@export var area_growth: float = 0.0
+## Area che resta, Forma: segue il mostro che l'ha creata (si sposta con lui,
+## alla stessa distanza e dalla stessa parte di quando è nata).
+@export var follows_caster: bool = false
+## Finale col fuoco a terra (Powder Keg, Flame Lance): dove finisce il colpo
+## (il cerchio dello scoppio; per una linea il suo fondo) resta un cerchio che
+## brucia per duration secondi con damage_per_second al secondo, di raggio
+## finale_fire volte il raggio del colpo (per una linea: la sua larghezza).
+## 0 = no.
+@export var finale_fire: float = 0.0
+## Area che resta, Finale (Wildfire): quando si spegne lascia embers braci,
+## cerchi piccoli di raggio ember_size volte il suo (alla fine), sparsi
+## dentro, che bruciano ancora ember_seconds secondi con damage_per_second.
+@export var embers: int = 0
+@export var ember_size: float = 0.0
+@export var ember_seconds: float = 0.0
+## Blaze Trail, Finale: quando lo scatto arriva, tutta la linea si accende e
+## colpisce chi ci sta sopra con trail_flash volte il danno della mossa
+## (0 = no).
+@export var trail_flash: float = 0.0
+## Hot Breath, Scambio: soffia breath_hits colpi in breath_seconds secondi,
+## a intervalli regolari, nella stessa direzione e dal mostro dov'è adesso (il
+## primo è il colpo di lancio). 0 o 1 = un colpo solo.
+@export var breath_hits: int = 0
+@export var breath_seconds: float = 0.0
+## Colpo singolo forte, Forma: prende anche un secondo nemico (il più vicino
+## dopo il primo, dentro l'area) con second_target volte il danno (0 = no).
+@export var second_target: float = 0.0
+## Colpo singolo forte, Finale: se il colpo uccide, la ricarica che resta
+## vale kill_recharge volte tanto (0.5 = si dimezza), una volta per lancio.
+## 1 = niente.
+@export var kill_recharge: float = 1.0
+## Chomp, Forma: invece del nemico più vicino morde quello che ha più forte
+## lo stato del suo elemento, dentro l'area (a parità il più vicino).
+@export var strongest_state_target: bool = false
+## Whiplash, Finale: la punta tira chi prende verso il mostro di tip_pull
+## unità (0 = no).
+@export var tip_pull: float = 0.0
+## Passo M22 (Terra e artigli).
+## Salto su un punto, Forma: l'atterraggio diventa un anello che si allarga
+## dal punto d'arrivo fino a landing_ring volte il raggio, in ring_seconds
+## secondi di gioco; ogni nemico è preso una volta, quando l'anello lo
+## raggiunge (0 = un colpo solo sul cerchio, come sempre).
+@export var landing_ring: float = 0.0
+@export var ring_seconds: float = 0.0
+## Onda attorno a sé, Forma (Tremor, Ripple; passi M21 e M22): parte dal
+## domatore invece che dal mostro (una mossa senza mira: la squadra mette il
+## centro sul domatore).
+@export var from_tamer: bool = false
+## Segue il domatore (passi M21 e M22). Pioggia, Forma: si sposta con lui,
+## restando dalla stessa parte e alla stessa distanza di quando è nata (RAIN,
+## Downpour: tutta la pioggia a terra; CRYSTAL_RAIN, Crystal Shower: i
+## cristalli che cadono dopo). La pozza di Hot Spring, con la sua Forma, gli
+## resta sotto.
+@export var follows_tamer: bool = false
+## Colpo su un punto, Finale (Boulder Toss): bounce_seconds dopo il colpo il
+## macigno rimbalza più avanti, nella direzione del lancio, di bounce_distance
+## volte il raggio, e colpisce lì un cerchio uguale con bounce_damage volte il
+## danno (0 = no). Con la Forma a triangolo rimbalza ogni colpo.
+@export var bounce_damage: float = 0.0
+@export var bounce_distance: float = 0.0
+@export var bounce_seconds: float = 0.0
+## Area che resta, Finale (Sinkhole): quando si richiude colpisce chi è
+## ancora dentro con close_hit volte il danno di lancio (0 = no).
+@export var close_hit: float = 0.0
+## Crystal Shower, Finale: ogni cristallo resta a terra come una scheggia
+## (un cerchio grande come il colpo del cristallo, hit_radius) per
+## shard_seconds secondi di gioco, e ferisce chi ci passa con
+## shard_damage_per_second al secondo (0 = no).
+@export var shard_seconds: float = 0.0
+@export var shard_damage_per_second: float = 0.0
+
+@export_group("Acqua e occhi (passo M21)")
+## Le mosse e le alterazioni del passo M21 (Acqua e occhi). "Parte dal
+## domatore" e "segue il domatore" sono from_tamer e follows_tamer, sopra
+## (passi M21 e M22).
+## Water Jet, Forma: dopo il colpo di lancio il getto gira piano di lato
+## (sempre dalla stessa parte) e copre in tutto sweep_degrees gradi in
+## sweep_seconds secondi di gioco, con altri sweep_hits - 1 colpi a intervalli
+## regolari, dal mostro dov'è adesso. 0 o 1 = un colpo solo.
+@export var sweep_hits: int = 0
+@export var sweep_degrees: float = 0.0
+@export var sweep_seconds: float = 0.0
+## Ripple, Finale: recoil_seconds secondi di gioco dopo il lancio l'anello si
+## ritira verso il centro e tira chi è dentro verso il centro di ring_recoil
+## unità (0 = no).
+@export var ring_recoil: float = 0.0
+@export var recoil_seconds: float = 0.0
+## Protezione del domatore, Finale: quando finisce lascia lo stato della mossa
+## ai nemici entro finale_state_radius dal domatore (segue l'Area; 0 = no).
+## Senza danno né segno.
+@export var finale_state_radius: float = 0.0
+## Protezione del domatore: quanto protegge (1 = tutto; Scambio del gesto:
+## 0.5). SHIELD: la quota del danno che lo scudo para. HEAL_AND_SCALD con la
+## pozza: la cura vale tanto. REWIND: la quota della vita persa che torna.
+@export var guard_share: float = 1.0
+## SHIELD, Scambio di Bubble Guard: lo scudo para solo shield_hits colpi, poi
+## scoppia (0 = quanti ne arrivano finché dura).
+@export var shield_hits: int = 0
+## REWIND, Finale "Memoria" (Ebb Tide): i nemici che hanno colpito il domatore
+## negli ultimi duration secondi prendono lo stato della mossa (il
+## rallentato), senza danno né segno.
+@export var strikers_state: bool = false
+
+@export_group("Natura e tentacoli (passo M24)")
+## Le mosse e le alterazioni del passo M24 (Natura e tentacoli). "Tre
+## trappole più piccole" (Forma della trappola) e "due esche più deboli"
+## (Forma dell'esca) usano split_strikes e split_spread, come i tre colpi a
+## triangolo: ogni trappola (ogni esca) diventa split_strikes copie attorno al
+## suo punto, a split_spread volte il suo raggio. Il Finale dell'esca usa
+## finale_state_radius, come quello delle protezioni (attorno all'esca invece
+## che al domatore). "Segue il mostro" (Forma dell'area che resta) è
+## follows_caster, anche per i rovi della lumaca.
+## TRAP (Flytrap): scattata, resta chiusa reopen_seconds secondi di gioco
+## (tiene chi ha preso) e poi si riapre per il prossimo, finché dura
+## (duration). 0 = sparisce appena scatta (Tagliola, Puffball).
+@export var reopen_seconds: float = 0.0
+## TRAP, Forma di Flytrap: ogni nemico che mangia (ogni volta che scatta) la
+## fa crescere, raggio e danno, di trap_growth volte quelli di quando è nata,
+## fino a trap_growth_max volte (0 = non cresce).
+@export var trap_growth: float = 0.0
+@export var trap_growth_max: int = 0
+## TRAP, Scambio della trappola: scatta su tutti quelli dentro il suo raggio,
+## non solo sul primo (col danno che l'alterazione abbassa).
+@export var trap_catches_all: bool = false
+## TRAP che scoppia, Finale di Puffball: ogni fungo che scoppia ne fa nascere
+## uno nuovo accanto (dalla parte opposta a chi l'ha calpestato, a
+## burst_radius da lui), una volta sola: quello nuovo non ne fa nascere altri.
+@export var trap_respawn: bool = false
+## Area che resta, Finale di Fairy Ring: quando sparisce lascia finale_traps
+## vesce, funghi che scoppiano (come Puffball) quando un nemico arriva entro
+## hit_radius, in una nube di raggio burst_radius col colpo di lancio; restano
+## duration secondi (0 = niente).
+@export var finale_traps: int = 0
+## Area che resta, Forma di Bramble Patch: un anello vuoto al centro; la
+## parte vuota è ring_hole volte il raggio (0 = cerchio pieno). A terra
+## l'anello è fatto di cerchi piccoli in fila, che si toccano.
+@export var ring_hole: float = 0.0
+## PULL, Grapple: invece del gorgo i tentacoli afferrano i grab_count nemici
+## più vicini al centro mirato (entro radius) e li trascinano verso il mostro
+## alla velocità pull_speed, per duration secondi al massimo, finché sono a
+## grab_stop unità da lui (0 = il gorgo di sempre).
+@export var grab_count: int = 0
+@export var grab_stop: float = 0.0
+## PULL, Finale del risucchio: alla fine scoppia e ferisce chi sta al centro
+## (il centro del gorgo; per Grapple il mostro, dove ha trascinato i nemici),
+## in un cerchio di raggio pull_burst_radius (segue l'Area) con pull_burst
+## volte il danno di lancio, senza reazioni (0 = no).
+@export var pull_burst: float = 0.0
+@export var pull_burst_radius: float = 0.0
+@export_group("Aria e Fulmine (passo M26)")
+## Le mosse e le alterazioni del passo M26 (Aria, Fulmine e ali). Come al
+## passo M20, le misure sono "quante volte" un numero della mossa che segue
+## già le statistiche (larghezza, raggio, danno).
+## Scatto in linea, Scia (Slipstream, Flash Step): lo scatto lascia lo stato
+## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
+## ci passa lo prende a ogni scatto, senza danno né segno (0 = no).
+@export var trail_seconds: float = 0.0
+## Il Finale "scoppio alla fine" degli scatti e delle linee: dove finisce la
+## mossa (l'arrivo di uno scatto, il fondo di ogni linea) un cerchio di raggio
+## end_burst volte la larghezza colpisce con end_burst_damage volte il danno
+## di lancio (0 = niente danno né segno: solo lo stato) e spinge via dal
+## centro di end_burst_push unità. Slipstream (la folata che spinge), Flash
+## Step (l'anello di scariche), Wind Shear (la folata che confonde). 0 = no.
+## Non fa reagire. (Il Finale del risucchio è pull_burst, passo M24.)
+@export var end_burst: float = 0.0
+@export var end_burst_damage: float = 0.0
+@export var end_burst_push: float = 0.0
+## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
+## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
+## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge
+## lontano come sempre.
+@export var push_to_axis: bool = false
+## Catena, Forma (Forked Lightning): al primo salto si divide in due catene,
+## che saltano ognuna chain_jumps volte su nemici diversi.
+@export var chain_split: bool = false
+## Forked Lightning, Forma: ogni salto va al nemico più lontano entro la
+## portata del salto, invece che al più vicino.
+@export var chain_farthest: bool = false
+## Thunderhead, Forma: ogni fulmine cade sul nemico carico più vicino al
+## punto scelto a caso, dentro il cerchio; senza carichi nel cerchio, come
+## sempre.
+@export var seeks_charged: bool = false
+## Skybolt, Finale: se il colpo prende un nemico carico (la sua scarica
+## scatta), la mossa si ricarica subito.
+@export var charged_recharge: bool = false
+## Risucchio (Dust Devil): finché dura, chi è dentro riprende lo stato della
+## mossa a ogni scatto (senza danno né segno), così resta confuso finché non
+## esce.
+@export var vortex_state: bool = false
+## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
+@export var boost_self_only: bool = false
+## SQUAD_BOOST (Overclock): per duration secondi di gioco, le prossime
+## overclock_count tecniche lanciate dalla squadra (non un altro Overclock) si
+## ricaricano subito. 0 = no.
+@export var overclock_count: int = 0
 
 @export_group("Stati sul nemico")
-## Bruciatura (furetto) e sanguinamento (tartaruga, tasso): danno al secondo
-## che resta addosso ai nemici colpiti, e per quanti secondi di gioco
-## (0 = niente). Il danno al secondo segue la Potenza del mostro.
+## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
+## mosse del corpo quello della parte): fill_states lo mette sul colpo. I
+## numeri sono quelli della mossa, se li ha (una mossa "forte di effetto"),
+## altrimenti quelli dell'elemento (TypeData.state_seconds e state_amount).
+## Vale solo il gruppo dello stato del suo elemento: i numeri degli altri stati
+## non si usano (le mosse del corpo cambiano elemento con chi le usa, quindi
+## possono averne più d'uno). Spento: la mossa non lascia lo stato del suo
+## elemento (mosse di controllo, che stordiscono o terrorizzano, e tecniche di
+## prova).
+@export var leaves_element_state: bool = true
+## Bruciatura che cresce (Fuoco): danno al secondo (segue la Potenza del
+## mostro) e per quanti secondi di gioco. Ogni nuova tecnica di Fuoco sullo
+## stesso nemico la fa crescere (data/config/enemy_states.tres).
 @export var burn_damage_per_second: float = 0.0
 @export var burn_seconds: float = 0.0
-@export var bleed_damage_per_second: float = 0.0
-@export var bleed_seconds: float = 0.0
-## Per quanti secondi di gioco i nemici colpiti restano terrorizzati: scappano
-## dal domatore e non attaccano (0 = no).
-@export var terror_seconds: float = 0.0
-## Rallenta i nemici colpiti (anche dall'area che resta a terra, a ogni
-## scatto): quota di velocità tolta (0.4 = il 40%) e per quanti secondi di
-## gioco (0 = no). Campo di rovi.
+## Di quanti passi cresce la bruciatura di chi brucia già, a ogni colpo
+## (alterazione Stato più forte di Flare: 2).
+@export var burn_growth_steps: int = 1
+## Rallentato (Acqua): quota di velocità tolta (0.4 = il 40%) e per quanti
+## secondi di gioco. Anche l'area che resta a terra lo porta a ogni scatto.
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
+## Sbilanciato (Terra): per quanti secondi di gioco il prossimo colpo di
+## tecnica, di qualsiasi elemento, lo manda a terra anche senza debolezza.
+@export var unbalance_seconds: float = 0.0
+## Indebolito (Natura): quota di danno in meno che fa al domatore (0.3 = -30%)
+## e per quanti secondi di gioco.
+@export var weaken_fraction: float = 0.0
+@export var weaken_seconds: float = 0.0
+## Confuso (Aria): per quanti secondi di gioco colpisce chi ha vicino, anche
+## gli altri nemici.
+@export var confuse_seconds: float = 0.0
+## Carico (Fulmine): per quanti secondi di gioco resta carico; il prossimo
+## colpo che lo prende fa scattare la scarica attorno a lui.
+@export var charge_seconds: float = 0.0
+## Armatura rotta (Metallo): danno in più preso da tutti (0.5 = +50%) e per
+## quanti secondi di gioco. Chi ce l'ha già tiene il più forte e il più lungo.
+@export var armor_break_bonus: float = 0.0
+@export var armor_break_seconds: float = 0.0
+## Corrotto (Corruzione): per quanti secondi di gioco resta corrotto (prende
+## più danno dalla squadra e ne fa di più al domatore).
+@export var corrupt_seconds: float = 0.0
+## Mosse di controllo, di qualunque elemento: per quanti secondi di gioco i
+## nemici colpiti restano terrorizzati (scappano dal domatore e non
+## attaccano). 0 = no. Lo stordito lo dà stun_seconds (effetto STUN e trappole).
+@export var terror_seconds: float = 0.0
+## Lo stato del suo elemento dura state_seconds_multiplier volte tanto e,
+## dove ha una forza (rallentato, indebolito, bruciatura, armatura rotta),
+## è forte state_amount_multiplier volte tanto (alterazioni Stato più forte e
+## Scambio: "lo stato dura il doppio"; 1 = come sempre). Valgono anche sui
+## numeri dell'elemento, quando la mossa non ha i suoi.
+@export var state_seconds_multiplier: float = 1.0
+@export var state_amount_multiplier: float = 1.0
+
+@export_group("Più forte con lo stadio")
+## Quanto è più forte a ogni stadio del mostro che la usa (indice 0 = stadio
+## 1; x1 = come il file; vuoto = x1; oltre l'ultimo vale l'ultimo): raggio, larghezza,
+## apertura e lunghezza del cono, durata, stordimento e velocità del
+## risucchio crescono di tanto (MOSTRI.md, medusa: Transfix e Maelstrom più
+## forti con lo stadio; tornata polipo, tornano come allo stadio 1). Lo
+## applica la Squadra sulla copia in campo, insieme alle statistiche.
+@export var stage_strength: PackedFloat32Array = PackedFloat32Array()
+
+@export_group("Barriere")
+## Passo M23: le barriere (MOSSE.md, sezione 4, "Le barriere": Rampart,
+## Hedgehog). Una mossa con barrier_life > 0 alza una barriera che ferma solo
+## i nemici (domatore, mostri e colpi la attraversano): chi la trova sulla
+## sua strada si ferma e la colpisce finché si rompe, consumandone la vita
+## come consumerebbe quella del domatore; élite compresi. Dura duration
+## secondi di gioco, se non si rompe prima. Al lancio colpisce chi sta dove
+## nasce (damage e lo stato del suo elemento), e l'orda spinge fuori chi ci
+## è dentro. Un nemico spinto o trascinato contro la barriera si ferma lì.
+## Muro (Rampart): si mira un cerchio; il muro sta nel punto mirato, di
+## traverso alla mira (come una T), lungo 2 volte radius (segue l'Area).
+## Anello (barrier_ring): di raggio radius attorno al punto mirato o, senza
+## mira, attorno al mostro (Hedgehog); resta dove nasce.
+@export var barrier_life: float = 0.0
+## Quanto è spessa (unità): il muro, o la fascia dell'anello.
+@export var barrier_thickness: float = 0.0
+## Anello invece di muro (alterazione Forma del gesto Barriera: il muro
+## diventa un anello).
+@export var barrier_ring: bool = false
+## Hedgehog: chi la colpisce prende, a ogni colpo, barrier_thorns volte il
+## danno della mossa e lo stato del suo elemento (0 = non ferisce; il suo
+## Scambio: 2).
+@export var barrier_thorns: float = 0.0
+## Finale del gesto Barriera: quando i nemici la rompono scoppia, e chi le sta
+## attaccato (entro barrier_burst_reach unità dal bordo) prende barrier_burst
+## volte il danno della mossa (0 = no). Se scade e basta, niente scoppio.
+@export var barrier_burst: float = 0.0
+@export var barrier_burst_reach: float = 0.0
+
+@export_group("Evocazioni (passo M25)")
+## Passo M25: le evocazioni (MOSSE.md, gesto 16: Sproutlings, Shadow Brood).
+## Una mossa con summon_count > 0 evoca summon_count creature, che le tiene il
+## sistema Evocazioni (scripts/systems/summons.gd): nessun colpo al lancio.
+## Si mira un cerchio (centro a gittata attack_range, raggio radius, che segue
+## l'Area): le creature nascono lì attorno e per duration secondi di gioco
+## danno la caccia ai nemici dentro il cerchio, ognuna per conto suo; ogni
+## summon_bite_seconds secondi mordono il nemico che toccano (hit_radius:
+## quanto arriva il morso, segue l'Area) con damage e lo stato dell'elemento.
+## Solo il primo morso fa reagire (è il colpo di lancio). Non sono nemici: non
+## si possono colpire; finito il tempo spariscono tutte insieme. Con
+## follows_tamer (la Forma di Sproutlings) il cerchio è attorno al domatore e
+## lo segue.
+@export var summon_count: int = 0
+## Quante creature della stessa evocazione al massimo in campo insieme (quelle
+## che nascono uccidendo si fermano lì). 0 = summon_count.
+@export var summon_max: int = 0
+## Sproutlings: ogni nemico ucciso da un morso fa nascere una creatura nuova
+## dove è morto (fino a summon_max), che vive il tempo che resta agli altri.
+@export var summon_multiply: bool = false
+## Ogni quanti secondi di gioco morde una creatura.
+@export var summon_bite_seconds: float = 0.0
+## Quanto corre una creatura, in unità al secondo.
+@export var summon_speed: float = 0.0
+## Quanto è alta una creatura a schermo, in unità (solo da vedere).
+@export var summon_size: float = 0.0
+## Lo sprite delle creature (solo da vedere) e il suo colore (bianco = come lo
+## sprite); il contorno ha il colore dell'elemento, come gli alleati.
+@export var summon_sprite: Texture2D
+@export var summon_tint: Color = Color.WHITE
+## Se nello sprite la creatura guarda a destra (spento: a sinistra); a
+## schermo si gira dalla parte dove corre.
+@export var summon_faces_right: bool = false
+## Shadow Brood: al lancio il domatore paga questa quota della sua vita
+## massima (0.05 = il 5%), mai fino a morire (resta almeno 1). Non è un
+## colpo: lo scudo non lo para. 0 = niente.
+@export var tamer_life_cost: float = 0.0
+## Evocazione, Forma: una creatura grande invece di tante piccole, alta
+## summon_big volte tanto; il suo morso prende tutti i nemici nel cerchio di
+## hit_radius x summon_big e fa il danno di tutte le piccole insieme
+## (damage x summon_count). Non si moltiplica. 0 = no.
+@export var summon_big: float = 0.0
+## Evocazione, Finale: quando una creatura sparisce scoppia, e chi è entro
+## summon_burst_size volte il suo morso (hit_radius; per quella grande anche
+## x summon_big) prende summon_burst volte il danno di un suo morso, senza
+## reazioni. 0 = no.
+@export var summon_burst: float = 0.0
+@export var summon_burst_size: float = 0.0
+@export_group("Metallo (passo M27)")
+## Le mosse e le alterazioni del passo M27 (Metallo). Come al passo M20, le
+## misure sono "quante volte" un numero della mossa che segue già le
+## statistiche (larghezza, danno), così crescono con Area e Potenza. La Scia
+## del gesto dello scatto (Battering Ram) è trail_seconds del passo M26.
+## Bayonet Charge, Scia: lo scatto lascia triboli lungo il percorso per
+## caltrop_seconds secondi di gioco (0 = no); chi ci passa prende, al secondo,
+## caltrop_damage volte il danno della mossa e lo stato del suo elemento (come
+## Caltrops).
+@export var caltrop_seconds: float = 0.0
+@export var caltrop_damage: float = 0.0
+## Bayonet Charge, Finale: dove lo scatto si ferma, quando il mostro ci
+## arriva, lo stato del suo elemento a tutti quelli entro stop_state_radius
+## volte la larghezza dello scatto, senza danno né segno (0 = no).
+@export var stop_state_radius: float = 0.0
+## Protezione del domatore (Ironclad, il suo Scambio): finché dura il
+## domatore cammina più piano, di questa quota (0.3 = -30%; 0 = no).
+@export var guard_slow: float = 0.0
+## Coup de Grâce: se dopo il colpo il nemico ha meno di questa quota della sua
+## vita massima, è finito subito (0 = no); sugli élite la soglia è
+## execute_elite_below (più piccola: DESIGN.md, "Regole per gli effetti forti").
+@export var execute_below: float = 0.0
+@export var execute_elite_below: float = 0.0
+## Coup de Grâce, Forma: con single_target colpisce, dentro l'area, il nemico
+## con meno vita invece del più vicino al centro.
+@export var weakest_target: bool = false
+## Tripwire, Forma: invece di un filo solo, due fili lunghi uguali che si
+## incrociano a metà strada fra il mostro e il punto mirato, aperti fra loro
+## di wire_cross_degrees gradi (90 = una X; 0 = un filo solo).
+@export var wire_cross_degrees: float = 0.0
+
+@export_group("Corruzione (passo M28)")
+## Passo M28: le mosse e le alterazioni della Corruzione (Contagion, Blight,
+## Bloodlust, Wither). Il prezzo in vita del domatore dello Scambio di Wither
+## è tamer_life_cost (gruppo "Evocazioni"): per una mossa che non evoca lo
+## paga il combattimento al lancio.
+## Wither: il colpo toglie in più max_hp_damage della vita massima del nemico
+## (0.3 = il 30%), elite_max_hp_damage sugli élite (meno). 0 = niente.
+@export var max_hp_damage: float = 0.0
+@export var elite_max_hp_damage: float = 0.0
+## Il prezzo di Blight (anche lo Scambio di Grave Burst): chi è preso e resta
+## vivo corre haste_fraction più in fretta (0.3 = +30%) per haste_seconds
+## secondi di gioco; un'area che resta lo rinnova a ogni scatto, così corre
+## finché ci sta dentro. 0 = niente.
+@export var haste_fraction: float = 0.0
+@export var haste_seconds: float = 0.0
+## Bloodlust: finché dura (duration) il domatore prende tamer_damage_taken di
+## danno in più (0.3 = +30%). Il danno in più della squadra è il potenziamento
+## (SQUAD_BOOST di Potenza). 0 = niente.
+@export var tamer_damage_taken: float = 0.0
+## Bloodlust, Finale: quando finisce il domatore recupera kill_heal della sua
+## vita massima per ogni nemico ucciso intanto dalla squadra (0.005 = lo
+## 0,5% a nemico). 0 = niente.
+@export var kill_heal: float = 0.0
+## Contagion, Finale: a ogni salto della catena, il nemico da cui il corrotto
+## parte prende chain_source_hit volte il danno della mossa (0 = niente).
+@export var chain_source_hit: float = 0.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
@@ -235,3 +831,127 @@ var origin: TechniqueData
 ## La tecnica del file: questa, o quella da cui è stata copiata.
 func source_file() -> TechniqueData:
 	return origin if origin != null else self
+
+
+## Quanto è più forte allo stadio stage (0 = il primo) del suo mostro: vedi
+## stage_strength (1 = come il file).
+func stage_factor(stage: int) -> float:
+	if stage < 0 or stage_strength.is_empty():
+		return 1.0
+	var factor: float = stage_strength[mini(stage, stage_strength.size() - 1)]
+	return factor if factor > 0.0 else 1.0
+
+
+## L'elemento della mossa in mano al mostro monster allo stadio stage (0 = il
+## primo): per le mosse del corpo quello della sua parte del corpo (MOSSE.md,
+## "Catalogo del corpo"), per le altre type. Senza mostro, type.
+func element_in(monster: MonsterData, stage: int) -> TypeData:
+	if move_kind == MoveKind.BODY and monster != null:
+		var part_type: TypeData = monster.body_part_type(stage, body_part)
+		if part_type != null:
+			return part_type
+	return type
+
+
+## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
+## non ne lascia (leaves_element_state spento, o elemento senza stato).
+## Passo M23: la barriera alzata da un mostro in origin che mira in a, con
+## raggio radius (già cresciuto con l'Area e i bonus del lancio): l'anello
+## attorno ad a, o il muro centrato in a e di traverso alla mira. Lo usano il
+## combattimento e AttackEffects, così ostacolo e disegno coincidono.
+func barrier_at(origin: Vector2, a: Vector2, radius: float) -> BarrierInfo:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.ring = barrier_ring
+	info.center = a
+	info.thickness = barrier_thickness
+	if barrier_ring:
+		info.radius = radius
+	else:
+		info.half_length = radius
+		var aim: Vector2 = a - origin
+		info.direction = aim.normalized().orthogonal() if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	return info
+
+
+func element_state() -> TypeData.ElementState:
+	if not leaves_element_state or type == null:
+		return TypeData.ElementState.NONE
+	return type.element_state
+
+
+## Mette sul colpo attack gli stati di questa mossa: quello del suo elemento
+## (coi numeri della mossa o, se non li ha, con quelli dell'elemento) e il
+## terrore delle mosse di controllo. damage_scale moltiplica il danno della
+## bruciatura (bonus di raffica, classe, Voltaggio elevato). Lo usano il
+## combattimento (colpo di lancio) e la squadra (aghi di Needlestorm).
+func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
+	var seconds: float = type.state_seconds if type != null else 0.0
+	var amount: float = type.state_amount if type != null else 0.0
+	# Stato più forte e Scambio (alterazioni): più lungo o più forte.
+	var longer: float = state_seconds_multiplier
+	var stronger: float = state_amount_multiplier
+	match element_state():
+		TypeData.ElementState.BURN:
+			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger
+			attack.burn_seconds = (burn_seconds if burn_seconds > 0.0 else seconds) * longer
+			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
+			attack.burn_grows = true
+			attack.burn_growth_steps = maxi(burn_growth_steps, 1)
+		TypeData.ElementState.SLOW:
+			attack.slow_fraction = minf((slow_fraction if slow_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.slow_seconds = (slow_seconds if slow_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.UNBALANCED:
+			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.WEAKENED:
+			attack.weaken_fraction = minf((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.weaken_seconds = (weaken_seconds if weaken_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.CONFUSED:
+			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.CHARGED:
+			attack.charge_seconds = (charge_seconds if charge_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.ARMOR_BROKEN:
+			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger
+			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
+		TypeData.ElementState.CORRUPTED:
+			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
+	attack.terror_seconds = terror_seconds
+
+
+## Dove colpisce un colpo su un punto mirato in a, lanciato da origin, con
+## raggio radius: il punto stesso o, con la Forma a triangolo
+## (split_strikes), i centri dei colpi attorno a lui, a split_spread volte il
+## raggio (il primo dalla parte opposta al mostro). Lo usano il combattimento
+## e AttackEffects, così colpi e disegno stanno negli stessi punti.
+func strike_points(origin: Vector2, a: Vector2, radius: float) -> PackedVector2Array:
+	if split_strikes < 2:
+		return PackedVector2Array([a])
+	var away: Vector2 = a - origin
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in split_strikes:
+		points.append(a + away.rotated(TAU * k / split_strikes) * radius * split_spread)
+	return points
+
+
+## Le linee di un colpo in linea da a a b, larga width: una sola o, con la
+## Forma a ventaglio (fan_lines), tante girate attorno ad a, aperte in tutto
+## fan_degrees gradi. Quelle di lato partono dove si staccano da quella di
+## mezzo (width / seno dell'angolo, al massimo metà linea), così chi è
+## attaccato al mostro non le prende tutte. Ogni linea è una coppia
+## [inizio, fine], una dopo l'altra nell'elenco.
+func line_pieces(a: Vector2, b: Vector2, width: float) -> PackedVector2Array:
+	var reach: Vector2 = b - a
+	var length: float = reach.length()
+	if fan_lines < 2 or length <= 0.0001:
+		return PackedVector2Array([a, b])
+	var spread: float = deg_to_rad(fan_degrees)
+	var pieces: PackedVector2Array = PackedVector2Array()
+	for k: int in fan_lines:
+		var turn: float = -spread * 0.5 + spread * k / (fan_lines - 1)
+		var direction: Vector2 = (reach / length).rotated(turn)
+		var start: float = 0.0
+		if absf(sin(turn)) > 0.0001:
+			start = minf(width / absf(sin(turn)), length * 0.5)
+		pieces.append(a + direction * start)
+		pieces.append(a + direction * length)
+	return pieces
