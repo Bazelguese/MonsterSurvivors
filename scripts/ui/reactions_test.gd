@@ -1110,6 +1110,9 @@ func _m33a_other_order(reaction: ReactionData, made: Callable) -> void:
 # Toglie nubi, tempeste e blocchi del passo, poi tutti i nemici (come _setup).
 func _m33a_setup() -> PackedInt32Array:
 	_m33a_clear_field()
+	# Le aree di prima (la pozza delle carte dura 5 s) finiscono a tempo di
+	# gioco: si aspetta a tempo, non a frame.
+	await _m33a_wait_until(func() -> bool: return combat._burns.is_empty(), 8.0)
 	var ids: PackedInt32Array = await _setup()
 	_tamer_damage = 0.0
 	_knocked = 0
