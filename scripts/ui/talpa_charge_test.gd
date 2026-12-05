@@ -50,6 +50,7 @@ const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_lin
 const UNDERMINE: TechniqueData = preload("res://data/moves/signatures/undermine.tres")
 const BOULDER_TOSS: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 const TREMOR: TechniqueData = preload("res://data/moves/earth/tremor.tres")
+const GROUND_POUND: TechniqueData = preload("res://data/moves/earth/ground_pound.tres")
 ## Lati dell'anello del Perimetro: 0 = alto, 1 = destra, 2 = basso, 3 = sinistra.
 const SIDE_TOP: int = 0
 const SIDE_RIGHT: int = 1
@@ -308,7 +309,9 @@ func _test_goal() -> void:
 	_check(group, "Boulder Toss lanciato da sotto terra la fa uscire", not launch.is_empty() and ups.size() >= 1 and ups[0][0] <= launch[2] and (ups[0][2] as Vector2).distance_to(at) < 1.0, "%d uscite" % ups.size())
 	_check(group, "e non spende la carica: dopo il lancio è ancora piena, nessun colpo potenziato", not launch.is_empty() and is_equal_approx(launch[5], _data.burrow_charge_max) and is_equal_approx(squad.burrow_charge_of(TALPA), _data.burrow_charge_max) and _empowered.size() == empowered_from, "al lancio %.2f, adesso %.2f" % [launch[5] if not launch.is_empty() else -1.0, squad.burrow_charge_of(TALPA)])
 	var reached: Array = _goals.slice(goals_from).filter(func(g: Array) -> bool: return g[0] == TALPA and g[1] == row)
-	_check(group, "quell'uscita conta: obiettivo raggiunto (%d), una volta sola; Ground Pound non ha ancora un file, niente in attesa" % (base + GOAL_IN_TEST), reached.size() == 1 and moves.goal_count(TALPA, goal) == base + GOAL_IN_TEST and row.move == null and moves.pending_moves(TALPA).is_empty(), "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(TALPA, goal), moves.pending_moves(TALPA).size()])
+	# Dal passo M22 Ground Pound ha il suo file: raggiunto l'obiettivo, va in
+	# attesa della prossima pausa.
+	_check(group, "quell'uscita conta: obiettivo raggiunto (%d), una volta sola; Ground Pound va in attesa della pausa" % (base + GOAL_IN_TEST), reached.size() == 1 and moves.goal_count(TALPA, goal) == base + GOAL_IN_TEST and row.move == GROUND_POUND and moves.pending_moves(TALPA).size() == 1 and moves.pending_moves(TALPA)[0] == GROUND_POUND, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(TALPA, goal), moves.pending_moves(TALPA).size()])
 	_check(group, "gli altri due non lo contano", moves.goal_count(MEDUSA, goal) == 0 and moves.goal_count(COLIBRI, goal) == 0, "")
 	row.goal_count = real_count
 	await _wait_free()

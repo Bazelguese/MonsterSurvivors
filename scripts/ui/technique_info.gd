@@ -148,6 +148,19 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("morde chi ha lo stato più forte")
 	if technique.tip_pull > 0.0:
 		parts.append("la punta tira verso di sé")
+	# Terra e artigli (passo M22).
+	if technique.landing_ring > 0.0:
+		parts.append("atterra con un anello che si allarga")
+	if technique.from_tamer:
+		parts.append("parte dal domatore")
+	if technique.follows_tamer:
+		parts.append("segue il domatore")
+	if technique.bounce_damage > 0.0:
+		parts.append("rimbalza più avanti")
+	if technique.close_hit > 0.0:
+		parts.append("si richiude colpendo chi è dentro")
+	if technique.shard_seconds > 0.0:
+		parts.append("lascia schegge a terra")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

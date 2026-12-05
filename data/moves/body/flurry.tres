@@ -31,6 +31,7 @@ move_kind = 3
 gesture = 7
 body_part = 2
 alterations = Array[ExtResource("alt_data")]([SubResource("own_flurry_burst")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
 shape = 2
 attack_range = 2.5
 angle_degrees = 90.0

@@ -1844,6 +1844,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var rel: Vector2 = _pos[i] - a
 		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
+		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
+		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
+			continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
 		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):

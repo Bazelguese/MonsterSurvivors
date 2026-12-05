@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_ground_pound_burst_0"]
+script = ExtResource("alt_change")
+property = &"damage"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_ground_pound_burst"]
+script = ExtResource("alt_data")
+id = &"ground_pound_burst"
+family = 5
+short_name = "doppio da ultima"
+text = "Se è l'ultima della raffica, piomba giù col doppio del danno."
+in_game = true
+burst = 2
+changes = Array[ExtResource("alt_change")]([SubResource("own_ground_pound_burst_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Ground Pound"
+type = ExtResource("2")
+cooldown = 9.0
+move_kind = 2
+gesture = 2
+alterations = Array[ExtResource("alt_data")]([SubResource("own_ground_pound_burst")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 1
+attack_range = 8.0
+radius = 3.0
+vfx = 1
+effect = 15
+damage = 14.0
+dash_speed = 16.0
+leap_height = 2.5

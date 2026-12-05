@@ -259,6 +259,10 @@ var _flashes: Array = []
 # Le aree che restano e cambiano mentre durano (passo M20): Wildfire che si
 # allarga, Lava Flow che si allunga, le aree che seguono il mostro, le braci.
 var _living: Array[LivingArea] = []
+# Passo M22: gli anelli che si allargano (l'atterraggio di Ground Pound con
+# la Forma del salto). Ognuno: [centro, raggio raggiunto, raggio finale,
+# velocità, colpo di lancio, pezzi già fatti].
+var _rings: Array = []
 # Esca nelle tagliole: le tagliole che attirano, come le sa l'orda adesso
 # (centri e raggi mandati con trap_lures_changed).
 var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
@@ -296,6 +300,7 @@ func _process(delta: float) -> void:
 	_update_breaths(sim_delta)
 	_update_flashes(sim_delta)
 	_update_living(sim_delta)
+	_update_rings(sim_delta)
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
@@ -431,10 +436,13 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				if technique.thorns and _grows(monster):
 					# I rovi del Campo di rovi, quando lo lancia la lumaca, crescono come la scia.
 					_add_bramble(shape, pieces[k], pieces[k + 1], size, ground, burn_seconds, BURN_TICK, monster, _new_group(), 0.0, technique.vfx, technique.vfx_sheet)
-				elif technique.area_growth > 0.0 or technique.follows_caster or technique.embers > 0:
+				elif technique.area_growth > 0.0 or technique.follows_caster or technique.embers > 0 or technique.close_hit > 0.0:
 					# Passo M20: l'area che si allarga o si allunga, che segue il
-					# mostro, che lascia le braci.
-					_add_living(technique, shape, pieces[k], pieces[k + 1], size, ground, burn_seconds, monster, origin)
+					# mostro, che lascia le braci. Passo M22: che si richiude
+					# colpendo chi è ancora dentro (Sinkhole).
+					var living: LivingArea = _add_living(technique, shape, pieces[k], pieces[k + 1], size, ground, burn_seconds, monster, origin)
+					if living != null and technique.close_hit > 0.0:
+						living.close_attack = attack.with_damage(attack.damage * technique.close_hit)
 				else:
 					_add_burn([pieces[k], pieces[k + 1], size, ground, burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
 			# Blaze Trail col suo Finale: quando lo scatto arriva, tutta la scia
@@ -454,7 +462,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# alla stessa velocità, col tempo di gioco).
 			var flight: float = origin.distance_to(a) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
 			var ground: Array = [a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK]
-			_leaps.append([flight, a, size, attack, ground, technique.type.color, _landing_vfx(technique)])
+			# Passo M22: un salto senza fiamme (Ground Pound) non lascia niente a
+			# terra; con la Forma del salto l'atterraggio è un anello che si allarga.
+			if burn_seconds <= 0.0:
+				ground = []
+			var leap: Array = [flight, a, size, attack, ground, technique.type.color, _landing_vfx(technique)]
+			if technique.landing_ring > 0.0:
+				leap.append([size * technique.landing_ring, technique.ring_seconds])
+			_leaps.append(leap)
 			# Passo ardente: la scia di fuoco lungo tutto il salto.
 			if effect == PassiveData.Effect.FIRE_STEPS:
 				_add_fire_steps(origin, a, passive, attack, technique, damage_scale, burn_seconds)
@@ -472,7 +487,14 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# I cristalli cadono a intervalli regolari per duration secondi; il
 			# primo subito. Solo il primo fa reagire (è il colpo di lancio).
 			var count: int = maxi(technique.hits, 1)
-			_crystal_rains.append([a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, technique.type.color])
+			var rain: Array = [a, size, technique.hit_radius, attack, count, 0, technique.duration / count, 0.0, technique.type.color]
+			# Passo M22: la Forma della pioggia (segue il domatore) e il Finale
+			# di Crystal Shower (le schegge a terra).
+			var shard: AttackInfo = null
+			if technique.shard_seconds > 0.0 and technique.shard_damage_per_second > 0.0:
+				shard = attack.with_damage(technique.shard_damage_per_second * BURN_TICK * damage_scale)
+			rain.append_array([technique.follows_tamer, _tamer_pos, shard, technique.shard_seconds, technique.type])
+			_crystal_rains.append(rain)
 			_update_crystal_rains(0.0)
 		TechniqueData.Effect.LEAF_FAN:
 			# Le foglie: ognuna spinge il primo nemico e trapassa gli altri.
@@ -1051,6 +1073,10 @@ func _update_leaps(sim_delta: float) -> void:
 			k += 1
 			continue
 		_leaps.remove_at(k)
+		# Passo M22: l'atterraggio che diventa un anello che si allarga.
+		if leap.size() > 7:
+			_start_ring(leap)
+			continue
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
 		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], null)
 		if not (leap[4] as Array).is_empty():
@@ -1079,6 +1105,9 @@ func _drop_crystal(rain: Array) -> void:
 	var n: int = rain[5]
 	var count: int = rain[4]
 	var center: Vector2 = rain[0]
+	# Passo M22: la pioggia che segue il domatore si sposta con lui.
+	if rain.size() > 9 and rain[9]:
+		center += _tamer_pos - (rain[10] as Vector2)
 	var point: Vector2 = center + Vector2.from_angle(GOLDEN_ANGLE * n) * (rain[1] as float) * sqrt((n + 0.5) / count)
 	var launch: AttackInfo = rain[3]
 	# Il primo cristallo è il colpo di lancio (fa reagire); gli altri sono copie.
@@ -1090,6 +1119,11 @@ func _drop_crystal(rain: Array) -> void:
 	if victim.is_finite():
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
 	crystal_fell.emit(point, victim, PackedVector2Array())
+	# Passo M22: Crystal Shower col suo Finale: il cristallo resta a terra come
+	# scheggia, grande quanto il suo colpo, e ferisce chi ci passa.
+	if rain.size() > 11 and rain[11] != null:
+		var shard: AttackInfo = rain[11]
+		_add_burn([point, point, rain[2], shard.with_damage(shard.damage), rain[12], 0.0, rain[13], TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.SPIKES)
 
 
 # I Thunderhead: a ogni intervallo cade il fulmine successivo, attorno al
@@ -1578,6 +1612,8 @@ class LivingArea:
 	var embers: int = 0
 	var ember_size: float = 0.0
 	var ember_seconds: float = 0.0
+	## Passo M22: il colpo di quando si richiude (Sinkhole; null = niente).
+	var close_attack: AttackInfo
 
 
 # Una copia del colpo di lancio per un altro pezzo dello stesso lancio (le
@@ -1611,6 +1647,8 @@ func _strike_pieces(technique: TechniqueData, shape: TechniqueData.Shape, origin
 	for k: int in range(0, pieces.size(), 2):
 		var hit: AttackInfo = attack if k == 0 else _piece(attack)
 		var fire: Array = _finale_fire(technique, shape, pieces[k + 1], size, attack, damage_scale)
+		# Passo M22: Boulder Toss col suo Finale rimbalza più avanti.
+		_bounce(technique, shape, origin, a, pieces[k], size, hit)
 		if technique.fuse_seconds > 0.0 and shape == TechniqueData.Shape.CIRCLE:
 			_leaps.append([technique.fuse_seconds, pieces[k], size, hit, fire, technique.type.color, _landing_vfx(technique)])
 			continue
@@ -1694,10 +1732,10 @@ func _update_flashes(sim_delta: float) -> void:
 
 
 # Un'area che resta e cambia mentre dura (LivingArea), del mostro monster
-# lanciata da origin.
-func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, ground: AttackInfo, seconds: float, monster: int, origin: Vector2) -> void:
+# lanciata da origin. Risponde l'area (null se non dura niente).
+func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, ground: AttackInfo, seconds: float, monster: int, origin: Vector2) -> LivingArea:
 	if seconds <= 0.0:
-		return
+		return null
 	var area: LivingArea = LivingArea.new()
 	area.shape = shape
 	area.start_a = a
@@ -1727,6 +1765,7 @@ func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector
 		ground_area_started.emit(shape, a, b, size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, seconds), color, area.vfx, area.sheet)
 	else:
 		ground_area_started.emit(shape, a, b, size, seconds, color, area.vfx, area.sheet)
+	return area
 
 
 # Quanto è grande adesso un'area (cerchio: raggio; linea: lunghezza).
@@ -1759,6 +1798,7 @@ func _update_living(sim_delta: float) -> void:
 		if area.left <= 0.0:
 			_living.remove_at(k)
 			_drop_embers(area)
+			_close_area(area)
 			continue
 		_show_living(area, sim_delta)
 		k += 1
@@ -1800,3 +1840,71 @@ func _drop_embers(area: LivingArea) -> void:
 		if area.shape == TechniqueData.Shape.LINE:
 			point = area.a.lerp(area.b, (k + 0.5) / area.embers)
 		_add_burn([point, point, radius, area.attack.with_damage(area.attack.damage), area.ember_seconds, 0.0, area.element, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# --- Passo M22: Terra e artigli (Forma, Finale) -----------------------------------
+
+# Ground Pound con la Forma del salto: all'atterraggio parte un anello che si
+# allarga (leap è la voce di _leaps, con in fondo [raggio finale, secondi]).
+# Si vede subito l'onda grande quanto l'anello finale; il fuoco a terra, se il
+# salto ne lascia, resta come sempre.
+func _start_ring(leap: Array) -> void:
+	var info: Array = leap[7]
+	var reach: float = info[0]
+	var seconds: float = info[1]
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], reach, leap[5], leap[6], null)
+	# Velocità negativa: l'anello arriva subito in fondo (secondi a zero).
+	_rings.append([leap[1], 0.0, reach, reach / seconds if seconds > 0.0 else -1.0, leap[3], 0])
+	if not (leap[4] as Array).is_empty():
+		_add_burn(leap[4], TechniqueData.Vfx.AUTO)
+	if seconds <= 0.0:
+		_update_rings(0.0)
+
+
+# Gli anelli che si allargano: a ogni frame il pezzo nuovo, dal raggio di
+# prima a quello di adesso (un cerchio col buco: chi era già nel buco è stato
+# preso). Ogni nemico è preso una volta, e tutti i pezzi fanno reagire come
+# il colpo di lancio (prendono nemici diversi).
+func _update_rings(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _rings.size():
+		var ring: Array = _rings[k]
+		var before: float = ring[1]
+		var speed: float = ring[3]
+		var now: float = ring[2] if speed < 0.0 else minf(before + speed * sim_delta, ring[2])
+		if now > before:
+			var launch: AttackInfo = ring[4]
+			var piece: AttackInfo = launch if ring[5] == 0 else _piece(launch)
+			piece.inner_radius = before
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, ring[0], ring[0], now, piece)
+			ring[1] = now
+			ring[5] += 1
+		if ring[1] >= ring[2]:
+			_rings.remove_at(k)
+		else:
+			k += 1
+
+
+# Boulder Toss col suo Finale: il colpo in point (mirato in aim da origin)
+# rimbalza più avanti nella direzione del lancio e colpisce lì, dopo
+# bounce_seconds (più la miccia, se c'è), un cerchio uguale con meno danno.
+func _bounce(technique: TechniqueData, shape: TechniqueData.Shape, origin: Vector2, aim: Vector2, point: Vector2, size: float, hit: AttackInfo) -> void:
+	if technique.bounce_damage <= 0.0 or shape != TechniqueData.Shape.CIRCLE or technique.shape != TechniqueData.Shape.CIRCLE:
+		return
+	var away: Vector2 = aim - origin
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var land: Vector2 = point + away * size * technique.bounce_distance
+	var delay: float = technique.bounce_seconds + maxf(technique.fuse_seconds, 0.0)
+	_leaps.append([delay, land, size, hit.with_damage(hit.damage * technique.bounce_damage), [], technique.type.color, _landing_vfx(technique)])
+	if delay <= 0.0:
+		_update_leaps(0.0)
+
+
+# Sinkhole col suo Finale: quando l'area si richiude colpisce chi è ancora
+# dentro (il colpo è una copia di quello di lancio: niente reazioni).
+func _close_area(area: LivingArea) -> void:
+	if area.close_attack == null:
+		return
+	var color: Color = area.element.color if area.element != null else Color.WHITE
+	area_damage_requested.emit(area.shape, area.a, area.b, area.size, area.close_attack)
+	hit_area_shown.emit(area.shape, area.a, area.b, area.size, color, TechniqueData.Vfx.SHOCKWAVE, null)

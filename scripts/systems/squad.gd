@@ -3025,6 +3025,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		a = origin
 		b = origin
+		# Passo M22: l'onda con la Forma "parte dal domatore" (Tremor).
+		if technique.from_tamer:
+			a = _tamer_pos
+			b = _tamer_pos
 	_held[monster] = 0
 	match technique.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:

@@ -49,6 +49,18 @@ in_game = true
 burst = 4
 changes = Array[ExtResource("3")]([SubResource("g_point_strike_burst_0")])
 
+[sub_resource type="Resource" id="g_leap_shape_0"]
+script = ExtResource("3")
+property = &"landing_ring"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_leap_shape_1"]
+script = ExtResource("3")
+property = &"ring_seconds"
+mode = 3
+amount = 0.6
+
 [sub_resource type="Resource" id="g_leap_shape"]
 script = ExtResource("2")
 id = &"leap_shape"
@@ -57,7 +69,7 @@ short_name = "atterraggio ad anello"
 text = "L'atterraggio diventa un anello che si allarga."
 gesture = 2
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_leap_shape_0"), SubResource("g_leap_shape_1")])
 
 [sub_resource type="Resource" id="g_leap_trade_0"]
 script = ExtResource("3")
@@ -199,6 +211,12 @@ in_game = true
 burst = 1
 changes = Array[ExtResource("3")]([SubResource("g_cone_burst_0")])
 
+[sub_resource type="Resource" id="g_ring_shape_0"]
+script = ExtResource("3")
+property = &"from_tamer"
+mode = 3
+amount = 1.0
+
 [sub_resource type="Resource" id="g_ring_shape"]
 script = ExtResource("2")
 id = &"ring_shape"
@@ -207,7 +225,7 @@ short_name = "parte dal domatore"
 text = "Parte dal domatore invece che dal mostro."
 gesture = 6
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_ring_shape_0")])
 
 [sub_resource type="Resource" id="g_ring_burst_0"]
 script = ExtResource("3")
@@ -302,6 +320,12 @@ gesture = 8
 in_game = true
 changes = Array[ExtResource("3")]([SubResource("g_lingering_trade_0"), SubResource("g_lingering_trade_1"), SubResource("g_lingering_trade_2")])
 
+[sub_resource type="Resource" id="g_rain_shape_0"]
+script = ExtResource("3")
+property = &"follows_tamer"
+mode = 3
+amount = 1.0
+
 [sub_resource type="Resource" id="g_rain_shape"]
 script = ExtResource("2")
 id = &"rain_shape"
@@ -310,7 +334,7 @@ short_name = "segue il domatore"
 text = "Segue il domatore."
 gesture = 9
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_rain_shape_0")])
 
 [sub_resource type="Resource" id="g_rain_burst_0"]
 script = ExtResource("3")

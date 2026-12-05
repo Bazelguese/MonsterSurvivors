@@ -234,8 +234,9 @@ func _test_start() -> void:
 	var options: Array = progression.upgrade_options_of(TALPA)
 	var numbers: Array = options.filter(func(o: Array) -> bool: return o[1] is MoveUpgradeData)
 	_check(group, "la progressione propone a Ciottolo %d potenziamenti di numeri (4 + 4 + 3)" % numbers.size(), numbers.size() == 11, _options_text(numbers))
-	# Le alterazioni (passo M10, prova test_alterations): Boulder Toss 1, Tremor 2, Fault Line (firma) nessuna.
-	_check(group, "e %d alterazioni (Boulder Toss 1, Tremor 2, la firma nessuna)" % (options.size() - numbers.size()), options.size() - numbers.size() == 3, _options_text(options))
+	# Le alterazioni (passo M10, prova test_alterations): dal passo M22 Boulder
+	# Toss e Tremor hanno tutte e 3 le loro nel gioco; Fault Line (firma) nessuna.
+	_check(group, "e %d alterazioni (Boulder Toss 3, Tremor 3, la firma nessuna)" % (options.size() - numbers.size()), options.size() - numbers.size() == 6, _options_text(options))
 
 
 # --- 2. Danno 3 volte ---------------------------------------------------------
@@ -488,7 +489,8 @@ func _test_replaced() -> void:
 	_check(group, "Flurry senza potenziamenti, coi numeri del file", flurry != -1 and _taken(flurry).is_empty() and _near(_techniques[flurry].damage, FLURRY.damage * power) and hud.shown_upgrades(flurry) == "", str(_taken(flurry)))
 	_check(group, "Tremor e Fault Line tengono i loro (%s, %s)" % [str(tremor_before), str(fault_before)], _taken(_slot_of(TALPA, TREMOR)) == tremor_before and _taken(_slot_of(TALPA, FAULT_LINE)) == fault_before and not tremor_before.is_empty(), "")
 	var options: Array = progression.upgrade_options_of(TALPA).filter(func(o: Array) -> bool: return o[0] == FLURRY)
-	_check(group, "la progressione propone a Flurry tutti i suoi tipi e la sua alterazione (%s)" % _options_text(options), options.size() == 5 and options.filter(func(o: Array) -> bool: return o[1] is MoveAlterationData).size() == 1, "")
+	# Dal passo M22 Flurry ha nel gioco anche le 2 alterazioni del suo gesto.
+	_check(group, "la progressione propone a Flurry tutti i suoi tipi e le sue 3 alterazioni (%s)" % _options_text(options), options.size() == 7 and options.filter(func(o: Array) -> bool: return o[1] is MoveAlterationData).size() == 3, "")
 	squad.on_move_learned(TALPA, BOULDER, FLURRY)
 	var boulder: int = _slot_of(TALPA, BOULDER)
 	var live: TechniqueData = _techniques[boulder] if boulder != -1 else null
