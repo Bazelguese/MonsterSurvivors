@@ -137,7 +137,7 @@ func on_move_offered(monster: int, data: MonsterData, stage: int, move: Techniqu
 	var element: TypeData = move.element_in(data, stage)
 	_element.text = element.display_name if element != null else "senza elemento"
 	_element.add_theme_color_override(&"font_color", color.lightened(0.3))
-	_description.text = TechniqueInfo.describe(move)
+	_description.text = TechniqueInfo.describe(move, element)
 	var owned: PackedStringArray = PackedStringArray()
 	for k: int in moves.size():
 		owned.append(("◆ %s" if signatures[k] == 1 else "%s") % moves[k].display_name)
@@ -376,7 +376,7 @@ func _move_card(k: int) -> Button:
 	box.add_child(_label("[%d]" % (k + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
 	box.add_child(_label(("◆ %s" if signature else "%s") % move.display_name, 32, SIGNATURE_COLOR if signature else Color.WHITE))
 	box.add_child(_label(element.display_name if element != null else "", 22, accent.lightened(0.3)))
-	var text: Label = _label(TechniqueInfo.describe(move), 18, Color(1.0, 1.0, 1.0, 0.8))
+	var text: Label = _label(TechniqueInfo.describe(move, element), 18, Color(1.0, 1.0, 1.0, 0.8))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
 	box.add_child(_label("Firma: non si toglie" if signature else "Lascia il posto", 22, OFF_COLOR if signature else WARNING_COLOR))

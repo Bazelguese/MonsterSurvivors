@@ -449,7 +449,7 @@ func _make_offer(entry: Dictionary) -> CardData:
 		offer.display_name = move.display_name
 		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
 		var element: TypeData = move.element_in(_squad[slot], stage)
-		offer.description = "%s · %s" % [element.display_name if element != null else "senza elemento", TechniqueInfo.describe(move)]
+		offer.description = "%s · %s" % [element.display_name if element != null else "senza elemento", TechniqueInfo.describe(move, element)]
 	elif card.kind == CardData.Kind.UPGRADE:
 		_fill_upgrade(offer, slot)
 	return offer

@@ -474,7 +474,7 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 	if chosen:
 		title = "✓ " + title
 	box.add_child(_label(title, 17, Color(0.55, 1.0, 0.6) if chosen else element.color.lightened(0.45)))
-	var text: Label = _label(TechniqueInfo.describe(technique), 12, Color(1.0, 1.0, 1.0, 0.85))
+	var text: Label = _label(TechniqueInfo.describe(technique, element), 12, Color(1.0, 1.0, 1.0, 0.85))
 	text.custom_minimum_size = Vector2(MOVE_SIZE.x - 12.0, 0.0)
 	box.add_child(text)
 	return button

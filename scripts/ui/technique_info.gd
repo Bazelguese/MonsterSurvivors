@@ -17,7 +17,10 @@ const STATE_WORDS: Dictionary = {
 
 
 ## Una riga con quello che fa la tecnica, con i pezzi separati da " · ".
-static func describe(technique: TechniqueData) -> String:
+## element: l'elemento della mossa in mano a chi la usa (element_in), per le
+## mosse del corpo che non sono ancora in campo (proposte, carte, scelte): lo
+## stato detto è il suo, non quello del file (null = quello del file).
+static func describe(technique: TechniqueData, element: TypeData = null) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	if technique.damage > 0.0:
 		parts.append("Danno %s" % _number(technique.damage))
@@ -100,7 +103,10 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.FLURRY:
 			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
-	var state: String = STATE_WORDS.get(technique.element_state(), "")
+	var element_state: TypeData.ElementState = technique.element_state()
+	if element != null and technique.leaves_element_state:
+		element_state = element.element_state
+	var state: String = STATE_WORDS.get(element_state, "")
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
 	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
 	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:

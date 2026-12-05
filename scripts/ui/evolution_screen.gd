@@ -299,7 +299,7 @@ func _show_signature_page() -> void:
 		elif _drops.has(move):
 			_cards.add_child(_build_card(k, move.display_name, "%s · Già scelta per un'altra firma" % element_name, true))
 		else:
-			_cards.add_child(_build_card(k, move.display_name, "%s · %s · Lascia il posto" % [element_name, TechniqueInfo.describe(move)]))
+			_cards.add_child(_build_card(k, move.display_name, "%s · %s · Lascia il posto" % [element_name, TechniqueInfo.describe(move, element)]))
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
 	_help.text = "Clic su una mossa, o tasti 1-4. Le firme ◆ non si tolgono. Esc: torna alle passive. La mossa che lasci perde ricarica e potenziamenti."
 	_page_seconds = 0.0

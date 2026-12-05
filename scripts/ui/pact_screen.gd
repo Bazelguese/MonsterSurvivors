@@ -614,7 +614,7 @@ func _move_card(choice: int, move: TechniqueData, line: MonsterData) -> Button:
 	box.add_child(_label("[%s]" % key, 20, Color(1.0, 1.0, 1.0, 0.55)))
 	box.add_child(_label(move.display_name, 30, color.lightened(0.45)))
 	box.add_child(_label(element.display_name if element != null else "", 20, color.lightened(0.25)))
-	var text: Label = _label(TechniqueInfo.describe(move), 18, Color(1.0, 1.0, 1.0, 0.8))
+	var text: Label = _label(TechniqueInfo.describe(move, element), 18, Color(1.0, 1.0, 1.0, 0.8))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	text.custom_minimum_size = Vector2(MOVE_CARD_SIZE.x - 50.0, 0.0)
 	box.add_child(text)

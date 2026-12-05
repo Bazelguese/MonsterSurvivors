@@ -178,6 +178,17 @@ func _check_catalog(data: MonsterData, entry: MoveEntry) -> void:
 				follows = follows and element == part.type
 				seen.append("stadio %d: %s" % [k + 1, element.display_name if element != null else "-"])
 			_check(who, "in mano al mostro ha l'elemento della parte (%s)" % (part_type.display_name if part_type != null else "-"), follows, ", ".join(seen))
+			# La riga che la descrive nelle proposte, nelle carte e nelle
+			# scelte (prima di essere in campo) dice lo stato della parte, non
+			# quello del file (passo M35: Tail Sweep del lemure diceva "brucia").
+			if part_type != null and move.leaves_element_state:
+				var parts: PackedStringArray = TechniqueInfo.describe(move, part_type).split(" · ")
+				var want: String = TechniqueInfo.STATE_WORDS.get(part_type.element_state, "")
+				var file_word: String = TechniqueInfo.STATE_WORDS.get(move.element_state(), "")
+				var said_right: bool = want == "" or parts.has(want)
+				if file_word != want and file_word != "":
+					said_right = said_right and not parts.has(file_word)
+				_check(who, "la descrizione dice lo stato della parte (%s)" % (want if want != "" else "nessuno"), said_right, " · ".join(parts))
 		_:
 			_check(who, "è una mossa di catalogo", false, "genere %d" % move.move_kind)
 

@@ -245,7 +245,7 @@ func _test_level_up_pause() -> bool:
 	_check(group, "\"%s può imparare Rend\"" % mole_name, _screen.shown_title() == "%s può imparare Rend" % mole_name, _screen.shown_title())
 	var element: TypeData = rend.element_in(_mole_data, 0)
 	var details: String = _screen.shown_details()
-	_check(group, "elemento, cosa fa, mosse che ha (firma col rombo), 1 posto libero, ancora 1 mossa", details.contains(element.display_name) and details.contains(TechniqueInfo.describe(rend)) and details.contains("Ha: ◆ %s, %s" % [_mole_data.signature_moves_at(0)[0].display_name, _names(_mole_data.first_start_moves(2))]) and details.contains("1 posto libero") and details.contains("ancora 1 mossa"), details)
+	_check(group, "elemento, cosa fa, mosse che ha (firma col rombo), 1 posto libero, ancora 1 mossa", details.contains(element.display_name) and details.contains(TechniqueInfo.describe(rend, element)) and details.contains("Ha: ◆ %s, %s" % [_mole_data.signature_moves_at(0)[0].display_name, _names(_mole_data.first_start_moves(2))]) and details.contains("1 posto libero") and details.contains("ancora 1 mossa"), details)
 	_check(group, "Impara, Sostituisci e Rifiuta si possono scegliere", _eq(_screen.shown_choices(), [true, true, true]), str(_screen.shown_choices()))
 	if _pose == 1:
 		print("Posa: la proposta di Rend sopra le carte.")
