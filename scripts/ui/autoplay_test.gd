@@ -226,7 +226,7 @@ var _monster_level: Dictionary = {}
 # Le carte proposte adesso (cards_offered della progressione) e cosa si è
 # preso: quante carte per genere, potenziamenti, alterazioni, passive.
 var _offer: Array[CardData] = []
-var _offer_targets: PackedStringArray = PackedStringArray()
+var _expected_card: CardData = null  # la carta che _pick_card sta per scegliere
 var _card_kinds: Dictionary = {}  # nome del genere -> quante
 var _upgrades_taken: PackedStringArray = PackedStringArray()
 var _alterations_taken: PackedStringArray = PackedStringArray()
@@ -246,6 +246,10 @@ var _last_damage: float = -1000.0
 var _rescuer: int = -1
 var _saves: PackedStringArray = PackedStringArray()
 var _skipped_risky: int = 0
+# Quando è stata messa in coda l'ultima volta ogni mossa (chiave _move_key,
+# secondi reali), per lanciarle a turno; come è stata mirata l'ultima.
+var _last_queued: Dictionary = {}
+var _aim_note: String = ""
 # Il patto.
 var _defeated_bodies: Dictionary = {}  # élite sconfitto -> dove sta il corpo
 var _defeated_names: Dictionary = {}  # élite sconfitto -> nome
@@ -289,9 +293,8 @@ func _ready() -> void:
 		_offered_monster = monster
 		_offered_moves = owned.duplicate()
 		_log("proposta: %s può imparare %s (%s, ancora %d dopo)" % [_name_of(monster), move.display_name, "posti pieni" if free_slots <= 0 else "%d posti liberi" % free_slots, left]))
-	_progression.cards_offered.connect(func(_level: int, cards: Array[CardData], targets: PackedStringArray, _rerolls: int) -> void:
-		_offer = cards.duplicate()
-		_offer_targets = targets)
+	_progression.cards_offered.connect(func(_level: int, cards: Array[CardData], _targets: PackedStringArray, _rerolls: int) -> void: _offer = cards.duplicate())
+	_progression.cards_resolved.connect(_on_cards_resolved)
 	_evolution.evolution_offered.connect(func(monster: int, _d: MonsterData, _f: int, _t: int, _h: String) -> void: _evolving_monster = monster)
 	_squad.technique_upgrades_changed.connect(func(upgrades: Array) -> void: _upgrades = upgrades)
 	# Medusa immortale: chi salva il domatore, e il salvataggio.
@@ -621,24 +624,31 @@ func _pick_card() -> void:
 						best = score
 						index = k
 	index = mini(index, maxi(_offer.size() - 1, 0))
-	_cards_count += 1
-	if index < _offer.size():
-		var card: CardData = _offer[index]
-		var others: PackedStringArray = PackedStringArray()
-		for k: int in _offer.size():
-			if k != index:
-				others.append(_offer[k].log_name())
-		var kind: String = _card_kind_name(card)
-		_card_kinds[kind] = int(_card_kinds.get(kind, 0)) + 1
-		var detail: String = _offer_targets[index] if index < _offer_targets.size() else ""
-		_log("carta (%s): %s [%s%s] (scartate: %s)" % [_card_mode, card.log_name(), kind, (", " + detail) if detail != "" else "", ", ".join(others)])
-		if card.kind == CardData.Kind.UPGRADE:
-			var who: String = card.monster_name
-			if card.alteration != null:
-				_alterations_taken.append("%s (%s)" % [card.display_name, who])
-			else:
-				_upgrades_taken.append("%s volta %d (%s)" % [card.display_name, card.upgrade_times, who])
+	_expected_card = _offer[index] if index < _offer.size() else null
 	await _key(KEY_1 + index)
+
+
+# Una carta scelta (cards_resolved della progressione: quella vera, anche se
+# il tasto non è stato premuto da _pick_card ma, per esempio, dal tasto di un
+# mostro nel Focus proprio mentre si apriva il level-up): una riga e i conti.
+func _on_cards_resolved(card: CardData, discarded: Array[CardData]) -> void:
+	if card == null:
+		return
+	var how: String = _card_mode if card == _expected_card else "per sbaglio: un tasto del Focus mentre si apriva il level-up"
+	_expected_card = null
+	_cards_count += 1
+	var others: PackedStringArray = PackedStringArray()
+	for other: CardData in discarded:
+		others.append(other.log_name())
+	var kind: String = _card_kind_name(card)
+	_card_kinds[kind] = int(_card_kinds.get(kind, 0)) + 1
+	_log("carta (%s): %s [%s] (scartate: %s)" % [how, card.log_name(), kind, ", ".join(others)])
+	if card.kind == CardData.Kind.UPGRADE:
+		var who: String = card.monster_name
+		if card.alteration != null:
+			_alterations_taken.append("%s (%s)" % [card.display_name, who])
+		else:
+			_upgrades_taken.append("%s volta %d (%s)" % [card.display_name, card.upgrade_times, who])
 
 
 # Quanto vale una carta con --cards=smart (più alto = prima).
@@ -772,6 +782,11 @@ func _moves_now() -> String:
 	return "; ".join(parts)
 
 
+# La chiave di una mossa di un mostro (il file, non la copia in campo).
+func _move_key(monster: int, technique: TechniqueData) -> String:
+	return "%d:%s" % [monster, technique.source_file().resource_path]
+
+
 # Le mosse (i file) del mostro monster, nell'ordine dei suoi posti.
 func _monster_moves(monster: int) -> Array[TechniqueData]:
 	var list: Array[TechniqueData] = []
@@ -861,6 +876,10 @@ func _focus_round() -> void:
 		var slots: PackedInt32Array = _slots_of(monster)
 		var pick: int = -1
 		var waiting: PackedStringArray = PackedStringArray()
+		# Fra le pronte, quella messa in coda meno di recente (mai = prima; a
+		# parità la più nuova): così col tempo si lanciano tutte, anche quella
+		# nel primo posto.
+		var oldest: float = INF
 		for j: int in range(available.size() - 1, -1, -1):
 			if not available[j] or j >= slots.size():
 				continue
@@ -868,14 +887,17 @@ func _focus_round() -> void:
 			if why != "":
 				waiting.append("%s %s" % [_techniques[slots[j]].display_name, why])
 				continue
-			pick = j
-			break
+			var last: float = _last_queued.get(_move_key(monster, _techniques[slots[j]]), -1.0)
+			if last < oldest:
+				oldest = last
+				pick = j
 		if not waiting.is_empty():
 			_skipped_risky += waiting.size()
 		if pick == -1:
 			queued.append("%s: niente (%s)" % [_name_of(monster), ", ".join(shown["status"]) if waiting.is_empty() else "aspetta: " + ", ".join(waiting)])
 			continue
 		var slot: int = slots[pick]
+		var technique: TechniqueData = _techniques[slot]
 		var before: int = _queue.size()
 		await _click(_wheel.sector_center(pick))
 		await _wait(STEP_SECONDS)
@@ -883,8 +905,10 @@ func _focus_round() -> void:
 			# Le mosse senza mira vanno in coda col clic sulla riga.
 			if _queue.size() > before:
 				_queued_count += 1
-				queued.append("%s: %s" % [_name_of(monster), _techniques[slot].display_name])
+				_last_queued[_move_key(monster, technique)] = _elapsed
+				queued.append("%s: %s" % [_name_of(monster), technique.display_name])
 			continue
+		_aim_note = ""
 		var aim: Vector2 = _aim_screen_point(slot)
 		await _move_mouse(aim)
 		await _wait(STEP_SECONDS)
@@ -892,7 +916,8 @@ func _focus_round() -> void:
 		await _wait(STEP_SECONDS)
 		if _queue.size() > before:
 			_queued_count += 1
-			queued.append("%s: %s" % [_name_of(monster), _techniques[slot].display_name])
+			_last_queued[_move_key(monster, technique)] = _elapsed
+			queued.append("%s: %s%s" % [_name_of(monster), technique.display_name, " (%s)" % _aim_note if _aim_note != "" else ""])
 		elif _wheel.shown()["level"] == "aiming":
 			# Il clic non è arrivato alla mira: si torna indietro.
 			queued.append("%s: mira non confermata in %s" % [_name_of(monster), aim])
@@ -941,15 +966,20 @@ func _aim_screen_point(slot: int) -> Vector2:
 		# Rampart: il muro nasce di traverso alla mira, quindi si mira fra il
 		# domatore e i nemici, un po' davanti a lui.
 		target = _wall_point(technique, from)
+		_aim_note = "muro fra il domatore e i nemici"
 	elif technique.single_target and technique.max_hp_damage > 0.0 and _has_enemies and is_finite(_strongest.x) \
 			and from.distance_to(_strongest) <= reach:
 		# Wither toglie una parte della vita massima: sul più forte a schermo.
 		target = _strongest
+		_aim_note = "sul più forte a schermo"
 	elif technique.summon_count > 0 and has_group and from.distance_to(_densest) > technique.attack_range \
 			and from.distance_to(_densest) <= technique.attack_range + 2.0 * technique.radius:
 		# Le evocazioni cacciano dentro il cerchio: verso il gruppo più fitto,
 		# fin dove arriva la mira, così il cerchio lo prende almeno in parte.
 		target = from + (_densest - from).normalized() * technique.attack_range
+		_aim_note = "verso il gruppo più fitto, fin dove arriva"
+	elif technique.summon_count > 0 and has_group and from.distance_to(_densest) <= technique.attack_range:
+		_aim_note = "sul gruppo più fitto"
 	elif from.distance_to(target) > reach:
 		var nearest: Vector2 = _horde.nearest_enemy_position(from, maxf(reach, 6.0))
 		if is_finite(nearest.x):
