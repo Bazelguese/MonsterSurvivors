@@ -250,6 +250,9 @@ var _upgrades: Array = []
 # dei posti della pagina Sostituisci.
 var _offered_monster: int = -1
 var _offered_moves: Array[TechniqueData] = []
+# Quando (secondi reali) ogni mostro ha imparato le sue mosse: "slot:file" ->
+# secondi. Le mosse d'inizio non ci sono (valgono 0, le più vecchie).
+var _learned_at: Dictionary = {}
 var _evolving_monster: int = -1
 # Il domatore: quota di vita, quando ha preso danno l'ultima volta (secondi
 # reali), chi lo salva (medusa immortale, -1 = nessuno), i salvataggi.
@@ -757,14 +760,19 @@ func _replace_pick(positions: PackedInt32Array) -> int:
 
 
 # Fra le posizioni positions delle mosse moves del mostro monster, quella con
-# meno potenziamenti e alterazioni (a parità la prima).
+# meno potenziamenti e alterazioni; a parità quella imparata prima (prima
+# toglieva sempre la prima posizione: una mossa appena imparata lì, senza
+# potenziamenti, veniva tolta alla proposta dopo nella stessa pausa).
 func _least_upgraded(monster: int, moves: Array[TechniqueData], positions: PackedInt32Array) -> int:
 	var best: int = positions[0]
 	var fewest: int = 1 << 30
+	var oldest: float = INF
 	for position: int in positions:
 		var taken: int = _upgrades_of_move(monster, moves[position]) if position < moves.size() else 0
-		if taken < fewest:
+		var since: float = _learned_at.get("%d:%s" % [monster, moves[position].resource_path], 0.0) if position < moves.size() and moves[position] != null else 0.0
+		if taken < fewest or (taken == fewest and since < oldest):
 			fewest = taken
+			oldest = since
 			best = position
 	return best
 
@@ -1280,6 +1288,7 @@ func _on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
 
 
 func _on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
+	_learned_at["%d:%s" % [monster, move.resource_path]] = _elapsed
 	if replaced == null:
 		_learned_count += 1
 		_log("%s impara %s" % [_name_of(monster), move.display_name])

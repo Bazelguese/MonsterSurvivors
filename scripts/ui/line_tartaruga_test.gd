@@ -747,6 +747,11 @@ func _test_domain(slot: int) -> void:
 			inside += 1
 	_check(group, "chi era dentro esce spinto fuori (anche se stordito)", inside == 0, "%d ancora dentro" % inside)
 	# Due nemici messi a mano appena fuori, dalla parte opposta al domatore.
+	# Gli attacchi base della squadra si fermano: sono gli unici nemici, e un
+	# ago della Raffica del colibrì o un morso della tartaruga ucciderebbe il
+	# fragile (1 HP) prima che arrivi alle spine (succedeva con la macchina
+	# carica, quando il fragile ci mette più frame ad arrivare).
+	_attacks_frozen = true
 	_kill_all()
 	await _wait(0.1)
 	var away: Vector2 = center - _tamer_pos
@@ -761,8 +766,14 @@ func _test_domain(slot: int) -> void:
 	_check(group, "le spine feriscono chi lo colpisce e gli rompono l'armatura", horde._hp[plain] <= plain_hp - technique.damage + 0.01 and horde._status[plain] & Horde.STATUS_ARMOR_BROKEN != 0, "vita %.1f" % horde._hp[plain])
 	var kills: Array = _kills.slice(kills_before)
 	var thorn_kills: Array = kills.filter(func(k: Array) -> bool: return k[3] == technique and k[2] == TARTARUGA)
-	_check(group, "il fragile muore sulle spine: ucciso da lei con Hedgehog", thorn_kills.size() >= 1, "%d uccisi dalle spine" % thorn_kills.size())
+	var killers: PackedStringArray = PackedStringArray()
+	for k: Array in kills:
+		killers.append("%s con %s" % [_names[k[2]] if k[2] >= 0 and k[2] < _names.size() else "nessuno", (k[3] as TechniqueData).display_name if k[3] != null else "attacco base"])
+	_check(group, "il fragile muore sulle spine: ucciso da lei con Hedgehog", thorn_kills.size() >= 1, "%d uccisi dalle spine; uccisi: %s" % [thorn_kills.size(), ", ".join(killers)])
 	_check(group, "niente terrore quando uccide (Davide, 2026-12-03)", _spreads.size() == spreads_before and _terrified.slice(terrified_before).filter(func(t: Array) -> bool: return t[3] == TARTARUGA).is_empty(), "")
+	_attacks_frozen = false
+	for m: int in squad_members.size():
+		squad._attack_timer[m] = 0.5
 	_spawning = true
 
 
