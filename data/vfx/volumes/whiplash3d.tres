@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/whiplash3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 5.0
+flier_starts = PackedVector3Array(0, 0.625, 0)
+flier_velocities = PackedVector3Array(0, 0, 0)
+flier_lives = PackedFloat32Array(0)
+flier_delays = PackedFloat32Array(0)
+flier_sizes = PackedFloat32Array(1)
+flier_phases = PackedFloat32Array(0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 4.0
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0, 5, 0.625, 0)
+velocities = PackedVector3Array(-4.751, 2.745, -5.154, -5.643, 1.826, -1.034, -3.074, 4.591, 2.756, 4.21, 3.498, 1.845, -5.205, 5.389, 0.1486, -4.25, 4.123, -1.23, 0.7863, 5.224, 4.438, 2.696, 1.915, -3.395)
+lives = PackedFloat32Array(0.1563, 0.1308, 0.1297, 0.1153, 0.1373, 0.1389, 0.1382, 0.1575)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0)

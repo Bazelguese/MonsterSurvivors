@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/contagion3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 3.0
+flier_starts = PackedVector3Array(0, 0.6875, 0)
+flier_velocities = PackedVector3Array(0, 0, 0)
+flier_lives = PackedFloat32Array(0)
+flier_delays = PackedFloat32Array(0)
+flier_sizes = PackedFloat32Array(1)
+flier_phases = PackedFloat32Array(0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 3.0
+kinds = PackedInt32Array(1, 1, 1, 1)
+starts = PackedVector3Array(3, 0.6705, 0.1168, 3, 0.4762, -0.1198, 3, 0.45, -0.043, 3, 0.6913, 0.1273)
+velocities = PackedVector3Array(0.5763, 1.7, -0.3698, -0.4734, 0.9821, 0.4535, -0.8724, 1.696, 0.9127, 0.3677, 1.853, 0.3307)
+lives = PackedFloat32Array(0.3498, 0.3519, 0.3739, 0.2763)
+sizes = PackedFloat32Array(1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0)
+steps = PackedInt32Array(6, 6, 6, 6)
+delays = PackedFloat32Array(0.08, 0.08, 0.08, 0.08)
+flags = PackedInt32Array(4, 4, 4, 4)

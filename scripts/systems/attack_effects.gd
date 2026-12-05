@@ -344,8 +344,7 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 				play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
-			_line(Sheet.BEAM, origin, a, config.chain_width, color)
-			_circle(Sheet.BLAST, a, maxf(technique.radius, config.reaction_min_radius), color)
+			_chain_link(origin, a, technique.type, color, maxf(technique.radius, config.reaction_min_radius))
 		TechniqueData.Effect.RAIN:
 			# Il colpo di lancio, poi la pioggia che resta nel cerchio (o lungo
 			# la striscia: Forma di Downpour). Quella che segue il domatore la
@@ -492,8 +491,7 @@ func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float
 func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
 	var color: Color = attack_type.color if attack_type != null else Color.WHITE
 	for k: int in range(0, links.size() - 1, 2):
-		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
-		_circle(Sheet.BLAST, links[k + 1], config.reaction_min_radius, color)
+		_chain_link(links[k], links[k + 1], attack_type, color, config.reaction_min_radius)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: uno scoppio su ogni
@@ -677,6 +675,22 @@ func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> vo
 	for k: int in count:
 		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
 		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
+
+
+# L'anello di una catena, da a a b: col disegno del suo elemento se ce n'è
+# uno (chain_types e chain_sheets), alla misura per cui è disegnato;
+# altrimenti il getto.
+# Dove arriva: un colpo a segno piccolo se l'anello ha il suo disegno, lo
+# scoppio di sempre (grande almeno "burst") col getto.
+func _chain_link(a: Vector2, b: Vector2, type: TypeData, color: Color, burst: float) -> void:
+	var k: int = config.chain_types.find(type)
+	if k >= 0 and k < config.chain_sheets.size() and a.distance_squared_to(b) > 0.0001:
+		var sheet: VfxSheet = config.chain_sheets[k]
+		if play_sheet(sheet, TechniqueData.Shape.LINE, a, b, sheet.width, color):
+			_circle(Sheet.HIT, b, config.hit_radius, color)
+			return
+	_line(Sheet.BEAM, a, b, config.chain_width, color)
+	_circle(Sheet.BLAST, b, burst, color)
 
 
 # Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel

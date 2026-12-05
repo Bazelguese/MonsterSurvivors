@@ -136,6 +136,12 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+## L'anello di una catena (il colpo che salta da un nemico al vicino) ha un
+## disegno per elemento: per ogni tipo di chain_types, il foglio allo stesso
+## posto in chain_sheets (deve stare nella libreria). Gli altri elementi usano
+## il getto.
+@export var chain_types: Array[TypeData] = []
+@export var chain_sheets: Array[VfxSheet] = []
 
 @export_group("Patto")
 ## L'élite purificato (patto di reclutamento) sparisce in questa luce con le

@@ -87,6 +87,27 @@
 [ext_resource type="Resource" path="res://data/vfx/volumes/feather3d.tres" id="lv_feather3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/spark_arc3d.tres" id="lv_spark_arc3d"]
 [ext_resource type="Resource" path="res://data/vfx/volumes/bite3d.tres" id="lv_bite3d"]
+[ext_resource type="Resource" path="res://data/vfx/wind_shear.tres" id="lib_wind_shear"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/wind_shear3d.tres" id="lv_wind_shear3d"]
+[ext_resource type="Resource" path="res://data/vfx/whiplash.tres" id="lib_whiplash"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/whiplash3d.tres" id="lv_whiplash3d"]
+[ext_resource type="Resource" path="res://data/vfx/ravage.tres" id="lib_ravage"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/ravage3d.tres" id="lv_ravage3d"]
+[ext_resource type="Resource" path="res://data/vfx/grapple.tres" id="lib_grapple"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/grapple3d.tres" id="lv_grapple3d"]
+[ext_resource type="Resource" path="res://data/vfx/slipstream.tres" id="lib_slipstream"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/slipstream3d.tres" id="lv_slipstream3d"]
+[ext_resource type="Resource" path="res://data/vfx/bayonet.tres" id="lib_bayonet"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/bayonet3d.tres" id="lv_bayonet3d"]
+[ext_resource type="Resource" path="res://data/vfx/ram.tres" id="lib_ram"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/ram3d.tres" id="lv_ram3d"]
+[ext_resource type="Resource" path="res://data/vfx/blaze_trail.tres" id="lib_blaze_trail"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/blaze_trail3d.tres" id="lv_blaze_trail3d"]
+[ext_resource type="Resource" path="res://data/vfx/contagion.tres" id="lib_contagion"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/contagion3d.tres" id="lv_contagion3d"]
+[ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="type_data_script"]
+[ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_lightning"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_corruption"]
 
 [resource]
 script = ExtResource("1")
@@ -110,8 +131,8 @@ hit = ExtResource("15")
 dust = ExtResource("mv_dust")
 thud = ExtResource("mv_thud")
 poof = ExtResource("mv_poof")
-library = Array[ExtResource("vfx_sheet")]([ExtResource("lib_thrust"), ExtResource("lib_tail_whip"), ExtResource("lib_leap"), ExtResource("lib_pulse"), ExtResource("lib_gaze"), ExtResource("lib_bubble"), ExtResource("lib_rain"), ExtResource("lib_rock_spike"), ExtResource("lib_crack"), ExtResource("lib_boulder"), ExtResource("lib_drill"), ExtResource("lib_crystal_rain"), ExtResource("lib_brambles"), ExtResource("lib_unfurl"), ExtResource("lib_leaf_fan"), ExtResource("lib_feather"), ExtResource("lib_pierce"), ExtResource("lib_spark_arc"), ExtResource("lib_thunder"), ExtResource("lib_surge"), ExtResource("lib_bite"), ExtResource("lib_trap"), ExtResource("lib_claws"), ExtResource("lib_eye"), ExtResource("lib_pillar")])
-library_volumes = Array[ExtResource("vfx_volume_script")]([ExtResource("lv_thrust3d"), ExtResource("lv_tail_whip3d"), ExtResource("lv_leap3d"), ExtResource("lv_pulse3d"), ExtResource("lv_gaze3d"), ExtResource("lv_bubble3d"), ExtResource("lv_rain3d"), ExtResource("lv_rock_spike3d"), ExtResource("lv_crack3d"), ExtResource("lv_boulder3d"), ExtResource("lv_drill3d"), ExtResource("lv_crystal_rain3d"), ExtResource("lv_brambles3d"), ExtResource("lv_unfurl3d"), ExtResource("lv_leaf_fan3d"), ExtResource("lv_feather3d"), ExtResource("lv_pierce3d"), ExtResource("lv_spark_arc3d"), ExtResource("lv_thunder3d"), ExtResource("lv_surge3d"), ExtResource("lv_bite3d"), ExtResource("lv_trap3d"), ExtResource("lv_claws3d"), ExtResource("lv_eye3d"), ExtResource("lv_pillar3d")])
+library = Array[ExtResource("vfx_sheet")]([ExtResource("lib_thrust"), ExtResource("lib_tail_whip"), ExtResource("lib_leap"), ExtResource("lib_pulse"), ExtResource("lib_gaze"), ExtResource("lib_bubble"), ExtResource("lib_rain"), ExtResource("lib_rock_spike"), ExtResource("lib_crack"), ExtResource("lib_boulder"), ExtResource("lib_drill"), ExtResource("lib_crystal_rain"), ExtResource("lib_brambles"), ExtResource("lib_unfurl"), ExtResource("lib_leaf_fan"), ExtResource("lib_feather"), ExtResource("lib_pierce"), ExtResource("lib_spark_arc"), ExtResource("lib_thunder"), ExtResource("lib_surge"), ExtResource("lib_bite"), ExtResource("lib_trap"), ExtResource("lib_claws"), ExtResource("lib_eye"), ExtResource("lib_pillar"), ExtResource("lib_wind_shear"), ExtResource("lib_whiplash"), ExtResource("lib_ravage"), ExtResource("lib_grapple"), ExtResource("lib_slipstream"), ExtResource("lib_bayonet"), ExtResource("lib_ram"), ExtResource("lib_blaze_trail"), ExtResource("lib_contagion")])
+library_volumes = Array[ExtResource("vfx_volume_script")]([ExtResource("lv_thrust3d"), ExtResource("lv_tail_whip3d"), ExtResource("lv_leap3d"), ExtResource("lv_pulse3d"), ExtResource("lv_gaze3d"), ExtResource("lv_bubble3d"), ExtResource("lv_rain3d"), ExtResource("lv_rock_spike3d"), ExtResource("lv_crack3d"), ExtResource("lv_boulder3d"), ExtResource("lv_drill3d"), ExtResource("lv_crystal_rain3d"), ExtResource("lv_brambles3d"), ExtResource("lv_unfurl3d"), ExtResource("lv_leaf_fan3d"), ExtResource("lv_feather3d"), ExtResource("lv_pierce3d"), ExtResource("lv_spark_arc3d"), ExtResource("lv_thunder3d"), ExtResource("lv_surge3d"), ExtResource("lv_bite3d"), ExtResource("lv_trap3d"), ExtResource("lv_claws3d"), ExtResource("lv_eye3d"), ExtResource("lv_pillar3d"), ExtResource("lv_wind_shear3d"), ExtResource("lv_whiplash3d"), ExtResource("lv_ravage3d"), ExtResource("lv_grapple3d"), ExtResource("lv_slipstream3d"), ExtResource("lv_bayonet3d"), ExtResource("lv_ram3d"), ExtResource("lv_blaze_trail3d"), ExtResource("lv_contagion3d")])
 base_attack_strength = 0.5
 dash_tail_seconds = 0.25
 dash_width = 0.9
@@ -126,6 +147,8 @@ field_spike_max = 12
 reaction_bursts_max = 12
 reaction_min_radius = 1.0
 chain_width = 0.6
+chain_types = Array[ExtResource("type_data_script")]([ExtResource("type_lightning"), ExtResource("type_corruption")])
+chain_sheets = Array[ExtResource("vfx_sheet")]([ExtResource("lib_spark_arc"), ExtResource("lib_contagion")])
 hit_radius = 0.67
 hit_weak_radius = 1.0
 tamer_hit_color = Color(0.9, 0.25, 0.2, 1)
