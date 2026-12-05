@@ -1805,13 +1805,23 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	# Un nemico solo: il più vicino al centro, dentro il cerchio; per un cono o
 	# una linea il più vicino alla punta, dentro l'area (-1 = nessuno).
 	var only: int = -1
+	# Passo M20: anche un secondo nemico, con meno danno (colpo singolo forte,
+	# Forma); e Chomp con la sua Forma sceglie chi ha lo stato più forte.
+	var second: int = -1
+	var second_hit: AttackInfo = null
 	if attack.single_target:
+		var state: TypeData.ElementState = attack.attack_type.element_state if attack.strongest_state and attack.attack_type != null else TypeData.ElementState.NONE
 		if shape == TechniqueData.Shape.CIRCLE:
 			only = _single_target(a, size)
 		else:
-			only = _single_in_shape(shape, a, direction, length, size, half_angle)
+			only = _single_in_shape(shape, a, direction, length, size, half_angle, -1, state)
 		if only == -1:
 			return
+		if attack.second_target > 0.0:
+			second = _single_target(a, size, only) if shape == TechniqueData.Shape.CIRCLE else _single_in_shape(shape, a, direction, length, size, half_angle, only)
+			second_hit = attack.with_damage(attack.damage * attack.second_target)
+			second_hit.burn_grows = attack.burn_grows
+			second_hit.burn_growth_steps = attack.burn_growth_steps
 	var hit_list: PackedInt32Array = PackedInt32Array()
 	var struck: int = 0
 	_terrified_now = 0
@@ -1821,14 +1831,14 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		if only != -1 and i != only:
+		if only != -1 and i != only and i != second:
 			continue
 		var rel: Vector2 = _pos[i] - a
 		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
-		if _strike(i, attack, attack_bit, deals_damage):
+		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
 			knocked_down += 1
 		if attack.chain_jumps > 0:
 			hit_list.append(i)
@@ -1853,6 +1863,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 			if attack.knockback_sideways and shape == TechniqueData.Shape.LINE and direction != Vector2.ZERO:
 				var side: Vector2 = direction.orthogonal()
 				away = side if rel.dot(side) >= 0.0 else -side
+			# La punta di Whiplash tira verso il mostro (passo M20).
+			if attack.knockback_inward:
+				away = -away
 			_push_away(i, away, attack, rooted)
 	_chained_now = 0
 	if attack.chain_jumps > 0 and not hit_list.is_empty():
@@ -1904,27 +1917,59 @@ func _rooted_before(i: int, attack: AttackInfo) -> bool:
 
 
 # Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
-# (Chomp: il nemico più vicino davanti); -1 se non ce n'è.
-func _single_in_shape(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float) -> int:
+# (Chomp: il nemico più vicino davanti); -1 se non ce n'è. skip: un nemico da
+# saltare (il primo, quando si cerca il secondo). Con state (Chomp con la sua
+# Forma, passo M20) vince chi ha più forte quello stato; a parità il più vicino.
+func _single_in_shape(shape: TechniqueData.Shape, a: Vector2, direction: Vector2, length: float, size: float, half_angle: float, skip: int = -1, state: TypeData.ElementState = TypeData.ElementState.NONE) -> int:
 	var best: int = -1
 	var best_sq: float = INF
+	var best_strength: float = 0.0
 	for i: int in _count:
-		if _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
+		if i == skip or _hp[i] <= 0.0 or not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(a)
-		if dist_sq < best_sq:
+		var strength: float = _state_strength(i, state)
+		if strength > best_strength or (strength == best_strength and dist_sq < best_sq):
 			best_sq = dist_sq
+			best_strength = strength
 			best = i
 	return best
 
 
+# Quanto è forte adesso lo stato state sul nemico i (0 = non ce l'ha): la
+# forza per gli stati che ne hanno una (bruciatura: danno al secondo;
+# rallentato e indebolito: quanto toglie; armatura rotta: danno in più), i
+# secondi che restano per gli altri.
+func _state_strength(i: int, state: TypeData.ElementState) -> float:
+	if state == TypeData.ElementState.NONE or not _has_element_state(i, state):
+		return 0.0
+	match state:
+		TypeData.ElementState.BURN:
+			return _burn_dps[i]
+		TypeData.ElementState.SLOW:
+			return 1.0 - _slow_factor[i]
+		TypeData.ElementState.WEAKENED:
+			return 1.0 - _weaken_factor[i]
+		TypeData.ElementState.ARMOR_BROKEN:
+			return _armor_bonus[i]
+		TypeData.ElementState.UNBALANCED:
+			return _unbalance_left[i]
+		TypeData.ElementState.CONFUSED:
+			return _confuse_left[i]
+		TypeData.ElementState.CHARGED:
+			return _charge_left[i]
+		TypeData.ElementState.CORRUPTED:
+			return _corrupt_left[i]
+	return 0.0
+
+
 # Il nemico vivo più vicino al punto, dentro il cerchio di raggio radius (col
-# suo ingombro); -1 se non ce n'è.
-func _single_target(point: Vector2, radius: float) -> int:
+# suo ingombro); -1 se non ce n'è. skip: un nemico da saltare.
+func _single_target(point: Vector2, radius: float, skip: int = -1) -> int:
 	var best: int = -1
 	var best_sq: float = INF
 	for i: int in _count:
-		if _hp[i] <= 0.0:
+		if _hp[i] <= 0.0 or i == skip:
 			continue
 		var reach: float = radius + _radius[i]
 		var dist_sq: float = _pos[i].distance_squared_to(point)

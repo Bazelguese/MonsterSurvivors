@@ -16,8 +16,12 @@ extends Resource
 ## famiglie Scambio e Stato più forte i numeri cambiano sulla copia base della
 ## mossa appena si prende la carta (come i potenziamenti di numeri); per la
 ## Raffica solo al lancio, se la mossa è nella posizione giusta della raffica
-## del Focus (burst). Forma, Finale e Scia chiedono codice nuovo: si scrivono
-## qui con in_game spento finché il codice non c'è (arrivano con la Parte F).
+## del Focus (burst). Forma, Finale e Scia chiedono codice nuovo (Parte F):
+## anche loro cambiano numeri della mossa appena prese (per esempio
+## split_strikes, follows_caster, finale_fire), e il combattimento li sa
+## usare. Quelle dei gesti restano con in_game spento finché il codice non
+## c'è per tutte le mosse del gesto: una mossa le accende per sé con
+## TechniqueData.gesture_alterations_ready (dal passo M20, Fuoco e morso).
 
 ## Le sei famiglie (MOSSE.md). SHAPE: forma (cambia la mira). STRONGER_STATE:
 ## stato più forte. FINALE: alla fine succede qualcos'altro. TRAIL: scia.

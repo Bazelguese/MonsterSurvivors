@@ -322,6 +322,9 @@ var _technique_signature: PackedByteArray = PackedByteArray()  # 1 = firma: ha i
 # stesso ordine. Valgono sulla copia base: vedi _apply_upgrade.
 var _technique_upgrades: Array[Dictionary] = []
 var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco alla prossima
+# Colpo singolo forte, Finale (passo M20): le copie in campo lanciate da
+# poco che, se il loro colpo uccide, si ricaricano prima (una volta per lancio).
+var _kill_recharge_armed: Dictionary = {}
 # I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
 # config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
 # non si tolgono; le altre sono di catalogo. Le mosse d'inizio scelte prima
@@ -1147,7 +1150,7 @@ func _apply_upgrade(card: CardData) -> void:
 func _apply_alteration(slot: int, alteration: MoveAlterationData) -> void:
 	var rules: MoveUpgradesConfig = config.move_upgrades
 	var taken: Dictionary = _technique_upgrades[slot]
-	if not alteration.in_game or not rules.can_take(taken, alteration.id, 1):
+	if not rules.alterations.is_in_game(alteration, _technique_sources[slot]) or not rules.can_take(taken, alteration.id, 1):
 		push_warning("%s non può prendere l'alterazione %s (%s)." % [_technique_sources[slot].display_name, alteration.id, rules.summary(taken, _technique_sources[slot])])
 		return
 	if alteration.is_permanent():
@@ -1306,9 +1309,20 @@ func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> voi
 ## corrotto ucciso dal mostro che ha la passiva (qualunque colpo) gli dà
 ## graffi più veloci per un po'. (Occhio del ciclone, che allungava la
 ## Tempesta di aghi, non c'è più dal passo M13: al suo posto Turbine.)
-func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, _causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+func on_enemies_defeated_by(sources: PackedInt32Array, techniques: Array[TechniqueData], _kinds: Array[EnemyData], corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
 	if not _is_set_up:
 		return
+	# Colpo singolo forte, Finale (passo M20): se il colpo di una mossa lanciata
+	# da poco uccide, la sua ricarica che resta si accorcia (una volta per lancio).
+	for k: int in techniques.size():
+		var killer: TechniqueData = techniques[k]
+		if killer == null or causes[k] != Horde.KILL_HIT or not _kill_recharge_armed.has(killer):
+			continue
+		_kill_recharge_armed.erase(killer)
+		var slot: int = _techniques.find(killer)
+		if slot != -1 and _cooldown_left[slot] > 0.0:
+			_cooldown_left[slot] *= killer.kill_recharge
+			technique_cooldowns_changed.emit(_cooldown_left)
 	for k: int in sources.size():
 		if corrupted[k] == 0 or sources[k] < 0 or sources[k] >= monsters.size():
 			continue
@@ -2989,6 +3003,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not _moves_monster(technique):
 			_emerge_left[monster] = monsters[monster].surface_seconds
 	_start_cooldown(slot, cooldown_scale)
+	if technique.kill_recharge < 1.0:
+		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
 	_use_heartbeat(monster, slot, technique)
 	_use_burrow_charge(monster, slot, technique)

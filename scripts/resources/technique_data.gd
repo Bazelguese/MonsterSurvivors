@@ -162,6 +162,12 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## seconda), perché fa già quello che dicono o perché non hanno senso per
 ## lei: al loro posto ne ha di sue (la "sostituzione" di MOSSE.md).
 @export var replaced_gesture_alterations: PackedInt32Array = PackedInt32Array()
+## Quali alterazioni del gesto (1 = la prima, 2 = la seconda) sono già nel
+## gioco per questa mossa, anche se per il gesto non lo sono ancora
+## (MoveAlterationData.in_game spento): le Forme, i Finali e le Scie dei
+## gesti si accendono un gruppo di mosse alla volta (Parte F del piano; dal
+## passo M20 per le mosse di Fuoco e del morso).
+@export var gesture_alterations_ready: PackedInt32Array = PackedInt32Array()
 
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
@@ -377,6 +383,66 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var bramble_damage_per_second: float = 0.0
 @export var bramble_start_growth: float = 0.0
 
+@export_group("Forma, Finale e Scia")
+## Le mosse e le alterazioni di Forma, Finale e Scia del passo M20 (Fuoco e
+## morso). Tutti i numeri sono "quante volte" un numero della mossa che segue
+## già le statistiche (raggio, larghezza, danno), così crescono con loro.
+## Powder Keg: il colpo scoppia fuse_seconds secondi di gioco dopo il lancio,
+## nel punto mirato (fino ad allora si vede la miccia). 0 = subito.
+@export var fuse_seconds: float = 0.0
+## Colpo su un punto, Forma (tre colpi a triangolo): quanti colpi al posto di
+## uno (0 o 1 = uno solo), in cerchio attorno al punto mirato, a split_spread
+## volte il raggio del colpo dal punto; il primo dalla parte opposta al mostro.
+@export var split_strikes: int = 0
+@export var split_spread: float = 0.0
+## Linea lunga, Forma (tre linee a ventaglio): quante linee (0 o 1 = una
+## sola), aperte in tutto fan_degrees gradi attorno alla mira. Le linee di
+## lato partono dove si staccano da quella di mezzo (larghezza compresa),
+## così chi è attaccato al mostro non è preso da tutte.
+@export var fan_lines: int = 0
+@export var fan_degrees: float = 0.0
+## Area che resta: quanto cresce mentre dura, in proporzione al tempo: alla
+## fine è (1 + area_growth) volte tanto (cerchio: il raggio; linea: la
+## lunghezza). Wildfire; Lava Flow con la sua Forma. 0 = non cresce.
+@export var area_growth: float = 0.0
+## Area che resta, Forma: segue il mostro che l'ha creata (si sposta con lui,
+## alla stessa distanza e dalla stessa parte di quando è nata).
+@export var follows_caster: bool = false
+## Finale col fuoco a terra (Powder Keg, Flame Lance): dove finisce il colpo
+## (il cerchio dello scoppio; per una linea il suo fondo) resta un cerchio che
+## brucia per duration secondi con damage_per_second al secondo, di raggio
+## finale_fire volte il raggio del colpo (per una linea: la sua larghezza).
+## 0 = no.
+@export var finale_fire: float = 0.0
+## Area che resta, Finale (Wildfire): quando si spegne lascia embers braci,
+## cerchi piccoli di raggio ember_size volte il suo (alla fine), sparsi
+## dentro, che bruciano ancora ember_seconds secondi con damage_per_second.
+@export var embers: int = 0
+@export var ember_size: float = 0.0
+@export var ember_seconds: float = 0.0
+## Blaze Trail, Finale: quando lo scatto arriva, tutta la linea si accende e
+## colpisce chi ci sta sopra con trail_flash volte il danno della mossa
+## (0 = no).
+@export var trail_flash: float = 0.0
+## Hot Breath, Scambio: soffia breath_hits colpi in breath_seconds secondi,
+## a intervalli regolari, nella stessa direzione e dal mostro dov'è adesso (il
+## primo è il colpo di lancio). 0 o 1 = un colpo solo.
+@export var breath_hits: int = 0
+@export var breath_seconds: float = 0.0
+## Colpo singolo forte, Forma: prende anche un secondo nemico (il più vicino
+## dopo il primo, dentro l'area) con second_target volte il danno (0 = no).
+@export var second_target: float = 0.0
+## Colpo singolo forte, Finale: se il colpo uccide, la ricarica che resta
+## vale kill_recharge volte tanto (0.5 = si dimezza), una volta per lancio.
+## 1 = niente.
+@export var kill_recharge: float = 1.0
+## Chomp, Forma: invece del nemico più vicino morde quello che ha più forte
+## lo stato del suo elemento, dentro l'area (a parità il più vicino).
+@export var strongest_state_target: bool = false
+## Whiplash, Finale: la punta tira chi prende verso il mostro di tip_pull
+## unità (0 = no).
+@export var tip_pull: float = 0.0
+
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
 ## mosse del corpo quello della parte): fill_states lo mette sul colpo. I
@@ -499,3 +565,43 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
+
+
+## Dove colpisce un colpo su un punto mirato in a, lanciato da origin, con
+## raggio radius: il punto stesso o, con la Forma a triangolo
+## (split_strikes), i centri dei colpi attorno a lui, a split_spread volte il
+## raggio (il primo dalla parte opposta al mostro). Lo usano il combattimento
+## e AttackEffects, così colpi e disegno stanno negli stessi punti.
+func strike_points(origin: Vector2, a: Vector2, radius: float) -> PackedVector2Array:
+	if split_strikes < 2:
+		return PackedVector2Array([a])
+	var away: Vector2 = a - origin
+	away = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in split_strikes:
+		points.append(a + away.rotated(TAU * k / split_strikes) * radius * split_spread)
+	return points
+
+
+## Le linee di un colpo in linea da a a b, larga width: una sola o, con la
+## Forma a ventaglio (fan_lines), tante girate attorno ad a, aperte in tutto
+## fan_degrees gradi. Quelle di lato partono dove si staccano da quella di
+## mezzo (width / seno dell'angolo, al massimo metà linea), così chi è
+## attaccato al mostro non le prende tutte. Ogni linea è una coppia
+## [inizio, fine], una dopo l'altra nell'elenco.
+func line_pieces(a: Vector2, b: Vector2, width: float) -> PackedVector2Array:
+	var reach: Vector2 = b - a
+	var length: float = reach.length()
+	if fan_lines < 2 or length <= 0.0001:
+		return PackedVector2Array([a, b])
+	var spread: float = deg_to_rad(fan_degrees)
+	var pieces: PackedVector2Array = PackedVector2Array()
+	for k: int in fan_lines:
+		var turn: float = -spread * 0.5 + spread * k / (fan_lines - 1)
+		var direction: Vector2 = (reach / length).rotated(turn)
+		var start: float = 0.0
+		if absf(sin(turn)) > 0.0001:
+			start = minf(width / absf(sin(turn)), length * 0.5)
+		pieces.append(a + direction * start)
+		pieces.append(a + direction * length)
+	return pieces

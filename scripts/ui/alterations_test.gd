@@ -29,6 +29,12 @@ extends CanvasLayer
 ##    la Raffica di Flare nel colpo vero del combattimento.
 ## 7. Nel mondo, con nemici messi a mano: Flare fa crescere la bruciatura di
 ##    due passi, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
+## 8. Forma e Finale nella squadra (passo M20; il resto di Forma, Finale e
+##    Scia è in test_moves_fire_bite): Chomp col Finale del colpo singolo
+##    forte (se uccide la ricarica si dimezza, se no no), con la sua Forma e
+##    quella del gesto (morde chi ha lo stato, e il vicino prende metà);
+##    Hot Breath che diventa un cerchio attorno al mostro (la squadra lo
+##    lancia senza mira, il combattimento colpisce il cerchio giusto).
 ## Alla fine: "Alterazioni: tutto come previsto (N controlli)." Con
 ## -- --quit-at-end si chiude da sola. Pose (niente controlli dopo, la scena
 ## resta ferma lì): --pose=1 le carte del level-up con le alterazioni;
@@ -51,13 +57,21 @@ const FLARE: TechniqueData = preload("res://data/moves/fire/flare.tres")
 const BOULDER: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
 const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
+const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
 ## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
-## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: solo le
-## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica).
+## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: le
+## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica) e, dal
+## passo M20, Forma, Finale e Scia delle mosse di Fuoco e del morso (più
+## Whiplash, che è nella lista del furetto).
 const EXPECTED: Dictionary = {
-	"res://data/moves/fire/flare.tres": ["point_strike_burst", "flare_stronger"],
-	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade"],
-	"res://data/moves/fire/flame_lance.tres": ["long_line_burst"],
+	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
+	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
+	"res://data/moves/fire/flame_lance.tres": ["long_line_shape", "long_line_burst", "flame_lance_finale"],
+	"res://data/moves/fire/hot_breath.tres": ["cone_shape", "cone_burst", "hot_breath_trade"],
+	"res://data/moves/fire/fan_the_flames.tres": ["cone_shape", "cone_burst", "fan_the_flames_trade"],
+	"res://data/moves/fire/lava_flow.tres": ["long_line_shape", "long_line_burst", "lava_flow_shape"],
+	"res://data/moves/fire/powder_keg.tres": ["point_strike_shape", "point_strike_burst", "powder_keg_finale"],
+	"res://data/moves/fire/wildfire.tres": ["lingering_shape", "lingering_trade", "wildfire_finale"],
 	"res://data/moves/water/water_jet.tres": ["long_line_burst"],
 	"res://data/moves/water/sea_spray.tres": ["cone_burst", "sea_spray_stronger"],
 	"res://data/moves/water/ripple.tres": ["ring_burst"],
@@ -85,15 +99,17 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
 	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
 	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
-	"res://data/moves/body/chomp.tres": [],
+	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
 	"res://data/moves/body/feather_dart.tres": ["long_line_burst"],
 	"res://data/moves/body/flurry.tres": ["flurry_burst"],
 	"res://data/moves/body/rend.tres": ["cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
 	"res://data/moves/body/tangle.tres": ["cone_burst", "tangle_trade"],
-	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade"],
+	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
 }
-## Le famiglie fatte in questo passo (le altre arrivano con la Parte F).
+## Le famiglie fatte nel passo M10: le sole che un gesto può accendere per
+## tutte le sue mosse (in_game). Forma, Finale e Scia dei gesti si accendono
+## mossa per mossa (TechniqueData.gesture_alterations_ready, dal passo M20).
 const NUMBER_FAMILIES: Array[MoveAlterationData.Family] = [MoveAlterationData.Family.STRONGER_STATE, MoveAlterationData.Family.TRADE, MoveAlterationData.Family.BURST]
 ## Offerte simulate nella parte 5.
 const SIMULATED_OFFERS: int = 1500
@@ -111,6 +127,9 @@ const WORLD_GAP: float = 12.0
 const NEAR_ON_LINE: float = 1.2
 const FAR_ON_LINE: float = 0.9
 const SPRAY_DISTANCE: float = 2.0
+## Passo M20: dove stanno i due nemici davanti a Chomp (dentro il suo cono).
+const CHOMP_NEAR: float = 1.0
+const CHOMP_FAR: float = 1.8
 ## Posa 1: quante offerte al massimo per trovarne una di sole alterazioni.
 const POSE_DRAWS: int = 20000
 
@@ -217,6 +236,7 @@ func _run() -> void:
 	_test_offers()
 	await _test_dots_and_combat()
 	await _test_world()
+	await _test_part_f()
 	_report()
 
 
@@ -239,19 +259,30 @@ func _test_data() -> void:
 			ids[alteration.id] = true
 	_check(group, "2 alterazioni per ognuno dei 17 gesti (%d in tutto, chiavi tutte diverse)" % families.gesture_alterations.size(), bad_gestures.is_empty() and families.gesture_alterations.size() == 34 and ids.size() == 34, ", ".join(bad_gestures))
 	_check(group, "sei famiglie coi loro nomi e colori (%s)" % ", ".join(families.family_names), families.family_names.size() == MoveAlterationData.Family.size() and families.family_colors.size() == MoveAlterationData.Family.size(), "")
-	# Tutte le alterazioni scritte: quelle nel gioco sono delle famiglie di
-	# numeri, coi loro numeri (che le mosse hanno); quelle fuori non cambiano niente.
+	# Tutte le alterazioni scritte: quelle nel gioco per almeno una mossa
+	# cambiano numeri che le mosse hanno; quelle fuori non cambiano niente.
+	# Un gesto accende per tutte le sue mosse (in_game) solo le famiglie di
+	# numeri; Forma, Finale e Scia del gesto solo mossa per mossa.
 	var all: Array[MoveAlterationData] = families.gesture_alterations.duplicate()
+	var ready: Dictionary = {}
 	for move: TechniqueData in _all_move_files():
 		for alteration: MoveAlterationData in move.alterations:
 			all.append(alteration)
+		for alteration: MoveAlterationData in families.alterations_for(move):
+			if families.is_in_game(alteration, move):
+				ready[alteration] = true
 	var wrong: PackedStringArray = PackedStringArray()
 	var in_game: int = 0
+	var by_move: int = 0
 	for alteration: MoveAlterationData in all:
 		var ok: bool = alteration.id != &"" and alteration.short_name != "" and alteration.text != ""
-		if alteration.in_game:
+		if alteration.gesture != TechniqueData.Gesture.NONE and alteration.in_game:
+			ok = ok and NUMBER_FAMILIES.has(alteration.family)
+		if alteration.in_game or ready.has(alteration):
 			in_game += 1
-			ok = ok and NUMBER_FAMILIES.has(alteration.family) and not alteration.changes.is_empty()
+			if not alteration.in_game:
+				by_move += 1
+			ok = ok and not alteration.changes.is_empty()
 			ok = ok and (alteration.family == MoveAlterationData.Family.BURST) == (alteration.burst != MoveAlterationData.Burst.NONE)
 			for property: String in alteration.properties():
 				ok = ok and property in TechniqueData.new()
@@ -259,7 +290,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco: tutte di Scambio, Stato più forte o Raffica, coi numeri che le mosse hanno" % [all.size(), in_game], wrong.is_empty() and in_game > 20, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 6, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
@@ -286,7 +317,9 @@ func _test_data() -> void:
 	var flare_all: PackedStringArray = PackedStringArray()
 	for alteration: MoveAlterationData in families.alterations_for(FLARE):
 		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
-	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
+	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
+	var shape: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_shape")
+	_check(group, "i tre colpi a triangolo sono nel gioco per Flare (accesi da lei, passo M20) ma non per Boulder Toss, che ha lo stesso gesto", families.is_in_game(shape, FLARE) and not families.is_in_game(shape, BOULDER) and not rules.alteration_options_for(BOULDER, {}).has(shape), "")
 	var blaze: Array[MoveAlterationData] = families.alterations_for(load("res://data/moves/fire/blaze_trail.tres") as TechniqueData)
 	_check(group, "Blaze Trail: la Scia del gesto sostituita dalle sue (%d alterazioni, nessuna scia del gesto)" % blaze.size(), not blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"dash_trail") and blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"blaze_trail_trade"), "")
 
@@ -419,12 +452,15 @@ func _test_rules() -> void:
 	_send(FAULT_LINE, &"cone_burst", TALPA)
 	var fault: int = _slot_of(TALPA, FAULT_LINE)
 	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
-	# Quelle non ancora nel gioco no.
-	_put_on_talpa(FLARE)
-	var flare: int = _slot_of(TALPA, FLARE)
+	# Quelle non ancora nel gioco no: i tre colpi a triangolo, accesi da Flare
+	# (passo M20), non per Boulder Toss (la sua Forma arriva col suo gruppo).
+	_put_on_talpa(BOULDER)
+	boulder = _slot_of(TALPA, BOULDER)
+	var boulder_before: Dictionary = _taken(boulder).duplicate()
 	before = _all_props(_techniques)
-	_send(FLARE, &"point_strike_shape", TALPA)
-	_check(group, "Flare: tre colpi a triangolo (Forma, arriva con la Parte F) non entra né si propone", _taken(flare).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, FLARE).has(&"point_strike_shape"), str(_taken(flare)))
+	_send(BOULDER, &"point_strike_shape", TALPA)
+	_check(group, "Boulder Toss: tre colpi a triangolo (Forma, arriva col gruppo della Terra) non entra né si propone", _taken(boulder) == boulder_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, BOULDER).has(&"point_strike_shape"), str(_taken(boulder)))
+	_put_on_talpa(FLARE)
 
 
 # --- 5. Offerte -----------------------------------------------------------------------
@@ -445,7 +481,7 @@ func _test_offers() -> void:
 			alterations += 1
 			var k: int = _slot_of(card.monster, card.technique)
 			var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
-			var ok: bool = k != -1 and alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(_taken(k), alteration.id, 1)
+			var ok: bool = k != -1 and alteration != null and alteration == card.alteration and rules.alterations.is_in_game(alteration, card.technique) and rules.can_take(_taken(k), alteration.id, 1)
 			var element: TypeData = _techniques[k].type if k != -1 else null
 			ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name]
 			ok = ok and card.description.begins_with(alteration.sentence(element))
@@ -561,6 +597,94 @@ func _test_world() -> void:
 	await _clear()
 
 
+# --- 8. Forma e Finale nella squadra (passo M20) ---------------------------------------
+
+func _test_part_f() -> void:
+	var group: String = "forma e finale nella squadra"
+	await _clear()
+	var away: Vector2 = _away_from_tamer(TALPA)
+	var origin: Vector2 = squad._world_positions[TALPA]
+	# Chomp da capo (la parte 2 gli ha già dato le sue alterazioni).
+	_put_on_talpa(CHOMP)
+	var chomp: int = _slot_of(TALPA, CHOMP)
+	var cooldown: float = _techniques[chomp].cooldown
+	_send(CHOMP, &"single_strike_finale", TALPA)
+	_check(group, "Chomp prende il Finale del colpo singolo forte (%s)" % str(_taken(chomp)), _taken(chomp).has(&"single_strike_finale") and is_equal_approx(_techniques[chomp].kill_recharge, 0.5), "")
+	# Il morso uccide: la ricarica che resta si dimezza.
+	var fragile: PackedInt32Array = _place(PackedVector2Array([origin + away * CHOMP_NEAR]))
+	horde._hp[fragile[0]] = 1.0
+	await _burst([[TALPA, CHOMP]])
+	await _wait(0.05)
+	var halved: float = squad._cooldown_left[chomp]
+	_check(group, "Chomp uccide: la ricarica riparte da metà (%.2f s su %.2f)" % [halved, cooldown], horde._hp[fragile[0]] <= 0.0 and halved <= cooldown * 0.5 + SECONDS_TOLERANCE and halved >= cooldown * 0.5 - 0.5, "")
+	await _clear()
+	# Il morso non uccide: la ricarica resta intera.
+	var tough: PackedInt32Array = _place(PackedVector2Array([origin + away * CHOMP_NEAR]))
+	await _burst([[TALPA, CHOMP]])
+	await _wait(0.05)
+	var whole: float = squad._cooldown_left[chomp]
+	_check(group, "Chomp non uccide: la ricarica resta intera (%.2f s su %.2f)" % [whole, cooldown], horde._hp[tough[0]] > 0.0 and whole > cooldown * 0.75, "")
+	await _clear()
+	# La Forma del gesto e quella di Chomp: due nemici senza stato davanti,
+	# il vicino prende il morso pieno e quello dopo metà.
+	_send(CHOMP, &"chomp_shape", TALPA)
+	_send(CHOMP, &"single_strike_shape", TALPA)
+	_check(group, "Chomp con le sue 3 alterazioni (%s)" % str(_taken(chomp)), _taken(chomp).size() == 3 and _techniques[chomp].strongest_state_target and is_equal_approx(_techniques[chomp].second_target, 0.5), "")
+	var pair: PackedInt32Array = _place(PackedVector2Array([origin + away * CHOMP_NEAR, origin + away * CHOMP_FAR]))
+	var hp: PackedFloat32Array = PackedFloat32Array([horde._hp[pair[0]], horde._hp[pair[1]]])
+	await _burst([[TALPA, CHOMP]])
+	await _wait(0.05)
+	var lost_near: float = hp[0] - horde._hp[pair[0]]
+	var lost_far: float = hp[1] - horde._hp[pair[1]]
+	_check(group, "senza stati: il più vicino prende il morso (%.1f), il secondo metà (%.1f)" % [lost_near, lost_far], lost_near > 0.0 and _near(lost_far, lost_near * 0.5), "")
+	await _clear()
+	# Il più lontano ha già lo stato del morso (in mano alla talpa: %s): è lui
+	# il morso pieno (e lo stato lo fa più forte), il vicino prende metà.
+	var state: TypeData.ElementState = _techniques[chomp].type.element_state
+	pair = _place(PackedVector2Array([origin + away * CHOMP_NEAR, origin + away * CHOMP_FAR]))
+	_give_state(pair[1], state)
+	hp = PackedFloat32Array([horde._hp[pair[0]], horde._hp[pair[1]]])
+	await _burst([[TALPA, CHOMP]])
+	await _wait(0.05)
+	var lost_fresh: float = hp[0] - horde._hp[pair[0]]
+	var lost_marked: float = hp[1] - horde._hp[pair[1]]
+	_check(group, "con lo stato (%s) sul più lontano: morde lui (%.1f, più del morso pieno %.1f), il vicino prende metà (%.1f)" % [_techniques[chomp].type.display_name, lost_marked, lost_near, lost_fresh], lost_marked > lost_near and _near(lost_fresh, lost_near * 0.5), "")
+	await _clear()
+	# Hot Breath: il cono diventa un cerchio attorno al mostro, più corto.
+	_put_on_talpa(HOT_BREATH)
+	var breath: int = _slot_of(TALPA, HOT_BREATH)
+	var reach: float = squad._technique_bases[breath].attack_range
+	_send(HOT_BREATH, &"cone_shape", TALPA)
+	var live: TechniqueData = _techniques[breath]
+	_check(group, "Hot Breath, cerchio attorno a sé: senza mira, raggio %.2f (0,6 volte la gittata %.2f)" % [squad._technique_bases[breath].radius, reach], live.shape == TechniqueData.Shape.NO_AIM and _near(squad._technique_bases[breath].radius, reach * 0.6) and live.radius > 0.0, "")
+	_areas.clear()
+	var launched: Dictionary = await _burst([[TALPA, HOT_BREATH]])
+	var got: Array = launched.get(breath, [])
+	var circles: int = 0
+	for area: Array in _areas:
+		var attack: AttackInfo = area[5]
+		if attack.technique == live and area[1] == TechniqueData.Shape.CIRCLE and _near(area[4], live.radius) and (area[2] as Vector2).distance_to(got[1] if not got.is_empty() else Vector2.INF) <= 0.01:
+			circles += 1
+	_check(group, "la squadra lo lancia dal mostro (a = b = dov'è) e il combattimento colpisce il cerchio attorno a lui", not got.is_empty() and (got[1] as Vector2).is_equal_approx(got[2]) and circles == 1, "%d cerchi" % circles)
+	await _clear()
+
+
+# Mette sul nemico i lo stato state, come se un colpo glielo avesse dato.
+func _give_state(i: int, state: TypeData.ElementState) -> void:
+	match state:
+		TypeData.ElementState.BURN:
+			horde._burn_dps[i] = 3.0
+			horde._burn_left[i] = 3.0
+		TypeData.ElementState.UNBALANCED:
+			horde._unbalance_left[i] = 3.0
+		TypeData.ElementState.ARMOR_BROKEN:
+			horde._armor_bonus[i] = 0.2
+			horde._armor_left[i] = 3.0
+		TypeData.ElementState.CORRUPTED:
+			horde._corrupt_left[i] = 3.0
+	horde._status[i] |= Horde._state_bit(state)
+
+
 # --- Pose -------------------------------------------------------------------------------
 
 func _pose_cards() -> void:
@@ -608,6 +732,13 @@ func _rules() -> MoveUpgradesConfig:
 # sue carte: riparte dal file).
 func _put_on_talpa(move: TechniqueData) -> void:
 	if move == _test_move:
+		return
+	if squad.moves_of(TALPA).has(move):
+		# Ciottolo ce l'ha già fra le sue (Chomp): la rimette da capo, senza
+		# potenziamenti, passando per un'altra mossa (una mossa non entra due volte).
+		var spare: TechniqueData = BOULDER if not squad.moves_of(TALPA).has(BOULDER) else RIPPLE
+		squad.on_move_learned(TALPA, spare, move)
+		squad.on_move_learned(TALPA, move, spare)
 		return
 	squad.on_move_learned(TALPA, move, _test_move)
 	_test_move = move

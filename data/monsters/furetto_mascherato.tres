@@ -18,6 +18,11 @@
 [ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="m3_flame_lance"]
 [ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="m3_flare"]
 [ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
+[ext_resource type="Resource" path="res://data/moves/fire/hot_breath.tres" id="m20_hot_breath"]
+[ext_resource type="Resource" path="res://data/moves/fire/lava_flow.tres" id="m20_lava_flow"]
+[ext_resource type="Resource" path="res://data/moves/fire/powder_keg.tres" id="m20_powder_keg"]
+[ext_resource type="Resource" path="res://data/moves/fire/fan_the_flames.tres" id="m20_fan_the_flames"]
+[ext_resource type="Resource" path="res://data/moves/fire/wildfire.tres" id="m20_wildfire"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 1
@@ -65,6 +70,7 @@ planned_name = "Whiplash"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m20_hot_breath")
 planned_name = "Hot Breath"
 level = 3
 
@@ -76,6 +82,7 @@ level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m20_lava_flow")
 planned_name = "Lava Flow"
 level = 9
 
@@ -87,6 +94,7 @@ level = 11
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m20_powder_keg")
 planned_name = "Powder Keg"
 goal = 1
 goal_count = 5
@@ -94,6 +102,7 @@ goal_text = "volte con l'ardore al massimo"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m20_fan_the_flames")
 planned_name = "Fan the Flames"
 goal = 2
 goal_count = 5
@@ -101,6 +110,7 @@ goal_text = "volte che la bruciatura cresce su un nemico"
 
 [sub_resource type="Resource" id="goal_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m20_wildfire")
 planned_name = "Wildfire"
 goal = 3
 goal_count = 30

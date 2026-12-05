@@ -314,16 +314,22 @@ func _test_level_up_pause() -> bool:
 func _test_evolution_refuse() -> void:
 	var group: String = "evoluzione"
 	var tail_sweep: TechniqueData = _move(_ferret_data, "Tail Sweep")
+	var hot_breath: TechniqueData = _move(_ferret_data, "Hot Breath")
 	var before: Array[TechniqueData] = _squad.moves_of(_ferret)
 	var opens: int = _learning_opens
 	_levels.add_levels(_ferret, 5)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
 	await _wait(SETTLE)
-	_check(group, "furetto al livello 6: alla pausa dell'evoluzione, \"%s può imparare Tail Sweep\"" % _ferret_data.name_at(0), opened and _evolution_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Tail Sweep" % _ferret_data.name_at(0), _screen.shown_title())
+	# Dal passo M20 Hot Breath (livello 3) ha il suo file: viene prima.
+	_check(group, "furetto al livello 6: alla pausa dell'evoluzione, \"%s può imparare Hot Breath\" (livello 3)" % _ferret_data.name_at(0), opened and _evolution_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Hot Breath" % _ferret_data.name_at(0), _screen.shown_title())
 	_check(group, "sotto c'è la schermata dell'evoluzione", _evolution_screen.shown_page() == "passive", _evolution_screen.shown_page())
 	await _key(KEY_3)
+	await _until(func() -> bool: return _screen.shown_title().ends_with("Tail Sweep"))
+	await _wait(SETTLE)
+	_check(group, "rifiutata Hot Breath, poi \"%s può imparare Tail Sweep\" (livello 6)" % _ferret_data.name_at(0), _screen.shown_title() == "%s può imparare Tail Sweep" % _ferret_data.name_at(0) and _learning_opens == opens + 1, _screen.shown_title())
+	await _key(KEY_3)
 	await _frames(3)
-	_check(group, "tasto 3: rifiutata, il furetto non la impara", _eq(_squad.moves_of(_ferret), before) and _refused.size() == 1 and _refused[0][1] == tail_sweep and _eq(_moves.refused_moves(_ferret), [tail_sweep]), _names(_squad.moves_of(_ferret)))
+	_check(group, "tasto 3: rifiutata anche Tail Sweep, il furetto non le impara", _eq(_squad.moves_of(_ferret), before) and _refused.size() == 2 and _refused[0][1] == hot_breath and _refused[1][1] == tail_sweep and _eq(_moves.refused_moves(_ferret), [hot_breath, tail_sweep]), _names(_squad.moves_of(_ferret)))
 	_check(group, "la proposta si chiude, resta l'evoluzione", _screen.shown_page() == "" and _evolution_open, "")
 	await _wait(SETTLE)
 	await _key(KEY_1)
@@ -333,11 +339,11 @@ func _test_evolution_refuse() -> void:
 	await _key(KEY_L)
 	await _until(func() -> bool: return _level_up_open)
 	await _wait(SETTLE)
-	_check(group, "la pausa dopo (carte): Tail Sweep non torna da sola", _level_up_open and _screen.shown_page() == "" and _learning_opens == opens + 1, _screen.shown_page())
+	_check(group, "la pausa dopo (carte): Hot Breath e Tail Sweep non tornano da sole", _level_up_open and _screen.shown_page() == "" and _learning_opens == opens + 1, _screen.shown_page())
 	await _key(KEY_1)
 	await _until(func() -> bool: return not _level_up_open)
 	var report: String = _log._build_report(true, 10.0)
-	_check(group, "registro di playtest: rifiutata", report.contains("Mosse rifiutate: Tail Sweep (%s" % _ferret_data.name_at(0)), report)
+	_check(group, "registro di playtest: rifiutate", report.contains("Mosse rifiutate: Hot Breath (%s" % _ferret_data.name_at(0)) and report.contains("Tail Sweep (%s" % _ferret_data.name_at(0)), report)
 
 
 # --- 4. Più mosse insieme e firma coi posti pieni -------------------------------------------
@@ -409,13 +415,14 @@ func _test_signature_full() -> bool:
 func _test_no_duplicates() -> void:
 	var group: String = "doppioni"
 	var chomp: TechniqueData = _move(_ferret_data, "Chomp")
+	var lava_flow: TechniqueData = _move(_ferret_data, "Lava Flow")
 	_levels.add_levels(_ferret, 5)
 	await _frames(3)
-	_check(group, "furetto al livello 11: Chomp in attesa (Tail Sweep, rifiutata, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "furetto al livello 11: Lava Flow (9) e Chomp (11) in attesa (Hot Breath e Tail Sweep, rifiutate, no)", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
 	_levels.remove_levels(_ferret, 8)
 	_levels.add_levels(_ferret, 8)
 	await _frames(3)
-	_check(group, "livelli persi e ripresi: niente di nuovo, Chomp una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [chomp]), _names(_moves.pending_moves(_ferret)))
+	_check(group, "livelli persi e ripresi: niente di nuovo, Lava Flow e Chomp una volta sola", _levels.level_of(_ferret) == 11 and _eq(_moves.pending_moves(_ferret), [lava_flow, chomp]), _names(_moves.pending_moves(_ferret)))
 	_check(group, "la talpa (livello 9) e la tartaruga non hanno niente in attesa", _moves.pending_moves(_mole).is_empty() and _moves.pending_moves(_turtle).is_empty() and _screen.shown_page() == "", "")
 
 
@@ -465,7 +472,12 @@ func _test_pact_and_recruit() -> void:
 	await _key(KEY_E)
 	var opened: bool = await _until(func() -> bool: return _screen.shown_page() == "proposta")
 	await _wait(SETTLE)
-	_check(group, "E apre il patto e sopra la proposta: \"%s può imparare Chomp\"" % _ferret_data.name_at(1), opened and _pact_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Chomp" % _ferret_data.name_at(1), _screen.shown_title())
+	# Dal passo M20 prima Lava Flow (livello 9, ha il suo file): rifiutata.
+	_check(group, "E apre il patto e sopra la proposta: \"%s può imparare Lava Flow\"" % _ferret_data.name_at(1), opened and _pact_open and _learning_opens == opens + 1 and _screen.shown_title() == "%s può imparare Lava Flow" % _ferret_data.name_at(1), _screen.shown_title())
+	await _key(KEY_3)
+	await _until(func() -> bool: return _screen.shown_title().ends_with("Chomp"))
+	await _wait(SETTLE)
+	_check(group, "rifiutata Lava Flow, poi \"%s può imparare Chomp\"" % _ferret_data.name_at(1), _screen.shown_title() == "%s può imparare Chomp" % _ferret_data.name_at(1) and _learning_opens == opens + 1, _screen.shown_title())
 	await _click_at(_screen.click_point(0))
 	await _frames(3)
 	var expected: Array[TechniqueData] = ferret_before.duplicate()
@@ -625,7 +637,10 @@ func _test_goals() -> void:
 	_hit(points[0], _kill(slot_b, null))
 	await _frames(3)
 	# Resta l'ardore al massimo (Powder Keg, dal passo M12): l'HUD passa a quello.
-	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, niente in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and _moves.pending_moves(slot_a).is_empty() and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, _hud.shown_goal(slot_a))
+	# Fan the Flames e Wildfire hanno il loro file dal passo M20: in attesa.
+	var fan: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.BURN_GROWN).move
+	var wildfire: TechniqueData = _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING).move
+	_check(group, "il quarto (ucciso dalla talpa, ma bruciava per il furetto): Wildfire raggiunto, Fan the Flames e Wildfire in attesa, HUD sull'obiettivo che resta (\"Ardore al massimo 0/%d → Powder Keg\")" % GOAL_TEST, _moves.goal_count(slot_a, MoveEntry.Goal.KILLS_WHILE_BURNING) == GOAL_TEST and _reached_has(reached, slot_a, _goal_entry(furetto, MoveEntry.Goal.KILLS_WHILE_BURNING)) and fan != null and wildfire != null and _eq(_moves.pending_moves(slot_a), [fan, wildfire]) and _hud.shown_goal(slot_a) == "Ardore al massimo 0/%d → Powder Keg" % GOAL_TEST, "%s | %s" % [_names(_moves.pending_moves(slot_a)), _hud.shown_goal(slot_a)])
 	_kill_all()
 	await _frames(3)
 

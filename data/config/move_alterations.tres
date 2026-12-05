@@ -4,6 +4,24 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="3"]
 
+[sub_resource type="Resource" id="g_point_strike_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_point_strike_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="g_point_strike_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
+
 [sub_resource type="Resource" id="g_point_strike_shape"]
 script = ExtResource("2")
 id = &"point_strike_shape"
@@ -12,7 +30,7 @@ short_name = "tre colpi a triangolo"
 text = "Tre colpi più piccoli a triangolo attorno al punto."
 gesture = 1
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_point_strike_shape_0"), SubResource("g_point_strike_shape_1"), SubResource("g_point_strike_shape_2")])
 
 [sub_resource type="Resource" id="g_point_strike_burst_0"]
 script = ExtResource("3")
@@ -96,6 +114,24 @@ in_game = true
 burst = 3
 changes = Array[ExtResource("3")]([SubResource("g_dash_burst_0"), SubResource("g_dash_burst_1")])
 
+[sub_resource type="Resource" id="g_long_line_shape_0"]
+script = ExtResource("3")
+property = &"fan_lines"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_long_line_shape_1"]
+script = ExtResource("3")
+property = &"fan_degrees"
+mode = 3
+amount = 40.0
+
+[sub_resource type="Resource" id="g_long_line_shape_2"]
+script = ExtResource("3")
+property = &"attack_range"
+mode = 0
+amount = 0.7
+
 [sub_resource type="Resource" id="g_long_line_shape"]
 script = ExtResource("2")
 id = &"long_line_shape"
@@ -104,7 +140,7 @@ short_name = "tre linee a ventaglio"
 text = "Tre linee a ventaglio, più corte."
 gesture = 4
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_long_line_shape_0"), SubResource("g_long_line_shape_1"), SubResource("g_long_line_shape_2")])
 
 [sub_resource type="Resource" id="g_long_line_burst_0"]
 script = ExtResource("3")
@@ -123,6 +159,19 @@ in_game = true
 burst = 2
 changes = Array[ExtResource("3")]([SubResource("g_long_line_burst_0")])
 
+[sub_resource type="Resource" id="g_cone_shape_0"]
+script = ExtResource("3")
+property = &"shape"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_cone_shape_1"]
+script = ExtResource("3")
+property = &"radius"
+mode = 4
+amount = 0.6
+from = &"attack_range"
+
 [sub_resource type="Resource" id="g_cone_shape"]
 script = ExtResource("2")
 id = &"cone_shape"
@@ -131,7 +180,7 @@ short_name = "cerchio attorno a sé"
 text = "Diventa un cerchio attorno al mostro, più corto."
 gesture = 5
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_cone_shape_0"), SubResource("g_cone_shape_1")])
 
 [sub_resource type="Resource" id="g_cone_burst_0"]
 script = ExtResource("3")
@@ -177,6 +226,12 @@ in_game = true
 burst = 2
 changes = Array[ExtResource("3")]([SubResource("g_ring_burst_0")])
 
+[sub_resource type="Resource" id="g_single_strike_shape_0"]
+script = ExtResource("3")
+property = &"second_target"
+mode = 3
+amount = 0.5
+
 [sub_resource type="Resource" id="g_single_strike_shape"]
 script = ExtResource("2")
 id = &"single_strike_shape"
@@ -185,7 +240,13 @@ short_name = "anche un secondo nemico"
 text = "Colpisce anche un secondo nemico, con metà danno."
 gesture = 7
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_single_strike_shape_0")])
+
+[sub_resource type="Resource" id="g_single_strike_finale_0"]
+script = ExtResource("3")
+property = &"kill_recharge"
+mode = 3
+amount = 0.5
 
 [sub_resource type="Resource" id="g_single_strike_finale"]
 script = ExtResource("2")
@@ -195,7 +256,13 @@ short_name = "se uccide, ricarica a metà"
 text = "Se uccide, la ricarica si dimezza."
 gesture = 7
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_single_strike_finale_0")])
+
+[sub_resource type="Resource" id="g_lingering_shape_0"]
+script = ExtResource("3")
+property = &"follows_caster"
+mode = 3
+amount = 1.0
 
 [sub_resource type="Resource" id="g_lingering_shape"]
 script = ExtResource("2")
@@ -205,7 +272,7 @@ short_name = "segue il mostro"
 text = "Segue il mostro che l'ha creata."
 gesture = 8
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_lingering_shape_0")])
 
 [sub_resource type="Resource" id="g_lingering_trade_0"]
 script = ExtResource("3")

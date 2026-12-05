@@ -15,12 +15,17 @@ extends Resource
 ## cresce per amount (1.6 con amount 1.5 diventa 1.9).
 ## SET: diventa amount (per i numeri interi si arrotonda, per il sì e il no
 ## 0 = no, altro = sì).
-enum Mode { MULTIPLY, ADD, BONUS, SET }
+## FROM: diventa amount volte un altro numero della mossa, from (passo M20:
+## il cono che diventa un cerchio attorno al mostro, di raggio 0,6 volte la
+## gittata).
+enum Mode { MULTIPLY, ADD, BONUS, SET, FROM }
 
 ## Il nome del numero com'è scritto nei dati della mossa (TechniqueData).
 @export var property: StringName = &""
 @export var mode: Mode = Mode.MULTIPLY
 @export var amount: float = 1.0
+## Solo per FROM: il nome dell'altro numero della mossa.
+@export var from: StringName = &""
 
 
 ## Cambia il numero sulla mossa move, come se l'alterazione valesse times
@@ -39,6 +44,9 @@ func apply_to(move: TechniqueData, times: int = 1) -> void:
 			number = 1.0 + (number - 1.0) * (1.0 + (amount - 1.0) * times)
 		Mode.SET:
 			number = amount
+		Mode.FROM:
+			if from in move:
+				number = float(move.get(from)) * amount
 	match typeof(value):
 		TYPE_INT:
 			move.set(property, roundi(number))

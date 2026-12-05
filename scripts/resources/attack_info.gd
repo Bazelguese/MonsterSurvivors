@@ -25,6 +25,9 @@ var knockback: float = 0.0
 ## Per una linea: la spinta va di lato, via dalla linea, invece che lontano
 ## dal suo inizio (lo scatto di Battering Ram spinge da parte chi incontra).
 var knockback_sideways: bool = false
+## La spinta tira verso l'inizio dell'area invece di spingere via (la punta
+## di Whiplash che tira verso il mostro, passo M20).
+var knockback_inward: bool = false
 ## Rallenta i nemici colpiti: quota di velocità tolta (0.3 = il 30%) e durata
 ## in secondi di gioco (0 = non rallenta).
 var slow_fraction: float = 0.0
@@ -106,6 +109,13 @@ var tip_start: float = 0.0
 ## primo colpo del lampo a catena); per un cono o una linea il più vicino
 ## all'inizio, dentro l'area (Chomp).
 var single_target: bool = false
+## Con single_target (passo M20, alterazioni del colpo singolo forte e di
+## Chomp): second_target > 0 prende anche il secondo nemico più vicino dentro
+## l'area, con second_target volte il danno; strongest_state sceglie, invece
+## del più vicino, chi ha più forte lo stato dell'elemento del colpo (a
+## parità il più vicino).
+var second_target: float = 0.0
+var strongest_state: bool = false
 ## Preda (passiva del colibrì): ogni colpo sullo stesso nemico fa +prey_bonus
 ## in più del precedente, fino a prey_count volte. 0 = no.
 var prey_bonus: float = 0.0
@@ -168,6 +178,7 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.downed_multiplier = downed_multiplier
 	copy.knockback = knockback
 	copy.knockback_sideways = knockback_sideways
+	copy.knockback_inward = knockback_inward
 	copy.slow_fraction = slow_fraction
 	copy.slow_seconds = slow_seconds
 	copy.stun_seconds = stun_seconds
@@ -194,6 +205,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.tip_start = tip_start
 	copy.leaves_mark = leaves_mark
 	copy.single_target = single_target
+	copy.second_target = second_target
+	copy.strongest_state = strongest_state
 	copy.chain_jumps = chain_jumps
 	copy.chain_range = chain_range
 	copy.prey_bonus = prey_bonus
