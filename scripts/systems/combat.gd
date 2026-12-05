@@ -221,11 +221,12 @@ var _decoy_left: float = 0.0
 var _decoy_center: Vector2 = Vector2.ZERO
 var _decoy_radius: float = 0.0
 var _shield_left: float = 0.0
-var _vortex_left: float = 0.0
-var _vortex_center: Vector2 = Vector2.ZERO
-var _vortex_radius: float = 0.0
-var _vortex_source: int = AttackInfo.SOURCE_NONE
-var _vortex_technique: TechniqueData
+# I gorghi (PULL) in corso, uno per mostro e tecnica (passo M26: prima uno
+# solo; Maelstrom e Dust Devil possono girare insieme). Ogni voce: [secondi
+# che restano, centro, raggio, autore, tecnica in campo, stato a scatti
+# (AttackInfo o null), tempo dall'ultimo scatto]. Lo scoppio del Finale del
+# risucchio è a parte (_pull_bursts, passo M24).
+var _vortices: Array = []
 # Piogge (Diluvio) che curano il domatore se è sotto. Ogni voce: [centro,
 # raggio, secondi rimasti, cura a scatto, secondi dall'ultimo scatto]. Il
 # danno e il segno a terra sono una voce di _burns.
@@ -307,6 +308,9 @@ var _shield_finale_radius: float = 0.0
 var _springs: Array[Spring] = []
 var _sweeps: Array = []
 var _recoils: Array = []
+# Passo M26: gli scoppi del Finale che arrivano dopo (l'arrivo di uno scatto).
+# Ogni voce: [secondi che mancano, centro, raggio, colpo, colore].
+var _end_bursts: Array = []
 # Passo M24 (Natura e tentacoli): le esche di Honeypot (ognuna [centro,
 # raggio in cui attira, secondi rimasti, colpo del Finale (solo stati; null =
 # niente), raggio del Finale, colore]); i nemici afferrati da Grapple (Grab);
@@ -352,10 +356,8 @@ func _process(delta: float) -> void:
 		_shield_left -= sim_delta
 		if _shield_left <= 0.0:
 			_end_shield()
-	if _vortex_left > 0.0:
-		_vortex_left -= sim_delta
-		if _vortex_left <= 0.0:
-			vortex_changed.emit(false, _vortex_center, _vortex_radius, 0.0, _vortex_source, _vortex_technique)
+	_update_vortices(sim_delta)
+	_update_end_bursts(sim_delta)
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -467,6 +469,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Passo M21: il getto che gira (Water Jet) e l'anello che si ritira (Ripple).
 			if technique.effect == TechniqueData.Effect.DAMAGE:
 				_water_extras(technique, shape, a, b, size, attack, monster)
+			# Passo M26: la Scia e il Finale degli scatti e delle linee.
+			_air_extras(technique, shape, start, b, size, attack)
 			# Passo M27: la Scia e il Finale degli scatti del Metallo.
 			if technique.effect == TechniqueData.Effect.DASH:
 				_metal_dash_extras(technique, start, b, size, attack, damage_scale)
@@ -594,6 +598,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.KNOCKBACK:
 			attack.knockback = technique.knockback_distance * knock_scale
+			# Passo M26: Headwind con la sua Forma spinge verso l'asse del cono.
+			attack.knockback_to_axis = technique.push_to_axis
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
 			# I potenziamenti, la Tempesta di aghi e il battito (Wing Frenzy)
@@ -606,7 +612,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# fulmine); il primo subito. Solo il primo fa reagire (è il colpo
 			# di lancio).
 			var bolts: int = maxi(technique.hits, 1)
-			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin, technique.bolts_strike_caster, technique.bolt_link_sheet])
+			# Passo M26: in fondo, la Forma della pioggia (segue il domatore) e
+			# quella di Thunderhead (cerca i carichi).
+			_bolt_rains.append([attack, bolts, 0, technique.duration / bolts, 0.0, technique.radius, technique.hit_radius, technique.type.color, technique.vfx, technique.vfx_sheet, monster, origin, technique.bolts_strike_caster, technique.bolt_link_sheet, technique.follows_tamer, technique.seeks_charged])
 			_update_bolt_rains(0.0)
 		TechniqueData.Effect.FLURRY:
 			# Flurry: i graffi partono a intervalli regolari per duration
@@ -621,6 +629,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			attack.single_target = true
 			attack.chain_jumps = technique.chain_jumps
 			attack.chain_range = technique.chain_range
+			# Passo M26: la Forma della catena e quella di Forked Lightning.
+			attack.chain_split = technique.chain_split
+			attack.chain_farthest = technique.chain_farthest
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.TRAP:
 			# Passo M27: Tripwire, il filo teso dal mostro lungo la linea.
@@ -651,12 +662,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_add_pull_burst(technique, attack, -1, a)
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
-			_vortex_left = technique.duration
-			_vortex_center = a
-			_vortex_radius = technique.radius
-			_vortex_source = monster
-			_vortex_technique = technique
-			vortex_changed.emit(true, a, technique.radius, technique.pull_speed, monster, technique)
+			# Passo M26: più gorghi insieme, con lo stato a scatti (Dust Devil).
+			_start_vortex(technique, a, monster, attack)
 		TechniqueData.Effect.RAIN:
 			# Il colpo, poi la pioggia resta a terra: danno poco a scatti e
 			# rinnova il segno; con heal_fraction cura il domatore solo se è
@@ -1256,6 +1263,9 @@ func _update_bolt_rains(sim_delta: float) -> void:
 func _drop_bolt(storm: Array) -> void:
 	var monster: int = storm[10]
 	var center: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else storm[11]
+	# Passo M26: con la Forma della pioggia i fulmini cadono attorno al domatore.
+	if storm.size() > 14 and storm[14]:
+		center = _tamer_pos
 	var radius: float = storm[5]
 	var target: Vector2 = Horde.NO_ENEMY
 	var point: Vector2 = center
@@ -1277,6 +1287,14 @@ func _drop_bolt(storm: Array) -> void:
 	# Il primo fulmine è il colpo di lancio (fa reagire); gli altri sono copie.
 	var bolt: AttackInfo = launch if storm[2] == 0 else launch.with_damage(launch.damage)
 	bolt.counts_struck = launch.counts_struck
+	# Passo M26: Thunderhead con la sua Forma: l'orda fa cadere il fulmine sul
+	# carico più vicino al punto scelto (o lì, senza carichi) e lo dice con
+	# seek_landed (on_seek_landed lo disegna).
+	if storm.size() > 15 and storm[15] and not storm[12]:
+		bolt.seek_radius = storm[6]
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, point, radius, bolt)
+		bolt.seek_radius = 0.0
+		return
 	if storm[12]:
 		# Stormcatcher: il fulmine cade sul mostro, che lo attira, e da lui
 		# salta sul nemico. Senza nemici nel cerchio resta sul mostro.
@@ -2616,6 +2634,106 @@ func _emit_barriers() -> void:
 	barriers_changed.emit(list)
 
 
+# --- Passo M26: Aria e Fulmine (Forma, Finale e Scia) --------------------------
+
+# Dopo il colpo di lancio di uno scatto o di una linea (DAMAGE, DASH; start: da
+# dove parte la linea colpita, b: dove finisce): la Scia dello scatto (lo
+# stato lungo il percorso) e il Finale "scoppio alla fine" (all'arrivo dello
+# scatto, quando il mostro ci arriva; in fondo a ogni linea, subito).
+func _air_extras(technique: TechniqueData, shape: TechniqueData.Shape, start: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if shape != TechniqueData.Shape.LINE:
+		return
+	var color: Color = technique.type.color
+	if technique.effect == TechniqueData.Effect.DASH:
+		if technique.trail_seconds > 0.0:
+			_add_burn([start, b, size, _state_only(attack), technique.trail_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.CRACKS)
+		if technique.end_burst > 0.0:
+			var travel: float = start.distance_to(b) / technique.dash_speed if technique.dash_speed > 0.0 else 0.0
+			_end_bursts.append([travel, b, size * technique.end_burst, _end_burst_attack(technique, attack), color])
+			if travel <= 0.0:
+				_update_end_bursts(0.0)
+		return
+	if technique.end_burst > 0.0:
+		var pieces: PackedVector2Array = technique.line_pieces(start, b, size)
+		for k: int in range(0, pieces.size(), 2):
+			_end_burst(pieces[k + 1], size * technique.end_burst, _end_burst_attack(technique, attack), color)
+
+
+# Il colpo dello scoppio del Finale degli scatti e delle linee: una copia del
+# colpo di lancio con end_burst_damage volte il danno (0 = solo lo stato,
+# senza segno) che spinge via dal centro di end_burst_push. Non fa reagire.
+static func _end_burst_attack(technique: TechniqueData, attack: AttackInfo) -> AttackInfo:
+	var hit: AttackInfo = attack.with_damage(attack.damage * technique.end_burst_damage) if technique.end_burst_damage > 0.0 else _state_only(attack)
+	hit.knockback = technique.end_burst_push
+	hit.knockback_sideways = false
+	hit.knockback_inward = false
+	hit.knockback_to_axis = false
+	hit.single_target = false
+	hit.second_target = 0.0
+	hit.chain_jumps = 0
+	hit.tip_multiplier = 1.0
+	return hit
+
+
+func _end_burst(center: Vector2, radius: float, hit: AttackInfo, color: Color) -> void:
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, radius, hit)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Gli scoppi del Finale degli scatti: quando il mostro arriva.
+func _update_end_bursts(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _end_bursts.size():
+		var burst: Array = _end_bursts[k]
+		burst[0] -= sim_delta
+		if burst[0] > 0.0:
+			k += 1
+			continue
+		_end_bursts.remove_at(k)
+		_end_burst(burst[1], burst[2], burst[3], burst[4])
+
+
+# Un gorgo (PULL) parte: l'orda tira verso il centro finché dura. Lo stesso
+# mostro con la stessa tecnica lo fa ripartire da capo. Con vortex_state chi
+# è dentro riprende lo stato a ogni scatto (Dust Devil). Il Finale del
+# risucchio (lo scoppio al centro quando finisce) è _add_pull_burst, del
+# passo M24, uguale per il gorgo e per Grapple.
+func _start_vortex(technique: TechniqueData, center: Vector2, monster: int, attack: AttackInfo) -> void:
+	for k: int in _vortices.size():
+		if _vortices[k][3] == monster and _vortices[k][4] == technique:
+			_vortices.remove_at(k)
+			break
+	var ground: AttackInfo = _state_only(attack) if technique.vortex_state else null
+	_vortices.append([technique.duration, center, technique.radius, monster, technique, ground, 0.0])
+	vortex_changed.emit(true, center, technique.radius, technique.pull_speed, monster, technique)
+
+
+func _update_vortices(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _vortices.size():
+		var vortex: Array = _vortices[k]
+		vortex[0] -= sim_delta
+		if vortex[5] != null:
+			vortex[6] += sim_delta
+			while vortex[6] >= BURN_TICK:
+				vortex[6] -= BURN_TICK
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, vortex[1], vortex[1], vortex[2], vortex[5])
+		if vortex[0] > 0.0:
+			k += 1
+			continue
+		_vortices.remove_at(k)
+		vortex_changed.emit(false, vortex[1], vortex[2], 0.0, vortex[3], vortex[4])
+
+
+## Da collegare al segnale seek_landed dell'orda: dove è caduto un fulmine di
+## Thunderhead con la sua Forma (sul carico scelto, o dove era mandato): lì si
+## vede, come gli altri fulmini.
+func on_seek_landed(point: Vector2, on_charged: bool, attack: AttackInfo) -> void:
+	var technique: TechniqueData = attack.technique
+	if technique == null:
+		return
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, attack.seek_radius, technique.type.color, technique.vfx, technique.vfx_sheet)
+	bolt_fell.emit(point, on_charged, point, technique.radius)
 # --- Passo M27: Metallo -----------------------------------------------------------
 
 ## Ironclad col suo Scambio: finché dura la corazza il domatore cammina più
@@ -2646,13 +2764,11 @@ func _update_metal(sim_delta: float) -> void:
 
 
 # Dopo il colpo di lancio di uno scatto (DASH; start: da dove parte, b: dove
-# arriva, size: larghezza): la Scia del gesto (lo stato lungo il percorso,
-# come al passo M26), i triboli di Bayonet Charge lungo il percorso (la sua
-# Scia) e lo stato a chi è attorno all'arrivo (il suo Finale, quando il
-# mostro ci arriva).
+# arriva, size: larghezza): i triboli di Bayonet Charge lungo il percorso (la
+# sua Scia) e lo stato a chi è attorno all'arrivo (il suo Finale, quando il
+# mostro ci arriva). La Scia del gesto (trail_seconds, anche per Battering
+# Ram) la posa _air_extras del passo M26.
 func _metal_dash_extras(technique: TechniqueData, start: Vector2, b: Vector2, size: float, attack: AttackInfo, _damage_scale: float) -> void:
-	if technique.trail_seconds > 0.0:
-		_add_burn([start, b, size, _state_only(attack), technique.trail_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.CRACKS)
 	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
 		var ground: AttackInfo = attack.with_damage(attack.damage * technique.caltrop_damage * BURN_TICK)
 		ground.knockback = 0.0

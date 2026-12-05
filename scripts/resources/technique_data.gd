@@ -575,6 +575,52 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## volte il danno di lancio, senza reazioni (0 = no).
 @export var pull_burst: float = 0.0
 @export var pull_burst_radius: float = 0.0
+@export_group("Aria e Fulmine (passo M26)")
+## Le mosse e le alterazioni del passo M26 (Aria, Fulmine e ali). Come al
+## passo M20, le misure sono "quante volte" un numero della mossa che segue
+## già le statistiche (larghezza, raggio, danno).
+## Scatto in linea, Scia (Slipstream, Flash Step): lo scatto lascia lo stato
+## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
+## ci passa lo prende a ogni scatto, senza danno né segno (0 = no).
+@export var trail_seconds: float = 0.0
+## Il Finale "scoppio alla fine" degli scatti e delle linee: dove finisce la
+## mossa (l'arrivo di uno scatto, il fondo di ogni linea) un cerchio di raggio
+## end_burst volte la larghezza colpisce con end_burst_damage volte il danno
+## di lancio (0 = niente danno né segno: solo lo stato) e spinge via dal
+## centro di end_burst_push unità. Slipstream (la folata che spinge), Flash
+## Step (l'anello di scariche), Wind Shear (la folata che confonde). 0 = no.
+## Non fa reagire. (Il Finale del risucchio è pull_burst, passo M24.)
+@export var end_burst: float = 0.0
+@export var end_burst_damage: float = 0.0
+@export var end_burst_push: float = 0.0
+## Headwind, Forma: chi è preso è spinto di lato verso l'asse del cono (la
+## linea dal mostro alla mira) invece che lontano dal mostro, e lì si
+## ammucchia (non va oltre l'asse). Senza asse (cono diventato cerchio) spinge
+## lontano come sempre.
+@export var push_to_axis: bool = false
+## Catena, Forma (Forked Lightning): al primo salto si divide in due catene,
+## che saltano ognuna chain_jumps volte su nemici diversi.
+@export var chain_split: bool = false
+## Forked Lightning, Forma: ogni salto va al nemico più lontano entro la
+## portata del salto, invece che al più vicino.
+@export var chain_farthest: bool = false
+## Thunderhead, Forma: ogni fulmine cade sul nemico carico più vicino al
+## punto scelto a caso, dentro il cerchio; senza carichi nel cerchio, come
+## sempre.
+@export var seeks_charged: bool = false
+## Skybolt, Finale: se il colpo prende un nemico carico (la sua scarica
+## scatta), la mossa si ricarica subito.
+@export var charged_recharge: bool = false
+## Risucchio (Dust Devil): finché dura, chi è dentro riprende lo stato della
+## mossa a ogni scatto (senza danno né segno), così resta confuso finché non
+## esce.
+@export var vortex_state: bool = false
+## SQUAD_BOOST, Forma di Quick Charge: vale solo per il mostro che la lancia.
+@export var boost_self_only: bool = false
+## SQUAD_BOOST (Overclock): per duration secondi di gioco, le prossime
+## overclock_count tecniche lanciate dalla squadra (non un altro Overclock) si
+## ricaricano subito. 0 = no.
+@export var overclock_count: int = 0
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
@@ -672,12 +718,8 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export_group("Metallo (passo M27)")
 ## Le mosse e le alterazioni del passo M27 (Metallo). Come al passo M20, le
 ## misure sono "quante volte" un numero della mossa che segue già le
-## statistiche (larghezza, danno), così crescono con Area e Potenza.
-## Scatto in linea, Scia del gesto (Battering Ram): lo scatto lascia lo stato
-## del suo elemento lungo il percorso, per trail_seconds secondi di gioco: chi
-## ci passa lo prende a ogni scatto, senza danno né segno (0 = no). È lo stesso
-## campo del passo M26 (Slipstream, Flash Step): chi unisce ne tiene uno.
-@export var trail_seconds: float = 0.0
+## statistiche (larghezza, danno), così crescono con Area e Potenza. La Scia
+## del gesto dello scatto (Battering Ram) è trail_seconds del passo M26.
 ## Bayonet Charge, Scia: lo scatto lascia triboli lungo il percorso per
 ## caltrop_seconds secondi di gioco (0 = no); chi ci passa prende, al secondo,
 ## caltrop_damage volte il danno della mossa e lo stato del suo elemento (come

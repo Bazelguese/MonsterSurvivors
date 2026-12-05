@@ -365,6 +365,12 @@ in_game = true
 burst = 1
 changes = Array[ExtResource("3")]([SubResource("g_rain_burst_0"), SubResource("g_rain_burst_1")])
 
+[sub_resource type="Resource" id="g_chain_shape_0"]
+script = ExtResource("3")
+property = &"chain_split"
+mode = 3
+amount = 1.0
+
 [sub_resource type="Resource" id="g_chain_shape"]
 script = ExtResource("2")
 id = &"chain_shape"
@@ -373,7 +379,7 @@ short_name = "due catene"
 text = "Al primo salto si divide in due catene."
 gesture = 10
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_chain_shape_0")])
 
 [sub_resource type="Resource" id="g_chain_burst_0"]
 script = ExtResource("3")
@@ -580,15 +586,21 @@ gesture = 14
 in_game = false
 changes = Array[ExtResource("3")]([SubResource("g_guard_trade_0"), SubResource("g_guard_trade_1")])
 
+[sub_resource type="Resource" id="g_boost_shape_0"]
+script = ExtResource("3")
+property = &"duration"
+mode = 0
+amount = 2.0
+
 [sub_resource type="Resource" id="g_boost_shape"]
 script = ExtResource("2")
 id = &"boost_shape"
 family = 0
 short_name = "per tutta la squadra"
-text = "Vale per tutta la squadra invece che per un mostro, ma dura metà (se vale già per tutti: dura il doppio)."
+text = "Vale per tutta la squadra invece che per un mostro, ma dura metà (se vale già per tutti, come quelle nel gioco: dura il doppio)."
 gesture = 15
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_boost_shape_0")])
 
 [sub_resource type="Resource" id="g_boost_burst_0"]
 script = ExtResource("3")
@@ -608,6 +620,12 @@ property = &"recharge_speed"
 mode = 2
 amount = 1.5
 
+[sub_resource type="Resource" id="g_boost_burst_3"]
+script = ExtResource("3")
+property = &"overclock_count"
+mode = 0
+amount = 1.5
+
 [sub_resource type="Resource" id="g_boost_burst"]
 script = ExtResource("2")
 id = &"boost_burst"
@@ -617,7 +635,7 @@ text = "Se è la prima della raffica, è più forte (+50%)."
 gesture = 15
 in_game = true
 burst = 1
-changes = Array[ExtResource("3")]([SubResource("g_boost_burst_0"), SubResource("g_boost_burst_1"), SubResource("g_boost_burst_2")])
+changes = Array[ExtResource("3")]([SubResource("g_boost_burst_0"), SubResource("g_boost_burst_1"), SubResource("g_boost_burst_2"), SubResource("g_boost_burst_3")])
 
 [sub_resource type="Resource" id="g_summon_shape"]
 script = ExtResource("2")

@@ -81,7 +81,15 @@ static func describe(technique: TechniqueData) -> String:
 				boosts.append("x%s %s" % [_number(technique.second_boost_multiplier), MonsterData.STAT_NAMES[technique.second_boost_stat].to_lower()])
 			if technique.recharge_speed > 1.0:
 				boosts.append("ricariche +%d%%" % roundi((technique.recharge_speed - 1.0) * 100.0))
-			parts.append("squadra %s per %s s" % [", ".join(boosts), _number(technique.duration)])
+			# Passo M26: Overclock non potenzia statistiche; Quick Charge con la
+			# sua Forma vale solo per chi la lancia.
+			if technique.overclock_count > 0:
+				if technique.overclock_count == 1:
+					parts.append("la prossima tecnica della squadra si ricarica subito (entro %s s)" % _number(technique.duration))
+				else:
+					parts.append("le prossime %d tecniche della squadra si ricaricano subito (entro %s s)" % [technique.overclock_count, _number(technique.duration)])
+			if not boosts.is_empty():
+				parts.append("%s %s per %s s" % ["solo lui" if technique.boost_self_only else "squadra", ", ".join(boosts), _number(technique.duration)])
 		TechniqueData.Effect.BOLT_RAIN:
 			if technique.bolts_strike_caster:
 				parts.append("attira %d fulmini in %s s e li scarica sui vicini" % [technique.hits, _number(technique.duration)])
@@ -223,9 +231,32 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("chi lo colpisce prende danno" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
 		if technique.barrier_burst > 0.0:
 			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
-	# Metallo (passo M27).
+	# Aria e Fulmine (passo M26).
 	if technique.trail_seconds > 0.0:
 		parts.append("lascia una scia che %s (%s s)" % [STATE_WORDS.get(technique.element_state(), "resta"), _number(technique.trail_seconds)])
+	if technique.end_burst > 0.0:
+		var burst: String = "all'arrivo" if technique.effect == TechniqueData.Effect.DASH else "in fondo"
+		var what: PackedStringArray = PackedStringArray()
+		if technique.end_burst_damage > 0.0:
+			what.append("scoppia (danno x%s)" % _number(technique.end_burst_damage))
+		if technique.end_burst_push > 0.0:
+			what.append("spinge via chi è attorno")
+		if what.is_empty():
+			what.append("una folata che %s chi è attorno" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+		parts.append("%s %s" % [burst, " e ".join(what)])
+	if technique.push_to_axis:
+		parts.append("spinge di lato e ammucchia")
+	if technique.chain_split:
+		parts.append("si divide in due catene")
+	if technique.chain_farthest:
+		parts.append("salta al più lontano")
+	if technique.seeks_charged:
+		parts.append("i fulmini cadono sui carichi")
+	if technique.charged_recharge:
+		parts.append("se prende un carico, si ricarica subito")
+	if technique.vortex_state:
+		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.element_state(), "tiene"))
+	# Metallo (passo M27).
 	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
 		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))
 	if technique.stop_state_radius > 0.0:
