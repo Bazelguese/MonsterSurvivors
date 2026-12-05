@@ -5,14 +5,26 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 
+[sub_resource type="Resource" id="own_hedgehog_trade_0"]
+script = ExtResource("alt_change")
+property = &"barrier_thorns"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_hedgehog_trade_1"]
+script = ExtResource("alt_change")
+property = &"barrier_life"
+mode = 0
+amount = 0.5
+
 [sub_resource type="Resource" id="own_hedgehog_trade"]
 script = ExtResource("alt_data")
 id = &"hedgehog_trade"
 family = 4
 short_name = "ferisce il doppio, metà vita"
 text = "Ferisce il doppio chi lo tocca, ma ha metà vita."
-in_game = false
-changes = Array[ExtResource("alt_change")]([])
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_hedgehog_trade_0"), SubResource("own_hedgehog_trade_1")])
 
 [sub_resource type="Resource" id="own_hedgehog_stronger_0"]
 script = ExtResource("alt_change")
@@ -38,12 +50,13 @@ move_kind = 2
 gesture = 17
 alterations = Array[ExtResource("alt_data")]([SubResource("own_hedgehog_trade"), SubResource("own_hedgehog_stronger")])
 replaced_gesture_alterations = PackedInt32Array(1)
+gesture_alterations_ready = PackedInt32Array(2)
 shape = 3
 radius = 2.5
 vfx = 4
-effect = 1
 damage = 8.0
-duration = 4.0
-damage_per_second = 4.0
-kill_terror_radius = 2.5
-kill_terror_seconds = 3.0
+duration = 6.0
+barrier_life = 100.0
+barrier_thickness = 0.5
+barrier_ring = true
+barrier_thorns = 1.0

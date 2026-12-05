@@ -513,15 +513,33 @@ gesture = 16
 in_game = false
 changes = Array[ExtResource("3")]([])
 
+[sub_resource type="Resource" id="g_barrier_shape_0"]
+script = ExtResource("3")
+property = &"barrier_ring"
+mode = 3
+amount = 1.0
+
 [sub_resource type="Resource" id="g_barrier_shape"]
 script = ExtResource("2")
 id = &"barrier_shape"
 family = 0
-short_name = "muro e anello"
+short_name = "il muro diventa un anello"
 text = "Il muro diventa un anello e l'anello un muro."
 gesture = 17
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_barrier_shape_0")])
+
+[sub_resource type="Resource" id="g_barrier_finale_0"]
+script = ExtResource("3")
+property = &"barrier_burst"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_barrier_finale_1"]
+script = ExtResource("3")
+property = &"barrier_burst_reach"
+mode = 3
+amount = 0.8
 
 [sub_resource type="Resource" id="g_barrier_finale"]
 script = ExtResource("2")
@@ -531,7 +549,7 @@ short_name = "scoppia rompendosi"
 text = "Quando si rompe scoppia e ferisce chi la colpiva."
 gesture = 17
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_barrier_finale_0"), SubResource("g_barrier_finale_1")])
 
 [resource]
 script = ExtResource("1")

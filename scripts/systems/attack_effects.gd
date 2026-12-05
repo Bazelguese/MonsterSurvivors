@@ -238,6 +238,24 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 				if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, b, b, scratches, color):
 					_circle(Sheet.HIT, b, scratches, color)
 			return
+	# Passo M23: le barriere spuntano da terra (finché durano le disegna
+	# BarrierView): qui il colpo di lancio, nell'anello o in fila lungo il
+	# muro. Il fantasma della mira mostra il muro come una striscia.
+	if technique.barrier_life > 0.0:
+		var barrier: BarrierInfo = technique.barrier_at(origin, a, size)
+		var vfx: TechniqueData.Vfx = _launch_vfx(technique)
+		if barrier.ring:
+			play(TechniqueData.Shape.CIRCLE, barrier.center, barrier.center, barrier.radius + barrier.thickness * 0.5, color, vfx)
+			return
+		var ends: PackedVector2Array = barrier.ends()
+		if ghost:
+			_line(Sheet.BEAM, ends[0], ends[1], barrier.thickness, color)
+			return
+		var puffs: int = maxi(ceili(ends[0].distance_to(ends[1])), 1)
+		for k: int in puffs:
+			var point: Vector2 = ends[0].lerp(ends[1], (k + 0.5) / puffs)
+			play(TechniqueData.Shape.CIRCLE, point, point, maxf(barrier.thickness, 0.5), color, vfx)
+		return
 	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
 	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
 	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:

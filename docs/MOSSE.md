@@ -215,7 +215,7 @@ Valgono per tutte le barriere: Rampart e Standing Stones (Terra), Hedgehog (Meta
 - Un nemico **spinto o trascinato** contro una barriera (Rogue Wave, Maelstrom...) si ferma lì e non la attraversa.
 - **Hedgehog** ferisce chi lo colpisce: i nemici che lo attaccano prendono danno e armatura rotta.
 
-Nel codice serve tutto nuovo: oggi l'orda va dritta verso il domatore (o verso un'esca o un gorgo) e non conosce ostacoli.
+Nel codice dal passo M23 (2026-12-05): Rampart e Hedgehog. Le barriere le tiene il combattimento (vita e durata) e le passa all'orda come dati, che le usa come ostacoli nel suo ciclo; le disegna BarrierView. Standing Stones non è ancora scritta (non è in nessuna lista delle 8 linee).
 
 #### Natura (approvato da Davide il 2026-12-03)
 

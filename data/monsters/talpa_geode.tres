@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_entry.gd" id="m1_1"]
 [ext_resource type="Script" path="res://scripts/resources/body_part_data.gd" id="m1_2"]
 [ext_resource type="Resource" path="res://data/moves/body/battering_ram.tres" id="m1_3"]
+[ext_resource type="Resource" path="res://data/moves/earth/rampart.tres" id="m23_rampart"]
 
 [ext_resource type="Resource" path="res://data/moves/earth/tremor.tres" id="m3_tremor"]
 [ext_resource type="Resource" path="res://data/moves/earth/sinkhole.tres" id="m3_sinkhole"]
@@ -80,6 +81,7 @@ level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m23_rampart")
 planned_name = "Rampart"
 level = 12
 
