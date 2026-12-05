@@ -2658,3 +2658,67 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Una sola strada: il Rigoglio (M33b) rinnova anche le nubi di Vapore e le tempeste di sabbia (che non sono aree di `_burns`); il disegno di chi è sollevato tiene conto della Mutazione (M34, più grande).
 - **Regola fra gli stati che si sommano** (mia, da confermare con Davide): **lo stato che tiene fermo vince sui movimenti.** Albero, sollevato e saldato nel blocco non vengono riportati indietro dal Ritorno né scagliati dal Proiettile vivo; chi è nel Fermo immagine (inchiodato e stordito) non vaga nel Vapore, non va a colpire da innestato, non è trascinato dalla tempesta e ferma il blocco della Fusione di cui fa parte; il vetro non si rompe quando il Fermo immagine annulla il danno.
 - Verificato con Godot 4.7 dopo l'unione: la scena di gioco e tutte le 89 scene di prova partono senza errori di script (resta il noto "resources still in use at exit"). `test_reactions` 5 volte su 5 (327 controlli, anche in parallelo con altre), `test_reactions_systems` (110), `test_types`, `test_cards` (148), `test_enemy_states`, `test_corruption_squad`, `test_camera_turn` (36), le 8 `test_line_*`, `test_line_techniques` 1-3, `test_passives` (e gruppi 1-3), tutte le `test_moves_*`, `test_alterations`, `test_elite*`, `test_pact*`, `test_monster_data`, `test_move_slots`, `test_start_moves`, `test_evolution` 1-2, `test_wheel_two_levels` 1-2, `test_monster_levels`. `test_line_colibri` una volta, con 10 Godot insieme, ha fallito i due controlli degli aghi di Needlestorm; rilanciata 2 volte passa (tempo sotto carico, non le reazioni).
+
+## 2026-12-05 — Passo M35: prova generale
+- Fatto (in una copia a parte, partendo da `8123cae`): l'ultimo passo del piano delle mosse. Tutte le scene di prova fino all'esito, sei partite automatiche (quattro da 10:00 di gioco, due "mortali" senza cure), un video per Davide, i documenti aggiornati.
+- **Le scene di prova.** La scena di gioco e tutte le 89 scene di prova partono senza errori di script (60 frame, 4 alla volta; resta il noto "resources still in use at exit"), prima e dopo le correzioni. Le 59 che scrivono un esito, lanciate fino all'esito (4 alla volta, coi gruppi dove servono):
+
+  | Scena | Controlli | Esito |
+  | --- | --- | --- |
+  | `test_alterations` | 659 | tutto come previsto |
+  | `test_monster_data` | 552 (erano 534) | tutto come previsto, col controllo nuovo sulle descrizioni (sotto) |
+  | `test_elite_attacks` | 478 | tutto come previsto |
+  | `test_move_slots` | 341 | tutto come previsto |
+  | `test_reactions` | 327 | tutto come previsto |
+  | `test_sounds` | 281 | tutto come previsto |
+  | `test_pact_recruit` | 233 | tutto come previsto |
+  | `test_moves_start_a` / `b` / `c` | 156 / 93 / 59 | tutto come previsto |
+  | `test_moves_air_lightning` | 149 | tutto come previsto |
+  | `test_cards` | 136 | tutto come previsto |
+  | `test_start_moves` | 129 | tutto come previsto |
+  | `test_evolution` gruppi 1 e 2 | 123 / 89 | tutto come previsto |
+  | `test_reactions_systems` | 110 | tutto come previsto |
+  | `test_moves_nature_tentacles`, `test_moves_water_eyes`, `test_moves_fire_bite` | 105 / 102 / 100 | tutto come previsto |
+  | `test_enemy_states` | 97 | tutto come previsto |
+  | `test_moves_metal`, `test_learn_moves`, `test_furetto_ardore` | 94 / 92 / 89 | tutto come previsto |
+  | `test_line_talpa`, `test_line_tasso`, `test_line_tartaruga`, `test_line_lemure` | 83 / 77 / 75 / 74 | tutto come previsto (la tartaruga dopo le correzioni sotto) |
+  | `test_pact`, `test_moves_barriers`, `test_moves_corruption`, `test_moves_earth_claws` | 82 / 78 / 75 / 74 | tutto come previsto |
+  | `test_colibri_beat`, `test_moves_summons`, `test_talpa_charge`, `test_elite` | 71 / 71 / 69 / 68 | tutto come previsto |
+  | `test_line_lumaca`, `test_tasso_hunger`, `test_lumaca_brambles` | 66 / 64 / 62 | tutto come previsto |
+  | `test_line_colibri`, `test_medusa_immortal`, `test_upgrades`, `test_line_medusa` | 61 / 61 / 61 / 59 | tutto come previsto |
+  | `test_wheel_two_levels` gruppi 1 e 2 | 61 / 63 | tutto come previsto |
+  | `test_elite_defeat`, `test_line_furetto`, `test_lemure_battery`, `test_elite_hooks` | 56 / 45 / 45 / 44 | tutto come previsto |
+  | `test_tartaruga_hook`, `test_attack_effects`, `test_camera_turn` | 43 / 41 / 36 | tutto come previsto (`test_camera_turn` con `-- --quit`) |
+  | `test_line_techniques` gruppi 1-3 | 28 / 29 / 28 | tutto come previsto |
+  | `test_types`, `test_playtest_log`, `test_shots_author`, `test_corruption_squad` | 28 / 19 / 18 / 14 | tutto come previsto |
+  | `test_passives` (tutti i gruppi) | 16 passive | tutto come previsto |
+  | `test_base_attacks_lines` gruppi 1-3, `test_movements` gruppi 1-3, `test_monster_levels`, `test_stats` | (non contano) | tutto come previsto (non si chiudono da soli: chiusi quando scrivono l'esito); `test_base_attacks_lines` gruppo 2 e `test_stats` dopo le correzioni sotto |
+
+  **Le prove instabili note**, rilanciate da sole e sotto carico (con 4 partite automatiche o con il video che si registrava): `test_line_colibri` (Needlestorm, Vento che resta) 7 su 7, `test_line_furetto` (Fiamma purificatrice) 7 su 7, `test_moves_metal` (Ironclad, Scambio) 7 su 7: nessuna ha fallito. `test_line_tartaruga` e `test_stats` sì, anche da sole: corrette (sotto), poi la tartaruga 8 su 8 (2 alla volta, mentre si registrava il video) e `test_stats` 10 su 10.
+- **Partite automatiche** (`test_autoplay`, `--seconds=3000 --quit-at-end`, 4 insieme; il registro di playtest alla fine di ognuna). Nessun errore di script, nessun avviso.
+
+  | Partita | Squadra (classe) | Opzioni | Esito | Mosse: imparate / al posto di un'altra / rifiutate | Potenziamenti / alterazioni | Nemici con una reazione | Patti | Salvataggi della medusa |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | A | furetto, lemure, medusa (Stratega) | `--pact` | vittoria a 10:00 (17:32 reali, 77 Focus, 12 All-Out) | 5 / 18 / 0 | 5 / 4 | 72 | 4: Fortezzuga, Lampuro, Fortezzuga, Drusore | 0 (la medusa esce col primo patto) |
+  | B | talpa, lumaca, tasso (Cacciatore) | `--pact` | vittoria a 10:00 (14:34, 43 Focus) | 7 / 14 / 0 | 4 / 2 | 53 | 4: Tifoclo, Ciclomeda, Rampasso, Tifoclo | 0 (la medusa reclutata arriva allo stadio 3 a 9:32) |
+  | C | colibrì, tartaruga, medusa (Specialista) | - | vittoria a 10:00 (13:18, 35 Focus) | 2 / 11 / 0 | 3 / 1 | 37 | - | 0 (stadio 3 a 9:33) |
+  | E | lumaca, lemure, tasso (Stratega) | `--pact --cards=random --learn=random --start-moves=random` | vittoria a 10:00 (17:01, 73 Focus) | 4 / 9 / 11 | 2 / 1 | 52 | 4: Ciclomeda, Lampuro, Tifoclo, Tifoclo | 0 |
+  | D | tasso, colibrì, furetto (Specialista) | `--mortal --pact`, tutto a caso | sconfitta a 2:25 (22 nemici vivi) | 0 / 1 / 1 | 0 / 0 | 0 | - | - |
+  | F | furetto, medusa, talpa (Cacciatore) | `--mortal --pact` | sconfitta a 1:58 (14 nemici vivi) | - | - | - | - | - |
+
+  Tutte e 8 le linee in squadra all'inizio, tutte e 3 le classi, il patto in quattro partite (16 patti, nessuno mancato; reclutati anche tartaruga, talpa, colibrì, medusa, lemure, tasso). Nelle partite immortali la partita automatica ha curato il domatore 20-31 volte; senza cure (D, F) muore verso i 2 minuti: la partita automatica non schiva (gira piano attorno al centro), quindi non dice molto sulla difficoltà, ma è da sentire giocando. Obiettivi raggiunti nelle partite: Overclock, Downpour, Powder Keg, Wildfire, Thunderhead, Flytrap, Sproutlings, Downdraft. Mai arrivati, fra gli altri: Ebb Tide (nessuna medusa è tornata polipo), Shadow Brood, Wither, Tripwire, Fan the Flames, Upheaval, Dust Devil (obiettivi lunghi).
+- **Video per Davide** (fuori dal repository): una partita automatica con furetto, lemure e medusa, Stratega, patto, livelli veloci, registrata col Movie Maker (`--fixed-fps 30`, 1920x1080, sotto `xvfb-run`) e passata in MP4 (H.264, 1600 di larghezza). Si vedono la scelta della squadra e delle mosse, il Focus con la coda, le reazioni, le proposte delle mosse (impara / sostituisci / rifiuta), le evoluzioni con la passiva e l'All-Out.
+- **Errori trovati e corretti:**
+  - **Gioco: la descrizione delle mosse del corpo prima che siano in campo.** Nella proposta di una mossa, nella carta "mossa nuova", nella scelta delle mosse d'inizio, nella pagina del patto e nella schermata dell'evoluzione la riga diceva lo stato del file, non quello della parte del corpo del mostro: per il lemure Tail Sweep diceva "Fulmine · ... · brucia" (visto nel video). In campo era già giusto ("carica"). Ora `TechniqueInfo.describe` riceve l'elemento della mossa in mano al mostro (`element_in`); controllo nuovo in `test_monster_data` per ogni mossa del corpo di ogni linea (18 controlli: 552, erano 534).
+  - **Prova: `test_base_attacks_lines` gruppo 2 falliva sempre** ("Piumetea: colpi troppo vicini (0,062 s invece di 0,100)"), anche da sola: dal passo M13 il battito del colibrì accorcia anche la distanza fra gli aghi della Raffica, e la prova non lo sapeva. Ora controlla ogni ago con la distanza attesa col battito di quel momento (e, per chi non ha il battito, come prima).
+  - **Prova: `test_line_tartaruga`, "Panico (senza)"** (falliva anche da sola, 1 volta su 2): il terrorizzato prendeva il +20% dell'armatura rotta lasciata dal morso della tartaruga mentre i nemici arrivavano. Ora i due nemici partono senza armatura rotta (detto nella prova). **"Hedgehog: il fragile muore sulle spine"** (2 volte su 3 con la macchina molto carica): il fragile (1 HP) era ucciso da un attacco base prima di arrivare alle spine; ora in quella parte gli attacchi base della squadra sono fermi. I controlli di Panico e Hedgehog scrivono cosa hanno visto quando non passano.
+  - **Prova: `test_stats`, la velocità della tartaruga** (1 volta su 3, anche sotto poco carico: 2,49-2,66 invece di 2,80): la tartaruga scivola spesso sul bordo dell'Attorno (il gruppo di nemici è addosso al domatore) e lì il passo è più corto; ora quei frame (e quello in cui arriva) non si contano. 10 su 10 dopo.
+  - **Partita automatica:** con `--quit-at-end` si chiude 5 s dopo la fine della run (prima aspettava i `--seconds`); coi posti pieni, a parità di potenziamenti toglie la mossa imparata da più tempo (prima toglieva sempre la prima posizione, cioè spesso la mossa appena imparata alla proposta prima, nella stessa pausa: "Evil Eye al posto di Sea Spray; Downpour al posto di Evil Eye").
+- **Documenti:** in `DESIGN.md` aggiornate le righe che dicevano cose del codice non più vere (gli 8 elementi "non ancora nel gioco", "I mostri: nel codice non c'è ancora", "Il roster di oggi nel codice (da sostituire)" → "Il roster di prima (tolto dal gioco il 2026-12-03)", la tabella delle forme "roster di oggi", `sim_speed` 0,15 → 0,1, l'esempio della carta con Colata → Lava Flow, "il metodo delle mosse non è ancora applicato al gioco", una nota sulle zone delle 8 linee negli esempi delle Zone, le mosse del reclutato del patto (risposta 5, nel gioco dal passo M30), "almeno 2" mosse d'inizio con quante ne fa scegliere il gioco); in `MOSTRI.md` il paragrafo uguale delle 8 schede (via "che hanno già un file", "che il gioco sa già contare", "per ora Scambio, Stato più forte e Raffica", "il resto entra coi passi successivi"), "Wither non ha ancora un file", gli attacchi base di lumaca e tasso "nel codice", la riga del codice che serviva e il pezzo di tabella orfano in cima. Nessuna regola cambiata. `PIANO_MOSSE.md`: lo stato (tutti i passi fatti) in cima e in fondo **"Da decidere con Davide"**, le scelte "da confermare" dei passi M8-M34 raggruppate per argomento. Wiki delle linee rigenerata (`python3 tools/wiki_mostri.py`, nella cartella di lavoro, non pubblicata: 16 linee, nessuna mossa "non ancora nel gioco").
+- Verificato con Godot 4.7 come sopra (scene a 60 frame dopo l'ultima correzione; le prove toccate rilanciate da sole e sotto carico).
+- Aperto:
+  - `test_line_tartaruga`, "Carica d'acciaio: spinge da parte chi incontra" ha fallito 1 volta su 19, con la macchina molto carica (spinto di lato 1,45 invece di circa 2,5): probabilmente il colibrì con In formazione, che scatta nello stesso frame sul nemico vicino al punto d'arrivo, lo colpisce e ne cambia la spinta. Non toccata.
+  - Nel Focus, con la camera bassa e vicina al mostro, i numeri dei colpi dei nemici vicini alla camera diventano enormi e coprono la scena (visto nel video).
+  - Chomp dice "ogni morso cala la fame" anche in mano a chi non ha la fame (furetto, tartaruga): vero solo per il tasso.
+  - Il salvataggio della medusa non è mai arrivato in una partita intera (la medusa arriva allo stadio 3 verso la fine, o esce col patto): c'è la sua prova, `test_medusa_immortal`.
+  - Tutte le scelte da confermare, in `PIANO_MOSSE.md`, "Da decidere con Davide". Ora Davide gioca e decide.
