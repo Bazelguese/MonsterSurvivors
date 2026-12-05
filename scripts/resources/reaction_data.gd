@@ -120,3 +120,73 @@ static func _fill_element_state(attack: AttackInfo, element: TypeData) -> void:
 			attack.armor_break_seconds = seconds
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = seconds
+
+
+# --- Passo M34: le reazioni della Corruzione --------------------------------
+# Tutte a doppio taglio (DESIGN.md, "Le reazioni della Corruzione"): ogni
+# pezzo ha il suo prezzo accanto. Sugli élite gli effetti forti sono più
+# deboli (campi elite_*). A 0 un pezzo non c'è.
+
+@export_group("Mutazione (Corruzione + Fuoco)")
+## Chi reagisce muta finché non muore: quando muore esplode e i nemici entro
+## questo raggio perdono una parte della LORO vita massima (gli élite meno).
+## 0 = nessuna mutazione.
+@export var mutation_burst_radius: float = 0.0
+@export var mutation_burst_max_hp_share: float = 0.0
+@export var mutation_burst_elite_max_hp_share: float = 0.0
+## Il prezzo: intanto è più grande (0.3 = +30%, anche l'ingombro) e colpisce
+## il domatore più forte (0.5 = +50%).
+@export var mutation_growth: float = 0.0
+@export var mutation_dealt_bonus: float = 0.0
+
+@export_group("Oblio (Corruzione + Acqua)")
+## Perde questa parte della vita massima per ogni stato che ha addosso, più il
+## segno che l'ha fatto reagire (gli élite la parte più piccola). Il prezzo:
+## gli stati se ne vanno tutti. 0 = niente.
+@export var oblivion_max_hp_share: float = 0.0
+@export var oblivion_elite_max_hp_share: float = 0.0
+
+@export_group("Spolpato (Corruzione + Terra)")
+## Per questi secondi di gioco ogni colpo gli toglie in più questa parte della
+## vita massima (gli élite meno). Il prezzo: intanto corre più in fretta
+## (1 = il doppio della sua velocità). 0 secondi = niente.
+@export var flay_seconds: float = 0.0
+@export var flay_max_hp_share_per_hit: float = 0.0
+@export var flay_elite_max_hp_share_per_hit: float = 0.0
+@export var flay_haste: float = 0.0
+
+@export_group("Escrescenza (Corruzione + Natura)")
+## L'area che resta (gruppo "Area che resta") cresce: alla fine il suo danno
+## vale (1 + questo) volte quello dell'inizio, a poco a poco. 0 = non cresce.
+@export var area_damage_growth: float = 0.0
+## Il prezzo: ferisce anche il domatore che ci passa (danno al secondo, a
+## scatti come l'area, cresce come l'area). 0 = niente.
+@export var area_tamer_damage_per_second: float = 0.0
+
+@export_group("Ritorno (Corruzione + Aria)")
+## Lui e chi è entro radius tornano dov'erano tanti secondi di gioco fa (gli
+## élite meno indietro). 0 = niente.
+@export var rewind_seconds: float = 0.0
+@export var rewind_elite_seconds: float = 0.0
+## Il prezzo: le tecniche della squadra usate in quei secondi tornano in
+## ricarica dall'inizio (lo fa la squadra).
+@export var rewind_recharges: bool = false
+
+@export_group("Fermo immagine (Corruzione + Fulmine)")
+## Lui e chi è entro radius si fermano del tutto per tanti secondi di gioco
+## (gli élite meno): non si muovono, niente li sposta, non attaccano. Il
+## prezzo: intanto non prendono danno. 0 = niente.
+@export var freeze_seconds: float = 0.0
+@export var freeze_elite_seconds: float = 0.0
+
+@export_group("Proiettile vivo (Corruzione + Metallo)")
+## Chi reagisce viene scagliato in linea per questa distanza (gli élite meno),
+## lontano dal punto da cui veniva il colpo; ogni nemico che incontra prende
+## fling_damage (senza elemento) e viene spinto di lato di fling_push.
+## 0 = niente.
+@export var fling_distance: float = 0.0
+@export var fling_elite_distance: float = 0.0
+@export var fling_damage: float = 0.0
+@export var fling_push: float = 0.0
+## Il prezzo: se passa sul domatore, colpisce anche lui (una volta).
+@export var fling_tamer_damage: float = 0.0

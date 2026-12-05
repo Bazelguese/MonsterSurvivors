@@ -631,6 +631,7 @@ func _ready() -> void:
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
 	_resize_haste(config.capacity)  # Passo M28
+	_m34_ready(config.capacity)  # Passo M34
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
@@ -925,6 +926,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_haste_left[i] = 0.0  # Passo M28
+		_m34_spawn(i)  # Passo M34
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
 		_burn_steps[i] = 0
@@ -962,7 +964,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 # ogni volta che cambia stato. La posizione invece si aggiorna a ogni frame.
 func _write_look(i: int) -> void:
 	var kind: int = _type[i]
-	var r: float = _kind_draw_half[kind]
+	var r: float = _kind_draw_half[kind] * _grown(i)  # Passo M34: Mutazione
 	var downed: bool = _state[i] == STATE_DOWNED
 	# Solo i dischi si schiacciano: gli sprite a terra si sdraiano (_write_lying).
 	var squash: float = DOWNED_SQUASH if downed and _kind_is_sprite[kind] == 0 else 1.0
@@ -1004,18 +1006,30 @@ func _write_look(i: int) -> void:
 ## (si riconosce con is_finite(), che dà false).
 ## Con min_distance si saltano i nemici più vicini di così: serve ai colpi che
 ## rimbalzano, per non ritrovare quello appena colpito.
-func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0) -> Vector2:
+## Passo M34, la regola dei bersagli della Corruzione (DESIGN.md): con avoid
+## (un elemento) si preferisce il più vicino che non ha né il segno né lo
+## stato di quell'elemento; se ce l'hanno tutti, il più vicino comunque.
+func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: float = 0.0, avoid: TypeData = null) -> Vector2:
 	var best: Vector2 = NO_ENEMY
 	var best_sq: float = max_distance * max_distance
 	var min_sq: float = min_distance * min_distance
+	var avoid_mark: int = _type_index.get(avoid, 0) if avoid != null else 0
+	var avoid_bit: int = _state_bit(avoid.element_state) if avoid != null else 0
+	var clean: Vector2 = NO_ENEMY
+	var clean_sq: float = best_sq
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
-		if dist_sq < best_sq and dist_sq >= min_sq:
+		if dist_sq < min_sq:
+			continue
+		if dist_sq < best_sq:
 			best_sq = dist_sq
 			best = _pos[i]
-	return best
+		if avoid_mark != 0 and dist_sq < clean_sq and _mark[i] != avoid_mark and _status[i] & avoid_bit == 0:
+			clean_sq = dist_sq
+			clean = _pos[i]
+	return clean if avoid_mark != 0 and clean.is_finite() else best
 
 
 ## Funzione di domanda: la posizione del nemico più forte (quello con più
@@ -1059,6 +1073,7 @@ func strongest_enemy_position(center: Vector2, radius: float) -> Vector2:
 ## colpi ad area (deciso da Davide il 2026-12-03).
 ## Guarda solo le celle della griglia attorno al punto, non tutta l'orda.
 func hit_first_enemy(center: Vector2, radius: float, attack: AttackInfo) -> bool:
+	_m34_origin = center  # Passo M34
 	var head: PackedInt32Array = _grid.head
 	var next: PackedInt32Array = _grid.next
 	var cols: int = _grid.cols
@@ -1123,6 +1138,8 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	var damage: float = attack.damage
 	# Passo M28: Wither toglie una parte della vita massima (meno sugli élite).
 	damage += _max_hp_damage(i, attack)
+	# Passo M34: Spolpato, ogni colpo toglie in più una parte della vita massima.
+	damage += _flay_damage(i)
 	# Brivido: i terrorizzati prendono di più dai graffi del tasso.
 	if _status[i] & STATUS_TERROR != 0:
 		damage *= attack.terrified_multiplier
@@ -1161,7 +1178,7 @@ func _strike(i: int, attack: AttackInfo, attack_bit: int, deals_damage: bool) ->
 	if discharge:
 		_queue_discharge(i)
 	# Passo M27: Coup de Grâce finisce chi resta sotto la soglia.
-	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0:
+	if deals_damage and attack.execute_below > 0.0 and _hp[i] > 0.0 and _freeze_left[i] <= 0.0:
 		_try_execute(i, attack)
 	if _hp[i] <= 0.0:
 		return knocked
@@ -1258,6 +1275,9 @@ func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void
 # scatti delle aree che restano a terra né i salti della catena. Il suo
 # knockdown non conta nella risposta: lo annuncia elite_knocked_down.
 func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool, downed_multiplier: float, staggers: bool) -> bool:
+	# Passo M34: Fermo immagine, chi è fermo non prende danno.
+	if _freeze_left[i] > 0.0:
+		return false
 	var weak: bool = _kind_weak_bits[_type[i]] & attack_bit != 0
 	var already_down: bool = _state[i] == STATE_DOWNED
 	var resisted: bool = false
@@ -1344,6 +1364,7 @@ func _count_kill(i: int) -> void:
 	_kill_corrupted.append(1 if _status[i] & STATUS_CORRUPTED != 0 else 0)
 	_kill_causes.append(_hit_cause)
 	_kill_positions.append(_pos[i])
+	_m34_on_kill(i)  # Passo M34: Mutazione, esplode
 	if _status[i] & STATUS_BURN != 0:
 		_report_burn_end(i, true)
 	if _elite_id[i] >= 0:
@@ -1482,7 +1503,7 @@ func _report_death(i: int) -> void:
 # piedi, sul piano che guarda la camera. lying va da 0 (in piedi) a 1 (sdraiato
 # sul fianco), lift è quanto è sollevato da terra (in quota dell'altezza).
 func _write_lying(i: int, p: Vector2, lying: float, lift: float) -> void:
-	var r: float = _kind_draw_half[_type[i]]
+	var r: float = _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
 	var angle: float = lying * PI * 0.5 * (1.0 if _fall_right[i] == 1 else -1.0)
 	var right: Vector3 = _quad_basis.x
 	var up: Vector3 = _quad_basis.y
@@ -1817,6 +1838,7 @@ func on_aim_area_changed(active: bool, shape: TechniqueData.Shape, a: Vector2, b
 ## CIRCLE: a = centro, size = raggio. LINE: a = inizio, b = fine, size = larghezza.
 ## CONE: a = punta, b = centro del bordo lontano, size = apertura in gradi.
 func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	_m34_origin = a  # Passo M34: da dove viene il colpo (Proiettile vivo)
 	var attack_bit: int = _type_bit.get(attack.attack_type, 0)
 	var knocked_down: int = 0
 	var length: float = a.distance_to(b)
@@ -2147,6 +2169,7 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 	# Polline: il segno di un elemento, per le reazioni dopo.
 	if reaction.spread_mark != null:
 		_set_mark(i, _type_index.get(reaction.spread_mark, 0))
+	_apply_m34_to(i, reaction)  # Passo M34: le reazioni della Corruzione
 
 
 # Ruggine: i secondi che restano a ogni stato a tempo del nemico i (gli 8
@@ -2299,6 +2322,7 @@ func _dealt_multiplier(i: int) -> float:
 		multiplier *= _corrupted_dealt
 	if _status[i] & STATUS_WEAKENED != 0:
 		multiplier *= _weaken_factor[i]
+	multiplier *= _mutation_dealt(i)  # Passo M34: Mutazione
 	return multiplier
 
 
@@ -2604,6 +2628,7 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 # 2) i nemici che si sovrappongono si spingono a vicenda (solo tra celle vicine);
 # 3) si applica la spinta, si controlla il contatto col domatore e si disegna.
 func _update_enemies(sim_delta: float) -> void:
+	_update_m34(sim_delta)  # Passo M34: le reazioni della Corruzione
 	if _dead_pending > 0:
 		_remove_dead()
 	if not _elite_moves.is_empty():
@@ -2740,7 +2765,7 @@ func _update_enemies(sim_delta: float) -> void:
 			if status & STATUS_BURN != 0:
 				# Danno nel tempo: continua ovunque sia il nemico.
 				_burn_left[i] -= sim_delta
-				if _hp[i] > 0.0:
+				if _hp[i] > 0.0 and _freeze_left[i] <= 0.0:  # Passo M34: Fermo immagine
 					_hp[i] -= _burn_dps[i] * _taken_multiplier(i) * sim_delta
 					if _hp[i] <= 0.0:
 						# Il colpo finale è di chi ha messo la bruciatura.
@@ -3040,7 +3065,7 @@ func _update_enemies(sim_delta: float) -> void:
 		else:
 			defeated_lying += 1
 		var b: int = i * STRIDE
-		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]]
+		_buffer[b + 3] = p.x + up_x * _kind_draw_half[_type[i]] * _grown(i)  # Passo M34
 		if _kind_is_sprite[_type[i]] == 0:
 			# I dischi non hanno le pose degli sprite: rinculano quando sono
 			# colpiti e scattano quando colpiscono, spostando tutto il disco.
@@ -3075,14 +3100,14 @@ func _update_enemies(sim_delta: float) -> void:
 				_write_lying(i, p, left_share * left_share, sin(PI * left_share) * _fall_hop * 0.6)
 			else:
 				_write_look(i)
-				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+				_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
 		elif _elite_id[i] >= 0:
 			# Un élite in volo (balzo) sale lungo il cartoncino, come i mostri.
-			var high: float = _kind_draw_half[_type[i]] + _elite_lift(i)
+			var high: float = _kind_draw_half[_type[i]] * _grown(i) + _elite_lift(i)
 			_buffer[b + 7] = _quad_basis.y.y * high
 			_buffer[b + 11] = p.y + up_z * high
 		else:
-			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]] * _grown(i)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -3373,6 +3398,7 @@ func _remove_dead() -> void:
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]
 		_copy_haste(i, last)  # Passo M28
+		_m34_copy(i, last)  # Passo M34
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
@@ -3797,3 +3823,364 @@ func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
 	if damage <= 0.0:
 		return
 	_apply_damage(i, damage, attack_bit, false, attack.downed_multiplier, false)
+
+
+# --- Passo M34: le reazioni della Corruzione ------------------------------------
+# Le sette reazioni della Corruzione (DESIGN.md, "Le reazioni della
+# Corruzione"), tutte a doppio taglio. I numeri sono nel file della reazione
+# (ReactionData, gruppi del passo M34); qui i pezzi sui nemici. L'area di
+# Escrescenza la tiene il combattimento, il prezzo di Ritorno la squadra.
+
+## Come si vede un pezzo delle reazioni della Corruzione (per AttackEffects):
+## kind SHOW_BURSTS = scoppi in a (Mutazione, alla morte; size = raggio);
+## SHOW_FLINGS = scie da a a b (Proiettile vivo; size = larghezza);
+## SHOW_REWINDS = da dove (a) a dove (b) sono tornati (Ritorno; size = raggio).
+signal reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color)
+
+const SHOW_BURSTS: int = 0
+const SHOW_FLINGS: int = 1
+const SHOW_REWINDS: int = 2
+## Ritorno: ogni quanti secondi di gioco si ricorda dove sta ogni nemico.
+const HISTORY_STEP: float = 0.25
+## Tutti gli stati a tempo (gli 8 degli elementi, stordito e terrorizzato):
+## quelli che conta e toglie Oblio. All'amo non è uno stato.
+const TIMED_STATES: int = STATUS_SLOW | STATUS_STUN | STATUS_ARMOR_BROKEN | STATUS_BURN | STATUS_UNBALANCED | STATUS_TERROR | STATUS_WEAKENED | STATUS_CONFUSED | STATUS_CHARGED | STATUS_CORRUPTED
+
+# Da dove viene l'ultimo colpo chiesto all'orda (il punto a dell'area).
+var _m34_origin: Vector2 = Vector2.ZERO
+# Fermo immagine: secondi di gioco ancora fermo (e senza danno).
+var _freeze_left: PackedFloat32Array = PackedFloat32Array()
+# Spolpato: secondi di gioco ancora fragile, e quanta vita massima per colpo.
+var _flay_left: PackedFloat32Array = PackedFloat32Array()
+var _flay_share: PackedFloat32Array = PackedFloat32Array()
+# Mutazione: la reazione (posto in _reactions più 1; 0 = non mutato) e chi
+# l'ha fatta scattare (sua l'esplosione).
+var _mutated: PackedInt32Array = PackedInt32Array()
+var _mutate_source: PackedInt32Array = PackedInt32Array()
+# Proiettile vivo: la reazione (posto più 1; 0 = non vola), chi l'ha
+# scagliato, il numero del lancio, l'ultimo lancio che ha travolto questo
+# nemico, se ha già colpito il domatore.
+var _fling_reaction: PackedInt32Array = PackedInt32Array()
+var _fling_source: PackedInt32Array = PackedInt32Array()
+var _fling_serial: PackedInt32Array = PackedInt32Array()
+var _fling_hit: PackedInt32Array = PackedInt32Array()
+var _fling_tamer: PackedByteArray = PackedByteArray()
+var _fling_next: int = 0
+# Se qualcuno è fermo, fragile o in volo (per saltare i giri quando no).
+var _m34_busy: bool = false
+# Mutazione: chi è morto mutato e deve esplodere [punto, reazione, autore].
+var _bursts: Array = []
+# Ritorno: dove stava ogni nemico negli ultimi secondi (un giro di posti:
+# _history_slots istantanee, una ogni HISTORY_STEP, ognuna grande capacity).
+var _history: PackedVector2Array = PackedVector2Array()
+var _history_slots: int = 0
+var _history_head: int = 0
+var _history_clock: float = 0.0
+var _history_capacity: int = 0
+# Quello da mostrare al frame dopo: [kind, a, b, misura, colore].
+var _m34_shows: Array = []
+
+
+func _m34_ready(capacity: int) -> void:
+	_freeze_left.resize(capacity)
+	_flay_left.resize(capacity)
+	_flay_share.resize(capacity)
+	_mutated.resize(capacity)
+	_mutate_source.resize(capacity)
+	_fling_reaction.resize(capacity)
+	_fling_source.resize(capacity)
+	_fling_serial.resize(capacity)
+	_fling_hit.resize(capacity)
+	_fling_tamer.resize(capacity)
+	# Quanto indietro serve ricordare: il Ritorno più lungo fra le reazioni
+	# (le carte non lo allungano), più un posto di margine.
+	var longest: float = 0.0
+	if type_chart != null:
+		for reaction: ReactionData in type_chart.reactions:
+			longest = maxf(longest, maxf(reaction.rewind_seconds, reaction.rewind_elite_seconds))
+	_history_capacity = capacity
+	_history_slots = ceili(longest / HISTORY_STEP) + 2 if longest > 0.0 else 0
+	_history.resize(_history_slots * capacity)
+
+
+func _m34_spawn(i: int) -> void:
+	_freeze_left[i] = 0.0
+	_flay_left[i] = 0.0
+	_flay_share[i] = 0.0
+	_mutated[i] = 0
+	_mutate_source[i] = AttackInfo.SOURCE_NONE
+	_fling_reaction[i] = 0
+	_fling_hit[i] = 0
+	_fling_tamer[i] = 0
+	for slot: int in _history_slots:
+		_history[slot * _history_capacity + i] = _pos[i]
+
+
+func _m34_copy(i: int, from: int) -> void:
+	_freeze_left[i] = _freeze_left[from]
+	_flay_left[i] = _flay_left[from]
+	_flay_share[i] = _flay_share[from]
+	_mutated[i] = _mutated[from]
+	_mutate_source[i] = _mutate_source[from]
+	_fling_reaction[i] = _fling_reaction[from]
+	_fling_source[i] = _fling_source[from]
+	_fling_serial[i] = _fling_serial[from]
+	_fling_hit[i] = _fling_hit[from]
+	_fling_tamer[i] = _fling_tamer[from]
+	for slot: int in _history_slots:
+		_history[slot * _history_capacity + i] = _history[slot * _history_capacity + from]
+
+
+# Mutazione: quanto è più grande il nemico i (1 = come sempre).
+func _grown(i: int) -> float:
+	return 1.0 + _reactions[_mutated[i] - 1].mutation_growth if _mutated[i] > 0 else 1.0
+
+
+# Mutazione: quanto più forte colpisce il domatore (1 = come sempre).
+func _mutation_dealt(i: int) -> float:
+	return 1.0 + _reactions[_mutated[i] - 1].mutation_dealt_bonus if _mutated[i] > 0 else 1.0
+
+
+# Spolpato: il danno in più di ogni colpo (una parte della vita massima).
+func _flay_damage(i: int) -> float:
+	return _kind_max_hp[_type[i]] * _flay_share[i] if _flay_left[i] > 0.0 else 0.0
+
+
+# Il nemico i è appena morto: se era mutato, esploderà (al prossimo giro).
+func _m34_on_kill(i: int) -> void:
+	if _mutated[i] > 0:
+		_bursts.append([_pos[i], _mutated[i] - 1, _mutate_source[i]])
+		_m34_busy = true
+
+
+# I pezzi della Corruzione sul nemico i (vivo), dopo gli altri della reazione.
+func _apply_m34_to(i: int, reaction: ReactionData) -> void:
+	var index: int = _reactions.find(reaction)
+	var elite: bool = _elite_id[i] >= 0
+	# Mutazione: più grande e più forte finché non muore, poi esplode.
+	if reaction.mutation_burst_radius > 0.0 and _mutated[i] == 0 and index != -1:
+		_mutated[i] = index + 1
+		_mutate_source[i] = _hit_source
+		_radius[i] *= 1.0 + reaction.mutation_growth
+		_write_look(i)
+	# Oblio: una parte della vita massima per ogni stato e il segno; gli stati
+	# se ne vanno tutti.
+	if reaction.oblivion_max_hp_share > 0.0:
+		_oblivion(i, reaction.oblivion_elite_max_hp_share if elite else reaction.oblivion_max_hp_share)
+		if _hp[i] <= 0.0:
+			return
+	# Spolpato: fragile, e corre.
+	if reaction.flay_seconds > 0.0:
+		_flay_left[i] = maxf(_flay_left[i], reaction.flay_seconds)
+		_flay_share[i] = reaction.flay_elite_max_hp_share_per_hit if elite else reaction.flay_max_hp_share_per_hit
+		if reaction.flay_haste > 0.0:
+			_apply_haste(i, reaction.flay_haste, reaction.flay_seconds)
+		_m34_busy = true
+	# Ritorno: torna dov'era qualche secondo fa.
+	if reaction.rewind_seconds > 0.0:
+		_rewind(i, reaction.rewind_elite_seconds if elite else reaction.rewind_seconds, reaction.element_a.color)
+	# Fermo immagine: fermo del tutto, senza danno.
+	if reaction.freeze_seconds > 0.0:
+		var seconds: float = reaction.freeze_elite_seconds if elite else reaction.freeze_seconds
+		if seconds > 0.0:
+			_freeze_left[i] = maxf(_freeze_left[i], seconds)
+			_pin_left[i] = maxf(_pin_left[i], seconds)
+			_knock[i] = Vector2.ZERO
+			# Non attacca: lo stordito (si vede la sua tessera).
+			_apply_statuses(i, 0.0, 0.0, seconds)
+			_m34_busy = true
+	# Proiettile vivo: scagliato via dal punto da cui veniva il colpo.
+	if reaction.fling_distance > 0.0 and index != -1 and _freeze_left[i] <= 0.0:
+		_fling(i, index, reaction)
+
+
+# Oblio sul nemico i: conta stati e segno, li toglie, poi la vita massima.
+func _oblivion(i: int, share: float) -> void:
+	var count: int = 1  # il segno che l'ha fatto reagire (già consumato)
+	var bits: int = _status[i] & TIMED_STATES
+	while bits != 0:
+		count += bits & 1
+		bits >>= 1
+	_status[i] &= ~TIMED_STATES
+	_slow_left[i] = 0.0
+	_stun_left[i] = 0.0
+	_armor_left[i] = 0.0
+	_burn_left[i] = 0.0
+	_burn_steps[i] = 0
+	_terror_left[i] = 0.0
+	_unbalance_left[i] = 0.0
+	_weaken_left[i] = 0.0
+	_confuse_left[i] = 0.0
+	_confuse_victim[i] = -1
+	_charge_left[i] = 0.0
+	_corrupt_left[i] = 0.0
+	_mark[i] = 0
+	_write_look(i)
+	if share > 0.0:
+		_apply_damage(i, _kind_max_hp[_type[i]] * share * count, 0, false, 1.0, false)
+
+
+# Ritorno: il nemico i torna dove stava seconds secondi di gioco fa.
+func _rewind(i: int, seconds: float, color: Color) -> void:
+	if _history_slots < 2 or seconds <= 0.0 or _is_defeated_elite(i):
+		return
+	var steps: int = clampi(roundi(seconds / HISTORY_STEP), 1, _history_slots - 1)
+	var slot: int = posmod(_history_head - steps, _history_slots)
+	var back: Vector2 = _history[slot * _history_capacity + i]
+	var limit: float = arena.size * 0.5 - _radius[i]
+	back.x = clampf(back.x, -limit, limit)
+	back.y = clampf(back.y, -limit, limit)
+	_m34_shows.append([SHOW_REWINDS, _pos[i], back, _radius[i], color])
+	_pos[i] = back
+	_vel[i] = Vector2.ZERO
+	_knock[i] = Vector2.ZERO
+
+
+# Proiettile vivo: il nemico i parte in volo (la spinta che c'è già per chi
+# viene respinto, lunga quanto il lancio).
+func _fling(i: int, index: int, reaction: ReactionData) -> void:
+	var distance: float = reaction.fling_elite_distance if _elite_id[i] >= 0 else reaction.fling_distance
+	if distance <= 0.0 or _pin_left[i] > 0.0:
+		return
+	var away: Vector2 = _pos[i] - _m34_origin
+	if away.length_squared() < 0.0001:
+		away = _pos[i] - _tamer_pos
+	var direction: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.UP
+	_knock[i] = direction * distance
+	_fling_next += 1
+	_fling_reaction[i] = index + 1
+	_fling_source[i] = _hit_source
+	_fling_serial[i] = _fling_next
+	_fling_hit[i] = _fling_next  # non travolge sé stesso
+	_fling_tamer[i] = 0
+	_m34_busy = true
+	_m34_shows.append([SHOW_FLINGS, _pos[i], _pos[i] + direction * distance, _radius[i] * 2.0, reaction.element_a.color])
+
+
+# A ogni frame, prima del resto: le istantanee per Ritorno, i tempi di Fermo
+# immagine e Spolpato, i voli di Proiettile vivo, le esplosioni di Mutazione,
+# e quello da mostrare.
+func _update_m34(sim_delta: float) -> void:
+	if _history_slots > 0:
+		_history_clock += sim_delta
+		while _history_clock >= HISTORY_STEP:
+			_history_clock -= HISTORY_STEP
+			_history_head = (_history_head + 1) % _history_slots
+			var base: int = _history_head * _history_capacity
+			for i: int in _count:
+				_history[base + i] = _pos[i]
+	if _m34_busy:
+		_m34_busy = false
+		for i: int in _count:
+			if _freeze_left[i] > 0.0:
+				_freeze_left[i] = maxf(_freeze_left[i] - sim_delta, 0.0)
+				_m34_busy = true
+			if _flay_left[i] > 0.0:
+				_flay_left[i] = maxf(_flay_left[i] - sim_delta, 0.0)
+				_m34_busy = true
+			if _fling_reaction[i] > 0:
+				if _hp[i] <= 0.0 or _knock[i] == Vector2.ZERO:
+					_fling_reaction[i] = 0
+				else:
+					_fling_step(i)
+					_m34_busy = true
+		if not _bursts.is_empty():
+			_flush_bursts()
+	if _m34_shows.is_empty():
+		return
+	# Un segnale per tipo, con tutti i punti insieme.
+	for kind: int in [SHOW_FLINGS, SHOW_REWINDS]:
+		var from: PackedVector2Array = PackedVector2Array()
+		var to: PackedVector2Array = PackedVector2Array()
+		var size: float = 0.0
+		var color: Color = Color.WHITE
+		for show: Array in _m34_shows:
+			if show[0] == kind:
+				from.append(show[1])
+				to.append(show[2])
+				size = maxf(size, show[3])
+				color = show[4]
+		if not from.is_empty():
+			reaction_shown.emit(kind, from, to, size, color)
+	_m34_shows.clear()
+
+
+# Proiettile vivo in volo: travolge chi tocca (una volta per lancio; non chi
+# vola anche lui) e, se passa sul domatore, colpisce anche lui.
+func _fling_step(i: int) -> void:
+	var reaction: ReactionData = _reactions[_fling_reaction[i] - 1]
+	var p: Vector2 = _pos[i]
+	var r: float = _radius[i]
+	var serial: int = _fling_serial[i]
+	var direction: Vector2 = _knock[i].normalized()
+	var head: PackedInt32Array = _grid.head
+	var next: PackedInt32Array = _grid.next
+	var cols: int = _grid.cols
+	var cell: int = _grid.cell_of(p)
+	_set_hitter(_fling_source[i], null)
+	_hit_cause = KILL_REACTION
+	for row: int in range(-1, 2):
+		for col: int in range(-1, 2):
+			var j: int = head[cell + row * cols + col]
+			while j != -1:
+				# Chi vola a sua volta è un proiettile, non uno da travolgere.
+				if j < _count and j != i and _hp[j] > 0.0 and _fling_hit[j] != serial and _fling_reaction[j] == 0 and not _is_defeated_elite(j):
+					var reach: float = r + _radius[j]
+					var rel: Vector2 = _pos[j] - p
+					if rel.length_squared() <= reach * reach:
+						_fling_hit[j] = serial
+						if reaction.fling_damage > 0.0:
+							_apply_damage(j, reaction.fling_damage, 0, false, 1.0, false)
+						if _hp[j] > 0.0 and reaction.fling_push > 0.0 and _pin_left[j] <= 0.0:
+							var side: Vector2 = direction.orthogonal()
+							if rel.dot(side) < 0.0:
+								side = -side
+							_knock[j] = side * reaction.fling_push * _kind_knockback[_type[j]]
+				j = next[j]
+	_hit_cause = KILL_HIT
+	if _fling_tamer[i] == 0 and reaction.fling_tamer_damage > 0.0:
+		var touch: float = r + tamer_data.radius + CONTACT_TOLERANCE
+		if p.distance_squared_to(_tamer_pos) <= touch * touch:
+			_fling_tamer[i] = 1
+			tamer_hit.emit(reaction.fling_tamer_damage)
+
+
+# Mutazione: chi è morto mutato esplode; i nemici attorno perdono una parte
+# della loro vita massima. Chi muore mutato per lo scoppio esplode a sua volta.
+func _flush_bursts() -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	var shown_radius: float = 0.0
+	var color: Color = Color.WHITE
+	var done: int = 0
+	while done < _bursts.size():
+		var burst: Array = _bursts[done]
+		done += 1
+		var center: Vector2 = burst[0]
+		var reaction: ReactionData = _reactions[burst[1]]
+		var radius: float = reaction.mutation_burst_radius
+		points.append(center)
+		shown_radius = maxf(shown_radius, radius)
+		color = reaction.element_a.color
+		_set_hitter(burst[2], null)
+		_hit_cause = KILL_REACTION
+		for j: int in _count:
+			if _hp[j] <= 0.0:
+				continue
+			var reach: float = radius + _radius[j]
+			if _pos[j].distance_squared_to(center) > reach * reach:
+				continue
+			var share: float = reaction.mutation_burst_elite_max_hp_share if _elite_id[j] >= 0 else reaction.mutation_burst_max_hp_share
+			if share > 0.0:
+				_apply_damage(j, _kind_max_hp[_type[j]] * share, 0, false, 1.0, false)
+		_hit_cause = KILL_HIT
+	_bursts.clear()
+	_flush_discharges()
+	reaction_shown.emit(SHOW_BURSTS, points, PackedVector2Array(), shown_radius, color)
+
+
+## Fermo immagine, Spolpato, Mutazione e Proiettile vivo sul nemico i, per le
+## scene di prova (lettura sola, nessun sistema la usa).
+func corruption_state_of(i: int) -> Dictionary:
+	if i < 0 or i >= _count:
+		return {}
+	return {"frozen": _freeze_left[i], "flayed": _flay_left[i], "mutated": _mutated[i] > 0, "flying": _fling_reaction[i] > 0, "grown": _grown(i)}

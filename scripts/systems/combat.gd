@@ -339,6 +339,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
+	_update_m34(sim_delta)  # Passo M34: prima degli scatti delle aree
 	_update_burns(sim_delta)
 	_update_brambles(sim_delta)
 	_update_flowers(sim_delta)
@@ -821,6 +822,7 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 	area.source = source
 	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
 	_add_burn([center, center, reaction.area_radius, area, reaction.area_seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], reaction.area_vfx)
+	_m34_area(reaction, area, center, tick)  # Passo M34: Escrescenza
 
 
 ## Da collegare al segnale techniques_ready della squadra (e a
@@ -3025,3 +3027,45 @@ func bloodlust_kills() -> PackedInt32Array:
 	for lust: Array in _bloodlusts:
 		kills.append(int(lust[3]))
 	return kills
+
+
+# --- Passo M34: le reazioni della Corruzione --------------------------------
+
+## Escrescenza: l'area della reazione ferisce anche il domatore che ci passa
+## (da collegare a take_damage del domatore, come tamer_hit dell'orda).
+signal reaction_tamer_hit(damage: float)
+
+# Le aree delle reazioni che crescono o feriscono il domatore:
+# [colpo dello scatto, danno di partenza, età, secondi, crescita, centro,
+#  raggio, danno al domatore per scatto, ogni quanto, tempo allo scatto].
+var _growing_areas: Array = []
+
+
+# L'area di una reazione appena posata (Escrescenza): se cresce o ferisce il
+# domatore, la si segue. Il colpo dello scatto è lo stesso oggetto che usa il
+# terreno (_burns): cambiarne il danno cambia gli scatti che vengono.
+func _m34_area(reaction: ReactionData, area: AttackInfo, center: Vector2, tick: float) -> void:
+	if reaction.area_damage_growth <= 0.0 and reaction.area_tamer_damage_per_second <= 0.0:
+		return
+	_growing_areas.append([area, area.damage, 0.0, reaction.area_seconds, reaction.area_damage_growth, center, reaction.area_radius, reaction.area_tamer_damage_per_second * tick, tick, tick])
+
+
+func _update_m34(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _growing_areas.size():
+		var grow: Array = _growing_areas[k]
+		grow[2] += sim_delta
+		var share: float = clampf((grow[2] as float) / maxf(grow[3], 0.0001), 0.0, 1.0)
+		var factor: float = 1.0 + (grow[4] as float) * share
+		(grow[0] as AttackInfo).damage = (grow[1] as float) * factor
+		# Il domatore dentro l'area: un colpo a ogni scatto (cresce con l'area).
+		grow[9] -= sim_delta
+		while (grow[9] as float) <= 0.0 and (grow[2] as float) <= (grow[3] as float):
+			grow[9] += grow[8]
+			var radius: float = grow[6]
+			if (grow[7] as float) > 0.0 and _tamer_pos.distance_squared_to(grow[5]) <= radius * radius:
+				reaction_tamer_hit.emit((grow[7] as float) * factor)
+		if (grow[2] as float) >= (grow[3] as float):
+			_growing_areas.remove_at(k)
+		else:
+			k += 1

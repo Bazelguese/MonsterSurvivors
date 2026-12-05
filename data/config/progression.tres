@@ -9,6 +9,13 @@
 [ext_resource type="Resource" path="res://data/cards/folgorite_salda.tres" id="43"]
 [ext_resource type="Resource" path="res://data/cards/polline_nel_vento.tres" id="44"]
 [ext_resource type="Resource" path="res://data/cards/sabbie_larghe.tres" id="45"]
+[ext_resource type="Resource" path="res://data/cards/mutazione_esplosiva.tres" id="m34c1"]
+[ext_resource type="Resource" path="res://data/cards/oblio_profondo.tres" id="m34c2"]
+[ext_resource type="Resource" path="res://data/cards/ossa_scoperte.tres" id="m34c3"]
+[ext_resource type="Resource" path="res://data/cards/escrescenza_vasta.tres" id="m34c4"]
+[ext_resource type="Resource" path="res://data/cards/ritorno_ampio.tres" id="m34c5"]
+[ext_resource type="Resource" path="res://data/cards/fermo_ampio.tres" id="m34c6"]
+[ext_resource type="Resource" path="res://data/cards/proiettile_pesante.tres" id="m34c7"]
 [ext_resource type="Resource" path="res://data/cards/focus_ampio.tres" id="31"]
 [ext_resource type="Resource" path="res://data/cards/passo_svelto.tres" id="32"]
 [ext_resource type="Resource" path="res://data/cards/tempra.tres" id="33"]
@@ -35,4 +42,4 @@ monster_stat_share = 0.25
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25
-cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])
+cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m34c1"), ExtResource("m34c2"), ExtResource("m34c3"), ExtResource("m34c4"), ExtResource("m34c5"), ExtResource("m34c6"), ExtResource("m34c7"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])
