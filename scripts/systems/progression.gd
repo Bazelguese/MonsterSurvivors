@@ -606,3 +606,31 @@ func _target_text(candidate: CardData) -> String:
 		CardData.Kind.REACTION:
 			return "Reazione  ·  %s" % candidate.reaction.display_name
 	return "Domatore"
+
+
+# --- Passo M33b: Filone -----------------------------------------------------------
+
+# Le zone del Filone (Terra + Metallo), come le manda il combattimento.
+var _xp_zone_centers: PackedVector2Array = PackedVector2Array()
+var _xp_zone_radii: PackedFloat32Array = PackedFloat32Array()
+var _xp_zone_multipliers: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale xp_zones_changed del combattimento.
+func on_xp_zones_changed(centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array) -> void:
+	_xp_zone_centers = centers
+	_xp_zone_radii = radii
+	_xp_zone_multipliers = multipliers
+
+
+## Da collegare al segnale enemies_defeated_by dell'orda: i nemici uccisi
+## dentro una zona del Filone danno al giocatore l'esperienza in più (quella
+## normale arriva da on_enemies_defeated: con il doppio, un'altra volta).
+func on_enemies_defeated_by(_sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, _causes: PackedByteArray, positions: PackedVector2Array) -> void:
+	if _run_over or _xp_zone_centers.is_empty():
+		return
+	var extra: float = 0.0
+	for point: Vector2 in positions:
+		extra += CombatSystem.xp_zone_multiplier(point, _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers) - 1.0
+	if extra > 0.0:
+		_gain(extra * config.xp_per_enemy)

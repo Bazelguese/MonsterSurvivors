@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Fioritura"
+description = "Spuntano fiori a terra; il domatore che ci passa sopra raccoglie Focus."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+flower_count = 3
+flower_spread = 1.5
+flower_focus = 8.0
+flower_seconds = 8.0

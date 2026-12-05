@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/metal.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Affilatura"
+description = "Per qualche secondo le tecniche costano metà Focus."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+focus_discount_share = 0.5
+focus_discount_seconds = 6.0

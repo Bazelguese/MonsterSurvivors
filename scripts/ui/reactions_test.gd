@@ -75,7 +75,7 @@ func _ready() -> void:
 		if arg == "--quit-at-end":
 			_quit_at_end = true
 		elif arg.begins_with("--pose="):
-			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 7)
+			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 99)
 	_label = Label.new()
 	_label.position = Vector2(16.0, 820.0)
 	_label.add_theme_font_size_override(&"font_size", 22)
@@ -121,9 +121,9 @@ func _test_data() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for reaction: ReactionData in type_chart.reactions:
 		names.append(reaction.display_name)
-	_check(group, "nella tabella ci sono le %d reazioni di questo passo, una volta ciascuna" % EXPECTED.size(), names.size() == EXPECTED.size() and EXPECTED.keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
+	_check(group, "nella tabella ci sono le %d reazioni di questo passo, una volta ciascuna" % _expected().size(), names.size() == _expected().size() and _expected().keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
 	for reaction: ReactionData in type_chart.reactions:
-		var pair: Array = EXPECTED.get(reaction.display_name, [])
+		var pair: Array = _expected().get(reaction.display_name, [])
 		var a: String = reaction.element_a.display_name if reaction.element_a != null else "?"
 		var b: String = reaction.element_b.display_name if reaction.element_b != null else "?"
 		_check(group, "%s: coppia %s + %s, con la descrizione" % [reaction.display_name, a, b], pair.size() == 2 and ((pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a)) and not reaction.description.is_empty(), reaction.description)
@@ -145,7 +145,7 @@ func _test_data() -> void:
 				wrong.append("%s + %s: %s invece di %s" % [all[x].display_name, all[y].display_name, got, expected])
 			if forward != -1:
 				reacting += 1
-	_check(group, "delle %d coppie reagiscono solo le %d di questo passo, la stessa reazione nei due ordini" % [pairs, EXPECTED.size()], wrong.is_empty() and reacting == EXPECTED.size() and pairs == 28, "; ".join(wrong))
+	_check(group, "delle %d coppie reagiscono solo le %d di questo passo, la stessa reazione nei due ordini" % [pairs, _expected().size()], wrong.is_empty() and reacting == _expected().size() and pairs == 28, "; ".join(wrong))
 	# L'orda usa una copia per la run: il file resta com'è.
 	_check(group, "l'orda lavora su copie delle reazioni (le carte non toccano i file)", horde._reactions.size() == type_chart.reactions.size() and not is_same(horde._reactions[0], type_chart.reactions[0]), "")
 
@@ -544,8 +544,8 @@ func _reaction(display_name: String) -> ReactionData:
 
 
 func _expected_name(a: String, b: String) -> String:
-	for reaction_name: String in EXPECTED:
-		var pair: Array = EXPECTED[reaction_name]
+	for reaction_name: String in _expected():
+		var pair: Array = _expected()[reaction_name]
 		if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
 			return reaction_name
 	return ""
@@ -669,3 +669,26 @@ func _finish() -> void:
 		_label.text = "%s: %d controlli non vanno (vedi Output)" % [title, _failures.size()]
 	if _quit_at_end:
 		get_tree().quit()
+
+
+# --- Passo M33b ------------------------------------------------------------------
+# Le 7 reazioni che passano da combattimento, Focus, oggetti, livelli,
+# evocazioni e proiettili. Qui contano solo nei dati (coppie, carte) e nelle
+# pose; quello che fanno lo controlla la loro prova,
+# scenes/tests/test_reactions_systems.tscn, che ha tutti quei sistemi.
+const EXPECTED_M33B: Dictionary = {
+	"Vampata": ["Fuoco", "Aria"],
+	"Fioritura": ["Acqua", "Natura"],
+	"Risacca": ["Acqua", "Aria"],
+	"Filone": ["Terra", "Metallo"],
+	"Rigoglio": ["Natura", "Fulmine"],
+	"Affilatura": ["Aria", "Metallo"],
+	"Calamita": ["Fulmine", "Metallo"],
+}
+
+
+# Le reazioni che devono esserci: quelle del passo M32 più quelle dei passi dopo.
+func _expected() -> Dictionary:
+	var all: Dictionary = EXPECTED.duplicate()
+	all.merge(EXPECTED_M33B)
+	return all

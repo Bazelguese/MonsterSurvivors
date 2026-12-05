@@ -370,6 +370,7 @@ func _process(delta: float) -> void:
 	_update_vortices(sim_delta)
 	_update_end_bursts(sim_delta)
 	_update_bloodlusts(sim_delta)
+	_update_m33b(sim_delta)  # Passo M33b
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -693,7 +694,8 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# Passo M21, Forma della pioggia: si sposta col domatore.
 				_add_living(technique, shape, a, b, size, rain_ground, technique.duration, monster, origin)
 			else:
-				_burns.append([a, b, size, rain_ground, technique.duration, 0.0, technique.type, shape, BURN_TICK])
+				# Passo M33b: in fondo durata piena e aspetto, per il Rigoglio.
+				_burns.append([a, b, size, rain_ground, technique.duration, 0.0, technique.type, shape, BURN_TICK, technique.duration, TechniqueData.Vfx.AUTO, null])
 			# Il primo scatto di cura subito (solo se la pioggia cura: Downpour no).
 			if technique.heal_fraction > 0.0:
 				_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
@@ -808,6 +810,7 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 ## (Corrente, Folgorite, Sabbie mobili). Come si vedono le reazioni lo decide
 ## AttackEffects.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
+	_m33b_reaction(reaction, positions)  # Passo M33b: Filone e Rigoglio
 	if reaction.area_seconds <= 0.0 or reaction.area_radius <= 0.0 or positions.is_empty():
 		return
 	# Un'area sola, al centro dei nemici che hanno reagito.
@@ -1172,6 +1175,9 @@ func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: Tec
 # Aggiunge un'area a terra (voce come in _burns) e avvisa chi la disegna
 # (sheet: un effetto preciso della libreria, se c'è).
 func _add_burn(burn: Array, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> void:
+	# Passo M33b: in fondo alla voce la durata piena e l'aspetto (Rigoglio).
+	if burn.size() == 9:
+		burn.append_array([burn[4], vfx, sheet])
 	_burns.append(burn)
 	var element: TypeData = burn[6]
 	var color: Color = element.color if element != null else Color.WHITE
@@ -1626,7 +1632,7 @@ func _add_bramble(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 	bramble.base_damage = attack.damage
 	bramble.base_size = size
 	bramble.age = clampf(start_growth, 0.0, 1.0) * bramble.data.bramble_grow_seconds
-	bramble.burn = [a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick]
+	bramble.burn = [a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick, seconds, vfx, sheet]  # Passo M33b: durata piena e aspetto
 	_burns.append(bramble.burn)
 	_brambles.append(bramble)
 	if bramble_grown.get_connections().is_empty():
@@ -3025,3 +3031,171 @@ func bloodlust_kills() -> PackedInt32Array:
 	for lust: Array in _bloodlusts:
 		kills.append(int(lust[3]))
 	return kills
+
+
+
+# --- Passo M33b: le reazioni che passano dal combattimento --------------------
+
+## Filone: le zone dove i nemici uccisi danno più esperienza, ogni volta che
+## cambiano (una nasce o finisce): centro, raggio e quante volte l'esperienza
+## (elenchi vuoti = nessuna). Le ricevono Progressione e Livelli dei mostri,
+## che guardano dove muore ogni nemico (enemies_defeated_by dell'orda).
+signal xp_zones_changed(centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array)
+
+# Risacca: le tecniche che tornano. Ogni voce: [secondi che mancano, forma,
+# a, b, misura, colpo, colore].
+var _echoes: Array = []
+# Filone: le zone. Ogni voce: [centro, raggio, secondi rimasti, quante volte
+# l'esperienza].
+var _xp_zones: Array = []
+
+
+## Da collegare al segnale reaction_area_echoed dell'orda: Vampata (l'area del
+## colpo di lancio si allarga e colpisce subito) e Risacca (la stessa area
+## colpisce di nuovo un attimo dopo, gratis). I colpi nuovi sono della stessa
+## tecnica e dello stesso mostro, ma non fanno reagire (niente catene di
+## reazioni) e non contano come colpo di lancio.
+func on_reaction_area_echoed(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	if reaction.blaze_area_bonus > 0.0:
+		_blaze(reaction, shape, a, b, size, attack)
+	if reaction.echo_delay_seconds > 0.0:
+		var again: AttackInfo = attack.with_damage(attack.damage * reaction.echo_damage_share)
+		again.inner_radius = attack.inner_radius
+		var color: Color = attack.attack_type.color if attack.attack_type != null else reaction.element_a.color
+		_echoes.append([reaction.echo_delay_seconds, shape, a, b, size, again, color])
+
+
+# Vampata: l'area più grande di blaze_area_bonus. Il cerchio prende solo
+# l'anello nuovo (chi era già dentro ha preso il colpo); linea e cono si
+# allungano (la linea anche più larga) e colpiscono di nuovo tutta l'area.
+func _blaze(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	var grow: float = 1.0 + reaction.blaze_area_bonus
+	var blaze: AttackInfo = attack.with_damage(attack.damage * reaction.blaze_damage_share)
+	var far: Vector2 = a + (b - a) * grow
+	var wide: float = size
+	match shape:
+		TechniqueData.Shape.CIRCLE:
+			far = b
+			wide = size * grow
+			blaze.inner_radius = size
+		TechniqueData.Shape.LINE:
+			wide = size * grow
+	area_damage_requested.emit(shape, a, far, wide, blaze)
+	hit_area_shown.emit(shape, a, far, wide, reaction.element_a.color, attack.vfx if attack.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.BURST, attack.vfx_sheet)
+
+
+# Filone e Rigoglio, quando la reazione scatta (positions: chi ha reagito).
+func _m33b_reaction(reaction: ReactionData, positions: PackedVector2Array) -> void:
+	if positions.is_empty():
+		return
+	if reaction.xp_zone_seconds > 0.0 and reaction.xp_zone_radius > 0.0 and reaction.xp_zone_multiplier > 0.0:
+		var center: Vector2 = Vector2.ZERO
+		for point: Vector2 in positions:
+			center += point
+		center /= positions.size()
+		_xp_zones.append([center, reaction.xp_zone_radius, reaction.xp_zone_seconds, reaction.xp_zone_multiplier])
+		var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.xp_zone_radius, reaction.xp_zone_seconds, element.color, reaction.area_vfx, null)
+		_emit_xp_zones()
+	if reaction.renew_radius > 0.0:
+		_renew_near(positions, reaction.renew_radius)
+		for point: Vector2 in positions.slice(0, MAX_TERROR_SHOWN):
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, reaction.renew_radius, reaction.element_a.color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Rigoglio: le aree a terra (anche i rovi e quelle che cambiano) e le
+# trappole che toccano il cerchio di raggio reach attorno a uno dei punti
+# ricominciano con la durata piena (le aree che crescono ripartono piccole).
+# Le evocazioni le rinnova il loro sistema (SummonSystem.on_reactions_triggered).
+func _renew_near(points: PackedVector2Array, reach: float) -> void:
+	var bramble_burns: Array = []
+	for bramble: Bramble in _brambles:
+		bramble_burns.append(bramble.burn)
+		var burn: Array = bramble.burn
+		if float(burn[4]) > 0.0 and _touches(points, reach, burn[7], burn[0], burn[1], burn[2]):
+			burn[4] = burn[9]
+			var element: TypeData = burn[6]
+			var color: Color = element.color if element != null else Color.WHITE
+			if bramble_grown.get_connections().is_empty():
+				ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], color, burn[10], burn[11])
+			else:
+				bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], bramble.level, bramble.data.bramble_growth_steps, burn[4], color)
+	for burn: Array in _burns:
+		if burn.size() < 12 or float(burn[4]) <= 0.0 or bramble_burns.any(func(other: Array) -> bool: return is_same(other, burn)):
+			continue
+		if _touches(points, reach, burn[7], burn[0], burn[1], burn[2]):
+			burn[4] = burn[9]
+			var element: TypeData = burn[6]
+			ground_area_started.emit(burn[7], burn[0], burn[1], burn[2], burn[4], element.color if element != null else Color.WHITE, burn[10], burn[11])
+	for area: LivingArea in _living:
+		if _touches(points, reach, area.shape, area.a, area.b, area.size):
+			area.left = area.total
+			area.shown = area.start_a.distance_to(area.start_b) if area.shape == TechniqueData.Shape.LINE else area.start_size
+			if area.monster < 0 and not area.follows_tamer:
+				ground_area_started.emit(area.shape, area.start_a, area.start_b, area.start_size, area.total, area.element.color if area.element != null else Color.WHITE, area.vfx, area.sheet)
+	for trap: Array in _traps:
+		var technique: TechniqueData = trap[4]
+		if _touches(points, reach, TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1]):
+			trap[3] = technique.duration
+			trap_removed.emit(trap[0])
+			trap_placed.emit(trap[0], trap[1], technique.duration, trap[5])
+
+
+# Se l'area (forma e misure come area_damage_requested) tocca il cerchio di
+# raggio reach attorno a uno dei punti. Il cono si guarda come la sua linea.
+static func _touches(points: PackedVector2Array, reach: float, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> bool:
+	var margin: float = size if shape == TechniqueData.Shape.CIRCLE else (size * 0.5 if shape == TechniqueData.Shape.LINE else 0.0)
+	for point: Vector2 in points:
+		var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, a, b)
+		if point.distance_to(closest) - margin <= reach:
+			return true
+	return false
+
+
+# Risacca e Filone scorrono col tempo di gioco.
+func _update_m33b(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _echoes.size():
+		var echo: Array = _echoes[k]
+		echo[0] = float(echo[0]) - sim_delta
+		if float(echo[0]) > 0.0:
+			k += 1
+			continue
+		_echoes.remove_at(k)
+		var attack: AttackInfo = echo[5]
+		area_damage_requested.emit(echo[1], echo[2], echo[3], echo[4], attack)
+		hit_area_shown.emit(echo[1], echo[2], echo[3], echo[4], echo[6], attack.vfx if attack.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.WAVES, attack.vfx_sheet)
+	var ended: bool = false
+	k = 0
+	while k < _xp_zones.size():
+		var zone: Array = _xp_zones[k]
+		zone[2] = float(zone[2]) - sim_delta
+		if float(zone[2]) > 0.0:
+			k += 1
+			continue
+		_xp_zones.remove_at(k)
+		ended = true
+	if ended:
+		_emit_xp_zones()
+
+
+func _emit_xp_zones() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var multipliers: PackedFloat32Array = PackedFloat32Array()
+	for zone: Array in _xp_zones:
+		centers.append(zone[0])
+		radii.append(zone[1])
+		multipliers.append(zone[3])
+	xp_zones_changed.emit(centers, radii, multipliers)
+
+
+## Filone: quante volte l'esperienza vale un nemico ucciso in point, con le
+## zone che arrivano da xp_zones_changed (1 = come sempre; più zone: la più
+## forte). La stessa regola per chi le riceve (Progressione, Livelli dei mostri).
+static func xp_zone_multiplier(point: Vector2, centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array) -> float:
+	var best: float = 1.0
+	for k: int in centers.size():
+		if point.distance_squared_to(centers[k]) <= radii[k] * radii[k]:
+			best = maxf(best, multipliers[k])
+	return best

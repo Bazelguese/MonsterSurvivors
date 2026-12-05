@@ -597,3 +597,22 @@ func _draw() -> void:
 				body_mesh.buffer = body
 				shadow_mesh.buffer = shade
 		look[5] = count
+
+
+# --- Passo M33b: Rigoglio ---------------------------------------------------------
+
+## Da collegare al segnale reactions_triggered dell'orda: col Rigoglio (Natura
+## + Fulmine) le evocazioni ancora in campo il cui cerchio di caccia tocca il
+## cerchio di raggio renew_radius attorno a chi ha reagito ricominciano con la
+## durata piena della loro mossa (le aree e le trappole le rinnova il
+## combattimento).
+func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction.renew_radius <= 0.0:
+		return
+	for group: SummonGroup in _groups:
+		if group.ended:
+			continue
+		for point: Vector2 in positions:
+			if point.distance_to(group.home) - group.radius <= reaction.renew_radius:
+				group.seconds_left = group.technique.duration
+				break

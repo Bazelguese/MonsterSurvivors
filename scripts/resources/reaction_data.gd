@@ -120,3 +120,52 @@ static func _fill_element_state(attack: AttackInfo, element: TypeData) -> void:
 			attack.armor_break_seconds = seconds
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = seconds
+
+
+# --- Passo M33b: le reazioni che passano da altri sistemi ---------------------
+# (combattimento, Focus, oggetti a terra, livelli, evocazioni, proiettili).
+# Come sopra: ogni pezzo è un numero che a 0 non c'è.
+
+@export_group("Passo M33b: la tecnica che si ripete")
+## Vampata: l'area del colpo di lancio della tecnica si allarga di questa quota
+## (0.5 = il 50% più grande) e colpisce di nuovo, subito, col danno della
+## tecnica per blaze_damage_share (1 = lo stesso). Nel cerchio prende solo
+## l'anello nuovo; linee e coni colpiscono di nuovo tutta l'area più grande.
+## La lancia il combattimento (Horde.reaction_area_echoed).
+@export var blaze_area_bonus: float = 0.0
+@export var blaze_damage_share: float = 0.0
+## Risacca: la tecnica si ripete gratis nello stesso punto dopo tanti secondi
+## di gioco, col suo danno per echo_damage_share (1 = lo stesso).
+@export var echo_delay_seconds: float = 0.0
+@export var echo_damage_share: float = 0.0
+
+@export_group("Passo M33b: fiori, zone e rinnovo")
+## Fioritura: quanti fiori spuntano attorno a chi ha reagito (entro
+## flower_spread), quanto Focus dà ognuno al domatore che ci passa sopra e
+## per quanti secondi di gioco restano a terra. Li tengono gli Oggetti a terra.
+@export var flower_count: int = 0
+@export var flower_spread: float = 0.0
+@export var flower_focus: float = 0.0
+@export var flower_seconds: float = 0.0
+## Filone: una zona di raggio xp_zone_radius per xp_zone_seconds secondi di
+## gioco, al centro di chi ha reagito: i nemici uccisi dentro danno
+## xp_zone_multiplier volte l'esperienza (2 = il doppio), al giocatore e ai
+## mostri. La tiene il combattimento.
+@export var xp_zone_seconds: float = 0.0
+@export var xp_zone_radius: float = 0.0
+@export var xp_zone_multiplier: float = 0.0
+## Rigoglio: le aree a terra, le trappole e le evocazioni della squadra entro
+## questo raggio da chi ha reagito ricominciano con la durata piena.
+@export var renew_radius: float = 0.0
+
+@export_group("Passo M33b: Focus e proiettili")
+## Affilatura: per tanti secondi di gioco le tecniche costano questa quota di
+## Focus in meno (0.5 = la metà). La tiene il sistema Tempo.
+@export var focus_discount_share: float = 0.0
+@export var focus_discount_seconds: float = 0.0
+## Calamita: per tanti secondi di gioco il nemico è un magnete; i proiettili
+## dei mostri che gli passano entro magnet_radius curvano su di lui, girando
+## al massimo di magnet_turn_degrees gradi al secondo di gioco.
+@export var magnet_seconds: float = 0.0
+@export var magnet_radius: float = 0.0
+@export var magnet_turn_degrees: float = 0.0

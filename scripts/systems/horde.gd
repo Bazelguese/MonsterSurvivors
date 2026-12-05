@@ -631,6 +631,7 @@ func _ready() -> void:
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
 	_resize_haste(config.capacity)  # Passo M28
+	_resize_m33b(config.capacity)  # Passo M33b
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
@@ -862,6 +863,7 @@ func _process(delta: float) -> void:
 		if spawn_initial:
 			spawn(config.initial_count)
 	_update_enemies(delta * _sim_speed)
+	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
 
 
@@ -925,6 +927,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_haste_left[i] = 0.0  # Passo M28
+		_magnet_left[i] = 0.0  # Passo M33b
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
 		_burn_steps[i] = 0
@@ -1938,6 +1941,8 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 	_hit_cause = KILL_HIT
 	_flush_discharges()
 	_report_goal_counts(attack.source, knocked_down)
+	# Passo M33b: Vampata e Risacca rifanno l'area di questo colpo.
+	_echo_reactions(reacting, shape, a, b, size, attack)
 
 
 # Se il nemico i tocca l'area (stessa regola della mira).
@@ -2124,6 +2129,7 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 				if _pos[j].distance_squared_to(center) <= reach * reach:
 					touched[j] = true
 					_apply_reaction_to(j, reaction)
+	_magnetize(reaction, who)  # Passo M33b: Calamita
 	reactions_triggered.emit(reaction, positions, PackedVector2Array(), _hit_source)
 
 
@@ -3373,6 +3379,7 @@ func _remove_dead() -> void:
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]
 		_copy_haste(i, last)  # Passo M28
+		_copy_m33b(i, last)  # Passo M33b
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
@@ -3797,3 +3804,89 @@ func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
 	if damage <= 0.0:
 		return
 	_apply_damage(i, damage, attack_bit, false, attack.downed_multiplier, false)
+
+
+# --- Passo M33b: le reazioni che passano da altri sistemi ---------------------
+
+## Vampata e Risacca: la reazione ha bisogno dell'area del colpo di lancio che
+## l'ha fatta scattare (forma, misure come area_damage_requested, e il colpo,
+## col suo danno, autore e tecnica). Lo riceve il combattimento, che la rifà
+## più grande subito (Vampata) o uguale un attimo dopo (Risacca). Arriva alla
+## fine del colpo, una volta per reazione e per colpo.
+signal reaction_area_echoed(reaction: ReactionData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo)
+## Calamita: a ogni frame, finché c'è almeno un nemico-magnete (e una volta
+## con elenchi vuoti quando non ce n'è più): dove sono (x = X, y = Z), entro
+## che raggio attirano i proiettili e di quanti gradi al secondo di gioco li
+## fanno girare al massimo. Lo riceve il sistema Proiettili.
+signal magnets_changed(positions: PackedVector2Array, radii: PackedFloat32Array, turn_degrees: PackedFloat32Array)
+
+# Calamita: per quanti secondi di gioco ancora il nemico è un magnete, e con
+# quali numeri (raggio e quanto fa girare, dalla reazione che l'ha fatto).
+var _magnet_left: PackedFloat32Array = PackedFloat32Array()
+var _magnet_radius: PackedFloat32Array = PackedFloat32Array()
+var _magnet_turn: PackedFloat32Array = PackedFloat32Array()
+# Se nell'ultimo frame c'era almeno un magnete (per mandare una volta gli
+# elenchi vuoti quando finiscono).
+var _magnets_on: bool = false
+
+
+func _resize_m33b(capacity: int) -> void:
+	_magnet_left.resize(capacity)
+	_magnet_radius.resize(capacity)
+	_magnet_turn.resize(capacity)
+
+
+func _copy_m33b(i: int, from: int) -> void:
+	_magnet_left[i] = _magnet_left[from]
+	_magnet_radius[i] = _magnet_radius[from]
+	_magnet_turn[i] = _magnet_turn[from]
+
+
+# Vampata e Risacca: avvisa il combattimento con l'area di questo colpo, per
+# ogni reazione che ne ha bisogno (reacting: indice della reazione -> chi ha
+# reagito, come in on_area_damage_requested).
+func _echo_reactions(reacting: Dictionary, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+	for key: int in reacting:
+		var reaction: ReactionData = _reactions[key]
+		if reaction.blaze_area_bonus > 0.0 or reaction.echo_delay_seconds > 0.0:
+			reaction_area_echoed.emit(reaction, shape, a, b, size, attack)
+
+
+# Calamita: chi ha reagito (ancora vivo) diventa un magnete.
+func _magnetize(reaction: ReactionData, who: Array) -> void:
+	if reaction.magnet_seconds <= 0.0 or reaction.magnet_radius <= 0.0:
+		return
+	for i: int in who:
+		if _hp[i] > 0.0:
+			_magnet_left[i] = maxf(_magnet_left[i], reaction.magnet_seconds)
+			_magnet_radius[i] = reaction.magnet_radius
+			_magnet_turn[i] = reaction.magnet_turn_degrees
+			_magnets_on = true
+
+
+# Calamita: il tempo dei magneti scorre col tempo di gioco; a ogni frame i
+# proiettili sanno dove sono (un magnete morto smette subito).
+func _update_magnets(sim_delta: float) -> void:
+	if not _magnets_on:
+		return
+	var positions: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var turns: PackedFloat32Array = PackedFloat32Array()
+	for i: int in _count:
+		if _magnet_left[i] <= 0.0:
+			continue
+		_magnet_left[i] -= sim_delta
+		if _hp[i] <= 0.0 or _magnet_left[i] <= 0.0:
+			_magnet_left[i] = 0.0
+			continue
+		positions.append(_pos[i])
+		radii.append(_magnet_radius[i])
+		turns.append(_magnet_turn[i])
+	_magnets_on = not positions.is_empty()
+	magnets_changed.emit(positions, radii, turns)
+
+
+## Quanti secondi di gioco resta magnete il nemico i (0 = non lo è), per le
+## scene di prova: lettura sola, nessun sistema la usa.
+func magnet_left_of(i: int) -> float:
+	return _magnet_left[i] if i >= 0 and i < _count else 0.0
