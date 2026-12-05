@@ -33,6 +33,16 @@ const EXPECTED: Dictionary = {
 	"Polline": ["Natura", "Aria"],
 	"Sabbie mobili": ["Acqua", "Terra"],
 }
+## Passo M33a: le reazioni che cambiano come i nemici si muovono o agiscono.
+const EXPECTED_M33A: Dictionary = {
+	"Vapore": ["Fuoco", "Acqua"],
+	"Fusione": ["Fuoco", "Metallo"],
+	"Vetrificato": ["Fuoco", "Terra"],
+	"Radici": ["Terra", "Natura"],
+	"Tempesta di sabbia": ["Terra", "Aria"],
+	"Innesto": ["Natura", "Metallo"],
+	"Corrente ascensionale": ["Fulmine", "Aria"],
+}
 ## Chi lancia le tecniche di prova (uno slot di mostro qualsiasi).
 const SOURCE: int = 1
 const TOLERANCE: float = 0.001
@@ -75,7 +85,7 @@ func _ready() -> void:
 		if arg == "--quit-at-end":
 			_quit_at_end = true
 		elif arg.begins_with("--pose="):
-			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 7)
+			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 28)
 	_label = Label.new()
 	_label.position = Vector2(16.0, 820.0)
 	_label.add_theme_font_size_override(&"font_size", 22)
@@ -110,7 +120,9 @@ func _play() -> void:
 	await _test_corrente()
 	await _test_folgorite()
 	await _test_sabbie_mobili()
+	await _test_m33a()  # Passo M33a
 	await _test_cards()
+	await _test_m33a_cards()  # Passo M33a
 	_finish()
 
 
@@ -121,13 +133,14 @@ func _test_data() -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for reaction: ReactionData in type_chart.reactions:
 		names.append(reaction.display_name)
-	_check(group, "nella tabella ci sono le %d reazioni di questo passo, una volta ciascuna" % EXPECTED.size(), names.size() == EXPECTED.size() and EXPECTED.keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
+	var expected_all: Dictionary = _expected_all()
+	_check(group, "nella tabella ci sono le %d reazioni dei passi fatti, una volta ciascuna" % expected_all.size(), names.size() == expected_all.size() and expected_all.keys().all(func(n: String) -> bool: return names.count(n) == 1), ", ".join(names))
 	for reaction: ReactionData in type_chart.reactions:
-		var pair: Array = EXPECTED.get(reaction.display_name, [])
+		var pair: Array = expected_all.get(reaction.display_name, [])
 		var a: String = reaction.element_a.display_name if reaction.element_a != null else "?"
 		var b: String = reaction.element_b.display_name if reaction.element_b != null else "?"
 		_check(group, "%s: coppia %s + %s, con la descrizione" % [reaction.display_name, a, b], pair.size() == 2 and ((pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a)) and not reaction.description.is_empty(), reaction.description)
-	# Delle 28 coppie reagiscono solo queste 7 (le altre coi passi M33-M34).
+	# Delle 28 coppie reagiscono solo quelle dei passi fatti (le altre dopo).
 	var all: Array[TypeData] = type_chart.elements()
 	var wrong: PackedStringArray = PackedStringArray()
 	var reacting: int = 0
@@ -145,7 +158,7 @@ func _test_data() -> void:
 				wrong.append("%s + %s: %s invece di %s" % [all[x].display_name, all[y].display_name, got, expected])
 			if forward != -1:
 				reacting += 1
-	_check(group, "delle %d coppie reagiscono solo le %d di questo passo, la stessa reazione nei due ordini" % [pairs, EXPECTED.size()], wrong.is_empty() and reacting == EXPECTED.size() and pairs == 28, "; ".join(wrong))
+	_check(group, "delle %d coppie reagiscono solo le %d dei passi fatti, la stessa reazione nei due ordini" % [pairs, expected_all.size()], wrong.is_empty() and reacting == expected_all.size() and pairs == 28, "; ".join(wrong))
 	# L'orda usa una copia per la run: il file resta com'è.
 	_check(group, "l'orda lavora su copie delle reazioni (le carte non toccano i file)", horde._reactions.size() == type_chart.reactions.size() and not is_same(horde._reactions[0], type_chart.reactions[0]), "")
 
@@ -157,7 +170,6 @@ func _test_rules() -> void:
 	await _clear()
 	var fire: TypeData = _elements["Fuoco"]
 	var nature: TypeData = _elements["Natura"]
-	var water: TypeData = _elements["Acqua"]
 	var ids: PackedInt32Array = _place(STATIC, [_at(TARGET), _at(NEAR + Vector2(0.0, -3.0)), _at(FAR)])
 	# Un attacco base sul segno dell'altro elemento: niente reazione, il segno cambia.
 	_mark(ids[0], fire)
@@ -167,10 +179,13 @@ func _test_rules() -> void:
 	# Una tecnica dello stesso elemento: niente reazione.
 	_trigger(ids[0], nature)
 	_check(group, "una tecnica dello stesso elemento del segno non fa reagire", _fired.is_empty() and horde._mark[ids[0]] == horde._type_index[nature], _mark_text(ids[0]))
-	# Una coppia che non reagisce ancora (Fuoco + Acqua, il Vapore del passo M33).
-	_mark(ids[1], fire)
-	_trigger(ids[1], water)
-	_check(group, "Fuoco + Acqua non reagisce ancora (passo M33): resta il segno d'Acqua", _fired.is_empty() and horde._mark[ids[1]] == horde._type_index[water], _mark_text(ids[1]))
+	# Una coppia che non reagisce ancora (la prima che si trova; quando
+	# reagiscono tutte e 28 il controllo non serve più).
+	var free_pair: Array = _free_pair()
+	if not free_pair.is_empty():
+		_mark(ids[1], free_pair[0])
+		_trigger(ids[1], free_pair[1])
+		_check(group, "%s + %s non reagisce ancora: resta il segno di %s" % [(free_pair[0] as TypeData).display_name, (free_pair[1] as TypeData).display_name, (free_pair[1] as TypeData).display_name], _fired.is_empty() and horde._mark[ids[1]] == horde._type_index[free_pair[1]], _mark_text(ids[1]))
 	# La tecnica sul segno giusto: reazione, e il segno si consuma.
 	_trigger(ids[0], fire)
 	_check(group, "una tecnica di Fuoco sul segno di Natura fa reagire (Incendio) una volta, dell'autore della tecnica, e il segno si consuma", _fired.size() == 1 and (_fired[0][0] as ReactionData).display_name == "Incendio" and _fired[0][2] == SOURCE and (_fired[0][1] as PackedVector2Array).size() == 1 and horde._mark[ids[0]] == 0, "%d reazioni, %s" % [_fired.size(), _mark_text(ids[0])])
@@ -433,6 +448,7 @@ func _play_pose() -> void:
 		points.append(center + Vector2(4.5, 0.0))
 		points.append(center + Vector2(-4.5, 0.0))
 		var ids: PackedInt32Array = _place(STATIC, points)
+		_m33a_pose_extras(reaction, ids)  # Passo M33a
 		if reaction.detonation_burn_share > 0.0:
 			for i: int in ids:
 				_hit_one(i, _burn(3.0, 2.0))
@@ -543,9 +559,26 @@ func _reaction(display_name: String) -> ReactionData:
 	return null
 
 
+# Le reazioni attese, di tutti i passi fatti (nome -> coppia).
+func _expected_all() -> Dictionary:
+	return EXPECTED.merged(EXPECTED_M33A)
+
+
+# La prima coppia di elementi diversi che non reagisce ancora ([] se
+# reagiscono tutte).
+func _free_pair() -> Array:
+	var all: Array[TypeData] = type_chart.elements()
+	for x: int in all.size():
+		for y: int in range(x + 1, all.size()):
+			if _expected_name(all[x].display_name, all[y].display_name).is_empty():
+				return [all[x], all[y]]
+	return []
+
+
 func _expected_name(a: String, b: String) -> String:
-	for reaction_name: String in EXPECTED:
-		var pair: Array = EXPECTED[reaction_name]
+	var expected_all: Dictionary = _expected_all()
+	for reaction_name: String in expected_all:
+		var pair: Array = expected_all[reaction_name]
 		if (pair[0] == a and pair[1] == b) or (pair[0] == b and pair[1] == a):
 			return reaction_name
 	return ""
@@ -669,3 +702,488 @@ func _finish() -> void:
 		_label.text = "%s: %d controlli non vanno (vedi Output)" % [title, _failures.size()]
 	if _quit_at_end:
 		get_tree().quit()
+
+
+# --- Passo M33a: le reazioni che cambiano come i nemici si muovono o agiscono ---
+# Vapore, Fusione, Vetrificato, Radici, Tempesta di sabbia, Innesto, Corrente
+# ascensionale. I nemici di prova sono fermi (velocità 0): a chi deve
+# camminare o colpire la prova dà a mano velocità e danno (_walk).
+
+## Velocità e danno dati a mano a chi cammina o colpisce.
+const M33A_WALK: float = 2.0
+const M33A_STRIKE: float = 10.0
+## A contatto col domatore (raggio del nemico 0,4 più quello del domatore 0,4).
+const M33A_TOUCH: Vector2 = Vector2(0.0, -0.82)
+## Quanto si sbaglia al massimo su una strada fatta in un tempo misurato.
+const M33A_STEP_TOLERANCE: float = 0.08
+## Il tempo a frame: nemici, misure, quanto possono costare in più le reazioni.
+const M33A_PERF_ENEMIES: int = 300
+const M33A_PERF_ROUNDS: int = 15
+const M33A_PERF_BLOCKS: int = 6
+const M33A_PERF_MAX_EXTRA_MS: float = 1.0
+const M33A_PERF_RING: float = 9.0
+const M33A_PERF_AREA: float = 3.0
+
+var _m33a_ready: bool = false
+var _tamer_damage: float = 0.0
+var _knocked: int = 0
+var _kills: Array = []  # [autore, causa]
+var _held: Dictionary = {}  # numero dell'élite -> 1 se è tenuto fermo
+
+
+func _test_m33a() -> void:
+	if not _m33a_ready:
+		_m33a_ready = true
+		horde.tamer_hit.connect(func(damage: float) -> void: _tamer_damage += damage)
+		horde.enemies_knocked_down.connect(func(count: int) -> void: _knocked += count)
+		horde.enemies_defeated_by.connect(_on_m33a_defeated)
+		horde.elites_changed.connect(_on_m33a_elites)
+	await _test_vapore()
+	await _test_fusione()
+	await _test_vetrificato()
+	await _test_radici()
+	await _test_tempesta()
+	await _test_innesto()
+	await _test_corrente_ascensionale()
+	await _test_m33a_time()
+	_m33a_clear_field()
+
+
+func _on_m33a_defeated(sources: PackedInt32Array, _techniques: Array[TechniqueData], _kinds: Array[EnemyData], _corrupted: PackedByteArray, causes: PackedByteArray, _positions: PackedVector2Array) -> void:
+	for k: int in sources.size():
+		_kills.append([sources[k], causes[k]])
+
+
+func _on_m33a_elites(ids: PackedInt32Array, _positions: PackedVector2Array, _hps: PackedFloat32Array, _max_hps: PackedFloat32Array, _staggers: PackedInt32Array, _stagger_maxes: PackedInt32Array, _downed: PackedByteArray, _heights: PackedFloat32Array, held: PackedByteArray) -> void:
+	_held.clear()
+	for k: int in ids.size():
+		_held[ids[k]] = held[k]
+
+
+func _test_vapore() -> void:
+	var reaction: ReactionData = _reaction("Vapore")
+	var group: String = "Vapore%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	# Lui è a contatto col domatore e lo colpisce; nella nube smette.
+	horde._pos[ids[0]] = _at(M33A_TOUCH)
+	_walk(ids[0], 0.0, M33A_STRIKE)
+	await _wait(1.5)
+	var before_fog: float = _tamer_damage
+	_areas.clear()
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	var water: TypeData = _elements["Acqua"]
+	var ok: bool = _areas.size() == 1 and combat.m33a_cloud_count() == 1 and horde._fog_centers.size() == 1
+	if ok:
+		var area: Array = _areas[0]
+		ok = (area[0] as Vector2).distance_to(_at(M33A_TOUCH)) <= TOLERANCE and _near(area[1], reaction.fog_radius) and _near(area[2], reaction.fog_seconds) and area[3] == water.color and area[4] == TechniqueData.Vfx.CRACKS
+	_check(group, "una nube sola sotto di lui (raggio %s, %s s, sbuffi del colore dell'Acqua), e l'orda la conosce" % [_num(reaction.fog_radius), _num(reaction.fog_seconds)], ok, str(_areas))
+	_tamer_damage = 0.0
+	await _wait(2.0)
+	_check(group, "prima colpiva il domatore (%s); dentro la nube lo perde di vista e non lo colpisce più" % _num(before_fog), before_fog > 0.0 and is_zero_approx(_tamer_damage), "%s nella nube" % _num(_tamer_damage))
+	# Chi cammina dentro la nube vaga piano girando; chi è fuori va dritto.
+	var wanderer: int = _place(STATIC, [_at(M33A_TOUCH + Vector2(0.0, -1.5))])[0]
+	var walker: int = ids[2]
+	_walk(wanderer, M33A_WALK)
+	_walk(walker, M33A_WALK)
+	await _frames(2)
+	var first: Vector2 = horde._vel[wanderer]
+	var started: float = horde._anim_time
+	await _wait(0.5)
+	var second: Vector2 = horde._vel[wanderer]
+	var turned: float = rad_to_deg(absf(first.angle_to(second)))
+	var expected_turn: float = reaction.fog_wander_turn_degrees * (horde._anim_time - started)
+	var wander_speed: float = M33A_WALK * reaction.fog_wander_speed
+	_check(group, "dentro la nube vaga: va piano (%s invece di %s) e gira (%.0f gradi in mezzo secondo, attesi %.0f)" % [_num(wander_speed), _num(M33A_WALK), turned, expected_turn], _near_by(first.length(), wander_speed, 0.01) and _near_by(second.length(), wander_speed, 0.01) and absf(turned - expected_turn) <= 5.0, "%s / %s" % [str(first), str(second)])
+	var to_tamer: Vector2 = (horde._tamer_pos - horde._pos[walker]).normalized()
+	_check(group, "fuori dalla nube si cammina dritti verso il domatore, a piena velocità", _near_by(horde._vel[walker].length(), M33A_WALK, 0.01) and horde._vel[walker].normalized().dot(to_tamer) > 0.999, str(horde._vel[walker]))
+	# Finita la nube, si torna a inseguire e a colpire il domatore.
+	await _m33a_wait_until(func() -> bool: return combat.m33a_cloud_count() == 0, reaction.fog_seconds)
+	await _frames(2)
+	var back: Vector2 = (horde._tamer_pos - horde._pos[wanderer]).normalized()
+	var touching: bool = horde._pos[wanderer].distance_to(horde._tamer_pos) <= horde._radius[wanderer] + horde.tamer_data.radius + 0.06
+	_check(group, "dopo %s s la nube non c'è più: chi vagava torna verso il domatore" % _num(reaction.fog_seconds), horde._fog_centers.is_empty() and (horde._vel[wanderer].normalized().dot(back) > 0.999 or touching), str(horde._vel[wanderer]))
+	_tamer_damage = 0.0
+	await _wait(1.5)
+	_check(group, "e chi gli sta a contatto torna a colpirlo", _tamer_damage > 0.0, _num(_tamer_damage))
+	await _m33a_other_order(reaction, func() -> bool: return combat.m33a_cloud_count() == 1)
+
+
+func _test_fusione() -> void:
+	var reaction: ReactionData = _reaction("Fusione")
+	var group: String = "Fusione%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	var elite: int = _place_elite(_at(ELITE_SPOT))
+	# Lui e il vicino camminano (il vicino a metà velocità), il lontano anche.
+	_walk(ids[0], M33A_WALK)
+	_walk(ids[1], M33A_WALK * 0.5)
+	_walk(ids[2], M33A_WALK)
+	var offset: Vector2 = horde._pos[ids[1]] - horde._pos[ids[0]]
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	await _frames(2)
+	var block: int = horde._fuse_group[ids[0]]
+	_check(group, "lui e il vicino (entro %s) sono saldati nello stesso blocco; il lontano e l'élite no" % _num(reaction.radius), block != -1 and horde._fuse_group[ids[1]] == block and horde._fuse_group[ids[2]] == -1 and horde._fuse_group[elite] == -1, "%d / %d / %d / élite %d" % [block, horde._fuse_group[ids[1]], horde._fuse_group[ids[2]], horde._fuse_group[elite]])
+	var start: Vector2 = horde._pos[ids[0]]
+	var far_start: Vector2 = horde._pos[ids[2]]
+	var started: float = horde._anim_time
+	await _wait(1.0)
+	var elapsed: float = horde._anim_time - started
+	var block_speed: float = M33A_WALK * 0.5 * reaction.fuse_speed_multiplier
+	var moved: Vector2 = horde._pos[ids[0]] - start
+	var center: Vector2 = start + offset * 0.5
+	var heading: Vector2 = (horde._tamer_pos - center).normalized()
+	_check(group, "il blocco si muove insieme: le distanze fra i due restano quelle", (horde._pos[ids[1]] - horde._pos[ids[0]]).distance_to(offset) <= TOLERANCE, "%s invece di %s" % [str(horde._pos[ids[1]] - horde._pos[ids[0]]), str(offset)])
+	_check(group, "lento: verso il domatore a %s (il più lento per %s), invece di %s" % [_num(block_speed), _num(reaction.fuse_speed_multiplier), _num(M33A_WALK)], _near_by(moved.length(), block_speed * elapsed, M33A_STEP_TOLERANCE * block_speed) and moved.normalized().dot(heading) > 0.999, "fatti %s in %.2f s" % [_num(moved.length()), elapsed])
+	_check(group, "il lontano cammina libero, a piena velocità", _near_by((horde._pos[ids[2]] - far_start).length(), M33A_WALK * elapsed, M33A_STEP_TOLERANCE * M33A_WALK), _num((horde._pos[ids[2]] - far_start).length()))
+	await _m33a_wait_until(func() -> bool: return horde._fuse_groups.is_empty(), reaction.fuse_seconds)
+	await _frames(2)
+	_check(group, "dopo %s s il blocco si scioglie: ognuno torna alla sua velocità" % _num(reaction.fuse_seconds), horde._fuse_group[ids[0]] == -1 and horde._fuse_group[ids[1]] == -1 and _near_by(horde._vel[ids[0]].length(), M33A_WALK, 0.01), "velocità %s" % _num(horde._vel[ids[0]].length()))
+	await _m33a_other_order(reaction, func() -> bool: return not horde._fuse_groups.is_empty())
+
+
+func _test_vetrificato() -> void:
+	var reaction: ReactionData = _reaction("Vetrificato")
+	var group: String = "Vetrificato%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	var max_hp: float = horde.enemy_types[STATIC].max_hp
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	_check(group, "lui è di vetro per %s s (soglia %s%%), il vicino e il lontano no" % [_num(reaction.glass_seconds), _num(reaction.glass_threshold * 100.0)], _near(horde._glass_left[ids[0]], reaction.glass_seconds) and _near(horde._glass_threshold[ids[0]], reaction.glass_threshold) and horde._glass_left[ids[1]] <= 0.0 and horde._glass_left[ids[2]] <= 0.0, "")
+	_strike_plain(ids[0], max_hp * (1.0 - reaction.glass_threshold * 1.5))
+	_check(group, "un colpo che lo lascia sopra la soglia non lo rompe", horde._hp[ids[0]] > 0.0, _num(horde._hp[ids[0]]))
+	_kills.clear()
+	_strike_plain(ids[0], max_hp * reaction.glass_threshold)
+	await _frames(2)
+	_check(group, "il colpo che lo porta sotto il %s%% lo manda in frantumi (eliminato da chi l'ha colpito)" % _num(reaction.glass_threshold * 100.0), horde._count == 2 and _kills.size() == 1 and _kills[0][0] == SOURCE and _kills[0][1] == Horde.KILL_HIT, "%d nemici, %s" % [horde._count, str(_kills)])
+	# Chi non è di vetro resta vivo anche con meno vita (ids sono cambiati: il
+	# primo è uscito, l'ultimo ha preso il suo posto).
+	var near: int = _index_at(_at(NEAR))
+	_strike_plain(near, max_hp * (1.0 - reaction.glass_threshold * 0.5))
+	_check(group, "chi non è di vetro resta vivo anche sotto la soglia", near != -1 and horde._hp[near] > 0.0, _num(horde._hp[near] if near != -1 else 0.0))
+	# L'élite: soglia più bassa.
+	var elite: int = _place_elite(_at(ELITE_SPOT))
+	var elite_hp: float = horde.enemy_types[ELITE].max_hp
+	_react(elite, reaction, 0)
+	_strike_plain(elite, elite_hp * (1.0 - reaction.glass_threshold * 0.5))
+	_check(group, "l'élite ha la soglia più bassa (%s%%): sotto il %s%% resta vivo" % [_num(reaction.glass_elite_threshold * 100.0), _num(reaction.glass_threshold * 50.0)], reaction.glass_elite_threshold < reaction.glass_threshold and _near(horde._glass_threshold[elite], reaction.glass_elite_threshold) and horde._hp[elite] > 0.0, _num(horde._hp[elite]))
+	_strike_plain(elite, horde._hp[elite] - elite_hp * reaction.glass_elite_threshold * 0.5)
+	_check(group, "e va in frantumi sotto la sua soglia", horde._hp[elite] <= 0.0, _num(horde._hp[elite]))
+	# Finito il tempo, non è più di vetro.
+	var late: int = _place(STATIC, [_at(TARGET + Vector2(0.0, 1.5))])[0]
+	_react(late, reaction, 0)
+	await _m33a_wait_until(func() -> bool: return horde._glass_left[late] <= 0.0, reaction.glass_seconds + 1.0)
+	await _frames(2)
+	_strike_plain(late, max_hp * (1.0 - reaction.glass_threshold * 0.5))
+	_check(group, "dopo %s s non è più di vetro: sotto la soglia resta vivo" % _num(reaction.glass_seconds), horde._hp[late] > 0.0, _num(horde._hp[late]))
+	await _m33a_other_order(reaction, func() -> bool: return horde._glass_left[_index_at(_at(TARGET))] > 0.0)
+
+
+func _test_radici() -> void:
+	var reaction: ReactionData = _reaction("Radici")
+	var group: String = "Radici%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	var max_hp: float = horde.enemy_types[STATIC].max_hp
+	_areas.clear()
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	var nature: TypeData = _elements["Natura"]
+	_check(group, "lui diventa un albero per %s s, il vicino e il lontano no" % _num(reaction.tree_seconds), _near(horde._tree_left[ids[0]], reaction.tree_seconds) and horde._tree_left[ids[1]] <= 0.0 and horde._tree_left[ids[2]] <= 0.0, "")
+	var ok: bool = _areas.size() == 1
+	if ok:
+		var area: Array = _areas[0]
+		ok = (area[0] as Vector2).distance_to(_at(TARGET)) <= TOLERANCE and _near(area[1], reaction.tree_view_radius) and _near(area[2], reaction.tree_seconds) and area[3] == nature.color and area[4] == TechniqueData.Vfx.SPIKES
+	_check(group, "si vede l'albero a terra sotto di lui (spuntoni verdi, %s s)" % _num(reaction.tree_seconds), ok, str(_areas))
+	# Uno che cammina verso il domatore, proprio dietro l'albero.
+	var walker: int = _place(STATIC, [_at(TARGET + Vector2(0.0, -2.0))])[0]
+	_walk(walker, M33A_WALK)
+	# L'albero potrebbe camminare, e prende un colpo che spinge: resta lì.
+	_walk(ids[0], M33A_WALK, M33A_STRIKE)
+	var push: AttackInfo = AttackInfo.new(0.0, null, false)
+	push.leaves_mark = false
+	push.knockback = 3.0
+	_hit_one(ids[0], push)
+	var tree_at: Vector2 = horde._pos[ids[0]]
+	await _wait(2.0)
+	var gap: float = horde._pos[walker].distance_to(horde._pos[ids[0]])
+	_check(group, "l'albero non si muove: né camminando né spinto da un colpo", horde._pos[ids[0]].distance_to(tree_at) <= TOLERANCE, str(horde._pos[ids[0]] - tree_at))
+	_check(group, "blocca il passaggio: chi gli cammina contro resta dietro, senza attraversarlo", horde._pos[walker].y < tree_at.y and gap >= (horde._radius[walker] + horde._radius[ids[0]]) * 0.75, "dietro di %s, distanza %s" % [_num(tree_at.y - horde._pos[walker].y), _num(gap)])
+	var before: float = horde._hp[ids[0]]
+	await _m33a_wait_until(func() -> bool: return horde._tree_left[ids[0]] <= 0.0, reaction.tree_seconds)
+	await _frames(1)
+	_check(group, "quando torna libero perde il %s%% della vita massima (%s)" % [_num(reaction.tree_max_hp_share * 100.0), _num(max_hp * reaction.tree_max_hp_share)], _near(before - horde._hp[ids[0]], max_hp * reaction.tree_max_hp_share), _num(before - horde._hp[ids[0]]))
+	var freed: Vector2 = horde._pos[ids[0]]
+	await _wait(0.3)
+	_check(group, "e torna a camminare", horde._pos[ids[0]].distance_to(freed) > 0.2, _num(horde._pos[ids[0]].distance_to(freed)))
+	# L'élite: albero più corto, perde di meno, e non lancia i suoi colpi.
+	var elite_group: String = "Radici sull'élite"
+	await _m33a_setup()
+	var elite: int = _place_elite(_at(ELITE_SPOT))
+	var elite_hp: float = horde.enemy_types[ELITE].max_hp
+	_react(elite, reaction, 0)
+	await _frames(2)
+	var elite_seconds: float = reaction.tree_seconds * reaction.tree_elite_multiplier
+	_check(elite_group, "l'élite resta albero meno (%s s) e intanto è tenuto fermo (non lancia i suoi colpi)" % _num(elite_seconds), elite_seconds < reaction.tree_seconds and horde._tree_left[elite] <= elite_seconds and horde._tree_left[elite] > elite_seconds - 0.2 and _held.get(horde._elite_id[elite], 0) == 1, "%.2f s, tenuto %s" % [horde._tree_left[elite], str(_held)])
+	await _m33a_wait_until(func() -> bool: return horde._tree_left[elite] <= 0.0, elite_seconds + 0.5)
+	await _frames(2)
+	_check(elite_group, "poi perde il %s%% della vita massima (meno dei comuni) e non è più fermo" % _num(reaction.tree_elite_max_hp_share * 100.0), reaction.tree_elite_max_hp_share < reaction.tree_max_hp_share and _near(elite_hp - horde._hp[elite], elite_hp * reaction.tree_elite_max_hp_share) and _held.get(horde._elite_id[elite], 1) == 0, _num(elite_hp - horde._hp[elite]))
+	await _m33a_other_order(reaction, func() -> bool: return horde._tree_left[_index_at(_at(TARGET))] > 0.0)
+
+
+func _test_tempesta() -> void:
+	var reaction: ReactionData = _reaction("Tempesta di sabbia")
+	var group: String = "Tempesta di sabbia%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	# Uno sulla strada della tempesta (che parte lontano dal domatore).
+	var ahead: int = _place(STATIC, [_at(TARGET + Vector2(0.0, -3.5))])[0]
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	var centers: PackedVector2Array = combat.m33a_storm_centers()
+	_check(group, "nasce una tempesta sola, su di lui", centers.size() == 1 and centers[0].distance_to(_at(TARGET)) <= TOLERANCE, str(centers))
+	var near_start: Vector2 = horde._pos[ids[1]]
+	var far_start: Vector2 = horde._pos[ids[2]]
+	var ahead_start: Vector2 = horde._pos[ahead]
+	var started: float = horde._anim_time
+	await _wait(1.0)
+	var elapsed: float = horde._anim_time - started
+	var now: Vector2 = combat.m33a_storm_centers()[0]
+	_check(group, "si sposta da sola, lontano dal domatore (%s al secondo)" % _num(reaction.storm_move_speed), _near_by(now.distance_to(_at(TARGET)), reaction.storm_move_speed * elapsed, M33A_STEP_TOLERANCE * reaction.storm_move_speed) and now.distance_to(horde._tamer_pos) > _at(TARGET).distance_to(horde._tamer_pos), "%s in %.2f s" % [_num(now.distance_to(_at(TARGET))), elapsed])
+	_check(group, "trascina il vicino verso il suo centro; il lontano resta dov'è", horde._pos[ids[1]].distance_to(near_start) > 0.3 and horde._pos[ids[1]].distance_to(now) < near_start.distance_to(_at(TARGET)) and horde._pos[ids[2]] == far_start, "vicino %s, lontano %s" % [_num(horde._pos[ids[1]].distance_to(near_start)), _num(horde._pos[ids[2]].distance_to(far_start))])
+	await _wait(1.0)
+	_check(group, "e chi incontra sulla sua strada", horde._pos[ahead].distance_to(ahead_start) > 0.3, _num(horde._pos[ahead].distance_to(ahead_start)))
+	await _m33a_wait_until(func() -> bool: return combat.m33a_storm_centers().is_empty(), reaction.storm_seconds)
+	await _frames(2)
+	_check(group, "dopo %s s la tempesta finisce: l'orda non la vede più" % _num(reaction.storm_seconds), horde._storm_centers.is_empty(), str(horde._storm_centers))
+	await _m33a_other_order(reaction, func() -> bool: return combat.m33a_storm_centers().size() == 1)
+
+
+func _test_innesto() -> void:
+	var reaction: ReactionData = _reaction("Innesto")
+	var group: String = "Innesto%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	# Lui è a contatto col domatore e lo colpisce; un altro nemico gli è vicino.
+	horde._pos[ids[0]] = _at(M33A_TOUCH)
+	horde._pos[ids[1]] = _at(M33A_TOUCH + Vector2(1.6, 0.0))
+	_walk(ids[0], M33A_WALK, M33A_STRIKE)
+	await _wait(1.5)
+	var before: float = _tamer_damage
+	var hit: float = M33A_STRIKE * reaction.graft_damage_multiplier
+	horde._hp[ids[1]] = hit * 1.5
+	_tamer_damage = 0.0
+	_kills.clear()
+	var far_hp: float = horde._hp[ids[2]]
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	_check(group, "lui è innestato per %s s; i mostri non lo prendono più di mira (il vicino sì)" % _num(reaction.graft_seconds), _near(horde._graft_left[ids[0]], reaction.graft_seconds) and horde._graft_left[ids[1]] <= 0.0 and not is_finite(horde.nearest_enemy_position(horde._pos[ids[0]], 0.3).x) and is_finite(horde.nearest_enemy_position(horde._pos[ids[1]], 0.3).x), "")
+	await _wait(2.5)
+	_check(group, "prima colpiva il domatore (%s); innestato non lo colpisce più" % _num(before), before > 0.0 and is_zero_approx(_tamer_damage), _num(_tamer_damage))
+	_check(group, "va a colpire il nemico vicino (%s a colpo, %s volte il suo danno) e lo elimina: è del mostro della tecnica" % [_num(hit), _num(reaction.graft_damage_multiplier)], _kills.size() == 1 and _kills[0][0] == SOURCE and _kills[0][1] == Horde.KILL_STATE and horde._count == 2, str(_kills))
+	var grafted: int = -1
+	for i: int in horde._count:
+		if horde._graft_left[i] > 0.0:
+			grafted = i
+	var far: int = _far_of(grafted)
+	_check(group, "il lontano (fuori portata) non lo tocca", grafted != -1 and far != -1 and _near(horde._hp[far], far_hp), "")
+	await _m33a_wait_until(func() -> bool: return horde._graft_left[grafted] <= 0.0, reaction.graft_seconds)
+	_tamer_damage = 0.0
+	await _wait(2.0)
+	_check(group, "dopo %s s torna nemico: i mostri lo mirano e lui torna a colpire il domatore" % _num(reaction.graft_seconds), is_finite(horde.nearest_enemy_position(horde._pos[grafted], 0.3).x) and _tamer_damage > 0.0, _num(_tamer_damage))
+	# L'élite: innestato per meno tempo, e intanto non lancia i suoi colpi.
+	var elite_group: String = "Innesto sull'élite"
+	await _m33a_setup()
+	var elite: int = _place_elite(_at(ELITE_SPOT))
+	_react(elite, reaction, 0)
+	await _frames(2)
+	var elite_seconds: float = reaction.graft_seconds * reaction.graft_elite_multiplier
+	_check(elite_group, "l'élite è innestato meno (%s s) e intanto non lancia i suoi colpi" % _num(elite_seconds), elite_seconds < reaction.graft_seconds and horde._graft_left[elite] <= elite_seconds and horde._graft_left[elite] > elite_seconds - 0.2 and _held.get(horde._elite_id[elite], 0) == 1, "%.2f s" % horde._graft_left[elite])
+	await _m33a_other_order(reaction, func() -> bool: return horde._graft_left[_index_at(_at(TARGET))] > 0.0)
+
+
+func _test_corrente_ascensionale() -> void:
+	var reaction: ReactionData = _reaction("Corrente ascensionale")
+	var group: String = "Corrente ascensionale%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _m33a_setup()
+	# Lui a contatto col domatore (lo colpisce), il vicino che cammina, un élite.
+	horde._pos[ids[0]] = _at(M33A_TOUCH)
+	horde._pos[ids[1]] = _at(M33A_TOUCH + Vector2(1.2, -0.6))
+	var elite: int = _place_elite(_at(M33A_TOUCH + Vector2(-1.5, -0.6)))
+	_walk(ids[0], 0.0, M33A_STRIKE)
+	await _wait(1.5)
+	var before: float = _tamer_damage
+	_walk(ids[1], M33A_WALK)
+	_tamer_damage = 0.0
+	_knocked = 0
+	var near_at: Vector2 = horde._pos[ids[1]]
+	var elite_stagger: int = horde._stagger[elite]
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	var elite_seconds: float = reaction.lift_seconds * reaction.lift_elite_multiplier
+	_check(group, "lui e il vicino (entro %s) sono sollevati per %s s, l'élite per %s s, il lontano no" % [_num(reaction.radius), _num(reaction.lift_seconds), _num(elite_seconds)], _near(horde._lift_left[ids[0]], reaction.lift_seconds) and _near(horde._lift_left[ids[1]], reaction.lift_seconds) and _near(horde._lift_left[elite], elite_seconds) and horde._lift_left[ids[2]] <= 0.0, "")
+	await _wait(reaction.lift_rise_seconds + 0.3)
+	var drawn: float = horde._buffer[ids[0] * Horde.STRIDE + 7]
+	var standing: float = horde._quad_basis.y.y * horde._kind_draw_half[STATIC]
+	_check(group, "sono in aria (%s) e disegnati più in alto (anche l'ombra segue)" % _num(reaction.lift_height), _near(horde.lift_of(ids[0]), reaction.lift_height) and _near(horde.lift_of(ids[1]), reaction.lift_height) and drawn >= standing + horde._quad_basis.y.y * reaction.lift_height * 0.9 and horde.lift_of(ids[2]) == 0.0, "alto %s, disegnato a %s (in piedi %s)" % [_num(horde.lift_of(ids[0])), _num(drawn), _num(standing)])
+	_check(group, "sospesi non si muovono (il vicino cammina, ma resta lì) e l'élite non lancia i suoi colpi", horde._pos[ids[1]].distance_to(near_at) <= TOLERANCE and _held.get(horde._elite_id[elite], 0) == 1, _num(horde._pos[ids[1]].distance_to(near_at)))
+	await _m33a_wait_until(func() -> bool: return horde._lift_left[ids[0]] <= 0.0, reaction.lift_seconds)
+	await _frames(2)
+	_check(group, "prima colpiva il domatore (%s); sospeso non l'ha colpito" % _num(before), before > 0.0 and is_zero_approx(_tamer_damage), _num(_tamer_damage))
+	_check(group, "poi ricadono a terra: lui e il vicino in knockdown (2 knockdown contati), il lontano in piedi", horde._state[ids[0]] == Horde.STATE_DOWNED and horde._state[ids[1]] == Horde.STATE_DOWNED and horde._state[ids[2]] != Horde.STATE_DOWNED and _knocked == 2 and horde.lift_of(ids[0]) == 0.0, "%d knockdown" % _knocked)
+	_check(group, "l'élite ricade prima e prende una tacca di Squilibrio (non va a terra)", horde._state[elite] != Horde.STATE_DOWNED and horde._stagger[elite] == elite_stagger + 1, "tacche %d (prima %d)" % [horde._stagger[elite], elite_stagger])
+	await _m33a_other_order(reaction, func() -> bool: return horde._lift_left[_index_at(_at(TARGET))] > 0.0)
+
+
+# Il tempo a frame: 300 nemici, e le 7 reazioni del passo che scattano tutte
+# insieme su 7 gruppi attorno al domatore. Si misura il ciclo dell'orda con
+# gli stati del passo e senza (stessa folla, il tempo di gioco non scorre), a
+# blocchi alternati: vale il blocco migliore di ognuno.
+func _test_m33a_time() -> void:
+	var group: String = "Tempo a frame (M33a)"
+	await _m33a_setup()
+	var t: Vector2 = horde._tamer_pos
+	var points: Array[Vector2] = []
+	for k: int in M33A_PERF_ENEMIES - horde._count:
+		points.append(t + Vector2.from_angle(k * 2.39996323) * (3.0 + 13.0 * sqrt(float(k) / M33A_PERF_ENEMIES)))
+	var ids: PackedInt32Array = _place(STATIC, points)
+	for i: int in ids:
+		_walk(i, M33A_WALK * 0.5, M33A_STRIKE)
+	var reactions: Array[ReactionData] = []
+	for reaction_name: String in EXPECTED_M33A:
+		reactions.append(_reaction(reaction_name))
+	_fired.clear()
+	for k: int in reactions.size():
+		var center: Vector2 = t + Vector2.from_angle(TAU * k / reactions.size()) * M33A_PERF_RING
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, M33A_PERF_AREA, AttackInfo.new(0.0, reactions[k].element_a, false))
+		var launch: AttackInfo = AttackInfo.new(0.0, reactions[k].element_b, false)
+		launch.can_react = true
+		launch.source = SOURCE
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, center, center, M33A_PERF_AREA, launch)
+	await _frames(3)
+	var touched: int = 0
+	for i: int in horde._count:
+		if horde._glass_left[i] > 0.0 or horde._tree_left[i] > 0.0 or horde._lift_left[i] > 0.0 or horde._graft_left[i] > 0.0 or horde._fuse_group[i] != -1:
+			touched += 1
+	var names: PackedStringArray = PackedStringArray()
+	for item: Array in _fired:
+		names.append((item[0] as ReactionData).display_name)
+	_check(group, "con %d nemici scattano le 7 reazioni insieme (%d nemici con uno stato del passo, una nube, una tempesta)" % [horde._count, touched], horde._count >= M33A_PERF_ENEMIES and _fired.size() == reactions.size() and touched >= 30 and combat.m33a_cloud_count() == 1 and combat.m33a_storm_centers().size() == 1, ", ".join(names))
+	var fog: Array = [horde._fog_centers, horde._fog_radii, horde._fog_speeds, horde._fog_turns]
+	var storms: Array = [horde._storm_centers, horde._storm_radii, horde._storm_pulls]
+	var with_ms: float = INF
+	var without_ms: float = INF
+	for block: int in M33A_PERF_BLOCKS:
+		horde._m33a_on = true
+		horde.on_vapor_clouds_changed(fog[0], fog[1], fog[2], fog[3])
+		horde.on_sandstorms_changed(storms[0], storms[1], storms[2])
+		var start: int = Time.get_ticks_usec()
+		for k: int in M33A_PERF_ROUNDS:
+			horde._update_enemies(0.0)
+		with_ms = minf(with_ms, (Time.get_ticks_usec() - start) / 1000.0 / M33A_PERF_ROUNDS)
+		horde._m33a_on = false
+		horde.on_vapor_clouds_changed(PackedVector2Array(), PackedFloat32Array(), PackedFloat32Array(), PackedFloat32Array())
+		horde.on_sandstorms_changed(PackedVector2Array(), PackedFloat32Array(), PackedFloat32Array())
+		start = Time.get_ticks_usec()
+		for k: int in M33A_PERF_ROUNDS:
+			horde._update_enemies(0.0)
+		without_ms = minf(without_ms, (Time.get_ticks_usec() - start) / 1000.0 / M33A_PERF_ROUNDS)
+	horde._m33a_on = true
+	horde.on_vapor_clouds_changed(fog[0], fog[1], fog[2], fog[3])
+	horde.on_sandstorms_changed(storms[0], storms[1], storms[2])
+	print("  tempo a frame dell'orda: %.3f ms con le 7 reazioni del passo M33a (%d nemici toccati), %.3f ms senza" % [with_ms, touched, without_ms])
+	_check(group, "le 7 reazioni insieme costano meno di %.1f ms a frame in più" % M33A_PERF_MAX_EXTRA_MS, with_ms - without_ms < M33A_PERF_MAX_EXTRA_MS, "%.3f ms con, %.3f senza" % [with_ms, without_ms])
+	_m33a_clear_field()
+
+
+# --- Passo M33a: aiuti ----------------------------------------------------------
+
+# Nell'altro ordine (segno del secondo elemento, tecnica del primo): la stessa
+# reazione, e quello che fa si vede (made).
+func _m33a_other_order(reaction: ReactionData, made: Callable) -> void:
+	var group: String = "%s%s" % [reaction.display_name, _order_text(reaction, 1)]
+	var ids: PackedInt32Array = await _m33a_setup()
+	_react(ids[0], reaction, 1)
+	_check_fired(group, reaction, 1)
+	await _frames(2)
+	_check(group, "fa la stessa cosa", made.call(), "")
+	_m33a_clear_field()
+
+
+# Toglie nubi, tempeste e blocchi del passo, poi tutti i nemici (come _setup).
+func _m33a_setup() -> PackedInt32Array:
+	_m33a_clear_field()
+	var ids: PackedInt32Array = await _setup()
+	_tamer_damage = 0.0
+	_knocked = 0
+	_kills.clear()
+	return ids
+
+
+func _m33a_clear_field() -> void:
+	combat._clouds.clear()
+	combat._emit_clouds()
+	combat._storms.clear()
+	combat.sandstorms_changed.emit(PackedVector2Array(), PackedFloat32Array(), PackedFloat32Array())
+	horde._fuse_groups.clear()
+
+
+# La posa: per le reazioni del passo i nemici camminano (e colpiscono), così si
+# vede come cambia il loro modo di muoversi.
+func _m33a_pose_extras(reaction: ReactionData, ids: PackedInt32Array) -> void:
+	if not EXPECTED_M33A.has(reaction.display_name):
+		return
+	_m33a_clear_field()
+	for i: int in ids:
+		_walk(i, M33A_WALK * 0.6, M33A_STRIKE)
+
+
+func _walk(i: int, speed: float, damage: float = 0.0) -> void:
+	horde._speed[i] = speed
+	horde._attack_damage[i] = damage
+
+
+# Un colpo senza elemento, segno né stati, dell'autore della prova.
+func _strike_plain(i: int, damage: float) -> void:
+	var attack: AttackInfo = AttackInfo.new(damage, null, false)
+	attack.leaves_mark = false
+	attack.source = SOURCE
+	_hit_one(i, attack)
+
+
+# Il nemico vivo che sta (quasi) in point, -1 se non c'è.
+func _index_at(point: Vector2) -> int:
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(point) <= 0.01:
+			return i
+	return -1
+
+
+func _far_of(grafted: int) -> int:
+	for i: int in horde._count:
+		if i != grafted and horde._hp[i] > 0.0:
+			return i
+	return -1
+
+
+func _m33a_wait_until(done: Callable, seconds: float) -> void:
+	var end: float = _time + seconds + 1.0
+	while not done.call() and _time < end:
+		await get_tree().process_frame
+
+
+func _near_by(value: float, expected: float, tolerance: float) -> bool:
+	return absf(value - expected) <= tolerance
+
+
+# Dopo le carte (passo M33a): Corrente ampia solleva anche chi è più lontano,
+# Radici tenaci tiene l'albero più a lungo.
+func _test_m33a_cards() -> void:
+	var group: String = "Carte (M33a)"
+	var lift_card: ReactionData = horde._reactions[type_chart.reactions.find(_reaction("Corrente ascensionale"))]
+	var ids: PackedInt32Array = await _m33a_setup()
+	var reach: int = _place(STATIC, [_at(TARGET + Vector2(0.0, lift_card.radius - 0.2))])[0]
+	_react(ids[0], _reaction("Corrente ascensionale"), 0)
+	_check(group, "Corrente ampia: solleva anche chi è a %s (prima il raggio era %s)" % [_num(lift_card.radius - 0.2), _num(_reaction("Corrente ascensionale").radius)], horde._lift_left[reach] > 0.0 and lift_card.radius - 0.2 > _reaction("Corrente ascensionale").radius + horde.enemy_types[STATIC].radius, "")
+	var tree_card: ReactionData = horde._reactions[type_chart.reactions.find(_reaction("Radici"))]
+	ids = await _m33a_setup()
+	_react(ids[0], _reaction("Radici"), 0)
+	_check(group, "Radici tenaci: resta albero %s s (prima %s)" % [_num(tree_card.tree_seconds), _num(_reaction("Radici").tree_seconds)], _near(horde._tree_left[ids[0]], tree_card.tree_seconds) and tree_card.tree_seconds > _reaction("Radici").tree_seconds, "%.2f s" % horde._tree_left[ids[0]])
+	_m33a_clear_field()
