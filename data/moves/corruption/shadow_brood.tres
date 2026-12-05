@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/bite.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://3mtwv33xqsw5" path="res://art/sprites/falena_1.png" id="3"]
+
+[sub_resource type="Resource" id="own_shadow_brood_trade_0"]
+script = ExtResource("alt_change")
+property = &"summon_count"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_shadow_brood_trade_1"]
+script = ExtResource("alt_change")
+property = &"summon_max"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_shadow_brood_trade_2"]
+script = ExtResource("alt_change")
+property = &"tamer_life_cost"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_shadow_brood_trade"]
+script = ExtResource("alt_data")
+id = &"shadow_brood_trade"
+family = 4
+short_name = "il doppio, al doppio della vita"
+text = "Il doppio delle creature, ma costa il doppio di vita al domatore."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_shadow_brood_trade_0"), SubResource("own_shadow_brood_trade_1"), SubResource("own_shadow_brood_trade_2")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Shadow Brood"
+type = ExtResource("2")
+cooldown = 15.0
+move_kind = 2
+gesture = 16
+alterations = Array[ExtResource("alt_data")]([SubResource("own_shadow_brood_trade")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+attack_range = 8.0
+radius = 4.0
+vfx_sheet = ExtResource("4")
+hit_radius = 0.45
+effect = 0
+damage = 5.0
+duration = 6.0
+summon_count = 5
+summon_max = 5
+summon_bite_seconds = 0.5
+summon_speed = 6.0
+summon_size = 0.6
+summon_sprite = ExtResource("3")
+summon_tint = Color(0.55, 0.42, 0.62, 1)
+tamer_life_cost = 0.05

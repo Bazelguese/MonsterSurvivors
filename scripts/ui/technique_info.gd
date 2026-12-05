@@ -256,6 +256,18 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("se prende un carico, si ricarica subito")
 	if technique.vortex_state:
 		parts.append("finché dura %s chi è dentro" % STATE_WORDS.get(technique.element_state(), "tiene"))
+	# Le evocazioni (passo M25).
+	if technique.summon_count > 0:
+		if technique.summon_big > 0.0:
+			parts.append("una creatura grande per %s s: il morso prende tutti quelli vicini (danno x%d)" % [_number(technique.duration), technique.summon_count])
+		else:
+			parts.append("%d creature per %s s: mordono ogni %s s" % [technique.summon_count, _number(technique.duration), _number(technique.summon_bite_seconds)])
+			if technique.summon_multiply:
+				parts.append("ogni nemico che uccidono ne fa nascere un'altra (fino a %d)" % maxi(technique.summon_max, technique.summon_count))
+		if technique.tamer_life_cost > 0.0:
+			parts.append("costa il %s%% della vita al domatore" % _number(technique.tamer_life_cost * 100.0))
+		if technique.summon_burst > 0.0:
+			parts.append("sparendo scoppiano (danno x%s)" % _number(technique.summon_burst))
 	# Metallo (passo M27).
 	if technique.caltrop_seconds > 0.0 and technique.caltrop_damage > 0.0:
 		parts.append("lascia triboli lungo il percorso (%s s)" % _number(technique.caltrop_seconds))

@@ -16,6 +16,8 @@ signal rescued(rescuer: int)
 signal shield_broken
 ## Ebb Tide (passo M21): sono tornati amount HP persi negli ultimi secondi.
 signal rewound(amount: int)
+## Passo M25: ha pagato amount HP come prezzo di una mossa (Shadow Brood).
+signal life_paid(amount: int)
 
 ## Per quanti secondi di gioco ricorda la vita persa (Ebb Tide chiede gli
 ## ultimi secondi: qualunque richiesta più corta di così). Solo memoria.
@@ -307,6 +309,24 @@ func _remember_loss(amount: int) -> void:
 		_loss_amounts.remove_at(0)
 
 
+# --- Passo M25: il prezzo in vita delle evocazioni ---------------------------------
+
+## Da collegare al segnale tamer_life_cost_requested del sistema Evocazioni:
+## il domatore paga la quota fraction della sua vita massima (Shadow Brood),
+## arrotondata in su, ma non muore mai per questo: resta almeno 1. Non è un
+## colpo: lo scudo non lo para, l'Abbraccio non lo ferma e non conta per la
+## Memoria di Ebb Tide (non è vita persa per i nemici). Si vede il lampo.
+func on_life_cost_requested(fraction: float) -> void:
+	if hp <= 1 or fraction <= 0.0:
+		return
+	var paid: int = mini(ceili(data.max_hp * fraction), hp - 1)
+	if paid <= 0:
+		return
+	hp -= paid
+	hp_changed.emit(hp, data.max_hp)
+	life_paid.emit(paid)
+	if anim_config != null and anim_config.hit_flash_seconds > 0.0:
+		_flash_left = anim_config.hit_flash_seconds
 # --- Passo M27: Metallo -----------------------------------------------------------
 
 # Quanto è rallentato dalla corazza (Ironclad col suo Scambio; 0 = niente).

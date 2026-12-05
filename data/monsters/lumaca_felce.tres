@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/moves/nature/honeypot.tres" id="m24_honeypot"]
 [ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="m24_grapple"]
 [ext_resource type="Resource" path="res://data/moves/nature/flytrap.tres" id="m24_flytrap"]
+[ext_resource type="Resource" path="res://data/moves/nature/sproutlings.tres" id="m25_sproutlings"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 7
@@ -91,6 +92,7 @@ goal_text = "volte coi rovi al massimo"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m25_sproutlings")
 planned_name = "Sproutlings"
 goal = 9
 goal_count = 50

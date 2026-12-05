@@ -68,6 +68,8 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 [ext_resource type="PackedScene" path="res://scenes/moves_system.tscn" id="moves_system"]
 [ext_resource type="PackedScene" path="res://scenes/learn_move_screen.tscn" id="learn_screen"]
+[ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
+
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -163,6 +165,9 @@ ghost = true
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
 
 [node name="BarrierView" parent="." instance=ExtResource("barrier_view")]
+
+[node name="Summons" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("summons")]
+horde = NodePath("../Horde")
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -643,3 +648,13 @@ ghost = true
 [connection signal="sim_speed_changed" from="TimeSystem" to="BarrierView" method="on_sim_speed_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="BarrierView" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="BarrierView" method="on_camera_turn_changed"]
+[connection signal="summon_requested" from="CombatSystem" to="Summons" method="on_summon_requested"]
+[connection signal="enemies_defeated_by" from="Horde" to="Summons" method="on_enemies_defeated_by"]
+[connection signal="area_damage_requested" from="Summons" to="Horde" method="on_area_damage_requested"]
+[connection signal="hit_area_shown" from="Summons" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="summon_born" from="Summons" to="AttackEffects" method="on_summon_born"]
+[connection signal="tamer_life_cost_requested" from="Summons" to="Tamer" method="on_life_cost_requested"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="Summons" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="Summons" method="on_tamer_position_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Summons" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Summons" method="on_camera_turn_changed"]

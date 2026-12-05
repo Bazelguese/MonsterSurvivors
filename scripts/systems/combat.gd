@@ -109,6 +109,11 @@ signal tamer_rewind_requested(seconds: float, share: float)
 ## ultimi seconds secondi di gioco prendono gli stati di attack (solo stati:
 ## niente danno né segno).
 signal tamer_strikers_struck(seconds: float, attack: AttackInfo)
+## Passo M25: un'evocazione (Sproutlings, Shadow Brood) lanciata dal mostro
+## monster, mirata in center con raggio radius (già cresciuto coi bonus del
+## lancio). attack: il colpo di lancio, che va al primo morso. Le creature le
+## tiene il sistema Evocazioni (SummonSystem.on_summon_requested).
+signal summon_requested(technique: TechniqueData, attack: AttackInfo, monster: int, origin: Vector2, center: Vector2, radius: float)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -434,6 +439,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 	# Passo M23: le barriere (Rampart, Hedgehog) al posto del loro effetto.
 	if technique.barrier_life > 0.0:
 		_raise_barrier(technique, origin, a, size, attack, monster)
+		return
+	# Passo M25: le evocazioni, al posto del loro effetto (nessun colpo al lancio).
+	if technique.summon_count > 0:
+		summon_requested.emit(technique, attack, monster, origin, a, size)
 		return
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:

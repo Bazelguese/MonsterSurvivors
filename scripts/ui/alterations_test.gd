@@ -81,8 +81,9 @@ const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tre
 ## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
 ## passo M22 quelle della Terra e degli artigli, dal passo M23 quelle delle
 ## barriere (Rampart, Hedgehog), dal passo M24 quelle della Natura e dei
-## tentacoli, dal passo M26 quelle dell'Aria, del Fulmine e delle ali, dal
-## passo M27 quelle del Metallo (e la Scia di Battering Ram).
+## tentacoli, dal passo M25 quelle delle evocazioni (Sproutlings, Shadow Brood),
+## dal passo M26 quelle dell'Aria, del Fulmine e delle ali, dal passo M27
+## quelle del Metallo (e la Scia di Battering Ram).
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -140,6 +141,9 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/earth/rampart.tres": ["barrier_shape", "barrier_finale", "rampart_trade"],
 	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
 	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
+	# Passo M25: le evocazioni (Forma e Finale del gesto, e le proprie).
+	"res://data/moves/nature/sproutlings.tres": ["summon_shape", "summon_finale", "sproutlings_shape"],
+	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
 	"res://data/moves/body/battering_ram.tres": ["dash_trail", "dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
 	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst"],
@@ -343,7 +347,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 21, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 23, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():

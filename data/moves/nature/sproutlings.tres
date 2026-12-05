@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/bite.tres" id="4"]
+[ext_resource type="Texture2D" uid="uid://bxoagvlksowue" path="res://art/sprites/leone_1.png" id="3"]
+
+[sub_resource type="Resource" id="own_sproutlings_shape_0"]
+script = ExtResource("alt_change")
+property = &"follows_tamer"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_sproutlings_shape"]
+script = ExtResource("alt_data")
+id = &"sproutlings_shape"
+family = 0
+short_name = "seguono il domatore"
+text = "I germogli seguono il domatore e combattono attorno a lui, invece che dove nascono."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_sproutlings_shape_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Sproutlings"
+type = ExtResource("2")
+cooldown = 14.0
+move_kind = 2
+gesture = 16
+alterations = Array[ExtResource("alt_data")]([SubResource("own_sproutlings_shape")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+attack_range = 8.0
+radius = 4.0
+vfx_sheet = ExtResource("4")
+hit_radius = 0.5
+effect = 0
+damage = 6.0
+duration = 8.0
+summon_count = 3
+summon_max = 8
+summon_multiply = true
+summon_bite_seconds = 0.7
+summon_speed = 5.0
+summon_size = 0.75
+summon_sprite = ExtResource("3")
