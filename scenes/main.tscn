@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
+[ext_resource type="PackedScene" path="res://scenes/barrier_view.tscn" id="barrier_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
@@ -160,6 +161,8 @@ ghost = true
 
 
 [node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
+
+[node name="BarrierView" parent="." instance=ExtResource("barrier_view")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -631,3 +634,9 @@ ghost = true
 [connection signal="hunger_sated_at_max" from="Squad" to="MovesSystem" method="on_hunger_sated_at_max"]
 [connection signal="hunters_changed" from="Squad" to="Horde" method="on_hunters_changed"]
 [connection signal="hunt_targets_changed" from="Horde" to="Squad" method="on_hunt_targets_changed"]
+[connection signal="barriers_changed" from="CombatSystem" to="Horde" method="on_barriers_changed"]
+[connection signal="barriers_struck" from="Horde" to="CombatSystem" method="on_barriers_struck"]
+[connection signal="barriers_changed" from="CombatSystem" to="BarrierView" method="on_barriers_changed"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="BarrierView" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="BarrierView" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="BarrierView" method="on_camera_turn_changed"]

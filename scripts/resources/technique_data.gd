@@ -636,6 +636,35 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## applica la Squadra sulla copia in campo, insieme alle statistiche.
 @export var stage_strength: PackedFloat32Array = PackedFloat32Array()
 
+@export_group("Barriere")
+## Passo M23: le barriere (MOSSE.md, sezione 4, "Le barriere": Rampart,
+## Hedgehog). Una mossa con barrier_life > 0 alza una barriera che ferma solo
+## i nemici (domatore, mostri e colpi la attraversano): chi la trova sulla
+## sua strada si ferma e la colpisce finché si rompe, consumandone la vita
+## come consumerebbe quella del domatore; élite compresi. Dura duration
+## secondi di gioco, se non si rompe prima. Al lancio colpisce chi sta dove
+## nasce (damage e lo stato del suo elemento), e l'orda spinge fuori chi ci
+## è dentro. Un nemico spinto o trascinato contro la barriera si ferma lì.
+## Muro (Rampart): si mira un cerchio; il muro sta nel punto mirato, di
+## traverso alla mira (come una T), lungo 2 volte radius (segue l'Area).
+## Anello (barrier_ring): di raggio radius attorno al punto mirato o, senza
+## mira, attorno al mostro (Hedgehog); resta dove nasce.
+@export var barrier_life: float = 0.0
+## Quanto è spessa (unità): il muro, o la fascia dell'anello.
+@export var barrier_thickness: float = 0.0
+## Anello invece di muro (alterazione Forma del gesto Barriera: il muro
+## diventa un anello).
+@export var barrier_ring: bool = false
+## Hedgehog: chi la colpisce prende, a ogni colpo, barrier_thorns volte il
+## danno della mossa e lo stato del suo elemento (0 = non ferisce; il suo
+## Scambio: 2).
+@export var barrier_thorns: float = 0.0
+## Finale del gesto Barriera: quando i nemici la rompono scoppia, e chi le sta
+## attaccato (entro barrier_burst_reach unità dal bordo) prende barrier_burst
+## volte il danno della mossa (0 = no). Se scade e basta, niente scoppio.
+@export var barrier_burst: float = 0.0
+@export var barrier_burst_reach: float = 0.0
+
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
 ## tecnica di un'impresa (per esempio "uccidere N nemici col Colpo al cuore")
@@ -670,6 +699,24 @@ func element_in(monster: MonsterData, stage: int) -> TypeData:
 
 ## Lo stato che questa mossa lascia: quello del suo elemento (type), o NONE se
 ## non ne lascia (leaves_element_state spento, o elemento senza stato).
+## Passo M23: la barriera alzata da un mostro in origin che mira in a, con
+## raggio radius (già cresciuto con l'Area e i bonus del lancio): l'anello
+## attorno ad a, o il muro centrato in a e di traverso alla mira. Lo usano il
+## combattimento e AttackEffects, così ostacolo e disegno coincidono.
+func barrier_at(origin: Vector2, a: Vector2, radius: float) -> BarrierInfo:
+	var info: BarrierInfo = BarrierInfo.new()
+	info.ring = barrier_ring
+	info.center = a
+	info.thickness = barrier_thickness
+	if barrier_ring:
+		info.radius = radius
+	else:
+		info.half_length = radius
+		var aim: Vector2 = a - origin
+		info.direction = aim.normalized().orthogonal() if aim.length_squared() > 0.0001 else Vector2.RIGHT
+	return info
+
+
 func element_state() -> TypeData.ElementState:
 	if not leaves_element_state or type == null:
 		return TypeData.ElementState.NONE

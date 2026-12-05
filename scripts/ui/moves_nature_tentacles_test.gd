@@ -33,6 +33,9 @@ const BRAMBLE_PATCH: TechniqueData = preload("res://data/moves/nature/bramble_pa
 const PUFFBALL: TechniqueData = preload("res://data/moves/nature/puffball.tres")
 const TANGLE: TechniqueData = preload("res://data/moves/body/tangle.tres")
 const LUMACA: MonsterData = preload("res://data/monsters/lumaca_felce.tres")
+## Il muro del passo M23: la barriera ferma i corpi dei nemici, anche quelli
+## trascinati da Grapple o attirati da un'esca.
+const RAMPART: TechniqueData = preload("res://data/moves/earth/rampart.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
 ## Le mosse nuove: [mossa, gesto, genere, riga della lumaca (livello, o 0 =
 ## da obiettivo), stato che lascia in mano alla lumaca].
@@ -193,6 +196,7 @@ func _run() -> void:
 	await _test_honeypot_trade()
 	await _test_grapple_finale()
 	await _test_grapple_trade()
+	await _test_barrier_stops()
 	_finish()
 
 
@@ -811,6 +815,47 @@ func _test_grapple_trade() -> void:
 	_check(tag, "il terzo resta dov'era", horde._pos[c].distance_to(third) <= SIZE_TOLERANCE, "")
 
 
+# Le barriere (passo M23) fermano i corpi dei nemici: anche chi Grapple
+# trascina e chi va verso il fiore di Honeypot si ferma contro il muro.
+func _test_barrier_stops() -> void:
+	var tag: String = "Barriera"
+	var wall: TechniqueData = RAMPART.duplicate() as TechniqueData
+	wall.barrier_life = 1.0e9
+	wall.duration = 100.0
+	var origin: Vector2 = _caster()
+	var center: Vector2 = origin + CIRCLE_AT
+	await _clear_field()
+	# Grapple: un muro di traverso fra il mostro e il nemico afferrato.
+	var wall_at: Vector2 = origin + Vector2(4.0, 0.0)
+	combat.on_technique_launched(0, wall, origin, wall_at, wall_at)
+	var target: Vector2 = center + Vector2(0.5, 0.0)
+	var a: int = _place(target, ENEMY_HP)
+	_free_still(a)
+	await get_tree().process_frame
+	_launch(_live(GRAPPLE), origin)
+	await _wait(GRAPPLE.duration + WAIT_SHORT)
+	var stop_x: float = wall_at.x + wall.barrier_thickness * 0.5
+	_check(tag, "Grapple: il nemico trascinato si ferma contro il muro (x %s, il muro finisce a %s)" % [_num(horde._pos[a].x - origin.x), _num(stop_x - origin.x)], horde._pos[a].x >= stop_x and horde._pos[a].x < target.x - 1.0, "")
+	combat._barriers.clear()
+	combat._emit_barriers()
+	await _clear_field()
+	# Honeypot: un muro disteso fra il nemico e il fiore.
+	var lure: TechniqueData = _live(HONEYPOT)
+	lure.duration = SHORT_DURATION
+	var start: Vector2 = center + Vector2(0.0, HONEYPOT.radius * 0.8)
+	var between: Vector2 = center + Vector2(0.0, HONEYPOT.radius * 0.4)
+	combat.on_technique_launched(0, wall, between + Vector2(0.0, 3.0), between, between)
+	var b: int = _place(start, ENEMY_HP)
+	horde._pin_left[b] = 0.0
+	await get_tree().process_frame
+	_launch(lure, origin)
+	await _wait(WAIT_TICKS)
+	var edge: float = between.y + wall.barrier_thickness * 0.5
+	_check(tag, "Honeypot: chi va verso il fiore si ferma contro il muro (y %s, il muro finisce a %s)" % [_num(horde._pos[b].y - center.y), _num(edge - center.y)], horde._pos[b].y >= edge and horde._pos[b].y < start.y - 0.3, "")
+	combat._barriers.clear()
+	combat._emit_barriers()
+
+
 # --- Le pose --------------------------------------------------------------------
 
 func _run_pose(k: int) -> void:
@@ -928,6 +973,8 @@ func _clear_field() -> void:
 		combat.trap_removed.emit(trap[0])
 	combat._traps.clear()
 	combat._update_trap_lures()
+	combat._barriers.clear()
+	combat._emit_barriers()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_caster_shift = Vector2.ZERO

@@ -212,6 +212,13 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("anello vuoto al centro")
 	if technique.pull_burst > 0.0:
 		parts.append("alla fine scoppia al centro")
+	# Le barriere (passo M23).
+	if technique.barrier_life > 0.0:
+		parts.append("%s che ferma i nemici (vita %s, %s s)" % ["anello" if technique.barrier_ring else "muro", _number(technique.barrier_life), _number(technique.duration)])
+		if technique.barrier_thorns > 0.0:
+			parts.append("chi lo colpisce prende danno" + ("" if is_equal_approx(technique.barrier_thorns, 1.0) else " x%s" % _number(technique.barrier_thorns)))
+		if technique.barrier_burst > 0.0:
+			parts.append("rotto, scoppia (danno x%s)" % _number(technique.barrier_burst))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 
