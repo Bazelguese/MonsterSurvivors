@@ -16,7 +16,8 @@ extends Resource
 ## ENEMIES_SLOWED: nemici rallentati.
 ## TAMER_SAVED: tornare polipo per salvare il domatore (medusa).
 ## ENEMIES_KNOCKED_DOWN: nemici mandati a terra.
-## FULL_CHARGE_SURFACING: uscire da sottoterra con la carica piena (talpa).
+## FULL_CHARGE_SURFACING: uscire da sottoterra con la carica piena (talpa;
+## ogni carica piena conta una volta sola, alla prima uscita).
 ## BRAMBLES_MAXED: far crescere i rovi al massimo (lumaca).
 ## BRAMBLE_KILLS: nemici morti sui rovi del mostro.
 ## HEARTBEAT_MAX_SECONDS: secondi col battito al massimo (colibrì).

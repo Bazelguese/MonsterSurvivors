@@ -50,6 +50,15 @@ signal heartbeat_changed(monster: int, beat: float, maximum: float)
 ## Il mostro monster ha passato un altro secondo di gioco col battito al
 ## massimo (in tutto, anche a pezzi): conta per l'obiettivo di Downdraft.
 signal heartbeat_max_second(monster: int)
+## La carica sotto terra del mostro monster (talpa, dallo stadio 2) è
+## cambiata: quanto è carica adesso e il massimo (maximum = 0: il mostro non
+## ce l'ha, o non ancora: la talpa allo stadio 1, o dopo il patto). Parte con
+## la squadra e a ogni cambio di stadio; mentre cresce arriva a piccoli passi.
+signal burrow_charge_changed(monster: int, charge: float, maximum: float)
+## Il mostro monster è uscito da sotto terra con la carica piena (ogni carica
+## piena conta una volta sola, alla prima uscita): conta per l'obiettivo di
+## Ground Pound.
+signal burrow_full_surfaced(monster: int)
 ## L'elenco delle tecniche della squadra, nell'ordine in cui compaiono a schermo:
 ## techniques[k] appartiene al mostro owners[k], che occupa lo slot owner_slots[k].
 signal techniques_ready(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array)
@@ -212,6 +221,15 @@ const HALO_MIN_SCALE: float = 0.6
 const HALO_SLOW_BEATS: float = 1.5
 const HALO_FAST_BEATS: float = 7.0
 const HALO_PULSE: float = 0.12
+## Carica sotto terra: mentre cresce, burrow_charge_changed parte ogni volta
+## che è salita di questa quota del massimo. Il bagliore sta appena dietro lo
+## sprite (unità) e con poca carica è grande così (quota del suo lato); il
+## mucchio di terra schiarisce verso il colore del bagliore fino a questa
+## quota (solo da vedere).
+const BURROW_SIGNAL_STEP: float = 0.02
+const BURROW_GLOW_BEHIND: float = -0.02
+const BURROW_GLOW_MIN_SCALE: float = 0.5
+const BURROW_MOUND_TINT: float = 0.6
 
 ## I mostri in squadra (3 slot).
 @export var monsters: Array[MonsterData] = []
@@ -344,6 +362,15 @@ var _leap_lift: PackedFloat32Array = PackedFloat32Array()
 var _underground: PackedByteArray = PackedByteArray()
 var _burrow_dash: PackedByteArray = PackedByteArray()
 var _surface_left: PackedFloat32Array = PackedFloat32Array()
+# Sotto e sopra (talpa): la carica sotto terra, l'ultimo valore mandato con
+# burrow_charge_changed, 1 = questa carica piena è già uscita una volta
+# (obiettivo di Ground Pound), secondi che resta ancora fuori, ferma, dopo lo
+# Spuntone che l'ha fatta uscire, e il bagliore dietro lo sprite.
+var _burrow_charge: PackedFloat32Array = PackedFloat32Array()
+var _burrow_charge_shown: PackedFloat32Array = PackedFloat32Array()
+var _burrow_full_counted: PackedByteArray = PackedByteArray()
+var _emerge_left: PackedFloat32Array = PackedFloat32Array()
+var _burrow_glows: Array[MeshInstance3D] = []
 # La terra smossa: mucchietti a terra. Ogni voce: [punto, secondi rimasti, colore].
 var _dirt: Array = []
 var _dirt_anchor: PackedVector2Array = PackedVector2Array()  # dove è stato posato l'ultimo
@@ -662,6 +689,15 @@ func _setup() -> void:
 	_burrow_dash.fill(0)
 	_surface_left.resize(count)
 	_surface_left.fill(0.0)
+	_burrow_charge.resize(count)
+	_burrow_charge.fill(0.0)
+	_burrow_charge_shown.resize(count)
+	_burrow_charge_shown.fill(0.0)
+	_burrow_full_counted.resize(count)
+	_burrow_full_counted.fill(0)
+	_emerge_left.resize(count)
+	_emerge_left.fill(0.0)
+	_burrow_glows.resize(count)
 	_formation.resize(count)
 	_formation.fill(0)
 	_sit_leap.resize(count)
@@ -699,6 +735,8 @@ func _setup() -> void:
 			ardor_changed.emit(i, _ardor[i], monsters[i].ardor_max)
 		if monsters[i].heartbeat_max > 0.0:
 			heartbeat_changed.emit(i, _heartbeat[i], monsters[i].heartbeat_max)
+		if monsters[i].burrow_charge_max > 0.0:
+			burrow_charge_changed.emit(i, _burrow_charge[i], _burrow_max(i))
 
 
 func _process(delta: float) -> void:
@@ -717,6 +755,7 @@ func _process(delta: float) -> void:
 	_update_ardor_glows()
 	_update_heartbeat(sim_delta)
 	_update_heartbeat_halos(delta)
+	_update_burrow_glows()
 	if _gather_left > 0.0:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
@@ -787,6 +826,10 @@ func _process(delta: float) -> void:
 					_held[i] = 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
+		elif _emerge_left[i] > 0.0:
+			# Sotto e sopra: lo Spuntone l'ha fatta uscire; resta ferma fuori un
+			# momento, poi torna sotto per spostarsi.
+			_emerge_left[i] = maxf(_emerge_left[i] - sim_delta, 0.0)
 		else:
 			match _behavior(i):
 				MonsterData.Behavior.GUARD:
@@ -1338,6 +1381,10 @@ func set_stage(monster: int, stage: int) -> void:
 	_apply_sprite(monster)
 	_emit_names()
 	_refresh_monster(monster)
+	# Sotto e sopra: la carica c'è dallo stadio in cui va sotto terra.
+	if data.burrow_charge_max > 0.0:
+		_burrow_charge_shown[monster] = _burrow_charge[monster]
+		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
 	if _layout_ready:
 		# Il movimento nuovo parte da dove il mostro è adesso.
 		_start_behavior(monster, false)
@@ -1428,6 +1475,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_shadows[monster] = null
 	_ardor_glows[monster] = null
 	_heartbeat_halos[monster] = null
+	_burrow_glows[monster] = null
 	# Il contorno del Focus stava sullo sprite vecchio: se ne fa uno nuovo.
 	if monster < _glows.size():
 		_glows[monster] = null
@@ -1462,6 +1510,9 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	if data.heartbeat_max > 0.0 or old.heartbeat_max > 0.0:
 		_heartbeat_shown[monster] = _heartbeat[monster]
 		heartbeat_changed.emit(monster, _heartbeat[monster], data.heartbeat_max)
+	if data.burrow_charge_max > 0.0 or old.burrow_charge_max > 0.0:
+		_burrow_charge_shown[monster] = _burrow_charge[monster]
+		burrow_charge_changed.emit(monster, _burrow_charge[monster], _burrow_max(monster))
 	monster_replaced.emit(monster, data, level, passive)
 
 
@@ -1732,6 +1783,9 @@ func _reset_monster(monster: int, level: int, passive: PassiveData) -> void:
 	_leap_lift[monster] = 0.0
 	_burrow_dash[monster] = 0
 	_surface_left[monster] = 0.0
+	_burrow_charge[monster] = 0.0
+	_burrow_full_counted[monster] = 0
+	_emerge_left[monster] = 0.0
 	_formation[monster] = 0
 	_sit_leap[monster] = 0
 	_lure_left[monster] = 0.0
@@ -2078,6 +2132,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null:
 				root_target = horde.strongest_enemy_position(origin, attack_range)
 			if root_target.is_finite():
+				# Sotto e sopra: sotto terra, lo Spuntone la fa uscire (attacca da
+				# fuori, ferma un momento, poi torna sotto per spostarsi).
+				if _underground[i] == 1 and _held[i] == 0:
+					_set_underground(i, false, origin)
+					_emerge_left[i] = data.surface_seconds
 				_fire_spikes(i, data, origin, root_target, attack_range, data.base_attack_radius * area)
 				fired = true
 				aim = root_target - origin
@@ -2608,8 +2667,16 @@ func _fire_spikes(i: int, data: MonsterData, origin: Vector2, target: Vector2, a
 	var ground: PassiveData = _passive_with(i, PassiveData.Effect.LOOSE_GROUND)
 	# Occhi aperti: più danno sugli élite.
 	var eyes: PassiveData = _passive_with(i, PassiveData.Effect.OPEN_EYES)
+	# Sotto e sopra: lo Spuntone spende tutta la carica, per un colpo più
+	# forte e più largo (tutti gli Spuntoni di questo attacco).
+	var share: float = _burrow_share(i)
+	var damage_scale: float = 1.0 + data.burrow_spike_damage_bonus * share
+	radius *= 1.0 + data.burrow_spike_area_bonus * share
+	if _burrow_max(i) > 0.0 and _burrow_charge[i] > 0.0:
+		_set_burrow_charge(i, 0.0)
 	for point: Vector2 in targets:
 		var spike: AttackInfo = _base_attack(i, data)
+		spike.damage *= damage_scale
 		if eyes != null:
 			spike.elite_multiplier = 1.0 + eyes.bonus
 		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, point, point, radius, spike)
@@ -2922,9 +2989,17 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 			_battery[monster] = 0
 			battery_changed.emit(monster, 0, sparks)
 			_battery_emptied(monster)
+	# Sotto e sopra: una tecnica lanciata da sotto terra la fa uscire (di solito
+	# è già fuori: in coda resta ferma, e ferma è fuori) e, se non la sposta,
+	# resta fuori un momento. Le firme poi spendono la carica, le altre no.
+	if _underground[monster] == 1 and _burrow_dash[monster] == 0:
+		_set_underground(monster, false, origin)
+		if not _moves_monster(technique):
+			_emerge_left[monster] = monsters[monster].surface_seconds
 	_start_cooldown(slot, cooldown_scale)
 	_use_ardor(monster, slot, technique)
 	_use_heartbeat(monster, slot, technique)
+	_use_burrow_charge(monster, slot, technique)
 	if anim_config != null:
 		# Scatta verso dove ha mirato; le tecniche senza mira e quelle che
 		# spostano il mostro (scatti, balzo, Trivella) lo fanno saltare sul posto.
@@ -3599,6 +3674,7 @@ func _apply_sprite(i: int) -> void:
 	_apply_glow(i, texture)
 	_apply_ardor_glow(i, texture)
 	_apply_heartbeat_halo(i, texture)
+	_apply_burrow_glow(i, texture)
 	(view.get_node("Ring") as MeshInstance3D).position.y = RING_GROUND_HEIGHT
 
 
@@ -3616,6 +3692,15 @@ func _update_underground(i: int, offset_before: Vector2, world: Vector2, sim_del
 	elif _behavior(i) == MonsterData.Behavior.UNDERGROUND_EDGE:
 		under = offset_before.distance_to(_offsets[i]) > BURROW_MIN_STEP
 	_set_underground(i, under, world)
+	if under and _burrow_dash[i] == 0:
+		# Sotto e sopra: spostandosi sotto terra si carica (Gallerie profonde:
+		# più in fretta). Durante Undermine no: la spende partendo.
+		var rate: float = monsters[i].burrow_charge_per_second
+		var tunnels: PassiveData = _passive_with(i, PassiveData.Effect.DEEP_TUNNELS)
+		if tunnels != null:
+			rate *= tunnels.multiplier
+		if _burrow_max(i) > 0.0 and rate > 0.0:
+			_set_burrow_charge(i, _burrow_charge[i] + rate * sim_delta)
 	if under:
 		# La terra smossa: un mucchietto ogni tanto di strada.
 		var anchor: Vector2 = _dirt_anchor[i]
@@ -3635,6 +3720,15 @@ func _set_underground(i: int, under: bool, world: Vector2) -> void:
 	burrow_changed.emit(i, under, world)
 	if under:
 		return
+	# Esce: l'HUD ha la carica esatta (mentre cresceva la vedeva a passi). Con
+	# la carica piena conta per l'obiettivo, una volta per ogni carica piena.
+	var maximum: float = _burrow_max(i)
+	if maximum > 0.0 and _burrow_charge_shown[i] != _burrow_charge[i]:
+		_burrow_charge_shown[i] = _burrow_charge[i]
+		burrow_charge_changed.emit(i, _burrow_charge[i], maximum)
+	if maximum > 0.0 and _burrow_charge[i] >= maximum and _burrow_full_counted[i] == 0 and not _run_over:
+		_burrow_full_counted[i] = 1
+		burrow_full_surfaced.emit(i)
 	var resurface: PassiveData = _passive_with(i, PassiveData.Effect.RESURFACE)
 	if resurface != null:
 		base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, world, world, resurface.radius * _stat_multiplier(i, MonsterData.Stat.AREA), _base_attack(i, monsters[i]))
@@ -3668,8 +3762,19 @@ func _update_dirt(sim_delta: float) -> void:
 		_add_mound(mound[0], DIRT_RADIUS * (0.6 + 0.4 * left), Color(mound[2], 0.75 * left))
 	for i: int in _underground.size():
 		if _underground[i] == 1:
-			_add_mound(_world_positions[i], DIRT_HEAD, Color(_dirt_color(i), 0.95))
+			_add_mound(_world_positions[i], _head_mound_radius(i), _head_mound_color(i))
 	_dirt_mesh.surface_end()
+
+
+# Il mucchio di terra sopra il mostro i sotto terra: con la carica (talpa)
+# cresce e schiarisce verso il colore della carica.
+func _head_mound_radius(i: int) -> float:
+	return DIRT_HEAD * (1.0 + monsters[i].burrow_mound_growth * _burrow_share(i))
+
+
+func _head_mound_color(i: int) -> Color:
+	var tint: Color = _dirt_color(i).lerp(monsters[i].burrow_glow_color, _burrow_share(i) * BURROW_MOUND_TINT)
+	return Color(tint, 0.95)
 
 
 func _add_mound(center: Vector2, radius: float, color: Color) -> void:
@@ -3678,6 +3783,108 @@ func _add_mound(center: Vector2, radius: float, color: Color) -> void:
 		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center))
 		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * k / DIRT_SIDES) * radius))
 		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * (k + 1) / DIRT_SIDES) * radius))
+
+
+# --- Sotto e sopra: la carica sotto terra (talpa) ---------------------------
+
+## Quanto è carica la talpa monster sotto terra (0 se non ce l'ha). Per l'HUD
+## delle prove e per chi deve saperlo senza aspettare il segnale.
+func burrow_charge_of(monster: int) -> float:
+	return _burrow_charge[monster] if monster >= 0 and monster < _burrow_charge.size() else 0.0
+
+
+# Il massimo della carica del mostro i adesso: 0 se non ce l'ha o non ancora
+# (prima dello stadio in cui va sotto terra per spostarsi).
+func _burrow_max(i: int) -> float:
+	if i < 0 or i >= monsters.size():
+		return 0.0
+	var data: MonsterData = monsters[i]
+	if data.burrow_charge_max <= 0.0 or _behavior(i) != MonsterData.Behavior.UNDERGROUND_EDGE:
+		return 0.0
+	return data.burrow_charge_max
+
+
+# Quanto è carica, come quota del massimo (0 se non ce l'ha).
+func _burrow_share(i: int) -> float:
+	var maximum: float = _burrow_max(i)
+	return clampf(_burrow_charge[i] / maximum, 0.0, 1.0) if maximum > 0.0 else 0.0
+
+
+# Mette la carica del mostro i a value (dentro 0 e il massimo) e lo dice con
+# burrow_charge_changed; mentre cresce lo dice a piccoli passi. Sotto il
+# massimo la prossima carica piena conterà di nuovo per l'obiettivo.
+func _set_burrow_charge(i: int, value: float) -> void:
+	var maximum: float = _burrow_max(i)
+	if maximum <= 0.0:
+		return
+	value = clampf(value, 0.0, maximum)
+	_burrow_charge[i] = value
+	if value < maximum:
+		_burrow_full_counted[i] = 0
+	var step: float = maximum * BURROW_SIGNAL_STEP
+	if absf(value - _burrow_charge_shown[i]) >= step or (value != _burrow_charge_shown[i] and (value <= 0.0 or value >= maximum)):
+		_burrow_charge_shown[i] = value
+		burrow_charge_changed.emit(i, value, maximum)
+
+
+# Una tecnica del mostro i parte (slot): le firme che spendono la carica
+# (Fault Line, Undermine) dicono al combattimento quanto vale il loro danno
+# (technique_empowered) e la riportano a zero. Le altre non la toccano.
+func _use_burrow_charge(i: int, slot: int, technique: TechniqueData) -> void:
+	if not technique.spends_burrow_charge or _burrow_max(i) <= 0.0:
+		return
+	technique_empowered.emit(slot, 1.0 + technique.burrow_damage_bonus * _burrow_share(i))
+	_set_burrow_charge(i, 0.0)
+
+
+# Il bagliore della carica: un riquadro attaccato allo sprite del mostro i (ne
+# segue inclinazione, giro della camera e salti), appena dietro, centrato sul
+# disegno, del colore della carica. Solo per chi ha la carica.
+func _apply_burrow_glow(i: int, texture: Texture2D) -> void:
+	if i >= _burrow_glows.size():
+		return
+	var data: MonsterData = monsters[i]
+	var glow: MeshInstance3D = _burrow_glows[i]
+	if data.burrow_charge_max <= 0.0 or data.burrow_glow_size <= 0.0:
+		if glow != null and is_instance_valid(glow):
+			glow.visible = false
+		return
+	var sprite: Sprite3D = _view_sprites[i]
+	if glow == null or not is_instance_valid(glow):
+		glow = MeshInstance3D.new()
+		glow.name = "BurrowGlow"
+		glow.mesh = QuadMesh.new()
+		var material: StandardMaterial3D = StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.albedo_texture = _ardor_glow_texture()
+		glow.material_override = material
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		glow.visible = false
+		sprite.add_child(glow)
+		_burrow_glows[i] = glow
+	var side: Vector2 = Vector2(texture.get_width(), texture.get_height()) * sprite.pixel_size
+	(glow.mesh as QuadMesh).size = Vector2.ONE * side.y * data.burrow_glow_size
+	glow.position = Vector3(0.0, side.y * 0.5, BURROW_GLOW_BEHIND)
+
+
+# Fuori dal terreno, con la carica ancora da spendere, il bagliore cresce e si
+# accende con la carica; spento a zero (e sotto terra, dove lo sprite non si vede).
+func _update_burrow_glows() -> void:
+	for i: int in _burrow_glows.size():
+		var glow: MeshInstance3D = _burrow_glows[i]
+		if glow == null or not is_instance_valid(glow):
+			continue
+		var data: MonsterData = monsters[i]
+		var share: float = _burrow_share(i)
+		glow.visible = share > 0.0 and _underground[i] == 0 and _view_sprites[i].visible
+		if not glow.visible:
+			continue
+		glow.scale = Vector3.ONE * lerpf(BURROW_GLOW_MIN_SCALE, 1.0, share)
+		var color: Color = data.burrow_glow_color
+		(glow.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(share * data.burrow_glow_strength, 0.0, 1.0))
 
 
 # --- Passive -----------------------------------------------------------------

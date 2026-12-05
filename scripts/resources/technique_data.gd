@@ -333,6 +333,12 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## battito torna a zero.
 @export var spends_heartbeat: bool = false
 @export var heartbeat_damage_bonus: float = 0.0
+## La carica sotto terra (talpa, MonsterData.burrow_charge_max): la mossa la
+## spende tutta (le firme: Fault Line, Undermine). Il suo danno cresce di
+## burrow_damage_bonus (1.5 = x2.5) a carica piena, in proporzione; poi la
+## carica torna a zero. Le altre mosse non la toccano (la fanno solo uscire).
+@export var spends_burrow_charge: bool = false
+@export var burrow_damage_bonus: float = 0.0
 ## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
 ## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
 ## nel cerchio cade solo sul mostro e non colpisce nessuno.

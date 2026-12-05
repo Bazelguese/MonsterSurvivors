@@ -1,0 +1,236 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/tamer.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/horde.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/zones.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/squad.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/projectiles.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/hit_effects.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://scenes/combat.tscn" id="16"]
+[ext_resource type="Script" path="res://scripts/ui/talpa_charge_test.gd" id="20"]
+[ext_resource type="Script" path="res://scripts/resources/monster_data.gd" id="21"]
+[ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="22"]
+[ext_resource type="Script" path="res://scripts/resources/horde_config.gd" id="23"]
+[ext_resource type="Resource" path="res://data/monsters/medusa_ciclope.tres" id="31"]
+[ext_resource type="Resource" path="res://data/monsters/colibri_vortice.tres" id="32"]
+[ext_resource type="Resource" path="res://data/monsters/talpa_geode.tres" id="33"]
+[ext_resource type="PackedScene" path="res://scenes/evolution_system.tscn" id="45"]
+[ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
+[ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
+[ext_resource type="PackedScene" path="res://scenes/technique_wheel.tscn" id="wheel"]
+[ext_resource type="PackedScene" path="res://scenes/moves_system.tscn" id="moves_system"]
+
+[sub_resource type="Resource" id="test_enemy"]
+script = ExtResource("22")
+display_name = "Bersaglio di prova"
+max_hp = 3000.0
+move_speed = 2.0
+attack_damage = 2.0
+attack_interval = 1.0
+attack_windup = 0.4
+radius = 0.4
+color = Color(0.6, 0.45, 0.75, 1)
+ring_color = Color(0.6, 0.45, 0.75, 1)
+
+[sub_resource type="Resource" id="test_fragile_enemy"]
+script = ExtResource("22")
+display_name = "Bersaglio fragile"
+max_hp = 1.0
+move_speed = 2.0
+attack_damage = 2.0
+attack_interval = 1.0
+attack_windup = 0.4
+radius = 0.4
+color = Color(0.85, 0.75, 0.95, 1)
+ring_color = Color(0.85, 0.75, 0.95, 1)
+
+[sub_resource type="Resource" id="test_horde_config"]
+script = ExtResource("23")
+capacity = 2000
+initial_count = 0
+debug_spawn_count = 50
+spawn_margin = 2.0
+spawn_depth = 6.0
+grid_cell_size = 1.0
+separation_strength = 20.0
+density_cell_size = 3.0
+hit_reports_per_frame = 2000
+
+[node name="TestTalpaCharge" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1")]
+
+[node name="CameraRig" parent="." instance=ExtResource("2")]
+
+[node name="Tamer" parent="." instance=ExtResource("3")]
+
+[node name="CombatZones" parent="." instance=ExtResource("8")]
+
+[node name="Horde" parent="." instance=ExtResource("6")]
+config = SubResource("test_horde_config")
+enemy_types = Array[ExtResource("22")]([SubResource("test_enemy"), SubResource("test_fragile_enemy")])
+
+[node name="Squad" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("9")]
+wait_for_choice = true
+horde = NodePath("../Horde")
+
+[node name="Projectiles" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("10")]
+horde = NodePath("../Horde")
+
+[node name="CombatSystem" parent="." node_paths=PackedStringArray("horde") instance=ExtResource("16")]
+horde = NodePath("../Horde")
+
+[node name="HitEffects" parent="." instance=ExtResource("12")]
+
+[node name="EvolutionSystem" parent="." instance=ExtResource("45")]
+
+[node name="Hud" parent="." instance=ExtResource("13")]
+
+[node name="TechniqueWheel" parent="." instance=ExtResource("wheel")]
+
+[node name="MovesSystem" parent="." instance=ExtResource("moves_system")]
+
+[node name="TalpaChargeTest" type="CanvasLayer" parent="." node_paths=PackedStringArray("squad", "horde", "combat", "tamer", "hud", "wheel", "moves")]
+layer = 5
+script = ExtResource("20")
+squad_members = Array[ExtResource("21")]([ExtResource("33"), ExtResource("31"), ExtResource("32")])
+squad = NodePath("../Squad")
+horde = NodePath("../Horde")
+combat = NodePath("../CombatSystem")
+tamer = NodePath("../Tamer")
+hud = NodePath("../Hud")
+wheel = NodePath("../TechniqueWheel")
+moves = NodePath("../MovesSystem")
+
+[node name="DebugOverlay" parent="." instance=ExtResource("5")]
+
+[node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+
+[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+
+[node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
+[connection signal="position_changed" from="Tamer" to="CameraRig" method="follow_target"]
+[connection signal="position_changed" from="Tamer" to="CombatZones" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Horde" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="Squad" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="CombatSystem" method="on_tamer_position_changed"]
+[connection signal="position_changed" from="Tamer" to="HitEffects" method="on_tamer_position_changed"]
+[connection signal="hp_changed" from="Tamer" to="DebugOverlay" method="on_hp_changed"]
+[connection signal="layout_changed" from="CombatZones" to="Squad" method="on_layout_changed"]
+[connection signal="enemy_count_changed" from="Horde" to="DebugOverlay" method="on_enemy_count_changed"]
+[connection signal="enemies_defeated" from="Horde" to="DebugOverlay" method="on_enemies_defeated"]
+[connection signal="on_screen_count_changed" from="Horde" to="DebugOverlay" method="on_screen_count_changed"]
+[connection signal="enemies_hit" from="Horde" to="HitEffects" method="on_enemies_hit"]
+[connection signal="reactions_triggered" from="Horde" to="CombatSystem" method="on_reactions_triggered"]
+[connection signal="burns_ended" from="Horde" to="CombatSystem" method="on_burns_ended"]
+[connection signal="enemies_defeated_by" from="Horde" to="CombatSystem" method="on_enemies_defeated_by"]
+[connection signal="techniques_ready" from="Squad" to="CombatSystem" method="on_techniques_ready"]
+[connection signal="techniques_ready" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="Hud" method="on_technique_upgrades_changed"]
+[connection signal="technique_cooldowns_changed" from="Squad" to="Hud" method="on_technique_cooldowns_changed"]
+[connection signal="technique_queue_changed" from="Squad" to="Hud" method="on_technique_queue_changed"]
+[connection signal="monster_names_changed" from="Squad" to="Hud" method="on_monster_names_changed"]
+[connection signal="battery_changed" from="Squad" to="Hud" method="on_battery_changed"]
+[connection signal="technique_launched" from="Squad" to="CombatSystem" method="on_technique_launched"]
+[connection signal="monster_positions_changed" from="Squad" to="CombatSystem" method="on_monster_positions_changed"]
+[connection signal="base_area_attack_fired" from="Squad" to="CombatSystem" method="on_base_area_attack_fired"]
+[connection signal="trail_dropped" from="Squad" to="CombatSystem" method="on_trail_dropped"]
+[connection signal="passives_changed" from="Squad" to="CombatSystem" method="on_passives_changed"]
+[connection signal="passives_changed" from="Squad" to="Horde" method="on_passives_changed"]
+[connection signal="passives_changed" from="Squad" to="Hud" method="on_passives_changed"]
+[connection signal="ground_area_dropped" from="Squad" to="CombatSystem" method="on_ground_area_dropped"]
+[connection signal="technique_empowered" from="Squad" to="CombatSystem" method="on_technique_empowered"]
+[connection signal="technique_battery_drained" from="Squad" to="CombatSystem" method="on_technique_battery_drained"]
+[connection signal="area_damage_requested" from="CombatSystem" to="Horde" method="on_area_damage_requested"]
+[connection signal="decoy_changed" from="CombatSystem" to="Horde" method="on_decoy_changed"]
+[connection signal="vortex_changed" from="CombatSystem" to="Horde" method="on_vortex_changed"]
+[connection signal="shield_changed" from="CombatSystem" to="Tamer" method="on_shield_changed"]
+[connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]
+[connection signal="techniques_changed" from="Squad" to="CombatSystem" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="Hud" method="on_techniques_ready"]
+[connection signal="enemies_stunned" from="Horde" to="CombatSystem" method="on_enemies_stunned"]
+[connection signal="sphere_dropped" from="Squad" to="CombatSystem" method="on_sphere_dropped"]
+[connection signal="damaged" from="Tamer" to="Squad" method="on_tamer_damaged"]
+[connection signal="techniques_ready" from="Squad" to="EvolutionSystem" method="on_techniques_ready"]
+[connection signal="technique_queue_changed" from="Squad" to="EvolutionSystem" method="on_technique_queue_changed"]
+[connection signal="stage_change_requested" from="EvolutionSystem" to="Squad" method="on_stage_change_requested"]
+[connection signal="progress_changed" from="EvolutionSystem" to="Hud" method="on_evolution_progress_changed"]
+[connection signal="damaged" from="Tamer" to="HitEffects" method="on_tamer_damaged"]
+[connection signal="enemies_pulled" from="Horde" to="EvolutionSystem" method="on_enemies_pulled"]
+[connection signal="tamer_hit" from="Horde" to="Tamer" method="take_damage"]
+[connection signal="enemies_struck" from="Horde" to="Squad" method="on_enemies_struck"]
+[connection signal="enemies_defeated_by" from="Horde" to="Squad" method="on_enemies_defeated_by"]
+[connection signal="enemies_defeated_by" from="Horde" to="EvolutionSystem" method="on_enemies_defeated_by"]
+[connection signal="base_area_attack_fired" from="Squad" to="AttackEffects" method="on_base_area_attack_fired"]
+[connection signal="technique_launched" from="Squad" to="AttackEffects" method="on_technique_launched"]
+[connection signal="sphere_dropped" from="Squad" to="AttackEffects" method="on_sphere_dropped"]
+[connection signal="position_changed" from="Tamer" to="AttackEffects" method="on_tamer_position_changed"]
+[connection signal="reactions_triggered" from="Horde" to="AttackEffects" method="on_reactions_triggered"]
+[connection signal="chain_struck" from="Horde" to="AttackEffects" method="on_chain_struck"]
+[connection signal="ground_area_started" from="CombatSystem" to="AttackEffects" method="on_ground_area_started"]
+[connection signal="hit_area_shown" from="CombatSystem" to="AttackEffects" method="on_hit_area_shown"]
+[connection signal="trap_placed" from="CombatSystem" to="AttackEffects" method="on_trap_placed"]
+[connection signal="trap_removed" from="CombatSystem" to="AttackEffects" method="on_trap_removed"]
+[connection signal="enemies_hit" from="Horde" to="AttackEffects" method="on_enemies_hit"]
+[connection signal="damaged" from="Tamer" to="AttackEffects" method="on_tamer_damaged"]
+[connection signal="threat_updated" from="Horde" to="Projectiles" method="on_threat_updated"]
+[connection signal="base_attack_fired" from="Squad" to="Projectiles" method="on_base_attack_fired"]
+[connection signal="active_count_changed" from="Projectiles" to="DebugOverlay" method="on_projectile_count_changed"]
+[connection signal="enemies_fell" from="Horde" to="AttackEffects" method="on_enemies_fell"]
+[connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
+[connection signal="monster_stepped" from="Squad" to="AttackEffects" method="on_monster_stepped"]
+[connection signal="monster_positions_changed" from="Squad" to="CameraRig" method="on_monster_positions_changed"]
+[connection signal="techniques_ready" from="Squad" to="CameraRig" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="CameraRig" method="on_techniques_ready"]
+[connection signal="technique_queue_changed" from="Squad" to="CameraRig" method="on_technique_queue_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Squad" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="Projectiles" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="HitEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="AttackEffects" method="on_camera_tilt_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="CombatZones" method="on_camera_tilt_changed"]
+[connection signal="battery_filled" from="Squad" to="EvolutionSystem" method="on_battery_filled"]
+[connection signal="lure_changed" from="Squad" to="Horde" method="on_lure_changed"]
+[connection signal="lure_changed" from="Squad" to="AttackEffects" method="on_lure_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="Hd2dFilter" method="on_monster_positions_changed"]
+[connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
+[connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
+[connection signal="position_changed" from="Tamer" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="lights_changed" from="VolumeEffects" to="Squad" method="on_effect_lights_changed"]
+[connection signal="technique_launched" from="Squad" to="CameraRig" method="on_technique_launched"]
+[connection signal="enemies_knocked_down" from="Horde" to="CameraRig" method="on_enemies_knocked_down"]
+[connection signal="technique_launched" from="Squad" to="Hd2dFilter" method="on_technique_launched"]
+[connection signal="view_mode_changed" from="CameraRig" to="Hud" method="on_view_mode_changed"]
+[connection signal="shot_framed" from="CameraRig" to="Hd2dFilter" method="on_shot_framed"]
+[connection signal="turn_changed" from="CameraRig" to="AttackEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="CombatZones" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="HitEffects" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Projectiles" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
+[connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+
+[connection signal="heartbeat_changed" from="Squad" to="Hud" method="on_heartbeat_changed"]
+[connection signal="heartbeat_changed" from="Squad" to="TechniqueWheel" method="on_heartbeat_changed"]
+[connection signal="techniques_ready" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="technique_upgrades_changed" from="Squad" to="TechniqueWheel" method="on_technique_upgrades_changed"]
+[connection signal="techniques_changed" from="Squad" to="TechniqueWheel" method="on_techniques_ready"]
+[connection signal="monster_names_changed" from="Squad" to="TechniqueWheel" method="on_monster_names_changed"]
+[connection signal="techniques_ready" from="Squad" to="MovesSystem" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="MovesSystem" method="on_techniques_ready"]
+[connection signal="monster_stages_changed" from="Squad" to="MovesSystem" method="on_monster_stages_changed"]
+[connection signal="monster_replaced" from="Squad" to="MovesSystem" method="on_monster_replaced"]
+[connection signal="heartbeat_max_second" from="Squad" to="MovesSystem" method="on_heartbeat_max_second"]
+[connection signal="enemies_confused" from="Horde" to="MovesSystem" method="on_enemies_confused"]
+[connection signal="goal_progress_changed" from="MovesSystem" to="Hud" method="on_goal_progress_changed"]
+[connection signal="burrow_charge_changed" from="Squad" to="Hud" method="on_burrow_charge_changed"]
+[connection signal="burrow_charge_changed" from="Squad" to="TechniqueWheel" method="on_burrow_charge_changed"]
+[connection signal="burrow_full_surfaced" from="Squad" to="MovesSystem" method="on_burrow_full_surfaced"]

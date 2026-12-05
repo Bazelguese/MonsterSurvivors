@@ -17,3 +17,5 @@ effect = 17
 damage = 16.0
 downed_damage_multiplier = 2.0
 dash_speed = 16.0
+spends_burrow_charge = true
+burrow_damage_bonus = 1.5

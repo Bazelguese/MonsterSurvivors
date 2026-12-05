@@ -187,6 +187,31 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var heartbeat_halo_size: float = 0.0
 @export var heartbeat_halo_strength: float = 0.0
 
+@export_group("Carica sotto terra")
+## Sotto e sopra (talpa, MOSSE.md sezione 8): la carica sotto terra, da 0 a
+## burrow_charge_max (0 = il mostro non ce l'ha). C'è dallo stadio in cui il
+## mostro va sotto terra per spostarsi (movimento UNDERGROUND_EDGE: la talpa
+## dallo stadio 2). Cresce di burrow_charge_per_second a ogni secondo di gioco
+## passato a spostarsi sotto terra (non durante Undermine, che la spende); non
+## cala da sola. La spendono tutta il colpo dell'uscita: lo Spuntone (attacco
+## base ROOT: danno +burrow_spike_damage_bonus e raggio
+## +burrow_spike_area_bonus a carica piena, in proporzione) e le firme che lo
+## dicono (TechniqueData.spends_burrow_charge). Le mosse di catalogo la fanno
+## uscire senza spenderla.
+@export var burrow_charge_max: float = 0.0
+@export var burrow_charge_per_second: float = 0.0
+@export var burrow_spike_damage_bonus: float = 0.0
+@export var burrow_spike_area_bonus: float = 0.0
+## Come si vede (solo da vedere): sotto terra il mucchio di terra sopra il
+## mostro cresce fino a +burrow_mound_growth (0.8 = +80%) a carica piena e
+## schiarisce verso burrow_glow_color; fuori, con la carica ancora da
+## spendere, un bagliore di quel colore dietro lo sprite, grande
+## burrow_glow_size (quota dell'altezza dello sprite) e forte burrow_glow_strength.
+@export var burrow_mound_growth: float = 0.0
+@export var burrow_glow_color: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var burrow_glow_size: float = 0.0
+@export var burrow_glow_strength: float = 0.0
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0

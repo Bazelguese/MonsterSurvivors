@@ -14,3 +14,5 @@ attack_range = 8.0
 width = 1.2
 effect = 0
 damage = 14.0
+spends_burrow_charge = true
+burrow_damage_bonus = 1.5
