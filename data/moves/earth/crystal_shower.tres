@@ -2,6 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_crystal_shower_finale_0"]
+script = ExtResource("alt_change")
+property = &"shard_seconds"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own_crystal_shower_finale_1"]
+script = ExtResource("alt_change")
+property = &"shard_damage_per_second"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="own_crystal_shower_finale"]
+script = ExtResource("alt_data")
+id = &"crystal_shower_finale"
+family = 2
+short_name = "schegge a terra"
+text = "I cristalli restano a terra come schegge e feriscono chi ci passa."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_crystal_shower_finale_0"), SubResource("own_crystal_shower_finale_1")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +33,8 @@ type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
 gesture = 9
+alterations = Array[ExtResource("alt_data")]([SubResource("own_crystal_shower_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 1
 attack_range = 12.0
 radius = 4.5

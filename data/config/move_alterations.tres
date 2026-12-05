@@ -49,6 +49,18 @@ in_game = true
 burst = 4
 changes = Array[ExtResource("3")]([SubResource("g_point_strike_burst_0")])
 
+[sub_resource type="Resource" id="g_leap_shape_0"]
+script = ExtResource("3")
+property = &"landing_ring"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_leap_shape_1"]
+script = ExtResource("3")
+property = &"ring_seconds"
+mode = 3
+amount = 0.6
+
 [sub_resource type="Resource" id="g_leap_shape"]
 script = ExtResource("2")
 id = &"leap_shape"
@@ -57,7 +69,7 @@ short_name = "atterraggio ad anello"
 text = "L'atterraggio diventa un anello che si allarga."
 gesture = 2
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_leap_shape_0"), SubResource("g_leap_shape_1")])
 
 [sub_resource type="Resource" id="g_leap_trade_0"]
 script = ExtResource("3")

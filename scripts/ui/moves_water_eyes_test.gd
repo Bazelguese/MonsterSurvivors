@@ -107,6 +107,8 @@ var _grounds: Array = []  # [forma, a, b, misura, secondi, variante]
 var _shown: Array = []  # [forma, a, b, misura, variante]
 var _volumes: Array[VfxVolume] = []
 var _rewound: Array[int] = []
+## Le cure chieste dal combattimento (la quota di ognuna), dall'ultimo _heals.clear().
+var _heals: Array[float] = []
 var _broken: int = 0
 
 
@@ -122,6 +124,7 @@ func _ready() -> void:
 	attack_effects.volume_requested.connect(_on_volume)
 	tamer.rewound.connect(func(amount: int) -> void: _rewound.append(amount))
 	tamer.shield_broken.connect(func() -> void: _broken += 1)
+	combat.tamer_heal_requested.connect(func(fraction: float) -> void: _heals.append(fraction))
 	_label = Label.new()
 	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -340,12 +343,12 @@ func _test_hot_spring() -> void:
 	_check(tag, "chi è nella pozza: rallentato (%s s, -%d%%), niente danno né segno" % [_num(live.slow_seconds), roundi(live.slow_fraction * 100.0)], i != -1 and _slowed_for(i, live.slow_seconds) and is_equal_approx(horde._slow_factor[i], 1.0 - live.slow_fraction) and is_equal_approx(horde._hp[i], ENEMY_HP) and horde._mark[i] == 0, "")
 	_check(tag, "chi è fuori: niente", j != -1 and horde._status[j] == 0, "")
 	var tick: int = ceili(tamer.data.max_hp * live.heal_fraction)
-	await _wait(1.0 + WAIT_SHORT)
-	_check(tag, "dopo un secondo nella pozza il domatore guarisce di %d (%s%% al secondo)" % [tick, _num(live.heal_fraction * 100.0)], tamer.hp == 50 + tick, "hp %d" % tamer.hp)
-	var heals_before: int = tamer.hp
+	await _first_heal()
+	_check(tag, "nella pozza il domatore guarisce di %d a ogni secondo (%s%% al secondo)" % [tick, _num(live.heal_fraction * 100.0)], _heals_ok(live.heal_fraction) and tamer.hp == 50 + tick * _heals.size(), "hp %d, cure %s" % [tamer.hp, str(_heals)])
 	_move_tamer(spot + Vector2(live.radius + 2.0, 0.0))
-	await _wait(1.0)
-	_check(tag, "uscito dalla pozza: niente più cura, la pozza resta dov'era (chi è dentro è ancora rallentato)", tamer.hp == heals_before and _find(inside) != -1 and horde._status[_find(inside)] & Horde.STATUS_SLOW != 0 and horde._slow_left[_find(inside)] >= live.slow_seconds - CombatSystem.BURN_TICK - SECONDS_TOLERANCE, "hp %d" % tamer.hp)
+	_heals.clear()
+	await _wait(1.0 + WAIT_SHORT)
+	_check(tag, "uscito dalla pozza: niente più cura, la pozza resta dov'era (chi è dentro è ancora rallentato)", _heals.is_empty() and _find(inside) != -1 and horde._status[_find(inside)] & Horde.STATUS_SLOW != 0 and horde._slow_left[_find(inside)] >= live.slow_seconds - CombatSystem.BURN_TICK - SECONDS_TOLERANCE, "hp %d" % tamer.hp)
 	_move_tamer(spot)
 	await _wait(live.duration)
 	_capturing = false
@@ -699,9 +702,10 @@ func _test_spring_alterations() -> void:
 	_begin_capture()
 	_launch(live, _caster())
 	_move_tamer(spot + TAMER_STEP)
-	await _wait(1.0 + WAIT_SHORT)
+	await _first_heal()
+	await get_tree().process_frame
 	var last: Array = _technique_areas(live).back() if not _technique_areas(live).is_empty() else []
-	_check(tag, "Forma: la pozza (raggio %s, 0,6 volte) gli resta sotto quando si sposta, e lo cura" % _num(live.radius), absf(live.radius - plain.radius * 0.6) <= SIZE_TOLERANCE and not last.is_empty() and (last[1] as Vector2).distance_to(spot + TAMER_STEP) <= SIZE_TOLERANCE and absf(last[3] - live.radius) <= SIZE_TOLERANCE and tamer.hp == 50 + ceili(tamer.data.max_hp * plain.heal_fraction), "hp %d" % tamer.hp)
+	_check(tag, "Forma: la pozza (raggio %s, 0,6 volte) gli resta sotto quando si sposta, e lo cura" % _num(live.radius), absf(live.radius - plain.radius * 0.6) <= SIZE_TOLERANCE and not last.is_empty() and (last[1] as Vector2).distance_to(spot + TAMER_STEP) <= SIZE_TOLERANCE and absf(last[3] - live.radius) <= SIZE_TOLERANCE and _heals_ok(plain.heal_fraction) and tamer.hp == 50 + ceili(tamer.data.max_hp * plain.heal_fraction) * _heals.size(), "hp %d, cure %s" % [tamer.hp, str(_heals)])
 	_capturing = false
 	await _wait(live.duration)
 	_move_tamer(Vector2.ZERO)
@@ -715,9 +719,13 @@ func _test_spring_alterations() -> void:
 	_place(outside_pool, ENEMY_HP)
 	await get_tree().process_frame
 	_launch(finale, _caster())
-	await _wait(finale.duration - 0.5)
+	# Si guarda poco prima della fine e appena finita, frame per frame (anche
+	# con la macchina carica).
+	while not combat._springs.is_empty() and combat._springs[0].left > 1.0:
+		await get_tree().process_frame
 	_check(tag, "Finale: mentre dura, chi è fuori dalla pozza ma vicino non ha niente", horde._status[_find(outside_pool)] == 0, "")
-	await _wait(0.5 + WAIT_SHORT)
+	while not combat._springs.is_empty():
+		await get_tree().process_frame
 	var i: int = _find(outside_pool)
 	_check(tag, "Finale: finita, chi è entro %s dal domatore resta rallentato" % _num(finale.finale_state_radius), i != -1 and horde._status[i] & Horde.STATUS_SLOW != 0 and combat._springs.is_empty(), "")
 	# Lo Scambio del gesto: dura il doppio, cura metà.
@@ -726,11 +734,10 @@ func _test_spring_alterations() -> void:
 	_reset_tamer()
 	tamer.hp = 50
 	_launch(trade, _caster())
-	await _wait(1.0 + WAIT_SHORT)
+	_check(tag, "Scambio del gesto: la pozza dura %s s" % _num(plain.duration * 2.0), combat._springs.size() == 1 and is_equal_approx(combat._springs[0].left, plain.duration * 2.0), "")
+	await _first_heal()
 	var half_tick: int = ceili(tamer.data.max_hp * plain.heal_fraction * 0.5)
-	_check(tag, "Scambio del gesto: cura metà (%d al secondo) e dura %s s" % [half_tick, _num(plain.duration * 2.0)], tamer.hp == 50 + half_tick and is_equal_approx(trade.duration, plain.duration * 2.0), "hp %d" % tamer.hp)
-	await _wait(plain.duration + 0.5)
-	_check(tag, "Scambio del gesto: dopo %s s la pozza c'è ancora" % _num(plain.duration + 1.5), combat._springs.size() == 1, "")
+	_check(tag, "Scambio del gesto: cura metà (%d al secondo)" % half_tick, _heals_ok(plain.heal_fraction * 0.5) and tamer.hp == 50 + half_tick * _heals.size(), "hp %d, cure %s" % [tamer.hp, str(_heals)])
 	_reset_tamer()
 
 
@@ -906,6 +913,20 @@ func _technique_areas(live: TechniqueData) -> Array:
 # I colpi che tirano verso il centro (l'anello di Ripple che si ritira).
 func _pulls() -> Array:
 	return _areas.filter(func(area: Array) -> bool: return (area[4] as AttackInfo).knockback_inward)
+
+
+# Aspetta la prima cura della pozza (da adesso; al massimo qualche secondo).
+func _first_heal() -> void:
+	_heals.clear()
+	var waited: float = 0.0
+	while _heals.is_empty() and waited < 3.0:
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+
+
+# Se è arrivata almeno una cura e ognuna vale fraction (la quota di un secondo).
+func _heals_ok(fraction: float) -> bool:
+	return not _heals.is_empty() and _heals.all(func(f: float) -> bool: return is_equal_approx(f, fraction))
 
 
 # Se il nemico i è rallentato per circa seconds secondi (appena preso).

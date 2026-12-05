@@ -164,6 +164,9 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("non trapassa: solo il primo nemico")
 	if technique.state_seconds_multiplier > 1.0 and technique.element_state() != TypeData.ElementState.NONE:
 		parts.append("lo stato dura x%s" % _number(technique.state_seconds_multiplier))
+	# Terra e artigli (passo M22).
+	if technique.landing_ring > 0.0:
+		parts.append("atterra con un anello che si allarga")
 	if technique.from_tamer:
 		parts.append("parte dal domatore")
 	if technique.follows_tamer:
@@ -176,6 +179,12 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("finita, %s chi è vicino" % STATE_WORDS.get(technique.element_state(), "colpisce"))
 	if technique.strikers_state:
 		parts.append("%s chi ha colpito il domatore" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.bounce_damage > 0.0:
+		parts.append("rimbalza più avanti")
+	if technique.close_hit > 0.0:
+		parts.append("si richiude colpendo chi è dentro")
+	if technique.shard_seconds > 0.0:
+		parts.append("lascia schegge a terra")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

@@ -456,16 +456,44 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## Whiplash, Finale: la punta tira chi prende verso il mostro di tip_pull
 ## unità (0 = no).
 @export var tip_pull: float = 0.0
+## Passo M22 (Terra e artigli).
+## Salto su un punto, Forma: l'atterraggio diventa un anello che si allarga
+## dal punto d'arrivo fino a landing_ring volte il raggio, in ring_seconds
+## secondi di gioco; ogni nemico è preso una volta, quando l'anello lo
+## raggiunge (0 = un colpo solo sul cerchio, come sempre).
+@export var landing_ring: float = 0.0
+@export var ring_seconds: float = 0.0
+## Onda attorno a sé, Forma (Tremor, Ripple; passi M21 e M22): parte dal
+## domatore invece che dal mostro (una mossa senza mira: la squadra mette il
+## centro sul domatore).
+@export var from_tamer: bool = false
+## Segue il domatore (passi M21 e M22). Pioggia, Forma: si sposta con lui,
+## restando dalla stessa parte e alla stessa distanza di quando è nata (RAIN,
+## Downpour: tutta la pioggia a terra; CRYSTAL_RAIN, Crystal Shower: i
+## cristalli che cadono dopo). La pozza di Hot Spring, con la sua Forma, gli
+## resta sotto.
+@export var follows_tamer: bool = false
+## Colpo su un punto, Finale (Boulder Toss): bounce_seconds dopo il colpo il
+## macigno rimbalza più avanti, nella direzione del lancio, di bounce_distance
+## volte il raggio, e colpisce lì un cerchio uguale con bounce_damage volte il
+## danno (0 = no). Con la Forma a triangolo rimbalza ogni colpo.
+@export var bounce_damage: float = 0.0
+@export var bounce_distance: float = 0.0
+@export var bounce_seconds: float = 0.0
+## Area che resta, Finale (Sinkhole): quando si richiude colpisce chi è
+## ancora dentro con close_hit volte il danno di lancio (0 = no).
+@export var close_hit: float = 0.0
+## Crystal Shower, Finale: ogni cristallo resta a terra come una scheggia
+## (un cerchio grande come il colpo del cristallo, hit_radius) per
+## shard_seconds secondi di gioco, e ferisce chi ci passa con
+## shard_damage_per_second al secondo (0 = no).
+@export var shard_seconds: float = 0.0
+@export var shard_damage_per_second: float = 0.0
 
 @export_group("Acqua e occhi (passo M21)")
-## Le mosse e le alterazioni del passo M21 (Acqua e occhi).
-## Onda attorno a sé, Forma (Ripple): parte dal domatore invece che dal
-## mostro (la squadra mette il centro sul domatore).
-@export var from_tamer: bool = false
-## Segue il domatore: la pioggia (Forma della pioggia, Downpour) si sposta con
-## lui, alla stessa distanza e dalla stessa parte di quando è nata; la pozza di
-## Hot Spring (la sua Forma) gli resta sotto.
-@export var follows_tamer: bool = false
+## Le mosse e le alterazioni del passo M21 (Acqua e occhi). "Parte dal
+## domatore" e "segue il domatore" sono from_tamer e follows_tamer, sopra
+## (passi M21 e M22).
 ## Water Jet, Forma: dopo il colpo di lancio il getto gira piano di lato
 ## (sempre dalla stessa parte) e copre in tutto sweep_degrees gradi in
 ## sweep_seconds secondi di gioco, con altri sweep_hits - 1 colpi a intervalli

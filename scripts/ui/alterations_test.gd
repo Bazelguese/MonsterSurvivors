@@ -35,6 +35,10 @@ extends CanvasLayer
 ##    quella del gesto (morde chi ha lo stato, e il vicino prende metà);
 ##    Hot Breath che diventa un cerchio attorno al mostro (la squadra lo
 ##    lancia senza mira, il combattimento colpisce il cerchio giusto).
+## 9. Forma e Finale della Terra e degli artigli nella squadra (passo M22; il
+##    resto è in test_moves_earth_claws): Tremor con la Forma dell'onda (la
+##    squadra la fa partire dal domatore, non dal mostro), Flurry col Finale
+##    del colpo singolo forte (un graffio che uccide dimezza la ricarica).
 ## Alla fine: "Alterazioni: tutto come previsto (N controlli)." Con
 ## -- --quit-at-end si chiude da sola. Pose (niente controlli dopo, la scena
 ## resta ferma lì): --pose=1 le carte del level-up con le alterazioni;
@@ -55,6 +59,9 @@ const SKYBOLT: TechniqueData = preload("res://data/moves/lightning/skybolt.tres"
 const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
 const FLARE: TechniqueData = preload("res://data/moves/fire/flare.tres")
 const BOULDER: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
+const GRAVE_BURST: TechniqueData = preload("res://data/moves/corruption/grave_burst.tres")
+const TREMOR: TechniqueData = preload("res://data/moves/earth/tremor.tres")
+const FLURRY: TechniqueData = preload("res://data/moves/body/flurry.tres")
 const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
@@ -63,7 +70,8 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica) e, dal
 ## passo M20, Forma, Finale e Scia delle mosse di Fuoco e del morso (più
 ## Whiplash, che è nella lista del furetto); dal passo M21 quelle delle mosse
-## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa).
+## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
+## passo M22 quelle della Terra e degli artigli.
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -81,10 +89,12 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/water/bubble_guard.tres": ["guard_finale", "guard_trade", "bubble_guard_trade"],
 	"res://data/moves/water/hot_spring.tres": ["guard_finale", "guard_trade", "hot_spring_shape"],
 	"res://data/moves/water/ebb_tide.tres": ["guard_finale", "guard_trade", "ebb_tide_finale"],
-	"res://data/moves/earth/boulder_toss.tres": ["point_strike_burst"],
-	"res://data/moves/earth/tremor.tres": ["ring_burst", "tremor_stronger"],
-	"res://data/moves/earth/sinkhole.tres": ["lingering_trade"],
-	"res://data/moves/earth/crystal_shower.tres": ["rain_burst"],
+	"res://data/moves/earth/boulder_toss.tres": ["point_strike_shape", "point_strike_burst", "boulder_toss_finale"],
+	"res://data/moves/earth/upheaval.tres": ["point_strike_shape", "point_strike_burst", "upheaval_trade"],
+	"res://data/moves/earth/ground_pound.tres": ["leap_shape", "leap_trade", "ground_pound_burst"],
+	"res://data/moves/earth/tremor.tres": ["ring_shape", "ring_burst", "tremor_stronger"],
+	"res://data/moves/earth/sinkhole.tres": ["lingering_shape", "lingering_trade", "sinkhole_finale"],
+	"res://data/moves/earth/crystal_shower.tres": ["rain_shape", "rain_burst", "crystal_shower_finale"],
 	"res://data/moves/nature/spore_burst.tres": ["cone_burst", "spore_burst_stronger"],
 	"res://data/moves/nature/bramble_patch.tres": ["lingering_trade"],
 	"res://data/moves/nature/puffball.tres": [],
@@ -105,8 +115,8 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
 	"res://data/moves/body/feather_dart.tres": ["long_line_burst"],
-	"res://data/moves/body/flurry.tres": ["flurry_burst"],
-	"res://data/moves/body/rend.tres": ["cone_burst", "rend_stronger"],
+	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
+	"res://data/moves/body/rend.tres": ["cone_shape", "cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
 	"res://data/moves/body/tangle.tres": ["cone_burst", "tangle_trade"],
 	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
@@ -243,6 +253,7 @@ func _run() -> void:
 	await _test_dots_and_combat()
 	await _test_world()
 	await _test_part_f()
+	await _test_part_f_earth()
 	_report()
 
 
@@ -296,7 +307,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 10, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 11, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
@@ -325,7 +336,7 @@ func _test_data() -> void:
 		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
 	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
 	var shape: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_shape")
-	_check(group, "i tre colpi a triangolo sono nel gioco per Flare (accesi da lei, passo M20) ma non per Boulder Toss, che ha lo stesso gesto", families.is_in_game(shape, FLARE) and not families.is_in_game(shape, BOULDER) and not rules.alteration_options_for(BOULDER, {}).has(shape), "")
+	_check(group, "i tre colpi a triangolo sono nel gioco per Flare (accesi da lei, passo M20) e per Boulder Toss (passo M22), ma non per Grave Burst, che ha lo stesso gesto", families.is_in_game(shape, FLARE) and families.is_in_game(shape, BOULDER) and not families.is_in_game(shape, GRAVE_BURST) and not rules.alteration_options_for(GRAVE_BURST, {}).has(shape), "")
 	var blaze: Array[MoveAlterationData] = families.alterations_for(load("res://data/moves/fire/blaze_trail.tres") as TechniqueData)
 	_check(group, "Blaze Trail: la Scia del gesto sostituita dalle sue (%d alterazioni, nessuna scia del gesto)" % blaze.size(), not blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"dash_trail") and blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"blaze_trail_trade"), "")
 
@@ -459,13 +470,14 @@ func _test_rules() -> void:
 	var fault: int = _slot_of(TALPA, FAULT_LINE)
 	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
 	# Quelle non ancora nel gioco no: i tre colpi a triangolo, accesi da Flare
-	# (passo M20), non per Boulder Toss (la sua Forma arriva col suo gruppo).
-	_put_on_talpa(BOULDER)
-	boulder = _slot_of(TALPA, BOULDER)
-	var boulder_before: Dictionary = _taken(boulder).duplicate()
+	# (passo M20) e Boulder Toss (passo M22), non per Grave Burst (la sua
+	# Forma arriva col suo gruppo).
+	_put_on_talpa(GRAVE_BURST)
+	var grave: int = _slot_of(TALPA, GRAVE_BURST)
+	var grave_before: Dictionary = _taken(grave).duplicate()
 	before = _all_props(_techniques)
-	_send(BOULDER, &"point_strike_shape", TALPA)
-	_check(group, "Boulder Toss: tre colpi a triangolo (Forma, arriva col gruppo della Terra) non entra né si propone", _taken(boulder) == boulder_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, BOULDER).has(&"point_strike_shape"), str(_taken(boulder)))
+	_send(GRAVE_BURST, &"point_strike_shape", TALPA)
+	_check(group, "Grave Burst: tre colpi a triangolo (Forma, arriva col gruppo della Corruzione) non entra né si propone", _taken(grave) == grave_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, GRAVE_BURST).has(&"point_strike_shape"), str(_taken(grave)))
 	_put_on_talpa(FLARE)
 
 
@@ -694,6 +706,56 @@ func _test_part_f_water() -> void:
 		if attack.technique == live and area[1] == TechniqueData.Shape.CIRCLE and _near(area[4], live.radius) and (area[2] as Vector2).distance_to(tamer_at) <= 0.01:
 			circles += 1
 	_check(group, "Ripple, parte dal domatore: la squadra lo lancia dal domatore (a = b = dov'è lui) e il combattimento colpisce il cerchio attorno a lui", live.from_tamer and not got.is_empty() and (got[1] as Vector2).distance_to(tamer_at) <= 0.01 and (got[2] as Vector2).distance_to(tamer_at) <= 0.01 and circles == 1, "%d cerchi" % circles)
+	await _clear()
+
+
+# --- 9. Forma e Finale della Terra e degli artigli nella squadra (passo M22) ----------
+
+func _test_part_f_earth() -> void:
+	var group: String = "terra e artigli nella squadra"
+	await _clear()
+	var tamer_at: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	# Tremor: con la Forma dell'onda parte dal domatore, non dal mostro.
+	_put_on_talpa(TREMOR)
+	var tremor: int = _slot_of(TALPA, TREMOR)
+	var plain: Dictionary = await _burst([[TALPA, TREMOR]])
+	var got: Array = plain.get(tremor, [])
+	_check(group, "Tremor senza: la squadra lo lancia dal mostro", not got.is_empty() and (got[1] as Vector2).distance_to(squad._hold_position[TALPA]) <= 0.01 and (got[1] as Vector2).distance_to(tamer_at) > 0.5, str(got.slice(1)))
+	_send(TREMOR, &"ring_shape", TALPA)
+	var live: TechniqueData = _techniques[tremor]
+	_check(group, "Tremor prende la Forma dell'onda (%s)" % str(_taken(tremor)), _taken(tremor).has(&"ring_shape") and live.from_tamer and live.shape == TechniqueData.Shape.NO_AIM, "")
+	_areas.clear()
+	var launched: Dictionary = await _burst([[TALPA, TREMOR]])
+	got = launched.get(tremor, [])
+	tamer_at = Vector2(tamer.global_position.x, tamer.global_position.z)
+	var circles: int = 0
+	for area: Array in _areas:
+		var attack: AttackInfo = area[5]
+		if attack.technique == live and area[1] == TechniqueData.Shape.CIRCLE and _near(area[4], live.radius) and (area[2] as Vector2).distance_to(tamer_at) <= 0.01:
+			circles += 1
+	_check(group, "Tremor con: la squadra lo lancia dal domatore (a = b = dov'è) e il combattimento colpisce il cerchio attorno a lui", not got.is_empty() and (got[1] as Vector2).distance_to(tamer_at) <= 0.01 and (got[1] as Vector2).is_equal_approx(got[2]) and circles == 1, "%d cerchi" % circles)
+	await _clear()
+	# Flurry col Finale del colpo singolo forte: il graffio che uccide dimezza
+	# la ricarica che resta; se nessuno muore resta intera.
+	_put_on_talpa(FLURRY)
+	var flurry: int = _slot_of(TALPA, FLURRY)
+	var cooldown: float = _techniques[flurry].cooldown
+	_send(FLURRY, &"single_strike_finale", TALPA)
+	_check(group, "Flurry prende il Finale del colpo singolo forte (%s)" % str(_taken(flurry)), _taken(flurry).has(&"single_strike_finale") and is_equal_approx(_techniques[flurry].kill_recharge, 0.5), "")
+	var origin: Vector2 = squad._world_positions[TALPA]
+	var away: Vector2 = _away_from_tamer(TALPA)
+	var fragile: PackedInt32Array = _place(PackedVector2Array([origin + away * CHOMP_NEAR]))
+	horde._hp[fragile[0]] = 1.0
+	await _burst([[TALPA, FLURRY]])
+	await _wait(0.05)
+	var halved: float = squad._cooldown_left[flurry]
+	_check(group, "un graffio di Flurry uccide: la ricarica riparte da metà (%.2f s su %.2f)" % [halved, cooldown], horde._hp[fragile[0]] <= 0.0 and halved <= cooldown * 0.5 + SECONDS_TOLERANCE and halved >= cooldown * 0.5 - 0.5, "")
+	await _clear()
+	var tough: PackedInt32Array = _place(PackedVector2Array([origin + away * CHOMP_NEAR]))
+	await _burst([[TALPA, FLURRY]])
+	await _wait(0.05)
+	var whole: float = squad._cooldown_left[flurry]
+	_check(group, "Flurry non uccide: la ricarica resta intera (%.2f s su %.2f)" % [whole, cooldown], horde._hp[tough[0]] > 0.0 and whole > cooldown * 0.75, "")
 	await _clear()
 
 

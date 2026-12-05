@@ -164,6 +164,11 @@ var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
 ## Un effetto preciso al posto di quello scelto dalla forma (deve stare nella
 ## libreria di AttackEffects). Vuoto = decide vfx.
 var vfx_sheet: VfxSheet
+## Passo M22: un cerchio col buco (l'anello che si allarga di Ground Pound
+## con la Forma del salto): i nemici già dentro il buco, cioè col bordo più
+## vicino al centro di inner_radius, non sono presi (li ha presi un pezzo
+## dell'anello di prima). 0 = cerchio pieno. Le copie non lo ereditano.
+var inner_radius: float = 0.0
 
 
 func _init(p_damage: float = 0.0, p_attack_type: TypeData = null, p_can_knock_down: bool = false) -> void:

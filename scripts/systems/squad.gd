@@ -3025,7 +3025,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		a = origin
 		b = origin
-		# Passo M21, Forma dell'onda attorno a sé (Ripple): parte dal domatore.
+		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
 		if technique.from_tamer:
 			a = _tamer_pos
 			b = _tamer_pos
