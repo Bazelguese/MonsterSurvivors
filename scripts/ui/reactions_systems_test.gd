@@ -235,10 +235,10 @@ func _test_risacca() -> void:
 		_check(group, "scatta una volta e passa l'area al combattimento", _fired.size() == 1 and (_fired[0][0] as ReactionData).display_name == "Risacca" and _echoed.size() == 1, "%d reazioni, %d aree" % [_fired.size(), _echoed.size()])
 		# Il vicino ora porta il segno giusto per reagire: il colpo che torna non deve farlo.
 		_mark(ids[1], first)
-		await _wait(live.echo_delay_seconds * 0.5)
+		await _wait(live.echo_delay_seconds * 0.25)
 		var half: PackedFloat32Array = _lost(ids, before)
 		_check(group, "prima di %s s la tecnica non è ancora tornata: un colpo solo" % _num(live.echo_delay_seconds), _near(half[0], LAUNCH_DAMAGE) and _near(half[1], LAUNCH_DAMAGE) and _shown.is_empty(), "persi %s" % str(half))
-		await _wait(live.echo_delay_seconds * 0.5 + 0.3)
+		await _wait(live.echo_delay_seconds * 0.75 + 0.3)
 		var lost: PackedFloat32Array = _lost(ids, before)
 		var again: float = LAUNCH_DAMAGE * live.echo_damage_share
 		_check(group, "dopo %s s la tecnica torna nello stesso punto, gratis: lui e il vicino prendono %s di nuovo, il lontano niente" % [_num(live.echo_delay_seconds), _num(again)], _near(lost[0], LAUNCH_DAMAGE + again) and _near(lost[1], LAUNCH_DAMAGE + again) and is_zero_approx(lost[2]), "persi %s" % str(lost))

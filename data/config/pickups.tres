@@ -13,5 +13,5 @@ bob_seconds = 1.2
 spin_degrees_per_second = 90.0
 ground_ring_radius = 0.45
 max_flowers = 24
-flower_size = 0.7
+flower_size = 1.1
 flower_spin_degrees_per_second = 30.0
