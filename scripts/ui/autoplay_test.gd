@@ -9,11 +9,19 @@ extends Node
 ##   pronta (la più nuova) nella lista del Focus (tasto del mostro, poi clic
 ##   sulla riga) e la mira sui nemici, poi chiude il Focus e la coda parte;
 ## - lancia l'All-Out (Q) quando è pieno;
-## - sceglie sempre la prima carta del level-up e la prima passiva
-##   dell'evoluzione (tasto 1), dopo averle lasciate a schermo un attimo; se
-##   la firma nuova arriva coi posti pieni, toglie la prima mossa di catalogo;
-## - alle proposte delle mosse a livello (sistema Mosse) sceglie coi tasti
-##   1-3 (e 1-4 per la mossa da togliere), come dice --learn;
+## - sceglie una carta del level-up (coi tasti 1-3) come dice --cards, e
+##   scrive quale (anche il potenziamento o l'alterazione); sceglie la passiva
+##   dell'evoluzione come dice --passive; se la firma nuova arriva coi posti
+##   pieni, toglie la mossa di catalogo con meno potenziamenti (a caso con
+##   --learn=random); tutto dopo aver lasciato le schermate a schermo un attimo;
+## - alle proposte delle mosse (a livello, da obiettivo, carta "mossa nuova")
+##   sceglie coi tasti 1-3 (e 1-4 per la mossa da togliere), come dice --learn;
+## - nel Focus mira ogni mossa dove serve: le evocazioni sul gruppo più fitto
+##   (o verso di lui, fin dove arrivano), il muro di Rampart di traverso fra il
+##   domatore e i nemici, Wither sul nemico più forte a schermo; non lancia le
+##   mosse che costano vita al domatore o gli fanno prendere più danno
+##   (Bloodlust, Shadow Brood, Wither con lo Scambio) quando ha poca vita, né
+##   Ebb Tide se non ha preso danno da poco;
 ## - il domatore cammina un po' (WASD): va a prendere i frammenti a terra,
 ##   altrimenti gira piano attorno al centro;
 ## - con --pact fa il patto di reclutamento: quando c'è un élite sconfitto a
@@ -22,7 +30,9 @@ extends Node
 ##   un attimo. Mentre va verso l'élite non apre il Focus né l'All-Out (il
 ##   patto in Focus non si apre).
 ## Solo in questa prova: il domatore non muore (quando scende sotto metà vita
-## viene curato del tutto, con la stessa cura che usano le tecniche).
+## viene curato del tutto, con la stessa cura che usano le tecniche). Se però
+## c'è una medusa pronta a salvarlo (medusa immortale, passo M18) non lo cura:
+## la lascia fare, e scrive il salvataggio.
 ##
 ## Opzioni da riga di comando (dopo "--"):
 ##   --squad=scintillo,gocciolo,ciottolo   i 3 mostri: nome di uno stadio o del
@@ -32,9 +42,11 @@ extends Node
 ##                                         nell'ordine di --squad, separati da /:
 ##                                         nome della mossa o del file (con _ al
 ##                                         posto degli spazi) unite da +;
-##                                         "random" = 2 a caso, "-" = le prime 2.
-##                                         --start-moves=random: a caso per tutti.
-##                                         Senza: le prime 2 del gruppo d'inizio
+##                                         "random" = 2 a caso, "-" = le prime 2,
+##                                         "smart" = 2 sensate (prima quelle che
+##                                         fanno danno o evocano, di forme
+##                                         diverse). --start-moves=random: a caso
+##                                         per tutti. Senza: smart per tutti
 ##   --fast-levels[=4]                     ogni tot secondi di gioco ogni mostro
 ##                                         prende l'esperienza di un livello
 ##                                         (come la carta "Lezione", ma intera),
@@ -50,15 +62,32 @@ extends Node
 ##   --pact-slot=3                         quale mostro lasciare (1-3); senza,
 ##                                         quello col livello più basso (a
 ##                                         parità il primo della squadra)
-##   --learn=learn                         alle proposte delle mosse a livello:
-##                                         learn = impara (coi posti pieni
-##                                         sostituisce la prima mossa di
+##   --learn=smart                         alle proposte delle mosse:
+##                                         smart (senza l'opzione) = impara se
+##                                         c'è posto; coi posti pieni sostituisce
+##                                         la mossa di catalogo con meno
+##                                         potenziamenti, ma rifiuta se tutte ne
+##                                         hanno almeno 2 (non butta le carte
+##                                         prese); learn = impara (coi posti
+##                                         pieni sostituisce la prima mossa di
 ##                                         catalogo), replace = sostituisce
 ##                                         sempre se può, refuse = rifiuta,
-##                                         random = a caso fra le scelte che si
-##                                         possono fare (anche la mossa da
-##                                         togliere). Senza: impara se c'è
-##                                         posto, altrimenti rifiuta
+##                                         space = impara se c'è posto,
+##                                         altrimenti rifiuta (com'era prima del
+##                                         passo M31), random = a caso fra le
+##                                         scelte che si possono fare (anche la
+##                                         mossa da togliere)
+##   --cards=smart                         le carte del level-up: smart (senza
+##                                         l'opzione) = prima alterazioni,
+##                                         mosse nuove con un posto libero e
+##                                         potenziamenti, poi livelli,
+##                                         statistiche, reazioni e domatore,
+##                                         l'esperienza per ultima, meglio al
+##                                         mostro più indietro; first = sempre
+##                                         la prima (com'era prima); random = a
+##                                         caso
+##   --passive=random                      la passiva dell'evoluzione: random
+##                                         (senza l'opzione) o first (la prima)
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
@@ -77,6 +106,29 @@ const EVOLUTION_SHOW_SECONDS: float = 1.8
 const LEARN_SHOW_SECONDS: float = 1.2
 ## Quanto resta a schermo ogni pagina del patto prima della scelta.
 const PACT_SHOW_SECONDS: float = 1.5
+## --cards=smart: quanto vale ogni genere di carta (più alto = prima). Una
+## mossa nuova coi posti pieni vale meno (bisogna toglierne una); a parità,
+## meglio la carta del mostro col livello più basso, poi a caso.
+const CARD_SCORE_ALTERATION: float = 6.0
+const CARD_SCORE_UPGRADE: float = 5.0
+const CARD_SCORE_NEW_MOVE_FREE: float = 5.5
+const CARD_SCORE_NEW_MOVE_FULL: float = 2.5
+const CARD_SCORE_LEVEL: float = 4.0
+const CARD_SCORE_OTHER: float = 3.0
+const CARD_SCORE_EXPERIENCE: float = 2.0
+const CARD_SCORE_LOWEST_LEVEL: float = 0.6
+const CARD_SCORE_JITTER: float = 0.5
+## --learn=smart: coi posti pieni non sostituisce una mossa che ha almeno
+## tanti potenziamenti (rifiuta).
+const LEARN_KEEP_UPGRADES: int = 2
+## Sotto questa quota di vita non lancia le mosse che costano vita al
+## domatore o gli fanno prendere più danno.
+const RISKY_HP: float = 0.6
+## Ebb Tide solo se il domatore ha preso danno negli ultimi tanti secondi.
+const REWIND_WINDOW: float = 5.0
+## Il muro di Rampart: a che distanza dal domatore, verso i nemici (al
+## massimo a metà strada).
+const WALL_DISTANCE: float = 3.5
 ## Pause fra un passo e l'altro dentro il Focus, perché nel video si veda.
 const STEP_SECONDS: float = 0.3
 ## Con --crowd, secondi fra un F2 e l'altro.
@@ -124,7 +176,9 @@ var _pact: bool = false
 var _pact_offer: int = 0  # 1-3; 0 = a caso
 var _pact_slot: int = 0  # 1-3; 0 = il livello più basso
 var _goals_reached: int = 0
-var _learn_mode: String = ""  # learn, replace, refuse, random; vuoto = impara se c'è posto
+var _learn_mode: String = "smart"  # smart, learn, replace, refuse, space, random
+var _card_mode: String = "smart"  # smart, first, random
+var _passive_mode: String = "random"  # random, first
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
 var _run_clock: float = 0.0
@@ -145,6 +199,7 @@ var _queue: PackedInt32Array = PackedInt32Array()
 var _positions: PackedVector2Array = PackedVector2Array()
 var _names: PackedStringArray = PackedStringArray()
 var _densest: Vector2 = Vector2.ZERO
+var _strongest: Vector2 = Vector2.ZERO
 var _has_enemies: bool = false
 var _items: PackedVector2Array = PackedVector2Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -168,6 +223,29 @@ var _learned_count: int = 0
 var _replaced_count: int = 0
 var _refused_count: int = 0
 var _monster_level: Dictionary = {}
+# Le carte proposte adesso (cards_offered della progressione) e cosa si è
+# preso: quante carte per genere, potenziamenti, alterazioni, passive.
+var _offer: Array[CardData] = []
+var _offer_targets: PackedStringArray = PackedStringArray()
+var _card_kinds: Dictionary = {}  # nome del genere -> quante
+var _upgrades_taken: PackedStringArray = PackedStringArray()
+var _alterations_taken: PackedStringArray = PackedStringArray()
+var _passives_taken: PackedStringArray = PackedStringArray()
+# I potenziamenti presi da ogni mossa in campo (technique_upgrades_changed,
+# nello stesso ordine di _techniques): per --learn=smart.
+var _upgrades: Array = []
+# La proposta di una mossa aperta adesso: il mostro e le sue mosse, nell'ordine
+# dei posti della pagina Sostituisci.
+var _offered_monster: int = -1
+var _offered_moves: Array[TechniqueData] = []
+var _evolving_monster: int = -1
+# Il domatore: quota di vita, quando ha preso danno l'ultima volta (secondi
+# reali), chi lo salva (medusa immortale, -1 = nessuno), i salvataggi.
+var _hp_fraction: float = 1.0
+var _last_damage: float = -1000.0
+var _rescuer: int = -1
+var _saves: PackedStringArray = PackedStringArray()
+var _skipped_risky: int = 0
 # Il patto.
 var _defeated_bodies: Dictionary = {}  # élite sconfitto -> dove sta il corpo
 var _defeated_names: Dictionary = {}  # élite sconfitto -> nome
@@ -207,6 +285,19 @@ func _ready() -> void:
 	_moves.move_refused.connect(func(monster: int, move: TechniqueData) -> void:
 		_refused_count += 1
 		_log("%s rifiuta %s" % [_name_of(monster), move.display_name]))
+	_moves.move_offered.connect(func(monster: int, _d: MonsterData, _s: int, move: TechniqueData, owned: Array[TechniqueData], _sig: PackedByteArray, free_slots: int, left: int) -> void:
+		_offered_monster = monster
+		_offered_moves = owned.duplicate()
+		_log("proposta: %s può imparare %s (%s, ancora %d dopo)" % [_name_of(monster), move.display_name, "posti pieni" if free_slots <= 0 else "%d posti liberi" % free_slots, left]))
+	_progression.cards_offered.connect(func(_level: int, cards: Array[CardData], targets: PackedStringArray, _rerolls: int) -> void:
+		_offer = cards.duplicate()
+		_offer_targets = targets)
+	_evolution.evolution_offered.connect(func(monster: int, _d: MonsterData, _f: int, _t: int, _h: String) -> void: _evolving_monster = monster)
+	_squad.technique_upgrades_changed.connect(func(upgrades: Array) -> void: _upgrades = upgrades)
+	# Medusa immortale: chi salva il domatore, e il salvataggio.
+	_squad.tamer_rescue_changed.connect(func(rescuer: int, _f: float, _e: float) -> void: _rescuer = rescuer)
+	_squad.tamer_saved.connect(_on_tamer_saved)
+	_tamer.damaged.connect(func(_amount: int) -> void: _last_damage = _elapsed)
 	_evolution_screen.signature_drop_picked.connect(func(monster: int, signature: TechniqueData, dropped: TechniqueData) -> void:
 		_log("%s: la firma %s prende il posto di %s" % [_name_of(monster), signature.display_name, dropped.display_name]))
 	_levels.level_changed.connect(_on_monster_level_changed)
@@ -253,6 +344,8 @@ func _ready() -> void:
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,
 		("almeno %d (F2)" % _crowd) if _crowd > 0 else "della run",
 		"mortale" if _mortal else "immortale (solo in questa prova)"])
+	_log("scelte: mosse d'inizio %s, carte %s, passive %s, mosse proposte %s" % [
+		"/".join(_start_moves) if not _start_moves.is_empty() else "smart", _card_mode, _passive_mode, _learn_mode])
 	if _pact:
 		_log("patto acceso: offerta %s, lascia %s" % [
 			str(_pact_offer) if _pact_offer > 0 else "a caso",
@@ -289,6 +382,10 @@ func _read_args() -> void:
 			_pact_offer = clampi(arg.trim_prefix("--pact-offer=").to_int(), 0, 3)
 		elif arg.begins_with("--learn="):
 			_learn_mode = arg.trim_prefix("--learn=").to_lower()
+		elif arg.begins_with("--cards="):
+			_card_mode = arg.trim_prefix("--cards=").to_lower()
+		elif arg.begins_with("--passive="):
+			_passive_mode = arg.trim_prefix("--passive=").to_lower()
 		elif arg.begins_with("--pact-slot="):
 			_pact = true
 			_pact_slot = clampi(arg.trim_prefix("--pact-slot=").to_int(), 0, 3)
@@ -366,7 +463,7 @@ func _choose_squad() -> void:
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
 	await _wait(0.4)
 	for m: int in picked.size():
-		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "-"
+		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"
 		await _choose_start_moves(picked[m], spec.strip_edges())
 	await _wait(0.8)
 	var moves: PackedStringArray = PackedStringArray()
@@ -386,7 +483,8 @@ func _choose_squad() -> void:
 # Le mosse d'inizio del mostro index del roster, coi tasti della schermata:
 # A / D fino al mostro, poi Q E R F per lasciare quelle che non servono e
 # prendere quelle chieste. spec: "-" o vuoto = le prime (non tocca niente),
-# "random" = a caso, altrimenti nomi uniti da "+".
+# "random" = a caso, "smart" = sensate (_smart_start_moves), altrimenti nomi
+# uniti da "+".
 func _choose_start_moves(index: int, spec: String) -> void:
 	if spec == "" or spec == "-":
 		return
@@ -401,6 +499,8 @@ func _choose_start_moves(index: int, spec: String) -> void:
 		for c: int in order:
 			if wanted.size() < count:
 				wanted.append(c)
+	elif spec == "smart":
+		wanted = _smart_start_moves(choices, count)
 	else:
 		for name: String in spec.split("+", false):
 			var c: int = _move_index(choices, name.strip_edges())
@@ -425,6 +525,31 @@ func _choose_start_moves(index: int, spec: String) -> void:
 		if c < keys.size() and not _select.moves_for(index).has(choices[c]):
 			await _key(keys[c])
 			await _wait(0.15)
+
+
+# Le count mosse d'inizio sensate fra choices (indici): prima quelle che
+# fanno danno o evocano, poi le altre; una forma di mira già presa vale meno
+# (così non parte con due coni); a parità, a caso.
+func _smart_start_moves(choices: Array[TechniqueData], count: int) -> Array[int]:
+	var picked: Array[int] = []
+	while picked.size() < count and picked.size() < choices.size():
+		var best: int = -1
+		var best_score: float = -INF
+		for c: int in choices.size():
+			if picked.has(c):
+				continue
+			var move: TechniqueData = choices[c]
+			var score: float = randf() * 0.5
+			if move.damage > 0.0 or move.damage_per_second > 0.0 or move.summon_count > 0:
+				score += 2.0
+			for other: int in picked:
+				if choices[other].shape == move.shape:
+					score -= 1.0
+			if score > best_score:
+				best_score = score
+				best = c
+		picked.append(best)
+	return picked
 
 
 # La mossa fra choices che si chiama name (nome scritto o nome del file).
@@ -458,23 +583,116 @@ func _handle_screens() -> void:
 			await _handle_learning()
 		elif _evolution_open:
 			await _wait(EVOLUTION_SHOW_SECONDS)
-			if _evolution_open and not _learning_open:
-				await _key(KEY_1)
+			if _evolution_open and not _learning_open and _evolution_screen.shown_page() == "passive":
+				await _pick_passive()
 				await _wait(0.4)
 				# La firma coi posti pieni: quale mossa lascia il posto.
-				if _evolution_open and _evolution_screen.shown_page() == "firma":
+				while _evolution_open and _evolution_screen.shown_page() == "firma":
 					var positions: PackedInt32Array = _evolution_screen.signature_choices()
-					if not positions.is_empty():
-						var pick: int = positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]
-						await _wait(EVOLUTION_SHOW_SECONDS * 0.5)
-						await _key(KEY_1 + pick)
+					if positions.is_empty():
+						break
+					var pick: int = positions[randi() % positions.size()] if _learn_mode == "random" else _least_upgraded(_evolving_monster, _monster_moves(_evolving_monster), positions)
+					await _wait(EVOLUTION_SHOW_SECONDS * 0.5)
+					await _key(KEY_1 + pick)
+					await _wait(0.4)
 		elif _level_up_open:
 			await _wait(CARD_SHOW_SECONDS)
 			if _level_up_open and not _learning_open:
-				_cards_count += 1
-				await _key(KEY_1)
+				await _pick_card()
 		await _wait(0.2)
 	_busy = false
+
+
+# La carta del level-up, come dice --cards, e una riga nel pannello Output:
+# quale carta, a chi, fra quali.
+func _pick_card() -> void:
+	var index: int = 0
+	if not _offer.is_empty():
+		match _card_mode:
+			"random":
+				index = randi() % _offer.size()
+			"first":
+				index = 0
+			_:
+				var best: float = -INF
+				for k: int in _offer.size():
+					var score: float = _card_score(_offer[k])
+					if score > best:
+						best = score
+						index = k
+	index = mini(index, maxi(_offer.size() - 1, 0))
+	_cards_count += 1
+	if index < _offer.size():
+		var card: CardData = _offer[index]
+		var others: PackedStringArray = PackedStringArray()
+		for k: int in _offer.size():
+			if k != index:
+				others.append(_offer[k].log_name())
+		var kind: String = _card_kind_name(card)
+		_card_kinds[kind] = int(_card_kinds.get(kind, 0)) + 1
+		var detail: String = _offer_targets[index] if index < _offer_targets.size() else ""
+		_log("carta (%s): %s [%s%s] (scartate: %s)" % [_card_mode, card.log_name(), kind, (", " + detail) if detail != "" else "", ", ".join(others)])
+		if card.kind == CardData.Kind.UPGRADE:
+			var who: String = card.monster_name
+			if card.alteration != null:
+				_alterations_taken.append("%s (%s)" % [card.display_name, who])
+			else:
+				_upgrades_taken.append("%s volta %d (%s)" % [card.display_name, card.upgrade_times, who])
+	await _key(KEY_1 + index)
+
+
+# Quanto vale una carta con --cards=smart (più alto = prima).
+func _card_score(card: CardData) -> float:
+	var score: float = CARD_SCORE_OTHER
+	match card.kind:
+		CardData.Kind.UPGRADE:
+			score = CARD_SCORE_ALTERATION if card.alteration != null else CARD_SCORE_UPGRADE
+		CardData.Kind.NEW_MOVE:
+			score = CARD_SCORE_NEW_MOVE_FREE if _free_slots(card.monster) > 0 else CARD_SCORE_NEW_MOVE_FULL
+		CardData.Kind.LEVEL, CardData.Kind.TECHNIQUE:
+			score = CARD_SCORE_LEVEL
+		CardData.Kind.EXPERIENCE:
+			score = CARD_SCORE_EXPERIENCE
+	if card.monster >= 0 and card.monster == _lowest_level_monster():
+		score += CARD_SCORE_LOWEST_LEVEL
+	return score + randf() * CARD_SCORE_JITTER
+
+
+# Il genere della carta, in parole, per il pannello Output e il resoconto.
+func _card_kind_name(card: CardData) -> String:
+	match card.kind:
+		CardData.Kind.UPGRADE:
+			return "alterazione" if card.alteration != null else "potenziamento"
+		CardData.Kind.NEW_MOVE:
+			return "mossa nuova"
+		CardData.Kind.LEVEL:
+			return "livello"
+		CardData.Kind.EXPERIENCE:
+			return "esperienza"
+		CardData.Kind.STAT:
+			return "statistica"
+		CardData.Kind.REACTION:
+			return "reazione"
+		CardData.Kind.TAMER:
+			return "domatore"
+	return "numero di una mossa"
+
+
+# La passiva dell'evoluzione, come dice --passive (tasti 1-2), e una riga.
+func _pick_passive() -> void:
+	var cards: PackedStringArray = _evolution_screen.shown_cards()
+	var count: int = maxi(cards.size() - 1, 1)
+	var index: int = randi() % count if _passive_mode == "random" else 0
+	# Il nome della passiva: la prima riga della carta che non è il tasto "[1]".
+	var title: String = "?"
+	if index + 1 < cards.size():
+		for line: String in cards[index + 1].split(" | "):
+			if not line.begins_with("["):
+				title = line
+				break
+	_passives_taken.append("%s: %s" % [_name_of(_evolving_monster), title])
+	_log("passiva (%s) per %s: %s" % [_passive_mode, _name_of(_evolving_monster), title])
+	await _key(KEY_1 + index)
 
 
 # Le proposte delle mosse a livello, una dopo l'altra: un attimo a schermo,
@@ -490,24 +708,97 @@ func _handle_learning() -> void:
 		# Sostituisci: si sceglie chi lascia il posto (con refuse si torna
 		# indietro e si rifiuta).
 		if _learn_screen.shown_page() == "sostituisci":
-			if _learn_mode == "refuse" or positions.is_empty():
+			if _learn_mode == "refuse" or _learn_mode == "space" or positions.is_empty():
 				await _key(KEY_ESCAPE)
 			else:
-				await _key(KEY_1 + (positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]))
+				await _key(KEY_1 + _replace_pick(positions))
 			await _wait(0.4)
 			continue
-		var action: int = _learn_action(choices)
+		var action: int = _learn_action(choices, positions)
 		await _key(KEY_1 + action)
 		await _wait(0.4)
 		if action == 1 and _learning_open and _learn_screen.shown_page() == "sostituisci" and not positions.is_empty():
-			var pick: int = positions[randi() % positions.size()] if _learn_mode == "random" else positions[0]
-			await _key(KEY_1 + pick)
+			await _key(KEY_1 + _replace_pick(positions))
 			await _wait(0.4)
+
+
+# Quale mossa lascia il posto (posizione nella pagina Sostituisci): a caso con
+# --learn=random, la prima con learn e replace, se no quella con meno
+# potenziamenti.
+func _replace_pick(positions: PackedInt32Array) -> int:
+	if _learn_mode == "random":
+		return positions[randi() % positions.size()]
+	if _learn_mode == "learn" or _learn_mode == "replace":
+		return positions[0]
+	return _least_upgraded(_offered_monster, _offered_moves, positions)
+
+
+# Fra le posizioni positions delle mosse moves del mostro monster, quella con
+# meno potenziamenti e alterazioni (a parità la prima).
+func _least_upgraded(monster: int, moves: Array[TechniqueData], positions: PackedInt32Array) -> int:
+	var best: int = positions[0]
+	var fewest: int = 1 << 30
+	for position: int in positions:
+		var taken: int = _upgrades_of_move(monster, moves[position]) if position < moves.size() else 0
+		if taken < fewest:
+			fewest = taken
+			best = position
+	return best
+
+
+# Quanti potenziamenti e alterazioni ha la mossa move del mostro monster.
+func _upgrades_of_move(monster: int, move: TechniqueData) -> int:
+	if move == null:
+		return 0
+	for slot: int in _techniques.size():
+		if slot < _owner_slots.size() and _owner_slots[slot] == monster and _techniques[slot] != null \
+				and _techniques[slot].source_file() == move.source_file() and slot < _upgrades.size():
+			var total: int = 0
+			for times: Variant in (_upgrades[slot] as Dictionary).values():
+				total += int(times)
+			return total
+	return 0
+
+
+# Le mosse di ogni mostro adesso, coi potenziamenti, per il resoconto.
+func _moves_now() -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for monster: int in _monster_count():
+		var names: PackedStringArray = PackedStringArray()
+		for slot: int in _slots_of(monster):
+			var taken: int = _upgrades_of_move(monster, _techniques[slot])
+			names.append(_techniques[slot].display_name + (" +%d" % taken if taken > 0 else ""))
+		parts.append("%s: %s" % [_name_of(monster), ", ".join(names)])
+	return "; ".join(parts)
+
+
+# Le mosse (i file) del mostro monster, nell'ordine dei suoi posti.
+func _monster_moves(monster: int) -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for slot: int in _slots_of(monster):
+		list.append(_techniques[slot].source_file())
+	return list
+
+
+# Quante mosse può ancora imparare il mostro monster senza toglierne una.
+func _free_slots(monster: int) -> int:
+	if monster < 0 or _squad.config == null or _squad.config.move_slots <= 0:
+		return 1
+	return _squad.config.move_slots - _slots_of(monster).size()
+
+
+# Il mostro col livello più basso (a parità il primo).
+func _lowest_level_monster() -> int:
+	var pick: int = 0
+	for monster: int in _monster_count():
+		if _monster_level.get(monster, 1) < _monster_level.get(pick, 1):
+			pick = monster
+	return pick
 
 
 # Quale scelta fare (0 Impara, 1 Sostituisci, 2 Rifiuta) fra quelle possibili
 # (choices: Impara e Sostituisci si possono fare?), secondo --learn.
-func _learn_action(choices: Array[bool]) -> int:
+func _learn_action(choices: Array[bool], positions: PackedInt32Array) -> int:
 	var can_learn: bool = choices.size() > 0 and choices[0]
 	var can_replace: bool = choices.size() > 1 and choices[1]
 	match _learn_mode:
@@ -524,7 +815,17 @@ func _learn_action(choices: Array[bool]) -> int:
 			if can_replace:
 				options.append(1)
 			return options.pick_random()
-	return 0 if can_learn else 2
+		"space":
+			return 0 if can_learn else 2
+	# smart: impara se c'è posto; se no sostituisce la mossa con meno
+	# potenziamenti, a meno che ne abbia già LEARN_KEEP_UPGRADES.
+	if can_learn:
+		return 0
+	if can_replace and not positions.is_empty():
+		var least: int = _least_upgraded(_offered_monster, _offered_moves, positions)
+		if least >= _offered_moves.size() or _upgrades_of_move(_offered_monster, _offered_moves[least]) < LEARN_KEEP_UPGRADES:
+			return 1
+	return 2
 
 
 # Un Focus: per ogni mostro la tecnica pronta più nuova, mirata sui nemici.
@@ -557,20 +858,33 @@ func _focus_round() -> void:
 		if shown["level"] != "techniques":
 			continue
 		var available: Array = shown["available"]
+		var slots: PackedInt32Array = _slots_of(monster)
 		var pick: int = -1
+		var waiting: PackedStringArray = PackedStringArray()
 		for j: int in range(available.size() - 1, -1, -1):
-			if available[j]:
-				pick = j
-				break
+			if not available[j] or j >= slots.size():
+				continue
+			var why: String = _not_now(_techniques[slots[j]])
+			if why != "":
+				waiting.append("%s %s" % [_techniques[slots[j]].display_name, why])
+				continue
+			pick = j
+			break
+		if not waiting.is_empty():
+			_skipped_risky += waiting.size()
 		if pick == -1:
-			queued.append("%s: niente (%s)" % [_name_of(monster), ", ".join(shown["status"])])
+			queued.append("%s: niente (%s)" % [_name_of(monster), ", ".join(shown["status"]) if waiting.is_empty() else "aspetta: " + ", ".join(waiting)])
 			continue
-		var slot: int = _slots_of(monster)[pick]
+		var slot: int = slots[pick]
+		var before: int = _queue.size()
 		await _click(_wheel.sector_center(pick))
 		await _wait(STEP_SECONDS)
 		if _wheel.shown()["level"] != "aiming":
+			# Le mosse senza mira vanno in coda col clic sulla riga.
+			if _queue.size() > before:
+				_queued_count += 1
+				queued.append("%s: %s" % [_name_of(monster), _techniques[slot].display_name])
 			continue
-		var before: int = _queue.size()
 		var aim: Vector2 = _aim_screen_point(slot)
 		await _move_mouse(aim)
 		await _wait(STEP_SECONDS)
@@ -587,6 +901,18 @@ func _focus_round() -> void:
 		await _key(KEY_SPACE)
 	_log("Focus n. %d chiuso: %s" % [_focus_count, ", ".join(queued) if not queued.is_empty() else "niente in coda"])
 	_busy = false
+
+
+# Perché non lanciare adesso la mossa technique (vuoto = si può): le mosse
+# che costano vita al domatore o gli fanno prendere più danno aspettano che
+# abbia abbastanza vita; Ebb Tide (riavvolge il danno preso) aspetta che ne
+# abbia preso da poco.
+func _not_now(technique: TechniqueData) -> String:
+	if (technique.tamer_damage_taken > 0.0 or technique.tamer_life_cost > 0.0) and _hp_fraction < RISKY_HP:
+		return "(vita del domatore al %d%%)" % roundi(_hp_fraction * 100.0)
+	if technique.effect == TechniqueData.Effect.REWIND and _elapsed - _last_damage > REWIND_WINDOW:
+		return "(il domatore non ha preso danno da poco)"
+	return ""
 
 
 # C'è almeno una tecnica pronta e abbastanza Focus per pagarla?
@@ -608,8 +934,22 @@ func _aim_screen_point(slot: int) -> Vector2:
 	# Il gruppo più fitto a schermo (può non esserci: NO_ENEMY, infinito).
 	var target: Vector2 = _densest if _has_enemies and is_finite(_densest.x) else from + Vector2(3.0, 0.0)
 	var reach: float = technique.attack_range + technique.radius
+	var has_group: bool = _has_enemies and is_finite(_densest.x)
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		target = from
+	elif technique.barrier_life > 0.0 and not technique.barrier_ring:
+		# Rampart: il muro nasce di traverso alla mira, quindi si mira fra il
+		# domatore e i nemici, un po' davanti a lui.
+		target = _wall_point(technique, from)
+	elif technique.single_target and technique.max_hp_damage > 0.0 and _has_enemies and is_finite(_strongest.x) \
+			and from.distance_to(_strongest) <= reach:
+		# Wither toglie una parte della vita massima: sul più forte a schermo.
+		target = _strongest
+	elif technique.summon_count > 0 and has_group and from.distance_to(_densest) > technique.attack_range \
+			and from.distance_to(_densest) <= technique.attack_range + 2.0 * technique.radius:
+		# Le evocazioni cacciano dentro il cerchio: verso il gruppo più fitto,
+		# fin dove arriva la mira, così il cerchio lo prende almeno in parte.
+		target = from + (_densest - from).normalized() * technique.attack_range
 	elif from.distance_to(target) > reach:
 		var nearest: Vector2 = _horde.nearest_enemy_position(from, maxf(reach, 6.0))
 		if is_finite(nearest.x):
@@ -619,6 +959,22 @@ func _aim_screen_point(slot: int) -> Vector2:
 	if not on_screen.is_finite():
 		on_screen = (AIM_SCREEN_MIN + AIM_SCREEN_MAX) * 0.5
 	return on_screen.clamp(AIM_SCREEN_MIN, AIM_SCREEN_MAX)
+
+
+# Dove mirare il muro di Rampart: sulla strada fra il domatore e i nemici (il
+# gruppo più fitto, o il più vicino), a WALL_DISTANCE da lui (al massimo a
+# metà strada), dentro la gittata del mostro.
+func _wall_point(technique: TechniqueData, from: Vector2) -> Vector2:
+	var threat: Vector2 = _densest if _has_enemies and is_finite(_densest.x) else Vector2(INF, INF)
+	if not is_finite(threat.x):
+		threat = _horde.nearest_enemy_position(_tamer_pos, maxf(technique.attack_range * 2.0, 12.0))
+	if not is_finite(threat.x) or threat.distance_to(_tamer_pos) < 0.5:
+		return from + Vector2(3.0, 0.0)
+	var to_threat: Vector2 = threat - _tamer_pos
+	var point: Vector2 = _tamer_pos + to_threat.normalized() * minf(WALL_DISTANCE, to_threat.length() * 0.5)
+	if technique.attack_range > 0.0 and from.distance_to(point) > technique.attack_range:
+		point = from + (point - from).normalized() * technique.attack_range
+	return point
 
 
 # --- Il patto ----------------------------------------------------------------------
@@ -799,14 +1155,17 @@ func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData
 	_owner_slots = owner_slots
 
 
-func _on_threat_updated(has_enemies: bool, _nearest: Vector2, _sides: PackedInt32Array, _strongest: Vector2, densest: Vector2) -> void:
+func _on_threat_updated(has_enemies: bool, _nearest: Vector2, _sides: PackedInt32Array, strongest: Vector2, densest: Vector2) -> void:
 	_has_enemies = has_enemies
 	_densest = densest
+	_strongest = strongest
 
 
-# Solo in questa prova: sotto metà vita il domatore torna pieno.
+# Solo in questa prova: sotto metà vita il domatore torna pieno, a meno che
+# una medusa sia pronta a salvarlo (allora la si lascia fare).
 func _on_hp_changed(hp: int, max_hp: int) -> void:
-	if _mortal or not _started or hp <= 0:
+	_hp_fraction = float(hp) / float(maxi(max_hp, 1))
+	if _mortal or not _started or hp <= 0 or _rescuer >= 0:
 		return
 	if float(hp) < float(max_hp) * HEAL_BELOW:
 		_heals += 1
@@ -833,6 +1192,12 @@ func _on_evolved(monster: int, stage: int, old_name: String, new_name: String, h
 		done.append("%s -> %s" % [old_name, new_name])
 		record["evolutions"] = done
 	_log("EVOLUZIONE " + line)
+
+
+func _on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
+	var line: String = "%s salva il domatore e torna allo stadio %d (ricresce con il %d%% delle condizioni) a %.1f s di run" % [_name_of(monster), stage + 1, roundi(regrowth * 100.0), _run_clock]
+	_saves.append(line)
+	_log("SALVATAGGIO della medusa: " + line)
 
 
 func _on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
@@ -891,7 +1256,18 @@ func _finish() -> void:
 		_elapsed, _run_clock, _focus_count, _queued_count, _all_out_count, _cards_count, _heals, _crowd_presses])
 	_log("mostri: %s" % ", ".join(levels))
 	_log("evoluzioni: %s" % ("; ".join(_evolutions) if not _evolutions.is_empty() else "nessuna"))
-	_log("mosse a livello: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode if _learn_mode != "" else "impara se c'è posto"])
+	_log("mosse proposte: %d imparate, %d al posto di un'altra, %d rifiutate (--learn=%s)" % [_learned_count, _replaced_count, _refused_count, _learn_mode])
+	var kinds: PackedStringArray = PackedStringArray()
+	for kind: String in _card_kinds:
+		kinds.append("%s %d" % [kind, _card_kinds[kind]])
+	_log("carte (--cards=%s): %s" % [_card_mode, ", ".join(kinds) if not kinds.is_empty() else "nessuna"])
+	_log("potenziamenti presi: %s" % ("; ".join(_upgrades_taken) if not _upgrades_taken.is_empty() else "nessuno"))
+	_log("alterazioni prese: %s" % ("; ".join(_alterations_taken) if not _alterations_taken.is_empty() else "nessuna"))
+	_log("passive dell'evoluzione (--passive=%s): %s" % [_passive_mode, "; ".join(_passives_taken) if not _passives_taken.is_empty() else "nessuna"])
+	_log("mosse in campo: %s" % _moves_now())
+	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))
+	if _skipped_risky > 0:
+		_log("mosse rimandate nel Focus (vita bassa o niente danno da riavvolgere): %d volte" % _skipped_risky)
 	var goals: PackedStringArray = PackedStringArray()
 	for monster: int in _monster_count():
 		var text: String = _moves.goal_text(monster)
@@ -912,6 +1288,11 @@ func _finish() -> void:
 				", ".join(evolutions) if not evolutions.is_empty() else "nessuna", now])
 		for line: String in _pact_missed:
 			_log("patto mancato: %s" % line)
+	# Il registro di playtest fin qui (la run non è finita: non si salva). Se
+	# la run è finita, il registro ha già scritto il suo riepilogo.
+	var playtest: PlaytestLog = get_node_or_null("Main/PlaytestLog") as PlaytestLog
+	if playtest != null and not _run_over:
+		print("[autoplay] REGISTRO DI PLAYTEST (fin qui):\n" + playtest.report_so_far())
 	get_tree().quit()
 
 
