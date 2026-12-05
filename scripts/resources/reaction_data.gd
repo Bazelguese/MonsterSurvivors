@@ -76,11 +76,10 @@ extends Resource
 @export var area_vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
 
 
-## Il colpo di uno scatto dell'area che resta (senza autore: lo mette chi la
-## tiene). Senza danno né vita massima porta solo lo stato: non è un colpo
-## vero, quindi non fa scattare i carichi.
-func area_attack() -> AttackInfo:
-	var tick: float = maxf(area_tick_seconds, 0.01)
+## Il colpo di uno scatto dell'area che resta, che colpisce ogni tick secondi
+## (senza autore: lo mette chi la tiene). Senza danno né vita massima porta
+## solo lo stato: non è un colpo vero, quindi non fa scattare i carichi.
+func area_attack(tick: float) -> AttackInfo:
 	var attack: AttackInfo = AttackInfo.new(area_damage_per_second * tick, null, false)
 	attack.max_hp_share = area_max_hp_share_per_second * tick
 	attack.elite_max_hp_share = area_elite_max_hp_share_per_second * tick

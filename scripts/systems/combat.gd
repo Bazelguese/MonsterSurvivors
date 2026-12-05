@@ -816,9 +816,9 @@ func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Arra
 		center += point
 	center /= positions.size()
 	# L'area è del mostro della tecnica che ha fatto scattare la reazione.
-	var area: AttackInfo = reaction.area_attack()
-	area.source = source
 	var tick: float = reaction.area_tick_seconds if reaction.area_tick_seconds > 0.0 else BURN_TICK
+	var area: AttackInfo = reaction.area_attack(tick)
+	area.source = source
 	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
 	_add_burn([center, center, reaction.area_radius, area, reaction.area_seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], reaction.area_vfx)
 

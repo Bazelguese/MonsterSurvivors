@@ -122,7 +122,7 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 ### Reazioni
 
-*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`) ci sono ancora le 12 reazioni di prima, adattate agli stati nuovi (passo M19: la Ruggine lascia l'armatura rotta; la bruciatura di Arroventato non fa crescere quella che c'è); le 28 arrivano coi passi M32-M34.*
+*Riscritte con Davide il 2026-12-03. Ogni elemento è un tempo (vedi Cosa sono gli elementi): **una reazione è quello che succede quando due tempi si incontrano**, qualcosa che nessuno dei due elementi sa fare da solo (non uno dei loro stati, non un loro gesto). **Tutte le 28 coppie reagiscono**, Corruzione compresa. Nel codice (`data/reactions/`, un file per reazione) dal passo M32 delle mosse (2026-12-05): le 12 reazioni di prima sono tolte e ci sono 7 delle 28, quelle che si fanno con gli stati e le aree che c'erano già (Incendio, Detonazione, Ruggine, Corrente, Folgorite, Polline, Sabbie mobili); le altre 14 arrivano col passo M33, le 7 della Corruzione col M34, e fino ad allora quelle coppie non reagiscono.*
 
 - **Il segno.** Ogni colpo lascia sul nemico il segno del suo elemento, per 4 s. Un nemico porta un solo segno: un segno nuovo sostituisce il vecchio. I nemici non nascono con un segno.
 - **La reazione.** Quando una **tecnica** colpisce un nemico segnato da un elemento diverso, e quella coppia ha una reazione, scatta la reazione e il segno si consuma.

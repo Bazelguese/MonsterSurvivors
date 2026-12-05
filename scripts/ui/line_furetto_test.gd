@@ -512,8 +512,10 @@ func _on_technique_launched(slot: int, _technique: TechniqueData, origin: Vector
 
 func _on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
 	if attack.technique == null:
-		# Punizione: il colpo del mostro, senza tecnica e senza elemento.
-		if attack.source >= 0 and attack.attack_type == null and shape == TechniqueData.Shape.CIRCLE:
+		# Punizione: il colpo del mostro, senza tecnica, elemento né segno, con
+		# danno (le aree delle reazioni, dal passo M32, o non fanno danno o
+		# contano come colpo vero: leaves_mark).
+		if attack.source >= 0 and attack.attack_type == null and not attack.leaves_mark and attack.damage > 0.0 and shape == TechniqueData.Shape.CIRCLE:
 			_blasts.append([_time, a, size, attack.damage, attack.source])
 		return
 	if attack.can_react:

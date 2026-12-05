@@ -530,17 +530,59 @@ func _check_shares(group: String, kind_counts: PackedInt32Array, total: int) -> 
 	for kind: int in CardData.Kind.size():
 		counts[progression._pool_of(kind as CardData.Kind)] += kind_counts[kind]
 	var present: Dictionary = {}
+	# Quante carte possibili ha ogni genere: un genere con poche carte (per
+	# esempio una sola carta di reazione per la squadra) si esaurisce dentro
+	# la stessa offerta, e allora esce meno della sua quota (passo M32).
+	var sizes: PackedInt32Array = PackedInt32Array()
+	sizes.resize(CardData.Kind.size())
+	sizes.fill(0)
 	for entry: Dictionary in progression._candidates():
-		present[progression._pool_of((entry.card as CardData).kind)] = true
-	var sum: float = 0.0
-	for kind: int in present.keys():
-		sum += shares[kind]
+		var pool: int = progression._pool_of((entry.card as CardData).kind)
+		present[pool] = true
+		sizes[pool] += 1
+	var offered: int = progression.config.cards_offered
+	var expected_counts: PackedFloat32Array = _expected_counts(sizes, shares, offered)
 	for kind: int in CardData.Kind.size():
 		if kind == CardData.Kind.TECHNIQUE:
 			continue
-		var expected: float = shares[kind] / sum if present.has(kind) else 0.0
+		var expected: float = expected_counts[kind] / offered if present.has(kind) else 0.0
 		var measured: float = float(counts[kind]) / total
 		_check(group, "%s: quota %.3f, uscita %.3f%s" % [KIND_NAMES[kind], expected, measured, "" if present.has(kind) else " (nessuna carta possibile)"], absf(measured - expected) <= SHARE_TOLERANCE, "")
+
+
+# Quante carte di ogni genere ci si aspetta in un'offerta di draws carte,
+# sorteggiate come fa la progressione (_draw): a ogni carta un genere secondo
+# le quote fra quelli che hanno ancora carte, e quella carta non si ripete.
+# sizes: quante carte possibili ha ogni genere.
+func _expected_counts(sizes: PackedInt32Array, shares: PackedFloat32Array, draws: int) -> PackedFloat32Array:
+	var result: PackedFloat32Array = PackedFloat32Array()
+	result.resize(sizes.size())
+	result.fill(0.0)
+	if draws <= 0:
+		return result
+	var total: float = 0.0
+	for kind: int in sizes.size():
+		if sizes[kind] > 0 and shares[kind] > 0.0:
+			total += shares[kind]
+	if total <= 0.0:
+		# Quote finite: si riempie con quel che resta, nell'ordine dei generi.
+		var left: int = draws
+		for kind: int in sizes.size():
+			var taken: int = mini(sizes[kind], left)
+			result[kind] += taken
+			left -= taken
+		return result
+	for kind: int in sizes.size():
+		if sizes[kind] <= 0 or shares[kind] <= 0.0:
+			continue
+		var chance: float = shares[kind] / total
+		var rest: PackedInt32Array = sizes.duplicate()
+		rest[kind] -= 1
+		var after: PackedFloat32Array = _expected_counts(rest, shares, draws - 1)
+		result[kind] += chance
+		for other: int in sizes.size():
+			result[other] += chance * after[other]
+	return result
 
 
 # La carta "mossa nuova" dice il mostro e "mossa nuova", e sotto l'elemento e
