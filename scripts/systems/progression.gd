@@ -631,6 +631,6 @@ func on_enemies_defeated_by(_sources: PackedInt32Array, _techniques: Array[Techn
 		return
 	var extra: float = 0.0
 	for point: Vector2 in positions:
-		extra += CombatSystem.xp_zone_multiplier(point, _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers) - 1.0
+		extra += ReactionData.xp_multiplier_at(point, _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers) - 1.0
 	if extra > 0.0:
 		_gain(extra * config.xp_per_enemy)

@@ -60,7 +60,7 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 			xp *= kinds[k].xp_worth
 		# Passo M33b, Filone: ucciso in una zona che vale di più.
 		if k < positions.size() and not _xp_zone_centers.is_empty():
-			xp *= CombatSystem.xp_zone_multiplier(positions[k], _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers)
+			xp *= ReactionData.xp_multiplier_at(positions[k], _xp_zone_centers, _xp_zone_radii, _xp_zone_multipliers)
 		if source >= 0 and source < _level.size():
 			gained[source] += xp
 		elif source == AttackInfo.SOURCE_SQUAD:

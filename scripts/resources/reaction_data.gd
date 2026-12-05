@@ -169,3 +169,15 @@ static func _fill_element_state(attack: AttackInfo, element: TypeData) -> void:
 @export var magnet_seconds: float = 0.0
 @export var magnet_radius: float = 0.0
 @export var magnet_turn_degrees: float = 0.0
+
+
+## Filone: quante volte l'esperienza vale un nemico ucciso in point, con le
+## zone che arrivano da xp_zones_changed (1 = come sempre; più zone: la più
+## forte). La stessa regola per chi le riceve (Progressione, Livelli dei
+## mostri); le zone le tiene il combattimento.
+static func xp_multiplier_at(point: Vector2, centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array) -> float:
+	var best: float = 1.0
+	for k: int in centers.size():
+		if point.distance_squared_to(centers[k]) <= radii[k] * radii[k]:
+			best = maxf(best, multipliers[k])
+	return best

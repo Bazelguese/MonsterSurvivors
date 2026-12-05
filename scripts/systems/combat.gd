@@ -3188,14 +3188,3 @@ func _emit_xp_zones() -> void:
 		radii.append(zone[1])
 		multipliers.append(zone[3])
 	xp_zones_changed.emit(centers, radii, multipliers)
-
-
-## Filone: quante volte l'esperienza vale un nemico ucciso in point, con le
-## zone che arrivano da xp_zones_changed (1 = come sempre; più zone: la più
-## forte). La stessa regola per chi le riceve (Progressione, Livelli dei mostri).
-static func xp_zone_multiplier(point: Vector2, centers: PackedVector2Array, radii: PackedFloat32Array, multipliers: PackedFloat32Array) -> float:
-	var best: float = 1.0
-	for k: int in centers.size():
-		if point.distance_squared_to(centers[k]) <= radii[k] * radii[k]:
-			best = maxf(best, multipliers[k])
-	return best
