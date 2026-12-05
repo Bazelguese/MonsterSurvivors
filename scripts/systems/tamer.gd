@@ -11,6 +11,15 @@ signal damaged(amount: int)
 ## (la medusa immortale, passo M18): è ancora vivo. La Squadra fa tornare
 ## polipo quel mostro.
 signal rescued(rescuer: int)
+## Lo scudo che para pochi colpi (Scambio di Bubble Guard, passo M21) ha parato
+## l'ultimo ed è scoppiato: il combattimento lo spegne.
+signal shield_broken
+## Ebb Tide (passo M21): sono tornati amount HP persi negli ultimi secondi.
+signal rewound(amount: int)
+
+## Per quanti secondi di gioco ricorda la vita persa (Ebb Tide chiede gli
+## ultimi secondi: qualunque richiesta più corta di così). Solo memoria.
+const LOSS_MEMORY_SECONDS: float = 60.0
 
 @export var data: TamerData
 @export var arena: ArenaConfig
@@ -38,6 +47,15 @@ var _rescue_hp_fraction: float = 0.0
 var _rescue_embrace_seconds: float = 0.0
 var _embrace_left: float = 0.0  # Abbraccio: secondi di gioco in cui nessuno lo colpisce
 var _tinted: bool = false  # il colore del corpo è cambiato (lampo o abbraccio)
+# Passo M21. Lo scudo acceso: quanto para (1 = tutto) e quanti colpi ancora
+# (0 = quanti ne arrivano finché dura), come lo dice il combattimento.
+var _shield_share: float = 1.0
+var _shield_hits_left: int = 0
+# Il tempo di gioco passato e la vita persa: per ogni perdita quando
+# (_clock) e quanta (Ebb Tide).
+var _clock: float = 0.0
+var _loss_times: PackedFloat32Array = PackedFloat32Array()
+var _loss_amounts: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -78,6 +96,7 @@ func _process(delta: float) -> void:
 	# Il lampo del colpo sfuma e l'abbraccio finisce, in secondi di gioco.
 	_flash_left = maxf(_flash_left - delta * _sim_speed, 0.0)
 	_embrace_left = maxf(_embrace_left - delta * _sim_speed, 0.0)
+	_clock += delta * _sim_speed
 	if _flash_left > 0.0 or _embrace_left > 0.0 or _tinted:
 		_update_tint()
 	if hp <= 0:
@@ -118,8 +137,19 @@ func _update_tint() -> void:
 ## degli élite). Il colpo che lo ucciderebbe, se c'è chi lo salva, lo lascia
 ## invece con una parte degli HP (vedi on_rescue_changed).
 func take_damage(amount: float) -> void:
-	if hp <= 0 or _shielded or _embrace_left > 0.0:
+	if hp <= 0 or _embrace_left > 0.0:
 		return
+	if _shielded:
+		# Lo scudo para tutto o una parte (Scambio delle protezioni); quello
+		# che para pochi colpi scoppia all'ultimo (passo M21).
+		amount *= 1.0 - _shield_share
+		if _shield_hits_left > 0:
+			_shield_hits_left -= 1
+			if _shield_hits_left == 0:
+				_shielded = false
+				shield_broken.emit()
+		if amount <= 0.0:
+			return
 	_pending_damage += amount
 	var whole: int = int(_pending_damage)
 	if whole <= 0:
@@ -128,6 +158,7 @@ func take_damage(amount: float) -> void:
 	if hp - whole <= 0 and _rescuer >= 0:
 		_rescue(whole)
 		return
+	_remember_loss(mini(whole, hp))
 	hp = maxi(hp - whole, 0)
 	hp_changed.emit(hp, data.max_hp)
 	damaged.emit(whole)
@@ -176,9 +207,12 @@ func on_focus_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale shield_changed del combattimento: con lo scudo
-## acceso il domatore non prende danno.
+## acceso il domatore non prende danno (o ne prende meno: on_shield_rules_changed).
 func on_shield_changed(active: bool) -> void:
 	_shielded = active
+	if not active:
+		_shield_share = 1.0
+		_shield_hits_left = 0
 
 
 ## Da collegare al segnale tamer_heal_requested del combattimento: restituisce
@@ -216,3 +250,57 @@ func on_card_applied(card: CardData) -> void:
 		# Gli HP in più si hanno subito.
 		hp = mini(hp + maxi(data.max_hp - int(before), 0), data.max_hp)
 		hp_changed.emit(hp, data.max_hp)
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+## Da collegare al segnale shield_rules_changed del combattimento: lo scudo che
+## si sta accendendo para la quota share del danno (1 = tutto; Scambio delle
+## protezioni: metà) e solo hits colpi, poi scoppia (0 = quanti ne arrivano).
+func on_shield_rules_changed(share: float, hits: int) -> void:
+	_shield_share = clampf(share, 0.0, 1.0)
+	_shield_hits_left = maxi(hits, 0)
+
+
+## Da collegare al segnale tamer_rewind_requested del combattimento (Ebb
+## Tide): torna la quota share della vita persa negli ultimi seconds secondi di
+## gioco, e quella vita non torna una seconda volta.
+func on_rewind_requested(seconds: float, share: float) -> void:
+	if hp <= 0:
+		return
+	var lost: int = 0
+	var k: int = 0
+	while k < _loss_times.size():
+		if _clock - _loss_times[k] <= seconds:
+			lost += _loss_amounts[k]
+			_loss_times.remove_at(k)
+			_loss_amounts.remove_at(k)
+		else:
+			k += 1
+	var back: int = mini(ceili(lost * clampf(share, 0.0, 1.0)), data.max_hp - hp)
+	if back <= 0:
+		return
+	hp += back
+	hp_changed.emit(hp, data.max_hp)
+	rewound.emit(back)
+
+
+## La vita persa negli ultimi seconds secondi di gioco (per le prove e l'HUD).
+func lost_in_last(seconds: float) -> int:
+	var lost: int = 0
+	for k: int in _loss_times.size():
+		if _clock - _loss_times[k] <= seconds:
+			lost += _loss_amounts[k]
+	return lost
+
+
+# Si ricorda quanta vita ha perso adesso; quella più vecchia della memoria se
+# ne va.
+func _remember_loss(amount: int) -> void:
+	if amount <= 0:
+		return
+	_loss_times.append(_clock)
+	_loss_amounts.append(amount)
+	while not _loss_times.is_empty() and _clock - _loss_times[0] > LOSS_MEMORY_SECONDS:
+		_loss_times.remove_at(0)
+		_loss_amounts.remove_at(0)

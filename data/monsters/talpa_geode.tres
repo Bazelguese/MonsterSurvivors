@@ -21,6 +21,8 @@
 [ext_resource type="Resource" path="res://data/moves/earth/sinkhole.tres" id="m3_sinkhole"]
 [ext_resource type="Resource" path="res://data/moves/body/flurry.tres" id="m3_flurry"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
+[ext_resource type="Resource" path="res://data/moves/earth/upheaval.tres" id="m22_upheaval"]
+[ext_resource type="Resource" path="res://data/moves/earth/ground_pound.tres" id="m22_ground_pound"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 2
@@ -87,6 +89,7 @@ level = 12
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m22_upheaval")
 planned_name = "Upheaval"
 goal = 6
 goal_count = 50
@@ -94,6 +97,7 @@ goal_text = "nemici mandati a terra"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m22_ground_pound")
 planned_name = "Ground Pound"
 goal = 7
 goal_count = 10

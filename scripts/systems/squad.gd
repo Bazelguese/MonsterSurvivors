@@ -3025,6 +3025,10 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		a = origin
 		b = origin
+		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
+		if technique.from_tamer:
+			a = _tamer_pos
+			b = _tamer_pos
 	_held[monster] = 0
 	match technique.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
@@ -3411,6 +3415,8 @@ func _refresh_technique(slot: int) -> void:
 	live.bramble_width = base.bramble_width * area
 	live.bramble_damage_per_second = base.bramble_damage_per_second * power
 	live.trap_spread = base.trap_spread * area
+	# Passo M21: il Finale delle protezioni arriva più lontano con l'Area.
+	live.finale_state_radius = base.finale_state_radius * area
 	# Più forte con lo stadio (Transfix e Maelstrom della medusa): sempre
 	# dalla base, così tornando polipo tornano come allo stadio 1.
 	if not base.stage_strength.is_empty():

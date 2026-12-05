@@ -334,6 +334,7 @@ var _weaken_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco 
 var _weaken_factor: PackedFloat32Array = PackedFloat32Array()  # quota del danno al domatore che gli resta
 var _thorn_source: PackedInt32Array = PackedInt32Array()  # chi l'ha punto coi suoi rovi per ultimo (Radici profonde)
 var _thorn_time: PackedFloat32Array = PackedFloat32Array()  # quando (secondi di gioco, come _anim_time)
+var _struck_tamer_at: PackedFloat32Array = PackedFloat32Array()  # Passo M21: quando ha colpito il domatore l'ultima volta (come _anim_time)
 # Confuso: secondi che restano, chi l'ha confuso (suo il colpo finale di chi
 # muore per i suoi colpi), chi sta colpendo (il nemico, -1 = il domatore) e
 # dov'era quel nemico al frame prima (NO_ENEMY = va verso il domatore).
@@ -607,6 +608,7 @@ func _ready() -> void:
 	_attack_windup.resize(config.capacity)
 	_attack_timer.resize(config.capacity)
 	_pop_left.resize(config.capacity)
+	_struck_tamer_at.resize(config.capacity)
 	_down_left.resize(config.capacity)
 	_knock.resize(config.capacity)
 	_status.resize(config.capacity)
@@ -939,6 +941,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_attack_windup[i] = data.attack_windup
 		_attack_timer[i] = data.attack_windup
 		_pop_left[i] = 0.0
+		_struck_tamer_at[i] = -INF
 		_write_look(i)
 		_count += 1
 	enemy_count_changed.emit(_count - _lying_elites)
@@ -1844,6 +1847,9 @@ func on_area_damage_requested(shape: TechniqueData.Shape, a: Vector2, b: Vector2
 		var rel: Vector2 = _pos[i] - a
 		if only == -1 and not _inside_area(i, shape, a, direction, length, size, half_angle):
 			continue
+		# Passo M22: l'anello che si allarga non riprende chi è nel buco.
+		if attack.inner_radius > 0.0 and shape == TechniqueData.Shape.CIRCLE and rel.length() - _radius[i] <= attack.inner_radius:
+			continue
 		struck += 1
 		var rooted: bool = _rooted_before(i, attack)
 		if _strike(i, second_hit if i == second else attack, attack_bit, deals_damage):
@@ -2307,9 +2313,12 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 
 
 ## Da collegare al segnale attack_landed di EliteAttacks: lo scatto del colpo.
-func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit_tamer: bool) -> void:
+func on_elite_attack_landed(_attack: int, elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, hit_tamer: bool) -> void:
 	var i: int = _elite_index(elite)
 	if i != -1:
+		# Passo M21: anche il colpo dell'élite conta per la Memoria di Ebb Tide.
+		if hit_tamer:
+			_struck_tamer_at[i] = _anim_time
 		if _elite_moves.has(elite):
 			# Il colpo parte: l'élite è arrivato (anche se il frame è stato lungo).
 			_pos[i] = _elite_moves[elite][1]
@@ -2877,6 +2886,7 @@ func _update_enemies(sim_delta: float) -> void:
 					damage += _attack_damage[i] * _dealt_multiplier(i)
 					wait = _attack_interval[i]
 					_pop_left[i] = _pop_seconds
+					_struck_tamer_at[i] = _anim_time
 				_attack_timer[i] = wait
 			elif bar_count > 0 and _bar_blocked[i] != -1 and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
 				# Passo M23: fermo davanti a una barriera, la colpisce come
@@ -3295,6 +3305,7 @@ func _remove_dead() -> void:
 		_attack_windup[i] = _attack_windup[last]
 		_attack_timer[i] = _attack_timer[last]
 		_pop_left[i] = _pop_left[last]
+		_struck_tamer_at[i] = _struck_tamer_at[last]
 		var from: int = last * STRIDE
 		var to: int = i * STRIDE
 		for k: int in STRIDE:
@@ -3339,6 +3350,21 @@ func _random_spawn_offset() -> Vector2:
 			return point + (point - _spawn_center).normalized() * randf() * config.spawn_depth
 		pick -= length
 	return _spawn_outline[0]
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+## Da collegare al segnale tamer_strikers_struck del combattimento (Ebb Tide
+## col Finale "Memoria"): i nemici vivi che hanno colpito il domatore negli
+## ultimi seconds secondi di gioco (anche gli élite col loro attacco) prendono
+## gli stati di attack. Solo stati: niente danno, segno o reazioni.
+func on_tamer_strikers_struck(seconds: float, attack: AttackInfo) -> void:
+	_set_hitter(attack.source, attack.technique)
+	for i: int in _count:
+		if _hp[i] <= 0.0 or _is_defeated_elite(i) or _anim_time - _struck_tamer_at[i] > seconds:
+			continue
+		_apply_attack_states(i, attack)
+	_report_goal_counts(attack.source, 0)
 
 
 # --- Passo M23: le barriere ----------------------------------------------------

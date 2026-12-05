@@ -30,6 +30,8 @@ extends CanvasLayer
 
 const RAMPART: TechniqueData = preload("res://data/moves/earth/rampart.tres")
 const HEDGEHOG: TechniqueData = preload("res://data/moves/metal/hedgehog.tres")
+## Passo M21: l'onda che spinge (per provarla contro il muro).
+const ROGUE_WAVE: TechniqueData = preload("res://data/moves/water/rogue_wave.tres")
 const TALPA: MonsterData = preload("res://data/monsters/talpa_geode.tres")
 const TARTARUGA: MonsterData = preload("res://data/monsters/tartaruga_cyborg.tres")
 const ALTERATIONS: MoveAlterationsConfig = preload("res://data/config/move_alterations.tres")
@@ -312,6 +314,19 @@ func _test_push_and_pull() -> void:
 	_check(tag, "un nemico trascinato da un gorgo dall'altra parte si ferma contro il muro", absf(horde._pos[pulled].x - contact_x) <= CONTACT_TOLERANCE, "x %.2f" % horde._pos[pulled].x)
 	_check(tag, "spinto e trascinato non lo colpiscono (non camminano)", float(_struck.get(info.id, 0.0)) == 0.0 if info != null else false, "")
 	horde.on_vortex_changed(false, t, 0.0, 0.0, 0, null)
+	# Rogue Wave (passo M21) dalla parte del domatore: l'onda passa il muro
+	# (i colpi lo attraversano), il nemico spinto si ferma contro.
+	var wave: TechniqueData = _live(ROGUE_WAVE)
+	var near_side: int = _place(t + Vector2(2.5, 0.0), false)
+	var beyond: int = _place(t + WALL_AT + Vector2(1.0, 1.5), true)
+	horde._apply_statuses(near_side, 0.0, 0.0, 100.0)
+	await get_tree().process_frame
+	var hp_beyond: float = horde._hp[beyond]
+	combat.on_technique_launched(0, wave, _caster_at, _caster_at, _caster_at + Vector2.RIGHT * wave.attack_range)
+	await _wait(0.6)
+	var near_x: float = t.x + WALL_AT.x - live.barrier_thickness * 0.5 - ENEMY_RADIUS
+	_check(tag, "Rogue Wave: il nemico spinto verso il muro dall'altra parte si ferma contro (x %.2f, contatto %.2f)" % [horde._pos[near_side].x, near_x], absf(horde._pos[near_side].x - near_x) <= CONTACT_TOLERANCE, "")
+	_check(tag, "Rogue Wave: l'onda passa il muro e colpisce chi c'è dietro", horde._hp[beyond] < hp_beyond, "%.1f → %.1f" % [hp_beyond, horde._hp[beyond]])
 
 
 # 3b. Élite e boss come l'orda: si fermano e la colpiscono; colpendo più

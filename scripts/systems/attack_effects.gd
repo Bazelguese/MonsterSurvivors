@@ -319,20 +319,36 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			_line(Sheet.BEAM, origin, a, config.chain_width, color)
 			_circle(Sheet.BLAST, a, maxf(technique.radius, config.reaction_min_radius), color)
 		TechniqueData.Effect.RAIN:
-			# Il colpo di lancio, poi la pioggia che resta nel cerchio.
+			# Il colpo di lancio, poi la pioggia che resta nel cerchio (o lungo
+			# la striscia: Forma di Downpour). Quella che segue il domatore la
+			# fa rivedere il combattimento dov'è (passo M21); il fantasma la mostra.
 			play(technique.shape, a, b, size, color, _launch_vfx(technique))
-			_puffs(a, technique.radius, color, technique.duration)
+			if not technique.follows_tamer or ghost:
+				if technique.shape == TechniqueData.Shape.LINE:
+					on_ground_area_started(TechniqueData.Shape.LINE, a, b, size, technique.duration, color, TechniqueData.Vfx.CRACKS)
+				else:
+					_puffs(a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.STUN:
 			play(technique.shape, a, b, size, color, technique.vfx)
 			if technique.shape == TechniqueData.Shape.CONE:
 				_mist(a, b, size, color, technique.stun_seconds)
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			_circle(Sheet.BLAST, _tamer_pos, technique.radius, color)
+			if technique.duration > 0.0:
+				# Hot Spring (passo M21): la pozza d'acqua sotto il domatore, che
+				# resta dov'è o (con la sua Forma) gli resta sotto.
+				if technique.follows_tamer:
+					_circle(Sheet.MIST, _tamer_pos, technique.radius, color, technique.duration, true)
+				else:
+					_puffs(_tamer_pos, technique.radius, color, technique.duration)
+			else:
+				_circle(Sheet.BLAST, _tamer_pos, technique.radius, color)
+			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
+		TechniqueData.Effect.REWIND:
+			# Ebb Tide (passo M21): l'acqua che torna indietro sul domatore.
+			_circle(Sheet.WAVES, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.PULL:
 			_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
-		TechniqueData.Effect.ALLOUT_BOOST:
-			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.DECOY:
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:
@@ -634,7 +650,7 @@ func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> vo
 func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
 	var sheet: VfxSheet = technique.vfx_sheet
 	match technique.effect:
-		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.ALLOUT_BOOST:
+		TechniqueData.Effect.SHIELD, TechniqueData.Effect.HEAL_AND_SCALD, TechniqueData.Effect.REWIND:
 			# Sul domatore, e lo segue.
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, config.tamer_ring_radius, color, technique.duration, true)
 		TechniqueData.Effect.DAMAGE_AND_BURN:

@@ -17,6 +17,11 @@
 [ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="m3_ripple"]
 [ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="m3_sea_spray"]
 [ext_resource type="Resource" path="res://data/moves/water/water_jet.tres" id="m3_water_jet"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="m21_evil_eye"]
+[ext_resource type="Resource" path="res://data/moves/water/hot_spring.tres" id="m21_hot_spring"]
+[ext_resource type="Resource" path="res://data/moves/water/rogue_wave.tres" id="m21_rogue_wave"]
+[ext_resource type="Resource" path="res://data/moves/body/eye_beam.tres" id="m21_eye_beam"]
+[ext_resource type="Resource" path="res://data/moves/water/ebb_tide.tres" id="m21_ebb_tide"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -59,21 +64,25 @@ planned_name = "Water Jet"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_evil_eye")
 planned_name = "Evil Eye"
 level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_hot_spring")
 planned_name = "Hot Spring"
 level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_rogue_wave")
 planned_name = "Rogue Wave"
 level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_eye_beam")
 planned_name = "Eye Beam"
 level = 12
 
@@ -87,6 +96,7 @@ goal_text = "nemici rallentati"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_ebb_tide")
 planned_name = "Ebb Tide"
 goal = 5
 goal_count = 1
