@@ -2,6 +2,8 @@
 
 Scritto il 2026-12-04, dopo aver letto `docs/MOSSE.md`, le 8 schede di `docs/MOSTRI.md`, `docs/DESIGN.md` (I mostri, Elementi e Stati, Reazioni, Level-up, Orda élite e patto), le voci recenti di `docs/DIARIO.md` e il codice di oggi. Nessun file del progetto è stato toccato.
 
+**Stato (2026-12-05): tutti i passi, da M1 a M35, sono fatti.** Ogni passo ha la sua voce in `docs/DIARIO.md` ("Passo MN: ..."); alcuni sono stati fatti in parallelo in copie separate e poi uniti (M21 e M22; M23-M26; M27 e M28; M29-M31; M33a, M33b e M34). La prova generale è nel diario alla voce "Passo M35: prova generale". Le scelte fatte dai passi da sole, da confermare, sono in fondo, in **"Da decidere con Davide"**. Ora Davide gioca e decide.
+
 ---
 
 ## 1. Riassunto: cosa cambia nel gioco
@@ -310,3 +312,56 @@ Contraddizioni della sezione 5: dove due documenti dicono cose diverse vale il p
 - **Fps**: confuso (nemici che si colpiscono fra loro), barriere ed evocazioni toccano il ciclo dell'orda con 300 nemici; ogni passo che lo tocca misura il tempo a frame.
 - **Il Focus**: con 4 mosse per mostro e 25 Focus a mossa il giocatore ne userà comunque poche per raffica (già notato al passo 24); da sentire giocando.
 - **Lunghezza**: sono 32 passi, molti grandi; il boss arriva dopo. Se serve accorciare, la Parte F si può fare per prima solo per le mosse a livello (22), lasciando gli obiettivi (15) e le alterazioni di codice a dopo.
+
+---
+
+## Da decidere con Davide (raccolto al passo M35, 2026-12-05)
+
+Le scelte che i passi M8-M34 hanno fatto da soli, scritte nel diario come "da confermare con Davide", qui raggruppate e senza doppioni (il dettaglio è nella voce del diario del passo). **Tutti i numeri** delle mosse, delle meccaniche, degli stati e delle reazioni sono segnaposto scelti dai passi: non sono ripetuti sotto.
+
+**Carte, potenziamenti e alterazioni (M8-M10)**
+- Carta "mossa nuova": con un posto libero si impara subito, senza schermata; coi posti pieni la schermata si apre su "chi lascia il posto?" ed Esc o Rifiuta buttano la carta; la mossa è scelta a caso fra quelle possibili; al massimo una "mossa nuova" e un potenziamento per mostro in un'offerta; una mossa presa con la carta non si ripropone col livello.
+- Potenziamenti: l'area e la durata contano anche per stordimento e terrore, non per lo stato dell'elemento (quello è l'alterazione "Stato più forte"); la bruciatura non cresce col danno; la carta sceglie prima la mossa, poi il numero; i colori dei tipi (danno rosso, area verde, gittata azzurro, ricarica giallo, durata viola).
+- Alterazioni: "area doppia" = raggio doppio; una pioggia che "dura il doppio" fa anche il doppio dei colpi; quando una Raffica scatta si vede solo nel colpo (nessun segno a schermo).
+- Mancano nei documenti: lo Scambio "scatta su tutti quelli vicini" per Puffball, Caltrops e Tripwire (lo fanno già: oggi hanno un'alterazione in meno) e lo Scambio di Feather Dart (la piuma trapassa già senza perdere danno): servono alterazioni diverse.
+- Da guardare: Puffball con la Forma della trappola arriva a 9 funghi (forse troppi); il Finale del risucchio non lo usa nessuna mossa del gioco; il cono diventato cerchio perde la Raffica "lungo il doppio" e i potenziamenti di gittata; la Forma del potenziamento per un mostro solo (o Fleetfoot) vorrà numeri suoi.
+
+**Le meccaniche (M11-M18)**
+- Lemure: Blow a Fuse è un cerchio attorno a lui, senza mira, e con la batteria vuota fa un piccolo colpo; Forked Lightning carica per ogni nemico della catena; con Occhio della tempesta la batteria piena resta piena finché Blow a Fuse non la svuota.
+- Furetto: la stoccata accende l'ardore una volta anche se trapassa più nemici; "da fermo" = senza scatti né stoccate a segno; l'ardore fa crescere tutto il danno della tecnica (anche fuoco a terra e scia); con Brace viva riparte da metà anche dopo Flèche.
+- Colibrì: conta ogni ago a segno; Wing Frenzy porta il battito al massimo ma non lo tiene; il battito non accelera gli scatti; Heartpiercer a battito zero fa il danno di prima.
+- Tartaruga: "all'amo" vale dal colpo dopo (la tagliola che lo mette non fa già il danno forte); il moltiplicatore vale per i colpi, non per il danno nel tempo; la tessera di all'amo è tonda e arancione; con Esca nelle tagliole i nemici camminano verso la tagliola.
+- Talpa: la carica non cala da sola; "uscire con la carica piena" conta una volta per carica (qualunque cosa la faccia uscire); Riemersione fa il suo colpo normale, la carica va allo Spuntone.
+- Lumaca: Unfurl è più forte secondo la crescita media dei rovi strappati, non quanti; Radici profonde = punti dai suoi rovi negli ultimi 0,6 s; l'obiettivo "rovi al massimo 20 volte" si fa in meno di un minuto camminando (forse da alzare).
+- Medusa: dopo il salvataggio il domatore ha metà vita anche se prima ne aveva meno; il posto di Maelstrom resta libero come gli altri e Maelstrom perde le sue carte; da polipo tiene la passiva dello stadio 3 finché ricrescendo non sceglie di nuovo; l'Abbraccio = nessun colpo tocca il domatore; "ricresce più in fretta" contato in livelli da dove è tornata.
+- Tasso: "sbranare" = uccidere coi graffi; la caccia si spegne più in basso di dove si accende; Bava corrotta letta come "i graffi del tasso affamato danno lo stato corrotto, per 8 s"; il bersaglio della caccia arriva con una coppia di segnali, non con una funzione di domanda.
+
+**Le mosse (M20-M28)**
+- "Segue il mostro / il domatore" = l'area resta alla stessa distanza e dalla stessa parte; Powder Keg è un colpo che scoppia dopo, non una mina da far scoppiare; Ground Pound è il balzo di Flèche senza fiamme; il colpo quando Sinkhole si richiude vale 1,5 volte il lancio.
+- Hot Spring non fa danno e la pozza resta dove era il domatore; Ebb Tide ridà la vita persa negli ultimi 4 s, una volta sola; "protegge metà" = lo scudo para metà, la pozza cura metà, Ebb Tide ridà metà.
+- Barriere (Rampart, Hedgehog): fermano solo i corpi dei nemici (colpi, creature evocate, domatore e mostri passano; le spinte e i risucchi si fermano contro); l'anello è pieno; le spine feriscono chi le colpisce; il Finale scoppia solo se la barriera è rotta; la carta Durata alza anche la vita; i balzi degli élite non si fermano contro.
+- Thorn Volley: una spina, un nemico; Honeypot non fa danno; Grapple trascina fino a 1,2 dal mostro; Flytrap "mangia" ogni volta che si chiude su qualcuno.
+- Overclock vale per la prossima tecnica di un mostro qualunque entro 10 s; Dust Devil tiene confuso chi è dentro; Slipstream e Wind Shear coi Finali non fanno danno; due catene di Forked Lightning ripartono dal primo nemico.
+- Evocazioni: cacciano solo nel cerchio mirato, non hanno vita e nessuno le colpisce; i germogli nati uccidendo spariscono con gli altri; contano solo le uccisioni dei morsi; Shadow Brood costa il 5% della vita al lancio, mai fino a morire, e lo scudo non lo para; gli sprite segnaposto sono di due linee del secondo giro.
+- Metallo: Ironclad è lo scudo di Bubble Guard che para metà (uno scudo alla volta); la soglia del colpo di grazia si guarda dopo il colpo, sulla vita massima della specie; il filo di Tripwire è lungo quanto la gittata.
+- Corruzione: Contagion parte dal nemico più vicino al tasso; Bloodlust = Potenza x1,5 a tutta la squadra, e il prezzo vale per i colpi dei nemici; Wither toglie anche 10 di danno fisso; chi "corre" (Blight, Grave Burst con lo Scambio) non ha un segno a schermo.
+
+**Élite, patto e partita automatica (M29-M31)**
+- Élite: con la folla attorno al domatore, Fioretto e Fortezzuga a volte usano due volte di fila la mossa lunga, perché la corta non arriva. Se l'élite deve prima avvicinarsi, è un cambio della regola di E3.
+- Patto: la pagina delle mosse del reclutato viene dopo "chi lasci", con le prime 2 già scelte (Invio subito = come prima); riaprendola riparte dalle prime 2.
+- Partita automatica (solo per le prove): le scelte di base e i loro pesi, il muro di Rampart a 3,5 dal domatore, le mosse col prezzo in vita rimandate sotto il 60%.
+
+**Le reazioni (M32-M34)**
+- Incendio brucia chi è entro un raggio, non a catena; Detonazione senza bruciatura scoppia lo stesso, piano; Ruggine raddoppia anche gli stati appena messi, non il carico; Corrente: la pozza dà solo il carico; Sabbie mobili tolgono la vita massima a poco a poco finché si resta dentro.
+- Vampata colpisce di nuovo (con linee e coni chi era dentro prende due colpi); Risacca ripete solo il colpo di lancio; i proiettili non fanno reagire; Rigoglio rinnova aree, rovi, tagliole ed evocazioni ma non pozze, esche e sfere; Calamita attira solo i proiettili; Affilatura dimezza il prezzo per 6 s di gioco.
+- Vapore fa vagare anche gli élite, Fusione non li salda; Vetrificato si rompe solo coi colpi; l'albero è un ostacolo che la folla aggira, non una barriera; la Tempesta curva sempre dalla stessa parte.
+- Mutazione dura finché il nemico non muore; Oblio conta anche il segno che fa reagire; Escrescenza: il danno sale fino al triplo, la zona non si allarga; Ritorno: i nemici tornano sempre dov'erano e le tecniche della squadra lanciate in quei secondi ripartono da capo; Fermo immagine: chi è fermo non prende danno da niente.
+- Regola fra stati che si sommano: lo stato che tiene fermo vince sui movimenti.
+- Regola 6: per la regola dei bersagli della Corruzione `nearest_enemy_position` ha un argomento in più, invece di una funzione di domanda nuova. Va bene così?
+
+**Cose da sapere (non sono scelte, ma restano aperte)**
+- Mosse dei cataloghi che non sono in nessuna lista delle 8 linee e quindi non sono state scritte: Snap, Rolling Stone, Standing Stones, Undertow, Bloom, Fleetfoot, Parry, Bodyguard.
+- Effetti a schermo e suoni propri mancano per molte cose nuove (fiamma dell'ardore, all'amo, salvataggio della medusa, uscita carica della talpa, strappo dei rovi, quasi tutte le reazioni nuove): oggi riusano la libreria.
+- Nella lista del Focus le firme che dipendono dalla meccanica (Flèche, Heartpiercer, Ravage, Unfurl, Clamp Down, Blow a Fuse, Fault Line, Undermine) non dicono quanto farebbero adesso; la mira di Flèche, di Tremor dal domatore e di Thunderhead non mostra le modifiche della meccanica o delle alterazioni; il muro di Rampart non ha un'anteprima a forma di muro.
+- La partita automatica non sceglie le passive d'inizio, non sa usare in modo furbo Coup de Grâce, Honeypot e Tripwire, e non sceglie apposta le coppie delle reazioni.
+- La classe Specialista con gli 8 elementi (domanda aperta di `DESIGN.md`): con mostri di un elemento solo la sua serie dello stesso elemento è quasi impossibile.

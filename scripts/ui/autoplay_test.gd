@@ -94,6 +94,8 @@ extends Node
 ##   --passive=random                      la passiva dell'evoluzione: random
 ##                                         (senza l'opzione) o first (la prima)
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
+##                                         (o poco dopo la fine della run, se
+##                                         arriva prima: vittoria o sconfitta)
 ## Nel pannello Output scrive cosa fa, col secondo: "[autoplay 23.4 s] ...".
 
 ## Numeri della sola prova (non del gioco).
@@ -104,6 +106,8 @@ const FAST_LEVEL_SECONDS: float = 4.0
 ## Secondi fra un Focus e l'altro (se c'è Focus e una tecnica pronta).
 const FOCUS_EVERY: float = 7.0
 const DEFAULT_SECONDS: float = 90.0
+## Con --quit-at-end, secondi reali fra la fine della run e la chiusura.
+const AFTER_RUN_SECONDS: float = 5.0
 ## Quanto restano a schermo le schermate prima della scelta (secondi reali).
 const CARD_SHOW_SECONDS: float = 0.9
 const EVOLUTION_SHOW_SECONDS: float = 1.8
@@ -198,6 +202,8 @@ var _level_up_open: bool = false
 var _evolution_open: bool = false
 var _learning_open: bool = false
 var _run_over: bool = false
+## Secondi (reali) a cui è finita la run: con --quit-at-end si chiude poco dopo.
+var _run_over_at: float = -1.0
 var _techniques: Array[TechniqueData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
@@ -402,7 +408,8 @@ func _read_args() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
-	if _quit_at_end and _elapsed >= _seconds:
+	if _quit_at_end and (_elapsed >= _seconds \
+			or (_run_over_at >= 0.0 and _elapsed >= _run_over_at + AFTER_RUN_SECONDS)):
 		_finish()
 		return
 	if not _started or _run_over:
@@ -1288,6 +1295,7 @@ func _on_all_out_hit() -> void:
 
 func _on_run_ended(survived: bool, elapsed: float) -> void:
 	_run_over = true
+	_run_over_at = _elapsed
 	_release_moves()
 	_log("run finita: %s a %.1f s di run" % ["sopravvissuto" if survived else "sconfitto", elapsed])
 
