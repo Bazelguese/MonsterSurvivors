@@ -10,8 +10,8 @@ extends CanvasLayer
 ##    larghezza che crescono, i ciuffi disegnati che crescono, poi sparisce;
 ## 3. il Campo di rovi lanciato da lei cresce come la scia;
 ## 4. l'obiettivo: una volta per gruppo (un lancio, un tratto di scia),
-##    contato dal sistema Mosse; raggiunto (soglia abbassata qui) Flytrap non
-##    ha ancora un file: non va niente in attesa;
+##    contato dal sistema Mosse; raggiunto (soglia abbassata qui) Flytrap
+##    (che dal passo M24 ha il suo file) va in attesa della pausa;
 ## 5. Unfurl: strappa solo i rovi attorno a lei, ed è tanto più forte quanto
 ##    più erano cresciuti (senza rovi, rovi appena nati, metà, al massimo);
 ## 6. Radici profonde: chi è sui suoi rovi resta inchiodato; chi è indebolito
@@ -42,6 +42,7 @@ const UNFURL: TechniqueData = preload("res://data/moves/signatures/unfurl.tres")
 const FROND_FAN: TechniqueData = preload("res://data/moves/signatures/frond_fan.tres")
 const BRAMBLE_PATCH: TechniqueData = preload("res://data/moves/nature/bramble_patch.tres")
 const SPORE_BURST: TechniqueData = preload("res://data/moves/nature/spore_burst.tres")
+const FLYTRAP: TechniqueData = preload("res://data/moves/nature/flytrap.tres")
 ## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
 const NUMBER_TOLERANCE: float = 0.01
 const TIME_TOLERANCE: float = 0.12
@@ -226,7 +227,7 @@ func _test_data() -> void:
 	var roots: PassiveData = stage_2.passives[0]
 	var flowers: PassiveData = stage_2.passives[1]
 	_check(group, "stadio 2: Radici profonde (sui suoi rovi da meno di %.1f s) e Fiori di spine al posto di Corsa verde" % roots.interval, roots.effect == PassiveData.Effect.DEEP_ROOTS and roots.interval > 0.0 and flowers.display_name == "Fiori di spine" and flowers.effect == PassiveData.Effect.THORN_FLOWERS and flowers.count > 0 and flowers.seconds > 0.0 and flowers.width > 0.0 and flowers.radius > 0.0 and flowers.damage > 0.0, "%s, %s" % [roots.display_name, flowers.display_name])
-	_check(group, "l'obiettivo \"rovi al massimo %d volte\" → Flytrap si conta (Flytrap non ha ancora un file)" % _goal_entry.goal_count if _goal_entry != null else "c'è l'obiettivo dei rovi al massimo", _goal_entry != null and _goal_entry.planned_name == "Flytrap" and _goal_entry.move == null and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.BRAMBLES_MAXED), "")
+	_check(group, "l'obiettivo \"rovi al massimo %d volte\" → Flytrap si conta (Flytrap ha il suo file dal passo M24)" % _goal_entry.goal_count if _goal_entry != null else "c'è l'obiettivo dei rovi al massimo", _goal_entry != null and _goal_entry.planned_name == "Flytrap" and _goal_entry.move == FLYTRAP and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.BRAMBLES_MAXED), "")
 	var unfurl_text: String = TechniqueInfo.describe(_techniques[_slot_of_move(LUMACA, UNFURL)]) if _slot_of_move(LUMACA, UNFURL) != -1 else ""
 	var fan_text: String = TechniqueInfo.describe(FROND_FAN)
 	_check(group, "nella lista del Focus: Unfurl \"strappa i rovi attorno\", Frond Fan \"fa crescere i rovi dove passa\"", unfurl_text.contains("strappa i rovi attorno") and fan_text.contains("fa crescere i rovi dove passa"), "%s | %s" % [unfurl_text, fan_text])
@@ -350,7 +351,8 @@ func _test_groups() -> void:
 	var count: int = moves.goal_count(LUMACA, MoveEntry.Goal.BRAMBLES_MAXED)
 	var reached: Array = _goals.slice(goals_before).filter(func(g: Array) -> bool: return g[1] == LUMACA and (g[2] as MoveEntry) == _goal_entry)
 	_check(group, "il sistema Mosse li conta (%d → %d) e l'obiettivo (abbassato a %d) è raggiunto una volta" % [count_before, count, GOAL_TEST], count == GOAL_TEST and reached.size() == 1, "contati %d, raggiunto %d volte" % [count, reached.size()])
-	_check(group, "Flytrap non ha ancora un file: niente in attesa", moves.pending_moves(LUMACA).is_empty(), "%d in attesa" % moves.pending_moves(LUMACA).size())
+	# Dal passo M24 Flytrap ha il suo file: raggiunto l'obiettivo, va in attesa.
+	_check(group, "Flytrap va in attesa della pausa (una volta)", moves.pending_moves(LUMACA).size() == 1 and moves.pending_moves(LUMACA)[0] == FLYTRAP, "%d in attesa" % moves.pending_moves(LUMACA).size())
 	await _clear()
 
 

@@ -29,7 +29,13 @@ static func describe(technique: TechniqueData) -> String:
 		TechniqueData.Effect.KNOCKBACK:
 			parts.append("respinge")
 		TechniqueData.Effect.PULL:
-			parts.append("attira")
+			if technique.grab_count > 0:
+				if technique.grab_count == 1:
+					parts.append("afferra il nemico più vicino e lo trascina a sé")
+				else:
+					parts.append("afferra %d nemici e li trascina a sé" % technique.grab_count)
+			else:
+				parts.append("attira")
 		TechniqueData.Effect.DECOY:
 			parts.append("esca per %s s" % _number(technique.duration))
 		TechniqueData.Effect.SHIELD:
@@ -55,6 +61,8 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("salta %d volte" % technique.chain_jumps)
 		TechniqueData.Effect.TRAP:
 			parts.append("tagliola")
+			if technique.reopen_seconds > 0.0:
+				parts.append("si riapre dopo %s s" % _number(technique.reopen_seconds))
 		TechniqueData.Effect.STAT_BOOST:
 			parts.append("potenzia per %s s" % _number(technique.duration))
 		TechniqueData.Effect.NEEDLE_STORM:
@@ -82,8 +90,8 @@ static func describe(technique: TechniqueData) -> String:
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
 	var state: String = STATE_WORDS.get(technique.element_state(), "")
 	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
-	# loro Finali, che si dicono da soli (passo M21).
-	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND:
+	# loro Finali, che si dicono da soli (passo M21). Così l'esca (passo M24).
+	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND and technique.effect != TechniqueData.Effect.DECOY:
 		parts.append(state)
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
@@ -136,7 +144,13 @@ static func describe(technique: TechniqueData) -> String:
 	if technique.burn_growth_steps > 1:
 		parts.append("la bruciatura cresce di %d passi" % technique.burn_growth_steps)
 	if technique.split_strikes > 1:
-		parts.append("%d colpi attorno al punto" % technique.split_strikes)
+		match technique.effect:
+			TechniqueData.Effect.TRAP:
+				parts.append("ognuna diventa %d più piccole" % technique.split_strikes)
+			TechniqueData.Effect.DECOY:
+				parts.append("%d esche più deboli" % technique.split_strikes)
+			_:
+				parts.append("%d colpi attorno al punto" % technique.split_strikes)
 	if technique.fan_lines > 1:
 		parts.append("%d linee a ventaglio" % technique.fan_lines)
 	if technique.area_growth > 0.0:
@@ -185,6 +199,19 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("si richiude colpendo chi è dentro")
 	if technique.shard_seconds > 0.0:
 		parts.append("lascia schegge a terra")
+	# Natura e tentacoli (passo M24).
+	if technique.trap_growth > 0.0 and technique.trap_growth_max > 0:
+		parts.append("cresce a ogni nemico che mangia (fino a x%s)" % _number(1.0 + technique.trap_growth * technique.trap_growth_max))
+	if technique.trap_catches_all:
+		parts.append("scatta su tutti quelli vicini")
+	if technique.trap_respawn:
+		parts.append("ogni fungo che scoppia ne fa nascere uno")
+	if technique.finale_traps > 0:
+		parts.append("sparendo lascia %d vesce" % technique.finale_traps)
+	if technique.ring_hole > 0.0:
+		parts.append("anello vuoto al centro")
+	if technique.pull_burst > 0.0:
+		parts.append("alla fine scoppia al centro")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

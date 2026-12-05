@@ -17,6 +17,11 @@
 [ext_resource type="Resource" path="res://data/moves/nature/spore_burst.tres" id="m3_spore_burst"]
 [ext_resource type="Resource" path="res://data/moves/nature/puffball.tres" id="m3_puffball"]
 [ext_resource type="Resource" path="res://data/moves/body/tangle.tres" id="m3_tangle"]
+[ext_resource type="Resource" path="res://data/moves/nature/fairy_ring.tres" id="m24_fairy_ring"]
+[ext_resource type="Resource" path="res://data/moves/nature/thorn_volley.tres" id="m24_thorn_volley"]
+[ext_resource type="Resource" path="res://data/moves/nature/honeypot.tres" id="m24_honeypot"]
+[ext_resource type="Resource" path="res://data/moves/body/grapple.tres" id="m24_grapple"]
+[ext_resource type="Resource" path="res://data/moves/nature/flytrap.tres" id="m24_flytrap"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 7
@@ -54,26 +59,31 @@ planned_name = "Tangle"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m24_fairy_ring")
 planned_name = "Fairy Ring"
 level = 3
 
 [sub_resource type="Resource" id="level_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m24_thorn_volley")
 planned_name = "Thorn Volley"
 level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m24_honeypot")
 planned_name = "Honeypot"
 level = 9
 
 [sub_resource type="Resource" id="level_4"]
 script = ExtResource("m1_1")
+move = ExtResource("m24_grapple")
 planned_name = "Grapple"
 level = 12
 
 [sub_resource type="Resource" id="goal_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m24_flytrap")
 planned_name = "Flytrap"
 goal = 8
 goal_count = 20

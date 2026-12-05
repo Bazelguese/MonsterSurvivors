@@ -386,6 +386,18 @@ in_game = true
 burst = 3
 changes = Array[ExtResource("3")]([SubResource("g_chain_burst_0")])
 
+[sub_resource type="Resource" id="g_pull_finale_0"]
+script = ExtResource("3")
+property = &"pull_burst"
+mode = 3
+amount = 1.5
+
+[sub_resource type="Resource" id="g_pull_finale_1"]
+script = ExtResource("3")
+property = &"pull_burst_radius"
+mode = 3
+amount = 2.0
+
 [sub_resource type="Resource" id="g_pull_finale"]
 script = ExtResource("2")
 id = &"pull_finale"
@@ -394,7 +406,7 @@ short_name = "scoppio al centro"
 text = "Alla fine scoppia e ferisce chi sta al centro."
 gesture = 11
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_pull_finale_0"), SubResource("g_pull_finale_1")])
 
 [sub_resource type="Resource" id="g_pull_trade_0"]
 script = ExtResource("3")
@@ -418,6 +430,36 @@ gesture = 11
 in_game = true
 changes = Array[ExtResource("3")]([SubResource("g_pull_trade_0"), SubResource("g_pull_trade_1")])
 
+[sub_resource type="Resource" id="g_trap_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="g_trap_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 1.3
+
+[sub_resource type="Resource" id="g_trap_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_trap_shape_3"]
+script = ExtResource("3")
+property = &"burst_radius"
+mode = 0
+amount = 0.6
+
+[sub_resource type="Resource" id="g_trap_shape_4"]
+script = ExtResource("3")
+property = &"max_active"
+mode = 0
+amount = 3.0
+
 [sub_resource type="Resource" id="g_trap_shape"]
 script = ExtResource("2")
 id = &"trap_shape"
@@ -426,7 +468,19 @@ short_name = "tre trappole"
 text = "Tre trappole più piccole invece di una."
 gesture = 12
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_trap_shape_0"), SubResource("g_trap_shape_1"), SubResource("g_trap_shape_2"), SubResource("g_trap_shape_3"), SubResource("g_trap_shape_4")])
+
+[sub_resource type="Resource" id="g_trap_trade_0"]
+script = ExtResource("3")
+property = &"trap_catches_all"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="g_trap_trade_1"]
+script = ExtResource("3")
+property = &"damage"
+mode = 0
+amount = 0.5
 
 [sub_resource type="Resource" id="g_trap_trade"]
 script = ExtResource("2")
@@ -436,7 +490,25 @@ short_name = "scatta su tutti"
 text = "Scatta su tutti quelli vicini, non solo sul primo, ma con meno danno."
 gesture = 12
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_trap_trade_0"), SubResource("g_trap_trade_1")])
+
+[sub_resource type="Resource" id="g_lure_shape_0"]
+script = ExtResource("3")
+property = &"split_strikes"
+mode = 3
+amount = 2.0
+
+[sub_resource type="Resource" id="g_lure_shape_1"]
+script = ExtResource("3")
+property = &"split_spread"
+mode = 3
+amount = 0.8
+
+[sub_resource type="Resource" id="g_lure_shape_2"]
+script = ExtResource("3")
+property = &"radius"
+mode = 0
+amount = 0.6
 
 [sub_resource type="Resource" id="g_lure_shape"]
 script = ExtResource("2")
@@ -446,7 +518,13 @@ short_name = "due esche"
 text = "Due esche più deboli in due punti."
 gesture = 13
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_lure_shape_0"), SubResource("g_lure_shape_1"), SubResource("g_lure_shape_2")])
+
+[sub_resource type="Resource" id="g_lure_finale_0"]
+script = ExtResource("3")
+property = &"finale_state_radius"
+mode = 3
+amount = 3.0
 
 [sub_resource type="Resource" id="g_lure_finale"]
 script = ExtResource("2")
@@ -456,7 +534,7 @@ short_name = "scoppia sparendo"
 text = "Quando sparisce scoppia e lascia lo stato dell'elemento a chi ha attirato."
 gesture = 13
 in_game = false
-changes = Array[ExtResource("3")]([])
+changes = Array[ExtResource("3")]([SubResource("g_lure_finale_0")])
 
 [sub_resource type="Resource" id="g_guard_finale_0"]
 script = ExtResource("3")

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_thorn_volley_burst_0"]
+script = ExtResource("alt_change")
+property = &"hits"
+mode = 1
+amount = 2.0
+
+[sub_resource type="Resource" id="own_thorn_volley_burst"]
+script = ExtResource("alt_data")
+id = &"thorn_volley_burst"
+family = 5
+short_name = "più spine in raffica"
+text = "Più spine per ogni altra tecnica della raffica (+2 ognuna)."
+in_game = true
+burst = 3
+changes = Array[ExtResource("alt_change")]([SubResource("own_thorn_volley_burst_0")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Thorn Volley"
+type = ExtResource("2")
+cooldown = 7.0
+move_kind = 2
+gesture = 5
+alterations = Array[ExtResource("alt_data")]([SubResource("own_thorn_volley_burst")])
+gesture_alterations_ready = PackedInt32Array(1)
+shape = 2
+attack_range = 6.0
+angle_degrees = 50.0
+vfx = 6
+effect = 19
+damage = 5.0
+hits = 7
+hit_radius = 0.35

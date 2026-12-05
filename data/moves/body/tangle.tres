@@ -35,6 +35,7 @@ move_kind = 3
 gesture = 5
 body_part = 7
 alterations = Array[ExtResource("alt_data")]([SubResource("own_tangle_trade")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 2
 attack_range = 4.0
 angle_degrees = 70.0

@@ -262,6 +262,12 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 			for k: int in range(0, pieces.size(), 2):
 				_launch_piece(technique, origin, pieces[k], pieces[k + 1], size, color)
 			return
+	# Passo M24: le due esche più deboli (Forma dell'esca), negli stessi punti
+	# del combattimento.
+	if technique.effect == TechniqueData.Effect.DECOY and technique.split_strikes > 1:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			_launch_piece(technique, origin, point, point, size, color)
+		return
 	_launch_piece(technique, origin, a, b, size, color)
 
 
@@ -330,7 +336,13 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 			_circle(Sheet.WAVES, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 			_circle(Sheet.HEAL, _tamer_pos, config.tamer_ring_radius * 1.5, color, 0.0, true)
 		TechniqueData.Effect.PULL:
-			_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
+			# Passo M24: Grapple, il tentacolo verso chi afferra lo manda il
+			# combattimento; il fantasma della mira mostra dove cerca.
+			if technique.grab_count > 0:
+				if ghost:
+					play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
+			else:
+				_circle(Sheet.VORTEX, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.DECOY:
 			_circle(Sheet.LURE, a, technique.radius, color, technique.duration)
 		TechniqueData.Effect.SHIELD:

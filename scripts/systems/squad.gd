@@ -3417,6 +3417,8 @@ func _refresh_technique(slot: int) -> void:
 	live.trap_spread = base.trap_spread * area
 	# Passo M21: il Finale delle protezioni arriva più lontano con l'Area.
 	live.finale_state_radius = base.finale_state_radius * area
+	# Passo M24: lo scoppio del Finale del risucchio, più grande con l'Area.
+	live.pull_burst_radius = base.pull_burst_radius * area
 	# Più forte con lo stadio (Transfix e Maelstrom della medusa): sempre
 	# dalla base, così tornando polipo tornano come allo stadio 1.
 	if not base.stage_strength.is_empty():

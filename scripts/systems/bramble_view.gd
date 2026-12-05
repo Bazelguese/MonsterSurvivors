@@ -97,6 +97,13 @@ func on_bramble_grown(id: int, shape: TechniqueData.Shape, a: Vector2, b: Vector
 			continue
 		known = true
 		tuft[5] = _tuft_scale(shape, size) * grow
+		# Passo M24: un rovo che segue la lumaca si sposta (i ciuffi di una
+		# linea stanno dove sono, quelli di un cerchio attorno al centro).
+		var moved: Vector2 = a - (tuft[1] as Vector2)
+		if not moved.is_zero_approx():
+			if shape == TechniqueData.Shape.LINE:
+				tuft[2] = (tuft[2] as Vector2) + moved
+			tuft[1] = a
 		if shape != TechniqueData.Shape.LINE:
 			# Il cerchio si allarga: i ciuffi si spargono su tutto (_draw).
 			tuft[9] = size

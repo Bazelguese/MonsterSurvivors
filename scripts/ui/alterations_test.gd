@@ -71,7 +71,8 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## passo M20, Forma, Finale e Scia delle mosse di Fuoco e del morso (più
 ## Whiplash, che è nella lista del furetto); dal passo M21 quelle delle mosse
 ## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
-## passo M22 quelle della Terra e degli artigli.
+## passo M22 quelle della Terra e degli artigli, dal passo M24 quelle della
+## Natura e dei tentacoli.
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -95,9 +96,13 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/earth/tremor.tres": ["ring_shape", "ring_burst", "tremor_stronger"],
 	"res://data/moves/earth/sinkhole.tres": ["lingering_shape", "lingering_trade", "sinkhole_finale"],
 	"res://data/moves/earth/crystal_shower.tres": ["rain_shape", "rain_burst", "crystal_shower_finale"],
-	"res://data/moves/nature/spore_burst.tres": ["cone_burst", "spore_burst_stronger"],
-	"res://data/moves/nature/bramble_patch.tres": ["lingering_trade"],
-	"res://data/moves/nature/puffball.tres": [],
+	"res://data/moves/nature/spore_burst.tres": ["cone_shape", "cone_burst", "spore_burst_stronger"],
+	"res://data/moves/nature/thorn_volley.tres": ["cone_shape", "cone_burst", "thorn_volley_burst"],
+	"res://data/moves/nature/bramble_patch.tres": ["lingering_shape", "lingering_trade", "bramble_patch_shape"],
+	"res://data/moves/nature/fairy_ring.tres": ["lingering_shape", "lingering_trade", "fairy_ring_finale"],
+	"res://data/moves/nature/puffball.tres": ["trap_shape", "puffball_finale"],
+	"res://data/moves/nature/flytrap.tres": ["trap_shape", "trap_trade", "flytrap_shape"],
+	"res://data/moves/nature/honeypot.tres": ["lure_shape", "lure_finale", "honeypot_trade"],
 	"res://data/moves/air/slipstream.tres": ["dash_burst"],
 	"res://data/moves/air/wind_shear.tres": ["long_line_burst"],
 	"res://data/moves/air/needlestorm.tres": ["needlestorm_trade"],
@@ -118,7 +123,8 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
 	"res://data/moves/body/rend.tres": ["cone_shape", "cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
-	"res://data/moves/body/tangle.tres": ["cone_burst", "tangle_trade"],
+	"res://data/moves/body/tangle.tres": ["cone_shape", "cone_burst", "tangle_trade"],
+	"res://data/moves/body/grapple.tres": ["pull_finale", "pull_trade", "grapple_trade"],
 	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
 	"res://data/moves/body/evil_eye.tres": ["single_strike_shape", "evil_eye_burst", "evil_eye_trade"],
 	"res://data/moves/body/eye_beam.tres": ["long_line_shape", "long_line_burst", "eye_beam_trade"],
@@ -307,7 +313,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 11, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 16, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
@@ -390,6 +396,11 @@ func _test_burst() -> void:
 		_put_on_talpa(move)
 		var slot: int = _slot_of(TALPA, move)
 		for alteration: MoveAlterationData in bursts:
+			# Una mossa con due Raffiche (Thorn Volley, passo M24): ognuna da
+			# sola, sulla mossa rimessa da capo.
+			if alteration != bursts[0]:
+				_restart_on_talpa(move)
+				slot = _slot_of(TALPA, move)
 			tested += 1
 			var before: Array = _all_props(_techniques)
 			var bases: Array = _all_props(squad._technique_bases)
@@ -832,6 +843,14 @@ func _put_on_talpa(move: TechniqueData) -> void:
 		return
 	squad.on_move_learned(TALPA, move, _test_move)
 	_test_move = move
+
+
+# Rimette da capo la mossa move di Ciottolo, senza potenziamenti, passando
+# per un'altra mossa (una mossa non entra due volte).
+func _restart_on_talpa(move: TechniqueData) -> void:
+	var spare: TechniqueData = BOULDER if not squad.moves_of(TALPA).has(BOULDER) else RIPPLE
+	squad.on_move_learned(TALPA, spare, move)
+	squad.on_move_learned(TALPA, move, spare)
 
 
 # Una carta di alterazione mandata alla squadra (CardData.upgrade_card con la

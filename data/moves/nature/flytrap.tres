@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_flytrap_shape_0"]
+script = ExtResource("alt_change")
+property = &"trap_growth"
+mode = 3
+amount = 0.25
+
+[sub_resource type="Resource" id="own_flytrap_shape_1"]
+script = ExtResource("alt_change")
+property = &"trap_growth_max"
+mode = 3
+amount = 4.0
+
+[sub_resource type="Resource" id="own_flytrap_shape"]
+script = ExtResource("alt_data")
+id = &"flytrap_shape"
+family = 0
+short_name = "cresce mangiando"
+text = "Ogni nemico che mangia la fa crescere, più grande e più forte (+25% ognuno, fino a 4)."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_flytrap_shape_0"), SubResource("own_flytrap_shape_1")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Flytrap"
+type = ExtResource("2")
+cooldown = 10.0
+move_kind = 2
+gesture = 12
+alterations = Array[ExtResource("alt_data")]([SubResource("own_flytrap_shape")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
+attack_range = 7.0
+radius = 0.8
+vfx = 2
+effect = 14
+damage = 30.0
+duration = 12.0
+stun_seconds = 1.5
+max_active = 2
+reopen_seconds = 2.0
+leaves_element_state = false

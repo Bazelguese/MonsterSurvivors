@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="TechniqueData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_fairy_ring_finale_0"]
+script = ExtResource("alt_change")
+property = &"finale_traps"
+mode = 3
+amount = 3.0
+
+[sub_resource type="Resource" id="own_fairy_ring_finale_1"]
+script = ExtResource("alt_change")
+property = &"burst_radius"
+mode = 3
+amount = 1.8
+
+[sub_resource type="Resource" id="own_fairy_ring_finale_2"]
+script = ExtResource("alt_change")
+property = &"hit_radius"
+mode = 3
+amount = 0.7
+
+[sub_resource type="Resource" id="own_fairy_ring_finale"]
+script = ExtResource("alt_data")
+id = &"fairy_ring_finale"
+family = 2
+short_name = "lascia tre vesce"
+text = "Quando sparisce lascia tre vesce, funghi che scoppiano in spore se calpestati."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_fairy_ring_finale_0"), SubResource("own_fairy_ring_finale_1"), SubResource("own_fairy_ring_finale_2")])
+
+[resource]
+script = ExtResource("1")
+display_name = "Fairy Ring"
+type = ExtResource("2")
+cooldown = 14.0
+move_kind = 2
+gesture = 8
+alterations = Array[ExtResource("alt_data")]([SubResource("own_fairy_ring_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
+attack_range = 9.0
+radius = 3.0
+vfx = 7
+effect = 1
+damage = 3.0
+duration = 10.0
+damage_per_second = 2.0
+weaken_fraction = 0.4
+weaken_seconds = 5.0

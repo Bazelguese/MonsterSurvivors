@@ -15,7 +15,8 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## (Colata: terreno ardente; Rovi).
 ## DASH: il mostro percorre la linea e colpisce chi incontra (Scatto di volpe,
 ## Carica d'acciaio della tartaruga).
-## DECOY: un'illusione attira i nemici (Inganno).
+## DECOY: un'esca attira i nemici entro radius per duration secondi (Inganno;
+## dal passo M24 Honeypot, un fiore dove si mira: i nemici ci vanno sopra).
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
@@ -25,7 +26,9 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## stato della mossa (il rallentato) a ogni scatto, senza danno né segno.
 ## STUN: i nemici nell'area restano storditi (Nebbia).
 ## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
-## conta i nemici risucchiati (impresa della medusa).
+## conta i nemici risucchiati (impresa della medusa). Con grab_count > 0
+## (Grapple, passo M24) i tentacoli afferrano i nemici più vicini al centro
+## mirato e li trascinano verso il mostro.
 ## REWIND (passo M21; al posto di ALLOUT_BOOST, l'Inchino, che non c'è più):
 ## senza mira; il domatore recupera la vita persa negli ultimi duration
 ## secondi di gioco, come se l'acqua tornasse indietro (Ebb Tide).
@@ -521,6 +524,53 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## negli ultimi duration secondi prendono lo stato della mossa (il
 ## rallentato), senza danno né segno.
 @export var strikers_state: bool = false
+
+@export_group("Natura e tentacoli (passo M24)")
+## Le mosse e le alterazioni del passo M24 (Natura e tentacoli). "Tre
+## trappole più piccole" (Forma della trappola) e "due esche più deboli"
+## (Forma dell'esca) usano split_strikes e split_spread, come i tre colpi a
+## triangolo: ogni trappola (ogni esca) diventa split_strikes copie attorno al
+## suo punto, a split_spread volte il suo raggio. Il Finale dell'esca usa
+## finale_state_radius, come quello delle protezioni (attorno all'esca invece
+## che al domatore). "Segue il mostro" (Forma dell'area che resta) è
+## follows_caster, anche per i rovi della lumaca.
+## TRAP (Flytrap): scattata, resta chiusa reopen_seconds secondi di gioco
+## (tiene chi ha preso) e poi si riapre per il prossimo, finché dura
+## (duration). 0 = sparisce appena scatta (Tagliola, Puffball).
+@export var reopen_seconds: float = 0.0
+## TRAP, Forma di Flytrap: ogni nemico che mangia (ogni volta che scatta) la
+## fa crescere, raggio e danno, di trap_growth volte quelli di quando è nata,
+## fino a trap_growth_max volte (0 = non cresce).
+@export var trap_growth: float = 0.0
+@export var trap_growth_max: int = 0
+## TRAP, Scambio della trappola: scatta su tutti quelli dentro il suo raggio,
+## non solo sul primo (col danno che l'alterazione abbassa).
+@export var trap_catches_all: bool = false
+## TRAP che scoppia, Finale di Puffball: ogni fungo che scoppia ne fa nascere
+## uno nuovo accanto (dalla parte opposta a chi l'ha calpestato, a
+## burst_radius da lui), una volta sola: quello nuovo non ne fa nascere altri.
+@export var trap_respawn: bool = false
+## Area che resta, Finale di Fairy Ring: quando sparisce lascia finale_traps
+## vesce, funghi che scoppiano (come Puffball) quando un nemico arriva entro
+## hit_radius, in una nube di raggio burst_radius col colpo di lancio; restano
+## duration secondi (0 = niente).
+@export var finale_traps: int = 0
+## Area che resta, Forma di Bramble Patch: un anello vuoto al centro; la
+## parte vuota è ring_hole volte il raggio (0 = cerchio pieno). A terra
+## l'anello è fatto di cerchi piccoli in fila, che si toccano.
+@export var ring_hole: float = 0.0
+## PULL, Grapple: invece del gorgo i tentacoli afferrano i grab_count nemici
+## più vicini al centro mirato (entro radius) e li trascinano verso il mostro
+## alla velocità pull_speed, per duration secondi al massimo, finché sono a
+## grab_stop unità da lui (0 = il gorgo di sempre).
+@export var grab_count: int = 0
+@export var grab_stop: float = 0.0
+## PULL, Finale del risucchio: alla fine scoppia e ferisce chi sta al centro
+## (il centro del gorgo; per Grapple il mostro, dove ha trascinato i nemici),
+## in un cerchio di raggio pull_burst_radius (segue l'Area) con pull_burst
+## volte il danno di lancio, senza reazioni (0 = no).
+@export var pull_burst: float = 0.0
+@export var pull_burst_radius: float = 0.0
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
