@@ -679,3 +679,4 @@ horde = NodePath("../Horde")
 [connection signal="reaction_shown" from="Horde" to="AttackEffects" method="on_reaction_shown"]
 [connection signal="reactions_triggered" from="Horde" to="Squad" method="on_reactions_triggered"]
 [connection signal="reaction_tamer_hit" from="CombatSystem" to="Tamer" method="take_damage"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

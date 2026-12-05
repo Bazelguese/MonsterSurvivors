@@ -220,3 +220,4 @@ hud = NodePath("../Hud")
 [connection signal="rescued" from="Tamer" to="Squad" method="on_tamer_rescued"]
 [connection signal="tamer_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
 [connection signal="tamer_saved" from="Squad" to="MovesSystem" method="on_tamer_saved"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

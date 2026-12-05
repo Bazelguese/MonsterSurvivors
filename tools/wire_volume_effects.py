@@ -18,6 +18,7 @@ NODE = '\n[node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]\
 # (segnale, da chi, a chi, metodo): si aggiunge solo se nella scena ci sono tutti e due i nodi.
 LINKS = [
     ("volume_requested", "AttackEffects", "VolumeEffects", "play"),
+    ("volume_strength_changed", "AttackEffects", "VolumeEffects", "on_strength_changed"),
     ("sim_speed_changed", "TimeSystem", "VolumeEffects", "on_sim_speed_changed"),
     ("tilt_changed", "CameraRig", "VolumeEffects", "on_camera_tilt_changed"),
     ("position_changed", "Tamer", "VolumeEffects", "on_tamer_position_changed"),

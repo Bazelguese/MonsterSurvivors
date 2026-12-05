@@ -162,6 +162,8 @@ var _shadow_buffer: PackedFloat32Array = PackedFloat32Array()
 var _flier_shadows: int = 0
 # Quanto si vedono i fogli dell'effetto che si sta facendo partire (vedi play).
 var _adding_shown: float = 1.0
+# La forza degli effetti che partono da qui in poi (vedi on_strength_changed).
+var _strength: float = 1.0
 var _sim_speed: float = 1.0
 # Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
 var _view: Basis = Basis.IDENTITY
@@ -308,6 +310,14 @@ func _set_view() -> void:
 	_view = CameraConfig.sprite_basis(_view_tilt, _view_turn)
 
 
+## Da collegare al segnale volume_strength_changed di AttackEffects: quanta
+## forza hanno gli effetti che partono da qui in poi (1 = piena). Sotto 1 sono
+## più sobri: i fogli si diradano a scacchi, partono meno cose che volano
+## (diradate anche loro) e fanno meno ombra e meno luce.
+func on_strength_changed(strength: float) -> void:
+	_strength = clampf(strength, 0.0, 1.0)
+
+
 ## Solo per le scene di prova con una camera che gira (OrbitCamera): da che
 ## parte guarda, tutta intera.
 func on_camera_facing_changed(facing: Basis) -> void:
@@ -337,9 +347,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## direction: per coni e linee, verso dove va (da "at", la punta o l'inizio);
 ## "size" è allora la lunghezza. across: quanto è allargato di traverso
 ## rispetto a com'è disegnato (0 = quanto in lungo).
-## strength: quanta forza ha (1 = piena). Sotto 1 l'effetto è più sobrio: i
-## fogli si diradano a scacchi, partono meno cose che volano e fa meno luce.
-func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, direction: Vector2 = Vector2.RIGHT, across: float = 0.0, strength: float = 1.0) -> void:
+## La forza con cui parte è quella detta per ultima a on_strength_changed.
+func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, direction: Vector2 = Vector2.RIGHT, across: float = 0.0) -> void:
 	if _effects >= config.effect_pool:
 		return  # troppi insieme: questo si perde, non si crea niente di nuovo
 	var scale: float = size / volume.radius
@@ -350,7 +359,8 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	var lasting: bool = seconds > 0.0
 	var lasts: float = seconds
 	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
-	_adding_shown = clampf(strength, 0.0, 1.0)
+	var strength: float = _strength
+	_adding_shown = strength
 	if volume.ground != null:
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	if volume.body != null:

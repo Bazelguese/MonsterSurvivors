@@ -241,3 +241,4 @@ air = ExtResource("35")
 [connection signal="enemies_corrupted" from="Horde" to="MovesSystem" method="on_enemies_corrupted"]
 [connection signal="reactions_triggered" from="Horde" to="Squad" method="on_reactions_triggered"]
 [connection signal="reaction_shown" from="Horde" to="AttackEffects" method="on_reaction_shown"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

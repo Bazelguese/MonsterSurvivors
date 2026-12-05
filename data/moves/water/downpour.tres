@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/rain.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_downpour_shape_0"]
 script = ExtResource("alt_change")
@@ -46,6 +47,7 @@ shape = 1
 attack_range = 8.0
 radius = 4.5
 vfx = 6
+vfx_sheet = ExtResource("vfx_own")
 effect = 16
 damage = 3.0
 duration = 5.0
