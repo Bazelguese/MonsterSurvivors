@@ -10,7 +10,7 @@ extends Resource
 @export var strike_element: TypeData
 
 @export_group("Colpi sparsi")
-## Temporale (BOLT_RAIN) e Pioggia di cristalli (CRYSTAL_RAIN): invece di un
+## Thunderhead (BOLT_RAIN) e Crystal Shower (CRYSTAL_RAIN): invece di un
 ## cerchio solo, tanti cerchi piccoli (raggio hit_radius della tecnica) sparsi
 ## nel raggio della tecnica attorno al punto mirato, il primo proprio lì.
 @export var scatter_strikes: int = 0

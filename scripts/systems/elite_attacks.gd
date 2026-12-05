@@ -5,7 +5,8 @@ extends Node
 ## con l'area segnata a terra un attimo prima, così si può schivare (deciso da
 ## Davide il 2026-12-03).
 ## Ogni elite_attack_interval secondi di gioco l'élite sceglie la prossima
-## tecnica che arriva fino al domatore e la mira verso di lui (o verso dove
+## tecnica che arriva fino al domatore (a turno, ma salta quella che da lì non
+## ci arriva: tocca a lei la volta dopo) e la mira verso di lui (o verso dove
 ## sta andando): l'area resta segnata per elite_telegraph_seconds, poi il colpo
 ## parte e fa danno al domatore solo se è ancora dentro. I colpi degli élite
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
@@ -176,7 +177,7 @@ static func _reach(technique: TechniqueData) -> float:
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE, TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			return technique.attack_range
-	# Senza mira: il cerchio attorno all'élite (Temporale: quello in cui cadono i fulmini).
+	# Senza mira: il cerchio attorno all'élite (Thunderhead: quello in cui cadono i fulmini).
 	return technique.radius
 
 
@@ -201,7 +202,7 @@ func _aim(state: Dictionary, technique: TechniqueData, from: Vector2, aim: Vecto
 			size = technique.angle_degrees
 		_:
 			# Cerchi: sul punto mirato (non oltre la gittata) o, senza mira,
-			# attorno all'élite. Il Temporale cade attorno al domatore.
+			# attorno all'élite. Thunderhead cade attorno al domatore.
 			var center: Vector2 = from + toward.limit_length(technique.attack_range)
 			if shape == TechniqueData.Shape.NO_AIM:
 				center = aim if technique.effect == TechniqueData.Effect.BOLT_RAIN else from
