@@ -637,6 +637,7 @@ horde = NodePath("../Horde")
 [connection signal="rescued" from="Tamer" to="Squad" method="on_tamer_rescued"]
 [connection signal="tamer_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
 [connection signal="tamer_saved" from="Squad" to="MovesSystem" method="on_tamer_saved"]
+[connection signal="tamer_saved" from="Squad" to="PlaytestLog" method="on_tamer_saved"]
 [connection signal="hunger_changed" from="Squad" to="Hud" method="on_hunger_changed"]
 [connection signal="hunger_changed" from="Squad" to="TechniqueWheel" method="on_hunger_changed"]
 [connection signal="hunger_sated_at_max" from="Squad" to="MovesSystem" method="on_hunger_sated_at_max"]
