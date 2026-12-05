@@ -189,16 +189,16 @@ func _check_data() -> void:
 		_check(move.display_name, "le sue 3 alterazioni sono nel gioco (%s)" % ", ".join(names), names == PackedStringArray(row[1]), "attese %s" % ", ".join(PackedStringArray(row[1])))
 	# Le Forme dei gesti accese qui restano spente per le mosse degli altri gruppi.
 	var others: PackedStringArray = PackedStringArray()
-	# (Ripple e Downpour le accendono per sé dal passo M21, Skybolt, Static
-	# Pulse e Thunderhead dal passo M26: qui Grave Burst, della Corruzione, che
-	# ancora non ce l'ha; onda e pioggia sono ormai accese per tutte le mosse
-	# nel gioco che le hanno.)
-	for path: String in ["res://data/moves/corruption/grave_burst.tres"]:
-		var move: TechniqueData = load(path) as TechniqueData
-		for alteration: MoveAlterationData in ALTERATIONS.of_gesture(move.gesture):
-			if alteration.family == MoveAlterationData.Family.SHAPE and ALTERATIONS.is_in_game(alteration, move):
-				others.append("%s: %s" % [move.display_name, alteration.id])
-	_check("dati", "la Forma del colpo su un punto non si accende da sola per Grave Burst", others.is_empty(), ", ".join(others))
+	# (Dal passo M28 tutte le mosse nel gioco col colpo su un punto accendono
+	# la sua Forma: si prova su una copia di Boulder Toss che non la accende
+	# per sé, cioè senza gesture_alterations_ready, come una mossa di un
+	# gruppo che non l'ha ancora fatta.)
+	var bare: TechniqueData = (load("res://data/moves/earth/boulder_toss.tres") as TechniqueData).duplicate() as TechniqueData
+	bare.gesture_alterations_ready = PackedInt32Array()
+	for alteration: MoveAlterationData in ALTERATIONS.of_gesture(bare.gesture):
+		if alteration.family == MoveAlterationData.Family.SHAPE and ALTERATIONS.is_in_game(alteration, bare):
+			others.append("%s: %s" % [bare.display_name, alteration.id])
+	_check("dati", "la Forma del colpo su un punto non si accende da sola (una copia di Boulder Toss che non la accende per sé non ce l'ha)", others.is_empty(), ", ".join(others))
 
 
 # Le regole dei potenziamenti, come le legge la squadra.

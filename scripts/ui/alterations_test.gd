@@ -73,6 +73,9 @@ const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
 const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
 const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
+const FEATHER_DART: TechniqueData = preload("res://data/moves/body/feather_dart.tres")
+const BLOODLUST: TechniqueData = preload("res://data/moves/corruption/bloodlust.tres")
+const WITHER: TechniqueData = preload("res://data/moves/corruption/wither.tres")
 ## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
 ## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: le
 ## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica) e, dal
@@ -133,8 +136,13 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/metal/caltrops.tres": [],
 	"res://data/moves/metal/hedgehog.tres": ["barrier_finale", "hedgehog_trade", "hedgehog_stronger"],
 	"res://data/moves/earth/rampart.tres": ["barrier_shape", "barrier_finale", "rampart_trade"],
-	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
-	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
+	# Passo M28: la Corruzione (Forma e Finale dei gesti, e le proprie).
+	"res://data/moves/corruption/grave_burst.tres": ["point_strike_shape", "point_strike_burst", "grave_burst_trade"],
+	"res://data/moves/corruption/miasma.tres": ["cone_shape", "cone_burst", "miasma_stronger"],
+	"res://data/moves/corruption/contagion.tres": ["chain_shape", "chain_burst", "contagion_finale"],
+	"res://data/moves/corruption/blight.tres": ["lingering_shape", "lingering_trade", "blight_trade"],
+	"res://data/moves/corruption/bloodlust.tres": ["boost_shape", "boost_burst", "bloodlust_finale"],
+	"res://data/moves/corruption/wither.tres": ["single_strike_shape", "single_strike_finale", "wither_trade"],
 	# Passo M25: le evocazioni (Forma e Finale del gesto, e le proprie).
 	"res://data/moves/nature/sproutlings.tres": ["summon_shape", "summon_finale", "sproutlings_shape"],
 	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
@@ -288,6 +296,7 @@ func _run() -> void:
 	await _test_part_f()
 	await _test_part_f_earth()
 	await _test_part_f_air()
+	await _test_part_f_corruption()
 	_report()
 
 
@@ -370,7 +379,11 @@ func _test_data() -> void:
 		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
 	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, per tutto il gesto non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
 	var shape: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_shape")
-	_check(group, "i tre colpi a triangolo sono nel gioco per Flare (accesi da lei, passo M20) e per Boulder Toss (passo M22), ma non per Grave Burst, che ha lo stesso gesto", families.is_in_game(shape, FLARE) and families.is_in_game(shape, BOULDER) and not families.is_in_game(shape, GRAVE_BURST) and not rules.alteration_options_for(GRAVE_BURST, {}).has(shape), "")
+	# (Dal passo M28 anche Grave Burst li accende: si prova con una sua copia
+	# che non li accende per sé, senza gesture_alterations_ready.)
+	var bare_grave: TechniqueData = GRAVE_BURST.duplicate() as TechniqueData
+	bare_grave.gesture_alterations_ready = PackedInt32Array()
+	_check(group, "i tre colpi a triangolo sono nel gioco per Flare (accesi da lei, passo M20), Boulder Toss (passo M22) e Grave Burst (passo M28), ma non per una mossa dello stesso gesto che non li accende per sé", families.is_in_game(shape, FLARE) and families.is_in_game(shape, BOULDER) and families.is_in_game(shape, GRAVE_BURST) and not families.is_in_game(shape, bare_grave) and not rules.alteration_options_for(bare_grave, {}).has(shape), "")
 	var blaze: Array[MoveAlterationData] = families.alterations_for(load("res://data/moves/fire/blaze_trail.tres") as TechniqueData)
 	_check(group, "Blaze Trail: la Scia del gesto sostituita dalle sue (%d alterazioni, nessuna scia del gesto)" % blaze.size(), not blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"dash_trail") and blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"blaze_trail_trade"), "")
 
@@ -508,15 +521,16 @@ func _test_rules() -> void:
 	_send(FAULT_LINE, &"cone_burst", TALPA)
 	var fault: int = _slot_of(TALPA, FAULT_LINE)
 	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
-	# Quelle non ancora nel gioco no: i tre colpi a triangolo, accesi da Flare
-	# (passo M20) e Boulder Toss (passo M22), non per Grave Burst (la sua
-	# Forma arriva col suo gruppo).
-	_put_on_talpa(GRAVE_BURST)
-	var grave: int = _slot_of(TALPA, GRAVE_BURST)
-	var grave_before: Dictionary = _taken(grave).duplicate()
+	# Quelle non ancora nel gioco no: lo Scambio di Feather Dart (la piuma
+	# trapassa già senza perdere danno: resta fuori, passo M26). Prima del
+	# passo M28 la prova usava i tre colpi a triangolo di Grave Burst, che
+	# ora li accende.
+	_put_on_talpa(FEATHER_DART)
+	var dart: int = _slot_of(TALPA, FEATHER_DART)
+	var dart_before: Dictionary = _taken(dart).duplicate()
 	before = _all_props(_techniques)
-	_send(GRAVE_BURST, &"point_strike_shape", TALPA)
-	_check(group, "Grave Burst: tre colpi a triangolo (Forma, arriva col gruppo della Corruzione) non entra né si propone", _taken(grave) == grave_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, GRAVE_BURST).has(&"point_strike_shape"), str(_taken(grave)))
+	_send(FEATHER_DART, &"feather_dart_trade", TALPA)
+	_check(group, "Feather Dart: il suo Scambio (non ancora nel gioco) non entra né si propone", _taken(dart) == dart_before and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, FEATHER_DART).has(&"feather_dart_trade"), str(_taken(dart)))
 	_put_on_talpa(FLARE)
 
 
@@ -889,6 +903,44 @@ func _test_part_f_air() -> void:
 	var first: float = hp[0] - horde._hp[pair[0]]
 	var second: float = hp[1] - horde._hp[pair[1]]
 	_check(group, "Needlestorm con la Forma: il primo prende gli aghi pieni (%.1f), il vicino un ago a metà per ognuno (%.1f)" % [first, second], _near(first, plain_first) and _near(second, first * 0.5), "")
+	await _clear()
+
+
+# --- 11. Corruzione nella squadra (passo M28) ------------------------------------------
+
+func _test_part_f_corruption() -> void:
+	var group: String = "corruzione nella squadra"
+	await _clear()
+	squad._overclock_charges = 0
+	# Bloodlust: tutta la squadra fa più danno (Potenza) finché dura, e il
+	# domatore prende più danno; finito, tutto come prima.
+	_put_on_talpa(BLOODLUST)
+	var lust: int = _slot_of(TALPA, BLOODLUST)
+	var before: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._stat_multiplier(m, MonsterData.Stat.POWER))
+	var ripple: int = _slot_of(MEDUSA, RIPPLE)
+	var ripple_damage: float = _techniques[ripple].damage
+	await _burst([[TALPA, BLOODLUST]])
+	var during: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._stat_multiplier(m, MonsterData.Stat.POWER))
+	var all_up: bool = true
+	for m: int in squad_members.size():
+		all_up = all_up and _near(during[m], before[m] * BLOODLUST.boost_multiplier)
+	_check(group, "Bloodlust: la Potenza di tutta la squadra x%s (%s), e Ripple della medusa fa più danno (%.1f invece di %.1f)" % [str(BLOODLUST.boost_multiplier), str(during), _techniques[ripple].damage, ripple_damage], all_up and _near(_techniques[ripple].damage, ripple_damage * BLOODLUST.boost_multiplier), "")
+	_check(group, "Bloodlust: intanto il domatore prende x%s il danno" % str(1.0 + BLOODLUST.tamer_damage_taken), _near(tamer.vulnerability(), 1.0 + BLOODLUST.tamer_damage_taken), str(tamer.vulnerability()))
+	await _wait(_techniques[lust].duration + 0.3)
+	var after: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._stat_multiplier(m, MonsterData.Stat.POWER))
+	_check(group, "Bloodlust finito (%.0f s): la Potenza torna com'era e il domatore prende il danno di sempre" % _techniques[lust].duration, after == before and _near(tamer.vulnerability(), 1.0) and _near(_techniques[ripple].damage, ripple_damage), str(after))
+	# Wither col suo Scambio: il domatore paga al lancio, dalla squadra.
+	_put_on_talpa(WITHER)
+	var wither: int = _slot_of(TALPA, WITHER)
+	_send(WITHER, &"wither_trade", TALPA)
+	var center: Vector2 = _aim(wither)[0]
+	_place(PackedVector2Array([center]))
+	tamer.on_heal_requested(1.0)
+	var hp: int = tamer.hp
+	await _burst([[TALPA, WITHER]])
+	var cost: int = ceili(tamer.data.max_hp * _techniques[wither].tamer_life_cost)
+	_check(group, "Wither con lo Scambio: lanciato dalla squadra, il domatore paga %d HP (il %.0f%%)" % [cost, _techniques[wither].tamer_life_cost * 100.0], _taken(wither).has(&"wither_trade") and hp - tamer.hp == cost and cost > 0, "%d" % (hp - tamer.hp))
+	tamer.on_heal_requested(1.0)
 	await _clear()
 
 

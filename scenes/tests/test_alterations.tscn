@@ -234,3 +234,5 @@ level_up_screen = NodePath("../LevelUpScreen")
 [connection signal="level_up_changed" from="ProgressionSystem" to="TechniqueWheel" method="on_level_up_changed"]
 [connection signal="card_picked" from="LevelUpScreen" to="ProgressionSystem" method="on_card_picked"]
 [connection signal="reroll_requested" from="LevelUpScreen" to="ProgressionSystem" method="on_reroll_requested"]
+[connection signal="tamer_life_cost_requested" from="CombatSystem" to="Tamer" method="on_life_cost_requested"]
+[connection signal="tamer_vulnerability_changed" from="CombatSystem" to="Tamer" method="on_vulnerability_changed"]

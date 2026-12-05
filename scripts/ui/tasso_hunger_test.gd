@@ -14,7 +14,8 @@ extends CanvasLayer
 ## 5. Chomp la cala un po' (solo se morde qualcuno); Third Eye la fa salire;
 ## 6. Ravage (stadio 2) la sazia: danno x1, x2, x3 a fame 0, metà e piena,
 ##    poi la fame è a zero; solo dal massimo conta per Wither (sistema Mosse,
-##    HUD); obiettivo raggiunto, Wither senza file, niente in attesa;
+##    HUD); obiettivo raggiunto, Wither (col suo file dal passo M28) va in
+##    attesa della pausa, una volta;
 ## 7. Bava corrotta: molto affamato, i graffi corrompono per il doppio del
 ##    corrotto della Corruzione; sotto la soglia no;
 ## 8. la caccia: sotto la soglia resta nel Campo; dalla soglia esce e insegue
@@ -472,7 +473,8 @@ func _test_ravage() -> void:
 		_check(group, "a fame %.0f%%: %s" % [share * 100.0, "saziata dal massimo, conta per Wither" if share >= 1.0 else "non conta per Wither"], sated == (1 if share >= 1.0 else 0) and moves.goal_count(TASSO, goal) == base + (1 if share >= 1.0 else 0), "segnali %d, conto %d" % [sated, moves.goal_count(TASSO, goal)])
 	var text: String = "%s %d/%d → %s" % [MovesSystem.GOAL_WORDS[goal], base + 1, base + GOAL_IN_TEST, row.planned_name]
 	_check(group, "l'HUD mostra \"%s\"" % text, hud.shown_goal(TASSO) == text, "HUD: \"%s\"" % hud.shown_goal(TASSO))
-	# Ancora una volta dal massimo: obiettivo raggiunto (Wither senza file).
+	# Ancora una volta dal massimo: obiettivo raggiunto (Wither ha il suo file
+	# dal passo M28: va in attesa della pausa).
 	var goals_from: int = _goals.size()
 	await _pin_here()
 	var spot: Vector2 = squad._world_positions[TASSO]
@@ -480,7 +482,7 @@ func _test_ravage() -> void:
 	await _cast(slot, spot, spot + Vector2(technique.attack_range, 0.0))
 	await _wait(0.05)
 	var reached: Array = _goals.slice(goals_from).filter(func(g: Array) -> bool: return g[0] == TASSO and g[1] == row)
-	_check(group, "obiettivo raggiunto (%d), una volta; Wither non ha ancora un file, niente in attesa" % (base + GOAL_IN_TEST), reached.size() == 1 and moves.goal_count(TASSO, goal) == base + GOAL_IN_TEST and row.move == null and moves.pending_moves(TASSO).is_empty(), "raggiunti %d, conto %d" % [reached.size(), moves.goal_count(TASSO, goal)])
+	_check(group, "obiettivo raggiunto (%d), una volta; Wither (col suo file dal passo M28) va in attesa della pausa, una volta" % (base + GOAL_IN_TEST), reached.size() == 1 and moves.goal_count(TASSO, goal) == base + GOAL_IN_TEST and row.move != null and moves.pending_moves(TASSO).size() == 1 and moves.pending_moves(TASSO)[0] == row.move, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(TASSO, goal), moves.pending_moves(TASSO).size()])
 	_check(group, "gli altri due non lo contano", moves.goal_count(MEDUSA, goal) == 0 and moves.goal_count(COLIBRI, goal) == 0, "")
 	row.goal_count = real_count
 	_hold = 0.0
