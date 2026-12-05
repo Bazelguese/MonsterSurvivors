@@ -19,10 +19,16 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## SHIELD: scudo al domatore (Corteccia).
 ## KNOCKBACK: danno nell'area e nemici respinti lontano dal mostro (Marea).
 ## HEAL_AND_SCALD: cura il domatore e fa danno ai nemici attorno a lui (Fonte termale).
+## Con duration > 0 (Hot Spring, passo M21) è invece una pozza sotto il
+## domatore, dove si trova al lancio: per duration secondi, finché lui ci sta
+## dentro, lo cura di heal_fraction al secondo; i nemici dentro prendono lo
+## stato della mossa (il rallentato) a ogni scatto, senza danno né segno.
 ## STUN: i nemici nell'area restano storditi (Nebbia).
 ## PULL: un gorgo trascina verso il centro i nemici nell'area (Gorgo); l'orda
 ## conta i nemici risucchiati (impresa della medusa).
-## ALLOUT_BOOST: la prossima tecnica della squadra carica di più l'All-Out (Inchino).
+## REWIND (passo M21; al posto di ALLOUT_BOOST, l'Inchino, che non c'è più):
+## senza mira; il domatore recupera la vita persa negli ultimi duration
+## secondi di gioco, come se l'acqua tornasse indietro (Ebb Tide).
 ## Effetti nuovi delle 8 linee (in fondo, per non cambiare i numeri di quelli sopra):
 ## DASH_AND_BURN: il mostro percorre la linea come DASH, e la linea resta a terra
 ## in fiamme come DAMAGE_AND_BURN (Scatto fiammante).
@@ -97,7 +103,7 @@ enum Shape { LINE, CIRCLE, CONE, NO_AIM }
 ## piena, in proporzione alla carica (Blow a Fuse).
 ## HEARTBEAT_RUSH: senza mira; porta il battito del mostro (colibrì,
 ## MonsterData.heartbeat_max) al massimo. Niente danno (Wing Frenzy).
-enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, ALLOUT_BOOST, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
+enum Effect { DAMAGE, DAMAGE_AND_BURN, DASH, DECOY, SHIELD, KNOCKBACK, HEAL_AND_SCALD, STUN, PULL, REWIND, DASH_AND_BURN, DASH_TO_TAMER, STAT_BOOST, CHAIN, TRAP, LEAP_AND_BURN, RAIN, BURROW, CRYSTAL_RAIN, LEAF_FAN, NEEDLE_STORM, SQUAD_BOOST, BOLT_RAIN, FLURRY, DISCHARGE, HEARTBEAT_RUSH }
 
 ## Come si vede un colpo ad area, di una tecnica o di un attacco base (lo
 ## disegna il sistema AttackEffects; sta qui, accanto a Shape, perché la
@@ -209,16 +215,14 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## unità lo scatto spinge da parte chi incontra, di lato rispetto alla linea
 ## (Battering Ram; 0 = non spinge).
 @export var knockback_distance: float = 0.0
-## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%).
+## HEAL_AND_SCALD: quota degli HP massimi restituita al domatore (0.15 = 15%);
+## con la pozza (duration > 0, Hot Spring) per ogni secondo che lui ci sta dentro.
 ## RAIN: la stessa quota, ma per ogni secondo che il domatore passa sotto la pioggia.
 @export var heal_fraction: float = 0.0
 ## STUN: per quanti secondi di gioco i nemici restano storditi.
 @export var stun_seconds: float = 0.0
 ## PULL: velocità, in unità al secondo, con cui i nemici vengono trascinati.
 @export var pull_speed: float = 0.0
-## ALLOUT_BOOST: per quanto vale la tecnica successiva nella carica
-## dell'All-Out (2 = il doppio).
-@export var allout_charge_multiplier: float = 1.0
 ## DASH: velocità con cui il mostro percorre la linea, in unità al secondo.
 @export var dash_speed: float = 0.0
 ## Moltiplicatore del danno sui nemici che hanno già lo stato del suo
@@ -452,6 +456,43 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## Whiplash, Finale: la punta tira chi prende verso il mostro di tip_pull
 ## unità (0 = no).
 @export var tip_pull: float = 0.0
+
+@export_group("Acqua e occhi (passo M21)")
+## Le mosse e le alterazioni del passo M21 (Acqua e occhi).
+## Onda attorno a sé, Forma (Ripple): parte dal domatore invece che dal
+## mostro (la squadra mette il centro sul domatore).
+@export var from_tamer: bool = false
+## Segue il domatore: la pioggia (Forma della pioggia, Downpour) si sposta con
+## lui, alla stessa distanza e dalla stessa parte di quando è nata; la pozza di
+## Hot Spring (la sua Forma) gli resta sotto.
+@export var follows_tamer: bool = false
+## Water Jet, Forma: dopo il colpo di lancio il getto gira piano di lato
+## (sempre dalla stessa parte) e copre in tutto sweep_degrees gradi in
+## sweep_seconds secondi di gioco, con altri sweep_hits - 1 colpi a intervalli
+## regolari, dal mostro dov'è adesso. 0 o 1 = un colpo solo.
+@export var sweep_hits: int = 0
+@export var sweep_degrees: float = 0.0
+@export var sweep_seconds: float = 0.0
+## Ripple, Finale: recoil_seconds secondi di gioco dopo il lancio l'anello si
+## ritira verso il centro e tira chi è dentro verso il centro di ring_recoil
+## unità (0 = no).
+@export var ring_recoil: float = 0.0
+@export var recoil_seconds: float = 0.0
+## Protezione del domatore, Finale: quando finisce lascia lo stato della mossa
+## ai nemici entro finale_state_radius dal domatore (segue l'Area; 0 = no).
+## Senza danno né segno.
+@export var finale_state_radius: float = 0.0
+## Protezione del domatore: quanto protegge (1 = tutto; Scambio del gesto:
+## 0.5). SHIELD: la quota del danno che lo scudo para. HEAL_AND_SCALD con la
+## pozza: la cura vale tanto. REWIND: la quota della vita persa che torna.
+@export var guard_share: float = 1.0
+## SHIELD, Scambio di Bubble Guard: lo scudo para solo shield_hits colpi, poi
+## scoppia (0 = quanti ne arrivano finché dura).
+@export var shield_hits: int = 0
+## REWIND, Finale "Memoria" (Ebb Tide): i nemici che hanno colpito il domatore
+## negli ultimi duration secondi prendono lo stato della mossa (il
+## rallentato), senza danno né segno.
+@export var strikers_state: bool = false
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le

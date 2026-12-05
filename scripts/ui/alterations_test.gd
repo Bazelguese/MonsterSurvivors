@@ -62,7 +62,8 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: le
 ## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica) e, dal
 ## passo M20, Forma, Finale e Scia delle mosse di Fuoco e del morso (più
-## Whiplash, che è nella lista del furetto).
+## Whiplash, che è nella lista del furetto); dal passo M21 quelle delle mosse
+## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa).
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -72,11 +73,14 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/fire/lava_flow.tres": ["long_line_shape", "long_line_burst", "lava_flow_shape"],
 	"res://data/moves/fire/powder_keg.tres": ["point_strike_shape", "point_strike_burst", "powder_keg_finale"],
 	"res://data/moves/fire/wildfire.tres": ["lingering_shape", "lingering_trade", "wildfire_finale"],
-	"res://data/moves/water/water_jet.tres": ["long_line_burst"],
-	"res://data/moves/water/sea_spray.tres": ["cone_burst", "sea_spray_stronger"],
-	"res://data/moves/water/ripple.tres": ["ring_burst"],
-	"res://data/moves/water/downpour.tres": ["rain_burst"],
-	"res://data/moves/water/bubble_guard.tres": [],
+	"res://data/moves/water/water_jet.tres": ["long_line_shape", "long_line_burst", "water_jet_shape"],
+	"res://data/moves/water/sea_spray.tres": ["cone_shape", "cone_burst", "sea_spray_stronger"],
+	"res://data/moves/water/rogue_wave.tres": ["cone_shape", "cone_burst", "rogue_wave_trade"],
+	"res://data/moves/water/ripple.tres": ["ring_shape", "ring_burst", "ripple_finale"],
+	"res://data/moves/water/downpour.tres": ["rain_shape", "rain_burst", "downpour_shape"],
+	"res://data/moves/water/bubble_guard.tres": ["guard_finale", "guard_trade", "bubble_guard_trade"],
+	"res://data/moves/water/hot_spring.tres": ["guard_finale", "guard_trade", "hot_spring_shape"],
+	"res://data/moves/water/ebb_tide.tres": ["guard_finale", "guard_trade", "ebb_tide_finale"],
 	"res://data/moves/earth/boulder_toss.tres": ["point_strike_burst"],
 	"res://data/moves/earth/tremor.tres": ["ring_burst", "tremor_stronger"],
 	"res://data/moves/earth/sinkhole.tres": ["lingering_trade"],
@@ -106,6 +110,8 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
 	"res://data/moves/body/tangle.tres": ["cone_burst", "tangle_trade"],
 	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade", "whiplash_finale"],
+	"res://data/moves/body/evil_eye.tres": ["single_strike_shape", "evil_eye_burst", "evil_eye_trade"],
+	"res://data/moves/body/eye_beam.tres": ["long_line_shape", "long_line_burst", "eye_beam_trade"],
 }
 ## Le famiglie fatte nel passo M10: le sole che un gesto può accendere per
 ## tutte le sue mosse (in_game). Forma, Finale e Scia dei gesti si accendono
@@ -290,7 +296,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 6, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 10, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
@@ -666,6 +672,28 @@ func _test_part_f() -> void:
 		if attack.technique == live and area[1] == TechniqueData.Shape.CIRCLE and _near(area[4], live.radius) and (area[2] as Vector2).distance_to(got[1] if not got.is_empty() else Vector2.INF) <= 0.01:
 			circles += 1
 	_check(group, "la squadra lo lancia dal mostro (a = b = dov'è) e il combattimento colpisce il cerchio attorno a lui", not got.is_empty() and (got[1] as Vector2).is_equal_approx(got[2]) and circles == 1, "%d cerchi" % circles)
+	await _clear()
+	await _test_part_f_water()
+
+
+# Passo M21: Ripple con la Forma dell'onda attorno a sé parte dal domatore.
+func _test_part_f_water() -> void:
+	var group: String = "forma e finale nella squadra"
+	_put_on_talpa(RIPPLE)
+	var ripple: int = _slot_of(TALPA, RIPPLE)
+	var tamer_at: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	_check(group, "Ripple senza la Forma: la squadra lo lancia dal mostro, lontano dal domatore", squad._world_positions[TALPA].distance_to(tamer_at) > _techniques[ripple].radius, "")
+	_send(RIPPLE, &"ring_shape", TALPA)
+	var live: TechniqueData = _techniques[ripple]
+	_areas.clear()
+	var launched: Dictionary = await _burst([[TALPA, RIPPLE]])
+	var got: Array = launched.get(ripple, [])
+	var circles: int = 0
+	for area: Array in _areas:
+		var attack: AttackInfo = area[5]
+		if attack.technique == live and area[1] == TechniqueData.Shape.CIRCLE and _near(area[4], live.radius) and (area[2] as Vector2).distance_to(tamer_at) <= 0.01:
+			circles += 1
+	_check(group, "Ripple, parte dal domatore: la squadra lo lancia dal domatore (a = b = dov'è lui) e il combattimento colpisce il cerchio attorno a lui", live.from_tamer and not got.is_empty() and (got[1] as Vector2).distance_to(tamer_at) <= 0.01 and (got[2] as Vector2).distance_to(tamer_at) <= 0.01 and circles == 1, "%d cerchi" % circles)
 	await _clear()
 
 

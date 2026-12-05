@@ -96,6 +96,17 @@ signal brambles_stripped(source: int, count: int, growth: float)
 ## secondi di gioco), e il fiore id non c'è più (popped = è scoppiato).
 signal flower_bloomed(id: int, center: Vector2, seconds: float, color: Color)
 signal flower_gone(id: int, popped: bool)
+## Passo M21 (Acqua e occhi). Lo scudo che si sta accendendo para la quota
+## share del danno (1 = tutto) e solo hits colpi, poi scoppia (0 = quanti ne
+## arrivano finché dura): arriva subito prima di shield_changed(true).
+signal shield_rules_changed(share: float, hits: int)
+## Ebb Tide: il domatore recupera la quota share della vita persa negli ultimi
+## seconds secondi di gioco.
+signal tamer_rewind_requested(seconds: float, share: float)
+## Ebb Tide col Finale "Memoria": i nemici che hanno colpito il domatore negli
+## ultimi seconds secondi di gioco prendono gli stati di attack (solo stati:
+## niente danno né segno).
+signal tamer_strikers_struck(seconds: float, attack: AttackInfo)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -275,6 +286,18 @@ var _maxed_groups: Dictionary = {}
 var _trail_groups: Dictionary = {}
 var _flowers: Array = []
 var _next_flower: int = 0
+# Passo M21 (Acqua e occhi): il Finale dello scudo (lo stato ai vicini quando
+# finisce; null = niente) e il suo raggio; le pozze di Hot Spring; i getti che
+# girano (Water Jet con la sua Forma: ognuno [colpo di lancio, colpi in tutto,
+# colpi fatti, intervallo, secondi al prossimo, mostro, da dove è partito,
+# direzione, quanto gira a ogni colpo, lunghezza, larghezza, mossa, colore,
+# foglio della libreria]); gli anelli che si ritirano (Ripple col suo Finale:
+# ognuno [secondi al ritiro, centro, raggio, colpo che tira, colore]).
+var _shield_finale: AttackInfo
+var _shield_finale_radius: float = 0.0
+var _springs: Array[Spring] = []
+var _sweeps: Array = []
+var _recoils: Array = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -299,6 +322,7 @@ func _process(delta: float) -> void:
 	_update_rains(sim_delta)
 	_update_spheres(sim_delta)
 	_update_seeds(sim_delta)
+	_update_water(sim_delta)
 	if _decoy_left > 0.0:
 		_decoy_left -= sim_delta
 		if _decoy_left <= 0.0:
@@ -306,7 +330,7 @@ func _process(delta: float) -> void:
 	if _shield_left > 0.0:
 		_shield_left -= sim_delta
 		if _shield_left <= 0.0:
-			shield_changed.emit(false)
+			_end_shield()
 	if _vortex_left > 0.0:
 		_vortex_left -= sim_delta
 		if _vortex_left <= 0.0:
@@ -415,6 +439,9 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				var direction: Vector2 = (b - a).normalized() if a.distance_squared_to(b) > 0.0001 else Vector2.RIGHT
 				var interval: float = technique.breath_seconds / technique.breath_hits
 				_breaths.append([attack, technique.breath_hits, 1, interval, interval, shape, monster, a, direction, reach, size, technique.type.color, technique.vfx, technique.vfx_sheet])
+			# Passo M21: il getto che gira (Water Jet) e l'anello che si ritira (Ripple).
+			if technique.effect == TechniqueData.Effect.DAMAGE:
+				_water_extras(technique, shape, a, b, size, attack, monster)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)
@@ -530,9 +557,16 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			for center: Vector2 in trap_spots(technique, origin, a):
 				_place_trap(center, size, technique, attack)
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			# Senza mira: cura il domatore e scotta chi gli sta attorno.
-			tamer_heal_requested.emit(technique.heal_fraction)
-			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+			if technique.duration > 0.0:
+				# Hot Spring (passo M21): la pozza sotto il domatore.
+				_start_spring(technique, attack)
+			else:
+				# Senza mira: cura il domatore e scotta chi gli sta attorno.
+				tamer_heal_requested.emit(technique.heal_fraction)
+				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, technique.radius, attack)
+		TechniqueData.Effect.REWIND:
+			# Ebb Tide (passo M21): la vita persa negli ultimi secondi torna.
+			_rewind(technique, attack)
 		TechniqueData.Effect.PULL:
 			# Il colpo iniziale non fa danno ma bagna e manda a terra chi è debole.
 			area_damage_requested.emit(technique.shape, a, b, size, attack)
@@ -548,13 +582,15 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# sotto (vedi _update_rains).
 			# La pioggia la disegna AttackEffects dal lancio della tecnica.
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_burns.append([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), technique.duration, 0.0, technique.type, shape, BURN_TICK])
+			var rain_ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+			if technique.follows_tamer:
+				# Passo M21, Forma della pioggia: si sposta col domatore.
+				_add_living(technique, shape, a, b, size, rain_ground, technique.duration, monster, origin)
+			else:
+				_burns.append([a, b, size, rain_ground, technique.duration, 0.0, technique.type, shape, BURN_TICK])
 			# Il primo scatto di cura subito (solo se la pioggia cura: Downpour no).
 			if technique.heal_fraction > 0.0:
 				_rains.append([a, size, technique.duration, technique.heal_fraction * HEAL_TICK, HEAL_TICK])
-		TechniqueData.Effect.ALLOUT_BOOST:
-			# Inchino: riguarda solo la carica dell'All-Out, che ha il suo sistema.
-			pass
 		TechniqueData.Effect.DECOY:
 			_decoy_left = technique.duration
 			_decoy_center = a
@@ -562,6 +598,10 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			decoy_changed.emit(true, a, technique.radius)
 		TechniqueData.Effect.SHIELD:
 			_shield_left = technique.duration
+			# Passo M21: quanto para e quanti colpi (Scambi), e il Finale.
+			_shield_finale = _state_only(attack) if technique.finale_state_radius > 0.0 else null
+			_shield_finale_radius = technique.finale_state_radius
+			shield_rules_changed.emit(clampf(technique.guard_share, 0.0, 1.0), technique.shield_hits)
 			shield_changed.emit(true)
 
 
@@ -1567,6 +1607,8 @@ class LivingArea:
 	var growth: float = 0.0
 	## Il mostro da seguire (-1 = resta dov'è nata) e dov'era quando è nata.
 	var monster: int = -1
+	## Passo M21: segue il domatore invece del mostro (anchor = dov'era lui).
+	var follows_tamer: bool = false
 	var anchor: Vector2 = Vector2.ZERO
 	var element: TypeData
 	var vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
@@ -1719,10 +1761,18 @@ func _add_living(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector
 	if technique.follows_caster:
 		area.monster = monster
 		area.anchor = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else origin
+	# Passo M21: la pioggia che segue il domatore, disegnata come la pioggia
+	# (la nebbia d'acqua), non come un fuoco.
+	if technique.follows_tamer:
+		area.follows_tamer = true
+		area.anchor = _tamer_pos
+		if technique.effect == TechniqueData.Effect.RAIN:
+			area.vfx = TechniqueData.Vfx.CRACKS
+			area.sheet = null
 	area.shown = _living_extent(area)
 	_living.append(area)
 	var color: Color = area.element.color if area.element != null else Color.WHITE
-	if area.monster >= 0:
+	if area.monster >= 0 or area.follows_tamer:
 		area.show_left = FOLLOW_SHOW_SECONDS
 		ground_area_started.emit(shape, a, b, size, minf(FOLLOW_SHOW_SECONDS * FOLLOW_SHOW_OVERLAP, seconds), color, area.vfx, area.sheet)
 	else:
@@ -1743,7 +1793,9 @@ func _update_living(sim_delta: float) -> void:
 		area.left -= sim_delta
 		var grown: float = 1.0 + area.growth * clampf(1.0 - area.left / area.total, 0.0, 1.0)
 		var shift: Vector2 = Vector2.ZERO
-		if area.monster >= 0 and area.monster < _monster_positions.size():
+		if area.follows_tamer:
+			shift = _tamer_pos - area.anchor
+		elif area.monster >= 0 and area.monster < _monster_positions.size():
 			shift = _monster_positions[area.monster] - area.anchor
 		area.a = area.start_a + shift
 		if area.shape == TechniqueData.Shape.LINE:
@@ -1769,7 +1821,7 @@ func _update_living(sim_delta: float) -> void:
 # prima) o il cerchio nuovo, ogni volta che è cresciuta di GROW_SHOW_STEP.
 func _show_living(area: LivingArea, sim_delta: float) -> void:
 	var color: Color = area.element.color if area.element != null else Color.WHITE
-	if area.monster >= 0:
+	if area.monster >= 0 or area.follows_tamer:
 		area.show_left -= sim_delta
 		if area.show_left <= 0.0:
 			area.show_left += FOLLOW_SHOW_SECONDS
@@ -1800,3 +1852,194 @@ func _drop_embers(area: LivingArea) -> void:
 		if area.shape == TechniqueData.Shape.LINE:
 			point = area.a.lerp(area.b, (k + 0.5) / area.embers)
 		_add_burn([point, point, radius, area.attack.with_damage(area.attack.damage), area.ember_seconds, 0.0, area.element, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+
+
+# --- Passo M21: Acqua e occhi ---------------------------------------------------
+
+# La pozza di Hot Spring: sta dove era il domatore al lancio (o gli resta
+# sotto, con la sua Forma); finché lui ci sta dentro lo cura a scatti, e chi
+# è dentro prende lo stato della mossa a ogni scatto (senza danno né segno).
+class Spring:
+	var center: Vector2 = Vector2.ZERO
+	var radius: float = 0.0
+	var left: float = 0.0
+	## La quota degli HP massimi restituita a ogni scatto di cura.
+	var heal: float = 0.0
+	var heal_tick: float = 0.0
+	var tick: float = 0.0
+	## Il colpo di ogni scatto: solo lo stato.
+	var ground: AttackInfo
+	var follows_tamer: bool = false
+	## Il Finale della protezione: lo stato ai vicini quando finisce (null = no).
+	var finale: AttackInfo
+	var finale_radius: float = 0.0
+	var color: Color = Color.WHITE
+
+
+## Da collegare al segnale shield_broken del domatore: lo scudo che para pochi
+## colpi (Scambio di Bubble Guard) è scoppiato prima del tempo.
+func on_shield_broken() -> void:
+	if _shield_left <= 0.0:
+		return
+	_shield_left = 0.0
+	_end_shield()
+
+
+# Lo scudo finisce (tempo scaduto o scoppiato): il domatore torna a prendere
+# danno e, col Finale, lo stato ai nemici vicini.
+func _end_shield() -> void:
+	shield_changed.emit(false)
+	if _shield_finale != null:
+		_guard_finale(_shield_finale, _shield_finale_radius)
+		_shield_finale = null
+
+
+# Una copia del colpo di lancio che porta solo gli stati: niente danno, niente
+# segno, niente reazioni, nessuno a terra.
+static func _state_only(attack: AttackInfo) -> AttackInfo:
+	var copy: AttackInfo = attack.with_damage(0.0)
+	copy.can_knock_down = false
+	copy.leaves_mark = false
+	copy.can_react = false
+	copy.knockback = 0.0
+	copy.single_target = false
+	return copy
+
+
+# Il Finale delle protezioni del domatore: lo stato della mossa (attack, solo
+# stati) a chi è entro radius da lui.
+func _guard_finale(attack: AttackInfo, radius: float) -> void:
+	if radius <= 0.0:
+		return
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, radius, attack)
+	var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, _tamer_pos, _tamer_pos, radius, color, TechniqueData.Vfx.SHOCKWAVE, null)
+
+
+# Hot Spring: la pozza nasce sotto il domatore; il primo scatto dello stato
+# subito, la prima cura dopo un secondo.
+func _start_spring(technique: TechniqueData, attack: AttackInfo) -> void:
+	var spring: Spring = Spring.new()
+	spring.center = _tamer_pos
+	spring.radius = technique.radius
+	spring.left = technique.duration
+	spring.heal = technique.heal_fraction * HEAL_TICK * clampf(technique.guard_share, 0.0, 1.0)
+	spring.ground = _state_only(attack)
+	spring.follows_tamer = technique.follows_tamer
+	if technique.finale_state_radius > 0.0:
+		spring.finale = _state_only(attack)
+		spring.finale_radius = technique.finale_state_radius
+	spring.color = technique.type.color
+	_springs.append(spring)
+	area_damage_requested.emit(TechniqueData.Shape.CIRCLE, spring.center, spring.center, spring.radius, spring.ground)
+
+
+# Ebb Tide: il domatore recupera la vita persa negli ultimi duration secondi
+# (la quota guard_share); con la Memoria chi l'ha colpito resta rallentato;
+# col Finale delle protezioni lo stato ai vicini (subito: non dura).
+func _rewind(technique: TechniqueData, attack: AttackInfo) -> void:
+	tamer_rewind_requested.emit(technique.duration, clampf(technique.guard_share, 0.0, 1.0))
+	if technique.strikers_state:
+		tamer_strikers_struck.emit(technique.duration, _state_only(attack))
+	if technique.finale_state_radius > 0.0:
+		_guard_finale(_state_only(attack), technique.finale_state_radius)
+
+
+# Dopo il colpo di lancio di una mossa che colpisce subito: il getto che gira
+# (Water Jet con la sua Forma) e l'anello che si ritira (Ripple col suo Finale).
+func _water_extras(technique: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, monster: int) -> void:
+	if technique.sweep_hits > 1 and shape == TechniqueData.Shape.LINE and a.distance_squared_to(b) > 0.0001:
+		var steps: int = technique.sweep_hits - 1
+		var interval: float = technique.sweep_seconds / steps
+		var turn: float = deg_to_rad(technique.sweep_degrees) / steps
+		_sweeps.append([attack, technique.sweep_hits, 1, interval, interval, monster, a, (b - a).normalized(), turn, a.distance_to(b), size, technique, technique.type.color, technique.vfx_sheet])
+		if interval <= 0.0:
+			_update_sweeps(0.0)
+	if technique.ring_recoil > 0.0 and shape == TechniqueData.Shape.CIRCLE:
+		var pull: AttackInfo = AttackInfo.new(0.0, technique.type, false)
+		pull.leaves_mark = false
+		pull.can_react = false
+		pull.knockback = technique.ring_recoil
+		pull.knockback_inward = true
+		pull.source = monster
+		_recoils.append([technique.recoil_seconds, a, size, pull, technique.type.color])
+		if technique.recoil_seconds <= 0.0:
+			_update_recoils(0.0)
+
+
+func _update_water(sim_delta: float) -> void:
+	_update_springs(sim_delta)
+	_update_sweeps(sim_delta)
+	_update_recoils(sim_delta)
+
+
+# Le pozze: lo stato a scatti, la cura a scatti se il domatore è dentro; finita
+# la pozza, il Finale.
+func _update_springs(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _springs.size():
+		var spring: Spring = _springs[k]
+		if spring.follows_tamer:
+			spring.center = _tamer_pos
+		spring.tick += sim_delta
+		while spring.tick >= BURN_TICK:
+			spring.tick -= BURN_TICK
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, spring.center, spring.center, spring.radius, spring.ground)
+		spring.heal_tick += sim_delta
+		while spring.heal_tick >= HEAL_TICK and spring.left > 0.0:
+			spring.heal_tick -= HEAL_TICK
+			if _tamer_pos.distance_to(spring.center) <= spring.radius and spring.heal > 0.0:
+				tamer_heal_requested.emit(spring.heal)
+		spring.left -= sim_delta
+		if spring.left <= 0.0:
+			_springs.remove_at(k)
+			if spring.finale != null:
+				_guard_finale(spring.finale, spring.finale_radius)
+		else:
+			k += 1
+
+
+# I getti che girano: a ogni intervallo un altro colpo, dal mostro dov'è
+# adesso, girato ancora un po' (sempre dalla stessa parte), con le linee della
+# Forma a ventaglio se ce l'ha. Solo il primo (il colpo di lancio) fa reagire.
+func _update_sweeps(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _sweeps.size():
+		var sweep: Array = _sweeps[k]
+		sweep[4] -= sim_delta
+		while sweep[4] <= 0.0 and sweep[2] < sweep[1]:
+			sweep[4] += sweep[3]
+			_sweep_step(sweep)
+			sweep[2] += 1
+		if sweep[2] >= sweep[1]:
+			_sweeps.remove_at(k)
+		else:
+			k += 1
+
+
+func _sweep_step(sweep: Array) -> void:
+	var monster: int = sweep[5]
+	var from: Vector2 = _monster_positions[monster] if monster >= 0 and monster < _monster_positions.size() else sweep[6]
+	var direction: Vector2 = (sweep[7] as Vector2).rotated(float(sweep[8]) * int(sweep[2]))
+	var technique: TechniqueData = sweep[11]
+	var width: float = sweep[10]
+	var pieces: PackedVector2Array = technique.line_pieces(from, from + direction * float(sweep[9]), width)
+	var launch: AttackInfo = sweep[0]
+	for p: int in range(0, pieces.size(), 2):
+		area_damage_requested.emit(TechniqueData.Shape.LINE, pieces[p], pieces[p + 1], width, launch.with_damage(launch.damage))
+		hit_area_shown.emit(TechniqueData.Shape.LINE, pieces[p], pieces[p + 1], width, sweep[12], TechniqueData.Vfx.BEAM, sweep[13])
+
+
+# Gli anelli che si ritirano: al momento giusto tirano chi è dentro verso il
+# centro.
+func _update_recoils(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _recoils.size():
+		var recoil: Array = _recoils[k]
+		recoil[0] -= sim_delta
+		if recoil[0] > 0.0:
+			k += 1
+			continue
+		_recoils.remove_at(k)
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[3])
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, recoil[1], recoil[1], recoil[2], recoil[4], TechniqueData.Vfx.WAVES, null)

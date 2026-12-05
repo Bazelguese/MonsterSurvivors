@@ -9,7 +9,7 @@ extends CanvasLayer
 ##    degli HP e ricresce a metà delle condizioni; Ritorno veloce e Abbraccio
 ##    al posto di Acqua viva e Padrona dell'acqua; Transfix e Maelstrom più
 ##    forti con lo stadio (anche nella riga della lista del Focus); la riga
-##    dell'obiettivo "tornare polipo" (Ebb Tide, senza file);
+##    dell'obiettivo "tornare polipo" (Ebb Tide, col suo file dal passo M21);
 ## 2. stadio 1 e 2 (evoluzione vera): nessuno salva il domatore, niente
 ##    bagliore; Transfix e Maelstrom con i numeri dello stadio, anche nel
 ##    colpo vero del combattimento e nello stordimento dell'orda;
@@ -20,7 +20,7 @@ extends CanvasLayer
 ##    con metà degli HP; la medusa torna Gocciolo (slot giusto, il colibrì non
 ##    cambia), perde Maelstrom con la sua carta (il posto resta libero), tiene
 ##    Ripple con la sua carta e Water Jet; Transfix come allo stadio 1;
-##    l'obiettivo di Ebb Tide è raggiunto (niente in attesa: non ha un file);
+##    l'obiettivo di Ebb Tide è raggiunto ed Ebb Tide va in attesa (una volta);
 ##    nessun Abbraccio; non lo salva più;
 ## 5. ricresce a un quarto delle condizioni (Ritorno veloce): stadio 2 dopo 1
 ##    livello, Maelstrom torna senza carte, stadio 3 dopo 25 risucchiati (con
@@ -47,6 +47,7 @@ const TRANSFIX: TechniqueData = preload("res://data/moves/signatures/transfix.tr
 const MAELSTROM: TechniqueData = preload("res://data/moves/signatures/maelstrom.tres")
 const RIPPLE: TechniqueData = preload("res://data/moves/water/ripple.tres")
 const WATER_JET: TechniqueData = preload("res://data/moves/water/water_jet.tres")
+const EBB_TIDE: TechniqueData = preload("res://data/moves/water/ebb_tide.tres")
 ## Tolleranza relativa sui numeri; tolleranza sui tempi (secondi di gioco).
 const NUMBER_TOLERANCE: float = 0.01
 const TIME_TOLERANCE: float = 0.15
@@ -204,7 +205,7 @@ func _test_data() -> void:
 	_check(group, "le mosse di catalogo no (Ripple, Water Jet)", RIPPLE.stage_strength.is_empty() and WATER_JET.stage_strength.is_empty() and _near(RIPPLE.stage_factor(2), 1.0), "")
 	_check(group, "la riga della lista del Focus: \"più forte con lo stadio (fino a x1.5)\"", TechniqueInfo.describe(TRANSFIX).contains("più forte con lo stadio (fino a x1.5)") and TechniqueInfo.describe(MAELSTROM).contains("più forte con lo stadio (fino a x1.4)") and not TechniqueInfo.describe(RIPPLE).contains("stadio"), TechniqueInfo.describe(TRANSFIX))
 	var entry: MoveEntry = _goal_entry()
-	_check(group, "l'obiettivo \"tornare polipo\" una volta → Ebb Tide (ancora senza file) e si conta", entry != null and entry.goal_count == 1 and entry.planned_name == "Ebb Tide" and not entry.exists() and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.TAMER_SAVED), "riga: %s" % (entry.planned_name if entry != null else "nessuna"))
+	_check(group, "l'obiettivo \"tornare polipo\" una volta → Ebb Tide (col suo file dal passo M21) e si conta", entry != null and entry.goal_count == 1 and entry.planned_name == "Ebb Tide" and entry.move == EBB_TIDE and MovesSystem.COUNTED_GOALS.has(MoveEntry.Goal.TAMER_SAVED), "riga: %s" % (entry.planned_name if entry != null else "nessuna"))
 
 
 # --- 2. Stadi 1 e 2 ----------------------------------------------------------------
@@ -292,7 +293,8 @@ func _test_first_rescue() -> void:
 	_check(group, "l'HUD dice \"Ricresce: Liv. %d\" (dal livello %d, un quarto dei 4 livelli)" % [expected_level, _level], _hud_evolution() == "Ricresce: Liv. %d" % expected_level, _hud_evolution())
 	var entry: MoveEntry = _goal_entry()
 	var reached: bool = _goals.size() == 1 and _goals[0][1] == MEDUSA and _goals[0][2] == entry
-	_check(group, "obiettivo \"tornare polipo\" raggiunto (Ebb Tide non ha un file: niente in attesa)", reached and moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED) == 1 and moves.pending_moves(MEDUSA).is_empty(), "%d obiettivi, conto %d" % [_goals.size(), moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED)])
+	var pending: Array[TechniqueData] = moves.pending_moves(MEDUSA)
+	_check(group, "obiettivo \"tornare polipo\" raggiunto: Ebb Tide in attesa, una volta, per la prossima pausa", reached and moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED) == 1 and pending.count(EBB_TIDE) == 1, "%d obiettivi, conto %d, in attesa %s" % [_goals.size(), moves.goal_count(MEDUSA, MoveEntry.Goal.TAMER_SAVED), ", ".join(pending.map(func(t: TechniqueData) -> String: return t.display_name))])
 	# Niente Abbraccio con Ritorno veloce: il colpo dopo arriva.
 	var before: int = tamer.hp
 	tamer.take_damage(1.0)

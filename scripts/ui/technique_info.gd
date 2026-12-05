@@ -34,8 +34,17 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("esca per %s s" % _number(technique.duration))
 		TechniqueData.Effect.SHIELD:
 			parts.append("scudo per %s s" % _number(technique.duration))
+			if technique.guard_share < 1.0:
+				parts.append("para il %d%% del danno" % roundi(technique.guard_share * 100.0))
+			if technique.shield_hits > 0:
+				parts.append("para %d colp%s" % [technique.shield_hits, "o" if technique.shield_hits == 1 else "i"])
 		TechniqueData.Effect.HEAL_AND_SCALD:
-			parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+			if technique.duration > 0.0:
+				parts.append("pozza sotto il domatore per %s s: dentro cura il %s%% al secondo" % [_number(technique.duration), _number(technique.heal_fraction * technique.guard_share * 100.0)])
+			else:
+				parts.append("cura il %d%%" % roundi(technique.heal_fraction * 100.0))
+		TechniqueData.Effect.REWIND:
+			parts.append("torna %s la vita persa negli ultimi %s s" % ["tutta" if technique.guard_share >= 1.0 else "il %d%% del" % roundi(technique.guard_share * 100.0), _number(technique.duration)])
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER:
 			parts.append("scatto")
 		TechniqueData.Effect.LEAP_AND_BURN:
@@ -72,7 +81,9 @@ static func describe(technique: TechniqueData) -> String:
 			parts.append("%d graffi in %s s sul nemico più vicino" % [technique.hits, _number(technique.duration)])
 	# Lo stato del suo elemento (DESIGN.md, "Stati").
 	var state: String = STATE_WORDS.get(technique.element_state(), "")
-	if state != "":
+	# Scudo e Ebb Tide non colpiscono nessuno: lo stato lo lasciano solo i
+	# loro Finali, che si dicono da soli (passo M21).
+	if state != "" and technique.effect != TechniqueData.Effect.SHIELD and technique.effect != TechniqueData.Effect.REWIND:
 		parts.append(state)
 	if technique.battery_per_hit > 0:
 		parts.append("ogni nemico preso carica la batteria")
@@ -148,6 +159,23 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("morde chi ha lo stato più forte")
 	if technique.tip_pull > 0.0:
 		parts.append("la punta tira verso di sé")
+	# Acqua e occhi (passo M21).
+	if technique.single_target and technique.shape == TechniqueData.Shape.LINE:
+		parts.append("non trapassa: solo il primo nemico")
+	if technique.state_seconds_multiplier > 1.0 and technique.element_state() != TypeData.ElementState.NONE:
+		parts.append("lo stato dura x%s" % _number(technique.state_seconds_multiplier))
+	if technique.from_tamer:
+		parts.append("parte dal domatore")
+	if technique.follows_tamer:
+		parts.append("segue il domatore")
+	if technique.sweep_hits > 1:
+		parts.append("il getto gira di %s°" % _number(technique.sweep_degrees))
+	if technique.ring_recoil > 0.0:
+		parts.append("poi si ritira e tira verso il centro")
+	if technique.finale_state_radius > 0.0:
+		parts.append("finita, %s chi è vicino" % STATE_WORDS.get(technique.element_state(), "colpisce"))
+	if technique.strikers_state:
+		parts.append("%s chi ha colpito il domatore" % STATE_WORDS.get(technique.element_state(), "colpisce"))
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

@@ -17,6 +17,7 @@
 
 [ext_resource type="Resource" path="res://data/moves/corruption/miasma.tres" id="m3_miasma"]
 [ext_resource type="Resource" path="res://data/moves/body/rend.tres" id="m3_rend"]
+[ext_resource type="Resource" path="res://data/moves/body/evil_eye.tres" id="m21_evil_eye"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 5
@@ -74,6 +75,7 @@ level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m21_evil_eye")
 planned_name = "Evil Eye"
 level = 9
 

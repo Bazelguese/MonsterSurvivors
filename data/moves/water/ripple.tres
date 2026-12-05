@@ -2,6 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_ripple_finale_0"]
+script = ExtResource("alt_change")
+property = &"ring_recoil"
+mode = 3
+amount = 1.5
+
+[sub_resource type="Resource" id="own_ripple_finale_1"]
+script = ExtResource("alt_change")
+property = &"recoil_seconds"
+mode = 3
+amount = 0.4
+
+[sub_resource type="Resource" id="own_ripple_finale"]
+script = ExtResource("alt_data")
+id = &"ripple_finale"
+family = 2
+short_name = "l'anello si ritira"
+text = "Arrivato al bordo, l'anello si ritira verso il centro e tira un po' i nemici con sé."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_ripple_finale_0"), SubResource("own_ripple_finale_1")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +33,8 @@ type = ExtResource("2")
 cooldown = 7.0
 move_kind = 2
 gesture = 6
+alterations = Array[ExtResource("alt_data")]([SubResource("own_ripple_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 3
 radius = 3.5
 vfx = 1
