@@ -23,6 +23,13 @@
 [ext_resource type="Resource" path="res://data/cards/rigoglio_vasto.tres" id="m33b_rigoglio_vasto"]
 [ext_resource type="Resource" path="res://data/cards/affilatura_lunga.tres" id="m33b_affilatura_lunga"]
 [ext_resource type="Resource" path="res://data/cards/calamita_forte.tres" id="m33b_calamita_forte"]
+[ext_resource type="Resource" path="res://data/cards/mutazione_esplosiva.tres" id="m34c1"]
+[ext_resource type="Resource" path="res://data/cards/oblio_profondo.tres" id="m34c2"]
+[ext_resource type="Resource" path="res://data/cards/ossa_scoperte.tres" id="m34c3"]
+[ext_resource type="Resource" path="res://data/cards/escrescenza_vasta.tres" id="m34c4"]
+[ext_resource type="Resource" path="res://data/cards/ritorno_ampio.tres" id="m34c5"]
+[ext_resource type="Resource" path="res://data/cards/fermo_ampio.tres" id="m34c6"]
+[ext_resource type="Resource" path="res://data/cards/proiettile_pesante.tres" id="m34c7"]
 [ext_resource type="Resource" path="res://data/cards/focus_ampio.tres" id="31"]
 [ext_resource type="Resource" path="res://data/cards/passo_svelto.tres" id="32"]
 [ext_resource type="Resource" path="res://data/cards/tempra.tres" id="33"]
@@ -49,4 +56,4 @@ monster_stat_share = 0.25
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25
-cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m33a_vapore_denso"), ExtResource("m33a_fusione_lunga"), ExtResource("m33a_vetro_sottile"), ExtResource("m33a_radici_tenaci"), ExtResource("m33a_tempesta_larga"), ExtResource("m33a_innesto_saldo"), ExtResource("m33a_corrente_ampia"), ExtResource("m33b_vampata_ampia"), ExtResource("m33b_fioritura_ricca"), ExtResource("m33b_risacca_forte"), ExtResource("m33b_filone_ricco"), ExtResource("m33b_rigoglio_vasto"), ExtResource("m33b_affilatura_lunga"), ExtResource("m33b_calamita_forte"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])
+cards = Array[ExtResource("2")]([ExtResource("27"), ExtResource("40"), ExtResource("41"), ExtResource("42"), ExtResource("43"), ExtResource("44"), ExtResource("45"), ExtResource("m33b_vampata_ampia"), ExtResource("m33b_fioritura_ricca"), ExtResource("m33b_risacca_forte"), ExtResource("m33b_filone_ricco"), ExtResource("m33b_rigoglio_vasto"), ExtResource("m33b_affilatura_lunga"), ExtResource("m33b_calamita_forte"), ExtResource("m34c1"), ExtResource("m34c2"), ExtResource("m34c3"), ExtResource("m34c4"), ExtResource("m34c5"), ExtResource("m34c6"), ExtResource("m34c7"), ExtResource("m33a_vapore_denso"), ExtResource("m33a_fusione_lunga"), ExtResource("m33a_vetro_sottile"), ExtResource("m33a_radici_tenaci"), ExtResource("m33a_tempesta_larga"), ExtResource("m33a_innesto_saldo"), ExtResource("m33a_corrente_ampia"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("37"), ExtResource("38"), ExtResource("39")])

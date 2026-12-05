@@ -33,6 +33,13 @@
 [ext_resource type="Resource" path="res://data/reactions/rigoglio.tres" id="m33b_rigoglio"]
 [ext_resource type="Resource" path="res://data/reactions/affilatura.tres" id="m33b_affilatura"]
 [ext_resource type="Resource" path="res://data/reactions/calamita.tres" id="m33b_calamita"]
+[ext_resource type="Resource" path="res://data/reactions/mutazione.tres" id="m34_1"]
+[ext_resource type="Resource" path="res://data/reactions/oblio.tres" id="m34_2"]
+[ext_resource type="Resource" path="res://data/reactions/spolpato.tres" id="m34_3"]
+[ext_resource type="Resource" path="res://data/reactions/escrescenza.tres" id="m34_4"]
+[ext_resource type="Resource" path="res://data/reactions/ritorno.tres" id="m34_5"]
+[ext_resource type="Resource" path="res://data/reactions/fermo_immagine.tres" id="m34_6"]
+[ext_resource type="Resource" path="res://data/reactions/proiettile_vivo.tres" id="m34_7"]
 
 [sub_resource type="Resource" id="row_fire"]
 script = ExtResource("3")
@@ -80,4 +87,4 @@ matchups = Array[ExtResource("3")]([SubResource("row_fire"), SubResource("row_wa
 weakness_multiplier = 1.5
 resistance_multiplier = 0.5
 mark_seconds = 4.0
-reactions = Array[ExtResource("4")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("m33a_vapore"), ExtResource("m33a_fusione"), ExtResource("m33a_vetrificato"), ExtResource("m33a_radici"), ExtResource("m33a_tempesta_di_sabbia"), ExtResource("m33a_innesto"), ExtResource("m33a_corrente_ascensionale"), ExtResource("m33b_vampata"), ExtResource("m33b_fioritura"), ExtResource("m33b_risacca"), ExtResource("m33b_filone"), ExtResource("m33b_rigoglio"), ExtResource("m33b_affilatura"), ExtResource("m33b_calamita")])
+reactions = Array[ExtResource("4")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("m33b_vampata"), ExtResource("m33b_fioritura"), ExtResource("m33b_risacca"), ExtResource("m33b_filone"), ExtResource("m33b_rigoglio"), ExtResource("m33b_affilatura"), ExtResource("m33b_calamita"), ExtResource("m34_1"), ExtResource("m34_2"), ExtResource("m34_3"), ExtResource("m34_4"), ExtResource("m34_5"), ExtResource("m34_6"), ExtResource("m34_7"), ExtResource("m33a_vapore"), ExtResource("m33a_fusione"), ExtResource("m33a_vetrificato"), ExtResource("m33a_radici"), ExtResource("m33a_tempesta_di_sabbia"), ExtResource("m33a_innesto"), ExtResource("m33a_corrente_ascensionale")])

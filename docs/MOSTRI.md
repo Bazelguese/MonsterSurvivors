@@ -50,7 +50,7 @@ Tutte e 8 le schede sono fatte (2026-12-03).
 - Molti nomi di tecniche sono provvisori. Le mosse di catalogo hanno i nomi in inglese di `MOSSE.md` (la tecnica Temporale del lemure ora è Thunderhead, nel catalogo del Fulmine).
 - Tutti i numeri sono segnaposto.
 - Codice nuovo che serve, raccolto dalle schede: danno nel tempo addosso al nemico (bruciatura, sanguinamento), stati "terrorizzato" e "indebolito", trappole e oggetti a terra (tagliole, sfere, mine, frammenti e altri oggetti da raccogliere), evocazioni, movimenti nuovi (spirale, sottoterra, fermo e scatto, seduto che segue a balzi), colpi che trapassano con danno che cala, batteria del lemure, livello ed esperienza per mostro, evoluzione, 4 tecniche e ruota a due livelli.
-- Le reazioni della Corruzione (per ora nessuna).
+- Le reazioni della Corruzione: sono 7, nella tabella di `DESIGN.md` (Reazioni); nel codice dal passo M34 delle mosse (2026-12-05).
 - Arte: i ritocchi segnati in `LINEE_EVOLUTIVE.md`.
 | Aria | Colibrì-vortice | Fatta: Piumetea, Spillino, Tifoclo |
 | Fulmine | Lemure catta | Fatta: Voltino, Ampero, Lampuro |

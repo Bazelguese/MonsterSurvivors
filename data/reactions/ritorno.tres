@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ritorno"
+description = "Lui e i nemici attorno tornano dov'erano qualche secondo prima, lontani dal domatore. Ma anche le tecniche usate in quei secondi tornano in ricarica."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+radius = 3.0
+rewind_seconds = 2.0
+rewind_elite_seconds = 1.0
+rewind_recharges = true

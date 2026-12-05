@@ -17,8 +17,12 @@ extends CanvasLayer
 ## Nel pannello Output un "[ok]" o "[NO]" per controllo, poi
 ## "Reazioni: tutto come previsto (N controlli)."
 ## Da riga di comando: -- --quit-at-end chiude alla fine; -- --pose=N
-## (nell'ordine della tabella: 1-7 passo M32, 8-14 M33a, 15-21 M33b) fa scattare la reazione N ogni 3 secondi
+## (nell'ordine della tabella: 1-7 passo M32, 8-14 M33b, 15-21 M34, 22-28 M33a) fa scattare la reazione N ogni 3 secondi
 ## su un gruppo di nemici, per guardarla.
+## Passo M34: le 7 reazioni della Corruzione (funzioni in fondo, "Passo M34"),
+## con 300 nemici per il tempo a frame; -- --corruption=N (1-7: Mutazione,
+## Oblio, Spolpato, Escrescenza, Ritorno, Fermo immagine, Proiettile vivo) per
+## guardarne una, su nemici che camminano verso il domatore.
 
 ## Le specie di prova (stesso ordine di enemy_types dell'orda nella scena).
 const STATIC: int = 0
@@ -86,6 +90,8 @@ func _ready() -> void:
 			_quit_at_end = true
 		elif arg.begins_with("--pose="):
 			_pose = clampi(arg.trim_prefix("--pose=").to_int(), 0, 99)
+		elif arg.begins_with("--corruption="):  # Passo M34
+			_corruption_pose = clampi(arg.trim_prefix("--corruption=").to_int(), 0, M34_NAMES.size())
 	_label = Label.new()
 	_label.position = Vector2(16.0, 820.0)
 	_label.add_theme_font_size_override(&"font_size", 22)
@@ -98,7 +104,9 @@ func _ready() -> void:
 	combat.ground_area_started.connect(func(_shape: TechniqueData.Shape, a: Vector2, _b: Vector2, size: float, seconds: float, color: Color, vfx: TechniqueData.Vfx, _sheet: VfxSheet) -> void: _areas.append([a, size, seconds, color, vfx]))
 	combat.area_damage_requested.connect(func(_shape: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, _attack: AttackInfo) -> void: _ticks += 1)
 	print("Reazioni: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
-	if _pose > 0:
+	if _corruption_pose > 0:  # Passo M34
+		_play_corruption_pose.call_deferred()
+	elif _pose > 0:
 		_play_pose.call_deferred()
 	else:
 		_play.call_deferred()
@@ -121,6 +129,7 @@ func _play() -> void:
 	await _test_folgorite()
 	await _test_sabbie_mobili()
 	await _test_m33a()  # Passo M33a
+	await _test_m34()  # Passo M34: prima delle carte, che cambiano i numeri
 	await _test_cards()
 	await _test_m33a_cards()  # Passo M33a
 	_finish()
@@ -739,6 +748,7 @@ func _test_m33a() -> void:
 	await _test_innesto()
 	await _test_corrente_ascensionale()
 	await _test_m33a_renew()
+	await _test_m33a_holds()
 	await _test_m33a_time()
 	_m33a_clear_field()
 
@@ -1043,6 +1053,32 @@ func _test_m33a_renew() -> void:
 	_m33a_clear_field()
 
 
+# La regola fra i passi M33a e M34: lo stato che tiene fermo vince sui
+# movimenti. Un albero e uno sollevato non vengono scagliati dal Proiettile
+# vivo; un albero non torna indietro col Ritorno.
+func _test_m33a_holds() -> void:
+	var group: String = "Chi è tenuto fermo (M33a) e la Corruzione (M34)"
+	var ids: PackedInt32Array = await _m33a_setup()
+	_react(ids[0], _reaction("Radici"), 0)
+	_react(ids[2], _reaction("Corrente ascensionale"), 0)
+	var tree_at: Vector2 = horde._pos[ids[0]]
+	var lift_at: Vector2 = horde._pos[ids[2]]
+	_react(ids[0], _reaction("Proiettile vivo"), 0)
+	_react(ids[2], _reaction("Proiettile vivo"), 0)
+	await _wait(0.5)
+	_check(group, "il Proiettile vivo non scaglia l'albero né chi è sollevato", horde._pos[ids[0]].distance_to(tree_at) <= TOLERANCE and horde._pos[ids[2]].distance_to(lift_at) <= TOLERANCE, "%s / %s" % [_num(horde._pos[ids[0]].distance_to(tree_at)), _num(horde._pos[ids[2]].distance_to(lift_at))])
+	# Il vicino cammina 1 s, poi diventa albero: il Ritorno non lo riporta indietro.
+	_walk(ids[1], M33A_WALK)
+	await _wait(1.0)
+	_walk(ids[1], 0.0)
+	_react(ids[1], _reaction("Radici"), 0)
+	var walked_to: Vector2 = horde._pos[ids[1]]
+	_react(ids[1], _reaction("Ritorno"), 0)
+	await _frames(2)
+	_check(group, "il Ritorno non riporta indietro l'albero", horde._pos[ids[1]].distance_to(walked_to) <= TOLERANCE, _num(horde._pos[ids[1]].distance_to(walked_to)))
+	_m33a_clear_field()
+
+
 # Il tempo a frame: 300 nemici, e le 7 reazioni del passo che scattano tutte
 # insieme su 7 gruppi attorno al domatore. Si misura il ciclo dell'orda con
 # gli stati del passo e senza (stessa folla, il tempo di gioco non scorre), a
@@ -1201,6 +1237,513 @@ func _test_m33a_cards() -> void:
 	_react(ids[0], _reaction("Radici"), 0)
 	_check(group, "Radici tenaci: resta albero %s s (prima %s)" % [_num(tree_card.tree_seconds), _num(_reaction("Radici").tree_seconds)], _near(horde._tree_left[ids[0]], tree_card.tree_seconds) and tree_card.tree_seconds > _reaction("Radici").tree_seconds, "%.2f s" % horde._tree_left[ids[0]])
 	_m33a_clear_field()
+# --- Passo M34: le reazioni della Corruzione -----------------------------------
+# Ogni reazione: scatta una volta, fa quello che dice (sui numeri del suo file)
+# e niente altro, il suo prezzo, gli élite più deboli; poi le 7 insieme con 300
+# nemici per il tempo a frame. Il prezzo di Ritorno (le ricariche) è della
+# squadra: lo controlla test_corruption_squad.
+
+## Le 7 della Corruzione e le loro coppie (in _expected() con le altre).
+const EXPECTED_M34: Dictionary = {
+	"Mutazione": ["Corruzione", "Fuoco"],
+	"Oblio": ["Corruzione", "Acqua"],
+	"Spolpato": ["Corruzione", "Terra"],
+	"Escrescenza": ["Corruzione", "Natura"],
+	"Ritorno": ["Corruzione", "Aria"],
+	"Fermo immagine": ["Corruzione", "Fulmine"],
+	"Proiettile vivo": ["Corruzione", "Metallo"],
+}
+const M34_NAMES: PackedStringArray = ["Mutazione", "Oblio", "Spolpato", "Escrescenza", "Ritorno", "Fermo immagine", "Proiettile vivo"]
+## Il tempo a frame: quanti nemici e quanto possono costare in più.
+const M34_PERF_ENEMIES: int = 300
+const M34_PERF_ROUNDS: int = 15
+const M34_PERF_BLOCKS: int = 4
+const M34_PERF_MAX_EXTRA_MS: float = 1.5
+const M34_PERF_MAX_BURST_MS: float = 60.0
+## Per guardare: quanto camminano i nemici delle pose.
+const M34_POSE_SPEED: float = 1.2
+
+static var _corruption_pose: int = 0
+
+var _m34_shown: Array = []  # [kind, a, b, misura]
+var _m34_tamer_hits: PackedFloat32Array = PackedFloat32Array()  # tamer_hit dell'orda
+var _m34_area_tamer_hits: PackedFloat32Array = PackedFloat32Array()  # reaction_tamer_hit del combattimento
+
+
+func _test_m34() -> void:
+	horde.reaction_shown.connect(func(kind: int, a: PackedVector2Array, b: PackedVector2Array, size: float, _color: Color) -> void: _m34_shown.append([kind, a, b, size]))
+	horde.tamer_hit.connect(func(damage: float) -> void: _m34_tamer_hits.append(damage))
+	combat.reaction_tamer_hit.connect(func(damage: float) -> void: _m34_area_tamer_hits.append(damage))
+	_test_m34_data()
+	await _test_mutazione()
+	await _test_oblio()
+	await _test_spolpato()
+	await _test_escrescenza()
+	await _test_ritorno()
+	await _test_fermo_immagine()
+	await _test_proiettile_vivo()
+	await _test_m34_targets()
+	await _test_m34_perf()
+
+
+func _test_m34_data() -> void:
+	var group: String = "Corruzione, dati"
+	var corruption: TypeData = _elements["Corruzione"]
+	var missing: PackedStringArray = PackedStringArray()
+	for reaction_name: String in M34_NAMES:
+		var reaction: ReactionData = _reaction(reaction_name)
+		if reaction == null or reaction.element_a != corruption:
+			missing.append(reaction_name)
+	_check(group, "le 7 reazioni della Corruzione sono nella tabella, con la Corruzione come primo elemento (il colore degli effetti)", missing.is_empty(), ", ".join(missing))
+	# Con le 7 della Corruzione, ogni coppia con la Corruzione reagisce.
+	var all: Array[TypeData] = type_chart.elements()
+	var silent: PackedStringArray = PackedStringArray()
+	for element: TypeData in all:
+		if element == corruption:
+			continue
+		var one: int = horde._type_index[corruption]
+		var other: int = horde._type_index[element]
+		if horde._reaction_of[one * Horde.ELEMENT_SLOTS + other] == -1:
+			silent.append(element.display_name)
+	_check(group, "la Corruzione reagisce con tutti e 7 gli altri elementi", silent.is_empty(), ", ".join(silent))
+	# Gli effetti forti sono più deboli sugli élite.
+	var mutation: ReactionData = _reaction("Mutazione")
+	var oblivion: ReactionData = _reaction("Oblio")
+	var flay: ReactionData = _reaction("Spolpato")
+	var rewind: ReactionData = _reaction("Ritorno")
+	var freeze: ReactionData = _reaction("Fermo immagine")
+	var fling: ReactionData = _reaction("Proiettile vivo")
+	_check(group, "sugli élite: esplosione, Oblio e Spolpato tolgono meno vita massima, Ritorno va meno indietro, Fermo dura meno, il Proiettile vola meno",
+		mutation.mutation_burst_elite_max_hp_share < mutation.mutation_burst_max_hp_share
+		and oblivion.oblivion_elite_max_hp_share < oblivion.oblivion_max_hp_share
+		and flay.flay_elite_max_hp_share_per_hit < flay.flay_max_hp_share_per_hit
+		and rewind.rewind_elite_seconds < rewind.rewind_seconds
+		and freeze.freeze_elite_seconds < freeze.freeze_seconds
+		and fling.fling_elite_distance < fling.fling_distance, "")
+
+
+# Mutazione: più grande e più forte finché non muore; morto, esplode.
+func _test_mutazione() -> void:
+	var reaction: ReactionData = _reaction("Mutazione")
+	var normal_hp: float = horde.enemy_types[STATIC].max_hp
+	var elite_hp: float = horde.enemy_types[ELITE].max_hp
+	for order: int in 2:
+		var group: String = "Mutazione%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		var elite: int = _place_elite(_at(ELITE_SPOT))
+		var all: PackedInt32Array = PackedInt32Array([ids[0], ids[1], ids[2], elite])
+		var radius_before: float = horde._radius[ids[0]]
+		var before: PackedFloat32Array = _hps(all)
+		_react(ids[0], reaction, order)
+		_check_fired(group, reaction, 1)
+		var state: Dictionary = horde.corruption_state_of(ids[0])
+		_check(group, "lui muta: il %d%% più grande (anche l'ingombro) e colpisce il domatore il %d%% più forte; gli altri no" % [roundi(reaction.mutation_growth * 100.0), roundi(reaction.mutation_dealt_bonus * 100.0)],
+			state.mutated and _near(state.grown, 1.0 + reaction.mutation_growth) and _near(horde._radius[ids[0]], radius_before * (1.0 + reaction.mutation_growth))
+			and _near(horde._dealt_multiplier(ids[0]), 1.0 + reaction.mutation_dealt_bonus)
+			and not horde.corruption_state_of(ids[1]).mutated and _near(horde._dealt_multiplier(ids[1]), 1.0) and not horde.corruption_state_of(elite).mutated,
+			"cresciuto x%.2f, colpisce x%.2f" % [state.grown, horde._dealt_multiplier(ids[0])])
+		_check(group, "subito nessuno perde vita", _lost(all, before) == PackedFloat32Array([0.0, 0.0, 0.0, 0.0]), str(_lost(all, before)))
+		# Muore: esplode, e chi gli sta attorno perde una parte della sua vita massima.
+		_m34_shown.clear()
+		var places: Array[Vector2] = [horde._pos[ids[1]], horde._pos[ids[2]], horde._pos[elite]]
+		_hit_one(ids[0], _m34_damage(KILL_DAMAGE))
+		await _frames(2)
+		# Il morto esce dagli array e gli altri cambiano posto: si ritrovano da dove stanno.
+		var lost: PackedFloat32Array = PackedFloat32Array([0.0])
+		for k: int in places.size():
+			var now: int = _m34_index_at(places[k])
+			lost.append(before[k + 1] - horde._hp[now] if now != -1 else -1.0)
+		_check(group, "morto, esplode: il vicino perde il %d%% della sua vita massima, l'élite il %d%%, il lontano niente" % [roundi(reaction.mutation_burst_max_hp_share * 100.0), roundi(reaction.mutation_burst_elite_max_hp_share * 100.0)],
+			_near(lost[1], normal_hp * reaction.mutation_burst_max_hp_share) and _near(lost[3], elite_hp * reaction.mutation_burst_elite_max_hp_share) and is_zero_approx(lost[2]),
+			"persi %s" % str(lost))
+		_check(group, "lo scoppio si vede, uno, dove è morto, grande quanto il raggio", _m34_shown.size() == 1 and _m34_shown[0][0] == Horde.SHOW_BURSTS and (_m34_shown[0][1] as PackedVector2Array).size() == 1 and (_m34_shown[0][1] as PackedVector2Array)[0].distance_to(_at(TARGET)) < 0.01 and _near(_m34_shown[0][3], reaction.mutation_burst_radius), str(_m34_shown))
+	# A catena: chi muore mutato per lo scoppio esplode a sua volta.
+	var group_chain: String = "Mutazione a catena"
+	var ids: PackedInt32Array = await _setup()
+	var beyond: PackedInt32Array = _place(STATIC, [_at(NEAR + Vector2(2.0, 0.0))])
+	_react(ids[0], reaction, 0)
+	_react(ids[1], reaction, 0)
+	horde._hp[ids[1]] = normal_hp * reaction.mutation_burst_max_hp_share * 0.5
+	var beyond_before: float = horde._hp[beyond[0]]
+	var count_before: int = horde._count
+	_m34_shown.clear()
+	_hit_one(ids[0], _m34_damage(KILL_DAMAGE))
+	await _frames(3)
+	# Chi è morto esce dagli array e gli altri cambiano posto: lo si ritrova da dove sta.
+	var beyond_now: int = _m34_index_at(_at(NEAR + Vector2(2.0, 0.0)))
+	var beyond_lost: float = beyond_before - horde._hp[beyond_now] if beyond_now != -1 else -1.0
+	var points: int = 0
+	for shown: Array in _m34_shown:
+		if shown[0] == Horde.SHOW_BURSTS:
+			points += (shown[1] as PackedVector2Array).size()
+	_check(group_chain, "il vicino mutato, con poca vita, muore per lo scoppio ed esplode: prende chi era lontano dal primo (2 scoppi)", horde._count == count_before - 2 and _near(beyond_lost, normal_hp * reaction.mutation_burst_max_hp_share) and points == 2, "%d morti, vita %s, scoppi %d" % [count_before - horde._count, _num(beyond_lost), points])
+
+
+# Oblio: una parte della vita massima per ogni stato e il segno; li perde tutti.
+func _test_oblio() -> void:
+	var reaction: ReactionData = _reaction("Oblio")
+	var normal_hp: float = horde.enemy_types[STATIC].max_hp
+	var elite_hp: float = horde.enemy_types[ELITE].max_hp
+	for order: int in 2:
+		var group: String = "Oblio%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		var elite: int = _place_elite(_at(ELITE_SPOT))
+		for i: int in [ids[0], ids[1], elite]:
+			_hit_one(i, _many_states())
+		var near_times: PackedFloat32Array = _state_times(ids[1])
+		var all: PackedInt32Array = PackedInt32Array([ids[0], ids[1], ids[2], elite])
+		var before: PackedFloat32Array = _hps(all)
+		_react(ids[0], reaction, order)
+		_check_fired(group, reaction, 1)
+		var lost: PackedFloat32Array = _lost(all, before)
+		# 9 stati più il segno.
+		_check(group, "con 9 stati e il segno perde 10 volte il %d%% della vita massima (%s), e non ha più stati né segno" % [roundi(reaction.oblivion_max_hp_share * 100.0), _num(normal_hp * reaction.oblivion_max_hp_share * 10.0)],
+			_near(lost[0], normal_hp * reaction.oblivion_max_hp_share * 10.0) and horde.status_of(ids[0]) == 0 and horde._mark[ids[0]] == 0, "perso %s, stati %d" % [_num(lost[0]), horde.status_of(ids[0])])
+		_check(group, "niente altro: il vicino tiene i suoi stati e la vita, il lontano niente", _state_times(ids[1]) == near_times and horde.status_of(ids[1]) == _many_states_bits() and is_zero_approx(lost[1]) and is_zero_approx(lost[2]), "")
+		# Solo il segno: il 8%.
+		_react(ids[2], reaction, order)
+		_check(group, "chi ha solo il segno perde una volta il %d%%" % roundi(reaction.oblivion_max_hp_share * 100.0), _near(before[2] - horde._hp[ids[2]], normal_hp * reaction.oblivion_max_hp_share), _num(before[2] - horde._hp[ids[2]]))
+		# L'élite: meno.
+		_react(elite, reaction, order)
+		_check(group, "l'élite con 9 stati e il segno perde 10 volte il %d%% (meno)" % roundi(reaction.oblivion_elite_max_hp_share * 100.0), _near(before[3] - horde._hp[elite], elite_hp * reaction.oblivion_elite_max_hp_share * 10.0) and horde.status_of(elite) == 0, "perso %s, stati %d" % [_num(before[3] - horde._hp[elite]), horde.status_of(elite)])
+
+
+# Spolpato: ogni colpo toglie in più una parte della vita massima; corre.
+func _test_spolpato() -> void:
+	var reaction: ReactionData = _reaction("Spolpato")
+	var normal_hp: float = horde.enemy_types[STATIC].max_hp
+	var elite_hp: float = horde.enemy_types[ELITE].max_hp
+	var blow: float = 10.0
+	for order: int in 2:
+		var group: String = "Spolpato%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		var elite: int = _place_elite(_at(ELITE_SPOT))
+		var all: PackedInt32Array = PackedInt32Array([ids[0], ids[1], ids[2], elite])
+		var before: PackedFloat32Array = _hps(all)
+		_react(ids[0], reaction, order)
+		_react(elite, reaction, order)
+		_check_fired_m34(group, reaction, 2)
+		_check(group, "subito nessuno perde vita; lui e l'élite sono spolpati per %s s e corrono x%s, il vicino no" % [_num(reaction.flay_seconds), _num(1.0 + reaction.flay_haste)],
+			_lost(all, before) == PackedFloat32Array([0.0, 0.0, 0.0, 0.0]) and _near(horde.corruption_state_of(ids[0]).flayed, reaction.flay_seconds) and _near(horde.haste_of(ids[0]), reaction.flay_haste) and _near(horde.haste_of(elite), reaction.flay_haste)
+			and is_zero_approx(horde.corruption_state_of(ids[1]).flayed) and is_zero_approx(horde.haste_of(ids[1])), "")
+		for i: int in all:
+			_hit_one(i, _m34_damage(blow))
+		var lost: PackedFloat32Array = _lost(all, before)
+		_check(group, "un colpo da %s: lui perde %s in più (il %d%% della vita massima), l'élite %s (il %d%%), il vicino e il lontano solo il colpo" % [_num(blow), _num(normal_hp * reaction.flay_max_hp_share_per_hit), roundi(reaction.flay_max_hp_share_per_hit * 100.0), _num(elite_hp * reaction.flay_elite_max_hp_share_per_hit), roundi(reaction.flay_elite_max_hp_share_per_hit * 100.0)],
+			_near(lost[0], blow + normal_hp * reaction.flay_max_hp_share_per_hit) and _near(lost[3], blow + elite_hp * reaction.flay_elite_max_hp_share_per_hit) and _near(lost[1], blow) and _near(lost[2], blow), "persi %s" % str(lost))
+	# Il tempo passa: finito, il colpo torna normale.
+	var group_end: String = "Spolpato, alla fine"
+	var ids: PackedInt32Array = await _setup()
+	_react(ids[0], reaction, 0)
+	await _wait(0.5)
+	var left: float = horde.corruption_state_of(ids[0]).flayed
+	_check(group_end, "il tempo scorre col tempo di gioco", left > 0.0 and left < reaction.flay_seconds - 0.3, _num(left))
+	await _wait(left + 0.2)
+	var hp: float = horde._hp[ids[0]]
+	_hit_one(ids[0], _m34_damage(blow))
+	_check(group_end, "finito: il colpo toglie solo il suo danno, e non corre più", _near(hp - horde._hp[ids[0]], blow) and is_zero_approx(horde.haste_of(ids[0])), _num(hp - horde._hp[ids[0]]))
+
+
+# Escrescenza: una zona che cresce e ferisce; ferisce anche il domatore.
+func _test_escrescenza() -> void:
+	var reaction: ReactionData = _reaction("Escrescenza")
+	var group: String = "Escrescenza%s" % _order_text(reaction, 0)
+	var ids: PackedInt32Array = await _setup()
+	var before: PackedFloat32Array = _hps(ids)
+	_areas.clear()
+	_m34_area_tamer_hits.clear()
+	_react(ids[0], reaction, 0)
+	_check_fired(group, reaction, 1)
+	_check_area(group, reaction, _at(TARGET))
+	var start_damage: float = reaction.area_damage_per_second * reaction.area_tick_seconds
+	var tick: AttackInfo = combat._burns[combat._burns.size() - 1][3] if not combat._burns.is_empty() else null
+	await _wait(reaction.area_seconds * 0.5)
+	var middle: float = tick.damage if tick != null else 0.0
+	var expected_middle: float = start_damage * (1.0 + reaction.area_damage_growth * 0.5)
+	_check(group, "cresce: a metà ogni scatto fa circa %s (all'inizio %s, alla fine %s)" % [_num(expected_middle), _num(start_damage), _num(start_damage * (1.0 + reaction.area_damage_growth))], tick != null and absf(middle - expected_middle) < start_damage * reaction.area_damage_growth * 0.1, _num(middle))
+	await _wait(reaction.area_seconds * 0.5 + 0.5)
+	var lost: PackedFloat32Array = _lost(ids, before)
+	var least: float = start_damage * int(reaction.area_seconds / reaction.area_tick_seconds - 1)
+	var most: float = start_damage * (1.0 + reaction.area_damage_growth) * int(reaction.area_seconds / reaction.area_tick_seconds)
+	_check(group, "ferisce chi è dentro (lui e il vicino, lo stesso), più che se non crescesse; il lontano niente", lost[0] > least * 1.5 and lost[0] < most and _near(lost[0], lost[1]) and is_zero_approx(lost[2]), "persi %s (fra %s e %s)" % [str(lost), _num(least * 1.5), _num(most)])
+	_check(group, "il domatore era fuori: nessun colpo a lui", _m34_area_tamer_hits.is_empty(), str(_m34_area_tamer_hits))
+	# Il prezzo: nata accanto al domatore, ferisce anche lui, sempre di più.
+	var group_tamer: String = "Escrescenza sul domatore"
+	await _clear()
+	_fired.clear()
+	var close: PackedInt32Array = _place(STATIC, [_at(Vector2(0.0, -1.2))])
+	_m34_area_tamer_hits.clear()
+	_react(close[0], reaction, 1)
+	await _wait(reaction.area_seconds + 0.5)
+	var expected_ticks: int = int(reaction.area_seconds / reaction.area_tick_seconds)
+	var first: float = reaction.area_tamer_damage_per_second * reaction.area_tick_seconds
+	var growing: bool = _m34_area_tamer_hits.size() >= 2 and _m34_area_tamer_hits[_m34_area_tamer_hits.size() - 1] > _m34_area_tamer_hits[0] * (1.0 + reaction.area_damage_growth * 0.5)
+	_check(group_tamer, "il domatore dentro prende un colpo a ogni scatto (%d), da circa %s, che cresce con la zona" % [expected_ticks, _num(first)], _m34_area_tamer_hits.size() >= expected_ticks - 1 and _m34_area_tamer_hits.size() <= expected_ticks and _m34_area_tamer_hits[0] >= first and _m34_area_tamer_hits[0] < first * 1.2 and growing, str(_m34_area_tamer_hits))
+
+
+# Ritorno: lui e chi gli sta attorno tornano dov'erano qualche secondo fa.
+func _test_ritorno() -> void:
+	var reaction: ReactionData = _reaction("Ritorno")
+	var step: Vector2 = Vector2(0.0, 3.0)  # verso il domatore
+	for order: int in 2:
+		var group: String = "Ritorno%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		var elite: int = _place_elite(_at(ELITE_SPOT + Vector2(0.0, -1.0)))
+		var starts: Array[Vector2] = [horde._pos[ids[0]], horde._pos[ids[1]], horde._pos[ids[2]], horde._pos[elite]]
+		await _wait(reaction.rewind_seconds + 1.0)
+		# Tutti avanzano di 3 verso il domatore; l'élite in due passi.
+		var elite_middle: Vector2 = starts[3] + step * 0.5
+		horde._pos[elite] = elite_middle
+		await _wait(reaction.rewind_elite_seconds * 0.5 + 0.5)
+		for k: int in 3:
+			horde._pos[ids[k]] = starts[k] + step
+		horde._pos[elite] = starts[3] + step
+		await _wait(minf(0.5, reaction.rewind_elite_seconds * 0.4))
+		_m34_shown.clear()
+		_react(ids[0], reaction, order)
+		_check_fired(group, reaction, 1)
+		var back: bool = horde._pos[ids[0]].distance_to(starts[0]) < 0.05 and horde._pos[ids[1]].distance_to(starts[1]) < 0.05
+		_check(group, "lui e il vicino (entro %s) tornano dov'erano %s s fa, più lontani dal domatore" % [_num(reaction.radius), _num(reaction.rewind_seconds)], back, "%s / %s" % [str(horde._pos[ids[0]] - starts[0]), str(horde._pos[ids[1]] - starts[1])])
+		_check(group, "il lontano resta dov'è", horde._pos[ids[2]].distance_to(starts[2] + step) < 0.05, str(horde._pos[ids[2]] - starts[2]))
+		_check(group, "l'élite torna meno indietro: dov'era %s s fa" % _num(reaction.rewind_elite_seconds), horde._pos[elite].distance_to(elite_middle) < 0.05, str(horde._pos[elite] - starts[3]))
+		await _frames(2)
+		var shown: int = 0
+		for item: Array in _m34_shown:
+			if item[0] == Horde.SHOW_REWINDS:
+				shown += (item[1] as PackedVector2Array).size()
+		_check(group, "si vede da dove e dove sono tornati (3)", shown == 3, str(_m34_shown))
+
+
+# Fermo immagine: fermi del tutto, ma senza danno.
+func _test_fermo_immagine() -> void:
+	var reaction: ReactionData = _reaction("Fermo immagine")
+	for order: int in 2:
+		var group: String = "Fermo immagine%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		var elite: int = _place_elite(_at(ELITE_SPOT))
+		_hit_one(ids[0], _burn(20.0, 2.0))
+		var all: PackedInt32Array = PackedInt32Array([ids[0], ids[1], ids[2], elite])
+		var before: PackedFloat32Array = _hps(all)
+		_react(ids[0], reaction, order)
+		_check_fired(group, reaction, 1)
+		_check(group, "lui e il vicino fermi per %s s, l'élite per %s s, il lontano no; fermi vuol dire inchiodati e storditi (non attaccano)" % [_num(reaction.freeze_seconds), _num(reaction.freeze_elite_seconds)],
+			_near(horde.corruption_state_of(ids[0]).frozen, reaction.freeze_seconds) and _near(horde.corruption_state_of(ids[1]).frozen, reaction.freeze_seconds) and _near(horde.corruption_state_of(elite).frozen, reaction.freeze_elite_seconds)
+			and is_zero_approx(horde.corruption_state_of(ids[2]).frozen) and horde._pin_left[ids[0]] > 0.0 and _has(ids[0], Horde.STATUS_STUN) and _has(ids[1], Horde.STATUS_STUN) and not _has(ids[2], Horde.STATUS_STUN), "")
+		# Un colpo forte che spinge: i fermi non perdono niente e non si spostano.
+		var push: AttackInfo = _m34_damage(100.0)
+		push.knockback = 2.0
+		for i: int in all:
+			_hit_one(i, push)
+		await _wait(0.5)
+		var lost: PackedFloat32Array = _lost(all, before)
+		_check(group, "per quei secondi non prendono danno (né il colpo né la bruciatura) e niente li sposta; il lontano sì", is_zero_approx(lost[0]) and is_zero_approx(lost[1]) and is_zero_approx(lost[3]) and lost[2] >= 100.0 and horde._pos[ids[0]].distance_to(_at(TARGET)) < 0.01 and horde._pos[ids[1]].distance_to(_at(NEAR)) < 0.01, "persi %s" % str(lost))
+		await _wait(reaction.freeze_seconds)
+		var hp: float = horde._hp[ids[0]]
+		_hit_one(ids[0], _m34_damage(100.0))
+		_check(group, "finito, prende di nuovo danno", is_zero_approx(horde.corruption_state_of(ids[0]).frozen) and _near(hp - horde._hp[ids[0]], 100.0), _num(hp - horde._hp[ids[0]]))
+
+
+# Proiettile vivo: scagliato in linea, travolge chi incontra; anche il domatore.
+func _test_proiettile_vivo() -> void:
+	var reaction: ReactionData = _reaction("Proiettile vivo")
+	for order: int in 2:
+		var group: String = "Proiettile vivo%s" % _order_text(reaction, order)
+		var ids: PackedInt32Array = await _setup()
+		# Sulla sua strada (lontano dal domatore, verso -Z) due nemici; uno di lato.
+		var path: PackedInt32Array = _place(STATIC, [_at(TARGET + Vector2(0.0, -3.0)), _at(TARGET + Vector2(0.5, -5.5)), _at(TARGET + Vector2(2.2, -3.0))])
+		var all: PackedInt32Array = PackedInt32Array([ids[0], ids[1], ids[2], path[0], path[1], path[2]])
+		var before: PackedFloat32Array = _hps(all)
+		_m34_tamer_hits.clear()
+		_m34_shown.clear()
+		_react(ids[0], reaction, order)
+		_check_fired(group, reaction, 1)
+		_check(group, "parte in volo, lontano dal colpo (qui dal domatore)", horde.corruption_state_of(ids[0]).flying and horde._knock[ids[0]].normalized().distance_to(Vector2(0.0, -1.0)) < 0.01 and _near(horde._knock[ids[0]].length(), reaction.fling_distance), str(horde._knock[ids[0]]))
+		await _wait(reaction.fling_distance / Horde.KNOCKBACK_SPEED + 0.6)
+		var lost: PackedFloat32Array = _lost(all, before)
+		_check(group, "vola per circa %s: travolge i due sulla strada (%s ciascuno, una volta), non chi è di lato" % [_num(reaction.fling_distance), _num(reaction.fling_damage)],
+			_near(lost[3], reaction.fling_damage) and _near(lost[4], reaction.fling_damage) and is_zero_approx(lost[5]) and is_zero_approx(lost[1]) and is_zero_approx(lost[2]) and is_zero_approx(lost[0])
+			and _at(TARGET).y - horde._pos[ids[0]].y > reaction.fling_distance * 0.75 and not horde.corruption_state_of(ids[0]).flying, "persi %s, spostato %s" % [str(lost), _num(_at(TARGET).y - horde._pos[ids[0]].y)])
+		_check(group, "si vede la scia; il domatore, lontano, non prende niente", _m34_shown.size() == 1 and _m34_shown[0][0] == Horde.SHOW_FLINGS and _m34_tamer_hits.is_empty(), str(_m34_shown))
+	# Il prezzo: scagliato verso il domatore, lo colpisce (una volta).
+	var group_tamer: String = "Proiettile vivo sul domatore"
+	await _clear()
+	_fired.clear()
+	var thrown: PackedInt32Array = _place(STATIC, [_at(Vector2(0.0, -3.0))])
+	_m34_tamer_hits.clear()
+	_mark(thrown[0], _elements["Corruzione"])
+	# Il colpo viene da dietro di lui (lontano dal domatore): vola verso il domatore.
+	var attack: AttackInfo = AttackInfo.new(0.0, _elements["Metallo"], false)
+	attack.can_react = true
+	attack.source = SOURCE
+	attack.single_target = true
+	var behind: Vector2 = horde._pos[thrown[0]] + Vector2(0.0, -1.0)
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, behind, behind, 1.5, attack)
+	await _wait(reaction.fling_distance / Horde.KNOCKBACK_SPEED + 0.6)
+	_check(group_tamer, "passa sul domatore e lo colpisce una volta (%s)" % _num(reaction.fling_tamer_damage), _m34_tamer_hits.size() == 1 and _near(_m34_tamer_hits[0], reaction.fling_tamer_damage), str(_m34_tamer_hits))
+	# L'élite vola meno.
+	var group_elite: String = "Proiettile vivo sull'élite"
+	await _clear()
+	_fired.clear()
+	var elite: int = _place_elite(_at(TARGET))
+	_react(elite, reaction, 0)
+	await _wait(reaction.fling_distance / Horde.KNOCKBACK_SPEED + 0.6)
+	var flown: float = _at(TARGET).distance_to(horde._pos[elite])
+	_check(group_elite, "l'élite vola %s invece di %s" % [_num(reaction.fling_elite_distance), _num(reaction.fling_distance)], absf(flown - reaction.fling_elite_distance) < 0.3, _num(flown))
+
+
+# I segni e i bersagli (risposta 1 di Davide): il doppio taglio viene dallo
+# stato corrotto, non dal segno; la funzione di domanda dei bersagli evita chi
+# è già corrotto (segno o stato) se c'è altro.
+func _test_m34_targets() -> void:
+	var group: String = "Segno e stato della Corruzione"
+	var corruption: TypeData = _elements["Corruzione"]
+	var ids: PackedInt32Array = await _setup()
+	_mark(ids[0], corruption)
+	var marked_before: float = horde._hp[ids[0]]
+	_hit_one(ids[0], _m34_damage(100.0))
+	_check(group, "il solo segno della Corruzione non fa prendere più danno", _near(marked_before - horde._hp[ids[0]], 100.0) and horde._mark[ids[0]] == horde._type_index[corruption], _num(marked_before - horde._hp[ids[0]]))
+	var corrupt: AttackInfo = _m34_damage(0.0)
+	corrupt.corrupt_seconds = 4.0
+	_hit_one(ids[1], corrupt)
+	var corrupt_before: float = horde._hp[ids[1]]
+	_hit_one(ids[1], _m34_damage(100.0))
+	_check(group, "lo stato corrotto sì (x%s)" % _num(horde._corrupted_taken), _near(corrupt_before - horde._hp[ids[1]], 100.0 * horde._corrupted_taken), _num(corrupt_before - horde._hp[ids[1]]))
+	var from: Vector2 = _at(TARGET + Vector2(-1.0, 0.0))
+	var plain: Vector2 = horde.nearest_enemy_position(from, 20.0)
+	var avoiding: Vector2 = horde.nearest_enemy_position(from, 20.0, 0.0, corruption)
+	_check(group, "bersagli: il più vicino è quello col segno; evitando la Corruzione si prende il più vicino senza segno né stato (il lontano)", plain.distance_to(horde._pos[ids[0]]) < 0.01 and avoiding.distance_to(horde._pos[ids[2]]) < 0.01, "%s / %s" % [str(plain), str(avoiding)])
+	_mark(ids[2], corruption)
+	var all_marked: Vector2 = horde.nearest_enemy_position(from, 20.0, 0.0, corruption)
+	_check(group, "se sono già tutti corrotti si prende il più vicino comunque", all_marked.distance_to(horde._pos[ids[0]]) < 0.01, str(all_marked))
+
+
+# Le 7 insieme, con 300 nemici: quanto costa lo scatto e poi ogni frame.
+func _test_m34_perf() -> void:
+	var group: String = "Corruzione, tempo a frame"
+	await _clear()
+	var corruption: TypeData = _elements["Corruzione"]
+	var partners: Array[TypeData] = []
+	var centers: Array[Vector2] = []
+	for k: int in M34_NAMES.size():
+		var reaction: ReactionData = _reaction(M34_NAMES[k])
+		partners.append(reaction.element_b)
+		centers.append(_at(Vector2.from_angle(TAU * k / M34_NAMES.size()) * 9.0))
+	# 300 nemici in 7 mucchi, tutti col segno della Corruzione.
+	var points: Array[Vector2] = []
+	for n: int in M34_PERF_ENEMIES:
+		var k: int = n % M34_NAMES.size()
+		var m: int = n / M34_NAMES.size()
+		points.append(centers[k] + Vector2.from_angle(m * 2.39996323) * 0.45 * sqrt(float(m)))
+	var ids: PackedInt32Array = _place(STATIC, points)
+	for i: int in ids:
+		horde._mark[i] = horde._type_index[corruption]
+		horde._mark_left[i] = 100.0
+	await _frames(2)
+	var baseline: float = _m34_frame_ms()
+	_fired.clear()
+	var start: int = Time.get_ticks_usec()
+	for k: int in M34_NAMES.size():
+		var launch: AttackInfo = AttackInfo.new(0.0, partners[k], false)
+		launch.can_react = true
+		launch.source = SOURCE
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, centers[k], centers[k], 4.0, launch)
+	var burst_ms: float = (Time.get_ticks_usec() - start) / 1000.0
+	var reacted: int = 0
+	for fired: Array in _fired:
+		reacted += (fired[1] as PackedVector2Array).size()
+	_check(group, "le 7 reazioni scattano tutte insieme su %d nemici (7 scatti)" % reacted, _fired.size() == M34_NAMES.size() and reacted >= M34_PERF_ENEMIES - 7, "%d scatti" % _fired.size())
+	var busy: float = _m34_frame_ms()
+	_check(group, "a tempo fermo nessuno muore (chi vola non travolge chi vola, nessuno è travolto due volte dallo stesso)", horde._count == M34_PERF_ENEMIES, "%d nemici" % horde._count)
+	print("  tempo a frame dell'orda, %d nemici: %.3f ms prima, %.3f ms con le 7 reazioni addosso; lo scatto di tutte insieme %.3f ms" % [horde._count, baseline, busy, burst_ms])
+	_check(group, "lo scatto delle 7 insieme costa meno di %s ms" % _num(M34_PERF_MAX_BURST_MS), burst_ms < M34_PERF_MAX_BURST_MS, "%.3f ms" % burst_ms)
+	_check(group, "con fermi, spolpati, mutati e in volo l'orda costa meno di %s ms a frame in più" % _num(M34_PERF_MAX_EXTRA_MS), busy - baseline < M34_PERF_MAX_EXTRA_MS, "%.3f ms con, %.3f prima" % [busy, baseline])
+	# I mutati muoiono tutti insieme: le esplosioni nel frame dopo.
+	var mutation_group: int = M34_NAMES.find("Mutazione")
+	var kill: AttackInfo = _m34_damage(KILL_DAMAGE)
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, centers[mutation_group], centers[mutation_group], 4.0, kill)
+	start = Time.get_ticks_usec()
+	horde._update_enemies(0.0)
+	var blast_ms: float = (Time.get_ticks_usec() - start) / 1000.0
+	print("  il frame delle esplosioni dei mutati: %.3f ms" % blast_ms)
+	_check(group, "il frame in cui esplodono tutti i mutati del mucchio costa meno di %s ms" % _num(M34_PERF_MAX_BURST_MS), blast_ms < M34_PERF_MAX_BURST_MS, "%.3f ms" % blast_ms)
+	# I fermi tornano a prendere danno: poi si può pulire.
+	await _wait(_reaction("Fermo immagine").freeze_seconds + 0.3)
+
+
+# Il costo di un giro dell'orda (il tempo di gioco non scorre): il migliore di
+# qualche blocco, così un momento di macchina carica non pesa.
+func _m34_frame_ms() -> float:
+	var best: float = INF
+	for block: int in M34_PERF_BLOCKS:
+		var start: int = Time.get_ticks_usec()
+		for k: int in M34_PERF_ROUNDS:
+			horde._update_enemies(0.0)
+		best = minf(best, (Time.get_ticks_usec() - start) / 1000.0 / M34_PERF_ROUNDS)
+	return best
+
+
+# Il nemico vivo che sta in point (-1 = nessuno).
+func _m34_index_at(point: Vector2) -> int:
+	for i: int in horde._count:
+		if horde._hp[i] > 0.0 and horde._pos[i].distance_to(point) < 0.01:
+			return i
+	return -1
+
+
+# Un colpo con solo danno (niente segno, niente stati).
+func _m34_damage(damage: float) -> AttackInfo:
+	var attack: AttackInfo = AttackInfo.new(damage, null, false)
+	attack.leaves_mark = false
+	return attack
+
+
+# Come _check_fired, per più nemici che reagiscono in più colpi.
+func _check_fired_m34(group: String, reaction: ReactionData, times: int) -> void:
+	var ok: bool = _fired.size() == times
+	for fired: Array in _fired:
+		ok = ok and (fired[0] as ReactionData).display_name == reaction.display_name and fired[2] == SOURCE
+	_check(group, "scatta %s %d volte, dell'autore della tecnica" % [reaction.display_name, times], ok, str(_fired.size()))
+
+
+# Per guardare: un gruppo di nemici che cammina verso il domatore; ogni 3 s il
+# segno della Corruzione e la tecnica dell'altro elemento.
+func _play_corruption_pose() -> void:
+	await _wait_ready()
+	var reaction: ReactionData = _reaction(M34_NAMES[_corruption_pose - 1])
+	_label.text = "%s (%s + %s): %s" % [reaction.display_name, reaction.element_a.display_name, reaction.element_b.display_name, reaction.description]
+	while true:
+		# Chi è fermo non si toglie: si aspetta che torni a prendere danno.
+		await _wait(reaction.freeze_seconds)
+		await _clear(false)
+		var center: Vector2 = _at(Vector2(0.0, -6.0))
+		var points: Array[Vector2] = [center]
+		for k: int in 6:
+			points.append(center + Vector2.from_angle(TAU * k / 6.0) * 1.3)
+		points.append(center + Vector2(4.5, 0.0))
+		points.append(center + Vector2(-4.5, 0.0))
+		var ids: PackedInt32Array = _place(STATIC, points)
+		for i: int in ids:
+			horde._speed[i] = M34_POSE_SPEED
+		if reaction.oblivion_max_hp_share > 0.0:
+			for i: int in ids:
+				_hit_one(i, _many_states())
+		await _wait(1.5)
+		var mark: AttackInfo = AttackInfo.new(0.0, reaction.element_a, false)
+		var at: Vector2 = horde._pos[ids[0]]
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1.6, mark)
+		await _wait(0.3)
+		var launch: AttackInfo = AttackInfo.new(0.0, reaction.element_b, false)
+		launch.can_react = true
+		launch.source = SOURCE
+		at = horde._pos[ids[0]]
+		horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1.6, launch)
+		# Mutazione: dopo un po' muoiono, ed esplodono.
+		if reaction.mutation_burst_radius > 0.0:
+			await _wait(1.2)
+			_hit_one(ids[0], _m34_damage(KILL_DAMAGE))
+		await _wait(POSE_SECONDS)
+
+
 # --- Passo M33b ------------------------------------------------------------------
 # Le 7 reazioni che passano da combattimento, Focus, oggetti, livelli,
 # evocazioni e proiettili. Qui contano solo nei dati (coppie, carte) e nelle
@@ -1222,4 +1765,5 @@ func _expected() -> Dictionary:
 	var all: Dictionary = EXPECTED.duplicate()
 	all.merge(EXPECTED_M33A)
 	all.merge(EXPECTED_M33B)
+	all.merge(EXPECTED_M34)
 	return all

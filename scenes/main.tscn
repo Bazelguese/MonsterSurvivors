@@ -676,3 +676,6 @@ horde = NodePath("../Horde")
 [connection signal="enemies_defeated_by" from="Horde" to="ProgressionSystem" method="on_enemies_defeated_by"]
 [connection signal="reactions_triggered" from="Horde" to="Summons" method="on_reactions_triggered"]
 [connection signal="magnets_changed" from="Horde" to="Projectiles" method="on_magnets_changed"]
+[connection signal="reaction_shown" from="Horde" to="AttackEffects" method="on_reaction_shown"]
+[connection signal="reactions_triggered" from="Horde" to="Squad" method="on_reactions_triggered"]
+[connection signal="reaction_tamer_hit" from="CombatSystem" to="Tamer" method="take_damage"]

@@ -875,3 +875,22 @@ func _hidden_at(at: Vector2) -> bool:
 ## spunta in at da una nuvoletta di polvere.
 func on_summon_born(at: Vector2, radius: float, color: Color) -> void:
 	_circle(Sheet.POOF, at, radius, color)
+
+
+# --- Passo M34: le reazioni della Corruzione ------------------------------------
+
+## Da collegare al segnale reaction_shown dell'orda: gli scoppi di chi muore
+## mutato (Mutazione), la scia di chi è scagliato (Proiettile vivo), da dove e
+## dove torna chi va indietro nel tempo (Ritorno). Con gli effetti che ci sono.
+func on_reaction_shown(kind: int, a: PackedVector2Array, b: PackedVector2Array, size: float, color: Color) -> void:
+	match kind:
+		Horde.SHOW_BURSTS:
+			for k: int in mini(a.size(), config.reaction_bursts_max):
+				_circle(Sheet.BLAST, a[k], maxf(size, config.reaction_min_radius), color)
+		Horde.SHOW_FLINGS:
+			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
+				_line(Sheet.BEAM, a[k], b[k], maxf(size, config.chain_width), color)
+		Horde.SHOW_REWINDS:
+			for k: int in mini(mini(a.size(), b.size()), config.reaction_bursts_max):
+				_circle(Sheet.MIST, a[k], maxf(size, config.reaction_min_radius), color)
+				_circle(Sheet.MIST, b[k], maxf(size, config.reaction_min_radius), color)

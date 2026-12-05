@@ -2245,7 +2245,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				base_area_attack_fired.emit(TechniqueData.Shape.CIRCLE, origin, origin, slam_radius, _base_attack(i, data))
 				fired = true
 		MonsterData.BaseAttack.CONE:
-			var cone_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
+			var cone_target: Vector2 = _base_target(data, origin, attack_range)
 			if cone_target.is_finite():
 				var far: Vector2 = origin + _direction_to(origin, cone_target) * attack_range
 				base_area_attack_fired.emit(TechniqueData.Shape.CONE, origin, far, _scaled_angle(data.base_attack_angle_degrees, area), _base_attack(i, data))
@@ -2253,7 +2253,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = cone_target - origin
 		MonsterData.BaseAttack.JET:
 			# Getto: una linea dritta verso il nemico più vicino, colpisce tutti quelli che tocca.
-			var jet_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
+			var jet_target: Vector2 = _base_target(data, origin, attack_range)
 			if jet_target.is_finite():
 				var jet_end: Vector2 = origin + _direction_to(origin, jet_target) * attack_range
 				base_area_attack_fired.emit(TechniqueData.Shape.LINE, origin, jet_end, data.base_attack_width * area, _base_attack(i, data))
@@ -2261,7 +2261,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				aim = jet_target - origin
 		MonsterData.BaseAttack.ROOT:
 			# Radice: spunta sotto il nemico più vicino e rallenta chi tocca.
-			var root_target: Vector2 = horde.nearest_enemy_position(origin, attack_range)
+			var root_target: Vector2 = _base_target(data, origin, attack_range)
 			# Occhi aperti: sotto il nemico con più vita dentro il raggio
 			# (funzione di domanda dell'orda, vedi PassiveData.OPEN_EYES).
 			if root_target.is_finite() and _passive_with(i, PassiveData.Effect.OPEN_EYES) != null:
@@ -2281,7 +2281,7 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				aim = _strongest_enemy - origin
 		MonsterData.BaseAttack.BOUNCING:
-			var bounce_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
+			var bounce_target: Vector2 = _base_target(data, origin, shot_range)
 			if bounce_target.is_finite():
 				var bounces: int = data.base_attack_bounces
 				var extra: PassiveData = _passive_with(i, PassiveData.Effect.EXTRA_BOUNCE)
@@ -2296,11 +2296,11 @@ func _update_base_attack(i: int, data: MonsterData, origin: Vector2, sim_delta: 
 				fired = true
 				_hits_left[i] = data.base_attack_hits - 1 + _turbine_needles(i)
 				_hit_timer[i] = _hit_gap(i, data)
-				var burst_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
+				var burst_target: Vector2 = _base_target(data, origin, shot_range)
 				if burst_target.is_finite():
 					aim = burst_target - origin
 		_:
-			var target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
+			var target: Vector2 = _base_target(data, origin, shot_range)
 			if target.is_finite():
 				base_attack_fired.emit(origin, _direction_to(origin, target), _shot_attack(i, data, _shot_damage(i, origin, target, shot_range)), false, shot_range, 0, 0.0)
 				fired = true
@@ -2338,12 +2338,12 @@ func _repeat_hit(i: int, data: MonsterData, origin: Vector2) -> bool:
 	var reach: float = _stat_multiplier(i, MonsterData.Stat.REACH)
 	if data.base_attack_kind == MonsterData.BaseAttack.BURST:
 		var shot_range: float = projectile_config.attack_range * reach
-		var shot_target: Vector2 = horde.nearest_enemy_position(origin, shot_range)
+		var shot_target: Vector2 = _base_target(data, origin, shot_range)
 		if not shot_target.is_finite():
 			return false
 		base_attack_fired.emit(origin, _direction_to(origin, shot_target), _shot_attack(i, data, _shot_damage(i, origin, shot_target, shot_range)), false, shot_range, 0, 0.0)
 		return true
-	var claw_target: Vector2 = horde.nearest_enemy_position(origin, data.base_attack_range * reach)
+	var claw_target: Vector2 = _base_target(data, origin, data.base_attack_range * reach)
 	if not claw_target.is_finite():
 		return false
 	# Morso mostruoso: dopo tanti graffi, il colpo dopo è un morso enorme in un
@@ -4427,3 +4427,35 @@ func _overclock_launch(slot: int, technique: TechniqueData) -> void:
 		_overclock_left = 0.0
 	_cooldown_left[slot] = 0.0
 	technique_cooldowns_changed.emit(_cooldown_left)
+
+
+# --- Passo M34: le reazioni della Corruzione e la regola dei bersagli --------
+
+# Il bersaglio di un attacco base: il nemico più vicino. Un mostro di
+# Corruzione (il suo primo elemento ha lo stato corrotto) non torna su un
+# nemico già corrotto (segno o stato della Corruzione) se ne ha altri a tiro
+# (DESIGN.md, "La Corruzione", Bersagli): lo chiede alla funzione di domanda
+# che c'era già, con l'elemento da evitare.
+func _base_target(data: MonsterData, origin: Vector2, max_distance: float) -> Vector2:
+	var element: TypeData = data.primary_type
+	if element != null and element.element_state == TypeData.ElementState.CORRUPTED:
+		return horde.nearest_enemy_position(origin, max_distance, 0.0, element)
+	return horde.nearest_enemy_position(origin, max_distance)
+
+
+## Da collegare al segnale reactions_triggered dell'orda. Ritorno (Corruzione
+## + Aria), il prezzo: le tecniche della squadra usate negli ultimi
+## rewind_seconds secondi di gioco tornano in ricarica dall'inizio.
+func on_reactions_triggered(reaction: ReactionData, _positions: PackedVector2Array, _links: PackedVector2Array, _source: int) -> void:
+	if reaction == null or not reaction.rewind_recharges or reaction.rewind_seconds <= 0.0:
+		return
+	var changed: bool = false
+	for slot: int in mini(_cooldown_left.size(), _techniques.size()):
+		var total: float = _techniques[slot].cooldown
+		var left: float = _cooldown_left[slot]
+		# Usata in quei secondi: la ricarica è partita da meno di tanto.
+		if left > 0.0 and left < total and total - left <= reaction.rewind_seconds:
+			_cooldown_left[slot] = total
+			changed = true
+	if changed:
+		technique_cooldowns_changed.emit(_cooldown_left)

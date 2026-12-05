@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/spolpato.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ossa scoperte"
+description = "Spolpato: ogni colpo gli toglie il 50% di vita massima in più"
+kind = 1
+reaction = ExtResource("2")
+property = &"flay_max_hp_share_per_hit"
+multiplier = 1.5
+add = 0.0
