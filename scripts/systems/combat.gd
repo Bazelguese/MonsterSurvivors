@@ -77,6 +77,25 @@ signal trap_lures_changed(centers: PackedVector2Array, radii: PackedFloat32Array
 ## Grave Burst: un nemico è morto per la tecnica in point, e
 ## la corruzione è passata ai nemici in targets (i più vicini a lui).
 signal kill_corruption_spread(point: Vector2, targets: PackedVector2Array, source: int)
+## I rovi che crescono (lumaca, passo M16). Un rovo del mostro (pezzo di scia,
+## Campo di rovi, rovi del Frond Fan) è nato o è cresciuto di un gradino: id
+## lo distingue, forma e misure come area_damage_requested (size già
+## cresciuta), level da 0 a steps (steps = al massimo), seconds_left quanto
+## resta a terra. Serve a chi lo disegna (BrambleView).
+signal bramble_grown(id: int, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, level: int, steps: int, seconds_left: float, color: Color)
+## Il rovo id non c'è più: scaduto, o strappato (stripped) da Unfurl.
+signal bramble_removed(id: int, stripped: bool)
+## I rovi del mostro source sono arrivati al massimo: una volta per gruppo
+## (un lancio del Campo di rovi o del Frond Fan; un tratto di scia: tutta
+## quella posata da quando un tratto è arrivato al massimo l'ultima volta).
+signal brambles_maxed(source: int)
+## Unfurl ha strappato count rovi del mostro source, cresciuti in media
+## growth (0 = appena nati, 1 = al massimo).
+signal brambles_stripped(source: int, count: int, growth: float)
+## Fiori di spine: un fiore è sbocciato in center (resta al massimo seconds
+## secondi di gioco), e il fiore id non c'è più (popped = è scoppiato).
+signal flower_bloomed(id: int, center: Vector2, seconds: float, color: Color)
+signal flower_gone(id: int, popped: bool)
 
 ## Il terreno ardente fa danno a scatti, ogni tanti secondi di gioco.
 const BURN_TICK: float = 0.25
@@ -221,6 +240,18 @@ var _flurries: Array = []
 # (centri e raggi mandati con trap_lures_changed).
 var _trap_lure_centers: PackedVector2Array = PackedVector2Array()
 var _trap_lure_radii: PackedFloat32Array = PackedFloat32Array()
+# I rovi che crescono (lumaca): quelli a terra adesso, il prossimo numero da
+# dare a un rovo, a un gruppo e a un fiore, i gruppi già arrivati al massimo,
+# il tratto di scia in corso per ogni mostro (slot -> gruppo) e i fiori di
+# Fiori di spine (ognuno: [id, centro, secondi rimasti, colpo, raggio in cui
+# scatta, raggio dello scoppio, colore, mostro]).
+var _brambles: Array[Bramble] = []
+var _next_bramble: int = 0
+var _next_group: int = 0
+var _maxed_groups: Dictionary = {}
+var _trail_groups: Dictionary = {}
+var _flowers: Array = []
+var _next_flower: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -231,6 +262,8 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var sim_delta: float = delta * _sim_speed
 	_update_burns(sim_delta)
+	_update_brambles(sim_delta)
+	_update_flowers(sim_delta)
 	_update_traps(sim_delta)
 	_update_trap_lures()
 	_update_leaps(sim_delta)
@@ -318,6 +351,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				# L'ultima tecnica di una raffica in cui lanciano tutti i mostri.
 				if _monster_count > 1 and _burst_count == _monster_count:
 					damage_scale *= 1.0 + _class.burst_last_damage_bonus
+	# Unfurl: strappa i rovi attorno; più erano cresciuti, più forte l'onda.
+	var knock_scale: float = 1.0
+	if technique.strips_brambles:
+		var grown: float = _strip_brambles(monster, a, size)
+		damage_scale *= 1.0 + technique.strip_damage_bonus * grown
+		knock_scale = 1.0 + technique.strip_knockback_bonus * grown
 	var attack: AttackInfo = _technique_attack(technique, monster, passive, damage_scale, origin)
 	match technique.effect:
 		TechniqueData.Effect.DAMAGE, TechniqueData.Effect.DASH:
@@ -343,7 +382,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			# Il colpo, poi l'area resta a terra (il fuoco del furetto porta la
 			# bruciatura a ogni scatto, perché la copia la eredita).
 			area_damage_requested.emit(shape, a, b, size, attack)
-			_add_burn([a, b, size, attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale), burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
+			var ground: AttackInfo = attack.with_damage(technique.damage_per_second * BURN_TICK * damage_scale)
+			if technique.thorns and _grows(monster):
+				# I rovi del Campo di rovi, quando lo lancia la lumaca, crescono come la scia.
+				_add_bramble(shape, a, b, size, ground, burn_seconds, BURN_TICK, monster, _new_group(), 0.0, technique.vfx, technique.vfx_sheet)
+			else:
+				_add_burn([a, b, size, ground, burn_seconds, 0.0, technique.type, shape, BURN_TICK], technique.vfx, technique.vfx_sheet)
 			# Passo ardente: lo scatto verso il domatore lascia la scia lungo il
 			# percorso (quello con la scia di fuoco ce l'ha già: è la sua linea).
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH_TO_TAMER:
@@ -376,9 +420,15 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			_update_crystal_rains(0.0)
 		TechniqueData.Effect.LEAF_FAN:
 			# Le foglie: ognuna spinge il primo nemico e trapassa gli altri.
+			# Frond Fan: dove passano fanno crescere i rovi (le punture dei
+			# rovi nuovi sono una copia fatta prima della spinta).
+			var thorns: AttackInfo = null
+			if technique.grows_brambles:
+				thorns = attack.with_damage(technique.bramble_damage_per_second * BURN_TICK * damage_scale)
+				thorns.root_slowed_seconds = 0.0
 			attack.knockback = technique.knockback_distance
 			attack.single_target = true
-			_throw_leaves(a, b, size, technique, attack)
+			_throw_leaves(a, b, size, technique, attack, thorns, monster)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -389,7 +439,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, a, a, size, attack)
 			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, a, a, size, technique.type.color, technique.vfx, technique.vfx_sheet)
 		TechniqueData.Effect.KNOCKBACK:
-			attack.knockback = technique.knockback_distance
+			attack.knockback = technique.knockback_distance * knock_scale
 			area_damage_requested.emit(shape, a, b, size, attack)
 		TechniqueData.Effect.STAT_BOOST, TechniqueData.Effect.NEEDLE_STORM, TechniqueData.Effect.SQUAD_BOOST, TechniqueData.Effect.HEARTBEAT_RUSH:
 			# I potenziamenti, la Tempesta di aghi e il battito (Wing Frenzy)
@@ -480,6 +530,7 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# Radici profonde: chi è indebolito dai suoi rovi e lei lo spinge, resta lì.
 	if effect == PassiveData.Effect.DEEP_ROOTS:
 		attack.root_slowed_seconds = passive.seconds
+		attack.root_window = passive.interval
 	# Fiamma purificatrice: la sua bruciatura non scade più.
 	if effect == PassiveData.Effect.ETERNAL_BURN and attack.burn_seconds > 0.0:
 		attack.burn_seconds = INF
@@ -534,6 +585,13 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 	if sting_seconds <= 0.0:
 		push_warning("Scia senza intervallo fra le punture: uso quello del terreno ardente.")
 		sting_seconds = BURN_TICK
+	if _grows(attack.source):
+		# I rovi che crescono: tutta la scia posata finché un suo tratto non
+		# arriva al massimo è un gruppo (vedi brambles_maxed).
+		if not _trail_groups.has(attack.source):
+			_trail_groups[attack.source] = _new_group()
+		_add_bramble(TechniqueData.Shape.LINE, a, b, width, attack, seconds, sting_seconds, attack.source, _trail_groups[attack.source], 0.0, attack.vfx, attack.vfx_sheet)
+		return
 	_add_burn([a, b, width, attack, seconds, 0.0, attack.attack_type, TechniqueData.Shape.LINE, sting_seconds], attack.vfx, attack.vfx_sheet)
 
 
@@ -808,6 +866,7 @@ func _plant_seed(center: Vector2, monster: int, passive: PassiveData) -> void:
 	var element: TypeData = _monster_types[monster] if monster < _monster_types.size() else null
 	var sting: AttackInfo = AttackInfo.new(passive.damage, element, false)
 	sting.source = monster
+	sting.thorns = true
 	sting.vfx = TechniqueData.Vfx.SPIKES
 	var tick: float = passive.interval if passive.interval > 0.0 else BURN_TICK
 	_add_burn([center, center, passive.radius, sting, passive.seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], TechniqueData.Vfx.SPIKES)
@@ -829,7 +888,10 @@ func _update_seeds(sim_delta: float) -> void:
 # Ventaglio di foglie: hits foglie sparse su tutta l'apertura del cono (a =
 # punta, b = centro del bordo lontano, angle = apertura in gradi). Solo la
 # prima foglia porta il colpo di lancio (fa reagire); le altre una copia.
-func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo) -> void:
+# Frond Fan (thorns = le punture dei rovi, vuoto = niente rovi): quando sono
+# volate tutte, i rovi del mostro che le foglie hanno toccato vanno al
+# massimo, e lungo ogni foglia nascono rovi nuovi (un gruppo per lancio).
+func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo, thorns: AttackInfo = null, monster: int = AttackInfo.SOURCE_NONE) -> void:
 	var reach: Vector2 = b - a
 	var length: float = reach.length()
 	if length <= 0.0001:
@@ -837,6 +899,7 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 	var count: int = maxi(technique.hits, 1)
 	var half: float = deg_to_rad(angle_degrees) * 0.5
 	var color: Color = technique.type.color
+	var paths: Array[Vector2] = []
 	for k: int in count:
 		var turn: float = 0.0 if count == 1 else lerpf(-half, half, float(k) / (count - 1))
 		var direction: Vector2 = (reach / length).rotated(turn)
@@ -844,6 +907,20 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 		var hits: PackedVector2Array = _fly_leaf(a, direction, length, technique, leaf) if horde != null else PackedVector2Array()
 		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM, null)
 		leaf_flew.emit(a, a + direction * length, hits)
+		paths.append(direction)
+	if thorns == null:
+		return
+	for direction: Vector2 in paths:
+		_grow_brambles_on(monster, a, a + direction * length, technique.hit_radius)
+	var group: int = _new_group()
+	for direction: Vector2 in paths:
+		var from: Vector2 = a + direction * length * clampf(technique.bramble_from, 0.0, 1.0)
+		var sting: AttackInfo = thorns.with_damage(thorns.damage)
+		if _grows(monster):
+			_add_bramble(TechniqueData.Shape.LINE, from, a + direction * length, technique.bramble_width, sting, technique.bramble_seconds, BURN_TICK, monster, group, technique.bramble_start_growth, TechniqueData.Vfx.SPIKES)
+		else:
+			sting.thorns = true
+			_add_burn([from, a + direction * length, technique.bramble_width, sting, technique.bramble_seconds, 0.0, technique.type, TechniqueData.Shape.LINE, BURN_TICK], TechniqueData.Vfx.SPIKES)
 
 
 # Una foglia da start verso direction per length unità: si guarda la sua
@@ -1217,3 +1294,202 @@ func _update_traps(sim_delta: float) -> void:
 	if _traps.size() != before:
 		traps_changed.emit(_traps.size())
 
+
+
+# --- I rovi che crescono (lumaca, passo M16) ----------------------------------
+
+## Un rovo che cresce: un'area di _burns (che punge a scatti come le altre)
+## più quello che serve per farla crescere.
+class Bramble:
+	var id: int = 0
+	## La voce in _burns: la misura (2) e il danno del colpo di uno scatto (3,
+	## sempre lo stesso colpo) cambiano col gradino.
+	var burn: Array = []
+	var source: int = AttackInfo.SOURCE_NONE
+	var group: int = 0
+	var data: MonsterData
+	## Il danno di una puntura e la misura di quando è nato (gradino 0).
+	var base_damage: float = 0.0
+	var base_size: float = 0.0
+	var level: int = -1
+	## Secondi di crescita (parte da più di 0 se nasce già cresciuto).
+	var age: float = 0.0
+
+
+# Se i rovi del mostro monster crescono (MonsterData.bramble_grow_seconds).
+func _grows(monster: int) -> bool:
+	var data: MonsterData = _monster_data[monster] if monster >= 0 and monster < _monster_data.size() else null
+	return data != null and data.bramble_grow_seconds > 0.0 and data.bramble_growth_steps > 0
+
+
+func _new_group() -> int:
+	_next_group += 1
+	return _next_group
+
+
+# Un rovo nuovo del mostro source: un'area a terra (forma, misure, colpo di
+# una puntura, secondi a terra, secondi fra due punture) che parte cresciuta
+# di start_growth (0-1) e sale di gradino col tempo. vfx e sheet: come si
+# vede se nessuno disegna i rovi che crescono (le scene senza BrambleView).
+func _add_bramble(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo, seconds: float, tick: float, source: int, group: int, start_growth: float, vfx: TechniqueData.Vfx, sheet: VfxSheet = null) -> Bramble:
+	attack.thorns = true
+	var bramble: Bramble = Bramble.new()
+	_next_bramble += 1
+	bramble.id = _next_bramble
+	bramble.source = source
+	bramble.group = group
+	bramble.data = _monster_data[source]
+	bramble.base_damage = attack.damage
+	bramble.base_size = size
+	bramble.age = clampf(start_growth, 0.0, 1.0) * bramble.data.bramble_grow_seconds
+	bramble.burn = [a, b, size, attack, seconds, 0.0, attack.attack_type, shape, tick]
+	_burns.append(bramble.burn)
+	_brambles.append(bramble)
+	if bramble_grown.get_connections().is_empty():
+		# Nessuno li disegna mentre crescono: si vedono come prima, fissi.
+		var color: Color = attack.attack_type.color if attack.attack_type != null else Color.WHITE
+		ground_area_started.emit(shape, a, b, size, seconds, color, vfx, sheet)
+	_set_bramble_level(bramble, _bramble_level(bramble))
+	return bramble
+
+
+# Il gradino a cui è arrivato il rovo (0 = appena nato, steps = al massimo).
+func _bramble_level(bramble: Bramble) -> int:
+	var steps: int = bramble.data.bramble_growth_steps
+	var step_seconds: float = bramble.data.bramble_grow_seconds / steps
+	return mini(floori(bramble.age / step_seconds + 0.0001), steps)
+
+
+# Porta il rovo al gradino level: punture e misura crescono in proporzione.
+# Al massimo conta per il suo gruppo (e fa sbocciare un fiore).
+func _set_bramble_level(bramble: Bramble, level: int) -> void:
+	if level == bramble.level:
+		return
+	bramble.level = level
+	var data: MonsterData = bramble.data
+	var share: float = float(level) / data.bramble_growth_steps
+	var damage: float = lerpf(1.0, data.bramble_max_damage_multiplier, share)
+	var burn: Array = bramble.burn
+	(burn[3] as AttackInfo).damage = bramble.base_damage * damage
+	burn[2] = bramble.base_size * lerpf(1.0, data.bramble_max_size_multiplier, share)
+	var element: TypeData = burn[6]
+	bramble_grown.emit(bramble.id, burn[7], burn[0], burn[1], burn[2], level, data.bramble_growth_steps, burn[4], element.color if element != null else Color.WHITE)
+	if level == data.bramble_growth_steps:
+		_bramble_maxed(bramble)
+
+
+# Un rovo è al massimo: la prima volta per il suo gruppo conta (brambles_maxed)
+# e, con Fiori di spine, lì sboccia un fiore. Se era il tratto di scia in
+# corso, la scia che viene dopo è un gruppo nuovo.
+func _bramble_maxed(bramble: Bramble) -> void:
+	if _maxed_groups.has(bramble.group):
+		return
+	_maxed_groups[bramble.group] = true
+	if _trail_groups.get(bramble.source, -1) == bramble.group:
+		_trail_groups[bramble.source] = _new_group()
+	brambles_maxed.emit(bramble.source)
+	var passive: PassiveData = _passive(bramble.source)
+	if passive != null and passive.effect == PassiveData.Effect.THORN_FLOWERS:
+		var burn: Array = bramble.burn
+		var center: Vector2 = burn[0] if burn[7] != TechniqueData.Shape.LINE else ((burn[0] as Vector2) + (burn[1] as Vector2)) * 0.5
+		_bloom(center, bramble.source, passive)
+
+
+# I rovi crescono col tempo di gioco; quelli scaduti (già tolti da _burns) spariscono.
+func _update_brambles(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _brambles.size():
+		var bramble: Bramble = _brambles[k]
+		if (bramble.burn[4] as float) <= 0.0:
+			_brambles.remove_at(k)
+			bramble_removed.emit(bramble.id, false)
+			continue
+		bramble.age += sim_delta
+		_set_bramble_level(bramble, _bramble_level(bramble))
+		k += 1
+
+
+# Unfurl: toglie tutti i rovi del mostro monster che toccano il cerchio di
+# centro center e raggio reach. Risponde quanto erano cresciuti in media
+# (0-1; 0 se non ce n'erano).
+func _strip_brambles(monster: int, center: Vector2, reach: float) -> float:
+	var count: int = 0
+	var grown: float = 0.0
+	var k: int = 0
+	while k < _brambles.size():
+		var bramble: Bramble = _brambles[k]
+		if bramble.source != monster or not _bramble_touches(bramble, center, center, reach):
+			k += 1
+			continue
+		count += 1
+		grown += float(bramble.level) / bramble.data.bramble_growth_steps
+		_brambles.remove_at(k)
+		for j: int in _burns.size():
+			if is_same(_burns[j], bramble.burn):
+				_burns.remove_at(j)
+				break
+		bramble_removed.emit(bramble.id, true)
+	var average: float = grown / count if count > 0 else 0.0
+	brambles_stripped.emit(monster, count, average)
+	return average
+
+
+# Frond Fan: i rovi del mostro monster che toccano la strada di una foglia
+# (da start a end, larga reach per parte) vanno subito al massimo.
+func _grow_brambles_on(monster: int, start: Vector2, end: Vector2, reach: float) -> void:
+	for bramble: Bramble in _brambles.duplicate():
+		if bramble.source != monster or not _bramble_touches(bramble, start, end, reach):
+			continue
+		bramble.age = maxf(bramble.age, bramble.data.bramble_grow_seconds)
+		_set_bramble_level(bramble, _bramble_level(bramble))
+
+
+# Se il rovo tocca il tratto da p a q allargato di reach (p == q: un cerchio).
+func _bramble_touches(bramble: Bramble, p: Vector2, q: Vector2, reach: float) -> bool:
+	var burn: Array = bramble.burn
+	var a: Vector2 = burn[0]
+	var b: Vector2 = burn[1]
+	var size: float = burn[2]
+	if burn[7] == TechniqueData.Shape.LINE:
+		var closest: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, p, q)
+		return closest[0].distance_to(closest[1]) <= reach + size * 0.5
+	return Geometry2D.get_closest_point_to_segment(a, p, q).distance_to(a) <= reach + size
+
+
+# Fiori di spine: un fiore del mostro monster in center. Oltre il massimo
+# della passiva sparisce il suo fiore più vecchio.
+func _bloom(center: Vector2, monster: int, passive: PassiveData) -> void:
+	var mine: Array = _flowers.filter(func(flower: Array) -> bool: return flower[7] == monster)
+	while mine.size() >= maxi(passive.count, 1):
+		var oldest: Array = mine.pop_front()
+		_flowers.erase(oldest)
+		flower_gone.emit(oldest[0], false)
+	var element: TypeData = _monster_types[monster] if monster < _monster_types.size() else null
+	var rain: AttackInfo = AttackInfo.new(passive.damage, element, false)
+	rain.source = monster
+	rain.vfx = TechniqueData.Vfx.SPIKES
+	var color: Color = element.color if element != null else Color.WHITE
+	_next_flower += 1
+	_flowers.append([_next_flower, center, passive.seconds, rain, passive.width, passive.radius, color, monster])
+	flower_bloomed.emit(_next_flower, center, passive.seconds, color)
+
+
+# I fiori: il primo nemico che arriva vicino li fa scoppiare in una pioggia
+# di spine sui nemici attorno; se nessuno arriva, appassiscono.
+func _update_flowers(sim_delta: float) -> void:
+	var k: int = 0
+	while k < _flowers.size():
+		var flower: Array = _flowers[k]
+		flower[2] -= sim_delta
+		var center: Vector2 = flower[1]
+		var trigger: Vector2 = horde.nearest_enemy_position(center, flower[4]) if horde != null else Horde.NO_ENEMY
+		if trigger.is_finite():
+			_flowers.remove_at(k)
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, center, center, flower[5], flower[3])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, center, center, flower[5], flower[6], TechniqueData.Vfx.SPIKES, null)
+			flower_gone.emit(flower[0], true)
+		elif flower[2] <= 0.0:
+			_flowers.remove_at(k)
+			flower_gone.emit(flower[0], false)
+		else:
+			k += 1

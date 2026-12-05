@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BrambleViewConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/bramble_view_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/brambles.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_flower.tres" id="3"]
+[ext_resource type="Resource" path="res://data/config/vfx_ramps.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+bramble_sheet = ExtResource("2")
+flower_sheet = ExtResource("3")
+ramps = ExtResource("4")
+brightness = 0.8
+line_spacing = 1.1
+line_tuft_scale = 0.45
+field_tuft_radius = 0.75
+field_tuft_max = 16
+small_scale = 0.55
+grow_seconds = 0.25
+flower_radius = 0.7
+capacity = 512

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
@@ -156,6 +157,9 @@ ghost = true
 [node name="MovesSystem" parent="." instance=ExtResource("moves_system")]
 
 [node name="LearnMoveScreen" parent="." instance=ExtResource("learn_screen")]
+
+
+[node name="BrambleView" parent="." instance=ExtResource("bramble_view")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -606,3 +610,11 @@ ghost = true
 [connection signal="windup_changed" from="TimeSystem" to="VolumeEffects" method="on_windup_changed"]
 [connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
 [connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]
+[connection signal="bramble_grown" from="CombatSystem" to="BrambleView" method="on_bramble_grown"]
+[connection signal="bramble_removed" from="CombatSystem" to="BrambleView" method="on_bramble_removed"]
+[connection signal="flower_bloomed" from="CombatSystem" to="BrambleView" method="on_flower_bloomed"]
+[connection signal="flower_gone" from="CombatSystem" to="BrambleView" method="on_flower_gone"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="BrambleView" method="on_sim_speed_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="BrambleView" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="BrambleView" method="on_camera_turn_changed"]
+[connection signal="brambles_maxed" from="CombatSystem" to="MovesSystem" method="on_brambles_maxed"]

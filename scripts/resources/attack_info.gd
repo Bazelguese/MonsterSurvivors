@@ -119,9 +119,15 @@ var pin_seconds: float = 0.0
 var hook_seconds: float = 0.0
 var hooked_multiplier: float = 1.0
 ## Radici profonde (passiva della lumaca): un nemico che il colpo dovrebbe
-## spingere via, se è indebolito da un colpo dello stesso autore (i suoi
-## rovi), resta invece inchiodato sul posto per tanti secondi di gioco. 0 = no.
+## spingere via, se è sui rovi dello stesso autore (punto dai suoi rovi negli
+## ultimi root_window secondi di gioco), resta invece inchiodato sul posto per
+## root_slowed_seconds secondi di gioco. 0 = no.
 var root_slowed_seconds: float = 0.0
+var root_window: float = 0.0
+## Il colpo è una puntura dei rovi del suo autore (la scia della lumaca, il
+## Campo di rovi, i rovi del Frond Fan, i cerchi di Semi): l'orda si ricorda
+## chi ha punto il nemico e quando (Radici profonde).
+var thorns: bool = false
 ## Lampo a catena: dopo il colpo salta chain_jumps volte sul nemico più vicino
 ## non ancora colpito, entro chain_range, con lo stesso colpo.
 var chain_jumps: int = 0
@@ -196,6 +202,8 @@ func with_damage(new_damage: float) -> AttackInfo:
 	copy.hook_seconds = hook_seconds
 	copy.hooked_multiplier = hooked_multiplier
 	copy.root_slowed_seconds = root_slowed_seconds
+	copy.root_window = root_window
+	copy.thorns = thorns
 	copy.mark_seconds_multiplier = mark_seconds_multiplier
 	copy.source = source
 	copy.technique = technique

@@ -115,17 +115,21 @@ body_parts = Array[ExtResource("m1_2")]([SubResource("body_part_1")])
 [sub_resource type="Resource" id="passive_2_1"]
 script = ExtResource("3")
 display_name = "Radici profonde"
-description = "I nemici indeboliti dai suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
+description = "I nemici sui suoi rovi che lei spinge restano bloccati sul posto per un attimo, invece di volare via."
 effect = 29
 seconds = 1.0
+interval = 0.6
 
 [sub_resource type="Resource" id="passive_2_2"]
 script = ExtResource("3")
-display_name = "Corsa verde"
-description = "Second Wind dura di più e, finché dura, la scia di rovi è più larga."
+display_name = "Fiori di spine"
+description = "I rovi cresciuti al massimo mettono un fiore: il primo nemico che lo calpesta lo fa scoppiare in una pioggia di spine sui vicini."
 effect = 30
-multiplier = 1.5
-area_bonus = 1.0
+count = 6
+seconds = 8.0
+width = 0.7
+radius = 2.5
+damage = 15.0
 
 [sub_resource type="Resource" id="stage_2"]
 script = ExtResource("2")
@@ -186,6 +190,10 @@ base_attack_width = 1.0
 base_trail_seconds = 3.0
 base_trail_step = 0.8
 spiral_turns = 1.5
+bramble_grow_seconds = 2.4
+bramble_growth_steps = 2
+bramble_max_damage_multiplier = 2.5
+bramble_max_size_multiplier = 1.4
 sprite = ExtResource("6")
 sprite_size = 1.1
 power = 2

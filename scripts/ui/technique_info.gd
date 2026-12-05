@@ -101,6 +101,11 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("mette all'amo")
 	if not is_equal_approx(technique.hooked_damage_multiplier, 1.0):
 		parts.append("x%s su chi è all'amo" % _number(technique.hooked_damage_multiplier))
+	# I rovi della lumaca (passo M16).
+	if technique.strips_brambles:
+		parts.append("strappa i rovi attorno: cresciuti, danno x%s" % _number(1.0 + technique.strip_damage_bonus))
+	if technique.grows_brambles:
+		parts.append("fa crescere i rovi dove passa")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

@@ -2253,10 +2253,6 @@ func _update_trail(i: int, data: MonsterData, origin: Vector2) -> void:
 	if travelled < step:
 		return
 	var width: float = data.base_attack_width * _stat_multiplier(i, MonsterData.Stat.AREA)
-	# Corsa verde: finché dura lo Slancio la scia è più larga.
-	var green_run: PassiveData = _passive_with(i, PassiveData.Effect.GREEN_RUN)
-	if green_run != null and _is_boosted(i):
-		width *= 1.0 + green_run.area_bonus
 	var sting: float = data.base_attack_interval / _stat_multiplier(i, MonsterData.Stat.ATTACK_SPEED)
 	var attack: AttackInfo = _base_attack(i, data)
 	var seconds: float = data.base_trail_seconds
@@ -2959,12 +2955,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		TechniqueData.Effect.NEEDLE_STORM:
 			_start_storm(monster, slot, technique, a)
 		TechniqueData.Effect.SQUAD_BOOST:
-			# Quick Charge, Second Wind: tutta la squadra, lui compreso. Corsa
-			# verde: i suoi potenziamenti durano di più.
+			# Quick Charge, Second Wind: tutta la squadra, lui compreso.
 			var seconds: float = technique.duration
-			var green_run: PassiveData = _passive_with(monster, PassiveData.Effect.GREEN_RUN)
-			if green_run != null:
-				seconds *= green_run.multiplier
 			for m: int in monsters.size():
 				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, seconds, technique.recharge_speed, monster)
 				if not is_equal_approx(technique.second_boost_multiplier, 1.0):
@@ -3141,10 +3133,6 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 # stessa). Passa da _stat_multiplier, quindi si somma a livelli ed evoluzione.
 func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
 	var seconds: float = technique.duration
-	# Corsa verde: lo Slancio dura di più.
-	var green_run: PassiveData = _passive_with(monster, PassiveData.Effect.GREEN_RUN)
-	if green_run != null:
-		seconds *= green_run.multiplier
 	_add_boost(monster, slot, technique.boost_stat, technique.boost_multiplier, seconds, 1.0, monster)
 
 
@@ -3190,19 +3178,6 @@ func _update_boosts(sim_delta: float) -> void:
 		_boosts.remove_at(k)
 		_refresh_monster(boost[0])
 		boost_changed.emit(boost[0], boost[2], _boost_multiplier(boost[0], boost[2]))
-
-
-# Se il mostro ha adesso un potenziamento a tempo che si è dato da solo, con
-# una sua tecnica (STAT_BOOST, oggi nessuna; Second Wind, SQUAD_BOOST, anche
-# se spinge tutta la squadra); non quelli che gli danno gli altri.
-func _is_boosted(monster: int) -> bool:
-	for boost: Array in _boosts:
-		var slot: int = boost[1]
-		if boost[0] != monster or boost[6] != monster or slot < 0 or slot >= _techniques.size():
-			continue
-		if _techniques[slot].effect == TechniqueData.Effect.STAT_BOOST or _techniques[slot].effect == TechniqueData.Effect.SQUAD_BOOST:
-			return true
-	return false
 
 
 # Quante volte più in fretta scorrono adesso le ricariche delle tecniche del
@@ -3328,6 +3303,9 @@ func _refresh_technique(slot: int) -> void:
 	live.kill_terror_radius = base.kill_terror_radius * area
 	live.kill_corrupt_radius = base.kill_corrupt_radius * area
 	live.burst_radius = base.burst_radius * area
+	# I rovi del Frond Fan: più larghi con l'Area, pungono di più con la Potenza.
+	live.bramble_width = base.bramble_width * area
+	live.bramble_damage_per_second = base.bramble_damage_per_second * power
 	live.trap_spread = base.trap_spread * area
 	# Più tagliole: più trappole a terra insieme.
 	live.max_active = base.max_active

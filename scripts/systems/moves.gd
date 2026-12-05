@@ -84,6 +84,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.HEARTBEAT_MAX_SECONDS,
 	MoveEntry.Goal.HOOKED_CLAMP_BITES,
 	MoveEntry.Goal.FULL_CHARGE_SURFACING,
+	MoveEntry.Goal.BRAMBLES_MAXED,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -101,6 +102,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.HEARTBEAT_MAX_SECONDS: "Secondi a battito pieno",
 	MoveEntry.Goal.HOOKED_CLAMP_BITES: "Morsi all'amo",
 	MoveEntry.Goal.FULL_CHARGE_SURFACING: "Uscite a carica piena",
+	MoveEntry.Goal.BRAMBLES_MAXED: "Rovi al massimo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -344,6 +346,12 @@ func on_battery_filled(monster: int) -> void:
 ## l'ardore arriva al massimo.
 func on_ardor_maxed(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.ARDOR_MAXED, 1)
+
+
+## Da collegare al segnale brambles_maxed del combattimento (lumaca, passo
+## M16): i rovi di un gruppo (un lancio, un tratto di scia) sono arrivati al massimo.
+func on_brambles_maxed(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.BRAMBLES_MAXED, 1)
 
 
 ## Da collegare al segnale heartbeat_max_second della squadra (colibrì): un

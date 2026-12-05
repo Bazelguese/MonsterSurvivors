@@ -15,3 +15,6 @@ vfx = 6
 effect = 5
 damage = 8.0
 knockback_distance = 4.0
+strips_brambles = true
+strip_damage_bonus = 2.0
+strip_knockback_bonus = 0.5

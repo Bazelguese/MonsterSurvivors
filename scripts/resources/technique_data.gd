@@ -355,6 +355,27 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## Bear Trap: scatta più forte; 1 = come sugli altri).
 @export var hook_seconds: float = 0.0
 @export var hooked_damage_multiplier: float = 1.0
+## I rovi che crescono (lumaca, passo M16, MonsterData.bramble_grow_seconds).
+## strips_brambles (Unfurl): al lancio strappa tutti i rovi del mostro attorno
+## a lui (quelli che toccano il cerchio della mossa); il colpo fa
+## (1 + strip_damage_bonus x g) volte il danno e spinge (1 +
+## strip_knockback_bonus x g) volte tanto, dove g è quanto erano cresciuti in
+## media i rovi strappati (0 = appena nati, 1 = tutti al massimo; senza rovi 0).
+@export var strips_brambles: bool = false
+@export var strip_damage_bonus: float = 0.0
+@export var strip_knockback_bonus: float = 0.0
+## grows_brambles (Frond Fan): dove passa ogni foglia i rovi del mostro che
+## tocca vanno subito al massimo, e lungo la strada (da bramble_from della
+## gittata in poi: 0.3 = dopo il primo 30%) nascono rovi nuovi, larghi
+## bramble_width, che restano bramble_seconds secondi di gioco, pungono con
+## bramble_damage_per_second al secondo (a scatti) e partono già cresciuti di
+## bramble_start_growth (0.5 = a metà strada; 1 = al massimo).
+@export var grows_brambles: bool = false
+@export var bramble_from: float = 0.0
+@export var bramble_width: float = 0.0
+@export var bramble_seconds: float = 0.0
+@export var bramble_damage_per_second: float = 0.0
+@export var bramble_start_growth: float = 0.0
 
 @export_group("Stati sul nemico")
 ## Ogni mossa lascia lo stato del suo elemento (TypeData.element_state, per le
