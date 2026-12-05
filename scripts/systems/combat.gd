@@ -524,9 +524,6 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# le aree a terra lo portano a ogni scatto, perché le loro copie lo
 	# ereditano (ma solo il colpo di lancio fa crescere la bruciatura).
 	technique.fill_states(attack, damage_scale)
-	# Sangue cattivo: il corrotto delle sue tecniche dura di più.
-	if effect == PassiveData.Effect.BAD_BLOOD and attack.corrupt_seconds > 0.0:
-		attack.corrupt_seconds *= passive.multiplier
 	# Radici profonde: chi è indebolito dai suoi rovi e lei lo spinge, resta lì.
 	if effect == PassiveData.Effect.DEEP_ROOTS:
 		attack.root_slowed_seconds = passive.seconds
@@ -542,9 +539,6 @@ func _technique_attack(technique: TechniqueData, monster: int, passive: PassiveD
 	# fanno di più su chi è all'amo.
 	attack.hook_seconds = technique.hook_seconds
 	attack.hooked_multiplier = technique.hooked_damage_multiplier
-	# Fame: ancora più danno ai corrotti (lo stato).
-	if effect == PassiveData.Effect.HUNGER:
-		attack.corrupted_multiplier = 1.0 + passive.bonus
 	# Mira lontana: più danno quanto più il nemico è lontano dal mostro.
 	if effect == PassiveData.Effect.FAR_AIM and technique.attack_range > 0.0:
 		attack.distance_bonus = passive.bonus
@@ -729,9 +723,6 @@ func _spread_corruption(point: Vector2, technique: TechniqueData, source: int, s
 	taint.single_target = true
 	taint.source = source
 	technique.fill_states(taint)
-	var passive: PassiveData = _passive(source)
-	if passive != null and passive.effect == PassiveData.Effect.BAD_BLOOD and taint.corrupt_seconds > 0.0:
-		taint.corrupt_seconds *= passive.multiplier
 	for target: Vector2 in targets:
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, target, target, TRAP_GRAB_RADIUS, taint)
 		if show:
@@ -763,7 +754,7 @@ func on_sphere_dropped(center: Vector2, radius: float, pulse: AttackInfo, pulse_
 
 
 ## Da collegare al segnale passives_changed della squadra: la passiva attiva
-## di ogni mostro (Duellista, Passo ardente, Fame e Mira lontana cambiano i
+## di ogni mostro (Duellista, Passo ardente e Mira lontana cambiano i
 ## colpi delle tecniche).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
 	_passives = passives

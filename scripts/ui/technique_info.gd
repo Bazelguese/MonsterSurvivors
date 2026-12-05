@@ -82,6 +82,12 @@ static func describe(technique: TechniqueData) -> String:
 		parts.append("spende il battito: pieno, danno x%s" % _number(1.0 + technique.heartbeat_damage_bonus))
 	if technique.spends_burrow_charge:
 		parts.append("spende la carica sotto terra: piena, danno x%s" % _number(1.0 + technique.burrow_damage_bonus))
+	if technique.hunger_gain > 0.0:
+		parts.append("fa salire la fame")
+	if technique.sates_hunger:
+		parts.append("sazia la fame: piena, danno x%s" % _number(1.0 + technique.hunger_sate_damage_bonus))
+	if technique.hunger_relief_per_hit > 0.0:
+		parts.append("ogni morso cala la fame")
 	if technique.spends_ardor:
 		parts.append("consuma l'ardore: pieno, danno x%s e area x%s" % [_number(1.0 + technique.ardor_damage_bonus), _number(1.0 + technique.ardor_area_bonus)])
 	if technique.terror_seconds > 0.0:

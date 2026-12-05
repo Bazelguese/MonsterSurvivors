@@ -17,3 +17,5 @@ vfx_sheet = ExtResource("3")
 effect = 0
 damage = 16.0
 corrupt_seconds = 4.0
+sates_hunger = true
+hunger_sate_damage_bonus = 2.0

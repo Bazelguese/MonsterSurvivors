@@ -339,6 +339,16 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## carica torna a zero. Le altre mosse non la toccano (la fanno solo uscire).
 @export var spends_burrow_charge: bool = false
 @export var burrow_damage_bonus: float = 0.0
+## La fame (tasso, passo M17, MonsterData.hunger_max). hunger_gain: al lancio
+## la fa salire di tanto (Third Eye: vede le prede). hunger_relief_per_hit:
+## ogni nemico preso dal colpo di lancio la fa calare di tanto (Chomp: un
+## morso). sates_hunger (Ravage): la sazia del tutto; il suo danno cresce di
+## hunger_sate_damage_bonus (2 = x3) a fame piena, in proporzione, al posto
+## del danno in più normale della fame.
+@export var hunger_gain: float = 0.0
+@export var hunger_relief_per_hit: float = 0.0
+@export var sates_hunger: bool = false
+@export var hunger_sate_damage_bonus: float = 0.0
 ## BOLT_RAIN: ogni fulmine cade prima sul mostro, che lo attira (si vede su di
 ## lui), e da lì salta sul nemico che colpisce (Stormcatcher). Senza nemici
 ## nel cerchio cade solo sul mostro e non colpisce nessuno.

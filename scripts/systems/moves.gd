@@ -85,6 +85,7 @@ const COUNTED_GOALS: Array[MoveEntry.Goal] = [
 	MoveEntry.Goal.HOOKED_CLAMP_BITES,
 	MoveEntry.Goal.FULL_CHARGE_SURFACING,
 	MoveEntry.Goal.BRAMBLES_MAXED,
+	MoveEntry.Goal.SATED_AT_MAX,
 ]
 ## Come si chiama ogni obiettivo nell'HUD, in breve.
 const GOAL_WORDS: Dictionary = {
@@ -103,6 +104,7 @@ const GOAL_WORDS: Dictionary = {
 	MoveEntry.Goal.HOOKED_CLAMP_BITES: "Morsi all'amo",
 	MoveEntry.Goal.FULL_CHARGE_SURFACING: "Uscite a carica piena",
 	MoveEntry.Goal.BRAMBLES_MAXED: "Rovi al massimo",
+	MoveEntry.Goal.SATED_AT_MAX: "Sazio dal massimo",
 }
 
 ## I posti per le mosse (move_slots). Vuoto: nessun limite.
@@ -358,6 +360,12 @@ func on_brambles_maxed(monster: int) -> void:
 ## altro secondo di gioco col battito al massimo.
 func on_heartbeat_max_second(monster: int) -> void:
 	_count_goal(monster, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS, 1)
+
+## Da collegare al segnale hunger_sated_at_max della squadra (tasso, passo
+## M17): Ravage ha saziato la fame quando era al massimo.
+func on_hunger_sated_at_max(monster: int) -> void:
+	_count_goal(monster, MoveEntry.Goal.SATED_AT_MAX, 1)
+
 
 ## Da collegare al segnale burrow_full_surfaced della squadra (talpa, passo
 ## M14): è uscita da sotto terra con la carica piena.

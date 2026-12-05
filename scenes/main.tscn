@@ -618,3 +618,8 @@ ghost = true
 [connection signal="tilt_changed" from="CameraRig" to="BrambleView" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="BrambleView" method="on_camera_turn_changed"]
 [connection signal="brambles_maxed" from="CombatSystem" to="MovesSystem" method="on_brambles_maxed"]
+[connection signal="hunger_changed" from="Squad" to="Hud" method="on_hunger_changed"]
+[connection signal="hunger_changed" from="Squad" to="TechniqueWheel" method="on_hunger_changed"]
+[connection signal="hunger_sated_at_max" from="Squad" to="MovesSystem" method="on_hunger_sated_at_max"]
+[connection signal="hunters_changed" from="Squad" to="Horde" method="on_hunters_changed"]
+[connection signal="hunt_targets_changed" from="Horde" to="Squad" method="on_hunt_targets_changed"]

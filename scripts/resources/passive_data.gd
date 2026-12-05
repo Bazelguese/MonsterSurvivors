@@ -45,8 +45,10 @@ extends Resource
 ## SPIKED_SHELL: Guscio a punte (tartaruga) e Pelo statico (lemure). Ogni
 ## interval secondi i nemici entro radius da lei prendono damage di danno
 ## (segue la Potenza); se nessuno è vicino, riprova poco dopo.
-## HUNGER: Fame (tasso). Tutti i suoi colpi fanno +bonus di danno ai nemici
-## corrotti (oltre al danno in più che prendono già).
+## BOTTOMLESS_STOMACH: Stomaco senza fondo (tasso, dal passo M17 al posto di
+## Fame, stesso numero). La fame (MonsterData.hunger_max) sale col tempo
+## multiplier volte più in fretta (2 = il doppio): più danno, ma esce prima
+## dalla sua zona.
 ## THRILL: Brivido (tasso). I suoi graffi (attacco base) fanno +bonus di danno
 ## ai nemici terrorizzati.
 ## Stadi 2 e 3 (in fondo, per non cambiare i numeri di quelle sopra):
@@ -151,17 +153,21 @@ extends Resource
 ## veloci) per seconds secondi di gioco; ogni uccisione è un potenziamento a
 ## sé, che si moltiplica con gli altri, al massimo count insieme (con uno in
 ## più si rinnova quello che finisce prima).
-## BAD_BLOOD: Sangue cattivo (tasso). Il corrotto che lasciano le sue
-## tecniche dura multiplier volte tanto (adattata al passo M19, quando il
-## sanguinamento è stato tolto; la sostituisce Bava corrotta col passo M17).
+## CORRUPT_DROOL: Bava corrotta (tasso, dal passo M17 al posto di Sangue
+## cattivo, stesso numero). Quando è molto affamato (dalla soglia della caccia,
+## MonsterData.hunger_hunt_share, in su) i suoi graffi (attacco base, anche il
+## Morso mostruoso) lasciano anche il corrotto, per multiplier volte i secondi
+## del corrotto della Corruzione (TypeData.state_seconds).
 ## MONSTROUS_BITE: Morso mostruoso (tasso). Dopo every graffi del suo attacco
 ## base, il colpo dopo è un morso: un cono davanti a lui verso il nemico più
 ## vicino, lungo radius (segue l'Area) e aperto angle_degrees, con
 ## damage_fraction volte il danno di un graffio.
-## ROAR: Ruggito (tasso). Ogni interval secondi di gioco ruggisce: i nemici
-## entro radius da lui (segue l'Area) restano terrorizzati per seconds secondi.
-## Niente danno né segno; ruggisce anche se non c'è nessuno vicino.
-enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, HUNGER, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, THORN_FLOWERS, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, BAD_BLOOD, MONSTROUS_BITE, ROAR }
+## STRIPE_EYES: Occhi sulle strisce (tasso, dal passo M17 al posto di
+## Ruggito, stesso numero). Quando usa Third Eye (la mossa a cono che fa
+## salire la fame, TechniqueData.hunger_gain) si aprono anche gli occhi sulle
+## strisce: il cono diventa un cerchio tutto attorno a lui, grande quanto la
+## gittata del cono.
+enum Effect { NONE, DUELIST, FIRE_STEPS, STUNNED_TAKE_MORE, CROWD_PULSE, CLUSTER_SPIKES, LOOSE_GROUND, WEAKENING_THORNS, LONG_TRAIL, FAR_AIM, PREY, EXTRA_BOUNCE, HIGH_VOLTAGE, MORE_TRAPS, SPIKED_SHELL, BOTTOMLESS_STOMACH, THRILL, LIVE_EMBER, ETERNAL_BURN, HEROIC_MOMENT, PUNISHMENT, MATERNAL_RUSH, BUDDING, LIVING_WATER, WATER_MISTRESS, RESURFACE, QUICK_DIG, OPEN_EYES, DEEP_TUNNELS, DEEP_ROOTS, THORN_FLOWERS, LIFE_SAP, SEEDS, TAILWIND, FORMATION, TURBINE, SHARED_CHARGE, DISCHARGE, STORM_EYE, TRAP_LURE, WIDE_TRAP, PANIC, FINAL_STOMP, DEVOUR, CORRUPT_DROOL, MONSTROUS_BITE, STRIPE_EYES }
 
 @export var display_name: String = ""
 ## La frase che si legge quando si sceglie la passiva.

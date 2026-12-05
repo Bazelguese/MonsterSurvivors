@@ -45,6 +45,10 @@ enum Feat { NONE, ELITE_FINAL_BLOW, TECHNIQUE_KILLS, TECHNIQUE_PULLS, BATTERY_FU
 ## che guarda dalla sua parte. Lì si accende il bagliore dell'ardore.
 ## (0, 0) = nessun bagliore.
 @export var ardor_glow_point: Vector2 = Vector2.ZERO
+## Fame (tasso, passo M17): dove stanno gli occhi nel disegno di questo
+## stadio, come ardor_glow_point. Lì si accende il bagliore della fame.
+## (0, 0) = nessun bagliore.
+@export var hunger_glow_point: Vector2 = Vector2.ZERO
 
 @export_group("Evoluzione")
 @export var evolution: Evolution = Evolution.NONE

@@ -225,6 +225,35 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var burrow_glow_size: float = 0.0
 @export var burrow_glow_strength: float = 0.0
 
+@export_group("Fame")
+## La fame (tasso, MOSSE.md sezione 8; passo M17): da 0 a hunger_max (0 = il
+## mostro non ce l'ha). Sale di hunger_per_second a ogni secondo di gioco
+## (Stomaco senza fondo: più in fretta) e cala di hunger_per_kill per ogni
+## nemico che sbrana (ucciso dal suo attacco base: graffi e Morso mostruoso).
+## Third Eye la fa salire di colpo, Chomp la cala un po', Ravage la sazia del
+## tutto (TechniqueData, gruppo "Effetti delle linee"). Più è affamato, più fa
+## danno: fino a +hunger_damage_bonus (0.5 = +50%) a fame piena, in
+## proporzione, coi graffi e con le tecniche (Ravage usa i suoi numeri).
+## Da hunger_hunt_share del massimo in su è "molto affamato": esce dalla sua
+## zona e insegue i nemici non ancora corrotti, dovunque, con la Velocità di
+## movimento per (1 + hunger_hunt_speed_bonus); torna nella sua zona quando
+## la fame scende sotto hunger_calm_share del massimo (o se non c'è nessun
+## nemico non corrotto).
+@export var hunger_max: float = 0.0
+@export var hunger_per_second: float = 0.0
+@export var hunger_per_kill: float = 0.0
+@export var hunger_damage_bonus: float = 0.0
+@export var hunger_hunt_share: float = 1.0
+@export var hunger_calm_share: float = 0.0
+@export var hunger_hunt_speed_bonus: float = 0.0
+## Come si vede (solo da vedere): un bagliore del colore dell'elemento sugli
+## occhi (il punto è in StageData.hunger_glow_point), grande hunger_glow_size
+## (quota dell'altezza dello sprite) a fame piena e forte hunger_glow_strength;
+## mentre insegue pulsa hunger_hunt_pulses volte al secondo reale.
+@export var hunger_glow_size: float = 0.0
+@export var hunger_glow_strength: float = 0.0
+@export var hunger_hunt_pulses: float = 0.0
+
 @export_group("Comportamento")
 ## GUARD, HOP_BESIDE e SIT_BESIDE: distanza dal domatore a cui si piazza.
 @export var guard_distance: float = 0.0
