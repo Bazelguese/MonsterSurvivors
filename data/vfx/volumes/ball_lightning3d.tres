@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/ball_lightning3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/ball_lightning3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 2.5
+light_strength = 0.6
+light_reach = 2.5
+light_delay = 0.14
+light_seconds = 0.4
+kinds = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+starts = PackedVector3Array(0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0, 0, 0.9375, 0)
+velocities = PackedVector3Array(3.158, 5.523, -3.378, -8.731, 5.045, -0.7094, -2.743, 2.428, 4.387, -4.266, 2.002, 1.13, -4.964, 1.195, 2.426, 2.857, 5.186, 3.264, -2.378, 5.292, 5.403, 3.973, 5.242, 6.541, -2.308, 1.205, -3.608, 3.798, 2.403, 4.922)
+lives = PackedFloat32Array(0.2254, 0.1924, 0.2266, 0.192, 0.1645, 0.1726, 0.2454, 0.2388, 0.1736, 0.2321)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14, 0.14)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0)

@@ -2,9 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
-[ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/coup_de_grace.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_coup_de_grace_shape_0"]
 script = ExtResource("alt_change")
@@ -31,9 +31,9 @@ gesture = 7
 alterations = Array[ExtResource("alt_data")]([SubResource("own_coup_de_grace_shape")])
 gesture_alterations_ready = PackedInt32Array(1, 2)
 shape = 1
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 7.0
 radius = 1.5
-vfx_sheet = ExtResource("3")
 effect = 0
 damage = 22.0
 single_target = true

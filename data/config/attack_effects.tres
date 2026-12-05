@@ -108,6 +108,34 @@
 [ext_resource type="Script" path="res://scripts/resources/type_data.gd" id="type_data_script"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="type_lightning"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="type_corruption"]
+[ext_resource type="Resource" path="res://data/vfx/rend.tres" id="lib_rend"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/rend3d.tres" id="lv_rend3d"]
+[ext_resource type="Resource" path="res://data/vfx/tangle.tres" id="lib_tangle"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/tangle3d.tres" id="lv_tangle3d"]
+[ext_resource type="Resource" path="res://data/vfx/thorn_volley.tres" id="lib_thorn_volley"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/thorn_volley3d.tres" id="lv_thorn_volley3d"]
+[ext_resource type="Resource" path="res://data/vfx/hot_breath.tres" id="lib_hot_breath"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/hot_breath3d.tres" id="lv_hot_breath3d"]
+[ext_resource type="Resource" path="res://data/vfx/miasma.tres" id="lib_miasma"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/miasma3d.tres" id="lv_miasma3d"]
+[ext_resource type="Resource" path="res://data/vfx/spore_burst.tres" id="lib_spore_burst"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/spore_burst3d.tres" id="lv_spore_burst3d"]
+[ext_resource type="Resource" path="res://data/vfx/ball_lightning.tres" id="lib_ball_lightning"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/ball_lightning3d.tres" id="lv_ball_lightning3d"]
+[ext_resource type="Resource" path="res://data/vfx/wither.tres" id="lib_wither"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/wither3d.tres" id="lv_wither3d"]
+[ext_resource type="Resource" path="res://data/vfx/can_opener.tres" id="lib_can_opener"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/can_opener3d.tres" id="lv_can_opener3d"]
+[ext_resource type="Resource" path="res://data/vfx/coup_de_grace.tres" id="lib_coup_de_grace"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/coup_de_grace3d.tres" id="lv_coup_de_grace3d"]
+[ext_resource type="Resource" path="res://data/vfx/puffball.tres" id="lib_puffball"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/puffball3d.tres" id="lv_puffball3d"]
+[ext_resource type="Resource" path="res://data/vfx/sinkhole.tres" id="lib_sinkhole"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/sinkhole3d.tres" id="lv_sinkhole3d"]
+[ext_resource type="Resource" path="res://data/vfx/fairy_ring.tres" id="lib_fairy_ring"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/fairy_ring3d.tres" id="lv_fairy_ring3d"]
+[ext_resource type="Resource" path="res://data/vfx/blight.tres" id="lib_blight"]
+[ext_resource type="Resource" path="res://data/vfx/volumes/blight3d.tres" id="lv_blight3d"]
 
 [resource]
 script = ExtResource("1")
@@ -131,8 +159,8 @@ hit = ExtResource("15")
 dust = ExtResource("mv_dust")
 thud = ExtResource("mv_thud")
 poof = ExtResource("mv_poof")
-library = Array[ExtResource("vfx_sheet")]([ExtResource("lib_thrust"), ExtResource("lib_tail_whip"), ExtResource("lib_leap"), ExtResource("lib_pulse"), ExtResource("lib_gaze"), ExtResource("lib_bubble"), ExtResource("lib_rain"), ExtResource("lib_rock_spike"), ExtResource("lib_crack"), ExtResource("lib_boulder"), ExtResource("lib_drill"), ExtResource("lib_crystal_rain"), ExtResource("lib_brambles"), ExtResource("lib_unfurl"), ExtResource("lib_leaf_fan"), ExtResource("lib_feather"), ExtResource("lib_pierce"), ExtResource("lib_spark_arc"), ExtResource("lib_thunder"), ExtResource("lib_surge"), ExtResource("lib_bite"), ExtResource("lib_trap"), ExtResource("lib_claws"), ExtResource("lib_eye"), ExtResource("lib_pillar"), ExtResource("lib_wind_shear"), ExtResource("lib_whiplash"), ExtResource("lib_ravage"), ExtResource("lib_grapple"), ExtResource("lib_slipstream"), ExtResource("lib_bayonet"), ExtResource("lib_ram"), ExtResource("lib_blaze_trail"), ExtResource("lib_contagion")])
-library_volumes = Array[ExtResource("vfx_volume_script")]([ExtResource("lv_thrust3d"), ExtResource("lv_tail_whip3d"), ExtResource("lv_leap3d"), ExtResource("lv_pulse3d"), ExtResource("lv_gaze3d"), ExtResource("lv_bubble3d"), ExtResource("lv_rain3d"), ExtResource("lv_rock_spike3d"), ExtResource("lv_crack3d"), ExtResource("lv_boulder3d"), ExtResource("lv_drill3d"), ExtResource("lv_crystal_rain3d"), ExtResource("lv_brambles3d"), ExtResource("lv_unfurl3d"), ExtResource("lv_leaf_fan3d"), ExtResource("lv_feather3d"), ExtResource("lv_pierce3d"), ExtResource("lv_spark_arc3d"), ExtResource("lv_thunder3d"), ExtResource("lv_surge3d"), ExtResource("lv_bite3d"), ExtResource("lv_trap3d"), ExtResource("lv_claws3d"), ExtResource("lv_eye3d"), ExtResource("lv_pillar3d"), ExtResource("lv_wind_shear3d"), ExtResource("lv_whiplash3d"), ExtResource("lv_ravage3d"), ExtResource("lv_grapple3d"), ExtResource("lv_slipstream3d"), ExtResource("lv_bayonet3d"), ExtResource("lv_ram3d"), ExtResource("lv_blaze_trail3d"), ExtResource("lv_contagion3d")])
+library = Array[ExtResource("vfx_sheet")]([ExtResource("lib_thrust"), ExtResource("lib_tail_whip"), ExtResource("lib_leap"), ExtResource("lib_pulse"), ExtResource("lib_gaze"), ExtResource("lib_bubble"), ExtResource("lib_rain"), ExtResource("lib_rock_spike"), ExtResource("lib_crack"), ExtResource("lib_boulder"), ExtResource("lib_drill"), ExtResource("lib_crystal_rain"), ExtResource("lib_brambles"), ExtResource("lib_unfurl"), ExtResource("lib_leaf_fan"), ExtResource("lib_feather"), ExtResource("lib_pierce"), ExtResource("lib_spark_arc"), ExtResource("lib_thunder"), ExtResource("lib_surge"), ExtResource("lib_bite"), ExtResource("lib_trap"), ExtResource("lib_claws"), ExtResource("lib_eye"), ExtResource("lib_pillar"), ExtResource("lib_wind_shear"), ExtResource("lib_whiplash"), ExtResource("lib_ravage"), ExtResource("lib_grapple"), ExtResource("lib_slipstream"), ExtResource("lib_bayonet"), ExtResource("lib_ram"), ExtResource("lib_blaze_trail"), ExtResource("lib_contagion"), ExtResource("lib_rend"), ExtResource("lib_tangle"), ExtResource("lib_thorn_volley"), ExtResource("lib_hot_breath"), ExtResource("lib_miasma"), ExtResource("lib_spore_burst"), ExtResource("lib_ball_lightning"), ExtResource("lib_wither"), ExtResource("lib_can_opener"), ExtResource("lib_coup_de_grace"), ExtResource("lib_puffball"), ExtResource("lib_sinkhole"), ExtResource("lib_fairy_ring"), ExtResource("lib_blight")])
+library_volumes = Array[ExtResource("vfx_volume_script")]([ExtResource("lv_thrust3d"), ExtResource("lv_tail_whip3d"), ExtResource("lv_leap3d"), ExtResource("lv_pulse3d"), ExtResource("lv_gaze3d"), ExtResource("lv_bubble3d"), ExtResource("lv_rain3d"), ExtResource("lv_rock_spike3d"), ExtResource("lv_crack3d"), ExtResource("lv_boulder3d"), ExtResource("lv_drill3d"), ExtResource("lv_crystal_rain3d"), ExtResource("lv_brambles3d"), ExtResource("lv_unfurl3d"), ExtResource("lv_leaf_fan3d"), ExtResource("lv_feather3d"), ExtResource("lv_pierce3d"), ExtResource("lv_spark_arc3d"), ExtResource("lv_thunder3d"), ExtResource("lv_surge3d"), ExtResource("lv_bite3d"), ExtResource("lv_trap3d"), ExtResource("lv_claws3d"), ExtResource("lv_eye3d"), ExtResource("lv_pillar3d"), ExtResource("lv_wind_shear3d"), ExtResource("lv_whiplash3d"), ExtResource("lv_ravage3d"), ExtResource("lv_grapple3d"), ExtResource("lv_slipstream3d"), ExtResource("lv_bayonet3d"), ExtResource("lv_ram3d"), ExtResource("lv_blaze_trail3d"), ExtResource("lv_contagion3d"), ExtResource("lv_rend3d"), ExtResource("lv_tangle3d"), ExtResource("lv_thorn_volley3d"), ExtResource("lv_hot_breath3d"), ExtResource("lv_miasma3d"), ExtResource("lv_spore_burst3d"), ExtResource("lv_ball_lightning3d"), ExtResource("lv_wither3d"), ExtResource("lv_can_opener3d"), ExtResource("lv_coup_de_grace3d"), ExtResource("lv_puffball3d"), ExtResource("lv_sinkhole3d"), ExtResource("lv_fairy_ring3d"), ExtResource("lv_blight3d")])
 base_attack_strength = 0.5
 dash_tail_seconds = 0.25
 dash_width = 0.9

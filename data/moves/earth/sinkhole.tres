@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/sinkhole.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_sinkhole_finale_0"]
 script = ExtResource("alt_change")
@@ -33,6 +34,7 @@ shape = 1
 attack_range = 9.0
 radius = 2.5
 vfx = 7
+vfx_sheet = ExtResource("vfx_own")
 effect = 1
 damage = 6.0
 duration = 4.0

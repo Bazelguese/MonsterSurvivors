@@ -718,12 +718,9 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 	var shape: TechniqueData.Shape = technique.shape
 	if shape == TechniqueData.Shape.NO_AIM and not sheet.flat:
 		shape = TechniqueData.Shape.CIRCLE
-	if not play_sheet(sheet, shape, a, b, size, color, technique.duration):
-		return false
-	# Uno stordimento in un cono: in più la nebbia finché i nemici restano fermi.
-	if technique.effect == TechniqueData.Effect.STUN and technique.shape == TechniqueData.Shape.CONE:
-		_mist(a, b, size, color, technique.stun_seconds)
-	return true
+	# Uno stordimento col suo disegno non aggiunge la nebbia in tutto il cono:
+	# una zona grande non va riempita (Davide, 2026-12-05).
+	return play_sheet(sheet, shape, a, b, size, color, technique.duration)
 
 
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura
