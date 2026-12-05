@@ -804,20 +804,23 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: fa la parte delle
-## reazioni che non riguarda i nemici (come si vedono lo decide AttackEffects).
+## reazioni che non riguarda subito i nemici, l'area che resta a terra
+## (Corrente, Folgorite, Sabbie mobili). Come si vedono le reazioni lo decide
+## AttackEffects.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
-	if reaction.heal_fraction > 0.0:
-		tamer_heal_requested.emit(reaction.heal_fraction * positions.size())
-	if reaction.storm_seconds > 0.0 and not positions.is_empty():
-		# Un'area sola, al centro dei nemici che hanno reagito.
-		var center: Vector2 = Vector2.ZERO
-		for point: Vector2 in positions:
-			center += point
-		center /= positions.size()
-		# La tempesta è del mostro della tecnica che ha fatto scattare la reazione.
-		var storm: AttackInfo = AttackInfo.new(reaction.storm_damage_per_second * BURN_TICK, null, false)
-		storm.source = source
-		_add_burn([center, center, reaction.storm_radius, storm, reaction.storm_seconds, 0.0, reaction.element_a, TechniqueData.Shape.CIRCLE, BURN_TICK], TechniqueData.Vfx.AUTO)
+	if reaction.area_seconds <= 0.0 or reaction.area_radius <= 0.0 or positions.is_empty():
+		return
+	# Un'area sola, al centro dei nemici che hanno reagito.
+	var center: Vector2 = Vector2.ZERO
+	for point: Vector2 in positions:
+		center += point
+	center /= positions.size()
+	# L'area è del mostro della tecnica che ha fatto scattare la reazione.
+	var area: AttackInfo = reaction.area_attack()
+	area.source = source
+	var tick: float = reaction.area_tick_seconds if reaction.area_tick_seconds > 0.0 else BURN_TICK
+	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+	_add_burn([center, center, reaction.area_radius, area, reaction.area_seconds, 0.0, element, TechniqueData.Shape.CIRCLE, tick], reaction.area_vfx)
 
 
 ## Da collegare al segnale techniques_ready della squadra (e a

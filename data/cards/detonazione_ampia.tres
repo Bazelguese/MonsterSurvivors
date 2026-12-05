@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="CardData" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
-[ext_resource type="Resource" path="res://data/reactions/fango.tres" id="2"]
+[ext_resource type="Resource" path="res://data/reactions/detonazione.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
-display_name = "Fango denso"
-description = "Fango: rallenta il 50% più a lungo"
+display_name = "Detonazione ampia"
+description = "Detonazione: lo scoppio arriva il 50% più lontano"
 kind = 1
 reaction = ExtResource("2")
-property = &"slow_seconds"
+property = &"detonation_radius"
 multiplier = 1.5
 add = 0.0

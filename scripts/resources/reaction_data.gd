@@ -1,16 +1,24 @@
 class_name ReactionData
 extends Resource
-## Una reazione tra due elementi: scatta quando una tecnica colpisce un nemico
-## che porta il segno dell'altro elemento (l'ordine non conta). Un file .tres
-## per reazione in data/reactions/. Ogni effetto è un numero: a 0 non c'è.
+## Una reazione fra due elementi (DESIGN.md, "Reazioni": 28 coppie). Scatta
+## quando il colpo di lancio di una tecnica prende un nemico che porta il
+## segno dell'altro elemento: l'ordine non conta, il segno si consuma.
+## Un file .tres per reazione in data/reactions/, elencato in
+## data/types/chart.tres. Ogni effetto è un numero (o un elemento): a 0 (o
+## vuoto) non c'è, così una reazione è la somma dei pezzi che le servono.
+## Passo M32 delle mosse: i pezzi che si fanno con gli stati e le aree che ci
+## sono già (Incendio, Detonazione, Ruggine, Corrente, Folgorite, Polline,
+## Sabbie mobili). Le altre coppie aggiungono i loro pezzi nei passi M33-M34.
 
 @export var display_name: String = ""
+## Cosa fa, in poche parole (prove, wiki).
+@export_multiline var description: String = ""
 @export var element_a: TypeData
 @export var element_b: TypeData
 
 @export_group("Sul nemico che reagisce")
 ## Se è più di 0, gli effetti di questo gruppo prendono anche i nemici entro
-## questo raggio da lui.
+## questo raggio da lui (una volta sola, anche se ne ha vicini più d'uno).
 @export var radius: float = 0.0
 ## Danno, senza elemento.
 @export var damage: float = 0.0
@@ -20,25 +28,96 @@ extends Resource
 @export var slow_fraction: float = 0.0
 @export var slow_seconds: float = 0.0
 ## Armatura rotta: quanto danno in più prende (0.25 = +25%) e per quanti
-## secondi di gioco (Ruggine).
+## secondi di gioco.
 @export var armor_break_bonus: float = 0.0
 @export var armor_break_seconds: float = 0.0
-## Danno al secondo che continua a prendere, e per quanti secondi di gioco.
+## Bruciatura (danno al secondo e secondi di gioco): Incendio, le fiamme che
+## saltano. Non fa crescere quella che c'è già (la fa crescere solo una
+## tecnica di Fuoco).
 @export var burn_damage_per_second: float = 0.0
 @export var burn_seconds: float = 0.0
+## Ruggine: gli stati che ha addosso (gli 8 degli elementi, stordito e
+## terrorizzato) durano questo numero di volte quello che restava (2 = il
+## doppio). 0 o 1 = niente.
+@export var state_time_multiplier: float = 0.0
+## Polline: il segno di questo elemento su di lui e su chi è entro radius
+## (prepara altre reazioni). Vuoto = nessuno.
+@export var spread_mark: TypeData
 
-@export_group("Catena")
-## Quante volte la scossa salta da un nemico al più vicino, entro che
-## distanza, e quanto danno fa a ogni salto.
-@export var chain_jumps: int = 0
-@export var chain_range: float = 0.0
-@export var chain_damage: float = 0.0
+@export_group("Detonazione")
+## Tutta la bruciatura che ha addosso (danno al secondo per i secondi che
+## restano) esplode in un colpo solo, subito: questa quota (1 = tutta), più
+## detonation_damage, la prende lui e chi gli sta entro detonation_radius.
+## La bruciatura se ne va. 0 = niente scoppio.
+@export var detonation_burn_share: float = 0.0
+@export var detonation_damage: float = 0.0
+@export var detonation_radius: float = 0.0
 
-@export_group("Altro")
-## Quota degli HP massimi restituita al domatore per ogni nemico che reagisce.
-@export var heal_fraction: float = 0.0
-## Area che resta a terra dove i nemici hanno reagito: durata, danno al
-## secondo e raggio.
-@export var storm_seconds: float = 0.0
-@export var storm_damage_per_second: float = 0.0
-@export var storm_radius: float = 0.0
+@export_group("Area che resta")
+## Un'area a terra, una per colpo, al centro dei nemici che hanno reagito: la
+## pozza di Corrente, il pilastro di Folgorite, le Sabbie mobili. La tiene il
+## combattimento (come il terreno ardente) e colpisce chi c'è dentro a ogni
+## scatto. Durata e raggio (0 = nessuna area), ogni quanto colpisce.
+@export var area_seconds: float = 0.0
+@export var area_radius: float = 0.0
+@export var area_tick_seconds: float = 0.0
+## Danno al secondo, senza elemento (diviso negli scatti).
+@export var area_damage_per_second: float = 0.0
+## Quota della vita massima tolta al secondo a chi resta dentro (diviso negli
+## scatti), e la quota sugli élite (la regola degli effetti forti: più bassa).
+@export var area_max_hp_share_per_second: float = 0.0
+@export var area_elite_max_hp_share_per_second: float = 0.0
+## Lo stato che lascia a ogni scatto: quello di questo elemento, coi numeri
+## del suo file (state_seconds, state_amount). Vuoto = nessuno.
+@export var area_state_element: TypeData
+## Di che colore si vede (il colore di questo elemento; vuoto = element_a) e
+## come (SPIKES = spuntoni, CRACKS = polvere, il resto = fiamme).
+@export var area_color_element: TypeData
+@export var area_vfx: TechniqueData.Vfx = TechniqueData.Vfx.AUTO
+
+
+## Il colpo di uno scatto dell'area che resta (senza autore: lo mette chi la
+## tiene). Senza danno né vita massima porta solo lo stato: non è un colpo
+## vero, quindi non fa scattare i carichi.
+func area_attack() -> AttackInfo:
+	var tick: float = maxf(area_tick_seconds, 0.01)
+	var attack: AttackInfo = AttackInfo.new(area_damage_per_second * tick, null, false)
+	attack.max_hp_share = area_max_hp_share_per_second * tick
+	attack.elite_max_hp_share = area_elite_max_hp_share_per_second * tick
+	attack.leaves_mark = attack.damage > 0.0 or attack.max_hp_share > 0.0 or attack.elite_max_hp_share > 0.0
+	if area_state_element != null:
+		_fill_element_state(attack, area_state_element)
+	return attack
+
+
+## Quanto è grande lo scoppio che si vede su chi ha reagito.
+func burst_radius() -> float:
+	return maxf(radius, detonation_radius)
+
+
+# Lo stato di un elemento coi numeri del suo file, come lo lascia una mossa
+# normale di quell'elemento (TechniqueData.fill_states), senza crescita.
+static func _fill_element_state(attack: AttackInfo, element: TypeData) -> void:
+	var seconds: float = element.state_seconds
+	var amount: float = element.state_amount
+	match element.element_state:
+		TypeData.ElementState.BURN:
+			attack.burn_damage_per_second = amount
+			attack.burn_seconds = seconds
+		TypeData.ElementState.SLOW:
+			attack.slow_fraction = minf(amount, 1.0)
+			attack.slow_seconds = seconds
+		TypeData.ElementState.UNBALANCED:
+			attack.unbalance_seconds = seconds
+		TypeData.ElementState.WEAKENED:
+			attack.weaken_fraction = minf(amount, 1.0)
+			attack.weaken_seconds = seconds
+		TypeData.ElementState.CONFUSED:
+			attack.confuse_seconds = seconds
+		TypeData.ElementState.CHARGED:
+			attack.charge_seconds = seconds
+		TypeData.ElementState.ARMOR_BROKEN:
+			attack.armor_break_bonus = amount
+			attack.armor_break_seconds = seconds
+		TypeData.ElementState.CORRUPTED:
+			attack.corrupt_seconds = seconds

@@ -10,7 +10,7 @@ extends CanvasLayer
 ## bruciatura), come si vede (il codice per lo shader: tessere degli stati,
 ## segno, nessun colore sullo sprite) e cosa fa su un élite; poi il danno in
 ## più di Chomp su chi ha lo stato del suo elemento, la reazione Ruggine
-## (armatura rotta) e Arroventato (bruciatura che non cresce).
+## (gli stati durano il doppio) e Incendio (bruciatura che non cresce).
 ## Alla fine 300 nemici con tutti gli stati: quanto tempo prende l'orda a ogni
 ## frame, senza stati e con tutti gli stati.
 ## Nel pannello Output un "[ok]" o "[NO]" per controllo, poi
@@ -590,19 +590,25 @@ func _test_chomp() -> void:
 	_check(group, "per ognuno degli 8 elementi, il morso fa x2 su chi ha il suo stato", all_ok, ", ".join(detail))
 
 
-# --- Le reazioni di oggi che usano gli stati -----------------------------------
+# --- Le reazioni che usano gli stati (le prova tutte test_reactions) -------
 
 func _test_reactions() -> void:
 	var group: String = "Reazioni"
 	await _clear()
 	var ids: PackedInt32Array = _place(STATIC, [_at(-3.0, -5.0), _at(3.0, -5.0)])
-	# Ruggine: l'armatura rotta.
-	var rust: ReactionData = _reaction_with(&"armor_break_seconds")
-	_check(group, "c'è una reazione che rompe l'armatura (%s)" % (rust.display_name if rust != null else "?"), rust != null and rust.armor_break_bonus > 0.0, "")
+	# Ruggine (passo M32): gli stati che ha addosso durano il doppio.
+	var rust: ReactionData = _reaction_with(&"state_time_multiplier")
+	_check(group, "c'è una reazione che allunga gli stati (%s)" % (rust.display_name if rust != null else "?"), rust != null and rust.state_time_multiplier > 1.0, "")
 	if rust != null:
+		var broken: AttackInfo = AttackInfo.new(0.0, null, false)
+		broken.leaves_mark = false
+		broken.armor_break_bonus = 0.2
+		broken.armor_break_seconds = 3.0
+		_hit_one(ids[0], broken)
+		var before: float = horde._armor_left[ids[0]]
 		_react(ids[0], rust)
-		_check(group, "%s: armatura rotta +%d%% per %.0f s" % [rust.display_name, roundi(rust.armor_break_bonus * 100.0), rust.armor_break_seconds], _has(ids[0], Horde.STATUS_ARMOR_BROKEN) and _near(horde._armor_bonus[ids[0]], rust.armor_break_bonus) and _near(horde._armor_left[ids[0]], rust.armor_break_seconds), "stati %d" % horde.status_of(ids[0]))
-	# Arroventato: la sua bruciatura non fa crescere quella che c'è.
+		_check(group, "%s: l'armatura rotta che c'era dura %s volte (%.2f s invece di %.2f), forte uguale" % [rust.display_name, str(rust.state_time_multiplier), horde._armor_left[ids[0]], before], _has(ids[0], Horde.STATUS_ARMOR_BROKEN) and _near(horde._armor_bonus[ids[0]], 0.2) and _near(horde._armor_left[ids[0]], before * rust.state_time_multiplier), "stati %d" % horde.status_of(ids[0]))
+	# Incendio: la sua bruciatura non fa crescere quella che c'è.
 	var hot: ReactionData = _reaction_with(&"burn_seconds")
 	_check(group, "c'è una reazione che brucia (%s)" % (hot.display_name if hot != null else "?"), hot != null and hot.burn_damage_per_second > 0.0, "")
 	if hot != null:

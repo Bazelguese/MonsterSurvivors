@@ -17,7 +17,6 @@
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="metal"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="corruption"]
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
-[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="ruggine"]
 [ext_resource type="Resource" path="res://data/config/enemy_states.tres" id="states"]
 [ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="can_opener"]
 [ext_resource type="Resource" path="res://data/moves/metal/caltrops.tres" id="caltrops"]
@@ -73,7 +72,6 @@ miasma = ExtResource("miasma")
 metal = ExtResource("metal")
 corruption = ExtResource("corruption")
 type_chart = ExtResource("chart")
-rust = ExtResource("ruggine")
 states = ExtResource("states")
 metal_reference = ExtResource("hedgehog")
 corruption_reference = ExtResource("grave_burst")

@@ -37,7 +37,8 @@ const PHASE_NAMES: PackedStringArray = ["attesa", "colpo finale", "reazione", "b
 ## I numeri della crescita (gli stessi della squadra).
 @export var stats_config: MonsterStatsConfig
 ## Reazione di prova: il segno del primo elemento e la tecnica del secondo
-## (Fuoco e Natura: Incendio, che fa danno).
+## (Fuoco e Fulmine: Detonazione, che fa danno subito; dal passo M32
+## Incendio brucia e basta).
 @export var reaction_mark: TypeData
 @export var reaction_trigger: TypeData
 ## L'elemento della Corruzione (per il segno dei corrotti).
@@ -202,12 +203,13 @@ func _run_hit() -> void:
 			_start(Phase.REACTION)
 
 
-# Reazione: il segno di Fuoco lo mette il mostro 2, la tecnica di Natura del
-# mostro 1 fa scattare Incendio, che uccide. L'esperienza è del mostro 1.
+# Reazione: il segno di Fuoco lo mette il mostro 2, la tecnica di Fulmine del
+# mostro 1 fa scattare Detonazione, il cui scoppio uccide. L'esperienza è del
+# mostro 1.
 func _run_reaction() -> void:
 	match _step:
 		0:
-			_hit(enemy_hp - 5.0, null, AttackInfo.SOURCE_NONE)
+			_hit(enemy_hp - 3.0, null, AttackInfo.SOURCE_NONE)
 			_hit(0.0, reaction_mark, 2)
 			var trigger: AttackInfo = _attack(0.5, reaction_trigger, 1)
 			trigger.can_react = true

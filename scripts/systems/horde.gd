@@ -49,10 +49,11 @@ signal enemies_hit(positions: PackedVector2Array, amounts: PackedFloat32Array, c
 ## (0 = alto, 1 = destra, 2 = basso, 3 = sinistra), dov'è quello con più HP
 ## tra quelli a schermo e dov'è il centro del gruppo più fitto a schermo
 ## (NO_ENEMY tutti e due se a schermo non c'è nessuno).
-## Dei nemici hanno reagito: quale reazione, dov'erano, i tratti della
-## scossa a catena (a coppie di punti: inizio e fine di ogni salto) e chi ha
-## lanciato la tecnica che l'ha fatta scattare (lo slot del mostro, o una
-## delle costanti SOURCE_ di AttackInfo).
+## Dei nemici hanno reagito: quale reazione (la copia di questa run, con le
+## carte), dov'erano, dei tratti da disegnare (a coppie di punti: inizio e
+## fine; nessuna reazione di oggi li usa, restano vuoti) e chi ha lanciato la
+## tecnica che l'ha fatta scattare (lo slot del mostro, o una delle costanti
+## SOURCE_ di AttackInfo).
 signal reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, source: int)
 ## Delle bruciature sono finite in questo frame: dove (x = X, y = Z), la vita
 ## massima di quei nemici, e se la bruciatura è finita perché il nemico è
@@ -236,10 +237,9 @@ const LOOK_CODE_SCALE: float = 32768.0
 const LOOK_MARK_STEP: int = 2048
 ## Posti nella tabella delle reazioni: "nessun elemento" più gli 8 elementi.
 const ELEMENT_SLOTS: int = 9
-## Quando reagiscono in tanti insieme, gli effetti ad area partono al massimo
-## da questo numero di nemici, e le scosse a catena da questo.
+## Quando reagiscono in tanti insieme, gli effetti ad area (i vicini, gli
+## scoppi della Detonazione) partono al massimo da questo numero di nemici.
 const MAX_REACTION_SOURCES: int = 12
-const MAX_CHAIN_SOURCES: int = 4
 ## Velocità, in unità al secondo, con cui un nemico respinto percorre la spinta.
 const KNOCKBACK_SPEED: float = 18.0
 ## Nemici con uno sprite: il colore d'istanza non è un colore ma una tinta di
@@ -2097,12 +2097,15 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti
 # negli array) e avvisa gli altri sistemi. Il danno delle reazioni non ha
-# elemento: niente debolezze, niente segni, niente altre reazioni.
+# elemento: niente debolezze, niente segni, niente altre reazioni. Il segno di
+# chi ha reagito è già stato consumato.
 func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 	var positions: PackedVector2Array = PackedVector2Array()
 	for i: int in who:
 		positions.append(_pos[i])
-	var links: PackedVector2Array = PackedVector2Array()
+	# Detonazione: prima che gli altri effetti tocchino la bruciatura.
+	if reaction.detonation_burn_share > 0.0 or reaction.detonation_damage > 0.0:
+		_detonate(reaction, who)
 	# Chi ha reagito prende l'effetto una volta sola.
 	var touched: Dictionary = {}
 	for i: int in who:
@@ -2110,7 +2113,8 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 		if _hp[i] > 0.0:
 			_apply_reaction_to(i, reaction)
 	if reaction.radius > 0.0:
-		# E lo prendono i nemici attorno, una volta per ogni vicino che ha reagito.
+		# E lo prendono i nemici attorno, una volta sola anche se hanno vicini
+		# più nemici che hanno reagito.
 		for s: int in mini(who.size(), MAX_REACTION_SOURCES):
 			var center: Vector2 = positions[s]
 			for j: int in _count:
@@ -2118,31 +2122,9 @@ func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
 					continue
 				var reach: float = reaction.radius + _radius[j]
 				if _pos[j].distance_squared_to(center) <= reach * reach:
+					touched[j] = true
 					_apply_reaction_to(j, reaction)
-	if reaction.chain_jumps > 0:
-		# Scossa a catena: da chi ha reagito al nemico più vicino non ancora
-		# toccato, e da lì avanti.
-		var range_sq: float = reaction.chain_range * reaction.chain_range
-		for s: int in mini(who.size(), MAX_CHAIN_SOURCES):
-			var current: Vector2 = positions[s]
-			for jump: int in reaction.chain_jumps:
-				var best: int = -1
-				var best_sq: float = range_sq
-				for j: int in _count:
-					if _hp[j] <= 0.0 or touched.has(j):
-						continue
-					var dist_sq: float = _pos[j].distance_squared_to(current)
-					if dist_sq < best_sq:
-						best_sq = dist_sq
-						best = j
-				if best == -1:
-					break
-				touched[best] = true
-				links.append(current)
-				links.append(_pos[best])
-				current = _pos[best]
-				_apply_damage(best, reaction.chain_damage, 0, false, 1.0, false)
-	reactions_triggered.emit(reaction, positions, links, _hit_source)
+	reactions_triggered.emit(reaction, positions, PackedVector2Array(), _hit_source)
 
 
 # Gli effetti di una reazione su un nemico vivo.
@@ -2151,14 +2133,83 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 		_apply_damage(i, reaction.damage, 0, false, 1.0, false)
 		if _hp[i] <= 0.0:
 			return
+	# Ruggine: gli stati che ha addosso durano di più (prima di quelli nuovi
+	# della reazione stessa).
+	if reaction.state_time_multiplier > 1.0:
+		_stretch_states(i, reaction.state_time_multiplier)
 	if reaction.stun_seconds > 0.0 or reaction.slow_seconds > 0.0:
 		_apply_statuses(i, reaction.slow_fraction, reaction.slow_seconds, reaction.stun_seconds)
-	# Ruggine: l'armatura rotta.
 	if reaction.armor_break_seconds > 0.0:
 		_apply_armor_break(i, reaction.armor_break_bonus, reaction.armor_break_seconds)
-	# Arroventato: il suo danno nel tempo è una bruciatura (che non cresce).
+	# Incendio: una bruciatura che non fa crescere quella che c'è.
 	if reaction.burn_seconds > 0.0 and reaction.burn_damage_per_second > 0.0:
 		_apply_burn(i, reaction.burn_damage_per_second, reaction.burn_seconds, false)
+	# Polline: il segno di un elemento, per le reazioni dopo.
+	if reaction.spread_mark != null:
+		_set_mark(i, _type_index.get(reaction.spread_mark, 0))
+
+
+# Ruggine: i secondi che restano a ogni stato a tempo del nemico i (gli 8
+# degli elementi, stordito e terrorizzato) diventano multiplier volte tanti.
+# All'amo e la tagliola non sono stati: restano come sono.
+func _stretch_states(i: int, multiplier: float) -> void:
+	var status: int = _status[i]
+	if status & STATUS_SLOW != 0:
+		_slow_left[i] *= multiplier
+	if status & STATUS_STUN != 0:
+		_stun_left[i] *= multiplier
+	if status & STATUS_ARMOR_BROKEN != 0:
+		_armor_left[i] *= multiplier
+	if status & STATUS_BURN != 0:
+		_burn_left[i] *= multiplier
+	if status & STATUS_TERROR != 0:
+		_terror_left[i] *= multiplier
+	if status & STATUS_UNBALANCED != 0:
+		_unbalance_left[i] *= multiplier
+	if status & STATUS_WEAKENED != 0:
+		_weaken_left[i] *= multiplier
+	if status & STATUS_CONFUSED != 0:
+		_confuse_left[i] *= multiplier
+	if status & STATUS_CHARGED != 0:
+		_charge_left[i] *= multiplier
+	if status & STATUS_CORRUPTED != 0:
+		_corrupt_left[i] *= multiplier
+
+
+# Detonazione: la bruciatura di chi ha reagito esplode tutta insieme. Lo
+# scoppio vale detonation_damage più detonation_burn_share del danno che la
+# bruciatura avrebbe fatto nei secondi che le restavano (una bruciatura per
+# sempre vale come detonation_damage e basta); lo prende lui e chi gli sta
+# entro detonation_radius (uno scoppio per ogni nemico che esplode, al massimo
+# MAX_REACTION_SOURCES). La bruciatura se ne va (se lo scoppio lo uccide, è
+# morto mentre bruciava).
+func _detonate(reaction: ReactionData, who: Array) -> void:
+	var blasts: Array = []  # [centro, danno]
+	for s: int in mini(who.size(), MAX_REACTION_SOURCES):
+		var i: int = who[s]
+		var blast: float = reaction.detonation_damage
+		if _status[i] & STATUS_BURN != 0 and is_finite(_burn_left[i]):
+			blast += _burn_dps[i] * maxf(_burn_left[i], 0.0) * reaction.detonation_burn_share
+		if blast > 0.0:
+			blasts.append([_pos[i], blast, i])
+	for item: Array in blasts:
+		var center: Vector2 = item[0]
+		var blast: float = item[1]
+		var exploding: int = item[2]
+		if _hp[exploding] > 0.0:
+			_apply_damage(exploding, blast, 0, false, 1.0, false)
+			if _hp[exploding] > 0.0 and _status[exploding] & STATUS_BURN != 0:
+				_burn_left[exploding] = 0.0
+				_status[exploding] &= ~STATUS_BURN
+				_write_look(exploding)
+		if reaction.detonation_radius <= 0.0:
+			continue
+		for j: int in _count:
+			if j == exploding or _hp[j] <= 0.0:
+				continue
+			var reach: float = reaction.detonation_radius + _radius[j]
+			if _pos[j].distance_squared_to(center) <= reach * reach:
+				_apply_damage(j, blast, 0, false, 1.0, false)
 
 
 ## Da collegare al segnale card_applied della progressione: una carta che

@@ -489,7 +489,7 @@ func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
 ## nemico che ha reagito e un lampo per ogni anello della scossa a catena.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, links: PackedVector2Array, _source: int) -> void:
 	var color: Color = reaction.element_a.color
-	var radius: float = maxf(reaction.radius, config.reaction_min_radius)
+	var radius: float = maxf(reaction.burst_radius(), config.reaction_min_radius)
 	for k: int in mini(positions.size(), config.reaction_bursts_max):
 		_circle(Sheet.BLAST, positions[k], radius, color)
 	for k: int in range(0, links.size() - 1, 2):

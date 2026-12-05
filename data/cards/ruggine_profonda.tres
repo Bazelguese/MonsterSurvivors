@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CardData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/card_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Ruggine profonda"
+description = "Ruggine: gli stati durano il triplo invece del doppio"
+kind = 1
+reaction = ExtResource("2")
+property = &"state_time_multiplier"
+multiplier = 1.0
+add = 1.0

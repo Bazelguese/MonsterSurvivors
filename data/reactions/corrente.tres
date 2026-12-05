@@ -6,9 +6,13 @@
 
 [resource]
 script = ExtResource("1")
-display_name = "Folgorazione"
+display_name = "Corrente"
+description = "A terra resta una pozza elettrica: chi la tocca diventa carico, e il primo colpo che lo prende fa la scossa."
 element_a = ExtResource("2")
 element_b = ExtResource("3")
-chain_jumps = 3
-chain_range = 3.0
-chain_damage = 6.0
+area_seconds = 5.0
+area_radius = 2.5
+area_tick_seconds = 0.5
+area_state_element = ExtResource("3")
+area_color_element = ExtResource("3")
+area_vfx = 7

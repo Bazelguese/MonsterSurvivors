@@ -14,7 +14,7 @@ extends Node3D
 ##   Corruzione (danno x0,5), per controllare l'elemento.
 ## Prima di ogni mossa la prova toglie tutti i bersagli di quella prima.
 ## Per ogni mossa controlla misure (chi è dentro e chi no), danno, stato
-## (armatura rotta: nel codice è il "prende più danno" della Ruggine;
+## (armatura rotta: lo stato del Metallo;
 ## corrotto: oggi è il segno della Corruzione), elemento ed effetto a schermo.
 ## Legge i dati dell'orda e del combattimento (solo la prova).
 ##
@@ -33,8 +33,6 @@ extends Node3D
 @export var metal: TypeData
 @export var corruption: TypeData
 @export var type_chart: TypeChart
-## La Ruggine: l'armatura rotta di Can Opener deve essere più forte della sua.
-@export var rust: ReactionData
 ## Il "corrotto" di oggi: quanto più danno prende chi porta il segno.
 @export var states: EnemyStatesConfig
 ## Mosse di riferimento per il "poco danno": una per elemento.
@@ -137,7 +135,9 @@ func _test_data() -> void:
 	_check("Dati Can Opener", "poco danno (meno di %s)" % metal_reference.display_name, can_opener.damage > 0.0 and can_opener.damage < metal_reference.damage, "%.1f contro %.1f" % [can_opener.damage, metal_reference.damage])
 	_check("Dati Miasma", "poco danno (meno di %s)" % corruption_reference.display_name, miasma.damage > 0.0 and miasma.damage < corruption_reference.damage, "%.1f contro %.1f" % [miasma.damage, corruption_reference.damage])
 	# Can Opener: armatura rotta forte e lunga.
-	_check("Dati Can Opener", "armatura rotta forte e lunga: più della Ruggine e il doppio di Caltrops", can_opener.armor_break_bonus > rust.armor_break_bonus and can_opener.armor_break_seconds > rust.armor_break_seconds and can_opener.armor_break_bonus >= 2.0 * caltrops.armor_break_bonus and can_opener.armor_break_seconds >= 2.0 * caltrops.armor_break_seconds, "+%d%% per %.0f s (Ruggine +%d%% per %.0f s, Caltrops +%d%% per %.0f s)" % [roundi(can_opener.armor_break_bonus * 100.0), can_opener.armor_break_seconds, roundi(rust.armor_break_bonus * 100.0), rust.armor_break_seconds, roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds])
+	# Passo M32: la Ruggine non rompe più l'armatura (fa durare il doppio gli
+	# stati): il confronto è con l'armatura rotta normale del Metallo.
+	_check("Dati Can Opener", "armatura rotta forte e lunga: più di quella normale del Metallo e il doppio di Caltrops", can_opener.armor_break_bonus > metal.state_amount and can_opener.armor_break_seconds > metal.state_seconds and can_opener.armor_break_bonus >= 2.0 * caltrops.armor_break_bonus and can_opener.armor_break_seconds >= 2.0 * caltrops.armor_break_seconds, "+%d%% per %.0f s (Metallo +%d%% per %.0f s, Caltrops +%d%% per %.0f s)" % [roundi(can_opener.armor_break_bonus * 100.0), can_opener.armor_break_seconds, roundi(metal.state_amount * 100.0), metal.state_seconds, roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds])
 	_check("Dati Caltrops", "lascia l'armatura rotta e un'area che resta", caltrops.armor_break_bonus > 0.0 and caltrops.armor_break_seconds > 0.0 and caltrops.duration > 0.0 and caltrops.damage_per_second > 0.0, "+%d%% per %.0f s, %.1f al secondo per %.0f s" % [roundi(caltrops.armor_break_bonus * 100.0), caltrops.armor_break_seconds, caltrops.damage_per_second, caltrops.duration])
 	_check("Dati Miasma", "lascia il segno e il corrotto (lo stato della Corruzione), nessun altro stato", miasma.leaves_mark and miasma.element_state() == TypeData.ElementState.CORRUPTED and miasma.armor_break_seconds == 0.0 and miasma.slow_seconds == 0.0 and miasma.burn_seconds == 0.0 and miasma.terror_seconds == 0.0, "")
 	# Le righe dei gruppi d'inizio che aspettano queste mosse (MOSTRI.md):
