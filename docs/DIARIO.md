@@ -2742,3 +2742,15 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Errore mio trovato dalle prove delle mosse: per gli attacchi base sobri avevo aggiunto un dato al segnale `volume_requested`, ma 11 prove nuove lo ascoltano con i dati di prima e non ricevevano più niente ("effetti a schermo a volume ()"). Rifatto senza toccarlo: la forza viaggia su un segnale a parte, `volume_strength_changed` (da `AttackEffects` a `on_strength_changed` di `VolumeEffects`), collegato in tutte le scene da `tools/wire_volume_effects.py`. Controllato con uno script: attacco base 0.50, colpo di una mossa 1.00.
 - Davide ha visto nel filmato gli sprite vecchi dei mostri: erano i tre manichini fissi della scena di prova `test_vfx3d` (talpa, medusa e furetto di prima delle 8 linee). Ora usa quelli di oggi (`talpa_geode_1`, `medusa_ciclope_1`, `furetto_mascherato_1`). Il `main` usato era quello giusto.
 
+## 2026-12-05 — Disegni nuovi per 22 mosse, piccoli e senza riempire le zone
+
+- Detto da Davide: "fai pure tutte quelle nuove, basta che non siano giganti": proporzioni rispettate, e un colpo su una zona grande non deve riempirla tutta di effetti.
+- Nuovo `tools/vfx_moves.py`: i disegni fatti apposta per le mosse e, in fondo, l'elenco di quale mossa usa quale (`MOVE_LINKS`). Nuovo `tools/link_move_effects.py`: li mette nella libreria di `attack_effects.tres`, nell'elenco di `volume_effects.tres` e scrive `vfx_sheet` nelle mosse (si può rilanciare).
+- Linee e scatti (lo stesso disegno sollevato da terra lungo il colpo): Wind Shear (mezzaluna d'aria che corre), Whiplash (frusta che schiocca), Ravage (tre solchi d'artiglio), Grapple (appendice con la morsa), Slipstream, Bayonet Charge, Battering Ram, Blaze Trail.
+- Catene: l'anello ha un disegno per elemento (`chain_types`, `chain_sheets`): arco elettrico per il Fulmine (Forked Lightning), filamento con le bolle per la Corruzione (Contagion); dove arriva c'è un colpo a segno piccolo al posto dello scoppio.
+- Coni: Rend (tre unghiate), Tangle (tre tentacoli a ventaglio che tengono e si ritirano), Thorn Volley (sette spine che volano), Hot Breath (poche palle di fuoco), Miasma (pochi sbuffi), Spore Burst (spore rade). Uno stordimento col suo disegno non aggiunge più la nebbia in tutto il cono (vale anche per Transfix).
+- Cerchi: Ball Lightning (sfera che scoppia, anello sottile fin dove carica), Wither, Can Opener, Coup de Grâce, Puffball (lo scoppio); aree che restano: Sinkhole (bordo, crepe corte, buco piccolo), Fairy Ring (nove funghetti sul bordo, dentro niente), Blight (bordo spezzato, macchie, cinque bolle).
+- Non fatte: Flytrap e Tripwire. Il loro colpo lo mostra il combattimento senza portare il disegno della mossa (manda `null`), come per Flèche, Crystal Shower e Undermine: serve una modifica a `combat.gd`, da decidere con Davide.
+- Guardate tutte in filmati prima/dopo alla misura vera della mossa, accanto ai mostri.
+- Non verificato: in una partita vera, con le alterazioni delle mosse; fps sul PC di Davide.
+
