@@ -327,7 +327,8 @@ var _burn_technique: Array[TechniqueData] = []
 var _unbalance_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sbilanciato
 var _weaken_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora indebolito
 var _weaken_factor: PackedFloat32Array = PackedFloat32Array()  # quota del danno al domatore che gli resta
-var _weaken_source: PackedInt32Array = PackedInt32Array()  # chi l'ha indebolito per ultimo (Radici profonde)
+var _thorn_source: PackedInt32Array = PackedInt32Array()  # chi l'ha punto coi suoi rovi per ultimo (Radici profonde)
+var _thorn_time: PackedFloat32Array = PackedFloat32Array()  # quando (secondi di gioco, come _anim_time)
 # Confuso: secondi che restano, chi l'ha confuso (suo il colpo finale di chi
 # muore per i suoi colpi), chi sta colpendo (il nemico, -1 = il domatore) e
 # dov'era quel nemico al frame prima (NO_ENEMY = va verso il domatore).
@@ -624,7 +625,8 @@ func _ready() -> void:
 	_unbalance_left.resize(config.capacity)
 	_weaken_left.resize(config.capacity)
 	_weaken_factor.resize(config.capacity)
-	_weaken_source.resize(config.capacity)
+	_thorn_source.resize(config.capacity)
+	_thorn_time.resize(config.capacity)
 	_confuse_left.resize(config.capacity)
 	_confuse_source.resize(config.capacity)
 	_confuse_victim.resize(config.capacity)
@@ -908,7 +910,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_terror_left[i] = 0.0
 		_burn_source[i] = AttackInfo.SOURCE_NONE
 		_burn_technique[i] = null
-		_weaken_source[i] = AttackInfo.SOURCE_NONE
+		_thorn_source[i] = AttackInfo.SOURCE_NONE
 		_confuse_victim[i] = -1
 		_confuse_target[i] = NO_ENEMY
 		_charge_technique[i] = null
@@ -1203,8 +1205,8 @@ func status_of(i: int) -> int:
 
 
 # Spinge il nemico i (vivo, non inchiodato) verso away di attack.knockback.
-# Radici profonde: se il colpo ce l'ha e il nemico era indebolito da un colpo
-# dello stesso autore (i rovi della lumaca) già prima di questo colpo
+# Radici profonde: se il colpo ce l'ha e il nemico era sui rovi dello stesso
+# autore (punto dai rovi della lumaca da poco) già prima di questo colpo
 # (rooted, vedi _rooted_before), resta invece inchiodato sul posto.
 func _push_away(i: int, away: Vector2, attack: AttackInfo, rooted: bool) -> void:
 	if rooted:
@@ -1511,6 +1513,10 @@ func _apply_statuses(i: int, slow_fraction: float, slow_seconds: float, stun_sec
 
 # Mette sul nemico i (vivo) tutti gli stati che porta il colpo attack.
 func _apply_attack_states(i: int, attack: AttackInfo) -> void:
+	# I rovi di un mostro: chi l'ha punto e quando (Radici profonde).
+	if attack.thorns and _hit_source >= 0:
+		_thorn_source[i] = _hit_source
+		_thorn_time[i] = _anim_time
 	if attack.slow_seconds > 0.0 or attack.stun_seconds > 0.0:
 		_apply_statuses(i, attack.slow_fraction, attack.slow_seconds, attack.stun_seconds)
 		if attack.stun_seconds > 0.0:
@@ -1533,7 +1539,6 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 		var weakened: bool = status & STATUS_WEAKENED != 0
 		_weaken_factor[i] = minf(_weaken_factor[i], factor) if weakened else factor
 		_weaken_left[i] = maxf(_weaken_left[i], attack.weaken_seconds) if weakened else attack.weaken_seconds
-		_weaken_source[i] = _hit_source
 		updated |= STATUS_WEAKENED
 	if attack.confuse_seconds > 0.0:
 		# Sugli élite il confuso dura meno.
@@ -1890,10 +1895,10 @@ func _inside_area(i: int, shape: TechniqueData.Shape, a: Vector2, direction: Vec
 
 
 # Radici profonde: vero se il colpo ce l'ha e il nemico i, prima di prenderlo,
-# era indebolito da un colpo dello stesso autore (il colpo stesso può
-# indebolirlo: non conta).
+# era sui rovi dello stesso autore: punto da loro negli ultimi
+# attack.root_window secondi di gioco (il colpo stesso non conta).
 func _rooted_before(i: int, attack: AttackInfo) -> bool:
-	return attack.root_slowed_seconds > 0.0 and attack.source >= 0 and _status[i] & STATUS_WEAKENED != 0 and _weaken_source[i] == attack.source
+	return attack.root_slowed_seconds > 0.0 and attack.source >= 0 and _thorn_source[i] == attack.source and _anim_time - _thorn_time[i] <= attack.root_window
 
 
 # Il nemico vivo più vicino ad a fra quelli che toccano il cono o la linea
@@ -3135,7 +3140,8 @@ func _remove_dead() -> void:
 		_unbalance_left[i] = _unbalance_left[last]
 		_weaken_left[i] = _weaken_left[last]
 		_weaken_factor[i] = _weaken_factor[last]
-		_weaken_source[i] = _weaken_source[last]
+		_thorn_source[i] = _thorn_source[last]
+		_thorn_time[i] = _thorn_time[last]
 		_confuse_left[i] = _confuse_left[last]
 		_confuse_source[i] = _confuse_source[last]
 		_confuse_victim[i] = _confuse_victim[last]

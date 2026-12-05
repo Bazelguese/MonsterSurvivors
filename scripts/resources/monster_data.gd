@@ -142,6 +142,19 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var battery_sparks: int = 0
 @export var battery_focus: float = 0.0
 
+@export_group("Rovi")
+## I rovi che crescono (lumaca, MOSSE.md sezione 8): i suoi rovi (i pezzi
+## della scia, il Campo di rovi quando lo lancia lei, i rovi che il Frond Fan
+## fa nascere) sono vivi. Partono piccoli e crescono a gradini: dopo
+## bramble_grow_seconds secondi di gioco a terra sono al massimo, in
+## bramble_growth_steps gradini uguali (0 = i suoi rovi non crescono). Al
+## massimo pungono bramble_max_damage_multiplier volte tanto e sono
+## bramble_max_size_multiplier volte più larghi; a metà strada, metà del di più.
+@export var bramble_grow_seconds: float = 0.0
+@export var bramble_growth_steps: int = 0
+@export var bramble_max_damage_multiplier: float = 1.0
+@export var bramble_max_size_multiplier: float = 1.0
+
 @export_group("Ardore")
 ## L'ardore (furetto, MOSSE.md sezione 8): una fiamma sulla maschera che va da
 ## 0 a ardor_max (0 = il mostro non ha l'ardore). Cresce di ardor_per_dash a
