@@ -591,7 +591,7 @@ func _new_move_text_ok(card: CardData) -> bool:
 	var target: String = progression._target_text(card)
 	var stage: int = 0
 	var element: TypeData = card.technique.element_in(_monsters[card.monster], stage)
-	return target.contains(card.monster_name) and target.contains("mossa nuova") and card.display_name == card.technique.display_name and card.description.contains(TechniqueInfo.describe(card.technique)) and (element == null or card.description.contains(element.display_name))
+	return target.contains(card.monster_name) and target.contains("mossa nuova") and card.display_name == card.technique.display_name and card.description.contains(TechniqueInfo.describe(card.technique, element)) and (element == null or card.description.contains(element.display_name))
 
 
 # La carta di potenziamento: una mossa che il mostro ha, un tipo che la mossa

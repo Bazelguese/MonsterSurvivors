@@ -104,7 +104,7 @@ func _check_lines() -> void:
 		for c: int in mini(buttons.size(), choices.size()):
 			var text: String = _text_of(buttons[c])
 			var move: TechniqueData = choices[c]
-			if not text.contains(move.display_name) or not text.contains(move.element_in(data, 0).display_name) or not text.contains(TechniqueInfo.describe(move)):
+			if not text.contains(move.display_name) or not text.contains(move.element_in(data, 0).display_name) or not text.contains(TechniqueInfo.describe(move, move.element_in(data, 0))):
 				described = false
 				bad = text
 		_check(who, "ogni mossa con nome, elemento e descrizione", described, bad)
