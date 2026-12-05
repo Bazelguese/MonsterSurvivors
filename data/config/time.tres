@@ -18,3 +18,4 @@ hit_stop_seconds = 0.55
 hit_stop_speed = 0.3
 finale_hit_stop_seconds = 0.8
 windup_seconds = 0.45
+focus_cost_repeat = 10.0

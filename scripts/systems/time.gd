@@ -183,9 +183,10 @@ func on_card_applied(card: CardData) -> void:
 
 
 ## Da collegare al segnale technique_queued della squadra: una tecnica costa Focus.
-func on_technique_queued() -> void:
+func on_technique_queued(repeat: int = 0) -> void:
 	# Passo M33b: costa quanto costa adesso (Affilatura), e si ricorda.
-	var cost: float = focus_cost()
+	# Dal 2026-12-05 ogni tecnica in più dello stesso mostro costa di più.
+	var cost: float = focus_cost(repeat)
 	_paid.append(cost)
 	focus = maxf(focus - cost, 0.0)
 	focus_amount_changed.emit(focus, config.focus_max)
@@ -327,9 +328,11 @@ var _paid: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Quanto costa adesso una tecnica (con lo sconto dell'Affilatura, se c'è).
-func focus_cost() -> float:
+## repeat = quante tecniche dello stesso mostro sono già in coda: ognuna
+## aggiunge focus_cost_repeat (sequenze, deciso da Davide il 2026-12-05).
+func focus_cost(repeat: int = 0) -> float:
 	var share: float = clampf(_discount_share, 0.0, 1.0) if _discount_left > 0.0 else 0.0
-	return config.focus_cost_per_technique * (1.0 - share)
+	return (config.focus_cost_per_technique + config.focus_cost_repeat * repeat) * (1.0 - share)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: l'Affilatura (Aria +

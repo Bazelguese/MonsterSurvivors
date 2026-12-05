@@ -79,6 +79,8 @@ const UPGRADE_GROUP_GAP: float = 8.0
 
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
+## Per sapere quante tecniche stanno in coda (queue_size).
+@export var squad_config: SquadConfig
 ## I tipi di potenziamento delle mosse (nomi e colori dei pallini). Vuoto:
 ## pallini dorati, senza nomi.
 @export var move_upgrades: MoveUpgradesConfig
@@ -478,7 +480,7 @@ func _refresh() -> void:
 			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_monsters.size(), 1), unqueue, leave]
 		State.CHOSEN:
 			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla lista" % [
-				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(_cost())]
+				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(_cost_of(_chosen))]
 	_canvas.queue_redraw()
 	_emit_spotlight()
 
@@ -496,11 +498,43 @@ func _emit_spotlight() -> void:
 		spotlight_changed.emit(_current, 0.0)
 
 
-# Una tecnica si può scegliere se è pronta, il suo mostro non ne ha già una in
-# coda e c'è abbastanza Focus per pagarla.
+# Una tecnica si può scegliere se è pronta, non è già in coda, la coda non è
+# piena e c'è abbastanza Focus per pagarla. Dal 2026-12-05 (sequenze) lo
+# stesso mostro può mettere in coda più tecniche, ognuna in più costa di più.
 func _is_available(slot: int) -> bool:
-	return _cooldown_of(slot) <= 0.0 and not _monster_is_queued(_owner_slots[slot]) \
-			and _focus >= _cost()
+	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full() \
+			and _focus >= _cost_of(slot)
+
+
+func _queue_full() -> bool:
+	return squad_config != null and _queue.size() >= squad_config.queue_size
+
+
+# Quante tecniche di questo mostro sono già in coda.
+func _queued_count(monster: int) -> int:
+	var count: int = 0
+	for queued: int in _queue:
+		if queued < _owner_slots.size() and _owner_slots[queued] == monster:
+			count += 1
+	return count
+
+
+# Quanto costerebbe adesso mettere in coda questa tecnica: il costo di base
+# (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
+# stesso mostro già in coda. Una tecnica già in coda: quanto costa la sua.
+func _cost_of(slot: int) -> float:
+	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
+	var repeat: int = _queued_count(monster)
+	if _queue.has(slot):
+		repeat = 0
+		for queued: int in _queue:
+			if queued == slot:
+				break
+			if queued < _owner_slots.size() and _owner_slots[queued] == monster:
+				repeat += 1
+	var base: float = time_config.focus_cost_per_technique
+	var share: float = _cost() / base if base > 0.0 else 1.0
+	return (base + time_config.focus_cost_repeat * repeat) * share
 
 
 func _monster_is_queued(monster: int) -> bool:
@@ -524,32 +558,43 @@ func _technique_status(slot: int) -> String:
 	var place: int = _queue.find(slot)
 	if place != -1:
 		return "in coda (%d)" % (place + 1)
-	if _monster_is_queued(_owner_slots[slot]):
-		return "mostro in coda"
 	var left: float = _cooldown_of(slot)
 	if left > 0.0:
 		return "%.1f s" % left
-	if _focus < _cost():
-		return "serve %d Focus" % int(_cost())
+	if _queue_full():
+		return "coda piena"
+	if _focus < _cost_of(slot):
+		return "serve %d Focus" % int(_cost_of(slot))
+	# Una tecnica in più dello stesso mostro: si vede che costa di più.
+	if _queued_count(_owner_slots[slot]) > 0:
+		return "pronta · %d" % int(_cost_of(slot))
 	return "pronta"
 
 
 # Lo stato di un mostro nella sua scheda, e se ha qualcosa da lanciare.
 func _monster_status(monster: int) -> Array:
-	var place: int = _queue_place_of(monster)
-	if place != -1:
-		return ["in coda (%d)" % (place + 1), false]
 	var slots: PackedInt32Array = _monster_techniques[monster]
 	if slots.is_empty():
 		return ["nessuna tecnica", false]
+	var queued: int = _queued_count(monster)
 	var ready_count: int = 0
+	var cheapest: float = INF
 	for slot: int in slots:
-		if _cooldown_of(slot) <= 0.0:
+		if _cooldown_of(slot) <= 0.0 and not _queue.has(slot):
 			ready_count += 1
+			cheapest = minf(cheapest, _cost_of(slot))
+	var can_add: bool = ready_count > 0 and not _queue_full() and _focus >= cheapest
+	if queued > 0:
+		# In coda, e magari può aggiungerne ancora (costano di più).
+		var place: int = _queue_place_of(monster)
+		var line: String = "in coda (%d)" % (place + 1) if queued == 1 else "in coda ×%d" % queued
+		return [line, can_add]
 	if ready_count == 0:
 		return ["in ricarica", false]
-	if _focus < _cost():
-		return ["serve %d Focus" % int(_cost()), false]
+	if _queue_full():
+		return ["coda piena", false]
+	if _focus < cheapest:
+		return ["serve %d Focus" % int(cheapest), false]
 	return ["%d di %d pronte" % [ready_count, slots.size()], true]
 
 
@@ -797,7 +842,7 @@ func _footer_title() -> String:
 		return ""
 	var slot: int = _monster_techniques[_current][_cursor]
 	var technique: TechniqueData = _techniques[slot]
-	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(_cost())]
+	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(_cost_of(slot))]
 	var taken: Dictionary = _upgrades_of(slot)
 	if not taken.is_empty() and move_upgrades != null:
 		title += "  ·  " + move_upgrades.summary(taken, technique)

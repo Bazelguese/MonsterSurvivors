@@ -250,13 +250,25 @@ func _run() -> void:
 	_check("Confermata: costa %d Focus" % int(time_system.config.focus_cost_per_technique), absf(focus_before - _focus - time_system.config.focus_cost_per_technique) < 1.0, "Focus da %.1f a %.1f" % [focus_before, _focus])
 	_check("Confermata: la lista passa al prossimo mostro libero, %s in coda" % _monsters[last].display_name, shown.level == "techniques" and shown.monster == 0 and (shown.tabs[last] as String).contains("in coda") and (shown.queue as PackedStringArray).size() == 1, "menu %s, mostro %d, schede %s, coda %s" % [shown.level, shown.monster, shown.tabs, shown.queue])
 
-	# 10. Un mostro con una tecnica in coda non ne accetta un'altra.
+	# 10. Sequenze (Davide, 2026-12-05): lo stesso mostro può mettere in coda
+	# un'altra tecnica, diversa, che costa di più; la stessa no.
 	await _key(KEY_1 + last)
 	shown = wheel.shown()
-	_check("%s con una tecnica in coda: le sue tecniche non si possono scegliere" % _monsters[last].display_name, shown.level == "techniques" and not shown.available.has(true), "%s" % shown.status)
+	var queued_row: int = last_slots.size() - 1
+	_check("%s con una tecnica in coda: quella non si può scegliere di nuovo" % _monsters[last].display_name, shown.level == "techniques" and not shown.available[queued_row], "%s" % shown.status)
 	var chosen_before: int = _chosen.size()
-	await _click(wheel.sector_center(0))
-	_check("%s con una tecnica in coda: il clic non sceglie niente" % _monsters[last].display_name, _chosen.size() == chosen_before and wheel.shown().level == "techniques", "scelte %s" % _chosen)
+	await _click(wheel.sector_center(queued_row))
+	_check("%s: il clic sulla tecnica già in coda non sceglie niente" % _monsters[last].display_name, _chosen.size() == chosen_before and wheel.shown().level == "techniques", "scelte %s" % _chosen)
+	if last_slots.size() > 1:
+		var repeat_cost: float = time_system.config.focus_cost_per_technique + time_system.config.focus_cost_repeat
+		_check("%s: le altre sue tecniche si possono scegliere e costano %d" % [_monsters[last].display_name, int(repeat_cost)], shown.available[0] and (shown.status[0] as String).contains("%d" % int(repeat_cost)), "%s" % shown.status)
+		focus_before = _focus
+		await _queue_technique(last, 0)
+		_check("Seconda tecnica dello stesso mostro in coda", _queue == PackedInt32Array([last_slots[-1], last_slots[0]]), "coda %s" % _queue)
+		_check("La seconda tecnica dello stesso mostro costa %d Focus" % int(repeat_cost), absf(focus_before - _focus - repeat_cost) < 1.0, "Focus da %.1f a %.1f" % [focus_before, _focus])
+		focus_before = _focus
+		await _right_click()
+		_check("Tolta la seconda: tornano %d Focus" % int(repeat_cost), _queue == PackedInt32Array([last_slots[-1]]) and absf(_focus - focus_before - repeat_cost) < 1.0, "coda %s, Focus da %.1f a %.1f" % [_queue, focus_before, _focus])
 
 	# 11. Clic destro sulla lista: toglie l'ultima dalla coda e restituisce il Focus.
 	focus_before = _focus
@@ -277,7 +289,7 @@ func _run() -> void:
 	await _queue_technique(2, _slots_of(2).size() - 1)
 	expected.append(_slots_of(2)[-1])
 	shown = wheel.shown()
-	_check("Coda di 3, una per mostro", _queue == expected and not shown.available.has(true), "coda %s, mostri %s" % [_queue, shown.status])
+	_check("Coda di 3, una per mostro: piena, niente si può più scegliere", _queue == expected and not shown.available.has(true), "coda %s, mostri %s" % [_queue, shown.status])
 	_launched.clear()
 	var cut_ins: int = _cut_ins
 	await _key(KEY_SPACE)

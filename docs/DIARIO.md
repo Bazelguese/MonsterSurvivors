@@ -2742,3 +2742,8 @@ Cosa prendo dai riferimenti: da **Persona** il ritmo e l'energia (menu che entra
 4. Chiusura: prova della lista, tutte le scene, `DESIGN.md`, diario, PR.
 
 Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali): tutto si costruisce con forme, luce, particelle, shader, tipografia e animazione, più gli sprite che già abbiamo.
+
+## 2026-12-05 — Parte A: sequenze di mosse
+
+- Fatto: lo stesso mostro può avere più tecniche in coda (diverse; coda sempre di 3). La squadra dice al Tempo quante ne ha già (`technique_queued(repeat)`), il Tempo fa pagare 25 + 10 per ognuna (`focus_cost_repeat`, con lo sconto dell'Affilatura) e restituisce quanto pagato. Il mostro resta fermo finché non ha lanciato l'ultima (anche dopo uno scatto o la Trivella: resta dov'è arrivato e la prossima parte da lì). Lista: la tecnica già in coda non si può riprendere, le altre dello stesso mostro mostrano il costo ("pronta · 35"), "coda piena" quando la coda è piena; dopo una conferma la lista passa ancora al prossimo mostro senza tecniche in coda (A/D per tornare indietro).
+- Prove: lista 132 controlli giusti (nuovi: seconda tecnica dello stesso mostro, costo 35, restituzione), reazioni 110, suoni 281; tutte le scene senza errori.
