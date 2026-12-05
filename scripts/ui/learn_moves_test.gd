@@ -25,8 +25,10 @@ extends Node
 ##    Esc torna alle passive);
 ## 5. niente doppioni: livelli persi e ripresi non ripropongono niente;
 ## 6. alla pausa del patto: la proposta prima delle offerte; il reclutato
-##    (talpa al livello 9 al posto della talpa) ha le mosse già superate in
-##    attesa, una per pausa; una mossa che ha già non gli si propone;
+##    (talpa al livello 9 al posto della talpa) sceglie le sue 2 mosse d'inizio
+##    nella pagina delle mosse del patto (M30) e arriva con quelle e le firme;
+##    ha le mosse già superate in attesa, una per pausa (nessuna nella pausa
+##    del patto stesso); una mossa che ha già non gli si propone;
 ## 7. le mosse da obiettivo (passo M7), con le soglie abbassate a GOAL_TEST
 ##    (solo qui) e nemici messi a mano, fermi e lontani fra loro, la squadra
 ##    ferma (non attacca da sola): ogni obiettivo che si conta (tagliole,
@@ -496,8 +498,20 @@ func _test_pact_and_recruit() -> void:
 	opens = _learning_opens
 	var offers: int = _offers.size()
 	await _key(KEYS_MONSTER[_mole])
+	# La pagina delle mosse del reclutato (M30): lascia la prima, prende la terza.
+	var on_moves: bool = await _until(func() -> bool: return _pact_screen.shown_page() == "mosse")
+	var start_choices: Array[TechniqueData] = _mole_data.start_move_choices()
+	_check(group, "poi la pagina delle mosse del reclutato, già scelte le prime 2, nessuna proposta sopra", on_moves and _replaced.is_empty() and _eq(_pact_screen.picked_moves(), [start_choices[0], start_choices[1]]) and _screen.shown_page() == "" and _learning_opens == opens, _names(_pact_screen.picked_moves()))
+	await _key(KEY_Q)
+	await _key(KEY_R)
+	var chosen: Array[TechniqueData] = [start_choices[1], start_choices[2]]
+	_check(group, "Q e R: %s" % _names(chosen), _eq(_pact_screen.picked_moves(), chosen), _names(_pact_screen.picked_moves()))
+	await _key(KEY_ENTER)
 	await _until(func() -> bool: return not _replaced.is_empty())
 	_check(group, "la talpa lascia il posto a una talpa nuova al livello %d" % level, _replaced.size() == 1 and _replaced[0][0] == _mole and _replaced[0][1] == _mole_data and _replaced[0][2] == level, str(_replaced))
+	var arrived_with: Array[TechniqueData] = _mole_data.signature_moves_at(0)
+	arrived_with.append_array(chosen)
+	_check(group, "il reclutato arriva con la firma e le mosse scelte: %s" % _names(arrived_with), _eq(_squad.moves_of(_mole), arrived_with), _names(_squad.moves_of(_mole)))
 	var rend: TechniqueData = _move(_mole_data, "Rend")
 	var shower: TechniqueData = _move(_mole_data, "Crystal Shower")
 	var ram: TechniqueData = _move(_mole_data, "Battering Ram")

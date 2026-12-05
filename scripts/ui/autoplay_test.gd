@@ -26,8 +26,10 @@ extends Node
 ##   altrimenti gira piano attorno al centro;
 ## - con --pact fa il patto di reclutamento: quando c'è un élite sconfitto a
 ##   terra il domatore ci va vicino (WASD), preme E, sceglie un'offerta (tasti
-##   1-3) e il mostro da lasciare (tasti 1-3), lasciando le schermate a schermo
-##   un attimo. Mentre va verso l'élite non apre il Focus né l'All-Out (il
+##   1-3), il mostro da lasciare (tasti 1-3) e le 2 mosse d'inizio della
+##   creatura che arriva (le prime 2 già scelte, Invio; a caso, coi tasti Q E R
+##   F, se --start-moves dice "random" per quel posto della squadra),
+##   lasciando le schermate a schermo un attimo. Mentre va verso l'élite non apre il Focus né l'All-Out (il
 ##   patto in Focus non si apre).
 ## Solo in questa prova: il domatore non muore (quando scende sotto metà vita
 ## viene curato del tutto, con la stessa cura che usano le tecniche). Se però
@@ -47,6 +49,9 @@ extends Node
 ##                                         fanno danno o evocano, di forme
 ##                                         diverse). --start-moves=random: a caso
 ##                                         per tutti. Senza: smart per tutti
+##                                         Vale anche per il reclutato del patto:
+##                                         "random" nel posto che lascia = 2 a
+##                                         caso, altrimenti le prime 2
 ##   --fast-levels[=4]                     ogni tot secondi di gioco ogni mostro
 ##                                         prende l'esperienza di un livello
 ##                                         (come la carta "Lezione", ma intera),
@@ -159,6 +164,7 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _run: RunSystem = $Main/RunSystem
 @onready var _select: SquadSelect = $Main/SquadSelect
 @onready var _pact_system: PactSystem = $Main/PactSystem
+@onready var _pact_screen: PactScreen = $Main/PactScreen
 @onready var _moves: MovesSystem = $Main/MovesSystem
 @onready var _learn_screen: LearnMoveScreen = $Main/LearnMoveScreen
 @onready var _evolution_screen: EvolutionScreen = $Main/EvolutionScreen
@@ -1055,6 +1061,9 @@ func _make_pact() -> void:
 	_pact_replaced = {}
 	await _key(KEY_1 + slot)
 	await _wait(STEP_SECONDS)
+	var recruit_moves: String = ""
+	if _pact_screen.shown_page() == "mosse":
+		recruit_moves = await _choose_recruit_moves(slot)
 	if _pact_replaced.is_empty():
 		_log("patto con %s: scelta fatta ma la squadra non è cambiata (schermata ancora aperta: %s)" % [elite_name, _pact_open])
 		_busy = false
@@ -1071,9 +1080,42 @@ func _make_pact() -> void:
 	}
 	_pacts.append(record)
 	_slot_pact[slot] = _pacts.size() - 1
-	_log("patto: offerta %s (fra %s), lasciato %s liv. %d, arriva %s liv. %d (passiva %s) da %s" % [
-		offer_name, shown, left_name, left_level, record["arrived"], record["level"], record["passive"], elite_name])
+	record["moves"] = recruit_moves
+	_log("patto: offerta %s (fra %s), lasciato %s liv. %d, arriva %s liv. %d (passiva %s, mosse %s) da %s" % [
+		offer_name, shown, left_name, left_level, record["arrived"], record["level"], record["passive"], recruit_moves if recruit_moves != "" else "-", elite_name])
 	_busy = false
+
+
+# La pagina delle mosse del patto (M30): le 2 mosse d'inizio della creatura
+# che arriva al posto del mostro dello slot. Le prime 2 (già scelte), o a caso
+# coi tasti Q E R F se --start-moves dice "random" per quel posto; poi Invio.
+# Restituisce i nomi delle mosse scelte.
+func _choose_recruit_moves(slot: int) -> String:
+	await _wait(PACT_SHOW_SECONDS)
+	var spec: String = _start_moves[mini(slot, _start_moves.size() - 1)].strip_edges() if not _start_moves.is_empty() else "-"
+	if spec == "random":
+		var choices: Array[TechniqueData] = _pact_screen.move_choices()
+		var order: Array[int] = []
+		for c: int in choices.size():
+			order.append(c)
+		order.shuffle()
+		var wanted: Array[int] = order.slice(0, _pact_screen.move_pick_count())
+		var keys: Array[Key] = [KEY_Q, KEY_E, KEY_R, KEY_F]
+		for c: int in mini(choices.size(), keys.size()):
+			if _pact_screen.picked_moves().has(choices[c]) and not wanted.has(c):
+				await _key(keys[c])
+				await _wait(0.15)
+		for c: int in wanted:
+			if c < keys.size() and not _pact_screen.picked_moves().has(choices[c]):
+				await _key(keys[c])
+				await _wait(0.15)
+		await _wait(STEP_SECONDS)
+	var names: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in _pact_screen.picked_moves():
+		names.append(move.display_name)
+	await _key(KEY_ENTER)
+	await _wait(STEP_SECONDS)
+	return ", ".join(names)
 
 
 # Il mostro da lasciare: quello dell'opzione, o quello col livello più basso.

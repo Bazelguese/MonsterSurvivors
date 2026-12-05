@@ -257,9 +257,7 @@ func moves_for(index: int) -> Array[TechniqueData]:
 func _move_count(index: int) -> int:
 	if squad_config == null:
 		return 0
-	var data: MonsterData = roster.monsters[index]
-	var room: int = squad_config.move_slots - data.signature_moves_at(0).size()
-	return clampi(mini(squad_config.start_move_count, data.start_move_choices().size()), 0, maxi(room, 0))
+	return roster.monsters[index].start_move_pick_count(squad_config.move_slots, squad_config.start_move_count)
 
 
 # Le mosse scelte per il mostro index (indici nel gruppo d'inizio, in ordine):

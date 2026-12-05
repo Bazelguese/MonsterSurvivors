@@ -4,9 +4,11 @@ extends Node
 ## passi P1-P3). Mentre un élite sconfitto è a terra, se il domatore gli arriva
 ## vicino compare "E · Patto" sopra di lui; premendo il tasto il gioco si
 ## ferma e si sceglie: prima una fra le offerte pescate a caso (o si rifiuta),
-## poi quale mostro della squadra lasciare (o si torna alle offerte).
-## La scelta finale manda pact_accepted: il reclutamento vero (squadra nuova,
-## élite che sparisce, costo dell'offerta) lo fa il passo P4.
+## poi quale mostro della squadra lasciare (o si torna alle offerte), poi le
+## mosse d'inizio della creatura che arriva (piano delle mosse, M30: risposta
+## 5 di Davide; o si torna alla scelta del mostro). La scelta finale manda
+## recruit_moves_chosen e pact_accepted: il reclutamento vero (squadra nuova,
+## élite che sparisce, costo dell'offerta) lo fanno gli altri sistemi.
 ##
 ## Sa degli élite solo dai segnali dell'orda (elite_defeated, elite_removed,
 ## defeated_elites_changed) e del domatore dal suo position_changed: nessuna
@@ -23,15 +25,26 @@ signal pact_changed(active: bool)
 signal offers_shown(elite_id: int, kind: EnemyData, offers: Array[PactOfferData])
 ## Offerta scelta: la schermata chiede quale mostro lasciare.
 signal replacement_asked(elite_id: int, kind: EnemyData, offer: PactOfferData)
+## Mostro da lasciare scelto: la schermata chiede le mosse d'inizio della
+## creatura (le sue firme dello stadio 1 ci sono da sole). Non parte se la
+## creatura non ha mosse da scegliere.
+signal moves_asked(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int)
+## Le mosse d'inizio scelte per la creatura che arriva nello slot (nell'ordine
+## del suo gruppo d'inizio). Parte subito prima di pact_accepted, e solo se
+## c'era da sceglierle.
+signal recruit_moves_chosen(elite_id: int, slot: int, moves: Array[TechniqueData])
 ## Il patto è fatto: offerta scelta e mostro da lasciare (slot 0-2). Parte una
 ## volta per élite. Il gioco riparte subito dopo (pact_changed false).
 signal pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int)
 ## Il giocatore ha rifiutato: l'élite resta a terra il tempo che gli resta.
 signal pact_declined(elite_id: int)
 
-enum Step { CLOSED, OFFERS, REPLACEMENT }
+enum Step { CLOSED, OFFERS, REPLACEMENT, MOVES }
 
 @export var config: PactConfig
+## I posti delle mosse e quante se ne scelgono dal gruppo d'inizio (move_slots,
+## start_move_count). Senza, il reclutato non sceglie: prende le prime.
+@export var squad_config: SquadConfig
 
 var _kinds: Dictionary = {}  # numero dell'élite sconfitto -> EnemyData
 var _bodies: Dictionary = {}  # numero -> dove sta il corpo sdraiato (x = X, y = Z)
@@ -46,6 +59,7 @@ var _step: Step = Step.CLOSED
 var _open_id: int = -1
 var _offers: Array[PactOfferData] = []
 var _offer: PactOfferData
+var _slot: int = -1
 
 
 func _process(_delta: float) -> void:
@@ -116,8 +130,14 @@ func on_offer_picked(index: int) -> void:
 
 
 ## Da collegare al segnale back_requested della schermata: dalla scelta del
-## mostro si torna alle stesse offerte.
+## mostro si torna alle stesse offerte; dalla scelta delle mosse, alla scelta
+## del mostro (con la stessa offerta).
 func on_back_requested() -> void:
+	if _step == Step.MOVES:
+		_slot = -1
+		_step = Step.REPLACEMENT
+		replacement_asked.emit(_open_id, _kinds[_open_id], _offer)
+		return
 	if _step != Step.REPLACEMENT:
 		return
 	_offer = null
@@ -136,16 +156,45 @@ func on_declined() -> void:
 
 
 ## Da collegare al segnale slot_picked della schermata: il mostro da lasciare.
+## Poi si scelgono le mosse d'inizio della creatura; se non ne ha da scegliere,
+## il patto è fatto subito.
 func on_slot_picked(slot: int) -> void:
 	if _step != Step.REPLACEMENT or slot < 0:
 		return
-	var id: int = _open_id
-	var kind: EnemyData = _kinds[id]
-	var offer: PactOfferData = _offer
-	# Patto fatto: con questo élite non si rifà (lo farà sparire il passo P4).
-	_done[id] = true
-	pact_accepted.emit(id, kind, offer, slot)
-	_close()
+	_slot = slot
+	var kind: EnemyData = _kinds[_open_id]
+	if move_pick_count(kind) > 0:
+		_step = Step.MOVES
+		moves_asked.emit(_open_id, kind, _offer, slot)
+		return
+	var none: Array[TechniqueData] = []
+	_accept(none)
+
+
+## Da collegare al segnale moves_picked della schermata: le mosse d'inizio
+## della creatura che arriva. Valgono solo se sono quante se ne scelgono, del
+## suo gruppo d'inizio e senza doppioni; se no non succede niente.
+func on_moves_picked(moves: Array[TechniqueData]) -> void:
+	if _step != Step.MOVES:
+		return
+	var line: MonsterData = (_kinds[_open_id] as EnemyData).monster
+	var choices: Array[TechniqueData] = line.start_move_choices()
+	if moves.size() != move_pick_count(_kinds[_open_id]):
+		return
+	var list: Array[TechniqueData] = []
+	for move: TechniqueData in moves:
+		if move == null or not choices.has(move) or list.has(move):
+			return
+		list.append(move)
+	_accept(list)
+
+
+## Quante mosse d'inizio si scelgono per la creatura dell'élite kind (0 = la
+## pagina delle mosse non c'è). Stessa regola della scelta della squadra.
+func move_pick_count(kind: EnemyData) -> int:
+	if squad_config == null or kind == null or kind.monster == null:
+		return 0
+	return kind.monster.start_move_pick_count(squad_config.move_slots, squad_config.start_move_count)
 
 
 ## Per le prove: l'élite a cui si può proporre il patto adesso (-1 = nessuno).
@@ -168,6 +217,19 @@ func draw_offers() -> Array[PactOfferData]:
 	return pool.slice(0, mini(config.offer_count, pool.size()))
 
 
+# Il patto è fatto: con questo élite non si rifà (lo fa sparire l'orda).
+func _accept(moves: Array[TechniqueData]) -> void:
+	var id: int = _open_id
+	var kind: EnemyData = _kinds[id]
+	var offer: PactOfferData = _offer
+	var slot: int = _slot
+	_done[id] = true
+	if not moves.is_empty():
+		recruit_moves_chosen.emit(id, slot, moves)
+	pact_accepted.emit(id, kind, offer, slot)
+	_close()
+
+
 func _open(id: int) -> void:
 	_open_id = id
 	_offers = draw_offers()
@@ -183,6 +245,7 @@ func _close() -> void:
 	_open_id = -1
 	_offers = []
 	_offer = null
+	_slot = -1
 	pact_changed.emit(false)
 	_refresh_prompt()
 

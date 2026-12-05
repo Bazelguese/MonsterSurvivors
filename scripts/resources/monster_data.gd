@@ -462,6 +462,15 @@ func start_move_choices() -> Array[TechniqueData]:
 	return list
 
 
+## Quante mosse del gruppo d'inizio sceglie il giocatore per questo mostro
+## allo stadio 1: count (start_move_count di squad.tres), se il gruppo ne ha
+## abbastanza e se stanno nei move_slots posti lasciati liberi dalle firme.
+## La stessa regola per la scelta della squadra (M5) e per il patto (M30).
+func start_move_pick_count(move_slots: int, count: int) -> int:
+	var room: int = move_slots - signature_moves_at(0).size()
+	return clampi(mini(count, start_move_choices().size()), 0, maxi(room, 0))
+
+
 ## Le prime count mosse del gruppo d'inizio che hanno un file, in ordine: le
 ## mosse d'inizio run quando il giocatore non le sceglie (e i valori di
 ## partenza della scelta).

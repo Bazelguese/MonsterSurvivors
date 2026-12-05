@@ -470,6 +470,9 @@ var _arriving: PackedByteArray = PackedByteArray()
 var _arrive_left: PackedFloat32Array = PackedFloat32Array()
 # numero dell'élite del patto -> slot del mostro che arriverà al suo posto.
 var _arrivals: Dictionary = {}
+# numero dell'élite del patto -> le mosse d'inizio scelte per il reclutato
+# (Array[TechniqueData], dalla pagina delle mosse del patto: M30).
+var _recruit_moves: Dictionary = {}
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -1526,14 +1529,26 @@ func on_stage_change_requested(monster: int, stage: int, passive: PassiveData) -
 	_level_label_left[monster] = LEVEL_LABEL_SECONDS
 
 
+## Da collegare al segnale recruit_moves_chosen del sistema Patto (arriva
+## subito prima di pact_accepted): le mosse d'inizio scelte dal giocatore per
+## la creatura dell'élite elite_id (piano delle mosse, M30).
+func on_recruit_moves_chosen(elite_id: int, _slot: int, moves: Array[TechniqueData]) -> void:
+	_recruit_moves[elite_id] = moves.duplicate()
+
+
 ## Da collegare al segnale pact_accepted del sistema Patto: il mostro dello
 ## slot se ne va con tutta la sua build e al suo posto entra la creatura della
 ## linea dell'élite (kind.monster), allo stadio 1, al livello del mostro che
 ## sostituisce (con l'offerta RECRUIT_LEVEL a quel livello), con una passiva a
-## caso fra quelle del suo stadio 1. Compare quando l'élite finisce di
-## purificarsi (on_elite_purified). L'evoluzione, se il livello basta, la fa
+## caso fra quelle del suo stadio 1, con le firme del suo stadio 1 e le mosse
+## d'inizio scelte nella pagina delle mosse del patto (on_recruit_moves_chosen;
+## senza scelta, le prime del gruppo d'inizio). Compare quando l'élite finisce
+## di purificarsi (on_elite_purified). L'evoluzione, se il livello basta, la fa
 ## il sistema Evoluzione come sempre.
 func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int) -> void:
+	var moves: Array[TechniqueData] = []
+	moves.assign(_recruit_moves.get(elite_id, []))
+	_recruit_moves.erase(elite_id)
 	if not _is_set_up or kind == null or kind.monster == null or slot < 0 or slot >= monsters.size():
 		return
 	var level: int = _level[slot]
@@ -1541,7 +1556,7 @@ func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot
 		level = maxi(roundi(offer.amount), 1)
 	var choices: Array[PassiveData] = kind.monster.passives_at(0)
 	var passive: PassiveData = choices.pick_random() if not choices.is_empty() else null
-	replace_monster(slot, kind.monster, level, passive)
+	replace_monster(slot, kind.monster, level, passive, moves)
 	_arrivals[elite_id] = slot
 
 
@@ -1559,8 +1574,10 @@ func on_elite_purified(id: int, position: Vector2, _height: float) -> void:
 ## Mette data nello slot monster al posto del mostro che c'era, che se ne va
 ## con tecniche (e loro carte), livello, passiva, carte delle statistiche,
 ## potenziamenti e tecnica in coda. Il nuovo parte dallo stadio 1, al livello
-## level, con la passiva passive, e aspetta invisibile di comparire (_arrive).
-func replace_monster(monster: int, data: MonsterData, level: int, passive: PassiveData) -> void:
+## level, con la passiva passive, con le firme del suo stadio 1 e le mosse
+## d'inizio start_moves (vuoto = le prime del suo gruppo d'inizio), e aspetta
+## invisibile di comparire (_arrive).
+func replace_monster(monster: int, data: MonsterData, level: int, passive: PassiveData, start_moves: Array[TechniqueData] = []) -> void:
 	if not _is_set_up or data == null or monster < 0 or monster >= monsters.size():
 		return
 	# L'elenco è nostro: chi l'ha passato (la scelta della squadra) non cambia.
@@ -1595,9 +1612,11 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_apply_sprite(monster)
 	_views[monster].visible = false
 	_views[monster].global_position = Vector3(_tamer_pos.x, 0.0, _tamer_pos.y)
-	# Firme dello stadio 1 e prime mosse del gruppo d'inizio: la scelta del
-	# giocatore arriva con una pagina in più del patto (piano delle mosse, M30).
+	# Firme dello stadio 1 e mosse d'inizio: quelle scelte nella pagina delle
+	# mosse del patto (piano delle mosse, M30), o le prime del gruppo d'inizio.
 	_chosen_start_moves.erase(monster)
+	if not start_moves.is_empty():
+		_chosen_start_moves[monster] = start_moves.duplicate()
 	_signature_drops.erase(monster)
 	_give_start_moves(monster)
 	_arriving[monster] = 1
