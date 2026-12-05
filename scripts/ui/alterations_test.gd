@@ -39,6 +39,12 @@ extends CanvasLayer
 ##    resto è in test_moves_earth_claws): Tremor con la Forma dell'onda (la
 ##    squadra la fa partire dal domatore, non dal mostro), Flurry col Finale
 ##    del colpo singolo forte (un graffio che uccide dimezza la ricarica).
+## 10. Aria e Fulmine nella squadra (passo M26; il resto è in
+##    test_moves_air_lightning): Overclock (la prossima tecnica della squadra
+##    si ricarica subito; col suo Scambio le prossime due; finito il tempo non
+##    più), Quick Charge con la sua Forma (solo il lemure, il doppio), Skybolt
+##    col suo Finale (su un carico si ricarica subito), Needlestorm con la
+##    Forma del colpo singolo forte (un secondo ago, metà danno, al vicino).
 ## Alla fine: "Alterazioni: tutto come previsto (N controlli)." Con
 ## -- --quit-at-end si chiude da sola. Pose (niente controlli dopo, la scena
 ## resta ferma lì): --pose=1 le carte del level-up con le alterazioni;
@@ -65,6 +71,8 @@ const FLURRY: TechniqueData = preload("res://data/moves/body/flurry.tres")
 const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
 const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
 const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres")
+const OVERCLOCK: TechniqueData = preload("res://data/moves/lightning/overclock.tres")
+const NEEDLESTORM: TechniqueData = preload("res://data/moves/air/needlestorm.tres")
 ## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
 ## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: le
 ## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica) e, dal
@@ -73,7 +81,8 @@ const HOT_BREATH: TechniqueData = preload("res://data/moves/fire/hot_breath.tres
 ## d'Acqua e degli occhi (e lo Scambio delle protezioni, mossa per mossa), dal
 ## passo M22 quelle della Terra e degli artigli, dal passo M23 quelle delle
 ## barriere (Rampart, Hedgehog), dal passo M24 quelle della Natura e dei
-## tentacoli, dal passo M25 quelle delle evocazioni (Sproutlings, Shadow Brood).
+## tentacoli, dal passo M25 quelle delle evocazioni (Sproutlings, Shadow Brood),
+## dal passo M26 quelle dell'Aria, del Fulmine e delle ali.
 const EXPECTED: Dictionary = {
 	"res://data/moves/fire/flare.tres": ["point_strike_shape", "point_strike_burst", "flare_stronger"],
 	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade", "blaze_trail_finale"],
@@ -104,15 +113,22 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/nature/puffball.tres": ["trap_shape", "puffball_finale"],
 	"res://data/moves/nature/flytrap.tres": ["trap_shape", "trap_trade", "flytrap_shape"],
 	"res://data/moves/nature/honeypot.tres": ["lure_shape", "lure_finale", "honeypot_trade"],
-	"res://data/moves/air/slipstream.tres": ["dash_burst"],
-	"res://data/moves/air/wind_shear.tres": ["long_line_burst"],
-	"res://data/moves/air/needlestorm.tres": ["needlestorm_trade"],
-	"res://data/moves/air/second_wind.tres": ["boost_burst", "second_wind_trade"],
-	"res://data/moves/lightning/skybolt.tres": ["point_strike_burst"],
-	"res://data/moves/lightning/static_pulse.tres": ["ring_burst", "static_pulse_stronger"],
-	"res://data/moves/lightning/forked_lightning.tres": ["chain_burst"],
-	"res://data/moves/lightning/thunderhead.tres": ["rain_burst"],
-	"res://data/moves/lightning/quick_charge.tres": ["boost_burst"],
+	"res://data/moves/air/slipstream.tres": ["dash_trail", "dash_burst", "slipstream_finale"],
+	"res://data/moves/air/wind_shear.tres": ["long_line_shape", "long_line_burst", "wind_shear_finale"],
+	"res://data/moves/air/needlestorm.tres": ["single_strike_shape", "single_strike_finale", "needlestorm_trade"],
+	"res://data/moves/air/second_wind.tres": ["boost_shape", "boost_burst", "second_wind_trade"],
+	"res://data/moves/air/sirocco.tres": ["cone_shape", "cone_burst", "sirocco_stronger"],
+	"res://data/moves/air/headwind.tres": ["cone_shape", "cone_burst", "headwind_shape"],
+	"res://data/moves/air/downdraft.tres": ["single_strike_shape", "single_strike_finale", "downdraft_trade"],
+	"res://data/moves/air/dust_devil.tres": ["pull_finale", "pull_trade", "dust_devil_stronger"],
+	"res://data/moves/lightning/skybolt.tres": ["point_strike_shape", "point_strike_burst", "skybolt_finale"],
+	"res://data/moves/lightning/ball_lightning.tres": ["point_strike_shape", "point_strike_burst", "ball_lightning_trade"],
+	"res://data/moves/lightning/flash_step.tres": ["dash_trail", "dash_burst", "flash_step_finale"],
+	"res://data/moves/lightning/static_pulse.tres": ["ring_shape", "ring_burst", "static_pulse_stronger"],
+	"res://data/moves/lightning/forked_lightning.tres": ["chain_shape", "chain_burst", "forked_lightning_shape"],
+	"res://data/moves/lightning/thunderhead.tres": ["rain_shape", "rain_burst", "thunderhead_shape"],
+	"res://data/moves/lightning/quick_charge.tres": ["boost_shape", "boost_burst", "quick_charge_shape"],
+	"res://data/moves/lightning/overclock.tres": ["boost_shape", "boost_burst", "overclock_trade"],
 	"res://data/moves/metal/can_opener.tres": ["can_opener_trade"],
 	"res://data/moves/metal/caltrops.tres": [],
 	"res://data/moves/metal/hedgehog.tres": ["barrier_finale", "hedgehog_trade", "hedgehog_stronger"],
@@ -124,7 +140,8 @@ const EXPECTED: Dictionary = {
 	"res://data/moves/corruption/shadow_brood.tres": ["summon_shape", "summon_finale", "shadow_brood_trade"],
 	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
 	"res://data/moves/body/chomp.tres": ["single_strike_shape", "single_strike_finale", "chomp_shape"],
-	"res://data/moves/body/feather_dart.tres": ["long_line_burst"],
+	"res://data/moves/body/feather_dart.tres": ["long_line_shape", "long_line_burst"],
+	"res://data/moves/body/wing_buffet.tres": ["cone_shape", "cone_burst", "wing_buffet_trade"],
 	"res://data/moves/body/flurry.tres": ["single_strike_shape", "single_strike_finale", "flurry_burst"],
 	"res://data/moves/body/rend.tres": ["cone_shape", "cone_burst", "rend_stronger"],
 	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
@@ -157,6 +174,9 @@ const SPRAY_DISTANCE: float = 2.0
 ## Passo M20: dove stanno i due nemici davanti a Chomp (dentro il suo cono).
 const CHOMP_NEAR: float = 1.0
 const CHOMP_FAR: float = 1.8
+## Passo M26: il secondo nemico di Needlestorm, di lato rispetto al primo.
+const NEEDLE_SIDE: float = 1.5
+const NEEDLE_TARGET_HP: float = 5000.0
 ## Posa 1: quante offerte al massimo per trovarne una di sole alterazioni.
 const POSE_DRAWS: int = 20000
 
@@ -259,12 +279,15 @@ func _run() -> void:
 	_test_data()
 	_test_permanent()
 	await _test_burst()
+	# Passo M26: Overclock provato nella raffica può essere rimasto armato.
+	squad._overclock_charges = 0
 	_test_rules()
 	_test_offers()
 	await _test_dots_and_combat()
 	await _test_world()
 	await _test_part_f()
 	await _test_part_f_earth()
+	await _test_part_f_air()
 	_report()
 
 
@@ -318,7 +341,7 @@ func _test_data() -> void:
 			ok = ok and alteration.changes.is_empty()
 		if not ok:
 			wrong.append(String(alteration.id))
-	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 20, ", ".join(wrong))
+	_check(group, "%d alterazioni scritte, %d nel gioco (%d del gesto accese solo per alcune mosse): coi numeri che le mosse hanno; i gesti accendono per tutti solo Scambio, Stato più forte e Raffica" % [all.size(), in_game, by_move], wrong.is_empty() and in_game > 20 and by_move == 23, ", ".join(wrong))
 	var signatures_with: PackedStringArray = PackedStringArray()
 	var signatures: int = 0
 	for move: TechniqueData in _all_move_files():
@@ -775,6 +798,100 @@ func _test_part_f_earth() -> void:
 	await _clear()
 
 
+# --- 10. Aria e Fulmine nella squadra (passo M26) -------------------------------------
+
+func _test_part_f_air() -> void:
+	var group: String = "aria e fulmine nella squadra"
+	await _clear()
+	squad._overclock_charges = 0
+	var skybolt: int = _slot_of(LEMURE, SKYBOLT)
+	var ripple: int = _slot_of(MEDUSA, RIPPLE)
+	var quick: int = _slot_of(LEMURE, QUICK_CHARGE)
+	# Overclock: la prossima tecnica della squadra si ricarica subito.
+	_put_on_talpa(OVERCLOCK)
+	var overclock: int = _slot_of(TALPA, OVERCLOCK)
+	await _burst([[LEMURE, SKYBOLT]])
+	_check(group, "senza Overclock: Skybolt lanciato riparte con la ricarica (%.2f s)" % squad._cooldown_left[skybolt], squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
+	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
+	await _wait(0.05)
+	_check(group, "Overclock, poi Skybolt e Ripple: Skybolt (la prossima) si ricarica subito, Ripple no, Overclock riparte con la sua ricarica (%.2f, %.2f, %.2f s)" % [squad._cooldown_left[skybolt], squad._cooldown_left[ripple], squad._cooldown_left[overclock]], is_zero_approx(squad._cooldown_left[skybolt]) and squad._cooldown_left[ripple] > _techniques[ripple].cooldown * 0.5 and squad._cooldown_left[overclock] > _techniques[overclock].cooldown * 0.9 and squad._overclock_charges == 0, "")
+	_check(group, "Overclock non mette potenziamenti a tempo", squad._boosts.is_empty(), str(squad._boosts.size()))
+	# Col suo Scambio: le prossime due, e la sua ricarica doppia.
+	var cooldown: float = _techniques[overclock].cooldown
+	_send(OVERCLOCK, &"overclock_trade", TALPA)
+	_check(group, "Overclock con lo Scambio: due tecniche e ricarica doppia (%.2f s)" % _techniques[overclock].cooldown, _techniques[overclock].overclock_count == 2 and _near(_techniques[overclock].cooldown, cooldown * 2.0), "")
+	await _burst([[TALPA, OVERCLOCK], [LEMURE, SKYBOLT], [MEDUSA, RIPPLE]])
+	await _wait(0.05)
+	var both: bool = is_zero_approx(squad._cooldown_left[skybolt]) and is_zero_approx(squad._cooldown_left[ripple]) and squad._overclock_charges == 0
+	await _burst([[LEMURE, QUICK_CHARGE]])
+	_check(group, "Overclock con lo Scambio, poi Skybolt e Ripple: si ricaricano subito tutte e due; la terza (Quick Charge, nella raffica dopo) no (%.2f s)" % squad._cooldown_left[quick], both and squad._cooldown_left[quick] > _techniques[quick].cooldown * 0.5, "")
+	# Finito il suo tempo, Overclock non ricarica più niente.
+	await _burst([[TALPA, OVERCLOCK]])
+	var armed: bool = squad._overclock_charges == 2 and squad._overclock_left > _techniques[overclock].duration - 0.5
+	squad._overclock_left = 0.1
+	await _wait(0.3)
+	await _burst([[LEMURE, SKYBOLT]])
+	_check(group, "Overclock lanciato da solo resta armato %.0f s; finito il tempo, Skybolt riparte con la ricarica (%.2f s)" % [_techniques[overclock].duration, squad._cooldown_left[skybolt]], armed and squad._overclock_charges == 0 and squad._cooldown_left[skybolt] > _techniques[skybolt].cooldown * 0.5, "")
+	_check(group, "la lista del Focus lo dice: \"%s\"" % TechniqueInfo.describe(_techniques[overclock]), TechniqueInfo.describe(_techniques[overclock]).contains("le prossime 2 tecniche della squadra si ricaricano subito"), "")
+	await _clear()
+	# Quick Charge con la sua Forma: solo il lemure, ma il doppio.
+	await _burst([[LEMURE, QUICK_CHARGE]])
+	var speeds: Array = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	_check(group, "Quick Charge senza: ricariche +50%% per tutti (%s)" % str(speeds), speeds.all(func(v: float) -> bool: return _near(v, QUICK_CHARGE.recharge_speed)), "")
+	_send(QUICK_CHARGE, &"quick_charge_shape", LEMURE)
+	await _burst([[LEMURE, QUICK_CHARGE]])
+	speeds = range(squad_members.size()).map(func(m: int) -> float: return squad._recharge_speed(m))
+	var doubled: float = 1.0 + (QUICK_CHARGE.recharge_speed - 1.0) * 2.0
+	_check(group, "Quick Charge con la sua Forma: solo il lemure, ricariche x%.2f; gli altri niente (%s)" % [doubled, str(speeds)], _near(speeds[LEMURE], doubled) and _near(speeds[TALPA], 1.0) and _near(speeds[MEDUSA], 1.0), "")
+	await _clear()
+	# Skybolt col suo Finale: se prende un nemico carico si ricarica subito
+	# (lo impara Ciottolo, che resta fermo dove mira la prova).
+	_put_on_talpa(SKYBOLT)
+	var bolt: int = _slot_of(TALPA, SKYBOLT)
+	_send(SKYBOLT, &"skybolt_finale", TALPA)
+	# (Prima finiscono i potenziamenti di Quick Charge, che la raffica aspetta:
+	# il carico messo a mano non deve scadere intanto.)
+	await _wait_free()
+	var center: Vector2 = _aim(bolt)[0]
+	var charged: PackedInt32Array = _place(PackedVector2Array([center]))
+	_give_state(charged[0], TypeData.ElementState.CHARGED)
+	await _burst([[TALPA, SKYBOLT]])
+	await _wait(0.05)
+	_check(group, "Skybolt col Finale su un nemico carico: la scarica scatta e si ricarica subito (%.2f s)" % squad._cooldown_left[bolt], _taken(bolt).has(&"skybolt_finale") and is_zero_approx(squad._cooldown_left[bolt]), str(_taken(bolt)))
+	await _clear()
+	_place(PackedVector2Array([center]))
+	await _burst([[TALPA, SKYBOLT]])
+	await _wait(0.05)
+	_check(group, "Skybolt col Finale su un nemico non carico: la ricarica resta (%.2f s)" % squad._cooldown_left[bolt], squad._cooldown_left[bolt] > _techniques[bolt].cooldown * 0.5, "")
+	await _clear()
+	# Needlestorm con la Forma del colpo singolo forte: un secondo ago, con
+	# metà danno, al nemico più vicino al primo.
+	_put_on_talpa(NEEDLESTORM)
+	var storm: int = _slot_of(TALPA, NEEDLESTORM)
+	var aim: Vector2 = _aim(storm)[0]
+	var side: Vector2 = (aim - squad._world_positions[TALPA]).normalized().orthogonal() * NEEDLE_SIDE
+	var pair: PackedInt32Array = _place(PackedVector2Array([aim, aim + side]))
+	for i: int in pair:
+		horde._hp[i] = NEEDLE_TARGET_HP
+	var hp: PackedFloat32Array = PackedFloat32Array([horde._hp[pair[0]], horde._hp[pair[1]]])
+	await _burst([[TALPA, NEEDLESTORM]])
+	await _wait(_techniques[storm].duration + 0.6)
+	var plain_first: float = hp[0] - horde._hp[pair[0]]
+	_check(group, "Needlestorm senza: tutti gli aghi sul primo (%.1f), niente al vicino" % plain_first, plain_first > 0.0 and is_equal_approx(horde._hp[pair[1]], hp[1]), "%.1f" % (hp[1] - horde._hp[pair[1]]))
+	await _clear()
+	_send(NEEDLESTORM, &"single_strike_shape", TALPA)
+	pair = _place(PackedVector2Array([aim, aim + side]))
+	for i: int in pair:
+		horde._hp[i] = NEEDLE_TARGET_HP
+	hp = PackedFloat32Array([horde._hp[pair[0]], horde._hp[pair[1]]])
+	await _burst([[TALPA, NEEDLESTORM]])
+	await _wait(_techniques[storm].duration + 0.6)
+	var first: float = hp[0] - horde._hp[pair[0]]
+	var second: float = hp[1] - horde._hp[pair[1]]
+	_check(group, "Needlestorm con la Forma: il primo prende gli aghi pieni (%.1f), il vicino un ago a metà per ognuno (%.1f)" % [first, second], _near(first, plain_first) and _near(second, first * 0.5), "")
+	await _clear()
+
+
 # Mette sul nemico i lo stato state, come se un colpo glielo avesse dato.
 func _give_state(i: int, state: TypeData.ElementState) -> void:
 	match state:
@@ -788,6 +905,8 @@ func _give_state(i: int, state: TypeData.ElementState) -> void:
 			horde._armor_left[i] = 3.0
 		TypeData.ElementState.CORRUPTED:
 			horde._corrupt_left[i] = 3.0
+		TypeData.ElementState.CHARGED:
+			horde._charge_left[i] = 3.0
 	horde._status[i] |= Horde._state_bit(state)
 
 

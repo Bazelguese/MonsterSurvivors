@@ -20,6 +20,9 @@
 [ext_resource type="Resource" path="res://data/moves/body/whiplash.tres" id="m3_whiplash"]
 [ext_resource type="Resource" path="res://data/moves/signatures/blow_a_fuse.tres" id="m11_blow_a_fuse"]
 [ext_resource type="Resource" path="res://data/moves/signatures/stormcatcher.tres" id="m11_stormcatcher"]
+[ext_resource type="Resource" path="res://data/moves/lightning/ball_lightning.tres" id="m26_ball_lightning"]
+[ext_resource type="Resource" path="res://data/moves/lightning/flash_step.tres" id="m26_flash_step"]
+[ext_resource type="Resource" path="res://data/moves/lightning/overclock.tres" id="m26_overclock"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 3
@@ -62,6 +65,7 @@ planned_name = "Static Pulse"
 
 [sub_resource type="Resource" id="level_1"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_ball_lightning")
 planned_name = "Ball Lightning"
 level = 3
 
@@ -73,6 +77,7 @@ level = 6
 
 [sub_resource type="Resource" id="level_3"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_flash_step")
 planned_name = "Flash Step"
 level = 9
 
@@ -92,6 +97,7 @@ goal_text = "nemici carichi"
 
 [sub_resource type="Resource" id="goal_2"]
 script = ExtResource("m1_1")
+move = ExtResource("m26_overclock")
 planned_name = "Overclock"
 goal = 13
 goal_count = 20

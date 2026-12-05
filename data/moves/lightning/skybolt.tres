@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_skybolt_finale_0"]
+script = ExtResource("alt_change")
+property = &"charged_recharge"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_skybolt_finale"]
+script = ExtResource("alt_data")
+id = &"skybolt_finale"
+family = 2
+short_name = "su un carico, si ricarica"
+text = "Se colpisce un nemico carico, Skybolt si ricarica subito."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_skybolt_finale_0")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +27,8 @@ type = ExtResource("2")
 cooldown = 4.0
 move_kind = 2
 gesture = 1
+alterations = Array[ExtResource("alt_data")]([SubResource("own_skybolt_finale")])
+gesture_alterations_ready = PackedInt32Array(1)
 shape = 1
 attack_range = 9.0
 radius = 2.0

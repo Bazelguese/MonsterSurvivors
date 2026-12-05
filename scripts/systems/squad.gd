@@ -367,6 +367,10 @@ var _cooldown_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioc
 # Colpo singolo forte, Finale (passo M20): le copie in campo lanciate da
 # poco che, se il loro colpo uccide, si ricaricano prima (una volta per lancio).
 var _kill_recharge_armed: Dictionary = {}
+# Passo M26, Overclock: quante delle prossime tecniche si ricaricano subito e
+# per quanti secondi di gioco resta armato.
+var _overclock_charges: int = 0
+var _overclock_left: float = 0.0
 # I posti delle mosse (MOSSE.md, sezione 5): ogni mostro tiene al massimo
 # config.move_slots mosse dell'elenco qui sopra. Le firme hanno il loro posto e
 # non si tolgono; le altre sono di catalogo. Le mosse d'inizio scelte prima
@@ -2961,6 +2965,11 @@ func _update_cooldowns(sim_delta: float) -> void:
 			changed = true
 	if changed:
 		technique_cooldowns_changed.emit(_cooldown_left)
+	# Passo M26: Overclock resta armato per un po'.
+	if _overclock_left > 0.0:
+		_overclock_left = maxf(_overclock_left - sim_delta, 0.0)
+		if _overclock_left <= 0.0:
+			_overclock_charges = 0
 
 
 # A Focus chiuso la coda si svuota: la prima parte subito, le altre a intervalli.
@@ -3060,9 +3069,13 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		TechniqueData.Effect.NEEDLE_STORM:
 			_start_storm(monster, slot, technique, a)
 		TechniqueData.Effect.SQUAD_BOOST:
-			# Quick Charge, Second Wind: tutta la squadra, lui compreso.
+			# Quick Charge, Second Wind: tutta la squadra, lui compreso. Passo
+			# M26: Quick Charge con la sua Forma solo lui; Overclock (nessuna
+			# statistica) non mette potenziamenti, ricarica le prossime tecniche.
 			var seconds: float = technique.duration
 			for m: int in monsters.size():
+				if (technique.boost_self_only and m != monster) or _neutral_boost(technique):
+					continue
 				_add_boost(m, slot, technique.boost_stat, technique.boost_multiplier, seconds, technique.recharge_speed, monster)
 				if not is_equal_approx(technique.second_boost_multiplier, 1.0):
 					_add_boost(m, slot, technique.second_boost_stat, technique.second_boost_multiplier, seconds, 1.0, monster)
@@ -3094,6 +3107,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if not _moves_monster(technique):
 			_emerge_left[monster] = monsters[monster].surface_seconds
 	_start_cooldown(slot, cooldown_scale)
+	# Passo M26: Overclock (si arma, o ricarica subito questa tecnica).
+	_overclock_launch(slot, technique)
 	if technique.kill_recharge < 1.0:
 		_kill_recharge_armed[technique] = true
 	_use_ardor(monster, slot, technique)
@@ -3232,6 +3247,14 @@ func _fire_needle(i: int, technique: TechniqueData, storm: Array) -> void:
 	# Portata), almeno fino al nemico e un po' oltre.
 	var shot_range: float = projectile_config.attack_range * _stat_multiplier(i, MonsterData.Stat.REACH)
 	base_attack_fired.emit(origin, _direction_to(origin, target), attack, false, maxf(shot_range, origin.distance_to(target) + technique.radius), 0, 0.0)
+	# Passo M26: con la Forma del colpo singolo forte un secondo ago, con meno
+	# danno, sul nemico più vicino al primo (lui escluso), entro il raggio.
+	if technique.second_target > 0.0:
+		var second: Vector2 = horde.nearest_enemy_position(target, technique.radius, NEAREST_STEP)
+		if second.is_finite():
+			var other: AttackInfo = attack.with_damage(attack.damage * technique.second_target)
+			other.counts_struck = attack.counts_struck
+			base_attack_fired.emit(origin, _direction_to(origin, second), other, false, maxf(shot_range, origin.distance_to(second) + technique.radius), 0, 0.0)
 	if anim_config != null:
 		_pop_left[i] = anim_config.attack_pop_seconds
 
@@ -4348,3 +4371,40 @@ func _update_rescue_glows(delta: float) -> void:
 		var pulse: float = 1.0 - RESCUE_GLOW_PULSE * 0.5 * (1.0 + cos(TAU * _rescue_glow_phase))
 		var color: Color = data.rescue_glow_color
 		(glow.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, clampf(data.rescue_glow_strength * pulse, 0.0, 1.0))
+
+
+# --- Passo M26: Aria e Fulmine -------------------------------------------------
+
+## Da collegare al segnale charged_struck dell'orda: il colpo di lancio della
+## tecnica technique del mostro source ha preso dei nemici carichi. Skybolt col
+## suo Finale (charged_recharge) si ricarica subito.
+func on_charged_struck(count: int, _source: int, technique: TechniqueData) -> void:
+	if not _is_set_up or count <= 0 or technique == null or not technique.charged_recharge:
+		return
+	var slot: int = _techniques.find(technique)
+	if slot != -1 and _cooldown_left[slot] > 0.0:
+		_cooldown_left[slot] = 0.0
+		technique_cooldowns_changed.emit(_cooldown_left)
+
+
+# Un potenziamento della squadra che non cambia nessuna statistica né le
+# ricariche (Overclock): niente potenziamenti a tempo.
+static func _neutral_boost(technique: TechniqueData) -> bool:
+	return is_equal_approx(technique.boost_multiplier, 1.0) and is_equal_approx(technique.second_boost_multiplier, 1.0) and is_equal_approx(technique.recharge_speed, 1.0)
+
+
+# Overclock: lanciato, si arma per duration secondi con overclock_count
+# cariche; ogni altra tecnica della squadra lanciata intanto (non un altro
+# Overclock) usa una carica e si ricarica subito.
+func _overclock_launch(slot: int, technique: TechniqueData) -> void:
+	if technique.overclock_count > 0:
+		_overclock_charges = technique.overclock_count
+		_overclock_left = technique.duration
+		return
+	if _overclock_charges <= 0 or _overclock_left <= 0.0:
+		return
+	_overclock_charges -= 1
+	if _overclock_charges <= 0:
+		_overclock_left = 0.0
+	_cooldown_left[slot] = 0.0
+	technique_cooldowns_changed.emit(_cooldown_left)

@@ -220,7 +220,7 @@ func _test_start() -> void:
 
 # Ogni secondo di gioco passato col battito al massimo conta 1, anche a pezzi;
 # sotto il massimo non conta. Dopo goal_count secondi l'obiettivo è raggiunto
-# (Downdraft non ha ancora un file: niente in attesa).
+# (dal passo M26 Downdraft ha il suo file: va in attesa della pausa).
 func _test_goal() -> void:
 	var group: String = "obiettivo"
 	_current = group
@@ -260,10 +260,10 @@ func _test_goal() -> void:
 	await _wait(1.3)
 	squad._set_heartbeat(COLIBRI, _data.heartbeat_max - 1.0)
 	var reached: Array = _goals.slice(reached_from).filter(func(g: Array) -> bool: return g[0] == COLIBRI and g[1] == row)
-	_check(group, "a %d secondi l'obiettivo è raggiunto (Downdraft non ha ancora un file: niente in attesa)" % row.goal_count, reached.size() == 1 and moves.goal_count(COLIBRI, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS) == row.goal_count and moves.pending_moves(COLIBRI).is_empty() and row.move == null, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(COLIBRI, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS), moves.pending_moves(COLIBRI).size()])
+	_check(group, "a %d secondi l'obiettivo è raggiunto: Downdraft (col suo file dal passo M26) va in attesa della pausa, una volta" % row.goal_count, reached.size() == 1 and moves.goal_count(COLIBRI, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS) == row.goal_count and row.move != null and moves.pending_moves(COLIBRI).size() == 1 and moves.pending_moves(COLIBRI)[0] == row.move, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(COLIBRI, MoveEntry.Goal.HEARTBEAT_MAX_SECONDS), moves.pending_moves(COLIBRI).size()])
 	squad._set_heartbeat(COLIBRI, _data.heartbeat_max)
 	await _wait(1.3)
-	_check(group, "altri secondi al massimo non lo raggiungono di nuovo", _goals.slice(reached_from).size() == 1, "")
+	_check(group, "altri secondi al massimo non lo raggiungono di nuovo (Downdraft in attesa una volta sola)", _goals.slice(reached_from).size() == 1 and moves.pending_moves(COLIBRI).size() == 1, "")
 	_hold = false
 	squad._set_heartbeat(COLIBRI, 0.0)
 
