@@ -393,7 +393,7 @@ func _test_offers() -> void:
 			else:
 				# Un'alterazione (passo M10): della mossa, nel gioco, non ancora presa.
 				var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
-				ok = k != -1 and alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1
+				ok = k != -1 and alteration != null and alteration == card.alteration and rules.alterations.is_in_game(alteration, card.technique) and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1
 				ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name] and progression._target_text(card).contains("alterazione")
 			if not ok and bad.size() < 5:
 				bad.append("%s %s %s %d" % [card.monster_name, card.technique.display_name, card.upgrade, card.upgrade_times])

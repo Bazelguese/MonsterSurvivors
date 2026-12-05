@@ -118,6 +118,36 @@ static func describe(technique: TechniqueData) -> String:
 		strongest = maxf(strongest, factor)
 	if strongest > 1.0:
 		parts.append("più forte con lo stadio (fino a x%s)" % _number(strongest))
+	# Fuoco e morso (passo M20): le mosse nuove e le alterazioni di Forma,
+	# Finale e Scia.
+	if technique.fuse_seconds > 0.0:
+		parts.append("scoppia dopo %s s" % _number(technique.fuse_seconds))
+	if technique.burn_growth_steps > 1:
+		parts.append("la bruciatura cresce di %d passi" % technique.burn_growth_steps)
+	if technique.split_strikes > 1:
+		parts.append("%d colpi attorno al punto" % technique.split_strikes)
+	if technique.fan_lines > 1:
+		parts.append("%d linee a ventaglio" % technique.fan_lines)
+	if technique.area_growth > 0.0:
+		parts.append("si allunga" if technique.shape == TechniqueData.Shape.LINE else "si allarga")
+	if technique.follows_caster:
+		parts.append("segue il mostro")
+	if technique.finale_fire > 0.0:
+		parts.append("lascia fuoco a terra")
+	if technique.embers > 0:
+		parts.append("spenta, lascia %d braci" % technique.embers)
+	if technique.trail_flash > 0.0:
+		parts.append("all'arrivo la scia si accende")
+	if technique.breath_hits > 1:
+		parts.append("%d soffi in %s s" % [technique.breath_hits, _number(technique.breath_seconds)])
+	if technique.second_target > 0.0:
+		parts.append("anche un secondo nemico")
+	if technique.kill_recharge < 1.0:
+		parts.append("se uccide, ricarica x%s" % _number(technique.kill_recharge))
+	if technique.strongest_state_target:
+		parts.append("morde chi ha lo stato più forte")
+	if technique.tip_pull > 0.0:
+		parts.append("la punta tira verso di sé")
 	parts.append("ricarica %s s" % _number(technique.cooldown))
 	return " · ".join(parts)
 

@@ -26,6 +26,21 @@ text = "La scia dura il doppio, ma lo scatto è lungo metà."
 in_game = true
 changes = Array[ExtResource("alt_change")]([SubResource("own_blaze_trail_trade_0"), SubResource("own_blaze_trail_trade_1")])
 
+[sub_resource type="Resource" id="own_blaze_trail_finale_0"]
+script = ExtResource("alt_change")
+property = &"trail_flash"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_blaze_trail_finale"]
+script = ExtResource("alt_data")
+id = &"blaze_trail_finale"
+family = 2
+short_name = "la scia si accende all'arrivo"
+text = "Quando arriva, la scia si accende tutta insieme e colpisce chi ci sta sopra."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_blaze_trail_finale_0")])
+
 [resource]
 script = ExtResource("1")
 display_name = "Blaze Trail"
@@ -33,7 +48,7 @@ type = ExtResource("2")
 cooldown = 7.0
 move_kind = 2
 gesture = 3
-alterations = Array[ExtResource("alt_data")]([SubResource("own_blaze_trail_trade")])
+alterations = Array[ExtResource("alt_data")]([SubResource("own_blaze_trail_trade"), SubResource("own_blaze_trail_finale")])
 replaced_gesture_alterations = PackedInt32Array(1)
 shape = 0
 attack_range = 9.0

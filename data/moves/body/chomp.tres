@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_chomp_shape_0"]
+script = ExtResource("alt_change")
+property = &"strongest_state_target"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_chomp_shape"]
+script = ExtResource("alt_data")
+id = &"chomp_shape"
+family = 0
+short_name = "morde lo stato più forte"
+text = "Morde, fra i nemici davanti, quello che ha lo stato più forte invece del più vicino."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_chomp_shape_0")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +28,8 @@ cooldown = 7.0
 move_kind = 3
 gesture = 7
 body_part = 1
+alterations = Array[ExtResource("alt_data")]([SubResource("own_chomp_shape")])
+gesture_alterations_ready = PackedInt32Array(1, 2)
 shape = 2
 attack_range = 2.5
 angle_degrees = 60.0

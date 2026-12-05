@@ -44,6 +44,20 @@ func alterations_for(move: TechniqueData) -> Array[MoveAlterationData]:
 	return list
 
 
+## Se l'alterazione è nel gioco per la mossa move (il file, o una sua copia):
+## sempre, se è accesa per tutte (in_game); altrimenti solo se è una del
+## gesto che la mossa ha già accesa per sé (TechniqueData.gesture_alterations_ready:
+## la Parte F accende Forme, Finali e Scie dei gesti un gruppo di mosse alla volta).
+func is_in_game(alteration: MoveAlterationData, move: TechniqueData) -> bool:
+	if alteration == null:
+		return false
+	if alteration.in_game:
+		return true
+	if move == null or alteration.gesture == TechniqueData.Gesture.NONE or alteration.gesture != move.gesture:
+		return false
+	return move.gesture_alterations_ready.has(of_gesture(alteration.gesture).find(alteration) + 1)
+
+
 ## Il nome della famiglia.
 func family_name(family: MoveAlterationData.Family) -> String:
 	return family_names[family] if family < family_names.size() else ""

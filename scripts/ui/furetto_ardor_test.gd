@@ -212,7 +212,7 @@ func _test_start() -> void:
 # --- 2. Gli obiettivi ------------------------------------------------------------
 
 # Powder Keg: ogni arrivo al massimo conta 1 (restarci no); dopo 5 l'obiettivo
-# è raggiunto (Powder Keg non ha ancora un file: niente in attesa). Fan the
+# è raggiunto e Powder Keg (dal passo M20 ha il suo file) va in attesa. Fan the
 # Flames: le bruciature che crescono coi colpi di Flame Lance.
 func _test_goals() -> void:
 	var group: String = "obiettivi"
@@ -238,7 +238,8 @@ func _test_goals() -> void:
 	squad._set_ardor(FURETTO, 0.0)
 	squad._gain_ardor(FURETTO, _data.ardor_max)
 	var reached: Array = _goals.slice(reached_from).filter(func(g: Array) -> bool: return g[0] == FURETTO and g[1] == keg)
-	_check(group, "al %d° arrivo l'obiettivo è raggiunto (Powder Keg non ha ancora un file: niente in attesa)" % keg.goal_count, reached.size() == 1 and moves.goal_count(FURETTO, MoveEntry.Goal.ARDOR_MAXED) == keg.goal_count and moves.pending_moves(FURETTO).is_empty() and keg.move == null, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(FURETTO, MoveEntry.Goal.ARDOR_MAXED), moves.pending_moves(FURETTO).size()])
+	# Dal passo M20 Powder Keg ha il suo file: raggiunto l'obiettivo va in attesa.
+	_check(group, "al %d° arrivo l'obiettivo è raggiunto: Powder Keg in attesa per la pausa dopo" % keg.goal_count, reached.size() == 1 and moves.goal_count(FURETTO, MoveEntry.Goal.ARDOR_MAXED) == keg.goal_count and keg.move != null and moves.pending_moves(FURETTO).size() == 1 and moves.pending_moves(FURETTO)[0] == keg.move, "raggiunti %d, conto %d, in attesa %d" % [reached.size(), moves.goal_count(FURETTO, MoveEntry.Goal.ARDOR_MAXED), moves.pending_moves(FURETTO).size()])
 	squad._set_ardor(FURETTO, 0.0)
 	squad._gain_ardor(FURETTO, _data.ardor_max)
 	_check(group, "un altro arrivo al massimo non lo raggiunge di nuovo", _goals.slice(reached_from).size() == 1, "")

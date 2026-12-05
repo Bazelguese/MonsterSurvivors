@@ -238,6 +238,35 @@ func on_technique_launched(_slot: int, technique: TechniqueData, origin: Vector2
 				if technique.vfx_sheet == null or not play_sheet(technique.vfx_sheet, TechniqueData.Shape.CIRCLE, b, b, scratches, color):
 					_circle(Sheet.HIT, b, scratches, color)
 			return
+	# Powder Keg (passo M20): la miccia accesa dove scoppierà; lo scoppio
+	# arriva dal combattimento. Il fantasma della mira mostra lo scoppio.
+	if technique.fuse_seconds > 0.0 and technique.shape == TechniqueData.Shape.CIRCLE:
+		for point: Vector2 in technique.strike_points(origin, a, size):
+			if ghost:
+				play(TechniqueData.Shape.CIRCLE, point, point, size, color, _launch_vfx(technique))
+			else:
+				_circle(Sheet.FLAMES, point, size * config.fuse_flame_scale, color, technique.fuse_seconds)
+		return
+	# Le Forme del passo M20: tre colpi a triangolo, tre linee a ventaglio
+	# (gli stessi punti del combattimento).
+	if technique.effect == TechniqueData.Effect.DAMAGE or technique.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+		var pieces: PackedVector2Array = PackedVector2Array([a, b])
+		if technique.shape == TechniqueData.Shape.LINE:
+			pieces = technique.line_pieces(a, b, size)
+		elif technique.shape == TechniqueData.Shape.CIRCLE and technique.split_strikes > 1:
+			pieces = PackedVector2Array()
+			for point: Vector2 in technique.strike_points(origin, a, size):
+				pieces.append(point)
+				pieces.append(point)
+		if pieces.size() > 2:
+			for k: int in range(0, pieces.size(), 2):
+				_launch_piece(technique, origin, pieces[k], pieces[k + 1], size, color)
+			return
+	_launch_piece(technique, origin, a, b, size, color)
+
+
+# Il colpo di lancio di una tecnica (o di uno dei pezzi della sua Forma).
+func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2, size: float, color: Color) -> void:
 	if technique.vfx_sheet != null and _own_sheet(technique, a, b, size, color):
 		return
 	match technique.effect:

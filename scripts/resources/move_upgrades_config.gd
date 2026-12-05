@@ -50,14 +50,14 @@ func options_for(move: TechniqueData, taken: Dictionary) -> Array[MoveUpgradeDat
 
 
 ## Le alterazioni che la mossa move (il file, o la sua copia) col conto taken
-## può prendere adesso: quelle nel gioco (in_game) che non ha ancora, finché
+## può prendere adesso: quelle nel gioco per lei (MoveAlterationsConfig.is_in_game) che non ha ancora, finché
 ## ha meno di max_kinds_per_move tipi (una volta sola ognuna: volte massime 1).
 func alteration_options_for(move: TechniqueData, taken: Dictionary) -> Array[MoveAlterationData]:
 	var list: Array[MoveAlterationData] = []
 	if alterations == null:
 		return list
 	for alteration: MoveAlterationData in alterations.alterations_for(move):
-		if alteration.in_game and can_take(taken, alteration.id, 1):
+		if alterations.is_in_game(alteration, move) and can_take(taken, alteration.id, 1):
 			list.append(alteration)
 	return list
 

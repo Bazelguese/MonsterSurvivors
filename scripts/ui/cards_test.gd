@@ -567,7 +567,7 @@ func _upgrade_ok(card: CardData) -> bool:
 		# Un'alterazione (passo M10): della mossa, nel gioco, non ancora presa,
 		# con posto fra i 3 tipi.
 		var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
-		return alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1 \
+		return alteration != null and alteration == card.alteration and rules.alterations.is_in_game(alteration, card.technique) and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1 \
 				and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name] and target.contains(card.monster_name) and target.contains("alterazione") \
 				and not card.description.is_empty()
 	return kind.applies_to(card.technique) and rules.can_take(taken, kind.id, kind.max_times) and card.upgrade_times == int(taken.get(kind.id, 0)) + 1 \
