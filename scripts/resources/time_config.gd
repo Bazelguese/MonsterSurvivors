@@ -16,6 +16,10 @@ extends Resource
 @export var focus_regen_per_second: float = 0.0
 ## Focus speso per ogni tecnica confermata.
 @export var focus_cost_per_technique: float = 0.0
+## Sequenze (deciso da Davide il 2026-12-05): ogni tecnica in più dello stesso
+## mostro nella stessa coda costa questo Focus in più per ogni sua tecnica già
+## in coda (seconda +10, terza +20). Segnaposto.
+@export_range(0.0, 100.0, 0.5) var focus_cost_repeat: float = 0.0
 ## Focus ricaricato da ogni knockdown di un nemico comune.
 @export var focus_per_knockdown: float = 0.0
 ## Focus ricaricato da ogni knockdown di un élite (invece di quello sopra).

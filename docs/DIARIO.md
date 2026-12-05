@@ -2722,3 +2722,42 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
   - Chomp dice "ogni morso cala la fame" anche in mano a chi non ha la fame (furetto, tartaruga): vero solo per il tasso.
   - Il salvataggio della medusa non è mai arrivato in una partita intera (la medusa arriva allo stadio 3 verso la fine, o esce col patto): c'è la sua prova, `test_medusa_immortal`.
   - Tutte le scelte da confermare, in `PIANO_MOSSE.md`, "Da decidere con Davide". Ora Davide gioca e decide.
+
+## Piano: sequenze di mosse e nuova veste del Focus (2026-12-05, da approvare)
+
+Chiesto da Davide: poter mettere in coda più mosse dello stesso mostro (ogni mossa oltre la prima dello stesso mostro costa Focus in più); poi animazione e HUD del Focus molto migliori ("ora va bene per il prototipo ma è banale, piatta, scontata"), valutando prima diverse estetiche. Risposte sue: coda sempre di 3; il costo in più cresce (seconda mossa dello stesso mostro +10, terza +20: numeri segnaposto); solo tecniche diverse (ogni tecnica una volta per sequenza); estetica ispirata a Persona, Metaphor: ReFantazio e Shin Megami Tensei, ma che stia bene col nostro stile (HD-2D, blu notte e oro).
+
+### Parte A — Sequenze di mosse
+Cosa ho controllato nel codice: la squadra rifiuta una tecnica se il suo mostro ne ha già una in coda (`_held` vale 0 o 1); la lista segna il mostro "in coda" e passa da sola al mostro libero dopo; il Focus costa sempre `focus_cost_per_technique` (25, con lo sconto dell'Affilatura) e quando una tecnica torna indietro si restituisce quanto era stato pagato (questo già funziona).
+1. **Squadra:** un mostro può avere più tecniche in coda (diverse tra loro); resta fermo finché non ha lanciato l'ultima; togliere dalla coda l'ultima lo libera solo se non ne ha altre. La squadra dice quante mosse ha già in coda il mostro, così il Tempo sa quanto far pagare.
+2. **Costo:** 25 + 10 per ogni mossa che lo stesso mostro ha già in coda (`focus_cost_repeat` in `time.tres`), sempre con lo sconto dell'Affilatura; torna indietro quanto pagato.
+3. **Lista del Focus:** ogni tecnica mostra il suo costo (25, 35, 45) e "in coda" se c'è già; il mostro con mosse in coda resta sceglibile; dopo una conferma la lista resta sullo stesso mostro se può aggiungere ancora, altrimenti passa al prossimo (da confermare guardando il video). Striscia della coda, cut-in "tutti insieme", camera e carica della raffica funzionano già per colpo, non per mostro: da controllare con lo stesso mostro due volte.
+4. Prove: prova della lista aggiornata (oggi controlla "una per mostro"), prova nuova per costi e restituzioni, scene senza errori, video. `DESIGN.md` (regola della coda), diario.
+
+### Parte B — Nuova veste del Focus
+Cosa prendo dai riferimenti: da **Persona** il ritmo e l'energia (menu che entrano di taglio, tipografia grande e inclinata, ogni azione con la sua animazione, mai un pannello fermo); da **Metaphor: ReFantazio** il fantasy dipinto (pennellate d'inchiostro, cornici dorate ornate, pergamena, transizioni che sembrano pagine e sipari); da **Shin Megami Tensei** il simbolo occulto (cerchi magici geometrici, glifi, contrasti netti e un colore d'accento). Il tutto dentro la nostra atmosfera HD-2D (luce calda, sfocatura a modellino, blu notte e oro).
+1. **Tre direzioni, come immagini vere nel gioco** (stessa scena: entrata nel Focus, lista con coda di 3 con lo stesso mostro due volte, mira, presentazione "tutti insieme"), molto diverse tra loro. Proposta: (a) *Araldica d'inchiostro* (Metaphor: stendardi a pennellate che si srotolano, cornici dorate, sigilli di ceralacca per la coda); (b) *Sigillo occulto* (SMT: cerchi magici che ruotano attorno al mostro, glifi, lista come anelli concentrici, la sequenza come un sigillo che si completa); (c) *Taglio di scena* (Persona, nei nostri colori: schegge diagonali, tipografia enorme, la coda come carte sbattute sul tavolo). Davide guarda e sceglie, o mescola.
+2. **Direzione scelta su tutto il Focus**: entrata (transizione), lista e schede dei mostri, coda (e come cresce col costo), mira e scheda della tecnica, presentazione, raffica (scritte sui colpi), uscita. Ogni elemento con la sua animazione d'entrata, di scelta e di uscita; numeri in `data/config/`.
+3. **Giri di rifinitura** con video e commenti di Davide.
+4. Chiusura: prova della lista, tutte le scene, `DESIGN.md`, diario, PR.
+
+Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali): tutto si costruisce con forme, luce, particelle, shader, tipografia e animazione, più gli sprite che già abbiamo.
+
+## 2026-12-05 — Parte A: sequenze di mosse
+
+- Fatto: lo stesso mostro può avere più tecniche in coda (diverse; coda sempre di 3). La squadra dice al Tempo quante ne ha già (`technique_queued(repeat)`), il Tempo fa pagare 25 + 10 per ognuna (`focus_cost_repeat`, con lo sconto dell'Affilatura) e restituisce quanto pagato. Il mostro resta fermo finché non ha lanciato l'ultima (anche dopo uno scatto o la Trivella: resta dov'è arrivato e la prossima parte da lì). Lista: la tecnica già in coda non si può riprendere, le altre dello stesso mostro mostrano il costo ("pronta · 35"), "coda piena" quando la coda è piena; dopo una conferma la lista passa ancora al prossimo mostro senza tecniche in coda (A/D per tornare indietro).
+- Prove: lista 132 controlli giusti (nuovi: seconda tecnica dello stesso mostro, costo 35, restituzione), reazioni 110, suoni 281; tutte le scene senza errori.
+
+## 2026-12-05 — Parte B, passo 1: tre direzioni estetiche da confrontare
+
+- Scena di prova `scenes/tests/test_focus_skins.tscn`: il Focus vero sotto (lista funzionante ma nascosta, due tecniche dello stesso mostro in coda), sopra una "veste" che lo ridisegna coi dati veri. F1-F3 cambiano direzione, F5-F8 il momento (entrata, lista, mira, presentazione). `-- --snap=<cartella>` salva 12 immagini, `-- --tour=<0-2>` fa un giro per i video. Codice in `scripts/ui/focus_skins/` (strumenti di disegno comuni in `skin_draw.gd`).
+- Direzioni: Araldica d'inchiostro (Metaphor: stendardo di pergamena, scudi, sigilli di ceralacca, arazzi), Sigillo occulto (SMT: nero, osso e rosso, cerchi di evocazione, sequenza come sigillo triangolare, sagome nere davanti a cerchi bianchi), Taglio di scena (Persona nei nostri colori: schegge diagonali, lastre storte, carte sbattute, scritte enormi).
+- Caratteri liberi (OFL) in `art/fonts/` (Cinzel, Cormorant Garamond, Anton, Michroma, Rajdhani, Oswald), fonti in `art/fonts/CREDITS.md`.
+- Da fare: Davide sceglie o mescola; poi la direzione scelta diventa la veste vera del Focus (lista, coda, mira, presentazione, raffica, uscita).
+
+## 2026-12-05 — Parte B, secondo giro: tre proposte come video continui
+
+- Davide sul primo giro: "non ci sono animazioni tra una fase e l'altra, non c'è stile"; si salvava solo il Sigillo (gli piacevano i cerchi magici animati, nero-osso-rosso, le scritte larghe). Chiesti il Sigillo rifatto e due direzioni nuove, con un oggetto che si trasforma da una fase all'altra.
+- Rifatta la base delle prove: la veste legge il Focus vero a ogni fotogramma (stato menu, mira, presentazione, raffica) e anima da sola i passaggi; la scena si gioca normalmente (F1-F3 cambiano veste) e `-- --tour=<0-2>` fa un giro completo coi comandi veri. Tolte Araldica e Taglio di scena.
+- Proposte: Sigillo (il sigillo a terra; i raggi diventano il menu; vola sul punto mirato e diventa l'area; il glifo vola nel sigillo della sequenza; i vertici si aprono nei cerchi della presentazione; nella raffica il sigillo sotto chi lancia e il nome che entra da sinistra), Costellazione (cielo che scende, tecniche come stelle in orbita, la stella cade sul punto mirato, la sequenza è una costellazione sul campo che sale in cielo), Orologio fermo (quadrante attorno al mostro, lancetta dei secondi che si blocca, tecniche come ore indicate dalla lancetta, coda nell'orologio da tasca, "il tempo riparte" con le finestre dei mostri, ogni colpo un rintocco). Video mandati a Davide.
+- Da fare: scelta di Davide; poi la veste vera (testi più grandi, rifiniture, collegata al Focus del gioco al posto di lista, cut-in e scritte attuali).
