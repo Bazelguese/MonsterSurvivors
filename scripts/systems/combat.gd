@@ -370,6 +370,7 @@ func _process(delta: float) -> void:
 	_update_vortices(sim_delta)
 	_update_end_bursts(sim_delta)
 	_update_bloodlusts(sim_delta)
+	_update_m33a(sim_delta)  # Passo M33a
 
 
 ## Da collegare al segnale technique_launched della squadra.
@@ -808,6 +809,7 @@ func on_trail_dropped(a: Vector2, b: Vector2, width: float, attack: AttackInfo, 
 ## (Corrente, Folgorite, Sabbie mobili). Come si vedono le reazioni lo decide
 ## AttackEffects.
 func on_reactions_triggered(reaction: ReactionData, positions: PackedVector2Array, _links: PackedVector2Array, source: int) -> void:
+	_m33a_on_reaction(reaction, positions)  # Passo M33a: nube, tempesta, albero
 	if reaction.area_seconds <= 0.0 or reaction.area_radius <= 0.0 or positions.is_empty():
 		return
 	# Un'area sola, al centro dei nemici che hanno reagito.
@@ -3025,3 +3027,112 @@ func bloodlust_kills() -> PackedInt32Array:
 	for lust: Array in _bloodlusts:
 		kills.append(int(lust[3]))
 	return kills
+
+
+# --- Passo M33a: le nubi di Vapore e le tempeste di sabbia ----------------------
+# Le reazioni del passo M33a che lasciano qualcosa sul campo: la nube di
+# Vapore (ferma) e la Tempesta di sabbia (un vortice che si sposta da solo).
+# Le tiene il combattimento e le manda all'orda coi due segnali qui sotto;
+# l'albero delle Radici si vede a terra (l'albero vero è il nemico, nell'orda).
+
+## Le nubi di Vapore a terra (elenchi vuoti = nessuna): centro, raggio, quanto
+## veloci ci vagano dentro i nemici (quota della loro velocità) e quanto
+## girano (radianti al secondo di gioco). Parte quando una nube nasce o finisce.
+signal vapor_clouds_changed(centers: PackedVector2Array, radii: PackedFloat32Array, wander_speeds: PackedFloat32Array, wander_turns: PackedFloat32Array)
+## Le tempeste di sabbia (elenchi vuoti = nessuna): dove sono adesso, raggio e
+## velocità con cui tirano. Parte a ogni frame finché ce n'è una (si spostano),
+## e una volta con elenchi vuoti quando finisce l'ultima.
+signal sandstorms_changed(centers: PackedVector2Array, radii: PackedFloat32Array, pull_speeds: PackedFloat32Array)
+
+var _clouds: Array = []  # [secondi, centro, raggio, velocità del vagare, giro]
+var _storms: Array = []  # [secondi, centro, direzione, raggio, tira, passo, curva, sbuffo, ogni quanto, colore]
+
+
+# Una reazione del passo M33a: nasce la nube, la tempesta o l'albero (che si
+# vede), al centro dei nemici che hanno reagito.
+func _m33a_on_reaction(reaction: ReactionData, positions: PackedVector2Array) -> void:
+	if positions.is_empty():
+		return
+	var center: Vector2 = Vector2.ZERO
+	for point: Vector2 in positions:
+		center += point
+	center /= positions.size()
+	var element: TypeData = reaction.area_color_element if reaction.area_color_element != null else reaction.element_a
+	if reaction.fog_seconds > 0.0 and reaction.fog_radius > 0.0:
+		_clouds.append([reaction.fog_seconds, center, reaction.fog_radius, reaction.fog_wander_speed, deg_to_rad(reaction.fog_wander_turn_degrees)])
+		ground_area_started.emit(TechniqueData.Shape.CIRCLE, center, center, reaction.fog_radius, reaction.fog_seconds, element.color, TechniqueData.Vfx.CRACKS, null)
+		_emit_clouds()
+	if reaction.storm_seconds > 0.0 and reaction.storm_radius > 0.0:
+		# Parte lontano dal domatore (verso dove sono i nemici).
+		var away: Vector2 = center - _tamer_pos
+		var direction: Vector2 = away.normalized() if away.length_squared() > 0.0001 else Vector2.RIGHT
+		_storms.append([reaction.storm_seconds, center, direction, reaction.storm_radius, reaction.storm_pull_speed, reaction.storm_move_speed, deg_to_rad(reaction.storm_turn_degrees), 0.0, reaction.storm_puff_seconds, element.color])
+	if reaction.tree_seconds > 0.0 and reaction.tree_view_radius > 0.0:
+		for point: Vector2 in positions:
+			ground_area_started.emit(TechniqueData.Shape.CIRCLE, point, point, reaction.tree_view_radius, reaction.tree_seconds, element.color, TechniqueData.Vfx.SPIKES, null)
+
+
+# Le nubi finiscono, le tempeste si spostano (curvando piano) e lasciano uno
+# sbuffo di sabbia ogni tanto.
+func _update_m33a(sim_delta: float) -> void:
+	if not _clouds.is_empty():
+		var gone: bool = false
+		var k: int = 0
+		while k < _clouds.size():
+			_clouds[k][0] = float(_clouds[k][0]) - sim_delta
+			if float(_clouds[k][0]) <= 0.0:
+				_clouds.remove_at(k)
+				gone = true
+			else:
+				k += 1
+		if gone:
+			_emit_clouds()
+	if _storms.is_empty():
+		return
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var pulls: PackedFloat32Array = PackedFloat32Array()
+	var s: int = 0
+	while s < _storms.size():
+		var storm: Array = _storms[s]
+		storm[0] = float(storm[0]) - sim_delta
+		if float(storm[0]) <= 0.0:
+			_storms.remove_at(s)
+			continue
+		storm[2] = (storm[2] as Vector2).rotated(float(storm[6]) * sim_delta)
+		storm[1] = (storm[1] as Vector2) + (storm[2] as Vector2) * float(storm[5]) * sim_delta
+		storm[7] = float(storm[7]) - sim_delta
+		if float(storm[7]) <= 0.0 and float(storm[8]) > 0.0:
+			storm[7] = float(storm[8])
+			hit_area_shown.emit(TechniqueData.Shape.CIRCLE, storm[1], storm[1], storm[3], storm[9], TechniqueData.Vfx.CRACKS, null)
+		centers.append(storm[1])
+		radii.append(storm[3])
+		pulls.append(storm[4])
+		s += 1
+	sandstorms_changed.emit(centers, radii, pulls)
+
+
+func _emit_clouds() -> void:
+	var centers: PackedVector2Array = PackedVector2Array()
+	var radii: PackedFloat32Array = PackedFloat32Array()
+	var speeds: PackedFloat32Array = PackedFloat32Array()
+	var turns: PackedFloat32Array = PackedFloat32Array()
+	for cloud: Array in _clouds:
+		centers.append(cloud[1])
+		radii.append(cloud[2])
+		speeds.append(cloud[3])
+		turns.append(cloud[4])
+	vapor_clouds_changed.emit(centers, radii, speeds, turns)
+
+
+## Per le scene di prova: quante nubi di Vapore e quante tempeste ci sono, e
+## dove sono le tempeste (lettura sola).
+func m33a_cloud_count() -> int:
+	return _clouds.size()
+
+
+func m33a_storm_centers() -> PackedVector2Array:
+	var centers: PackedVector2Array = PackedVector2Array()
+	for storm: Array in _storms:
+		centers.append(storm[1])
+	return centers

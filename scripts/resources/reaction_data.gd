@@ -120,3 +120,81 @@ static func _fill_element_state(attack: AttackInfo, element: TypeData) -> void:
 			attack.armor_break_seconds = seconds
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = seconds
+
+
+# --- Passo M33a: le reazioni che cambiano come i nemici si muovono o agiscono ---
+
+@export_group("Passo M33a: nube di Vapore")
+## Vapore: una nube che resta a terra al centro di chi ha reagito (la tiene il
+## combattimento). Dentro, i nemici perdono di vista il domatore: non lo
+## inseguono e non lo colpiscono, vagano senza meta. Secondi e raggio (0 =
+## nessuna nube).
+@export var fog_seconds: float = 0.0
+@export var fog_radius: float = 0.0
+## Quanto vanno veloci vagando (quota della loro velocità) e quanto in fretta
+## cambiano direzione (gradi al secondo di gioco).
+@export var fog_wander_speed: float = 0.0
+@export var fog_wander_turn_degrees: float = 0.0
+
+@export_group("Passo M33a: Fusione")
+## Fusione: lui e chi è entro radius restano saldati in un blocco unico per
+## questi secondi di gioco (0 = niente): il blocco si muove tutto insieme
+## verso il domatore, alla velocità del più lento per fuse_speed_multiplier.
+## Gli élite non si saldano.
+@export var fuse_seconds: float = 0.0
+@export var fuse_speed_multiplier: float = 1.0
+
+@export_group("Passo M33a: Vetrificato")
+## Vetrificato: per questi secondi di gioco è di vetro (0 = niente); un colpo
+## che lo lascia sotto questa quota della vita massima lo manda in frantumi
+## (sugli élite la soglia più bassa, glass_elite_threshold).
+@export var glass_seconds: float = 0.0
+@export var glass_threshold: float = 0.0
+@export var glass_elite_threshold: float = 0.0
+
+@export_group("Passo M33a: Radici")
+## Radici: diventa un albero per questi secondi di gioco (0 = niente; sugli
+## élite per tree_elite_multiplier di questi): fermo, non attacca, niente lo
+## sposta e gli altri gli girano attorno. Quando torna libero perde questa
+## quota della vita massima (sugli élite tree_elite_max_hp_share).
+@export var tree_seconds: float = 0.0
+@export var tree_elite_multiplier: float = 1.0
+@export var tree_max_hp_share: float = 0.0
+@export var tree_elite_max_hp_share: float = 0.0
+## Quanto è grande l'albero che si vede a terra (raggio).
+@export var tree_view_radius: float = 0.0
+
+@export_group("Passo M33a: Tempesta di sabbia")
+## Tempesta di sabbia: un vortice (lo tiene il combattimento) che parte al
+## centro di chi ha reagito e si sposta da solo, lontano dal domatore,
+## curvando piano; trascina verso il suo centro i nemici che incontra.
+## Secondi e raggio (0 = nessuna), velocità con cui tira, velocità con cui si
+## sposta, quanto curva (gradi al secondo di gioco), ogni quanto si vede uno
+## sbuffo di sabbia.
+@export var storm_seconds: float = 0.0
+@export var storm_radius: float = 0.0
+@export var storm_pull_speed: float = 0.0
+@export var storm_move_speed: float = 0.0
+@export var storm_turn_degrees: float = 0.0
+@export var storm_puff_seconds: float = 0.0
+
+@export_group("Passo M33a: Innesto")
+## Innesto: per questi secondi di gioco combatte per la squadra (0 = niente;
+## sugli élite per graft_elite_multiplier di questi). Colpisce solo i nemici
+## vicini, mai il domatore, col suo danno per graft_damage_multiplier; i
+## mostri non lo prendono di mira coi loro attacchi automatici.
+@export var graft_seconds: float = 0.0
+@export var graft_elite_multiplier: float = 1.0
+@export var graft_damage_multiplier: float = 1.0
+
+@export_group("Passo M33a: Corrente ascensionale")
+## Corrente ascensionale: lui e chi è entro radius vengono sollevati per
+## questi secondi di gioco (0 = niente; sugli élite per lift_elite_multiplier
+## di questi), fino a lift_height unità: sospesi non si muovono e non
+## attaccano; poi ricadono a terra (i comuni in knockdown, l'élite con una
+## tacca di Squilibrio).
+@export var lift_seconds: float = 0.0
+@export var lift_elite_multiplier: float = 1.0
+@export var lift_height: float = 0.0
+## In quanti secondi di gioco salgono fino in cima.
+@export var lift_rise_seconds: float = 0.0

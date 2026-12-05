@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/water.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Vapore"
+description = "Una nube di vapore che resta: dentro, i nemici perdono di vista il domatore e vagano senza meta."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+area_color_element = ExtResource("3")
+fog_seconds = 5.0
+fog_radius = 2.5
+fog_wander_speed = 0.6
+fog_wander_turn_degrees = 90.0

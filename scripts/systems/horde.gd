@@ -631,6 +631,7 @@ func _ready() -> void:
 	_slow_factor.resize(config.capacity)
 	_slow_source.resize(config.capacity)
 	_resize_haste(config.capacity)  # Passo M28
+	_m33a_resize(config.capacity)  # Passo M33a
 	_stun_left.resize(config.capacity)
 	_mark.resize(config.capacity)
 	_mark_left.resize(config.capacity)
@@ -925,6 +926,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_slow_left[i] = 0.0
 		_slow_source[i] = AttackInfo.SOURCE_NONE
 		_haste_left[i] = 0.0  # Passo M28
+		_m33a_reset(i)  # Passo M33a
 		_stun_left[i] = 0.0
 		_burn_left[i] = 0.0
 		_burn_steps[i] = 0
@@ -1010,6 +1012,9 @@ func nearest_enemy_position(point: Vector2, max_distance: float, min_distance: f
 	var min_sq: float = min_distance * min_distance
 	for i: int in _count:
 		if _hp[i] <= 0.0:
+			continue
+		# Passo M33a: chi è innestato combatte per la squadra, i mostri non lo mirano.
+		if _m33a_on and _graft_left[i] > 0.0:
 			continue
 		var dist_sq: float = _pos[i].distance_squared_to(point)
 		if dist_sq < best_sq and dist_sq >= min_sq:
@@ -1271,6 +1276,9 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		damage *= combat_config.downed_damage_taken * downed_multiplier
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
+	# Passo M33a: di vetro, un colpo che lo lascia sotto la soglia lo manda in frantumi.
+	if _m33a_on and _glass_left[i] > 0.0 and _hp[i] > 0.0 and _hp[i] < _kind_max_hp[_type[i]] * _glass_threshold[i]:
+		_hp[i] = 0.0
 	_flash_left[i] = _flash_seconds
 	if _hit_positions.size() < config.hit_reports_per_frame:
 		_hit_positions.append(_pos[i])
@@ -2100,6 +2108,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 # elemento: niente debolezze, niente segni, niente altre reazioni. Il segno di
 # chi ha reagito è già stato consumato.
 func _resolve_reaction(reaction: ReactionData, who: Array) -> void:
+	_m33a_reaction_started()  # Passo M33a
 	var positions: PackedVector2Array = PackedVector2Array()
 	for i: int in who:
 		positions.append(_pos[i])
@@ -2147,6 +2156,7 @@ func _apply_reaction_to(i: int, reaction: ReactionData) -> void:
 	# Polline: il segno di un elemento, per le reazioni dopo.
 	if reaction.spread_mark != null:
 		_set_mark(i, _type_index.get(reaction.spread_mark, 0))
+	_m33a_apply_to(i, reaction)  # Passo M33a
 
 
 # Ruggine: i secondi che restano a ogni stato a tempo del nemico i (gli 8
@@ -2327,7 +2337,7 @@ func _report_elites() -> void:
 			stagger_maxes.append(_kind_stagger_hits[kind])
 			downed.append(1 if _state[i] == STATE_DOWNED else 0)
 			heights.append(_kind_draw_half[kind] * 2.0 + (_float_height if _kind_floats[kind] == 1 else 0.0) + _elite_lift(i))
-			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 else 0)
+			held.append(1 if _status[i] & (STATUS_STUN | STATUS_TERROR | STATUS_CONFUSED) != 0 or _m33a_holds(i) else 0)
 			dealt.append(_dealt_multiplier(i))
 	_elites_shown = not ids.is_empty()
 	elites_changed.emit(ids, positions, hps, max_hps, staggers, stagger_maxes, downed, heights, held)
@@ -2608,6 +2618,10 @@ func _update_enemies(sim_delta: float) -> void:
 		_remove_dead()
 	if not _elite_moves.is_empty():
 		_move_elites(sim_delta)
+	# Passo M33a: i blocchi della Fusione, e se servono i conti del passo.
+	var m33a: bool = _m33a_frame_start(sim_delta)
+	var storm_count: int = _storm_centers.size()
+	var fog_count: int = _fog_centers.size()
 	var target: Vector2 = _tamer_pos
 	var tamer_radius: float = tamer_data.radius
 	var head: PackedInt32Array = _grid.head
@@ -2660,6 +2674,15 @@ func _update_enemies(sim_delta: float) -> void:
 			pinned = _pin_left[i] > 0.0
 			if not pinned:
 				_pin_left[i] = 0.0
+		# Passo M33a: albero, sospeso o saldato in un blocco: niente lo sposta
+		# (il blocco lo muove dopo); innestato: va verso il nemico da colpire.
+		var m33a_move: int = M33A_FREE
+		if m33a:
+			_m33a_flags[i] = 0
+			if _m33a_on:
+				m33a_move = _m33a_tick(i, sim_delta)
+				if m33a_move == M33A_STAY or m33a_move == M33A_FUSED:
+					pinned = true
 		# Chi è stato respinto percorre prima la sua spinta, senza avanzare.
 		var knock: Vector2 = _knock[i]
 		if pinned:
@@ -2706,6 +2729,24 @@ func _update_enemies(sim_delta: float) -> void:
 					_pulled_serial[i] = pull[5]
 					pulled_now[k] += 1
 				break
+		# Passo M33a: la Tempesta di sabbia trascina come un gorgo (il gorgo vince).
+		if storm_count > 0 and not pulled and not pinned:
+			for k: int in storm_count:
+				var storm_reach: float = _storm_radii[k]
+				if p.distance_squared_to(_storm_centers[k]) <= storm_reach * storm_reach:
+					pulled = true
+					goal = _storm_centers[k]
+					vortex_step = _storm_pulls[k] * sim_delta
+					break
+		# Passo M33a: dentro la nube di Vapore non vede il domatore e vaga.
+		var in_fog: bool = false
+		if fog_count > 0:
+			for k: int in fog_count:
+				var fog_reach: float = _fog_radii[k]
+				if p.distance_squared_to(_fog_centers[k]) <= fog_reach * fog_reach:
+					in_fog = true
+					_m33a_flags[i] |= M33A_NO_ATTACK
+					break
 		var to_target: Vector2 = goal - p
 		var dist: float = to_target.length()
 		var gap: float = dist if to_trap and not pulled else dist - (_radius[i] + tamer_radius)
@@ -2804,9 +2845,9 @@ func _update_enemies(sim_delta: float) -> void:
 			pass
 		elif being_pushed or status & STATUS_STUN != 0:
 			pass  # chi è respinto o stordito non si muove da solo
-		elif status & STATUS_CONFUSED != 0 and _confuse_victim[i] != -1:
-			# Confuso: va verso il nemico che ha scelto di colpire (dove era al
-			# frame prima), fino a toccarlo.
+		elif (status & STATUS_CONFUSED != 0 or m33a_move == M33A_GRAFTED) and _confuse_victim[i] != -1:
+			# Confuso (o innestato, passo M33a): va verso il nemico che ha
+			# scelto di colpire (dove era al frame prima), fino a toccarlo.
 			var to_victim: Vector2 = _confuse_target[i] - p
 			var victim_dist: float = to_victim.length()
 			var victim_gap: float = victim_dist - _radius[i] * 2.0
@@ -2814,6 +2855,8 @@ func _update_enemies(sim_delta: float) -> void:
 				v = to_victim * (speed / victim_dist)
 				p += v * minf(sim_delta, victim_gap / speed)
 				_pos[i] = p
+		elif m33a_move == M33A_GRAFTED:
+			pass  # Passo M33a: innestato senza nemici vicini, aspetta
 		elif status & STATUS_TERROR != 0:
 			# Terrorizzato: scappa dal domatore e, se c'è, dal punto da cui fuggire.
 			var away: Vector2 = p - target
@@ -2827,12 +2870,21 @@ func _update_enemies(sim_delta: float) -> void:
 			v = away * (speed * terror_speed)
 			p += v * sim_delta
 			_pos[i] = p
+		elif in_fog:
+			# Passo M33a: vaga senza meta dentro la nube.
+			v = _fog_wander(i, p, speed)
+			p += v * sim_delta
+			_pos[i] = p
 		elif gap > 0.0:
 			# Chi è rallentato avanza più piano.
 			v = to_target * (speed / dist)
 			p += v * minf(sim_delta, gap / speed)
 			_pos[i] = p
 			walked = true
+		# Passo M33a: saldato, sta al suo posto nel blocco.
+		if m33a_move == M33A_FUSED:
+			v = _fused_place(i)
+			p = _pos[i]
 		# Passo M23: le barriere fermano chi ci va contro (vedi _barrier_resolve).
 		if bar_count > 0:
 			for k: int in bar_count:
@@ -2859,6 +2911,8 @@ func _update_enemies(sim_delta: float) -> void:
 	for k: int in pull_count:
 		if pulled_now[k] > 0:
 			enemies_pulled.emit(pulled_now[k], pulls[k][3], pulls[k][4])
+	if m33a:
+		_m33a_frame_end()
 
 	# 2) Spinta tra nemici. Ogni coppia si guarda una volta sola: i compagni di
 	# cella che vengono dopo nella lista, più quattro delle otto celle attorno.
@@ -2871,7 +2925,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var cell: int = _cell[i]
 		var my_dist_sq: float = _dist_sq[i]
-		var i_pinned: bool = _pin_left[i] > 0.0
+		var i_pinned: bool = _pin_left[i] > 0.0 or (m33a and _m33a_flags[i] & M33A_FIXED != 0)
 		for k: int in 5:
 			var j: int = -1
 			match k:
@@ -2894,7 +2948,7 @@ func _update_enemies(sim_delta: float) -> void:
 						shove = Vector2.from_angle(float(i)) * min_dist
 					var i_moves: bool = my_dist_sq >= _dist_sq[j]
 					# Se uno dei due è nella tagliola, si sposta l'altro.
-					if i_pinned != (_pin_left[j] > 0.0):
+					if i_pinned != (_pin_left[j] > 0.0 or (m33a and _m33a_flags[j] & M33A_FIXED != 0)):
 						i_moves = not i_pinned
 					if i_moves:
 						_push[i] += shove
@@ -2958,7 +3012,7 @@ func _update_enemies(sim_delta: float) -> void:
 		var r: float = _radius[i]
 		var downed: bool = _state[i] == STATE_DOWNED
 		var p: Vector2 = _pos[i]
-		if not downed and _pin_left[i] <= 0.0:
+		if not downed and _pin_left[i] <= 0.0 and not (m33a and _m33a_flags[i] & M33A_FIXED != 0):
 			p += _push[i] * push_share
 			# Passo M23: la folla non spinge nessuno dentro una barriera.
 			if bar_count > 0 and _bar_near[i] == 1 and _push[i] != Vector2.ZERO:
@@ -2978,11 +3032,19 @@ func _update_enemies(sim_delta: float) -> void:
 				dist_sq = contact * contact
 			var reach: float = contact + CONTACT_TOLERANCE
 			var confused: bool = _status[i] & STATUS_CONFUSED != 0
-			if confused:
-				_pick_confused_victim(i, p, dist_sq)
-			if confused and _confuse_victim[i] != -1:
+			# Passo M33a: innestato, cerca solo nemici (mai il domatore); albero,
+			# sospeso, innestato o nella nube di Vapore non colpisce il domatore.
+			var grafted: bool = m33a and _graft_left[i] > 0.0
+			var holds_fire: bool = m33a and _m33a_flags[i] & M33A_NO_ATTACK != 0
+			if confused or grafted:
+				_pick_confused_victim(i, p, INF if grafted else dist_sq)
+			if grafted and _confuse_victim[i] != -1:
+				_grafted_strike(i, p, downed, sim_delta)
+			elif confused and _confuse_victim[i] != -1 and not grafted:
 				# Confuso: colpisce il nemico che ha vicino invece del domatore.
 				_confused_strike(i, p, downed, sim_delta)
+			elif holds_fire:
+				_attack_timer[i] = _attack_windup[i]
 			elif dist_sq <= reach * reach and not downed and _status[i] & (STATUS_STUN | STATUS_TERROR) == 0:
 				# Arrivato: aspetta un attimo, poi dà un colpo ogni tot secondi.
 				# Chi è terrorizzato non attacca; chi è corrotto colpisce più
@@ -3083,6 +3145,9 @@ func _update_enemies(sim_delta: float) -> void:
 			_buffer[b + 11] = p.y + up_z * high
 		else:
 			_buffer[b + 11] = p.y + up_z * _kind_draw_half[_type[i]]
+		# Passo M33a: sollevato dalla Corrente ascensionale (l'ombra lo segue).
+		if m33a and not downed and _lift_left[i] > 0.0:
+			_draw_lift(i, b, p)
 		if paint:
 			# Dentro l'area mirata? Conta chi la tocca, non solo chi ha il centro dentro.
 			var inside: bool = false
@@ -3373,6 +3438,7 @@ func _remove_dead() -> void:
 		_slow_factor[i] = _slow_factor[last]
 		_slow_source[i] = _slow_source[last]
 		_copy_haste(i, last)  # Passo M28
+		_m33a_copy(i, last)  # Passo M33a
 		_stun_left[i] = _stun_left[last]
 		_mark[i] = _mark[last]
 		_mark_left[i] = _mark_left[last]
@@ -3797,3 +3863,444 @@ func _chain_source_strike(i: int, attack: AttackInfo, attack_bit: int) -> void:
 	if damage <= 0.0:
 		return
 	_apply_damage(i, damage, attack_bit, false, attack.downed_multiplier, false)
+
+
+# --- Passo M33a: reazioni che cambiano come i nemici si muovono o agiscono ----
+# Vapore (nube in cui si vaga), Fusione (blocchi saldati), Vetrificato (vetro
+# che va in frantumi), Radici (albero fermo), Tempesta di sabbia (vortice che
+# si sposta), Innesto (combatte per la squadra), Corrente ascensionale
+# (sollevati, poi a terra). Le nubi e le tempeste le tiene il combattimento e
+# arrivano coi segnali; il resto sono stati per nemico, senza bit (le tessere
+# sotto i piedi restano quelle degli elementi).
+
+## Come si muove un nemico, per i conti del passo M33a.
+const M33A_FREE: int = 0
+## Albero o sospeso: non si muove e niente lo sposta.
+const M33A_STAY: int = 1
+## Saldato in un blocco: lo muove il blocco.
+const M33A_FUSED: int = 2
+## Innestato: va verso un nemico da colpire.
+const M33A_GRAFTED: int = 3
+## Bit di _m33a_flags, rifatti a ogni frame: fermo per la folla (gli altri gli
+## girano attorno, la folla non lo sposta) e non colpisce il domatore.
+const M33A_FIXED: int = 1
+const M33A_NO_ATTACK: int = 2
+
+# Se qualche nemico ha uno stato del passo (o c'è un blocco saldato): senza,
+# il ciclo dell'orda non fa nessun conto in più.
+var _m33a_on: bool = false
+var _m33a_live: int = 0
+var _m33a_flags: PackedByteArray = PackedByteArray()
+var _glass_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora di vetro
+var _glass_threshold: PackedFloat32Array = PackedFloat32Array()  # sotto questa quota della vita va in frantumi
+var _tree_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora albero
+var _tree_share: PackedFloat32Array = PackedFloat32Array()  # quota della vita massima persa alla fine
+var _tree_source: PackedInt32Array = PackedInt32Array()
+var _lift_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora sospeso
+var _lift_total: PackedFloat32Array = PackedFloat32Array()
+var _lift_height: PackedFloat32Array = PackedFloat32Array()
+var _lift_rise: PackedFloat32Array = PackedFloat32Array()  # secondi per salire in cima
+var _lift_source: PackedInt32Array = PackedInt32Array()
+var _graft_left: PackedFloat32Array = PackedFloat32Array()  # secondi di gioco ancora innestato
+var _graft_power: PackedFloat32Array = PackedFloat32Array()  # quante volte il suo danno
+var _graft_source: PackedInt32Array = PackedInt32Array()
+var _fuse_group: PackedInt32Array = PackedInt32Array()  # il blocco saldato (-1 = nessuno)
+var _fuse_offset: PackedVector2Array = PackedVector2Array()  # dove sta nel blocco, dal centro
+# I blocchi della Fusione: numero -> [centro, secondi che restano, velocità,
+# distanza dal domatore del più vicino (frame prima), fermo (frame prima),
+# pronto, distanza (questo frame), fermo (questo frame), velocità di questo frame].
+var _fuse_groups: Dictionary = {}
+var _fuse_serial: int = 0
+var _fuse_current: int = -1  # il blocco della reazione che si sta risolvendo
+var _fuse_speed: float = 1.0
+# Atterraggi della Corrente ascensionale di questo frame, per chi li conta.
+var _landed: int = 0
+var _landed_by: Dictionary = {}  # autore -> quanti
+# Le nubi di Vapore e le tempeste di sabbia (dal combattimento).
+var _fog_centers: PackedVector2Array = PackedVector2Array()
+var _fog_radii: PackedFloat32Array = PackedFloat32Array()
+var _fog_speeds: PackedFloat32Array = PackedFloat32Array()
+var _fog_turns: PackedFloat32Array = PackedFloat32Array()
+var _storm_centers: PackedVector2Array = PackedVector2Array()
+var _storm_radii: PackedFloat32Array = PackedFloat32Array()
+var _storm_pulls: PackedFloat32Array = PackedFloat32Array()
+
+
+## Da collegare al segnale vapor_clouds_changed del combattimento (Vapore):
+## le nubi a terra, centro e raggio, quanto veloci ci si vaga dentro (quota
+## della velocità) e quanto si gira (radianti al secondo di gioco).
+func on_vapor_clouds_changed(centers: PackedVector2Array, radii: PackedFloat32Array, wander_speeds: PackedFloat32Array, wander_turns: PackedFloat32Array) -> void:
+	var count: int = mini(mini(centers.size(), radii.size()), mini(wander_speeds.size(), wander_turns.size()))
+	_fog_centers = centers.slice(0, count)
+	_fog_radii = radii.slice(0, count)
+	_fog_speeds = wander_speeds.slice(0, count)
+	_fog_turns = wander_turns.slice(0, count)
+
+
+## Da collegare al segnale sandstorms_changed del combattimento (Tempesta di
+## sabbia): dove sono adesso i vortici, raggio e velocità con cui tirano.
+## Chi è dentro è trascinato verso il centro come dal gorgo (il gorgo vince).
+func on_sandstorms_changed(centers: PackedVector2Array, radii: PackedFloat32Array, pull_speeds: PackedFloat32Array) -> void:
+	var count: int = mini(centers.size(), mini(radii.size(), pull_speeds.size()))
+	_storm_centers = centers.slice(0, count)
+	_storm_radii = radii.slice(0, count)
+	_storm_pulls = pull_speeds.slice(0, count)
+
+
+func _m33a_resize(capacity: int) -> void:
+	_m33a_flags.resize(capacity)
+	_glass_left.resize(capacity)
+	_glass_threshold.resize(capacity)
+	_tree_left.resize(capacity)
+	_tree_share.resize(capacity)
+	_tree_source.resize(capacity)
+	_lift_left.resize(capacity)
+	_lift_total.resize(capacity)
+	_lift_height.resize(capacity)
+	_lift_rise.resize(capacity)
+	_lift_source.resize(capacity)
+	_graft_left.resize(capacity)
+	_graft_power.resize(capacity)
+	_graft_source.resize(capacity)
+	_fuse_group.resize(capacity)
+	_fuse_offset.resize(capacity)
+	_fuse_group.fill(-1)
+
+
+func _m33a_reset(i: int) -> void:
+	_m33a_flags[i] = 0
+	_glass_left[i] = 0.0
+	_tree_left[i] = 0.0
+	_lift_left[i] = 0.0
+	_graft_left[i] = 0.0
+	_fuse_group[i] = -1
+
+
+func _m33a_copy(i: int, from: int) -> void:
+	_m33a_flags[i] = _m33a_flags[from]
+	_glass_left[i] = _glass_left[from]
+	_glass_threshold[i] = _glass_threshold[from]
+	_tree_left[i] = _tree_left[from]
+	_tree_share[i] = _tree_share[from]
+	_tree_source[i] = _tree_source[from]
+	_lift_left[i] = _lift_left[from]
+	_lift_total[i] = _lift_total[from]
+	_lift_height[i] = _lift_height[from]
+	_lift_rise[i] = _lift_rise[from]
+	_lift_source[i] = _lift_source[from]
+	_graft_left[i] = _graft_left[from]
+	_graft_power[i] = _graft_power[from]
+	_graft_source[i] = _graft_source[from]
+	_fuse_group[i] = _fuse_group[from]
+	_fuse_offset[i] = _fuse_offset[from]
+
+
+# Una reazione comincia a risolversi: la Fusione farà un blocco nuovo.
+func _m33a_reaction_started() -> void:
+	_fuse_current = -1
+
+
+# Gli effetti del passo M33a di una reazione sul nemico vivo i (chi ha reagito
+# e chi gli sta entro radius).
+func _m33a_apply_to(i: int, reaction: ReactionData) -> void:
+	var elite: bool = _elite_id[i] >= 0
+	# Fusione: saldato nel blocco di questa reazione (gli élite no).
+	if reaction.fuse_seconds > 0.0 and not elite:
+		if _fuse_current == -1:
+			_fuse_serial += 1
+			_fuse_current = _fuse_serial
+			_fuse_groups[_fuse_current] = [Vector2.ZERO, reaction.fuse_seconds, 0.0, INF, false, false, INF, false, Vector2.ZERO]
+			_fuse_speed = reaction.fuse_speed_multiplier
+		_fuse_group[i] = _fuse_current
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+	# Vetrificato: di vetro (chi lo è già tiene il tempo più lungo).
+	if reaction.glass_seconds > 0.0:
+		_glass_left[i] = maxf(_glass_left[i], reaction.glass_seconds)
+		_glass_threshold[i] = reaction.glass_elite_threshold if elite else reaction.glass_threshold
+		_m33a_on = true
+	# Radici: un albero (sugli élite più corto).
+	if reaction.tree_seconds > 0.0:
+		var seconds: float = reaction.tree_seconds * (reaction.tree_elite_multiplier if elite else 1.0)
+		if _tree_left[i] <= 0.0:
+			_tree_share[i] = reaction.tree_elite_max_hp_share if elite else reaction.tree_max_hp_share
+		_tree_left[i] = maxf(_tree_left[i], seconds)
+		_tree_source[i] = _hit_source
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+	# Innesto: combatte per la squadra (sugli élite più corto).
+	if reaction.graft_seconds > 0.0:
+		_graft_left[i] = maxf(_graft_left[i], reaction.graft_seconds * (reaction.graft_elite_multiplier if elite else 1.0))
+		_graft_power[i] = reaction.graft_damage_multiplier
+		_graft_source[i] = _hit_source
+		_confuse_victim[i] = -1
+		_m33a_on = true
+	# Corrente ascensionale: sollevato (chi è a terra resta a terra).
+	if reaction.lift_seconds > 0.0 and _state[i] != STATE_DOWNED and _lift_left[i] <= 0.0:
+		var lift: float = reaction.lift_seconds * (reaction.lift_elite_multiplier if elite else 1.0)
+		_lift_left[i] = lift
+		_lift_total[i] = lift
+		_lift_height[i] = reaction.lift_height
+		_lift_rise[i] = minf(reaction.lift_rise_seconds, lift * 0.5)
+		_lift_source[i] = _hit_source
+		_knock[i] = Vector2.ZERO
+		_m33a_on = true
+
+
+# Se l'élite i è tenuto fermo da uno stato del passo (albero, sospeso,
+# innestato): come a terra, non lancia i suoi colpi.
+func _m33a_holds(i: int) -> bool:
+	return _m33a_on and (_tree_left[i] > 0.0 or _lift_left[i] > 0.0 or _graft_left[i] > 0.0)
+
+
+# Inizio del ciclo: i blocchi della Fusione si muovono (coi conti del frame
+# prima). Risponde se servono i conti del passo in questo frame.
+func _m33a_frame_start(sim_delta: float) -> bool:
+	_m33a_live = 0
+	if not _fuse_groups.is_empty():
+		_move_fuse_groups(sim_delta)
+	return _m33a_on or not _fog_centers.is_empty()
+
+
+# Fine della prima passata: chi è atterrato va contato come knockdown, e se
+# non resta nessuno stato del passo il ciclo torna leggero.
+func _m33a_frame_end() -> void:
+	if _landed > 0:
+		enemies_knocked_down.emit(_landed)
+		for source: int in _landed_by:
+			enemies_knocked_down_by.emit(_landed_by[source], source)
+		_landed = 0
+		_landed_by.clear()
+	_m33a_on = _m33a_live > 0 or not _fuse_groups.is_empty()
+
+
+# I timer del passo per il nemico i (prima passata). Risponde come si muove.
+func _m33a_tick(i: int, sim_delta: float) -> int:
+	var move: int = M33A_FREE
+	var live: bool = false
+	if _glass_left[i] > 0.0:
+		_glass_left[i] -= sim_delta
+		live = true
+	if _graft_left[i] > 0.0:
+		_graft_left[i] -= sim_delta
+		if _graft_left[i] > 0.0:
+			move = M33A_GRAFTED
+			_m33a_flags[i] |= M33A_NO_ATTACK
+			live = true
+	if _fuse_group[i] != -1:
+		var group: Array = _fuse_groups.get(_fuse_group[i], [])
+		if group.is_empty():
+			_fuse_group[i] = -1
+		elif group[5]:
+			move = M33A_FUSED
+			_m33a_flags[i] |= M33A_FIXED
+			# Il blocco si ferma se uno dei suoi è a terra, stordito o inchiodato,
+			# e quando il più vicino arriva al domatore.
+			if _state[i] == STATE_DOWNED or _status[i] & STATUS_STUN != 0 or _pin_left[i] > 0.0:
+				group[7] = true
+			var reach: float = _pos[i].distance_to(_tamer_pos) - _radius[i] - tamer_data.radius
+			if reach < group[6]:
+				group[6] = reach
+	if _tree_left[i] > 0.0:
+		_tree_left[i] -= sim_delta
+		if _tree_left[i] > 0.0:
+			move = M33A_STAY
+			_m33a_flags[i] |= M33A_FIXED | M33A_NO_ATTACK
+			live = true
+		else:
+			_tree_left[i] = 0.0
+			_free_tree(i)
+	if _lift_left[i] > 0.0:
+		if _state[i] == STATE_DOWNED:
+			# Mandato a terra da un colpo mentre era sospeso: è già giù.
+			_lift_left[i] = 0.0
+		else:
+			_lift_left[i] -= sim_delta
+			if _lift_left[i] > 0.0:
+				move = M33A_STAY
+				_m33a_flags[i] |= M33A_FIXED | M33A_NO_ATTACK
+				live = true
+			else:
+				_lift_left[i] = 0.0
+				_land(i)
+	if live:
+		_m33a_live += 1
+	return move
+
+
+# Radici: torna libero e perde la sua parte della vita massima (del mostro
+# che ha fatto scattare la reazione, se lo uccide).
+func _free_tree(i: int) -> void:
+	if _hp[i] <= 0.0 or _tree_share[i] <= 0.0:
+		return
+	var keep_source: int = _hit_source
+	var keep_technique: TechniqueData = _hit_technique
+	var keep_cause: int = _hit_cause
+	_hit_source = _tree_source[i]
+	_hit_technique = null
+	_hit_cause = KILL_REACTION
+	_apply_damage(i, _kind_max_hp[_type[i]] * _tree_share[i], 0, false, 1.0, false)
+	_hit_source = keep_source
+	_hit_technique = keep_technique
+	_hit_cause = keep_cause
+
+
+# Corrente ascensionale: ricade a terra. Il comune va in knockdown; l'élite
+# prende una tacca di Squilibrio (a terra se la barra è piena).
+func _land(i: int) -> void:
+	_write_look(i)
+	if _hp[i] <= 0.0:
+		return
+	var stagger_max: int = _kind_stagger_hits[_type[i]]
+	if stagger_max > 0:
+		_stagger[i] += 1
+		if _stagger[i] < stagger_max:
+			return
+		_stagger[i] = 0
+		elite_knocked_down.emit(_elite_id[i], _pos[i])
+	else:
+		_landed += 1
+		_landed_by[_lift_source[i]] = int(_landed_by.get(_lift_source[i], 0)) + 1
+	_state[i] = STATE_DOWNED
+	_down_left[i] = _knockdown_seconds
+	_down_age[i] = 0.0
+	_rise_left[i] = 0.0
+	_fall_right[i] = 1 if _pos[i].x >= _tamer_pos.x else 0
+	_write_look(i)
+	if _fell_positions.size() < config.hit_reports_per_frame:
+		_fell_positions.append(_pos[i])
+		_fell_heights.append(_kind_draw_half[_type[i]] * 2.0)
+
+
+# I blocchi della Fusione: quelli nuovi trovano centro, velocità (il più lento
+# dei loro) e il posto di ognuno; poi ognuno avanza verso il domatore coi conti
+# del frame prima (fermo se uno dei suoi è tenuto, finché il più vicino non lo
+# tocca). Quelli finiti si sciolgono.
+func _move_fuse_groups(sim_delta: float) -> void:
+	var fresh: Dictionary = {}
+	for g: int in _fuse_groups.keys():
+		var group: Array = _fuse_groups[g]
+		group[1] -= sim_delta
+		if group[1] <= 0.0:
+			_fuse_groups.erase(g)
+			continue
+		if not group[5]:
+			fresh[g] = [Vector2.ZERO, 0, INF]  # somma, quanti, il più lento
+	if not fresh.is_empty():
+		for i: int in _count:
+			if _hp[i] <= 0.0 or not fresh.has(_fuse_group[i]):
+				continue
+			var sums: Array = fresh[_fuse_group[i]]
+			sums[0] += _pos[i]
+			sums[1] += 1
+			sums[2] = minf(sums[2], _speed[i])
+		for g: int in fresh:
+			var sums: Array = fresh[g]
+			var group: Array = _fuse_groups[g]
+			if sums[1] == 0:
+				_fuse_groups.erase(g)
+				continue
+			group[0] = sums[0] / float(sums[1])
+			group[2] = sums[2] * _fuse_speed
+			group[5] = true
+		for i: int in _count:
+			if fresh.has(_fuse_group[i]) and _fuse_groups.has(_fuse_group[i]):
+				_fuse_offset[i] = _pos[i] - (_fuse_groups[_fuse_group[i]][0] as Vector2)
+	for g: int in _fuse_groups:
+		var group: Array = _fuse_groups[g]
+		if not group[5]:
+			continue
+		var gap: float = group[6]
+		var held: bool = group[7]
+		group[3] = gap
+		group[4] = held
+		group[6] = INF
+		group[7] = false
+		group[8] = Vector2.ZERO
+		if held or gap <= 0.0 or not is_finite(gap) or sim_delta <= 0.0:
+			continue
+		var to_tamer: Vector2 = _tamer_pos - (group[0] as Vector2)
+		var dist: float = to_tamer.length()
+		if dist <= 0.0001:
+			continue
+		var step: Vector2 = to_tamer * (minf(group[2] * sim_delta, gap) / dist)
+		group[0] += step
+		group[8] = step / sim_delta
+
+
+# Il nemico saldato i va al suo posto nel blocco; risponde la velocità del
+# blocco (per l'animazione e per dove guarda).
+func _fused_place(i: int) -> Vector2:
+	var group: Array = _fuse_groups.get(_fuse_group[i], [])
+	if group.is_empty():
+		return Vector2.ZERO
+	_pos[i] = (group[0] as Vector2) + _fuse_offset[i]
+	return group[8]
+
+
+# Dentro la nube di Vapore: una direzione che gira piano, diversa per ognuno.
+func _fog_wander(i: int, p: Vector2, speed: float) -> Vector2:
+	var wander: float = 0.0
+	var turn: float = 0.0
+	for k: int in _fog_centers.size():
+		if p.distance_squared_to(_fog_centers[k]) <= _fog_radii[k] * _fog_radii[k]:
+			wander = _fog_speeds[k]
+			turn = _fog_turns[k]
+			break
+	return Vector2.from_angle(float(i) * 2.39996323 + _anim_time * turn) * (speed * wander)
+
+
+# Innestato: colpisce il nemico che ha scelto, come un confuso ma col suo
+# danno per graft_power e mai il domatore. Chi muore è di chi l'ha innestato
+# (KILL_STATE).
+func _grafted_strike(i: int, p: Vector2, downed: bool, sim_delta: float) -> void:
+	var j: int = _confuse_victim[i]
+	var reach: float = _radius[i] + _radius[j] + _confuse_reach
+	if downed or _status[i] & (STATUS_STUN | STATUS_TERROR) != 0 or p.distance_squared_to(_pos[j]) > reach * reach:
+		_attack_timer[i] = _attack_windup[i]
+		return
+	var wait: float = _attack_timer[i] - sim_delta
+	if wait <= 0.0:
+		wait = _attack_interval[i]
+		_pop_left[i] = _pop_seconds
+		var keep_source: int = _hit_source
+		var keep_technique: TechniqueData = _hit_technique
+		_hit_source = _graft_source[i]
+		_hit_technique = null
+		_hit_cause = KILL_STATE
+		_apply_damage(j, _attack_damage[i] * _graft_power[i], 0, false, 1.0, false)
+		_hit_source = keep_source
+		_hit_technique = keep_technique
+		_hit_cause = KILL_HIT
+	_attack_timer[i] = wait
+
+
+# Quanto è alto da terra adesso il nemico sollevato i: sale in fretta, resta
+# su, poi ricade nell'ultimo pezzo (lungo quanto la salita).
+func _lift_now(i: int) -> float:
+	var total: float = maxf(_lift_total[i], 0.0001)
+	var done: float = total - _lift_left[i]
+	var rise: float = _lift_rise[i]
+	var up: float = 1.0
+	if rise > 0.0 and done < rise:
+		up = sin(done / rise * PI * 0.5)
+	elif rise > 0.0 and _lift_left[i] < rise:
+		up = _lift_left[i] / rise
+		up *= up
+	return _lift_height[i] * up
+
+
+# Lo sprite (o il disco) del nemico sollevato i sale lungo il cartoncino, come
+# un élite in volo: anche la sua ombra a terra si sposta (lo shader delle
+# ombre la fa dalla posa del riquadro).
+func _draw_lift(i: int, b: int, p: Vector2) -> void:
+	var high: float = _kind_draw_half[_type[i]] + _elite_lift(i) + _lift_now(i)
+	_buffer[b + 3] = p.x + _quad_basis.y.x * high
+	_buffer[b + 7] = _quad_basis.y.y * high
+	_buffer[b + 11] = p.y + _quad_basis.y.z * high
+
+
+## Quanto è alto adesso il nemico i sollevato dalla Corrente ascensionale (0 =
+## a terra), per le scene di prova: lettura sola, nessun sistema la usa.
+func lift_of(i: int) -> float:
+	return _lift_now(i) if i >= 0 and i < _count and _lift_left[i] > 0.0 else 0.0

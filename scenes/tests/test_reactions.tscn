@@ -49,7 +49,7 @@ stagger_hits = 3
 
 [sub_resource type="Resource" id="test_horde_config"]
 script = ExtResource("23")
-capacity = 200
+capacity = 400
 initial_count = 0
 debug_spawn_count = 0
 spawn_margin = 2.0
@@ -134,3 +134,5 @@ card_squad = Array[ExtResource("25")]([ExtResource("31"), ExtResource("32"), Ext
 [connection signal="turn_changed" from="CameraRig" to="HitEffects" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="AttackEffects" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="vapor_clouds_changed" from="CombatSystem" to="Horde" method="on_vapor_clouds_changed"]
+[connection signal="sandstorms_changed" from="CombatSystem" to="Horde" method="on_sandstorms_changed"]

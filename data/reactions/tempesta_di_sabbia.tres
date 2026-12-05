@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ReactionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/reaction_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/types/air.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+display_name = "Tempesta di sabbia"
+description = "Un vortice di sabbia che si sposta da solo sul campo e trascina i nemici che incontra."
+element_a = ExtResource("2")
+element_b = ExtResource("3")
+area_color_element = ExtResource("2")
+storm_seconds = 5.0
+storm_radius = 2.5
+storm_pull_speed = 4.0
+storm_move_speed = 1.5
+storm_turn_degrees = 30.0
+storm_puff_seconds = 0.35

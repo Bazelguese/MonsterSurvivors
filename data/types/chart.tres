@@ -19,6 +19,13 @@
 [ext_resource type="Resource" path="res://data/reactions/folgorite.tres" id="34"]
 [ext_resource type="Resource" path="res://data/reactions/polline.tres" id="35"]
 [ext_resource type="Resource" path="res://data/reactions/sabbie_mobili.tres" id="36"]
+[ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="m33a_vapore"]
+[ext_resource type="Resource" path="res://data/reactions/fusione.tres" id="m33a_fusione"]
+[ext_resource type="Resource" path="res://data/reactions/vetrificato.tres" id="m33a_vetrificato"]
+[ext_resource type="Resource" path="res://data/reactions/radici.tres" id="m33a_radici"]
+[ext_resource type="Resource" path="res://data/reactions/tempesta_di_sabbia.tres" id="m33a_tempesta_di_sabbia"]
+[ext_resource type="Resource" path="res://data/reactions/innesto.tres" id="m33a_innesto"]
+[ext_resource type="Resource" path="res://data/reactions/corrente_ascensionale.tres" id="m33a_corrente_ascensionale"]
 
 [sub_resource type="Resource" id="row_fire"]
 script = ExtResource("3")
@@ -66,4 +73,4 @@ matchups = Array[ExtResource("3")]([SubResource("row_fire"), SubResource("row_wa
 weakness_multiplier = 1.5
 resistance_multiplier = 0.5
 mark_seconds = 4.0
-reactions = Array[ExtResource("4")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36")])
+reactions = Array[ExtResource("4")]([ExtResource("30"), ExtResource("31"), ExtResource("32"), ExtResource("33"), ExtResource("34"), ExtResource("35"), ExtResource("36"), ExtResource("m33a_vapore"), ExtResource("m33a_fusione"), ExtResource("m33a_vetrificato"), ExtResource("m33a_radici"), ExtResource("m33a_tempesta_di_sabbia"), ExtResource("m33a_innesto"), ExtResource("m33a_corrente_ascensionale")])
