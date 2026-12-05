@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_tremor_stronger_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_tremor_stronger"]
+script = ExtResource("alt_data")
+id = &"tremor_stronger"
+family = 1
+short_name = "sbilanciato doppio"
+text = "Lo sbilanciato dura il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_tremor_stronger_0")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +27,7 @@ type = ExtResource("2")
 cooldown = 8.0
 move_kind = 2
 gesture = 6
+alterations = Array[ExtResource("alt_data")]([SubResource("own_tremor_stronger")])
 shape = 3
 radius = 4.0
 vfx = 1

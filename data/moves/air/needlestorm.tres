@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_needlestorm_trade_0"]
+script = ExtResource("alt_change")
+property = &"duration"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_needlestorm_trade"]
+script = ExtResource("alt_data")
+id = &"needlestorm_trade"
+family = 4
+short_name = "aghi veloci, dura metà"
+text = "Aghi il doppio più veloci, ma dura metà."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_needlestorm_trade_0")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +27,7 @@ type = ExtResource("2")
 cooldown = 16.0
 move_kind = 2
 gesture = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_needlestorm_trade")])
 shape = 1
 attack_range = 9.0
 radius = 2.5

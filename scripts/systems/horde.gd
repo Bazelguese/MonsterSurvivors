@@ -1518,7 +1518,7 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 	if attack.armor_break_seconds > 0.0 and attack.armor_break_bonus > 0.0:
 		_apply_armor_break(i, attack.armor_break_bonus, attack.armor_break_seconds)
 	if attack.burn_seconds > 0.0 and attack.burn_damage_per_second > 0.0:
-		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows)
+		_apply_burn(i, attack.burn_damage_per_second, attack.burn_seconds, attack.burn_grows, attack.burn_growth_steps)
 	var status: int = _status[i]
 	var updated: int = status
 	if attack.terror_seconds > 0.0:
@@ -1566,19 +1566,21 @@ func _apply_attack_states(i: int, attack: AttackInfo) -> void:
 
 # Mette o rinnova la bruciatura (danno al secondo e secondi; INF = per sempre).
 # Chi brucia già tiene il danno più forte e la durata più lunga; se il colpo
-# la fa crescere (una tecnica di Fuoco), cresce di un passo: più danno e più
-# tempo, fino a burn_max_steps passi.
-func _apply_burn(i: int, burn_dps: float, burn_seconds: float, grows: bool) -> void:
+# la fa crescere (una tecnica di Fuoco), cresce di un passo (steps passi con
+# l'alterazione Stato più forte di Flare): più danno e più tempo, fino a
+# burn_max_steps passi. Per gli obiettivi conta una crescita per nemico.
+func _apply_burn(i: int, burn_dps: float, burn_seconds: float, grows: bool, steps: int = 1) -> void:
 	var status: int = _status[i]
 	if status & STATUS_BURN == 0:
 		_burn_dps[i] = burn_dps
 		_burn_left[i] = burn_seconds
 		_burn_steps[i] = 0
 	elif grows and _burn_steps[i] < _burn_max_steps:
+		var grown: int = mini(maxi(steps, 1), _burn_max_steps - _burn_steps[i])
 		_burns_grown_now += 1
-		_burn_steps[i] += 1
-		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) + burn_dps * _burn_growth
-		_burn_left[i] = maxf(_burn_left[i], burn_seconds) + _burn_growth_seconds
+		_burn_steps[i] += grown
+		_burn_dps[i] = maxf(_burn_dps[i], burn_dps) + burn_dps * _burn_growth * grown
+		_burn_left[i] = maxf(_burn_left[i], burn_seconds) + _burn_growth_seconds * grown
 	else:
 		_burn_dps[i] = maxf(_burn_dps[i], burn_dps)
 		_burn_left[i] = maxf(_burn_left[i], burn_seconds)

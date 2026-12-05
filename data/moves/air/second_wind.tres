@@ -2,6 +2,35 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_second_wind_trade_0"]
+script = ExtResource("alt_change")
+property = &"boost_multiplier"
+mode = 2
+amount = 2.0
+
+[sub_resource type="Resource" id="own_second_wind_trade_1"]
+script = ExtResource("alt_change")
+property = &"second_boost_multiplier"
+mode = 2
+amount = 2.0
+
+[sub_resource type="Resource" id="own_second_wind_trade_2"]
+script = ExtResource("alt_change")
+property = &"duration"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_second_wind_trade"]
+script = ExtResource("alt_data")
+id = &"second_wind_trade"
+family = 4
+short_name = "più forte, dura metà"
+text = "Più forte (il doppio della spinta), ma dura metà."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_second_wind_trade_0"), SubResource("own_second_wind_trade_1"), SubResource("own_second_wind_trade_2")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +39,7 @@ type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
 gesture = 15
+alterations = Array[ExtResource("alt_data")]([SubResource("own_second_wind_trade")])
 shape = 3
 effect = 21
 duration = 4.0

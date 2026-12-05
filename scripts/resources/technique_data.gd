@@ -153,6 +153,16 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## La parte del corpo (solo per le mosse del catalogo del corpo).
 @export var body_part: BodyPart = BodyPart.NONE
 
+@export_group("Alterazioni")
+## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
+## M10): di solito una, due se ne sostituisce una del gesto. Le 2 del gesto
+## sono in data/config/move_alterations.tres. Le firme non ne hanno.
+@export var alterations: Array[MoveAlterationData] = []
+## Quali alterazioni del gesto la mossa non ha (1 = la prima, 2 = la
+## seconda), perché fa già quello che dicono o perché non hanno senso per
+## lei: al loro posto ne ha di sue (la "sostituzione" di MOSSE.md).
+@export var replaced_gesture_alterations: PackedInt32Array = PackedInt32Array()
+
 @export_group("Forma")
 @export var shape: Shape = Shape.CIRCLE
 ## Gittata in unità: fin dove arriva dal mostro. NO_AIM la usano solo CHAIN
@@ -278,6 +288,9 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## frustata fa più danno con la punta). 1 = nessuna punta.
 @export var tip_fraction: float = 0.0
 @export var tip_damage_multiplier: float = 1.0
+## Colpisce solo con la punta: il resto della linea non prende nessuno
+## (alterazione Scambio di Whiplash: lunga il doppio, solo la punta).
+@export var tip_only: bool = false
 ## I rovi della lumaca (Campo di rovi): chi muore lì sopra conta per le sue
 ## passive Linfa vitale e Semi, come chi muore sulla sua scia.
 @export var thorns: bool = false
@@ -353,6 +366,9 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## stesso nemico la fa crescere (data/config/enemy_states.tres).
 @export var burn_damage_per_second: float = 0.0
 @export var burn_seconds: float = 0.0
+## Di quanti passi cresce la bruciatura di chi brucia già, a ogni colpo
+## (alterazione Stato più forte di Flare: 2).
+@export var burn_growth_steps: int = 1
 ## Rallentato (Acqua): quota di velocità tolta (0.4 = il 40%) e per quanti
 ## secondi di gioco. Anche l'area che resta a terra lo porta a ogni scatto.
 @export var slow_fraction: float = 0.0
@@ -381,6 +397,13 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 ## nemici colpiti restano terrorizzati (scappano dal domatore e non
 ## attaccano). 0 = no. Lo stordito lo dà stun_seconds (effetto STUN e trappole).
 @export var terror_seconds: float = 0.0
+## Lo stato del suo elemento dura state_seconds_multiplier volte tanto e,
+## dove ha una forza (rallentato, indebolito, bruciatura, armatura rotta),
+## è forte state_amount_multiplier volte tanto (alterazioni Stato più forte e
+## Scambio: "lo stato dura il doppio"; 1 = come sempre). Valgono anche sui
+## numeri dell'elemento, quando la mossa non ha i suoi.
+@export var state_seconds_multiplier: float = 1.0
+@export var state_amount_multiplier: float = 1.0
 
 ## Il file da cui viene questa copia per la run (lo mette la Squadra sulle sue
 ## copie); vuoto per il file stesso. Non si salva. Serve a riconoscere la
@@ -421,27 +444,31 @@ func element_state() -> TypeData.ElementState:
 func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 	var seconds: float = type.state_seconds if type != null else 0.0
 	var amount: float = type.state_amount if type != null else 0.0
+	# Stato più forte e Scambio (alterazioni): più lungo o più forte.
+	var longer: float = state_seconds_multiplier
+	var stronger: float = state_amount_multiplier
 	match element_state():
 		TypeData.ElementState.BURN:
-			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale
-			attack.burn_seconds = burn_seconds if burn_seconds > 0.0 else seconds
+			attack.burn_damage_per_second = (burn_damage_per_second if burn_damage_per_second > 0.0 else amount) * damage_scale * stronger
+			attack.burn_seconds = (burn_seconds if burn_seconds > 0.0 else seconds) * longer
 			# Solo il colpo di una tecnica di Fuoco fa crescere la bruciatura.
 			attack.burn_grows = true
+			attack.burn_growth_steps = maxi(burn_growth_steps, 1)
 		TypeData.ElementState.SLOW:
-			attack.slow_fraction = slow_fraction if slow_fraction > 0.0 else amount
-			attack.slow_seconds = slow_seconds if slow_seconds > 0.0 else seconds
+			attack.slow_fraction = minf((slow_fraction if slow_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.slow_seconds = (slow_seconds if slow_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.UNBALANCED:
-			attack.unbalance_seconds = unbalance_seconds if unbalance_seconds > 0.0 else seconds
+			attack.unbalance_seconds = (unbalance_seconds if unbalance_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.WEAKENED:
-			attack.weaken_fraction = weaken_fraction if weaken_fraction > 0.0 else amount
-			attack.weaken_seconds = weaken_seconds if weaken_seconds > 0.0 else seconds
+			attack.weaken_fraction = minf((weaken_fraction if weaken_fraction > 0.0 else amount) * stronger, 1.0)
+			attack.weaken_seconds = (weaken_seconds if weaken_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CONFUSED:
-			attack.confuse_seconds = confuse_seconds if confuse_seconds > 0.0 else seconds
+			attack.confuse_seconds = (confuse_seconds if confuse_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CHARGED:
-			attack.charge_seconds = charge_seconds if charge_seconds > 0.0 else seconds
+			attack.charge_seconds = (charge_seconds if charge_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.ARMOR_BROKEN:
-			attack.armor_break_bonus = armor_break_bonus if armor_break_bonus > 0.0 else amount
-			attack.armor_break_seconds = armor_break_seconds if armor_break_seconds > 0.0 else seconds
+			attack.armor_break_bonus = (armor_break_bonus if armor_break_bonus > 0.0 else amount) * stronger
+			attack.armor_break_seconds = (armor_break_seconds if armor_break_seconds > 0.0 else seconds) * longer
 		TypeData.ElementState.CORRUPTED:
-			attack.corrupt_seconds = corrupt_seconds if corrupt_seconds > 0.0 else seconds
+			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds

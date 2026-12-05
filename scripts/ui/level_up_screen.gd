@@ -9,13 +9,15 @@ signal card_picked(index: int)
 ## Il giocatore vuole altre carte.
 signal reroll_requested
 
-const CARD_SIZE: Vector2 = Vector2(440.0, 360.0)
+const CARD_SIZE: Vector2 = Vector2(440.0, 400.0)
 ## Il colore della riga "a chi va", per genere (CardData.Kind): potenziamento
 ## di un numero preciso (prove), reazione, domatore, livello, esperienza,
 ## statistica, mossa nuova, potenziamento di una mossa.
 const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9), Color(1.0, 0.88, 0.35), Color(0.65, 1.0, 0.6), Color(1.0, 0.6, 0.85), Color(0.75, 0.7, 1.0), Color(1.0, 0.8, 0.45)]
 ## Carte di un mostro: quanto è grande il suo sprite in cima alla carta (pixel).
 const SPRITE_SIZE: float = 100.0
+## Oltre quante lettere il titolo di una carta si scrive più piccolo.
+const LONG_TITLE: int = 22
 
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
@@ -92,7 +94,11 @@ func _build_card(index: int, data: CardData, target: String) -> Button:
 		picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(picture)
-	box.add_child(_label(data.display_name, 34, Color.WHITE))
+	# Un titolo lungo (le alterazioni: "Quick Charge: più forte da prima") va a
+	# capo, un po' più piccolo, per restare nella carta.
+	var title: Label = _label(data.display_name, 34 if data.display_name.length() <= LONG_TITLE else 28, Color.WHITE)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(title)
 	box.add_child(_label(target, 22, KIND_COLORS[data.kind]))
 	var text: Label = _label(data.description, 22, Color(1.0, 1.0, 1.0, 0.85))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

@@ -331,7 +331,12 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				attack.tip_multiplier = technique.tip_damage_multiplier
 				attack.tip_origin = a
 				attack.tip_start = a.distance_to(b) * (1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
-			area_damage_requested.emit(shape, a, b, size, attack)
+			# Solo la punta (alterazione Scambio di Whiplash): la linea colpita
+			# comincia dove comincia la punta.
+			var start: Vector2 = a
+			if technique.shape == TechniqueData.Shape.LINE and technique.tip_only:
+				start = a.lerp(b, 1.0 - clampf(technique.tip_fraction, 0.0, 1.0))
+			area_damage_requested.emit(shape, start, b, size, attack)
 			# Passo ardente: lo scatto lascia la scia di fuoco lungo il percorso.
 			if effect == PassiveData.Effect.FIRE_STEPS and technique.effect == TechniqueData.Effect.DASH:
 				_add_fire_steps(origin, b, passive, attack, technique, damage_scale, burn_seconds)

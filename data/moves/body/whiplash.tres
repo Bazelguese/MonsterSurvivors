@@ -3,6 +3,29 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/tail_whip.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_whiplash_trade_0"]
+script = ExtResource("alt_change")
+property = &"attack_range"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_whiplash_trade_1"]
+script = ExtResource("alt_change")
+property = &"tip_only"
+mode = 3
+amount = 1.0
+
+[sub_resource type="Resource" id="own_whiplash_trade"]
+script = ExtResource("alt_data")
+id = &"whiplash_trade"
+family = 4
+short_name = "lunga, solo la punta"
+text = "Lunga il doppio, ma colpisce solo con la punta."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_whiplash_trade_0"), SubResource("own_whiplash_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +35,8 @@ cooldown = 6.0
 move_kind = 3
 gesture = 4
 body_part = 3
+alterations = Array[ExtResource("alt_data")]([SubResource("own_whiplash_trade")])
+replaced_gesture_alterations = PackedInt32Array(1)
 shape = 0
 attack_range = 5.0
 width = 0.8

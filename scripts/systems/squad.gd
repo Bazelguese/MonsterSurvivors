@@ -314,6 +314,12 @@ var _chosen_start_moves: Dictionary = {}
 # Slot -> Array di [firma, mossa da togliere].
 var _signature_drops: Dictionary = {}
 
+# La raffica in corso (per le alterazioni di Raffica): le tecniche che ne fanno
+# parte, partite e in coda, e quante ne sono già partite. Si prende dalla
+# coda quando il Focus si chiude; si svuota quando parte l'ultima.
+var _burst_slots: PackedInt32Array = PackedInt32Array()
+var _burst_launched: int = 0
+
 # La coda: tre array con lo stesso ordine, dalla prima che partirà all'ultima.
 var _queue_slots: PackedInt32Array = PackedInt32Array()
 var _queue_a: PackedVector2Array = PackedVector2Array()
@@ -985,6 +991,9 @@ func on_focus_changed(active: bool) -> void:
 	_focus_active = active
 	if not active:
 		_launch_timer = 0.0  # la prima della coda parte subito
+		# La raffica è quello che c'è in coda adesso.
+		_burst_slots = _queue_slots.duplicate()
+		_burst_launched = 0
 
 
 ## Da collegare al segnale technique_confirmed della mira: mette in coda.
@@ -1053,16 +1062,20 @@ func _apply_upgrade(card: CardData) -> void:
 	var rules: MoveUpgradesConfig = config.move_upgrades if config != null else null
 	if not _is_set_up or rules == null or card.technique == null:
 		return
-	var kind: MoveUpgradeData = rules.kind(card.upgrade)
-	if kind == null:
-		push_warning("Carta %s: non c'è un potenziamento che si chiama %s." % [card.display_name, card.upgrade])
-		return
 	var slot: int = -1
 	for k: int in _technique_sources.size():
 		if _technique_sources[k] == card.technique and (card.monster < 0 or _technique_owner[k] == card.monster):
 			slot = k
 			break
 	if slot == -1:
+		return
+	var kind: MoveUpgradeData = rules.kind(card.upgrade)
+	if kind == null:
+		var alteration: MoveAlterationData = rules.alteration_of(_technique_sources[slot], card.upgrade)
+		if alteration == null:
+			push_warning("Carta %s: %s non ha un potenziamento che si chiama %s." % [card.display_name, _technique_sources[slot].display_name, card.upgrade])
+			return
+		_apply_alteration(slot, alteration)
 		return
 	var taken: Dictionary = _technique_upgrades[slot]
 	if not kind.applies_to(_technique_sources[slot]) or not rules.can_take(taken, kind.id, kind.max_times):
@@ -1079,6 +1092,68 @@ func _apply_upgrade(card: CardData) -> void:
 	taken[kind.id] = times + 1
 	_refresh_technique(slot)
 	_emit_upgrades()
+
+
+# Un'alterazione (passo M10) sulla mossa dello slot: una volta sola e solo
+# se la mossa ha ancora posto fra i suoi 3 tipi (stessa regola dei numeri),
+# e solo se è già nel gioco. Scambio e Stato più forte cambiano i numeri
+# della copia base adesso, come i potenziamenti di numeri (così la
+# statistica del mostro si applica una volta sola); la Raffica non cambia
+# niente adesso: vale al lancio, se la mossa è nella posizione giusta della
+# raffica (_burst_alterations).
+func _apply_alteration(slot: int, alteration: MoveAlterationData) -> void:
+	var rules: MoveUpgradesConfig = config.move_upgrades
+	var taken: Dictionary = _technique_upgrades[slot]
+	if not alteration.in_game or not rules.can_take(taken, alteration.id, 1):
+		push_warning("%s non può prendere l'alterazione %s (%s)." % [_technique_sources[slot].display_name, alteration.id, rules.summary(taken, _technique_sources[slot])])
+		return
+	if alteration.is_permanent():
+		var base: TechniqueData = _technique_bases[slot]
+		alteration.apply_to(base)
+		for property: String in alteration.properties():
+			if property in base:
+				_techniques[slot].set(property, base.get(property))
+	taken[alteration.id] = 1
+	_refresh_technique(slot)
+	_emit_upgrades()
+
+
+# Raffica (alterazioni, passo M10): al lancio della tecnica dello slot,
+# cambia i numeri della tecnica in campo per le alterazioni di Raffica che ha
+# preso, se la sua posizione nella raffica le fa valere. Restituisce i numeri
+# di prima (nome -> valore), da rimettere subito dopo il lancio (vuoto se
+# niente è cambiato). La raffica è _burst_slots: la prima è quella partita
+# per prima dopo la chiusura del Focus, l'ultima quella che lascia la coda
+# vuota.
+func _burst_alterations(slot: int) -> Dictionary:
+	var before: Dictionary = {}
+	var rules: MoveUpgradesConfig = config.move_upgrades if config != null else null
+	var taken: Dictionary = _technique_upgrades[slot] if slot < _technique_upgrades.size() else {}
+	if rules == null or taken.is_empty():
+		return before
+	var technique: TechniqueData = _techniques[slot]
+	var first: bool = _burst_launched == 0
+	var last: bool = _queue_slots.is_empty()
+	var others: int = 0
+	var same_element: bool = false
+	for k: int in _burst_slots:
+		if k == slot or k < 0 or k >= _techniques.size():
+			continue
+		others += 1
+		if _techniques[k].type == technique.type:
+			same_element = true
+	for id: StringName in taken.keys():
+		var alteration: MoveAlterationData = rules.alteration_of(_technique_sources[slot], id)
+		if alteration == null or alteration.is_permanent():
+			continue
+		var times: int = alteration.burst_times(first, last, others, same_element)
+		if times <= 0:
+			continue
+		for property: String in alteration.properties():
+			if property in technique and not before.has(property):
+				before[property] = technique.get(property)
+		alteration.apply_to(technique, times)
+	return before
 
 
 ## I potenziamenti presi dalle mosse del mostro monster, nell'ordine dei suoi
@@ -1474,6 +1549,11 @@ func _drop_slots(drop: PackedByteArray) -> void:
 	_technique_signature = signatures
 	_technique_upgrades = upgrades
 	_cooldown_left = cooldowns
+	var burst: PackedInt32Array = PackedInt32Array()
+	for k: int in _burst_slots:
+		if k >= 0 and k < remap.size() and remap[k] != -1:
+			burst.append(remap[k])
+	_burst_slots = burst
 	var s: int = 0
 	while s < _storms.size():
 		var storm: Array = _storms[s]
@@ -2738,6 +2818,11 @@ func _update_queue(sim_delta: float) -> void:
 		return
 	_launch_timer = config.launch_interval
 	var slot: int = _queue_slots[0]
+	# Una tecnica partita senza che il Focus si sia chiuso con lei in coda
+	# (succede nelle scene di prova): la raffica è lei con quelle in coda.
+	if not _burst_slots.has(slot):
+		_burst_slots = _queue_slots.duplicate()
+		_burst_launched = 0
 	var a: Vector2 = _queue_a[0]
 	var b: Vector2 = _queue_b[0]
 	_queue_slots.remove_at(0)
@@ -2765,6 +2850,14 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	var monster: int = _technique_owner[slot]
 	var technique: TechniqueData = _techniques[slot]
 	var origin: Vector2 = _hold_position[monster]
+	# Raffica: per questo lancio la tecnica in campo cambia (poi torna com'era).
+	var burst_before: Dictionary = _burst_alterations(slot)
+	_burst_launched += 1
+	if _queue_slots.is_empty():
+		_burst_slots = PackedInt32Array()
+	# Una linea o un cono più lunghi arrivano più lontano nella stessa direzione.
+	if burst_before.has("attack_range") and float(burst_before["attack_range"]) > 0.0 and (technique.shape == TechniqueData.Shape.LINE or technique.shape == TechniqueData.Shape.CONE):
+		b = a + (b - a) * (technique.attack_range / float(burst_before["attack_range"]))
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		a = origin
 		b = origin
@@ -2847,6 +2940,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	if focus_glow != null and monster < _shot_glow_left.size():
 		_shot_glow_left[monster] = focus_glow.launch_seconds
 	technique_launched.emit(slot, technique, origin, a, b)
+	for property: String in burst_before.keys():
+		technique.set(property, burst_before[property])
 
 
 # Se la tecnica sposta il mostro (scatti e balzi).

@@ -467,24 +467,37 @@ func _fill_upgrade(offer: CardData, slot: int) -> void:
 	var move: TechniqueData = moves[randi() % moves.size()]
 	var kinds: Array = options.filter(func(option: Array) -> bool: return option[0] == move)
 	var picked: Array = kinds[randi() % kinds.size()]
-	var kind: MoveUpgradeData = picked[1]
 	var times: int = picked[2] + 1
 	offer.technique = move
-	offer.upgrade = kind.id
 	offer.upgrade_times = times
-	offer.display_name = "%s: %s" % [move.display_name, kind.card_name]
-	var text: String = "%s %s a carta, in tutto %s (volta %d di %d)" % [kind.display_name, kind.percent_text(1), kind.percent_text(times), times, kind.max_times]
+	var text: String = ""
+	if picked[1] is MoveAlterationData:
+		# Un'alterazione: la frase intera, con l'elemento della mossa in mano
+		# a questo mostro (per le mosse del corpo, quello della sua parte).
+		var alteration: MoveAlterationData = picked[1]
+		var stage: int = _monster_stages[slot] if slot < _monster_stages.size() else 0
+		offer.upgrade = alteration.id
+		offer.alteration = alteration
+		offer.display_name = "%s: %s" % [move.display_name, alteration.short_name]
+		text = alteration.sentence(move.element_in(_squad[slot], stage))
+	else:
+		var kind: MoveUpgradeData = picked[1]
+		offer.upgrade = kind.id
+		offer.display_name = "%s: %s" % [move.display_name, kind.card_name]
+		text = "%s %s a carta, in tutto %s (volta %d di %d)" % [kind.display_name, kind.percent_text(1), kind.percent_text(times), times, kind.max_times]
 	if times == 1 and picked[3] + 1 >= squad_config.move_upgrades.max_kinds_per_move:
 		text += "\nTerzo tipo: poi %s cresce solo in questi tre" % move.display_name
 	offer.description = text
 
 
 ## I potenziamenti che il mostro dello slot può prendere adesso, uno per mossa
-## e tipo: [mossa (il file), tipo (MoveUpgradeData), volte già prese, tipi
-## già presi su quella mossa]. Solo i tipi di cui la mossa ha il numero, finché
-## la mossa ha meno di 3 tipi e quel tipo meno di 3 volte (le regole e i numeri
-## sono in squad_config.move_upgrades). Vuoto senza la configurazione.
-## Le alterazioni (passo M10) si aggiungeranno qui, con lo stesso conto.
+## e tipo: [mossa (il file), tipo (MoveUpgradeData, o MoveAlterationData per
+## un'alterazione), volte già prese, tipi già presi su quella mossa]. Solo i
+## tipi di cui la mossa ha il numero, finché la mossa ha meno di 3 tipi e quel
+## tipo meno di 3 volte (le regole e i numeri sono in
+## squad_config.move_upgrades). Poi le alterazioni della mossa (passo M10:
+## quelle già nel gioco, mai sulle firme), con lo stesso conto: una volta
+## sola, e contano nei 3 tipi. Vuoto senza la configurazione.
 func upgrade_options_of(slot: int) -> Array:
 	var list: Array = []
 	if squad_config == null or squad_config.move_upgrades == null:
@@ -497,6 +510,8 @@ func upgrade_options_of(slot: int) -> Array:
 		var taken: Dictionary = _move_upgrades[k] if k < _move_upgrades.size() else {}
 		for kind: MoveUpgradeData in squad_config.move_upgrades.options_for(_move_files[k], taken):
 			list.append([_move_files[k], kind, int(taken.get(kind.id, 0)), taken.size()])
+		for alteration: MoveAlterationData in squad_config.move_upgrades.alteration_options_for(_move_files[k], taken):
+			list.append([_move_files[k], alteration, 0, taken.size()])
 	return list
 
 
@@ -574,6 +589,9 @@ func _target_text(candidate: CardData) -> String:
 		CardData.Kind.TECHNIQUE:
 			return "%s  ·  %s" % [who, candidate.technique.display_name]
 		CardData.Kind.UPGRADE:
+			if candidate.alteration != null and squad_config != null and squad_config.move_upgrades.alterations != null:
+				# Un'alterazione si prende una volta sola: la famiglia basta a dirlo.
+				return "%s  ·  alterazione: %s" % [who, squad_config.move_upgrades.alterations.family_name(candidate.alteration.family)]
 			return "%s  ·  potenziamento" % who
 		CardData.Kind.LEVEL:
 			return "%s  ·  Liv. %d → %d" % [candidate.monster_name, candidate.monster_level, candidate.monster_level + candidate.levels]

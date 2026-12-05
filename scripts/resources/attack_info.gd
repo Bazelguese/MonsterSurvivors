@@ -51,6 +51,8 @@ var burn_seconds: float = 0.0
 ## colpo di lancio di una tecnica di Fuoco (non le copie per gli scatti delle
 ## aree a terra).
 var burn_grows: bool = false
+## Di quanti passi cresce (alterazione Stato più forte di Flare: 2).
+var burn_growth_steps: int = 1
 ## Per quanti secondi di gioco il nemico colpito resta terrorizzato: scappa e
 ## non attacca (0 = no).
 var terror_seconds: float = 0.0

@@ -801,7 +801,8 @@ func _upgrade_row(k: int) -> MarginContainer:
 
 
 # I pallini dei potenziamenti sotto ogni tecnica: un gruppo per tipo preso,
-# un pallino per volta, del colore del tipo.
+# un pallino per volta, del colore del tipo. Un'alterazione (passo M10) è un
+# quadratino solo, del colore della sua famiglia (nella lista del Focus un rombo).
 func _refresh_upgrades() -> void:
 	for k: int in _upgrade_boxes.size():
 		var box: HBoxContainer = _upgrade_boxes[k]
@@ -811,22 +812,25 @@ func _refresh_upgrades() -> void:
 			box.remove_child(child)
 			child.queue_free()
 		var taken: Dictionary = _upgrades[k] if k < _upgrades.size() else {}
+		var move: TechniqueData = _techniques[k] if k < _techniques.size() else null
 		for id: StringName in taken.keys():
-			var kind: MoveUpgradeData = move_upgrades.kind(id) if move_upgrades != null else null
+			var color: Color = move_upgrades.color_of(id, move, LEVEL_UP_COLOR) if move_upgrades != null else LEVEL_UP_COLOR
+			var diamond: bool = move_upgrades != null and move_upgrades.is_alteration(id, move)
 			var group: HBoxContainer = HBoxContainer.new()
 			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			group.add_theme_constant_override(&"separation", UPGRADE_DOT_GAP)
 			for n: int in int(taken[id]):
-				group.add_child(_upgrade_dot(kind.color if kind != null else LEVEL_UP_COLOR))
+				group.add_child(_upgrade_dot(color, diamond))
 			box.add_child(group)
 		(box.get_parent() as Control).visible = not taken.is_empty()
 
 
-# Un pallino tondo di un potenziamento.
-func _upgrade_dot(color: Color) -> Panel:
+# Un pallino tondo di un potenziamento (diamond: quadrato, per un'alterazione;
+# i contenitori non lasciano girare i figli, quindi niente rombo qui).
+func _upgrade_dot(color: Color, diamond: bool = false) -> Panel:
 	var style: StyleBoxFlat = StyleBoxFlat.new()
 	style.bg_color = color
-	style.set_corner_radius_all(roundi(UPGRADE_DOT_SIZE * 0.5))
+	style.set_corner_radius_all(0 if diamond else roundi(UPGRADE_DOT_SIZE * 0.5))
 	style.border_color = Color(0.0, 0.0, 0.0, 0.6)
 	style.set_border_width_all(1)
 	var dot: Panel = Panel.new()

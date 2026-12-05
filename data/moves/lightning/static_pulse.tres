@@ -3,6 +3,23 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/lightning.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/pulse.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_static_pulse_stronger_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_static_pulse_stronger"]
+script = ExtResource("alt_data")
+id = &"static_pulse_stronger"
+family = 1
+short_name = "carico doppio"
+text = "Il carico dura il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_static_pulse_stronger_0")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +28,7 @@ type = ExtResource("2")
 cooldown = 3.5
 move_kind = 2
 gesture = 6
+alterations = Array[ExtResource("alt_data")]([SubResource("own_static_pulse_stronger")])
 shape = 3
 radius = 2.5
 vfx_sheet = ExtResource("3")

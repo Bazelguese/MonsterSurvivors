@@ -46,7 +46,8 @@ enum Kind { TECHNIQUE, REACTION, TAMER, LEVEL, EXPERIENCE, STAT, NEW_MOVE, UPGRA
 ## che si potenzia (anche lei scelta sulla copia proposta).
 @export var technique: TechniqueData
 ## UPGRADE: la chiave del tipo di potenziamento (MoveUpgradeData.id: damage,
-## area, range, cooldown, duration). Vuota nel file: la sceglie la progressione.
+## area, range, cooldown, duration) o dell'alterazione (MoveAlterationData.id,
+## passo M10). Vuota nel file: la sceglie la progressione.
 @export var upgrade: StringName = &""
 ## REACTION: la reazione che cresce.
 @export var reaction: ReactionData
@@ -81,6 +82,9 @@ var monster_level: int = 1
 var stat: MonsterData.Stat = MonsterData.Stat.POWER
 ## UPGRADE: quante volte la mossa avrà quel tipo dopo questa carta (1-3).
 var upgrade_times: int = 0
+## UPGRADE: l'alterazione (passo M10), se la carta ne propone una invece di un
+## potenziamento di numeri; la sua chiave è anche in "upgrade".
+var alteration: MoveAlterationData = null
 
 
 ## Il valore nuovo di un numero che prima valeva "before".

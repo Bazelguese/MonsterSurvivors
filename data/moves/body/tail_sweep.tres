@@ -2,6 +2,44 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_tail_sweep_stronger_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_tail_sweep_stronger"]
+script = ExtResource("alt_data")
+id = &"tail_sweep_stronger"
+family = 1
+short_name = "stato doppio"
+text = "Lo stato dura il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_tail_sweep_stronger_0")])
+
+[sub_resource type="Resource" id="own_tail_sweep_trade_0"]
+script = ExtResource("alt_change")
+property = &"knockback_distance"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_tail_sweep_trade_1"]
+script = ExtResource("alt_change")
+property = &"damage"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_tail_sweep_trade"]
+script = ExtResource("alt_data")
+id = &"tail_sweep_trade"
+family = 4
+short_name = "spinge il doppio, metà danno"
+text = "Spinge il doppio, ma fa metà danno."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_tail_sweep_trade_0"), SubResource("own_tail_sweep_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +49,8 @@ cooldown = 9.0
 move_kind = 3
 gesture = 6
 body_part = 3
+alterations = Array[ExtResource("alt_data")]([SubResource("own_tail_sweep_stronger"), SubResource("own_tail_sweep_trade")])
+replaced_gesture_alterations = PackedInt32Array(1)
 shape = 3
 radius = 3.0
 vfx = 1

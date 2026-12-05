@@ -2,6 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_bubble_guard_trade"]
+script = ExtResource("alt_data")
+id = &"bubble_guard_trade"
+family = 4
+short_name = "un colpo, ricarica a metà"
+text = "La bolla para un colpo solo, ma si ricarica in metà tempo."
+in_game = false
+changes = Array[ExtResource("alt_change")]([])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +21,7 @@ type = ExtResource("2")
 cooldown = 12.0
 move_kind = 2
 gesture = 14
+alterations = Array[ExtResource("alt_data")]([SubResource("own_bubble_guard_trade")])
 shape = 3
 effect = 4
 duration = 3.0

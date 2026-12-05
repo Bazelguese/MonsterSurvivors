@@ -10,6 +10,7 @@ type = ExtResource("2")
 cooldown = 10.0
 move_kind = 2
 gesture = 12
+replaced_gesture_alterations = PackedInt32Array(2)
 shape = 1
 attack_range = 7.0
 radius = 2.0

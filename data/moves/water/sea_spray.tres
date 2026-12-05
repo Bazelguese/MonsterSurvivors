@@ -2,6 +2,23 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_sea_spray_stronger_0"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_sea_spray_stronger"]
+script = ExtResource("alt_data")
+id = &"sea_spray_stronger"
+family = 1
+short_name = "rallentato doppio"
+text = "Il rallentato dura il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_sea_spray_stronger_0")])
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +27,7 @@ type = ExtResource("2")
 cooldown = 7.0
 move_kind = 2
 gesture = 5
+alterations = Array[ExtResource("alt_data")]([SubResource("own_sea_spray_stronger")])
 shape = 2
 attack_range = 5.5
 angle_degrees = 70.0

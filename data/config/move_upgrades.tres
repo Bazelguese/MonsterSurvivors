@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="MoveUpgradesConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="MoveUpgradesConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/move_upgrades_config.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/resources/move_upgrade_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/config/move_alterations.tres" id="3"]
 
 [sub_resource type="Resource" id="damage"]
 script = ExtResource("2")
@@ -58,3 +59,4 @@ skip_effects = PackedInt32Array(18, 20, 22, 23)
 script = ExtResource("1")
 max_kinds_per_move = 3
 kinds = Array[ExtResource("2")]([SubResource("damage"), SubResource("area"), SubResource("range"), SubResource("cooldown"), SubResource("duration")])
+alterations = ExtResource("3")

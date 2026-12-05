@@ -741,14 +741,25 @@ func _draw_upgrade_dots(rect: Rect2, slot: int, alpha: float) -> void:
 	var ids: Array = taken.keys()
 	var x: float = rect.end.x - 8.0 - UPGRADE_DOT_RADIUS
 	var y: float = rect.end.y - UPGRADE_DOT_RADIUS - 3.0
+	var move: TechniqueData = _techniques[slot] if slot < _techniques.size() else null
 	for g: int in range(ids.size() - 1, -1, -1):
-		var kind: MoveUpgradeData = move_upgrades.kind(ids[g]) if move_upgrades != null else null
-		var color: Color = kind.color if kind != null else OrnateUi.GOLD
+		var color: Color = move_upgrades.color_of(ids[g], move, OrnateUi.GOLD) if move_upgrades != null else OrnateUi.GOLD
+		var diamond: bool = move_upgrades != null and move_upgrades.is_alteration(ids[g], move)
 		for n: int in int(taken[ids[g]]):
-			_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0, Color(OrnateUi.SHADOW, 0.8 * alpha))
-			_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS, Color(color, alpha))
+			if diamond:
+				# Un'alterazione (passo M10): un rombo del colore della famiglia.
+				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 2.0), Color(OrnateUi.SHADOW, 0.8 * alpha))
+				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0), Color(color, alpha))
+			else:
+				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0, Color(OrnateUi.SHADOW, 0.8 * alpha))
+				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS, Color(color, alpha))
 			x -= UPGRADE_DOT_STEP
 		x -= UPGRADE_GROUP_GAP
+
+
+# Un rombo di "raggio" radius attorno a center.
+static func _diamond(center: Vector2, radius: float) -> PackedVector2Array:
+	return PackedVector2Array([center + Vector2(0.0, -radius), center + Vector2(radius, 0.0), center + Vector2(0.0, radius), center + Vector2(-radius, 0.0)])
 
 
 func _upgrades_of(slot: int) -> Dictionary:
@@ -765,7 +776,7 @@ func _footer_title() -> String:
 	var title: String = "%s  ·  costa %d Focus" % [technique.type.display_name, int(time_config.focus_cost_per_technique)]
 	var taken: Dictionary = _upgrades_of(slot)
 	if not taken.is_empty() and move_upgrades != null:
-		title += "  ·  " + move_upgrades.summary(taken)
+		title += "  ·  " + move_upgrades.summary(taken, technique)
 	return title
 
 

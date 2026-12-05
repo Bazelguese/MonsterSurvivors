@@ -3,6 +3,29 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/pierce.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_can_opener_trade_0"]
+script = ExtResource("alt_change")
+property = &"state_amount_multiplier"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_can_opener_trade_1"]
+script = ExtResource("alt_change")
+property = &"state_seconds_multiplier"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_can_opener_trade"]
+script = ExtResource("alt_data")
+id = &"can_opener_trade"
+family = 4
+short_name = "armatura rotta forte, breve"
+text = "Armatura rotta forte il doppio, ma dura metà."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_can_opener_trade_0"), SubResource("own_can_opener_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +34,7 @@ type = ExtResource("2")
 cooldown = 6.0
 move_kind = 2
 gesture = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_can_opener_trade")])
 shape = 1
 attack_range = 6.0
 radius = 1.0

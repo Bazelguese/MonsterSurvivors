@@ -232,7 +232,10 @@ func _test_start() -> void:
 		dots.append(hud.shown_upgrades(k))
 	_check(group, "nell'HUD nessun pallino", "".join(dots) == "", str(dots))
 	var options: Array = progression.upgrade_options_of(TALPA)
-	_check(group, "la progressione propone a Ciottolo %d potenziamenti (4 + 4 + 3)" % options.size(), options.size() == 11, _options_text(options))
+	var numbers: Array = options.filter(func(o: Array) -> bool: return o[1] is MoveUpgradeData)
+	_check(group, "la progressione propone a Ciottolo %d potenziamenti di numeri (4 + 4 + 3)" % numbers.size(), numbers.size() == 11, _options_text(numbers))
+	# Le alterazioni (passo M10, prova test_alterations): Boulder Toss 1, Tremor 2, Fault Line (firma) nessuna.
+	_check(group, "e %d alterazioni (Boulder Toss 1, Tremor 2, la firma nessuna)" % (options.size() - numbers.size()), options.size() - numbers.size() == 3, _options_text(options))
 
 
 # --- 2. Danno 3 volte ---------------------------------------------------------
@@ -254,7 +257,7 @@ func _test_damage_three_times() -> void:
 		_check(group, "volta %d: la squadra lo dice (danno %d)" % [n, n], _upgrade_signals == signals + 1 and _taken(slot) == {&"damage": n}, str(_taken(slot)))
 	_check(group, "+60% del file, non +72.8% (la crescita si somma)", _near(_techniques[slot].damage, file_damage * 1.6 * power), "%.3f" % _techniques[slot].damage)
 	var options: Array = progression.upgrade_options_of(TALPA).filter(func(o: Array) -> bool: return o[0] == BOULDER)
-	_check(group, "la progressione non propone più il danno a Boulder Toss (%s)" % _options_text(options), not options.any(func(o: Array) -> bool: return (o[1] as MoveUpgradeData).id == &"damage"), "")
+	_check(group, "la progressione non propone più il danno a Boulder Toss (%s)" % _options_text(options), not options.any(func(o: Array) -> bool: return _option_id(o) == &"damage"), "")
 	var before_fourth: Dictionary = _snapshot()
 	_send(BOULDER, &"damage", TALPA)
 	_check(group, "una quarta carta del danno non cambia niente", _changed(before_fourth, _snapshot()).is_empty() and _taken(slot) == {&"damage": 3}, str(_taken(slot)))
@@ -274,8 +277,8 @@ func _test_three_kinds() -> void:
 	var options: Array = progression.upgrade_options_of(TALPA).filter(func(o: Array) -> bool: return o[0] == BOULDER)
 	var ids: PackedStringArray = PackedStringArray()
 	for option: Array in options:
-		ids.append((option[1] as MoveUpgradeData).id)
-	_check(group, "la progressione propone solo area e ricarica (%s)" % ", ".join(ids), ids == PackedStringArray(["area", "cooldown"]), "")
+		ids.append(_option_id(option))
+	_check(group, "la progressione propone solo area e ricarica, niente alterazioni (%s)" % ", ".join(ids), ids == PackedStringArray(["area", "cooldown"]), "")
 	var before: Dictionary = _snapshot()
 	_send(BOULDER, &"range", TALPA)
 	_check(group, "un quarto tipo (gittata) non entra: niente cambia", _changed(before, _snapshot()).is_empty() and _taken(slot).size() == 3, str(_taken(slot)))
@@ -383,8 +386,15 @@ func _test_offers() -> void:
 			var k: int = _slot_of(card.monster, card.technique)
 			var kind: MoveUpgradeData = rules.kind(card.upgrade)
 			var taken: Dictionary = _taken(k)
-			var ok: bool = k != -1 and kind != null and kind.applies_to(card.technique) and rules.can_take(taken, kind.id, kind.max_times) and card.upgrade_times == int(taken.get(kind.id, 0)) + 1
-			ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, kind.card_name] and card.description.contains("volta %d di %d" % [card.upgrade_times, kind.max_times])
+			var ok: bool = false
+			if kind != null:
+				ok = k != -1 and kind.applies_to(card.technique) and rules.can_take(taken, kind.id, kind.max_times) and card.upgrade_times == int(taken.get(kind.id, 0)) + 1
+				ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, kind.card_name] and card.description.contains("volta %d di %d" % [card.upgrade_times, kind.max_times])
+			else:
+				# Un'alterazione (passo M10): della mossa, nel gioco, non ancora presa.
+				var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
+				ok = k != -1 and alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1
+				ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name] and progression._target_text(card).contains("alterazione")
 			if not ok and bad.size() < 5:
 				bad.append("%s %s %s %d" % [card.monster_name, card.technique.display_name, card.upgrade, card.upgrade_times])
 			seen["%d|%s|%s" % [card.monster, card.technique.resource_path, card.upgrade]] = true
@@ -394,9 +404,9 @@ func _test_offers() -> void:
 	var missing: PackedStringArray = PackedStringArray()
 	for m: int in squad_members.size():
 		for option: Array in progression.upgrade_options_of(m):
-			var key: String = "%d|%s|%s" % [m, (option[0] as TechniqueData).resource_path, (option[1] as MoveUpgradeData).id]
+			var key: String = "%d|%s|%s" % [m, (option[0] as TechniqueData).resource_path, _option_id(option)]
 			if not seen.has(key):
-				missing.append("%s %s" % [(option[0] as TechniqueData).display_name, (option[1] as MoveUpgradeData).id])
+				missing.append("%s %s" % [(option[0] as TechniqueData).display_name, _option_id(option)])
 	_check(group, "escono tutti i potenziamenti possibili", missing.is_empty(), ", ".join(missing))
 	# Ciottolo con tutto preso (la progressione crede così): non ne riceve più.
 	var full: Array = []
@@ -434,7 +444,7 @@ func _test_real_card() -> void:
 	progression.on_card_picked(0)
 	_check(group, "scelta %s: la mossa ha il tipo una volta in più (%d → %d)" % [card.log_name(), before, int(_taken(k).get(card.upgrade, 0))], int(_taken(k).get(card.upgrade, 0)) == before + 1, str(_taken(k)))
 	var text: String = progression._target_text(card)
-	_check(group, "la carta dice mostro, mossa, tipo e volte (\"%s\" / \"%s\" / \"%s\")" % [card.display_name, text, card.description.replace("\n", " ")], text.contains(card.monster_name) and text.contains("potenziamento") and card.display_name.begins_with(card.technique.display_name), "")
+	_check(group, "la carta dice mostro, mossa, tipo e volte (\"%s\" / \"%s\" / \"%s\")" % [card.display_name, text, card.description.replace("\n", " ")], text.contains(card.monster_name) and (text.contains("potenziamento") or text.contains("alterazione")) and card.display_name.begins_with(card.technique.display_name), "")
 
 
 # --- 8. Pallini -----------------------------------------------------------------------
@@ -478,7 +488,7 @@ func _test_replaced() -> void:
 	_check(group, "Flurry senza potenziamenti, coi numeri del file", flurry != -1 and _taken(flurry).is_empty() and _near(_techniques[flurry].damage, FLURRY.damage * power) and hud.shown_upgrades(flurry) == "", str(_taken(flurry)))
 	_check(group, "Tremor e Fault Line tengono i loro (%s, %s)" % [str(tremor_before), str(fault_before)], _taken(_slot_of(TALPA, TREMOR)) == tremor_before and _taken(_slot_of(TALPA, FAULT_LINE)) == fault_before and not tremor_before.is_empty(), "")
 	var options: Array = progression.upgrade_options_of(TALPA).filter(func(o: Array) -> bool: return o[0] == FLURRY)
-	_check(group, "la progressione propone a Flurry tutti i suoi tipi (%s)" % _options_text(options), options.size() == 4, "")
+	_check(group, "la progressione propone a Flurry tutti i suoi tipi e la sua alterazione (%s)" % _options_text(options), options.size() == 5 and options.filter(func(o: Array) -> bool: return o[1] is MoveAlterationData).size() == 1, "")
 	squad.on_move_learned(TALPA, BOULDER, FLURRY)
 	var boulder: int = _slot_of(TALPA, BOULDER)
 	var live: TechniqueData = _techniques[boulder] if boulder != -1 else null
@@ -597,8 +607,17 @@ func _all_move_files() -> Array[TechniqueData]:
 func _options_text(options: Array) -> String:
 	var parts: PackedStringArray = PackedStringArray()
 	for option: Array in options:
-		parts.append("%s %s" % [(option[0] as TechniqueData).display_name, (option[1] as MoveUpgradeData).id])
+		parts.append("%s %s" % [(option[0] as TechniqueData).display_name, _option_id(option)])
 	return ", ".join(parts)
+
+
+# La chiave di un potenziamento proposto: il tipo di numeri o l'alterazione.
+func _option_id(option: Array) -> StringName:
+	if option[1] is MoveUpgradeData:
+		return (option[1] as MoveUpgradeData).id
+	if option[1] is MoveAlterationData:
+		return (option[1] as MoveAlterationData).id
+	return &""
 
 
 func _names(moves: Array[TechniqueData]) -> String:

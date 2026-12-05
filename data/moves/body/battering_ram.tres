@@ -2,6 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/metal.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_battering_ram_trade_0"]
+script = ExtResource("alt_change")
+property = &"attack_range"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_battering_ram_trade_1"]
+script = ExtResource("alt_change")
+property = &"knockback_distance"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_battering_ram_trade"]
+script = ExtResource("alt_data")
+id = &"battering_ram_trade"
+family = 4
+short_name = "scatto corto, spinta doppia"
+text = "Scatto lungo metà, ma spinge il doppio."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_battering_ram_trade_0"), SubResource("own_battering_ram_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +34,7 @@ cooldown = 9.0
 move_kind = 3
 gesture = 3
 body_part = 6
+alterations = Array[ExtResource("alt_data")]([SubResource("own_battering_ram_trade")])
 shape = 0
 attack_range = 8.0
 width = 1.6

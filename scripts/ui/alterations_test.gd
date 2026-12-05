@@ -1,0 +1,811 @@
+extends CanvasLayer
+## Scena di prova delle alterazioni delle mosse (passo M10 del piano delle
+## mosse; scenes/tests/test_alterations.tscn): le famiglie "di numeri"
+## (Scambio, Stato più forte, Raffica). Squadra: talpa (Ciottolo: Fault Line,
+## Chomp, Caltrops; la prova le fa imparare a turno le mosse da provare al
+## posto di Caltrops), medusa (Gocciolo: Ripple, Sea Spray), lemure
+## (Scintilla: Skybolt, Quick Charge). Niente al caso: nessun nemico (salvo
+## quelli messi a mano, inchiodati), attacchi base fermi, nessuna esperienza,
+## le carte le manda la prova. Scrive ogni controllo nel pannello Output
+## ("[ok]" oppure "[NO]").
+##
+## 1. I dati: 2 alterazioni per ognuno dei 17 gesti in
+##    data/config/move_alterations.tres, le sei famiglie coi loro colori; nel
+##    gioco solo Scambio, Stato più forte e Raffica, ognuna coi suoi numeri;
+##    le firme senza alterazioni; quali alterazioni nel gioco ha ogni mossa di
+##    catalogo (scritte a mano dalle tabelle di MOSSE.md).
+## 2. Scambio e Stato più forte: ognuna, sulla sua mossa, cambia la copia
+##    base esattamente come dice (e niente altro, né le altre mosse), una
+##    volta sola.
+## 3. Raffica: ognuna, presa, non cambia niente; nella raffica vale solo
+##    nella posizione che dice (prima, ultima, per ogni altra, stesso
+##    elemento), cambia solo i suoi numeri e solo per quel lancio.
+## 4. Le regole: contano nei 3 tipi insieme ai numeri, mai sulle firme, mai
+##    quelle non ancora nel gioco.
+## 5. Le offerte della progressione: alterazioni giuste, coi loro testi
+##    ("Flare: se nella raffica c'è un'altra tecnica di Fuoco, area doppia").
+## 6. Pallini del colore della famiglia (un rombo nella lista del Focus, un
+##    quadratino nell'HUD);
+##    la Raffica di Flare nel colpo vero del combattimento.
+## 7. Nel mondo, con nemici messi a mano: Flare fa crescere la bruciatura di
+##    due passi, Whiplash colpisce solo con la punta, Sea Spray rallenta il doppio.
+## Alla fine: "Alterazioni: tutto come previsto (N controlli)." Con
+## -- --quit-at-end si chiude da sola. Pose (niente controlli dopo, la scena
+## resta ferma lì): --pose=1 le carte del level-up con le alterazioni;
+## --pose=2 la lista del Focus e l'HUD coi rombi.
+
+## Le carte mandate direttamente alla squadra (come farebbe la progressione).
+signal card_applied(card: CardData)
+
+const TALPA: int = 0
+const MEDUSA: int = 1
+const LEMURE: int = 2
+const FAULT_LINE: TechniqueData = preload("res://data/moves/signatures/fault_line.tres")
+const CHOMP: TechniqueData = preload("res://data/moves/body/chomp.tres")
+const CALTROPS: TechniqueData = preload("res://data/moves/metal/caltrops.tres")
+const RIPPLE: TechniqueData = preload("res://data/moves/water/ripple.tres")
+const SEA_SPRAY: TechniqueData = preload("res://data/moves/water/sea_spray.tres")
+const SKYBOLT: TechniqueData = preload("res://data/moves/lightning/skybolt.tres")
+const QUICK_CHARGE: TechniqueData = preload("res://data/moves/lightning/quick_charge.tres")
+const FLARE: TechniqueData = preload("res://data/moves/fire/flare.tres")
+const BOULDER: TechniqueData = preload("res://data/moves/earth/boulder_toss.tres")
+const TAIL_SWEEP: TechniqueData = preload("res://data/moves/body/tail_sweep.tres")
+const WHIPLASH: TechniqueData = preload("res://data/moves/body/whiplash.tres")
+## Le alterazioni nel gioco di ogni mossa di catalogo (le 2 del gesto, meno le
+## sostituite, e le sue), scritte a mano dalle tabelle di MOSSE.md: solo le
+## famiglie fatte nel passo M10 (Scambio, Stato più forte, Raffica).
+const EXPECTED: Dictionary = {
+	"res://data/moves/fire/flare.tres": ["point_strike_burst", "flare_stronger"],
+	"res://data/moves/fire/blaze_trail.tres": ["dash_burst", "blaze_trail_trade"],
+	"res://data/moves/fire/flame_lance.tres": ["long_line_burst"],
+	"res://data/moves/water/water_jet.tres": ["long_line_burst"],
+	"res://data/moves/water/sea_spray.tres": ["cone_burst", "sea_spray_stronger"],
+	"res://data/moves/water/ripple.tres": ["ring_burst"],
+	"res://data/moves/water/downpour.tres": ["rain_burst"],
+	"res://data/moves/water/bubble_guard.tres": [],
+	"res://data/moves/earth/boulder_toss.tres": ["point_strike_burst"],
+	"res://data/moves/earth/tremor.tres": ["ring_burst", "tremor_stronger"],
+	"res://data/moves/earth/sinkhole.tres": ["lingering_trade"],
+	"res://data/moves/earth/crystal_shower.tres": ["rain_burst"],
+	"res://data/moves/nature/spore_burst.tres": ["cone_burst", "spore_burst_stronger"],
+	"res://data/moves/nature/bramble_patch.tres": ["lingering_trade"],
+	"res://data/moves/nature/puffball.tres": [],
+	"res://data/moves/air/slipstream.tres": ["dash_burst"],
+	"res://data/moves/air/wind_shear.tres": ["long_line_burst"],
+	"res://data/moves/air/needlestorm.tres": ["needlestorm_trade"],
+	"res://data/moves/air/second_wind.tres": ["boost_burst", "second_wind_trade"],
+	"res://data/moves/lightning/skybolt.tres": ["point_strike_burst"],
+	"res://data/moves/lightning/static_pulse.tres": ["ring_burst", "static_pulse_stronger"],
+	"res://data/moves/lightning/forked_lightning.tres": ["chain_burst"],
+	"res://data/moves/lightning/thunderhead.tres": ["rain_burst"],
+	"res://data/moves/lightning/quick_charge.tres": ["boost_burst"],
+	"res://data/moves/metal/can_opener.tres": ["can_opener_trade"],
+	"res://data/moves/metal/caltrops.tres": [],
+	"res://data/moves/metal/hedgehog.tres": ["hedgehog_stronger"],
+	"res://data/moves/corruption/grave_burst.tres": ["point_strike_burst"],
+	"res://data/moves/corruption/miasma.tres": ["cone_burst", "miasma_stronger"],
+	"res://data/moves/body/battering_ram.tres": ["dash_burst", "battering_ram_trade"],
+	"res://data/moves/body/chomp.tres": [],
+	"res://data/moves/body/feather_dart.tres": ["long_line_burst"],
+	"res://data/moves/body/flurry.tres": ["flurry_burst"],
+	"res://data/moves/body/rend.tres": ["cone_burst", "rend_stronger"],
+	"res://data/moves/body/tail_sweep.tres": ["ring_burst", "tail_sweep_stronger", "tail_sweep_trade"],
+	"res://data/moves/body/tangle.tres": ["cone_burst", "tangle_trade"],
+	"res://data/moves/body/whiplash.tres": ["long_line_burst", "whiplash_trade"],
+}
+## Le famiglie fatte in questo passo (le altre arrivano con la Parte F).
+const NUMBER_FAMILIES: Array[MoveAlterationData.Family] = [MoveAlterationData.Family.STRONGER_STATE, MoveAlterationData.Family.TRADE, MoveAlterationData.Family.BURST]
+## Offerte simulate nella parte 5.
+const SIMULATED_OFFERS: int = 1500
+const NUMBER_TOLERANCE: float = 0.0005
+const SECONDS_TOLERANCE: float = 0.1
+const WAIT_LIMIT: float = 6.0
+const TAMER_HP: int = 100000
+const KILL_DAMAGE: float = 100000000.0
+## Gli intervalli fra i colpi della raffica, accorciati per la prova.
+const LAUNCH_INTERVAL: float = 0.05
+## Dove si mira un cerchio: a questa distanza dal mostro, lontano dal domatore.
+const CIRCLE_AIM: float = 3.0
+## Nel mondo: dove stanno i nemici, rispetto al mostro (lontano dal domatore).
+const WORLD_GAP: float = 12.0
+const NEAR_ON_LINE: float = 1.2
+const FAR_ON_LINE: float = 0.9
+const SPRAY_DISTANCE: float = 2.0
+## Posa 1: quante offerte al massimo per trovarne una di sole alterazioni.
+const POSE_DRAWS: int = 20000
+
+@export var squad_members: Array[MonsterData] = []
+@export var squad: Squad
+@export var horde: Horde
+@export var combat: CombatSystem
+@export var tamer: Tamer
+@export var hud: Hud
+@export var wheel: TechniqueWheel
+@export var progression: ProgressionSystem
+@export var level_up_screen: LevelUpScreen
+
+var _quit_at_end: bool = false
+var _pose: int = 0
+var _checks: int = 0
+var _failures: PackedStringArray = PackedStringArray()
+var _time: float = 0.0
+var _label: Label
+var _attacks_frozen: bool = true
+
+var _techniques: Array[TechniqueData] = []
+var _owner_slots: PackedInt32Array = PackedInt32Array()
+var _upgrades: Array = []  # dall'ultimo technique_upgrades_changed
+var _launched: Dictionary = {}  # slot -> [numeri al lancio, a, b]
+var _areas: Array = []  # [frame, forma, a, b, grandezza, colpo]
+var _test_move: TechniqueData = CALTROPS  # la mossa da provare di Ciottolo, al posto di Caltrops
+
+
+func _ready() -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--quit-at-end":
+			_quit_at_end = true
+		elif arg.begins_with("--pose="):
+			_pose = arg.trim_prefix("--pose=").to_int()
+	_label = Label.new()
+	_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_label.offset_right = -16.0
+	_label.offset_top = 16.0
+	_label.add_theme_font_size_override(&"font_size", 22)
+	_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_label.add_theme_constant_override(&"outline_size", 6)
+	add_child(_label)
+	squad.techniques_ready.connect(_on_techniques)
+	squad.techniques_changed.connect(_on_techniques)
+	squad.technique_upgrades_changed.connect(func(upgrades: Array) -> void: _upgrades = upgrades)
+	squad.technique_launched.connect(func(slot: int, technique: TechniqueData, _origin: Vector2, a: Vector2, b: Vector2) -> void:
+		_launched[slot] = [_props(technique), a, b])
+	combat.area_damage_requested.connect(func(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
+		_areas.append([Engine.get_process_frames(), shape, a, b, size, attack]))
+	tamer.data.max_hp = TAMER_HP
+	tamer.on_heal_requested(1.0)
+	# Solo carte di potenziamento (numeri e alterazioni), nessuna esperienza.
+	var config: ProgressionConfig = progression.config.duplicate() as ProgressionConfig
+	config.xp_per_enemy = 0.0
+	config.monster_share = 1.0
+	config.reaction_share = 0.0
+	config.tamer_share = 0.0
+	config.monster_new_move_share = 0.0
+	config.monster_upgrade_share = 1.0
+	config.monster_stat_share = 0.0
+	config.monster_level_share = 0.0
+	config.monster_xp_share = 0.0
+	progression.config = config
+	# La raffica parte più fitta (solo per la prova: le regole sono le stesse).
+	var squad_config: SquadConfig = squad.config.duplicate() as SquadConfig
+	squad_config.launch_interval = LAUNCH_INTERVAL
+	squad.config = squad_config
+	squad.set_start_moves(TALPA, [CHOMP, CALTROPS] as Array[TechniqueData])
+	squad.set_start_moves(MEDUSA, [RIPPLE, SEA_SPRAY] as Array[TechniqueData])
+	squad.set_start_moves(LEMURE, [SKYBOLT, QUICK_CHARGE] as Array[TechniqueData])
+	squad.on_squad_chosen(squad_members)
+	_run.call_deferred()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if tamer.hp > 0 and tamer.hp * 2 < tamer.data.max_hp:
+		tamer.on_heal_requested(1.0)
+	# Attacchi base fermi (la prova sposta in avanti il loro prossimo colpo).
+	if _attacks_frozen and squad._attack_timer.size() == squad_members.size():
+		for m: int in squad_members.size():
+			squad._attack_timer[m] = INF
+
+
+func _run() -> void:
+	print("Alterazioni: prova%s" % ("" if _pose == 0 else " (posa %d)" % _pose))
+	await _wait(0.5)
+	for m: int in squad_members.size():
+		squad.set_passive(m, null)
+	await _wait(0.3)
+	if _pose == 1:
+		_pose_cards()
+		return
+	if _pose == 2:
+		_pose_focus_list()
+		return
+	_test_data()
+	_test_permanent()
+	await _test_burst()
+	_test_rules()
+	_test_offers()
+	await _test_dots_and_combat()
+	await _test_world()
+	_report()
+
+
+# --- 1. I dati ---------------------------------------------------------------
+
+func _test_data() -> void:
+	var group: String = "dati"
+	var rules: MoveUpgradesConfig = _rules()
+	var families: MoveAlterationsConfig = rules.alterations
+	_check(group, "Squadra, progressione, HUD e lista del Focus leggono le stesse alterazioni (data/config/move_alterations.tres)", families != null and progression.squad_config.move_upgrades.alterations == families and hud.move_upgrades.alterations == families and wheel.move_upgrades.alterations == families, "")
+	if families == null:
+		return
+	var bad_gestures: PackedStringArray = PackedStringArray()
+	var ids: Dictionary = {}
+	for gesture: int in range(1, TechniqueData.Gesture.size()):
+		var list: Array[MoveAlterationData] = families.of_gesture(gesture as TechniqueData.Gesture)
+		if list.size() != 2:
+			bad_gestures.append("%s: %d" % [TechniqueData.Gesture.keys()[gesture], list.size()])
+		for alteration: MoveAlterationData in list:
+			ids[alteration.id] = true
+	_check(group, "2 alterazioni per ognuno dei 17 gesti (%d in tutto, chiavi tutte diverse)" % families.gesture_alterations.size(), bad_gestures.is_empty() and families.gesture_alterations.size() == 34 and ids.size() == 34, ", ".join(bad_gestures))
+	_check(group, "sei famiglie coi loro nomi e colori (%s)" % ", ".join(families.family_names), families.family_names.size() == MoveAlterationData.Family.size() and families.family_colors.size() == MoveAlterationData.Family.size(), "")
+	# Tutte le alterazioni scritte: quelle nel gioco sono delle famiglie di
+	# numeri, coi loro numeri (che le mosse hanno); quelle fuori non cambiano niente.
+	var all: Array[MoveAlterationData] = families.gesture_alterations.duplicate()
+	for move: TechniqueData in _all_move_files():
+		for alteration: MoveAlterationData in move.alterations:
+			all.append(alteration)
+	var wrong: PackedStringArray = PackedStringArray()
+	var in_game: int = 0
+	for alteration: MoveAlterationData in all:
+		var ok: bool = alteration.id != &"" and alteration.short_name != "" and alteration.text != ""
+		if alteration.in_game:
+			in_game += 1
+			ok = ok and NUMBER_FAMILIES.has(alteration.family) and not alteration.changes.is_empty()
+			ok = ok and (alteration.family == MoveAlterationData.Family.BURST) == (alteration.burst != MoveAlterationData.Burst.NONE)
+			for property: String in alteration.properties():
+				ok = ok and property in TechniqueData.new()
+		else:
+			ok = ok and alteration.changes.is_empty()
+		if not ok:
+			wrong.append(String(alteration.id))
+	_check(group, "%d alterazioni scritte, %d nel gioco: tutte di Scambio, Stato più forte o Raffica, coi numeri che le mosse hanno" % [all.size(), in_game], wrong.is_empty() and in_game > 20, ", ".join(wrong))
+	var signatures_with: PackedStringArray = PackedStringArray()
+	var signatures: int = 0
+	for move: TechniqueData in _all_move_files():
+		if move.move_kind == TechniqueData.MoveKind.SIGNATURE:
+			signatures += 1
+			if not families.alterations_for(move).is_empty() or not move.alterations.is_empty():
+				signatures_with.append(move.display_name)
+	_check(group, "le %d firme non hanno alterazioni (risposta 4 di Davide)" % signatures, signatures_with.is_empty() and signatures >= 16, ", ".join(signatures_with))
+	var table: PackedStringArray = PackedStringArray()
+	for path: String in EXPECTED.keys():
+		var move: TechniqueData = load(path) as TechniqueData
+		var got: PackedStringArray = PackedStringArray()
+		for alteration: MoveAlterationData in rules.alteration_options_for(move, {}):
+			got.append(alteration.id)
+		if got != PackedStringArray(EXPECTED[path]):
+			table.append("%s: %s invece di %s" % [move.display_name, ", ".join(got), ", ".join(PackedStringArray(EXPECTED[path]))])
+	_check(group, "quali alterazioni nel gioco ha ognuna delle %d mosse di catalogo" % EXPECTED.size(), table.is_empty(), "; ".join(table))
+	var outside: PackedStringArray = PackedStringArray()
+	for move: TechniqueData in _all_move_files():
+		if move.move_kind != TechniqueData.MoveKind.SIGNATURE and not EXPECTED.has(move.resource_path):
+			outside.append(move.display_name)
+	if not outside.is_empty():
+		print("  (mosse di catalogo fuori dalla tabella della prova: %s)" % ", ".join(outside))
+	var flare_all: PackedStringArray = PackedStringArray()
+	for alteration: MoveAlterationData in families.alterations_for(FLARE):
+		flare_all.append("%s%s" % [alteration.id, "" if alteration.in_game else " (non ancora)"])
+	_check(group, "Flare ha le 3 di MOSSE.md: tre colpi a triangolo (Forma, non ancora), area doppia in raffica, bruciatura di due passi (%s)" % ", ".join(flare_all), flare_all == PackedStringArray(["point_strike_shape (non ancora)", "point_strike_burst", "flare_stronger"]), "")
+	var blaze: Array[MoveAlterationData] = families.alterations_for(load("res://data/moves/fire/blaze_trail.tres") as TechniqueData)
+	_check(group, "Blaze Trail: la Scia del gesto sostituita dalle sue (%d alterazioni, nessuna scia del gesto)" % blaze.size(), not blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"dash_trail") and blaze.any(func(a: MoveAlterationData) -> bool: return a.id == &"blaze_trail_trade"), "")
+
+
+# --- 2. Scambio e Stato più forte -----------------------------------------------
+
+func _test_permanent() -> void:
+	var group: String = "scambio e stato più forte"
+	var rules: MoveUpgradesConfig = _rules()
+	var tested: int = 0
+	for path: String in EXPECTED.keys():
+		var move: TechniqueData = load(path) as TechniqueData
+		var permanent: Array[MoveAlterationData] = rules.alteration_options_for(move, {}).filter(func(a: MoveAlterationData) -> bool: return a.is_permanent())
+		if permanent.is_empty():
+			continue
+		_put_on_talpa(move)
+		var slot: int = _slot_of(TALPA, move)
+		for alteration: MoveAlterationData in permanent:
+			tested += 1
+			var bases_before: Array = _all_props(squad._technique_bases)
+			var lives_before: Array = _all_props(_techniques)
+			var expected: Dictionary = _model(squad._technique_bases[slot], alteration, 1)
+			_send(move, alteration.id, TALPA)
+			var bases_after: Array = _all_props(squad._technique_bases)
+			var lives_after: Array = _all_props(_techniques)
+			var base_wrong: PackedStringArray = _diff(expected, bases_after[slot])
+			var live_changed: PackedStringArray = _diff(lives_before[slot], lives_after[slot])
+			var others: PackedStringArray = PackedStringArray()
+			for k: int in _techniques.size():
+				if k != slot and (not _diff(bases_before[k], bases_after[k]).is_empty() or not _diff(lives_before[k], lives_after[k]).is_empty()):
+					others.append(_techniques[k].display_name)
+			var only_its: bool = not live_changed.is_empty() and Array(live_changed).all(func(p: String) -> bool: return alteration.properties().has(p))
+			_check(group, "%s, %s (%s): base come dice, in campo cambia solo %s, le altre mosse no" % [move.display_name, alteration.short_name, _family(alteration), ", ".join(live_changed)], base_wrong.is_empty() and only_its and others.is_empty(), "base diversa: %s; altre: %s" % [", ".join(base_wrong), ", ".join(others)])
+			var once: Array = _all_props(_techniques)
+			_send(move, alteration.id, TALPA)
+			_check(group, "%s, %s: presa una volta; la seconda carta non cambia niente" % [move.display_name, alteration.short_name], int(_taken(slot).get(alteration.id, 0)) == 1 and _diff_all(once, _all_props(_techniques)).is_empty(), str(_taken(slot)))
+	_check(group, "provate %d alterazioni di Scambio e Stato più forte" % tested, tested >= 17, "")
+
+
+# --- 3. Raffica --------------------------------------------------------------------
+
+func _test_burst() -> void:
+	var group: String = "raffica"
+	var rules: MoveUpgradesConfig = _rules()
+	var tested: int = 0
+	for path: String in EXPECTED.keys():
+		var move: TechniqueData = load(path) as TechniqueData
+		var bursts: Array[MoveAlterationData] = rules.alteration_options_for(move, {}).filter(func(a: MoveAlterationData) -> bool: return not a.is_permanent())
+		if bursts.is_empty():
+			continue
+		_put_on_talpa(move)
+		var slot: int = _slot_of(TALPA, move)
+		for alteration: MoveAlterationData in bursts:
+			tested += 1
+			var before: Array = _all_props(_techniques)
+			var bases: Array = _all_props(squad._technique_bases)
+			_send(move, alteration.id, TALPA)
+			_check(group, "%s, %s: presa, conta (%s) ma non cambia niente fuori dalla raffica" % [move.display_name, alteration.short_name, str(_taken(slot))], int(_taken(slot).get(alteration.id, 0)) == 1 and _diff_all(before, _all_props(_techniques)).is_empty() and _diff_all(bases, _all_props(squad._technique_bases)).is_empty(), "")
+			await _check_burst(move, alteration)
+	_check(group, "provate %d alterazioni di Raffica" % tested, tested >= 25, "")
+
+
+# Le due raffiche di un'alterazione: una dove vale (i numeri al lancio come
+# dice, con le volte giuste) e una dove no (i numeri al lancio quelli di
+# sempre); dopo ogni lancio la mossa in campo torna com'era.
+func _check_burst(move: TechniqueData, alteration: MoveAlterationData) -> void:
+	var group: String = "raffica"
+	var mine: Array = [TALPA, move]
+	var other: Array = [MEDUSA, RIPPLE]
+	var third: Array = [LEMURE, SKYBOLT]
+	var cases: Array = []  # [descrizione, raffica, volte attese]
+	match alteration.burst:
+		MoveAlterationData.Burst.FIRST:
+			cases = [["prima di due", [mine, other], 1], ["seconda di due", [other, mine], 0]]
+		MoveAlterationData.Burst.LAST:
+			cases = [["ultima di due", [other, mine], 1], ["prima di due", [mine, other], 0]]
+		MoveAlterationData.Burst.PER_OTHER:
+			cases = [["con altre due", [mine, other, third], 2], ["da sola", [mine], 0]]
+		MoveAlterationData.Burst.SAME_ELEMENT:
+			cases = [["con un'altra di %s" % move.type.display_name, [mine, [MEDUSA, move]], 1], ["con una d'Acqua", [mine, other], 0]]
+	if alteration.burst == MoveAlterationData.Burst.SAME_ELEMENT:
+		squad.on_move_learned(MEDUSA, move, SEA_SPRAY)
+	for case: Array in cases:
+		var slot: int = _slot_of(TALPA, move)
+		await _wait_free()
+		var live_before: Dictionary = _props(_techniques[slot])
+		var expected: Dictionary = _model(_techniques[slot], alteration, case[2])
+		var launched: Dictionary = await _burst(case[1])
+		var got: Array = launched.get(slot, [])
+		var wrong: PackedStringArray = _diff(expected, got[0]) if not got.is_empty() else PackedStringArray(["non è partita"])
+		var changed: PackedStringArray = _diff(live_before, got[0]) if not got.is_empty() else PackedStringArray()
+		var said: String = ("cambia %s" % ", ".join(changed)) if case[2] > 0 else "niente cambia"
+		_check(group, "%s, %s, %s: %s" % [move.display_name, alteration.short_name, case[0], said], wrong.is_empty() and (case[2] == 0) == changed.is_empty(), ", ".join(wrong))
+		_check(group, "%s, %s, %s: dopo il lancio la mossa torna com'era" % [move.display_name, alteration.short_name, case[0]], _diff(live_before, _props(_techniques[_slot_of(TALPA, move)])).is_empty(), ", ".join(_diff(live_before, _props(_techniques[_slot_of(TALPA, move)]))))
+		# Una linea o un cono più lunghi arrivano più lontano.
+		if case[2] > 0 and alteration.properties().has("attack_range") and not got.is_empty():
+			var length: float = (got[1] as Vector2).distance_to(got[2])
+			_check(group, "%s, %s: il cono arriva lontano quanto la gittata nuova (%.2f)" % [move.display_name, alteration.short_name, length], _near(length, float(expected["attack_range"])), "attesa %.2f" % float(expected["attack_range"]))
+	if alteration.burst == MoveAlterationData.Burst.SAME_ELEMENT:
+		squad.on_move_learned(MEDUSA, SEA_SPRAY, move)
+
+
+# --- 4. Le regole -------------------------------------------------------------------
+
+func _test_rules() -> void:
+	var group: String = "regole"
+	var rules: MoveUpgradesConfig = _rules()
+	# Tre tipi di numeri: l'alterazione non entra più.
+	_put_on_talpa(BOULDER)
+	var boulder: int = _slot_of(TALPA, BOULDER)
+	for id: StringName in [&"damage", &"area", &"cooldown"]:
+		card_applied.emit(CardData.upgrade_card(BOULDER, id, TALPA))
+	var before: Array = _all_props(_techniques)
+	_send(BOULDER, &"point_strike_burst", TALPA)
+	_check(group, "Boulder Toss con 3 tipi di numeri: l'alterazione non entra (%s)" % str(_taken(boulder)), _taken(boulder).size() == 3 and not _taken(boulder).has(&"point_strike_burst") and _diff_all(before, _all_props(_techniques)).is_empty(), "")
+	_check(group, "e la progressione non la propone", not _options_of(TALPA, BOULDER).has(&"point_strike_burst"), ", ".join(_options_of(TALPA, BOULDER)))
+	# Tre alterazioni: niente più numeri.
+	_put_on_talpa(TAIL_SWEEP)
+	var sweep: int = _slot_of(TALPA, TAIL_SWEEP)
+	_check(group, "Tail Sweep, prima: la progressione propone numeri e 3 alterazioni (%s)" % ", ".join(_options_of(TALPA, TAIL_SWEEP)), _options_of(TALPA, TAIL_SWEEP).has(&"damage") and _options_of(TALPA, TAIL_SWEEP).has(&"tail_sweep_trade"), "")
+	for id: StringName in [&"ring_burst", &"tail_sweep_stronger", &"tail_sweep_trade"]:
+		_send(TAIL_SWEEP, id, TALPA)
+	before = _all_props(_techniques)
+	card_applied.emit(CardData.upgrade_card(TAIL_SWEEP, &"damage", TALPA))
+	_check(group, "Tail Sweep con 3 alterazioni: il danno non entra più (%s)" % str(_taken(sweep)), _taken(sweep).size() == 3 and not _taken(sweep).has(&"damage") and _diff_all(before, _all_props(_techniques)).is_empty(), "")
+	_check(group, "e la progressione non propone più niente per Tail Sweep", _options_of(TALPA, TAIL_SWEEP).is_empty(), ", ".join(_options_of(TALPA, TAIL_SWEEP)))
+	# Le firme no.
+	before = _all_props(_techniques)
+	_send(FAULT_LINE, &"point_strike_burst", TALPA)
+	_send(FAULT_LINE, &"cone_burst", TALPA)
+	var fault: int = _slot_of(TALPA, FAULT_LINE)
+	_check(group, "Fault Line (firma): nessuna alterazione entra, né la progressione ne propone", _taken(fault).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and _options_of(TALPA, FAULT_LINE).all(func(id: StringName) -> bool: return rules.kind(id) != null), str(_taken(fault)))
+	# Quelle non ancora nel gioco no.
+	_put_on_talpa(FLARE)
+	var flare: int = _slot_of(TALPA, FLARE)
+	before = _all_props(_techniques)
+	_send(FLARE, &"point_strike_shape", TALPA)
+	_check(group, "Flare: tre colpi a triangolo (Forma, arriva con la Parte F) non entra né si propone", _taken(flare).is_empty() and _diff_all(before, _all_props(_techniques)).is_empty() and not _options_of(TALPA, FLARE).has(&"point_strike_shape"), str(_taken(flare)))
+
+
+# --- 5. Offerte -----------------------------------------------------------------------
+
+func _test_offers() -> void:
+	var group: String = "offerte"
+	var rules: MoveUpgradesConfig = _rules()
+	# Ciottolo ha Flare (senza niente), Gocciolo Ripple e Sea Spray, Scintilla
+	# Skybolt e Quick Charge.
+	var bad: PackedStringArray = PackedStringArray()
+	var seen: Dictionary = {}
+	var alterations: int = 0
+	var flare_card: CardData = null
+	for n: int in SIMULATED_OFFERS:
+		for card: CardData in progression._draw([]):
+			if card.kind != CardData.Kind.UPGRADE or rules.kind(card.upgrade) != null:
+				continue
+			alterations += 1
+			var k: int = _slot_of(card.monster, card.technique)
+			var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
+			var ok: bool = k != -1 and alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(_taken(k), alteration.id, 1)
+			var element: TypeData = _techniques[k].type if k != -1 else null
+			ok = ok and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name]
+			ok = ok and card.description.begins_with(alteration.sentence(element))
+			ok = ok and progression._target_text(card).contains("alterazione: %s" % rules.alterations.family_name(alteration.family))
+			if not ok and bad.size() < 5:
+				bad.append("%s / %s" % [card.display_name, card.description.replace("\n", " ")])
+			seen["%d|%s|%s" % [card.monster, card.technique.resource_path, card.upgrade]] = true
+			if card.technique == FLARE and card.upgrade == &"point_strike_burst":
+				flare_card = card
+	_check(group, "%d offerte: %d carte di alterazione, ognuna di una mossa del mostro, nel gioco, non presa, col suo testo" % [SIMULATED_OFFERS, alterations], bad.is_empty() and alterations > 0, "; ".join(bad))
+	var missing: PackedStringArray = PackedStringArray()
+	for m: int in squad_members.size():
+		for option: Array in progression.upgrade_options_of(m):
+			if option[1] is MoveAlterationData and not seen.has("%d|%s|%s" % [m, (option[0] as TechniqueData).resource_path, (option[1] as MoveAlterationData).id]):
+				missing.append("%s %s" % [(option[0] as TechniqueData).display_name, (option[1] as MoveAlterationData).id])
+	_check(group, "escono tutte le alterazioni possibili", missing.is_empty(), ", ".join(missing))
+	var text: String = flare_card.description.replace("\n", " · ") if flare_card != null else ""
+	var target: String = progression._target_text(flare_card) if flare_card != null else ""
+	_check(group, "la carta di Flare: \"%s\" / \"%s\" / \"%s\"" % [flare_card.display_name if flare_card != null else "", target, text], flare_card != null and text.begins_with("Se nella raffica c'è un'altra tecnica di Fuoco, area doppia.") and target.contains("alterazione: Raffica"), "")
+
+
+# --- 6. Pallini e Raffica nel colpo vero ---------------------------------------------------
+
+func _test_dots_and_combat() -> void:
+	var group: String = "pallini"
+	var rules: MoveUpgradesConfig = _rules()
+	var flare: int = _slot_of(TALPA, FLARE)
+	card_applied.emit(CardData.upgrade_card(FLARE, &"damage", TALPA))
+	_send(FLARE, &"point_strike_burst", TALPA)
+	_send(FLARE, &"flare_stronger", TALPA)
+	_check(group, "Flare: danno 1, area doppia in raffica, bruciatura di due passi (%s)" % str(_taken(flare)), _taken(flare).size() == 3, "")
+	_check(group, "HUD: sotto Flare tre gruppi da un pallino (\"%s\")" % hud.shown_upgrades(flare), hud.shown_upgrades(flare) == "1 1 1", "")
+	var burst: MoveAlterationData = rules.alteration_of(FLARE, &"point_strike_burst")
+	var stronger: MoveAlterationData = rules.alteration_of(FLARE, &"flare_stronger")
+	_check(group, "il colore dei rombi è quello della famiglia (Raffica, Stato più forte), quello del danno resta suo", rules.color_of(&"point_strike_burst", _techniques[flare], Color.BLACK) == rules.alterations.family_color(burst.family) and rules.color_of(&"flare_stronger", _techniques[flare], Color.BLACK) == rules.alterations.family_color(stronger.family) and rules.color_of(&"damage", _techniques[flare], Color.BLACK) == rules.kind(&"damage").color and rules.is_alteration(&"flare_stronger", _techniques[flare]) and not rules.is_alteration(&"damage", _techniques[flare]), "")
+	wheel.on_focus_changed(true)
+	wheel._current = TALPA
+	wheel._cursor = squad.moves_of(TALPA).find(FLARE)
+	var shown: Dictionary = wheel.shown()
+	var footer: String = shown.footer
+	_check(group, "lista del Focus: i pallini di Flare e in fondo \"%s\"" % footer, (shown.upgrades as PackedStringArray)[wheel._cursor] == "1 1 1" and footer.contains("Danno 1/3") and footer.contains("Area doppia in raffica") and footer.contains("Bruciatura +2 passi"), str(shown.upgrades))
+	wheel.on_focus_changed(false)
+	# La Raffica di Flare arriva al combattimento: con un'altra tecnica di
+	# Fuoco il colpo è grande il doppio, con una d'Acqua no.
+	group = "raffica nel colpo"
+	squad.on_move_learned(MEDUSA, FLARE, SEA_SPRAY)
+	var radius: float = _techniques[flare].radius
+	for case: Array in [["con Flare di Gocciolo", [[TALPA, FLARE], [MEDUSA, FLARE]], 2.0], ["con Ripple", [[TALPA, FLARE], [MEDUSA, RIPPLE]], 1.0]]:
+		_areas.clear()
+		await _burst(case[1])
+		var sizes: PackedFloat32Array = PackedFloat32Array()
+		for area: Array in _areas:
+			if (area[5] as AttackInfo).technique == _techniques[flare]:
+				sizes.append(area[4])
+		_check(group, "Flare di Ciottolo %s: il colpo del combattimento ha raggio %s (mossa %.2f)" % [case[0], str(sizes), radius], sizes.size() == 1 and _near(sizes[0], radius * case[2]), "atteso %.2f" % (radius * case[2]))
+
+
+# --- 7. Nel mondo -------------------------------------------------------------------------
+
+func _test_world() -> void:
+	var group: String = "nel mondo"
+	await _clear()
+	var away: Vector2 = _away_from_tamer(TALPA)
+	var side: Vector2 = away.orthogonal()
+	var origin: Vector2 = squad._world_positions[TALPA]
+	# Flare: Gocciolo senza alterazione, Ciottolo con la bruciatura di due passi.
+	var spots: PackedVector2Array = PackedVector2Array([origin + away * WORLD_GAP, origin + away * WORLD_GAP + side * WORLD_GAP])
+	var burning: PackedInt32Array = _place(spots)
+	var plain: int = _slot_of(MEDUSA, FLARE)
+	var strong: int = _slot_of(TALPA, FLARE)
+	for n: int in 2:
+		combat.on_technique_launched(plain, _techniques[plain], squad._world_positions[MEDUSA], spots[0], spots[0])
+		combat.on_technique_launched(strong, _techniques[strong], origin, spots[1], spots[1])
+		await _wait(0.05)
+	_check(group, "Flare due volte: senza alterazione la bruciatura cresce di un passo (%d), con Stato più forte di due (%d)" % [horde._burn_steps[burning[0]], horde._burn_steps[burning[1]]], horde._burn_steps[burning[0]] == 1 and horde._burn_steps[burning[1]] == 2, "")
+	await _clear()
+	# Whiplash: prima colpisce tutta la linea, con lo Scambio solo la punta
+	# (e la linea è lunga il doppio).
+	_put_on_talpa(WHIPLASH)
+	var whip: int = _slot_of(TALPA, WHIPLASH)
+	var short_length: float = _techniques[whip].attack_range
+	var long_length: float = short_length * 2.0
+	var near_at: Vector2 = origin + away * NEAR_ON_LINE
+	var far_at: Vector2 = origin + away * long_length * FAR_ON_LINE
+	var targets: PackedInt32Array = _place(PackedVector2Array([near_at, far_at]))
+	var hp: PackedFloat32Array = PackedFloat32Array([horde._hp[targets[0]], horde._hp[targets[1]]])
+	combat.on_technique_launched(whip, _techniques[whip], origin, origin, origin + away * short_length)
+	await _wait(0.05)
+	_check(group, "Whiplash di prima: prende il nemico vicino, non arriva a quello lontano", horde._hp[targets[0]] < hp[0] and is_equal_approx(horde._hp[targets[1]], hp[1]), "vita %.1f → %.1f, %.1f → %.1f" % [hp[0], horde._hp[targets[0]], hp[1], horde._hp[targets[1]]])
+	_send(WHIPLASH, &"whiplash_trade", TALPA)
+	hp = PackedFloat32Array([horde._hp[targets[0]], horde._hp[targets[1]]])
+	combat.on_technique_launched(whip, _techniques[whip], origin, origin, origin + away * _techniques[whip].attack_range)
+	await _wait(0.05)
+	_check(group, "Whiplash lunga il doppio (%.2f → %.2f), solo la punta: il vicino no, il lontano sì" % [short_length, _techniques[whip].attack_range], _near(_techniques[whip].attack_range, long_length) and is_equal_approx(horde._hp[targets[0]], hp[0]) and horde._hp[targets[1]] < hp[1], "vita %.1f → %.1f, %.1f → %.1f" % [hp[0], horde._hp[targets[0]], hp[1], horde._hp[targets[1]]])
+	await _clear()
+	# Sea Spray: il rallentato dura il doppio.
+	_put_on_talpa(SEA_SPRAY)
+	var spray: int = _slot_of(TALPA, SEA_SPRAY)
+	var slowed: PackedInt32Array = _place(PackedVector2Array([origin + away * SPRAY_DISTANCE]))
+	combat.on_technique_launched(spray, _techniques[spray], origin, origin, origin + away * _techniques[spray].attack_range)
+	await _wait(0.05)
+	var first: float = horde._slow_left[slowed[0]]
+	await _clear()
+	_send(SEA_SPRAY, &"sea_spray_stronger", TALPA)
+	slowed = _place(PackedVector2Array([origin + away * SPRAY_DISTANCE]))
+	combat.on_technique_launched(spray, _techniques[spray], origin, origin, origin + away * _techniques[spray].attack_range)
+	await _wait(0.05)
+	var second: float = horde._slow_left[slowed[0]]
+	# Letti tutti e due un attimo dopo il colpo: col doppio la differenza è
+	# proprio la durata di prima.
+	var seconds: float = SEA_SPRAY.slow_seconds
+	_check(group, "Sea Spray: rallentato per %.2f s, con Stato più forte %.2f s (%.1f s in più: il doppio)" % [first, second, second - first], first > seconds - SECONDS_TOLERANCE * 2.0 and absf(second - first - seconds) <= SECONDS_TOLERANCE, "file %.1f s" % seconds)
+	await _clear()
+
+
+# --- Pose -------------------------------------------------------------------------------
+
+func _pose_cards() -> void:
+	_put_on_talpa(FLARE)
+	# Carte finché ne escono tre di alterazione (Flare, Sea Spray, Skybolt...).
+	var cards: Array[CardData] = []
+	for n: int in POSE_DRAWS:
+		cards = progression._draw([])
+		if cards.all(func(c: CardData) -> bool: return c.alteration != null):
+			break
+	var targets: PackedStringArray = PackedStringArray()
+	for card: CardData in cards:
+		targets.append(progression._target_text(card))
+	level_up_screen.on_cards_offered(2, cards, targets, 0)
+	_label.text = "Alterazioni: le carte del level-up"
+
+
+func _pose_focus_list() -> void:
+	_put_on_talpa(TAIL_SWEEP)
+	card_applied.emit(CardData.upgrade_card(TAIL_SWEEP, &"damage", TALPA))
+	card_applied.emit(CardData.upgrade_card(TAIL_SWEEP, &"damage", TALPA))
+	_send(TAIL_SWEEP, &"tail_sweep_trade", TALPA)
+	_send(TAIL_SWEEP, &"ring_burst", TALPA)
+	card_applied.emit(CardData.upgrade_card(CHOMP, &"area", TALPA))
+	_send(RIPPLE, &"ring_burst", MEDUSA)
+	wheel.on_focus_changed(true)
+	wheel._current = TALPA
+	wheel._cursor = squad.moves_of(TALPA).find(TAIL_SWEEP)
+	wheel._canvas.queue_redraw()
+	_label.text = "Alterazioni: rombi nella lista del Focus e nell'HUD"
+
+
+# --- Segnali e aiuti ---------------------------------------------------------------------
+
+func _on_techniques(techniques: Array[TechniqueData], _owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_techniques = techniques
+	_owner_slots = owner_slots
+
+
+func _rules() -> MoveUpgradesConfig:
+	return squad.config.move_upgrades
+
+
+# Ciottolo impara move al posto della mossa da provare di prima (perde le
+# sue carte: riparte dal file).
+func _put_on_talpa(move: TechniqueData) -> void:
+	if move == _test_move:
+		return
+	squad.on_move_learned(TALPA, move, _test_move)
+	_test_move = move
+
+
+# Una carta di alterazione mandata alla squadra (CardData.upgrade_card con la
+# chiave dell'alterazione).
+func _send(move: TechniqueData, id: StringName, monster: int) -> void:
+	card_applied.emit(CardData.upgrade_card(move, id, monster))
+
+
+# Le chiavi che la progressione propone alla mossa move del mostro monster.
+func _options_of(monster: int, move: TechniqueData) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for option: Array in progression.upgrade_options_of(monster):
+		if option[0] == move:
+			ids.append((option[1] as MoveUpgradeData).id if option[1] is MoveUpgradeData else (option[1] as MoveAlterationData).id)
+	return ids
+
+
+# Una raffica: le tecniche [mostro, mossa] messe in coda nel Focus in
+# quell'ordine, poi il Focus si chiude. Risponde quello che è partito:
+# slot -> [numeri al lancio, a, b].
+func _burst(entries: Array) -> Dictionary:
+	await _wait_free()
+	_launched.clear()
+	var slots: PackedInt32Array = PackedInt32Array()
+	for entry: Array in entries:
+		var slot: int = _slot_of(entry[0], entry[1])
+		slots.append(slot)
+		squad._cooldown_left[slot] = 0.0
+	squad.on_focus_changed(true)
+	for slot: int in slots:
+		var aim: Array = _aim(slot)
+		squad.on_technique_confirmed(slot, aim[0], aim[1])
+	squad.on_focus_changed(false)
+	var waited: float = 0.0
+	while waited < WAIT_LIMIT and not Array(slots).all(func(s: int) -> bool: return _launched.has(s)):
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	return _launched.duplicate()
+
+
+# Dove mira la tecnica slot (come la mira del Focus): un cerchio a poca
+# distanza dal mostro, una linea o un cono lunghi quanto la gittata, lontano
+# dal domatore.
+func _aim(slot: int) -> Array:
+	var monster: int = _owner_slots[slot]
+	var at: Vector2 = squad._world_positions[monster]
+	var away: Vector2 = _away_from_tamer(monster)
+	var technique: TechniqueData = _techniques[slot]
+	match technique.shape:
+		TechniqueData.Shape.CIRCLE:
+			var center: Vector2 = at + away * minf(CIRCLE_AIM, technique.attack_range)
+			return [center, center]
+		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
+			return [at, at + away * technique.attack_range]
+	return [at, at]
+
+
+func _away_from_tamer(monster: int) -> Vector2:
+	var tamer_at: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	var away: Vector2 = squad._world_positions[monster] - tamer_at
+	return away.normalized() if away.length() > 0.1 else Vector2.RIGHT
+
+
+func _wait_free() -> void:
+	var waited: float = 0.0
+	# Anche i potenziamenti a tempo (Second Wind, Quick Charge) devono essere
+	# finiti: quando finiscono le mosse in campo si ricalcolano.
+	while waited < WAIT_LIMIT * 3.0 and (squad._held.has(1) or squad._arriving.has(1) or not squad._queue_slots.is_empty() or not squad._boosts.is_empty()):
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+
+
+# Toglie tutti i nemici e aspetta che l'orda li tolga dagli array.
+func _clear() -> void:
+	var at: Vector2 = Vector2(tamer.global_position.x, tamer.global_position.z)
+	var kill: AttackInfo = AttackInfo.new(KILL_DAMAGE, null, false)
+	kill.leaves_mark = false
+	horde.on_area_damage_requested(TechniqueData.Shape.CIRCLE, at, at, 1000.0, kill)
+	await _wait(0.3)
+
+
+# Mette nemici di prova nei punti dati, inchiodati; risponde i loro indici.
+func _place(points: PackedVector2Array) -> PackedInt32Array:
+	var first: int = horde._count
+	horde.spawn(points.size(), 0)
+	var indices: PackedInt32Array = PackedInt32Array()
+	for k: int in points.size():
+		var i: int = first + k
+		horde._pos[i] = points[k]
+		horde._knock[i] = Vector2.ZERO
+		horde._pin_left[i] = INF
+		indices.append(i)
+	return indices
+
+
+func _slot_of(monster: int, move: TechniqueData) -> int:
+	for k: int in mini(_owner_slots.size(), _techniques.size()):
+		if _owner_slots[k] == monster and _techniques[k].source_file() == move:
+			return k
+	return -1
+
+
+func _taken(k: int) -> Dictionary:
+	return _upgrades[k] if k >= 0 and k < _upgrades.size() else {}
+
+
+func _family(alteration: MoveAlterationData) -> String:
+	return _rules().alterations.family_name(alteration.family)
+
+
+# I numeri (e i sì e no) di una mossa: nome -> valore.
+func _props(technique: TechniqueData) -> Dictionary:
+	var values: Dictionary = {}
+	for property: Dictionary in technique.get_property_list():
+		if property.usage & PROPERTY_USAGE_STORAGE != 0 and property.type in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
+			values[property.name] = technique.get(property.name)
+	return values
+
+
+func _all_props(list: Array[TechniqueData]) -> Array:
+	var all: Array = []
+	for technique: TechniqueData in list:
+		all.append(_props(technique))
+	return all
+
+
+# I numeri che la mossa technique avrebbe con l'alterazione presa times volte.
+func _model(technique: TechniqueData, alteration: MoveAlterationData, times: int) -> Dictionary:
+	var copy: TechniqueData = technique.duplicate() as TechniqueData
+	alteration.apply_to(copy, times)
+	return _props(copy)
+
+
+# I nomi dei numeri diversi fra before e after.
+func _diff(before: Dictionary, after: Dictionary) -> PackedStringArray:
+	var list: PackedStringArray = PackedStringArray()
+	for key: String in before.keys():
+		var a: Variant = before[key]
+		var b: Variant = after.get(key)
+		if typeof(a) == TYPE_FLOAT or typeof(b) == TYPE_FLOAT:
+			if not _near(float(b), float(a)):
+				list.append(key)
+		elif a != b:
+			list.append(key)
+	return list
+
+
+func _diff_all(before: Array, after: Array) -> PackedStringArray:
+	var list: PackedStringArray = PackedStringArray()
+	if before.size() != after.size():
+		return PackedStringArray(["mosse diverse"])
+	for k: int in before.size():
+		for key: String in _diff(before[k], after[k]):
+			list.append("%d/%s" % [k, key])
+	return list
+
+
+func _all_move_files() -> Array[TechniqueData]:
+	var list: Array[TechniqueData] = []
+	for folder: String in DirAccess.get_directories_at("res://data/moves"):
+		if folder == "test":
+			continue
+		for file: String in DirAccess.get_files_at("res://data/moves/" + folder):
+			if file.ends_with(".tres"):
+				var move: TechniqueData = load("res://data/moves/%s/%s" % [folder, file]) as TechniqueData
+				if move != null:
+					list.append(move)
+	return list
+
+
+func _near(value: float, expected: float) -> bool:
+	return absf(value - expected) <= NUMBER_TOLERANCE * maxf(absf(expected), 0.0001)
+
+
+func _wait(seconds: float) -> void:
+	var end: float = _time + seconds
+	while _time < end:
+		await get_tree().process_frame
+
+
+func _check(group: String, what: String, ok: bool, detail: String) -> void:
+	_checks += 1
+	print("  [%s] %s: %s (%s)" % ["ok" if ok else "NO", group, what, detail])
+	if not ok:
+		_failures.append("%s: %s (%s)" % [group, what, detail])
+
+
+func _report() -> void:
+	print("")
+	if _failures.is_empty():
+		print("Alterazioni: tutto come previsto (%d controlli)." % _checks)
+	else:
+		print("Alterazioni: qualcosa non va (%d controlli su %d):" % [_failures.size(), _checks])
+		for line: String in _failures:
+			print("  - " + line)
+	_label.text = "Alterazioni: %s" % ("tutto come previsto" if _failures.is_empty() else "%d problemi" % _failures.size())
+	if _quit_at_end:
+		get_tree().quit()

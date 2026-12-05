@@ -558,11 +558,18 @@ func _new_move_text_ok(card: CardData) -> bool:
 func _upgrade_ok(card: CardData) -> bool:
 	var rules: MoveUpgradesConfig = _squad.config.move_upgrades
 	var kind: MoveUpgradeData = rules.kind(card.upgrade)
-	if kind == null or card.technique == null or not _squad.moves_of(card.monster).has(card.technique):
+	if card.technique == null or not _squad.moves_of(card.monster).has(card.technique):
 		return false
 	var k: int = _live.find(_live_of(card.technique, card.monster))
 	var taken: Dictionary = _upgrade_counts.get(_key_of(k), {}) if k != -1 else {}
 	var target: String = progression._target_text(card)
+	if kind == null:
+		# Un'alterazione (passo M10): della mossa, nel gioco, non ancora presa,
+		# con posto fra i 3 tipi.
+		var alteration: MoveAlterationData = rules.alteration_of(card.technique, card.upgrade)
+		return alteration != null and alteration == card.alteration and alteration.in_game and rules.can_take(taken, alteration.id, 1) and card.upgrade_times == 1 \
+				and card.display_name == "%s: %s" % [card.technique.display_name, alteration.short_name] and target.contains(card.monster_name) and target.contains("alterazione") \
+				and not card.description.is_empty()
 	return kind.applies_to(card.technique) and rules.can_take(taken, kind.id, kind.max_times) and card.upgrade_times == int(taken.get(kind.id, 0)) + 1 \
 			and card.display_name == "%s: %s" % [card.technique.display_name, kind.card_name] and target.contains(card.monster_name) and target.contains("potenziamento") \
 			and card.description.contains(kind.display_name) and card.description.contains("volta %d di %d" % [card.upgrade_times, kind.max_times])
@@ -672,6 +679,11 @@ func _pick_for_test() -> void:
 	if chosen.kind == CardData.Kind.TECHNIQUE:
 		var live: TechniqueData = _live_of(chosen.technique, chosen.monster)
 		before.technique_value = float(live.get(chosen.property)) if live != null else 0.0
+	elif chosen.kind == CardData.Kind.UPGRADE and chosen.alteration != null:
+		var altered: TechniqueData = _live_of(chosen.technique, chosen.monster)
+		before.altered_values = {}
+		for property: String in chosen.alteration.properties():
+			before.altered_values[property] = altered.get(property) if altered != null else null
 	elif chosen.kind == CardData.Kind.UPGRADE:
 		var live_move: TechniqueData = _live_of(chosen.technique, chosen.monster)
 		var property: String = _upgrade_property(chosen)
@@ -725,6 +737,17 @@ func _check_pick(card: CardData, before: Dictionary, after: Dictionary, opens_be
 			var old_value: float = before.technique_value
 			var ok: bool = is_equal_approx(new_value, old_value * card.multiplier) if card.add == 0.0 else is_equal_approx(new_value, old_value + card.add)
 			_check(group, "%s: %s %.2f → %.2f, solo sulla sua mossa" % [card.log_name(), card.property, old_value, new_value], live != null and ok, "")
+		CardData.Kind.UPGRADE when card.alteration != null:
+			# Un'alterazione: presa una volta; Scambio e Stato più forte cambiano
+			# subito i loro numeri (come dice la prova test_alterations), la
+			# Raffica no (vale solo al lancio).
+			var altered: TechniqueData = _live_of(card.technique, slot)
+			var k_alt: int = _live.find(altered)
+			var taken_now: Dictionary = (_squad.upgrades_of(slot)[_squad.moves_of(slot).find(card.technique)] as Dictionary) if altered != null else {}
+			var changed: bool = false
+			for property: String in card.alteration.properties():
+				changed = changed or altered.get(property) != (before.altered_values as Dictionary).get(property)
+			_check(group, "%s: l'alterazione è presa una volta (%s)" % [card.log_name(), "cambia i suoi numeri" if card.alteration.is_permanent() else "vale solo nella raffica"], altered != null and k_alt != -1 and int(taken_now.get(card.alteration.id, 0)) == 1 and changed == card.alteration.is_permanent(), str(taken_now))
 		CardData.Kind.UPGRADE:
 			var live_move: TechniqueData = _live_of(card.technique, slot)
 			var kind: MoveUpgradeData = _squad.config.move_upgrades.kind(card.upgrade)
@@ -831,6 +854,17 @@ func _track_card(card: CardData) -> void:
 			if k != -1:
 				var base: TechniqueData = _tech_base[_key_of(k)]
 				base.set(card.property, card.apply_to(base.get(card.property)))
+		CardData.Kind.UPGRADE when card.alteration != null:
+			# L'alterazione: nel conto una volta; i numeri attesi cambiano come lei.
+			var altered: TechniqueData = _live_of(card.technique, card.monster)
+			var k_alt: int = _live.find(altered)
+			if k_alt != -1:
+				var key_alt: String = _key_of(k_alt)
+				var taken_alt: Dictionary = _upgrade_counts.get(key_alt, {})
+				if card.alteration.is_permanent():
+					card.alteration.apply_to(_tech_base[key_alt])
+				taken_alt[card.alteration.id] = 1
+				_upgrade_counts[key_alt] = taken_alt
 		CardData.Kind.UPGRADE:
 			var live_move: TechniqueData = _live_of(card.technique, card.monster)
 			var k: int = _live.find(live_move)

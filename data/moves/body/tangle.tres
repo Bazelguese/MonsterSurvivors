@@ -2,6 +2,29 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_tangle_trade_0"]
+script = ExtResource("alt_change")
+property = &"angle_degrees"
+mode = 0
+amount = 2.0
+
+[sub_resource type="Resource" id="own_tangle_trade_1"]
+script = ExtResource("alt_change")
+property = &"stun_seconds"
+mode = 0
+amount = 0.5
+
+[sub_resource type="Resource" id="own_tangle_trade"]
+script = ExtResource("alt_data")
+id = &"tangle_trade"
+family = 4
+short_name = "cono largo, stordimento breve"
+text = "Cono largo il doppio, ma lo stordimento dura metà."
+in_game = true
+changes = Array[ExtResource("alt_change")]([SubResource("own_tangle_trade_0"), SubResource("own_tangle_trade_1")])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +34,7 @@ cooldown = 9.0
 move_kind = 3
 gesture = 5
 body_part = 7
+alterations = Array[ExtResource("alt_data")]([SubResource("own_tangle_trade")])
 shape = 2
 attack_range = 4.0
 angle_degrees = 70.0

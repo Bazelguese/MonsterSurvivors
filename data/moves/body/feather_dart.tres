@@ -2,6 +2,17 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_feather_dart_trade"]
+script = ExtResource("alt_data")
+id = &"feather_dart_trade"
+family = 4
+short_name = "piuma lenta e grossa"
+text = "Piuma più lenta e più grossa, che trapassa senza perdere danno."
+in_game = false
+changes = Array[ExtResource("alt_change")]([])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +22,7 @@ cooldown = 8.0
 move_kind = 3
 gesture = 4
 body_part = 4
+alterations = Array[ExtResource("alt_data")]([SubResource("own_feather_dart_trade")])
 shape = 0
 attack_range = 16.0
 width = 0.6

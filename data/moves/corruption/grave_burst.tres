@@ -3,6 +3,17 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/pillar.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
+[ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+
+[sub_resource type="Resource" id="own_grave_burst_trade"]
+script = ExtResource("alt_data")
+id = &"grave_burst_trade"
+family = 4
+short_name = "danno doppio, nemici veloci"
+text = "Danno doppio, ma chi sopravvive si muove più in fretta."
+in_game = false
+changes = Array[ExtResource("alt_change")]([])
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +22,7 @@ type = ExtResource("2")
 cooldown = 14.0
 move_kind = 2
 gesture = 1
+alterations = Array[ExtResource("alt_data")]([SubResource("own_grave_burst_trade")])
 shape = 1
 attack_range = 9.0
 radius = 2.0
