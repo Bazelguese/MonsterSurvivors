@@ -25,6 +25,20 @@ LINKS = [
     ("lights_changed", "VolumeEffects", "Horde", "on_effect_lights_changed"),
     ("lights_changed", "VolumeEffects", "Squad", "on_effect_lights_changed"),
 ]
+# L'anteprima della mira (nodo AimGhost) ha un suo sistema a volume, GhostVolumes:
+# mostra gli stessi disegni della partita, a mezza forza e col tempo vero (non
+# rallenta col Focus), e non fa luce sulle figure.
+GHOST_NODE = '\n[node name="GhostVolumes" parent="." instance=ExtResource("vol_fx")]\n'
+GHOST_LINKS = [
+    ("volume_requested", "AimGhost", "GhostVolumes", "play"),
+    ("volume_strength_changed", "AimGhost", "GhostVolumes", "on_strength_changed"),
+    ("volumes_cleared", "AimGhost", "GhostVolumes", "clear"),
+    ("volumes_advanced", "AimGhost", "GhostVolumes", "advance"),
+    ("finished", "GhostVolumes", "AimGhost", "on_volumes_finished"),
+    ("tilt_changed", "CameraRig", "GhostVolumes", "on_camera_tilt_changed"),
+    ("turn_changed", "CameraRig", "GhostVolumes", "on_camera_turn_changed"),
+    ("position_changed", "Tamer", "GhostVolumes", "on_tamer_position_changed"),
+]
 
 
 def wire(path):
@@ -37,7 +51,10 @@ def wire(path):
         text = text[:first] + RESOURCE + text[first:]
         block = re.search(r'\[node name="AttackEffects"[^\n]*\n(?:[^\[\n][^\n]*\n)*', text)
         text = text[:block.end()] + NODE + text[block.end():]
-    for signal, source, target, method in LINKS:
+    if '[node name="AimGhost"' in text and '[node name="GhostVolumes"' not in text:
+        block = re.search(r'\[node name="AimGhost"[^\n]*\n(?:[^\[\n][^\n]*\n)*', text)
+        text = text[:block.end()] + GHOST_NODE + text[block.end():]
+    for signal, source, target, method in LINKS + GHOST_LINKS:
         line = f'[connection signal="{signal}" from="{source}" to="{target}" method="{method}"]\n'
         if f'[node name="{source}"' in text and f'[node name="{target}"' in text and line not in text:
             text = text.rstrip("\n") + "\n" + line
