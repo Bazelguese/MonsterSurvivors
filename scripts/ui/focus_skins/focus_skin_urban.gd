@@ -20,7 +20,6 @@ enum Look { STREET, COMIC, ELECTRIC }
 @export var look: Look = Look.STREET
 
 const RAJDHANI: String = "res://art/fonts/rajdhani/Rajdhani-Bold.ttf"
-const SEDGWICK: String = "res://art/fonts/sedgwickavedisplay/SedgwickAveDisplay-Regular.ttf"
 const MARKER: String = "res://art/fonts/permanentmarker/PermanentMarker-Regular.ttf"
 const BANGERS: String = "res://art/fonts/bangers/Bangers-Regular.ttf"
 const TEKO: String = "res://art/fonts/teko/Teko-Variable.ttf"
@@ -169,7 +168,7 @@ static func _ink_on(fill: Color) -> Color:
 func _title_font() -> Font:
 	match look:
 		Look.STREET:
-			return SkinDraw.font(SEDGWICK)
+			return SkinDraw.font(MARKER)
 		Look.COMIC:
 			return SkinDraw.font(BANGERS)
 	return _italic(TEKO, 700)
@@ -196,7 +195,7 @@ static func _italic(path: String, weight: int) -> Font:
 	var variation: FontVariation = FontVariation.new()
 	variation.base_font = load(path) as Font
 	variation.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
-	variation.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(0.24, 1.0), Vector2.ZERO)
+	variation.variation_transform = Transform2D(Vector2(1.0, 0.22), Vector2(0.0, 1.0), Vector2.ZERO)
 	_italics[key] = variation
 	return variation
 
@@ -257,7 +256,7 @@ func _shape(rect: Rect2, seed: float) -> PackedVector2Array:
 		Look.COMIC:
 			return SkinDraw.slant_rect(rect, rect.size.y * 0.12)
 		Look.ELECTRIC:
-			return SkinDraw.slant_rect(rect, rect.size.y * 0.35)
+			return SkinDraw.slant_rect(rect, minf(rect.size.y * 0.35, 80.0))
 	var points: PackedVector2Array = PackedVector2Array()
 	var corners: Array[Vector2] = [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for side: int in 4:
@@ -589,7 +588,10 @@ func _draw_menu(view: Vector2) -> void:
 		var base_y: float = rect.position.y + rect.size.y * 0.5 + label_size * (0.36 if look != Look.ELECTRIC else 0.3)
 		SkinDraw.text(self, body, Vector2(rect.position.x + 64.0, base_y), label, label_size, ink, 2.0)
 		var status: String = "IN CODA" if row.queued else (row.status as String).to_upper()
-		_write(Vector2(rect.end.x - 22.0, rect.position.y + rect.size.y * 0.5 + 7.0), status, 19, ink, 1.0, 2.0)
+		if look == Look.COMIC:
+			SkinDraw.text(self, _small_font(), Vector2(rect.end.x - 26.0, rect.position.y + rect.size.y * 0.5 + 7.0), status, 19, WHITE, 2.0, 1.0, 6, BLACK)
+		else:
+			_write(Vector2(rect.end.x - 22.0, rect.position.y + rect.size.y * 0.5 + 7.0), status, 19, ink, 1.0, 2.0)
 	if data.cursor < rows.size():
 		var chosen: Dictionary = rows[data.cursor]
 		var info_top: float = top + rows.size() * ROW + 18.0
