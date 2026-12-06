@@ -8,5 +8,9 @@ Tutti dalla raccolta Google Fonts (https://github.com/google/fonts), con licenza
 - `michroma/` — Michroma (Vernon Adams)
 - `rajdhani/` — Rajdhani (Indian Type Foundry)
 - `oswald/` — Oswald (Vernon Adams)
+- `bangers/` — Bangers (Vernon Adams)
+- `sedgwickavedisplay/` — Sedgwick Ave Display (Pedro Vergani, Kevin Burke)
+- `teko/` — Teko (Indian Type Foundry)
+- `permanentmarker/` — Permanent Marker (Font Diner): questa ha la licenza Apache 2.0 (testo in `LICENSE.txt`), anch'essa libera per il gioco, anche commerciale.
 
-Scaricati il 2026-12-05 per le prove della nuova veste del Focus.
+Scaricati il 2026-12-05 per le prove della nuova veste del Focus; Bangers, Sedgwick Ave Display, Teko e Permanent Marker il 2026-12-06 per le versioni "urban".

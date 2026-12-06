@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/focus_skins/focus_skin_constellation.gd" id="skin_b"]
 [ext_resource type="Script" path="res://scripts/ui/focus_skins/focus_skin_clock.gd" id="skin_c"]
 [ext_resource type="Script" path="res://scripts/ui/focus_skins/focus_skin_fusion.gd" id="skin_d"]
+[ext_resource type="Script" path="res://scripts/ui/focus_skins/focus_skin_urban.gd" id="skin_e"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
 [ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="2"]
@@ -142,6 +143,42 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("skin_d")
 
+[node name="Street" type="Control" parent="Skins"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("skin_e")
+look = 0
+
+[node name="Comic" type="Control" parent="Skins"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("skin_e")
+look = 1
+
+[node name="Electric" type="Control" parent="Skins"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("skin_e")
+look = 2
+
 [node name="FocusSkinsTest" type="Node" parent="." node_paths=PackedStringArray("time_system", "squad", "wheel", "aim_preview", "horde", "camera_rig", "hidden_layers", "skins")]
 script = ExtResource("skins_test")
 time_system = NodePath("../TimeSystem")
@@ -151,7 +188,7 @@ aim_preview = NodePath("../AimPreview")
 horde = NodePath("../Horde")
 camera_rig = NodePath("../CameraRig")
 hidden_layers = [NodePath("../TechniqueWheel"), NodePath("../FocusCinema"), NodePath("../FocusCutIn"), NodePath("../DebugOverlay"), NodePath("../Hud")]
-skins = [NodePath("../Skins/Sigil"), NodePath("../Skins/Constellation"), NodePath("../Skins/Clock"), NodePath("../Skins/Fusion")]
+skins = [NodePath("../Skins/Sigil"), NodePath("../Skins/Constellation"), NodePath("../Skins/Clock"), NodePath("../Skins/Fusion"), NodePath("../Skins/Street"), NodePath("../Skins/Comic"), NodePath("../Skins/Electric")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
