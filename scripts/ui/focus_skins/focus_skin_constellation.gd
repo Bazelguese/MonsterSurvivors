@@ -142,15 +142,11 @@ func draw_skin() -> void:
 func _sky(view: Vector2, amount: float) -> void:
 	var drop: float = ease_out(amount)
 	var edge: float = view.y * (1.15 * ease_in_out(part(_entry_age, 0.0, 0.9)) if _entry_age >= 0.0 else drop)
-	var top: Color = Color(SKY, 0.86 * drop)
-	var low: Color = Color(SKY, 0.3 * drop)
 	var curtain: float = minf(edge, view.y)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(view.x, 0.0), Vector2(view.x, curtain), Vector2(0.0, curtain)]),
-			PackedColorArray([top, top, low.lerp(top, 0.3), low.lerp(top, 0.3)]))
+	_veil(view, curtain, drop)
 	if curtain < view.y:
 		# Il bordo del sipario: una frangia di luce dorata.
 		draw_line(Vector2(0.0, curtain), Vector2(view.x, curtain), Color(GOLD, 0.5 * drop), 2.0)
-		draw_rect(Rect2(0.0, curtain, view.x, view.y - curtain), Color(SKY, 0.15 * drop))
 	for k: int in 300:
 		var at: Vector2 = Vector2(SkinDraw.noise(k * 1.7), SkinDraw.noise(k * 3.9)) * view
 		if at.y > edge:
@@ -178,7 +174,33 @@ func _sky(view: Vector2, amount: float) -> void:
 	draw_line(Vector2(view.x * 0.5 * (1.0 - drop), view.y - 64.0), Vector2(view.x * 0.5 * (1.0 + drop), view.y - 64.0), Color(GOLD, 0.6 * drop), 1.0)
 
 
-# La parola dell'entrata, al centro, che arriva e se ne va.
+# Il velo del cielo fino al bordo del sipario, più fitto in alto, con un buco di
+# luce attorno al mostro (resta lui il protagonista).
+func _veil(view: Vector2, curtain: float, drop: float) -> void:
+	var center: Vector2 = _subject if _subject != Vector2.ZERO else view * 0.5
+	var radii: Array[float] = [0.0, 150.0, 340.0, 2600.0]
+	var alphas: Array[float] = [0.08, 0.18, 0.8, 0.88]
+	var steps: int = 48
+	for r: int in radii.size() - 1:
+		for k: int in steps:
+			var a0: float = TAU * k / steps
+			var a1: float = TAU * (k + 1) / steps
+			var p: Array[Vector2] = [center + Vector2(cos(a0), sin(a0) * 0.7) * radii[r], center + Vector2(cos(a1), sin(a1) * 0.7) * radii[r],
+					center + Vector2(cos(a1), sin(a1) * 0.7) * radii[r + 1], center + Vector2(cos(a0), sin(a0) * 0.7) * radii[r + 1]]
+			var quad: PackedVector2Array = PackedVector2Array()
+			var colors: PackedColorArray = PackedColorArray()
+			for i: int in 4:
+				var y: float = clampf(p[i].y, -10.0, curtain)
+				quad.append(Vector2(p[i].x, y))
+				var depth: float = 1.0 - clampf(y / view.y, 0.0, 1.0) * 0.35
+				colors.append(Color(SKY, (alphas[r] if i < 2 else alphas[r + 1]) * drop * depth))
+			# Solo i pezzi che hanno ancora un'area (sopra il bordo del sipario).
+			var area: float = absf((quad[2] - quad[0]).cross(quad[3] - quad[1])) * 0.5
+			if area > 2.0:
+				draw_polygon(quad, colors)
+
+
+# La parola dell'entrata, in basso, che arriva e se ne va.
 func _draw_entry_title(view: Vector2) -> void:
 	if _entry_age < 0.0 or _entry_age > ENTRY + 0.4:
 		return
@@ -186,7 +208,7 @@ func _draw_entry_title(view: Vector2) -> void:
 	if a <= 0.0:
 		return
 	var title: Font = SkinDraw.font(TITLE_FONT, 500)
-	var center: Vector2 = Vector2(view.x * 0.5, view.y * 0.3)
+	var center: Vector2 = Vector2(view.x * 0.5, view.y * 0.8)
 	SkinDraw.text(self, title, center, "SOTTO LE STELLE", 58, Color(STAR, a), 26.0, 0.5, 8, Color(SKY, 0.8 * a))
 	var line: float = ease_out(part(_entry_age, 0.45, 0.5))
 	draw_line(center + Vector2(-360.0 * line, 26.0), center + Vector2(360.0 * line, 26.0), Color(GOLD, a), 1.5)
@@ -228,7 +250,7 @@ func _star_at(angle: float) -> Vector2:
 
 
 func _star(at: Vector2, radius: float, color: Color, alpha: float) -> void:
-	if alpha <= 0.01:
+	if alpha <= 0.01 or radius < 0.6:
 		return
 	for k: int in 3:
 		draw_circle(at, radius * (2.6 - k * 0.6), Color(color, 0.08 * alpha * (k + 1)))
@@ -398,7 +420,7 @@ func _draw_legend(view: Vector2, alpha: float) -> void:
 	var places: int = data.get("queue_size", 3)
 	var title: Font = SkinDraw.font(TITLE_FONT, 600)
 	var italic: Font = SkinDraw.font(ITALIC_FONT, 500)
-	var x: float = view.x - 500.0
+	var x: float = 70.0
 	var y: float = 130.0
 	SkinDraw.text(self, title, Vector2(x, y), "COSTELLAZIONE", 26, Color(GOLD, alpha), 12.0, 0.0, 5, Color(SKY, 0.8))
 	draw_line(Vector2(x, y + 14.0), Vector2(x + 440.0 * alpha, y + 14.0), Color(GOLD, 0.5 * alpha), 1.0)
