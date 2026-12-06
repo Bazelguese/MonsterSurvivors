@@ -348,3 +348,4 @@ horde = NodePath("../Horde")
 [connection signal="position_changed" from="Tamer" to="Summons" method="on_tamer_position_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Summons" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Summons" method="on_camera_turn_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

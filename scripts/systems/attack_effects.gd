@@ -23,6 +23,11 @@ extends Node3D
 ## Un effetto rifatto a volume vero va disegnato dal sistema VolumeEffects:
 ## da collegare al suo play.
 signal volume_requested(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float, follow: bool, delay: float, direction: Vector2, across: float)
+## Quanta forza hanno gli effetti a volume chiesti da qui in poi (1 = piena):
+## cambia attorno agli attacchi base, che sono più sobri (vedi
+## base_attack_strength). Da collegare a on_strength_changed di VolumeEffects.
+## È un segnale a parte per non cambiare volume_requested, che altri ascoltano.
+signal volume_strength_changed(strength: float)
 
 enum Sheet { SLAM, BLAST, SPIKES, FLAMES, VORTEX, SHIELD, HEAL, LURE, MIST, SWEEP, WAVES, BEAM, HIT, DUST, THUD, POOF }
 
@@ -188,9 +193,15 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## CIRCLE: a = centro, size = raggio. CONE: a = punta, b = centro del bordo
 ## lontano, size = apertura in gradi. LINE: da a a b, size = larghezza.
 func on_base_area_attack_fired(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, attack: AttackInfo) -> void:
-	if attack.vfx_sheet != null and play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
-		return
-	play(shape, a, b, size, attack.attack_type.color, attack.vfx)
+	# Gli attacchi base partono di continuo: il loro effetto è più sobrio di
+	# quello di una tecnica (vedi base_attack_strength).
+	var sober: bool = config.base_attack_strength < 1.0 and not ghost
+	if sober:
+		volume_strength_changed.emit(config.base_attack_strength)
+	if attack.vfx_sheet == null or not play_sheet(attack.vfx_sheet, shape, a, b, size, attack.attack_type.color):
+		play(shape, a, b, size, attack.attack_type.color, attack.vfx)
+	if sober:
+		volume_strength_changed.emit(1.0)
 
 
 ## Da collegare al segnale technique_launched della squadra: ogni effetto di
@@ -333,8 +344,7 @@ func _launch_piece(technique: TechniqueData, origin: Vector2, a: Vector2, b: Vec
 				play(TechniqueData.Shape.CIRCLE, a, a, technique.radius, color, TechniqueData.Vfx.AUTO)
 		TechniqueData.Effect.CHAIN:
 			# Il lampo dal mostro al primo nemico; i salti arrivano dall'orda.
-			_line(Sheet.BEAM, origin, a, config.chain_width, color)
-			_circle(Sheet.BLAST, a, maxf(technique.radius, config.reaction_min_radius), color)
+			_chain_link(origin, a, technique.type, color, maxf(technique.radius, config.reaction_min_radius))
 		TechniqueData.Effect.RAIN:
 			# Il colpo di lancio, poi la pioggia che resta nel cerchio (o lungo
 			# la striscia: Forma di Downpour). Quella che segue il domatore la
@@ -481,8 +491,7 @@ func on_lure_changed(_monster: int, active: bool, center: Vector2, radius: float
 func on_chain_struck(links: PackedVector2Array, attack_type: TypeData) -> void:
 	var color: Color = attack_type.color if attack_type != null else Color.WHITE
 	for k: int in range(0, links.size() - 1, 2):
-		_line(Sheet.BEAM, links[k], links[k + 1], config.chain_width, color)
-		_circle(Sheet.BLAST, links[k + 1], config.reaction_min_radius, color)
+		_chain_link(links[k], links[k + 1], attack_type, color, config.reaction_min_radius)
 
 
 ## Da collegare al segnale reactions_triggered dell'orda: uno scoppio su ogni
@@ -668,6 +677,22 @@ func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> vo
 		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
 
 
+# L'anello di una catena, da a a b: col disegno del suo elemento se ce n'è
+# uno (chain_types e chain_sheets), alla misura per cui è disegnato;
+# altrimenti il getto.
+# Dove arriva: un colpo a segno piccolo se l'anello ha il suo disegno, lo
+# scoppio di sempre (grande almeno "burst") col getto.
+func _chain_link(a: Vector2, b: Vector2, type: TypeData, color: Color, burst: float) -> void:
+	var k: int = config.chain_types.find(type)
+	if k >= 0 and k < config.chain_sheets.size() and a.distance_squared_to(b) > 0.0001:
+		var sheet: VfxSheet = config.chain_sheets[k]
+		if play_sheet(sheet, TechniqueData.Shape.LINE, a, b, sheet.width, color):
+			_circle(Sheet.HIT, b, config.hit_radius, color)
+			return
+	_line(Sheet.BEAM, a, b, config.chain_width, color)
+	_circle(Sheet.BLAST, b, burst, color)
+
+
 # Una tecnica con un effetto tutto suo. Risponde false se va disegnata nel
 # modo solito.
 func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, color: Color) -> bool:
@@ -679,7 +704,23 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 		TechniqueData.Effect.DAMAGE_AND_BURN:
 			if sheet.loop_frames > 0:
 				return _index.has(sheet)  # lo fa partire l'area che resta a terra
-	return play_sheet(sheet, technique.shape, a, b, size, color, technique.duration)
+		TechniqueData.Effect.RAIN:
+			# La pioggia che segue il domatore o che cade lungo una striscia (le
+			# Forme di Downpour) non sta nel suo disegno: vale il modo solito.
+			if technique.follows_tamer or technique.shape == TechniqueData.Shape.LINE:
+				return false
+	# Una Forma può aver cambiato la mira della mossa: un disegno fatto per un
+	# cono o una linea non sa stare attorno al mostro. Vale il modo solito.
+	if sheet.flat and (sheet.angle_degrees > 0.0 or sheet.width > 0.0) and a.distance_squared_to(b) < 0.0001:
+		return false
+	# Attorno al mostro (senza mira) un disegno in piedi prende la misura della
+	# mossa, come su un cerchio mirato, non quella per cui è disegnato.
+	var shape: TechniqueData.Shape = technique.shape
+	if shape == TechniqueData.Shape.NO_AIM and not sheet.flat:
+		shape = TechniqueData.Shape.CIRCLE
+	# Uno stordimento col suo disegno non aggiunge la nebbia in tutto il cono:
+	# una zona grande non va riempita (Davide, 2026-12-05).
+	return play_sheet(sheet, shape, a, b, size, color, technique.duration)
 
 
 # Un effetto in piedi su un cerchio di raggio "radius". seconds = 0: dura

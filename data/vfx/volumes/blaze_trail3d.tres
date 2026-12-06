@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/blaze_trail3d_one.tres" id="flier"]
+
+[resource]
+script = ExtResource("1")
+flier = ExtResource("flier")
+radius = 9.0
+light_strength = 0.4
+light_reach = 4.5
+light_delay = 0.05
+light_seconds = 0.5
+flier_starts = PackedVector3Array(0, 0.0625, 0)
+flier_velocities = PackedVector3Array(0, 0, 0)
+flier_lives = PackedFloat32Array(0)
+flier_delays = PackedFloat32Array(0)
+flier_sizes = PackedFloat32Array(1)
+flier_phases = PackedFloat32Array(0)
+flier_spans = true
+flier_drag = 0.0
+flier_shadow = 0.0
+kinds = PackedInt32Array(1, 1, 1, 1, 1, 1, 1, 1, 1)
+starts = PackedVector3Array(7.168, 0.4458, -0.1794, 2.473, 0.4314, 0.001301, 3.379, 0.3599, 0.05931, 0.6163, 0.4104, 0.03399, 5.907, 0.5422, -0.05896, 7.016, 0.3093, -0.05961, 4.094, 0.2892, -0.1603, 6.127, 0.411, -0.1638, 4.289, 0.4481, 0.09268)
+velocities = PackedVector3Array(0.4775, 1.464, -0.7895, 0.004979, 2.179, -0.6958, 0.1938, 1.806, -0.2471, -0.4044, 2.739, -0.5175, -0.4602, 1.355, -0.8839, 0.1096, 1.285, -0.5878, 0.2775, 2.084, 0.141, 0.3922, 2.947, 0.5579, -0.02396, 1.356, -0.06996)
+lives = PackedFloat32Array(0.4107, 0.4715, 0.4352, 0.3614, 0.3026, 0.4474, 0.4468, 0.3266, 0.4258)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(7, 7, 7, 7, 7, 7, 7, 7, 7)
+delays = PackedFloat32Array(0.2093, 0.105, 0.1251, 0.0637, 0.1813, 0.2059, 0.141, 0.1862, 0.1453)
+flags = PackedInt32Array(4, 4, 4, 4, 4, 4, 4, 4, 4)

@@ -45,6 +45,8 @@ const LAYER_FLIES: int = 4
 const LAYER_SPANS: int = 8
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
+## Per scegliere quali cose che volano saltare in un effetto più sobrio, sparse lungo l'elenco.
+const GOLDEN: float = 0.618034
 ## Quante luci di effetti possono essere accese insieme (quante ne leggono gli shader).
 const LIGHTS: int = 8
 ## Il gradino della scala dell'elemento con cui si colora la luce.
@@ -109,6 +111,7 @@ var _l_lift: PackedFloat32Array = PackedFloat32Array()
 var _l_vel: PackedVector3Array = PackedVector3Array()
 var _l_drag: PackedFloat32Array = PackedFloat32Array()
 var _l_shadow: PackedFloat32Array = PackedFloat32Array()
+var _l_shown: PackedFloat32Array = PackedFloat32Array()  # quanto si vede (1 = tutto; sotto, diradato a scacchi)
 var _layers: int = 0
 var _layer_capacity: int = 0
 
@@ -124,6 +127,7 @@ var _p_look: PackedInt32Array = PackedInt32Array()  # riga dell'elemento + 16 pe
 var _p_step: PackedInt32Array = PackedInt32Array()
 var _p_flags: PackedInt32Array = PackedInt32Array()
 var _p_delay: PackedFloat32Array = PackedFloat32Array()
+var _p_shown: PackedFloat32Array = PackedFloat32Array()  # quanto si vede (1 = tutta; sotto, diradata a scacchi)
 var _particles: int = 0
 # Gli effetti in corso: quale, dove, quanto grande, di che colore, da quanto
 # (sotto 0 = non ancora partito) e per quanto.
@@ -137,6 +141,7 @@ var _e_follow: PackedByteArray = PackedByteArray()
 var _e_next: PackedFloat32Array = PackedFloat32Array()  # quando ripartono le cose che volano (-1 = mai)
 var _e_dir: PackedVector2Array = PackedVector2Array()
 var _e_across: PackedFloat32Array = PackedFloat32Array()
+var _e_strength: PackedFloat32Array = PackedFloat32Array()
 var _tamer_pos: Vector2 = Vector2.ZERO
 # Le luci accese: dove, fin dove, colore, forza, da quanto e per quanto.
 var _g_spot: PackedVector3Array = PackedVector3Array()
@@ -155,6 +160,10 @@ var _shadow_mesh: MultiMesh
 var _shadow_buffer: PackedFloat32Array = PackedFloat32Array()
 # Quante ombre ha già scritto chi disegna i pezzi che volano (le altre vengono dopo).
 var _flier_shadows: int = 0
+# Quanto si vedono i fogli dell'effetto che si sta facendo partire (vedi play).
+var _adding_shown: float = 1.0
+# La forza degli effetti che partono da qui in poi (vedi on_strength_changed).
+var _strength: float = 1.0
 var _sim_speed: float = 1.0
 # Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
 var _view: Basis = Basis.IDENTITY
@@ -199,6 +208,7 @@ func _ready() -> void:
 	_l_vel.resize(_layer_capacity)
 	_l_drag.resize(_layer_capacity)
 	_l_shadow.resize(_layer_capacity)
+	_l_shown.resize(_layer_capacity)
 	_e_volume.resize(config.effect_pool)
 	_e_pos.resize(config.effect_pool)
 	_e_scale.resize(config.effect_pool)
@@ -209,6 +219,7 @@ func _ready() -> void:
 	_e_next.resize(config.effect_pool)
 	_e_dir.resize(config.effect_pool)
 	_e_across.resize(config.effect_pool)
+	_e_strength.resize(config.effect_pool)
 	_g_spot.resize(LIGHTS)
 	_g_color.resize(LIGHTS)
 	_g_strength.resize(LIGHTS)
@@ -228,6 +239,7 @@ func _ready() -> void:
 	_p_step.resize(pool)
 	_p_flags.resize(pool)
 	_p_delay.resize(pool)
+	_p_shown.resize(pool)
 	var flying: ShaderMaterial = ShaderMaterial.new()
 	flying.shader = load("res://shaders/vfx_particle.gdshader") as Shader
 	flying.set_shader_parameter(&"ramps", config.ramps.shader_ramps())
@@ -258,6 +270,7 @@ func _process(delta: float) -> void:
 			_e_next[e] = _e_next[_effects]
 			_e_dir[e] = _e_dir[_effects]
 			_e_across[e] = _e_across[_effects]
+			_e_strength[e] = _e_strength[_effects]
 			_e_volume[_effects] = null
 			continue
 		if _e_follow[e] == 1:
@@ -267,7 +280,7 @@ func _process(delta: float) -> void:
 		if _e_next[e] >= 0.0 and _e_age[e] >= _e_next[e]:
 			var volume: VfxVolume = _e_volume[e]
 			if _e_age[e] < _e_duration[e] - volume.repeat_seconds:
-				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0)
+				_emit(volume, _e_pos[e], _e_scale[e], _e_across[e], _e_dir[e], _e_row[e], 0.0, _e_strength[e])
 			_e_next[e] += volume.repeat_seconds
 		e += 1
 	_update_lights(sim_delta)
@@ -295,6 +308,14 @@ func on_camera_turn_changed(turn_degrees: float) -> void:
 
 func _set_view() -> void:
 	_view = CameraConfig.sprite_basis(_view_tilt, _view_turn)
+
+
+## Da collegare al segnale volume_strength_changed di AttackEffects: quanta
+## forza hanno gli effetti che partono da qui in poi (1 = piena). Sotto 1 sono
+## più sobri: i fogli si diradano a scacchi, partono meno cose che volano
+## (diradate anche loro) e fanno meno ombra e meno luce.
+func on_strength_changed(strength: float) -> void:
+	_strength = clampf(strength, 0.0, 1.0)
 
 
 ## Solo per le scene di prova con una camera che gira (OrbitCamera): da che
@@ -326,6 +347,7 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 ## direction: per coni e linee, verso dove va (da "at", la punta o l'inizio);
 ## "size" è allora la lunghezza. across: quanto è allargato di traverso
 ## rispetto a com'è disegnato (0 = quanto in lungo).
+## La forza con cui parte è quella detta per ultima a on_strength_changed.
 func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: float = 0.0, follow: bool = false, delay: float = 0.0, direction: Vector2 = Vector2.RIGHT, across: float = 0.0) -> void:
 	if _effects >= config.effect_pool:
 		return  # troppi insieme: questo si perde, non si crea niente di nuovo
@@ -337,6 +359,8 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	var lasting: bool = seconds > 0.0
 	var lasts: float = seconds
 	var flags: int = (1 if lasting else 0) | (2 if follow else 0)
+	var strength: float = _strength
+	_adding_shown = strength
 	if volume.ground != null:
 		lasts = maxf(lasts, _add_layer(volume.ground, at, Vector2.ZERO, scale, across, direction, row, seconds, delay, 0.0, flags))
 	if volume.body != null:
@@ -352,7 +376,7 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 		lasts = maxf(lasts, _add_fliers(volume, at, scale, across, direction, row, seconds, delay, flags))
 	var repeats: bool = lasting and volume.repeat_seconds > 0.0
 	if not repeats:
-		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay))
+		lasts = maxf(lasts, _emit(volume, at, scale, across, direction, row, delay, strength))
 	var e: int = _effects
 	_effects += 1
 	_e_volume[e] = volume
@@ -365,8 +389,9 @@ func play(volume: VfxVolume, at: Vector2, size: float, color: Color, seconds: fl
 	_e_next[e] = 0.0 if repeats else -1.0
 	_e_dir[e] = direction
 	_e_across[e] = across
+	_e_strength[e] = strength
 	if volume.light_strength > 0.0:
-		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume)
+		_add_light(at, volume.light_reach * scale, config.ramps.ramps[row][LIGHT_STEP], volume, strength)
 
 
 # Mette in corso un foglio (a terra o in piedi). Risponde per quanto dura.
@@ -394,6 +419,7 @@ func _add_layer(sheet: VfxSheet, at: Vector2, offset: Vector2, scale: float, acr
 	_l_vel[l] = Vector3.ZERO
 	_l_drag[l] = 0.0
 	_l_shadow[l] = 0.0
+	_l_shown[l] = _adding_shown
 	return duration
 
 
@@ -436,13 +462,17 @@ func _add_fliers(volume: VfxVolume, at: Vector2, scale: float, across: float, di
 # z di traverso. Qui si girano nella direzione dell'effetto; altezza e
 # grandezza seguono l'ingrandimento di traverso (un effetto più lungo non deve
 # fare scintille più grosse).
-func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float) -> float:
+# share: quante ne partono (1 = tutte); le altre si saltano, sempre le stesse,
+# e quelle che partono si vedono diradate a scacchi della stessa quota.
+func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, direction: Vector2, row: int, delay: float, share: float = 1.0) -> float:
 	var lasts: float = 0.0
 	var origin: Vector3 = Vector3(at.x, 0.0, at.y)
 	var along: Vector3 = Vector3(direction.x, 0.0, direction.y) * scale
 	var side: Vector3 = Vector3(-direction.y, 0.0, direction.x) * across
 	var up: Vector3 = Vector3.UP * across
 	for k: int in volume.kinds.size():
+		if share < 1.0 and fposmod(k * GOLDEN, 1.0) >= share:
+			continue
 		if _particles >= config.particle_pool:
 			break  # pool esaurito: il resto si perde, non si crea niente di nuovo
 		var i: int = _particles
@@ -460,6 +490,7 @@ func _emit(volume: VfxVolume, at: Vector2, scale: float, across: float, directio
 		_p_step[i] = volume.steps[k]
 		_p_flags[i] = volume.flags[k]
 		_p_delay[i] = volume.delays[k] + delay
+		_p_shown[i] = share
 		# Una palla di fuoco che diventa fumo dura ancora un po' (vedi _update_particles).
 		lasts = maxf(lasts, delay + volume.delays[k] + volume.lives[k] + (SMOKE_SECONDS_MAX if volume.flags[k] & FLAG_SMOKES != 0 else 0.0))
 	return lasts
@@ -484,7 +515,7 @@ func _frame(sheet: VfxSheet, age: float, duration: float, phase: float, lasting:
 
 
 # Accende la luce di un effetto: prende il posto libero o quello più vicino a spegnersi.
-func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume) -> void:
+func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume, strength: float) -> void:
 	var slot: int = 0
 	var least: float = INF
 	for k: int in LIGHTS:
@@ -494,7 +525,7 @@ func _add_light(at: Vector2, reach: float, color: Color, volume: VfxVolume) -> v
 			slot = k
 	_g_spot[slot] = Vector3(at.x, at.y, reach)
 	_g_color[slot] = Vector3(color.r, color.g, color.b)
-	_g_strength[slot] = volume.light_strength
+	_g_strength[slot] = volume.light_strength * strength
 	_g_age[slot] = -volume.light_delay
 	_g_seconds[slot] = volume.light_seconds
 
@@ -566,6 +597,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			_l_vel[l] = _l_vel[_layers]
 			_l_drag[l] = _l_drag[_layers]
 			_l_shadow[l] = _l_shadow[_layers]
+			_l_shown[l] = _l_shown[_layers]
 		else:
 			if _l_flags[l] & LAYER_FOLLOWS != 0:
 				_l_pos[l] = _tamer_pos + _l_offset[l]
@@ -608,7 +640,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 			nearer = (sheet.frame_size.y - sheet.origin.y) * unit_across * nearer_per_unit
 		var flies: bool = _l_flags[k] & LAYER_FLIES != 0
 		var frame: float = 0.0
-		var shown: float = 1.0
+		var shown: float = _l_shown[k]
 		if flies:
 			# Steso lungo il verso in cui va (o lungo il colpo, se sta fermo), col
 			# lato largo girato verso la camera e mai capovolto.
@@ -632,11 +664,11 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 					# L'ombra: una striscia a terra sotto tutta la sua lunghezza, che si dirada verso la fine.
 					var reach: Vector2 = on_ground * (sheet.radius * _l_scale[k])
 					_write_shadow(_flier_shadows, _l_pos[k].x + reach.x * 0.5, _l_pos[k].y + reach.y * 0.5, reach, Vector2(-on_ground.y, on_ground.x) * (_l_shadow[k] * unit_across),
-							Vector2(sheet.radius * sheet.pixels_per_unit, _l_shadow[k]), SHADOW_DENSITY * faint * minf((1.0 - _l_age[k] / _l_duration[k]) * 2.0, 1.0))
+							Vector2(sheet.radius * sheet.pixels_per_unit, _l_shadow[k]), SHADOW_DENSITY * faint * shown * minf((1.0 - _l_age[k] / _l_duration[k]) * 2.0, 1.0))
 					_flier_shadows += 1
 			else:
 				frame = fposmod(floorf((_l_age[k] + _l_phase[k]) * sheet.fps), sheet.frame_count)
-				shown = minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
+				shown *= minf((1.0 - _l_age[k] / _l_duration[k]) / FLIER_FADE, 1.0)
 				if _l_shadow[k] > 0.0 and faint > 0.0 and _flier_shadows < config.particle_pool:
 					var wide: float = _l_shadow[k] * unit_across
 					_write_shadow(_flier_shadows, _l_pos[k].x, _l_pos[k].y, Vector2(wide, 0.0), Vector2(0.0, -wide), Vector2(_l_shadow[k], _l_shadow[k]), SHADOW_DENSITY * faint * shown)
@@ -714,6 +746,7 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 				_p_step[i] = _p_step[last]
 				_p_flags[i] = _p_flags[last]
 				_p_delay[i] = _p_delay[last]
+				_p_shown[i] = _p_shown[last]
 				continue
 		_p_life[i] = life
 		var v: Vector3 = _p_vel[i]
@@ -810,7 +843,7 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 		_particle_buffer[b + 12] = wide
 		_particle_buffer[b + 13] = tall
 		_particle_buffer[b + 14] = 0.0
-		_particle_buffer[b + 15] = 1.0
+		_particle_buffer[b + 15] = _p_shown[i]
 		_particle_buffer[b + 16] = float(kind)
 		_particle_buffer[b + 17] = float(_p_look[i])
 		_particle_buffer[b + 18] = left

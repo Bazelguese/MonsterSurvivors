@@ -304,7 +304,7 @@ func _test_fairy_ring() -> void:
 	_check(tag, "chi è dentro: il lancio e poi %s al secondo (%s in %s s)" % [_num(live.damage_per_second), _num(lost), _num(WAIT_TICKS)], lost >= expected - live.damage_per_second * 0.5 and lost <= expected + live.damage_per_second * 0.5, "atteso circa %s" % _num(expected))
 	_check(tag, "ed è indebolito del %d%% per %s s (lo stato normale della Natura: %s s)" % [roundi(live.weaken_fraction * 100.0), _num(live.weaken_seconds), _num(live.type.state_seconds)], i != -1 and is_equal_approx(horde._weaken_factor[i], 1.0 - live.weaken_fraction) and horde._weaken_left[i] > live.weaken_seconds - WAIT_TICKS and live.weaken_seconds > live.type.state_seconds, "")
 	_check(tag, "chi è fuori: niente", is_equal_approx(_hp_at(outside), ENEMY_HP), "")
-	_check_volumes(tag, [attack_effects.config.mist_volume])
+	_check_volumes(tag, [_library_volume(FAIRY_RING.vfx_sheet)])
 
 
 # Honeypot: un fiore dove si mira che per qualche secondo attira i nemici
@@ -368,7 +368,7 @@ func _test_grapple() -> void:
 	var final: float = horde._pos[a].distance_to(origin)
 	_check(tag, "alla fine è a %s dal mostro (si ferma a %s)" % [_num(final), _num(live.grab_stop)], final <= live.grab_stop + DRAG_TOLERANCE and final >= live.grab_stop - DRAG_TOLERANCE, "")
 	_check(tag, "l'altro resta dov'era; nessun altro colpo dopo l'afferrata (il trascinamento non fa danno)", horde._pos[b].distance_to(other) <= SIZE_TOLERANCE and absf(ENEMY_HP - horde._hp[a] - live.damage) <= DAMAGE_TOLERANCE and combat._grabs.is_empty(), "")
-	_check_volumes(tag, [attack_effects.config.beam_volume])
+	_check_volumes(tag, [_library_volume(GRAPPLE.vfx_sheet)])
 
 
 # Flytrap: si chiude sul primo nemico che la tocca (tanto danno, stordito),
@@ -953,6 +953,13 @@ func _technique_areas(live: TechniqueData) -> Array:
 # loro colpo.
 func _spines(live: TechniqueData) -> Array:
 	return _shown.filter(func(s: Array) -> bool: return s[0] == TechniqueData.Shape.LINE and is_equal_approx(s[3], live.hit_radius))
+
+
+# L'effetto a volume di un foglio della libreria (lo stesso posto in
+# library e library_volumes di attack_effects.tres).
+func _library_volume(sheet: VfxSheet) -> VfxVolume:
+	var index: int = attack_effects.config.library.find(sheet)
+	return attack_effects.config.library_volumes[index] if index >= 0 and index < attack_effects.config.library_volumes.size() else null
 
 
 # Gli effetti a volume che il lancio deve aver chiesto, e che siano

@@ -175,3 +175,4 @@ summon_move = ExtResource("31")
 [connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

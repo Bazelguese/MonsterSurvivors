@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/crack.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +11,7 @@ type = ExtResource("2")
 cooldown = 7.0
 move_kind = 1
 shape = 0
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 8.0
 width = 1.2
 effect = 0

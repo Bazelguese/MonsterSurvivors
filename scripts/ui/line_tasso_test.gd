@@ -386,7 +386,7 @@ func _test_artigliata(slot: int) -> void:
 		var attack: AttackInfo = hits[0][4]
 		hit_ok = hits[0][1] == TechniqueData.Shape.LINE and (hits[0][2] as Vector2).distance_to(a) < 0.01 and (hits[0][6] as Vector2).distance_to(b) < 0.01 and _near(hits[0][3], technique.width) and _near(attack.damage, technique.damage) and _near(attack.corrupt_seconds, technique.corrupt_seconds) and technique.corrupt_seconds > 0.0 and attack.burn_seconds == 0.0 and attack.armor_break_seconds == 0.0 and attack.source == TASSO and attack.attack_type == corruption and attack.leaves_mark
 	_check(group, "nel frame del lancio colpisce la striscia (larga %.2f, danno %.1f, corrotto per %.0f s, Corruzione)" % [technique.width, technique.damage, technique.corrupt_seconds], hit_ok, "%d colpi" % hits.size())
-	_check(group, "si vede con il foglio crack (la terra squarciata)", technique.vfx_sheet != null and technique.vfx_sheet.resource_path.ends_with("crack.tres"), str(technique.vfx_sheet))
+	_check(group, "si vede con il foglio ravage (tre solchi d'artiglio)", technique.vfx_sheet != null and technique.vfx_sheet.resource_path.ends_with("ravage.tres"), str(technique.vfx_sheet))
 	await _wait(0.05)
 	var corrupted_taken: float = horde.states_config.corrupted_damage_taken_bonus + 1.0 if horde.states_config != null else 1.0
 	var on_target: Array = _reported.filter(func(r: Array) -> bool: return r[0] >= launch[4] and r[0] <= launch[4] + 2 and (r[1] as Vector2).distance_to(target) < SAME_POINT and (_near(r[2], technique.damage) or _near(r[2], technique.damage * corrupted_taken)))

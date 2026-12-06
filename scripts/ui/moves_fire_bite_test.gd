@@ -761,7 +761,8 @@ func _area_move(live: TechniqueData, tag: String) -> void:
 	_check(tag, "%d dentro: %s di danno e la bruciatura (%s/s per %s s)" % [layout[0].size(), _num(live.damage), _num(live.burn_damage_per_second), _num(live.burn_seconds)], inside_ok, "")
 	_check(tag, "%d fuori: niente" % layout[1].size(), outside_ok, "")
 	if live.shape == TechniqueData.Shape.CONE:
-		_check_volumes(tag, [attack_effects.config.sweep_volume])
+		# Col suo disegno (Hot Breath) se ce l'ha, altrimenti la ventata.
+		_check_volumes(tag, [_library_volume(live.vfx_sheet) if live.vfx_sheet != null else attack_effects.config.sweep_volume])
 
 
 # I nemici di prova per una mossa ad area, rispetto al mostro: [dentro, fuori].
@@ -794,6 +795,13 @@ func _furetto_row(name: String) -> MoveEntry:
 # I colpi chiesti all'orda dalla copia live.
 func _technique_areas(live: TechniqueData) -> Array:
 	return _areas.filter(func(area: Array) -> bool: return (area[4] as AttackInfo).technique == live)
+
+
+# L'effetto a volume di un foglio della libreria (lo stesso posto in
+# library e library_volumes di attack_effects.tres).
+func _library_volume(sheet: VfxSheet) -> VfxVolume:
+	var index: int = attack_effects.config.library.find(sheet)
+	return attack_effects.config.library_volumes[index] if index >= 0 and index < attack_effects.config.library_volumes.size() else null
 
 
 # Gli effetti a volume che il lancio deve aver chiesto, e che siano
