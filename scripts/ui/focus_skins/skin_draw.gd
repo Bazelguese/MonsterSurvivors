@@ -202,3 +202,40 @@ static func portrait(ci: CanvasItem, texture: Texture2D, feet: Vector2, tall: fl
 			ci.draw_texture_rect(texture, Rect2(-wide * 0.5 * grow, -tall * grow, wide * grow, tall * grow), false, Color(halo, halo.a / (k + 1)))
 	ci.draw_texture_rect(texture, Rect2(-wide * 0.5, -tall, wide, tall), false, modulate)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## I punti di un arco del cerchio a terra (raggio in unità), da start lungo una
+## quota del giro (share 1 = giro intero), visti dalla camera.
+static func ground_arc(camera: Camera3D, at: Vector2, radius: float, start: float, share: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	var steps: int = maxi(int(96 * share), 2)
+	for k: int in steps + 1:
+		var angle: float = start + TAU * share * k / steps
+		points.append(camera.unproject_position(Vector3(at.x + cos(angle) * radius, 0.02, at.y + sin(angle) * radius)))
+	return points
+
+
+## Una scritta che corre lungo un cerchio a terra, lettera per lettera, girata
+## lungo il bordo; il testo si ripete fino a fare il giro.
+static func ring_text(ci: CanvasItem, camera: Camera3D, at: Vector2, radius: float, start: float, words: String, f: Font, font_size: int, color: Color, tracking: float = 6.0) -> void:
+	if color.a <= 0.01:
+		return
+	var outline: PackedVector2Array = ground_circle(camera, at, radius, 96)
+	var perimeter: float = 0.0
+	for k: int in outline.size() - 1:
+		perimeter += outline[k].distance_to(outline[k + 1])
+	var value: String = ""
+	while text_width(f, value, font_size, tracking) < perimeter - 40.0:
+		value += words
+	var angle: float = start
+	for k: int in value.length():
+		var letter: String = value[k]
+		var step: float = f.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + tracking
+		var p: Vector2 = camera.unproject_position(Vector3(at.x + cos(angle) * radius, 0.02, at.y + sin(angle) * radius))
+		var q: Vector2 = camera.unproject_position(Vector3(at.x + cos(angle + 0.02) * radius, 0.02, at.y + sin(angle + 0.02) * radius))
+		ci.draw_set_transform(p, (q - p).angle(), Vector2.ONE)
+		ci.draw_string(f, Vector2(0.0, font_size * 0.35), letter, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
+		angle += TAU * step / maxf(perimeter, 1.0)
+		if angle > start + TAU - 0.05:
+			break
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
