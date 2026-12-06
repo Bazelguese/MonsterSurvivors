@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/leap.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -10,6 +11,7 @@ type = ExtResource("2")
 cooldown = 11.0
 move_kind = 1
 shape = 1
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 10.0
 radius = 2.8
 effect = 15

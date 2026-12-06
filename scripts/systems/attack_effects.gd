@@ -693,12 +693,13 @@ func _update_ghost(delta: float) -> void:
 
 # Il fantasma di Thunderhead: qualche fulmine (il foglio della tecnica, o uno
 # scoppio) sparso nel cerchio attorno al mostro (center), uno dopo l'altro.
-func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2) -> void:
+# size: quanto è grande ognuno (0 = il raggio del colpo della tecnica).
+func _ghost_bolts(technique: TechniqueData, color: Color, center: Vector2, size: float = 0.0) -> void:
 	var sheet: int = _index[technique.vfx_sheet] if technique.vfx_sheet != null and _index.has(technique.vfx_sheet) else Sheet.BLAST
 	var count: int = clampi(technique.hits, 1, config.ghost_bolts)
 	for k: int in count:
 		var point: Vector2 = center + Vector2.from_angle(k * 2.39996) * technique.radius * sqrt((k + 0.5) / count)
-		_circle(sheet, point, technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
+		_circle(sheet, point, size if size > 0.0 else technique.hit_radius, color, 0.0, false, -config.ghost_bolt_gap * k)
 
 
 # L'anello di una catena, da a a b: col disegno del suo elemento se ce n'è
@@ -738,6 +739,14 @@ func _own_sheet(technique: TechniqueData, a: Vector2, b: Vector2, size: float, c
 			# (lo scoppio di una trappola, grande quanto scoppierà).
 			if not ghost:
 				return _index.has(sheet)
+			if technique.effect == TechniqueData.Effect.CRYSTAL_RAIN:
+				# Qualche cristallo sparso nel cerchio, uno dopo l'altro, alla
+				# misura per cui è disegnato (quella con cui cade in partita).
+				_ghost_bolts(technique, color, a, sheet.radius)
+				return true
+			if technique.shape == TechniqueData.Shape.LINE:
+				# Un filo: le lame lungo tutta la linea.
+				return play_sheet(sheet, TechniqueData.Shape.LINE, a, b, size, color, config.ghost_max_seconds)
 			return play_sheet(sheet, TechniqueData.Shape.CIRCLE, a, a, maxf(size, technique.burst_radius), color)
 		TechniqueData.Effect.RAIN:
 			# La pioggia che segue il domatore o che cade lungo una striscia (le
