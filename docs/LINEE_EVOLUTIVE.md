@@ -34,6 +34,8 @@ Perché questi animali: ogni sagoma è diversa dalle altre (lungo, tondo fluttua
 9. **Ogni stadio cambia la sagoma, non solo i dettagli** (da Davide, 2026-12-01): se tra uno stadio e l'altro cambiano solo pezzi piccoli (una placca, un colore), non si legge come un'evoluzione.
 10. **Niente pose addormentate** (da Davide, 2026-12-01): un mostro che dorme è difficile da animare. Anche il cucciolo è sveglio.
 11. **Le versioni corrotte non si generano** (deciso da Davide il 2026-12-02): le fa uno shader sugli sprite dei mostri. Le righe "Per la versione corrotta" di ogni linea restano come spunti per lo shader e per gli effetti.
+12. **Per le linee nuove la traccia è `STUDIO_MONSTER_DESIGN.md`** (deciso da Davide il 2026-12-06), con le sue regole: sagoma che si riconosce da nera, due ganci per linea, il secondo elemento che prende una parte sola del corpo. Le linee già fatte per ora non si ritoccano.
+13. **Un tratto che sporge dalla sagoma fin dallo stadio 1** (Davide, 2026-12-06). Nel prompt non si scrive "tratto che sporge": Claude lo traduce in parole concrete, all'inizio del prompt e con la misura (`very long curled tail held high`), senza nominare altri animali o oggetti (regola 3).
 
 ## Prima di generare
 

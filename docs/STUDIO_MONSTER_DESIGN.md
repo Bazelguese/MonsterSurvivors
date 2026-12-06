@@ -157,7 +157,16 @@ Le proposte del 2026-12-05 (linee 25-32), confrontate con le regole. Lettura di 
 
 Il cinghialetto andrebbe sostituito; rondine e istrice vanno spinti di più. Prima di rifare le proposte, però, servono le risposte qui sotto.
 
-## Domande per Davide
+## Le risposte di Davide (2026-12-06)
+
+1. Lo studio resta come **traccia**. Per ora ci si concentra sulle linee nuove, non sul ritoccare quelle che ci sono.
+2. Secondo elemento: sì, prende **una parte sola** del corpo.
+3. Tratto che sporge: sì. Va tradotto da Claude in parole concrete nel prompt di Midjourney (regola 13 di `LINEE_EVOLUTIVE.md`).
+4. Colibrì 3 e cavalluccio 3 restano così.
+5. Palette comune: per ora no.
+6. Le linee 25-32 si ripropongono con queste regole.
+
+## Domande per Davide (le domande del 2026-12-06)
 
 1. **Le regole:** quali tieni, quali togli, quali cambi? Quelle tenute vanno in `LINEE_EVOLUTIVE.md`, accanto alle regole per tutte le linee.
 2. **Il secondo elemento:** il 2026-12-04 hai deciso che "il secondo elemento cambia la sagoma, prende una parte del corpo". Le fonti dicono "un accento in un punto". Secondo Claude le due cose vanno d'accordo: il secondo elemento prende **una parte sola** (la sagoma cambia lì e basta, come il velluto del cervo), non riscrive tutto il corpo. Ti torna così?
