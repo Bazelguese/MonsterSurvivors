@@ -166,6 +166,24 @@ Il cinghialetto andrebbe sostituito; rondine e istrice vanno spinti di più. Pri
 5. Palette comune: per ora no.
 6. Le linee 25-32 si ripropongono con queste regole.
 
+## La lezione dell'ippopotamo (Davide, 2026-12-06)
+
+Le prime linee del quarto giro (`LINEE_EVOLUTIVE.md`, 26-32) sono state scritte dopo questo studio ma **non lo applicano**. Davide, guardando le prove dell'ippopotamo: le forme restano simili fra gli stadi, fra lo stadio 1 e il 2 cambia una cosa sola e senza un senso logico, ed è "un semplice ippopotamo con del fuoco dentro, non è un'idea di design".
+
+Cosa è andato storto (analisi di Claude):
+
+- **Il gancio era un fatto, non un'idea.** "Il fuoco nell'acqua fa vapore", "il sudore rosso", "il becco che ha ispirato il treno": sono curiosità che lo sprite non mostra. È l'errore che Davide aveva già segnalato nel terzo giro ("l'idea si deve vedere nello sprite").
+- **Gli stadi erano lo stesso animale più grande**, con l'elemento appoggiato sopra. La sagoma nera dei tre stadi era la stessa forma ingrandita: la regola 1 (sagoma) e la regola 4 (ogni cambiamento ha un perché) erano scritte ma non usate.
+- **Le regole usate come lista da spuntare** (tratto che sporge: sì; una parte sola: sì) invece che come domanda di fondo: *che cos'è questo mostro, oltre all'animale?*
+
+**Come si lavora da qui** (proposta di Claude):
+
+1. **Prima il concetto, poi l'animale e l'elemento.** Una frase "X che diventa Y", dove Y non è "X più grande con l'elemento": la ghianda che diventa un cespuglio ostile (Seedot → Shiftry), la lana che diventa pietra (agnello), lo scorpione che si tira addosso la miniera (scorpione).
+2. **I tre stadi sono tre momenti di una storia**, e ogni momento trasforma una parte del corpo in un modo che cambia la sagoma, per una ragione della storia.
+3. **L'elemento è il mezzo del concetto**, non una decorazione.
+4. **Prova prima di proporre:** descrivere a parole le tre sagome nere. Se lo stadio 2 è lo stadio 1 ingrandito, l'idea si scarta.
+5. **Un fatto vero conta solo se si vede nello sprite.**
+
 ## Domande per Davide (le domande del 2026-12-06)
 
 1. **Le regole:** quali tieni, quali togli, quali cambi? Quelle tenute vanno in `LINEE_EVOLUTIVE.md`, accanto alle regole per tutte le linee.

@@ -1503,6 +1503,8 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"); dopo lo studio `STUDIO_MONSTE
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
 
+**Da ripensare (Davide, 2026-12-06):** provato l'ippopotamo, le schede qui sotto sono "animale + elemento" e non idee di design: gli stadi hanno quasi la stessa sagoma e cambiano senza una logica. Si rifanno partendo da un concetto (vedi "La lezione dell'ippopotamo" in `STUDIO_MONSTER_DESIGN.md`). Restano qui solo come prima prova.
+
 **Per tutti i prompt:** il tratto che sporge (regola 13) sta subito dopo l'animale, con la misura; il colore del secondo elemento è nei `--no` fino al suo stadio; niente viola (è dell'orda); niente parti grandi bianche o grigio chiaro senza contorno scuro. Le zone e il resto della scheda si decidono dopo, in `MOSTRI.md`.
 
 ---
