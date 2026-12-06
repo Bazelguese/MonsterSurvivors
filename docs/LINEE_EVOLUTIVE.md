@@ -1482,6 +1482,356 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 ---
 
+## Il quarto giro: altre 8 linee che prendono il secondo elemento evolvendo (2026-12-06)
+
+Chiesto da Davide il 2026-12-05 ("altre 8 linee"); dopo lo studio `STUDIO_MONSTER_DESIGN.md` le proposte sono state rifatte con le sue regole (regole 12 e 13 qui sopra). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha proposti Claude, li ha scelti Davide.
+
+**Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
+
+| # | Linea | Nasce → prende | Quando | Parte che prende | Reazione |
+| --- | --- | --- | --- | --- | --- |
+| 25 | *da scegliere* (Davide propone un elefante) | Terra → Acqua | — | — | Sabbie mobili |
+| 26a | Ippopotamo | Acqua → Fuoco | stadio 2 | la bocca | Vapore |
+| 26b | Pesce palla | Acqua → Fuoco | stadio 2 | gli aculei | Vapore |
+| 27 | Upupa | Fuoco → Natura | stadio 3 | la cresta | Incendio |
+| 28a | Formica tagliafoglie | Natura → Terra | stadio 3 | l'addome | Radici |
+| 28b | Bradipo gigante | Natura → Terra | stadio 3 | gli artigli | Radici |
+| 29 | *da scegliere* | Corruzione → Aria | — | — | Ritorno |
+| 30 | Martin pescatore | Aria → Metallo | stadio 2 | il becco | Affilatura |
+| 31 | Istrice | Metallo → Fulmine | stadio 3 | i tre aculei più alti | Calamita |
+| 32 | Lucciola | Fulmine → Corruzione | stadio 3 | l'addome luminoso | Fermo immagine |
+
+Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
+
+**Per tutti i prompt:** il tratto che sporge (regola 13) sta subito dopo l'animale, con la misura; il colore del secondo elemento è nei `--no` fino al suo stadio; niente viola (è dell'orda); niente parti grandi bianche o grigio chiaro senza contorno scuro. Le zone e il resto della scheda si decidono dopo, in `MOSTRI.md`.
+
+---
+
+## 26a. Acqua → Fuoco — Ippopotamo (proposta, 2026-12-06)
+
+### L'idea: un fuoco acceso dentro una bocca d'acqua
+
+Proposta di Claude, scelta da Davide il 2026-12-06 (insieme al pesce palla, per vederli tutti e due). Un ippopotamo d'acqua, blu, con la **bocca enorme sempre spalancata**: è il suo tratto. Evolvendo, dentro la bocca si accende un fuoco; dove il fuoco incontra l'acqua del corpo nasce il **vapore**, che è la sua reazione.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un ippopotamino tondo con la bocca spalancata | Un ippopotamo a botte, bocca spalancata | Un colosso, bocca spalancata con le fiamme che ne escono |
+| **Acqua** | Pelle liscia blu scuro, orecchiette in cima alla testa | Come prima | Come prima; sbuffi di vapore dalle narici |
+| **Fuoco** | — | Braci arancio dentro la bocca | Un fuoco rosso e arancio che ruggisce dentro la bocca |
+| **Racconto** | Sbadiglia a tutti | Si è acceso qualcosa dentro | Una fornace che vive nel fiume |
+
+- **Il secondo elemento prende una parte sola:** la bocca. Il corpo resta d'acqua.
+- **Niente rosa** (è della Corruzione): la bocca è scura, non rosa come negli ippopotami veri.
+- **Niente sabbia né buchi sulla schiena**: per non somigliare a **Hippopotas e Hippowdon**, gli ippopotami di sabbia dei Pokémon ("stores sand in its body": [bogleech](https://bogleech.com/pokemon/p449hippopotas)).
+- Un fatto vero da tenere per gli effetti, non nello sprite: l'ippopotamo secerne un "sudore" che diventa rosso e fa da protezione solare ([Nature](https://www.nature.com/articles/429363a)).
+- **Postura:** sempre su quattro zampe corte; cambia la mole.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water hippo monster, huge mouth wide open showing two tiny tusks and a dark mouth, small round hippo with smooth deep blue skin, little round ears on top of its head, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water fire hippo monster, huge mouth wide open with glowing orange embers inside, two short tusks, barrel-shaped hippo with smooth deep blue skin, small round ears, big eyes, standing firmly on four short thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, sand, flames on body, holes on back --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water fire hippo monster, enormous mouth wide open with a roaring red and orange fire blazing inside it, thick tusks, puffs of steam from its nostrils, colossal hippo with smooth deep blue skin, small eyes, large heavy body, standing firmly on four thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, sand, flames on body, holes on back --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la bocca è spalancata in tutti e tre (da nero si deve vedere la "V" della bocca)? Il fuoco sta solo dentro la bocca, non sul corpo? Lo stadio 1 non sembra addormentato (lo sbadiglio porta Midjourney agli occhi chiusi)?
+
+---
+
+## 26b. Acqua → Fuoco — Pesce palla (proposta, 2026-12-06)
+
+### L'idea: si gonfia, e gli aculei prendono fuoco
+
+Proposta di Claude, scelta da Davide il 2026-12-06 (insieme all'ippopotamo). Un pesce palla d'acqua: piccolo e sgonfio da cucciolo, sempre più gonfio crescendo. Il Fuoco prende **gli aculei**: prima solo le punte, poi tutti, finché è una palla d'acqua irta di fiamme, avvolta dal vapore.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pesciolino sgonfio con la coda a ventaglio | Mezzo gonfio, aculei lunghi | Una palla perfetta con gli aculei di fuoco |
+| **Acqua** | Pelle blu, aculei corti e morbidi | Pelle blu scuro | Pelle blu scuro, sbuffi di vapore attorno |
+| **Fuoco** | — | Una fiammella arancio in punta a ogni aculeo | Gli aculei sono lingue di fuoco rosse e arancio |
+| **Racconto** | Un pesciolino timido | Si gonfia quando ha paura | Una palla che scotta |
+
+- **Il secondo elemento prende una parte sola:** gli aculei.
+- **Tratto che sporge:** aculei e coda a ventaglio. Allo stadio 3 la sagoma è tonda, ma gli aculei la rendono irta e diversa dalle palle lisce del roster.
+- **Somiglianze** (controllate il 2026-12-06 su estratti di ricerca): **Qwilfish e Overqwil**, i pesci palla dei Pokémon; Overqwil è descritto come "pesce palla più mina navale" ([Bulbapedia, discussione](https://bulbapedia.bulbagarden.net/wiki/Talk:Overqwil_(Pok%C3%A9mon))). È il rischio più alto del giro: per questo gli aculei sono fiamme (non punte scure), la pelle è blu e niente aspetto di mina (nei `--no`).
+- **Postura:** galleggia; cambia quanto è gonfio.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby water pufferfish monster, small deflated round fish covered in short soft spikes, a wide fan-shaped tail fin, tiny puckered mouth, smooth blue skin, big round eyes, floating, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young water fire pufferfish monster, half puffed-up round fish covered in long spikes, each spike tipped with a tiny orange flame, wide fan-shaped tail fin, deep blue skin, big eyes, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, poison --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult water fire pufferfish monster, huge perfectly round puffed-up fish, its long spikes are tongues of red and orange flame, puffs of steam around it, deep blue skin, big fierce eyes, small fins, wide tail fin, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, poison, naval mine, metal --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** lo stadio 1 è sgonfio (se esce già una palla, si toglie *round*)? Le fiamme stanno solo sugli aculei? Lo stadio 3 non sembra una mina?
+
+---
+
+## 27. Fuoco → Natura — Upupa (proposta, 2026-12-06)
+
+### L'idea: la cresta di fuoco, dopo l'incendio, rinasce di foglie
+
+Proposta di Claude, scelta da Davide il 2026-12-06. L'upupa ha una **cresta che apre a ventaglio** quando atterra o si allarma ([birdfact](https://birdfact.com/birds/hoopoe), [eBird](https://ebird.org/species/hoopoe)): è il suo tratto. Qui la cresta è di fuoco; allo stadio 3, come il bosco dopo un incendio, **rinasce di foglie verdi**. Il corpo resta color cannella, il colore del fuoco.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pulcino tondo con una cresta enorme | Un uccello snello, cresta aperta a ventaglio | Un uccello fiero, ali mezze aperte, cresta grandissima |
+| **Fuoco** | Cresta di fiammelle rosse e arancio; piume color cannella | Cresta di fiamme grande; piume cannella | Piume cannella |
+| **Natura** | — | — | La cresta è di foglie verdi fresche |
+| **Racconto** | Un pulcino che si spaventa e si accende | Atterra e apre il ventaglio di fuoco | Dove è passato il fuoco ricresce il bosco |
+
+- **Il secondo elemento prende una parte sola:** la cresta.
+- **Ali a strisce nere e crema**, come l'upupa vera: crema e non bianco, col contorno scuro (lo sfondo è grigio chiaro).
+- **Niente fiori**: rosa e giallo sono di Corruzione e Fulmine.
+- **Somiglianze** (controllate il 2026-12-06): nessun Pokémon basato sull'upupa trovato. Creste vicine: **Pidgeot** (cresta lunga rossa e gialla: [Bulbapedia](https://m.bulbapedia.bulbagarden.net/wiki/Pidgeot_(Pok%C3%A9mon))); da evitare il ciuffo che ricade all'indietro, la nostra cresta si apre in alto a semicerchio. Uccelli di fuoco con la cresta come Torchic e Blaziken: il nostro resta un uccello, mai in piedi come una persona.
+- **Postura in una direzione sola:** saltella, sta dritto, si pavoneggia con le ali mezze aperte.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby fire hoopoe monster, a tall crest of small red and orange flames spread wide in a semicircle on its head, small round chick with cinnamon-orange feathers, long thin curved beak, black and cream striped wings, big round eyes, standing on short legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, leaves, flowers --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young fire hoopoe monster, a huge crest of red and orange flames spread wide in a semicircle on its head, slim bird with cinnamon-orange feathers, long thin curved beak, black and cream striped wings, big eyes, standing upright on thin legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, leaves, flowers --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult fire nature hoopoe monster, a huge crest of fresh green leaves spread wide in a semicircle on its head, proud bird with cinnamon-orange feathers, long curved beak, black and cream striped wings half open, small head, large body, proud stance, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, flowers, flaming crest, humanoid --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la cresta è aperta in alto a semicerchio in tutti e tre (è il tratto)? Allo stadio 3 la cresta è di foglie e il resto del corpo è ancora color fuoco? Le strisce delle ali si staccano dallo sfondo?
+
+---
+
+## 28a. Natura → Terra — Formica tagliafoglie (proposta, 2026-12-06)
+
+### L'idea: porta una foglia più grande di lei, e diventa il formicaio
+
+Proposta di Claude, scelta da Davide il 2026-12-06 (insieme al bradipo, per vederli tutti e due). Le formiche tagliafoglie non mangiano le foglie che portano: ci coltivano funghi ([McGill](https://www.mcgill.ca/oss/article/did-you-know/did-you-know-leafcutter-ants-are-farmers-who-grow-fungi), [Britannica](https://www.britannica.com/animal/leafcutter-ant)). Il tratto è **la foglia tenuta alta sopra la testa**, più grande della formica; allo stadio 3 la Terra prende **l'addome**, che diventa un cumulo di terra con le gallerie: la formica è diventata il suo formicaio.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Una formichina sotto una foglia enorme | Una formica robusta, foglia ancora più grande | Una formica soldato gigante con l'addome a cumulo di terra |
+| **Natura** | Corpo verde scuro lucido, foglia verde | Come prima, mandibole grandi | Testa e zampe verde scuro, foglia verde enorme |
+| **Terra** | — | — | Addome di terra ocra e marrone pieno di buchi di galleria |
+| **Racconto** | Porta più di quanto pesa | Lavora senza fermarsi | Si porta dietro la casa |
+
+- **Il secondo elemento prende una parte sola:** l'addome.
+- **Verde, non marrone rossiccio** come le formiche vere: il marrone è della Terra e arriva allo stadio 3.
+- **Niente parola "formicaio" nel prompt** (regola 3): si descrive l'addome di terra coi buchi.
+- **Somiglianze:** **Durant**, la formica d'Acciaio dei Pokémon (a memoria di Claude: la ricerca non l'ha confermato). Da evitare il corpo d'acciaio a placche. Nel roster ci sono già due insetti (scarabeo, falena): la foglia alta rende la sagoma diversa.
+- **Postura:** sempre sulle sei zampe; cresce la foglia e cresce l'addome.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature ant monster, holding a huge green leaf high above its head in its jaws, the leaf much bigger than its body, small round ant with a shiny dark green body, big round eyes, short antennae, standing on six short legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, brown, ochre, soil --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature ant monster, carrying an enormous green leaf raised high above its head in its strong jaws, sturdy ant with a shiny dark green body, big curved jaws, big eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, brown, ochre, soil --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature earth ant monster, giant soldier ant holding an enormous green leaf high above its head, its large abdomen is a mound of ochre and brown earth full of small tunnel holes, shiny dark green head and legs, huge curved jaws, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, many ants, metal --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** la foglia è più grande della formica e tenuta in alto? Allo stadio 3 l'addome è di terra coi buchi e il resto è ancora verde? È una formica sola (Midjourney tende a disegnarne tante)?
+
+---
+
+## 28b. Natura → Terra — Bradipo gigante (proposta, 2026-12-06)
+
+### L'idea: il bradipo col giardino nel pelo torna gigante come i suoi antenati
+
+Proposta di Claude, scelta da Davide il 2026-12-06 (insieme alla formica). Due fatti veri: nel pelo dei bradipi crescono alghe verdi ([BMC Evolutionary Biology 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2858742)), e il loro antenato, il megaterio, era un bradipo gigante di terra che poteva stare ritto sulle zampe dietro ([National Geographic](https://www.nationalgeographic.com/science/article/the-majestic-megatherium)). Il tratto sono **le braccia lunghissime con gli artigli a uncino**; allo stadio 3 la Terra prende **gli artigli**, che diventano di pietra.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un cucciolo basso a quattro zampe, braccia lunghe in avanti | Seduto dritto, braccia alzate | Un gigante ritto sulle zampe dietro e sulla coda |
+| **Natura** | Pelo verde muschio arruffato | Pelo verde con piccole felci | Pelo verde con felci |
+| **Terra** | — | — | Artigli enormi di pietra marrone |
+| **Racconto** | Lento e gentile | Il giardino gli cresce addosso | Si rialza come al tempo dei giganti |
+
+- **Il secondo elemento prende una parte sola:** gli artigli.
+- **Pelo verde, non marrone** (il marrone è della Terra, arriva con gli artigli).
+- **Niente ramo**: appeso a un ramo servirebbe lo scenario. Sta a terra.
+- **Somiglianze:** **Slakoth, Vigoroth e Slaking**, i bradipi dei Pokémon (a memoria di Claude: la ricerca non ne ha trovato l'origine); Slaking è un bestione sdraiato e pigro. Il nostro sta ritto e ha il pelo verde con le felci.
+- **Postura in una direzione sola:** a quattro zampe, seduto, ritto.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby nature sloth monster, two very long arms reaching forward with long curved hooked claws, small round sloth with shaggy moss-green fur, gentle smiling face, big round eyes, crawling low on all fours, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, brown, stone, branch, hanging --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young nature sloth monster, very long arms raised up with long curved hooked claws, shaggy moss-green fur with small ferns growing in it, big eyes, sitting upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, brown, stone, branch, hanging --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult nature earth giant sloth monster, enormous curved claws made of brown stone at the end of its long arms, huge sloth standing tall on its hind legs and thick tail, shaggy moss-green fur with ferns, small head, large heavy body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, blue, purple, pink, red, branch, hanging, gorilla --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** le braccia e gli artigli escono dalla sagoma in tutti e tre? Gli occhi sono aperti (il bradipo porta Midjourney verso la faccia addormentata)? Allo stadio 3 gli artigli sono di pietra e il pelo è ancora verde?
+
+---
+
+## 30. Aria → Metallo — Martin pescatore (proposta, 2026-12-06)
+
+### L'idea: il becco che ha insegnato la forma al treno più veloce
+
+Proposta di Claude, scelta da Davide il 2026-12-06 (era la terza idea, C). L'ingegnere Eiji Nakatsu ha disegnato il muso del treno proiettile giapponese serie 500 copiando il becco del martin pescatore, che entra in acqua quasi senza spruzzi ([Trellis](https://trellis.net/article/how-one-engineers-birdwatching-made-japans-bullet-train-better), [Japan for Sustainability](https://www.japanfs.org/en/news/archives/news_id027795.html)). Il tratto è **il becco lunghissimo** su una testa grande; il Metallo prende **il becco**: prima la punta, poi tutto, liscio e affusolato.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un pulcino tondo con un becco lungo quasi quanto lui | Un uccello snello, fermo all'erta | Un uccello in tuffo, ali tirate indietro |
+| **Aria** | Piume azzurro cielo, pancia crema | Come prima | Come prima |
+| **Metallo** | — | La punta del becco è d'acciaio | Tutto il becco è un cono d'acciaio lungo e liscio |
+| **Racconto** | Guarda l'acqua senza muoversi | Aspetta il momento | Si tuffa e taglia l'aria |
+
+- **Il secondo elemento prende una parte sola:** il becco.
+- **Niente arancio** sulla pancia come nel martin pescatore vero: l'arancio è del Fuoco. Pancia crema col contorno scuro.
+- **Niente parola "treno" nel prompt** (regola 3), che è nei `--no`.
+- **Somiglianze:** nessun Pokémon martin pescatore trovato (solo disegni di fan). Il rischio è in casa: il nostro **colibrì** (linea 5, Aria) ha il becco che diventa una lancia. Per distinguerli: il martin pescatore è tozzo, testa grossa, sta fermo e poi si tuffa, becco grigio d'acciaio largo alla base; il colibrì è minuscolo, sempre in volo, con più ali e il vortice.
+- **Postura in una direzione sola:** fermo, all'erta, in tuffo (si allunga).
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby air kingfisher monster, an oversized long straight pointed beak almost as long as its body, small round chick with fluffy sky-blue feathers, pale cream belly, big round head, big round eyes, standing on tiny legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, red, orange, purple, pink, green, brown, metal --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young air metal kingfisher monster, a very long straight pointed beak with a shiny grey steel tip, sleek bird with sky-blue feathers and a pale cream belly, big head, big eyes, standing alert with wings folded, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, red, orange, purple, pink, green, brown --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult air metal kingfisher monster, its whole beak is a very long smooth streamlined cone of shiny grey steel, sleek sky-blue bird diving forward with wings swept back, pale cream belly, fierce eyes, small head, large wings, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, red, orange, purple, pink, green, brown, train, vehicle, robot, sword --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** il becco è lunghissimo già nello stadio 1? Allo stadio 3 è un cono d'acciaio che continua la testa, non una spada attaccata? Si distingue dal colibrì messo accanto?
+
+---
+
+## 31. Metallo → Fulmine — Istrice d'acciaio (proposta, 2026-12-06)
+
+### L'idea: gli aculei più alti diventano parafulmini
+
+Proposta di Claude, scelta da Davide il 2026-12-06. Un istrice con **pochi aculei d'acciaio, lunghi e grossi**, tirati all'indietro: è il tratto, e quando si arrabbia li rizza. Un parafulmine è una punta di metallo che chiama il fulmine: allo stadio 3 **i tre aculei più alti** diventano parafulmini, con le scintille che saltano dall'uno all'altro.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Un istricino tondo con pochi aculei lunghi | Un istrice tozzo con la cresta rizzata | Un istrice massiccio, tre aculei altissimi |
+| **Metallo** | Aculei d'acciaio lucido, pelo grigio scuro | Aculei più lunghi, rizzati | Aculei d'acciaio |
+| **Fulmine** | — | — | I tre aculei più alti con le scintille gialle fra loro |
+| **Racconto** | Un brontolone piccolo | Si arrabbia e rizza gli aculei | Chiama il fulmine |
+
+- **Il secondo elemento prende una parte sola:** i tre aculei più alti.
+- **Pochi aculei e grossi**: tanti aculei sottili diventerebbero rumore nella sagoma (regola 15 dello studio).
+- **Somiglianze** (controllate il 2026-12-06): **Jolthog** di Palworld, un riccio elettrico bianco con aculei gialli ([wiki](https://palworld.fandom.com/wiki/Jolthog)): il nostro è grigio acciaio, col giallo solo nelle scintille dello stadio 3, e non è una palla. Nessun Pokémon istrice trovato (Cyndaquil gli viene a volte paragonato).
+- **Postura:** sempre a quattro zampe, sempre più massiccio.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby metal porcupine monster, a crest of a few very long thick steel quills sweeping backwards from its head and back, small round porcupine with dark grey fur, tiny nose, big round eyes, standing on short legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, red, brown, lightning --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young metal porcupine monster, a tall crest of long thick shiny steel quills raised up in anger, stocky porcupine with dark grey fur, grumpy face, big eyes, standing on four short legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, gold, blue, purple, pink, green, red, brown, lightning --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult metal lightning porcupine monster, a tall crest of long thick steel quills raised high, the three tallest quills are tall steel spikes with bright yellow lightning sparks jumping between them, heavy stocky porcupine with dark grey fur, grumpy face, small head, large body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, brown, rolled into a ball --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** gli aculei sono pochi e grossi, non un mantello di spine? Allo stadio 3 il giallo è solo nelle scintille fra i tre aculei più alti?
+
+---
+
+## 32. Fulmine → Corruzione — Lucciola (proposta, 2026-12-06)
+
+### L'idea: una luce che inganna
+
+Proposta di Claude, scelta da Davide il 2026-12-06. Le lucciole del genere *Photuris* copiano i lampi delle altre specie per attirare i maschi e mangiarli ([NPR](https://www.npr.org/2016/07/02/484474012/the-dark-side-to-the-fireflies-flare), [Nature 1981](https://www.nature.com/articles/290498a0)): una luce che dice una cosa falsa, cioè una luce corrotta. Il tratto è **l'addome luminoso, enorme**; allo stadio 3 la Corruzione lo prende: diventa **un grande occhio rosa** che fissa.
+
+| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
+| --- | --- | --- | --- |
+| **Sagoma** | Una lucciolina con un addome luminoso più grande di lei | Una lucciola snella in volo, ali aperte | Una lucciola grande, ali larghe, addome a occhio |
+| **Fulmine** | Addome giallo luminoso, corpo nero | Addome giallo con bande che lampeggiano | Segni gialli sul corpo nero |
+| **Corruzione** | — | — | L'addome è un enorme occhio rosa |
+| **Racconto** | Una lucina gentile | Lampeggia per chiamare | La luce era un'esca |
+
+- **Il secondo elemento prende una parte sola:** l'addome.
+- **Niente parola "lanterna" nel prompt** (regola 3): si dice addome luminoso.
+- **Somiglianze** (controllate il 2026-12-06): **Volbeat e Illumise**, le lucciole dei Pokémon, ritte come persone (Volbeat è "lucciola più greaser": [Bulbapedia](https://bulbapedia.bulbagarden.net:443/wiki/Volbeat_(Pok%C3%A9mon))). La nostra resta un insetto, mai in piedi (*humanoid* nei `--no`). Con formica, scarabeo e falena sarebbero quattro insetti nel roster.
+- **Postura in una direzione sola:** a terra, in volo, in volo con le ali larghe.
+
+**Stadio 1** (senza riferimenti)
+
+```text
+baby lightning firefly monster, an oversized round glowing yellow abdomen bigger than its head, two very long thin antennae, small black body, big round eyes, small folded wings, standing on six tiny legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, brown, humanoid --sref [LINK_STILE]
+```
+
+**Stadio 2** (senza riferimenti)
+
+```text
+young lightning firefly monster, a large glowing yellow abdomen with bright flickering bands, two very long antennae, sleek black body, wings spread open, big eyes, hovering, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, brown, humanoid --sref [LINK_STILE]
+```
+
+**Stadio 3** (senza riferimenti)
+
+```text
+adult lightning corruption firefly monster, its large glowing abdomen has become one huge staring pink eye, sleek black body with yellow markings, wings spread wide, two long antennae, sly look, small head, large body, hovering, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, green, red, brown, humanoid, standing upright --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** l'addome è più grande della testa in tutti e tre? Allo stadio 3 l'occhio sta sull'addome (non sulla testa)? È ancora un insetto e non una figura in piedi?
+
+---
+
 ## Sfondo tolto dallo script; colori annullati (2026-12-02)
 
 Il 2026-12-02 lo script aveva cambiato i colori di 29 sprite (i ritocchi di colore segnati linea per linea). **Davide li ha fatti annullare lo stesso giorno: i colori si valutano in un altro momento; lo script si occupa solo di togliere ogni traccia dello sfondo.** Gli sprite hanno di nuovo i colori di Midjourney (controllato pixel per pixel). I ritocchi di colore restano scritti nelle sezioni delle linee, da valutare. Le immagini di `art/concept/` restano quelle di Midjourney: le eccezioni per singole immagini sono in `tools/sprite_retouch.json`.
