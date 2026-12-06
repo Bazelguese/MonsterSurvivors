@@ -396,7 +396,7 @@ func _test_flytrap() -> void:
 	_capturing = false
 	_check(tag, "dopo %s s si riapre e prende il prossimo: %s di danno, stordito %s s" % [_num(live.reopen_seconds), _num(live.damage), _num(live.stun_seconds)], absf(ENEMY_HP - horde._hp[big] - live.damage) <= DAMAGE_TOLERANCE and horde._status[big] & Horde.STATUS_STUN != 0 and horde._stun_left[big] <= live.stun_seconds and horde._stun_left[big] > live.stun_seconds - WAIT_SHORT * 3.0, "stordito %s" % _num(horde._stun_left[big]))
 	_check(tag, "non lascia lo stato della Natura (è una mossa di controllo)", horde._status[big] & Horde.STATUS_WEAKENED == 0, "")
-	_check_volumes(tag, [attack_effects.config.spikes_volume])
+	_check_volumes(tag, [_library_volume(FLYTRAP.vfx_sheet)])
 
 
 # --- 3. Le alterazioni ------------------------------------------------------

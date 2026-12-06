@@ -21,9 +21,9 @@ import math
 import numpy as np
 
 from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
-from vfx_lines import Effect, arc, bolt, capsule, star, zigzag
+from vfx_lines import Effect, arc, bolt, capsule, crystal, star, zigzag
 from vfx_volume import Emitter, around, loop_times
-from vfx_line_volumes import cone_point, fan, lifted, part, stood
+from vfx_line_volumes import CrystalOne, cone_point, fan, lifted, part, stood
 
 
 def clamp01(value):
@@ -1199,6 +1199,150 @@ class Blight3D:
 
 
 # ---------------------------------------------------------------------------
+# Colpi che arrivano dopo il lancio: li fa partire il combattimento
+# ---------------------------------------------------------------------------
+
+class CrystalHit(Effect):
+    """Crystal Shower, un cristallo solo e piccolo: cade di traverso, si pianta, va in pezzi. Il combattimento ne fa cadere uno per colpo, dove colpisce."""
+
+    # La misura con cui il combattimento mostra il lampo di un cristallo
+    # (CRYSTAL_FLASH_RADIUS in combat.gd): cosi' nel gioco e' grande com'e' disegnato.
+    RADIUS = 0.45
+    SIZE = (48, 96)
+    ORIGIN = (30, 88)
+    SECONDS = CrystalOne.SECONDS
+    PREVIEW = "earth"
+
+    def draw(self, frame):
+        u = self.t
+        high, wide = 14.0, 6.5
+        if u < 0.13:
+            k = u / 0.13
+            x, y = -17 * (1.0 - k), -62 * (1.0 - k)
+            frame.line(x - 5, y - high - 14, x - 1, y - high, lambda v: 2 + int(v * 3.5), MAIN, 0.8)
+            crystal(frame, x, y, high, wide, -high * 0.27, 1.0, MAIN, both=True)
+            frame.glow(x, y - high * 0.5, 5.0, 0.3)
+            return
+        gone = clamp01((u - 0.55) / 0.05)
+        crystal(frame, -wide * 0.7, 1, high * 0.45, wide * 0.7, -2.0, 1.0 - gone)
+        crystal(frame, 0, 0, high, wide, 1.0, 1.0 - gone)
+        if u < 0.2:
+            star(frame, 1, -high, 2)
+            frame.glow(0, -3, 6.0, 0.5)
+
+
+class CrystalHit3D:
+    """Un cristallo della pioggia: in piedi dove cade, con le scintille dell'urto e le schegge quando si rompe."""
+
+    RADIUS = CrystalHit.RADIUS
+    GROUND = None
+    BODY = "crystal_hit"
+
+    @staticmethod
+    def particles():
+        r = Rng(341)
+        out = Emitter()
+        for _ in range(3):
+            turn = around(r)
+            out.add(SPARK, (0, 3, 0), (math.cos(turn) * r.range(50, 120), r.range(40, 110), math.sin(turn) * r.range(50, 120)), r.range(0.12, 0.26), delay=0.13)
+        for _ in range(3):
+            out.add(GRIT, (r.range(-2, 2), r.range(2, 12), r.range(-2, 2)), (r.range(-55, 55), r.range(10, 70), r.range(-55, 55)), r.range(0.2, 0.36), 1, MAIN,
+                    step=r.pick([5, 6, 7]), delay=0.55, shadow=True)
+        return out
+
+
+class Flytrap(Effect):
+    """Flytrap, pianta carnivora: due fauci verdi coi denti si chiudono di scatto sul nemico, tengono un attimo e si riaprono."""
+
+    RADIUS = 0.8
+    SIZE = (56, 56)
+    ORIGIN = (28, 44)
+    SECONDS = 0.5
+    SNAP = 0.07
+    PREVIEW = "nature"
+
+    def draw(self, frame):
+        t = self.t
+        shut = clamp01(t / self.SNAP) ** 2 if t < 0.34 else 1.0 - clamp01((t - 0.34) / 0.16)
+        alpha = 1.0 if t < 0.4 else max(0.0, 1.0 - (t - 0.4) / 0.1)
+        gap = 9.0 * (1.0 - shut) + 1.0
+        frame.line(0, 0, 0, -5, 3, MAIN, alpha)
+        frame.line(1, 0, 1, -5, 2, MAIN, alpha)
+        for side in (-1, 1):
+            x = side * gap
+            # La fauce: una mezzaluna in piedi, panciuta verso fuori.
+            arc(frame, x - side * 6.0, -12, 9.0, (0.0 if side < 0 else math.pi) - 1.0, 2.0, 2.6, 3, MAIN, alpha, 1.0)
+            arc(frame, x - side * 6.0, -12, 9.5, (0.0 if side < 0 else math.pi) - 0.8, 1.6, 1.0, 5, MAIN, alpha, 1.0)
+            for k in range(4):
+                y = -18 + k * 4
+                frame.tri(x + side * 1.0, y - 1.3, x + side * 1.0, y + 1.3, x - side * 2.2, y, 7, MAIN, alpha)
+        if self.SNAP <= t < self.SNAP + 0.08:
+            star(frame, 0, -12, 4)
+            frame.glow(0, -12, 9.0, 0.5)
+        frame.ring(0, 0, self.RADIUS * PPU, 1.0, 3, MAIN, 0.6 * alpha)
+
+
+class Flytrap3D:
+    """Flytrap: le fauci in piedi che si chiudono, un filo d'anello a terra e qualche pezzetto di foglia che salta."""
+
+    RADIUS = Flytrap.RADIUS
+    GROUND = "flytrap3d_ground"
+    BODY = "flytrap3d_body"
+
+    @staticmethod
+    def particles():
+        r = Rng(342)
+        out = Emitter()
+        for _ in range(6):
+            turn = around(r)
+            out.add(GRIT, (0, 12, 0), (math.cos(turn) * r.range(30, 70), r.range(40, 100), math.sin(turn) * r.range(30, 70)), r.range(0.25, 0.4), 1, MAIN, step=r.pick([4, 5, 6]), delay=Flytrap.SNAP)
+        return out
+
+
+class Tripwire(Effect):
+    """Tripwire, filo d'inciampo che scatta: lungo il filo spuntano una dopo l'altra piccole lame, restano un attimo luccicando e rientrano."""
+
+    RADIUS = 8.0
+    WIDTH = 0.8
+    SIZE = (int(RADIUS * PPU) + 24, 32)
+    ORIGIN = (10, 24)
+    INTRO = 0.1
+    LOOP = 0.2
+    SECONDS = 0.45
+    FPS = 20
+    COUNT = 11
+    FLAT = True
+    PREVIEW = "water"
+
+    def draw(self, frame):
+        t = self.t
+        length = self.RADIUS * PPU
+        _, phase, gone = loop_times(self)
+        frame.line(0, 0, length, 0, 3, MAIN, 0.8 * (1.0 - gone))
+        for k in range(self.COUNT):
+            x = 6 + k * (length - 12) / (self.COUNT - 1)
+            up = ease_out(clamp01((t - k / self.COUNT * self.INTRO) / 0.05)) * (1.0 - gone)
+            tall = 7.0 * up
+            if tall < 1.0:
+                continue
+            frame.tri(x - 2.2, 0, x + 2.2, 0, x + 0.6, -tall, 4, MAIN)
+            frame.tri(x - 0.4, 0, x + 2.2, 0, x + 0.6, -tall, 6, MAIN)
+            if int(phase * self.COUNT) == k:
+                frame.put(x + 0.6, -tall, 7, MAIN)
+                frame.put(x + 0.6, -tall - 1, 7, MAIN)
+
+
+def tripwire_bits():
+    r = Rng(343)
+    out = Emitter()
+    length = Tripwire.RADIUS * PPU
+    for _ in range(8):
+        x = r.range(6, length)
+        out.add(SPARK, (x, 5, 0), (r.range(-30, 30), r.range(40, 100), r.sign() * r.range(20, 70)), r.range(0.1, 0.2), ramp=GREY, delay=x / length * Tripwire.INTRO)
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Gli elenchi per il forno
 # ---------------------------------------------------------------------------
 
@@ -1214,6 +1358,7 @@ _SPANS = [
     ("blaze_trail", BlazeTrail, 1, 0.0, blaze_trail_bits, (0.4, 0.5, 0.05, 0.5)),
     ("contagion", Contagion, 11, 3.0, contagion_bits, None),
     ("rend", Rend, 11, 7.0, rend_bits, None),
+    ("tripwire", Tripwire, 1, 0.0, tripwire_bits, None),
 ]
 
 MOVE_SHEETS = {}
@@ -1243,6 +1388,10 @@ for _name, _sheet, _volume in (("ball_lightning", BallLightning, BallLightning3D
     MOVE_VOLUMES[_name + "3d"] = _volume
 MOVE_SHEETS.update({"mushroom3d_one": MushroomOne, "pustule3d_one": PustuleOne})
 
+# I colpi che arrivano dopo il lancio.
+MOVE_SHEETS.update({"crystal_hit": CrystalHit, "flytrap": Flytrap, "flytrap3d_ground": part(Flytrap, "ground"), "flytrap3d_body": part(Flytrap, "body")})
+MOVE_VOLUMES.update({"crystal_hit3d": CrystalHit3D, "flytrap3d": Flytrap3D})
+
 # Quale mossa (file in data/moves/, senza .tres) usa quale foglio di libreria.
 MOVE_LINKS = {
     "air/wind_shear": "wind_shear",
@@ -1267,6 +1416,12 @@ MOVE_LINKS = {
     "earth/sinkhole": "sinkhole",
     "nature/fairy_ring": "fairy_ring",
     "corruption/blight": "blight",
+    # Colpi che arrivano dopo il lancio: il disegno lo porta il combattimento.
+    "signatures/fleche": "leap",
+    "signatures/undermine": "drill",
+    "earth/crystal_shower": "crystal_hit",
+    "nature/flytrap": "flytrap",
+    "metal/tripwire": "tripwire",
 }
 
 # I fogli di libreria che non sono di una mossa sola (li sceglie il codice dai

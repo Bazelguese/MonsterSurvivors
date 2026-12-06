@@ -26,6 +26,8 @@ extends Node3D
 ## (x, z del mondo) e fin dove arriva (0 = spenta); glows = il suo colore già
 ## moltiplicato per la forza del momento.
 signal lights_changed(spots: PackedVector3Array, glows: PackedVector3Array)
+## L'ultimo effetto in corso è finito (per chi li fa ripartire: l'anteprima della mira).
+signal finished
 
 enum Kind { SPARK, EMBER, FIRE, SMOKE, GRIT, STAR, DUST }
 
@@ -45,6 +47,8 @@ const LAYER_FLIES: int = 4
 const LAYER_SPANS: int = 8
 ## Un pezzo che vola sparisce a scacchi nell'ultima parte della sua vita.
 const FLIER_FADE: float = 0.25
+## A che passi va avanti advance(), in secondi.
+const ADVANCE_STEP: float = 1.0 / 30.0
 ## Per scegliere quali cose che volano saltare in un effetto più sobrio, sparse lungo l'elenco.
 const GOLDEN: float = 0.618034
 ## Quante luci di effetti possono essere accese insieme (quante ne leggono gli shader).
@@ -164,6 +168,8 @@ var _flier_shadows: int = 0
 var _adding_shown: float = 1.0
 # La forza degli effetti che partono da qui in poi (vedi on_strength_changed).
 var _strength: float = 1.0
+# Dentro advance(): si fanno i conti ma non si ridisegna né si avvisa delle luci.
+var _quiet: bool = false
 var _sim_speed: float = 1.0
 # Da che parte guarda la camera: fogli in piedi e cose che volano la seguono.
 var _view: Basis = Basis.IDENTITY
@@ -254,7 +260,25 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var sim_delta: float = delta * _sim_speed
+	_step(delta * _sim_speed)
+
+
+## Manda avanti di "seconds" tutto quello che è in corso, subito. Serve
+## all'anteprima della mira: quando il cursore si sposta l'effetto riparte nel
+## posto nuovo dallo stesso punto dell'animazione.
+func advance(seconds: float) -> void:
+	_quiet = true
+	var left: float = seconds
+	while left > 0.0:
+		var step: float = minf(left, ADVANCE_STEP)
+		_step(step)
+		left -= step
+	_quiet = false
+
+
+# Un passo di tutti gli effetti, lungo sim_delta secondi di gioco.
+func _step(sim_delta: float) -> void:
+	var had: bool = _effects > 0
 	var e: int = 0
 	while e < _effects:
 		_e_age[e] += sim_delta
@@ -286,6 +310,8 @@ func _process(delta: float) -> void:
 	_update_lights(sim_delta)
 	_update_layers(sim_delta, _view)
 	_update_particles(sim_delta, _view)
+	if had and _effects == 0:
+		finished.emit()
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.
@@ -544,7 +570,7 @@ func _update_lights(sim_delta: float) -> void:
 				glow = _g_strength[k] * left * left
 		_g_spots_out[k] = _g_spot[k] if glow > 0.0 else Vector3.ZERO
 		_g_glows_out[k] = _g_color[k] * glow
-	if any or _g_lit:
+	if (any or _g_lit) and not _quiet:
 		lights_changed.emit(_g_spots_out, _g_glows_out)
 	_g_lit = any
 
@@ -699,6 +725,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		buffer[b + 14] = shown
 		buffer[b + 15] = nearer
 		_sheet_buffers[s] = buffer
+	if _quiet:
+		return
 	for s: int in _sheets.size():
 		_sheet_meshes[s].visible_instance_count = _sheet_counts[s]
 		if _sheet_counts[s] > 0:
@@ -855,6 +883,8 @@ func _update_particles(sim_delta: float, view: Basis) -> void:
 					SHADOW_DENSITY * (1.0 - maxf(p.y, 0.0) / config.shadow_height) * minf(1.0, left * 3.0))
 			shadows += 1
 		i += 1
+	if _quiet:
+		return
 	_particle_mesh.visible_instance_count = drawn
 	if drawn > 0:
 		_particle_mesh.buffer = _particle_buffer

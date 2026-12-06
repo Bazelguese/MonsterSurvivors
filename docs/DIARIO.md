@@ -2754,3 +2754,14 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Guardate tutte in filmati prima/dopo alla misura vera della mossa, accanto ai mostri.
 - Non verificato: in una partita vera, con le alterazioni delle mosse; fps sul PC di Davide.
 
+## 2026-12-06 — L'anteprima della mira mostra il disegno vero della mossa
+
+- PR 72 unita da Davide (attacchi base sobri, 12 mosse collegate, 22 disegni nuovi).
+- Detto da Davide: ogni mossa deve mostrarsi prima, "un po' alla YOMI": l'effetto dev'essere leggibile prima. Scelto da lui: nel Focus, mentre mira (non un segno a terra in partita).
+- Prima l'anteprima usava i fogli piatti di una volta, stesi a terra. Ora il nodo `AimGhost` ha un suo sistema di effetti a volume (`GhostVolumes`): mostra gli stessi disegni della partita, alla misura della mossa, a mezza forza (`ghost_visibility`), col tempo vero. Quando il cursore si sposta l'effetto riparte nel posto nuovo dallo stesso punto dell'animazione (`advance` di `VolumeEffects`), e finito il giro ricomincia dopo la pausa (`finished`).
+- Corretti due errori miei della PR 72, trovati rileggendo il percorso dell'anteprima: Sinkhole, Fairy Ring e Blight nell'anteprima non mostravano più niente (il loro disegno parte dall'area che resta, che l'anteprima non ha: ora lo mostra lei); Puffball mostrava lo scoppio già al lancio (ora al lancio niente, come le altre mosse che colpiscono dopo, e l'anteprima mostra lo scoppio grande quanto scoppierà).
+- `tools/wire_volume_effects.py` aggiunge `GhostVolumes` e i suoi collegamenti a ogni scena che ha `AimGhost` (26 scene).
+- Le cinque mosse che colpiscono dopo il lancio (Davide: "fai allora", dopo aver controllato che nessun'altra chat stesse toccando `combat.gd`: l'ultima modifica era del 5 dicembre, già unita). In `combat.gd` i colpi che arrivano dopo ora portano il disegno della mossa (`_move_sheet`): atterraggi e riemersioni, cristalli, trappole che scattano, fili. Collegate Flèche (balzo di fuoco) e Undermine (trivella), che avevano già il disegno; fatti i tre che mancavano: un cristallo solo per ogni colpo di Crystal Shower, le fauci di Flytrap, le lame di Tripwire. Al lancio non si vede niente; l'anteprima della mira mostra il colpo dove si mira (per Crystal Shower qualche cristallo sparso nel cerchio).
+- Resta uguale per tutte la trappola posata a terra prima che scatti (anche la pianta di Flytrap e i funghi di Puffball sembrano una tagliola): il segnale `trap_placed` non porta il disegno. Da decidere con Davide.
+- Non verificato: l'anteprima dentro una partita vera col Focus aperto (l'ho filmata in una scena di prova accanto all'effetto vero); fps sul PC di Davide.
+

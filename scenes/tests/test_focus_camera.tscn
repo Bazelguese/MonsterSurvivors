@@ -63,6 +63,8 @@ horde = NodePath("../Horde")
 [node name="AimGhost" parent="." instance=ExtResource("atk_fx")]
 ghost = true
 
+[node name="GhostVolumes" parent="." instance=ExtResource("vol_fx")]
+
 [node name="FocusCutIn" parent="." instance=ExtResource("cut_in")]
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
@@ -246,3 +248,11 @@ ghost = true
 [connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
 [connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
+[connection signal="volume_requested" from="AimGhost" to="GhostVolumes" method="play"]
+[connection signal="volume_strength_changed" from="AimGhost" to="GhostVolumes" method="on_strength_changed"]
+[connection signal="volumes_cleared" from="AimGhost" to="GhostVolumes" method="clear"]
+[connection signal="volumes_advanced" from="AimGhost" to="GhostVolumes" method="advance"]
+[connection signal="finished" from="GhostVolumes" to="AimGhost" method="on_volumes_finished"]
+[connection signal="tilt_changed" from="CameraRig" to="GhostVolumes" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="GhostVolumes" method="on_camera_turn_changed"]
+[connection signal="position_changed" from="Tamer" to="GhostVolumes" method="on_tamer_position_changed"]
