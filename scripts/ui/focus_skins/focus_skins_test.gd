@@ -4,8 +4,9 @@ extends Node
 ## nascosti, e la veste scelta ridisegna tutto coi dati veri, animando i
 ## passaggi tra una fase e l'altra. Si gioca normalmente: Spazio apre il Focus,
 ## Q E R F scelgono, il mouse mira, il clic conferma, Spazio chiude e parte la
-## raffica. F1, F2, F3 cambiano veste (Sigillo, Costellazione, Orologio).
-## Da riga di comando: -- --tour=<0-2> fa da solo un giro completo con quella
+## raffica. F1, F2, F3, F4 cambiano veste (Sigillo, Costellazione, Orologio,
+## Costellazione nel Sigillo).
+## Da riga di comando: -- --tour=<0-3> fa da solo un giro completo con quella
 ## veste (Focus, tre tecniche di cui due dello stesso mostro, raffica) e chiude.
 ## Scena: scenes/tests/test_focus_skins.tscn.
 
@@ -60,6 +61,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_show_direction(1)
 		KEY_F3:
 			_show_direction(2)
+		KEY_F4:
+			_show_direction(3)
 
 
 func _show_direction(k: int) -> void:
