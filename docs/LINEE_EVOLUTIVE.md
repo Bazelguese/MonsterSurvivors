@@ -1498,7 +1498,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 27 | Upupa (fatta, 2026-12-07) | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
-| 29 | Cuculo | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
+| 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
 | 31 | Istrice | il sonaglio d'avvertimento che diventa un tuono | Metallo → Fulmine | stadio 3 | il sonaglio della coda | Calamita |
 | 32 | Lucciola | la luce che diventa un'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
@@ -1811,7 +1811,7 @@ adult nature earth sloth monster, huge claws made of rough brown stone on its ve
 
 ---
 
-## 29. Corruzione → Aria — Cuculo (proposta, 2026-12-06)
+## 29. Corruzione → Aria — Cuculo (fatta, 2026-12-07)
 
 ### L'idea: il pulcino impostore che si traveste da rapace
 
@@ -1850,6 +1850,15 @@ adult corruption air cuckoo monster, long pointed wings spread wide made of sky-
 
 **Cosa guardare nei risultati:** allo stadio 1 la bocca è più grande della testa? Lo stadio 2 è grosso e arruffato, non solo più grande? Allo stadio 3 si capisce che è lo stesso uccello (il rosa in bocca e attorno all'occhio) anche se è diventato affilato? Le strisce sul petto si vedono?
 
+
+### Forme scelte (2026-12-07)
+
+Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte, confermando l'ordine (idea approvata). Concept in `art/concept/cuculo_1..3.png`, sprite in `art/sprites/cuculo_1..3.png`, senza ritocchi.
+
+- **Stadio 1:** pulcino rosa paffuto, la bocca spalancata più grande della testa.
+- **Stadio 2:** uccello grosso e arruffato, ali aperte, bocca rosa aperta, occhio rosso acceso.
+- **Stadio 3:** in volo, ali azzurre a punta, petto a strisce blu, alone rosso-rosa attorno all'occhio, coda lunga.
+- **Occhi rossi:** Davide il 2026-12-07: "occhi lasciali così", anche se la linea è di Corruzione (Claude gli ha ricordato che gli occhi rossi sono il segno dei nemici corrotti).
 ---
 
 ## 30. Aria → Metallo — Martin pescatore (proposta, 2026-12-06)
