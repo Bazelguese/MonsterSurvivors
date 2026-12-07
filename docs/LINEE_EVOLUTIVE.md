@@ -1486,13 +1486,13 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha scelti Davide fra le proposte di Claude (la 29 l'ha lasciata a Claude: "trova altre idee").
 
-**Rifatte da capo il 2026-12-06.** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica. Davide: "è un semplice ippopotamo con del fuoco dentro, non è un'idea di design". Queste schede seguono il metodo di "La lezione dell'ippopotamo" in `STUDIO_MONSTER_DESIGN.md`: prima un'idea in una frase ("X che diventa Y"); i tre stadi sono tre momenti di una storia; ogni stadio cambia la sagoma per un motivo; l'elemento serve all'idea. La prima stesura resta nella storia di git (commit `c6fea3f`). Davide ha detto di procedere direttamente ("tu fai direttamente, poi vedo io"): le idee non sono ancora approvate.
+**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Le schede 26-32 qui sotto sono la seconda stesura bocciata: restano solo finché non si rifanno. Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
 
 **Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
 
 | # | Linea | L'idea in una frase | Nasce → prende | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- | --- |
-| 25 | Elefante d'argilla | l'elefantino di argilla secca che diventa un vaso, e poi una fonte | Terra → Acqua | stadio 3 | la proboscide | Sabbie mobili |
+| 25 | Elefante d'argilla (approvata, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | il seggio d'acqua (o la parte bassa del corpo: due prove) | Sabbie mobili |
 | 26a | Ippopotamo a vapore | l'ippopotamo che diventa un battello a vapore | Acqua → Fuoco | stadio 3 | le narici | Vapore |
 | 26b | Pesce palla lanterna | il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma | Acqua → Fuoco | stadio 3 | l'interno del corpo | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
@@ -1509,44 +1509,55 @@ Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e 
 
 ---
 
-## 25. Terra → Acqua — Elefante d'argilla (proposta, 2026-12-06)
+## 25. Terra → Acqua — Elefante d'argilla (idea approvata da Davide, 2026-12-07)
 
-### L'idea: l'elefantino di argilla secca che diventa un vaso, e poi una fonte
+### L'idea: nato dall'argilla, torna all'acqua, e l'acqua lo regge
 
-Idea di Claude sull'elefante chiesto da Davide. Il fatto vero da cui parte, e che si vede: nei letti dei fiumi secchi gli elefanti **scavano pozzi** con zampe e proboscide per arrivare all'acqua sotto la sabbia, e poi ne bevono anche gli altri animali ([Tsavo Trust](https://tsavotrust.org/how-do-elephants-dig-for-water/), [ElephantVoices](https://www.elephantvoices.org/the-elephant-ethogram/dig-water)). Qui l'elefante non cerca l'acqua: **diventa il recipiente che la tiene**. Argilla secca e screpolata da piccolo, argilla cotta e cava da medio, piena d'acqua che trabocca da grande. Terra più Acqua fa fango: le Sabbie mobili.
+Idea di Davide ("e se l'ispirazione fosse più verso Ganesha? l'acqua potrebbe diventare ciò che compone un suo trono"), sviluppata con Claude e approvata il 2026-12-07. Al posto della seconda stesura (l'elefante che diventa un vaso), bocciata.
+
+**Da dove viene la logica.** Nel racconto più diffuso Parvati modella un bambino con la pasta o la terra che si toglie dal corpo e gli dà vita (le versioni cambiano: curcuma, argilla, terra; [Britannica](https://www.britannica.com/topic/Ganesha), [Wikipedia](https://www.Wikipedia.com/wiki/Mythological_anecdotes_of_Ganesha)). Alla fine della festa di Ganesh Chaturthi la statua d'argilla viene immersa in un fiume o nel mare (*visarjan*) e torna all'acqua da cui veniva l'argilla ([Hindu Blog](https://www.hindu-blog.com/2018/09/symbolism-of-ganapati-visarjan-why-is.html), [Free Press Journal](https://www.freepressjournal.in/lifestyle/why-does-ganpati-bappa-return-on-anant-chaturdashi-know-the-significance-of-visarjan)). Ganesha è spesso seduto su un trono a forma di loto ([Met Museum](https://metmuseum.org/en/art/collection/search/39003)), e il loto nasce dall'acqua. Quindi Terra → Acqua è il ciclo di questa figura: nata dall'argilla, restituita all'acqua. Allo stadio 3 l'acqua non lo scioglie: lo sostiene, come un seggio.
+
+**Quanto vicino a Ganesha** (deciso da Davide il 2026-12-07, su proposta di Claude): si prende la **struttura** (argilla che torna all'acqua, postura seduta e solenne, seggio a petali, pancia tonda), **non i segni che lo identificano**: niente quattro braccia, zanna spezzata, topo, corona, gioielli, dolcetti. Il motivo: è un dio venerato oggi, e nel gioco i mostri compaiono anche corrotti, come nemici dell'orda; ci sono precedenti di proteste per divinità indù nei videogiochi (SMITE, 2012: [PC Gamer](https://www.pcgamer.com/hindu-leader-requests-removal-of-dieties-from-smite-hi-rez-declines/), [Kotaku](https://kotaku.com/hindu-group-wants-religious-arena-combat-game-pulled-fr-5930588)).
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Ha sete: annusa la terra secca con la proboscide | Si è cotto al sole: è diventato cavo, pronto a riempirsi | È pieno: l'acqua trabocca e la proboscide la spruzza |
-| **Sagoma da nera** | Una pallina bassa con una proboscide lunghissima che tocca terra | Un corpo a vaso più alto che largo, un'apertura col bordo in cima alla schiena, le orecchie arrotolate in due anelli ai lati | Lo stesso vaso grande, con un arco d'acqua che sale dalla proboscide alzata e una colata che scende dall'apertura |
-| **Cosa cambia e perché** | — | Il corpo diventa cavo (per tenere l'acqua) e le orecchie si induriscono in anelli (come i manici) | La proboscide si alza: non annusa più, spruzza |
-| **Acqua** | — | — | La proboscide è una colonna d'acqua blu; l'acqua si vede nell'apertura |
+| **Momento** | Appena modellato: un elefantino d'argilla | Si siede: da animale diventa una figura | Torna all'acqua, e l'acqua lo regge |
+| **Sagoma da nera** | Piccola e bassa, su quattro zampe, con le orecchie larghe quanto il corpo | Una pera seduta sulle zampe di dietro, pancia tonda, zampe davanti libere come mani | Seduto in alto su una base larga d'onde arricciate a petali: la sagoma si allarga in basso e sale |
+| **Cosa cambia e perché** | — | Si alza a sedere: smette di essere un animale e diventa una figura | L'argilla tocca l'acqua: invece di sciogliersi ci si siede sopra |
+| **Acqua** | — | — | Il seggio d'onde (prova A) oppure la parte bassa del corpo che diventa acqua (prova B) |
 
-- **Tratto che sporge:** la proboscide lunghissima, che allo stadio 1 tocca terra e allo stadio 3 si alza. Le orecchie ad anello dallo stadio 2.
-- **Postura:** sempre su quattro zampe; la sagoma cresce in alto (prima bassa, poi a vaso, poi con l'arco d'acqua sopra).
-- **Colori:** argilla ocra-marrone (la Terra), non arancio terracotta, che è del Fuoco.
-- **Somiglianze:** **Phanpy e Donphan**, gli elefanti di terra dei Pokémon ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Phanpy_(Pok%C3%A9mon)), [bogleech](https://bogleech.com/pokemon/p231phanpy)): Donphan è grigio, con le zanne e la pelle a placche che sembra uno pneumatico. Qui niente zanne, niente grigio, corpo di argilla cava. I vasi-mostro esistono (Dragon Quest ha dei mostri a forma di vaso), ma nessun elefante-vaso trovato.
-- **Rischio Midjourney:** "apertura sulla schiena" può uscire come un buco o una sella. Se succede, allo stadio 2 si prova con *a wide round opening with a thick raised rim on top of its back*, e all'Edit si disegna.
+- **Tratto che sporge:** le orecchie enormi e tonde, larghe quanto il corpo, in tutti e tre gli stadi.
+- **Argilla:** ocra-marrone liscia (la Terra), con lievi segni di pressione delle mani: è stato modellato. Non arancio terracotta, che è del Fuoco.
+- **Postura:** su quattro zampe, seduto, seduto in alto e solenne: sale, come vuole la regola 8.
+- **Niente zanne:** né intere né spezzate (la zanna spezzata è un segno di Ganesha; e le zanne avvicinano a Donphan, l'elefante di terra dei Pokémon: [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Phanpy_(Pok%C3%A9mon))).
+- **Il seggio, due prove** (domanda aperta con Davide: il trono è un pezzo a parte o una parte del corpo?). La regola dice che il secondo elemento prende una parte del corpo. **Prova A:** un seggio d'acqua a parte, su cui siede (sarebbe un'eccezione alla regola). **Prova B:** zampe di dietro e parte bassa del corpo diventano l'acqua del seggio, e lui ne emerge. Si generano tutte e due e decide Davide.
+- **Nei prompt** non si scrivono "trono", "loto", "fiore" (regola 3): si descrivono le onde arricciate come petali aperti.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby earth elephant monster, very long trunk hanging down to the ground and sniffing it, small round body of dry cracked ochre clay, big floppy ears, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks --sref [LINK_STILE]
+baby earth elephant monster, very large round ears as wide as its body, small round body of smooth ochre-brown clay with faint hand-pressed marks, short curled trunk, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young earth elephant monster, its hollow vase-shaped body is smooth baked ochre-brown clay, taller than wide, a wide round opening with a thick raised rim on top of its back, its ears are curled into two stiff closed rings at its sides, long trunk curving forward, small eyes, standing firmly on four thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, cracks, saddle --sref [LINK_STILE]
+young earth elephant monster, sitting upright on its hind legs with its front legs free like little arms, big round belly, very large round ears, smooth ochre-brown clay body with faint hand-pressed marks, trunk curled to one side, calm big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, standing on four legs --sref [LINK_STILE]
 ```
 
-**Stadio 3** (senza riferimenti)
+**Stadio 3, prova A: il seggio a parte** (senza riferimenti)
 
 ```text
-adult earth water elephant monster, its trunk is a column of clear blue water raised high and spraying water in a big arc, blue water overflowing from the wide round opening on top of its back, large hollow vase-shaped body of baked ochre-brown clay, ears curled into stiff closed rings, small head, standing firmly on four thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, tusks, cracks --sref [LINK_STILE]
+adult earth water elephant monster, sitting calmly upright on a wide round seat made of curling blue water waves shaped like big open petals, very large round ears, large round belly, smooth ochre-brown clay body, trunk curled to one side, front legs resting on its knees, small serene eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, flower, lotus, cushion --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** la proboscide tocca terra allo stadio 1 e spruzza allo stadio 3? Allo stadio 2 il corpo sembra cavo, con l'apertura in cima ("vase" è l'unica parola che indica un oggetto: se Midjourney disegna un vaso invece di un elefante, si toglie)? Le orecchie sono anelli? Niente zanne né grigio (Donphan)?
+**Stadio 3, prova B: la parte bassa del corpo diventa acqua** (senza riferimenti)
+
+```text
+adult earth water elephant monster, its hind legs and lower body turn into a wide swirl of curling blue water waves shaped like big open petals that hold it up, upper body of smooth ochre-brown clay with a large round belly, very large round ears, trunk curled to one side, front legs resting on the water, small serene eyes, sitting upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, flower, lotus, cushion, legs --sref [LINK_STILE]
+```
+
+**Cosa guardare nei risultati:** le tre sagome nere sono diverse (bassa a quattro zampe, pera seduta, figura seduta su una base larga)? Le orecchie sono enormi in tutti e tre? L'argilla sembra argilla (liscia, ocra, coi segni delle mani) e non pelle grigia? Allo stadio 3 l'acqua sembra onde a petali, non un fiore vero né un cuscino? Nessun segno di Ganesha (braccia in più, corona, gioielli, zanna)?
 
 ---
 

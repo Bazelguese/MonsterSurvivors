@@ -184,6 +184,14 @@ Cosa è andato storto (analisi di Claude):
 4. **Prova prima di proporre:** descrivere a parole le tre sagome nere. Se lo stadio 2 è lo stadio 1 ingrandito, l'idea si scarta.
 5. **Un fatto vero conta solo se si vede nello sprite.**
 
+## La seconda lezione: l'animale che diventa un oggetto (Davide, 2026-12-07)
+
+La seconda stesura del quarto giro (2026-12-06) ha preso il metodo qui sopra alla lettera e ha sbagliato di nuovo: **ogni animale diventava un oggetto** (l'elefante un vaso, l'ippopotamo un battello, il pesce palla una lanterna, il martin pescatore una lama). È un gioco di parole da vedere, ma nella creatura non c'è nessun motivo per cambiare così: il cambiamento è imposto da fuori. Davide: "mancano completamente di logica" ("un elefante che si versa l'acqua dentro se stesso").
+
+Le linee riuscite fanno il contrario: **il cambiamento viene da dentro**, per una causa. La lana di fuoco si raffredda in pietra come la lava (agnello); il velluto cade dalle corna e sotto c'è il fulmine (cervo). La causa può venire dalla vita dell'animale, dalla fisica dell'elemento o da un mito: l'elefante d'argilla (linea 25, idea di Davide) passa da Terra ad Acqua perché segue il ciclo di Ganesha, nato dall'argilla e restituito all'acqua.
+
+**Come si lavora da qui** (deciso da Davide il 2026-12-07): **una linea alla volta, insieme**. Claude spiega l'idea, il perché e il come di ogni stadio; Davide decide; solo dopo si scrivono i prompt. Niente giri interi scritti da soli.
+
 ## Domande per Davide (le domande del 2026-12-06)
 
 1. **Le regole:** quali tieni, quali togli, quali cambi? Quelle tenute vanno in `LINEE_EVOLUTIVE.md`, accanto alle regole per tutte le linee.
