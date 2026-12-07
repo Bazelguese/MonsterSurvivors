@@ -1495,7 +1495,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
 | 26b | Pesce palla dagli aculei di fuoco (fatta, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
-| 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
+| 27 | Upupa (fatta, 2026-12-07) | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
@@ -1681,7 +1681,7 @@ Scelte da Davide fra le immagini generate ("io voglio usare loro"); concept in `
 
 ---
 
-## 27. Fuoco → Natura — Upupa (proposta, 2026-12-06)
+## 27. Fuoco → Natura — Upupa (fatta, 2026-12-07)
 
 ### L'idea: la fiamma che sboccia
 
@@ -1719,6 +1719,14 @@ adult fire nature hoopoe monster, its crest has opened into a full ring of big g
 
 **Cosa guardare nei risultati:** allo stadio 1 la testa ha il profilo a piccone (becco davanti, fiamma dietro)? Allo stadio 2 il ventaglio è a mezzo cerchio, allo stadio 3 un cerchio intero attorno alla faccia? I petali stanno solo sulla cresta?
 
+
+### Forme scelte (2026-12-07)
+
+Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte ("ecco l'upupa"): con questo l'idea della fiamma che sboccia, scritta nella seconda stesura, è approvata. Concept in `art/concept/upupa_1..3.png`, sprite in `art/sprites/upupa_1..3.png`.
+
+- **Stadio 1:** cresta chiusa in una fiamma lunga all'indietro, becco lungo; in piedi invece che accucciato.
+- **Stadio 2:** cresta aperta in una chioma di fuoco folta (più che un ventaglio a mezzo cerchio). Aveva un bordo blu attorno a tutto il contorno: tolto (`sprite_retouch.json`, `upupa_2`).
+- **Stadio 3:** cerchio di petali verdi attorno alla faccia con il fuoco dietro, ali aperte. Correzioni chieste da Davide: il bordo viola attorno a tutto reso scuro come il contorno, le strisce lilla di ali e coda rese crema, e lo sprite reso a pixel come gli altri due (`pixelate`, 97 quadretti: i pixel sullo schermo grandi circa come quelli dello stadio 2).
 ---
 
 ## 28a. Natura → Terra — Formica tagliafoglie (proposta, 2026-12-06)
