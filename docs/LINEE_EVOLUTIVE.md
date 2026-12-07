@@ -1521,14 +1521,16 @@ Idea di Davide ("e se l'ispirazione fosse più verso Ganesha? l'acqua potrebbe d
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Appena modellato: un elefantino d'argilla | Si siede: da animale diventa una figura | Torna all'acqua e ne esce più grande, vestito d'acqua |
-| **Sagoma da nera** | Piccola e bassa, su quattro zampe, con le orecchie larghe quanto il corpo | Una pera seduta sulle zampe di dietro, pancia tonda, zampe davanti libere come mani | Molto più grande e massiccio, seduto; davanti sporgono due zanne lunghe a spirale, addosso panneggi d'acqua che scendono |
-| **Cosa cambia e perché** | — | Si alza a sedere: smette di essere un animale e diventa una figura | L'argilla tocca l'acqua: invece di sciogliersi la indossa; gli spuntano le zanne e il terzo occhio, d'acqua |
+| **Momento** | Appena modellato: un elefantino d'argilla nudo | La statua finita: vestita, con zanne e segno in fronte, tutto d'argilla | Torna all'acqua e ne esce più grande, vestito d'acqua |
+| **Sagoma da nera** | Piccolo, in piedi su due zampe, pancia tonda, orecchie larghe quanto il corpo | Più alto e più grosso; il panno in vita lo allarga, davanti sporgono due zanne corte | Molto più grande e massiccio, seduto; davanti sporgono due zanne lunghe a spirale, addosso panneggi d'acqua che scendono |
+| **Cosa cambia e perché** | — | Viene vestito: fascia, panno, zanne e il segno del terzo occhio, scolpiti nell'argilla (le statue di Ganesha hanno vestiti e segni modellati nell'argilla) | L'argilla torna all'acqua e non si scioglie: le stesse parti diventano d'acqua e crescono (il panno si allunga fino a terra, le zanne si allungano, l'occhio si apre) |
 | **Acqua** | — | — | Vestiti e decorazioni, due zanne a trivella e un terzo occhio in fronte, tutti d'acqua (il seggio: due prove, vedi sotto) |
 
 - **Tratto che sporge:** le orecchie enormi e tonde, larghe quanto il corpo, in tutti e tre gli stadi.
 - **Argilla:** ocra-marrone liscia (la Terra), con lievi segni di pressione delle mani: è stato modellato. Non arancio terracotta, che è del Fuoco.
-- **Postura:** su quattro zampe, seduto, seduto in alto e solenne: sale, come vuole la regola 8.
+- **Postura:** in piedi su due zampe in tutti e tre gli stadi (Davide, 2026-12-07: lo stadio 1 è uscito in piedi e va bene così); cresce in altezza e in mole.
+- **Lo stadio 2 prepara il 3** (idea di Claude, approvata da Davide il 2026-12-07): vestiti, zanne e terzo occhio ci sono già, ma d'argilla, corti e rigidi; allo stadio 3 diventano d'acqua. La forma resta, cambia la materia, come la lana dell'agnello (linea 17).
+- **Prove del 2026-12-07:** stadio 1 (in piedi, marrone) e stadio 3 prova C (vestiti, zanne a uncino e terzo occhio d'acqua). Lo stadio 3 è uscito arancio-rosso, quasi terracotta, mentre lo stadio 1 è marrone: l'arancio è del Fuoco, il colore da tenere è ancora da decidere con Davide.
 - **Zanne solo allo stadio 3, d'acqua e a spirale** (Davide, 2026-12-07): negli stadi 1 e 2 niente zanne. Allo stadio 3 due zanne intere (mai una spezzata, che è il segno di Ganesha), di acqua che gira a spirale e finisce a punta. Le zanne di Donphan, l'elefante di terra dei Pokémon, sono bianche e normali ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Phanpy_(Pok%C3%A9mon))).
 - **Stadio 3 deciso da Davide il 2026-12-07:** "più grande, decorazioni di vestiti fatti d'acqua, zanne a trivella d'acqua e terzo occhio d'acqua". Qui l'Acqua prende **più parti** (vestiti, zanne, terzo occhio): un'eccezione alla regola "una parte sola", voluta da Davide.
 - **Il seggio d'acqua** (domanda ancora aperta: Davide non l'ha nominato per lo stadio 3). Due prove: **C** senza seggio, solo le cose chieste da Davide; **D** con anche il seggio a petali. La D ha quattro dettagli: Midjourney ne tiene 2 o 3 (regola 2) e può perderne uno.
@@ -1541,10 +1543,10 @@ Idea di Davide ("e se l'ispirazione fosse più verso Ganesha? l'acqua potrebbe d
 baby earth elephant monster, very large round ears as wide as its body, small round body of smooth ochre-brown clay with faint hand-pressed marks, short curled trunk, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets --sref [LINK_STILE]
 ```
 
-**Stadio 2** (senza riferimenti)
+**Stadio 2** (Edit Model con lo stadio 1 come riferimento: è la stessa creatura, vestita)
 
 ```text
-young earth elephant monster, sitting upright on its hind legs with its front legs free like little arms, big round belly, very large round ears, smooth ochre-brown clay body with faint hand-pressed marks, trunk curled to one side, calm big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, standing on four legs --sref [LINK_STILE]
+young earth elephant monster, wearing clothes sculpted from the same brown clay as its body, a stiff clay sash across its chest and a short clay wrap around its waist with carved folds, two short stubby clay tusks just sprouting, a closed carved slit in the middle of its forehead, very large round ears, round belly, smooth brown clay body with faint hand-pressed marks, trunk curled to one side, big calm eyes, standing upright on two legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks, colorful fabric, open third eye --sref [LINK_STILE]
 ```
 
 **Stadio 3, prova C: senza seggio** (senza riferimenti)
