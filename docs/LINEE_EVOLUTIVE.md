@@ -1493,7 +1493,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | # | Linea | L'idea in una frase | Nasce → prende | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
-| 26a | Ippopotamo a vapore | l'ippopotamo che diventa un battello a vapore | Acqua → Fuoco | stadio 3 | le narici | Vapore |
+| 26a | Ippopotamo guardiano (approvata, 2026-12-07) | di giorno sta nel fiume, di notte esce e fa la guardia col fuoco | Acqua → Fuoco | stadio 3 | la torcia (eccezione voluta da Davide) | Vapore |
 | 26b | Pesce palla lanterna | il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma | Acqua → Fuoco | stadio 3 | l'interno del corpo | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
@@ -1573,45 +1573,52 @@ Scelte da Davide il 2026-12-07: stadio 1 (in piedi, marrone caldo), stadio 2 (se
 
 ---
 
-## 26a. Acqua → Fuoco — Ippopotamo a vapore (proposta, 2026-12-06)
+## 26a. Acqua → Fuoco — Ippopotamo guardiano (idea approvata da Davide, 2026-12-07)
 
-### L'idea: l'ippopotamo che diventa un battello a vapore
+### L'idea: di giorno sta nel fiume, di notte esce e fa la guardia col fuoco
 
-Idea di Claude, rifatta dopo la prova di Davide. L'ippopotamo vive a pelo d'acqua: occhi, orecchie e narici stanno in cima alla testa, e il resto resta sotto. E **fa girare la coda come un'elica** per spargere lo sterco ([Britannica](https://www.britannica.com/animal/hippopotamus-mammal-species), [Denver Zoo](https://denverzoo.org/?p=3127)): la coda che gira diventa una ruota a pale. Il fuoco arriva per ultimo, come la caldaia: le narici si alzano in due camini che sbuffano vapore. Acqua più Fuoco: il Vapore.
+Idea di Claude, approvata da Davide il 2026-12-07 ("proviamo dai"), al posto delle due stesure bocciate (l'ippopotamo col fuoco in bocca, l'ippopotamo-battello).
+
+**Da dove viene la logica.** Un fatto vero e un mito che si incontrano.
+- **Il fatto:** di giorno l'ippopotamo sta in acqua, perché al sole la pelle si secca e si screpola; **esce solo di notte** a pascolare, e torna in acqua prima che il sole scaldi ([National Geographic](https://www.nationalgeographic.com/animals/mammals/facts/hippopotamus), [San Diego Zoo](https://ielc.libguides.com/sdzg/factsheets/hippopotamus/behavior)).
+- **Il mito:** gli antichi Egizi avevano **Taweret**, dea ippopotamo in piedi, protettrice della casa, delle nascite e del sonno; a volte tiene una **torcia accesa**, il cui fuoco scaccia il buio e gli spiriti cattivi ([Met Museum](https://www.metmuseum.org/art/collection/search/553379), [Johns Hopkins](https://archaeologicalmuseum.jhu.edu/staff-projects/ancient-egyptian-amulets/taweret/), [Wikipedia](https://en.wikipedia.org/wiki/Taweret)).
+- **Il legame:** l'animale che esce di notte diventa quello che di notte fa la guardia, col fuoco. Acqua → Fuoco è il passaggio dal fiume del giorno alla guardia della notte. Come nell'elefante, allo stadio 2 la torcia c'è già ma è del primo elemento (canne del fiume bagnate, spente); allo stadio 3 diventa del secondo (si asciugano e si accendono). Dove la fiamma tocca l'acqua che gli cola addosso nasce il **Vapore**, la sua reazione.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Galleggia: si vede solo la parte che sta fuori dall'acqua | Nuota: la schiena diventa un ponte e la coda gira | Si accende la caldaia: sbuffa e va |
-| **Sagoma da nera** | Una cupola bassa e larga con tre coppie di bozzi in cima (narici, occhi, orecchie) | Un corpo lungo e piatto con un grande cerchio dietro | Il corpo lungo col cerchio dietro, e davanti due tubi alti con le nuvolette sopra |
-| **Cosa cambia e perché** | — | Si allunga (nuota invece di galleggiare) e la coda che gira diventa una ruota | Le narici crescono in camini: il fuoco dentro fa il vapore che muove la ruota |
-| **Fuoco** | — | — | Dentro i due camini, che brillano rosso e arancio |
+| **Momento** | Nel fiume, di giorno | Esce di notte e si mette di guardia, con le canne bagnate in mano | Il guardiano: le canne asciutte sono una torcia accesa |
+| **Sagoma da nera** | Una cupola bassa e tonda, con occhi, orecchie e narici che sporgono in cima | In piedi sulle zampe di dietro, con un'asta alta da un lato | Più grande e massiccio, in piedi, con la torcia alzata e la fiamma in cima |
+| **Cosa cambia e perché** | — | Si alza: esce dal fiume e fa la guardia; prende un fascio di canne del fiume | Le canne si asciugano e si accendono: il fuoco scaccia il buio |
+| **Fuoco** | — | — | La torcia (con sbuffi di vapore dove l'acqua gocciola sulla fiamma) |
 
-- **Tratto che sporge:** le narici grosse e alte sulla testa, dallo stadio 1; allo stadio 3 sono i camini.
-- **Il secondo elemento prende una parte sola:** le narici. Il corpo resta blu.
-- **Postura:** sempre basso e lungo, come chi sta in acqua; cresce in lunghezza e poi in alto davanti.
-- **Bocca chiusa** in tutti e tre: la prima stesura aveva la bocca spalancata, qui l'idea sta altrove.
-- **Somiglianze:** **Hippopotas e Hippowdon** (ippopotami di sabbia dei Pokémon, [bogleech](https://bogleech.com/pokemon/p449hippopotas)): niente sabbia, niente buchi sulla schiena. Nessun ippopotamo-battello trovato.
-- **Il vapore** è grigio chiaro: va col contorno scuro e in nuvolette piccole, altrimenti si perde nello sfondo.
+- **Tratto che sporge:** occhi, orecchie e narici alti in cima alla testa, come chi vive col corpo sott'acqua, in tutti e tre gli stadi.
+- **Il secondo elemento prende la torcia:** un oggetto, non una parte del corpo. È un'eccezione alla regola, come il seggio e i vestiti dell'elefante (Davide, 2026-12-07: "proviamo").
+- **Postura:** a quattro zampe, poi in piedi, poi in piedi più grande: sale, come vuole la regola 8.
+- **Di Taweret si prende** la postura in piedi, il ruolo di guardiano e la torcia. **Non si prendono** le parti di altri animali che ha nelle statue (zampe di leone, schiena e coda di coccodrillo; sarebbero anche contro la regola 3), il corpo da donna incinta, gli ornamenti e i geroglifici. Il culto egizio antico oggi non ha praticanti di massa: il rischio di offendere è molto più basso che con Ganesha.
+- **Colori:** pelle blu (l'Acqua), anche la bocca e le orecchie dentro (niente rosa: è della Corruzione). Le canne bagnate dello stadio 2 sono blu-grigio scuro, non verdi (Natura) né paglia (Fulmine) né marroni (Terra).
+- **Somiglianze:** **Hippopotas e Hippowdon**, gli ippopotami di sabbia dei Pokémon ([bogleech](https://bogleech.com/pokemon/p449hippopotas)): qui niente sabbia, niente bocca spalancata. Taweret compare in alcuni giochi (c'è una sua pagina personaggio su [Giant Bomb](https://giantbomb.com/wiki/Characters/Taweret/Images)), ma non ho trovato com'è disegnata.
+- **Il simile all'elefante** (linea 25, un animale che si alza e diventa una figura quasi divina): Davide l'ha saputo e ha detto di provare. Si guarda quando ci sono i disegni.
+- **Lo stadio 2 cambia molto** rispetto al cucciolo (da quattro zampe a in piedi): si genera **senza riferimenti**, solo con `--sref` (punto 4 della procedura). Per lo stadio 3 si può provare con lo stadio 2 come riferimento.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby water hippo monster, two big round nostrils, two eyes and two little ears all sticking up on top of its head, small low dome-shaped body with smooth deep blue skin, tiny stubby legs under its belly, big round eyes, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam, open mouth, sand --sref [LINK_STILE]
+baby water hippo monster, eyes, two big round nostrils and little round ears all sticking up high on top of its head, small low round body with smooth shiny deep blue skin, tiny stubby legs, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, open mouth, sand --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young water hippo monster, its short tail has become a large round ring of flat blue water paddles spinning behind it, long low body with a wide flat back, big nostrils and eyes sticking up on top of its head, smooth deep blue skin, standing on four short thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam, open mouth, sand --sref [LINK_STILE]
+young water hippo monster, standing upright on its hind legs like a guard, holding in one front hand a tall bundle of dark blue-grey wet river reeds tied together and dripping water, eyes, big round nostrils and little ears sticking up on top of its head, round barrel body with smooth shiny deep blue skin, watchful eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, flame, open mouth, sand, lion, crocodile, crown, jewelry, ankh, headdress --sref [LINK_STILE]
 ```
 
-**Stadio 3** (senza riferimenti)
+**Stadio 3** (con lo stadio 2 come riferimento, oppure senza)
 
 ```text
-adult water fire hippo monster, its two nostrils have grown into two tall round tubes rising from its snout, glowing red and orange fire inside them, small puffs of light grey steam with dark outline on top, long low body with a wide flat back, a large round ring of flat blue water paddles spinning behind it, smooth deep blue skin, small eyes, standing on four short thick legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, flames on body, open mouth, sand, holes on back --sref [LINK_STILE]
+adult water fire hippo monster, holding high in one front hand a big blazing torch of red and orange flames burning on a bundle of dried reeds, small puffs of light grey steam with dark outline where water drips onto the fire, standing tall and massive on its hind legs, eyes, big round nostrils and small ears on top of its head, heavy barrel body with smooth shiny deep blue skin, small fierce eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red skin, flames on body, open mouth, sand, lion, crocodile, crown, jewelry, ankh, headdress --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** da nera, la sagoma cambia davvero fra cupola (1), corpo lungo col cerchio (2) e corpo lungo coi due tubi davanti (3)? La ruota dietro si legge come la coda e non come un oggetto appoggiato? Il fuoco sta solo dentro i tubi?
+**Cosa guardare nei risultati:** le tre sagome nere sono diverse (cupola bassa, figura in piedi con l'asta, figura grande con la torcia alzata)? Occhi, orecchie e narici stanno in cima alla testa in tutti e tre? Allo stadio 2 le canne sono spente, bagnate e non verdi? Allo stadio 3 il fuoco sta solo sulla torcia, non sul corpo? Niente parti di leone o coccodrillo, niente ornamenti egizi?
 
 ---
 
