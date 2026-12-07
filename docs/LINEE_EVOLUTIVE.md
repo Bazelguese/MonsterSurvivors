@@ -1494,7 +1494,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
-| 26b | Pesce palla dagli aculei di fuoco (approvata, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
+| 26b | Pesce palla dagli aculei di fuoco (fatta, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
@@ -1668,6 +1668,16 @@ adult water fire pufferfish monster, huge perfectly round puffed-up fish, every 
 ```
 
 **Cosa guardare nei risultati:** lo stadio 1 è sgonfio e allungato, con la coda grande e gli aculei piatti (le braci sono solo puntini, non fiamme)? Lo stadio 2 è gonfio **solo davanti**, con le fiammelle solo sugli aculei rizzati, e il dietro ancora pesce con la coda? Allo stadio 3 la pelle resta blu e il fuoco sta solo negli aculei? Da nere, le tre sagome sono diverse (pesciolino, cometa, palla coi raggi)? Non sembra una mina? Allo stadio 3 c'è ancora la boccuccia?
+
+### Forme scelte (2026-12-07)
+
+Scelte da Davide fra le immagini generate ("io voglio usare loro"); concept in `art/concept/pescepalla_1..3.png`, sprite in `art/sprites/pescepalla_1..3.png`. Non seguono la scheda alla lettera, e va bene così:
+
+- **Stadio 1:** palla già gonfia, azzurra, aculei bianchi rizzati, occhioni e boccuccia, coda a ventaglio grande. Niente braci.
+- **Stadio 2:** palla gonfia blu scuro, arrabbiata, aculei con le punte accese, **occhi rossi**, due scie di vapore che salgono.
+- **Stadio 3:** la cometa: palla davanti e corpo di pesce dietro, ogni aculeo una lingua di fuoco; corpo viola scuro e coda verde-azzurra.
+- **Occhi rossi:** Davide il 2026-12-07: "mi va bene che l'occhio sia rosso nei casi del fuoco". Da tenere presente: gli occhi rossi sono anche il segno dei nemici corrotti.
+- **Sagome:** da nere lo stadio 1 e il 2 si somigliano (palla con la coda a ventaglio); il 2 si distingue per le scie di vapore. Lo stadio 3 è diverso da tutti e due.
 
 ---
 
