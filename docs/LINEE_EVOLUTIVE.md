@@ -1486,7 +1486,7 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha scelti Davide fra le proposte di Claude (la 29 l'ha lasciata a Claude: "trova altre idee").
 
-**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Le schede 26-32 qui sotto sono la seconda stesura bocciata: restano solo finché non si rifanno. Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
+**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Le schede 27-32 qui sotto sono ancora la seconda stesura bocciata: restano solo finché non si rifanno (la 25 e la 26 sono già rifatte con Davide). Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
 
 **Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
 
@@ -1494,7 +1494,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
-| 26b | Pesce palla che ribolle (approvata, 2026-12-07) | si gonfia d'acqua quando ha paura, e la rabbia la fa bollire | Acqua → Fuoco | stadio 3 | gli aculei (sfiati del vapore) | Vapore |
+| 26b | Pesce palla dagli aculei di fuoco (approvata, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
@@ -1618,47 +1618,56 @@ adult water fire hippo monster, its upper back is made of red and orange fire wi
 
 ---
 
-## 26b. Acqua → Fuoco — Pesce palla che ribolle (idea approvata da Davide, 2026-12-07)
+## 26b. Acqua → Fuoco — Pesce palla dagli aculei di fuoco (approvata da Davide, 2026-12-07)
 
-### L'idea: si gonfia d'acqua quando ha paura, e la rabbia la fa bollire
+### L'idea: il pericolo nascosto che si mostra
 
-Idea di Claude, approvata da Davide il 2026-12-07 ("proviamo"), al posto delle due stesure bocciate (aculei di fuoco senza motivo; pesce palla-lanterna). Davide è passato al pesce palla dopo l'ippopotamo a pelo d'acqua ("proviamo con l'altra opzione"; il suo "la prima forma andava bene, andava però ripensato tutto" non è ancora chiarito: Claude gliel'ha chiesto).
+Terza versione, approvata da Davide il 2026-12-07 ("sì, scrivi la scheda"). Riprende l'idea della prima stesura che a Davide piaceva, **gli aculei di fuoco** ("la prima forma andava bene, andava però ripensato tutto"), e le dà un motivo e tre sagome diverse. Bocciate prima di arrivarci: il pesce palla-lanterna (l'animale che diventa un oggetto), il "pesce palla che ribolle" con lo stadio 2 solo gonfio ("al secondo stadio non ha nessuna particolarità"), lo "spruzzatore" e la "pancia d'acqua" (vedi la terza lezione in `docs/STUDIO_MONSTER_DESIGN.md`).
 
-**Da dove viene la logica.** Il pesce palla si difende **pompando acqua** nello stomaco elastico: diventa una palla quasi perfetta, due-quattro volte più grande, e gli aculei si rizzano; è faticoso, e dopo gli servono ore per riprendersi ([Natural History Museum](https://nhm.ac.uk/discover/pufferfish-underwater-balloon-of-death.html), [Brown University](https://www.brown.edu/news/2020-02-03-0)). In italiano si dice "gonfio di rabbia" e "ribollire di rabbia": nel mostro succede davvero. L'acqua che ingoia è l'Acqua, la rabbia che la scalda è il Fuoco, insieme fanno il **Vapore**, che è la sua arma. Ogni stadio è un passo in più della stessa difesa.
+**Da dove viene la logica.** Due fatti veri:
+
+- Il pesce palla è **velenoso**, ma il veleno non si vede: la tetrodotossina sta soprattutto nel fegato e nelle ovaie, in alcune specie nella pelle, e nei giovani soprattutto nella pelle ([PMC, studio sulla tetrodotossina](https://pmc.ncbi.nlm.nih.gov/articles/PMC2525488); [Tokyo Food Safety Information Center](https://www.hokeniryo1.metro.tokyo.lg.jp/shokuhin/eng/hugu/index.html)).
+- **Gli aculei stanno piatti contro il corpo e si rizzano quando si gonfia**: la pelle si tende e li tira su ([Discover Magazine](https://www.discovermagazine.com/how-the-pufferfish-got-its-puff-14350), [AMNH](https://www.amnh.org/content/download/109168/1987445/file/StepRead%20for%20Grade%204.pdf)). Attenzione: è netto nel pesce istrice (Diodontidi), parente stretto; nei pesci palla veri gli aculei sono più piccoli e in alcune specie si vedono solo da gonfi ([Wikipedia](https://en.wikipedia.org/wiki/Pufferfish), [Seattle Aquarium](https://www.seattleaquarium.org/blog/why-do-pufferfish-puff)). Il nostro mostro li ha come il pesce istrice.
+
+Nel mostro **il veleno nascosto è il Fuoco**, e sta negli aculei: più il pesce si gonfia, più gli aculei si alzano e più bruciano. Il fuoco non arriva da fuori, c'era già, coperto: la stessa logica del cervo, dove il velluto cade e sotto c'è il fulmine. Il gonfiarsi è graduale anche nel pesce vero: lo stadio 2 è il pesce a metà.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Timido: non sa ancora difendersi | Ha paura: si gonfia d'acqua | Si arrabbia: l'acqua che ha dentro bolle e la spruzza bollente |
-| **Sagoma da nera** | Un pesciolino allungato con la coda a ventaglio grande quanto lui | Una palla irta di aculei dritti | Una palla più grande con i getti di vapore che partono tutto intorno, come raggi |
-| **Cosa cambia e perché** | — | Ingoia acqua: da allungato a tondo, gli aculei si rizzano | L'acqua dentro bolle: gli aculei diventano sfiati arroventati da cui esce il vapore |
-| **Fuoco** | — | — | Gli aculei: punte rosso-arancio arroventate, un getto di vapore da ognuno |
+| **Momento** | Sembra innocuo | Comincia a mostrare il pericolo | Lo mostra tutto |
+| **Il corpo** | Sgonfio e allungato, la coda a ventaglio grande quanto lui | **Gonfio solo davanti**: la parte davanti è una palla, quella dietro è ancora pesce, con la coda | Una palla perfetta; la coda piccola spunta dietro |
+| **Gli aculei** | Piatti contro la pelle, le punte appena accese come braci | Rizzati solo sulla parte gonfia, con **una fiamma sulla punta**; dietro restano piatti | **Ogni aculeo è una lingua di fuoco**, tutto intorno |
+| **Sagoma da nera** | Un pesciolino con la coda grande | **Una cometa**: testa tonda irta di punte, il corpo e la coda che seguono | **Un sole**: una palla con i raggi di fiamma tutto intorno |
+| **Cosa cambia e perché** | — | Si gonfia a metà: dove la pelle si tende gli aculei si alzano e il fuoco nascosto si accende | Si gonfia del tutto: tutti gli aculei si alzano e bruciano interi |
+| **Fuoco** | Le punte, braci appena accese | Le punte degli aculei rizzati, fiammelle | Gli aculei interi, lingue di fuoco |
 
-- **Tratto che sporge:** la coda a ventaglio enorme dello stadio 1; dallo stadio 2 gli aculei, che allo stadio 3 sparano i getti.
-- **Il secondo elemento prende una parte sola:** gli aculei. Il corpo resta blu. Nella prima stesura gli aculei erano fiamme senza motivo; qui sono gli sfiati dell'acqua che bolle (Claude l'ha detto a Davide prima che approvasse).
-- **Postura:** nuota (1), galleggia gonfio (2), galleggia più gonfio (3).
-- **Il vapore** è grigio chiaro: getti sottili col contorno scuro, altrimenti si perdono nello sfondo.
-- **Somiglianze:** **Qwilfish e Overqwil**, i pesci palla dei Pokémon, scuri e con aculei grossi; Overqwil sembra una mina navale ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Talk:Overqwil_(Pok%C3%A9mon))). Qui pelle blu, aculei fini, i getti di vapore; niente mina (nei `--no`).
-- **Stadi 2 e 3:** il passaggio da allungato a palla è grande, quindi lo stadio 2 si genera **senza riferimenti**; lo stadio 3 può usare lo stadio 2 come riferimento (stessa palla, cambiano gli aculei).
+- **Tratto che sporge:** la coda a ventaglio nello stadio 1 e 2, gli aculei dallo stadio 2 in poi, sempre più lunghi.
+- **Il seme dello stadio 3 sta nello stadio 1:** le braci sulle punte degli aculei piatti.
+- **Il secondo elemento prende una parte sola:** gli aculei. Il corpo resta blu in tutti e tre gli stadi.
+- **Equilibrio (Sugimori):** allo stadio 3 restano la boccuccia a cuore e la codina dello stadio 1: è feroce, ma resta un pesce palla buffo.
+- **Postura:** nuota (1), galleggia sbilanciato in avanti (2), galleggia tondo (3).
+- **La reazione resta il Vapore** (nel gioco); nello sprite dello stadio 3 niente nuvole di vapore, per tenere pulita la sagoma (regola dello stadio 3 che non si affolla).
+- **Somiglianze:** **Qwilfish e Overqwil**, i pesci palla dei Pokémon; Overqwil è descritto come "pesce palla più mina navale" ([Bulbapedia, discussione](https://bulbapedia.bulbagarden.net/wiki/Talk:Overqwil_(Pok%C3%A9mon))). Qui pelle blu, aculei di fuoco (non punte scure), niente aspetto di mina (nei `--no`). La sagoma a cometa dello stadio 2 non ha somiglianze note.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`), perché la forma cambia molto da uno stadio all'altro. Nei prompt non compaiono le parole "cometa" e "sole" (regola 3: Midjourney le disegnerebbe).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby water pufferfish monster, very wide fan-shaped tail fin as big as its body, small deflated fish with loose wrinkly blue skin and soft drooping spikes, tiny puckered mouth, big round shy eyes, swimming, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam, round body --sref [LINK_STILE]
+baby water pufferfish monster, very wide fan-shaped tail fin as big as its body, small deflated slender fish, short spikes lying flat against its smooth blue skin, the tip of each spike is a tiny faint glowing orange ember, tiny puckered mouth, big round innocent eyes, swimming, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, flames, steam, round body, puffed up --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young water pufferfish monster, fully puffed-up round fish swollen with water, stiff straight spikes standing up all over its body, smooth deep blue skin, small fins, wide fan-shaped tail fin, big angry eyes, puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam --sref [LINK_STILE]
+young water fire pufferfish monster, only the front half of its body is puffed up into a round ball covered in tall standing spikes, each standing spike has a small orange flame on its tip, its slim back half stays a normal fish body with flat spikes and a wide fan-shaped tail fin trailing behind, smooth deep blue skin, small fins, wary eyes, tiny puckered mouth, floating tilted forward, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, steam, fully round body, naval mine, metal --sref [LINK_STILE]
 ```
 
-**Stadio 3** (con lo stadio 2 come riferimento, oppure senza)
+**Stadio 3** (senza riferimenti)
 
 ```text
-adult water fire pufferfish monster, every spike on its body has a red-hot glowing orange tip and shoots a thin jet of light grey steam with dark outline, huge fully puffed-up round fish boiling with rage, smooth deep blue skin, small fins, wide fan-shaped tail fin, furious eyes, puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, flames on body, naval mine, metal, red skin --sref [LINK_STILE]
+adult water fire pufferfish monster, huge perfectly round puffed-up fish, every spike all around its body is a long tongue of red and orange flame pointing outward, smooth deep blue skin between the flames, a small fan-shaped tail fin poking out behind, small fins, fierce eyes, tiny puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red skin, steam, smoke, naval mine, metal --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** lo stadio 1 è sgonfio e allungato, con la coda grande? Lo stadio 2 è una palla con gli aculei dritti, ancora tutta blu? Allo stadio 3 il rosso-arancio sta solo sulle punte degli aculei e da lì escono i getti di vapore (non fiamme)? Le tre sagome nere sono diverse (allungato, palla irta, palla coi raggi di vapore)? Non sembra una mina?
+**Cosa guardare nei risultati:** lo stadio 1 è sgonfio e allungato, con la coda grande e gli aculei piatti (le braci sono solo puntini, non fiamme)? Lo stadio 2 è gonfio **solo davanti**, con le fiammelle solo sugli aculei rizzati, e il dietro ancora pesce con la coda? Allo stadio 3 la pelle resta blu e il fuoco sta solo negli aculei? Da nere, le tre sagome sono diverse (pesciolino, cometa, palla coi raggi)? Non sembra una mina? Allo stadio 3 c'è ancora la boccuccia?
 
 ---
 
