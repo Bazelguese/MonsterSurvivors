@@ -1501,7 +1501,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
 | 31 | Istrice | il sonaglio d'avvertimento che diventa un tuono | Metallo → Fulmine | stadio 3 | il sonaglio della coda | Calamita |
-| 32 | Lucciola | la luce che diventa un'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
+| 32 | Lucciola (approvata, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
 
@@ -1944,44 +1944,50 @@ adult metal lightning porcupine monster, its tail is a huge fan of hollow open-e
 
 ---
 
-## 32. Fulmine → Corruzione — Lucciola (proposta, 2026-12-06)
+## 32. Fulmine → Corruzione — Lucciola (approvata da Davide, 2026-12-07)
 
-### L'idea: la luce che diventa un'esca
+### L'idea: la luce che impara a mentire
 
-Idea di Claude, rifatta: nella prima stesura gli stadi 1 e 2 erano solo più grandi. La lucciola cambia davvero forma crescendo: la **larva** è piatta, a segmenti coperti da placche, con sei zampe vicino alla testa, e brilla già ([Natural History Museum](https://www.nhm.ac.uk/discover/the-glimmering-world-of-glow-worms.html), [Wikipedia](https://en.wikipedia.com/wiki/Lampyris_noctiluca)); l'adulta vola. E le femmine del genere *Photuris*, le "femme fatale", imitano i lampi di altre specie per attirare i maschi e mangiarseli ([Wikipedia](https://en.Wikipedia.com/wiki/Photuris), [KQED](https://www.kqed.org/science/1919946/so-sometimes-fireflies-eat-other-fireflies)). Allo stadio 3 la luce smette di dire "vieni, sono come te" e diventa una trappola: diventa rosa, con un occhio disegnato, e la lucciola tende le zampe per afferrare. Il Fermo immagine: il lampo che blocca.
+Terza versione, approvata da Davide il 2026-12-07 ("sì, scrivi la scheda"). La seconda stesura partiva dalla **larva** (corpo lungo, piatto, a segmenti) e Davide, provandola, l'ha bocciata: dalla larva all'adulta il salto non si capiva, e ne veniva "un insetto innaturale senza senso, mezzo lombrico". Qui **resta sempre un coleottero riconoscibile**: testa, scudo dietro la testa, le due ali dure (elitre), l'addome con la luce. Cambiano postura, zampe e luce.
+
+**Da dove viene la logica.** Le lucciole usano i lampi per corteggiarsi; le femmine del genere *Photuris*, le "femme fatale", **copiano i lampi di altre specie** per attirare i maschi e mangiarseli ([Wikipedia](https://en.wikipedia.org/wiki/Photuris), [KQED](https://www.kqed.org/science/1919946/so-sometimes-fireflies-eat-other-fireflies)). La luce nasce come richiamo (Fulmine) e finisce come inganno (Corruzione): il cambiamento viene dal comportamento dell'animale, non da fuori.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | La larva: striscia, con la coda accesa | Vola: la luce chiama | L'esca: la luce inganna e le zampe afferrano |
-| **Sagoma da nera** | Un corpo lungo, piatto e basso a segmenti, quasi a terra | Un insetto in volo, orizzontale, con le ali aperte e l'addome tondo | Un insetto dritto in aria, con le zampe davanti lunghe protese e l'addome enorme che pende sotto |
-| **Cosa cambia e perché** | — | Metamorfosi: dalla larva all'adulta con le ali | Si raddrizza per cacciare; le zampe davanti si allungano; la luce cresce |
-| **Corruzione** | — | — | La luce dell'addome: rosa, con un grande occhio disegnato |
+| **Momento** | Non vola ancora: posato a terra, la luce già accesa | Vola e lampeggia per chiamare | Imita la luce degli altri per cacciarli |
+| **Il corpo** | Coleotterino tondo, ali chiuse, testa grande, occhioni | Elitre alzate e ali trasparenti aperte, in volo orizzontale | Dritto in aria, le zampe davanti lunghe e protese per afferrare |
+| **La luce** | Una grossa goccia gialla accesa in fondo al corpo | Più grande, con zig-zag di scintille attorno: il lampo | **Rosa, con un grande occhio disegnato**: una luce finta |
+| **Sagoma da nera** | Una cupoletta bassa posata a terra | Un insetto orizzontale con le ali aperte | Un insetto verticale con le zampe protese e l'addome che pende sotto |
+| **Cosa cambia e perché** | — | Apre le ali e impara a lampeggiare, come le lucciole adulte | Impara a imitare: la luce diventa un'esca e le zampe si allungano per afferrare |
+| **Corruzione** | — | — | La luce dell'addome |
 
-- **Tratto che sporge:** la luce in fondo al corpo, sempre più grande (un segmento acceso, poi l'addome tondo, poi l'addome enorme).
-- **Il secondo elemento prende una parte sola:** la luce.
-- **Postura:** strisciante, in volo orizzontale, in volo dritto: sale.
-- **Differenza dal lombrico** (linea 15, Fulmine/Terra): la larva ha placche, segmenti piatti e sei zampe (nei `--no` *worm*).
-- **Somiglianze:** **Volbeat e Illumise**, le lucciole dei Pokémon, in piedi come persone, con la coda che brilla ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Volbeat)). Qui resta un insetto (niente figura umana) e la luce finale è rosa con l'occhio.
+- **Tratto che sporge:** la luce in fondo al corpo, sempre più grande in tutti e tre gli stadi.
+- **Il secondo elemento prende una parte sola:** la luce dell'addome. Il corpo resta scuro con i bordi gialli.
+- **Postura:** posato, in volo orizzontale, dritto in volo: sale.
+- **Equilibrio (Sugimori):** allo stadio 3 restano gli occhioni dello stadio 1.
+- **Differenza dal lombrico** (linea 15): niente larva, niente corpo lungo (nei `--no`: *worm, larva, long body*).
+- **Somiglianze:** **Volbeat e Illumise**, le lucciole dei Pokémon, in piedi come persone, con la coda che brilla ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Volbeat)). Qui resta un insetto (niente figura umana) e la luce finale è rosa con l'occhio. Attenzione anche alla falena (linea 9), che ha già un insetto con le ali: la lucciola si distingue per le elitre e la luce in fondo.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`), perché la postura cambia molto da uno stadio all'altro.
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby lightning firefly larva monster, the last segment of its tail glows bright yellow, flat segmented body covered in overlapping dark plates with yellow edges, six short legs near its head, small head, big round eyes, crawling low on the ground, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, grey, wings, worm, smooth skin --sref [LINK_STILE]
+baby lightning firefly beetle monster, the big round end of its body glows bright yellow, small round beetle with its dark wing covers closed, yellow edges on its wing covers and head shield, small round head with two long antennae, six short legs, big round eyes, sitting on the ground, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, grey, open wings, worm, larva, long body, humanoid --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young lightning firefly monster, the round end of its body is big and glows bright yellow, flying level with two clear wings open and its dark wing covers raised, dark body with yellow edges, long antennae, six thin legs, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, grey, humanoid, standing upright --sref [LINK_STILE]
+young lightning firefly beetle monster, the round end of its body is big and glows bright yellow with small zig-zag yellow sparks around it, flying level with its dark wing covers raised and two clear wings open, dark beetle body with yellow edges, head shield, two long antennae, six thin legs tucked under, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, grey, worm, larva, long body, humanoid, standing upright --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult lightning corruption firefly monster, the huge round end of its body hangs below it and glows bright pink with a big eye pattern on it, long thin front legs reaching forward to grab, dark body with yellow edges, two clear wings, long antennae, hovering upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, green, red, orange, brown, grey, humanoid, standing on legs --sref [LINK_STILE]
+adult lightning corruption firefly beetle monster, the huge round end of its body hangs below it and glows bright pink with a big eye pattern on it, long thin front legs reaching forward to grab, dark beetle body with yellow edges, head shield, dark wing covers raised and two clear wings open, two long antennae, big eyes, hovering upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, green, red, orange, brown, grey, worm, larva, long body, humanoid, standing on legs --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** le tre sagome sono davvero tre forme (larva bassa, insetto in volo, insetto dritto con le zampe protese)? Allo stadio 3 l'occhio rosa sta sull'addome, non sulla testa? Non sembra una figura umana?
+**Cosa guardare nei risultati:** in tutti e tre si riconosce lo stesso coleottero (scudo dietro la testa, elitre, luce in fondo)? Lo stadio 1 è tondo e posato, con le ali chiuse? Lo stadio 2 vola orizzontale con le scintille a zig-zag attorno alla luce? Allo stadio 3 l'occhio rosa sta sull'addome, non sulla testa, e le zampe davanti sono protese? Non sembra una figura umana, né un verme?
 
 ---
 
