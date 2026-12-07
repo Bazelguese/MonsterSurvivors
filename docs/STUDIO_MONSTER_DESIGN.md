@@ -192,6 +192,12 @@ Le linee riuscite fanno il contrario: **il cambiamento viene da dentro**, per un
 
 **Come si lavora da qui** (deciso da Davide il 2026-12-07): **una linea alla volta, insieme**. Claude spiega l'idea, il perché e il come di ogni stadio; Davide decide; solo dopo si scrivono i prompt. Niente giri interi scritti da soli.
 
+## La terza lezione: il mostro che fa da contenitore (Davide, 2026-12-07)
+
+Sul pesce palla (linea 26b) Claude ha proposto, come stadio 2, una grossa pancia d'acqua trasparente che pende sotto il pesce. Davide: idea debole, già detta e già bocciata. È la stessa idea del cammello con le gobbe d'acqua (primo giro) e dell'elefante che si versa l'acqua dentro: **il corpo che fa da serbatoio dell'elemento**. Prima ancora, lo "spruzzatore" (aculei cavi che rimandano fuori l'acqua) era bocciato perché era un'aggiunta inventata, non nata dall'animale.
+
+**Da qui:** niente stadi in cui il mostro tiene, porta o spruzza l'elemento come un contenitore o un tubo. Prima di proporre, Claude ricontrolla le idee già bocciate (in questo file e nelle schede di `LINEE_EVOLUTIVE.md`) per non riproporle con un altro nome.
+
 ## Domande per Davide (le domande del 2026-12-06)
 
 1. **Le regole:** quali tieni, quali togli, quali cambi? Quelle tenute vanno in `LINEE_EVOLUTIVE.md`, accanto alle regole per tutte le linee.
