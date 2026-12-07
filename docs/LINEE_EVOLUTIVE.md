@@ -1492,7 +1492,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 
 | # | Linea | L'idea in una frase | Nasce → prende | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- | --- |
-| 25 | Elefante d'argilla (approvata, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | il seggio d'acqua (o la parte bassa del corpo: due prove) | Sabbie mobili |
+| 25 | Elefante d'argilla (approvata, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a vapore | l'ippopotamo che diventa un battello a vapore | Acqua → Fuoco | stadio 3 | le narici | Vapore |
 | 26b | Pesce palla lanterna | il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma | Acqua → Fuoco | stadio 3 | l'interno del corpo | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
@@ -1521,16 +1521,18 @@ Idea di Davide ("e se l'ispirazione fosse più verso Ganesha? l'acqua potrebbe d
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Appena modellato: un elefantino d'argilla | Si siede: da animale diventa una figura | Torna all'acqua, e l'acqua lo regge |
-| **Sagoma da nera** | Piccola e bassa, su quattro zampe, con le orecchie larghe quanto il corpo | Una pera seduta sulle zampe di dietro, pancia tonda, zampe davanti libere come mani | Seduto in alto su una base larga d'onde arricciate a petali: la sagoma si allarga in basso e sale |
-| **Cosa cambia e perché** | — | Si alza a sedere: smette di essere un animale e diventa una figura | L'argilla tocca l'acqua: invece di sciogliersi ci si siede sopra |
-| **Acqua** | — | — | Il seggio d'onde (prova A) oppure la parte bassa del corpo che diventa acqua (prova B) |
+| **Momento** | Appena modellato: un elefantino d'argilla | Si siede: da animale diventa una figura | Torna all'acqua e ne esce più grande, vestito d'acqua |
+| **Sagoma da nera** | Piccola e bassa, su quattro zampe, con le orecchie larghe quanto il corpo | Una pera seduta sulle zampe di dietro, pancia tonda, zampe davanti libere come mani | Molto più grande e massiccio, seduto; davanti sporgono due zanne lunghe a spirale, addosso panneggi d'acqua che scendono |
+| **Cosa cambia e perché** | — | Si alza a sedere: smette di essere un animale e diventa una figura | L'argilla tocca l'acqua: invece di sciogliersi la indossa; gli spuntano le zanne e il terzo occhio, d'acqua |
+| **Acqua** | — | — | Vestiti e decorazioni, due zanne a trivella e un terzo occhio in fronte, tutti d'acqua (il seggio: due prove, vedi sotto) |
 
 - **Tratto che sporge:** le orecchie enormi e tonde, larghe quanto il corpo, in tutti e tre gli stadi.
 - **Argilla:** ocra-marrone liscia (la Terra), con lievi segni di pressione delle mani: è stato modellato. Non arancio terracotta, che è del Fuoco.
 - **Postura:** su quattro zampe, seduto, seduto in alto e solenne: sale, come vuole la regola 8.
-- **Niente zanne:** né intere né spezzate (la zanna spezzata è un segno di Ganesha; e le zanne avvicinano a Donphan, l'elefante di terra dei Pokémon: [Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Phanpy_(Pok%C3%A9mon))).
-- **Il seggio, due prove** (domanda aperta con Davide: il trono è un pezzo a parte o una parte del corpo?). La regola dice che il secondo elemento prende una parte del corpo. **Prova A:** un seggio d'acqua a parte, su cui siede (sarebbe un'eccezione alla regola). **Prova B:** zampe di dietro e parte bassa del corpo diventano l'acqua del seggio, e lui ne emerge. Si generano tutte e due e decide Davide.
+- **Zanne solo allo stadio 3, d'acqua e a spirale** (Davide, 2026-12-07): negli stadi 1 e 2 niente zanne. Allo stadio 3 due zanne intere (mai una spezzata, che è il segno di Ganesha), di acqua che gira a spirale e finisce a punta. Le zanne di Donphan, l'elefante di terra dei Pokémon, sono bianche e normali ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Phanpy_(Pok%C3%A9mon))).
+- **Stadio 3 deciso da Davide il 2026-12-07:** "più grande, decorazioni di vestiti fatti d'acqua, zanne a trivella d'acqua e terzo occhio d'acqua". Qui l'Acqua prende **più parti** (vestiti, zanne, terzo occhio): un'eccezione alla regola "una parte sola", voluta da Davide.
+- **Il seggio d'acqua** (domanda ancora aperta: Davide non l'ha nominato per lo stadio 3). Due prove: **C** senza seggio, solo le cose chieste da Davide; **D** con anche il seggio a petali. La D ha quattro dettagli: Midjourney ne tiene 2 o 3 (regola 2) e può perderne uno.
+- **Terzo occhio:** nell'iconografia indù il terzo occhio in fronte è soprattutto di Shiva, il padre di Ganesha; a volte compare anche su Ganesha, ma non è un segno fisso ([Encyclopedia.com](https://encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/iconography-hindu-iconography), [Wikipedia](https://www.wikipedia.com/wiki/Ganesh)). Qui è fatto d'acqua, come le zanne. Le vecchie prove A e B (seggio a parte, o parte bassa del corpo d'acqua) sono nella storia di git (commit `05770e7`).
 - **Nei prompt** non si scrivono "trono", "loto", "fiore" (regola 3): si descrivono le onde arricciate come petali aperti.
 
 **Stadio 1** (senza riferimenti)
@@ -1545,19 +1547,19 @@ baby earth elephant monster, very large round ears as wide as its body, small ro
 young earth elephant monster, sitting upright on its hind legs with its front legs free like little arms, big round belly, very large round ears, smooth ochre-brown clay body with faint hand-pressed marks, trunk curled to one side, calm big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, water, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, standing on four legs --sref [LINK_STILE]
 ```
 
-**Stadio 3, prova A: il seggio a parte** (senza riferimenti)
+**Stadio 3, prova C: senza seggio** (senza riferimenti)
 
 ```text
-adult earth water elephant monster, sitting calmly upright on a wide round seat made of curling blue water waves shaped like big open petals, very large round ears, large round belly, smooth ochre-brown clay body, trunk curled to one side, front legs resting on its knees, small serene eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, flower, lotus, cushion --sref [LINK_STILE]
+adult earth water elephant monster, huge and massive, a third eye of glowing blue water in the middle of its forehead, two long tusks of tightly spiraling blue water with sharp points, draped in flowing clothes made of blue water with a sash across its chest and a wrap around its waist, very large round ears, large round belly, smooth ochre-brown clay body, small head, small serene eyes, sitting upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks --sref [LINK_STILE]
 ```
 
-**Stadio 3, prova B: la parte bassa del corpo diventa acqua** (senza riferimenti)
+**Stadio 3, prova D: con il seggio d'acqua** (senza riferimenti)
 
 ```text
-adult earth water elephant monster, its hind legs and lower body turn into a wide swirl of curling blue water waves shaped like big open petals that hold it up, upper body of smooth ochre-brown clay with a large round belly, very large round ears, trunk curled to one side, front legs resting on the water, small serene eyes, sitting upright, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, tusks, crown, jewelry, extra arms, mouse, rat, sweets, flower, lotus, cushion, legs --sref [LINK_STILE]
+adult earth water elephant monster, huge and massive, a third eye of glowing blue water in the middle of its forehead, two long tusks of tightly spiraling blue water with sharp points, draped in flowing clothes made of blue water with a sash across its chest and a wrap around its waist, very large round ears, large round belly, smooth ochre-brown clay body, small head, small serene eyes, sitting upright on a wide round seat made of curling blue water waves shaped like big open petals, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks, flower, lotus, cushion --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** le tre sagome nere sono diverse (bassa a quattro zampe, pera seduta, figura seduta su una base larga)? Le orecchie sono enormi in tutti e tre? L'argilla sembra argilla (liscia, ocra, coi segni delle mani) e non pelle grigia? Allo stadio 3 l'acqua sembra onde a petali, non un fiore vero né un cuscino? Nessun segno di Ganesha (braccia in più, corona, gioielli, zanna)?
+**Cosa guardare nei risultati:** le tre sagome nere sono diverse (bassa a quattro zampe, pera seduta, figura grande e massiccia con le zanne davanti)? Le orecchie sono enormi in tutti e tre? L'argilla sembra argilla e non pelle grigia? Allo stadio 3 ci sono tutte e tre le cose d'acqua (vestiti, zanne a spirale, terzo occhio)? Se ne manca una, si rigenera mettendo quella all'inizio del prompt. Le zanne sono d'acqua e non d'avorio? Niente corona, gioielli d'oro o braccia in più?
 
 ---
 
