@@ -1492,7 +1492,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 
 | # | Linea | L'idea in una frase | Nasce → prende | Quando | Parte che prende | Reazione |
 | --- | --- | --- | --- | --- | --- | --- |
-| 25 | Elefante d'argilla (approvata, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
+| 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a vapore | l'ippopotamo che diventa un battello a vapore | Acqua → Fuoco | stadio 3 | le narici | Vapore |
 | 26b | Pesce palla lanterna | il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma | Acqua → Fuoco | stadio 3 | l'interno del corpo | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
@@ -1509,7 +1509,7 @@ Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e 
 
 ---
 
-## 25. Terra → Acqua — Elefante d'argilla (idea approvata da Davide, 2026-12-07)
+## 25. Terra → Acqua — Elefante d'argilla (fatta, 2026-12-07)
 
 ### L'idea: nato dall'argilla, torna all'acqua, e l'acqua lo regge
 
@@ -1562,6 +1562,12 @@ adult earth water elephant monster, huge and massive, a third eye of glowing blu
 ```text
 adult earth water elephant monster, huge and massive, a third eye of glowing blue water in the middle of its forehead, two long tusks of tightly spiraling blue water with sharp points, draped in flowing clothes made of blue water with a sash across its chest and a wrap around its waist, very large round ears, large round belly, smooth ochre-brown clay body, small head, small serene eyes, sitting upright on a wide round seat made of curling blue water waves shaped like big open petals, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, green, yellow, purple, pink, red, orange, grey, crown, gold, jewelry, extra arms, mouse, rat, sweets, broken tusk, white tusks, flower, lotus, cushion --sref [LINK_STILE]
 ```
+
+### Forme scelte (2026-12-07)
+
+Scelte da Davide il 2026-12-07: stadio 1 (in piedi, marrone caldo), stadio 2 (seconda prova, vestiti d'argilla dello stesso marrone, zanne corte, fessura in fronte), stadio 3 prova C (senza seggio; zanne d'acqua venute a uncino invece che a spirale: vanno bene così). Concept in `art/concept/elefante_1..3.png`, sprite in `art/sprites/`.
+
+**Colori** (Davide, 2026-12-07: "marrone dello stadio 1"): i tre stadi erano usciti con tre marroni diversi (1 marrone caldo, 2 grigio-oliva, 3 arancio-rosso, quasi terracotta). Lo script (`tools/sprite_retouch.json`, voci `elefante_*`) porta l'argilla di 2 e 3 alla tinta dello stadio 1 e toglie i riflessi rosa-lilla e i bordini blu dello stadio 2 (rosa della Corruzione, lilla vicino al viola dell'orda), i bordini blu dello stadio 1 e le ombre viola-bordeaux sotto i vestiti dello stadio 3. L'acqua dello stadio 3 non si tocca.
 
 **Cosa guardare nei risultati:** le tre sagome nere sono diverse (bassa a quattro zampe, pera seduta, figura grande e massiccia con le zanne davanti)? Le orecchie sono enormi in tutti e tre? L'argilla sembra argilla e non pelle grigia? Allo stadio 3 ci sono tutte e tre le cose d'acqua (vestiti, zanne a spirale, terzo occhio)? Se ne manca una, si rigenera mettendo quella all'inizio del prompt. Le zanne sono d'acqua e non d'avorio? Niente corona, gioielli d'oro o braccia in più?
 
