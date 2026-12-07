@@ -1501,7 +1501,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
 | 31 | Istrice | il sonaglio d'avvertimento che diventa un tuono | Metallo → Fulmine | stadio 3 | il sonaglio della coda | Calamita |
-| 32 | Lucciola (approvata, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
+| 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
 
@@ -1944,7 +1944,7 @@ adult metal lightning porcupine monster, its tail is a huge fan of hollow open-e
 
 ---
 
-## 32. Fulmine → Corruzione — Lucciola (approvata da Davide, 2026-12-07)
+## 32. Fulmine → Corruzione — Lucciola (fatta, 2026-12-07)
 
 ### L'idea: la luce che impara a mentire
 
@@ -1988,6 +1988,15 @@ adult lightning corruption firefly beetle monster, the huge round end of its bod
 ```
 
 **Cosa guardare nei risultati:** in tutti e tre si riconosce lo stesso coleottero (scudo dietro la testa, elitre, luce in fondo)? Lo stadio 1 è tondo e posato, con le ali chiuse? Lo stadio 2 vola orizzontale con le scintille a zig-zag attorno alla luce? Allo stadio 3 l'occhio rosa sta sull'addome, non sulla testa, e le zampe davanti sono protese? Non sembra una figura umana, né un verme?
+
+### Forme scelte (2026-12-07)
+
+Generate da Davide coi prompt qui sopra e mandate in ordine. Concept in `art/concept/lucciola_1..3.png`, sprite in `art/sprites/lucciola_1..3.png`.
+
+- **Stadio 1:** coleotterino tondo posato, elitre chiuse, luce gialla in fondo.
+- **Stadio 2:** in volo, elitre alzate e ali trasparenti, grande luce gialla. Il contorno era in parte rosso scuro: reso scuro come gli altri (`sprite_retouch.json`, `lucciola_2`). Le scintille a zig-zag staccate dal corpo e l'alone attorno alla luce si perdono col ritaglio dello sfondo.
+- **Stadio 3:** zampe davanti protese ad artiglio, luce rosa-rossa con l'occhio che pende sotto, venature arancio sulle elitre; anche qui le scintille staccate si perdono.
+- **Grandezze:** lo stadio 1 riempie il riquadro e il corpo dello stadio 3 è piccolo fra ali e luce: `stage_scale` 0,5 / 0,9 / 1,6 nel foglio delle linee; nel gioco `sprite_size` circa 0,8 / 1,45 / 2,55 quando la linea avrà i dati.
 
 ---
 

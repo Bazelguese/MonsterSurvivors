@@ -2572,5 +2572,33 @@
  },
  "cuculo_3": {
   "stage_scale": 1.7
+ },
+ "lucciola_1": {
+  "stage_scale": 0.5
+ },
+ "lucciola_2": {
+  "colors": [
+   {
+    "hue": [
+     345,
+     20
+    ],
+    "sat": [
+     0.45,
+     1
+    ],
+    "val": [
+     0,
+     0.65
+    ],
+    "set_hue": 30,
+    "set_sat": 0.4,
+    "val_mul": 0.3
+   }
+  ],
+  "stage_scale": 0.9
+ },
+ "lucciola_3": {
+  "stage_scale": 1.6
  }
 }
