@@ -1675,7 +1675,7 @@ Scelte da Davide fra le immagini generate ("io voglio usare loro"); concept in `
 
 - **Stadio 1:** palla già gonfia, azzurra, aculei bianchi rizzati, occhioni e boccuccia, coda a ventaglio grande. Niente braci.
 - **Stadio 2:** palla gonfia blu scuro, arrabbiata, aculei con le punte accese, **occhi rossi**, due scie di vapore che salgono.
-- **Stadio 3:** la cometa: palla davanti e corpo di pesce dietro, ogni aculeo una lingua di fuoco; corpo viola scuro e coda verde-azzurra.
+- **Stadio 3:** la cometa: palla davanti e corpo di pesce dietro, ogni aculeo una lingua di fuoco; coda verde-azzurra. Il corpo era viola scuro (il viola è dell'orda): portato al blu dello stadio 2 su richiesta di Davide (`tools/sprite_retouch.json`, `pescepalla_3`: tinte 225-335 a 222, saturazione ×1,6); fiamme e coda non toccate.
 - **Occhi rossi:** Davide il 2026-12-07: "mi va bene che l'occhio sia rosso nei casi del fuoco". Da tenere presente: gli occhi rossi sono anche il segno dei nemici corrotti.
 - **Sagome:** da nere lo stadio 1 e il 2 si somigliano (palla con la coda a ventaglio); il 2 si distingue per le scie di vapore. Lo stadio 3 è diverso da tutti e due.
 
