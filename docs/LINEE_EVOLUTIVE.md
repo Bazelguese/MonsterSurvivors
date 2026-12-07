@@ -1858,6 +1858,7 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte, conf
 - **Stadio 1:** pulcino rosa paffuto, la bocca spalancata più grande della testa.
 - **Stadio 2:** uccello grosso e arruffato, ali aperte, bocca rosa aperta, occhio rosso acceso.
 - **Stadio 3:** in volo, ali azzurre a punta, petto a strisce blu, alone rosso-rosa attorno all'occhio, coda lunga.
+- **Grandezze** (chieste da Davide il 2026-12-07): il pulcino riempie il riquadro e sembrava grande quanto gli altri, il cuculo in volo ha il corpo sottile in mezzo alle ali. Nel foglio delle linee `stage_scale` 0,45 / 1,0 / 1,7 (`sprite_retouch.json`); nel gioco, quando la linea avrà i dati, `sprite_size` in proporzione: circa 0,72 / 1,6 / 2,7.
 - **Occhi rossi:** Davide il 2026-12-07: "occhi lasciali così", anche se la linea è di Corruzione (Claude gli ha ricordato che gli occhi rossi sono il segno dei nemici corrotti).
 ---
 

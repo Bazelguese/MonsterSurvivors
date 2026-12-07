@@ -2566,5 +2566,11 @@
   "pixelate": {
    "cells": 97
   }
+ },
+ "cuculo_1": {
+  "stage_scale": 0.45
+ },
+ "cuculo_3": {
+  "stage_scale": 1.7
  }
 }
