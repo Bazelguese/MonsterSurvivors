@@ -1494,7 +1494,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | --- | --- | --- | --- | --- | --- | --- |
 | 25 | Elefante d'argilla (fatta, 2026-12-07) | l'elefantino d'argilla che, tornando all'acqua, non si scioglie ma ne viene sostenuto | Terra → Acqua | stadio 3 | vestiti, zanne e terzo occhio, d'acqua (eccezione voluta da Davide) | Sabbie mobili |
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
-| 26b | Pesce palla lanterna | il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma | Acqua → Fuoco | stadio 3 | l'interno del corpo | Vapore |
+| 26b | Pesce palla che ribolle (approvata, 2026-12-07) | si gonfia d'acqua quando ha paura, e la rabbia la fa bollire | Acqua → Fuoco | stadio 3 | gli aculei (sfiati del vapore) | Vapore |
 | 27 | Upupa | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
@@ -1618,44 +1618,47 @@ adult water fire hippo monster, its upper back is made of red and orange fire wi
 
 ---
 
-## 26b. Acqua → Fuoco — Pesce palla lanterna (proposta, 2026-12-06)
+## 26b. Acqua → Fuoco — Pesce palla che ribolle (idea approvata da Davide, 2026-12-07)
 
-### L'idea: il pesce palla che si gonfia d'acqua, e poi l'acqua diventa una fiamma
+### L'idea: si gonfia d'acqua quando ha paura, e la rabbia la fa bollire
 
-Idea di Claude. Il pesce palla si gonfia ingoiando acqua. In Giappone, con la pelle seccata e gonfia del pesce palla si fanno davvero delle **lanterne** (*fugu chōchin*), con la luce dentro e la coda rivolta in su: si vendevano come giocattoli e si appendevano fuori dai ristoranti ([Pitt Rivers Museum](https://pittrivers-object.blogspot.com/2022), [MAA Cambridge](https://collections.maa.cam.ac.uk/objects/619402)). Qui succede dal vivo: l'acqua che ha ingoiato bolle e se ne va in vapore, e dentro resta una fiamma. Il pesce smette di nuotare e galleggia nell'aria.
+Idea di Claude, approvata da Davide il 2026-12-07 ("proviamo"), al posto delle due stesure bocciate (aculei di fuoco senza motivo; pesce palla-lanterna). Davide è passato al pesce palla dopo l'ippopotamo a pelo d'acqua ("proviamo con l'altra opzione"; il suo "la prima forma andava bene, andava però ripensato tutto" non è ancora chiarito: Claude gliel'ha chiesto).
+
+**Da dove viene la logica.** Il pesce palla si difende **pompando acqua** nello stomaco elastico: diventa una palla quasi perfetta, due-quattro volte più grande, e gli aculei si rizzano; è faticoso, e dopo gli servono ore per riprendersi ([Natural History Museum](https://nhm.ac.uk/discover/pufferfish-underwater-balloon-of-death.html), [Brown University](https://www.brown.edu/news/2020-02-03-0)). In italiano si dice "gonfio di rabbia" e "ribollire di rabbia": nel mostro succede davvero. L'acqua che ingoia è l'Acqua, la rabbia che la scalda è il Fuoco, insieme fanno il **Vapore**, che è la sua arma. Ogni stadio è un passo in più della stessa difesa.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Sgonfio e timido | Si è gonfiato d'acqua: si vede dentro | L'acqua è bollita via: dentro c'è una fiamma, e vola |
-| **Sagoma da nera** | Un pesciolino allungato con una coda a ventaglio grande quanto lui | Una palla irta di aculei corti con la coda dietro | Una palla con la coda che sale sopra la testa e si chiude ad anello, sbuffi in alto |
-| **Cosa cambia e perché** | — | Si gonfia (ha ingoiato acqua): da allungato a tondo | La coda si gira in su ad anello, come nelle lanterne vere; non nuota più, galleggia nell'aria |
-| **Fuoco** | — | — | La fiamma dentro il corpo, che si vede attraverso la pelle |
+| **Momento** | Timido: non sa ancora difendersi | Ha paura: si gonfia d'acqua | Si arrabbia: l'acqua che ha dentro bolle e la spruzza bollente |
+| **Sagoma da nera** | Un pesciolino allungato con la coda a ventaglio grande quanto lui | Una palla irta di aculei dritti | Una palla più grande con i getti di vapore che partono tutto intorno, come raggi |
+| **Cosa cambia e perché** | — | Ingoia acqua: da allungato a tondo, gli aculei si rizzano | L'acqua dentro bolle: gli aculei diventano sfiati arroventati da cui esce il vapore |
+| **Fuoco** | — | — | Gli aculei: punte rosso-arancio arroventate, un getto di vapore da ognuno |
 
-- **Tratto che sporge:** la coda a ventaglio enorme dello stadio 1, che allo stadio 3 diventa l'anello sopra la testa.
-- **Il secondo elemento prende una parte sola:** l'interno del corpo. Le fiamme non stanno fuori, sugli aculei (era la prima stesura).
-- **Postura:** nuota (1), galleggia in acqua (2), galleggia in aria (3): sale.
-- **Somiglianze:** **Qwilfish e Overqwil**, i pesci palla dei Pokémon ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Talk:Overqwil_(Pok%C3%A9mon))): sono scuri, con aculei grossi, e Overqwil sembra una mina. **Lampent** è una lanterna di fuoco dei Pokémon ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Lampent%20(Pokémon))), ma è una lampada, senza pesce. Qui niente mina, niente metallo, niente maniglia di ferro.
-- **Rischio Midjourney:** la pelle trasparente con la fiamma dentro può uscire come una palla tutta arancio. Si guarda che resti un pesce (occhi, pinne, bocca).
+- **Tratto che sporge:** la coda a ventaglio enorme dello stadio 1; dallo stadio 2 gli aculei, che allo stadio 3 sparano i getti.
+- **Il secondo elemento prende una parte sola:** gli aculei. Il corpo resta blu. Nella prima stesura gli aculei erano fiamme senza motivo; qui sono gli sfiati dell'acqua che bolle (Claude l'ha detto a Davide prima che approvasse).
+- **Postura:** nuota (1), galleggia gonfio (2), galleggia più gonfio (3).
+- **Il vapore** è grigio chiaro: getti sottili col contorno scuro, altrimenti si perdono nello sfondo.
+- **Somiglianze:** **Qwilfish e Overqwil**, i pesci palla dei Pokémon, scuri e con aculei grossi; Overqwil sembra una mina navale ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Talk:Overqwil_(Pok%C3%A9mon))). Qui pelle blu, aculei fini, i getti di vapore; niente mina (nei `--no`).
+- **Stadi 2 e 3:** il passaggio da allungato a palla è grande, quindi lo stadio 2 si genera **senza riferimenti**; lo stadio 3 può usare lo stadio 2 come riferimento (stessa palla, cambiano gli aculei).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby water pufferfish monster, very wide fan-shaped tail fin as big as its body, small deflated fish with loose wrinkly blue skin and soft drooping spikes, tiny puckered mouth, big round eyes, swimming, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, round body --sref [LINK_STILE]
+baby water pufferfish monster, very wide fan-shaped tail fin as big as its body, small deflated fish with loose wrinkly blue skin and soft drooping spikes, tiny puckered mouth, big round shy eyes, swimming, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam, round body --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young water pufferfish monster, fully puffed-up round fish swollen with water, its thin translucent blue skin shows water and bubbles inside, short stiff spikes all over, wide fan-shaped tail fin behind it, big eyes, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire --sref [LINK_STILE]
+young water pufferfish monster, fully puffed-up round fish swollen with water, stiff straight spikes standing up all over its body, smooth deep blue skin, small fins, wide fan-shaped tail fin, big angry eyes, puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, red, orange, fire, steam --sref [LINK_STILE]
 ```
 
-**Stadio 3** (senza riferimenti)
+**Stadio 3** (con lo stadio 2 come riferimento, oppure senza)
 
 ```text
-adult water fire pufferfish monster, its round puffed-up body is thin blue skin glowing warm orange from a bright red and orange flame burning inside it, its tail curls up above its head into a closed ring, short stiff spikes, small fins, small puffs of light grey steam with dark outline from its mouth, big eyes, floating high in the air, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, flames outside the body, naval mine, metal, handle --sref [LINK_STILE]
+adult water fire pufferfish monster, every spike on its body has a red-hot glowing orange tip and shoots a thin jet of light grey steam with dark outline, huge fully puffed-up round fish boiling with rage, smooth deep blue skin, small fins, wide fan-shaped tail fin, furious eyes, puckered mouth, floating, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, brown, flames on body, naval mine, metal, red skin --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** lo stadio 1 è sgonfio e allungato? Allo stadio 2 si vede l'acqua dentro? Allo stadio 3 la fiamma sta dentro il corpo e la coda fa l'anello in alto? Le tre sagome nere sono diverse (allungato, palla, palla con l'anello sopra)?
+**Cosa guardare nei risultati:** lo stadio 1 è sgonfio e allungato, con la coda grande? Lo stadio 2 è una palla con gli aculei dritti, ancora tutta blu? Allo stadio 3 il rosso-arancio sta solo sulle punte degli aculei e da lì escono i getti di vapore (non fiamme)? Le tre sagome nere sono diverse (allungato, palla irta, palla coi raggi di vapore)? Non sembra una mina?
 
 ---
 
