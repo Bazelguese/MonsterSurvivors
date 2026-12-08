@@ -1496,7 +1496,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
 | 26b | Pesce palla dagli aculei di fuoco (fatta, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
 | 27 | Upupa (fatta, 2026-12-07) | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
-| 28 | Formica corazzata (approvata, 2026-12-08) | la natura che si indurisce in pietra: il guscio verde si fa corazza crescendo | Natura → Terra | stadio 3 | la corazza (schiena, spine, calotta della testa) | Radici |
+| 28 | Formica corazzata (approvata, 2026-12-08) | la natura che si indurisce in pietra: il guscio verde si fa corazza crescendo | Natura → Terra | stadio 2 | la corazza (schiena, spine, calotta della testa); allo stadio 3 anche le mandibole | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore (fatta, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
 | 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
@@ -1736,28 +1736,28 @@ Terza versione, approvata da Davide il 2026-12-08 ("1, solo la formica, scrivi l
 
 **Da dove viene la logica.** Un fatto vero: le operaie grandi della formica tagliafoglie *Acromyrmex echinatior* si fanno da sole una crosta di minerale sul guscio, un calcare ricco di magnesio, cioè pietra: mai visto prima su un insetto. Le appena nate non ce l'hanno; la crosta si forma in fretta mentre l'operaia matura, copre quasi tutto il corpo, la indurisce e la protegge negli scontri con altre formiche e dai funghi che le attaccano ([Nature Communications, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7686325/), [National Geographic](https://www.nationalgeographic.com/animals/2020/11/leaf-cutter-ants-have-strong-mineral-armor.html)).
 
-La **Natura** è il guscio verde della formica giovane, tenero come una foglia fresca; la **Terra** arriva da dentro, crescendo: il verde prima si indurisce, poi diventa pietra. Come se si corazzasse (Davide).
+La **Natura** è il guscio verde della formica appena nata, tenero come una foglia fresca; la **Terra** arriva da dentro, crescendo: il guscio si indurisce in pietra, prima sulla corazza e poi anche sulle mandibole. Come se si corazzasse (Davide).
 
-Indicazioni di Davide (2026-12-08): **niente foglia** in bocca o sulla schiena; il tratto della linea sono **le mandibole**, che crescono da uno stadio all'altro; fra gli stadi si deve vedere la natura che si indurisce. La pietra prende **solo la corazza**: le mandibole restano verdi.
+Indicazioni di Davide (2026-12-08): **niente foglia** in bocca o sulla schiena; il tratto della linea sono **le mandibole**, che crescono da uno stadio all'altro; fra gli stadi si deve vedere la natura che si indurisce. **La pietra arriva allo stadio 2 sulla corazza, e allo stadio 3 prende anche le mandibole** (Davide, 2026-12-08, scelta A: prima si era detto pietra solo allo stadio 3 e mandibole verdi).
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Appena nata: morbida, tonda, verde chiaro | Cresce e il verde si indurisce | Adulta e corazzata |
-| **Il corpo** | Testa grossa, corpo tondo e liscio verde foglia, zampe corte | Più lunga e snella; placche dure verde scuro lucide su testa e schiena; due paia di spine corte sul dorso (questa formica le ha davvero, sul torace) | Grossa, larga e bassa; la corazza su schiena, spine e calotta della testa è pietra marrone ruvida; zampe e pancia restano verdi |
-| **Mandibole** | Piccole e curve, già aperte e ben visibili | Lunghe come la testa, a pinza, coi denti a sega, tenute in avanti | Enormi, larghe quanto la testa, verdi: la prima cosa che si vede |
+| **Momento** | Appena nata: morbida, tonda, verde chiaro | Cresce e il guscio si fa corazza di pietra | Adulta: la pietra arriva fino alle mandibole |
+| **Il corpo** | Testa grossa, corpo tondo e liscio verde foglia, zampe corte | Più lunga e snella, vita stretta; corazza di pietra marrone ruvida su schiena, spine e calotta della testa; due paia di spine corte sul dorso (questa formica le ha davvero, sul torace); zampe, pancia e mandibole verdi | Grossa, larga e bassa; corazza più spessa e spine più grosse; zampe e pancia restano verdi |
+| **Mandibole** | Piccole e curve, verdi, già aperte e ben visibili | Lunghe come la testa, a pinza, coi denti a sega, verdi, tenute in avanti | Enormi, larghe quanto la testa, di pietra marrone: la prima cosa che si vede |
 | **Sagoma da nera** | Una pallina con due pinzette davanti | Una formica lunga e spinosa con le pinze in avanti | Un fortino largo e basso con le spine sul dorso e due mandibole grandi davanti |
-| **Cosa cambia e perché** | — | Il guscio tenero si indurisce in placche: è l'inizio della corazza | Le placche diventano pietra, come la crosta vera che cresce con l'età |
-| **Terra** | — | — | La corazza: schiena, spine e calotta della testa |
+| **Cosa cambia e perché** | — | Il guscio tenero si indurisce in pietra sulla corazza, come la crosta vera che si forma mentre l'operaia matura | La crosta cresce ancora e copre anche le mandibole (quella vera copre quasi tutto il corpo) |
+| **Terra** | — | La corazza: schiena, spine e calotta della testa | La corazza e le mandibole |
 
 - **Tratto che sporge:** le mandibole, in tutti e tre gli stadi, sempre più grandi.
-- **Il secondo elemento prende una parte sola:** la corazza (schiena, spine, calotta della testa). Mandibole, zampe e pancia restano verdi.
+- **Il secondo elemento:** allo stadio 2 una parte sola, la corazza (schiena, spine, calotta della testa); allo stadio 3 anche le mandibole (eccezione voluta da Davide, come i vestiti d'acqua dell'elefante). Zampe e pancia restano verdi in tutti gli stadi: la Natura non sparisce.
 - **Postura:** sempre su sei zampe, ferma e piantata; la sagoma si allarga e si abbassa a ogni stadio.
 - **Equilibrio (Sugimori):** allo stadio 3 restano le antenne lunghe e gli occhi; la corazza non copre la faccia.
 - **Niente foglia, niente funghi:** la foglia l'ha tolta Davide; i funghi addosso a un insetto sono **Paras/Parasect** dei Pokémon. Niente ali (le formiche alate sono le regine).
 - **Differenza dallo scorpione-calamita** (linea 18, anche lui con placche di pietra e pinze davanti): niente coda e niente chele; qui sei zampe, vita stretta, antenne e mandibole che escono dalla testa.
 - **Differenza dagli altri insetti del gioco** (scarabeo, linea 10; lucciola, linea 32): la formica ha la vita stretta fra torace e addome e niente elitre.
-- **Somiglianze:** **Durant**, la formica d'acciaio dei Pokémon, con mandibole grandi e corazza grigia liscia ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Durant_(Pok%C3%A9mon))): qui la corazza è pietra marrone ruvida e il corpo resta verde, niente grigio e niente metallo (nei `--no`). **Pinsir**, il coleottero con le pinze: le sue pinze stanno sopra la testa, qui le mandibole stanno davanti alla bocca.
-- **Colori:** stadio 1 verde chiaro, stadio 2 verde scuro lucido, stadio 3 verde con la corazza marrone. Il marrone resta nei `--no` fino allo stadio 3.
+- **Somiglianze:** **Durant**, la formica d'acciaio dei Pokémon, con mandibole grandi e corazza grigia liscia ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Durant_(Pok%C3%A9mon))): qui corazza e mandibole sono pietra marrone ruvida e zampe e pancia restano verdi, niente grigio e niente metallo (nei `--no`). **Pinsir**, il coleottero con le pinze: le sue pinze stanno sopra la testa, qui le mandibole stanno davanti alla bocca.
+- **Colori:** stadio 1 verde chiaro; stadio 2 verde con la corazza marrone; stadio 3 verde con corazza e mandibole marroni. Il marrone è nei `--no` solo allo stadio 1.
 - **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
 
 **Stadio 1** (senza riferimenti)
@@ -1769,16 +1769,16 @@ baby nature ant monster, a pair of small curved mandibles open in front of its b
 **Stadio 2** (senza riferimenti)
 
 ```text
-young nature ant monster, long pincer mandibles with saw teeth held forward, as long as its head, hard glossy dark green shell plates on its head and back, two pairs of short spines on its back, slim longer body with a narrow waist, long antennae, alert eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, brown, grey, leaf, mushrooms, wings, stone --sref [LINK_STILE]
+young nature earth ant monster, long green pincer mandibles with saw teeth held forward, as long as its head, its back, two pairs of short spines and the top of its head covered in rough brown stone armor plates, green legs and green belly, slim longer body with a narrow waist, long antennae, alert eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, metal, leaf, mushrooms, wings, tail --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult nature earth ant monster, huge wide green mandibles as wide as its head, its back, its spines and the top of its head covered in rough brown stone armor plates, two pairs of thick stone spines on its back, green legs and green belly, big heavy head, wide low massive body, long antennae, sharp eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, metal, leaf, mushrooms, wings, tail --sref [LINK_STILE]
+adult nature earth ant monster, huge wide mandibles of rough brown stone, as wide as its head, thick rough brown stone armor plates on its back and on the top of its head, two pairs of thick stone spines on its back, green legs and green belly, big heavy head, wide low massive body, long antennae, sharp eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, metal, leaf, mushrooms, wings, tail --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** le mandibole crescono da uno stadio all'altro e si vedono subito? Lo stadio 1 è tenero e verde chiaro, lo stadio 2 verde scuro e duro, lo stadio 3 ha la pietra solo sulla corazza (mandibole, zampe e pancia verdi)? Ci sono sei zampe e la vita stretta? Niente foglia, niente ali, niente grigio (Durant)?
+**Cosa guardare nei risultati:** le mandibole crescono da uno stadio all'altro e si vedono subito? Lo stadio 1 è tenero e tutto verde chiaro? Allo stadio 2 la pietra sta solo sulla corazza, con mandibole, zampe e pancia verdi? Allo stadio 3 sono di pietra corazza e mandibole, mentre zampe e pancia restano verdi? Ci sono sei zampe e la vita stretta? Niente foglia, niente ali, niente grigio (Durant)?
 
 ---
 
