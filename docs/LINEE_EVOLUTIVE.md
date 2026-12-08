@@ -1486,7 +1486,7 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha scelti Davide fra le proposte di Claude (la 29 l'ha lasciata a Claude: "trova altre idee").
 
-**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29; rifatte dopo la bocciatura: 30, 31, 32 (2026-12-07/08). **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta; la 28 rifatta come formica corazzata (approvata il 2026-12-08, il bradipo non si rifà). La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
+**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29; rifatte dopo la bocciatura: 28, 30, 31, 32 (2026-12-07/08). **Il quarto giro è completo** (26a, l'ippopotamo, resta da parte). **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta; la 28 rifatta come formica corazzata (fatta il 2026-12-08, il bradipo non si rifà). La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
 
 **Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
 
@@ -1496,7 +1496,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
 | 26b | Pesce palla dagli aculei di fuoco (fatta, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
 | 27 | Upupa (fatta, 2026-12-07) | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
-| 28 | Formica corazzata (approvata, 2026-12-08) | la natura che si indurisce in pietra: il guscio verde si fa corazza crescendo | Natura → Terra | stadio 2 | la corazza (schiena, spine, calotta della testa); allo stadio 3 anche le mandibole | Radici |
+| 28 | Formica corazzata (fatta, 2026-12-08) | la natura che si indurisce in pietra: il guscio verde si fa corazza crescendo | Natura → Terra | stadio 2 | la corazza (schiena, spine, calotta della testa); allo stadio 3 anche le mandibole | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore (fatta, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
 | 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
@@ -1728,7 +1728,7 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte ("ecc
 - **Stadio 3:** cerchio di petali verdi attorno alla faccia con il fuoco dietro, ali aperte. Correzioni chieste da Davide: il bordo viola attorno a tutto reso scuro come il contorno, le strisce lilla di ali e coda rese crema, e lo sprite reso a pixel come gli altri due (`pixelate`, 97 quadretti: i pixel sullo schermo grandi circa come quelli dello stadio 2).
 ---
 
-## 28. Natura → Terra — Formica corazzata (approvata da Davide, 2026-12-08)
+## 28. Natura → Terra — Formica corazzata (fatta, 2026-12-08)
 
 ### L'idea: la natura che si indurisce in pietra
 
@@ -1783,6 +1783,16 @@ adult nature earth ant monster, two huge curved mandibles of rough brown stone o
 **Prompt dello stadio 3 corretto (2026-12-08):** la prima versione faceva uscire una chela unica alzata ("mandibles opened wide upward"), braccia coi pugni ("front legs raised"), un guscio da tartaruga con le spine sull'addome, niente vita stretta e pancia arancione. Ora: due mandibole aperte a pinza davanti, sei zampe a terra, due spine corte dietro la testa, vita stretta, tutto verde scuro, e nei `--no` *lime, arms, fists, hands, shell, crab claw, horn, beetle*.
 
 **Cosa guardare nei risultati:** le mandibole crescono da uno stadio all'altro e si vedono subito? Lo stadio 1 è tenero e tutto verde chiaro? Allo stadio 2 la pietra sta solo sulla corazza, con mandibole, zampe e pancia verdi? Allo stadio 3 la testa è enorme, più larga del corpo, ed è alzata con le mandibole aperte (inclinata, non in piedi come un umanoide)? Sono di pietra corazza e mandibole, mentre zampe e pancia restano verdi? Ci sono sei zampe e la vita stretta? Niente foglia, niente ali, niente grigio (Durant)?
+
+### Forme scelte (2026-12-08)
+
+Generate da Davide coi prompt qui sopra, senza riferimenti (lo stadio 3 col prompt corretto). Concept in `art/concept/formica_1..3.png`, sprite in `art/sprites/formica_1..3.png`.
+
+- **Stadio 1:** formichina tonda verde chiaro, testa grossa, mandibole piccole.
+- **Stadio 2:** scelta da Davide fra due immagini. Tenuta quella con le **mandibole verdi** lunghe coi denti a sega e la corazza di pietra su testa e schiena, con le spine corte; scartata quella con le mandibole già di pietra (la pietra sulle mandibole arriva allo stadio 3). Gli occhi tondi la legano allo stadio 1.
+- **Stadio 3:** testa enorme di pietra a cuore, alzata, mandibole di pietra aperte, spine dietro la testa, corpo verde scuro con l'addome tondo a terra.
+- **Correzioni** (`sprite_retouch.json`): mandibole rosate dello stadio 1 rese verdi (il rosa è della Corruzione); allo stadio 2 corazza rosso ruggine portata al marrone dello stadio 3 (il rosso è del Fuoco), corpo giallo-oliva reso verde, e pixelata (`pixelate`, 120 celle) perché era più liscia degli altri due stadi; allo stadio 3 faccia e antenne gialle rese verdi (il giallo è del Fulmine), pietra malva portata al marrone dello stadio 2.
+- **Grandezze:** `stage_scale` 0,55 / 1,0 / 1,45 nel foglio delle linee; nel gioco `sprite_size` circa 0,9 / 1,6 / 2,3 quando la linea avrà i dati.
 
 ---
 
