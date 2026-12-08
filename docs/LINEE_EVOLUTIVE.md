@@ -1959,7 +1959,7 @@ Generate da Davide coi prompt qui sopra (stadio 3 con tutti gli aculei a saetta)
 - **Stadio 1:** pallina seduta, aculei bianchi morbidi come pelo, ciuffo sulla testa.
 - **Stadio 2:** cresta altissima di aghi grigio-blu dritti, corpo scuro.
 - **Stadio 3:** accucciato in avanti, tutti gli aculei sono saette gialle (la cresta non è piegata in avanti), artigli rossi.
-- **Colori:** i corpi sono marrone-prugna scuro, non grigio acciaio come voleva la scheda; da decidere con Davide se ritoccarli.
+- **Colori:** i corpi sono marrone-prugna scuro, non grigio acciaio come voleva la scheda: Davide li tiene così. Correzioni chieste da Davide il 2026-12-08 (`sprite_retouch.json`): il contorno blu scuro degli stadi 1 e 2 reso scuro neutro, gli artigli rossi dello stadio 3 resi grigi.
 - **Grandezze:** `stage_scale` 0,55 / 1,0 / 1,5 nel foglio delle linee; nel gioco `sprite_size` circa 0,9 / 1,6 / 2,4 quando la linea avrà i dati.
 
 ---
