@@ -1500,7 +1500,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
-| 31 | Istrice (approvata, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | gli aculei lunghi della cresta | Calamita |
+| 31 | Istrice (approvata, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
@@ -1923,13 +1923,13 @@ Il **Metallo** è l'indurirsi degli aculei; il **Fulmine** è il mito che si avv
 | **Il corpo** | Pallina tonda e bassa, aculei corti argento chiaro, morbidi come pelo | Cresta altissima di aghi d'acciaio dritti verso l'alto | Accucciato in avanti, pronto al lancio, la cresta **piegata in avanti sopra la testa** |
 | **Sagoma da nera** | Una pallina arruffata | Un ventaglio dritto verso l'alto | Un'onda che si piega in avanti, sul punto di rompersi |
 | **Cosa cambia e perché** | — | Gli aculei si induriscono e si rizzano, come fa l'istrice vero quando ha paura | La cresta si carica e si piega in avanti per scagliare |
-| **Fulmine** | — | — | Solo gli aculei lunghi della cresta, quelli che lancia: gialli, a saetta |
+| **Fulmine** | — | — | **Tutti gli aculei** diventano saette gialle (deciso da Davide il 2026-12-08); la cresta lunga resta piegata in avanti |
 
 - **Tratto che sporge:** la cresta sulla testa e sulla schiena, in tutti e tre gli stadi: un ciuffetto, poi un ventaglio dritto, poi l'onda piegata in avanti.
-- **Il secondo elemento prende una parte sola:** gli aculei lunghi della cresta. Il resto degli aculei e il corpo restano grigio acciaio.
+- **Il secondo elemento prende gli aculei, tutti:** eccezione voluta da Davide il 2026-12-08 ("trasforma tutti gli aculei in saette"), dopo aver provato lo stadio 3 con le saette solo sulla cresta. Il corpo resta grigio acciaio.
 - **Postura:** sempre su quattro zampe; raccolto, poi impettito, poi proteso in avanti verso il bersaglio.
 - **Equilibrio (Sugimori):** allo stadio 3 restano gli occhi grandi e il nasino dello stadio 1.
-- **Somiglianze:** **Jolthog** di Palworld, un riccio con gli aculei a forma di fulmine ([Sportskeeda](https://sportskeeda.com/mmo/5-palworld-pal-designs-similar-popular-pokemon)); il Porquillion di Pikmin 4. Qui il fulmine sta solo sulla cresta piegata in avanti, e il corpo è un istrice (cresta lunga), non un riccio (nei `--no`: *hedgehog*).
+- **Somiglianze:** **Jolthog** di Palworld, un riccio con gli aculei a forma di fulmine ([Sportskeeda](https://sportskeeda.com/mmo/5-palworld-pal-designs-similar-popular-pokemon)); il Porquillion di Pikmin 4. Con tutti gli aculei a saetta la somiglianza con Jolthog cresce: lo distinguono il corpo da istrice (cresta lunga, non un riccio: nei `--no` *hedgehog*), la cresta piegata in avanti e il corpo d'acciaio.
 - **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
 
 **Stadio 1** (senza riferimenti)
@@ -1947,10 +1947,10 @@ young metal porcupine monster, a very tall crest of long straight steel needle q
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult metal lightning porcupine monster, its crest of very long quills bends forward over its head ready to be thrown, each long crest quill is a bright yellow zig-zag lightning bolt, the rest of its quills are steel grey needles, heavy dark grey body, crouching forward on four legs ready to pounce, big fierce eyes, small dark nose, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, hedgehog, lightning on body, wings, humanoid --sref [LINK_STILE]
+adult metal lightning porcupine monster, every quill on its body is a bright yellow zig-zag lightning bolt, its crest of very long lightning quills bends forward over its head ready to be thrown, heavy dark steel grey body, crouching forward on four legs ready to pounce, big fierce eyes, small dark nose, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, hedgehog, grey quills, wings, humanoid --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aculei morbidi (non punte)? Lo stadio 2 ha la cresta altissima e dritta, tutta grigia? Allo stadio 3 la cresta è piegata in avanti sopra la testa e il giallo sta solo lì? Sembra un istrice e non un riccio?
+**Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aculei morbidi (non punte)? Lo stadio 2 ha la cresta altissima e dritta, tutta grigia? Allo stadio 3 tutti gli aculei sono saette gialle, il corpo resta grigio e la cresta è piegata in avanti sopra la testa? Sembra un istrice e non un riccio?
 
 ---
 
