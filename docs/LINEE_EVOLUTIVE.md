@@ -1486,7 +1486,7 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha scelti Davide fra le proposte di Claude (la 29 l'ha lasciata a Claude: "trova altre idee").
 
-**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29. **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta. La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
+**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29; rifatte dopo la bocciatura: 30, 31, 32 (2026-12-07/08). **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta: resta la 28. La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
 
 **Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
 
@@ -1499,7 +1499,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
-| 30 | Martin pescatore (approvata, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
+| 30 | Martin pescatore (fatta, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
 | 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
@@ -1862,7 +1862,7 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte, conf
 - **Occhi rossi:** Davide il 2026-12-07: "occhi lasciali così", anche se la linea è di Corruzione (Claude gli ha ricordato che gli occhi rossi sono il segno dei nemici corrotti).
 ---
 
-## 30. Aria → Metallo — Martin pescatore (approvata da Davide, 2026-12-08)
+## 30. Aria → Metallo — Martin pescatore (fatta, 2026-12-08)
 
 ### L'idea: l'azzurro che non è un colore
 
@@ -1912,6 +1912,16 @@ adult air metal kingfisher monster, its back and folded wings are overlapping po
 ```
 
 **Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aghi grigi e il becco lunghissimo? Lo stadio 2 è azzurro, con le ali alzate e qualche guaina che cade? Allo stadio 3 il metallo sta solo su schiena e ali chiuse, mentre testa e petto restano piume azzurre? Non sembra Corviknight (niente nero)?
+
+### Forme scelte (2026-12-08)
+
+Generate da Davide coi prompt qui sopra, senza riferimenti. Concept in `art/concept/martin_1..3.png`, sprite in `art/sprites/martin_1..3.png`.
+
+- **Stadio 1:** pulcino tondo grigio coperto di guaine a spuntone, testa azzurra, becco lunghissimo; Midjourney gli ha dato un collo lungo che il prompt non chiedeva (tenuto).
+- **Stadio 2:** azzurro, ali alzate a V, gola chiara. Le piume che volavano via dietro sono state tolte (Davide).
+- **Stadio 3:** in piedi, mantello di piastre su schiena e ali, testa azzurra e petto bianco. Le piastre uscivano azzurre, più cristallo che acciaio: portate al grigio acciaio (scelta di Davide).
+- **Correzioni** (`sprite_retouch.json`): zampe arancioni dello stadio 2 rese grigie (arancione = Fuoco); nello stadio 3 pancia lilla resa bianca, linee interne bordeaux rese scure, zampe viola rese grigie, scarabocchi sotto i piedi tolti, piastre grigio acciaio.
+- **Grandezze:** `stage_scale` 0,55 / 1,0 / 1,5 nel foglio delle linee; nel gioco `sprite_size` circa 0,9 / 1,6 / 2,4 quando la linea avrà i dati.
 
 ---
 
