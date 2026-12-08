@@ -1500,7 +1500,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
-| 31 | Istrice | il sonaglio d'avvertimento che diventa un tuono | Metallo → Fulmine | stadio 3 | il sonaglio della coda | Calamita |
+| 31 | Istrice (approvata, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | gli aculei lunghi della cresta | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
@@ -1904,43 +1904,53 @@ adult air metal kingfisher monster, its wings are folded tight along its body an
 
 ---
 
-## 31. Metallo → Fulmine — Istrice (proposta, 2026-12-06)
+## 31. Metallo → Fulmine — Istrice (approvata da Davide, 2026-12-08)
 
-### L'idea: il sonaglio d'avvertimento che diventa un tuono
+### L'idea: il mito che diventa vero
 
-Idea di Claude, rifatta: la prima stesura erano "tre aculei parafulmine". L'istrice crestato, quando ha paura, alza la cresta di aculei lunghi, pesta le zampe e **scuote la coda**: in punta alla coda ha degli aculei cavi e aperti che sbattendo fanno un sonaglio; nei piccoli sono morbidi e chiusi in punta, e si aprono crescendo ([Wikipedia](https://www.wikipedia.org/wiki/Hystrix_cristata), [Schianini e altri, 2024](https://link.springer.com/article/10.1007/s42991-024-00454-y)). Qui il sonaglio cresce con lui, e allo stadio 3 diventa un ventaglio di tubi da cui scoccano i fulmini: l'avvertimento è diventato un temporale. (Il magnetismo, che verrebbe dalla reazione Calamita, l'ha già lo scorpione della linea 18; l'elettricità statica che rizza i peli l'ha già lo scoiattolo volante della linea 23.)
+Terza versione, approvata da Davide il 2026-12-08 ("sì, scrivi la scheda"). Prima bocciate: l'istrice-calamita (2026-12-01, sostituito dalla tartaruga alligatore), i "tre aculei parafulmine" (prima stesura del quarto giro) e il "sonaglio che tuona" (seconda stesura, bocciato da Davide dopo averlo generato il 2026-12-07; il motivo non è stato detto).
+
+**Da dove viene la logica.** Due fatti:
+
+- **Il mito:** fin dall'antichità si crede che l'istrice spari gli aculei; a Plinio il Vecchio è attribuita la frase "li scaglia come tanti proiettili" (citazione di seconda mano, il passo latino non è stato verificato). È falso: quando l'istrice si scuote gli cadono aculei già allentati, e da lì viene la leggenda ([Johns Hopkins Press](https://press.jhu.edu/newsroom/wild-thing-how-do-quills-work), [Outdoor Nebraska](https://digital.outdoornebraska.gov/nebraskaland-magazine/animal-myths-separating-fact-from-fiction), [Snopes](https://www.snopes.com/critters/wild/porcupine.asp)).
+- **Il cucciolo:** nasce con gli aculei morbidi, che si induriscono all'aria in poche ore ([WCS, Bronx Zoo](https://newsroom.wcs.org/News-Releases/articleType/ArticleView/articleId/9028/North-American-Porcupine-Born-at-WCSs-Bronx-Zoo.aspx), [Smithsonian](https://nationalzoo.si.edu/animals/news/curious-about-quills)).
+
+Il **Metallo** è l'indurirsi degli aculei; il **Fulmine** è il mito che si avvera: l'aculeo scagliato come un dardo, veloce come un fulmine, come la saetta che Zeus lancia. Come per l'elefante, la causa viene da un mito, non da fuori.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Il piccolo con gli aculei morbidi, il sonaglio appena spuntato | Ha paura: alza la cresta e scuote la coda | Il sonaglio tuona |
-| **Sagoma da nera** | Una cupola bassa e liscia (aculei piatti), con un ciuffetto di tubi in punta alla coda | La stessa bestia con una cresta altissima dritta su testa e schiena: sagoma a ventaglio verso l'alto | Corpo pesante con la cresta, e dietro un grande ventaglio di tubi aperti, con gli zigzag dei fulmini fra le punte |
-| **Cosa cambia e perché** | — | Gli aculei si alzano (come fa l'istrice vero quando ha paura) | I tubi del sonaglio si allargano e si caricano: lo scuotere fa fulmini |
-| **Fulmine** | — | — | Il sonaglio della coda: tubi che brillano gialli, fulmini fra le punte |
+| **Momento** | Appena nato: aculei ancora morbidi | Gli aculei si sono induriti in acciaio | Il mito si avvera: li scaglia |
+| **Il corpo** | Pallina tonda e bassa, aculei corti argento chiaro, morbidi come pelo | Cresta altissima di aghi d'acciaio dritti verso l'alto | Accucciato in avanti, pronto al lancio, la cresta **piegata in avanti sopra la testa** |
+| **Sagoma da nera** | Una pallina arruffata | Un ventaglio dritto verso l'alto | Un'onda che si piega in avanti, sul punto di rompersi |
+| **Cosa cambia e perché** | — | Gli aculei si induriscono e si rizzano, come fa l'istrice vero quando ha paura | La cresta si carica e si piega in avanti per scagliare |
+| **Fulmine** | — | — | Solo gli aculei lunghi della cresta, quelli che lancia: gialli, a saetta |
 
-- **Tratto che sporge:** il ciuffo di tubi in punta alla coda, tenuto alto, in tutti e tre gli stadi; dallo stadio 2 la cresta.
-- **Il secondo elemento prende una parte sola:** il sonaglio della coda. Gli aculei della schiena restano grigi.
-- **Postura:** sempre su quattro zampe; la sagoma cresce in alto (cresta) e poi indietro (ventaglio).
-- **Somiglianze:** **Jolthog** di Palworld, un riccio con gli aculei a forma di fulmine ([Sportskeeda](https://sportskeeda.com/mmo/5-palworld-pal-designs-similar-popular-pokemon)); il Porquillion di Pikmin 4. Qui il fulmine non è sugli aculei ma solo sul sonaglio, e gli aculei sono di metallo grigio. Nessun istrice fra i Pokémon trovato.
+- **Tratto che sporge:** la cresta sulla testa e sulla schiena, in tutti e tre gli stadi: un ciuffetto, poi un ventaglio dritto, poi l'onda piegata in avanti.
+- **Il secondo elemento prende una parte sola:** gli aculei lunghi della cresta. Il resto degli aculei e il corpo restano grigio acciaio.
+- **Postura:** sempre su quattro zampe; raccolto, poi impettito, poi proteso in avanti verso il bersaglio.
+- **Equilibrio (Sugimori):** allo stadio 3 restano gli occhi grandi e il nasino dello stadio 1.
+- **Somiglianze:** **Jolthog** di Palworld, un riccio con gli aculei a forma di fulmine ([Sportskeeda](https://sportskeeda.com/mmo/5-palworld-pal-designs-similar-popular-pokemon)); il Porquillion di Pikmin 4. Qui il fulmine sta solo sulla cresta piegata in avanti, e il corpo è un istrice (cresta lunga), non un riccio (nei `--no`: *hedgehog*).
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby metal porcupine monster, a small bunch of short hollow open-ended grey metal tubes on the tip of its tail held up high, small round body with short soft grey metal quills lying flat, little round face, big round eyes, standing on four stubby legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red, orange, blue, brown, lightning --sref [LINK_STILE]
+baby metal porcupine monster, a small tuft of slightly longer quills sticking up on top of its head, short soft fluffy pale silver quills all over its back like fur, tiny round body, small dark nose, big round eyes, short stubby legs, sitting curled up, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, lightning, blue, purple, pink, green, red, orange, brown, sharp spikes, hedgehog --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young metal porcupine monster, a tall crest of very long grey metal quills standing straight up on its head and back, a bunch of hollow open-ended grey metal tubes on its tail shaking, sturdy body, big eyes, stamping its feet, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red, orange, blue, brown, lightning --sref [LINK_STILE]
+young metal porcupine monster, a very tall crest of long straight steel needle quills standing straight up on its head and back, shorter steel quills on its sides, dark grey body, small dark nose, big alert eyes, standing proudly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, lightning, blue, purple, pink, green, red, orange, brown, hedgehog --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult metal lightning porcupine monster, its tail is a huge fan of hollow open-ended tubes glowing bright yellow with crackling yellow lightning between their tips, a tall crest of very long grey metal quills standing up on its back, heavy body, small head, fierce eyes, standing firmly on four legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, purple, pink, green, red, orange, blue, brown, lightning on quills, yellow quills --sref [LINK_STILE]
+adult metal lightning porcupine monster, its crest of very long quills bends forward over its head ready to be thrown, each long crest quill is a bright yellow zig-zag lightning bolt, the rest of its quills are steel grey needles, heavy dark grey body, crouching forward on four legs ready to pounce, big fierce eyes, small dark nose, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, purple, pink, green, red, orange, brown, hedgehog, lightning on body, wings, humanoid --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** i tubi in punta alla coda si vedono già allo stadio 1? Allo stadio 2 la cresta è alta e dritta? Allo stadio 3 il giallo sta solo sul ventaglio della coda?
+**Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aculei morbidi (non punte)? Lo stadio 2 ha la cresta altissima e dritta, tutta grigia? Allo stadio 3 la cresta è piegata in avanti sopra la testa e il giallo sta solo lì? Sembra un istrice e non un riccio?
 
 ---
 
