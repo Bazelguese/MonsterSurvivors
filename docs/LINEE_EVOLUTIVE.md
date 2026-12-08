@@ -1486,7 +1486,7 @@ adult air fire frilled lizard monster, large lizard with pale sky-blue scales ru
 
 Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: si nasce con un elemento e si prende il secondo evolvendo; il secondo elemento **prende una parte sola del corpo** (Davide, 2026-12-06). Gli animali li ha scelti Davide fra le proposte di Claude (la 29 l'ha lasciata a Claude: "trova altre idee").
 
-**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29; rifatte dopo la bocciatura: 30, 31, 32 (2026-12-07/08). **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta: resta la 28. La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
+**Rifatte due volte, e si rifanno ancora (2026-12-07).** La prima stesura (provato l'ippopotamo) era "animale + elemento": stessa sagoma ingrandita, cambi senza logica ("è un semplice ippopotamo con del fuoco dentro, non è un'idea di design"). La seconda stesura (2026-12-06, scritta da Claude senza passare da Davide) ha fatto lo stesso errore in un altro modo: **ogni animale diventava un oggetto** (vaso, battello, lanterna, lama), un gioco di parole senza un motivo dentro la creatura. Davide l'ha bocciata tutta: "mancano completamente di logica". Da qui **le linee si fanno una alla volta insieme a Davide**: Claude spiega l'idea, perché e come cambia ogni stadio, Davide decide, e solo dopo si scrivono i prompt. Fatte: 25, 26b, 27, 29; rifatte dopo la bocciatura: 30, 31, 32 (2026-12-07/08). **Bocciate dopo averle generate (Davide, 2026-12-07): 28a, 28b, 30, 31, 32**, da rifare una alla volta; la 28 rifatta come formica corazzata (approvata il 2026-12-08, il bradipo non si rifà). La lucciola (32) perché partiva dalla larva allungata e poi diventava "un insetto innaturale senza senso, mezzo lombrico". Le due stesure sono nella storia di git (commit `c6fea3f` e `8ffe848`).
 
 **Le coppie** (proposta di Claude, tenuta da Davide): delle 12 coppie mai usate se ne prendono 8, in due giri chiusi (Terra → Acqua → Fuoco → Natura → Terra; Corruzione → Aria → Metallo → Fulmine → Corruzione); ogni elemento fa da primo una volta e da secondo una volta. Restano libere Fuoco/Fulmine, Acqua/Aria, Terra/Corruzione, Natura/Metallo.
 
@@ -1496,14 +1496,13 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 26a | Ippopotamo a pelo d'acqua (approvata, 2026-12-07) | l'ippopotamo è la linea fra l'acqua e il sole: sotto è acqua, quello che esce brucia | Acqua → Fuoco | stadio 2 | la parte sopra la linea | Vapore |
 | 26b | Pesce palla dagli aculei di fuoco (fatta, 2026-12-07) | il veleno nascosto è fuoco negli aculei: più si gonfia, più si alzano e bruciano | Acqua → Fuoco | stadio 2 (braci già allo stadio 1) | gli aculei | Vapore |
 | 27 | Upupa (fatta, 2026-12-07) | la fiamma che sboccia | Fuoco → Natura | stadio 3 | la cresta | Incendio |
-| 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
-| 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
+| 28 | Formica corazzata (approvata, 2026-12-08) | la natura che si indurisce in pietra: il guscio verde si fa corazza crescendo | Natura → Terra | stadio 3 | la corazza (schiena, spine, calotta della testa) | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore (fatta, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
 | 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
-Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
+Per 26 e 28 Davide voleva vedere **tutte e due** le idee: per la 26 ha scelto il pesce palla; per la 28, rifatta, tiene solo la formica (2026-12-08).
 
 **Per tutti i prompt:** il tratto che sporge (regola 13) sta subito dopo l'animale, con la misura; il colore del secondo elemento è nei `--no` fino al suo stadio; niente viola (è dell'orda); niente parti grandi bianche o grigio chiaro senza contorno scuro. L'idea ("vaso", "battello", "lanterna", "lama") **non si scrive mai nel prompt** (regola 3): si descrivono le parti del corpo che la fanno vedere. Le somiglianze sono controllate il 2026-12-06 su estratti di ricerca (le pagine dei wiki non si aprono da qui). Le zone e il resto della scheda si decidono dopo, in `MOSTRI.md`.
 
@@ -1729,85 +1728,57 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte ("ecc
 - **Stadio 3:** cerchio di petali verdi attorno alla faccia con il fuoco dietro, ali aperte. Correzioni chieste da Davide: il bordo viola attorno a tutto reso scuro come il contorno, le strisce lilla di ali e coda rese crema, e lo sprite reso a pixel come gli altri due (`pixelate`, 97 quadretti: i pixel sullo schermo grandi circa come quelli dello stadio 2).
 ---
 
-## 28a. Natura → Terra — Formica tagliafoglie (proposta, 2026-12-06)
+## 28. Natura → Terra — Formica corazzata (approvata da Davide, 2026-12-08)
 
-### L'idea: la formica che porta il suo orto, e diventa il formicaio
+### L'idea: la natura che si indurisce in pietra
 
-Idea di Claude sulla formica scelta da Davide. Le formiche tagliafoglie non mangiano le foglie: le portano nel nido, a pezzetti più grandi di loro, e ci coltivano sopra un fungo di cui si nutrono; il nido sotto terra può avere migliaia di stanze ([Britannica](https://www.britannica.com/animal/leafcutter-ant), [McGill](https://www.mcgill.ca/oss/article/did-you-know/did-you-know-leafcutter-ants-are-farmers-who-grow-fungi)). Qui la formica porta una foglia, poi un mucchio di foglie, e alla fine **il suo corpo diventa il nido**: l'addome è un monticello di terra coi buchi delle gallerie, e sopra crescono i germogli.
+Terza versione, approvata da Davide il 2026-12-08 ("1, solo la formica, scrivi la scheda"). Prima bocciate dopo averle generate (2026-12-07): la formica tagliafoglie che diventava il formicaio (28a: l'animale che diventa un posto) e il bradipo che scendeva dall'albero (28b). Il bradipo non si rifà: Davide tiene solo la formica.
+
+**Da dove viene la logica.** Un fatto vero: le operaie grandi della formica tagliafoglie *Acromyrmex echinatior* si fanno da sole una crosta di minerale sul guscio, un calcare ricco di magnesio, cioè pietra: mai visto prima su un insetto. Le appena nate non ce l'hanno; la crosta si forma in fretta mentre l'operaia matura, copre quasi tutto il corpo, la indurisce e la protegge negli scontri con altre formiche e dai funghi che le attaccano ([Nature Communications, 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7686325/), [National Geographic](https://www.nationalgeographic.com/animals/2020/11/leaf-cutter-ants-have-strong-mineral-armor.html)).
+
+La **Natura** è il guscio verde della formica giovane, tenero come una foglia fresca; la **Terra** arriva da dentro, crescendo: il verde prima si indurisce, poi diventa pietra. Come se si corazzasse (Davide).
+
+Indicazioni di Davide (2026-12-08): **niente foglia** in bocca o sulla schiena; il tratto della linea sono **le mandibole**, che crescono da uno stadio all'altro; fra gli stadi si deve vedere la natura che si indurisce. La pietra prende **solo la corazza**: le mandibole restano verdi.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Porta una foglia, alta come una bandiera | Porta tutto l'orto sulla schiena | È diventata il formicaio, con l'orto sopra |
-| **Sagoma da nera** | Una formichina piccola sotto una foglia grande il doppio, tenuta in alto | Una formica con una gobba enorme di foglie impilate sulla schiena | Una testa piccola davanti a una collina: l'addome è un monticello coi buchi, germogli in cima |
-| **Cosa cambia e perché** | — | Una foglia diventa un mucchio: porta tutto quello che le serve | Il mucchio si posa e diventa terra: l'orto ha trovato casa |
-| **Terra** | — | — | L'addome: un monticello di terra marrone coi buchi tondi delle gallerie |
+| **Momento** | Appena nata: morbida, tonda, verde chiaro | Cresce e il verde si indurisce | Adulta e corazzata |
+| **Il corpo** | Testa grossa, corpo tondo e liscio verde foglia, zampe corte | Più lunga e snella; placche dure verde scuro lucide su testa e schiena; due paia di spine corte sul dorso (questa formica le ha davvero, sul torace) | Grossa, larga e bassa; la corazza su schiena, spine e calotta della testa è pietra marrone ruvida; zampe e pancia restano verdi |
+| **Mandibole** | Piccole e curve, già aperte e ben visibili | Lunghe come la testa, a pinza, coi denti a sega, tenute in avanti | Enormi, larghe quanto la testa, verdi: la prima cosa che si vede |
+| **Sagoma da nera** | Una pallina con due pinzette davanti | Una formica lunga e spinosa con le pinze in avanti | Un fortino largo e basso con le spine sul dorso e due mandibole grandi davanti |
+| **Cosa cambia e perché** | — | Il guscio tenero si indurisce in placche: è l'inizio della corazza | Le placche diventano pietra, come la crosta vera che cresce con l'età |
+| **Terra** | — | — | La corazza: schiena, spine e calotta della testa |
 
-- **Tratto che sporge:** la foglia tenuta in alto con le mandibole (stadio 1), che diventa la gobba (2) e il monticello (3).
-- **Il secondo elemento prende una parte sola:** l'addome.
-- **Postura:** sempre su sei zampe; la sagoma cresce in alto e indietro, sopra la schiena.
-- **Niente funghi nel disegno** anche se il fungo è il fatto vero: un insetto coi funghi addosso è **Paras/Parasect** dei Pokémon. Da evitare anche Durant (formica d'acciaio).
-- **Colori:** corpo verde scuro e foglie verde chiaro, così la foglia si stacca dal corpo.
+- **Tratto che sporge:** le mandibole, in tutti e tre gli stadi, sempre più grandi.
+- **Il secondo elemento prende una parte sola:** la corazza (schiena, spine, calotta della testa). Mandibole, zampe e pancia restano verdi.
+- **Postura:** sempre su sei zampe, ferma e piantata; la sagoma si allarga e si abbassa a ogni stadio.
+- **Equilibrio (Sugimori):** allo stadio 3 restano le antenne lunghe e gli occhi; la corazza non copre la faccia.
+- **Niente foglia, niente funghi:** la foglia l'ha tolta Davide; i funghi addosso a un insetto sono **Paras/Parasect** dei Pokémon. Niente ali (le formiche alate sono le regine).
+- **Differenza dallo scorpione-calamita** (linea 18, anche lui con placche di pietra e pinze davanti): niente coda e niente chele; qui sei zampe, vita stretta, antenne e mandibole che escono dalla testa.
+- **Differenza dagli altri insetti del gioco** (scarabeo, linea 10; lucciola, linea 32): la formica ha la vita stretta fra torace e addome e niente elitre.
+- **Somiglianze:** **Durant**, la formica d'acciaio dei Pokémon, con mandibole grandi e corazza grigia liscia ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Durant_(Pok%C3%A9mon))): qui la corazza è pietra marrone ruvida e il corpo resta verde, niente grigio e niente metallo (nei `--no`). **Pinsir**, il coleottero con le pinze: le sue pinze stanno sopra la testa, qui le mandibole stanno davanti alla bocca.
+- **Colori:** stadio 1 verde chiaro, stadio 2 verde scuro lucido, stadio 3 verde con la corazza marrone. Il marrone resta nei `--no` fino allo stadio 3.
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby nature leafcutter ant monster, holding a big bright green leaf high above its head with its jaws, the leaf twice as big as its body, small round dark green body, short antennae, big round eyes, standing on six short legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, brown, grey, mushrooms --sref [LINK_STILE]
+baby nature ant monster, a pair of small curved mandibles open in front of its big round head, soft smooth round body of pale leaf green, short antennae, big round eyes, standing on six short legs, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, brown, grey, leaf, mushrooms, wings, spikes --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young nature leafcutter ant monster, a tall heap of cut bright green leaf pieces piled high on its back, bigger than its body, strong jaws, dark green body, long antennae, big eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, brown, grey, mushrooms --sref [LINK_STILE]
+young nature ant monster, long pincer mandibles with saw teeth held forward, as long as its head, hard glossy dark green shell plates on its head and back, two pairs of short spines on its back, slim longer body with a narrow waist, long antennae, alert eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, brown, grey, leaf, mushrooms, wings, stone --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult nature earth leafcutter ant monster, its huge abdomen is a mound of brown earth with round tunnel holes, small green sprouts growing on top of the mound, dark green head and legs, big strong jaws, long antennae, small head, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, mushrooms, leaf on back --sref [LINK_STILE]
+adult nature earth ant monster, huge wide green mandibles as wide as its head, its back, its spines and the top of its head covered in rough brown stone armor plates, two pairs of thick stone spines on its back, green legs and green belly, big heavy head, wide low massive body, long antennae, sharp eyes, standing firmly on six legs, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, metal, leaf, mushrooms, wings, tail --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** la foglia è grande il doppio della formica allo stadio 1? Allo stadio 3 l'addome si legge come una collinetta di terra coi buchi, attaccata al corpo (non come un mucchio appoggiato accanto)? Le sei zampe ci sono?
-
----
-
-## 28b. Natura → Terra — Bradipo (proposta, 2026-12-06)
-
-### L'idea: il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati
-
-Idea di Claude sul bradipo scelto da Davide. Il bradipo vive appeso agli alberi, ha il pelo verde per le alghe che ci crescono dentro; i suoi antenati erano bradipi giganti di terra, che stavano in piedi sulle zampe dietro. In Brasile ci sono più di 1500 gallerie enormi scavate migliaia di anni fa, e i segni sulle pareti somigliano agli artigli dei bradipi giganti (attribuzione discussa: altri dicono armadilli giganti; [Revista Pesquisa FAPESP](https://revistapesquisa.fapesp.br/en/shelter-for-giants/), [Wikipedia](https://en.wikipedia.org/wiki/Paleoburrow)). Qui il bradipo scende dall'albero un po' alla volta, e alla fine gli artigli diventano di pietra: scava.
-
-| | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
-| --- | --- | --- | --- |
-| **Momento** | Aggrappato: le braccia in su, come se fosse appeso | È sceso: seduto per terra, le braccia lunghe che toccano il suolo | In piedi, gigante, con gli artigli che scavano |
-| **Sagoma da nera** | Una pallina con due braccia lunghissime alzate sopra la testa, a forma di Y | Una pera seduta, con le braccia che scendono fino a terra, a forma di A | Una torre in piedi sulle zampe dietro, appoggiata alla coda, con artigli enormi |
-| **Cosa cambia e perché** | — | Scende: le braccia passano da sopra la testa a terra; il giardino del pelo cresce | Si alza in piedi come gli antenati; gli artigli diventano pietra per scavare |
-| **Terra** | — | — | Gli artigli: grandi, di pietra marrone ruvida |
-
-- **Tratto che sporge:** le braccia lunghissime con gli artigli a uncino, in tutti e tre gli stadi.
-- **Il secondo elemento prende una parte sola:** gli artigli.
-- **Postura:** sempre dritto (aggrappato, seduto, in piedi): cresce in alto e si appoggia a terra, non torna indietro.
-- **Niente rami** nel disegno: lo stadio 1 ha le braccia alzate, ma non è appeso a niente (nei `--no`).
-- **Somiglianze:** **Slakoth, Vigoroth e Slaking**, i bradipi dei Pokémon: Vigoroth bianco col ciuffo rosso, Slaking marrone e più scimmia che bradipo ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Slaking_(Pokemon)), [bogleech](https://bogleech.com/pokemon/p287slakoth)). Qui pelo verde con piante, e artigli di pietra.
-
-**Stadio 1** (senza riferimenti)
-
-```text
-baby nature sloth monster, two very long arms raised high above its head with long hooked claws, small round body covered in shaggy green mossy fur, dark eye patches, big round open eyes, small smile, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, brown, branch, tree, hanging upside down --sref [LINK_STILE]
-```
-
-**Stadio 2** (senza riferimenti)
-
-```text
-young nature sloth monster, very long arms hanging down to the ground with long hooked claws resting on the ground, sitting upright on its hind legs, pear-shaped body covered in shaggy green fur with small leafy plants growing on its back, dark eye patches, big eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, brown, branch, tree --sref [LINK_STILE]
-```
-
-**Stadio 3** (senza riferimenti)
-
-```text
-adult nature earth sloth monster, huge claws made of rough brown stone on its very long arms, giant sloth standing tall on its hind legs leaning on its thick tail, shaggy green fur with leafy plants growing on its back, dark eye patches, small head, massive body, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, blue, yellow, purple, pink, red, orange, grey, branch, tree --sref [LINK_STILE]
-```
-
-**Cosa guardare nei risultati:** le tre sagome nere sono una Y, una A e una torre? Allo stadio 1 non compaiono rami e gli occhi sono aperti (il bradipo porta Midjourney a farlo dormire)? Gli artigli di pietra si vedono da lontano?
+**Cosa guardare nei risultati:** le mandibole crescono da uno stadio all'altro e si vedono subito? Lo stadio 1 è tenero e verde chiaro, lo stadio 2 verde scuro e duro, lo stadio 3 ha la pietra solo sulla corazza (mandibole, zampe e pancia verdi)? Ci sono sei zampe e la vita stretta? Niente foglia, niente ali, niente grigio (Durant)?
 
 ---
 
