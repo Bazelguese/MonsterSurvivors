@@ -1919,8 +1919,8 @@ Generate da Davide coi prompt qui sopra, senza riferimenti. Concept in `art/conc
 
 - **Stadio 1:** pulcino tondo grigio coperto di guaine a spuntone, testa azzurra, becco lunghissimo; Midjourney gli ha dato un collo lungo che il prompt non chiedeva (tenuto).
 - **Stadio 2:** azzurro, ali alzate a V, gola chiara. Le piume che volavano via dietro sono state tolte (Davide).
-- **Stadio 3:** in piedi, mantello di piastre su schiena e ali, testa azzurra e petto bianco. Le piastre uscivano azzurre, più cristallo che acciaio: portate al grigio acciaio (scelta di Davide).
-- **Correzioni** (`sprite_retouch.json`): zampe arancioni dello stadio 2 rese grigie (arancione = Fuoco); nello stadio 3 pancia lilla resa bianca, linee interne bordeaux rese scure, zampe viola rese grigie, scarabocchi sotto i piedi tolti, piastre grigio acciaio.
+- **Stadio 3:** in piedi, mantello di piastre su schiena e ali, testa e corpo azzurri, petto azzurro chiaro. Le piastre uscivano azzurre, più cristallo che acciaio: portate al grigio acciaio (scelta di Davide), e anche il becco. Il grigio tocca solo piastre e becco: il resto tiene il suo colore (Davide, 2026-12-08, dopo un primo tentativo che ingrigiva tutto il corpo).
+- **Correzioni** (`sprite_retouch.json`): zampe arancioni dello stadio 2 rese grigie (arancione = Fuoco); nello stadio 3 pancia lilla resa azzurro chiaro, linee interne bordeaux rese scure, zampe viola rese grigie, scarabocchi sotto i piedi tolti (la coda resta intera), piastre e becco grigio acciaio.
 - **Grandezze:** `stage_scale` 0,55 / 1,0 / 1,5 nel foglio delle linee; nel gioco `sprite_size` circa 0,9 / 1,6 / 2,4 quando la linea avrà i dati.
 
 ---
