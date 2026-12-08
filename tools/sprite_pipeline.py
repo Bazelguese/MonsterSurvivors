@@ -314,6 +314,21 @@ def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
             ys, xs = np.nonzero(sel)  # il punto si sposta sul pixel scelto piu' vicino
             lab = labels[ys[i], xs[i]] if len(ys) and (i := np.argmin((xs - sx * w) ** 2 + (ys - sy * h) ** 2)) >= 0 else 0
             sel = (labels == lab) if lab else np.zeros((h, w), dtype=bool)
+        if "share" in op:  # tiene solo le zone collegate fatte almeno per "min" di un certo colore
+            want = op["share"]
+            labels, n = components(sel)
+            like = np.ones((h, w), dtype=bool)
+            if "hue" in want:
+                lo, hi = want["hue"]
+                like &= (hsv[..., 0] >= lo) & (hsv[..., 0] <= hi) if lo <= hi else (hsv[..., 0] >= lo) | (hsv[..., 0] <= hi)
+            for key, idx in (("sat", 1), ("val", 2)):
+                if key in want:
+                    like &= (hsv[..., idx] >= want[key][0]) & (hsv[..., idx] <= want[key][1])
+            size = np.bincount(labels.ravel(), minlength=n + 1)
+            hits = np.bincount(labels[like].ravel(), minlength=n + 1)
+            keep = hits >= want.get("min", 0.5) * np.maximum(size, 1)
+            keep[0] = False
+            sel = keep[labels]
         if "zones" in op:  # ogni pixel scelto prende il colore della zona il cui punto "at" lo raggiunge prima
             zone_of = grow_zones(sel, [z["at"] for z in op["zones"]])
             for k, z in enumerate(op["zones"]):
