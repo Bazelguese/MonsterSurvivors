@@ -1499,7 +1499,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 28a | Formica tagliafoglie | la formica che porta il suo orto, e diventa il formicaio | Natura → Terra | stadio 3 | l'addome | Radici |
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
-| 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
+| 30 | Martin pescatore (approvata, 2026-12-08) | l'azzurro che non è un colore: dalle guaine all'azzurro, poi all'acciaio a specchio | Aria → Metallo | stadio 3 | schiena e ali | Affilatura |
 | 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
@@ -1862,45 +1862,56 @@ Davide ha generato le tre forme coi prompt di questa scheda e le ha scelte, conf
 - **Occhi rossi:** Davide il 2026-12-07: "occhi lasciali così", anche se la linea è di Corruzione (Claude gli ha ricordato che gli occhi rossi sono il segno dei nemici corrotti).
 ---
 
-## 30. Aria → Metallo — Martin pescatore (proposta, 2026-12-06)
+## 30. Aria → Metallo — Martin pescatore (approvata da Davide, 2026-12-08)
 
-### L'idea: il tuffo che diventa una lama
+### L'idea: l'azzurro che non è un colore
 
-Idea di Claude, rifatta: la prima stesura era "becco d'acciaio", troppo vicina al colibrì (linea 5). Il martin pescatore caccia tuffandosi: sta fermo, si sporge, e poi **chiude le ali all'indietro** e diventa "un unico proiettile stretto", col becco in giù ([Discover Wildlife](https://www.discoverwildlife.com/animal-facts/birds/kingfishers-underwater-photos), [Juneau Empire](https://www.juneauempire.com/news/on-the-trails-diving-into-birds-underwater)). I tre stadi sono i tre momenti della caccia: fermo, pronto, in picchiata. Allo stadio 3 le ali chiuse diventano d'acciaio: il tuffo è diventato un'arma. L'Affilatura.
+Terza versione, approvata da Davide il 2026-12-08 ("sì, la b, scrivi la scheda"). Prima bocciate: il "becco d'acciaio" (prima stesura, troppo vicino al colibrì) e "il tuffo che diventa una lama" (seconda stesura: l'animale che diventa un oggetto; bocciato da Davide dopo averlo generato il 2026-12-07).
+
+**Da dove viene la logica.** Due fatti veri:
+
+- **L'azzurro del martin pescatore non è un pigmento:** le sue piume azzurre non contengono pigmenti; il colore nasce da minuscole strutture spugnose della piuma che riflettono la luce, e nessun vertebrato ha un pigmento blu ([Università di Cambridge](https://www.cam.ac.uk/research/news/why-does-the-kingfisher-have-blue-feathers), [Oxford](https://ox.ac.uk/node/14614)).
+- **I pulcini crescono dentro le guaine:** le piume restano chiuse nelle loro guaine fino a due settimane, e il pulcino sembra irto di aghi; poi si aprono tutte insieme, nell'ultimo tratto prima di lasciare il nido ([National Park Service](https://www.nps.gov/yose/blogs/An-Uncharacteristic-Aerial-Fisherman.htm), [BBC Wildlife](https://www.pressreader.com/uk/bbc-wildlife-magazine/20200507/283188675544328)). Le fonti non concordano sui giorni esatti.
+
+L'**Aria** è l'azzurro del cielo nelle piume; il **Metallo** arriva perché quell'azzurro è già una struttura che riflette la luce come una superficie lucidata: allo stadio 3 la struttura si indurisce e diventa metallo a specchio. La causa sta dentro la piuma.
 
 | | Stadio 1 (piccolo) | Stadio 2 (medio) | Stadio 3 (grande) |
 | --- | --- | --- | --- |
-| **Momento** | Fermo: aspetta | Pronto: si sporge, ali alzate | Il tuffo: ali chiuse, giù come una lama |
-| **Sagoma da nera** | Una pallina con un becco lungo quanto lei | Un corpo inclinato in avanti col becco in giù e le ali alzate a V | Un fuso dritto e stretto, inclinato verso il basso, con le lame che passano oltre la coda |
-| **Cosa cambia e perché** | — | Le ali si alzano e il becco punta in giù: ha visto la preda | Le ali si chiudono lungo il corpo e diventano acciaio: il tuffo taglia |
-| **Metallo** | — | — | Le ali chiuse: lunghe piastre grigie d'acciaio affilate |
+| **Momento** | Nel nido, le piume ancora chiuse nelle guaine | Le guaine si aprono: esplode l'azzurro | L'azzurro si indurisce in acciaio lucido |
+| **Il corpo** | Pallina coperta di aghi grigi, becco lunghissimo, occhioni | Piume azzurro cielo, ali alzate, qualche guaina rotta che cade | Posato e fiero: schiena e ali chiuse come un mantello di piastre d'acciaio blu a specchio; testa e petto restano piume azzurre |
+| **Sagoma da nera** | Una pallina irta di aghi con un becco lungo quanto lei | Un uccello con le ali alzate a V | Un uccello alto e dritto, col mantello di piastre che scende dietro e il becco in avanti |
+| **Cosa cambia e perché** | — | Le guaine si aprono tutte insieme, come nel pulcino vero | La struttura che fa l'azzurro si indurisce in metallo |
+| **Metallo** | — | — | Schiena e ali chiuse: piastre sovrapposte d'acciaio blu |
 
-- **Tratto che sporge:** il becco lunghissimo e dritto, lungo quanto il corpo allo stadio 1.
-- **Il secondo elemento prende una parte sola:** le ali chiuse. Testa e petto restano di piume azzurre (l'Aria).
-- **Postura:** fermo, sporto in avanti, in picchiata: una sola azione che va avanti.
-- **Differenza dal colibrì** (linea 5, che sta sospeso fra i vortici): niente volo da fermo e niente vortici allo stadio 2, solo le ali alzate a V; allo stadio 3 nessuna ala aperta.
-- **Somiglianze:** **Skarmory**, uccello d'acciaio dei Pokémon con le ali affilate come spade ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Skarmory)), e **Corviknight** (corazzato). Qui le ali non sono mai aperte come lame: sono chiuse lungo il corpo, e il corpo è piccolo, azzurro, col becco lungo.
+- **Tratto che sporge:** il becco lunghissimo e dritto, in tutti e tre gli stadi.
+- **Il secondo elemento prende una parte sola:** schiena e ali, le piume che fanno l'azzurro. Testa e petto restano piume.
+- **Postura:** seduto nel nido, sporto in avanti con le ali alzate, dritto e fiero: sale.
+- **Equilibrio (Sugimori):** allo stadio 3 restano la gola bianca e gli occhi tondi.
+- **Differenza dall'istrice** (linea 31, anche lui pallina irta da piccolo): da nero il pulcino si distingue per il becco lungo quanto il corpo.
+- **Differenza dal colibrì** (linea 5): niente volo da fermo né vortici.
+- **Somiglianze:** **Corviknight**, l'uccello corazzato dei Pokémon (nero e blu scuro, con le piastre), e **Skarmory** (ali-lame) ([Bulbapedia](https://bulbapedia.bulbagarden.net/wiki/Skarmory)). Qui testa e petto azzurro cielo, becco lunghissimo e dritto, niente nero e niente ali aperte a lama (nei `--no`).
 - **Colori:** niente arancio sul petto (il martin pescatore vero ce l'ha, ma è il colore del Fuoco).
+- **Come si generano:** tutti e tre **senza riferimenti** (solo `--sref`).
 
 **Stadio 1** (senza riferimenti)
 
 ```text
-baby air kingfisher monster, enormous long straight pointed beak as long as its body, tiny round fluffy body with light sky-blue feathers, tiny wings, short stubby tail, big round eyes, standing on tiny feet, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red, orange, brown, grey, metal, branch --sref [LINK_STILE]
+baby air kingfisher monster, very long straight pointed beak as long as its body, small round body covered in short grey pin feathers still closed in thin sheaths sticking out like little spikes, big round eyes, tiny feet, sitting, oversized head, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, orange, red, yellow, purple, pink, green, brown, metal, open feathers, hedgehog --sref [LINK_STILE]
 ```
 
 **Stadio 2** (senza riferimenti)
 
 ```text
-young air kingfisher monster, leaning forward with its long straight pointed beak aimed down, both wings raised high above its back in a V, light sky-blue feathers with a darker blue back, short tail, big focused eyes, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red, orange, brown, grey, metal, branch, hovering, swirls --sref [LINK_STILE]
+young air kingfisher monster, bright sky blue feathers just burst open, a few broken grey feather sheaths falling off its body, wings raised up in a V, very long straight pointed beak, white throat, slim body, alert eyes, perched leaning forward, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, orange, red, yellow, purple, pink, green, brown, metal, hovering --sref [LINK_STILE]
 ```
 
 **Stadio 3** (senza riferimenti)
 
 ```text
-adult air metal kingfisher monster, its wings are folded tight along its body and have become long sharp grey steel plates reaching back past its tail, narrow straight body, long straight pointed beak aimed down and forward, light sky-blue feathers on its head and chest, fierce eyes, diving downward, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, yellow, purple, pink, green, red, orange, brown, spread wings, water, armor --sref [LINK_STILE]
+adult air metal kingfisher monster, its back and folded wings are overlapping polished blue steel plates hanging down behind it like a cloak, its head and chest keep soft sky blue feathers, very long straight pointed beak held forward, white throat, round sharp eyes, standing tall and proud, perched, pixel art monster sprite, GBA-era creature design, thick dark outline, flat saturated colors, light from top left, three-quarter view facing left, full body, plain light grey background --ar 1:1 --stylize 50 --no text, scenery, multiple creatures, shadow, sleeping, closed eyes, orange, red, yellow, purple, pink, green, brown, black feathers, open wings, helmet --sref [LINK_STILE]
 ```
 
-**Cosa guardare nei risultati:** allo stadio 2 le ali sono alzate a V e il becco punta in giù (non deve sembrare il colibrì)? Allo stadio 3 le ali sono chiuse lungo il corpo e d'acciaio, e la sagoma è un fuso stretto? Si capisce che si tuffa?
+**Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aghi grigi e il becco lunghissimo? Lo stadio 2 è azzurro, con le ali alzate e qualche guaina che cade? Allo stadio 3 il metallo sta solo su schiena e ali chiuse, mentre testa e petto restano piume azzurre? Non sembra Corviknight (niente nero)?
 
 ---
 

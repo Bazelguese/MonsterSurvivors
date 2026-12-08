@@ -1748,3 +1748,4 @@ E6. Prova di tutto in partita: partite automatiche, video, diario.
 - 2026-12-08 — Istrice 3: lo stadio 3 non andava; Davide ha deciso che tutti gli aculei diventano saette (non solo la cresta). Prompt dello stadio 3 aggiornato.
 - 2026-12-08 — Istrice (31) fatto: tre forme generate da Davide. Concept e sprite `istrice_1..3`, importati senza errori; grandezze nel foglio 0,55 / 1,0 / 1,5. Aperto: i corpi sono marrone-prugna (non grigio Metallo) e lo stadio 3 ha gli artigli rossi, da chiedere a Davide.
 - 2026-12-08 — Istrice: contorno blu scuro degli stadi 1 e 2 reso scuro neutro, artigli rossi dello stadio 3 resi grigi (richiesta di Davide); corpi marrone-prugna tenuti.
+- 2026-12-08 — Martin pescatore (30) rifatto con Davide: "l'azzurro che non è un colore" (azzurro strutturale, pulcini nelle guaine; stadio 3 posato col mantello di piastre d'acciaio, scelta b). Scheda e prompt in `LINEE_EVOLUTIVE.md`. Aperto: generare le immagini.
