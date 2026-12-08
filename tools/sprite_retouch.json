@@ -2600,5 +2600,11 @@
  },
  "lucciola_3": {
   "stage_scale": 1.6
+ },
+ "istrice_1": {
+  "stage_scale": 0.55
+ },
+ "istrice_3": {
+  "stage_scale": 1.5
  }
 }

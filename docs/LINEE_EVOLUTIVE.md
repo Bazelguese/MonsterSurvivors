@@ -1500,7 +1500,7 @@ Chiesto da Davide il 2026-12-05 ("altre 8 linee"). Stesso tipo del terzo giro: s
 | 28b | Bradipo | il bradipo che scende dall'albero e torna lo scavatore gigante dei suoi antenati | Natura → Terra | stadio 3 | gli artigli | Radici |
 | 29 | Cuculo (fatta, 2026-12-07) | il pulcino impostore che si traveste da rapace | Corruzione → Aria | stadio 3 | le ali | Ritorno |
 | 30 | Martin pescatore | il tuffo che diventa una lama | Aria → Metallo | stadio 3 | le ali chiuse | Affilatura |
-| 31 | Istrice (approvata, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
+| 31 | Istrice (fatta, 2026-12-08) | il mito che diventa vero: gli aculei induriti in acciaio, poi scagliati come saette | Metallo → Fulmine | stadio 3 | tutti gli aculei | Calamita |
 | 32 | Lucciola (fatta, 2026-12-07) | la luce che impara a mentire: dal richiamo all'esca | Fulmine → Corruzione | stadio 3 | la luce dell'addome | Fermo immagine |
 
 Per 26 e 28 Davide vuole vedere **tutte e due** le idee: si generano entrambe e poi si sceglie.
@@ -1904,7 +1904,7 @@ adult air metal kingfisher monster, its wings are folded tight along its body an
 
 ---
 
-## 31. Metallo → Fulmine — Istrice (approvata da Davide, 2026-12-08)
+## 31. Metallo → Fulmine — Istrice (fatta, 2026-12-08)
 
 ### L'idea: il mito che diventa vero
 
@@ -1951,6 +1951,16 @@ adult metal lightning porcupine monster, every quill on its body is a bright yel
 ```
 
 **Cosa guardare nei risultati:** lo stadio 1 è una pallina con gli aculei morbidi (non punte)? Lo stadio 2 ha la cresta altissima e dritta, tutta grigia? Allo stadio 3 tutti gli aculei sono saette gialle, il corpo resta grigio e la cresta è piegata in avanti sopra la testa? Sembra un istrice e non un riccio?
+
+### Forme scelte (2026-12-08)
+
+Generate da Davide coi prompt qui sopra (stadio 3 con tutti gli aculei a saetta) e mandate in ordine. Concept in `art/concept/istrice_1..3.png`, sprite in `art/sprites/istrice_1..3.png`.
+
+- **Stadio 1:** pallina seduta, aculei bianchi morbidi come pelo, ciuffo sulla testa.
+- **Stadio 2:** cresta altissima di aghi grigio-blu dritti, corpo scuro.
+- **Stadio 3:** accucciato in avanti, tutti gli aculei sono saette gialle (la cresta non è piegata in avanti), artigli rossi.
+- **Colori:** i corpi sono marrone-prugna scuro, non grigio acciaio come voleva la scheda; da decidere con Davide se ritoccarli.
+- **Grandezze:** `stage_scale` 0,55 / 1,0 / 1,5 nel foglio delle linee; nel gioco `sprite_size` circa 0,9 / 1,6 / 2,4 quando la linea avrà i dati.
 
 ---
 
