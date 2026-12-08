@@ -5,6 +5,7 @@
   "colors: elenco di correzioni, in ordine. Ognuna sceglie i pixel con hue (tinta in gradi 0-360, [da, a], puo' girare oltre 360: [330, 20]), sat e val (saturazione e luminosita' 0-1, [da, a]) e box (riquadro in frazioni dell'immagine [x0, y0, x1, y1]); con erase: true li cancella col colore dello sfondo. Oppure ne cambia il colore (set_hue, set_sat, sat_mul, val_mul, val_add, val_curve). Il 2026-12-02 Davide aveva fatto togliere tutti i cambi di colore; dal 2026-12-04 si fanno quelli che sceglie lui (elenco in docs/LINEE_EVOLUTIVE.md).",
   "seed (in una correzione di colors): [x, y] in frazioni dell'immagine; dei pixel scelti tiene solo la zona collegata che contiene quel punto (per esempio la pancia del cavalluccio 1, chiusa dal contorno e dalla sua linea).",
   "share (in una correzione di colors): {hue, sat, val, min}; dei pixel scelti tiene solo le zone collegate fatte almeno per la parte min (0-1) di quel colore. Serve a prendere pezzi interi chiusi dal contorno, con ombre e riflessi, lasciando fuori quelli di colore simile (le piastre d'acciaio del martin pescatore 3: si' le piastre, no testa e corpo).",
+  "away (in una correzione di colors): numero di pixel; dei pixel scelti tiene solo quelli piu' lontani di cosi' dalle parti colorate del disegno (saturazione almeno away_sat, di solito 0.2). Con erase toglie gli scarabocchi neri staccati dal corpo senza tagliare a riquadro il contorno vero (i piedi e la coda del martin pescatore 3: il contorno spesso circa 25 pixel resta, le righe piu' lontane vanno via).",
   "zones (in una correzione di colors): elenco di zone {at: [x, y], e i cambi di colore di quella zona}; i pixel scelti si dividono fra le zone partendo dai punti at e allargandosi finche' non si incontrano, cosi' ogni pezzo prende il suo colore (per esempio i cristalli della talpa 3, ognuno di un colore).",
   "cut: {mode: color, threshold, erode} per le immagini con parti chiare quasi uguali allo sfondo (ritaglio per distanza dal colore dello sfondo); oppure {recover_body: true} per riprendere le parti chiare senza contorno che il ritaglio normale prende per sfondo (la cresta del lemure 2, i getti dello squalo 2), con shadow_band (0-1) per dire fin dove arriva l'ombra a terra (di solito 0.12 dell'altezza, dai piedi in su) e shadow_under (0-1: un'ombra ha poco corpo sotto di se', di solito meno di 0.4 delle sue colonne); 0 e 0 se l'immagine non ha ombra a terra.",
   "clear: elenco di zone chiare da togliere, indicate da Davide: {max_dist, box}. Si toglie ogni zona chiara che in media si scosta dallo sfondo meno di max_dist (e, se c'e' box, ha il centro nel riquadro [x0, y0, x1, y1] in frazioni dell'immagine).",
@@ -2713,66 +2714,48 @@
  "martin_3": {
   "colors": [
    {
-    "box": [
-     0.44,
-     0.805,
-     0.475,
-     0.87
+    "val": [
+     0,
+     0.3
     ],
+    "box": [
+     0.42,
+     0.785,
+     0.7,
+     0.95
+    ],
+    "away": 28,
     "erase": true
    },
    {
-    "box": [
-     0.44,
-     0.818,
-     0.56,
-     0.87
+    "sat": [
+     0,
+     0.12
     ],
-    "erase": true
-   },
-   {
-    "box": [
-     0.565,
-     0.808,
-     0.582,
-     0.822
+    "val": [
+     0.3,
+     0.82
     ],
-    "erase": true
-   },
-   {
     "box": [
-     0.56,
-     0.838,
-     0.66,
-     0.87
-    ],
-    "erase": true
-   },
-   {
-    "box": [
-     0.628,
-     0.806,
-     0.662,
-     0.87
-    ],
-    "erase": true
-   },
-   {
-    "box": [
-     0.735,
-     0.778,
-     0.765,
-     0.805
-    ],
-    "erase": true
-   },
-   {
-    "box": [
-     0.765,
-     0.782,
+     0.42,
      0.79,
-     0.818
+     0.7,
+     0.95
     ],
+    "erase": true
+   },
+   {
+    "val": [
+     0,
+     0.3
+    ],
+    "box": [
+     0.72,
+     0.77,
+     0.81,
+     0.86
+    ],
+    "away": 22,
     "erase": true
    },
    {

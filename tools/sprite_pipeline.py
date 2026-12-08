@@ -314,6 +314,9 @@ def retouch(full: Image.Image, ops: list[dict]) -> Image.Image:
             ys, xs = np.nonzero(sel)  # il punto si sposta sul pixel scelto piu' vicino
             lab = labels[ys[i], xs[i]] if len(ys) and (i := np.argmin((xs - sx * w) ** 2 + (ys - sy * h) ** 2)) >= 0 else 0
             sel = (labels == lab) if lab else np.zeros((h, w), dtype=bool)
+        if "away" in op:  # solo i pixel scelti lontani piu' di "away" pixel dalle parti colorate
+            drawing = ~sel & (hsv[..., 1] >= op.get("away_sat", 0.2)) & (hsv[..., 2] >= 0.2)
+            sel &= ~grow(drawing, op["away"])
         if "share" in op:  # tiene solo le zone collegate fatte almeno per "min" di un certo colore
             want = op["share"]
             labels, n = components(sel)
