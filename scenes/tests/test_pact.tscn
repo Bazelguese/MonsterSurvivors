@@ -32,6 +32,7 @@
 [ext_resource type="PackedScene" path="res://scenes/pact_system.tscn" id="pact_system"]
 [ext_resource type="PackedScene" path="res://scenes/pact_screen.tscn" id="pact_screen"]
 
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [node name="TestPact" type="Node3D"]
 script = ExtResource("script")
 squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("colibri")])
@@ -82,6 +83,8 @@ horde = NodePath("../Horde")
 [node name="PactSystem" parent="." instance=ExtResource("pact_system")]
 
 [node name="PactScreen" parent="." instance=ExtResource("pact_screen")]
+
+[node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
 
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
@@ -203,3 +206,7 @@ horde = NodePath("../Horde")
 [connection signal="shot_framed" from="CameraRig" to="AttackEffects" method="on_shot_framed"]
 [connection signal="shot_framed" from="CameraRig" to="VolumeEffects" method="on_shot_framed"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
+[connection signal="techniques_ready" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="FocusConstellation" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusConstellation" method="on_technique_queue_changed"]

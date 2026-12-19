@@ -43,6 +43,7 @@
 [ext_resource type="PackedScene" path="res://scenes/moves_system.tscn" id="moves_system"]
 [ext_resource type="PackedScene" path="res://scenes/learn_move_screen.tscn" id="learn_screen"]
 
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [node name="TestLevelUp" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]
@@ -108,6 +109,8 @@ ghost = true
 [node name="MovesSystem" parent="." instance=ExtResource("moves_system")]
 
 [node name="LearnMoveScreen" parent="." instance=ExtResource("learn_screen")]
+
+[node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -407,3 +410,7 @@ ghost = true
 [connection signal="techniques_ready" from="Squad" to="FocusCinema" method="on_techniques_ready"]
 [connection signal="techniques_changed" from="Squad" to="FocusCinema" method="on_techniques_ready"]
 [connection signal="monster_selected" from="TechniqueWheel" to="FocusCinema" method="on_monster_selected"]
+[connection signal="techniques_ready" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="FocusConstellation" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusConstellation" method="on_technique_queue_changed"]

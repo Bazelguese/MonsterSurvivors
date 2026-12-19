@@ -26,6 +26,7 @@
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="debug"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [node name="TestEliteHooks" type="Node3D"]
 script = ExtResource("script")
 squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("colibri")])
@@ -64,6 +65,8 @@ horde = NodePath("../Horde")
 [node name="DebugOverlay" parent="." instance=ExtResource("debug")]
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
+
+[node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
 
 [connection signal="ground_view_changed" from="CameraRig" to="Horde" method="on_ground_view_changed"]
 [connection signal="tilt_changed" from="CameraRig" to="Horde" method="on_camera_tilt_changed"]
@@ -128,3 +131,7 @@ horde = NodePath("../Horde")
 [connection signal="turn_changed" from="CameraRig" to="Horde" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
 [connection signal="shot_framed" from="CameraRig" to="Horde" method="on_shot_framed"]
+[connection signal="techniques_ready" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
+[connection signal="technique_confirmed" from="AimPreview" to="FocusConstellation" method="on_technique_confirmed"]
+[connection signal="technique_queue_changed" from="Squad" to="FocusConstellation" method="on_technique_queue_changed"]
