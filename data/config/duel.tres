@@ -1,6 +1,139 @@
 [gd_resource type="Resource" script_class="DuelConfig" format=3]
 
 [ext_resource type="Script" path="res://scripts/resources/duel_config.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_reaction_rule.gd" id="2"]
+[ext_resource type="Resource" path="res://data/reactions/vapore.tres" id="r_vapore"]
+[ext_resource type="Resource" path="res://data/reactions/fermo_immagine.tres" id="r_fermo_immagine"]
+[ext_resource type="Resource" path="res://data/reactions/fusione.tres" id="r_fusione"]
+[ext_resource type="Resource" path="res://data/reactions/corrente_ascensionale.tres" id="r_corrente_ascensionale"]
+[ext_resource type="Resource" path="res://data/reactions/radici.tres" id="r_radici"]
+[ext_resource type="Resource" path="res://data/reactions/sabbie_mobili.tres" id="r_sabbie_mobili"]
+[ext_resource type="Resource" path="res://data/reactions/tempesta_di_sabbia.tres" id="r_tempesta_di_sabbia"]
+[ext_resource type="Resource" path="res://data/reactions/calamita.tres" id="r_calamita"]
+[ext_resource type="Resource" path="res://data/reactions/ritorno.tres" id="r_ritorno"]
+[ext_resource type="Resource" path="res://data/reactions/ruggine.tres" id="r_ruggine"]
+[ext_resource type="Resource" path="res://data/reactions/vetrificato.tres" id="r_vetrificato"]
+[ext_resource type="Resource" path="res://data/reactions/innesto.tres" id="r_innesto"]
+[ext_resource type="Resource" path="res://data/reactions/spolpato.tres" id="r_spolpato"]
+[ext_resource type="Resource" path="res://data/reactions/mutazione.tres" id="r_mutazione"]
+[ext_resource type="Resource" path="res://data/reactions/oblio.tres" id="r_oblio"]
+[ext_resource type="Resource" path="res://data/reactions/affilatura.tres" id="r_affilatura"]
+[ext_resource type="Resource" path="res://data/reactions/incendio.tres" id="r_incendio"]
+[ext_resource type="Resource" path="res://data/reactions/folgorite.tres" id="r_folgorite"]
+[ext_resource type="Resource" path="res://data/reactions/corrente.tres" id="r_corrente"]
+[ext_resource type="Resource" path="res://data/reactions/escrescenza.tres" id="r_escrescenza"]
+[ext_resource type="Resource" path="res://data/reactions/detonazione.tres" id="r_detonazione"]
+[ext_resource type="Resource" path="res://data/reactions/vampata.tres" id="r_vampata"]
+
+[sub_resource type="Resource" id="rule_vapore"]
+script = ExtResource("2")
+reaction = ExtResource("r_vapore")
+effect = 3
+
+[sub_resource type="Resource" id="rule_fermo_immagine"]
+script = ExtResource("2")
+reaction = ExtResource("r_fermo_immagine")
+effect = 3
+
+[sub_resource type="Resource" id="rule_fusione"]
+script = ExtResource("2")
+reaction = ExtResource("r_fusione")
+effect = 3
+
+[sub_resource type="Resource" id="rule_corrente_ascensionale"]
+script = ExtResource("2")
+reaction = ExtResource("r_corrente_ascensionale")
+effect = 3
+
+[sub_resource type="Resource" id="rule_radici"]
+script = ExtResource("2")
+reaction = ExtResource("r_radici")
+effect = 3
+
+[sub_resource type="Resource" id="rule_sabbie_mobili"]
+script = ExtResource("2")
+reaction = ExtResource("r_sabbie_mobili")
+effect = 3
+
+[sub_resource type="Resource" id="rule_tempesta_di_sabbia"]
+script = ExtResource("2")
+reaction = ExtResource("r_tempesta_di_sabbia")
+effect = 3
+
+[sub_resource type="Resource" id="rule_calamita"]
+script = ExtResource("2")
+reaction = ExtResource("r_calamita")
+effect = 3
+
+[sub_resource type="Resource" id="rule_ritorno"]
+script = ExtResource("2")
+reaction = ExtResource("r_ritorno")
+effect = 3
+
+[sub_resource type="Resource" id="rule_ruggine"]
+script = ExtResource("2")
+reaction = ExtResource("r_ruggine")
+effect = 1
+
+[sub_resource type="Resource" id="rule_vetrificato"]
+script = ExtResource("2")
+reaction = ExtResource("r_vetrificato")
+effect = 1
+
+[sub_resource type="Resource" id="rule_innesto"]
+script = ExtResource("2")
+reaction = ExtResource("r_innesto")
+effect = 1
+
+[sub_resource type="Resource" id="rule_spolpato"]
+script = ExtResource("2")
+reaction = ExtResource("r_spolpato")
+effect = 1
+
+[sub_resource type="Resource" id="rule_mutazione"]
+script = ExtResource("2")
+reaction = ExtResource("r_mutazione")
+effect = 1
+
+[sub_resource type="Resource" id="rule_oblio"]
+script = ExtResource("2")
+reaction = ExtResource("r_oblio")
+effect = 1
+
+[sub_resource type="Resource" id="rule_affilatura"]
+script = ExtResource("2")
+reaction = ExtResource("r_affilatura")
+effect = 1
+
+[sub_resource type="Resource" id="rule_incendio"]
+script = ExtResource("2")
+reaction = ExtResource("r_incendio")
+effect = 2
+
+[sub_resource type="Resource" id="rule_folgorite"]
+script = ExtResource("2")
+reaction = ExtResource("r_folgorite")
+effect = 2
+
+[sub_resource type="Resource" id="rule_corrente"]
+script = ExtResource("2")
+reaction = ExtResource("r_corrente")
+effect = 2
+
+[sub_resource type="Resource" id="rule_escrescenza"]
+script = ExtResource("2")
+reaction = ExtResource("r_escrescenza")
+effect = 2
+
+[sub_resource type="Resource" id="rule_detonazione"]
+script = ExtResource("2")
+reaction = ExtResource("r_detonazione")
+effect = 2
+
+[sub_resource type="Resource" id="rule_vampata"]
+script = ExtResource("2")
+reaction = ExtResource("r_vampata")
+effect = 2
 
 [resource]
 script = ExtResource("1")
@@ -11,6 +144,15 @@ focus_per_parry = 8.0
 base_attack_damage = 10.0
 strike_damage = 30.0
 action_seconds = 0.8
+downed_damage_multiplier = 1.5
+counter_damage_multiplier = 2.0
+focus_per_knockdown = 25.0
+reaction_damage = 20.0
+vulnerable_multiplier = 1.3
+burn_damage = 8.0
+burn_turns = 2
+dazed_multiplier = 1.5
+reaction_rules = Array[ExtResource("2")]([SubResource("rule_vapore"), SubResource("rule_fermo_immagine"), SubResource("rule_fusione"), SubResource("rule_corrente_ascensionale"), SubResource("rule_radici"), SubResource("rule_sabbie_mobili"), SubResource("rule_tempesta_di_sabbia"), SubResource("rule_calamita"), SubResource("rule_ritorno"), SubResource("rule_ruggine"), SubResource("rule_vetrificato"), SubResource("rule_innesto"), SubResource("rule_spolpato"), SubResource("rule_mutazione"), SubResource("rule_oblio"), SubResource("rule_affilatura"), SubResource("rule_incendio"), SubResource("rule_folgorite"), SubResource("rule_corrente"), SubResource("rule_escrescenza"), SubResource("rule_detonazione"), SubResource("rule_vampata")])
 entry_min_hp_fraction = 0.5
 parry_window_seconds = 0.12
 dodge_window_seconds = 0.35

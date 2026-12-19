@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="config"]
 [ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
 [ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/config/all_out.tres" id="all_out"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -15,6 +16,7 @@ script = ExtResource("duel")
 config = ExtResource("config")
 chart = ExtResource("chart")
 boss = ExtResource("boss")
+all_out = ExtResource("all_out")
 
 [node name="DuelStage" type="Node3D" parent="."]
 script = ExtResource("stage")
