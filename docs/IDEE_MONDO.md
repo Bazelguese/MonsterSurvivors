@@ -52,7 +52,8 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 - **Scelto da Davide:** la forma **senza esagerare**: mappe per lo più aperte (in un survivors serve spazio per muoversi), con qualche elemento naturale che cambia il gioco (un fiume con un guado, un gruppo di rocce, il bordo di un bosco). Le poche strettoie si giustificano da sole e premiano le tecniche a linea e a cono.
 - **Scelto da Davide:** l'**elemento viene dall'ambiente** in modo naturale (in una palude vivono creature d'acqua e di natura perché è naturale che stiano lì), ma **non è cruciale**: si trova anche altro, e la squadra "giusta" aiuta senza essere obbligatoria. Deve sempre essere coerente con gli ambienti naturali.
 - **Scelto da Davide (2026-12-19):** fulmine → **brughiera col temporale** (una pianura aperta di erica e rocce, sotto un temporale che non finisce mai); metallo → **cratere di meteorite** (un cratere antico con rocce di ferro caduto dal cielo).
-- **Proposta di Claude, solo esempi:** fuoco → vulcano; acqua → lago o palude; terra → canyon o cava; natura → foresta o prato; aria → altopiano ventoso o scogliere. Manca la corruzione (vedi Aperto).
+- **Proposta di Claude, solo esempi:** fuoco → vulcano; acqua → lago o palude; terra → canyon o cava; natura → foresta o prato; aria → altopiano ventoso o scogliere.
+- **Scelto da Davide (2026-12-19):** le creature dell'elemento **Corruzione** (alleate, rosa, "carine ma inquietanti") **non hanno una regione loro**: compaiono di rado dentro le altre regioni, come qualcosa fuori posto ("ciò che non dovrebbe succedere", `DESIGN.md`). Sono più rare e più speciali.
 
 ## 5. Le zone
 
@@ -90,6 +91,9 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 - **Scelto da Davide:** a ogni spedizione la squadra **si ricostruisce** (livelli, carte, evoluzioni, come nella partita di oggi), ma **un po' resta**.
 - **Scelto da Davide:** quel "po'" è **il legame** con ogni creatura.
 - **Proposta di Claude, come l'ha descritto la domanda:** il legame cresce quando porti la creatura in spedizione; a ogni grado sblocca qualcosa, per lo più **scelte** (una passiva nuova, una tecnica che può comparire) e ogni tanto un poco di forza. I tuoi mostri preferiti diventano "tuoi" nel tempo.
+- **Scelto da Davide (2026-12-19) — come cresce:** **tutte e due le cose**: un po' solo portando la creatura in spedizione, di più con quello che fa in battaglia (nemici a terra, reazioni, colpi finali agli élite).
+- **Scelto da Davide (2026-12-19) — cosa sblocca:** **passive nuove** (altre da scegliere a inizio spedizione o all'evoluzione), **tecniche nuove** (che possono comparire nelle proposte durante la spedizione) e **un po' di forza** (piccoli aumenti di vita o danno, dosati per non rendere tutto facile). Non scelto: un'evoluzione diversa.
+- **Scelto da Davide (2026-12-19) — come si vede:** **nella scelta della squadra**, con un segno accanto a ogni creatura (per esempio cuori o un grado). Non scelti: cambi nell'aspetto, reazioni in spedizione, creature che ti vengono incontro nel rifugio.
 
 ## 10. Il patto nella campagna
 
@@ -97,8 +101,8 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 
 ## 11. Aperto
 
-- **Dove vivono le creature dell'elemento Corruzione** (la corruzione può essere anche di un alleato, `DESIGN.md`), in un mondo in cui la corruzione è il nemico.
-- **Il legame nel dettaglio:** come si vede, quanti gradi, cosa sblocca.
+- **L'angolo nel rifugio delle creature di Corruzione**, che non hanno una regione loro: quale, e con che materiali.
+- **Il legame, i numeri:** quanti gradi, quanto serve per salire, quanta forza al massimo.
 - **Come la corruzione si riprende le zone** (vedi la campagna).
 - **Fra una zona e l'altra:** se non succede niente il gioco può sembrare lento (il piacere di un survivors è la pressione continua). I musou mettono piccoli gruppi di nemici sparsi lungo le strade. Da vedere provando.
 
