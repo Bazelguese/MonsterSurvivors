@@ -31,6 +31,14 @@ var _failures: PackedStringArray = PackedStringArray()
 ## Tutti i segnali del duello, in ordine: {name, args}.
 var _events: Array[Dictionary] = []
 var _boss: BossData
+## L'orologio dei controlli e, per ogni anello comparso, quando colpisce.
+var _clock: float = 0.0
+var _impacts: PackedFloat32Array = PackedFloat32Array()
+## Il bot: quante offerte e quanti anelli ha già visto, e quando deve premere.
+var _bot_offers: int = 0
+var _bot_rings: int = 0
+var _bot_presses: PackedFloat32Array = PackedFloat32Array()
+var _bot_clock: float = 0.0
 
 var _water: TypeData = load("res://data/types/water.tres")
 var _fire: TypeData = load("res://data/types/fire.tres")
@@ -81,6 +89,8 @@ func _recorder(signal_name: String, count: int) -> Callable:
 
 func _record_args(signal_name: String, args: Array) -> void:
 	_events.append({"name": signal_name, "args": args})
+	if signal_name == "hit_incoming":
+		_impacts.append(_clock + (args[1] as float))
 
 
 # --- Strumenti dei controlli ---
@@ -109,22 +119,49 @@ func _count(signal_name: String) -> int:
 	return _all(signal_name).size()
 
 
+func _tick() -> void:
+	_clock += STEP
+	_duel.advance(STEP)
+
+
 func _step(seconds: float) -> void:
 	for i: int in roundi(seconds / STEP):
-		_duel.advance(STEP)
+		_tick()
+
+
+# Avanza finché all'anello numero "ring" (contati dall'avvio) mancano "left"
+# secondi al colpo. Se l'anello non è ancora comparso, lo aspetta.
+func _step_to_impact(ring: int, left: float) -> void:
+	var waited: float = 0.0
+	while _impacts.size() <= ring and waited < WAIT_LIMIT:
+		_tick()
+		waited += STEP
+	while _clock < _impacts[ring] - left - STEP * 0.5:
+		_tick()
+
+
+# Avanza finché il segnale è partito "count" volte (o scade l'attesa).
+func _step_until_count(signal_name: String, count: int) -> bool:
+	var waited: float = 0.0
+	while _count(signal_name) < count and waited < WAIT_LIMIT:
+		_tick()
+		waited += STEP
+	return _count(signal_name) >= count
 
 
 # Avanza finché tocca al giocatore nel giro "round" (o scade l'attesa).
 func _step_until_player_turn(round: int) -> bool:
 	var waited: float = 0.0
 	while _last("turn_changed") != [DuelSystem.Side.PLAYER, round] and waited < WAIT_LIMIT:
-		_duel.advance(STEP)
+		_tick()
 		waited += STEP
 	return _last("turn_changed") == [DuelSystem.Side.PLAYER, round]
 
 
 func _start(setup: DuelSetup, boss: BossData = null) -> void:
 	_events.clear()
+	_clock = 0.0
+	_impacts.clear()
 	_duel.boss = boss if boss != null else _boss
 	_duel.start(setup)
 
@@ -177,6 +214,8 @@ func _act(choice: int) -> void:
 func _run_checks() -> void:
 	_check_data()
 	_check_player_turn()
+	_check_boss_turn()
+	_check_whole_games()
 
 
 func _check_data() -> void:
@@ -278,6 +317,210 @@ func _check_player_turn() -> void:
 	_step(5.0)
 	_duel.on_action_chosen(0)
 	_check(_count("choices_offered") == 1 and _count("action_resolved") == 1 and _count("turn_changed") == 1, "dopo la vittoria non succede più niente")
+
+
+# Porta il duello all'inizio del turno del boss: tre attacchi base.
+func _to_boss_turn(setup: DuelSetup, boss: BossData = null) -> void:
+	_start(setup, boss)
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+
+
+func _hit(index: int) -> Array:
+	var hits: Array[Array] = _all("hit_resolved")
+	return hits[index] if index < hits.size() else []
+
+
+func _check_boss_turn() -> void:
+	var parried: int = DuelSystem.Defense.PARRIED
+	var dodged: int = DuelSystem.Defense.DODGED
+	var taken: int = DuelSystem.Defense.TAKEN
+
+	_to_boss_turn(squad)
+	_check(_last("turn_changed") == [DuelSystem.Side.BOSS, 1], "dopo tre azioni: turno del boss, giro 1")
+	var attack: Array = _last("boss_attack_started")
+	_check(attack[0] == _boss.attacks[0] and attack[1] == 0, "il boss parte da Zampata")
+	# Prima che l'anello compaia una pressione non conta.
+	_duel.on_parry_pressed()
+	var started_at: float = _clock
+	_step_until_count("hit_incoming", 1)
+	var ring: Array = _last("hit_incoming")
+	_check(ring[0] == 0 and absf(ring[1] - 0.9) < 0.02 and absf(_clock - started_at - 0.1) < 0.03, "l'anello compare a 0,1 s e mancano 0,9 s (ha: %s dopo %s s)" % [ring[1], _clock - started_at])
+	_step_to_impact(0, 0.10)
+	_check(_count("hit_resolved") == 0, "pressione prima dell'anello: ignorata")
+	_duel.on_parry_pressed()
+	_check(_hit(0) == [0, parried, 0], "parata a 0,10 s dal colpo: riesce, nessun danno (ha: %s)" % [_hit(0)])
+	_check(_tamer_hp() == 100 and is_equal_approx(_focus(), 100.0), "parata con Focus pieno: il Focus resta al massimo")
+	# Una seconda pressione sullo stesso colpo non fa niente (l'anello dopo non c'è).
+	_duel.on_parry_pressed()
+	_duel.on_dodge_pressed()
+	_step(0.3)
+	_check(_count("hit_resolved") == 1 and _tamer_hp() == 100, "pressioni in più sullo stesso colpo: ignorate")
+
+	# Parata che ricarica il Focus.
+	_to_boss_turn(_setup(100, 40.0))
+	_step_to_impact(0, 0.10)
+	_duel.on_parry_pressed()
+	_check(is_equal_approx(_focus(), 48.0), "parata: Focus +8 (ha: %s)" % _focus())
+
+	# Parata troppo presto: dentro la finestra della schivata, ma è una parata.
+	_to_boss_turn(squad)
+	_step_to_impact(0, 0.30)
+	_duel.on_parry_pressed()
+	_check(_count("hit_resolved") == 0, "parata a 0,30 s: nessun esito subito")
+	_duel.on_dodge_pressed()
+	_step_to_impact(0, -0.02)
+	_check(_hit(0) == [0, taken, 14] and _tamer_hp() == 86, "parata a 0,30 s: colpo preso, 14 danni, e la schivata dopo non lo salva (ha: %s)" % [_hit(0)])
+
+	# Schivata.
+	_to_boss_turn(_setup(100, 40.0))
+	_step_to_impact(0, 0.30)
+	_duel.on_dodge_pressed()
+	_check(_hit(0) == [0, dodged, 0] and _tamer_hp() == 100, "schivata a 0,30 s: riesce")
+	_check(is_equal_approx(_focus(), 40.0), "schivata: il Focus non cambia")
+	_to_boss_turn(squad)
+	_step_to_impact(0, 0.50)
+	_duel.on_dodge_pressed()
+	_step_to_impact(0, -0.02)
+	_check(_hit(0) == [0, taken, 14], "schivata a 0,50 s: troppo presto, colpo preso")
+
+	# In ritardo di poco vale ancora; nessuna pressione: colpo preso dopo la tolleranza.
+	_to_boss_turn(squad)
+	_step_to_impact(0, -0.03)
+	_check(_count("hit_resolved") == 0, "senza pressione: a 0,03 s dopo il colpo non c'è ancora l'esito")
+	_duel.on_parry_pressed()
+	_check(_hit(0) == [0, parried, 0], "parata in ritardo di 0,03 s: vale ancora")
+	_to_boss_turn(squad)
+	_step_to_impact(0, -0.07)
+	_check(_hit(0) == [0, taken, 14] and _tamer_hp() == 86, "nessuna pressione: 14 danni dopo la tolleranza")
+	_duel.on_parry_pressed()
+	_check(_count("hit_resolved") == 1 and _tamer_hp() == 86, "pressione dopo il colpo preso: non cambia niente")
+
+	# Turno intero: Zampata, poi Morsi a raffica parati tutti e tre.
+	_check(_step_until_count("boss_attack_started", 2), "dopo Zampata parte il secondo attacco")
+	attack = _last("boss_attack_started")
+	_check(attack[0] == _boss.attacks[1] and attack[1] == 1, "il secondo attacco è Morsi a raffica")
+	var focus_before: float = 40.0
+	_to_boss_turn(_setup(100, focus_before))
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	for ring_index: int in [1, 2, 3]:
+		_step_to_impact(ring_index, 0.05)
+		_duel.on_parry_pressed()
+	_check(_count("hit_resolved") == 4 and _hit(1) == [0, parried, 0] and _hit(2) == [1, parried, 0] and _hit(3) == [2, parried, 0], "Morsi a raffica: tre parate")
+	_check(is_equal_approx(_focus(), focus_before + 32.0), "quattro parate: Focus +32 (ha: %s)" % _focus())
+	# Scelte durante il turno del boss: ignorate.
+	_duel.on_action_chosen(0)
+	_check(_count("action_resolved") == 3, "scelta durante il turno del boss: ignorata")
+	_check(_step_until_player_turn(2), "finiti i due attacchi torna il giocatore, giro 2")
+	_check(_count("boss_attack_started") == 2, "turno normale: due attacchi")
+	_check(is_equal_approx(_focus(), focus_before + 42.0), "inizio del giro 2: Focus +10")
+	# Difesa durante il turno del giocatore: ignorata.
+	_duel.on_parry_pressed()
+	_duel.on_dodge_pressed()
+	_check(_count("hit_resolved") == 4 and is_equal_approx(_focus(), focus_before + 42.0), "difesa durante il proprio turno: ignorata")
+	# Il turno dopo riparte dall'attacco seguente.
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 3)
+	_check(_last("boss_attack_started")[0] == _boss.attacks[2], "il turno dopo parte da Finta")
+
+	# Due pressioni nello stesso momento con l'anello dopo già a schermo: la
+	# seconda gioca (e spreca) il colpo dopo.
+	_to_boss_turn(squad)
+	_step_until_count("boss_attack_started", 2)
+	var first_morso: int = _impacts.size()
+	_step_to_impact(first_morso, 0.05)
+	_duel.on_parry_pressed()
+	_duel.on_parry_pressed()
+	_step_to_impact(first_morso + 1, 0.05)
+	_duel.on_parry_pressed()
+	_step_to_impact(first_morso + 1, -0.02)
+	var morsi: Array[Array] = _all("hit_resolved")
+	_check(morsi[morsi.size() - 1] == [1, taken, 5], "premere a raffica: la pressione in più brucia il colpo dopo")
+
+	# Poca vita: tre attacchi.
+	_to_boss_turn(squad, _boss_with_hp(60.0))
+	_step_until_player_turn(2)
+	_check(_count("boss_attack_started") == 3, "boss a metà vita o meno: tre attacchi nel turno (ha: %d)" % _count("boss_attack_started"))
+
+	# Il domatore cade a metà di una serie: i colpi che restano saltano.
+	var config: DuelConfig = _duel.config
+	var no_entry: DuelConfig = config.duplicate() as DuelConfig
+	no_entry.entry_min_hp_fraction = 0.0
+	_duel.config = no_entry
+	_to_boss_turn(_setup(19, 100.0))
+	_check(_tamer_hp() == 19, "prova: si entra con 19 di vita")
+	_step_until_count("duel_ended", 1)
+	_check(_last("duel_ended") == [false], "domatore a zero: sconfitta")
+	_check(_count("hit_resolved") == 2 and _tamer_hp() == 0, "sconfitta al primo morso: la vita non va sotto zero")
+	_step(5.0)
+	_duel.on_parry_pressed()
+	_check(_count("hit_resolved") == 2 and _count("turn_changed") == 2 and _count("duel_ended") == 1, "dopo la sconfitta non succede più niente")
+	_duel.config = config
+
+
+# Gioca una partita intera con un bot; restituisce {won, rounds}.
+func _play(bot: String) -> Dictionary:
+	_bot = bot
+	_start(squad)
+	_bot_reset()
+	var waited: float = 0.0
+	while _count("duel_ended") == 0 and waited < 900.0:
+		_bot_tick(STEP)
+		_tick()
+		waited += STEP
+	_bot = ""
+	var ended: Array = _last("duel_ended")
+	return {"won": not ended.is_empty() and ended[0], "rounds": _last("turn_changed")[1], "ended": not ended.is_empty()}
+
+
+func _check_whole_games() -> void:
+	var with_parry: Dictionary = _play("parry")
+	var with_dodge: Dictionary = _play("dodge")
+	var without: Dictionary = _play("none")
+	print("Partite intere: parata %s, schivata %s, senza premere %s" % [with_parry, with_dodge, without])
+	_check(with_parry["won"], "chi para sempre vince")
+	_check(with_dodge["won"] and with_dodge["rounds"] <= 10, "chi schiva sempre vince in non più di 10 giri (giri: %d)" % with_dodge["rounds"])
+	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
+	_check(without["ended"] and not without["won"], "chi non preme mai perde")
+
+
+# --- Il bot (nei controlli e, con --bot, a velocità vera) ---
+
+func _bot_reset() -> void:
+	_bot_offers = 0
+	_bot_rings = 0
+	_bot_presses.clear()
+	_bot_clock = 0.0
+
+
+# Sceglie "mossa se il Focus basta, altrimenti attacco base" e preme quando
+# al colpo manca il tempo del suo stile.
+func _bot_tick(delta: float) -> void:
+	_bot_clock += delta
+	var offers: Array[Array] = _all("choices_offered")
+	if offers.size() > _bot_offers:
+		_bot_offers = offers.size()
+		var affordable: PackedByteArray = offers[offers.size() - 1][6]
+		_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
+	var rings: Array[Array] = _all("hit_incoming")
+	while _bot_rings < rings.size():
+		var seconds: float = rings[_bot_rings][1]
+		_bot_rings += 1
+		if _bot == "parry":
+			_bot_presses.append(_bot_clock + seconds - BOT_PARRY_AT)
+		elif _bot == "dodge":
+			_bot_presses.append(_bot_clock + seconds - BOT_DODGE_AT)
+	while not _bot_presses.is_empty() and _bot_presses[0] <= _bot_clock:
+		_bot_presses.remove_at(0)
+		if _bot == "parry":
+			_duel.on_parry_pressed()
+		else:
+			_duel.on_dodge_pressed()
 
 
 func _finish() -> void:

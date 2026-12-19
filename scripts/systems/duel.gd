@@ -13,7 +13,10 @@ enum Side { PLAYER, BOSS }
 ## Com'è andato un colpo del boss.
 enum Defense { PARRIED, DODGED, TAKEN }
 
-enum _State { IDLE, CHOOSING, ACTING, ENDED }
+enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED }
+## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
+## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
+enum _Hit { PENDING, SPENT, DONE }
 
 const BASE_ATTACK_NAME: String = "Attacco base"
 
@@ -34,6 +37,13 @@ signal action_resolved(fighter: int, choice: int, element: TypeData, damage: int
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
+## Il boss comincia un attacco; index = quale attacco del turno, da 0.
+signal boss_attack_started(attack: BossAttackData, index: int)
+## L'anello del colpo hit dell'attacco in corso compare: al colpo mancano
+## seconds secondi (veri).
+signal hit_incoming(hit: int, seconds: float, color: Color)
+## Com'è andato il colpo hit, e quanto danno ha fatto al domatore.
+signal hit_resolved(hit: int, result: Defense, damage: int)
 signal duel_ended(won: bool)
 
 var _state: _State = _State.IDLE
@@ -48,6 +58,19 @@ var _tamer_max_hp: int = 0
 var _focus: float = 0.0
 ## Secondi che restano all'azione in corso.
 var _action_left: float = 0.0
+## Quale attacco di boss.attacks tocca (a giro, da un turno all'altro).
+var _attack_cursor: int = 0
+## Attacchi che restano in questo turno del boss, e quanti ne ha già fatti.
+var _attacks_left: int = 0
+var _attacks_done: int = 0
+var _attack: BossAttackData
+## Secondi dall'inizio dell'attacco in corso.
+var _attack_time: float = 0.0
+## Per ogni colpo dell'attacco: quando colpisce, se l'anello è comparso, lo stato.
+var _impacts: PackedFloat32Array = PackedFloat32Array()
+var _ring_shown: PackedByteArray = PackedByteArray()
+var _hits: PackedByteArray = PackedByteArray()
+var _gap_left: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -58,6 +81,7 @@ func _process(delta: float) -> void:
 func start(setup: DuelSetup) -> void:
 	_setup = setup
 	_round = 1
+	_attack_cursor = 0
 	_boss_max_hp = roundi(boss.max_hp)
 	_boss_hp = _boss_max_hp
 	_tamer_max_hp = setup.tamer_max_hp
@@ -73,11 +97,22 @@ func start(setup: DuelSetup) -> void:
 
 ## Fa scorrere l'orologio del duello di delta secondi (veri).
 func advance(delta: float) -> void:
-	if _state == _State.ACTING:
-		_action_left -= delta
-		if _action_left <= 0.0:
-			_actor += 1
-			_offer_or_pass()
+	match _state:
+		_State.ACTING:
+			_action_left -= delta
+			if _action_left <= 0.0:
+				_actor += 1
+				_offer_or_pass()
+		_State.BOSS_ATTACK:
+			_attack_time += delta
+			_advance_attack()
+		_State.BOSS_GAP:
+			_gap_left -= delta
+			if _gap_left <= 0.0:
+				if _attacks_left > 0:
+					_begin_attack()
+				else:
+					_end_boss_turn()
 
 
 ## Da collegare al segnale action_chosen dell'interfaccia: la voce scelta per
@@ -104,6 +139,16 @@ func on_action_chosen(choice: int) -> void:
 		return
 	_state = _State.ACTING
 	_action_left = config.action_seconds
+
+
+## Da collegare al segnale parry_pressed dell'interfaccia.
+func on_parry_pressed() -> void:
+	_defend(Defense.PARRIED, config.parry_window_seconds)
+
+
+## Da collegare al segnale dodge_pressed dell'interfaccia.
+func on_dodge_pressed() -> void:
+	_defend(Defense.DODGED, config.dodge_window_seconds)
 
 
 func _begin_player_turn() -> void:
@@ -136,9 +181,87 @@ func _offer_or_pass() -> void:
 	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable)
 
 
-# Per ora il boss non fa niente: si passa subito al giro dopo.
 func _begin_boss_turn() -> void:
-	_end_boss_turn()
+	turn_changed.emit(Side.BOSS, _round)
+	var low: bool = _boss_hp <= _boss_max_hp * config.low_hp_fraction
+	_attacks_left = config.attacks_low_hp if low else config.attacks_per_turn
+	_attacks_done = 0
+	if _attacks_left <= 0 or boss.attacks.is_empty():
+		_end_boss_turn()
+		return
+	_begin_attack()
+
+
+func _begin_attack() -> void:
+	_attack = boss.attacks[_attack_cursor % boss.attacks.size()]
+	_attack_cursor += 1
+	_attacks_left -= 1
+	_attack_time = 0.0
+	_impacts.clear()
+	_ring_shown.clear()
+	_hits.clear()
+	var at: float = 0.0
+	for delay: float in _attack.hit_delays:
+		at += delay
+		_impacts.append(at)
+		_ring_shown.append(0)
+		_hits.append(_Hit.PENDING)
+	_state = _State.BOSS_ATTACK
+	boss_attack_started.emit(_attack, _attacks_done)
+	_attacks_done += 1
+	_advance_attack()
+
+
+# Fa comparire gli anelli e fa arrivare i colpi fino al momento di adesso.
+func _advance_attack() -> void:
+	for hit: int in _impacts.size():
+		if _state != _State.BOSS_ATTACK:
+			return
+		var left: float = _impacts[hit] - _attack_time
+		if _ring_shown[hit] == 0 and left <= _attack.ring_seconds:
+			_ring_shown[hit] = 1
+			hit_incoming.emit(hit, maxf(left, 0.0), _attack.type.color if _attack.type != null else Color.WHITE)
+		if _hits[hit] == _Hit.SPENT and left <= 0.0:
+			_take(hit)
+		elif _hits[hit] == _Hit.PENDING and left <= -config.late_grace_seconds:
+			_take(hit)
+	if _state == _State.BOSS_ATTACK and not _hits.has(_Hit.PENDING) and not _hits.has(_Hit.SPENT):
+		_state = _State.BOSS_GAP
+		_gap_left = config.attack_gap_seconds
+
+
+# Una pressione vale per il primo colpo non ancora giocato con l'anello a
+# schermo: riesce dentro la sua finestra, altrimenti il colpo è sprecato.
+func _defend(result: Defense, window: float) -> void:
+	if _state != _State.BOSS_ATTACK:
+		return
+	for hit: int in _hits.size():
+		if _hits[hit] != _Hit.PENDING:
+			continue
+		if _ring_shown[hit] == 0:
+			return
+		var left: float = _impacts[hit] - _attack_time
+		if left > window or left < -config.late_grace_seconds:
+			_hits[hit] = _Hit.SPENT
+			return
+		_hits[hit] = _Hit.DONE
+		if result == Defense.PARRIED:
+			_focus = minf(_focus + config.focus_per_parry, config.focus_max)
+			focus_changed.emit(_focus, config.focus_max)
+		hit_resolved.emit(hit, result, 0)
+		_advance_attack()
+		return
+
+
+# Il colpo hit va a segno sul domatore.
+func _take(hit: int) -> void:
+	_hits[hit] = _Hit.DONE
+	var damage: int = roundi(_attack.damage_per_hit)
+	_tamer_hp = maxi(_tamer_hp - damage, 0)
+	hit_resolved.emit(hit, Defense.TAKEN, damage)
+	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
+	if _tamer_hp <= 0:
+		_end(false)
 
 
 func _end_boss_turn() -> void:
