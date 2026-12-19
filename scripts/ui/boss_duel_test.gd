@@ -3,7 +3,8 @@ extends Node3D
 ## scenes/tests/test_boss_duel.tscn.
 ## Senza opzioni si gioca: squadra fissa (data/duel/prova_squadra.tres) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
-## Shift schiva, R ricomincia.
+## D o Shift schiva, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
+## nella schermata della squadra, pulsante o tasto B.
 ## Opzioni (dopo "--"):
 ##   --check         niente partita: i controlli automatici. Nel pannello
 ##                   Output un "[ok]" o "[NO]" per controllo, poi la riga
@@ -24,11 +25,14 @@ const BOT_DODGE_AT: float = 0.20
 const BOT_THINK_SECONDS: float = 1.1
 
 @export var squad: DuelSetup
+## La scena a cui si torna con Esc.
+@export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
 
 var _duel: DuelSystem
 var _hud: DuelHud
 ## Quante volte l'interfaccia ha chiesto di ricominciare.
 var _restarts: int = 0
+var _exits: int = 0
 ## Con --bot e --quit-at-end: secondi di attesa dopo la fine, poi si chiude.
 var _bot_quit_left: float = 2.5
 var _check_mode: bool = false
@@ -62,6 +66,7 @@ func _ready() -> void:
 	_boss = _duel.boss
 	_listen()
 	_hud.restart_requested.connect(_on_restart_requested)
+	_hud.exit_requested.connect(_on_exit_requested)
 	if _check_mode:
 		_duel.set_process(false)
 		await _run_checks()
@@ -79,6 +84,12 @@ func _process(delta: float) -> void:
 		_bot_quit_left -= delta
 		if _bot_quit_left <= 0.0:
 			get_tree().quit(0)
+
+
+func _on_exit_requested() -> void:
+	_exits += 1
+	if not _check_mode and not exit_scene.is_empty():
+		get_tree().change_scene_to_file(exit_scene)
 
 
 func _on_restart_requested() -> void:
@@ -611,6 +622,9 @@ func _check_keys() -> void:
 	_check(_restarts == 0, "tasti: nessuno ha ancora chiesto di ricominciare")
 	await _press(KEY_R)
 	_check(_restarts == 1, "tasti: R chiede di ricominciare")
+	_check(_exits == 0, "tasti: nessuno ha ancora chiesto di uscire")
+	await _press(KEY_ESCAPE)
+	_check(_exits == 1, "tasti: Esc chiede di tornare al gioco")
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
