@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/boss_duel_test.gd" id="test"]
+[ext_resource type="Script" path="res://scripts/systems/duel.gd" id="duel"]
+[ext_resource type="Resource" path="res://data/config/duel.tres" id="config"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+[ext_resource type="Resource" path="res://data/duel/prova_squadra.tres" id="squad"]
+
+[node name="TestBossDuel" type="Node3D"]
+script = ExtResource("test")
+squad = ExtResource("squad")
+
+[node name="DuelSystem" type="Node" parent="."]
+script = ExtResource("duel")
+config = ExtResource("config")
+chart = ExtResource("chart")
+boss = ExtResource("boss")
