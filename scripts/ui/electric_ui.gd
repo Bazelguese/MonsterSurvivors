@@ -343,3 +343,30 @@ static func theme() -> Theme:
 	_theme.set_color(&"font_outline_color", &"Button", Color(0.0, 0.0, 0.0, 0.9))
 	_theme.set_constant(&"outline_size", &"Button", 4)
 	return _theme
+
+
+## Mette la veste a un bottone (carte, scelte): casella inclinata del colore
+## accent con la luce attorno; il mouse sopra la accende col bordo bianco;
+## dim = spento (non si può scegliere).
+static func dress_button(button: Button, accent: Color, dim_it: bool = false, skew: float = 0.06) -> void:
+	var s: ElectricUiStyle = style()
+	var tint: Color = vivid(accent)
+	var base: Color = Color(dim(tint).darkened(0.12), 0.95)
+	if dim_it:
+		base = Color(0.3, 0.3, 0.33, 0.9)
+		tint = Color(0.55, 0.55, 0.58)
+	var normal: StyleBoxFlat = box(base, tint, Color(tint, 0.25), skew, 3, 16.0)
+	var hover: StyleBoxFlat = box(Color(tint.darkened(0.12), 0.97) if not dim_it else base, s.white, Color(tint, 0.5), skew, 4, 16.0)
+	hover.shadow_size = 18
+	var pressed: StyleBoxFlat = box(Color(tint.darkened(0.15), 0.97), s.white, Color(tint, 0.6), skew, 4, 16.0)
+	for state: StringName in [&"normal", &"focus"]:
+		button.add_theme_stylebox_override(state, normal)
+	button.add_theme_stylebox_override(&"hover", hover)
+	button.add_theme_stylebox_override(&"pressed", pressed)
+	button.add_theme_stylebox_override(&"disabled", box(Color(0.25, 0.25, 0.28, 0.85), Color(0.5, 0.5, 0.55), Color(0, 0, 0, 0), skew, 2, 16.0))
+	button.add_theme_font_override(&"font", title_font())
+	for key: StringName in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+		button.add_theme_color_override(key, s.white)
+	button.add_theme_color_override(&"font_disabled_color", Color(s.white, 0.4))
+	button.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	button.add_theme_constant_override(&"outline_size", 5)
