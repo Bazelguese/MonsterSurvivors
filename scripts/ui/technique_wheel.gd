@@ -1,13 +1,16 @@
 class_name TechniqueWheel
 extends CanvasLayer
 ## Il menu del Focus. Era una ruota a due livelli; dal 2026-12-03 (chiesto da
-## Davide: la ruota era troppo ingombrante) è una lista in stile Octopath:
-## un pannello stretto accanto al mostro inquadrato, con in alto le schede dei
-## mostri, sotto una riga per ogni tecnica del mostro scelto e in fondo i dati
-## della tecnica evidenziata (con i potenziamenti presi, che nella riga sono
-## pallini del colore del tipo: passo M9). Sotto il pannello, la striscia della coda: tre
-## caselle con quello che partirà alla chiusura del Focus. Il nome del file e
-## della classe resta "ruota", così le scene restano collegate. Gira a tempo reale.
+## Davide: la ruota era troppo ingombrante) è una lista accanto al mostro
+## inquadrato, con in alto le schede dei mostri, sotto una riga per ogni
+## tecnica del mostro scelto e in fondo i dati della tecnica evidenziata (con
+## i potenziamenti presi, che nella riga sono pallini del colore del tipo:
+## passo M9). Dal 2026-12-19 in veste Elettrico (ElectricUi, passo E3): il nome
+## del mostro grande, le tecniche come stelle in orbita attorno a lui e come
+## riquadri inclinati del colore dell'elemento, la descrizione su un foglietto
+## bianco. In alto a destra la coda ("COSTELLAZIONE"): quello che partirà alla
+## chiusura del Focus. Il nome del file e della classe resta "ruota", così le
+## scene restano collegate. Gira a tempo reale.
 ##
 ## Comandi (deciso da Davide il 2026-12-03):
 ## - il Focus si apre già sulle tecniche del primo mostro senza tecnica in coda;
@@ -42,29 +45,47 @@ signal cursor_moved
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN }
 
-# Misure, in pixel dello schermo di riferimento (1920x1080).
+# Misure, in pixel dello schermo di riferimento (1920x1080). Veste Elettrico
+# (passo E3, 2026-12-19): niente pannello scuro, riquadri inclinati colorati.
 const PANEL_WIDTH: float = 470.0
 const PAD: float = 12.0
-const TAB_HEIGHT: float = 58.0
-const ROW_HEIGHT: float = 50.0
-const FOOTER_HEIGHT: float = 70.0
-const QUEUE_GAP: float = 10.0
-const QUEUE_TITLE: float = 24.0
-const QUEUE_HEIGHT: float = 72.0
+const TAB_HEIGHT: float = 52.0
+## Lo spazio del nome grande del mostro, e la sua grandezza.
+const NAME_HEIGHT: float = 72.0
+const NAME_SIZE: int = 64
+const ROW_HEIGHT: float = 62.0
+const ROW_NAME_SIZE: int = 36
+## Quanto spazio al massimo prende lo stato in fondo alla riga (pixel).
+const STATUS_WIDTH: float = 150.0
+const FOOTER_HEIGHT: float = 86.0
+## Una riga che non si può scegliere: grigia.
+const UNAVAILABLE: Color = Color(0.55, 0.55, 0.58)
+## La coda, in alto a destra: distanza dal bordo destro e dall'alto, spazio del
+## titolo, misure di un posto e passo fra due posti.
+const QUEUE_RIGHT: float = 70.0
+const QUEUE_TOP: float = 140.0
+const QUEUE_TITLE: float = 12.0
+const QUEUE_WIDTH: float = 400.0
+const QUEUE_HEIGHT: float = 42.0
+const QUEUE_STEP: float = 52.0
+## Le tecniche come stelle in orbita attorno al mostro: raggio, schiacciamento,
+## distanza fra due stelle (radianti) e quanto sta sopra i piedi il centro.
+const ORBIT_RADIUS: float = 160.0
+const ORBIT_SQUASH: float = 0.55
+const ORBIT_SPREAD: float = 0.62
+const ORBIT_LIFT: float = 70.0
 ## Il pannello sta fermo a destra del punto in cui la camera del Focus mette
 ## il mostro inquadrato (a un terzo dello schermo, vedi camera.tres): così non
 ## si sposta sotto il mouse mentre lo si usa. Posizione di quel punto (quota
 ## dello schermo) e distanza del pannello dai piedi del mostro (pixel).
 const SUBJECT_SCREEN: Vector2 = Vector2(0.3, 0.5)
-const ANCHOR_OFFSET: Vector2 = Vector2(170.0, -250.0)
-## Margini dai bordi dello schermo; in basso lascia libere le caselle dell'HUD.
+const ANCHOR_OFFSET: Vector2 = Vector2(190.0, -250.0)
+## Margini dai bordi dello schermo; in basso lascia libere le bande.
 const SCREEN_MARGIN: float = 20.0
-const TOP_MARGIN: float = 90.0
-const BOTTOM_MARGIN: float = 240.0
+const TOP_MARGIN: float = 130.0
+const BOTTOM_MARGIN: float = 120.0
 ## I nomi troppo lunghi rimpiccioliscono fino a questa grandezza.
-const MIN_FONT_SIZE: int = 13
-## Un nome di tecnica che dovrebbe scendere sotto questa grandezza va su due righe.
-const WRAP_BELOW: int = 18
+const MIN_FONT_SIZE: int = 16
 ## Le lettere dei tasti delle tecniche, nell'ordine delle righe.
 const TECHNIQUE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 ## La dissolvenza del pannello all'apertura e al cambio di mostro: da quanto
@@ -117,6 +138,10 @@ var _paused: bool = false  # si sta scegliendo una carta o un'evoluzione
 # Il pannello appare in dissolvenza quando si apre o si cambia mostro: mentre
 # la camera scivola sul mostro nuovo, il mostro si vede attraverso.
 var _panel_alpha: float = 1.0
+# L'orbita delle stelle gira per portare davanti la riga evidenziata.
+var _turn: float = 0.0
+# Dove sono i mostri nel mondo (per mettere le stelle attorno a quello aperto).
+var _monster_positions: PackedVector2Array = PackedVector2Array()
 
 
 func _ready() -> void:
@@ -128,6 +153,7 @@ func _process(delta: float) -> void:
 	if _state != State.HIDDEN:
 		_panel_alpha = minf(_panel_alpha + delta / PANEL_FADE_SECONDS, 1.0)
 		_canvas.modulate.a = PANEL_FADE_FROM + (1.0 - PANEL_FADE_FROM) * _panel_alpha
+		_turn = lerpf(_turn, -float(_cursor) * ORBIT_SPREAD, 1.0 - exp(-10.0 * delta))
 		_canvas.queue_redraw()  # le ricariche e lo stato cambiano col tempo
 
 
@@ -278,6 +304,12 @@ func on_technique_upgrades_changed(upgrades: Array) -> void:
 func on_monster_names_changed(names: PackedStringArray) -> void:
 	_names = names
 	_refresh()
+
+
+## Da collegare al segnale monster_positions_changed della squadra: le stelle
+## delle tecniche girano attorno al mostro aperto.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_monster_positions = positions
 
 
 ## Da collegare al segnale monster_stages_changed della squadra: il ritratto
@@ -610,7 +642,7 @@ func _name_of_monster(monster: int) -> String:
 func _color_of_monster(monster: int) -> Color:
 	if monster >= 0 and monster < _monsters.size() and _monsters[monster] != null and _monsters[monster].primary_type != null:
 		return _monsters[monster].primary_type.color
-	return OrnateUi.GOLD
+	return ElectricUi.style().white
 
 
 ## Cosa mostra il menu adesso (serve alle scene di prova): "level" (hidden,
@@ -659,12 +691,12 @@ func tab_center(m: int) -> Vector2:
 
 # --- Geometria ----------------------------------------------------------------
 
-# L'angolo in alto a sinistra del pannello: a destra del punto in cui la
+# L'angolo in alto a sinistra della lista: a destra del punto in cui la
 # camera del Focus mette il mostro, dentro lo schermo.
 func _origin() -> Vector2:
 	var view: Vector2 = _canvas.size
 	var top_left: Vector2 = view * SUBJECT_SCREEN + ANCHOR_OFFSET
-	top_left.x = clampf(top_left.x, SCREEN_MARGIN, view.x - PANEL_WIDTH - SCREEN_MARGIN)
+	top_left.x = clampf(top_left.x, SCREEN_MARGIN, view.x - PANEL_WIDTH - SCREEN_MARGIN - 40.0)
 	top_left.y = clampf(top_left.y, TOP_MARGIN, maxf(view.y - _total_height() - BOTTOM_MARGIN, TOP_MARGIN))
 	return top_left
 
@@ -674,41 +706,45 @@ func _rows_height() -> float:
 
 
 func _panel_rect() -> Rect2:
-	return Rect2(_origin(), Vector2(PANEL_WIDTH, PAD + TAB_HEIGHT + PAD + _rows_height() + PAD + FOOTER_HEIGHT + PAD))
+	return Rect2(_origin() - Vector2(20.0, 0.0), Vector2(PANEL_WIDTH + 70.0, _total_height()))
 
 
 func _total_height() -> float:
-	return PAD + TAB_HEIGHT + PAD + _rows_height() + PAD + FOOTER_HEIGHT + PAD + QUEUE_GAP + QUEUE_TITLE + QUEUE_HEIGHT
+	return TAB_HEIGHT + PAD + NAME_HEIGHT + _rows_height() + PAD + FOOTER_HEIGHT
 
 
 func _tab_rect(m: int) -> Rect2:
-	var panel: Rect2 = _panel_rect()
 	var count: int = maxi(_monsters.size(), 1)
-	var width: float = (PANEL_WIDTH - PAD * (count + 1)) / count
-	return Rect2(panel.position + Vector2(PAD + m * (width + PAD), PAD), Vector2(width, TAB_HEIGHT))
+	var width: float = (PANEL_WIDTH - PAD * (count - 1)) / count
+	return Rect2(_origin() + Vector2(m * (width + PAD), 0.0), Vector2(width, TAB_HEIGHT))
+
+
+func _name_top() -> float:
+	return _origin().y + TAB_HEIGHT + PAD
 
 
 func _row_rect(k: int) -> Rect2:
-	var panel: Rect2 = _panel_rect()
-	return Rect2(panel.position + Vector2(PAD, PAD + TAB_HEIGHT + PAD + k * ROW_HEIGHT), Vector2(PANEL_WIDTH - PAD * 2.0, ROW_HEIGHT - 4.0))
+	var top: float = _name_top() + NAME_HEIGHT + k * ROW_HEIGHT
+	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH, ROW_HEIGHT - 12.0))
 
 
 func _footer_rect() -> Rect2:
-	var panel: Rect2 = _panel_rect()
-	return Rect2(panel.position + Vector2(PAD, PAD + TAB_HEIGHT + PAD + _rows_height() + PAD), Vector2(PANEL_WIDTH - PAD * 2.0, FOOTER_HEIGHT))
+	var top: float = _name_top() + NAME_HEIGHT + _rows_height() + PAD
+	return Rect2(Vector2(_origin().x, top), Vector2(PANEL_WIDTH + 30.0, FOOTER_HEIGHT))
 
 
+# La coda, in alto a destra (in alto a sinistra c'è l'overlay di debug): un
+# riquadro per posto, nell'ordine in cui partiranno.
 func _queue_rect(place: int) -> Rect2:
-	var panel: Rect2 = _panel_rect()
-	var width: float = (PANEL_WIDTH - QUEUE_GAP * 2.0) / 3.0
-	return Rect2(Vector2(panel.position.x + place * (width + QUEUE_GAP), panel.end.y + QUEUE_GAP + QUEUE_TITLE), Vector2(width, QUEUE_HEIGHT))
+	var view: Vector2 = _canvas.size
+	return Rect2(Vector2(view.x - QUEUE_WIDTH - QUEUE_RIGHT, QUEUE_TOP + QUEUE_TITLE + place * QUEUE_STEP), Vector2(QUEUE_WIDTH, QUEUE_HEIGHT))
 
 
 func _row_at(point: Vector2) -> int:
 	if _state != State.TECHNIQUES:
 		return -1
 	for k: int in _row_count():
-		if _row_rect(k).has_point(point):
+		if _row_rect(k).grow_individual(20.0, 6.0, 20.0, 6.0).has_point(point):
 			return k
 	return -1
 
@@ -722,105 +758,177 @@ func _tab_at(point: Vector2) -> int:
 	return -1
 
 
-# --- Disegno ------------------------------------------------------------------
+# Dove sta il mostro aperto sullo schermo, un po' sopra i piedi (centro delle
+# stelle in orbita); se la squadra non l'ha ancora detto, il punto in cui la
+# camera del Focus mette il mostro.
+func _subject_screen() -> Vector2:
+	var fallback: Vector2 = _canvas.size * SUBJECT_SCREEN + Vector2(0.0, -ORBIT_LIFT)
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	if camera == null or _current >= _monster_positions.size():
+		return fallback
+	var at: Vector2 = _monster_positions[_current]
+	return camera.unproject_position(Vector3(at.x, 0.0, at.y)) + Vector2(0.0, -ORBIT_LIFT)
+
+
+# --- Disegno (veste Elettrico, passo E3, 2026-12-19) ------------------------------
 
 func _draw_menu() -> void:
 	if _state == State.HIDDEN or _monsters.is_empty():
 		return
-	var font: Font = ThemeDB.fallback_font
 	if _state == State.TECHNIQUES:
-		OrnateUi.panel(_canvas, _panel_rect(), _color_of_monster(_current))
+		var grow: float = _ease(_panel_alpha)
+		_draw_orbit(grow)
 		for m: int in _monsters.size():
-			_draw_tab(font, m)
+			_draw_tab(m)
+		_draw_name(grow)
 		for k: int in _row_count():
-			_draw_row(font, k)
-		_draw_footer(font)
-	_draw_queue(font)
+			_draw_row(k, grow)
+		_draw_footer(grow)
+	_draw_queue()
 
 
-# La scheda di un mostro: tasto, nome e stato; quella aperta è accesa.
-func _draw_tab(font: Font, m: int) -> void:
+static func _ease(x: float) -> float:
+	var c: float = clampf(x, 0.0, 1.0)
+	return 1.0 - pow(1.0 - c, 3.0)
+
+
+# Le tecniche come stelle in orbita attorno al mostro; dalla stella un raggio
+# va al suo riquadro. L'orbita gira per portare davanti la riga evidenziata.
+func _draw_orbit(grow: float) -> void:
+	var center: Vector2 = _subject_screen()
+	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))
+	ElectricUi.trace(_canvas, _ellipse(center, ORBIT_RADIUS * grow), accent, 1.2, 0.35 * grow)
+	for k: int in _row_count():
+		var slot: int = _monster_techniques[_current][k]
+		var tint: Color = ElectricUi.vivid(_techniques[slot].type.color)
+		var selected: bool = k == _cursor
+		var star: Vector2 = _orbit_point(center, (k * ORBIT_SPREAD + _turn) * grow, grow)
+		var rect: Rect2 = _row_rect(k)
+		var target: Vector2 = Vector2(rect.position.x - 22.0, rect.get_center().y)
+		var path: PackedVector2Array = PackedVector2Array([star, Vector2(lerpf(star.x, target.x, 0.5), target.y), target])
+		var share: float = _ease(clampf(_panel_alpha * 1.6 - k * 0.15, 0.0, 1.0) / 0.45)
+		ElectricUi.trace(_canvas, ElectricUi.partial(path, share), tint if selected else ElectricUi.style().white, 3.0 if selected else 1.5, 0.9 if selected else 0.4)
+		var alpha: float = grow * (1.0 if _is_available(slot) else 0.45)
+		ElectricUi.star(_canvas, star, 6.0 if selected else 4.5, tint, alpha, selected)
+		if _queue.has(slot):
+			_canvas.draw_arc(star, 16.0, 0.0, TAU, 24, Color(ElectricUi.style().white, alpha), 1.5, true)
+
+
+func _orbit_point(center: Vector2, angle: float, grow: float) -> Vector2:
+	return center + Vector2(cos(angle), sin(angle) * ORBIT_SQUASH) * ORBIT_RADIUS * grow
+
+
+func _ellipse(center: Vector2, radius: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in 65:
+		var angle: float = TAU * k / 64.0
+		points.append(center + Vector2(cos(angle), sin(angle) * ORBIT_SQUASH) * radius)
+	return points
+
+
+# La scheda di un mostro: un riquadro inclinato del suo colore, con numero,
+# nome e la riga sotto (batteria, ardore... o lo stato); quella aperta è accesa.
+func _draw_tab(m: int) -> void:
 	var rect: Rect2 = _tab_rect(m)
-	var color: Color = _color_of_monster(m)
+	var tint: Color = ElectricUi.vivid(_color_of_monster(m))
 	var status: Array = _monster_status(m)
 	var open: bool = m == _current
-	var fill: Color = Color(color.darkened(0.45), 0.9) if open else Color(0.06, 0.07, 0.12, 0.85)
+	var alpha: float = 1.0 if open or status[1] or m == _hover_tab else 0.55
+	var fill: Color = tint if open else ElectricUi.dim(tint)
 	if not open and m == _hover_tab:
-		fill = Color(color.darkened(0.6), 0.85)
-	_canvas.draw_rect(rect, fill)
-	_canvas.draw_rect(Rect2(rect.position, Vector2(rect.size.x, 4.0)), color if status[1] or open else Color(color, 0.4))
-	_canvas.draw_rect(rect, OrnateUi.GOLD if open else Color(OrnateUi.GOLD_DIM, 0.5), false, 2.0 if open else 1.0)
-	var alpha: float = 1.0 if open or status[1] else 0.55
-	var label: String = "%d  %s" % [m + 1, _name_of_monster(m)]
-	var size: int = OrnateUi.fit_size(font, label, 18, rect.size.x - 12.0, MIN_FONT_SIZE)
-	OrnateUi.text(_canvas, font, rect.position + Vector2(6.0, 26.0), label, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12.0, size, Color(OrnateUi.TEXT, alpha))
-	var line: String = tab_line(m)
-	var line_color: Color = Color(0.75, 0.95, 0.7) if status[1] else (Color(0.6, 0.9, 1.0) if _monster_is_queued(m) else Color(0.95, 0.75, 0.5))
-	var line_size: int = OrnateUi.fit_size(font, line, 14, rect.size.x - 12.0, 11)
-	OrnateUi.text(_canvas, font, rect.position + Vector2(6.0, 48.0), line, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12.0, line_size, Color(line_color, alpha))
-	# Un rombo d'oro con il numero sopra la scheda di chi è già in coda.
+		fill = fill.lightened(0.15)
+	ElectricUi.panel(_canvas, rect, fill, open, alpha)
+	var ink: Color = ElectricUi.ink_on(fill)
+	var inner: float = rect.size.x - 34.0
+	var label: String = "%d  %s" % [m + 1, _name_of_monster(m).to_upper()]
+	var font: Font = ElectricUi.body_font()
+	var size: int = ElectricUi.fit(font, label, 24, inner, 1.0, MIN_FONT_SIZE)
+	ElectricUi.letters(_canvas, font, rect.position + Vector2(18.0, 22.0), label, size, Color(ink, alpha), 1.0)
+	var line: String = tab_line(m).to_upper()
+	var line_size: int = ElectricUi.fit(ElectricUi.small_font(), line, 14, inner, 1.0, 10)
+	ElectricUi.write(_canvas, rect.position + Vector2(14.0, 42.0), line, line_size, Color(ink, 0.85 * alpha), 0.0, 1.0)
 	var place: int = _queue_place_of(m)
 	if place != -1:
-		_badge(font, rect.position + Vector2(rect.size.x - 4.0, 2.0), place + 1)
+		_badge(rect.position + Vector2(rect.size.x + 4.0, 2.0), place + 1, tint)
 
 
-# Una riga: tasto, rombo dell'elemento, nome, stato.
-func _draw_row(font: Font, k: int) -> void:
-	var rect: Rect2 = _row_rect(k)
+# Il nome del mostro aperto, grande, e l'etichetta del suo elemento.
+func _draw_name(grow: float) -> void:
+	var data: MonsterData = _monsters[_current] if _current < _monsters.size() else null
+	var tint: Color = ElectricUi.vivid(_color_of_monster(_current))
+	var white: Color = ElectricUi.style().white
+	var name_text: String = _name_of_monster(_current).to_upper()
+	var shown_text: String = name_text.substr(0, int(ceil(name_text.length() * clampf(_panel_alpha / 0.45, 0.0, 1.0))))
+	var top: float = _name_top()
+	var size: int = ElectricUi.fit(ElectricUi.title_font(), name_text, NAME_SIZE, PANEL_WIDTH - 150.0, 2.0, 24)
+	ElectricUi.say(_canvas, Vector2(_origin().x, top + size * 0.78), shown_text, size, white, tint, 0.0, 2.0)
+	if data == null or data.primary_type == null:
+		return
+	var tag: String = data.primary_type.display_name.to_upper()
+	var tag_w: float = ElectricUi.text_width(ElectricUi.small_font(), tag, 18, 4.0) + 30.0
+	var tag_rect: Rect2 = Rect2(Vector2(_origin().x + PANEL_WIDTH - tag_w, top + 14.0), Vector2(tag_w * _ease(clampf((_panel_alpha - 0.3) / 0.3, 0.0, 1.0)), 28.0))
+	ElectricUi.panel(_canvas, tag_rect, tint)
+	if tag_rect.size.x > tag_w * 0.9:
+		ElectricUi.write(_canvas, tag_rect.position + Vector2(15.0, 20.0), tag, 18, ElectricUi.ink_on(tint), 0.0, 4.0)
+
+
+# Una riga: un riquadro inclinato del colore dell'elemento della tecnica, che
+# entra da sinistra; dentro il tasto, il nome, lo stato e i pallini dei
+# potenziamenti. La riga evidenziata è accesa e sporge un po'.
+func _draw_row(k: int, _grow: float) -> void:
 	var slot: int = _monster_techniques[_current][k]
 	var technique: TechniqueData = _techniques[slot]
-	var color: Color = technique.type.color
+	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var available: bool = _is_available(slot)
-	if k == _cursor:
-		# La riga evidenziata si accende del colore dell'elemento, da sinistra.
-		_canvas.draw_polygon(PackedVector2Array([rect.position, rect.position + Vector2(rect.size.x, 0.0), rect.end, rect.position + Vector2(0.0, rect.size.y)]),
-				PackedColorArray([Color(color, 0.55), Color(color, 0.08), Color(color, 0.08), Color(color, 0.55)]))
-		_canvas.draw_rect(rect, OrnateUi.GOLD, false, 1.5)
-		OrnateUi.diamond(_canvas, rect.position + Vector2(-2.0, rect.size.y * 0.5), 6.0, OrnateUi.GOLD)
-	var alpha: float = 1.0 if available else 0.45
-	# Il tasto, in un riquadro dorato.
-	var key_rect: Rect2 = Rect2(rect.position + Vector2(10.0, (rect.size.y - 28.0) * 0.5), Vector2(28.0, 28.0))
-	_canvas.draw_rect(key_rect, Color(0.0, 0.0, 0.0, 0.5))
-	_canvas.draw_rect(key_rect, Color(OrnateUi.GOLD, alpha), false, 1.5)
+	var selected: bool = k == _cursor
+	var slide: float = _ease(clampf((_panel_alpha * 1.6 - 0.3 - k * 0.15) / 0.5, 0.0, 1.0))
+	if slide <= 0.01:
+		return
+	var base: Rect2 = _row_rect(k)
+	var rect: Rect2 = Rect2(base.position + Vector2(12.0 if selected else 0.0, 0.0), Vector2((base.size.x + (24.0 if selected else 0.0)) * slide, base.size.y))
+	var fill: Color = tint if selected else ElectricUi.dim(tint)
+	if not available and not _queue.has(slot):
+		fill = UNAVAILABLE
+	ElectricUi.panel(_canvas, rect, fill, selected)
+	if slide < 0.95:
+		return
+	var ink: Color = ElectricUi.ink_on(fill)
 	if k < TECHNIQUE_KEYS.size():
-		OrnateUi.text(_canvas, font, key_rect.position + Vector2(0.0, 21.0), TECHNIQUE_KEYS[k], HORIZONTAL_ALIGNMENT_CENTER, key_rect.size.x, 18, Color(OrnateUi.GOLD, alpha))
-	OrnateUi.diamond(_canvas, rect.position + Vector2(54.0, rect.size.y * 0.5), 7.0, Color(color.lerp(Color.WHITE, 0.15), alpha))
-	var status: String = _technique_status(slot)
-	var status_width: float = 118.0
-	var name_width: float = rect.size.x - 70.0 - status_width
-	var name_size: int = OrnateUi.fit_size(font, technique.display_name, 22, name_width, MIN_FONT_SIZE)
-	if name_size >= WRAP_BELOW:
-		OrnateUi.text(_canvas, font, rect.position + Vector2(68.0, rect.size.y * 0.5 + 8.0), technique.display_name, HORIZONTAL_ALIGNMENT_LEFT, name_width, name_size, Color(OrnateUi.TEXT, alpha))
-	else:
-		# Un nome lungo va su due righe invece di rimpicciolire troppo.
-		_wrapped(font, rect.position + Vector2(68.0, rect.size.y * 0.5 - 4.0), technique.display_name, name_width, 17, Color(OrnateUi.TEXT, alpha))
-	var status_color: Color = Color(0.75, 0.95, 0.7) if available else (Color(0.6, 0.9, 1.0) if _queue.has(slot) else Color(0.95, 0.75, 0.5))
-	var status_size: int = OrnateUi.fit_size(font, status, 16, status_width - 8.0, 11)
-	OrnateUi.text(_canvas, font, Vector2(rect.end.x - status_width, rect.position.y + rect.size.y * 0.5 + 6.0), status, HORIZONTAL_ALIGNMENT_RIGHT, status_width - 8.0, status_size, status_color)
-	_draw_upgrade_dots(rect, slot, alpha)
+		ElectricUi.key(_canvas, rect.position + Vector2(32.0, rect.size.y * 0.5), TECHNIQUE_KEYS[k], fill, 30.0)
+	var status: String = _technique_status(slot).to_upper()
+	var status_size: int = ElectricUi.fit(ElectricUi.small_font(), status, 17, STATUS_WIDTH, 1.5, 11)
+	var status_width: float = ElectricUi.text_width(ElectricUi.small_font(), status, status_size, 1.5)
+	ElectricUi.write(_canvas, Vector2(rect.end.x - 22.0, rect.position.y + rect.size.y * 0.5 + 2.0), status, status_size, ink, 1.0, 1.5)
+	var label: String = technique.display_name.to_upper()
+	var font: Font = ElectricUi.body_font()
+	var room: float = rect.size.x - 66.0 - maxf(status_width, 60.0) - 34.0
+	var size: int = ElectricUi.fit(font, label, ROW_NAME_SIZE, room, 1.5, MIN_FONT_SIZE)
+	ElectricUi.letters(_canvas, font, Vector2(rect.position.x + 58.0, rect.position.y + rect.size.y * 0.5 + size * 0.32), label, size, ink, 1.5)
+	_draw_upgrade_dots(rect, slot, 1.0)
 
 
 # I pallini dei potenziamenti presi, in fondo a destra della riga sotto lo
 # stato: un gruppo per tipo (nell'ordine in cui sono stati presi), un pallino
-# per volta, del colore del tipo.
+# per volta, del colore del tipo, col bordo bianco perché si veda sul riquadro.
 func _draw_upgrade_dots(rect: Rect2, slot: int, alpha: float) -> void:
 	var taken: Dictionary = _upgrades_of(slot)
 	if taken.is_empty():
 		return
 	var ids: Array = taken.keys()
-	var x: float = rect.end.x - 8.0 - UPGRADE_DOT_RADIUS
-	var y: float = rect.end.y - UPGRADE_DOT_RADIUS - 3.0
+	var x: float = rect.end.x - 28.0 - UPGRADE_DOT_RADIUS
+	var y: float = rect.end.y - UPGRADE_DOT_RADIUS - 4.0
 	var move: TechniqueData = _techniques[slot] if slot < _techniques.size() else null
+	var white: Color = ElectricUi.style().white
 	for g: int in range(ids.size() - 1, -1, -1):
-		var color: Color = move_upgrades.color_of(ids[g], move, OrnateUi.GOLD) if move_upgrades != null else OrnateUi.GOLD
+		var color: Color = move_upgrades.color_of(ids[g], move, white) if move_upgrades != null else white
 		var diamond: bool = move_upgrades != null and move_upgrades.is_alteration(ids[g], move)
 		for n: int in int(taken[ids[g]]):
 			if diamond:
 				# Un'alterazione (passo M10): un rombo del colore della famiglia.
-				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 2.0), Color(OrnateUi.SHADOW, 0.8 * alpha))
-				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0), Color(color, alpha))
+				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 2.0), Color(white, alpha))
+				_canvas.draw_colored_polygon(_diamond(Vector2(x, y), UPGRADE_DOT_RADIUS + 0.5), Color(color, alpha))
 			else:
-				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.0, Color(OrnateUi.SHADOW, 0.8 * alpha))
+				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS + 1.5, Color(white, alpha))
 				_canvas.draw_circle(Vector2(x, y), UPGRADE_DOT_RADIUS, Color(color, alpha))
 			x -= UPGRADE_DOT_STEP
 		x -= UPGRADE_GROUP_GAP
@@ -849,65 +957,58 @@ func _footer_title() -> String:
 	return title
 
 
-# In fondo al pannello: elemento e dati della tecnica evidenziata.
-func _draw_footer(font: Font) -> void:
-	var rect: Rect2 = _footer_rect()
-	OrnateUi.rule(_canvas, Vector2(rect.get_center().x, rect.position.y - PAD * 0.5), rect.size.x * 0.45, OrnateUi.GOLD_DIM)
+# Sotto le righe, un foglietto bianco: elemento, costo e potenziamenti della
+# tecnica evidenziata, e le parole che la descrivono.
+func _draw_footer(_grow: float) -> void:
 	if _cursor >= _row_count():
 		return
+	var open: float = _ease(clampf((_panel_alpha - 0.55) / 0.4, 0.0, 1.0))
+	var full: Rect2 = _footer_rect()
+	var rect: Rect2 = Rect2(full.position, Vector2(full.size.x * open, full.size.y))
 	var technique: TechniqueData = _techniques[_monster_techniques[_current][_cursor]]
-	var title: String = _footer_title()
-	var title_size: int = OrnateUi.fit_size(font, title, 16, rect.size.x - 8.0, 11)
-	OrnateUi.text(_canvas, font, rect.position + Vector2(4.0, 18.0), title, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, title_size, OrnateUi.GOLD)
+	var tint: Color = ElectricUi.vivid(technique.type.color)
+	ElectricUi.note(_canvas, rect, tint)
+	if open < 0.9:
+		return
+	var title: String = _footer_title().to_upper()
+	var small: Font = ElectricUi.small_font()
+	var title_size: int = ElectricUi.fit(small, title, 18, rect.size.x - 44.0, 3.0, 11)
+	ElectricUi.write(_canvas, rect.position + Vector2(22.0, 28.0), title, title_size, tint.darkened(0.4), 0.0, 3.0)
 	var detail: String = TechniqueInfo.describe(technique)
-	_canvas.draw_multiline_string(font, rect.position + Vector2(5.0, 42.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, 15, 2, Color(OrnateUi.SHADOW, 0.8))
-	_canvas.draw_multiline_string(font, rect.position + Vector2(4.0, 40.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 8.0, 15, 2, Color(0.88, 0.88, 0.9))
+	_canvas.draw_multiline_string(small, rect.position + Vector2(22.0, 52.0), detail, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 48.0, 17, 2, ElectricUi.style().black)
 
 
-# La striscia della coda: tre caselle, nell'ordine in cui partiranno.
-func _draw_queue(font: Font) -> void:
+# La coda, in alto a destra: il titolo e un riquadro per posto, del colore
+# della tecnica, con il numero, la tecnica e chi la lancia; i posti liberi
+# solo col bordo. Si vede anche durante la mira.
+func _draw_queue() -> void:
+	var places: int = squad_config.queue_size if squad_config != null else 3
+	var white: Color = ElectricUi.style().white
 	var first: Rect2 = _queue_rect(0)
-	var title: String = "Coda  %d / 3" % _queue.size()
-	OrnateUi.text(_canvas, font, first.position + Vector2(2.0, -6.0), title, HORIZONTAL_ALIGNMENT_LEFT, PANEL_WIDTH, 16, OrnateUi.GOLD)
-	for place: int in 3:
+	var accent: Color = ElectricUi.vivid(_color_of_monster(_current))
+	ElectricUi.say(_canvas, Vector2(first.end.x, first.position.y - 14.0), "COSTELLAZIONE", 40, white, accent, 1.0, 2.0)
+	for place: int in places:
 		var rect: Rect2 = _queue_rect(place)
-		_canvas.draw_rect(rect, OrnateUi.PANEL)
 		if place >= _queue.size():
-			_canvas.draw_rect(rect, Color(OrnateUi.GOLD_DIM, 0.4), false, 1.0)
-			OrnateUi.text(_canvas, font, rect.position + Vector2(0.0, rect.size.y * 0.5 + 7.0), "—", HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 20, Color(OrnateUi.TEXT, 0.35))
+			ElectricUi.outline(_canvas, ElectricUi.shape(rect), Color(white, 0.35), 2.0)
+			ElectricUi.write(_canvas, rect.position + Vector2(18.0, rect.size.y * 0.5 + 7.0), "%02d  — —" % (place + 1), 20, Color(white, 0.45), 0.0, 2.0)
 			continue
 		var slot: int = _queue[place]
 		var technique: TechniqueData = _techniques[slot]
 		var monster: int = _owner_slots[slot]
-		_canvas.draw_rect(Rect2(rect.position, Vector2(5.0, rect.size.y)), technique.type.color)
-		_canvas.draw_rect(rect, OrnateUi.GOLD, false, 1.5)
-		# Il ritratto piccolo del mostro.
-		var data: MonsterData = _monsters[monster] if monster < _monsters.size() else null
-		var stage: int = _stages[monster] if monster < _stages.size() else 0
-		var texture: Texture2D = data.sprite_at(stage) if data != null else null
-		var face: Rect2 = Rect2(rect.position + Vector2(10.0, 8.0), Vector2(rect.size.y - 16.0, rect.size.y - 16.0))
-		if texture != null:
-			_canvas.draw_texture_rect(texture, face, false)
-		else:
-			_canvas.draw_circle(face.get_center(), face.size.x * 0.4, _color_of_monster(monster))
-		var text_left: float = face.end.x + 6.0
-		var width: float = rect.end.x - text_left - 4.0
-		_wrapped(font, Vector2(text_left, rect.position.y + 20.0), technique.display_name, width, 15, OrnateUi.TEXT)
-		OrnateUi.text(_canvas, font, Vector2(text_left, rect.end.y - 8.0), _name_of_monster(monster), HORIZONTAL_ALIGNMENT_LEFT, width, 13, Color(OrnateUi.GOLD, 0.9))
-		_badge(font, rect.position + Vector2(2.0, 2.0), place + 1)
+		var tint: Color = ElectricUi.vivid(technique.type.color)
+		ElectricUi.panel(_canvas, rect, tint)
+		var ink: Color = ElectricUi.ink_on(tint)
+		var label: String = "%02d  %s" % [place + 1, technique.display_name.to_upper()]
+		var size: int = ElectricUi.fit(ElectricUi.small_font(), label, 22, rect.size.x * 0.62, 2.0, 12)
+		ElectricUi.write(_canvas, rect.position + Vector2(18.0, rect.size.y * 0.5 + 8.0), label, size, ink, 0.0, 2.0)
+		var who: String = "%s · %d" % [_name_of_monster(monster).to_upper(), int(_cost_of(slot))]
+		ElectricUi.write(_canvas, Vector2(rect.end.x - 20.0, rect.position.y + rect.size.y * 0.5 + 6.0), who, 15, Color(ink, 0.85), 1.0, 1.0)
 
 
-# Testo su al massimo due righe, con l'ombra morbida.
-func _wrapped(font: Font, at: Vector2, value: String, width: float, size: int, color: Color) -> void:
-	_canvas.draw_multiline_string(font, at + Vector2(1.5, 2.0), value, HORIZONTAL_ALIGNMENT_LEFT, width, size, 2, Color(OrnateUi.SHADOW, OrnateUi.SHADOW.a * color.a))
-	_canvas.draw_multiline_string(font, at, value, HORIZONTAL_ALIGNMENT_LEFT, width, size, 2, color)
-
-
-# Un rombo d'oro con un numero dentro (l'ordine nella coda).
-func _badge(font: Font, at: Vector2, number: int) -> void:
-	var size: float = 11.0
-	_canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0.0, -size), at + Vector2(size, 0.0), at + Vector2(0.0, size), at + Vector2(-size, 0.0)]), OrnateUi.GOLD)
-	_canvas.draw_string(font, at + Vector2(-size, 5.0), str(number), HORIZONTAL_ALIGNMENT_CENTER, size * 2.0, 14, Color(0.08, 0.06, 0.02))
+# Il numero del posto in coda, in un tassello bianco inclinato.
+func _badge(at: Vector2, number: int, tint: Color) -> void:
+	ElectricUi.key(_canvas, at, str(number), tint, 24.0)
 
 
 # --- Passo M33b: Affilatura -------------------------------------------------------

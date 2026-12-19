@@ -240,3 +240,4 @@ corruption = ExtResource("34")
 [connection signal="hunt_targets_changed" from="Horde" to="Squad" method="on_hunt_targets_changed"]
 [connection signal="enemies_corrupted" from="Horde" to="MovesSystem" method="on_enemies_corrupted"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]
