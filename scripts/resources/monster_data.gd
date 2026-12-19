@@ -32,10 +32,11 @@ enum Zone { AROUND, FIELD, PERIMETER }
 ## lei (non i terrorizzati, che ne scappano) vengono tirati verso di lei a
 ## lure_pull_speed (tartaruga, stadio 3: Luce esca).
 enum Behavior { GUARD, ZIGZAG, PATROL_EDGE, ORBIT, PLANT, LUNGE, SPIRAL, WALK_TO_HORDE, HOP_BESIDE, UNDERGROUND_EDGE, SIT_BESIDE, LURE_LIGHT }
-## Le 6 statistiche (DESIGN.md, "I mostri").
-enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED }
+## Le 9 statistiche (DESIGN.md, "I mostri"). Le ultime tre (vita dei mostri,
+## 2026-12-19) sono in fondo, così i numeri delle prime sei nei file non cambiano.
+enum Stat { POWER, ATTACK_SPEED, COOLDOWN, AREA, REACH, MOVE_SPEED, LIFE, DEFENSE, MAGIC_DEFENSE }
 ## I nomi delle statistiche e che cosa cambiano, nell'ordine di Stat (per le carte).
-const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento"]
+const STAT_NAMES: PackedStringArray = ["Potenza", "Velocità d'attacco", "Ricarica", "Area", "Portata", "Velocità di movimento", "Vita", "Difesa", "Difesa magica"]
 const STAT_EFFECTS: PackedStringArray = [
 	"Più danno dall'attacco base e dalle tecniche",
 	"L'attacco base parte più spesso",
@@ -43,6 +44,9 @@ const STAT_EFFECTS: PackedStringArray = [
 	"Zone colpite più grandi",
 	"Arriva più lontano: gittata delle tecniche e dell'attacco base",
 	"Si sposta più in fretta nella sua zona",
+	"Regge più colpi di élite e boss",
+	"Prende meno danno dai colpi fisici",
+	"Prende meno danno dai colpi magici",
 ]
 ## Com'è fatto l'attacco base automatico.
 ## PROJECTILE: un colpo dritto verso il nemico più vicino.
@@ -316,7 +320,7 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export var lure_pull_speed: float = 0.0
 
 @export_group("Statistiche e stadi")
-## Le 6 statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
+## Le statistiche di partenza, sulla scala da 1 a 5 (3 = media). Come
 ## diventano numeri lo dice data/config/monster_stats.tres; le applica il
 ## sistema Squadra ai numeri qui sopra e a quelli delle tecniche.
 @export_range(1, 5) var power: int = 3
@@ -325,6 +329,12 @@ enum BaseAttack { PROJECTILE, GROUND_SLAM, CONE, HOMING, BOUNCING, ROOT, JET, BU
 @export_range(1, 5) var area: int = 3
 @export_range(1, 5) var reach: int = 3
 @export_range(1, 5) var movement: int = 3
+## Vita dei mostri (DESIGN.md, "Vita dei mostri"): quanti colpi di élite e
+## boss regge, e quanto danno toglie ai colpi fisici e a quelli magici. Come
+## diventano numeri lo dice data/config/monster_stats.tres.
+@export_range(1, 5) var life: int = 3
+@export_range(1, 5) var defense: int = 3
+@export_range(1, 5) var magic_defense: int = 3
 ## Il profilo di crescita: le due statistiche che crescono di più a ogni livello.
 @export var growth_main_a: Stat = Stat.POWER
 @export var growth_main_b: Stat = Stat.ATTACK_SPEED
@@ -395,8 +405,14 @@ func stat_value(stat: Stat) -> int:
 			return area
 		Stat.REACH:
 			return reach
-		_:
+		Stat.MOVE_SPEED:
 			return movement
+		Stat.LIFE:
+			return life
+		Stat.DEFENSE:
+			return defense
+		_:
+			return magic_defense
 
 
 ## Le firme del mostro fino allo stadio stage compreso (0 = il primo), con le

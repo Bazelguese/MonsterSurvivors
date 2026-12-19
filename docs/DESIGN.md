@@ -229,7 +229,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 ### Vita dei mostri
 
-*Decisa da Davide il 2026-12-19, una domanda alla volta (il percorso è nel diario). Tutti i numeri sono segnaposto. Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri".*
+*Decisa da Davide il 2026-12-19, una domanda alla volta (il percorso è nel diario). Tutti i numeri sono segnaposto. Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri".* *Nel codice dal passo V1 (2026-12-19) ci sono i dati: le tre statistiche in `MonsterData` (`life`, `defense`, `magic_defense`), i numeri in `data/config/monster_stats.tres` (vita per valore, 10% di difesa a punto, tetto 75%), l'etichetta `damage_class` delle mosse; la carta statistica le proporrà dal passo V5 (`life_stats_in_cards` in `progression.tres`). Prova: `scenes/tests/test_monster_life_data.tscn`.*
 
 **Le statistiche.** Vita, Difesa e Difesa magica sono statistiche come le altre sei (tabella sopra): si scrivono da 1 a 5 nelle schede di `MOSTRI.md`, crescono col profilo di crescita e possono uscire nella carta "statistica" del level-up. **La difesa toglie una percentuale del danno** e non rende mai immuni: 10% a 1, 30% a 3, 50% a 5, mai oltre il 75% anche con le carte. La Difesa vale contro i colpi fisici, la Difesa magica contro quelli magici.
 
@@ -238,7 +238,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 **Chi colpisce i mostri.**
 - **I nemici normali mai**, neanche quando sono confusi (il Confuso colpisce gli altri nemici o il domatore) o scagliati dal Proiettile vivo.
 - **Élite e boss** sì, in due modi: colpiscono i mostri che si trovano nell'area dei loro attacchi; e **un attacco su tre** ha come bersaglio un mostro, quello che a quell'élite ha fatto più danno. Il mostro preso di mira ha un segno sopra la testa e **non schiva da solo**: lo difende il giocatore col Focus (stordendo l'élite, mandandolo a terra prima che colpisca).
-- **Debolezze e resistenze valgono anche sui mostri**, con la tabella degli elementi: un colpo di Fuoco fa metà danno a un mostro d'Acqua e il doppio a uno di Natura.
+- **Debolezze e resistenze valgono anche sui mostri**, con la tabella degli elementi: un colpo di Fuoco fa metà danno a un mostro d'Acqua e una volta e mezza (×1,5, come sui nemici) a uno di Natura.
 - Un élite fa a un mostro lo stesso danno base che fa al domatore; poi contano difesa, debolezza o resistenza.
 
 **KO nell'arena.** A 0 HP il mostro va KO: si rialza da solo dopo 10 s con metà della vita, o subito se il domatore gli sta vicino per 2 s. Mentre è a terra non attacca, nel Focus è grigio e non si può scegliere, e non prende esperienza. Se va KO con una tecnica in coda, la tecnica salta e **il Focus speso è perso**. **Se sono KO tutti e tre i mostri, la partita è persa.**

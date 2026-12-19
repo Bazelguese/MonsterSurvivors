@@ -10,6 +10,7 @@ display_name = "Flèche"
 type = ExtResource("2")
 cooldown = 11.0
 move_kind = 1
+damage_class = 1
 shape = 1
 vfx_sheet = ExtResource("vfx_own")
 attack_range = 10.0

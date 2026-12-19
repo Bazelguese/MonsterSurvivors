@@ -2948,3 +2948,13 @@ Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruz
 11. **V11 — Documenti e prova generale.** `CLAUDE.md`, `DESIGN.md` (togliere "finché non è nel codice"), diario; una partita intera con élite che colpiscono i mostri, e il video.
 
 Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostri e riceve posizioni e colpi dai segnali di squadra, élite e orda, senza leggere le loro variabili; per sapere chi ha fatto danno all'élite aggiungo un segnale all'orda, non una funzione di domanda.
+
+## 2026-12-19 — Vita dei mostri, passo V1: i dati
+
+- Davide ha approvato il piano ("approvo il piano, parti da V1").
+- Fatto: le tre statistiche nuove in `MonsterData`, aggiunte in fondo all'elenco (`LIFE`, `DEFENSE`, `MAGIC_DEFENSE`; campi `life`, `defense`, `magic_defense`), coi valori delle 8 schede di `MOSTRI.md`; nomi e descrizioni per le carte. In `MonsterStatsConfig` (`data/config/monster_stats.tres`): vita per valore (60, 80, 100, 130, 160), 10% di difesa a punto, tetto del 75%, e le funzioni `max_life`, `defense_share` e `damage_to_monster` (debolezza ×1,5 o resistenza ×0,5 come sui nemici, poi la difesa). In `TechniqueData` l'etichetta `damage_class` (AUTO = la regola: fisiche le mosse del corpo; PHYSICAL; MAGICAL) e `is_physical()`; segnate fisiche Flèche, Ravage, Heartpiercer e Undermine.
+- La carta statistica del level-up **non** propone ancora Vita e difese: c'è l'interruttore `life_stats_in_cards` in `data/config/progression.tres`, spento. Lo accendo col passo V5, quando la vita conterà davvero: prima sarebbero carte che non fanno niente. Il profilo di crescita le fa già crescere come le altre (le "altre", +2% a livello, perché nessun mostro le ha fra le due principali).
+- Corretto un mio errore nei documenti: un colpo sulla debolezza di un mostro fa ×1,5 (come sui nemici), non il doppio come avevo scritto in chat e in `DESIGN.md`.
+- Prova nuova: `scenes/tests/test_monster_life_data.tscn` (39 controlli, tutti giusti): valori delle 8 linee, conti di vita e difesa col tetto, tre colpi d'esempio (Flèche sulla medusa 6, sulla lumaca 15,75; Downpour sul tasso 12), 7 mosse fisiche e 9 magiche fra quelle degli élite, interruttore delle carte spento.
+- Verificato con Godot 4.7: la scena di gioco e le 95 scene di prova partono senza errori (60 fotogrammi, 5 alla volta); passano `test_stats`, `test_cards` (135), `test_monster_data` (552), `test_monster_levels`.
+- Nel gioco non cambia niente. Prossimo: V2, il sistema della vita dei mostri, in una scena di prova a parte.

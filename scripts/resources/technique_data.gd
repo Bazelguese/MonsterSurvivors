@@ -148,6 +148,10 @@ enum Gesture { NONE, POINT_STRIKE, LEAP, DASH, LONG_LINE, CONE, RING, SINGLE_STR
 ## BITE: morso (fauci, becco). CLAWS: artigli e zampe. TAIL: coda. WINGS: ali.
 ## EYES: occhi. SHELL: corpo e guscio. TENTACLES: tentacoli e appendici.
 enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
+## Fisico o magico, per Difesa e Difesa magica dei mostri (vita dei mostri,
+## DESIGN.md). AUTO: la regola, cioè fisiche le mosse del corpo e magiche le
+## altre. PHYSICAL e MAGICAL cambiano la regola per questa mossa.
+enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 
 @export var display_name: String = ""
 ## Il tipo della tecnica: uno dei due tipi del mostro. Per le mosse del
@@ -165,6 +169,9 @@ enum BodyPart { NONE, BITE, CLAWS, TAIL, WINGS, EYES, SHELL, TENTACLES }
 @export var gesture: Gesture = Gesture.NONE
 ## La parte del corpo (solo per le mosse del catalogo del corpo).
 @export var body_part: BodyPart = BodyPart.NONE
+## Fisica o magica (vedi DamageClass): conta quando la mossa la usa un élite
+## o il boss contro un mostro.
+@export var damage_class: DamageClass = DamageClass.AUTO
 
 @export_group("Alterazioni")
 ## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
@@ -829,6 +836,18 @@ var origin: TechniqueData
 
 
 ## La tecnica del file: questa, o quella da cui è stata copiata.
+## Vero se la mossa è fisica (la para la Difesa), falso se è magica (la para
+## la Difesa magica). Vedi damage_class.
+func is_physical() -> bool:
+	match damage_class:
+		DamageClass.PHYSICAL:
+			return true
+		DamageClass.MAGICAL:
+			return false
+		_:
+			return move_kind == MoveKind.BODY
+
+
 func source_file() -> TechniqueData:
 	return origin if origin != null else self
 
