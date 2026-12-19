@@ -19,10 +19,18 @@ const WAIT_LIMIT: float = 60.0
 ## I bot: quanto manca al colpo quando premono.
 const BOT_PARRY_AT: float = 0.05
 const BOT_DODGE_AT: float = 0.20
+## A velocità vera il bot aspetta un attimo prima di scegliere, così nei
+## video si vede la lista.
+const BOT_THINK_SECONDS: float = 1.1
 
 @export var squad: DuelSetup
 
 var _duel: DuelSystem
+var _hud: DuelHud
+## Quante volte l'interfaccia ha chiesto di ricominciare.
+var _restarts: int = 0
+## Con --bot e --quit-at-end: secondi di attesa dopo la fine, poi si chiude.
+var _bot_quit_left: float = 2.5
 var _check_mode: bool = false
 var _quit_at_end: bool = false
 var _bot: String = ""
@@ -39,6 +47,8 @@ var _bot_offers: int = 0
 var _bot_rings: int = 0
 var _bot_presses: PackedFloat32Array = PackedFloat32Array()
 var _bot_clock: float = 0.0
+## Quando il bot sceglierà la voce (meno di zero = niente da scegliere).
+var _bot_choose_at: float = -1.0
 
 var _water: TypeData = load("res://data/types/water.tres")
 var _fire: TypeData = load("res://data/types/fire.tres")
@@ -48,14 +58,33 @@ var _metal: TypeData = load("res://data/types/metal.tres")
 func _ready() -> void:
 	_read_args()
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
+	_hud = find_child("DuelHud", true, false) as DuelHud
 	_boss = _duel.boss
 	_listen()
+	_hud.restart_requested.connect(_on_restart_requested)
 	if _check_mode:
 		_duel.set_process(false)
-		_run_checks()
+		await _run_checks()
 		_finish()
 		return
+	_bot_reset()
 	_duel.start(squad)
+
+
+func _process(delta: float) -> void:
+	if _check_mode or _bot == "":
+		return
+	_bot_tick(delta)
+	if _quit_at_end and _count("duel_ended") > 0:
+		_bot_quit_left -= delta
+		if _bot_quit_left <= 0.0:
+			get_tree().quit(0)
+
+
+func _on_restart_requested() -> void:
+	_restarts += 1
+	if not _check_mode:
+		get_tree().reload_current_scene()
 
 
 func _read_args() -> void:
@@ -216,6 +245,7 @@ func _run_checks() -> void:
 	_check_player_turn()
 	_check_boss_turn()
 	_check_whole_games()
+	await _check_keys()
 
 
 func _check_data() -> void:
@@ -489,6 +519,57 @@ func _check_whole_games() -> void:
 	_check(without["ended"] and not without["won"], "chi non preme mai perde")
 
 
+# Un tasto premuto, come lo manderebbe la tastiera.
+func _press(key: Key, echo: bool = false) -> void:
+	var event: InputEventKey = InputEventKey.new()
+	event.keycode = key
+	event.physical_keycode = key
+	event.pressed = true
+	event.echo = echo
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var release: InputEventKey = InputEventKey.new()
+	release.keycode = key
+	release.physical_keycode = key
+	release.pressed = false
+	Input.parse_input_event(release)
+	await get_tree().process_frame
+
+
+# I tasti passano dall'interfaccia al duello (la scena intera, coi collegamenti).
+func _check_keys() -> void:
+	_start(squad)
+	await _press(KEY_2, true)
+	_check(_count("action_resolved") == 0, "tasti: la ripetizione di un tasto tenuto premuto non conta")
+	await _press(KEY_2)
+	_check(_last("action_resolved") == [0, 1, _water, 46, 1], "tasti: 2 sceglie la prima mossa (ha: %s)" % [_last("action_resolved")])
+	_step(_duel.config.action_seconds + STEP)
+	await _press(KEY_S)
+	await _press(KEY_S)
+	await _press(KEY_W)
+	await _press(KEY_ENTER)
+	_check(_last("action_resolved") == [1, 2, _fire, 36, 0], "tasti: il cursore parte dalla prima mossa; S, S, W e Invio scelgono la voce 2 (ha: %s)" % [_last("action_resolved")])
+	_step(_duel.config.action_seconds + STEP)
+	await _press(KEY_1)
+	_check(_last("action_resolved") == [2, 0, _metal, 8, -1], "tasti: 1 sceglie l'attacco base")
+	await _press(KEY_SPACE)
+	_check(_count("hit_resolved") == 0, "tasti: Spazio durante l'azione della squadra non fa niente")
+	_step_until_count("boss_attack_started", 1)
+	_step_to_impact(0, 0.10)
+	await _press(KEY_SPACE, true)
+	_check(_count("hit_resolved") == 0, "tasti: Spazio tenuto premuto non para")
+	await _press(KEY_SPACE)
+	_check(_hit(0) == [0, DuelSystem.Defense.PARRIED, 0], "tasti: Spazio para (ha: %s)" % [_hit(0)])
+	_step_until_count("boss_attack_started", 2)
+	_step_to_impact(1, 0.25)
+	await _press(KEY_SHIFT)
+	_check(_hit(1) == [0, DuelSystem.Defense.DODGED, 0], "tasti: Shift schiva (ha: %s)" % [_hit(1)])
+	_check(_restarts == 0, "tasti: nessuno ha ancora chiesto di ricominciare")
+	await _press(KEY_R)
+	_check(_restarts == 1, "tasti: R chiede di ricominciare")
+
+
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
 
 func _bot_reset() -> void:
@@ -496,6 +577,7 @@ func _bot_reset() -> void:
 	_bot_rings = 0
 	_bot_presses.clear()
 	_bot_clock = 0.0
+	_bot_choose_at = -1.0
 
 
 # Sceglie "mossa se il Focus basta, altrimenti attacco base" e preme quando
@@ -505,6 +587,9 @@ func _bot_tick(delta: float) -> void:
 	var offers: Array[Array] = _all("choices_offered")
 	if offers.size() > _bot_offers:
 		_bot_offers = offers.size()
+		_bot_choose_at = _bot_clock + (0.0 if _check_mode else BOT_THINK_SECONDS)
+	if _bot_choose_at >= 0.0 and _bot_clock >= _bot_choose_at:
+		_bot_choose_at = -1.0
 		var affordable: PackedByteArray = offers[offers.size() - 1][6]
 		_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
