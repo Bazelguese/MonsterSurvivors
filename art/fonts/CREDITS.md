@@ -1,15 +1,8 @@
 # Caratteri tipografici
 
-Tutti dalla raccolta Google Fonts (https://github.com/google/fonts), con licenza SIL Open Font License 1.1 (il testo è nel file `OFL.txt` di ogni cartella): si possono usare e distribuire nel gioco, anche commerciale, ma non vendere da soli.
+Dalla raccolta Google Fonts (https://github.com/google/fonts), con licenza SIL Open Font License 1.1 (il testo è nel file `OFL.txt` di ogni cartella): si possono usare e distribuire nel gioco, anche commerciale, ma non vendere da soli.
 
-- `cinzel/` — Cinzel (Natanael Gama)
-- `cormorantgaramond/` — Cormorant Garamond (Christian Thalmann)
-- `anton/` — Anton (Vernon Adams)
-- `michroma/` — Michroma (Vernon Adams)
-- `rajdhani/` — Rajdhani (Indian Type Foundry)
-- `oswald/` — Oswald (Vernon Adams)
-- `bangers/` — Bangers (Vernon Adams)
-- `teko/` — Teko (Indian Type Foundry)
-- `permanentmarker/` — Permanent Marker (Font Diner): questa ha la licenza Apache 2.0 (testo in `LICENSE.txt`), anch'essa libera per il gioco, anche commerciale.
+- `teko/` — Teko (Indian Type Foundry): titoli e nomi della veste Elettrico, in corsivo.
+- `rajdhani/` — Rajdhani (Indian Type Foundry): scritte piccole della veste Elettrico.
 
-Scaricati il 2026-12-05 per le prove della nuova veste del Focus; Bangers, Teko e Permanent Marker il 2026-12-06 per le versioni "urban".
+Scaricati il 2026-12-05 e 2026-12-06 per le prove della nuova veste del Focus; il 2026-12-19, scelta la veste Elettrico, tolti quelli delle altre prove.

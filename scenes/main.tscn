@@ -69,8 +69,8 @@
 [ext_resource type="PackedScene" path="res://scenes/moves_system.tscn" id="moves_system"]
 [ext_resource type="PackedScene" path="res://scenes/learn_move_screen.tscn" id="learn_screen"]
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
-
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
+
 [node name="Main" type="Node3D"]
 
 [node name="RunSystem" parent="." instance=ExtResource("7")]

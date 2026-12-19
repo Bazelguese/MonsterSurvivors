@@ -44,6 +44,7 @@
 [ext_resource type="PackedScene" path="res://scenes/sparkles.tscn" id="sparkles"]
 [ext_resource type="PackedScene" path="res://scenes/focus_cinema.tscn" id="cinema"]
 [ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 
 [sub_resource type="Resource" id="test_enemy"]
 script = ExtResource("22")
@@ -82,7 +83,6 @@ separation_strength = 20.0
 density_cell_size = 3.0
 hit_reports_per_frame = 2000
 
-[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 [node name="TestEvolution" type="Node3D"]
 
 [node name="TimeSystem" parent="." instance=ExtResource("4")]

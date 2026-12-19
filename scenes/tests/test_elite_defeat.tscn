@@ -29,8 +29,8 @@
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="hud"]
 [ext_resource type="PackedScene" path="res://scenes/debug_overlay.tscn" id="debug"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
-
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
+
 [node name="TestEliteDefeat" type="Node3D"]
 script = ExtResource("script")
 squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("colibri")])

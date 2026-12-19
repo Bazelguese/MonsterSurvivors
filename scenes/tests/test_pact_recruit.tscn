@@ -41,8 +41,8 @@
 [ext_resource type="PackedScene" path="res://scenes/pact_system.tscn" id="pact_system"]
 [ext_resource type="PackedScene" path="res://scenes/pact_screen.tscn" id="pact_screen"]
 [ext_resource type="PackedScene" path="res://scenes/playtest_log.tscn" id="playtest_log"]
-
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
+
 [node name="TestPactRecruit" type="Node3D"]
 script = ExtResource("script")
 squad_members = Array[ExtResource("monster_data")]([ExtResource("furetto"), ExtResource("talpa"), ExtResource("colibri")])
