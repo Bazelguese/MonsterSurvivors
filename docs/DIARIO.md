@@ -2907,6 +2907,14 @@ Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), cos�
 - Segnaposto: grafica (boss tinto di viola, domatore a capsula, scoppi a palla), tutti i numeri, i suoni. Mancano, come da piano: Squilibrio, a terra, All-Out, segni e reazioni, contrattacco, famiglie delle mosse (D2-D3), regia (D4), collegamento alla partita (D5), `docs/DESIGN.md` (D6).
 - Aperto: il giudizio di Davide su D1 prima di partire con D2. Piccole cose lasciate per dopo: scegliere col numero una mossa che non ci si può permettere non dà nessun segnale; il nome `round` in due funzioni copre una funzione di Godot (solo un avviso); una squadra vuota contro un boss senza attacchi manderebbe il duello in un giro senza fine (dati che oggi non esistono).
 
+## 2026-12-19 — Duello dal gioco e pannello di debug nascosto
+
+- Chiesto da Davide: un modo per provare il duello dal gioco, senza aprire le scene di prova a mano; e via il pannello a lato dell'HUD, che aveva già chiesto più volte di togliere.
+- Duello dal gioco: nella schermata della squadra un pulsante in alto a destra, "B · Prova il duello col boss" (anche tasto B, azione nuova `open_boss_duel`), apre `scenes/tests/test_boss_duel.tscn` (campo `boss_duel_scene` di `squad_select.tscn`: vuoto = niente pulsante). Nel duello Esc torna al gioco (segnale `exit_requested` dell'interfaccia). La squadra del duello è ancora quella fissa di prova, non quella scelta.
+- Pannello di debug (`DebugOverlay`): parte nascosto, F1 lo mostra e lo nasconde (azione nuova `debug_toggle_overlay`, campo `start_visible`). Vale in tutte le scene. Regola di `CLAUDE.md` aggiornata: prima diceva "sempre attivo".
+- Verificato: controllo dal menù al duello e ritorno e del tasto F1 (8 controlli, uno script usa e getta); prova del duello 97 controlli; 97 scene che partono senza errori; `test_wheel_two_levels` come previsto; fotogrammi della schermata della squadra (pulsante) e della partita (niente pannello).
+- Supposizione da confermare: ho inteso "la schermata a lato nell'HUD" come il pannello nero di debug a sinistra. Se era un altro, va tolto quello.
+
 ## 2026-12-19 — Vita dei mostri: il sistema deciso con Davide
 
 - Proposta di Davide: i mostri hanno vita, Difesa e Difesa magica; i nemici normali non li attaccano; élite e boss sì. Definito con lui in sei giri di domande, prima di toccare il codice (lo ha chiesto lui: "prima di fare qualsiasi modifica dobbiamo definire bene il sistema").

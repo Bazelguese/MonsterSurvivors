@@ -10,6 +10,8 @@ signal action_chosen(choice: int)
 signal parry_pressed
 signal dodge_pressed
 signal restart_requested
+## Il giocatore vuole lasciare il duello (Esc).
+signal exit_requested
 
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
 const MARGIN: float = 40.0
@@ -76,6 +78,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"restart_run"):
 		restart_requested.emit()
+		return
+	if event.is_action_pressed(&"ui_cancel"):
+		exit_requested.emit()
 		return
 	if _ended:
 		return
@@ -303,12 +308,12 @@ func _fighter_name() -> String:
 
 
 func _draw_help() -> void:
-	var help: String = "R: ricomincia"
+	var help: String = "R: ricomincia   ·   ESC: torna al gioco"
 	if not _ended:
 		if _side == DuelSystem.Side.BOSS:
-			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)"
+			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)   ·   ESC: esci"
 		else:
-			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro"
+			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro   ·   ESC: esci"
 	ElectricUi.write(self, Vector2(size.x * 0.5, size.y - 30.0), help, 26, WHITE, 0.5)
 
 
@@ -317,4 +322,4 @@ func _draw_end() -> void:
 	var title: String = "VITTORIA" if _won else "SCONFITTA"
 	var color: Color = WEAK_COLOR if _won else TAKEN_COLOR
 	ElectricUi.say(self, Vector2(size.x * 0.5, size.y * 0.5), title, 150, WHITE, color, 0.5, 6.0)
-	ElectricUi.write(self, Vector2(size.x * 0.5, size.y * 0.58), "R per ricominciare", 32, WHITE, 0.5)
+	ElectricUi.write(self, Vector2(size.x * 0.5, size.y * 0.58), "R per ricominciare   ·   ESC per tornare al gioco", 32, WHITE, 0.5)

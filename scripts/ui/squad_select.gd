@@ -60,11 +60,15 @@ const IDLE_TINT: Color = Color(0.82, 0.82, 0.86)
 const START_COLOR: Color = Color(0.3, 0.9, 0.5)
 const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
 const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
+const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
 
 @export var roster: RosterData
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
 ## gruppo d'inizio (move_slots, start_move_count).
 @export var squad_config: SquadConfig
+## La scena del duello col boss, che si apre da qui col pulsante o col tasto B
+## (per provarlo: non è ancora la fine della partita). Vuoto = niente pulsante.
+@export_file("*.tscn") var boss_duel_scene: String = ""
 
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
@@ -73,6 +77,7 @@ const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
 @onready var _classes: HBoxContainer = %Classes
 @onready var _status: Label = %Status
 @onready var _start: Button = %Start
+@onready var _boss_duel: Button = %BossDuel
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
 static var _remembered: PackedInt32Array = PackedInt32Array()
@@ -104,6 +109,9 @@ func _ready() -> void:
 	_build_classes()
 	_loadouts.custom_minimum_size = Vector2(0.0, LOADOUT_ROW_HEIGHT)
 	_start.pressed.connect(_confirm)
+	ElectricUi.dress_button(_boss_duel, BOSS_DUEL_COLOR, false, 0.3)
+	_boss_duel.visible = not boss_duel_scene.is_empty()
+	_boss_duel.pressed.connect(_open_boss_duel)
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
 	if _remembered.size() == roster.squad_size and class_known and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
@@ -143,6 +151,11 @@ func _input(event: InputEvent) -> void:
 			_toggle_move(_current, k)
 	if event.is_action_pressed(&"ui_accept") and not event.is_action_pressed(&"focus"):
 		_confirm()
+	if event.is_action_pressed(&"open_boss_duel"):
+		# Si cambia scena: questa schermata non c'è più, quindi si esce subito.
+		get_viewport().set_input_as_handled()
+		_open_boss_duel()
+		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -151,6 +164,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _open and event.is_action_pressed(&"change_squad"):
 		_ask_again = true
 		get_tree().reload_current_scene()
+
+
+# Lascia la partita e apre la scena del duello col boss.
+func _open_boss_duel() -> void:
+	if boss_duel_scene.is_empty():
+		return
+	_open = false
+	get_tree().change_scene_to_file(boss_duel_scene)
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).

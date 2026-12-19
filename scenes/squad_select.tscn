@@ -9,6 +9,7 @@ layer = 120
 script = ExtResource("1")
 roster = ExtResource("2")
 squad_config = ExtResource("3")
+boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true
@@ -91,5 +92,21 @@ text = "Inizia la run"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 18
-text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata."
+text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata. F1 mostra il pannello di debug."
 horizontal_alignment = 1
+
+[node name="BossDuel" type="Button" parent="Screen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(430, 56)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -470.0
+offset_top = 22.0
+offset_right = -40.0
+offset_bottom = 78.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "B · Prova il duello col boss"
