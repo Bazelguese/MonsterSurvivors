@@ -5,7 +5,7 @@ extends RefCounted
 ## Elettrico"). Riquadri inclinati del colore dell'elemento con la luce attorno,
 ## foglietti bianchi col filo colorato, linee che brillano, stelle a quattro
 ## punte, scritte in corsivo veloce con l'alone, il cerchio a terra a tre anelli.
-## Prende il posto degli ornamenti di OrnateUi. Solo disegno, su un qualunque
+## Ha preso il posto degli ornamenti dorati di prima. Solo disegno, su un qualunque
 ## CanvasItem. Numeri in data/config/electric_ui.tres (ElectricUiStyle).
 
 const STYLE_PATH: String = "res://data/config/electric_ui.tres"

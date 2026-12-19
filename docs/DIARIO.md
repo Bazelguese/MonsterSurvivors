@@ -2864,3 +2864,13 @@ Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), cos�
 - La prova delle vesti ha `-- --real` per registrare l'interfaccia vera col solito giro (`-- --tour=0 --real`).
 - Cambiato rispetto al piano: la barra del Focus dell'HUD passa al passo U1 (è HUD come le caselle dei mostri).
 - Aperto: fps sul PC di Davide non misurati; la scritta "Vapore ×n" delle reazioni (non è di FocusCinema) e la riga dei comandi in alto sono ancora nello stile di prima; le vesti di prova si tolgono quando Davide approva il Focus; poi i passi U.
+
+## 2026-12-19 — Veste Elettrico nel resto dell'interfaccia (passi U1-U5)
+
+- Davide ha visto il Focus Elettrico: "Mi piace, vai avanti con le altre schermate". Tolte le vesti di prova (resta `scenes/tests/test_focus_tour.tscn -- --tour` per registrare il giro del Focus) e i caratteri usati solo da quelle.
+- U1: HUD (caselle dei mostri inclinate del colore dell'elemento con la luce attorno, barre inclinate di Focus, ALL-OUT, esperienza e meccaniche, scritte della veste col bordo scuro, riga dei comandi del Focus), annuncio dell'élite, barre sopra gli élite e cartellino del patto. In `ElectricUi`: `box`, `dress_bar`, `dress_label`, `theme`.
+- U2: carte del level-up (colori accesi del loro genere: il domatore prima era grigio) e mossa da imparare (scelte del colore del mostro); `dress_button`. Scena nuova `scenes/tests/test_ui_screens.tscn -- --tour` (sale di livello e sceglie le carte da sola).
+- U3: scelta della squadra (carte, passive, mosse, classi, pulsante verde per iniziare). U4: evoluzione e patto.
+- U5: tolto `ornate_ui.gd`; dalla presentazione tolti gli stili scartati (SEQUENCE, GROUP, SIDE, BOTH) e i loro numeri: `focus_cut_in.tres` ha solo durata, velo, ritratto e lampo.
+- Corretti tre file di scena rotti dal mio script della costellazione (riga ext_resource dopo le sub_resource: `test_evolution`, `test_line_techniques`, `test_stats`), trovati dalle prove.
+- Aperto: l'overlay di debug resta com'era (è per lo sviluppo); fps sul PC di Davide non misurati; le classi interne di mossa da imparare e patto si chiamano ancora `OrnateBox` (solo il nome).
