@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/fairy_ring3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/mushroom3d_one.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 3.0
+repeat_seconds = 1.0
+body_spots = PackedVector3Array(2.637, 0.8156, 0.85, 1.496, 2.32, 1.15, -0.3454, 2.738, 1.075, -2.025, 1.876, 1, -2.757, 0.1354, 0.925, -2.199, -1.668, 0.85, -0.612, -2.691, 1.15, 1.261, -2.455, 1.075, 2.544, -1.07, 1)
+body_delays = PackedFloat32Array(0, 0.2, 0.04, 0.24, 0.08, 0.28, 0.12, 0.32, 0.16)
+body_phases = PackedFloat32Array(0, 0.7778, 0.5556, 0.3333, 0.1111, 0.8889, 0.6667, 0.4444, 0.2222)
+kinds = PackedInt32Array(5, 5, 5)
+starts = PackedVector3Array(2.403, 0.7863, -1.357, 0.796, 0.8062, -2.643, 1.693, 0.8288, 2.18)
+velocities = PackedVector3Array(0, 0.6783, 0, 0, 0.5779, 0, 0, 0.5506, 0)
+lives = PackedFloat32Array(0.4395, 0.3251, 0.388)
+sizes = PackedFloat32Array(2, 2, 2)
+ramps = PackedInt32Array(0, 0, 0)
+steps = PackedInt32Array(7, 7, 7)
+delays = PackedFloat32Array(0.1613, 0.3302, 0.6813)
+flags = PackedInt32Array(4, 4, 4)

@@ -216,3 +216,4 @@ hud = NodePath("../Hud")
 [connection signal="enemies_trapped" from="Horde" to="MovesSystem" method="on_enemies_trapped"]
 [connection signal="hooked_struck" from="Horde" to="MovesSystem" method="on_hooked_struck"]
 [connection signal="goal_progress_changed" from="MovesSystem" to="Hud" method="on_goal_progress_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

@@ -212,3 +212,4 @@ effects = NodePath("../AttackEffects")
 [connection signal="turn_changed" from="CameraRig" to="Projectiles" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="Squad" method="on_camera_turn_changed"]
 [connection signal="turn_changed" from="CameraRig" to="VolumeEffects" method="on_camera_turn_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

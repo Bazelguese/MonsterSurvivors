@@ -234,3 +234,4 @@ moves = NodePath("../MovesSystem")
 [connection signal="burrow_charge_changed" from="Squad" to="Hud" method="on_burrow_charge_changed"]
 [connection signal="burrow_charge_changed" from="Squad" to="TechniqueWheel" method="on_burrow_charge_changed"]
 [connection signal="burrow_full_surfaced" from="Squad" to="MovesSystem" method="on_burrow_full_surfaced"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

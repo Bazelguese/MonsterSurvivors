@@ -84,6 +84,13 @@ extends Resource
 @export var waves_volume: VfxVolume
 @export var beam_volume: VfxVolume
 
+@export_group("Gerarchia")
+## Quanta forza hanno gli effetti degli attacchi base rispetto a quelli delle
+## tecniche (1 = uguali). Sotto 1 i fogli si diradano a scacchi, partono meno
+## cose che volano e fanno meno luce: partono di continuo e non devono
+## coprire i mostri né gridare quanto una tecnica scelta in Focus.
+@export_range(0.1, 1.0, 0.05) var base_attack_strength: float = 1.0
+
 @export_group("Dettagli")
 ## Scatto: per quanto resta la scia dopo che il mostro è arrivato.
 @export var dash_tail_seconds: float = 0.0
@@ -129,6 +136,12 @@ extends Resource
 @export var reaction_min_radius: float = 0.0
 ## Scossa a catena: larghezza del lampo tra due nemici.
 @export var chain_width: float = 0.0
+## L'anello di una catena (il colpo che salta da un nemico al vicino) ha un
+## disegno per elemento: per ogni tipo di chain_types, il foglio allo stesso
+## posto in chain_sheets (deve stare nella libreria). Gli altri elementi usano
+## il getto.
+@export var chain_types: Array[TypeData] = []
+@export var chain_sheets: Array[VfxSheet] = []
 
 @export_group("Patto")
 ## L'élite purificato (patto di reclutamento) sparisce in questa luce con le

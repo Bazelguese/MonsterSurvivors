@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/water.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/bubble.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_bubble_guard_trade_0"]
 script = ExtResource("alt_change")
@@ -36,5 +37,6 @@ gesture = 14
 alterations = Array[ExtResource("alt_data")]([SubResource("own_bubble_guard_trade")])
 gesture_alterations_ready = PackedInt32Array(1, 2)
 shape = 3
+vfx_sheet = ExtResource("vfx_own")
 effect = 4
 duration = 3.0

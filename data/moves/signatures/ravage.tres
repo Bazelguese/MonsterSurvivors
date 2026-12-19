@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
-[ext_resource type="Resource" path="res://data/vfx/crack.tres" id="3"]
+[ext_resource type="Resource" path="res://data/vfx/ravage.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -11,9 +11,9 @@ type = ExtResource("2")
 cooldown = 9.0
 move_kind = 1
 shape = 0
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 4.5
 width = 2.2
-vfx_sheet = ExtResource("3")
 effect = 0
 damage = 16.0
 corrupt_seconds = 4.0

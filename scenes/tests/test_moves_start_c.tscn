@@ -136,3 +136,4 @@ theme_override_font_sizes/font_size = 22
 [connection signal="enemies_died" from="Horde" to="AttackEffects" method="on_enemies_died"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

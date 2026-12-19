@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/boulder.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_boulder_toss_finale_0"]
 script = ExtResource("alt_change")
@@ -45,5 +46,6 @@ shape = 1
 attack_range = 9.0
 radius = 2.5
 vfx = 1
+vfx_sheet = ExtResource("vfx_own")
 effect = 0
 damage = 12.0

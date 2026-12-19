@@ -198,3 +198,4 @@ evolution = NodePath("../EvolutionSystem")
 [connection signal="tamer_rescue_changed" from="Squad" to="Tamer" method="on_rescue_changed"]
 [connection signal="rescued" from="Tamer" to="Squad" method="on_tamer_rescued"]
 [connection signal="tamer_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/hot_breath.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_hot_breath_trade_0"]
 script = ExtResource("alt_change")
@@ -42,6 +43,7 @@ gesture = 5
 alterations = Array[ExtResource("alt_data")]([SubResource("own_hot_breath_trade")])
 gesture_alterations_ready = PackedInt32Array(1)
 shape = 2
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 4.0
 angle_degrees = 70.0
 effect = 0

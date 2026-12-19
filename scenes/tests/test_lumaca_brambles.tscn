@@ -227,3 +227,4 @@ view = NodePath("../BrambleView")
 [connection signal="tilt_changed" from="CameraRig" to="BrambleView" method="on_camera_tilt_changed"]
 [connection signal="turn_changed" from="CameraRig" to="BrambleView" method="on_camera_turn_changed"]
 [connection signal="brambles_maxed" from="CombatSystem" to="MovesSystem" method="on_brambles_maxed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

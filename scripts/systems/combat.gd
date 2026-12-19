@@ -1194,6 +1194,13 @@ static func _landing_vfx(technique: TechniqueData) -> TechniqueData.Vfx:
 	return technique.vfx if technique.vfx != TechniqueData.Vfx.AUTO else TechniqueData.Vfx.BURST
 
 
+# Il disegno proprio della mossa che ha dato questo colpo (null = quello
+# solito): per i colpi che arrivano dopo il lancio (atterraggio, riemersione,
+# cristalli, fili), che altrimenti lo perderebbero.
+static func _move_sheet(attack: AttackInfo) -> VfxSheet:
+	return attack.technique.vfx_sheet if attack != null and attack.technique != null else null
+
+
 # Un'area a terra dura un certo tempo di gioco e colpisce a scatti regolari.
 func _update_burns(sim_delta: float) -> void:
 	var k: int = 0
@@ -1225,7 +1232,7 @@ func _update_leaps(sim_delta: float) -> void:
 			_start_ring(leap)
 			continue
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[3])
-		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], null)
+		hit_area_shown.emit(TechniqueData.Shape.CIRCLE, leap[1], leap[1], leap[2], leap[5], leap[6], _move_sheet(leap[3]))
 		if not (leap[4] as Array).is_empty():
 			_add_burn(leap[4], TechniqueData.Vfx.AUTO)
 
@@ -1262,7 +1269,7 @@ func _drop_crystal(rain: Array) -> void:
 	crystal.single_target = true
 	var color: Color = rain[8]
 	var victim: Vector2 = horde.nearest_enemy_position(point, rain[2]) if horde != null else Horde.NO_ENEMY
-	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO, null)
+	hit_area_shown.emit(TechniqueData.Shape.CIRCLE, point, point, CRYSTAL_FLASH_RADIUS, color, launch.technique.vfx if launch.technique != null else TechniqueData.Vfx.AUTO, _move_sheet(launch))
 	if victim.is_finite():
 		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, crystal)
 	crystal_fell.emit(point, victim, PackedVector2Array())
@@ -1551,16 +1558,16 @@ func _update_traps(sim_delta: float) -> void:
 				# Passo M24, Scambio della trappola: prende tutti quelli dentro.
 				attack.single_target = false
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
 			elif wide != null and wide.effect == PassiveData.Effect.WIDE_TRAP:
 				var reach: float = maxf(wide.radius, trap[1])
 				attack.single_target = false
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, trap[5], TechniqueData.Vfx.SPIKES, null)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, trap[0], trap[0], reach, trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
 				trap_grabbed_wide.emit(trap[0], reach)
 			else:
 				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, victim, victim, TRAP_GRAB_RADIUS, attack)
-				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, null)
+				hit_area_shown.emit(TechniqueData.Shape.CIRCLE, victim, victim, trap[1], trap[5], TechniqueData.Vfx.SPIKES, technique.vfx_sheet)
 			# Passo M24: Flytrap non sparisce, si chiude e poi si riapre.
 			if technique.reopen_seconds > 0.0 and trap[3] > 0.0:
 				trap[6] = technique.reopen_seconds
@@ -2936,7 +2943,7 @@ func _wire_touched(p: Vector2, q: Vector2, width: float) -> Vector2:
 func _spring_wire(wire: Array, victim: Vector2) -> void:
 	_remove_wire(wire)
 	area_damage_requested.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], wire[3])
-	ground_area_started.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], WIRE_BLADE_SECONDS, wire[6], TechniqueData.Vfx.SPIKES, null)
+	ground_area_started.emit(TechniqueData.Shape.LINE, wire[0], wire[1], wire[2], WIRE_BLADE_SECONDS, wire[6], TechniqueData.Vfx.SPIKES, _move_sheet(wire[3]))
 	trap_sprung.emit(victim)
 
 

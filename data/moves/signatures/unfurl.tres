@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/unfurl.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +13,7 @@ move_kind = 1
 shape = 3
 radius = 3.5
 vfx = 6
+vfx_sheet = ExtResource("vfx_own")
 effect = 5
 damage = 8.0
 knockback_distance = 4.0

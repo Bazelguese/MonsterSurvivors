@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="VfxVolume" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/vfx_volume.gd" id="1"]
+[ext_resource type="Resource" path="res://data/vfx/flytrap3d_ground.tres" id="ground"]
+[ext_resource type="Resource" path="res://data/vfx/flytrap3d_body.tres" id="body"]
+
+[resource]
+script = ExtResource("1")
+ground = ExtResource("ground")
+body = ExtResource("body")
+radius = 0.8
+kinds = PackedInt32Array(4, 4, 4, 4, 4, 4)
+starts = PackedVector3Array(0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0, 0, 0.75, 0)
+velocities = PackedVector3Array(3.607, 2.653, 1.318, -0.0666, 4.278, 4.11, 0.487, 5.162, 2.412, 2.503, 3.477, 1.718, -0.3907, 4.38, 2.638, -1.787, 3.707, 3.707)
+lives = PackedFloat32Array(0.3901, 0.2729, 0.3744, 0.3197, 0.3617, 0.2715)
+sizes = PackedFloat32Array(1, 1, 1, 1, 1, 1)
+ramps = PackedInt32Array(0, 0, 0, 0, 0, 0)
+steps = PackedInt32Array(6, 6, 6, 4, 6, 5)
+delays = PackedFloat32Array(0.07, 0.07, 0.07, 0.07, 0.07, 0.07)
+flags = PackedInt32Array(0, 0, 0, 0, 0, 0)
