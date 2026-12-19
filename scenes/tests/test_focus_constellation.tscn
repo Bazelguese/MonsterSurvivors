@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/focus_constellation_test.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="3"]
+
+[node name="TestFocusConstellation" type="Node3D" node_paths=PackedStringArray("constellation")]
+script = ExtResource("1")
+constellation = NodePath("FocusConstellation")
+
+[node name="Arena" parent="." instance=ExtResource("3")]
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.6, 0.8, 0, -0.8, 0.6, 0, 9, 6)
+fov = 50.0
+
+[node name="FocusConstellation" parent="." instance=ExtResource("2")]

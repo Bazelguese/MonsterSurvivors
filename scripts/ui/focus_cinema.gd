@@ -5,7 +5,9 @@ extends CanvasLayer
 ## Sta sopra il mondo e sotto l'HUD, così barra del Focus, ALL-OUT e comandi
 ## restano leggibili sopra le bande. Disegna:
 ## - le bande nere cinematografiche, finché la camera non è tornata classica;
-## - l'entrata nel Focus: lampo, onda di luce dal domatore, linee di velocità;
+## - l'entrata nel Focus: lampo, onda di luce dal domatore, linee di velocità
+##   e (veste Elettrico, 2026-12-19) la banda diagonale col FOCUS, del colore
+##   del mostro scelto; dello stesso colore la striscia sulle bande nere;
 ## - le scritte sui colpi della raffica: DEBOLE!, A TERRA ×n, la reazione,
 ##   quanti colpiti (contati nei primi istanti dopo ogni colpo);
 ## - il lampo bianco del colpo finale.
@@ -22,6 +24,10 @@ var _flash_age: float = -1.0  # secondi dal colpo finale (-1 = niente)
 var _tamer: Vector3 = Vector3.ZERO
 var _queue_size: int = 0
 var _time: float = 0.0
+# Il colore del mostro scelto nella lista (acceso) e quello di ogni mostro.
+var _accent: Color = Color(1.0, 0.3, 0.25)
+var _accent_goal: Color = Color(1.0, 0.3, 0.25)
+var _monster_colors: Dictionary = {}
 # Colpi della raffica appena partiti, di cui si contano gli effetti: dove
 # (nel mondo), età, colpiti, deboli, a terra, nomi delle reazioni.
 var _shots: Array[Dictionary] = []
@@ -39,12 +45,13 @@ func _process(delta: float) -> void:
 	_bands = move_toward(_bands, 1.0 if _bands_wanted else 0.0, step)
 	if _entry_age >= 0.0:
 		_entry_age += delta
-		if _entry_age > maxf(config.wave_seconds, config.speed_lines_seconds):
+		if _entry_age > maxf(maxf(config.wave_seconds, config.speed_lines_seconds), config.entry_band_seconds):
 			_entry_age = -1.0
 	if _flash_age >= 0.0:
 		_flash_age += delta
 		if _flash_age > config.finale_flash_seconds:
 			_flash_age = -1.0
+	_accent = _accent.lerp(_accent_goal, 1.0 - exp(-10.0 * delta))
 	var k: int = 0
 	while k < _shots.size():
 		_shots[k].age += delta
@@ -69,6 +76,27 @@ func on_focus_changed(active: bool) -> void:
 	if active:
 		_bands_wanted = true
 		_entry_age = 0.0
+
+
+## Da collegare ai segnali techniques_ready e techniques_changed della squadra:
+## il colore di ogni mostro (quello del suo elemento, acceso).
+func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_monster_colors.clear()
+	for k: int in mini(owners.size(), owner_slots.size()):
+		var owner: MonsterData = owners[k]
+		if owner != null and owner.primary_type != null and not _monster_colors.has(owner_slots[k]):
+			_monster_colors[owner_slots[k]] = ElectricUi.vivid(owner.primary_type.color)
+
+
+## Da collegare al segnale monster_selected della lista del Focus: banda e
+## strisce prendono il colore del mostro scelto (subito, se il Focus si è
+## appena aperto).
+func on_monster_selected(monster: int) -> void:
+	if not _monster_colors.has(monster):
+		return
+	_accent_goal = _monster_colors[monster]
+	if _entry_age >= 0.0 and _entry_age < 0.2:
+		_accent = _accent_goal
 
 
 ## Da collegare al segnale view_mode_changed della camera: le bande restano
@@ -161,10 +189,9 @@ func _draw() -> void:
 		_canvas.draw_rect(Rect2(0.0, 0.0, view.x, config.band_top * eased), Color.BLACK)
 		var bottom: float = config.band_bottom * eased
 		_canvas.draw_rect(Rect2(0.0, view.y - bottom, view.x, bottom), Color.BLACK)
-		# Un filo dorato sul bordo interno delle bande.
-		var gold: Color = Color(OrnateUi.GOLD_DIM, 0.6 * eased)
-		_canvas.draw_line(Vector2(0.0, config.band_top * eased), Vector2(view.x, config.band_top * eased), gold, 1.0)
-		_canvas.draw_line(Vector2(0.0, view.y - bottom), Vector2(view.x, view.y - bottom), gold, 1.0)
+		# Sul bordo interno delle bande una striscia che brilla del colore del mostro.
+		ElectricUi.link(_canvas, Vector2(0.0, config.band_top * eased), Vector2(view.x * eased, config.band_top * eased), _accent, 2.0, eased)
+		ElectricUi.link(_canvas, Vector2(view.x * (1.0 - eased), view.y - bottom), Vector2(view.x, view.y - bottom), _accent, 1.5, 0.7 * eased)
 
 
 # Entrata: lampo, onda di luce che parte dal domatore, linee di velocità verso
@@ -192,11 +219,39 @@ func _draw_entry(view: Vector2, camera: Camera3D) -> void:
 			var side: Vector2 = direction.orthogonal() * (2.0 + (k % 3) * 1.5)
 			_canvas.draw_colored_polygon(PackedVector2Array([middle + direction * inner, middle + direction * far + side, middle + direction * far - side]),
 					Color(1.0, 1.0, 1.0, 0.5 * fade_lines))
+	if t < config.entry_band_seconds:
+		_draw_entry_band(view, t)
 
 
-# Le scritte sui colpi: saltano fuori ingrandite, salgono piano e svaniscono.
+# Veste Elettrico: una banda diagonale del colore del mostro entra da sinistra,
+# la scritta FOCUS ci corre dentro, poi esce a destra. Righe veloci attorno.
+func _draw_entry_band(view: Vector2, t: float) -> void:
+	var length: float = config.entry_band_seconds
+	var sweep: float = 1.0 - pow(1.0 - clampf(t / (length * 0.27), 0.0, 1.0), 3.0)
+	var leave_share: float = clampf((t - length * 0.77) / (length * 0.32), 0.0, 1.0)
+	var leave: float = leave_share * leave_share * (3.0 - 2.0 * leave_share)
+	var alpha: float = 1.0 - leave
+	if alpha <= 0.01:
+		return
+	var y: float = view.y * config.entry_band_height_share
+	var x: float = lerpf(-view.x, 0.0, sweep) + view.x * leave
+	var band: Rect2 = Rect2(Vector2(x - 100.0, y - config.entry_band_height * 0.6), Vector2(view.x + 200.0, config.entry_band_height))
+	ElectricUi.panel(_canvas, band, _accent, true, alpha)
+	for k: int in config.entry_band_streaks:
+		var n: float = float(k)
+		var line_y: float = y - config.entry_band_height + fposmod(sin(n * 4.1) * 43758.5, 1.0) * config.entry_band_height * 1.6
+		var line_x: float = fposmod(fposmod(sin(n * 1.9) * 43758.5, 1.0) * view.x + t * 3200.0, view.x + 600.0) - 300.0
+		_canvas.draw_line(Vector2(line_x, line_y), Vector2(line_x + 260.0, line_y), Color(1.0, 1.0, 1.0, 0.7 * alpha), 2.0)
+	var size: int = config.entry_band_text_size
+	ElectricUi.say(_canvas, Vector2(view.x * 0.5 + x * 0.3, y - config.entry_band_height * 0.1 + size * 0.3), "FOCUS", size,
+			ElectricUi.ink_on(_accent), _accent, 0.5, size * 0.12, alpha)
+
+
+# Le scritte sui colpi (veste Elettrico, 2026-12-19): in corsivo, col bordo
+# scuro e l'alone del loro colore; saltano fuori ingrandite, salgono piano e
+# svaniscono.
 func _draw_callouts(camera: Camera3D) -> void:
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = ElectricUi.title_font()
 	for callout: Dictionary in _callouts:
 		var share: float = callout.age / config.callout_seconds
 		var pop: float = 1.0 + 0.5 * maxf(1.0 - callout.age / 0.12, 0.0)
@@ -204,10 +259,8 @@ func _draw_callouts(camera: Camera3D) -> void:
 		var at: Vector2 = camera.unproject_position(Vector3(callout.at.x, 1.5, callout.at.y))
 		at.y -= config.callout_rise * share + callout.row * (config.callout_size * 0.95)
 		var size: int = callout.size
-		var width: float = font.get_string_size(callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		# Inclinate in avanti, come le scritte dei JRPG.
-		_canvas.draw_set_transform_matrix(Transform2D(Vector2(pop, 0.0), Vector2(-0.2 * pop, pop), at))
-		var corner: Vector2 = Vector2(-width * 0.5, size * 0.35)
-		_canvas.draw_string_outline(font, corner, callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(size / 6, 4), Color(0.0, 0.0, 0.0, alpha))
-		_canvas.draw_string(font, corner, callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(callout.color, alpha))
+		_canvas.draw_set_transform(at, 0.0, Vector2(pop, pop))
+		var base: Vector2 = Vector2(0.0, size * 0.35)
+		ElectricUi.letters(_canvas, font, base, callout.text, size, Color(0.0, 0.0, 0.0, 0.85 * alpha), 1.5, 0.5, maxi(size / 7, 4))
+		ElectricUi.say(_canvas, base, callout.text, size, Color(callout.color, alpha), callout.color, 0.5, 1.5, alpha, font)
 		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -37,6 +37,8 @@ const ACCEPT_DELAY: float = 0.3
 const HELP_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
 const OFF_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)
 const WARNING_COLOR: Color = Color(1.0, 0.7, 0.5)
+## Il colore d'oro della veste (al posto di quello degli ornamenti di prima).
+const GOLD: Color = Color(1.0, 0.8, 0.3)
 const SIGNATURE_COLOR: Color = Color(0.85, 0.8, 1.0)
 
 var _page: Page = Page.NONE
@@ -69,20 +71,21 @@ var _move_cards: HBoxContainer
 var _back_button: Button
 
 
-## Un pannello con gli ornamenti del Focus, dietro una carta o un bottone;
-## si illumina quando il mouse ci passa sopra (se la scelta si può fare).
+## Il riquadro della veste Elettrico dietro una carta o un bottone (2026-12-19):
+## inclinato, del colore dell'elemento, con la luce attorno; si accende col
+## bordo bianco quando il mouse ci passa sopra (se la scelta si può fare).
 class OrnateBox extends Control:
-	var accent: Color = OrnateUi.GOLD
+	var accent: Color = GOLD
 	var lit: bool = false
 	var dim: bool = false
 
 	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
-		OrnateUi.panel(self, rect, accent)
+		var rect: Rect2 = Rect2(Vector2(26.0, 8.0), size - Vector2(52.0, 16.0))
+		var tint: Color = ElectricUi.vivid(accent)
+		var fill: Color = Color(0.35, 0.35, 0.38) if dim else (ElectricUi.dim(tint).darkened(0.1) if lit else ElectricUi.dim(tint).darkened(0.3))
+		var points: PackedVector2Array = ElectricUi.panel(self, rect, fill, lit and not dim, 1.0, 12.0)
 		if dim:
-			draw_rect(rect, Color(0.0, 0.0, 0.0, 0.45))
-		elif lit:
-			draw_rect(rect.grow(2.0), Color(OrnateUi.GOLD, 0.9), false, 3.0)
+			draw_colored_polygon(points, Color(0.0, 0.0, 0.0, 0.35))
 
 
 func _ready() -> void:
@@ -280,7 +283,7 @@ func _catalog_count() -> int:
 
 
 func _accent() -> Color:
-	return _data.primary_type.color if _data != null and _data.primary_type != null else OrnateUi.GOLD
+	return _data.primary_type.color if _data != null and _data.primary_type != null else GOLD
 
 
 # --- Costruzione ----------------------------------------------------------------
@@ -288,6 +291,7 @@ func _accent() -> Color:
 func _build() -> void:
 	_screen = Control.new()
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
 	# Lo sfondo prende i clic: le schermate sotto non li ricevono.
 	var backdrop: ColorRect = ColorRect.new()
@@ -302,12 +306,12 @@ func _build() -> void:
 
 func _build_offer_page() -> void:
 	_offer_page = _page_box()
-	_offer_page.add_child(_label("Mossa nuova", 30, OrnateUi.GOLD))
+	_offer_page.add_child(_label("Mossa nuova", 30, GOLD))
 	var holder: Control = Control.new()
 	holder.custom_minimum_size = Vector2(SPRITE_SIZE, SPRITE_SIZE)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.draw.connect(func() -> void: OrnateUi.halo(holder, holder.size * 0.5, SPRITE_SIZE * 0.55, Color(_accent(), 1.0)))
+	holder.draw.connect(func() -> void: ElectricUi.star(holder, holder.size * 0.5, SPRITE_SIZE * 0.2, ElectricUi.vivid(_accent()), 0.8))
 	_picture = _picture_rect(SPRITE_SIZE)
 	_picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(_picture)
@@ -317,20 +321,20 @@ func _build_offer_page() -> void:
 	_offer_page.add_child(_title)
 	_element = _label("", 26, Color.WHITE)
 	_offer_page.add_child(_element)
-	_description = _label("", 24, OrnateUi.TEXT)
+	_description = _label("", 24, Color(0.99, 0.98, 0.95))
 	_offer_page.add_child(_description)
 	_owned = _label("", 22, SIGNATURE_COLOR)
 	_offer_page.add_child(_owned)
 	_choices = _row()
 	_offer_page.add_child(_choices)
-	_left_label = _label("", 22, OrnateUi.GOLD)
+	_left_label = _label("", 22, GOLD)
 	_offer_page.add_child(_left_label)
 	_offer_page.add_child(_label("Clic su una scelta, o tasti 1, 2, 3. Il gioco è fermo finché non scegli. Una mossa rifiutata non torna da sola.", 20, HELP_COLOR))
 
 
 func _build_replace_page() -> void:
 	_replace_page = _page_box()
-	_replace_title = _label("", 46, OrnateUi.GOLD)
+	_replace_title = _label("", 46, GOLD)
 	_replace_page.add_child(_replace_title)
 	_move_cards = _row()
 	_replace_page.add_child(_move_cards)
@@ -339,7 +343,7 @@ func _build_replace_page() -> void:
 	_back_button.custom_minimum_size = Vector2(420.0, 64.0)
 	_back_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ornate_back(_back_button, Color(0.5, 0.5, 0.56), false)
-	var back_label: Label = _label("[Esc]  Indietro", 26, OrnateUi.TEXT)
+	var back_label: Label = _label("[Esc]  Indietro", 26, Color(0.99, 0.98, 0.95))
 	back_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_back_button.add_child(back_label)
@@ -351,13 +355,13 @@ func _build_replace_page() -> void:
 func _choice(index: int, title: String, note: String, enabled: bool) -> Button:
 	var button: Button = _plain_button(func() -> void: _pick(index))
 	button.custom_minimum_size = CHOICE_SIZE
-	_ornate_back(button, OrnateUi.GOLD if enabled else Color(0.4, 0.4, 0.45), not enabled)
+	_ornate_back(button, _accent() if enabled else Color(0.4, 0.4, 0.45), not enabled)
 	if not enabled:
 		button.set_meta(&"off", true)
 	var box: VBoxContainer = _card_box(button)
 	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(title, 34, OrnateUi.GOLD if enabled else OFF_COLOR))
-	box.add_child(_label(note, 20, OrnateUi.TEXT if enabled else OFF_COLOR))
+	box.add_child(_label(title.to_upper(), 34, Color(0.99, 0.98, 0.95) if enabled else OFF_COLOR))
+	box.add_child(_label(note, 20, Color(0.99, 0.98, 0.95) if enabled else OFF_COLOR))
 	return button
 
 
@@ -366,7 +370,7 @@ func _move_card(k: int) -> Button:
 	var move: TechniqueData = _moves[k]
 	var signature: bool = _signatures[k] == 1
 	var element: TypeData = move.element_in(_data, _stage)
-	var accent: Color = element.color if element != null else OrnateUi.GOLD
+	var accent: Color = element.color if element != null else GOLD
 	var button: Button = _plain_button(func() -> void: _pick(k))
 	button.custom_minimum_size = MOVE_CARD_SIZE
 	_ornate_back(button, accent, signature)
@@ -453,11 +457,11 @@ func _picture_rect(picture_size: float) -> TextureRect:
 	return picture
 
 
+# Le scritte grandi (dalla grandezza 30) col carattere dei titoli, in corsivo.
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override(&"font_size", font_size)
-	label.add_theme_color_override(&"font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ElectricUi.dress_label(label, font_size + (6 if font_size >= 30 else 0), color, font_size >= 30)
 	return label

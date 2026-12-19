@@ -104,7 +104,9 @@ signal technique_cooldowns_changed(remaining: PackedFloat32Array)
 ## Le tecniche in coda, nell'ordine in cui partiranno (slot dell'elenco tecniche).
 signal technique_queue_changed(slots: PackedInt32Array)
 ## Una tecnica è entrata in coda: il sistema Tempo ne fa pagare il costo.
-signal technique_queued
+## repeat = quante tecniche dello stesso mostro c'erano già in coda (dal
+## 2026-12-05 un mostro può metterne più d'una, e ognuna in più costa di più).
+signal technique_queued(repeat: int)
 ## Una tecnica è stata tolta dalla coda prima di partire: il costo torna indietro.
 signal technique_unqueued
 ## Focus regalato dalla batteria piena (lemure).
@@ -884,7 +886,8 @@ func _process(delta: float) -> void:
 					_leap_lift[i] = sin(PI * clampf(done, 0.0, 1.0)) * _leap_height[i]
 				if _hold_position[i].distance_to(_dash_target[i]) <= ARRIVE_DISTANCE:
 					_dashing[i] = 0
-					_held[i] = 0
+					# Con altre tecniche in coda resta fermo dov'è arrivato.
+					_held[i] = 1 if _queued_count(i) > 0 else 0
 					_leap_height[i] = 0.0
 					_leap_lift[i] = 0.0
 					if _burrow_dash[i] == 1:
@@ -906,7 +909,7 @@ func _process(delta: float) -> void:
 				_surface_left[i] -= sim_delta
 				if _surface_left[i] <= 0.0:
 					_surface_left[i] = 0.0
-					_held[i] = 0
+					_held[i] = 1 if _queued_count(i) > 0 else 0
 			# Fermo nel mondo finché non lancia: la gittata vista in Focus resta vera.
 			_offsets[i] = _hold_position[i] - _tamer_pos
 		elif _emerge_left[i] > 0.0:
@@ -1132,15 +1135,19 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	if slot < 0 or slot >= _technique_owner.size():
 		return
 	var monster: int = _technique_owner[slot]
-	if _run_over or _queue_slots.size() >= config.queue_size or _held[monster] == 1 or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
+	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
+	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
+	var repeat: int = _queued_count(monster)
+	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
 	_queue_b.append(b)
-	_held[monster] = 1
-	_hold_position[monster] = _world_positions[monster]
-	_cancel_sit_leap(monster)
-	technique_queued.emit()
+	if repeat == 0:
+		_held[monster] = 1
+		_hold_position[monster] = _world_positions[monster]
+		_cancel_sit_leap(monster)
+	technique_queued.emit(repeat)
 	technique_queue_changed.emit(_queue_slots)
 
 
@@ -1314,15 +1321,26 @@ func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 
 
+# Quante tecniche di questo mostro sono in coda adesso.
+func _queued_count(monster: int) -> int:
+	var count: int = 0
+	for queued: int in _queue_slots:
+		if _technique_owner[queued] == monster:
+			count += 1
+	return count
+
+
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
 func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
 		return
 	var last: int = _queue_slots.size() - 1
-	_held[_technique_owner[_queue_slots[last]]] = 0
+	var owner: int = _technique_owner[_queue_slots[last]]
 	_queue_slots.remove_at(last)
 	_queue_a.remove_at(last)
 	_queue_b.remove_at(last)
+	# Resta fermo se ha ancora altre tecniche in coda.
+	_held[owner] = 1 if _queued_count(owner) > 0 else 0
 	technique_unqueued.emit()
 	technique_queue_changed.emit(_queue_slots)
 
@@ -1717,10 +1735,11 @@ func _drop_slots(drop: PackedByteArray) -> void:
 		while k < _queue_slots.size():
 			var moved: int = remap[_queue_slots[k]]
 			if moved == -1:
-				_held[_technique_owner[_queue_slots[k]]] = 0
+				var gone_owner: int = _technique_owner[_queue_slots[k]]
 				_queue_slots.remove_at(k)
 				_queue_a.remove_at(k)
 				_queue_b.remove_at(k)
+				_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
 				technique_unqueued.emit()
 			else:
 				_queue_slots[k] = moved
@@ -1823,10 +1842,10 @@ func _replace_slot(slot: int, technique: TechniqueData, signature: bool) -> void
 	var unqueued: bool = false
 	while k < _queue_slots.size():
 		if _queue_slots[k] == slot:
-			_held[monster] = 0
 			_queue_slots.remove_at(k)
 			_queue_a.remove_at(k)
 			_queue_b.remove_at(k)
+			_held[monster] = 1 if _queued_count(monster) > 0 else 0
 			technique_unqueued.emit()
 			unqueued = true
 		else:
@@ -3057,7 +3076,8 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		if technique.from_tamer:
 			a = _tamer_pos
 			b = _tamer_pos
-	_held[monster] = 0
+	# Con altre tecniche in coda resta fermo (la prossima parte da qui).
+	_held[monster] = 1 if _queued_count(monster) > 0 else 0
 	match technique.effect:
 		TechniqueData.Effect.DASH, TechniqueData.Effect.DASH_AND_BURN:
 			_start_dash(monster, b, technique.dash_speed)

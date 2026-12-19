@@ -135,7 +135,7 @@ func on_focus_changed(active: bool) -> void:
 
 
 ## Da collegare al segnale technique_queued della squadra.
-func on_technique_queued() -> void:
+func on_technique_queued(_repeat: int = 0) -> void:
 	_queued_in_this_opening += 1
 
 

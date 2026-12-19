@@ -3,12 +3,14 @@
 [ext_resource type="Script" path="res://scripts/ui/technique_wheel.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="move_upgrades"]
 [ext_resource type="Resource" path="res://data/config/time.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/squad.tres" id="squad"]
 
 [node name="TechniqueWheel" type="CanvasLayer"]
 layer = 60
 script = ExtResource("1")
 move_upgrades = ExtResource("move_upgrades")
 time_config = ExtResource("2")
+squad_config = ExtResource("squad")
 
 [node name="Canvas" type="Control" parent="."]
 unique_name_in_owner = true
