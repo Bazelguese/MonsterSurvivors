@@ -1,8 +1,13 @@
 class_name DebugOverlay
 extends CanvasLayer
-## Overlay di debug, sempre acceso in sviluppo. Gira a tempo reale:
-## non rallenta mai, qualunque sia sim_speed.
+## Overlay di debug. Gira a tempo reale: non rallenta mai, qualunque sia
+## sim_speed. Parte nascosto (deciso da Davide il 2026-12-19: copriva un
+## quarto dello schermo); F1 lo mostra e lo nasconde.
 
+## Se il pannello si vede già all'avvio.
+@export var start_visible: bool = false
+
+@onready var _panel: Control = $Panel
 @onready var _label: Label = %Text
 @onready var _ko_label: Label = %KoText
 
@@ -22,6 +27,15 @@ var _all_out: float = -1.0
 var _all_out_max: float = 0.0
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
+
+
+func _ready() -> void:
+	_panel.visible = start_visible
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"debug_toggle_overlay"):
+		_panel.visible = not _panel.visible
 
 
 func _process(delta: float) -> void:
@@ -48,6 +62,7 @@ func _process(delta: float) -> void:
 		"F4: riempie la carica dell'All-Out",
 		"L: sale di livello subito",
 		"R: ricomincia",
+		"F1: nasconde questo pannello",
 	]))
 	_ko_label.visible = _tamer_dead
 
