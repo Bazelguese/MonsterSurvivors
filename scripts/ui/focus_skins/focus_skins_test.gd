@@ -23,6 +23,9 @@ const KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 
 var _direction: int = 0
 var _tour: int = -1
+# -- --real: nessuna veste di prova, si vede l'interfaccia vera del gioco
+# (per registrare i passi della veste Elettrico con lo stesso giro).
+var _real: bool = false
 # La sequenza fotografata alla chiusura del Focus: la raffica la consuma, ma la
 # presentazione e la raffica devono ancora vederla tutta.
 var _sequence: Array = []
@@ -35,11 +38,15 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--tour="):
 			_tour = int(arg.substr(7))
-	_show_direction(maxi(_tour, 0))
+		elif arg == "--real":
+			_real = true
+	_show_direction(-1 if _real else maxi(_tour, 0))
 	_setup()
 
 
 func _process(_delta: float) -> void:
+	if _real:
+		return
 	for layer: CanvasLayer in hidden_layers:
 		if layer != null:
 			layer.visible = false
