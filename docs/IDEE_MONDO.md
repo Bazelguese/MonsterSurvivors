@@ -41,6 +41,8 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
   - **cose per la spedizione:** oggetti e aiuti da portare con sé;
   - **nuove partenze:** punti di partenza più vicini al fronte sulla mappa del mondo (il rifugio non si sposta).
   Non scelto: difese del rifugio.
+- **Scelto da Davide (2026-12-19):** la corruzione **non minaccia mai il rifugio**. È sempre al sicuro: la tensione sta solo nelle regioni.
+- **Scelto da Davide (2026-12-19):** una creatura liberata il cui angolo non c'è ancora (per esempio una creatura d'acqua senza lo stagno) **viene comunque al rifugio e aspetta in un posto provvisorio**; quando costruisci il suo angolo ci va a vivere. Si può già portare in squadra.
 - **Proposta di Claude:** il rifugio cresce con i **materiali dei luoghi** (legno dalla foresta, pietra dal canyon, perle dal lago), così anche i materiali sono un motivo per scegliere una regione invece di un'altra.
 - **Proposta di Claude:** le cose per la spedizione danno soprattutto **scelte** (più varietà) più che **forza** (più potenza), perché la forza rende il gioco via via più facile e costringe a gonfiare le regioni dopo.
 
@@ -49,7 +51,8 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 - **Scelto da Davide:** **ambienti naturali**, facili da creare e da giustificare: palude, foresta, lago, canyon, altopiano ventoso, vulcano.
 - **Scelto da Davide:** la forma **senza esagerare**: mappe per lo più aperte (in un survivors serve spazio per muoversi), con qualche elemento naturale che cambia il gioco (un fiume con un guado, un gruppo di rocce, il bordo di un bosco). Le poche strettoie si giustificano da sole e premiano le tecniche a linea e a cono.
 - **Scelto da Davide:** l'**elemento viene dall'ambiente** in modo naturale (in una palude vivono creature d'acqua e di natura perché è naturale che stiano lì), ma **non è cruciale**: si trova anche altro, e la squadra "giusta" aiuta senza essere obbligatoria. Deve sempre essere coerente con gli ambienti naturali.
-- **Proposta di Claude, solo esempi:** fuoco → vulcano; acqua → lago o palude; terra → canyon o cava; natura → foresta o prato; aria → altopiano ventoso o scogliere; fulmine → brughiera col temporale; metallo → grotte di minerale. Fulmine e metallo sono i meno ovvi (vedi Aperto).
+- **Scelto da Davide (2026-12-19):** fulmine → **brughiera col temporale** (una pianura aperta di erica e rocce, sotto un temporale che non finisce mai); metallo → **cratere di meteorite** (un cratere antico con rocce di ferro caduto dal cielo).
+- **Proposta di Claude, solo esempi:** fuoco → vulcano; acqua → lago o palude; terra → canyon o cava; natura → foresta o prato; aria → altopiano ventoso o scogliere. Manca la corruzione (vedi Aperto).
 
 ## 5. Le zone
 
@@ -94,11 +97,9 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 
 ## 11. Aperto
 
-- **La corruzione minaccia anche il rifugio?** Davide non ha scelto le difese del rifugio, quindi forse no. Resta un dubbio, non una scelta.
-- **Ambienti naturali per fulmine e metallo.**
+- **Dove vivono le creature dell'elemento Corruzione** (la corruzione può essere anche di un alleato, `DESIGN.md`), in un mondo in cui la corruzione è il nemico.
 - **Il legame nel dettaglio:** come si vede, quanti gradi, cosa sblocca.
 - **Come la corruzione si riprende le zone** (vedi la campagna).
-- **Le creature senza il loro angolo nel rifugio:** si possono comunque reclutare in spedizione? Bloccarle del tutto potrebbe frustrare.
 - **Fra una zona e l'altra:** se non succede niente il gioco può sembrare lento (il piacere di un survivors è la pressione continua). I musou mettono piccoli gruppi di nemici sparsi lungo le strade. Da vedere provando.
 
 ## 12. Cosa cambierebbe rispetto a oggi
