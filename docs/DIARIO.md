@@ -2850,3 +2850,17 @@ Regole che valgono per tutti i passi: si cambia la veste, non i comandi (tasti, 
 - U5. Tolto `OrnateUi` se non lo usa più nessuno; prove, diario, PR.
 
 Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), così il lavoro Elettrico va in una PR nuova?
+
+## 2026-12-19 — Veste Elettrico nel Focus vero (passi E1-E7)
+
+- Davide ha approvato il piano. Fatti i passi della parte F:
+  - E1: `ElectricUi` (`scripts/ui/electric_ui.gd`) coi pezzi comuni, stile in `data/config/electric_ui.tres` (`ElectricUiStyle`), vetrina `scenes/tests/test_electric_ui.tscn` (28 controlli).
+  - E2: all'apertura del Focus la banda diagonale col FOCUS del colore del mostro, insieme all'onda di prima; strisce colorate sulle bande nere (`FocusCinema` riceve i colori dei mostri e il mostro scelto).
+  - E3: la lista (`technique_wheel.gd`): nome del mostro grande, schede e righe come riquadri inclinati colorati, tecniche come stelle in orbita attorno al mostro (posizioni dalla squadra), descrizione su un foglietto; la coda "COSTELLAZIONE" in alto a destra (a sinistra in sviluppo c'è l'overlay di debug). Comandi invariati, prova della ruota 132 controlli.
+  - E4: la mira (`aim_preview.gd`): spento il disegno vero della mossa (`show_ghost`), a terra solo il velo; sullo schermo i tre anelli che volano sul punto (linee e coni: contorno e frecce), la stella che cade, la gittata a puntini; riquadro col nome e foglietto coi conteggi, fermi a destra sotto la coda.
+  - E5: sistema nuovo `FocusConstellation` (`scenes/focus_constellation.tscn`): stelle numerate sui punti mirati unite da linee; prova `scenes/tests/test_focus_constellation.tscn` (7 controlli).
+  - E6: presentazione, stile nuovo ELECTRIC di `focus_cut_in` (1,8 s): titolo COSTELLAZIONE e schede che entrano di lato.
+  - E7: raffica: cometa fra le stelle durante la carica (segnale `shot_framed` della camera), anelli e croce di luce sul colpo, nome del colpo in basso a sinistra; scritte DEBOLE!/A TERRA/reazioni in corsivo.
+- La prova delle vesti ha `-- --real` per registrare l'interfaccia vera col solito giro (`-- --tour=0 --real`).
+- Cambiato rispetto al piano: la barra del Focus dell'HUD passa al passo U1 (è HUD come le caselle dei mostri).
+- Aperto: fps sul PC di Davide non misurati; la scritta "Vapore ×n" delle reazioni (non è di FocusCinema) e la riga dei comandi in alto sono ancora nello stile di prima; le vesti di prova si tolgono quando Davide approva il Focus; poi i passi U.
