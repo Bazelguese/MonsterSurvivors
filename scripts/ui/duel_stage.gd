@@ -40,6 +40,8 @@ var _fighters: Array[MeshInstance3D] = []
 ## Dove sta ogni mostro a riposo (centro del quad).
 var _homes: PackedVector3Array = PackedVector3Array()
 var _boss_home: Vector3 = Vector3.ZERO
+## Dove sta il boss adesso a riposo: in piedi o sdraiato a terra.
+var _boss_rest: Vector3 = Vector3.ZERO
 var _tamer_home: Vector3 = Vector3.ZERO
 var _active: int = -1
 var _target_ring: MeshInstance3D
@@ -76,6 +78,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	var boss_stage: int = boss.stage - 1
 	_boss = _add_sprite(boss.monster.sprite_at(boss_stage), boss.sprite_size, BOSS_AT, _faces_right(boss.monster, boss_stage), BOSS_TINT)
 	_boss_home = _boss.position
+	_boss_rest = _boss_home
 	_target_ring = _add_ring(Color.WHITE, 0.03)
 	_target_ring.visible = false
 
@@ -88,6 +91,37 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 
 
 func on_action_resolved(fighter: int, _choice: int, element: TypeData, _damage: int, _matchup: int) -> void:
+	_strike(fighter, element)
+
+
+func on_counter_resolved(fighter: int, element: TypeData, _damage: int, _matchup: int) -> void:
+	_strike(fighter, element)
+
+
+# Tutta la squadra scatta sul boss.
+func on_all_out_resolved(_damage: int) -> void:
+	for i: int in _fighters.size():
+		_strike(i, null)
+	_burst(_boss_rest, Color.WHITE, _boss.mesh.get_aabb().size.y * 0.55, 0.12)
+
+
+# La reazione: uno scoppio più grande, del colore dei suoi due elementi.
+func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -> void:
+	_burst(_boss_rest, reaction.element_a.color if reaction.element_a != null else Color.WHITE, _boss.mesh.get_aabb().size.y * 0.5, 0.22)
+	_burst(_boss_rest, reaction.element_b.color if reaction.element_b != null else Color.WHITE, _boss.mesh.get_aabb().size.y * 0.35, 0.3)
+
+
+# Il boss va a terra (sdraiato e schiacciato) o si rialza.
+func on_boss_downed(down: bool) -> void:
+	var height: float = _boss.mesh.get_aabb().size.y
+	_boss_rest = _boss_home - _basis.y * (height * 0.28) if down else _boss_home
+	var fall: Tween = _boss.create_tween().set_parallel(true)
+	fall.tween_property(_boss, ^"scale", Vector3(1.15, 0.45, 1.0) if down else Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	fall.tween_property(_boss, ^"position", _boss_rest, 0.25)
+
+
+# Il mostro fighter scatta verso il boss e torna al suo posto; il boss incassa.
+func _strike(fighter: int, element: TypeData) -> void:
 	if fighter < _fighters.size():
 		# Scatta verso il boss e torna al suo posto.
 		var sprite: MeshInstance3D = _fighters[fighter]
@@ -96,16 +130,16 @@ func on_action_resolved(fighter: int, _choice: int, element: TypeData, _damage: 
 		lunge.tween_property(sprite, ^"position", reach, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		lunge.tween_property(sprite, ^"position", _homes[fighter], 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	var color: Color = element.color if element != null else Color.WHITE
-	_burst(_boss_home, color, _boss.mesh.get_aabb().size.y * 0.3, 0.1)
+	_burst(_boss_rest, color, _boss.mesh.get_aabb().size.y * 0.3, 0.1)
 	_flash(_boss, BOSS_TINT, 0.1)
-	_shake(_boss, _boss_home, 0.25, 0.1)
+	_shake(_boss, _boss_rest, 0.25, 0.1)
 
 
 func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	# Il boss si fa avanti verso la squadra e torna.
 	var lunge: Tween = _boss.create_tween()
-	lunge.tween_property(_boss, ^"position", _boss_home + Vector3(-0.8, 0.0, 0.0), 0.15)
-	lunge.tween_property(_boss, ^"position", _boss_home, 0.3)
+	lunge.tween_property(_boss, ^"position", _boss_rest + Vector3(-0.8, 0.0, 0.0), 0.15)
+	lunge.tween_property(_boss, ^"position", _boss_rest, 0.3)
 
 
 func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:

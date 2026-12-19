@@ -736,3 +736,24 @@ func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 			play(config.menu_switch)
 		_:
 			play(config.tamer_hurt)
+
+
+## Da collegare al segnale boss_downed del duello.
+func on_duel_boss_downed(down: bool) -> void:
+	if down:
+		play(config.elite_knockdown)
+
+
+## Da collegare al segnale reaction_triggered del duello.
+func on_duel_reaction_triggered(_reaction: ReactionData, _damage: int, _effect: int) -> void:
+	play(config.reaction)
+
+
+## Da collegare al segnale counter_resolved del duello.
+func on_duel_counter_resolved(_fighter: int, _element: TypeData, _damage: int, _matchup: int) -> void:
+	play(config.hit_weak)
+
+
+## Da collegare al segnale all_out_resolved del duello.
+func on_duel_all_out_resolved(_damage: int) -> void:
+	play(config.all_out_hit)

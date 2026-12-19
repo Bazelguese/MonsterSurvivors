@@ -44,6 +44,8 @@ var _failures: PackedStringArray = PackedStringArray()
 var _events: Array[Dictionary] = []
 var _boss: BossData
 var _real_config: DuelConfig
+## La vita piena del boss di prova.
+var _full: int = 0
 var _nature: TypeData = load("res://data/types/nature.tres")
 var _vapore: ReactionData = load("res://data/reactions/vapore.tres")
 var _ruggine: ReactionData = load("res://data/reactions/ruggine.tres")
@@ -70,6 +72,7 @@ func _ready() -> void:
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud
 	_boss = _duel.boss
+	_full = roundi(_boss.max_hp)
 	_listen()
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.exit_requested.connect(_on_exit_requested)
@@ -313,7 +316,7 @@ func _check_player_turn() -> void:
 	var turn: Array = _last("turn_changed")
 	_check(_count("turn_changed") == 1 and turn[0] == DuelSystem.Side.PLAYER and turn[1] == 1, "avvio: turno del giocatore, giro 1")
 	_check(_count("duel_started") == 1, "avvio: duel_started parte una volta")
-	_check(_boss_hp() == 450 and _tamer_hp() == 100 and is_equal_approx(_focus(), 100.0), "avvio: boss 450, domatore 100, Focus 100")
+	_check(_boss_hp() == _full and _tamer_hp() == 100 and is_equal_approx(_focus(), 100.0), "avvio: boss a vita piena, domatore 100, Focus 100")
 	var offer: Array = _last("choices_offered")
 	_check(offer[0] == 0 and (offer[1] as PackedStringArray).size() == 4, "medusa: 4 voci (base + 3 mosse)")
 	_check(offer[1][0] == "Attacco base" and offer[1][1] == "Water Jet", "medusa: i nomi delle voci")
@@ -325,11 +328,11 @@ func _check_player_turn() -> void:
 	_duel.on_action_chosen(1)
 	var action: Array = _last("action_resolved")
 	_check(action == [0, 1, _water, 46, 1], "mossa della medusa: 46 d'Acqua sulla debolezza (ha: %s)" % [action])
-	_check(_boss_hp() == 404 and is_equal_approx(_focus(), 75.0), "mossa della medusa: boss a 404, Focus a 75")
+	_check(_boss_hp() == _full - 46 and is_equal_approx(_focus(), 75.0), "mossa della medusa: 46 danni al boss, Focus a 75")
 	# Durante l'attesa dell'azione non si può scegliere.
 	_step(_duel.config.action_seconds * 0.5)
 	_duel.on_action_chosen(1)
-	_check(_count("action_resolved") == 1 and _boss_hp() == 404, "scelta durante l'azione: ignorata")
+	_check(_count("action_resolved") == 1 and _boss_hp() == _full - 46, "scelta durante l'azione: ignorata")
 	_step(_duel.config.action_seconds * 0.5 + STEP)
 
 	offer = _last("choices_offered")
@@ -338,14 +341,14 @@ func _check_player_turn() -> void:
 	_duel.on_action_chosen(9)
 	_check(_count("action_resolved") == 1, "voce che non esiste: ignorata")
 	_act(2)
-	_check(_last("action_resolved") == [1, 2, _fire, 36, 0] and _boss_hp() == 348, "mossa del furetto: 36 di Fuoco più 20 della reazione, boss a 348 (ha: %d)" % _boss_hp())
+	_check(_last("action_resolved") == [1, 2, _fire, 36, 0] and _boss_hp() == _full - 46 - 36 - 20, "mossa del furetto: 36 di Fuoco più 20 della reazione, al boss (ha: %d)" % _boss_hp())
 
 	offer = _last("choices_offered")
 	_check(offer[0] == 2 and (offer[1] as PackedStringArray).size() == 3, "tartaruga: 3 voci (base + 2 mosse)")
 	_check(offer[4] == PackedInt32Array([8, 25, 25]) and offer[5] == PackedInt32Array([-1, -1, -1]), "tartaruga: danni 8, 25, 25, il boss resiste (ha: %s)" % [offer[4]])
 	_check(offer[6] == PackedByteArray([1, 1, 1]), "tartaruga: con Focus 25 esatto la mossa si può usare")
 	_duel.on_action_chosen(1)
-	_check(_last("action_resolved") == [2, 1, _metal, 25, -1] and _boss_hp() == 323, "mossa della tartaruga: 25 di Metallo, boss a 323 (ha: %d)" % _boss_hp())
+	_check(_last("action_resolved") == [2, 1, _metal, 25, -1] and _boss_hp() == _full - 46 - 36 - 20 - 25, "mossa della tartaruga: 25 di Metallo, al boss (ha: %d)" % _boss_hp())
 	_check(is_equal_approx(_focus(), 25.0), "dopo tre mosse il Focus è a 25")
 
 	# Giro 2: Focus +10.
@@ -357,9 +360,9 @@ func _check_player_turn() -> void:
 	offer = _last("choices_offered")
 	_check(offer[6] == PackedByteArray([1, 0, 0, 0]), "Focus 20: solo l'attacco base è disponibile")
 	_duel.on_action_chosen(1)
-	_check(_count("action_resolved") == 0 and _boss_hp() == 450 and is_equal_approx(_focus(), 20.0), "mossa senza Focus: non cambia niente")
+	_check(_count("action_resolved") == 0 and _boss_hp() == _full and is_equal_approx(_focus(), 20.0), "mossa senza Focus: non cambia niente")
 	_duel.on_action_chosen(0)
-	_check(_last("action_resolved") == [0, 0, _water, 15, 1] and _boss_hp() == 435, "attacco base della medusa: 15 d'Acqua")
+	_check(_last("action_resolved") == [0, 0, _water, 15, 1] and _boss_hp() == _full - 15, "attacco base della medusa: 15 d'Acqua")
 	_check(is_equal_approx(_focus(), 20.0), "attacco base: gratis, il Focus non cambia")
 
 	# Entrata con poca vita: almeno metà.
@@ -661,7 +664,7 @@ func _check_marks_and_reactions() -> void:
 	_check(offer[7] == PackedStringArray(["", "Vapore", "Vapore", "Vapore"]), "anteprima: le mosse di Fuoco farebbero Vapore (ha: %s)" % [offer[7]])
 	_act(1)
 	_check(_last("reaction_triggered") == [_vapore, 20, dazed], "Acqua poi Fuoco: Vapore, 20 danni, frastornato (ha: %s)" % [_last("reaction_triggered")])
-	_check(_boss_hp() == 450 - 46 - 36 - 20 and _last("mark_changed") == [null], "Vapore: boss a 348 e segno consumato")
+	_check(_boss_hp() == _full - 46 - 36 - 20 and _last("mark_changed") == [null], "Vapore: 102 danni in tutto e segno consumato")
 	_check(_status() == [false, 0, true], "Vapore: il boss è frastornato")
 	offer = _last("choices_offered")
 	_check(offer[7] == PackedStringArray(["", "", ""]), "senza segno: nessuna reazione in anteprima")
@@ -737,7 +740,7 @@ func _check_counter() -> void:
 	_step_to_impact(0, 0.05)
 	_duel.on_parry_pressed()
 	_check(_last("counter_resolved") == [0, _water, 31, 1], "Zampata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
-	_check(_boss_hp() == 450 - 35 - 31 and _last("mark_changed") == [_water] and _stagger() == [1, 5], "contrattacco: boss a 384, segno d'Acqua, Squilibrio 1 su 5")
+	_check(_boss_hp() == _full - 35 - 31 and _last("mark_changed") == [_water] and _stagger() == [1, 5], "contrattacco: 31 danni, segno d'Acqua, Squilibrio 1 su 5")
 	_check(_count("reaction_triggered") == 0, "contrattacco: non fa reazioni")
 	# Morsi: due parate e un colpo preso, niente contrattacco.
 	_step_to_impact(1, 0.05)
@@ -753,7 +756,7 @@ func _check_counter() -> void:
 	_check(_count("counter_resolved") == 0, "schivata: niente contrattacco")
 
 	# Il contrattacco manda a terra il boss a metà del suo turno.
-	_start(squad, _boss_copy(450.0, 2))
+	_start(squad, _boss_copy(_boss.max_hp, 2))
 	_act(1)
 	_act(0)
 	_duel.on_action_chosen(0)
@@ -795,7 +798,7 @@ func _check_all_out() -> void:
 	_check(_last("all_out_changed") == [100.0, 100.0], "All-Out: la carica non supera il massimo")
 	_duel.on_all_out_chosen()
 	_check(_last("all_out_resolved") == [117], "All-Out: 117 danni (ha: %s)" % [_last("all_out_resolved")])
-	_check(_boss_hp() == 450 - 46 - 117 and _last("all_out_changed") == [0.0, 100.0], "All-Out: boss a 287, carica a zero")
+	_check(_boss_hp() == _full - 46 - 117 and _last("all_out_changed") == [0.0, 100.0], "All-Out: 117 danni al boss, carica a zero")
 	_check(_last("mark_changed") == [_water] and _stagger() == [1, 5], "All-Out: non lascia segni e non riempie lo Squilibrio")
 	var offers: int = _count("choices_offered")
 	_step_until_count("boss_attack_started", 1)
@@ -804,7 +807,7 @@ func _check_all_out() -> void:
 	_check(_count("all_out_resolved") == 1, "All-Out nel turno del boss: ignorato")
 
 	# Sul boss a terra vale il doppio.
-	_start(_setup(100, 100.0, 100.0), _boss_copy(450.0, 1))
+	_start(_setup(100, 100.0, 100.0), _boss_copy(_boss.max_hp, 1))
 	_act(1)
 	_check(_last("boss_downed") == [true], "prova: il boss è a terra")
 	_duel.on_all_out_chosen()
@@ -903,6 +906,9 @@ func _check_keys() -> void:
 	_check(_exits == 0, "tasti: nessuno ha ancora chiesto di uscire")
 	await _press(KEY_ESCAPE)
 	_check(_exits == 1, "tasti: Esc chiede di tornare al gioco")
+	_start(_setup(100, 100.0, 100.0))
+	await _press(KEY_Q)
+	_check(_last("all_out_resolved") == [117], "tasti: Q lancia l'All-Out carico (ha: %s)" % [_last("all_out_resolved")])
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
@@ -926,7 +932,11 @@ func _bot_tick(delta: float) -> void:
 	if _bot_choose_at >= 0.0 and _bot_clock >= _bot_choose_at:
 		_bot_choose_at = -1.0
 		var affordable: PackedByteArray = offers[offers.size() - 1][6]
-		_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
+		var charge: Array = _last("all_out_changed")
+		if not charge.is_empty() and charge[0] >= charge[1]:
+			_duel.on_all_out_chosen()
+		else:
+			_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
