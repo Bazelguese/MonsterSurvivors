@@ -1,6 +1,6 @@
 # Il boss come duello a turni — progetto (da approvare)
 
-*Scritto il 2026-12-19. Prende il posto del "Piano: il boss" del 2026-12-04 (in `docs/DIARIO.md`), che non era mai stato approvato.*
+*Scritto il 2026-12-19. Prende il posto del "Piano: il boss" del 2026-12-04 (in `docs/DIARIO.md`), che non era mai stato approvato. **Aggiornato il 2026-12-19 con la vita dei mostri [Davide]** (`DESIGN.md`, "Vita dei mostri"): i mostri hanno vita anche nel duello, il boss può colpirli, le mosse portano stati, cure, provocazione e rialzo dei KO. Le parti cambiate sono segnate "(vita dei mostri)".*
 
 In questo documento ogni scelta è segnata così:
 
@@ -27,9 +27,9 @@ Il perché, per come l'ho capito **[Proposta]**: dopo dieci minuti di orda, il f
 **Non facciamo (in questa versione)**
 
 - Tasti a tempo quando si attacca. Il 2026-12-19 Davide ha scartato il "colpo a tempo" per la raffica; qui il tasto a tempo c'è solo in difesa.
-- Vita ai mostri. Come nella partita, l'unico che ha vita è il domatore.
+- ~~Vita ai mostri.~~ *(vita dei mostri)* Tolta da questa lista il 2026-12-19: i mostri hanno vita anche nel duello [Davide]. Vedi "Il turno del boss" e la sezione 6.
 - Altri nemici insieme al boss.
-- Gli **stati** degli elementi (bruciatura, rallentato, sbilanciato, indebolito, confuso, carico, armatura rotta, corrotto) come regola generale: nel duello una mossa non lascia il suo stato. Restano solo i tre effetti che danno le reazioni (sezione 5). Tradurli tutti a turni è un lavoro a parte, da fare dopo aver visto se il duello diverte. **[Proposta]**
+- ~~Gli stati degli elementi.~~ *(vita dei mostri)* Tolti da questa lista il 2026-12-19: nel duello gli stati ci sono, tradotti a turni (sezione 6) [Davide].
 - Le carte del level-up che toccano reazioni, domatore e tempo: non passano nel duello.
 - Le passive dei mostri, le alterazioni delle mosse e le meccaniche proprie di ogni linea (batteria, ardore, battito, fame, carica sotto terra, rovi) non contano nel duello. Sono quasi tutte legate allo spazio (aree, scie, distanze): si potranno aggiungere una alla volta più avanti.
 
@@ -93,7 +93,7 @@ Un giro è fatto di due parti: **il tuo turno**, poi **il turno del boss**. **[D
 
 Tre mostri a turno perché il design vuole un boss "che costringe a usare tutta la squadra", e perché così l'ordine conta: il primo mette il segno, il secondo fa scattare la reazione.
 
-**Il turno del boss. [Davide: tasto a tempo, in difesa]** Il boss fa 2 attacchi (3 quando è sotto metà vita **[Proposta]**). Ogni attacco è una serie di 1-4 colpi sul domatore, con un suo ritmo. Per ogni colpo un anello si stringe sul domatore e un suono segna l'arrivo; tu premi al momento giusto. Due gesti, come in Expedition 33 **[Proposta]**:
+**Il turno del boss. [Davide: tasto a tempo, in difesa]** Il boss fa 2 attacchi (3 quando è sotto metà vita **[Proposta]**). Ogni attacco è una serie di 1-4 colpi sul domatore, con un suo ritmo. *(vita dei mostri)* **Un attacco su tre ha come bersaglio un mostro** invece del domatore: quello che al boss ha fatto più danno, segnato prima che l'attacco parta. Schivata e parata funzionano uguali, con gli stessi tasti: proteggi lui invece del domatore. I colpi sui mostri contano Difesa o Difesa magica (secondo l'etichetta "fisico" o "magico" dell'attacco) e la debolezza o resistenza del mostro all'elemento dell'attacco [Davide]. Per ogni colpo un anello si stringe sul domatore e un suono segna l'arrivo; tu premi al momento giusto. Due gesti, come in Expedition 33 **[Proposta]**:
 
 | Gesto | Tasto | Finestra | Cosa succede |
 |---|---|---|---|
@@ -145,6 +145,7 @@ Arrivi con la carica che avevi. Nel duello cresce a ogni mossa usata, come regol
 
 - Boss a zero: vittoria, con la schermata di oggi.
 - Domatore a zero: sconfitta.
+- *(vita dei mostri)* Tutti e tre i mostri KO: sconfitta [Davide]. Un mostro KO nel duello **resta KO** e salta i suoi turni finché una mossa di cura non lo rialza [Davide].
 - Nessun limite di tempo: è a turni. **[Proposta]**
 
 ## 6. Come arrivano le mosse dalla partita
@@ -153,12 +154,28 @@ Le 92 mosse di oggi sono pensate per lo spazio. Nel duello ognuna tiene **nome, 
 
 | Famiglia | Gesti di oggi | Nel duello |
 |---|---|---|
-| **Colpo** | colpo su un punto, salto, scatto, linea lunga, cono, onda, colpo singolo | Un colpo forte. |
-| **Raffica** | pioggia, catena (e le firme a più colpi: aghi, graffi, fulmini, cristalli) | Lo stesso danno di un Colpo, diviso in più colpi piccoli (al massimo 5). Solo il primo conta per segno, reazione e Squilibrio. |
-| **Resta** | area che resta, trappola, evocazione | Colpo al lancio, poi danno all'inizio dei prossimi 2 turni del boss. |
-| **Controllo** | risucchio, esca (e stordimenti) | Poco danno. Il boss è **frastornato** nel suo prossimo turno: l'anello si stringe più piano, quindi parare e schivare è più facile. |
-| **Difesa** | protezione del domatore, barriera | Scudo che assorbe il prossimo colpo che passa, oppure cura, secondo la mossa. |
+| **Colpo** | colpo su un punto, salto, scatto, linea lunga, cono, onda, colpo singolo | Un colpo forte, che lascia lo stato del suo elemento. |
+| **Raffica** | pioggia, catena (e le firme a più colpi: aghi, graffi, fulmini, cristalli) | Lo stesso danno di un Colpo, diviso in più colpi piccoli (al massimo 5). Solo il primo conta per segno, stato, reazione e Squilibrio. |
+| **Resta** | area che resta, trappola, evocazione | Colpo al lancio, poi danno all'inizio dei prossimi 2 turni del boss, più lo stato del suo elemento. |
+| **Controllo** | risucchio, esca (e stordimenti) | Poco danno. Il boss è **frastornato** nel suo prossimo turno: l'anello si stringe più piano, quindi parare e schivare è più facile. *(vita dei mostri)* Le mosse **esca** fanno da **provocazione**: il prossimo attacco del boss va sul mostro che l'ha lanciata, così si protegge chi è ferito. |
+| **Difesa** | protezione del domatore, barriera | Scudo che assorbe il prossimo colpo che passa, oppure cura, secondo la mossa. *(vita dei mostri)* Su un bersaglio scelto dal giocatore: il domatore o un mostro. Le cure **rialzano anche un mostro KO**, con un quarto della vita. |
 | **Potenziamento** | potenziamento | La squadra fa più danno per 2 giri. |
+
+*(vita dei mostri, Davide 2026-12-19)* Le mosse nel duello restano **per famiglie**: niente effetto scritto mossa per mossa (scartato). Le famiglie hanno tutti i mattoncini scelti da Davide: danno in un colpo o in più colpi, danno nei turni dopo, stati degli elementi, frastornare, cura o scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO. Senza una mossa di cura in squadra, un KO nel duello è per sempre.
+
+**Gli stati a turni** *(vita dei mostri, Davide 2026-12-19)*. Ognuno dura fino alla fine del giro dopo:
+
+| Stato | Nel duello |
+|---|---|
+| Bruciatura (Fuoco) | Danno all'inizio di ogni turno del boss. Un'altra mossa di Fuoco la fa crescere e durare di più. |
+| Rallentato (Acqua) | Come frastornato: l'anello si stringe più piano. |
+| Sbilanciato (Terra) | La prossima mossa, di qualsiasi elemento, riempie lo Squilibrio anche senza debolezza. |
+| Indebolito (Natura) | I suoi colpi fanno meno danno. |
+| Confuso (Aria) | Metà dei colpi del suo prossimo attacco colpiscono lui. |
+| Carico (Fulmine) | Il prossimo colpo che lo prende fa una scarica di danno in più. |
+| Armatura rotta (Metallo) | Prende più danno. |
+| Corrotto (Corruzione) | Prende più danno dalla squadra, ma fa più danno a domatore e mostri. |
+| Stordito / terrorizzato (mosse di controllo) | Salta il suo prossimo attacco. |
 
 **Il danno. [Proposta]** I numeri di danno di oggi non si possono portare nel duello così come sono: sono pensati per colpire tanti nemici insieme, e vanno da 2 a 150 per mosse che costano lo stesso Focus. Nel duello il danno di partenza lo dà la famiglia (un numero per famiglia nel file del duello: per esempio Colpo 30, Resta 15 più 10 a turno, Controllo 10, attacco base 10). Su quello contano, come oggi, il mostro (Potenza, livello, stadio, carte statistica), i potenziamenti sul danno presi in partita (nella stessa proporzione) e la debolezza o la resistenza del boss. Una singola mossa si può correggere a mano nel file. L'All-Out resta "somma degli attacchi base ×3", coi numeri del duello.
 
@@ -173,6 +190,7 @@ Per le mosse firma, che non hanno un gesto, la famiglia viene dal loro effetto. 
 | Le mosse imparate (fino a 4 a mostro) | Le stesse, tradotte per famiglia. |
 | Potenziamenti delle mosse | Contano quelli sul danno, in proporzione (una mossa col danno a +20% fa +20% anche nel duello); area, gittata e ricarica no. |
 | Vita del domatore | La stessa, ma si entra con almeno metà vita. **[Proposta]** |
+| Vita dei mostri *(vita dei mostri)* | La stessa che avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Vita, Difesa e Difesa magica come nella partita. |
 | Focus e carica dell'All-Out | Gli stessi. |
 | Classe | Per ora solo la regola base dell'All-Out. |
 | Passive, alterazioni, meccaniche di linea | Non contano (vedi sezione 2). |
@@ -181,7 +199,7 @@ Per le mosse firma, che non hanno un gesto, la famiglia viene dal loro effetto. 
 
 - **Che creatura è. [Proposta]** Una creatura di stadio 3 di una linea, più grande, corrotta come gli élite (viola, occhi rossi), con un secondo elemento aggiunto. Era la risposta consigliata nel piano del 2026-12-04; si cambia quando arriveranno le linee a due elementi.
 - **Quali elementi. [Proposta]** Una coppia fissa scritta nel file del boss. Per la prova: la linea del tasso (Corruzione) con Fuoco come secondo elemento. È un segnaposto: si cambia modificando il file.
-- **I suoi attacchi.** Ognuno è un file di dati: nome, elemento (solo per colore e suono: il domatore non ha debolezze), danno per colpo, quanti colpi e con che ritmo, quanto in fretta si stringe l'anello. Per la prova ne bastano 4, di ritmo diverso (uno lento e pesante, uno a tre colpi regolari, uno con una finta, cioè una pausa prima dell'ultimo colpo, uno veloce).
+- **I suoi attacchi.** Ognuno è un file di dati: nome, elemento (per colore e suono, e *(vita dei mostri)* per le debolezze e resistenze dei mostri che colpisce), etichetta "fisico" o "magico" *(vita dei mostri)*, danno per colpo, quanti colpi e con che ritmo, quanto in fretta si stringe l'anello. Per la prova ne bastano 4, di ritmo diverso (uno lento e pesante, uno a tre colpi regolari, uno con una finta, cioè una pausa prima dell'ultimo colpo, uno veloce).
 - **Vita.** Tale che il duello duri 6-10 giri con una squadra normale.
 
 ## 9. Per chi lo costruisce
@@ -216,8 +234,8 @@ Per le mosse firma, che non hanno un gesto, la famiglia viene dal loro effetto. 
 ## 10. Ordine di lavoro
 
 1. **D1 — Prova del cuore.** Scena di prova (`scenes/tests/test_boss_duel.tscn`) con una squadra fissa e il boss: turni, mosse come danno ed elemento, 4 attacchi del boss, schivata e parata a tempo, vittoria e sconfitta. Grafica minima. **Davide la prova e dice se il tasto a tempo diverte.** Se no, ci si ferma qui e si ripensa.
-2. **D2 — Regole degli elementi.** Squilibrio, a terra, All-Out, segni, reazioni, Focus come moneta, contrattacco.
-3. **D3 — Famiglie delle mosse.** Raffica, Resta, Controllo, Difesa, Potenziamento.
+2. **D2 — Regole degli elementi.** Squilibrio, a terra, All-Out, segni, reazioni, Focus come moneta, contrattacco. *(vita dei mostri)* Più gli stati tradotti a turni e la vita dei mostri nel duello (attacchi del boss sui mostri, KO, sconfitta con tre KO): sono i passi V9 e V10 del "Piano: la vita dei mostri" in `DIARIO.md`, che si fanno qui.
+3. **D3 — Famiglie delle mosse.** Raffica, Resta, Controllo, Difesa, Potenziamento. *(vita dei mostri)* Con provocazione, cura e scudo sui mostri, rialzo dei KO.
 4. **D4 — Regia.** Disegni delle mosse sul boss, suoni, inquadrature, scritte ("DEBOLE!", "A TERRA", "REAZIONE: …", "PARATA!").
 5. **D5 — Collegamento alla partita.** A 10:00 annuncio, l'orda sparisce, si entra nel duello con la squadra vera; vittoria, sconfitta, registro di playtest.
 6. **D6 — Documenti e prova generale.** `docs/DESIGN.md` e `CLAUDE.md` aggiornati, prova di una partita intera, video.

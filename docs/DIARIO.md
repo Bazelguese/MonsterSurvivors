@@ -2906,3 +2906,37 @@ Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), cos�
 - Non verificato: i suoni non li posso ascoltare; se il tasto a tempo diverte lo deve dire Davide giocando.
 - Segnaposto: grafica (boss tinto di viola, domatore a capsula, scoppi a palla), tutti i numeri, i suoni. Mancano, come da piano: Squilibrio, a terra, All-Out, segni e reazioni, contrattacco, famiglie delle mosse (D2-D3), regia (D4), collegamento alla partita (D5), `docs/DESIGN.md` (D6).
 - Aperto: il giudizio di Davide su D1 prima di partire con D2. Piccole cose lasciate per dopo: scegliere col numero una mossa che non ci si può permettere non dà nessun segnale; il nome `round` in due funzioni copre una funzione di Godot (solo un avviso); una squadra vuota contro un boss senza attacchi manderebbe il duello in un giro senza fine (dati che oggi non esistono).
+
+## 2026-12-19 — Vita dei mostri: il sistema deciso con Davide
+
+- Proposta di Davide: i mostri hanno vita, Difesa e Difesa magica; i nemici normali non li attaccano; élite e boss sì. Definito con lui in sei giri di domande, prima di toccare il codice (lo ha chiesto lui: "prima di fare qualsiasi modifica dobbiamo definire bene il sistema").
+- Le risposte, nell'ordine: KO di qualche secondo che si rialza da solo, e prima se il domatore gli va vicino (1a + 1b); etichetta fisico/magico per mossa, con la regola "corpo = fisico, elementi = magico" (2a + 2c); gli élite colpiscono i mostri nell'area e, un attacco su tre, ne scelgono uno (3c); vita piena a livello ed evoluzione, rigenerazione senza colpi; barretta sotto lo sprite e numero nell'HUD. Poi: KO di 10 s, subito in piedi col domatore vicino 2 s; tre KO = partita persa (2b, contro la mia proposta "non succede niente"); debolezze anche sui mostri; il bersaglio è il mostro che ha fatto più danno all'élite, segnato, e non schiva da solo; Hot Spring cura anche i mostri; Confuso e Proiettile vivo non li colpiscono mai. Poi: vita dei mostri anche nel duello col boss (cambia `PIANO_BOSS.md`, approvato lo stesso giorno); 7 mosse degli élite fisiche e 9 magiche; tecnica in coda di un mostro che va KO: salta e il Focus è perso; difesa a percentuale (10/30/50%, mai oltre il 75%). Infine: la medusa allo stadio 3 salva anche sé stessa (da KO non salva nessuno); nel duello un KO resta KO finché una cura non lo rialza; mosse del duello solo per famiglie (Davide ha scartato l'effetto scritto mossa per mossa), ma con tutti gli 8 mattoncini e gli stati tradotti a turni (le due tabelle in `PIANO_BOSS.md`, sezione 6).
+- Fatto: `DESIGN.md` (sezione nuova "Vita dei mostri" in I mostri, tre statistiche nella tabella, core loop, debolezze, élite, domande aperte, decisioni prese), `PIANO_BOSS.md` (parti segnate "(vita dei mostri)": lista "Non facciamo", turno del boss, come finisce, famiglie e stati, cosa passa dalla partita, attacchi del boss, D2 e D3), `MOSTRI.md` (riga "Vita e difese" nelle 8 schede, valori proposti da me, e la medusa che salva sé stessa). Nessun codice.
+- Mie proposte approvate da Davide nel riassunto: un élite fa a un mostro lo stesso danno base che fa al domatore; il reclutato col patto arriva con la vita piena; rigenerazione dopo 5 s senza colpi; chi a 10:00 è KO entra nel duello con un quarto della vita.
+- Aperto: i valori di Vita e difese delle 8 linee in `MOSTRI.md` (proposti da me, da correggere); l'approvazione del piano qui sotto.
+
+## Piano: la vita dei mostri (2026-12-19, da approvare)
+
+Un passo alla volta, ognuno con la sua scena di prova, il suo commit e le istruzioni per provarlo. Tutti i numeri vanno nei file di dati.
+
+**Parte A — l'arena**
+
+1. **V1 — Dati.** Le tre statistiche nuove in `MonsterData` (aggiunte in fondo all'elenco delle statistiche, così i file di oggi non cambiano), coi valori delle 8 schede; in `data/config/monster_stats.tres` come diventano numeri (vita per punto, percentuale di difesa per punto, tetto del 75%); entrano nel profilo di crescita e nella carta "statistica". In `TechniqueData` l'etichetta fisico/magico (di regola dal fatto che sia una mossa del corpo o no), segnata a mano su Flèche, Ravage, Heartpiercer e Undermine. Nel gioco non cambia ancora niente. Prova: i dati si leggono, i conti di difesa e debolezza danno i numeri giusti.
+2. **V2 — Il sistema Vita dei mostri** (`scripts/systems/monster_health.gd`, un sistema nuovo): la vita di ogni mostro, il danno con difesa e debolezza, il KO di 10 s, il rialzo col domatore vicino per 2 s, la rigenerazione dopo 5 s senza colpi, la vita piena a livello, evoluzione e patto. Parla solo con i segnali. Scena di prova `scenes/tests/test_monster_health.tscn`, con colpi finti, prima di collegarlo al gioco.
+3. **V3 — Gli élite colpiscono chi è nell'area.** Il colpo dell'élite, quando parte, ferisce anche i mostri dentro la sua area (oggi controlla solo il domatore). Prova con un élite e i mostri messi a mano.
+4. **V4 — Il bersaglio scelto.** L'orda dice con un segnale quanto danno ogni mostro fa a ogni élite; un attacco su tre l'élite mira il mostro che gliene ha fatto di più, e quel mostro ha il segno sopra la testa finché il colpo non parte. Prova.
+5. **V5 — Il KO nel gioco.** Il mostro KO non attacca, resta a terra (sprite steso e spento), nel Focus è grigio e non si sceglie, non prende esperienza; la sua tecnica in coda salta senza ridare il Focus; tre KO chiudono la partita come sconfitta (la stessa schermata di oggi, col registro di playtest). Controllo che Confuso e Proiettile vivo non tocchino i mostri. Prova.
+6. **V6 — La medusa.** Ciclomeda a 0 HP torna polipo con la vita piena invece di andare KO; un salvataggio, suo o del domatore, consuma il potere; da KO non salva il domatore. Si aggiungono casi alla prova della medusa che c'è già.
+7. **V7 — Hot Spring cura i mostri** che stanno nella pozza. Prova.
+8. **V8 — Come si vede e come si sente.** Barretta sotto lo sprite solo da ferito (collegata a `tilt_changed` e `turn_changed`, regola 4), vita nell'HUD nella veste Elettrico, segno del bersaglio, scritta del KO e cerchio del rialzo attorno al mostro a terra; suoni nuovi nel forno dei suoni (mostro colpito, KO, rialzato). Poi una partita automatica in video per Davide.
+
+**Parte B — il duello col boss** (dopo il giudizio di Davide sul passo D1 del duello, dentro i passi D2 e D3 di `PIANO_BOSS.md`)
+
+9. **V9 — Vita dei mostri nel duello.** I mostri del duello hanno vita e difese; un attacco su tre del boss va sul mostro che gli ha fatto più danno, con schivata e parata per lui; un KO resta KO e salta i turni; tre KO = sconfitta; si entra con la vita di 10:00 (un quarto per chi era KO). Etichetta fisico/magico negli attacchi del boss.
+10. **V10 — Stati e mattoncini nel duello.** Gli stati tradotti a turni (tabella di `PIANO_BOSS.md`) e, nelle famiglie, provocazione delle mosse esca, cura e scudo su un mostro a scelta, rialzo dei KO con le cure.
+
+**Fine**
+
+11. **V11 — Documenti e prova generale.** `CLAUDE.md`, `DESIGN.md` (togliere "finché non è nel codice"), diario; una partita intera con élite che colpiscono i mostri, e il video.
+
+Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostri e riceve posizioni e colpi dai segnali di squadra, élite e orda, senza leggere le loro variabili; per sapere chi ha fatto danno all'élite aggiungo un segnale all'orda, non una funzione di domanda.
