@@ -247,9 +247,11 @@ func _draw_entry_band(view: Vector2, t: float) -> void:
 			ElectricUi.ink_on(_accent), _accent, 0.5, size * 0.12, alpha)
 
 
-# Le scritte sui colpi: saltano fuori ingrandite, salgono piano e svaniscono.
+# Le scritte sui colpi (veste Elettrico, 2026-12-19): in corsivo, col bordo
+# scuro e l'alone del loro colore; saltano fuori ingrandite, salgono piano e
+# svaniscono.
 func _draw_callouts(camera: Camera3D) -> void:
-	var font: Font = ThemeDB.fallback_font
+	var font: Font = ElectricUi.title_font()
 	for callout: Dictionary in _callouts:
 		var share: float = callout.age / config.callout_seconds
 		var pop: float = 1.0 + 0.5 * maxf(1.0 - callout.age / 0.12, 0.0)
@@ -257,10 +259,8 @@ func _draw_callouts(camera: Camera3D) -> void:
 		var at: Vector2 = camera.unproject_position(Vector3(callout.at.x, 1.5, callout.at.y))
 		at.y -= config.callout_rise * share + callout.row * (config.callout_size * 0.95)
 		var size: int = callout.size
-		var width: float = font.get_string_size(callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-		# Inclinate in avanti, come le scritte dei JRPG.
-		_canvas.draw_set_transform_matrix(Transform2D(Vector2(pop, 0.0), Vector2(-0.2 * pop, pop), at))
-		var corner: Vector2 = Vector2(-width * 0.5, size * 0.35)
-		_canvas.draw_string_outline(font, corner, callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, maxi(size / 6, 4), Color(0.0, 0.0, 0.0, alpha))
-		_canvas.draw_string(font, corner, callout.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(callout.color, alpha))
+		_canvas.draw_set_transform(at, 0.0, Vector2(pop, pop))
+		var base: Vector2 = Vector2(0.0, size * 0.35)
+		ElectricUi.letters(_canvas, font, base, callout.text, size, Color(0.0, 0.0, 0.0, 0.85 * alpha), 1.5, 0.5, maxi(size / 7, 4))
+		ElectricUi.say(_canvas, base, callout.text, size, Color(callout.color, alpha), callout.color, 0.5, 1.5, alpha, font)
 		_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

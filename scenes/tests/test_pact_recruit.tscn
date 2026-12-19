@@ -331,3 +331,6 @@ horde = NodePath("../Horde")
 [connection signal="techniques_changed" from="Squad" to="FocusConstellation" method="on_techniques_ready"]
 [connection signal="technique_confirmed" from="AimPreview" to="FocusConstellation" method="on_technique_confirmed"]
 [connection signal="technique_queue_changed" from="Squad" to="FocusConstellation" method="on_technique_queue_changed"]
+[connection signal="monster_names_changed" from="Squad" to="FocusConstellation" method="on_monster_names_changed"]
+[connection signal="shot_framed" from="CameraRig" to="FocusConstellation" method="on_shot_framed"]
+[connection signal="technique_launched" from="Squad" to="FocusConstellation" method="on_technique_launched"]
