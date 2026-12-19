@@ -2823,3 +2823,30 @@ Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali)
 - Resta uguale per tutte la trappola posata a terra prima che scatti (anche la pianta di Flytrap e i funghi di Puffball sembrano una tagliola): il segnale `trap_placed` non porta il disegno. Da decidere con Davide.
 - Non verificato: l'anteprima dentro una partita vera col Focus aperto (l'ho filmata in una scena di prova accanto all'effetto vero); fps sul PC di Davide.
 
+
+## 2026-12-19 — Piano: la veste Elettrico (da approvare)
+
+Davide ha scelto la versione **Elettrico** fra le tre urban. Sue risposte alle domande: tenere tutte le informazioni che la lista e la mira danno oggi (rifatte nello stile nuovo); nella mira **solo il cerchio Elettrico**, senza il disegno vero della mossa a terra; all'entrata **banda FOCUS + l'onda di oggi**; lo stile va **anche nel resto dell'interfaccia**, non solo nel Focus. Prima di cominciare: unito `main` nel ramo (PR #72 e #75), prove verdi (ruota 132 controlli, camera che gira 36).
+
+Regole che valgono per tutti i passi: si cambia la veste, non i comandi (tasti, mouse, clic restano quelli di oggi); i sistemi continuano a parlarsi con i segnali (la veste di prova leggeva le variabili interne degli altri sistemi: nel gioco vero no); colori dall'elemento, riquadri colorati, la scena attorno si scurisce come oggi; le vesti di prova (`scripts/ui/focus_skins/`) restano finché il Focus vero non è finito, poi si tolgono.
+
+**Parte F — il Focus**
+
+- E1. Strumenti comuni: `scripts/ui/electric_ui.gd` (come oggi `OrnateUi`): colore acceso dall'elemento, inchiostro leggibile sopra, caratteri (Teko in corsivo, Rajdhani), riquadro inclinato con la luce attorno, foglietto bianco col filo colorato, linee che brillano, stella a quattro punte, scritte con l'alone, cerchio a terra. Numeri in `data/config/electric_ui.tres`. Scena di prova `scenes/tests/test_electric_ui.tscn` con tutti i pezzi.
+- E2. Entrata: la banda diagonale con FOCUS (in `FocusCinema`) insieme all'onda di oggi; le bande nere con la striscia del colore del mostro.
+- E3. La lista (`technique_wheel.gd`): nome del mostro grande, etichetta dell'elemento, i tre mostri come stelline (con le barre di passiva, batteria e simili), le tecniche come stelle in orbita col raggio verso il loro riquadro, riquadri inclinati colorati (tasto, nome, stato, costo, pallini dei potenziamenti, ricarica), foglietto con la descrizione. Mouse e clic sulle posizioni nuove. Prova della ruota verde.
+- E4. La mira (`aim_preview.gd`): tolto il disegno vero della mossa; il cerchio colorato vola dal mostro al punto mirato e la stella ci cade dentro; gittata a puntini; per linee e coni la loro forma a terra, nello stesso stile. Riquadro col nome e foglietto (descrizione, costo, quanti colpiti e deboli, Squilibrio dell'élite). Restano i segni sopra i nemici deboli e resistenti, ridisegnati.
+- E5. La coda: la costellazione sul campo (stelle numerate sui punti mirati, linee colorate fra una e l'altra) e l'elenco "COSTELLAZIONE" in alto a sinistra al posto della striscia di oggi. Un sistema nuovo, `focus_constellation.gd`, coi segnali di conferma, coda e lancio.
+- E6. La presentazione (`focus_cut_in.gd`): stile nuovo ELECTRIC (schede inclinate che entrano di lato, unite dalle linee, titolo COSTELLAZIONE), scelto in `focus_cut_in.tres`.
+- E7. La raffica: la cometa lungo la costellazione, anelli di luce sul colpo, nome del colpo in basso a sinistra; le scritte DEBOLE!, A TERRA ×n e le reazioni in stile Elettrico; la barra del Focus dell'HUD a tacche inclinate.
+- E8. Chiusura del Focus: prove, video per Davide, diario, decisioni in `DESIGN.md`, `CLAUDE.md` (Atmosfera), PR. Davide lo prova prima della parte U.
+
+**Parte U — il resto dell'interfaccia** (dopo che Davide ha provato il Focus; per ogni passo prima immagini o video da approvare, perché queste schermate nel video non c'erano)
+
+- U1. L'HUD della partita: barra del Focus, caselle dei mostri, ALL-OUT, tempo e livello; barre degli élite.
+- U2. Le carte del level-up (con la rimescolata) e la mossa da imparare.
+- U3. La scelta della squadra.
+- U4. L'evoluzione e il patto.
+- U5. Tolto `OrnateUi` se non lo usa più nessuno; prove, diario, PR.
+
+Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), così il lavoro Elettrico va in una PR nuova?
