@@ -1,0 +1,320 @@
+class_name DuelHud
+extends Control
+## L'interfaccia del duello col boss (docs/PIANO_BOSS.md): barre, lista delle
+## voci del mostro di turno, nome dell'attacco del boss, scritte degli esiti.
+## Legge i tasti e li manda al duello con i segnali; non decide niente.
+## Passo D1: grafica minima, nella veste Elettrico (ElectricUi).
+
+## La voce scelta per il mostro di turno (0 = attacco base).
+signal action_chosen(choice: int)
+signal parry_pressed
+signal dodge_pressed
+signal restart_requested
+
+const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
+const MARGIN: float = 40.0
+const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 104.0)
+const LIST_WIDTH: float = 880.0
+const ROW_HEIGHT: float = 54.0
+const ROW_GAP: float = 8.0
+const LIST_HEADER: float = 60.0
+const STATUS_SIZE: Vector2 = Vector2(520.0, 150.0)
+const BAR_HEIGHT: float = 22.0
+## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
+const BOSS_POPUP: Vector2 = Vector2(0.7, 0.27)
+const TAMER_POPUP: Vector2 = Vector2(0.2, 0.36)
+const POPUP_SECONDS: float = 1.1
+const POPUP_RISE: float = 70.0
+const HP_COLOR: Color = Color(0.85, 0.25, 0.25)
+const TAMER_HP_COLOR: Color = Color(0.35, 0.8, 0.45)
+const FOCUS_COLOR: Color = Color(0.4, 0.7, 1.0)
+const WEAK_COLOR: Color = Color(1.0, 0.85, 0.3)
+const RESIST_COLOR: Color = Color(0.6, 0.62, 0.7)
+const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
+const TAKEN_COLOR: Color = Color(1.0, 0.35, 0.3)
+const DISABLED: Color = Color(0.36, 0.37, 0.42)
+const WHITE: Color = Color(0.99, 0.98, 0.95)
+const INK: Color = Color(0.05, 0.05, 0.07)
+
+var _boss: BossData
+var _setup: DuelSetup
+var _boss_hp: int = 0
+var _boss_max_hp: int = 1
+var _tamer_hp: int = 0
+var _tamer_max_hp: int = 1
+var _focus: float = 0.0
+var _focus_max: float = 1.0
+var _side: int = DuelSystem.Side.PLAYER
+var _round: int = 1
+## Le voci del mostro di turno (vuote mentre agisce o tocca al boss).
+var _fighter: int = -1
+var _names: PackedStringArray = PackedStringArray()
+var _elements: Array[TypeData] = []
+var _costs: PackedFloat32Array = PackedFloat32Array()
+var _damages: PackedInt32Array = PackedInt32Array()
+var _matchups: PackedInt32Array = PackedInt32Array()
+var _affordable: PackedByteArray = PackedByteArray()
+var _cursor: int = 0
+var _attack_name: String = ""
+var _ended: bool = false
+var _won: bool = false
+## Le scritte che salgono e svaniscono: {text, color, at, age, size}.
+var _popups: Array[Dictionary] = []
+
+
+func _process(delta: float) -> void:
+	if _popups.is_empty():
+		return
+	for popup: Dictionary in _popups:
+		popup["age"] += delta
+	_popups = _popups.filter(func(popup: Dictionary) -> bool: return popup["age"] < POPUP_SECONDS)
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_echo():
+		return
+	if event.is_action_pressed(&"restart_run"):
+		restart_requested.emit()
+		return
+	if _ended:
+		return
+	if event.is_action_pressed(&"duel_parry"):
+		parry_pressed.emit()
+		return
+	if event.is_action_pressed(&"duel_dodge"):
+		dodge_pressed.emit()
+		return
+	if _names.is_empty():
+		return
+	for pick: int in PICK_ACTIONS.size():
+		if event.is_action_pressed(PICK_ACTIONS[pick]):
+			if pick < _names.size():
+				_cursor = pick
+				action_chosen.emit(pick)
+			return
+	if event.is_action_pressed(&"move_up"):
+		_cursor = posmod(_cursor - 1, _names.size())
+		queue_redraw()
+	elif event.is_action_pressed(&"move_down"):
+		_cursor = posmod(_cursor + 1, _names.size())
+		queue_redraw()
+	elif event.is_action_pressed(&"focus_accept"):
+		action_chosen.emit(_cursor)
+
+
+func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
+	_setup = setup
+	_boss = boss
+	_ended = false
+	_fighter = -1
+	_names = PackedStringArray()
+	_attack_name = ""
+	_popups.clear()
+	queue_redraw()
+
+
+func on_turn_changed(side: int, round: int) -> void:
+	_side = side
+	_round = round
+	if side == DuelSystem.Side.PLAYER:
+		_attack_name = ""
+	queue_redraw()
+
+
+func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray) -> void:
+	_fighter = fighter
+	_names = names
+	_elements = elements
+	_costs = costs
+	_damages = damages
+	_matchups = matchups
+	_affordable = affordable
+	# Il cursore parte dalla prima mossa che ci si può permettere.
+	_cursor = 1 if affordable.size() > 1 and affordable[1] == 1 else 0
+	queue_redraw()
+
+
+func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, damage: int, matchup: int) -> void:
+	# La lista sparisce finché l'azione non è finita.
+	_names = PackedStringArray()
+	var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
+	_add_popup(str(damage), color, BOSS_POPUP, 64)
+	if matchup > 0:
+		_add_popup("DEBOLE!", WEAK_COLOR, BOSS_POPUP + Vector2(0.0, -0.07), 40)
+	elif matchup < 0:
+		_add_popup("resiste", RESIST_COLOR, BOSS_POPUP + Vector2(0.0, -0.07), 34)
+	queue_redraw()
+
+
+func on_boss_hp_changed(hp: int, max_hp: int) -> void:
+	_boss_hp = hp
+	_boss_max_hp = maxi(max_hp, 1)
+	queue_redraw()
+
+
+func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	_tamer_hp = hp
+	_tamer_max_hp = maxi(max_hp, 1)
+	queue_redraw()
+
+
+func on_focus_changed(focus: float, maximum: float) -> void:
+	_focus = focus
+	_focus_max = maxf(maximum, 1.0)
+	queue_redraw()
+
+
+func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
+	_attack_name = attack.display_name
+	queue_redraw()
+
+
+func on_hit_wasted(_hit: int) -> void:
+	_add_popup("fuori tempo", RESIST_COLOR, TAMER_POPUP, 32)
+
+
+func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
+	match result:
+		DuelSystem.Defense.PARRIED:
+			_add_popup("PARATA!", PARRY_COLOR, TAMER_POPUP, 48)
+		DuelSystem.Defense.DODGED:
+			_add_popup("SCHIVATA", WHITE, TAMER_POPUP, 40)
+		_:
+			_add_popup("-%d" % damage, TAKEN_COLOR, TAMER_POPUP, 56)
+
+
+func on_duel_ended(won: bool) -> void:
+	_ended = true
+	_won = won
+	_names = PackedStringArray()
+	queue_redraw()
+
+
+func _add_popup(value: String, color: Color, at: Vector2, font_size: int) -> void:
+	_popups.append({"text": value, "color": color, "at": at, "age": 0.0, "size": font_size})
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _boss == null:
+		return
+	_draw_boss()
+	_draw_status()
+	_draw_banner()
+	if not _names.is_empty():
+		_draw_list()
+	_draw_help()
+	for popup: Dictionary in _popups:
+		var share: float = popup["age"] / POPUP_SECONDS
+		var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(0.0, -POPUP_RISE * share)
+		ElectricUi.say(self, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
+	if _ended:
+		_draw_end()
+
+
+# Una barra dritta: fondo scuro, riempimento colorato, bordo bianco.
+func _draw_bar(rect: Rect2, share: float, color: Color, label: String) -> void:
+	draw_rect(rect, Color(INK, 0.85))
+	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(share, 0.0, 1.0), rect.size.y)), color)
+	draw_rect(rect, WHITE, false, 2.0)
+	ElectricUi.write(self, rect.position + Vector2(rect.size.x * 0.5, rect.size.y - 4.0), label, 20, WHITE, 0.5)
+
+
+func _boss_color() -> Color:
+	return ElectricUi.vivid(_boss.types[0].color) if not _boss.types.is_empty() else WHITE
+
+
+func _draw_boss() -> void:
+	var fill: Color = ElectricUi.dim(_boss_color())
+	ElectricUi.panel(self, BOSS_PANEL, fill, true)
+	var ink: Color = ElectricUi.ink_on(fill)
+	ElectricUi.letters(self, ElectricUi.title_font(), BOSS_PANEL.position + Vector2(48.0, 46.0), _boss.display_name, 40, ink, 2.0)
+	# Gli elementi del boss, a destra del nome: una stella e il nome.
+	var chip: Vector2 = BOSS_PANEL.position + Vector2(560.0, 32.0)
+	for type: TypeData in _boss.types:
+		ElectricUi.star(self, chip, 7.0, ElectricUi.vivid(type.color))
+		ElectricUi.write(self, chip + Vector2(22.0, 9.0), type.display_name, 24, ink)
+		chip.x += 200.0
+	var bar: Rect2 = Rect2(BOSS_PANEL.position + Vector2(40.0, 62.0), Vector2(BOSS_PANEL.size.x - 96.0, BAR_HEIGHT))
+	_draw_bar(bar, float(_boss_hp) / _boss_max_hp, HP_COLOR, "%d / %d" % [_boss_hp, _boss_max_hp])
+
+
+func _draw_status() -> void:
+	var rect: Rect2 = Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
+	ElectricUi.note(self, rect, FOCUS_COLOR)
+	var left: float = rect.position.x + 44.0
+	var bar_left: float = left + 130.0
+	var bar_width: float = rect.size.x - 44.0 - 130.0 - 36.0
+	ElectricUi.write(self, Vector2(left, rect.position.y + 56.0), "Domatore", 24, INK)
+	_draw_bar(Rect2(Vector2(bar_left, rect.position.y + 34.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), float(_tamer_hp) / _tamer_max_hp, TAMER_HP_COLOR, "%d / %d" % [_tamer_hp, _tamer_max_hp])
+	ElectricUi.write(self, Vector2(left - 12.0, rect.position.y + 112.0), "Focus", 24, INK)
+	_draw_bar(Rect2(Vector2(bar_left - 12.0, rect.position.y + 90.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), _focus / _focus_max, FOCUS_COLOR, "%d / %d" % [roundi(_focus), roundi(_focus_max)])
+
+
+# Sotto la barra del boss: di chi è il turno, o il nome dell'attacco.
+func _draw_banner() -> void:
+	if _ended:
+		return
+	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
+	if _side == DuelSystem.Side.BOSS:
+		ElectricUi.say(self, at, _attack_name, 52, WHITE, TAKEN_COLOR, 0.5)
+	else:
+		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR, 0.5)
+
+
+func _draw_list() -> void:
+	var step: float = ROW_HEIGHT + ROW_GAP
+	var top: float = size.y - MARGIN - 50.0 - step * _names.size()
+	var accent: Color = ElectricUi.vivid(_elements[0].color) if not _elements.is_empty() and _elements[0] != null else WHITE
+	ElectricUi.say(self, Vector2(MARGIN + 30.0, top - 14.0), _fighter_name(), 44, WHITE, accent)
+	for row: int in _names.size():
+		var usable: bool = _affordable[row] == 1
+		var element: TypeData = _elements[row]
+		var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
+		var fill: Color = DISABLED
+		if usable:
+			fill = color if row == _cursor else ElectricUi.dim(color)
+		var rect: Rect2 = Rect2(Vector2(MARGIN + (18.0 if row == _cursor else 0.0), top + step * row), Vector2(LIST_WIDTH, ROW_HEIGHT))
+		ElectricUi.panel(self, rect, fill, row == _cursor)
+		var ink: Color = ElectricUi.ink_on(fill)
+		var baseline: float = rect.position.y + ROW_HEIGHT * 0.5 + 10.0
+		var x: float = rect.position.x + 26.0
+		ElectricUi.key(self, Vector2(x + 16.0, rect.position.y + ROW_HEIGHT * 0.5), str(row + 1), fill, 34.0)
+		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, 250.0)
+		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 2.0), _names[row], name_size, ink, 1.0)
+		ElectricUi.write(self, Vector2(x + 310.0, baseline), element.display_name if element != null else "", 22, ink)
+		ElectricUi.write(self, Vector2(x + 430.0, baseline), "danno %d" % _damages[row], 22, ink)
+		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
+		ElectricUi.write(self, Vector2(x + 545.0, baseline), cost, 22, ink)
+		# Il foglietto bianco a destra: debolezza o resistenza del boss.
+		if _matchups[row] != 0:
+			var weak: bool = _matchups[row] > 0
+			var tag: Rect2 = Rect2(Vector2(rect.end.x - 150.0, rect.position.y + 10.0), Vector2(128.0, ROW_HEIGHT - 20.0))
+			ElectricUi.note(self, tag, WEAK_COLOR if weak else RESIST_COLOR)
+			ElectricUi.write(self, tag.position + Vector2(tag.size.x * 0.5 + 4.0, tag.size.y - 9.0), "DEBOLE!" if weak else "resiste", 22, INK, 0.5)
+
+
+func _fighter_name() -> String:
+	if _setup == null or _fighter < 0 or _fighter >= _setup.fighters.size():
+		return ""
+	var fighter: DuelFighter = _setup.fighters[_fighter]
+	return fighter.monster.name_at(fighter.stage - 1)
+
+
+func _draw_help() -> void:
+	var help: String = "R: ricomincia"
+	if not _ended:
+		if _side == DuelSystem.Side.BOSS:
+			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)"
+		else:
+			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro"
+	ElectricUi.write(self, Vector2(size.x * 0.5, size.y - 30.0), help, 26, WHITE, 0.5)
+
+
+func _draw_end() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.5))
+	var title: String = "VITTORIA" if _won else "SCONFITTA"
+	var color: Color = WEAK_COLOR if _won else TAKEN_COLOR
+	ElectricUi.say(self, Vector2(size.x * 0.5, size.y * 0.5), title, 150, WHITE, color, 0.5, 6.0)
+	ElectricUi.write(self, Vector2(size.x * 0.5, size.y * 0.58), "R per ricominciare", 32, WHITE, 0.5)

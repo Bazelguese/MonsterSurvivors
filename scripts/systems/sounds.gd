@@ -705,3 +705,34 @@ func _approach(value: float, target: float, delta: float, speed: float) -> float
 	if is_inf(speed):
 		return target
 	return move_toward(value, target, delta * speed)
+
+
+# --- Duello col boss (docs/PIANO_BOSS.md, passo D1): suoni riusati ---
+
+## Da collegare al segnale action_resolved del duello: il suono dell'elemento
+## di chi colpisce e quello del colpo sul boss (più secco sulla debolezza).
+func on_duel_action_resolved(_fighter: int, _choice: int, element: TypeData, _damage: int, matchup: int) -> void:
+	var element_set: ElementSounds = _by_element.get(element) if element != null else null
+	play(element_set.technique if element_set != null and element_set.technique != null else config.neutral_attack)
+	play(config.hit_weak if matchup > 0 else config.hit)
+
+
+## Da collegare al segnale hit_incoming del duello: l'anello compare.
+func on_duel_hit_incoming(_hit: int, _seconds: float, _color: Color) -> void:
+	play(config.menu_move)
+
+
+## Da collegare al segnale hit_wasted del duello: pressione fuori tempo.
+func on_duel_hit_wasted(_hit: int) -> void:
+	play(config.ui_refuse)
+
+
+## Da collegare al segnale hit_resolved del duello: parata, schivata o colpo preso.
+func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
+	match result:
+		DuelSystem.Defense.PARRIED:
+			play(config.technique_queued)
+		DuelSystem.Defense.DODGED:
+			play(config.menu_switch)
+		_:
+			play(config.tamer_hurt)

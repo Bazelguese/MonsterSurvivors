@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/systems/duel.gd" id="duel"]
+[ext_resource type="Script" path="res://scripts/ui/duel_stage.gd" id="stage"]
+[ext_resource type="Script" path="res://scripts/ui/duel_hud.gd" id="hud"]
+[ext_resource type="PackedScene" path="res://scenes/sound_system.tscn" id="sounds"]
+[ext_resource type="Resource" path="res://data/config/duel.tres" id="config"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="chart"]
+[ext_resource type="Resource" path="res://data/bosses/rampasso.tres" id="boss"]
+
+[node name="BossDuel" type="Node3D"]
+
+[node name="DuelSystem" type="Node" parent="."]
+script = ExtResource("duel")
+config = ExtResource("config")
+chart = ExtResource("chart")
+boss = ExtResource("boss")
+
+[node name="DuelStage" type="Node3D" parent="."]
+script = ExtResource("stage")
+
+[node name="Ui" type="CanvasLayer" parent="."]
+layer = 60
+
+[node name="DuelHud" type="Control" parent="Ui"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("hud")
+
+[node name="Sounds" parent="." instance=ExtResource("sounds")]
+music_on_start = false
+
+[connection signal="duel_started" from="DuelSystem" to="DuelStage" method="on_duel_started"]
+[connection signal="choices_offered" from="DuelSystem" to="DuelStage" method="on_choices_offered"]
+[connection signal="action_resolved" from="DuelSystem" to="DuelStage" method="on_action_resolved"]
+[connection signal="boss_attack_started" from="DuelSystem" to="DuelStage" method="on_boss_attack_started"]
+[connection signal="hit_incoming" from="DuelSystem" to="DuelStage" method="on_hit_incoming"]
+[connection signal="hit_resolved" from="DuelSystem" to="DuelStage" method="on_hit_resolved"]
+[connection signal="hit_wasted" from="DuelSystem" to="DuelStage" method="on_hit_wasted"]
+[connection signal="hit_wasted" from="DuelSystem" to="Ui/DuelHud" method="on_hit_wasted"]
+[connection signal="hit_wasted" from="DuelSystem" to="Sounds" method="on_duel_hit_wasted"]
+[connection signal="duel_ended" from="DuelSystem" to="DuelStage" method="on_duel_ended"]
+[connection signal="duel_started" from="DuelSystem" to="Ui/DuelHud" method="on_duel_started"]
+[connection signal="turn_changed" from="DuelSystem" to="Ui/DuelHud" method="on_turn_changed"]
+[connection signal="choices_offered" from="DuelSystem" to="Ui/DuelHud" method="on_choices_offered"]
+[connection signal="action_resolved" from="DuelSystem" to="Ui/DuelHud" method="on_action_resolved"]
+[connection signal="boss_hp_changed" from="DuelSystem" to="Ui/DuelHud" method="on_boss_hp_changed"]
+[connection signal="tamer_hp_changed" from="DuelSystem" to="Ui/DuelHud" method="on_tamer_hp_changed"]
+[connection signal="focus_changed" from="DuelSystem" to="Ui/DuelHud" method="on_focus_changed"]
+[connection signal="boss_attack_started" from="DuelSystem" to="Ui/DuelHud" method="on_boss_attack_started"]
+[connection signal="hit_resolved" from="DuelSystem" to="Ui/DuelHud" method="on_hit_resolved"]
+[connection signal="duel_ended" from="DuelSystem" to="Ui/DuelHud" method="on_duel_ended"]
+[connection signal="action_resolved" from="DuelSystem" to="Sounds" method="on_duel_action_resolved"]
+[connection signal="hit_incoming" from="DuelSystem" to="Sounds" method="on_duel_hit_incoming"]
+[connection signal="hit_resolved" from="DuelSystem" to="Sounds" method="on_duel_hit_resolved"]
+[connection signal="action_chosen" from="Ui/DuelHud" to="DuelSystem" method="on_action_chosen"]
+[connection signal="parry_pressed" from="Ui/DuelHud" to="DuelSystem" method="on_parry_pressed"]
+[connection signal="dodge_pressed" from="Ui/DuelHud" to="DuelSystem" method="on_dodge_pressed"]
