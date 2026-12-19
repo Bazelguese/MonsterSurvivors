@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/spore_burst.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_spore_burst_stronger_0"]
 script = ExtResource("alt_change")
@@ -33,5 +34,6 @@ shape = 2
 attack_range = 4.5
 angle_degrees = 70.0
 vfx = 6
+vfx_sheet = ExtResource("vfx_own")
 effect = 0
 damage = 5.0

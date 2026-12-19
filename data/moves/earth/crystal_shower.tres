@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/crystal_hit.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_crystal_shower_finale_0"]
 script = ExtResource("alt_change")
@@ -39,6 +40,7 @@ shape = 1
 attack_range = 12.0
 radius = 4.5
 vfx = 4
+vfx_sheet = ExtResource("vfx_own")
 effect = 18
 damage = 3.0
 duration = 1.2

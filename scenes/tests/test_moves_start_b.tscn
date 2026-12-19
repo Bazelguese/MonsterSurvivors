@@ -118,3 +118,4 @@ theme_override_font_sizes/font_size = 22
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="tilt_changed" from="CameraRig" to="VolumeEffects" method="on_camera_tilt_changed"]
 [connection signal="lights_changed" from="VolumeEffects" to="Horde" method="on_effect_lights_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

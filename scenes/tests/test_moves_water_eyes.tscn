@@ -107,3 +107,4 @@ tamer = NodePath("../Tamer")
 [connection signal="tamer_heal_requested" from="CombatSystem" to="Tamer" method="on_heal_requested"]
 [connection signal="tamer_rewind_requested" from="CombatSystem" to="Tamer" method="on_rewind_requested"]
 [connection signal="tamer_strikers_struck" from="CombatSystem" to="Horde" method="on_tamer_strikers_struck"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

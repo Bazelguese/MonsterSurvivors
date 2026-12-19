@@ -5,9 +5,9 @@
 [ext_resource type="Script" path="res://scripts/systems/volume_effects.gd" id="3"]
 [ext_resource type="Resource" path="res://data/config/volume_effects.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/ui/volume_gallery.gd" id="5"]
-[ext_resource type="Texture2D" path="res://art/sprites/talpa.png" id="6"]
-[ext_resource type="Texture2D" path="res://art/sprites/medusa.png" id="7"]
-[ext_resource type="Texture2D" path="res://art/sprites/furetto.png" id="8"]
+[ext_resource type="Texture2D" path="res://art/sprites/talpa_geode_1.png" id="6"]
+[ext_resource type="Texture2D" path="res://art/sprites/medusa_ciclope_1.png" id="7"]
+[ext_resource type="Texture2D" path="res://art/sprites/furetto_mascherato_1.png" id="8"]
 
 [node name="TestVfx3d" type="Node3D"]
 

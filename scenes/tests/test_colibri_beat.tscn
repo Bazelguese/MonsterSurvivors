@@ -232,3 +232,4 @@ moves = NodePath("../MovesSystem")
 [connection signal="heartbeat_max_second" from="Squad" to="MovesSystem" method="on_heartbeat_max_second"]
 [connection signal="enemies_confused" from="Horde" to="MovesSystem" method="on_enemies_confused"]
 [connection signal="goal_progress_changed" from="MovesSystem" to="Hud" method="on_goal_progress_changed"]
+[connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]

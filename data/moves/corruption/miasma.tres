@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/miasma.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_miasma_stronger_0"]
 script = ExtResource("alt_change")
@@ -33,5 +34,6 @@ shape = 2
 attack_range = 5.0
 angle_degrees = 70.0
 vfx = 2
+vfx_sheet = ExtResource("vfx_own")
 effect = 0
 damage = 4.0

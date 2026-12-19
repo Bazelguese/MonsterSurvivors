@@ -48,6 +48,7 @@ from vfx_core import *  # noqa: F401,F403 - gli strumenti di disegno
 from vfx_lines import LINE_EFFECTS
 from vfx_volume import VOLUME_SHEETS, VOLUMES, write_volume
 from vfx_line_volumes import LINE_VOLUME_SHEETS, LINE_VOLUMES
+from vfx_moves import MOVE_SHEETS, MOVE_VOLUMES
 
 # Per le anteprime: con --as si forza l'elemento con cui colorarle.
 PREVIEW_AS = None
@@ -935,7 +936,9 @@ EFFECTS["beam3d_one"] = BeamStood
 EFFECTS.update(LINE_EFFECTS)
 EFFECTS.update(VOLUME_SHEETS)
 EFFECTS.update(LINE_VOLUME_SHEETS)
+EFFECTS.update(MOVE_SHEETS)
 VOLUMES.update(LINE_VOLUMES)
+VOLUMES.update(MOVE_VOLUMES)
 
 
 # Quanto spazio in piu' si prova attorno al riquadro dichiarato, e quanto se

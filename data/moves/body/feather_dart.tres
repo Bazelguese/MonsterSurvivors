@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/vfx/feather.tres" id="vfx_own"]
 
 [sub_resource type="Resource" id="own_feather_dart_trade"]
 script = ExtResource("alt_data")
@@ -25,6 +26,7 @@ body_part = 4
 alterations = Array[ExtResource("alt_data")]([SubResource("own_feather_dart_trade")])
 gesture_alterations_ready = PackedInt32Array(1)
 shape = 0
+vfx_sheet = ExtResource("vfx_own")
 attack_range = 16.0
 width = 0.6
 effect = 0

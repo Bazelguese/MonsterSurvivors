@@ -273,7 +273,7 @@ func _test_bayonet_charge() -> void:
 	_check(tag, "chi incontra prende il danno e l'armatura rotta (+%d%% per %s s), e non è spinto" % [roundi(live.type.state_amount * 100.0), _num(live.type.state_seconds)], ok, "")
 	_check(tag, "chi è di lato no", is_equal_approx(_hp_at(aside), ENEMY_HP) and not _broken(_find(aside)), "")
 	_check(tag, "senza alterazioni non lascia niente a terra", _grounds.is_empty(), str(_grounds))
-	_check_volumes(tag, [attack_effects.config.beam_volume])
+	_check_volumes(tag, [_library_volume(BAYONET_CHARGE.vfx_sheet)])
 
 
 # Railshot: un proiettile velocissimo che trapassa tutta la fila (nessun

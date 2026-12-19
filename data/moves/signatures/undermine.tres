@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/earth.tres" id="2"]
+[ext_resource type="Resource" path="res://data/vfx/drill.tres" id="vfx_own"]
 
 [resource]
 script = ExtResource("1")
@@ -13,6 +14,7 @@ shape = 1
 attack_range = 12.0
 radius = 2.5
 vfx = 4
+vfx_sheet = ExtResource("vfx_own")
 effect = 17
 damage = 16.0
 downed_damage_multiplier = 2.0
