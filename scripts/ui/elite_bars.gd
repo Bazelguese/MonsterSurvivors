@@ -3,8 +3,8 @@ extends Node3D
 ## Le barre sopra gli élite: la vita e, sotto, lo Squilibrio a tacche (un rombo
 ## per colpo che serve). Stanno nel mondo, sopra la testa dell'élite, su un
 ## quad rivolto alla camera che segue la sua inclinazione (tilt_changed), come
-## gli sprite. Si disegnano con gli ornamenti del Focus (OrnateUi): pannello
-## blu notte, fili dorati, rombi. Tutto arriva dall'orda col segnale
+## gli sprite. Si disegnano nella veste Elettrico (ElectricUi, 2026-12-19):
+## riquadro inclinato viola con la luce attorno, barra inclinata, rombi bianchi. Tutto arriva dall'orda col segnale
 ## elites_changed; nessuna domanda all'orda.
 ## Un élite sconfitto, sdraiato a terra in attesa di sparire (o del patto),
 ## al posto della barra ha un segno: la barra vuota e grigia, con sotto
@@ -84,14 +84,14 @@ class BarCanvas extends Control:
 		if defeated:
 			_draw_defeated(rect)
 			return
-		OrnateUi.panel(self, rect, EliteBars.ACCENT)
-		# La vita.
-		var bar: Rect2 = Rect2(rect.position + Vector2(18.0, 14.0), Vector2(rect.size.x - 36.0, 22.0))
-		draw_rect(bar, EliteBars.HP_BACK)
+		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), EliteBars.ACCENT, true)
+		# La vita, in una barra inclinata.
+		var bar: Rect2 = Rect2(rect.position + Vector2(34.0, 14.0), Vector2(rect.size.x - 68.0, 22.0))
+		draw_colored_polygon(ElectricUi.shape(bar, 6.0), EliteBars.HP_BACK)
 		var fill: Rect2 = Rect2(bar.position, Vector2(bar.size.x * clampf(hp_fraction, 0.0, 1.0), bar.size.y))
-		draw_rect(fill, EliteBars.HP_LOW.lerp(EliteBars.HP_FULL, clampf(hp_fraction * 2.0, 0.0, 1.0)))
-		draw_rect(Rect2(fill.position, Vector2(fill.size.x, 5.0)), Color(1.0, 1.0, 1.0, 0.25))
-		draw_rect(bar, OrnateUi.GOLD, false, 1.5)
+		if fill.size.x > 2.0:
+			draw_colored_polygon(ElectricUi.shape(fill, 6.0), EliteBars.HP_LOW.lerp(EliteBars.HP_FULL, clampf(hp_fraction * 2.0, 0.0, 1.0)))
+		ElectricUi.outline(self, ElectricUi.shape(bar, 6.0), ElectricUi.style().white, 1.5)
 		# Lo Squilibrio: un rombo per colpo, pieno se il colpo è arrivato.
 		var row_y: float = bar.end.y + 22.0
 		var count: int = maxi(stagger_max, 1)
@@ -100,27 +100,27 @@ class BarCanvas extends Control:
 		var shine: float = 0.55 + 0.45 * sin(pulse * TAU * EliteBars.DOWNED_PULSE_HZ)
 		for k: int in count:
 			var at: Vector2 = Vector2(first_x + spacing * k, row_y)
+			var rhomb: PackedVector2Array = PackedVector2Array([at + Vector2(0.0, -11.0), at + Vector2(11.0, 0.0), at + Vector2(0.0, 11.0), at + Vector2(-11.0, 0.0)])
 			if downed:
-				OrnateUi.diamond(self, at, 11.0, Color(1.0, 0.95, 0.75, shine))
+				draw_colored_polygon(rhomb, Color(1.0, 0.95, 0.75, shine))
 			elif k < stagger:
-				OrnateUi.diamond(self, at, 11.0, OrnateUi.GOLD)
+				draw_colored_polygon(rhomb, ElectricUi.style().white)
 			else:
-				var hollow: PackedVector2Array = PackedVector2Array([at + Vector2(0.0, -10.0), at + Vector2(10.0, 0.0), at + Vector2(0.0, 10.0), at + Vector2(-10.0, 0.0), at + Vector2(0.0, -10.0)])
-				draw_polyline(hollow, OrnateUi.GOLD_DIM, 2.0, true)
+				rhomb.append(rhomb[0])
+				draw_polyline(rhomb, Color(ElectricUi.style().white, 0.55), 2.0, true)
 
 	# Sconfitto: barra vuota e grigia, un filo che si accorcia col tempo, e
 	# sotto la parola con i secondi che restano.
 	func _draw_defeated(rect: Rect2) -> void:
-		OrnateUi.panel(self, rect, EliteBars.DEFEATED_ACCENT)
-		var bar: Rect2 = Rect2(rect.position + Vector2(18.0, 14.0), Vector2(rect.size.x - 36.0, 22.0))
-		draw_rect(bar, EliteBars.DEFEATED_BAR)
+		ElectricUi.panel(self, rect.grow_individual(-26.0, 0.0, -26.0, 0.0), EliteBars.DEFEATED_ACCENT)
+		var bar: Rect2 = Rect2(rect.position + Vector2(34.0, 14.0), Vector2(rect.size.x - 68.0, 22.0))
+		draw_colored_polygon(ElectricUi.shape(bar, 6.0), EliteBars.DEFEATED_BAR)
 		var share: float = clampf(seconds_left / maxf(seconds_total, 0.001), 0.0, 1.0)
 		draw_rect(Rect2(bar.position + Vector2(0.0, bar.size.y * 0.5 - 2.0), Vector2(bar.size.x * share, 4.0)), EliteBars.DEFEATED_TIMER)
-		draw_rect(bar, OrnateUi.GOLD_DIM, false, 1.5)
-		var font: Font = ThemeDB.fallback_font
+		ElectricUi.outline(self, ElectricUi.shape(bar, 6.0), Color(ElectricUi.style().white, 0.6), 1.5)
 		var value: String = defeated_text()
-		var text_size: int = OrnateUi.fit_size(font, value, EliteBars.DEFEATED_TEXT_SIZE, rect.size.x - 24.0)
-		OrnateUi.text(self, font, Vector2(rect.position.x + 12.0, bar.end.y + 30.0), value, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 24.0, text_size, OrnateUi.TEXT)
+		var text_size: int = ElectricUi.fit(ElectricUi.title_font(), value, EliteBars.DEFEATED_TEXT_SIZE + 6, rect.size.x - 80.0, 1.0, 12)
+		ElectricUi.say(self, Vector2(rect.get_center().x, bar.end.y + 30.0), value, text_size, ElectricUi.style().white, EliteBars.DEFEATED_ACCENT, 0.5, 1.0)
 
 
 ## Il disegno del cartellino del patto: il tasto e la parola, in un pannello
@@ -135,14 +135,13 @@ class PromptCanvas extends Control:
 
 	func _draw() -> void:
 		var rect: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
-		OrnateUi.panel(self, rect, OrnateUi.GOLD)
 		var glow: float = 0.5 + 0.5 * sin(pulse * TAU * EliteBars.PROMPT_PULSE_HZ)
-		draw_rect(rect.grow(-2.0), Color(OrnateUi.GOLD, 0.35 + 0.5 * glow), false, 2.5)
-		var font: Font = ThemeDB.fallback_font
+		var gold: Color = Color(1.0, 0.8, 0.3)
+		ElectricUi.panel(self, rect.grow_individual(-20.0, 0.0, -20.0, 0.0), gold.lerp(Color.WHITE, 0.3 * glow), true)
 		var value: String = prompt_text()
-		var text_size: int = OrnateUi.fit_size(font, value, EliteBars.PROMPT_TEXT_SIZE, rect.size.x - 20.0)
-		var baseline: float = rect.get_center().y + text_size * 0.35
-		OrnateUi.text(self, font, Vector2(rect.position.x + 10.0, baseline), value, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 20.0, text_size, OrnateUi.TEXT)
+		var text_size: int = ElectricUi.fit(ElectricUi.title_font(), value, EliteBars.PROMPT_TEXT_SIZE + 6, rect.size.x - 70.0, 1.0, 12)
+		var baseline: float = rect.get_center().y + text_size * 0.3
+		ElectricUi.say(self, Vector2(rect.get_center().x, baseline), value, text_size, ElectricUi.style().black, gold, 0.5, 1.0)
 
 
 func _ready() -> void:

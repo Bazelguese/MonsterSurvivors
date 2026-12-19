@@ -3,7 +3,7 @@ extends Control
 ## L'interfaccia del duello col boss (docs/PIANO_BOSS.md): barre, lista delle
 ## voci del mostro di turno, nome dell'attacco del boss, scritte degli esiti.
 ## Legge i tasti e li manda al duello con i segnali; non decide niente.
-## Passo D1: grafica minima, con gli ornamenti di OrnateUi.
+## Passo D1: grafica minima, nella veste Elettrico (ElectricUi).
 
 ## La voce scelta per il mostro di turno (0 = attacco base).
 signal action_chosen(choice: int)
@@ -14,9 +14,10 @@ signal restart_requested
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
 const MARGIN: float = 40.0
 const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 104.0)
-const LIST_WIDTH: float = 760.0
-const ROW_HEIGHT: float = 50.0
-const LIST_HEADER: float = 56.0
+const LIST_WIDTH: float = 880.0
+const ROW_HEIGHT: float = 54.0
+const ROW_GAP: float = 8.0
+const LIST_HEADER: float = 60.0
 const STATUS_SIZE: Vector2 = Vector2(520.0, 150.0)
 const BAR_HEIGHT: float = 22.0
 ## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
@@ -31,7 +32,9 @@ const WEAK_COLOR: Color = Color(1.0, 0.85, 0.3)
 const RESIST_COLOR: Color = Color(0.6, 0.62, 0.7)
 const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
 const TAKEN_COLOR: Color = Color(1.0, 0.35, 0.3)
-const DISABLED: Color = Color(0.5, 0.5, 0.55)
+const DISABLED: Color = Color(0.36, 0.37, 0.42)
+const WHITE: Color = Color(0.99, 0.98, 0.95)
+const INK: Color = Color(0.05, 0.05, 0.07)
 
 var _boss: BossData
 var _setup: DuelSetup
@@ -135,7 +138,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, damage: int, matchup: int) -> void:
 	# La lista sparisce finché l'azione non è finita.
 	_names = PackedStringArray()
-	var color: Color = element.color if element != null else OrnateUi.TEXT
+	var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
 	_add_popup(str(damage), color, BOSS_POPUP, 64)
 	if matchup > 0:
 		_add_popup("DEBOLE!", WEAK_COLOR, BOSS_POPUP + Vector2(0.0, -0.07), 40)
@@ -176,7 +179,7 @@ func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 		DuelSystem.Defense.PARRIED:
 			_add_popup("PARATA!", PARRY_COLOR, TAMER_POPUP, 48)
 		DuelSystem.Defense.DODGED:
-			_add_popup("SCHIVATA", OrnateUi.TEXT, TAMER_POPUP, 40)
+			_add_popup("SCHIVATA", WHITE, TAMER_POPUP, 40)
 		_:
 			_add_popup("-%d" % damage, TAKEN_COLOR, TAMER_POPUP, 56)
 
@@ -196,99 +199,100 @@ func _add_popup(value: String, color: Color, at: Vector2, font_size: int) -> voi
 func _draw() -> void:
 	if _boss == null:
 		return
-	var font: Font = ThemeDB.fallback_font
-	_draw_boss(font)
-	_draw_status(font)
-	_draw_banner(font)
+	_draw_boss()
+	_draw_status()
+	_draw_banner()
 	if not _names.is_empty():
-		_draw_list(font)
-	_draw_help(font)
+		_draw_list()
+	_draw_help()
 	for popup: Dictionary in _popups:
 		var share: float = popup["age"] / POPUP_SECONDS
-		var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(-300.0, -POPUP_RISE * share)
-		var color: Color = Color(popup["color"] as Color, 1.0 - share * share)
-		OrnateUi.text(self, font, at, popup["text"], HORIZONTAL_ALIGNMENT_CENTER, 600.0, popup["size"], color)
+		var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(0.0, -POPUP_RISE * share)
+		ElectricUi.say(self, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
 	if _ended:
-		_draw_end(font)
+		_draw_end()
 
 
-func _draw_bar(rect: Rect2, share: float, color: Color) -> void:
-	draw_rect(rect, Color(0.0, 0.0, 0.0, 0.6))
+# Una barra dritta: fondo scuro, riempimento colorato, bordo bianco.
+func _draw_bar(rect: Rect2, share: float, color: Color, label: String) -> void:
+	draw_rect(rect, Color(INK, 0.85))
 	draw_rect(Rect2(rect.position, Vector2(rect.size.x * clampf(share, 0.0, 1.0), rect.size.y)), color)
-	draw_rect(rect, OrnateUi.GOLD_DIM, false, 1.0)
+	draw_rect(rect, WHITE, false, 2.0)
+	ElectricUi.write(self, rect.position + Vector2(rect.size.x * 0.5, rect.size.y - 4.0), label, 20, WHITE, 0.5)
 
 
-func _draw_boss(font: Font) -> void:
-	var accent: Color = _boss.types[0].color if not _boss.types.is_empty() else OrnateUi.GOLD
-	OrnateUi.panel(self, BOSS_PANEL, accent)
-	var at: Vector2 = BOSS_PANEL.position + Vector2(24.0, 40.0)
-	OrnateUi.text(self, font, at, _boss.display_name, HORIZONTAL_ALIGNMENT_LEFT, 460.0, 30, OrnateUi.TEXT)
-	# Gli elementi del boss, a destra del nome.
-	var chip: Vector2 = BOSS_PANEL.position + Vector2(520.0, 30.0)
+func _boss_color() -> Color:
+	return ElectricUi.vivid(_boss.types[0].color) if not _boss.types.is_empty() else WHITE
+
+
+func _draw_boss() -> void:
+	var fill: Color = ElectricUi.dim(_boss_color())
+	ElectricUi.panel(self, BOSS_PANEL, fill, true)
+	var ink: Color = ElectricUi.ink_on(fill)
+	ElectricUi.letters(self, ElectricUi.title_font(), BOSS_PANEL.position + Vector2(48.0, 46.0), _boss.display_name, 40, ink, 2.0)
+	# Gli elementi del boss, a destra del nome: una stella e il nome.
+	var chip: Vector2 = BOSS_PANEL.position + Vector2(560.0, 32.0)
 	for type: TypeData in _boss.types:
-		OrnateUi.diamond(self, chip, 9.0, type.color)
-		OrnateUi.text(self, font, chip + Vector2(18.0, 8.0), type.display_name, HORIZONTAL_ALIGNMENT_LEFT, 200.0, 22, type.color)
-		chip.x += 210.0
-	var bar: Rect2 = Rect2(BOSS_PANEL.position + Vector2(24.0, 60.0), Vector2(BOSS_PANEL.size.x - 48.0, BAR_HEIGHT))
-	_draw_bar(bar, float(_boss_hp) / _boss_max_hp, HP_COLOR)
-	OrnateUi.text(self, font, bar.position + Vector2(0.0, 18.0), "%d / %d" % [_boss_hp, _boss_max_hp], HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 18, OrnateUi.TEXT)
+		ElectricUi.star(self, chip, 7.0, ElectricUi.vivid(type.color))
+		ElectricUi.write(self, chip + Vector2(22.0, 9.0), type.display_name, 24, ink)
+		chip.x += 200.0
+	var bar: Rect2 = Rect2(BOSS_PANEL.position + Vector2(40.0, 62.0), Vector2(BOSS_PANEL.size.x - 96.0, BAR_HEIGHT))
+	_draw_bar(bar, float(_boss_hp) / _boss_max_hp, HP_COLOR, "%d / %d" % [_boss_hp, _boss_max_hp])
 
 
-func _draw_status(font: Font) -> void:
+func _draw_status() -> void:
 	var rect: Rect2 = Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
-	OrnateUi.panel(self, rect, FOCUS_COLOR)
-	var left: float = rect.position.x + 24.0
+	ElectricUi.note(self, rect, FOCUS_COLOR)
+	var left: float = rect.position.x + 44.0
 	var bar_left: float = left + 130.0
-	var bar_width: float = rect.size.x - 24.0 - 130.0 - 24.0
-	OrnateUi.text(self, font, Vector2(left, rect.position.y + 52.0), "Domatore", HORIZONTAL_ALIGNMENT_LEFT, 130.0, 22, OrnateUi.TEXT)
-	var hp_bar: Rect2 = Rect2(Vector2(bar_left, rect.position.y + 34.0), Vector2(bar_width, BAR_HEIGHT))
-	_draw_bar(hp_bar, float(_tamer_hp) / _tamer_max_hp, TAMER_HP_COLOR)
-	OrnateUi.text(self, font, hp_bar.position + Vector2(0.0, 18.0), "%d / %d" % [_tamer_hp, _tamer_max_hp], HORIZONTAL_ALIGNMENT_CENTER, bar_width, 18, OrnateUi.TEXT)
-	OrnateUi.text(self, font, Vector2(left, rect.position.y + 106.0), "Focus", HORIZONTAL_ALIGNMENT_LEFT, 130.0, 22, OrnateUi.TEXT)
-	var focus_bar: Rect2 = Rect2(Vector2(bar_left, rect.position.y + 88.0), Vector2(bar_width, BAR_HEIGHT))
-	_draw_bar(focus_bar, _focus / _focus_max, FOCUS_COLOR)
-	OrnateUi.text(self, font, focus_bar.position + Vector2(0.0, 18.0), "%d / %d" % [roundi(_focus), roundi(_focus_max)], HORIZONTAL_ALIGNMENT_CENTER, bar_width, 18, OrnateUi.TEXT)
+	var bar_width: float = rect.size.x - 44.0 - 130.0 - 36.0
+	ElectricUi.write(self, Vector2(left, rect.position.y + 56.0), "Domatore", 24, INK)
+	_draw_bar(Rect2(Vector2(bar_left, rect.position.y + 34.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), float(_tamer_hp) / _tamer_max_hp, TAMER_HP_COLOR, "%d / %d" % [_tamer_hp, _tamer_max_hp])
+	ElectricUi.write(self, Vector2(left - 12.0, rect.position.y + 112.0), "Focus", 24, INK)
+	_draw_bar(Rect2(Vector2(bar_left - 12.0, rect.position.y + 90.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), _focus / _focus_max, FOCUS_COLOR, "%d / %d" % [roundi(_focus), roundi(_focus_max)])
 
 
 # Sotto la barra del boss: di chi è il turno, o il nome dell'attacco.
-func _draw_banner(font: Font) -> void:
+func _draw_banner() -> void:
 	if _ended:
 		return
-	var at: Vector2 = Vector2(0.0, BOSS_PANEL.end.y + 56.0)
+	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
 	if _side == DuelSystem.Side.BOSS:
-		OrnateUi.text(self, font, at, _attack_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 44, TAKEN_COLOR)
+		ElectricUi.say(self, at, _attack_name, 52, WHITE, TAKEN_COLOR, 0.5)
 	else:
-		OrnateUi.text(self, font, at, "Giro %d — tocca a te" % _round, HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, OrnateUi.GOLD)
-	OrnateUi.rule(self, Vector2(size.x * 0.5, at.y + 16.0), 260.0, OrnateUi.GOLD_DIM)
+		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR, 0.5)
 
 
-func _draw_list(font: Font) -> void:
-	var height: float = LIST_HEADER + ROW_HEIGHT * _names.size() + 16.0
-	var rect: Rect2 = Rect2(Vector2(MARGIN, size.y - MARGIN - 50.0 - height), Vector2(LIST_WIDTH, height))
-	var accent: Color = _elements[0].color if not _elements.is_empty() and _elements[0] != null else OrnateUi.GOLD
-	OrnateUi.panel(self, rect, accent)
-	OrnateUi.text(self, font, rect.position + Vector2(24.0, 38.0), _fighter_name(), HORIZONTAL_ALIGNMENT_LEFT, LIST_WIDTH - 48.0, 28, OrnateUi.GOLD)
+func _draw_list() -> void:
+	var step: float = ROW_HEIGHT + ROW_GAP
+	var top: float = size.y - MARGIN - 50.0 - step * _names.size()
+	var accent: Color = ElectricUi.vivid(_elements[0].color) if not _elements.is_empty() and _elements[0] != null else WHITE
+	ElectricUi.say(self, Vector2(MARGIN + 30.0, top - 14.0), _fighter_name(), 44, WHITE, accent)
 	for row: int in _names.size():
-		var top: float = rect.position.y + LIST_HEADER + ROW_HEIGHT * row
 		var usable: bool = _affordable[row] == 1
-		if row == _cursor:
-			draw_rect(Rect2(rect.position.x + 8.0, top, LIST_WIDTH - 16.0, ROW_HEIGHT - 4.0), Color(OrnateUi.GOLD, 0.18))
-			OrnateUi.diamond(self, Vector2(rect.position.x + 22.0, top + ROW_HEIGHT * 0.5 - 2.0), 6.0, OrnateUi.GOLD)
-		var text_color: Color = OrnateUi.TEXT if usable else DISABLED
 		var element: TypeData = _elements[row]
-		var element_color: Color = element.color if element != null and usable else DISABLED
-		var baseline: float = top + 32.0
-		var x: float = rect.position.x + 40.0
-		OrnateUi.text(self, font, Vector2(x, baseline), str(row + 1), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 22, OrnateUi.GOLD_DIM)
-		OrnateUi.text(self, font, Vector2(x + 34.0, baseline), _names[row], HORIZONTAL_ALIGNMENT_LEFT, 230.0, OrnateUi.fit_size(font, _names[row], 24, 230.0), text_color)
-		OrnateUi.text(self, font, Vector2(x + 274.0, baseline), element.display_name if element != null else "", HORIZONTAL_ALIGNMENT_LEFT, 130.0, 20, element_color)
-		OrnateUi.text(self, font, Vector2(x + 404.0, baseline), "danno %d" % _damages[row], HORIZONTAL_ALIGNMENT_LEFT, 120.0, 20, text_color)
+		var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
+		var fill: Color = DISABLED
+		if usable:
+			fill = color if row == _cursor else ElectricUi.dim(color)
+		var rect: Rect2 = Rect2(Vector2(MARGIN + (18.0 if row == _cursor else 0.0), top + step * row), Vector2(LIST_WIDTH, ROW_HEIGHT))
+		ElectricUi.panel(self, rect, fill, row == _cursor)
+		var ink: Color = ElectricUi.ink_on(fill)
+		var baseline: float = rect.position.y + ROW_HEIGHT * 0.5 + 10.0
+		var x: float = rect.position.x + 26.0
+		ElectricUi.key(self, Vector2(x + 16.0, rect.position.y + ROW_HEIGHT * 0.5), str(row + 1), fill, 34.0)
+		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, 250.0)
+		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 2.0), _names[row], name_size, ink, 1.0)
+		ElectricUi.write(self, Vector2(x + 310.0, baseline), element.display_name if element != null else "", 22, ink)
+		ElectricUi.write(self, Vector2(x + 430.0, baseline), "danno %d" % _damages[row], 22, ink)
 		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
-		OrnateUi.text(self, font, Vector2(x + 520.0, baseline), cost, HORIZONTAL_ALIGNMENT_LEFT, 100.0, 20, FOCUS_COLOR if usable else DISABLED)
-		if _matchups[row] > 0:
-			OrnateUi.text(self, font, Vector2(x + 620.0, baseline), "DEBOLE!", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 20, WEAK_COLOR)
-		elif _matchups[row] < 0:
-			OrnateUi.text(self, font, Vector2(x + 620.0, baseline), "resiste", HORIZONTAL_ALIGNMENT_LEFT, 100.0, 20, RESIST_COLOR)
+		ElectricUi.write(self, Vector2(x + 545.0, baseline), cost, 22, ink)
+		# Il foglietto bianco a destra: debolezza o resistenza del boss.
+		if _matchups[row] != 0:
+			var weak: bool = _matchups[row] > 0
+			var tag: Rect2 = Rect2(Vector2(rect.end.x - 150.0, rect.position.y + 10.0), Vector2(128.0, ROW_HEIGHT - 20.0))
+			ElectricUi.note(self, tag, WEAK_COLOR if weak else RESIST_COLOR)
+			ElectricUi.write(self, tag.position + Vector2(tag.size.x * 0.5 + 4.0, tag.size.y - 9.0), "DEBOLE!" if weak else "resiste", 22, INK, 0.5)
 
 
 func _fighter_name() -> String:
@@ -298,20 +302,19 @@ func _fighter_name() -> String:
 	return fighter.monster.name_at(fighter.stage - 1)
 
 
-func _draw_help(font: Font) -> void:
+func _draw_help() -> void:
 	var help: String = "R: ricomincia"
 	if not _ended:
 		if _side == DuelSystem.Side.BOSS:
 			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)"
 		else:
 			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro"
-	OrnateUi.text(self, font, Vector2(0.0, size.y - 34.0), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, OrnateUi.TEXT)
+	ElectricUi.write(self, Vector2(size.x * 0.5, size.y - 30.0), help, 26, WHITE, 0.5)
 
 
-func _draw_end(font: Font) -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.45))
+func _draw_end() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 0.5))
 	var title: String = "VITTORIA" if _won else "SCONFITTA"
-	var color: Color = OrnateUi.GOLD if _won else TAKEN_COLOR
-	OrnateUi.text(self, font, Vector2(0.0, size.y * 0.48), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 110, color)
-	OrnateUi.rule(self, Vector2(size.x * 0.5, size.y * 0.52), 320.0, color)
-	OrnateUi.text(self, font, Vector2(0.0, size.y * 0.58), "R per ricominciare", HORIZONTAL_ALIGNMENT_CENTER, size.x, 30, OrnateUi.TEXT)
+	var color: Color = WEAK_COLOR if _won else TAKEN_COLOR
+	ElectricUi.say(self, Vector2(size.x * 0.5, size.y * 0.5), title, 150, WHITE, color, 0.5, 6.0)
+	ElectricUi.write(self, Vector2(size.x * 0.5, size.y * 0.58), "R per ricominciare", 32, WHITE, 0.5)

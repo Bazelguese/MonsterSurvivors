@@ -15,6 +15,8 @@ extends CanvasLayer
 ##
 ## Ricorda la scelta tra una run e l'altra: R ricomincia con la stessa
 ## squadra, la stessa classe, le stesse passive e le stesse mosse, C riporta qui.
+## Dal 2026-12-19 in veste Elettrico (passo U3): carte e pulsanti inclinati del
+## colore dell'elemento, accesi quando sono scelti, scritte della veste.
 
 ## La classe del domatore è stata scelta. Parte subito prima di squad_chosen.
 signal class_chosen(tamer_class: ClassData)
@@ -53,7 +55,11 @@ const MOVE_KEYS: PackedStringArray = ["Q", "E", "R", "F"]
 ## Il colore del mostro su cui agiscono A, D e Q, E, R, F.
 const CURRENT_COLOR: Color = Color(1.0, 0.85, 0.4)
 const SELECTED_TINT: Color = Color(1.0, 1.0, 1.0)
-const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
+const IDLE_TINT: Color = Color(0.82, 0.82, 0.86)
+## Veste Elettrico: il colore del pulsante per iniziare e delle carte delle classi.
+const START_COLOR: Color = Color(0.3, 0.9, 0.5)
+const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
+const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
 
 @export var roster: RosterData
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
@@ -88,6 +94,11 @@ var _current: int = -1
 
 
 func _ready() -> void:
+	_screen.theme = ElectricUi.theme()
+	ElectricUi.dress_label(_title, 56, ElectricUi.style().white, true)
+	ElectricUi.dress_label(_status, 28, ElectricUi.style().white, true)
+	ElectricUi.dress_button(_start, START_COLOR, false, 0.3)
+	_start.add_theme_font_size_override(&"font_size", 34)
 	_title.text = "Scegli %d mostri%s" % [roster.squad_size, "" if roster.classes.is_empty() else " e una classe"]
 	_build_cards()
 	_build_classes()
@@ -363,6 +374,7 @@ func _build_cards() -> void:
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = CARD_SIZE
+		ElectricUi.dress_button(button, data.primary_type.color, false, 0.04)
 		button.toggled.connect(_on_card_toggled.bind(k))
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -378,14 +390,16 @@ func _build_cards() -> void:
 		var sprite: Texture2D = data.sprite_at(0)
 		if sprite != null:
 			box.add_child(_portrait(sprite))
-		box.add_child(_label("[%d]  %s" % [k + 1, data.name_at(0)], 26, Color.WHITE))
-		box.add_child(_label(" / ".join(element_names), 19, data.primary_type.color.lightened(0.35)))
+		var name_label: Label = _label("%d  %s" % [k + 1, data.name_at(0).to_upper()], 30, Color.WHITE)
+		ElectricUi.dress_label(name_label, 30, ElectricUi.style().white, true)
+		box.add_child(name_label)
+		box.add_child(_label(" / ".join(element_names).to_upper(), 18, ElectricUi.vivid(data.primary_type.color).lightened(0.5)))
 		box.add_child(_label(data.role, 15, Color(1.0, 1.0, 1.0, 0.85)))
 		box.add_child(_label("Zona: %s" % ZONE_NAMES[data.zone], 15, Color(1.0, 1.0, 1.0, 0.85)))
 		# Le firme dello stadio 1 (fisse, col rombo): le mosse d'inizio si
 		# scelgono sotto, quando il mostro è in squadra.
 		for technique: TechniqueData in data.signature_moves_at(0):
-			box.add_child(_label("◆ %s" % technique.display_name, 17, technique.element_in(data, 0).color.lightened(0.35)))
+			box.add_child(_label("◆ %s" % technique.display_name, 17, ElectricUi.vivid(technique.element_in(data, 0).color).lightened(0.5)))
 		var spacer: Control = Control.new()
 		spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -419,7 +433,9 @@ func _build_loadouts() -> void:
 		column.name = "Loadout%d" % index
 		column.add_theme_constant_override(&"separation", 4)
 		var title: String = ("▶ %s ◀" if is_current else "%s") % data.name_at(0)
-		column.add_child(_label(title, 21, CURRENT_COLOR if is_current else data.primary_type.color.lightened(0.35)))
+		var column_title: Label = _label(title.to_upper(), 28, CURRENT_COLOR if is_current else ElectricUi.vivid(data.primary_type.color).lightened(0.4))
+		ElectricUi.dress_label(column_title, 28, CURRENT_COLOR if is_current else ElectricUi.vivid(data.primary_type.color).lightened(0.4), true)
+		column.add_child(column_title)
 		var row: HBoxContainer = HBoxContainer.new()
 		row.add_theme_constant_override(&"separation", 8)
 		column.add_child(row)
@@ -459,6 +475,7 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = MOVE_SIZE
+	ElectricUi.dress_button(button, technique.element_in(data, 0).color, false, 0.12)
 	button.set_pressed_no_signal(chosen)
 	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
 	button.pressed.connect(_toggle_move.bind(index, choice, true))
@@ -473,7 +490,7 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 		title = "[%s]  %s" % [key, title]
 	if chosen:
 		title = "✓ " + title
-	box.add_child(_label(title, 17, Color(0.55, 1.0, 0.6) if chosen else element.color.lightened(0.45)))
+	box.add_child(_label(title, 17, Color(0.55, 1.0, 0.6) if chosen else ElectricUi.style().white))
 	var text: Label = _label(TechniqueInfo.describe(technique, element), 12, Color(1.0, 1.0, 1.0, 0.85))
 	text.custom_minimum_size = Vector2(MOVE_SIZE.x - 12.0, 0.0)
 	box.add_child(text)
@@ -485,6 +502,7 @@ func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = PASSIVE_SIZE
+	ElectricUi.dress_button(button, PASSIVE_COLOR, false, 0.12)
 	button.set_pressed_no_signal(chosen)
 	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
 	button.pressed.connect(_pick_passive.bind(index, choice))
@@ -508,6 +526,7 @@ func _build_classes() -> void:
 		button.toggle_mode = true
 		button.focus_mode = Control.FOCUS_NONE
 		button.custom_minimum_size = CLASS_CARD_SIZE
+		ElectricUi.dress_button(button, CLASS_COLOR, false, 0.1)
 		button.pressed.connect(_pick_class.bind(k))
 		var box: VBoxContainer = VBoxContainer.new()
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -515,7 +534,9 @@ func _build_classes() -> void:
 		box.add_theme_constant_override(&"separation", 0)
 		button.add_child(box)
 		var key: String = CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-"
-		box.add_child(_label("[%s]  %s" % [key, data.display_name], 22, Color.WHITE))
+		var class_title: Label = _label("%s  %s" % [key, data.display_name.to_upper()], 26, Color.WHITE)
+		ElectricUi.dress_label(class_title, 26, ElectricUi.style().white, true)
+		box.add_child(class_title)
 		for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
 			box.add_child(_label(line, 15, Color(1.0, 1.0, 1.0, 0.8)))
 		_classes.add_child(button)

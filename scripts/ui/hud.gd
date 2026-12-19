@@ -11,6 +11,9 @@ extends CanvasLayer
 ## ("Rallenta 37/100 → Downpour") e, per il lemure, la batteria. Sotto il
 ## nome di una tecnica, i pallini dei potenziamenti presi (un gruppo per tipo,
 ## del colore del tipo: passo M9 del piano delle mosse). Gira a tempo reale.
+## Dal 2026-12-19 in veste Elettrico (passo U1): caselle inclinate del colore
+## dell'elemento con la luce attorno, barre inclinate, scritte coi caratteri
+## della veste (ElectricUi) e col bordo scuro.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -89,6 +92,8 @@ var _upgrade_boxes: Array[HBoxContainer] = []
 # All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
 # La barra compare solo se nella scena c'è il sistema All-Out.
 const ALL_OUT_COLOR: Color = Color(1.0, 0.75, 0.2)
+## Il colore della barra del Focus (veste Elettrico).
+const FOCUS_BAR_COLOR: Color = Color(0.35, 0.82, 1.0)
 const FLASH_SECONDS: float = 0.35
 var _all_out_bar: ProgressBar
 var _all_out_value: Label
@@ -137,7 +142,9 @@ var _notice_label: Label
 var _notice_left: float = 0.0
 
 
-## L'annuncio di un élite: pannello ornato al centro dello schermo, in alto.
+## L'annuncio di un élite: al centro dello schermo, in alto, un riquadro
+## inclinato del colore del suo elemento col titolo in corsivo e sotto un
+## foglietto bianco (veste Elettrico, 2026-12-19).
 class EliteBanner extends Control:
 	var title: String = ""
 	var line: String = ""
@@ -145,14 +152,17 @@ class EliteBanner extends Control:
 	var pulse: float = 0.0
 
 	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2.ZERO, size)
-		OrnateUi.panel(self, rect, accent)
-		var font: Font = ThemeDB.fallback_font
-		var glow: float = 0.75 + 0.25 * sin(pulse * 7.0)
-		OrnateUi.text(self, font, Vector2(0.0, 46.0), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 34, Color(OrnateUi.GOLD.lerp(Color.WHITE, 0.25), glow))
-		OrnateUi.rule(self, Vector2(size.x * 0.5, 62.0), size.x * 0.38, OrnateUi.GOLD)
-		var line_size: int = OrnateUi.fit_size(font, line, 24, size.x - 40.0)
-		OrnateUi.text(self, font, Vector2(0.0, 96.0), line, HORIZONTAL_ALIGNMENT_CENTER, size.x, line_size, accent.lightened(0.45))
+		var tint: Color = ElectricUi.vivid(accent)
+		var glow: float = 0.8 + 0.2 * sin(pulse * 7.0)
+		var plate: Rect2 = Rect2(Vector2(0.0, 0.0), Vector2(size.x, 66.0))
+		ElectricUi.panel(self, plate, tint, true, glow)
+		var font: Font = ElectricUi.title_font()
+		var title_size: int = ElectricUi.fit(font, title.to_upper(), 54, size.x - 60.0, 2.0, 24)
+		ElectricUi.say(self, Vector2(size.x * 0.5, 33.0 + title_size * 0.3), title.to_upper(), title_size, ElectricUi.ink_on(tint), tint, 0.5, 2.0)
+		var note: Rect2 = Rect2(Vector2(30.0, 76.0), Vector2(size.x - 60.0, 40.0))
+		ElectricUi.note(self, note, tint)
+		var line_size: int = ElectricUi.fit(ElectricUi.small_font(), line, 22, note.size.x - 40.0, 0.5, 12)
+		ElectricUi.write(self, Vector2(size.x * 0.5, note.position.y + 27.0), line, line_size, ElectricUi.style().black, 0.5, 0.5)
 
 
 var _slots_tween: Tween = null
@@ -163,7 +173,19 @@ var _slots_home: float = -1.0
 func _ready() -> void:
 	_build_slots()
 	_build_all_out()
+	_dress()
 	_refresh()
+
+
+# La veste Elettrico per quello che sta nella scena (barra del Focus, orologio)
+# e il tema comune per tutte le scritte.
+func _dress() -> void:
+	for child: Node in get_children():
+		if child is Control:
+			(child as Control).theme = ElectricUi.theme()
+	ElectricUi.dress_bar(_bar, FOCUS_BAR_COLOR)
+	ElectricUi.dress_label(_value, 26, ElectricUi.style().white, true)
+	ElectricUi.dress_label(_clock, 44, ElectricUi.style().white, true)
 
 
 func _process(delta: float) -> void:
@@ -371,7 +393,7 @@ func _update_elite_banner(delta: float) -> void:
 		_elite_banner.title = "ÉLITE IN ARRIVO"
 		_elite_banner.line = "%s · %s — tra %d s" % [_elite_name, element_name, maxi(ceili(_elite_left), 1)]
 		_elite_banner.modulate.a = 1.0
-	_elite_banner.accent = _elite_element.color if _elite_element != null else OrnateUi.GOLD
+	_elite_banner.accent = _elite_element.color if _elite_element != null else ElectricUi.style().white
 	_elite_banner.pulse = _pulse
 	_elite_banner.queue_redraw()
 
@@ -762,12 +784,11 @@ func _build_slots() -> void:
 			if _owner_slots[k] == monster:
 				data = _owners[k]
 				break
-		var color: Color = data.primary_type.color if data.primary_type != null else Color.WHITE
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-		style.border_color = color
-		style.border_width_top = 6
-		style.set_content_margin_all(10.0)
+		var color: Color = ElectricUi.vivid(data.primary_type.color) if data.primary_type != null else Color.WHITE
+		# Veste Elettrico: una casella inclinata del colore del mostro (più
+		# spento e un po' trasparente, per vedere il gioco sotto), bordo acceso
+		# e luce attorno.
+		var style: StyleBoxFlat = ElectricUi.box(Color(ElectricUi.dim(color).darkened(0.35), 0.86), color, Color(color, 0.3), 0.08, 2, 10.0)
 		var panel: PanelContainer = PanelContainer.new()
 		panel.add_theme_stylebox_override(&"panel", style)
 		panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
@@ -780,7 +801,8 @@ func _build_slots() -> void:
 		var header: HBoxContainer = HBoxContainer.new()
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(header)
-		var title: Label = _make_label("[%d]  %s" % [monster + 1, _name_of(monster, data)], 20, color.lightened(0.45))
+		var title: Label = _make_label("%d  %s" % [monster + 1, _name_of(monster, data).to_upper()], 26, ElectricUi.style().white)
+		ElectricUi.dress_label(title, 26, ElectricUi.style().white, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -852,7 +874,7 @@ func _technique_row(k: int) -> HBoxContainer:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 8)
 	var swatch: ColorRect = ColorRect.new()
-	swatch.color = technique.type.color
+	swatch.color = ElectricUi.vivid(technique.type.color)
 	swatch.custom_minimum_size = Vector2(12.0, 12.0)
 	swatch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -958,12 +980,7 @@ func _thin_bar(color: Color) -> ProgressBar:
 	bar.show_percentage = false
 	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.custom_minimum_size = Vector2(0.0, 8.0)
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = color
-	bar.add_theme_stylebox_override(&"fill", fill)
-	var back: StyleBoxFlat = StyleBoxFlat.new()
-	back.bg_color = Color(1.0, 1.0, 1.0, 0.15)
-	bar.add_theme_stylebox_override(&"background", back)
+	ElectricUi.dress_bar(bar, color.lightened(0.2), 1.0)
 	return bar
 
 
@@ -1044,17 +1061,11 @@ func _build_all_out() -> void:
 	_all_out_bar.offset_right = 260.0
 	_all_out_bar.offset_top = 84.0
 	_all_out_bar.offset_bottom = 114.0
-	var fill: StyleBoxFlat = StyleBoxFlat.new()
-	fill.bg_color = ALL_OUT_COLOR
-	_all_out_bar.add_theme_stylebox_override(&"fill", fill)
-	var back: StyleBoxFlat = StyleBoxFlat.new()
-	back.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	_all_out_bar.add_theme_stylebox_override(&"background", back)
+	ElectricUi.dress_bar(_all_out_bar, ALL_OUT_COLOR)
 	_all_out_bar.visible = false
 	add_child(_all_out_bar)
-	_all_out_value = _make_label("ALL-OUT  0", 20, Color.WHITE)
-	_all_out_value.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_all_out_value.add_theme_constant_override(&"outline_size", 6)
+	_all_out_value = _make_label("ALL-OUT  0", 24, Color.WHITE)
+	ElectricUi.dress_label(_all_out_value, 24, ElectricUi.style().white, true)
 	_all_out_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_all_out_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_all_out_bar.add_child(_all_out_value)
@@ -1066,17 +1077,11 @@ func _build_all_out() -> void:
 	_xp_bar.offset_right = 300.0
 	_xp_bar.offset_top = -32.0
 	_xp_bar.offset_bottom = -12.0
-	var xp_fill: StyleBoxFlat = StyleBoxFlat.new()
-	xp_fill.bg_color = Color(0.55, 0.85, 0.4)
-	_xp_bar.add_theme_stylebox_override(&"fill", xp_fill)
-	var xp_back: StyleBoxFlat = StyleBoxFlat.new()
-	xp_back.bg_color = Color(0.0, 0.0, 0.0, 0.6)
-	_xp_bar.add_theme_stylebox_override(&"background", xp_back)
+	ElectricUi.dress_bar(_xp_bar, Color(0.55, 0.95, 0.4))
 	_xp_bar.visible = false
 	add_child(_xp_bar)
-	_xp_label = _make_label("Livello 1", 15, Color.WHITE)
-	_xp_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_xp_label.add_theme_constant_override(&"outline_size", 5)
+	_xp_label = _make_label("Livello 1", 18, Color.WHITE)
+	ElectricUi.dress_label(_xp_label, 18, ElectricUi.style().white, true)
 	_xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_xp_bar.add_child(_xp_label)
@@ -1094,9 +1099,8 @@ func _build_all_out() -> void:
 	_class_label.offset_bottom = 82.0
 	_class_label.visible = false
 	add_child(_class_label)
-	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 34, ALL_OUT_COLOR)
-	_all_out_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_all_out_prompt.add_theme_constant_override(&"outline_size", 8)
+	_all_out_prompt = _make_label("ALL-OUT PRONTO: premi Q", 44, ALL_OUT_COLOR)
+	ElectricUi.dress_label(_all_out_prompt, 44, ALL_OUT_COLOR, true)
 	_all_out_prompt.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_all_out_prompt.offset_left = -400.0
 	_all_out_prompt.offset_right = 400.0
@@ -1104,9 +1108,8 @@ func _build_all_out() -> void:
 	_all_out_prompt.offset_bottom = 170.0
 	_all_out_prompt.visible = false
 	add_child(_all_out_prompt)
-	_reaction_label = _make_label("", 40, Color.WHITE)
-	_reaction_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_reaction_label.add_theme_constant_override(&"outline_size", 10)
+	_reaction_label = _make_label("", 52, Color.WHITE)
+	ElectricUi.dress_label(_reaction_label, 52, ElectricUi.style().white, true)
 	_reaction_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_reaction_label.offset_left = -500.0
 	_reaction_label.offset_right = 500.0
@@ -1114,9 +1117,8 @@ func _build_all_out() -> void:
 	_reaction_label.offset_bottom = 232.0
 	_reaction_label.visible = false
 	add_child(_reaction_label)
-	_notice_label = _make_label("", 32, NOTICE_COLOR)
-	_notice_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_notice_label.add_theme_constant_override(&"outline_size", 10)
+	_notice_label = _make_label("", 40, NOTICE_COLOR)
+	ElectricUi.dress_label(_notice_label, 40, NOTICE_COLOR, true)
 	_notice_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_notice_label.offset_left = -600.0
 	_notice_label.offset_right = 600.0
@@ -1134,9 +1136,8 @@ func _build_all_out() -> void:
 	_elite_banner.offset_bottom = 360.0
 	_elite_banner.visible = false
 	add_child(_elite_banner)
-	_warning_label = _make_label("", 34, WARNING_COLOR)
-	_warning_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	_warning_label.add_theme_constant_override(&"outline_size", 10)
+	_warning_label = _make_label("", 46, WARNING_COLOR)
+	ElectricUi.dress_label(_warning_label, 46, WARNING_COLOR, true)
 	_warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_warning_label.offset_left = -500.0
 	_warning_label.offset_right = 500.0
@@ -1162,8 +1163,7 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 func _corner_label(top: float, size: int) -> Label:
 	var label: Label = _make_label("", size, Color.WHITE)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	label.add_theme_color_override(&"font_outline_color", Color.BLACK)
-	label.add_theme_constant_override(&"outline_size", 8)
+	ElectricUi.dress_label(label, size + 6, ElectricUi.style().white, true)
 	label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	label.offset_left = -560.0
 	label.offset_right = -64.0

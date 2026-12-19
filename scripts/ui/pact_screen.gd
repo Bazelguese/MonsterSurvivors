@@ -35,6 +35,8 @@ signal declined
 
 enum Page { NONE, OFFERS, REPLACEMENT, MOVES }
 
+## Il colore d'oro della veste (al posto di quello degli ornamenti di prima).
+const GOLD: Color = Color(1.0, 0.8, 0.3)
 const OFFER_CARD_SIZE: Vector2 = Vector2(430.0, 230.0)
 const MONSTER_CARD_SIZE: Vector2 = Vector2(430.0, 480.0)
 const CREATURE_SPRITE_SIZE: float = 230.0
@@ -104,17 +106,17 @@ var _confirm_button: Button
 var _moves_back_button: Button
 
 
-## Un pannello con gli ornamenti del Focus, dietro una carta o un bottone;
-## si illumina quando il mouse ci passa sopra.
+## Il riquadro della veste Elettrico dietro una carta o un bottone (2026-12-19):
+## inclinato, del colore dato, con la luce attorno; si accende col bordo
+## bianco quando il mouse ci passa sopra.
 class OrnateBox extends Control:
-	var accent: Color = OrnateUi.GOLD
+	var accent: Color = GOLD
 	var lit: bool = false
 
 	func _draw() -> void:
-		var rect: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
-		OrnateUi.panel(self, rect, accent)
-		if lit:
-			draw_rect(rect.grow(2.0), Color(OrnateUi.GOLD, 0.9), false, 3.0)
+		var rect: Rect2 = Rect2(Vector2(26.0, 8.0), size - Vector2(52.0, 16.0))
+		var tint: Color = ElectricUi.vivid(accent)
+		ElectricUi.panel(self, rect, ElectricUi.dim(tint).darkened(0.1 if lit else 0.3), lit, 1.0, 12.0)
 
 
 func _ready() -> void:
@@ -444,7 +446,7 @@ func _show_page(page: Page) -> void:
 
 
 func _element_color(line: MonsterData) -> Color:
-	return line.primary_type.color if line != null and line.primary_type != null else OrnateUi.GOLD
+	return line.primary_type.color if line != null and line.primary_type != null else GOLD
 
 
 func _element_text(line: MonsterData) -> String:
@@ -461,6 +463,7 @@ func _element_text(line: MonsterData) -> String:
 func _build() -> void:
 	_screen = Control.new()
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
 	var backdrop: ColorRect = ColorRect.new()
 	backdrop.color = Color(0.03, 0.04, 0.08, 0.94)
@@ -473,7 +476,7 @@ func _build() -> void:
 
 func _build_offers_page() -> void:
 	_offers_page = _page_box()
-	_offers_page.add_child(_label("Il patto", 54, OrnateUi.GOLD))
+	_offers_page.add_child(_label("Il patto", 54, GOLD))
 	# La creatura che torna, su un alone, con nome ed elemento.
 	var creature: Control = _haloed_picture()
 	_creature_picture = creature.get_child(0) as TextureRect
@@ -482,7 +485,7 @@ func _build_offers_page() -> void:
 	_offers_page.add_child(_creature_name)
 	_creature_element = _label("", 26, Color.WHITE)
 	_offers_page.add_child(_creature_element)
-	_offers_page.add_child(_label("Strappala alla corruzione: scegli il prezzo.", 26, OrnateUi.TEXT))
+	_offers_page.add_child(_label("Strappala alla corruzione: scegli il prezzo.", 26, Color(0.99, 0.98, 0.95)))
 	_offer_cards = _cards_row()
 	_offers_page.add_child(_offer_cards)
 	_decline_button = _wide_button("[4 / Esc]  Rifiuta", _leave)
@@ -492,9 +495,9 @@ func _build_offers_page() -> void:
 
 func _build_replace_page() -> void:
 	_replace_page = _page_box()
-	_replace_title = _label("", 50, OrnateUi.GOLD)
+	_replace_title = _label("", 50, GOLD)
 	_replace_page.add_child(_replace_title)
-	_replace_offer = _label("", 24, OrnateUi.TEXT)
+	_replace_offer = _label("", 24, Color(0.99, 0.98, 0.95))
 	_replace_page.add_child(_replace_offer)
 	_monster_cards = _cards_row()
 	_replace_page.add_child(_monster_cards)
@@ -507,15 +510,15 @@ func _build_replace_page() -> void:
 
 func _build_moves_page() -> void:
 	_moves_page = _page_box()
-	_moves_title = _label("", 50, OrnateUi.GOLD)
+	_moves_title = _label("", 50, GOLD)
 	_moves_page.add_child(_moves_title)
-	_moves_offer = _label("", 24, OrnateUi.TEXT)
+	_moves_offer = _label("", 24, Color(0.99, 0.98, 0.95))
 	_moves_page.add_child(_moves_offer)
 	_moves_picture = _picture(MOVE_SPRITE_SIZE)
 	_moves_page.add_child(_moves_picture)
 	_moves_signatures = _label("", 28, Color.WHITE)
 	_moves_page.add_child(_moves_signatures)
-	_moves_head = _label("", 26, OrnateUi.TEXT)
+	_moves_head = _label("", 26, Color(0.99, 0.98, 0.95))
 	_moves_page.add_child(_moves_head)
 	_move_cards = _cards_row()
 	_moves_page.add_child(_move_cards)
@@ -555,7 +558,7 @@ func _haloed_picture() -> Control:
 	holder.custom_minimum_size = Vector2(CREATURE_SPRITE_SIZE, CREATURE_SPRITE_SIZE)
 	holder.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.draw.connect(func() -> void: OrnateUi.halo(holder, holder.size * 0.5, CREATURE_SPRITE_SIZE * 0.55, Color(OrnateUi.GOLD, 1.0)))
+	holder.draw.connect(func() -> void: ElectricUi.star(holder, holder.size * 0.5, CREATURE_SPRITE_SIZE * 0.2, GOLD, 0.8))
 	var picture: TextureRect = _picture(CREATURE_SPRITE_SIZE)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	holder.add_child(picture)
@@ -563,11 +566,11 @@ func _haloed_picture() -> Control:
 
 
 func _offer_card(index: int, offer: PactOfferData) -> Button:
-	var parts: Array = _card(index, OFFER_CARD_SIZE, OrnateUi.GOLD)
+	var parts: Array = _card(index, OFFER_CARD_SIZE, GOLD)
 	var box: VBoxContainer = parts[1]
 	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(offer.display_name, 32, OrnateUi.GOLD))
-	var text: Label = _label(offer.cost_text, 24, OrnateUi.TEXT)
+	box.add_child(_label(offer.display_name, 32, GOLD))
+	var text: Label = _label(offer.cost_text, 24, Color(0.99, 0.98, 0.95))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
 	return parts[0]
@@ -583,10 +586,10 @@ func _monster_card(slot: int, line: MonsterData) -> Button:
 	box.add_child(picture)
 	box.add_child(_label(_names[slot], 34, Color.WHITE))
 	if monster != null and line != null and monster == line:
-		box.add_child(_label("◆ Stessa linea della creatura che torna", 18, OrnateUi.GOLD))
+		box.add_child(_label("◆ Stessa linea della creatura che torna", 18, GOLD))
 	var stage: int = _stages[slot] + 1 if slot < _stages.size() else 1
 	var level: int = _levels[slot] if slot < _levels.size() else 1
-	box.add_child(_label("Stadio %d · Liv. %d" % [stage, level], 24, OrnateUi.TEXT))
+	box.add_child(_label("Stadio %d · Liv. %d" % [stage, level], 24, Color(0.99, 0.98, 0.95)))
 	var passive: PassiveData = _passives[slot] if slot < _passives.size() else null
 	box.add_child(_label("Passiva: %s" % (passive.display_name if passive != null else "nessuna"), 22, PASSIVE_COLOR))
 	if passive != null:
@@ -600,7 +603,7 @@ func _monster_card(slot: int, line: MonsterData) -> Button:
 # descrive (come nella lista del Focus) e il segno "✓ Scelta".
 func _move_card(choice: int, move: TechniqueData, line: MonsterData) -> Button:
 	var element: TypeData = move.element_in(line, 0)
-	var color: Color = element.color if element != null else OrnateUi.GOLD
+	var color: Color = element.color if element != null else GOLD
 	var button: Button = _plain_button(func() -> void: _toggle_move(choice))
 	button.custom_minimum_size = MOVE_CARD_SIZE
 	_ornate_back(button, color)
@@ -644,7 +647,7 @@ func _wide_button(text: String, action: Callable) -> Button:
 	button.custom_minimum_size = Vector2(420.0, 64.0)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_ornate_back(button, Color(0.5, 0.5, 0.56))
-	var label: Label = _label(text, 26, OrnateUi.TEXT)
+	var label: Label = _label(text, 26, Color(0.99, 0.98, 0.95))
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.add_child(label)
@@ -692,11 +695,11 @@ func _picture(picture_size: float) -> TextureRect:
 	return picture
 
 
+# Le scritte grandi (dalla grandezza 30) col carattere dei titoli, in corsivo.
 func _label(text: String, font_size: int, color: Color) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override(&"font_size", font_size)
-	label.add_theme_color_override(&"font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ElectricUi.dress_label(label, font_size + (6 if font_size >= 30 else 0), color, font_size >= 30)
 	return label

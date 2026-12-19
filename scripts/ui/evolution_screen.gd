@@ -308,6 +308,7 @@ func _show_signature_page() -> void:
 func _build() -> void:
 	_screen = Control.new()
 	_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_screen.theme = ElectricUi.theme()
 	add_child(_screen)
 	var backdrop: ColorRect = ColorRect.new()
 	backdrop.color = Color(0.03, 0.04, 0.08, 0.94)
@@ -318,7 +319,7 @@ func _build() -> void:
 	layout.alignment = BoxContainer.ALIGNMENT_CENTER
 	layout.add_theme_constant_override(&"separation", 22)
 	_screen.add_child(layout)
-	_title = _label("Evoluzione!", 56, Color.WHITE)
+	_title = _label("EVOLUZIONE!", 80, Color.WHITE)
 	layout.add_child(_title)
 	# Il mostro di prima, la freccia, il mostro nuovo.
 	var change: HBoxContainer = HBoxContainer.new()
@@ -360,17 +361,9 @@ func _build_card(index: int, title: String, description: String, dim: bool = fal
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = CARD_SIZE if not _signature_page else SLOT_CARD_SIZE
 	button.pressed.connect(func() -> void: _pick(index))
-	# Carte piene (non trasparenti), col bordo del colore dell'elemento; le
-	# firme nella pagina della firma più scure (non si scelgono).
-	for state: StringName in [&"normal", &"hover", &"pressed"]:
-		var style: StyleBoxFlat = StyleBoxFlat.new()
-		style.bg_color = Color(0.13, 0.13, 0.2) if state == &"normal" or dim else Color(0.2, 0.2, 0.3)
-		if dim:
-			style.bg_color = Color(0.07, 0.07, 0.1)
-		style.border_color = _color if state == &"normal" or dim else _color.lightened(0.4)
-		style.set_border_width_all(3)
-		style.set_corner_radius_all(8)
-		button.add_theme_stylebox_override(state, style)
+	# Veste Elettrico (2026-12-19): carte inclinate del colore dell'elemento,
+	# accese col mouse sopra; le firme nella pagina della firma spente.
+	ElectricUi.dress_button(button, _color, dim, 0.06)
 	var box: VBoxContainer = VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
@@ -378,7 +371,7 @@ func _build_card(index: int, title: String, description: String, dim: bool = fal
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(box)
 	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	box.add_child(_label(title, 32, Color(0.85, 0.8, 1.0)))
+	box.add_child(_label(title, 32, Color.WHITE))
 	var text: Label = _label(description, 20, Color(1.0, 1.0, 1.0, 0.85))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)
@@ -395,11 +388,11 @@ func _picture(size: float) -> TextureRect:
 	return picture
 
 
+# Le scritte grandi (dalla grandezza 28) col carattere dei titoli, in corsivo.
 func _label(text: String, size: int, color: Color) -> Label:
 	var label: Label = Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override(&"font_size", size)
-	label.add_theme_color_override(&"font_color", color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ElectricUi.dress_label(label, size + (6 if size >= 28 else 0), color, size >= 28)
 	return label

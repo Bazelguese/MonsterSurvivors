@@ -3,6 +3,8 @@ extends CanvasLayer
 ## La scelta delle carte a ogni livello: il gioco è fermo, si sceglie una
 ## carta con il clic o con i tasti 1, 2, 3; il tasto 4 rimescola.
 ## Finché è aperta ferma tutti i tasti del gioco.
+## Dal 2026-12-19 in veste Elettrico (passo U2): carte inclinate del colore del
+## loro genere con la luce attorno, scritte coi caratteri della veste.
 
 ## Il giocatore ha scelto la carta in questa posizione.
 signal card_picked(index: int)
@@ -14,6 +16,9 @@ const CARD_SIZE: Vector2 = Vector2(440.0, 400.0)
 ## di un numero preciso (prove), reazione, domatore, livello, esperienza,
 ## statistica, mossa nuova, potenziamento di una mossa.
 const KIND_COLORS: Array[Color] = [Color(1.0, 0.8, 0.45), Color(0.6, 0.9, 1.0), Color(0.85, 0.85, 0.9), Color(1.0, 0.88, 0.35), Color(0.65, 1.0, 0.6), Color(1.0, 0.6, 0.85), Color(0.75, 0.7, 1.0), Color(1.0, 0.8, 0.45)]
+## Veste Elettrico (2026-12-19): gli stessi generi in colori accesi per il
+## fondo della carta (quelli sopra sono pallidi: il domatore era grigio).
+const CARD_COLORS: Array[Color] = [Color(1.0, 0.6, 0.2), Color(0.2, 0.75, 1.0), Color(0.15, 0.85, 0.7), Color(1.0, 0.78, 0.15), Color(0.4, 0.9, 0.3), Color(1.0, 0.35, 0.7), Color(0.6, 0.45, 1.0), Color(1.0, 0.55, 0.25)]
 ## Carte di un mostro: quanto è grande il suo sprite in cima alla carta (pixel).
 const SPRITE_SIZE: float = 100.0
 ## Oltre quante lettere il titolo di una carta si scrive più piccolo.
@@ -32,6 +37,10 @@ var _rerolls_left: int = 0
 func _ready() -> void:
 	_screen.visible = false
 	_reroll.pressed.connect(_ask_reroll)
+	_screen.theme = ElectricUi.theme()
+	ElectricUi.dress_label(_title, 64, ElectricUi.style().white, true)
+	ElectricUi.dress_button(_reroll, ElectricUi.style().steel)
+	_reroll.add_theme_font_size_override(&"font_size", 30)
 
 
 func _input(event: InputEvent) -> void:
@@ -77,6 +86,7 @@ func _build_card(index: int, data: CardData, target: String) -> Button:
 	var button: Button = Button.new()
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = CARD_SIZE
+	ElectricUi.dress_button(button, CARD_COLORS[data.kind])
 	button.pressed.connect(func() -> void: card_picked.emit(index))
 	var box: VBoxContainer = VBoxContainer.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,7 +94,9 @@ func _build_card(index: int, data: CardData, target: String) -> Button:
 	box.add_theme_constant_override(&"separation", 14)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	button.add_child(box)
-	box.add_child(_label("[%d]" % (index + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
+	var key: Label = _label(str(index + 1), 40, ElectricUi.style().white)
+	ElectricUi.dress_label(key, 40, ElectricUi.style().white, true)
+	box.add_child(key)
 	# Le carte di un mostro mostrano il mostro com'è adesso.
 	if data.monster_sprite != null:
 		var picture: TextureRect = TextureRect.new()
@@ -96,10 +108,11 @@ func _build_card(index: int, data: CardData, target: String) -> Button:
 		box.add_child(picture)
 	# Un titolo lungo (le alterazioni: "Quick Charge: più forte da prima") va a
 	# capo, un po' più piccolo, per restare nella carta.
-	var title: Label = _label(data.display_name, 34 if data.display_name.length() <= LONG_TITLE else 28, Color.WHITE)
+	var title: Label = _label(data.display_name.to_upper(), 40 if data.display_name.length() <= LONG_TITLE else 32, Color.WHITE)
+	ElectricUi.dress_label(title, 40 if data.display_name.length() <= LONG_TITLE else 32, ElectricUi.style().white, true)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(title)
-	box.add_child(_label(target, 22, KIND_COLORS[data.kind]))
+	box.add_child(_label(target.to_upper(), 22, ElectricUi.style().white))
 	var text: Label = _label(data.description, 22, Color(1.0, 1.0, 1.0, 0.85))
 	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(text)

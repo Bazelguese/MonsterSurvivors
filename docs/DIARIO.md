@@ -2723,6 +2723,64 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
   - Il salvataggio della medusa non è mai arrivato in una partita intera (la medusa arriva allo stadio 3 verso la fine, o esce col patto): c'è la sua prova, `test_medusa_immortal`.
   - Tutte le scelte da confermare, in `PIANO_MOSSE.md`, "Da decidere con Davide". Ora Davide gioca e decide.
 
+## Piano: sequenze di mosse e nuova veste del Focus (2026-12-05, da approvare)
+
+Chiesto da Davide: poter mettere in coda più mosse dello stesso mostro (ogni mossa oltre la prima dello stesso mostro costa Focus in più); poi animazione e HUD del Focus molto migliori ("ora va bene per il prototipo ma è banale, piatta, scontata"), valutando prima diverse estetiche. Risposte sue: coda sempre di 3; il costo in più cresce (seconda mossa dello stesso mostro +10, terza +20: numeri segnaposto); solo tecniche diverse (ogni tecnica una volta per sequenza); estetica ispirata a Persona, Metaphor: ReFantazio e Shin Megami Tensei, ma che stia bene col nostro stile (HD-2D, blu notte e oro).
+
+### Parte A — Sequenze di mosse
+Cosa ho controllato nel codice: la squadra rifiuta una tecnica se il suo mostro ne ha già una in coda (`_held` vale 0 o 1); la lista segna il mostro "in coda" e passa da sola al mostro libero dopo; il Focus costa sempre `focus_cost_per_technique` (25, con lo sconto dell'Affilatura) e quando una tecnica torna indietro si restituisce quanto era stato pagato (questo già funziona).
+1. **Squadra:** un mostro può avere più tecniche in coda (diverse tra loro); resta fermo finché non ha lanciato l'ultima; togliere dalla coda l'ultima lo libera solo se non ne ha altre. La squadra dice quante mosse ha già in coda il mostro, così il Tempo sa quanto far pagare.
+2. **Costo:** 25 + 10 per ogni mossa che lo stesso mostro ha già in coda (`focus_cost_repeat` in `time.tres`), sempre con lo sconto dell'Affilatura; torna indietro quanto pagato.
+3. **Lista del Focus:** ogni tecnica mostra il suo costo (25, 35, 45) e "in coda" se c'è già; il mostro con mosse in coda resta sceglibile; dopo una conferma la lista resta sullo stesso mostro se può aggiungere ancora, altrimenti passa al prossimo (da confermare guardando il video). Striscia della coda, cut-in "tutti insieme", camera e carica della raffica funzionano già per colpo, non per mostro: da controllare con lo stesso mostro due volte.
+4. Prove: prova della lista aggiornata (oggi controlla "una per mostro"), prova nuova per costi e restituzioni, scene senza errori, video. `DESIGN.md` (regola della coda), diario.
+
+### Parte B — Nuova veste del Focus
+Cosa prendo dai riferimenti: da **Persona** il ritmo e l'energia (menu che entrano di taglio, tipografia grande e inclinata, ogni azione con la sua animazione, mai un pannello fermo); da **Metaphor: ReFantazio** il fantasy dipinto (pennellate d'inchiostro, cornici dorate ornate, pergamena, transizioni che sembrano pagine e sipari); da **Shin Megami Tensei** il simbolo occulto (cerchi magici geometrici, glifi, contrasti netti e un colore d'accento). Il tutto dentro la nostra atmosfera HD-2D (luce calda, sfocatura a modellino, blu notte e oro).
+1. **Tre direzioni, come immagini vere nel gioco** (stessa scena: entrata nel Focus, lista con coda di 3 con lo stesso mostro due volte, mira, presentazione "tutti insieme"), molto diverse tra loro. Proposta: (a) *Araldica d'inchiostro* (Metaphor: stendardi a pennellate che si srotolano, cornici dorate, sigilli di ceralacca per la coda); (b) *Sigillo occulto* (SMT: cerchi magici che ruotano attorno al mostro, glifi, lista come anelli concentrici, la sequenza come un sigillo che si completa); (c) *Taglio di scena* (Persona, nei nostri colori: schegge diagonali, tipografia enorme, la coda come carte sbattute sul tavolo). Davide guarda e sceglie, o mescola.
+2. **Direzione scelta su tutto il Focus**: entrata (transizione), lista e schede dei mostri, coda (e come cresce col costo), mira e scheda della tecnica, presentazione, raffica (scritte sui colpi), uscita. Ogni elemento con la sua animazione d'entrata, di scelta e di uscita; numeri in `data/config/`.
+3. **Giri di rifinitura** con video e commenti di Davide.
+4. Chiusura: prova della lista, tutte le scene, `DESIGN.md`, diario, PR.
+
+Limite dichiarato: niente illustrazioni dipinte a mano (ritratti nuovi, fondali): tutto si costruisce con forme, luce, particelle, shader, tipografia e animazione, più gli sprite che già abbiamo.
+
+## 2026-12-05 — Parte A: sequenze di mosse
+
+- Fatto: lo stesso mostro può avere più tecniche in coda (diverse; coda sempre di 3). La squadra dice al Tempo quante ne ha già (`technique_queued(repeat)`), il Tempo fa pagare 25 + 10 per ognuna (`focus_cost_repeat`, con lo sconto dell'Affilatura) e restituisce quanto pagato. Il mostro resta fermo finché non ha lanciato l'ultima (anche dopo uno scatto o la Trivella: resta dov'è arrivato e la prossima parte da lì). Lista: la tecnica già in coda non si può riprendere, le altre dello stesso mostro mostrano il costo ("pronta · 35"), "coda piena" quando la coda è piena; dopo una conferma la lista passa ancora al prossimo mostro senza tecniche in coda (A/D per tornare indietro).
+- Prove: lista 132 controlli giusti (nuovi: seconda tecnica dello stesso mostro, costo 35, restituzione), reazioni 110, suoni 281; tutte le scene senza errori.
+
+## 2026-12-05 — Parte B, passo 1: tre direzioni estetiche da confrontare
+
+- Scena di prova `scenes/tests/test_focus_skins.tscn`: il Focus vero sotto (lista funzionante ma nascosta, due tecniche dello stesso mostro in coda), sopra una "veste" che lo ridisegna coi dati veri. F1-F3 cambiano direzione, F5-F8 il momento (entrata, lista, mira, presentazione). `-- --snap=<cartella>` salva 12 immagini, `-- --tour=<0-2>` fa un giro per i video. Codice in `scripts/ui/focus_skins/` (strumenti di disegno comuni in `skin_draw.gd`).
+- Direzioni: Araldica d'inchiostro (Metaphor: stendardo di pergamena, scudi, sigilli di ceralacca, arazzi), Sigillo occulto (SMT: nero, osso e rosso, cerchi di evocazione, sequenza come sigillo triangolare, sagome nere davanti a cerchi bianchi), Taglio di scena (Persona nei nostri colori: schegge diagonali, lastre storte, carte sbattute, scritte enormi).
+- Caratteri liberi (OFL) in `art/fonts/` (Cinzel, Cormorant Garamond, Anton, Michroma, Rajdhani, Oswald), fonti in `art/fonts/CREDITS.md`.
+- Da fare: Davide sceglie o mescola; poi la direzione scelta diventa la veste vera del Focus (lista, coda, mira, presentazione, raffica, uscita).
+
+## 2026-12-05 — Parte B, secondo giro: tre proposte come video continui
+
+- Davide sul primo giro: "non ci sono animazioni tra una fase e l'altra, non c'è stile"; si salvava solo il Sigillo (gli piacevano i cerchi magici animati, nero-osso-rosso, le scritte larghe). Chiesti il Sigillo rifatto e due direzioni nuove, con un oggetto che si trasforma da una fase all'altra.
+- Rifatta la base delle prove: la veste legge il Focus vero a ogni fotogramma (stato menu, mira, presentazione, raffica) e anima da sola i passaggi; la scena si gioca normalmente (F1-F3 cambiano veste) e `-- --tour=<0-2>` fa un giro completo coi comandi veri. Tolte Araldica e Taglio di scena.
+- Proposte: Sigillo (il sigillo a terra; i raggi diventano il menu; vola sul punto mirato e diventa l'area; il glifo vola nel sigillo della sequenza; i vertici si aprono nei cerchi della presentazione; nella raffica il sigillo sotto chi lancia e il nome che entra da sinistra), Costellazione (cielo che scende, tecniche come stelle in orbita, la stella cade sul punto mirato, la sequenza è una costellazione sul campo che sale in cielo), Orologio fermo (quadrante attorno al mostro, lancetta dei secondi che si blocca, tecniche come ore indicate dalla lancetta, coda nell'orologio da tasca, "il tempo riparte" con le finestre dei mostri, ogni colpo un rintocco). Video mandati a Davide.
+- Da fare: scelta di Davide; poi la veste vera (testi più grandi, rifiniture, collegata al Focus del gioco al posto di lista, cut-in e scritte attuali).
+
+## 2026-12-06 — Costellazione rifinita
+
+- Davide: "Costellazione non è affatto male"; scelta come base, con qualcosa del Sigillo; da migliorare testi, entrata, presentazione e raffica; prima un altro giro di prova.
+- Fatto: carta del cielo dorata a terra sotto il mostro (il cerchio animato del Sigillo, coi colori del cielo e la scritta che corre sul bordo) che vola sul punto mirato e diventa l'area; nomi delle tecniche in una colonna fissa e più grandi; entrata a sipario (il cielo scende, stelle cadenti, "SOTTO LE STELLE" in basso) con una pozza di luce sul mostro; presentazione con nebulose del colore dell'elemento, mostri grandi, lampo d'oro finale, e più lunga (`group_seconds` 1,6 s in `focus_cut_in.tres`, prima 1,0); raffica con la cometa lungo la costellazione e la pioggia di stelle al colpo. Strumenti comuni nuovi in `skin_draw.gd` (`ground_arc`, `ring_text`).
+- Aperto: qualche avviso "triangulation failed" del disegno del velo (solo prova); fps non misurati sul PC di Davide.
+
+## 2026-12-06 — Costellazione nel Sigillo (fusione)
+
+- Davide sulla Costellazione rifinita: "troppo elegante e ricca di dettagli"; chiesta "la giusta fusione" con il Sigillo.
+- Fatto (`focus_skin_fusion.gd`, tasto F4, `-- --tour=3`): l'idea della Costellazione (tecniche come stelle in orbita, stella che cade sul punto mirato, sequenza come costellazione di linee rosse sul campo, cometa nella raffica) con la veste del Sigillo: nero, osso e rosso, scritte larghe e pulite (Michroma per i titoli, Rajdhani per il resto), barre inclinate del menu, cerchi a terra senza scritte, targa della mira, nome del colpo in basso a sinistra. Tolti oro, nebulose, carta del cielo con le scritte e stelle fitte. Entrata con "FOCUS" in basso; presentazione coi cerchi del Sigillo uniti da linee rosse. Video `costellazione_sigillo.mp4` mandato a Davide; nessun errore di script né di disegno.
+- Da fare: giudizio di Davide; se va, piano a passi per farla diventare il Focus vero del gioco.
+
+## 2026-12-06 — Costellazione nel Sigillo, tre versioni "urban"
+
+- Davide sulla fusione: va bene, ma la vuole coi colori più accesi, il colore dell'elemento del mostro e uno stile più urban o comunque più caratteristico. Alle domande ha risposto: fammene vedere 2-3; "non scuro" vale solo per i riquadri (la scena attorno si scurisce ancora).
+- Fatto (`focus_skin_urban.gd`, una veste con tre aspetti, tasti F5-F7, `-- --tour=4/5/6`): stessa struttura della fusione, riquadri del colore dell'elemento (più acceso: il metallo diventa acciaio chiaro), foglietti chiari per le descrizioni. Strada: vernice spray che cola, adesivi coi tasti, carta col nastro, scritte da pennarello col contorno bianco e nero, manifesti incollati nella presentazione, macchia di vernice al colpo. Fumetto: contorni neri spessi, ombre piene, retini, "FOCUS!" in un'esplosione a stella, vignette con le linee di velocità, esplosione a stella al colpo. Elettrico: bande diagonali con la luce attorno, scritte in corsivo, una banda che attraversa lo schermo all'entrata, schede inclinate che entrano di lato, anelli di luce al colpo.
+- Caratteri nuovi: Bangers e Teko (OFL), Permanent Marker (Apache 2.0). Provato e tolto Sedgwick Ave Display: la sua S si leggeva come una Z.
+- Da fare: scelta di Davide; poi piano a passi per la veste vera.
+
 ## 2026-12-04 — Gerarchia degli effetti: attacchi base più sobri (prova)
 
 - Detto da Davide: le animazioni, per quanto belle, rischiano di togliere chiarezza a quello che succede. Perde di vista soprattutto i suoi mostri e che cosa ha fatto il colpo. Rimedio scelto da lui per cominciare: la gerarchia (attacchi base sobri, spettacolo pieno per le tecniche del Focus e l'All-Out).
@@ -2765,6 +2823,58 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Resta uguale per tutte la trappola posata a terra prima che scatti (anche la pianta di Flytrap e i funghi di Puffball sembrano una tagliola): il segnale `trap_placed` non porta il disegno. Da decidere con Davide.
 - Non verificato: l'anteprima dentro una partita vera col Focus aperto (l'ho filmata in una scena di prova accanto all'effetto vero); fps sul PC di Davide.
 
+
+## 2026-12-19 — Piano: la veste Elettrico (da approvare)
+
+Davide ha scelto la versione **Elettrico** fra le tre urban. Sue risposte alle domande: tenere tutte le informazioni che la lista e la mira danno oggi (rifatte nello stile nuovo); nella mira **solo il cerchio Elettrico**, senza il disegno vero della mossa a terra; all'entrata **banda FOCUS + l'onda di oggi**; lo stile va **anche nel resto dell'interfaccia**, non solo nel Focus. Prima di cominciare: unito `main` nel ramo (PR #72 e #75), prove verdi (ruota 132 controlli, camera che gira 36).
+
+Regole che valgono per tutti i passi: si cambia la veste, non i comandi (tasti, mouse, clic restano quelli di oggi); i sistemi continuano a parlarsi con i segnali (la veste di prova leggeva le variabili interne degli altri sistemi: nel gioco vero no); colori dall'elemento, riquadri colorati, la scena attorno si scurisce come oggi; le vesti di prova (`scripts/ui/focus_skins/`) restano finché il Focus vero non è finito, poi si tolgono.
+
+**Parte F — il Focus**
+
+- E1. Strumenti comuni: `scripts/ui/electric_ui.gd` (come oggi `OrnateUi`): colore acceso dall'elemento, inchiostro leggibile sopra, caratteri (Teko in corsivo, Rajdhani), riquadro inclinato con la luce attorno, foglietto bianco col filo colorato, linee che brillano, stella a quattro punte, scritte con l'alone, cerchio a terra. Numeri in `data/config/electric_ui.tres`. Scena di prova `scenes/tests/test_electric_ui.tscn` con tutti i pezzi.
+- E2. Entrata: la banda diagonale con FOCUS (in `FocusCinema`) insieme all'onda di oggi; le bande nere con la striscia del colore del mostro.
+- E3. La lista (`technique_wheel.gd`): nome del mostro grande, etichetta dell'elemento, i tre mostri come stelline (con le barre di passiva, batteria e simili), le tecniche come stelle in orbita col raggio verso il loro riquadro, riquadri inclinati colorati (tasto, nome, stato, costo, pallini dei potenziamenti, ricarica), foglietto con la descrizione. Mouse e clic sulle posizioni nuove. Prova della ruota verde.
+- E4. La mira (`aim_preview.gd`): tolto il disegno vero della mossa; il cerchio colorato vola dal mostro al punto mirato e la stella ci cade dentro; gittata a puntini; per linee e coni la loro forma a terra, nello stesso stile. Riquadro col nome e foglietto (descrizione, costo, quanti colpiti e deboli, Squilibrio dell'élite). Restano i segni sopra i nemici deboli e resistenti, ridisegnati.
+- E5. La coda: la costellazione sul campo (stelle numerate sui punti mirati, linee colorate fra una e l'altra) e l'elenco "COSTELLAZIONE" in alto a sinistra al posto della striscia di oggi. Un sistema nuovo, `focus_constellation.gd`, coi segnali di conferma, coda e lancio.
+- E6. La presentazione (`focus_cut_in.gd`): stile nuovo ELECTRIC (schede inclinate che entrano di lato, unite dalle linee, titolo COSTELLAZIONE), scelto in `focus_cut_in.tres`.
+- E7. La raffica: la cometa lungo la costellazione, anelli di luce sul colpo, nome del colpo in basso a sinistra; le scritte DEBOLE!, A TERRA ×n e le reazioni in stile Elettrico; la barra del Focus dell'HUD a tacche inclinate.
+- E8. Chiusura del Focus: prove, video per Davide, diario, decisioni in `DESIGN.md`, `CLAUDE.md` (Atmosfera), PR. Davide lo prova prima della parte U.
+
+**Parte U — il resto dell'interfaccia** (dopo che Davide ha provato il Focus; per ogni passo prima immagini o video da approvare, perché queste schermate nel video non c'erano)
+
+- U1. L'HUD della partita: barra del Focus, caselle dei mostri, ALL-OUT, tempo e livello; barre degli élite.
+- U2. Le carte del level-up (con la rimescolata) e la mossa da imparare.
+- U3. La scelta della squadra.
+- U4. L'evoluzione e il patto.
+- U5. Tolto `OrnateUi` se non lo usa più nessuno; prove, diario, PR.
+
+Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), così il lavoro Elettrico va in una PR nuova?
+
+## 2026-12-19 — Veste Elettrico nel Focus vero (passi E1-E7)
+
+- Davide ha approvato il piano. Fatti i passi della parte F:
+  - E1: `ElectricUi` (`scripts/ui/electric_ui.gd`) coi pezzi comuni, stile in `data/config/electric_ui.tres` (`ElectricUiStyle`), vetrina `scenes/tests/test_electric_ui.tscn` (28 controlli).
+  - E2: all'apertura del Focus la banda diagonale col FOCUS del colore del mostro, insieme all'onda di prima; strisce colorate sulle bande nere (`FocusCinema` riceve i colori dei mostri e il mostro scelto).
+  - E3: la lista (`technique_wheel.gd`): nome del mostro grande, schede e righe come riquadri inclinati colorati, tecniche come stelle in orbita attorno al mostro (posizioni dalla squadra), descrizione su un foglietto; la coda "COSTELLAZIONE" in alto a destra (a sinistra in sviluppo c'è l'overlay di debug). Comandi invariati, prova della ruota 132 controlli.
+  - E4: la mira (`aim_preview.gd`): spento il disegno vero della mossa (`show_ghost`), a terra solo il velo; sullo schermo i tre anelli che volano sul punto (linee e coni: contorno e frecce), la stella che cade, la gittata a puntini; riquadro col nome e foglietto coi conteggi, fermi a destra sotto la coda.
+  - E5: sistema nuovo `FocusConstellation` (`scenes/focus_constellation.tscn`): stelle numerate sui punti mirati unite da linee; prova `scenes/tests/test_focus_constellation.tscn` (7 controlli).
+  - E6: presentazione, stile nuovo ELECTRIC di `focus_cut_in` (1,8 s): titolo COSTELLAZIONE e schede che entrano di lato.
+  - E7: raffica: cometa fra le stelle durante la carica (segnale `shot_framed` della camera), anelli e croce di luce sul colpo, nome del colpo in basso a sinistra; scritte DEBOLE!/A TERRA/reazioni in corsivo.
+- La prova delle vesti ha `-- --real` per registrare l'interfaccia vera col solito giro (`-- --tour=0 --real`).
+- Cambiato rispetto al piano: la barra del Focus dell'HUD passa al passo U1 (è HUD come le caselle dei mostri).
+- Aperto: fps sul PC di Davide non misurati; la scritta "Vapore ×n" delle reazioni (non è di FocusCinema) e la riga dei comandi in alto sono ancora nello stile di prima; le vesti di prova si tolgono quando Davide approva il Focus; poi i passi U.
+
+## 2026-12-19 — Veste Elettrico nel resto dell'interfaccia (passi U1-U5)
+
+- Davide ha visto il Focus Elettrico: "Mi piace, vai avanti con le altre schermate". Tolte le vesti di prova (resta `scenes/tests/test_focus_tour.tscn -- --tour` per registrare il giro del Focus) e i caratteri usati solo da quelle.
+- U1: HUD (caselle dei mostri inclinate del colore dell'elemento con la luce attorno, barre inclinate di Focus, ALL-OUT, esperienza e meccaniche, scritte della veste col bordo scuro, riga dei comandi del Focus), annuncio dell'élite, barre sopra gli élite e cartellino del patto. In `ElectricUi`: `box`, `dress_bar`, `dress_label`, `theme`.
+- U2: carte del level-up (colori accesi del loro genere: il domatore prima era grigio) e mossa da imparare (scelte del colore del mostro); `dress_button`. Scena nuova `scenes/tests/test_ui_screens.tscn -- --tour` (sale di livello e sceglie le carte da sola).
+- U3: scelta della squadra (carte, passive, mosse, classi, pulsante verde per iniziare). U4: evoluzione e patto.
+- U5: tolto `ornate_ui.gd`; dalla presentazione tolti gli stili scartati (SEQUENCE, GROUP, SIDE, BOTH) e i loro numeri: `focus_cut_in.tres` ha solo durata, velo, ritratto e lampo.
+- Corretti tre file di scena rotti dal mio script della costellazione (riga ext_resource dopo le sub_resource: `test_evolution`, `test_line_techniques`, `test_stats`), trovati dalle prove.
+- Aperto: l'overlay di debug resta com'era (è per lo sviluppo); fps sul PC di Davide non misurati; le classi interne di mossa da imparare e patto si chiamano ancora `OrnateBox` (solo il nome).
+
 ## 2026-12-05 — Analisi dei concorrenti
 
 - Fatto, chiesto da Davide (taglio "design e mercato"; quattro famiglie: survivors-like, survivors con creature, monster taming, pausa tattica): `docs/ANALISI_CONCORRENTI.md`, con le fonti di ogni dato, più una pagina web privata con lo stesso contenuto. Cinque ricerche in parallelo; ricontrollate a mano le pagine Steam dei concorrenti più vicini e il prezzo di Monster Sanctuary (29,99 $: una ricerca diceva 19,99 $). La durata della raffica (circa 4-5 s veri con 3 tecniche) è calcolata dai file `focus_cut_in.tres` e `time.tres`. Nessuna regola del design cambiata.
@@ -2776,6 +2886,7 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Fatto, chiesto da Davide: `docs/IDEE_MONDO.md`, le idee raccolte parlando con lui dall'8 al 19 dicembre (partite da "e se la meccanica fosse l'ambiente?"). Un rifugio da girare (l'ultimo posto non corrotto), regioni naturali con zone di controllo e d'assalto alla musou, una campagna in cui il territorio resta, spedizioni a tempo in cui cadere non costa niente, l'ultimo assalto che libera una regione, il legame che resta alle creature, il patto che a fine spedizione riporta tutti al rifugio. Ogni punto dice se l'ha scelto Davide o se è una proposta di Claude; fonti dei giochi di riferimento in fondo. Niente codice, `DESIGN.md` non toccato: è materiale per dopo la fase 3.
 - Aperto: minaccia al rifugio, ambienti per fulmine e metallo, il legame nel dettaglio, come la corruzione si riprende le zone (sezione 11 del documento). Davide ha confermato come stanno insieme tempo fisso e tempo morbido: un tempo massimo, e dentro la corruzione che cresce. Le idee sulla raffica (A-F: colpo a tempo, "Ancora!", tecnica combinata, ritocco della mira, domatore che incita, regia che cresce con la posta) Davide le ha scartate tutte: non aiutano il gioco, la raffica resta com'è per ora.
 - Poi, sempre il 2026-12-19, ripresi con Davide i punti aperti del mondo e scritti in `docs/IDEE_MONDO.md`: il rifugio non è mai minacciato; fulmine nella brughiera col temporale, metallo nel cratere di meteorite; le creature di Corruzione non hanno una regione loro (compaiono di rado nelle altre); una creatura senza il suo angolo aspetta nel rifugio; il legame cresce un po' portando la creatura e di più con ciò che fa, sblocca passive, tecniche e un po' di forza, e si vede nella scelta della squadra. Restano da provare giocando come la corruzione si riprende le zone e cosa succede fra una zona e l'altra; le creature di Corruzione nel rifugio vivono sparse fra le altre, ma per restare serve un materiale raro; aperti i numeri del legame.
+- Prova completa finale (58 scene che si chiudono da sole): 57 giuste al primo giro; `test_line_furetto` ha sbagliato un controllo di tempo (bruciature della Frustata di coda) girando insieme ad altre due prove, poi rifatta da sola due volte: giusta. Sembra un controllo sensibile al carico, non legato alla veste.
 
 ## 2026-12-19 — Il boss come duello a turni: progetto (da approvare)
 
@@ -2789,6 +2900,7 @@ Davide: la musica va meglio, ma anche gli effetti (Focus e il resto) suonano mol
 - Fatto: il duello a turni in una scena a parte, giocabile in `scenes/tests/test_boss_duel.tscn`. Sistema nuovo `DuelSystem` (`scripts/systems/duel.gd`): regole e orologio suo, col tempo vero; non usa orda, zone né il sistema Tempo. Due viste: `DuelStage` (squadra a sinistra, boss a destra, anello che si stringe sul domatore) e `DuelHud` (barre, lista delle voci, scritte, tasti). Dati: `data/config/duel.tres`, il boss di prova `data/bosses/rampasso.tres` (tasso stadio 3, Corruzione + Fuoco, 450 di vita) con 4 attacchi in `data/bosses/attacks/`, la squadra fissa `data/duel/prova_squadra.tres` (medusa, furetto, tartaruga allo stadio 2: una colpisce la debolezza, uno è neutro, una è resistita).
 - Regole di questo passo: il tuo turno, tre mostri uno alla volta, attacco base gratis o mossa da 25 Focus (per ora ogni mossa è solo "danno + elemento"); il turno del boss, 2 attacchi (3 sotto metà vita) presi a giro, ogni colpo con un anello; Spazio para (finestra 0,12 s, Focus +8), D o Shift schiva (0,35 s); una sola pressione per colpo, una parata fuori tempo prende il danno pieno.
 - Dopo la rilettura di un revisore (stesso giorno): una pressione sbagliata ora costa solo quel colpo. Prima, con più anelli a schermo, una pressione in ritardo o doppia passava al colpo dopo e poteva far perdere tutta la serie. Ora vale solo per il primo colpo non concluso, e dopo ogni esito le pressioni non contano per 0,15 s (`press_lockout_seconds`). Chi preme fuori tempo lo vede (anello grigio, scritta "fuori tempo", suono). Un fotogramma bloccato non fa più arrivare un colpo senza averlo visto (`max_frame_seconds`). Tasto D aggiunto a Shift per la schivata: su Windows cinque Shift di fila aprono i "tasti permanenti".
+- Unendo `main` (stesso giorno): gli ornamenti dorati (`ornate_ui.gd`) non ci sono più, quindi l'interfaccia del duello è passata alla veste Elettrico (`ElectricUi`): riquadri inclinati del colore dell'elemento, foglietto bianco per debolezza e resistenza, scritte in corsivo. Ricontrollato: 95 controlli, 96 scene che partono senza errori, fotogrammi guardati.
 - Suoni: riusati quelli che c'erano (quattro funzioni `on_duel_*` in `sounds.gd`), nessun file nuovo. Tasti nuovi nel progetto: `duel_parry` (Spazio) e `duel_dodge` (Shift).
 - Verificato: prova automatica `--check`, 95 controlli tutti giusti (dati, turno del giocatore, finestre del tasto a tempo, tasti veri, tre partite intere: chi para vince in 5 giri, chi schiva in 9, chi non preme perde al giro 4); la scena di gioco e le 90 scene di prova partono senza errori; fotogrammi guardati (lista, anello, parata, colpo preso, vittoria, sconfitta); due video con l'audio.
 - Non verificato: i suoni non li posso ascoltare; se il tasto a tempo diverte lo deve dire Davide giocando.

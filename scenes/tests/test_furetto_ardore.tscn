@@ -235,3 +235,4 @@ moves = NodePath("../MovesSystem")
 [connection signal="burns_ended" from="Horde" to="MovesSystem" method="on_burns_ended"]
 [connection signal="goal_progress_changed" from="MovesSystem" to="Hud" method="on_goal_progress_changed"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="TechniqueWheel" method="on_monster_positions_changed"]
