@@ -69,7 +69,7 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 
 - **Scelto da Davide — come finisce:** **a tempo** oppure **quando il domatore cade**. **Niente ritirata** (scartata: se cadere non costa niente, ritirarsi e cadere finirebbero allo stesso modo).
 - **Scelto da Davide:** **cadere non fa perdere niente.** Il costo è solo aver guadagnato meno di quanto si poteva.
-- **Interpretazione di Claude, da confermare:** Davide ha scelto sia "tempo fisso" sia "tempo morbido". Le ho messe insieme così: un **tempo massimo** chiude la spedizione e, **dentro quel tempo, la corruzione cresce** (come oggi le ondate che cambiano ogni minuto).
+- **Scelto da Davide (confermato il 2026-12-19):** sia "tempo fisso" sia "tempo morbido", messi insieme così: un **tempo massimo** chiude la spedizione e, **dentro quel tempo, la corruzione cresce** (come oggi le ondate che cambiano ogni minuto).
 - **Osservazione:** è molto vicina alla partita di oggi (tempo fisso, ondate che crescono, fine se cadi). Il cuore delle fasi 1 e 2 resta quasi intatto: cambiano il *dove* (una regione con le sue zone invece dell'arena vuota) e il *cosa ti porti a casa* (territorio, creature, materiali, legame).
 - **Proposta di Claude:** il legame cresce sempre, così una spedizione non vale mai zero.
 
@@ -100,7 +100,6 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 - **Come la corruzione si riprende le zone** (vedi la campagna).
 - **Le creature senza il loro angolo nel rifugio:** si possono comunque reclutare in spedizione? Bloccarle del tutto potrebbe frustrare.
 - **Fra una zona e l'altra:** se non succede niente il gioco può sembrare lento (il piacere di un survivors è la pressione continua). I musou mettono piccoli gruppi di nemici sparsi lungo le strade. Da vedere provando.
-- **Tempo fisso più tempo morbido:** confermare l'interpretazione del punto 7.
 
 ## 12. Cosa cambierebbe rispetto a oggi
 
