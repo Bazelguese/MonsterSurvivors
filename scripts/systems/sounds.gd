@@ -722,6 +722,11 @@ func on_duel_hit_incoming(_hit: int, _seconds: float, _color: Color) -> void:
 	play(config.menu_move)
 
 
+## Da collegare al segnale hit_wasted del duello: pressione fuori tempo.
+func on_duel_hit_wasted(_hit: int) -> void:
+	play(config.ui_refuse)
+
+
 ## Da collegare al segnale hit_resolved del duello: parata, schivata o colpo preso.
 func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 	match result:

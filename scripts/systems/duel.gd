@@ -42,6 +42,9 @@ signal boss_attack_started(attack: BossAttackData, index: int)
 ## L'anello del colpo hit dell'attacco in corso compare: al colpo mancano
 ## seconds secondi (veri).
 signal hit_incoming(hit: int, seconds: float, color: Color)
+## Il giocatore ha premuto fuori tempo sul colpo hit: quel colpo è sprecato e
+## andrà a segno.
+signal hit_wasted(hit: int)
 ## Com'è andato il colpo hit, e quanto danno ha fatto al domatore.
 signal hit_resolved(hit: int, result: Defense, damage: int)
 signal duel_ended(won: bool)
@@ -71,6 +74,8 @@ var _impacts: PackedFloat32Array = PackedFloat32Array()
 var _ring_shown: PackedByteArray = PackedByteArray()
 var _hits: PackedByteArray = PackedByteArray()
 var _gap_left: float = 0.0
+## Secondi in cui le pressioni non contano (dopo l'esito di un colpo).
+var _lockout_left: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -82,6 +87,7 @@ func start(setup: DuelSetup) -> void:
 	_setup = setup
 	_round = 1
 	_attack_cursor = 0
+	_lockout_left = 0.0
 	_boss_max_hp = roundi(boss.max_hp)
 	_boss_hp = _boss_max_hp
 	_tamer_max_hp = setup.tamer_max_hp
@@ -97,6 +103,9 @@ func start(setup: DuelSetup) -> void:
 
 ## Fa scorrere l'orologio del duello di delta secondi (veri).
 func advance(delta: float) -> void:
+	if config.max_frame_seconds > 0.0:
+		delta = minf(delta, config.max_frame_seconds)
+	_lockout_left = maxf(_lockout_left - delta, 0.0)
 	match _state:
 		_State.ACTING:
 			_action_left -= delta
@@ -230,32 +239,38 @@ func _advance_attack() -> void:
 		_gap_left = config.attack_gap_seconds
 
 
-# Una pressione vale per il primo colpo non ancora giocato con l'anello a
-# schermo: riesce dentro la sua finestra, altrimenti il colpo è sprecato.
+# Una pressione vale solo per il primo colpo non ancora concluso, e solo se
+# il suo anello è a schermo: riesce dentro la sua finestra, altrimenti quel
+# colpo è sprecato. Non passa mai al colpo dopo: finché il primo non è
+# concluso (e per un attimo dopo) le altre pressioni non contano.
 func _defend(result: Defense, window: float) -> void:
-	if _state != _State.BOSS_ATTACK:
+	if _state != _State.BOSS_ATTACK or _lockout_left > 0.0:
 		return
-	for hit: int in _hits.size():
-		if _hits[hit] != _Hit.PENDING:
-			continue
-		if _ring_shown[hit] == 0:
-			return
-		var left: float = _impacts[hit] - _attack_time
-		if left > window or left < -config.late_grace_seconds:
-			_hits[hit] = _Hit.SPENT
-			return
-		_hits[hit] = _Hit.DONE
-		if result == Defense.PARRIED:
-			_focus = minf(_focus + config.focus_per_parry, config.focus_max)
-			focus_changed.emit(_focus, config.focus_max)
-		hit_resolved.emit(hit, result, 0)
-		_advance_attack()
+	var hit: int = -1
+	for k: int in _hits.size():
+		if _hits[k] != _Hit.DONE:
+			hit = k
+			break
+	if hit < 0 or _ring_shown[hit] == 0 or _hits[hit] == _Hit.SPENT:
 		return
+	var left: float = _impacts[hit] - _attack_time
+	if left > window or left < -config.late_grace_seconds:
+		_hits[hit] = _Hit.SPENT
+		hit_wasted.emit(hit)
+		return
+	_hits[hit] = _Hit.DONE
+	_lockout_left = config.press_lockout_seconds
+	if result == Defense.PARRIED:
+		_focus = minf(_focus + config.focus_per_parry, config.focus_max)
+		focus_changed.emit(_focus, config.focus_max)
+	hit_resolved.emit(hit, result, 0)
+	_advance_attack()
 
 
 # Il colpo hit va a segno sul domatore.
 func _take(hit: int) -> void:
 	_hits[hit] = _Hit.DONE
+	_lockout_left = config.press_lockout_seconds
 	var damage: int = roundi(_attack.damage_per_hit)
 	_tamer_hp = maxi(_tamer_hp - damage, 0)
 	hit_resolved.emit(hit, Defense.TAKEN, damage)

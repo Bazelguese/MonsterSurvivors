@@ -32,6 +32,13 @@ extends Resource
 @export var dodge_window_seconds: float = 0.0
 ## Una pressione in ritardo di così poco vale ancora.
 @export var late_grace_seconds: float = 0.0
+## Dopo l'esito di un colpo (parato, schivato o preso) le pressioni non
+## contano per così tanti secondi: una doppia pressione o una pressione appena
+## in ritardo non rovina il colpo dopo.
+@export var press_lockout_seconds: float = 0.0
+## Un fotogramma non fa mai avanzare l'orologio del duello più di così: se il
+## gioco si blocca un attimo, un colpo non arriva senza che lo si sia visto.
+@export var max_frame_seconds: float = 0.0
 
 @export_group("Turno del boss")
 ## Quanti attacchi fa il boss in un turno.

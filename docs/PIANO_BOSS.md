@@ -97,11 +97,11 @@ Tre mostri a turno perché il design vuole un boss "che costringe a usare tutta 
 
 | Gesto | Tasto | Finestra | Cosa succede |
 |---|---|---|---|
-| Schivata | Shift | larga | Nessun danno. |
+| Schivata | D o Shift | larga | Nessun danno. |
 | Parata | Spazio | stretta | Nessun danno e ricarichi Focus. |
 | Niente, o fuori tempo | | | Prendi il danno pieno. |
 
-**Un solo tentativo per colpo. [Proposta]** Per ogni colpo conta la prima pressione: premere a raffica non serve. Una parata fuori dalla sua finestra stretta è un errore e prendi il danno pieno, anche se saresti stato dentro la finestra larga della schivata: la parata rende di più perché rischia di più.
+**Un solo tentativo per colpo. [Proposta]** Per ogni colpo conta la prima pressione: premere a raffica non serve. Una parata fuori dalla sua finestra stretta è un errore e prendi il danno pieno, anche se saresti stato dentro la finestra larga della schivata: la parata rende di più perché rischia di più. Un errore costa solo quel colpo: finché non è arrivato, e per un attimo dopo, le altre pressioni non contano, così una doppia pressione o una pressione in ritardo non rovina il colpo seguente. Quando si preme fuori tempo l'anello diventa grigio e compare "fuori tempo". *(Precisato il 2026-12-19 costruendo il passo D1. Il tasto D si è aggiunto a Shift perché su Windows cinque Shift di fila aprono la finestra dei "tasti permanenti".)*
 
 Se pari **tutti** i colpi di un attacco, un mostro della squadra **contrattacca** da solo: un colpo che vale anche per lo Squilibrio. Contrattacca il mostro il cui elemento colpisce una debolezza del boss, se c'è; altrimenti il primo. **[Proposta]**
 

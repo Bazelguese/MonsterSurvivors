@@ -458,19 +458,59 @@ func _check_boss_turn() -> void:
 	_step_until_count("boss_attack_started", 3)
 	_check(_last("boss_attack_started")[0] == _boss.attacks[2], "il turno dopo parte da Finta")
 
-	# Due pressioni nello stesso momento con l'anello dopo già a schermo: la
-	# seconda gioca (e spreca) il colpo dopo.
+	# Pressione sbagliata: brucia solo il suo colpo, e si viene avvisati.
 	_to_boss_turn(squad)
 	_step_until_count("boss_attack_started", 2)
 	var first_morso: int = _impacts.size()
+	_step_to_impact(first_morso, 0.30)
+	_duel.on_parry_pressed()
+	_check(_all("hit_wasted") == [[0]], "parata troppo presto: il duello avvisa che il colpo è sprecato (ha: %s)" % [_all("hit_wasted")])
+	_duel.on_dodge_pressed()
+	_duel.on_parry_pressed()
+	_check(_count("hit_wasted") == 1, "altre pressioni sul colpo sprecato: non toccano il colpo dopo")
+	_step_to_impact(first_morso + 1, 0.05)
+	_duel.on_parry_pressed()
+	_step_to_impact(first_morso + 2, 0.05)
+	_duel.on_parry_pressed()
+	var morsi: Array[Array] = _all("hit_resolved").slice(-3)
+	_check(morsi == [[0, taken, 5], [1, parried, 0], [2, parried, 0]], "un errore sul primo morso non rovina gli altri due (ha: %s)" % [morsi])
+
+	# Pressione appena in ritardo, a colpo già preso: non conta per il colpo dopo.
+	_to_boss_turn(squad)
+	_step_until_count("boss_attack_started", 2)
+	first_morso = _impacts.size()
+	_step_to_impact(first_morso, -0.07)
+	_duel.on_parry_pressed()
+	_check(_count("hit_wasted") == 0, "pressione 0,07 s dopo un colpo preso: ignorata")
+	_step_to_impact(first_morso + 1, 0.05)
+	_duel.on_parry_pressed()
+	_step_to_impact(first_morso + 2, 0.05)
+	_duel.on_parry_pressed()
+	morsi = _all("hit_resolved").slice(-3)
+	_check(morsi == [[0, taken, 5], [1, parried, 0], [2, parried, 0]], "dopo una pressione in ritardo gli altri morsi si parano (ha: %s)" % [morsi])
+
+	# Doppia pressione su una parata riuscita: non brucia il colpo dopo.
+	_to_boss_turn(squad)
+	_step_until_count("boss_attack_started", 2)
+	first_morso = _impacts.size()
 	_step_to_impact(first_morso, 0.05)
 	_duel.on_parry_pressed()
 	_duel.on_parry_pressed()
+	_duel.on_dodge_pressed()
 	_step_to_impact(first_morso + 1, 0.05)
 	_duel.on_parry_pressed()
-	_step_to_impact(first_morso + 1, -0.02)
-	var morsi: Array[Array] = _all("hit_resolved")
-	_check(morsi[morsi.size() - 1] == [1, taken, 5], "premere a raffica: la pressione in più brucia il colpo dopo")
+	morsi = _all("hit_resolved").slice(-2)
+	_check(morsi == [[0, parried, 0], [1, parried, 0]] and _count("hit_wasted") == 0, "doppia pressione dopo una parata: il morso dopo si para lo stesso (ha: %s)" % [morsi])
+
+	# Un fotogramma lunghissimo non fa arrivare un colpo senza averlo visto.
+	_to_boss_turn(squad)
+	_step_to_impact(0, 0.50)
+	_duel.advance(0.7)
+	_clock += _duel.config.max_frame_seconds
+	_check(_count("hit_resolved") == 0, "fotogramma da 0,7 s: il colpo non arriva di colpo")
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	_check(_hit(0) == [0, parried, 0], "dopo il fotogramma lungo la parata riesce ancora (ha: %s)" % [_hit(0)])
 
 	# Poca vita: tre attacchi.
 	_to_boss_turn(squad, _boss_with_hp(60.0))
@@ -565,6 +605,9 @@ func _check_keys() -> void:
 	_step_to_impact(1, 0.25)
 	await _press(KEY_SHIFT)
 	_check(_hit(1) == [0, DuelSystem.Defense.DODGED, 0], "tasti: Shift schiva (ha: %s)" % [_hit(1)])
+	_step_to_impact(2, 0.25)
+	await _press(KEY_D)
+	_check(_hit(2) == [1, DuelSystem.Defense.DODGED, 0], "tasti: anche D schiva (ha: %s)" % [_hit(2)])
 	_check(_restarts == 0, "tasti: nessuno ha ancora chiesto di ricominciare")
 	await _press(KEY_R)
 	_check(_restarts == 1, "tasti: R chiede di ricominciare")

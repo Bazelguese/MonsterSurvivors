@@ -167,6 +167,10 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	queue_redraw()
 
 
+func on_hit_wasted(_hit: int) -> void:
+	_add_popup("fuori tempo", RESIST_COLOR, TAMER_POPUP, 32)
+
+
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 	match result:
 		DuelSystem.Defense.PARRIED:
@@ -298,7 +302,7 @@ func _draw_help(font: Font) -> void:
 	var help: String = "R: ricomincia"
 	if not _ended:
 		if _side == DuelSystem.Side.BOSS:
-			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   SHIFT: schivata (larga)"
+			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)"
 		else:
 			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro"
 	OrnateUi.text(self, font, Vector2(0.0, size.y - 34.0), help, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, OrnateUi.TEXT)

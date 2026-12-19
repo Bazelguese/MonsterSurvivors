@@ -30,6 +30,7 @@ const RING_RADIUS: float = 1.05
 const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
 const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
+const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 
 var _basis: Basis = CameraConfig.sprite_basis(TILT_DEGREES, 0.0)
 var _root: Node3D
@@ -112,6 +113,14 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	node.scale = Vector3(RING_START, 1.0, RING_START)
 	_rings.append({"node": node, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})
 	_target_ring.visible = true
+
+
+# Pressione fuori tempo: l'anello di quel colpo diventa grigio.
+func on_hit_wasted(hit: int) -> void:
+	for ring: Dictionary in _rings:
+		if ring["hit"] == hit:
+			((ring["node"] as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = WASTED_COLOR
+			return
 
 
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
