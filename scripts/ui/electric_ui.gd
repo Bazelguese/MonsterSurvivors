@@ -277,3 +277,69 @@ static func ground_rings(canvas: CanvasItem, camera: Camera3D, center: Vector2, 
 		if k % 4 == 0:
 			var i: int = int(fposmod(k + spin * 8.0, 48.0))
 			canvas.draw_line(outer[i], inner[i], Color(s.white, alpha * 0.8), 2.5, true)
+
+
+# --- Per i nodi dell'interfaccia (Label, barre, caselle) ---------------------------------
+
+static var _theme: Theme = null
+
+
+## Una casella inclinata per i nodi (PanelContainer, barre): fondo, bordo e, se
+## glow ha colore, la luce attorno (ombra colorata). skew: inclinazione rispetto
+## all'altezza (0 = dritta).
+static func box(fill: Color, border: Color = Color(0, 0, 0, 0), glow: Color = Color(0, 0, 0, 0),
+		skew: float = 0.2, border_width: int = 2, margin: float = 10.0) -> StyleBoxFlat:
+	var style: StyleBoxFlat = StyleBoxFlat.new()
+	style.bg_color = fill
+	style.skew = Vector2(skew, 0.0)
+	style.anti_aliasing = true
+	if border.a > 0.0:
+		style.border_color = border
+		style.set_border_width_all(border_width)
+	if glow.a > 0.0:
+		style.shadow_color = glow
+		style.shadow_size = 10
+	style.set_content_margin_all(margin)
+	# Con l'inclinazione i lati sporgono: un po' di spazio in più ai lati.
+	style.content_margin_left = margin + 8.0
+	style.content_margin_right = margin + 8.0
+	return style
+
+
+## Le due caselle di una barra (sfondo, riempimento) del colore color.
+static func bar_styles(color: Color, skew: float = 0.6) -> Array[StyleBoxFlat]:
+	var s: ElectricUiStyle = style()
+	var back: StyleBoxFlat = box(Color(0.0, 0.0, 0.0, 0.55), Color(s.white, 0.55), Color(color, 0.25), skew, 2, 0.0)
+	var fill: StyleBoxFlat = box(color, Color(color.lightened(0.5), 1.0), Color(0, 0, 0, 0), skew, 1, 0.0)
+	return [back, fill]
+
+
+## Mette la veste a una barra: sfondo scuro col bordo bianco, riempimento colorato.
+static func dress_bar(bar: ProgressBar, color: Color, skew: float = 0.6) -> void:
+	var styles: Array[StyleBoxFlat] = bar_styles(color, skew)
+	bar.add_theme_stylebox_override(&"background", styles[0])
+	bar.add_theme_stylebox_override(&"fill", styles[1])
+
+
+## Mette la veste a una scritta: carattere (titolo in corsivo o piccolo),
+## grandezza, colore e bordo scuro per leggerla sopra il gioco.
+static func dress_label(label: Label, size: int, color: Color, title: bool = false, outline: int = -1) -> void:
+	label.add_theme_font_override(&"font", title_font() if title else small_font())
+	label.add_theme_font_size_override(&"font_size", size)
+	label.add_theme_color_override(&"font_color", color)
+	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.9))
+	label.add_theme_constant_override(&"outline_size", outline if outline >= 0 else maxi(int(size / 5.0), 4))
+
+
+## Il tema comune: caratteri della veste per tutte le scritte che non ne hanno
+## uno loro, col bordo scuro.
+static func theme() -> Theme:
+	if _theme != null:
+		return _theme
+	_theme = Theme.new()
+	_theme.default_font = small_font()
+	_theme.set_color(&"font_outline_color", &"Label", Color(0.0, 0.0, 0.0, 0.9))
+	_theme.set_constant(&"outline_size", &"Label", 5)
+	_theme.set_color(&"font_outline_color", &"Button", Color(0.0, 0.0, 0.0, 0.9))
+	_theme.set_constant(&"outline_size", &"Button", 4)
+	return _theme

@@ -146,6 +146,7 @@ var _monster_positions: PackedVector2Array = PackedVector2Array()
 
 func _ready() -> void:
 	_canvas.draw.connect(_draw_menu)
+	ElectricUi.dress_label(_hint, 24, ElectricUi.style().white)
 	_refresh()
 
 
