@@ -33,6 +33,7 @@ Gli 8 elementi (deciso da Davide il 2026-12-01) sostituiscono i 4 tipi in ciclo:
 Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase 2 è chiusa. Non serve vincere fino a 10:00: i numeri sono segnaposto (prima il gate chiedeva di vincere con due squadre e due classi diverse).
 
 **Fase 3 — Élite, patto e arte. In corso dal 2026-12-03.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate (deciso da Davide il 2026-12-03): gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide il 2026-12-03): prima un piano a passi da approvare, in `docs/DIARIO.md`.
+**Il boss è un duello a turni in una schermata a parte** (deciso da Davide il 2026-12-19; progetto approvato in `docs/PIANO_BOSS.md`, passi D1-D6): debolezze come nella partita, e nel turno del boss schivata e parata a tempo. Fatto il passo D1, la scena di prova `scenes/tests/test_boss_duel.tscn` (sistema `DuelSystem`, viste `DuelStage` e `DuelHud`, numeri in `data/config/duel.tres`); non è ancora collegato alla partita, che finisce a 10:00 come prima. Prima di andare avanti con D2 Davide deve dire se il tasto a tempo diverte. `docs/DESIGN.md` parla ancora del boss come élite nell'arena: si aggiorna col passo D6.
 
 Fase successiva:
 
@@ -56,9 +57,9 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ## Struttura delle cartelle
 
 ```
-data/          file .tres (monsters/, moves/ (signatures/, una cartella per elemento, body/), types/, waves/, vfx/, sounds/)
+data/          file .tres (monsters/, moves/ (signatures/, una cartella per elemento, body/), types/, waves/, vfx/, sounds/, bosses/ (il boss del duello e i suoi attacchi), duel/ (squadre di prova del duello))
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, moves, evolution, monster_levels, elite_attacks, pact, summons (creature evocate), hit_effects, attack_effects, volume_effects, barrier_view, bramble_view, sounds, e altri (arena, zones, pickups, projectiles, camera_rig, all_out, spatial_grid)
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, moves, evolution, monster_levels, elite_attacks, pact, summons (creature evocate), duel (il duello a turni col boss: regole e orologio suo), hit_effects, attack_effects, volume_effects, barrier_view, bramble_view, sounds, e altri (arena, zones, pickups, projectiles, camera_rig, all_out, spatial_grid)
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/
