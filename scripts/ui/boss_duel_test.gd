@@ -295,6 +295,7 @@ func _run_checks() -> void:
 	_check_all_out()
 	_check_whole_games()
 	await _check_keys()
+	await _check_downed_view()
 
 
 func _check_data() -> void:
@@ -724,6 +725,34 @@ func _check_marks_and_reactions() -> void:
 	_check(_last("choices_offered")[7] == PackedStringArray(["", "", "", ""]), "stesso elemento del segno: nessuna reazione in anteprima")
 	_act(1)
 	_check(_count("reaction_triggered") == 0 and _last("mark_changed") == [_water], "mossa d'Acqua sul segno d'Acqua: niente reazione")
+	# Il segno rinnovato al giro 2 c'è ancora all'inizio del giro 3.
+	_start(_setup(100, 100.0, 100.0))
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(2)
+	var marks: int = _count("mark_changed")
+	_act(0)
+	_check(_count("mark_changed") == marks + 1 and _last("mark_changed") == [_water], "un colpo rinnova il segno")
+	_duel.on_all_out_chosen()
+	_step_until_player_turn(3)
+	_check(_last("mark_changed") == [_water], "segno rinnovato al giro 2: all'inizio del giro 3 c'è ancora")
+	_act(0)
+	_act(0)
+	_act(0)
+	_check(_last("mark_changed") == [_metal], "prova: l'ultimo colpo del giro 3 lascia il segno di Metallo")
+
+	# La bruciatura che chiude il duello, all'inizio del turno del boss.
+	var burners_kill: DuelSetup = _setup(100, 100.0)
+	burners_kill.fighters = [squad.fighters[1], _fighter(squad.fighters[0], [_nature_move]), squad.fighters[2]]
+	_start(burners_kill, _boss_copy(36.0 + 31.0 + 20.0 + 8.0 + 5.0, 5))
+	_act(1)
+	_act(1)
+	_duel.on_action_chosen(0)
+	_check(_boss_hp() == 5 and _count("duel_ended") == 0, "prova: al boss restano 5 di vita e brucia (ha: %d)" % _boss_hp())
+	_step(_duel.config.action_seconds + 3.0)
+	_check(_last("burn_ticked") == [8] and _boss_hp() == 0 and _last("duel_ended") == [true], "la bruciatura porta il boss a zero: vittoria")
+	_check(_count("boss_attack_started") == 0 and _count("duel_ended") == 1, "morto di bruciatura: nessun attacco dopo")
 
 	# La reazione che chiude il duello.
 	_start(squad, _boss_copy(100.0, 5))
@@ -805,6 +834,18 @@ func _check_all_out() -> void:
 	_check(_count("choices_offered") == offers and _last("turn_changed") == [DuelSystem.Side.BOSS, 1], "All-Out: gli altri mostri non agiscono, tocca al boss")
 	_duel.on_all_out_chosen()
 	_check(_count("all_out_resolved") == 1, "All-Out nel turno del boss: ignorato")
+
+	# Carico, ma non è il momento: durante un'azione e nel turno del boss.
+	_start(_setup(100, 100.0, 100.0))
+	_duel.on_action_chosen(0)
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 0, "All-Out carico durante l'azione di un mostro: ignorato")
+	_step(_duel.config.action_seconds + STEP)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("hit_incoming", 1)
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 0 and _last("all_out_changed") == [100.0, 100.0], "All-Out carico nel turno del boss: ignorato, la carica resta")
 
 	# Sul boss a terra vale il doppio.
 	_start(_setup(100, 100.0, 100.0), _boss_copy(_boss.max_hp, 1))
@@ -909,6 +950,21 @@ func _check_keys() -> void:
 	_start(_setup(100, 100.0, 100.0))
 	await _press(KEY_Q)
 	_check(_last("all_out_resolved") == [117], "tasti: Q lancia l'All-Out carico (ha: %s)" % [_last("all_out_resolved")])
+
+
+# La vista: il boss a terra sta davvero a terra, non sospeso (i piccoli
+# movimenti del colpo non devono rimetterlo in piedi).
+func _check_downed_view() -> void:
+	var stage: Node3D = find_child("DuelStage", true, false) as Node3D
+	_start(squad, _boss_copy(_boss.max_hp, 1))
+	await get_tree().create_timer(0.1).timeout
+	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
+	var standing: float = boss_sprite.position.y
+	_duel.on_action_chosen(1)
+	_check(_last("boss_downed") == [true], "vista: prova, il boss è a terra")
+	await get_tree().create_timer(0.8).timeout
+	_check(boss_sprite.position.y < standing - 0.4, "vista: il boss a terra è sceso a terra (era a %.2f, ora a %.2f)" % [standing, boss_sprite.position.y])
+	_check(boss_sprite.scale.y < 0.6, "vista: il boss a terra è schiacciato")
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---

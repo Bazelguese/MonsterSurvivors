@@ -128,6 +128,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_setup = setup
 	_boss = boss
 	_ended = false
+	_down = false
 	_fighter = -1
 	_names = PackedStringArray()
 	_attack_name = ""
@@ -355,7 +356,7 @@ func _draw_banner() -> void:
 		return
 	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
 	if _side == DuelSystem.Side.BOSS:
-		ElectricUi.say(self, at, _attack_name, 52, WHITE, TAKEN_COLOR, 0.5)
+		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR, 0.5)
 	else:
 		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR, 0.5)
 

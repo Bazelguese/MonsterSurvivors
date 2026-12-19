@@ -42,6 +42,9 @@ var _homes: PackedVector3Array = PackedVector3Array()
 var _boss_home: Vector3 = Vector3.ZERO
 ## Dove sta il boss adesso a riposo: in piedi o sdraiato a terra.
 var _boss_rest: Vector3 = Vector3.ZERO
+## Il movimento del boss in corso (scossa, passo avanti, caduta): uno alla
+## volta, così l'ultimo non viene disfatto da quello di prima.
+var _boss_motion: Tween
 var _tamer_home: Vector3 = Vector3.ZERO
 var _active: int = -1
 var _target_ring: MeshInstance3D
@@ -115,7 +118,7 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 func on_boss_downed(down: bool) -> void:
 	var height: float = _boss.mesh.get_aabb().size.y
 	_boss_rest = _boss_home - _basis.y * (height * 0.28) if down else _boss_home
-	var fall: Tween = _boss.create_tween().set_parallel(true)
+	var fall: Tween = _new_boss_motion().set_parallel(true)
 	fall.tween_property(_boss, ^"scale", Vector3(1.15, 0.45, 1.0) if down else Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	fall.tween_property(_boss, ^"position", _boss_rest, 0.25)
 
@@ -137,7 +140,7 @@ func _strike(fighter: int, element: TypeData) -> void:
 
 func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	# Il boss si fa avanti verso la squadra e torna.
-	var lunge: Tween = _boss.create_tween()
+	var lunge: Tween = _new_boss_motion()
 	lunge.tween_property(_boss, ^"position", _boss_rest + Vector3(-0.8, 0.0, 0.0), 0.15)
 	lunge.tween_property(_boss, ^"position", _boss_rest, 0.3)
 
@@ -188,7 +191,7 @@ func on_duel_ended(won: bool) -> void:
 	_target_ring.visible = false
 	if won:
 		# Il boss si accascia e svanisce.
-		var fall: Tween = _boss.create_tween().set_parallel(true)
+		var fall: Tween = _new_boss_motion().set_parallel(true)
 		fall.tween_property(_boss, ^"scale", Vector3(1.15, 0.05, 1.0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		fall.tween_property(_boss, ^"position", _boss_home - _basis.y * (_boss.mesh.get_aabb().size.y * 0.5), 0.9)
 	else:
@@ -337,8 +340,16 @@ func _flash(node: MeshInstance3D, back_to: Color, delay: float, flash_color: Col
 	flash.tween_property(material, ^"albedo_color", back_to, 0.2)
 
 
+# Un movimento nuovo del boss: ferma quello che c'era.
+func _new_boss_motion() -> Tween:
+	if _boss_motion != null and _boss_motion.is_valid():
+		_boss_motion.kill()
+	_boss_motion = _boss.create_tween()
+	return _boss_motion
+
+
 func _shake(node: MeshInstance3D, home: Vector3, amount: float, delay: float) -> void:
-	var shake: Tween = node.create_tween()
+	var shake: Tween = _new_boss_motion() if node == _boss else node.create_tween()
 	shake.tween_interval(delay)
 	for k: int in 4:
 		var side: float = amount * (1.0 - k * 0.25) * (1.0 if k % 2 == 0 else -1.0)
