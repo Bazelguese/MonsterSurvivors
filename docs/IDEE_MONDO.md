@@ -54,6 +54,7 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 - **Scelto da Davide (2026-12-19):** fulmine → **brughiera col temporale** (una pianura aperta di erica e rocce, sotto un temporale che non finisce mai); metallo → **cratere di meteorite** (un cratere antico con rocce di ferro caduto dal cielo).
 - **Proposta di Claude, solo esempi:** fuoco → vulcano; acqua → lago o palude; terra → canyon o cava; natura → foresta o prato; aria → altopiano ventoso o scogliere.
 - **Scelto da Davide (2026-12-19):** le creature dell'elemento **Corruzione** (alleate, rosa, "carine ma inquietanti") **non hanno una regione loro**: compaiono di rado dentro le altre regioni, come qualcosa fuori posto ("ciò che non dovrebbe succedere", `DESIGN.md`). Sono più rare e più speciali.
+- **Scelto da Davide (2026-12-19):** nel rifugio le creature di Corruzione **non hanno un angolo loro**: vivono sparse fra le altre creature. Perché restino serve però **un materiale raro**, che si trova solo dove compaiono loro o dopo l'ultimo assalto di una regione; finché manca, aspettano nel posto provvisorio come le altre creature senza il loro angolo.
 
 ## 5. Le zone
 
@@ -101,7 +102,6 @@ Il percorso della conversazione: un'arena con chiazze di terreno (scartata, trop
 
 ## 11. Aperto
 
-- **L'angolo nel rifugio delle creature di Corruzione**, che non hanno una regione loro: quale, e con che materiali.
 - **Il legame, i numeri:** quanti gradi, quanto serve per salire, quanta forza al massimo.
 - **Come la corruzione si riprende le zone** (vedi la campagna).
 - **Fra una zona e l'altra:** se non succede niente il gioco può sembrare lento (il piacere di un survivors è la pressione continua). I musou mettono piccoli gruppi di nemici sparsi lungo le strade. Da vedere provando.
