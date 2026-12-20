@@ -60,6 +60,7 @@ var _damages: PackedInt32Array = PackedInt32Array()
 var _matchups: PackedInt32Array = PackedInt32Array()
 var _affordable: PackedByteArray = PackedByteArray()
 var _reactions: PackedStringArray = PackedStringArray()
+var _notes: PackedStringArray = PackedStringArray()
 var _stagger: int = 0
 var _stagger_max: int = 0
 var _down: bool = false
@@ -144,7 +145,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	queue_redraw()
 
 
-func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray) -> void:
+func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
 	_fighter = fighter
 	_names = names
 	_elements = elements
@@ -153,6 +154,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	_matchups = matchups
 	_affordable = affordable
 	_reactions = reactions
+	_notes = notes
 	# Il cursore parte dalla prima mossa che ci si può permettere.
 	_cursor = 1 if affordable.size() > 1 and affordable[1] == 1 else 0
 	queue_redraw()

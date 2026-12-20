@@ -15,7 +15,8 @@ extends Node
 
 enum Side { PLAYER, BOSS }
 ## Com'è andato un colpo del boss.
-enum Defense { PARRIED, DODGED, TAKEN }
+## BLOCKED: sarebbe andato a segno, ma lo scudo l'ha annullato.
+enum Defense { PARRIED, DODGED, TAKEN, BLOCKED }
 
 enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED }
 ## Lo stato di un colpo del boss: PENDING = si può ancora giocare; SPENT = il
@@ -37,10 +38,26 @@ signal turn_changed(side: Side, round: int)
 ## Tocca al mostro fighter: le sue voci. La voce 0 è l'attacco base, le altre
 ## le sue mosse. matchups: più di zero = debolezza del boss, meno = resiste.
 ## affordable: 1 se il Focus basta. reactions: il nome della reazione che la
-## voce farebbe scattare adesso, o vuoto.
-signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray)
+## voce farebbe scattare adesso, o vuoto. notes: cosa fa in più la voce per
+## la sua famiglia ("3 colpi", "frastorna il boss"...), o vuoto.
+signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray)
 ## Il mostro fighter ha colpito il boss con la voce choice.
 signal action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int)
+## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
+signal flurry_resolved(hits: int, damage_each: int)
+## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
+## Potenziamento); family è la sua DuelConfig.Family.
+signal support_resolved(fighter: int, choice: int, family: int)
+## Il domatore è stato curato di amount.
+signal tamer_healed(amount: int)
+## Il domatore ha (o non ha più) lo scudo che annulla un colpo.
+signal shield_changed(active: bool)
+## La squadra è (o non è più) potenziata.
+signal boost_changed(active: bool)
+## Quante mosse "che restano" ha addosso il boss.
+signal linger_changed(count: int)
+## Una mossa che resta ha fatto danno all'inizio del turno del boss.
+signal linger_ticked(damage: int, element: TypeData)
 signal boss_hp_changed(hp: int, max_hp: int)
 signal tamer_hp_changed(hp: int, max_hp: int)
 signal focus_changed(focus: float, maximum: float)
@@ -122,6 +139,11 @@ var _dazed: bool = false
 ## Vero durante un turno del boss giocato da frastornato.
 var _dazed_now: bool = false
 var _charge: float = 0.0
+var _shield: bool = false
+## La squadra è potenziata fino alla fine di questo giro (0 = no).
+var _boost_until_round: int = 0
+## Le mosse che restano sul boss: {turns, power, element}.
+var _lingers: Array[Dictionary] = []
 
 
 func _process(delta: float) -> void:
@@ -149,6 +171,9 @@ func start(setup: DuelSetup) -> void:
 	_dazed = false
 	_dazed_now = false
 	_charge = clampf(setup.all_out_charge, 0.0, _charge_max())
+	_shield = false
+	_boost_until_round = 0
+	_lingers.clear()
 	duel_started.emit(setup, boss)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
@@ -157,6 +182,9 @@ func start(setup: DuelSetup) -> void:
 	mark_changed.emit(_mark)
 	_emit_status()
 	all_out_changed.emit(_charge, _charge_max())
+	shield_changed.emit(_shield)
+	boost_changed.emit(false)
+	linger_changed.emit(0)
 	_begin_player_turn()
 
 
@@ -197,13 +225,29 @@ func on_action_chosen(choice: int) -> void:
 	if cost > 0.0:
 		_add_focus(-cost)
 	var is_move: bool = choice > 0
+	var family: DuelConfig.Family = _choice_family(fighter, choice)
+	if is_move:
+		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
+	if family == DuelConfig.Family.DEFENSE or family == DuelConfig.Family.BOOST:
+		_support(fighter, choice, family)
+		_state = _State.ACTING
+		_action_left = config.action_seconds
+		return
 	var element: TypeData = _choice_element(fighter, choice)
 	var matchup: int = _matchup(element)
 	var damage: int = _choice_damage(fighter, choice)
 	_boss_hp = maxi(_boss_hp - damage, 0)
 	action_resolved.emit(_actor, choice, element, damage, matchup)
-	if is_move:
-		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
+	match family:
+		DuelConfig.Family.FLURRY:
+			var hits: int = _flurry_hits(fighter.moves[choice - 1])
+			flurry_resolved.emit(hits, damage / hits)
+		DuelConfig.Family.LINGER:
+			_lingers.append({"turns": config.linger_turns, "power": fighter.power_multiplier, "element": element})
+			linger_changed.emit(_lingers.size())
+		DuelConfig.Family.CONTROL:
+			_dazed = true
+			_emit_status()
 	_mark_or_react(element, is_move)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
@@ -276,17 +320,20 @@ func _offer_or_pass() -> void:
 	var matchups: PackedInt32Array = PackedInt32Array()
 	var affordable: PackedByteArray = PackedByteArray()
 	var reactions: PackedStringArray = PackedStringArray()
+	var notes: PackedStringArray = PackedStringArray()
 	for choice: int in fighter.moves.size() + 1:
 		var element: TypeData = _choice_element(fighter, choice)
+		var hits_boss: bool = _hits_boss(_choice_family(fighter, choice))
 		names.append(BASE_ATTACK_NAME if choice == 0 else fighter.moves[choice - 1].display_name)
 		elements.append(element)
 		costs.append(_choice_cost(choice))
 		damages.append(_choice_damage(fighter, choice))
-		matchups.append(_matchup(element))
+		matchups.append(_matchup(element) if hits_boss else 0)
 		affordable.append(1 if _choice_cost(choice) <= _focus else 0)
-		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 else null
+		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss else null
 		reactions.append(reaction.display_name if reaction != null else "")
-	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions)
+		notes.append(_choice_note(fighter, choice))
+	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions, notes)
 
 
 func _end_player_turn() -> void:
@@ -309,6 +356,8 @@ func _begin_boss_turn() -> void:
 		if _boss_hp <= 0:
 			_end(true)
 			return
+	if not _tick_lingers():
+		return
 	_attacks_done = 0
 	if _down and not _rises_on_own_turn:
 		# A terra: salta il turno.
@@ -335,6 +384,9 @@ func _end_boss_turn() -> void:
 	if _vulnerable_until_round > 0 and _round >= _vulnerable_until_round:
 		_vulnerable_until_round = 0
 		_emit_status()
+	if _boost_until_round > 0 and _round >= _boost_until_round:
+		_boost_until_round = 0
+		boost_changed.emit(false)
 	_round += 1
 	_add_focus(config.focus_per_turn)
 	_begin_player_turn()
@@ -435,6 +487,12 @@ func _take(hit: int) -> void:
 	_hits[hit] = _Hit.DONE
 	_all_parried = false
 	_lockout_left = config.press_lockout_seconds
+	if _shield:
+		# Lo scudo annulla questo colpo e si consuma.
+		_shield = false
+		shield_changed.emit(false)
+		hit_resolved.emit(hit, Defense.BLOCKED, 0)
+		return
 	var damage: int = roundi(_attack.damage_per_hit)
 	_tamer_hp = maxi(_tamer_hp - damage, 0)
 	hit_resolved.emit(hit, Defense.TAKEN, damage)
@@ -464,6 +522,87 @@ func _counter() -> void:
 		_end(true)
 		return
 	_add_stagger()
+
+
+# --- Famiglie delle mosse ---
+
+# Una mossa che non colpisce il boss: Difesa (cura o scudo) o Potenziamento.
+func _support(fighter: DuelFighter, choice: int, family: DuelConfig.Family) -> void:
+	var move: TechniqueData = fighter.moves[choice - 1]
+	if family == DuelConfig.Family.BOOST:
+		_boost_until_round = _round + maxi(config.boost_rounds, 1) - 1
+		boost_changed.emit(true)
+	elif _heals(move):
+		var before: int = _tamer_hp
+		_tamer_hp = mini(_tamer_hp + roundi(_tamer_max_hp * config.defense_heal_fraction), _tamer_max_hp)
+		tamer_healed.emit(_tamer_hp - before)
+		tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
+	elif not _shield:
+		_shield = true
+		shield_changed.emit(true)
+	support_resolved.emit(_actor, choice, family)
+
+
+# Le mosse che restano fanno danno all'inizio del turno del boss. Falso se
+# il boss è morto così (il duello è finito).
+func _tick_lingers() -> bool:
+	if _lingers.is_empty():
+		return true
+	for linger: Dictionary in _lingers:
+		linger["turns"] -= 1
+		var damage: int = _damage(config.linger_tick_damage, linger["power"], linger["element"])
+		_boss_hp = maxi(_boss_hp - damage, 0)
+		linger_ticked.emit(damage, linger["element"])
+	_lingers = _lingers.filter(func(linger: Dictionary) -> bool: return linger["turns"] > 0)
+	linger_changed.emit(_lingers.size())
+	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
+	if _boss_hp <= 0:
+		_end(true)
+		return false
+	return true
+
+
+func _choice_family(fighter: DuelFighter, choice: int) -> DuelConfig.Family:
+	return DuelConfig.Family.STRIKE if choice == 0 else config.family_of(fighter.moves[choice - 1])
+
+
+func _hits_boss(family: DuelConfig.Family) -> bool:
+	return family != DuelConfig.Family.DEFENSE and family != DuelConfig.Family.BOOST
+
+
+func _heals(move: TechniqueData) -> bool:
+	return move.heal_fraction > 0.0 or move.effect == TechniqueData.Effect.REWIND
+
+
+# In quanti colpi si divide una Raffica.
+func _flurry_hits(move: TechniqueData) -> int:
+	var hits: int = config.flurry_default_hits
+	if move.hits > 1:
+		hits = move.hits
+	elif move.chain_jumps > 0:
+		hits = move.chain_jumps + 1
+	return clampi(hits, 1, maxi(config.flurry_max_hits, 1))
+
+
+# Cosa fa in più la voce per la sua famiglia, in due parole.
+func _choice_note(fighter: DuelFighter, choice: int) -> String:
+	if choice == 0:
+		return ""
+	var move: TechniqueData = fighter.moves[choice - 1]
+	match config.family_of(move):
+		DuelConfig.Family.FLURRY:
+			return "%d colpi" % _flurry_hits(move)
+		DuelConfig.Family.LINGER:
+			return "poi %d per %d turni" % [_damage(config.linger_tick_damage, fighter.power_multiplier, move.type), config.linger_turns]
+		DuelConfig.Family.CONTROL:
+			return "frastorna il boss"
+		DuelConfig.Family.DEFENSE:
+			if _heals(move):
+				return "cura %d" % roundi(_tamer_max_hp * config.defense_heal_fraction)
+			return "scudo: annulla un colpo"
+		DuelConfig.Family.BOOST:
+			return "squadra +%d%% per %d giri" % [roundi((config.boost_multiplier - 1.0) * 100.0), config.boost_rounds]
+	return ""
 
 
 # --- Squilibrio e a terra ---
@@ -577,9 +716,22 @@ func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
 	return fighter.monster.primary_type if choice == 0 else fighter.moves[choice - 1].type
 
 
+# Il danno che la voce fa subito al boss (zero per Difesa e Potenziamento).
 func _choice_damage(fighter: DuelFighter, choice: int) -> int:
-	var base: float = config.base_attack_damage if choice == 0 else config.strike_damage
-	return _damage(base, fighter.power_multiplier, _choice_element(fighter, choice))
+	var element: TypeData = _choice_element(fighter, choice)
+	if choice == 0:
+		return _damage(config.base_attack_damage, fighter.power_multiplier, element)
+	match _choice_family(fighter, choice):
+		DuelConfig.Family.FLURRY:
+			var hits: int = _flurry_hits(fighter.moves[choice - 1])
+			return _damage(config.strike_damage / hits, fighter.power_multiplier, element) * hits
+		DuelConfig.Family.LINGER:
+			return _damage(config.linger_damage, fighter.power_multiplier, element)
+		DuelConfig.Family.CONTROL:
+			return _damage(config.control_damage, fighter.power_multiplier, element)
+		DuelConfig.Family.DEFENSE, DuelConfig.Family.BOOST:
+			return 0
+	return _damage(config.strike_damage, fighter.power_multiplier, element)
 
 
 # Il danno di un colpo sul boss com'è adesso (debolezza, a terra, vulnerabile).
@@ -590,7 +742,8 @@ func _damage(base: float, power: float, element: TypeData) -> int:
 		multiplier = chart.weakness_multiplier
 	elif score < 0:
 		multiplier = chart.resistance_multiplier
-	return roundi(base * power * multiplier * _downed_multiplier() * _vulnerable_multiplier())
+	var boost: float = config.boost_multiplier if _boost_until_round > 0 else 1.0
+	return roundi(base * power * multiplier * boost * _downed_multiplier() * _vulnerable_multiplier())
 
 
 func _downed_multiplier() -> float:

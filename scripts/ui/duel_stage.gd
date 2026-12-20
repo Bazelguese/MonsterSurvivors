@@ -86,7 +86,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_target_ring.visible = false
 
 
-func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray) -> void:
+func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray, _notes: PackedStringArray) -> void:
 	_active = fighter
 	for i: int in _fighters.size():
 		var forward: Vector3 = Vector3(STEP_FORWARD, 0.0, 0.0) if i == fighter else Vector3.ZERO

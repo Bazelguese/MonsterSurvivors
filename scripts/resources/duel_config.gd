@@ -3,6 +3,14 @@ extends Resource
 ## I numeri del duello col boss (docs/PIANO_BOSS.md). I valori veri sono in
 ## data/config/duel.tres. Sono tutti segnaposto.
 
+## Le famiglie delle mosse nel duello: da qui vengono comportamento e danno.
+## STRIKE (Colpo): un colpo forte. FLURRY (Raffica): lo stesso danno in più
+## colpi piccoli. LINGER (Resta): colpo al lancio, poi danno all'inizio dei
+## turni del boss. CONTROL (Controllo): poco danno e boss frastornato.
+## DEFENSE (Difesa): scudo o cura al domatore, nessun colpo. BOOST
+## (Potenziamento): la squadra fa più danno, nessun colpo.
+enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
+
 @export_group("Focus")
 ## Quanto Focus sta nella barra piena.
 @export var focus_max: float = 0.0
@@ -43,6 +51,31 @@ extends Resource
 ## Che effetto lascia ogni reazione (quelle che non ci sono: solo il danno).
 @export var reaction_rules: Array[DuelReactionRule] = []
 
+@export_group("Famiglie delle mosse")
+## La famiglia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
+## NONE, non conta: per le firme decide l'effetto).
+@export var gesture_families: Array[Family] = []
+## Per le mosse senza gesto (le firme): la famiglia di ogni effetto,
+## nell'ordine di TechniqueData.Effect.
+@export var effect_families: Array[Family] = []
+## Correzioni a mano per singola mossa.
+@export var move_overrides: Array[DuelMoveOverride] = []
+## Raffica: quanti colpi se la mossa non lo dice, e il massimo.
+@export var flurry_default_hits: int = 1
+@export var flurry_max_hits: int = 1
+## Resta: danno al lancio, danno all'inizio di ogni turno del boss, per quanti turni.
+@export var linger_damage: float = 0.0
+@export var linger_tick_damage: float = 0.0
+@export var linger_turns: int = 0
+## Controllo: danno del colpo (in più il boss resta frastornato).
+@export var control_damage: float = 0.0
+## Difesa che cura: quota della vita massima del domatore (0.2 = 20%).
+@export_range(0.0, 1.0, 0.05) var defense_heal_fraction: float = 0.0
+## Potenziamento: moltiplicatore dei colpi della squadra, e per quanti giri
+## (quello in corso compreso).
+@export var boost_multiplier: float = 1.0
+@export var boost_rounds: int = 0
+
 @export_group("Domatore")
 ## Si entra nel duello con almeno questa parte della vita massima (0.5 = metà).
 @export_range(0.0, 1.0, 0.05) var entry_min_hp_fraction: float = 0.0
@@ -71,3 +104,14 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var low_hp_fraction: float = 0.0
 ## Pausa fra un attacco e l'altro, e prima che torni il giocatore (secondi veri).
 @export var attack_gap_seconds: float = 0.0
+
+
+## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti
+## quella del suo gesto, o del suo effetto per le firme. Fuori tabella: Colpo.
+func family_of(move: TechniqueData) -> Family:
+	for rule: DuelMoveOverride in move_overrides:
+		if rule.move == move:
+			return rule.family
+	if move.gesture != TechniqueData.Gesture.NONE:
+		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE
+	return effect_families[move.effect] if move.effect >= 0 and move.effect < effect_families.size() else Family.STRIKE
