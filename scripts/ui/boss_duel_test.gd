@@ -1120,6 +1120,27 @@ func _check_downed_view() -> void:
 	await get_tree().create_timer(0.8).timeout
 	_check(boss_sprite.position.y < standing - 0.4, "vista: il boss a terra è sceso a terra (era a %.2f, ora a %.2f)" % [standing, boss_sprite.position.y])
 	_check(boss_sprite.scale.y < 0.6, "vista: il boss a terra è schiacciato")
+	# Si rialza e attacca nello stesso istante: deve tornare in piedi.
+	_start(squad, _boss_copy(_boss.max_hp, 2))
+	await get_tree().create_timer(0.1).timeout
+	boss_sprite = stage.get("_boss") as MeshInstance3D
+	_act(1)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	# Il tempo vero di finire la caduta, prima di andare avanti.
+	await get_tree().create_timer(0.6).timeout
+	_check(boss_sprite.scale.y < 0.6, "vista: prova, il boss è sdraiato dopo il contrattacco")
+	_step_until_player_turn(2)
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 2)
+	_check(_last("boss_downed") == [false], "vista: prova, il boss si è rialzato e attacca")
+	await get_tree().create_timer(0.8).timeout
+	_check(boss_sprite.scale.y > 0.9 and absf(boss_sprite.position.y - standing) < 0.2, "vista: rialzato mentre attacca, il boss è di nuovo in piedi (scala %.2f, altezza %.2f)" % [boss_sprite.scale.y, boss_sprite.position.y])
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
@@ -1147,7 +1168,11 @@ func _bot_tick(delta: float) -> void:
 		if not charge.is_empty() and charge[0] >= charge[1]:
 			_duel.on_all_out_chosen()
 		else:
-			_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
+			var pick: int = 1
+			# A velocità vera (video): una mossa diversa ogni volta, per far vedere tutte le famiglie.
+			if not _check_mode and affordable.size() > 1:
+				pick = 1 + (_bot_offers % (affordable.size() - 1))
+			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
