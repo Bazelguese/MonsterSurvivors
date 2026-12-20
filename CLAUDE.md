@@ -34,7 +34,7 @@ Gate per passare alla fase 3 (alleggerito da Davide il 2026-12-03): Davide gioca
 
 **Fase 3 — Élite, patto e arte. In corso dal 2026-12-03.** Élite, patto di reclutamento, boss a doppio tipo. Pipeline AI completa sui mostri del roster, style bible applicata. Gate (deciso da Davide il 2026-12-03): gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda. Si parte dagli **élite** (scelto da Davide il 2026-12-03): prima un piano a passi da approvare, in `docs/DIARIO.md`.
 **Il boss è un duello a turni in una schermata a parte** (deciso da Davide il 2026-12-19; progetto approvato in `docs/PIANO_BOSS.md`, passi D1-D6): debolezze come nella partita, e nel turno del boss schivata e parata a tempo. Fatto il passo D1, la scena di prova `scenes/tests/test_boss_duel.tscn` (sistema `DuelSystem`, viste `DuelStage` e `DuelHud`, numeri in `data/config/duel.tres`); non è ancora collegato alla partita, che finisce a 10:00 come prima. Per provarlo dal gioco: nella schermata della squadra c'è il pulsante "Prova il duello col boss" (tasto B); Esc torna al gioco. Prima di andare avanti con D2 Davide deve dire se il tasto a tempo diverte. `docs/DESIGN.md` parla ancora del boss come élite nell'arena: si aggiorna col passo D6.
-**Vita dei mostri** (decisa da Davide il 2026-12-19): i mostri hanno Vita, Difesa e Difesa magica e li colpiscono solo élite e boss, mai i nemici normali. Regole in `docs/DESIGN.md`, I mostri, "Vita dei mostri" (anche nel duello: `docs/PIANO_BOSS.md`); piano a passi V1-V11 in `docs/DIARIO.md`, "Piano: la vita dei mostri", da approvare. Finché non è nel codice, nel gioco i mostri non hanno vita.
+**Vita dei mostri** (decisa da Davide il 2026-12-19): i mostri hanno Vita, Difesa e Difesa magica e li colpiscono solo élite e boss, mai i nemici normali. Regole in `docs/DESIGN.md`, I mostri, "Vita dei mostri" (anche nel duello: `docs/PIANO_BOSS.md`); piano a passi V1-V11 in `docs/DIARIO.md`, "Piano: la vita dei mostri", approvato da Davide il 2026-12-19. Fatti V1 (dati) e V2 (sistema `MonsterHealth`, provato da solo in `scenes/tests/test_monster_health.tscn`); finché non è collegato (V3-V5), nel gioco i mostri non hanno vita.
 
 Fase successiva:
 
@@ -60,7 +60,7 @@ Non implementare sistemi delle fasi successive (dopo la fase 3: pagina Steam, de
 ```
 data/          file .tres (monsters/, moves/ (signatures/, una cartella per elemento, body/), types/, waves/, vfx/, sounds/, bosses/ (il boss del duello e i suoi attacchi), duel/ (squadre di prova del duello))
 scripts/
-  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, moves, evolution, monster_levels, elite_attacks, pact, summons (creature evocate), duel (il duello a turni col boss: regole e orologio suo), hit_effects, attack_effects, volume_effects, barrier_view, bramble_view, sounds, e altri (arena, zones, pickups, projectiles, camera_rig, all_out, spatial_grid)
+  systems/     un file per sistema: run, time, tamer, squad, horde, combat, progression, moves, evolution, monster_levels, elite_attacks, pact, summons (creature evocate), duel (il duello a turni col boss: regole e orologio suo), hit_effects, attack_effects, volume_effects, barrier_view, bramble_view, sounds, e altri (arena, zones, pickups, projectiles, camera_rig, all_out, spatial_grid, monster_health (vita dei mostri: danno, KO, rialzo))
   resources/   definizioni delle Resource (monster_data.gd, technique_data.gd, ...)
   ui/          HUD e overlay di debug
 scenes/

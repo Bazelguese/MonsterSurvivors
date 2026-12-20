@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="MonsterHealthConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/monster_health_config.gd" id="1"]
+[ext_resource type="Resource" path="res://data/types/chart.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+knockout_seconds = 10.0
+revive_life_share = 0.5
+tamer_revive_radius = 1.5
+tamer_revive_seconds = 2.0
+regen_delay_seconds = 5.0
+regen_share_per_second = 0.04
+type_chart = ExtResource("2")

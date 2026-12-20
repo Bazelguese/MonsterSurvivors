@@ -1,0 +1,252 @@
+class_name MonsterHealth
+extends Node
+## Sistema Vita dei mostri (DESIGN.md, I mostri, "Vita dei mostri"; piano
+## della vita dei mostri, passo V2). Tiene la vita di ogni mostro della
+## squadra, toglie il danno dei colpi di élite e boss (prima debolezza o
+## resistenza, poi Difesa o Difesa magica), manda a terra (KO) chi arriva a
+## zero e lo rialza: da solo dopo knockout_seconds, o prima se il domatore gli
+## sta vicino. Fa tornare la vita a chi non viene colpito da un po', e la
+## riempie a chi sale di livello, evolve o arriva col patto.
+## Parla solo coi segnali: vita massima e difese le dice la Squadra
+## (on_vitals_changed), i colpi arrivano da élite e boss (on_monster_struck).
+## Tutto scorre in secondi di gioco (sim_speed). I nemici normali non
+## colpiscono mai i mostri: qui non arriva niente da loro.
+
+## La vita di un mostro è cambiata.
+signal life_changed(monster: int, life: float, max_life: float)
+## Un colpo ha tolto "amount" di vita. matchup: più di zero = debolezza,
+## meno di zero = resistenza, zero = neutro (per le scritte e i suoni).
+signal monster_damaged(monster: int, amount: float, matchup: int)
+## Il mostro è andato a terra (KO).
+signal monster_knocked_out(monster: int)
+## Il mostro si è rialzato: by_tamer vero se l'ha rialzato il domatore.
+signal monster_revived(monster: int, by_tamer: bool)
+## Quanto manca al rialzo di un mostro a terra: self_share va da 0 a 1 coi
+## secondi del KO, tamer_share coi secondi del domatore vicino (0 se è lontano).
+signal revive_progress_changed(monster: int, self_share: float, tamer_share: float)
+## Sono a terra tutti i mostri della squadra: la partita è persa.
+signal all_knocked_out
+
+@export var config: MonsterHealthConfig
+
+var _sim_speed: float = 1.0
+var _tamer_pos: Vector2 = Vector2.ZERO
+var _positions: PackedVector2Array = PackedVector2Array()
+var _life: PackedFloat32Array = PackedFloat32Array()
+var _max_life: PackedFloat32Array = PackedFloat32Array()
+var _defense_cut: PackedFloat32Array = PackedFloat32Array()
+var _magic_cut: PackedFloat32Array = PackedFloat32Array()
+var _elements: Array = []  # per mostro: Array[TypeData]
+var _known: PackedByteArray = PackedByteArray()  # 1 = la Squadra ha detto le sue difese
+var _down: PackedByteArray = PackedByteArray()  # 1 = a terra
+var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di KO che restano
+var _tamer_near: PackedFloat32Array = PackedFloat32Array()  # secondi di domatore vicino
+var _since_hit: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
+var _all_down_sent: bool = false
+
+
+func _process(delta: float) -> void:
+	advance(delta * _sim_speed)
+
+
+## Fa passare "sim_delta" secondi di gioco (lo chiama _process; le prove lo
+## chiamano a mano per andare a passi esatti).
+func advance(sim_delta: float) -> void:
+	if sim_delta <= 0.0 or config == null:
+		return
+	for i: int in _life.size():
+		if _known[i] == 0:
+			continue
+		if _down[i] == 1:
+			_advance_down(i, sim_delta)
+			continue
+		_since_hit[i] += sim_delta
+		if _since_hit[i] >= config.regen_delay_seconds and _life[i] < _max_life[i]:
+			_set_life(i, minf(_max_life[i], _life[i] + _max_life[i] * config.regen_share_per_second * sim_delta))
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Da collegare al segnale position_changed del domatore.
+func on_tamer_position_changed(tamer_position: Vector3) -> void:
+	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+## Da collegare al segnale monster_positions_changed della Squadra.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_positions = positions
+
+
+## La Squadra dice vita massima e difese di un mostro (all'inizio e quando
+## cambiano: livelli, carte, evoluzione). defense_cut e magic_cut: che parte
+## del danno tolgono Difesa e Difesa magica (MonsterStatsConfig.defense_share).
+## La prima volta il mostro parte con la vita piena; dopo, se la vita massima
+## cresce, cresce anche la vita (la ferita resta la stessa).
+func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, elements: Array[TypeData]) -> void:
+	if monster < 0:
+		return
+	_grow_to(monster + 1)
+	var first: bool = _known[monster] == 0
+	_known[monster] = 1
+	_defense_cut[monster] = defense_cut
+	_magic_cut[monster] = magic_cut
+	_elements[monster] = elements.duplicate()
+	var old_max: float = _max_life[monster]
+	_max_life[monster] = max_life
+	if first:
+		_set_life(monster, max_life, true)
+	elif _down[monster] == 0:
+		_set_life(monster, clampf(_life[monster] + maxf(0.0, max_life - old_max), 0.0, max_life), true)
+	else:
+		life_changed.emit(monster, _life[monster], max_life)
+
+
+## Un colpo di élite o boss prende il mostro: "damage" prima di debolezze e
+## difese, "attack_type" l'elemento del colpo, "physical" se lo para la
+## Difesa (altrimenti la Difesa magica). Un mostro a terra non si colpisce.
+func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physical: bool) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or damage <= 0.0:
+		return
+	var types: Array[TypeData] = []
+	types.assign(_elements[monster])
+	var cut: float = _defense_cut[monster] if physical else _magic_cut[monster]
+	var amount: float = MonsterStatsConfig.damage_to_monster(damage, attack_type, types, cut, config.type_chart)
+	var matchup: int = config.type_chart.matchup(attack_type, types) if config.type_chart != null else 0
+	_since_hit[monster] = 0.0
+	amount = minf(amount, _life[monster])
+	_set_life(monster, _life[monster] - amount)
+	monster_damaged.emit(monster, amount, matchup)
+	if _life[monster] <= 0.0:
+		_knock_out(monster)
+
+
+## Cura un mostro in piedi di "share" della sua vita massima (Hot Spring, passo V7).
+func on_monster_healed(monster: int, share: float) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1:
+		return
+	_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
+
+
+## Da collegare al segnale leveled_up dei Livelli dei mostri: vita piena.
+func on_leveled_up(monster: int, _level: int) -> void:
+	_fill(monster)
+
+
+## Da collegare al segnale evolved dell'Evoluzione: vita piena.
+func on_evolved(monster: int, _stage: int, _old_name: String, _new_name: String, _how: String) -> void:
+	_fill(monster)
+
+
+## Da collegare al segnale monster_replaced della Squadra (patto): il mostro
+## nuovo arriva in piedi e con la vita piena (le difese nuove le dirà la Squadra).
+func on_monster_replaced(monster: int, _data: MonsterData, _level: int, _passive: PassiveData) -> void:
+	if monster < 0 or monster >= _life.size():
+		return
+	if _down[monster] == 1:
+		_down[monster] = 0
+		_all_down_sent = false
+		monster_revived.emit(monster, false)
+	_fill(monster)
+
+
+## Domande per le prove e per chi disegna (non per gli altri sistemi, che
+## usano i segnali).
+func life_of(monster: int) -> float:
+	return _life[monster] if monster >= 0 and monster < _life.size() else 0.0
+
+
+func max_life_of(monster: int) -> float:
+	return _max_life[monster] if monster >= 0 and monster < _max_life.size() else 0.0
+
+
+func is_down(monster: int) -> bool:
+	return monster >= 0 and monster < _down.size() and _down[monster] == 1
+
+
+# A terra: il conto alla rovescia, e il domatore vicino che lo rialza prima.
+func _advance_down(i: int, sim_delta: float) -> void:
+	_down_left[i] -= sim_delta
+	var near: bool = i < _positions.size() and _positions[i].distance_to(_tamer_pos) <= config.tamer_revive_radius
+	_tamer_near[i] = _tamer_near[i] + sim_delta if near else 0.0
+	if _tamer_near[i] >= config.tamer_revive_seconds:
+		_revive(i, true)
+	elif _down_left[i] <= 0.0:
+		_revive(i, false)
+	else:
+		var self_share: float = 1.0 - _down_left[i] / maxf(config.knockout_seconds, 0.001)
+		var tamer_share: float = _tamer_near[i] / maxf(config.tamer_revive_seconds, 0.001)
+		revive_progress_changed.emit(i, self_share, tamer_share)
+
+
+func _knock_out(i: int) -> void:
+	_down[i] = 1
+	_down_left[i] = config.knockout_seconds
+	_tamer_near[i] = 0.0
+	monster_knocked_out.emit(i)
+	revive_progress_changed.emit(i, 0.0, 0.0)
+	if not _all_down_sent and _all_down():
+		_all_down_sent = true
+		all_knocked_out.emit()
+
+
+func _revive(i: int, by_tamer: bool) -> void:
+	_down[i] = 0
+	_since_hit[i] = 0.0
+	_all_down_sent = false
+	_set_life(i, _max_life[i] * config.revive_life_share)
+	monster_revived.emit(i, by_tamer)
+
+
+func _all_down() -> bool:
+	var any: bool = false
+	for i: int in _life.size():
+		if _known[i] == 0:
+			continue
+		any = true
+		if _down[i] == 0:
+			return false
+	return any
+
+
+func _fill(monster: int) -> void:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1:
+		return
+	_set_life(monster, _max_life[monster])
+
+
+func _set_life(i: int, value: float, always: bool = false) -> void:
+	if not always and is_equal_approx(value, _life[i]):
+		return
+	_life[i] = value
+	life_changed.emit(i, value, _max_life[i])
+
+
+func _grow_to(count: int) -> void:
+	if _life.size() >= count:
+		return
+	var old: int = _life.size()
+	# Gli array compatti si copiano: vanno ridimensionati uno per uno.
+	_life.resize(count)
+	_max_life.resize(count)
+	_defense_cut.resize(count)
+	_magic_cut.resize(count)
+	_down_left.resize(count)
+	_tamer_near.resize(count)
+	_since_hit.resize(count)
+	_known.resize(count)
+	_down.resize(count)
+	_elements.resize(count)
+	for i: int in range(old, count):
+		_life[i] = 0.0
+		_max_life[i] = 0.0
+		_defense_cut[i] = 0.0
+		_magic_cut[i] = 0.0
+		_down_left[i] = 0.0
+		_tamer_near[i] = 0.0
+		_since_hit[i] = 0.0
+		_known[i] = 0
+		_down[i] = 0
+		_elements[i] = []
