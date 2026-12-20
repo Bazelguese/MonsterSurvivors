@@ -37,7 +37,8 @@ signal duel_started(setup: DuelSetup, boss: BossData)
 signal turn_changed(side: Side, round: int)
 ## Tocca al mostro fighter: le sue voci. La voce 0 è l'attacco base, le altre
 ## le sue mosse. matchups: più di zero = debolezza del boss, meno = resiste.
-## affordable: 1 se il Focus basta. reactions: il nome della reazione che la
+## affordable: 1 se la voce si può usare (il Focus basta e non sarebbe
+## sprecata: uno scudo con lo scudo già attivo, una cura a vita piena). reactions: il nome della reazione che la
 ## voce farebbe scattare adesso, o vuoto. notes: cosa fa in più la voce per
 ## la sua famiglia ("3 colpi", "frastorna il boss"...), o vuoto.
 signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray)
@@ -219,9 +220,9 @@ func on_action_chosen(choice: int) -> void:
 	var fighter: DuelFighter = _setup.fighters[_actor]
 	if choice < 0 or choice > fighter.moves.size():
 		return
-	var cost: float = _choice_cost(choice)
-	if cost > _focus:
+	if not _usable(fighter, choice):
 		return
+	var cost: float = _choice_cost(choice)
 	if cost > 0.0:
 		_add_focus(-cost)
 	var is_move: bool = choice > 0
@@ -267,7 +268,7 @@ func on_all_out_chosen() -> void:
 	var sum: float = 0.0
 	for fighter: DuelFighter in _setup.fighters:
 		sum += config.base_attack_damage * fighter.power_multiplier
-	var multiplier: float = all_out.damage_multiplier * _vulnerable_multiplier()
+	var multiplier: float = all_out.damage_multiplier * _vulnerable_multiplier() * _boost_multiplier()
 	if _down:
 		multiplier *= all_out.downed_multiplier
 	var damage: int = roundi(sum * multiplier)
@@ -329,7 +330,7 @@ func _offer_or_pass() -> void:
 		costs.append(_choice_cost(choice))
 		damages.append(_choice_damage(fighter, choice))
 		matchups.append(_matchup(element) if hits_boss else 0)
-		affordable.append(1 if _choice_cost(choice) <= _focus else 0)
+		affordable.append(1 if _usable(fighter, choice) else 0)
 		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 and hits_boss else null
 		reactions.append(reaction.display_name if reaction != null else "")
 		notes.append(_choice_note(fighter, choice))
@@ -562,6 +563,23 @@ func _tick_lingers() -> bool:
 	return true
 
 
+# Vero se la voce si può usare adesso: il Focus basta, e non è uno scudo con
+# lo scudo già attivo né una cura a vita piena (sarebbero Focus sprecato).
+func _usable(fighter: DuelFighter, choice: int) -> bool:
+	if _choice_cost(choice) > _focus:
+		return false
+	return _wasted_reason(fighter, choice).is_empty()
+
+
+# Perché la voce sarebbe sprecata adesso (vuoto = non lo è).
+func _wasted_reason(fighter: DuelFighter, choice: int) -> String:
+	if choice == 0 or _choice_family(fighter, choice) != DuelConfig.Family.DEFENSE:
+		return ""
+	if _heals(fighter.moves[choice - 1]):
+		return "vita già piena" if _tamer_hp >= _tamer_max_hp else ""
+	return "scudo già attivo" if _shield else ""
+
+
 func _choice_family(fighter: DuelFighter, choice: int) -> DuelConfig.Family:
 	return DuelConfig.Family.STRIKE if choice == 0 else config.family_of(fighter.moves[choice - 1])
 
@@ -597,6 +615,9 @@ func _choice_note(fighter: DuelFighter, choice: int) -> String:
 		DuelConfig.Family.CONTROL:
 			return "frastorna il boss"
 		DuelConfig.Family.DEFENSE:
+			var wasted: String = _wasted_reason(fighter, choice)
+			if not wasted.is_empty():
+				return wasted
 			if _heals(move):
 				return "cura %d" % roundi(_tamer_max_hp * config.defense_heal_fraction)
 			return "scudo: annulla un colpo"
@@ -742,8 +763,11 @@ func _damage(base: float, power: float, element: TypeData) -> int:
 		multiplier = chart.weakness_multiplier
 	elif score < 0:
 		multiplier = chart.resistance_multiplier
-	var boost: float = config.boost_multiplier if _boost_until_round > 0 else 1.0
-	return roundi(base * power * multiplier * boost * _downed_multiplier() * _vulnerable_multiplier())
+	return roundi(base * power * multiplier * _boost_multiplier() * _downed_multiplier() * _vulnerable_multiplier())
+
+
+func _boost_multiplier() -> float:
+	return config.boost_multiplier if _boost_until_round > 0 else 1.0
 
 
 func _downed_multiplier() -> float:

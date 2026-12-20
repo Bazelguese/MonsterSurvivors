@@ -62,6 +62,8 @@ var _bot_offers: int = 0
 var _bot_rings: int = 0
 var _bot_presses: PackedFloat32Array = PackedFloat32Array()
 var _bot_clock: float = 0.0
+## Il bot usa una mossa diversa ogni volta (per provare tutte le famiglie).
+var _bot_rotate: bool = false
 ## Quando il bot sceglierà la voce (meno di zero = niente da scegliere).
 var _bot_choose_at: float = -1.0
 
@@ -898,7 +900,10 @@ func _check_families() -> void:
 	var odd: TechniqueData = TechniqueData.new()
 	odd.gesture = 99 as TechniqueData.Gesture
 	odd.effect = 99 as TechniqueData.Effect
-	_check(config.family_of(odd) == family.STRIKE, "famiglie: gesto ed effetto fuori tabella valgono Colpo")
+	_check(config.family_of(odd) == family.STRIKE, "famiglie: gesto fuori tabella vale Colpo")
+	var odd_signature: TechniqueData = TechniqueData.new()
+	odd_signature.effect = 99 as TechniqueData.Effect
+	_check(odd_signature.gesture == TechniqueData.Gesture.NONE and config.family_of(odd_signature) == family.STRIKE, "famiglie: senza gesto e con un effetto fuori tabella vale Colpo")
 	var corrected: DuelConfig = config.duplicate() as DuelConfig
 	var override: DuelMoveOverride = DuelMoveOverride.new()
 	override.move = water_jet
@@ -971,9 +976,18 @@ func _check_families() -> void:
 	var doubled: DuelSetup = _setup(60, 100.0)
 	doubled.fighters = [team.fighters[0], team.fighters[0], team.fighters[2]]
 	_start(doubled)
+	_act(0)
+	var marks_before: int = _count("mark_changed")
 	_act(3)
+	_check(_count("mark_changed") == marks_before and _last("mark_changed") == [_water] and _count("reaction_triggered") == 0, "Difesa con un segno sul boss: il segno resta, nessuna reazione")
+	_start(doubled)
 	_act(3)
-	_check(_all("shield_changed").count([true]) == 1 and _count("support_resolved") == 2, "secondo scudo: resta uno scudo solo")
+	offer = _last("choices_offered")
+	_check(offer[6][3] == 0 and offer[8][3] == "scudo già attivo", "scudo già attivo: un secondo scudo non si può usare (ha: %s)" % [offer[8]])
+	var focus_now: float = _focus()
+	_duel.on_action_chosen(3)
+	_check(_count("support_resolved") == 1 and is_equal_approx(_focus(), focus_now), "secondo scudo: rifiutato, il Focus non si spende")
+	_act(0)
 	_duel.on_action_chosen(0)
 	var hits_before: int = _count("hit_resolved")
 	_step_until_count("hit_resolved", hits_before + 2)
@@ -990,6 +1004,24 @@ func _check_families() -> void:
 	_start(full_team)
 	_duel.on_action_chosen(4)
 	_check(_tamer_hp() == 100 and _last("tamer_healed") == [5], "cura a vita quasi piena: non supera il massimo")
+
+	var healthy: DuelSetup = _setup(100, 100.0)
+	healthy.fighters = team.fighters
+	_start(healthy)
+	offer = _last("choices_offered")
+	_check(offer[6][4] == 0 and offer[8][4] == "vita già piena", "cura a vita piena: non si può usare")
+	_duel.on_action_chosen(4)
+	_check(_count("support_resolved") == 0 and _count("tamer_healed") == 0 and is_equal_approx(_focus(), 100.0), "cura a vita piena: rifiutata, il Focus non si spende")
+
+	# Il potenziamento vale anche per l'All-Out.
+	var boosted: DuelSetup = _setup(100, 100.0, 100.0)
+	boosted.fighters = team.fighters
+	_start(boosted)
+	_act(0)
+	_act(2)
+	_check(_last("boost_changed") == [true], "prova: squadra potenziata con l'All-Out carico")
+	_duel.on_all_out_chosen()
+	_check(_last("all_out_resolved") == [152], "All-Out con la squadra potenziata: 152 danni, il 30%% in più (ha: %s)" % [_last("all_out_resolved")])
 
 	# Potenziamento: la squadra fa più danno fino alla fine del giro dopo.
 	_start(team)
@@ -1022,9 +1054,10 @@ func _check_families() -> void:
 
 
 # Gioca una partita intera con un bot; restituisce {won, rounds}.
-func _play(bot: String) -> Dictionary:
+func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Dictionary:
 	_bot = bot
-	_start(squad)
+	_bot_rotate = rotate
+	_start(team if team != null else squad)
 	_bot_reset()
 	var waited: float = 0.0
 	while _count("duel_ended") == 0 and waited < 900.0:
@@ -1032,6 +1065,7 @@ func _play(bot: String) -> Dictionary:
 		_tick()
 		waited += STEP
 	_bot = ""
+	_bot_rotate = false
 	var ended: Array = _last("duel_ended")
 	return {"won": not ended.is_empty() and ended[0], "rounds": _last("turn_changed")[1], "ended": not ended.is_empty()}
 
@@ -1045,6 +1079,9 @@ func _check_whole_games() -> void:
 	_check(with_dodge["won"] and with_dodge["rounds"] <= 10, "chi schiva sempre vince in non più di 10 giri (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
 	_check(without["ended"] and not without["won"], "chi non preme mai perde")
+	var families: Dictionary = _play("parry", play_squad, true)
+	print("Partita con tutte le famiglie: ", families)
+	_check(families["ended"] and families["won"], "squadra con tutte le famiglie, una mossa diversa ogni volta: chi para vince")
 
 
 # Un tasto premuto, come lo manderebbe la tastiera.
@@ -1170,7 +1207,7 @@ func _bot_tick(delta: float) -> void:
 		else:
 			var pick: int = 1
 			# A velocità vera (video): una mossa diversa ogni volta, per far vedere tutte le famiglie.
-			if not _check_mode and affordable.size() > 1:
+			if (not _check_mode or _bot_rotate) and affordable.size() > 1:
 				pick = 1 + (_bot_offers % (affordable.size() - 1))
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
