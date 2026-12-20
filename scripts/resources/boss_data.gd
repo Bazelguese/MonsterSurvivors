@@ -11,6 +11,11 @@ extends Resource
 ## I suoi elementi (due): decidono debolezze e resistenze.
 @export var types: Array[TypeData] = []
 @export var max_hp: float = 0.0
+## Squilibrio: quanti colpi (mosse sulla debolezza, contrattacchi) servono per
+## mandarlo a terra. 0 = non va mai a terra.
+@export var stagger_hits: int = 0
+## Di quanti colpi si allunga la barra ogni volta che si rialza.
+@export var stagger_growth: int = 0
 ## Altezza dello sprite, in unità.
 @export var sprite_size: float = 0.0
 ## I suoi attacchi, nell'ordine in cui li usa (a giro).

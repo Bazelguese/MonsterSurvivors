@@ -9,18 +9,21 @@ extends Control
 signal action_chosen(choice: int)
 signal parry_pressed
 signal dodge_pressed
+## Il giocatore vuole lanciare l'All-Out (Q).
+signal all_out_pressed
 signal restart_requested
 ## Il giocatore vuole lasciare il duello (Esc).
 signal exit_requested
 
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
 const MARGIN: float = 40.0
-const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 104.0)
-const LIST_WIDTH: float = 880.0
+const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 142.0)
+const LIST_WIDTH: float = 1080.0
 const ROW_HEIGHT: float = 54.0
 const ROW_GAP: float = 8.0
 const LIST_HEADER: float = 60.0
-const STATUS_SIZE: Vector2 = Vector2(520.0, 150.0)
+const STATUS_SIZE: Vector2 = Vector2(520.0, 206.0)
+const ALL_OUT_COLOR: Color = Color(1.0, 0.78, 0.25)
 const BAR_HEIGHT: float = 22.0
 ## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
 const BOSS_POPUP: Vector2 = Vector2(0.7, 0.27)
@@ -56,6 +59,16 @@ var _costs: PackedFloat32Array = PackedFloat32Array()
 var _damages: PackedInt32Array = PackedInt32Array()
 var _matchups: PackedInt32Array = PackedInt32Array()
 var _affordable: PackedByteArray = PackedByteArray()
+var _reactions: PackedStringArray = PackedStringArray()
+var _stagger: int = 0
+var _stagger_max: int = 0
+var _down: bool = false
+var _mark: TypeData
+var _vulnerable: bool = false
+var _burn_turns: int = 0
+var _dazed: bool = false
+var _charge: float = 0.0
+var _charge_max: float = 0.0
 var _cursor: int = 0
 var _attack_name: String = ""
 var _ended: bool = false
@@ -90,6 +103,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"duel_dodge"):
 		dodge_pressed.emit()
 		return
+	if event.is_action_pressed(&"all_out"):
+		all_out_pressed.emit()
+		return
 	if _names.is_empty():
 		return
 	for pick: int in PICK_ACTIONS.size():
@@ -112,6 +128,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_setup = setup
 	_boss = boss
 	_ended = false
+	_down = false
 	_fighter = -1
 	_names = PackedStringArray()
 	_attack_name = ""
@@ -127,7 +144,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	queue_redraw()
 
 
-func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray) -> void:
+func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray) -> void:
 	_fighter = fighter
 	_names = names
 	_elements = elements
@@ -135,6 +152,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	_damages = damages
 	_matchups = matchups
 	_affordable = affordable
+	_reactions = reactions
 	# Il cursore parte dalla prima mossa che ci si può permettere.
 	_cursor = 1 if affordable.size() > 1 and affordable[1] == 1 else 0
 	queue_redraw()
@@ -173,6 +191,56 @@ func on_focus_changed(focus: float, maximum: float) -> void:
 func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	_attack_name = attack.display_name
 	queue_redraw()
+
+
+func on_stagger_changed(hits: int, maximum: int) -> void:
+	_stagger = hits
+	_stagger_max = maximum
+	queue_redraw()
+
+
+func on_boss_downed(down: bool) -> void:
+	_down = down
+	if down:
+		_add_popup("A TERRA!", WEAK_COLOR, BOSS_POPUP + Vector2(0.0, 0.1), 72)
+	queue_redraw()
+
+
+func on_mark_changed(element: TypeData) -> void:
+	_mark = element
+	queue_redraw()
+
+
+func on_reaction_triggered(reaction: ReactionData, damage: int, _effect: int) -> void:
+	var color: Color = ElectricUi.vivid(reaction.element_a.color) if reaction.element_a != null else WHITE
+	_add_popup("REAZIONE: %s  %d" % [reaction.display_name, damage], color, BOSS_POPUP + Vector2(0.0, 0.17), 46)
+
+
+func on_boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool) -> void:
+	_vulnerable = vulnerable
+	_burn_turns = burn_turns
+	_dazed = dazed
+	queue_redraw()
+
+
+func on_burn_ticked(damage: int) -> void:
+	_add_popup("brucia  %d" % damage, TAKEN_COLOR, BOSS_POPUP, 44)
+
+
+func on_counter_resolved(_fighter_index: int, element: TypeData, damage: int, _matchup: int) -> void:
+	var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
+	_add_popup("CONTRATTACCO!  %d" % damage, color, BOSS_POPUP, 54)
+
+
+func on_all_out_changed(charge: float, maximum: float) -> void:
+	_charge = charge
+	_charge_max = maximum
+	queue_redraw()
+
+
+func on_all_out_resolved(damage: int) -> void:
+	_names = PackedStringArray()
+	_add_popup("ALL-OUT!  %d" % damage, ALL_OUT_COLOR, BOSS_POPUP, 84)
 
 
 func on_hit_wasted(_hit: int) -> void:
@@ -243,6 +311,28 @@ func _draw_boss() -> void:
 		chip.x += 200.0
 	var bar: Rect2 = Rect2(BOSS_PANEL.position + Vector2(40.0, 62.0), Vector2(BOSS_PANEL.size.x - 96.0, BAR_HEIGHT))
 	_draw_bar(bar, float(_boss_hp) / _boss_max_hp, HP_COLOR, "%d / %d" % [_boss_hp, _boss_max_hp])
+	# Terza riga: lo Squilibrio (una stella per colpo), il segno, gli stati.
+	var row: Vector2 = BOSS_PANEL.position + Vector2(28.0, 114.0)
+	ElectricUi.write(self, row + Vector2(0.0, 8.0), "A TERRA" if _down else "Squilibrio", 22, ink)
+	for k: int in _stagger_max:
+		var at: Vector2 = row + Vector2(130.0 + 26.0 * k, 0.0)
+		if k < _stagger or _down:
+			ElectricUi.star(self, at, 6.0, WEAK_COLOR)
+		else:
+			draw_circle(at, 5.0, Color(INK, 0.45))
+	var x: float = row.x + 150.0 + 26.0 * maxi(_stagger_max, 5)
+	if _mark != null:
+		ElectricUi.star(self, Vector2(x, row.y), 6.0, ElectricUi.vivid(_mark.color))
+		x += 18.0 + ElectricUi.write(self, Vector2(x + 16.0, row.y + 8.0), "segno: %s" % _mark.display_name, 22, ink) + 22.0
+	var states: PackedStringArray = PackedStringArray()
+	if _vulnerable:
+		states.append("vulnerabile")
+	if _burn_turns > 0:
+		states.append("brucia (%d)" % _burn_turns)
+	if _dazed:
+		states.append("frastornato")
+	if not states.is_empty():
+		ElectricUi.write(self, Vector2(x, row.y + 8.0), " · ".join(states), 22, ink)
 
 
 func _draw_status() -> void:
@@ -255,6 +345,9 @@ func _draw_status() -> void:
 	_draw_bar(Rect2(Vector2(bar_left, rect.position.y + 34.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), float(_tamer_hp) / _tamer_max_hp, TAMER_HP_COLOR, "%d / %d" % [_tamer_hp, _tamer_max_hp])
 	ElectricUi.write(self, Vector2(left - 12.0, rect.position.y + 112.0), "Focus", 24, INK)
 	_draw_bar(Rect2(Vector2(bar_left - 12.0, rect.position.y + 90.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), _focus / _focus_max, FOCUS_COLOR, "%d / %d" % [roundi(_focus), roundi(_focus_max)])
+	var ready: bool = _charge_max > 0.0 and _charge >= _charge_max
+	ElectricUi.write(self, Vector2(left - 24.0, rect.position.y + 168.0), "All-Out", 24, INK)
+	_draw_bar(Rect2(Vector2(bar_left - 24.0, rect.position.y + 146.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), _charge / maxf(_charge_max, 1.0), ALL_OUT_COLOR, "Q: LANCIA L'ALL-OUT" if ready else "%d / %d" % [roundi(_charge), roundi(_charge_max)])
 
 
 # Sotto la barra del boss: di chi è il turno, o il nome dell'attacco.
@@ -263,7 +356,7 @@ func _draw_banner() -> void:
 		return
 	var at: Vector2 = Vector2(size.x * 0.5, BOSS_PANEL.end.y + 62.0)
 	if _side == DuelSystem.Side.BOSS:
-		ElectricUi.say(self, at, _attack_name, 52, WHITE, TAKEN_COLOR, 0.5)
+		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR, 0.5)
 	else:
 		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR, 0.5)
 
@@ -292,6 +385,10 @@ func _draw_list() -> void:
 		ElectricUi.write(self, Vector2(x + 430.0, baseline), "danno %d" % _damages[row], 22, ink)
 		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
 		ElectricUi.write(self, Vector2(x + 545.0, baseline), cost, 22, ink)
+		if row < _reactions.size() and not _reactions[row].is_empty() and usable:
+			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 10.0), Vector2(236.0, ROW_HEIGHT - 20.0))
+			ElectricUi.note(self, react, color)
+			ElectricUi.write(self, react.position + Vector2(react.size.x * 0.5 + 4.0, react.size.y - 9.0), "reazione: %s" % _reactions[row], ElectricUi.fit(ElectricUi.small_font(), "reazione: %s" % _reactions[row], 22, 210.0, 1.0), INK, 0.5)
 		# Il foglietto bianco a destra: debolezza o resistenza del boss.
 		if _matchups[row] != 0:
 			var weak: bool = _matchups[row] > 0
@@ -313,7 +410,7 @@ func _draw_help() -> void:
 		if _side == DuelSystem.Side.BOSS:
 			help = "SPAZIO: parata (stretta, ricarica il Focus)   ·   D o SHIFT: schivata (larga)   ·   ESC: esci"
 		else:
-			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro   ·   ESC: esci"
+			help = "W / S + INVIO oppure 1-5: scegli cosa fa il mostro   ·   Q: All-Out quando è carico   ·   ESC: esci"
 	ElectricUi.write(self, Vector2(size.x * 0.5, size.y - 30.0), help, 26, WHITE, 0.5)
 
 
