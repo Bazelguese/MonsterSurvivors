@@ -6,6 +6,10 @@ extends Node
 ## Un giro: il turno del giocatore (i mostri agiscono uno alla volta: attacco
 ## base gratis oppure una mossa che costa Focus), poi il turno del boss (una
 ## serie di attacchi sul domatore, ogni colpo da schivare o parare a tempo).
+## Regole degli elementi (passo D2): le mosse sulla debolezza riempiono lo
+## Squilibrio e a barra piena il boss va a terra; ogni colpo lascia il segno
+## del suo elemento e una mossa di un altro elemento fa scattare la reazione;
+## chi para tutti i colpi di un attacco contrattacca; l'All-Out a carica piena.
 ## L'orologio va col tempo vero: non usa il sistema Tempo della partita né
 ## Engine.time_scale.
 
@@ -23,6 +27,8 @@ const BASE_ATTACK_NAME: String = "Attacco base"
 @export var config: DuelConfig
 @export var chart: TypeChart
 @export var boss: BossData
+## I numeri dell'All-Out, gli stessi della partita.
+@export var all_out: AllOutConfig
 
 ## Il duello è partito (o ripartito).
 signal duel_started(setup: DuelSetup, boss: BossData)
@@ -30,8 +36,9 @@ signal duel_started(setup: DuelSetup, boss: BossData)
 signal turn_changed(side: Side, round: int)
 ## Tocca al mostro fighter: le sue voci. La voce 0 è l'attacco base, le altre
 ## le sue mosse. matchups: più di zero = debolezza del boss, meno = resiste.
-## affordable: 1 se il Focus basta.
-signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray)
+## affordable: 1 se il Focus basta. reactions: il nome della reazione che la
+## voce farebbe scattare adesso, o vuoto.
+signal choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray)
 ## Il mostro fighter ha colpito il boss con la voce choice.
 signal action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int)
 signal boss_hp_changed(hp: int, max_hp: int)
@@ -47,6 +54,24 @@ signal hit_incoming(hit: int, seconds: float, color: Color)
 signal hit_wasted(hit: int)
 ## Com'è andato il colpo hit, e quanto danno ha fatto al domatore.
 signal hit_resolved(hit: int, result: Defense, damage: int)
+## La barra dello Squilibrio del boss.
+signal stagger_changed(hits: int, maximum: int)
+## Il boss va a terra (true) o si rialza (false).
+signal boss_downed(down: bool)
+## Il segno che il boss ha addosso (null = nessuno).
+signal mark_changed(element: TypeData)
+## È scattata una reazione: quanto danno ha fatto e che effetto lascia
+## (DuelReactionRule.Effect).
+signal reaction_triggered(reaction: ReactionData, damage: int, effect: int)
+## Gli stati del boss: vulnerabile, turni di bruciatura che restano, frastornato.
+signal boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool)
+## La bruciatura ha fatto danno all'inizio del turno del boss.
+signal burn_ticked(damage: int)
+## Parati tutti i colpi di un attacco: il mostro fighter contrattacca.
+signal counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int)
+signal all_out_changed(charge: float, maximum: float)
+## La squadra ha lanciato l'All-Out.
+signal all_out_resolved(damage: int)
 signal duel_ended(won: bool)
 
 var _state: _State = _State.IDLE
@@ -73,9 +98,30 @@ var _attack_time: float = 0.0
 var _impacts: PackedFloat32Array = PackedFloat32Array()
 var _ring_shown: PackedByteArray = PackedByteArray()
 var _hits: PackedByteArray = PackedByteArray()
+## Vero finché tutti i colpi conclusi dell'attacco in corso sono stati parati.
+var _all_parried: bool = false
 var _gap_left: float = 0.0
 ## Secondi in cui le pressioni non contano (dopo l'esito di un colpo).
 var _lockout_left: float = 0.0
+## Squilibrio: colpi presi e quanti ne servono.
+var _stagger: int = 0
+var _stagger_max: int = 0
+var _down: bool = false
+## Se è a terra: vero = caduto nel suo turno, si rialza quando tocca di nuovo
+## a lui; falso = caduto nel turno del giocatore, salta il suo turno e si
+## rialza all'inizio del turno del giocatore dopo.
+var _rises_on_own_turn: bool = false
+## Il segno addosso al boss e il giro alla fine del cui turno del giocatore scade.
+var _mark: TypeData
+var _mark_until_round: int = 0
+## Stati dalle reazioni: vulnerabile fino alla fine di questo giro (0 = no),
+## turni di bruciatura che restano, frastornato nel prossimo turno in cui attacca.
+var _vulnerable_until_round: int = 0
+var _burn_turns: int = 0
+var _dazed: bool = false
+## Vero durante un turno del boss giocato da frastornato.
+var _dazed_now: bool = false
+var _charge: float = 0.0
 
 
 func _process(delta: float) -> void:
@@ -94,10 +140,23 @@ func start(setup: DuelSetup) -> void:
 	var entry_hp: int = ceili(_tamer_max_hp * config.entry_min_hp_fraction)
 	_tamer_hp = clampi(maxi(setup.tamer_hp, entry_hp), 0, _tamer_max_hp)
 	_focus = clampf(setup.focus, 0.0, config.focus_max)
+	_stagger = 0
+	_stagger_max = boss.stagger_hits
+	_down = false
+	_mark = null
+	_vulnerable_until_round = 0
+	_burn_turns = 0
+	_dazed = false
+	_dazed_now = false
+	_charge = clampf(setup.all_out_charge, 0.0, _charge_max())
 	duel_started.emit(setup, boss)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 	focus_changed.emit(_focus, config.focus_max)
+	stagger_changed.emit(_stagger, _stagger_max)
+	mark_changed.emit(_mark)
+	_emit_status()
+	all_out_changed.emit(_charge, _charge_max())
 	_begin_player_turn()
 
 
@@ -136,16 +195,48 @@ func on_action_chosen(choice: int) -> void:
 	if cost > _focus:
 		return
 	if cost > 0.0:
-		_focus -= cost
-		focus_changed.emit(_focus, config.focus_max)
+		_add_focus(-cost)
+	var is_move: bool = choice > 0
 	var element: TypeData = _choice_element(fighter, choice)
+	var matchup: int = _matchup(element)
 	var damage: int = _choice_damage(fighter, choice)
 	_boss_hp = maxi(_boss_hp - damage, 0)
-	action_resolved.emit(_actor, choice, element, damage, _matchup(element))
+	action_resolved.emit(_actor, choice, element, damage, matchup)
+	if is_move:
+		_add_charge(all_out.charge_per_technique if all_out != null else 0.0)
+	_mark_or_react(element, is_move)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	if _boss_hp <= 0:
 		_end(true)
 		return
+	if is_move and matchup > 0:
+		_add_stagger()
+	_state = _State.ACTING
+	_action_left = config.action_seconds
+
+
+## Da collegare al segnale all_out_pressed dell'interfaccia: a carica piena,
+## nel turno del giocatore, tutta la squadra colpisce e il turno finisce.
+func on_all_out_chosen() -> void:
+	if _state != _State.CHOOSING or all_out == null or _charge < _charge_max():
+		return
+	var sum: float = 0.0
+	for fighter: DuelFighter in _setup.fighters:
+		sum += config.base_attack_damage * fighter.power_multiplier
+	var multiplier: float = all_out.damage_multiplier * _vulnerable_multiplier()
+	if _down:
+		multiplier *= all_out.downed_multiplier
+	var damage: int = roundi(sum * multiplier)
+	_charge = 0.0
+	all_out_changed.emit(_charge, _charge_max())
+	_boss_hp = maxi(_boss_hp - damage, 0)
+	all_out_resolved.emit(damage)
+	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
+	if _boss_hp <= 0:
+		_end(true)
+		return
+	# Gli altri mostri non agiscono: dopo l'azione tocca al boss.
+	_actor = _setup.fighters.size() - 1
 	_state = _State.ACTING
 	_action_left = config.action_seconds
 
@@ -160,7 +251,12 @@ func on_dodge_pressed() -> void:
 	_defend(Defense.DODGED, config.dodge_window_seconds)
 
 
+# --- Turni ---
+
 func _begin_player_turn() -> void:
+	# Caduto nel turno del giocatore prima: ha saltato il suo, ora si rialza.
+	if _down and not _rises_on_own_turn:
+		_rise()
 	_actor = 0
 	turn_changed.emit(Side.PLAYER, _round)
 	_offer_or_pass()
@@ -169,7 +265,7 @@ func _begin_player_turn() -> void:
 # Offre le voci al mostro di turno; finiti i mostri, tocca al boss.
 func _offer_or_pass() -> void:
 	if _actor >= _setup.fighters.size():
-		_begin_boss_turn()
+		_end_player_turn()
 		return
 	_state = _State.CHOOSING
 	var fighter: DuelFighter = _setup.fighters[_actor]
@@ -179,6 +275,7 @@ func _offer_or_pass() -> void:
 	var damages: PackedInt32Array = PackedInt32Array()
 	var matchups: PackedInt32Array = PackedInt32Array()
 	var affordable: PackedByteArray = PackedByteArray()
+	var reactions: PackedStringArray = PackedStringArray()
 	for choice: int in fighter.moves.size() + 1:
 		var element: TypeData = _choice_element(fighter, choice)
 		names.append(BASE_ATTACK_NAME if choice == 0 else fighter.moves[choice - 1].display_name)
@@ -187,19 +284,68 @@ func _offer_or_pass() -> void:
 		damages.append(_choice_damage(fighter, choice))
 		matchups.append(_matchup(element))
 		affordable.append(1 if _choice_cost(choice) <= _focus else 0)
-	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable)
+		var reaction: ReactionData = _reaction_with_mark(element) if choice > 0 else null
+		reactions.append(reaction.display_name if reaction != null else "")
+	choices_offered.emit(_actor, names, elements, costs, damages, matchups, affordable, reactions)
+
+
+func _end_player_turn() -> void:
+	# Il segno dura fino alla fine del turno del giocatore del giro dopo.
+	if _mark != null and _round >= _mark_until_round:
+		_mark = null
+		mark_changed.emit(_mark)
+	_begin_boss_turn()
 
 
 func _begin_boss_turn() -> void:
 	turn_changed.emit(Side.BOSS, _round)
+	if _burn_turns > 0:
+		_burn_turns -= 1
+		var burn: int = roundi(config.burn_damage * _downed_multiplier() * _vulnerable_multiplier())
+		_boss_hp = maxi(_boss_hp - burn, 0)
+		burn_ticked.emit(burn)
+		boss_hp_changed.emit(_boss_hp, _boss_max_hp)
+		_emit_status()
+		if _boss_hp <= 0:
+			_end(true)
+			return
+	_attacks_done = 0
+	if _down and not _rises_on_own_turn:
+		# A terra: salta il turno.
+		_attacks_left = 0
+		_state = _State.BOSS_GAP
+		_gap_left = config.attack_gap_seconds
+		return
+	if _down:
+		_rise()
 	var low: bool = _boss_hp <= _boss_max_hp * config.low_hp_fraction
 	_attacks_left = config.attacks_low_hp if low else config.attacks_per_turn
-	_attacks_done = 0
 	if _attacks_left <= 0 or boss.attacks.is_empty():
 		_end_boss_turn()
 		return
+	_dazed_now = _dazed
 	_begin_attack()
 
+
+func _end_boss_turn() -> void:
+	if _dazed_now:
+		_dazed_now = false
+		_dazed = false
+		_emit_status()
+	if _vulnerable_until_round > 0 and _round >= _vulnerable_until_round:
+		_vulnerable_until_round = 0
+		_emit_status()
+	_round += 1
+	_add_focus(config.focus_per_turn)
+	_begin_player_turn()
+
+
+func _end(won: bool) -> void:
+	_state = _State.ENDED
+	duel_ended.emit(won)
+
+
+# --- Attacchi del boss ---
 
 func _begin_attack() -> void:
 	_attack = boss.attacks[_attack_cursor % boss.attacks.size()]
@@ -209,6 +355,7 @@ func _begin_attack() -> void:
 	_impacts.clear()
 	_ring_shown.clear()
 	_hits.clear()
+	_all_parried = true
 	var at: float = 0.0
 	for delay: float in _attack.hit_delays:
 		at += delay
@@ -223,11 +370,12 @@ func _begin_attack() -> void:
 
 # Fa comparire gli anelli e fa arrivare i colpi fino al momento di adesso.
 func _advance_attack() -> void:
+	var ring_seconds: float = _attack.ring_seconds * _ease()
 	for hit: int in _impacts.size():
 		if _state != _State.BOSS_ATTACK:
 			return
 		var left: float = _impacts[hit] - _attack_time
-		if _ring_shown[hit] == 0 and left <= _attack.ring_seconds:
+		if _ring_shown[hit] == 0 and left <= ring_seconds:
 			_ring_shown[hit] = 1
 			hit_incoming.emit(hit, maxf(left, 0.0), _attack.type.color if _attack.type != null else Color.WHITE)
 		if _hits[hit] == _Hit.SPENT and left <= 0.0:
@@ -235,8 +383,22 @@ func _advance_attack() -> void:
 		elif _hits[hit] == _Hit.PENDING and left <= -config.late_grace_seconds:
 			_take(hit)
 	if _state == _State.BOSS_ATTACK and not _hits.has(_Hit.PENDING) and not _hits.has(_Hit.SPENT):
-		_state = _State.BOSS_GAP
-		_gap_left = config.attack_gap_seconds
+		_finish_attack()
+
+
+# Tutti i colpi dell'attacco sono conclusi: contrattacco se sono stati parati
+# tutti, poi la pausa.
+func _finish_attack() -> void:
+	_state = _State.BOSS_GAP
+	_gap_left = config.attack_gap_seconds
+	if _all_parried and not _hits.is_empty():
+		_counter()
+
+
+# Quanto è più facile difendersi adesso: più di 1 se il boss è frastornato
+# (anelli che compaiono prima e finestre più larghe).
+func _ease() -> float:
+	return config.dazed_multiplier if _dazed_now and config.dazed_multiplier > 0.0 else 1.0
 
 
 # Una pressione vale solo per il primo colpo non ancora concluso, e solo se
@@ -254,15 +416,16 @@ func _defend(result: Defense, window: float) -> void:
 	if hit < 0 or _ring_shown[hit] == 0 or _hits[hit] == _Hit.SPENT:
 		return
 	var left: float = _impacts[hit] - _attack_time
-	if left > window or left < -config.late_grace_seconds:
+	if left > window * _ease() or left < -config.late_grace_seconds:
 		_hits[hit] = _Hit.SPENT
 		hit_wasted.emit(hit)
 		return
 	_hits[hit] = _Hit.DONE
 	_lockout_left = config.press_lockout_seconds
 	if result == Defense.PARRIED:
-		_focus = minf(_focus + config.focus_per_parry, config.focus_max)
-		focus_changed.emit(_focus, config.focus_max)
+		_add_focus(config.focus_per_parry)
+	else:
+		_all_parried = false
 	hit_resolved.emit(hit, result, 0)
 	_advance_attack()
 
@@ -270,6 +433,7 @@ func _defend(result: Defense, window: float) -> void:
 # Il colpo hit va a segno sul domatore.
 func _take(hit: int) -> void:
 	_hits[hit] = _Hit.DONE
+	_all_parried = false
 	_lockout_left = config.press_lockout_seconds
 	var damage: int = roundi(_attack.damage_per_hit)
 	_tamer_hp = maxi(_tamer_hp - damage, 0)
@@ -279,16 +443,130 @@ func _take(hit: int) -> void:
 		_end(false)
 
 
-func _end_boss_turn() -> void:
-	_round += 1
-	_focus = minf(_focus + config.focus_per_turn, config.focus_max)
+# Il contrattacco: il primo mostro il cui elemento prende la debolezza del
+# boss, altrimenti il primo. Vale un colpo di Squilibrio e lascia il segno.
+func _counter() -> void:
+	if _setup.fighters.is_empty():
+		return
+	var who: int = 0
+	for i: int in _setup.fighters.size():
+		if _matchup(_setup.fighters[i].monster.primary_type) > 0:
+			who = i
+			break
+	var fighter: DuelFighter = _setup.fighters[who]
+	var element: TypeData = fighter.monster.primary_type
+	var damage: int = _damage(config.base_attack_damage * config.counter_damage_multiplier, fighter.power_multiplier, element)
+	_boss_hp = maxi(_boss_hp - damage, 0)
+	counter_resolved.emit(who, element, damage, _matchup(element))
+	_set_mark(element)
+	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
+	if _boss_hp <= 0:
+		_end(true)
+		return
+	_add_stagger()
+
+
+# --- Squilibrio e a terra ---
+
+func _add_stagger() -> void:
+	if _down or _stagger_max <= 0:
+		return
+	_stagger += 1
+	if _stagger < _stagger_max:
+		stagger_changed.emit(_stagger, _stagger_max)
+		return
+	_stagger = _stagger_max
+	stagger_changed.emit(_stagger, _stagger_max)
+	_down = true
+	# Caduto nel suo turno: perde gli attacchi che restano e si rialza quando
+	# tocca di nuovo a lui.
+	_rises_on_own_turn = _state == _State.BOSS_ATTACK or _state == _State.BOSS_GAP
+	if _rises_on_own_turn:
+		_attacks_left = 0
+	boss_downed.emit(true)
+	_add_focus(config.focus_per_knockdown)
+
+
+func _rise() -> void:
+	_down = false
+	_stagger = 0
+	_stagger_max += boss.stagger_growth
+	boss_downed.emit(false)
+	stagger_changed.emit(_stagger, _stagger_max)
+
+
+# --- Segni e reazioni ---
+
+# Il colpo di elemento element: se è una mossa e il boss ha il segno di un
+# altro elemento scatta la reazione (e il segno si consuma), altrimenti lascia
+# il suo segno.
+func _mark_or_react(element: TypeData, is_move: bool) -> void:
+	var reaction: ReactionData = _reaction_with_mark(element) if is_move else null
+	if reaction == null:
+		_set_mark(element)
+		return
+	var damage: int = roundi(config.reaction_damage * _downed_multiplier() * _vulnerable_multiplier())
+	_boss_hp = maxi(_boss_hp - damage, 0)
+	_mark = null
+	mark_changed.emit(_mark)
+	var effect: DuelReactionRule.Effect = _reaction_effect(reaction)
+	match effect:
+		DuelReactionRule.Effect.VULNERABLE:
+			_vulnerable_until_round = _round + 1
+		DuelReactionRule.Effect.BURN:
+			_burn_turns = config.burn_turns
+		DuelReactionRule.Effect.DAZED:
+			_dazed = true
+	reaction_triggered.emit(reaction, damage, effect)
+	if effect != DuelReactionRule.Effect.NONE:
+		_emit_status()
+
+
+func _set_mark(element: TypeData) -> void:
+	if element == null:
+		return
+	_mark = element
+	_mark_until_round = _round + 1
+	mark_changed.emit(_mark)
+
+
+# La reazione che un colpo di elemento element farebbe col segno di adesso.
+func _reaction_with_mark(element: TypeData) -> ReactionData:
+	if _mark == null or element == null or element == _mark:
+		return null
+	for reaction: ReactionData in chart.reactions:
+		if (reaction.element_a == _mark and reaction.element_b == element) or (reaction.element_a == element and reaction.element_b == _mark):
+			return reaction
+	return null
+
+
+func _reaction_effect(reaction: ReactionData) -> DuelReactionRule.Effect:
+	for rule: DuelReactionRule in config.reaction_rules:
+		if rule.reaction == reaction:
+			return rule.effect
+	return DuelReactionRule.Effect.NONE
+
+
+func _emit_status() -> void:
+	boss_status_changed.emit(_vulnerable_until_round > 0, _burn_turns, _dazed)
+
+
+# --- Numeri ---
+
+func _add_focus(amount: float) -> void:
+	_focus = clampf(_focus + amount, 0.0, config.focus_max)
 	focus_changed.emit(_focus, config.focus_max)
-	_begin_player_turn()
 
 
-func _end(won: bool) -> void:
-	_state = _State.ENDED
-	duel_ended.emit(won)
+func _charge_max() -> float:
+	return all_out.charge_max if all_out != null else 0.0
+
+
+func _add_charge(amount: float) -> void:
+	if all_out == null or amount <= 0.0:
+		return
+	_charge = minf(_charge + amount, _charge_max())
+	all_out_changed.emit(_charge, _charge_max())
 
 
 func _choice_cost(choice: int) -> float:
@@ -301,13 +579,26 @@ func _choice_element(fighter: DuelFighter, choice: int) -> TypeData:
 
 func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	var base: float = config.base_attack_damage if choice == 0 else config.strike_damage
-	var score: int = _matchup(_choice_element(fighter, choice))
+	return _damage(base, fighter.power_multiplier, _choice_element(fighter, choice))
+
+
+# Il danno di un colpo sul boss com'è adesso (debolezza, a terra, vulnerabile).
+func _damage(base: float, power: float, element: TypeData) -> int:
+	var score: int = _matchup(element)
 	var multiplier: float = 1.0
 	if score > 0:
 		multiplier = chart.weakness_multiplier
 	elif score < 0:
 		multiplier = chart.resistance_multiplier
-	return roundi(base * fighter.power_multiplier * multiplier)
+	return roundi(base * power * multiplier * _downed_multiplier() * _vulnerable_multiplier())
+
+
+func _downed_multiplier() -> float:
+	return config.downed_damage_multiplier if _down else 1.0
+
+
+func _vulnerable_multiplier() -> float:
+	return config.vulnerable_multiplier if _vulnerable_until_round > 0 else 1.0
 
 
 func _matchup(element: TypeData) -> int:

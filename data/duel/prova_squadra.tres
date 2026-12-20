@@ -42,3 +42,4 @@ fighters = Array[ExtResource("2")]([SubResource("fighter_1"), SubResource("fight
 tamer_hp = 100
 tamer_max_hp = 100
 focus = 100.0
+all_out_charge = 60.0

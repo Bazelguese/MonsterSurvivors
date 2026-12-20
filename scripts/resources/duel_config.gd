@@ -21,6 +21,28 @@ extends Resource
 ## Secondi (veri) che dura un'azione della squadra prima che tocchi al prossimo.
 @export var action_seconds: float = 0.0
 
+## Moltiplicatore del danno sul boss a terra (l'All-Out usa il suo).
+@export var downed_damage_multiplier: float = 1.0
+## Il contrattacco (parati tutti i colpi di un attacco): l'attacco base per
+## questo numero.
+@export var counter_damage_multiplier: float = 1.0
+## Focus ricaricato quando il boss va a terra.
+@export var focus_per_knockdown: float = 0.0
+
+@export_group("Reazioni")
+## Danno dello scoppio di ogni reazione.
+@export var reaction_damage: float = 0.0
+## Vulnerabile: moltiplicatore del danno che prende il boss.
+@export var vulnerable_multiplier: float = 1.0
+## Bruciatura: danno all'inizio di ogni turno del boss, e per quanti turni.
+@export var burn_damage: float = 0.0
+@export var burn_turns: int = 0
+## Frastornato: di quante volte crescono il tempo dell'anello e le finestre
+## di parata e schivata nel suo prossimo turno.
+@export var dazed_multiplier: float = 1.0
+## Che effetto lascia ogni reazione (quelle che non ci sono: solo il danno).
+@export var reaction_rules: Array[DuelReactionRule] = []
+
 @export_group("Domatore")
 ## Si entra nel duello con almeno questa parte della vita massima (0.5 = metà).
 @export_range(0.0, 1.0, 0.05) var entry_min_hp_fraction: float = 0.0

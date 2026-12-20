@@ -43,6 +43,14 @@ var _failures: PackedStringArray = PackedStringArray()
 ## Tutti i segnali del duello, in ordine: {name, args}.
 var _events: Array[Dictionary] = []
 var _boss: BossData
+var _real_config: DuelConfig
+## La vita piena del boss di prova.
+var _full: int = 0
+var _nature: TypeData = load("res://data/types/nature.tres")
+var _vapore: ReactionData = load("res://data/reactions/vapore.tres")
+var _ruggine: ReactionData = load("res://data/reactions/ruggine.tres")
+var _incendio: ReactionData = load("res://data/reactions/incendio.tres")
+var _nature_move: TechniqueData = load("res://data/moves/nature/bramble_patch.tres")
 ## L'orologio dei controlli e, per ogni anello comparso, quando colpisce.
 var _clock: float = 0.0
 var _impacts: PackedFloat32Array = PackedFloat32Array()
@@ -64,6 +72,7 @@ func _ready() -> void:
 	_duel = find_child("DuelSystem", true, false) as DuelSystem
 	_hud = find_child("DuelHud", true, false) as DuelHud
 	_boss = _duel.boss
+	_full = roundi(_boss.max_hp)
 	_listen()
 	_hud.restart_requested.connect(_on_restart_requested)
 	_hud.exit_requested.connect(_on_exit_requested)
@@ -112,19 +121,13 @@ func _listen() -> void:
 	# Solo i segnali del duello, non quelli di ogni nodo (ready, renamed...).
 	for info: Dictionary in (_duel.get_script() as Script).get_script_signal_list():
 		var signal_name: String = info["name"]
-		_duel.connect(signal_name, _recorder(signal_name, (info["args"] as Array).size()))
+		_duel.connect(signal_name, _record_any.bind(signal_name))
 
 
-# Un ricevitore con tanti argomenti quanti ne ha il segnale.
-func _recorder(signal_name: String, count: int) -> Callable:
-	match count:
-		1: return func(a: Variant) -> void: _record_args(signal_name, [a])
-		2: return func(a: Variant, b: Variant) -> void: _record_args(signal_name, [a, b])
-		3: return func(a: Variant, b: Variant, c: Variant) -> void: _record_args(signal_name, [a, b, c])
-		5: return func(a: Variant, b: Variant, c: Variant, d: Variant, e: Variant) -> void: _record_args(signal_name, [a, b, c, d, e])
-		7: return func(a: Variant, b: Variant, c: Variant, d: Variant, e: Variant, f: Variant, g: Variant) -> void: _record_args(signal_name, [a, b, c, d, e, f, g])
-	push_error("Prova del duello: segnale %s con %d argomenti non previsto" % [signal_name, count])
-	return func() -> void: pass
+# Riceve qualunque segnale: gli argomenti del segnale e, in fondo, il suo nome.
+func _record_any(...args: Array) -> void:
+	var signal_name: String = args.pop_back()
+	_record_args(signal_name, args)
 
 
 func _record_args(signal_name: String, args: Array) -> void:
@@ -216,19 +219,50 @@ func _fighter(source: DuelFighter, moves: Array[TechniqueData]) -> DuelFighter:
 
 
 # Una copia della squadra di prova con vita e Focus diversi.
-func _setup(hp: int, focus: float) -> DuelSetup:
+func _setup(hp: int, focus: float, charge: float = -1.0) -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	setup.fighters = squad.fighters.duplicate()
 	setup.tamer_hp = hp
 	setup.tamer_max_hp = squad.tamer_max_hp
 	setup.focus = focus
+	setup.all_out_charge = charge if charge >= 0.0 else squad.all_out_charge
 	return setup
 
 
-func _boss_with_hp(hp: float) -> BossData:
+# Come _setup, con questi mostri (indici nella squadra di prova, anche ripetuti).
+func _setup_with(order: PackedInt32Array, focus: float = 100.0, charge: float = -1.0) -> DuelSetup:
+	var setup: DuelSetup = _setup(100, focus, charge)
+	var fighters: Array[DuelFighter] = []
+	for index: int in order:
+		fighters.append(squad.fighters[index])
+	setup.fighters = fighters
+	return setup
+
+
+# Solo nei controlli: una copia dei numeri del duello con le mosse gratis.
+func _free_moves(on: bool) -> void:
+	if on:
+		_real_config = _duel.config
+		var free: DuelConfig = _real_config.duplicate() as DuelConfig
+		free.move_focus_cost = 0.0
+		_duel.config = free
+	else:
+		_duel.config = _real_config
+
+
+func _boss_copy(hp: float, stagger_hits: int) -> BossData:
 	var boss: BossData = _boss.duplicate() as BossData
 	boss.max_hp = hp
+	boss.stagger_hits = stagger_hits
 	return boss
+
+
+func _stagger() -> Array:
+	return _last("stagger_changed")
+
+
+func _status() -> Array:
+	return _last("boss_status_changed")
 
 
 func _focus() -> float:
@@ -255,8 +289,13 @@ func _run_checks() -> void:
 	_check_data()
 	_check_player_turn()
 	_check_boss_turn()
+	_check_stagger()
+	_check_marks_and_reactions()
+	_check_counter()
+	_check_all_out()
 	_check_whole_games()
 	await _check_keys()
+	await _check_downed_view()
 
 
 func _check_data() -> void:
@@ -278,7 +317,7 @@ func _check_player_turn() -> void:
 	var turn: Array = _last("turn_changed")
 	_check(_count("turn_changed") == 1 and turn[0] == DuelSystem.Side.PLAYER and turn[1] == 1, "avvio: turno del giocatore, giro 1")
 	_check(_count("duel_started") == 1, "avvio: duel_started parte una volta")
-	_check(_boss_hp() == 450 and _tamer_hp() == 100 and is_equal_approx(_focus(), 100.0), "avvio: boss 450, domatore 100, Focus 100")
+	_check(_boss_hp() == _full and _tamer_hp() == 100 and is_equal_approx(_focus(), 100.0), "avvio: boss a vita piena, domatore 100, Focus 100")
 	var offer: Array = _last("choices_offered")
 	_check(offer[0] == 0 and (offer[1] as PackedStringArray).size() == 4, "medusa: 4 voci (base + 3 mosse)")
 	_check(offer[1][0] == "Attacco base" and offer[1][1] == "Water Jet", "medusa: i nomi delle voci")
@@ -290,11 +329,11 @@ func _check_player_turn() -> void:
 	_duel.on_action_chosen(1)
 	var action: Array = _last("action_resolved")
 	_check(action == [0, 1, _water, 46, 1], "mossa della medusa: 46 d'Acqua sulla debolezza (ha: %s)" % [action])
-	_check(_boss_hp() == 404 and is_equal_approx(_focus(), 75.0), "mossa della medusa: boss a 404, Focus a 75")
+	_check(_boss_hp() == _full - 46 and is_equal_approx(_focus(), 75.0), "mossa della medusa: 46 danni al boss, Focus a 75")
 	# Durante l'attesa dell'azione non si può scegliere.
 	_step(_duel.config.action_seconds * 0.5)
 	_duel.on_action_chosen(1)
-	_check(_count("action_resolved") == 1 and _boss_hp() == 404, "scelta durante l'azione: ignorata")
+	_check(_count("action_resolved") == 1 and _boss_hp() == _full - 46, "scelta durante l'azione: ignorata")
 	_step(_duel.config.action_seconds * 0.5 + STEP)
 
 	offer = _last("choices_offered")
@@ -303,14 +342,14 @@ func _check_player_turn() -> void:
 	_duel.on_action_chosen(9)
 	_check(_count("action_resolved") == 1, "voce che non esiste: ignorata")
 	_act(2)
-	_check(_last("action_resolved") == [1, 2, _fire, 36, 0] and _boss_hp() == 368, "mossa del furetto: 36 di Fuoco, boss a 368")
+	_check(_last("action_resolved") == [1, 2, _fire, 36, 0] and _boss_hp() == _full - 46 - 36 - 20, "mossa del furetto: 36 di Fuoco più 20 della reazione, al boss (ha: %d)" % _boss_hp())
 
 	offer = _last("choices_offered")
 	_check(offer[0] == 2 and (offer[1] as PackedStringArray).size() == 3, "tartaruga: 3 voci (base + 2 mosse)")
 	_check(offer[4] == PackedInt32Array([8, 25, 25]) and offer[5] == PackedInt32Array([-1, -1, -1]), "tartaruga: danni 8, 25, 25, il boss resiste (ha: %s)" % [offer[4]])
 	_check(offer[6] == PackedByteArray([1, 1, 1]), "tartaruga: con Focus 25 esatto la mossa si può usare")
 	_duel.on_action_chosen(1)
-	_check(_last("action_resolved") == [2, 1, _metal, 25, -1] and _boss_hp() == 343, "mossa della tartaruga: 25 di Metallo, boss a 343")
+	_check(_last("action_resolved") == [2, 1, _metal, 25, -1] and _boss_hp() == _full - 46 - 36 - 20 - 25, "mossa della tartaruga: 25 di Metallo, al boss (ha: %d)" % _boss_hp())
 	_check(is_equal_approx(_focus(), 25.0), "dopo tre mosse il Focus è a 25")
 
 	# Giro 2: Focus +10.
@@ -322,9 +361,9 @@ func _check_player_turn() -> void:
 	offer = _last("choices_offered")
 	_check(offer[6] == PackedByteArray([1, 0, 0, 0]), "Focus 20: solo l'attacco base è disponibile")
 	_duel.on_action_chosen(1)
-	_check(_count("action_resolved") == 0 and _boss_hp() == 450 and is_equal_approx(_focus(), 20.0), "mossa senza Focus: non cambia niente")
+	_check(_count("action_resolved") == 0 and _boss_hp() == _full and is_equal_approx(_focus(), 20.0), "mossa senza Focus: non cambia niente")
 	_duel.on_action_chosen(0)
-	_check(_last("action_resolved") == [0, 0, _water, 15, 1] and _boss_hp() == 435, "attacco base della medusa: 15 d'Acqua")
+	_check(_last("action_resolved") == [0, 0, _water, 15, 1] and _boss_hp() == _full - 15, "attacco base della medusa: 15 d'Acqua")
 	_check(is_equal_approx(_focus(), 20.0), "attacco base: gratis, il Focus non cambia")
 
 	# Entrata con poca vita: almeno metà.
@@ -351,7 +390,7 @@ func _check_player_turn() -> void:
 	_check(_count("action_resolved") == 0, "mostro senza mosse: la voce 1 non esiste")
 
 	# Il boss cade al primo colpo: gli altri non agiscono.
-	_start(squad, _boss_with_hp(40.0))
+	_start(squad, _boss_copy(40.0, 5))
 	_duel.on_action_chosen(1)
 	_check(_boss_hp() == 0, "boss da 40: a zero dopo la mossa della medusa (mai sotto zero)")
 	_check(_last("duel_ended") == [true], "boss a zero: vittoria")
@@ -524,7 +563,7 @@ func _check_boss_turn() -> void:
 	_check(_hit(0) == [0, parried, 0], "dopo il fotogramma lungo la parata riesce ancora (ha: %s)" % [_hit(0)])
 
 	# Poca vita: tre attacchi.
-	_to_boss_turn(squad, _boss_with_hp(60.0))
+	_to_boss_turn(squad, _boss_copy(60.0, 5))
 	_step_until_player_turn(2)
 	_check(_count("boss_attack_started") == 3, "boss a metà vita o meno: tre attacchi nel turno (ha: %d)" % _count("boss_attack_started"))
 
@@ -542,6 +581,289 @@ func _check_boss_turn() -> void:
 	_duel.on_parry_pressed()
 	_check(_count("hit_resolved") == 2 and _count("turn_changed") == 2 and _count("duel_ended") == 1, "dopo la sconfitta non succede più niente")
 	_duel.config = config
+
+
+# --- Passo D2: Squilibrio, segni e reazioni, contrattacco, All-Out ---
+
+func _check_stagger() -> void:
+	var down: int = 1
+	_start(squad)
+	_check(_stagger() == [0, 5], "Squilibrio: all'avvio la barra è 0 su 5 (ha: %s)" % [_stagger()])
+	_act(1)
+	_check(_stagger() == [1, 5], "Squilibrio: una mossa sulla debolezza vale un colpo")
+	_act(0)
+	_duel.on_action_chosen(1)
+	_check(_stagger() == [1, 5], "Squilibrio: attacco base e mossa resistita non contano")
+
+	# Tre meduse con le mosse gratis: 3 colpi al primo giro, a terra al secondo.
+	_free_moves(true)
+	_start(_setup_with([0, 0, 0], 40.0))
+	_act(1)
+	_act(1)
+	_act(1)
+	_check(_stagger() == [3, 5] and _count("boss_downed") == 0, "Squilibrio: tre mosse sulla debolezza, 3 su 5")
+	_step_until_player_turn(2)
+	_act(1)
+	_check(_stagger() == [4, 5], "Squilibrio: 4 su 5")
+	var focus_before: float = _focus()
+	_duel.on_action_chosen(1)
+	_check(_last("boss_downed") == [true], "quinto colpo: il boss va a terra")
+	_check(is_equal_approx(_focus(), focus_before + 25.0), "boss a terra: Focus +25 (ha: %s)" % (_focus() - focus_before))
+	_step(_duel.config.action_seconds + STEP)
+	var offer: Array = _last("choices_offered")
+	_check(offer[0] == 2 and offer[4] == PackedInt32Array([23, 69, 69, 69]), "boss a terra: i danni salgono del 50%% (ha: %s)" % [offer[4]])
+	var bar: Array = _stagger()
+	_duel.on_action_chosen(1)
+	_check(_last("action_resolved")[3] == 69 and _stagger() == bar, "boss a terra: 69 danni, e la barra non si muove")
+	var attacks_before: int = _count("boss_attack_started")
+	_check(_step_until_player_turn(3), "boss a terra: salta il turno e torna il giocatore")
+	_check(_count("boss_attack_started") == attacks_before, "boss a terra: nessun attacco nel turno saltato")
+	_check(_all("boss_downed") == [[true], [false]] and _stagger() == [0, 6], "si rialza all'inizio del giro dopo, con la barra da 6 (ha: %s)" % [_stagger()])
+	offer = _last("choices_offered")
+	_check(offer[4] == PackedInt32Array([15, 46, 46, 46]), "rialzato: i danni tornano normali")
+
+	# Cade per l'azione del terzo mostro: salta un solo turno.
+	_start(_setup_with([0, 0, 0]))
+	_act(1)
+	_act(1)
+	_act(1)
+	_step_until_player_turn(2)
+	_act(0)
+	_act(1)
+	_duel.on_action_chosen(1)
+	_check(_last("boss_downed") == [true], "il terzo mostro manda a terra il boss")
+	attacks_before = _count("boss_attack_started")
+	_step_until_player_turn(3)
+	_check(_count("boss_attack_started") == attacks_before and _last("boss_downed") == [false], "caduto col terzo mostro: salta quel turno e si rialza")
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(4)
+	_check(_count("boss_attack_started") > attacks_before and _count("boss_downed") == 2, "il turno dopo attacca di nuovo: è rimasto a terra un turno solo")
+	_free_moves(false)
+
+
+func _check_marks_and_reactions() -> void:
+	var none: int = DuelReactionRule.Effect.NONE
+	var vulnerable: int = DuelReactionRule.Effect.VULNERABLE
+	var burn: int = DuelReactionRule.Effect.BURN
+	var dazed: int = DuelReactionRule.Effect.DAZED
+	_check(none == 0, "dati: il primo effetto delle reazioni è 'nessuno'")
+
+	# Il segno.
+	_start(squad)
+	_check(_last("mark_changed") == [null] and _status() == [false, 0, false], "avvio: nessun segno, nessuno stato")
+	_act(0)
+	_check(_last("mark_changed") == [_water], "l'attacco base lascia il segno d'Acqua")
+	_act(0)
+	_check(_last("mark_changed") == [_fire] and _count("reaction_triggered") == 0, "attacco base su un segno diverso: lo sostituisce, niente reazione")
+
+	# Vapore (Acqua poi Fuoco): 20 danni, segno consumato, boss frastornato.
+	_start(squad)
+	_act(1)
+	var offer: Array = _last("choices_offered")
+	_check(offer[7] == PackedStringArray(["", "Vapore", "Vapore", "Vapore"]), "anteprima: le mosse di Fuoco farebbero Vapore (ha: %s)" % [offer[7]])
+	_act(1)
+	_check(_last("reaction_triggered") == [_vapore, 20, dazed], "Acqua poi Fuoco: Vapore, 20 danni, frastornato (ha: %s)" % [_last("reaction_triggered")])
+	_check(_boss_hp() == _full - 46 - 36 - 20 and _last("mark_changed") == [null], "Vapore: 102 danni in tutto e segno consumato")
+	_check(_status() == [false, 0, true], "Vapore: il boss è frastornato")
+	offer = _last("choices_offered")
+	_check(offer[7] == PackedStringArray(["", "", ""]), "senza segno: nessuna reazione in anteprima")
+	_duel.on_action_chosen(0)
+	_step_until_count("hit_incoming", 1)
+	_check(absf(_last("hit_incoming")[1] - 1.0) < 0.03, "frastornato: l'anello di Zampata compare subito, a 1 s dal colpo (ha: %s)" % _last("hit_incoming")[1])
+	_step_to_impact(0, 0.17)
+	_duel.on_parry_pressed()
+	_check(_hit(0) == [0, DuelSystem.Defense.PARRIED, 0], "frastornato: una parata a 0,17 s riesce (finestra più larga)")
+	_step_until_player_turn(2)
+	_check(_status() == [false, 0, false], "dopo il suo turno il boss non è più frastornato")
+
+	# Ruggine (Acqua poi Metallo): vulnerabile fino alla fine del giro dopo.
+	_start(_setup_with([0, 2, 1]))
+	_act(1)
+	_act(1)
+	_check(_last("reaction_triggered") == [_ruggine, 20, vulnerable] and _status() == [true, 0, false], "Acqua poi Metallo: Ruggine, 20 danni, vulnerabile")
+	offer = _last("choices_offered")
+	_check(offer[4] == PackedInt32Array([16, 47, 47, 47]), "vulnerabile: i danni del furetto salgono del 30%% (ha: %s)" % [offer[4]])
+	_act(0)
+	_step_until_player_turn(2)
+	_check(_status()[0] == true and _last("choices_offered")[4][0] == 20, "vulnerabile: vale ancora nel giro dopo (ha: %s)" % [_last("choices_offered")[4]])
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(3)
+	_check(_status()[0] == false and _last("choices_offered")[4][0] == 15, "vulnerabile: finisce alla fine del giro dopo")
+
+	# Incendio (Fuoco poi Natura): brucia all'inizio di due turni del boss.
+	var burners: DuelSetup = _setup(100, 100.0)
+	burners.fighters = [squad.fighters[1], _fighter(squad.fighters[0], [_nature_move]), squad.fighters[2]]
+	_start(burners)
+	_act(1)
+	_act(1)
+	_check(_last("reaction_triggered") == [_incendio, 20, burn] and _status() == [false, 2, false], "Fuoco poi Natura: Incendio, brucia per 2 turni (ha: %s)" % [_last("reaction_triggered")])
+	var hp_before: int = _boss_hp()
+	_act(0)
+	hp_before -= 8
+	_step_until_count("boss_attack_started", 1)
+	_check(_last("burn_ticked") == [8] and _boss_hp() == hp_before - 8 and _status() == [false, 1, false], "bruciatura: 8 danni all'inizio del turno del boss")
+	_step_until_player_turn(2)
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_count("boss_attack_started", 3)
+	_check(_count("burn_ticked") == 2 and _status() == [false, 0, false], "bruciatura: secondo e ultimo scatto")
+	_step_until_player_turn(3)
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_count("boss_attack_started", 5)
+	_check(_count("burn_ticked") == 2, "bruciatura: al terzo turno non brucia più")
+
+	# Stesso elemento del segno: niente reazione, il segno resta.
+	_start(_setup_with([0, 0, 0]))
+	_act(1)
+	_check(_last("choices_offered")[7] == PackedStringArray(["", "", "", ""]), "stesso elemento del segno: nessuna reazione in anteprima")
+	_act(1)
+	_check(_count("reaction_triggered") == 0 and _last("mark_changed") == [_water], "mossa d'Acqua sul segno d'Acqua: niente reazione")
+	# Il segno rinnovato al giro 2 c'è ancora all'inizio del giro 3.
+	_start(_setup(100, 100.0, 100.0))
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(2)
+	var marks: int = _count("mark_changed")
+	_act(0)
+	_check(_count("mark_changed") == marks + 1 and _last("mark_changed") == [_water], "un colpo rinnova il segno")
+	_duel.on_all_out_chosen()
+	_step_until_player_turn(3)
+	_check(_last("mark_changed") == [_water], "segno rinnovato al giro 2: all'inizio del giro 3 c'è ancora")
+	_act(0)
+	_act(0)
+	_act(0)
+	_check(_last("mark_changed") == [_metal], "prova: l'ultimo colpo del giro 3 lascia il segno di Metallo")
+
+	# La bruciatura che chiude il duello, all'inizio del turno del boss.
+	var burners_kill: DuelSetup = _setup(100, 100.0)
+	burners_kill.fighters = [squad.fighters[1], _fighter(squad.fighters[0], [_nature_move]), squad.fighters[2]]
+	_start(burners_kill, _boss_copy(36.0 + 31.0 + 20.0 + 8.0 + 5.0, 5))
+	_act(1)
+	_act(1)
+	_duel.on_action_chosen(0)
+	_check(_boss_hp() == 5 and _count("duel_ended") == 0, "prova: al boss restano 5 di vita e brucia (ha: %d)" % _boss_hp())
+	_step(_duel.config.action_seconds + 3.0)
+	_check(_last("burn_ticked") == [8] and _boss_hp() == 0 and _last("duel_ended") == [true], "la bruciatura porta il boss a zero: vittoria")
+	_check(_count("boss_attack_started") == 0 and _count("duel_ended") == 1, "morto di bruciatura: nessun attacco dopo")
+
+	# La reazione che chiude il duello.
+	_start(squad, _boss_copy(100.0, 5))
+	_act(1)
+	_duel.on_action_chosen(1)
+	_check(_boss_hp() == 0 and _last("duel_ended") == [true] and _count("duel_ended") == 1, "la reazione porta il boss a zero: vittoria, una volta sola")
+	_step(3.0)
+	_check(_count("choices_offered") == 2 and _count("turn_changed") == 1, "dopo la vittoria per reazione non succede più niente")
+
+
+func _check_counter() -> void:
+	var parried: int = DuelSystem.Defense.PARRIED
+	_to_boss_turn(_setup(100, 40.0))
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	_check(_last("counter_resolved") == [0, _water, 31, 1], "Zampata parata: contrattacca la medusa, 31 d'Acqua (ha: %s)" % [_last("counter_resolved")])
+	_check(_boss_hp() == _full - 35 - 31 and _last("mark_changed") == [_water] and _stagger() == [1, 5], "contrattacco: 31 danni, segno d'Acqua, Squilibrio 1 su 5")
+	_check(_count("reaction_triggered") == 0, "contrattacco: non fa reazioni")
+	# Morsi: due parate e un colpo preso, niente contrattacco.
+	_step_to_impact(1, 0.05)
+	_duel.on_parry_pressed()
+	_step_to_impact(2, 0.05)
+	_duel.on_parry_pressed()
+	_step_until_player_turn(2)
+	_check(_count("counter_resolved") == 1, "un colpo preso su tre: niente contrattacco")
+	_to_boss_turn(squad)
+	_step_to_impact(0, 0.20)
+	_duel.on_dodge_pressed()
+	_step(0.3)
+	_check(_count("counter_resolved") == 0, "schivata: niente contrattacco")
+
+	# Il contrattacco manda a terra il boss a metà del suo turno.
+	_start(squad, _boss_copy(_boss.max_hp, 2))
+	_act(1)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	_check(_last("boss_downed") == [true] and _hit(0)[1] == parried, "contrattacco con la barra quasi piena: il boss va a terra nel suo turno")
+	_check(_step_until_player_turn(2), "a terra nel suo turno: tocca subito al giocatore")
+	_check(_count("boss_attack_started") == 1 and _count("hit_incoming") == 1, "a terra nel suo turno: il secondo attacco non parte, nessun altro anello")
+	_check(_count("boss_downed") == 1 and _last("choices_offered")[4][0] == 23, "resta a terra per tutto il turno del giocatore (danni +50%)")
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 2)
+	_check(_all("boss_downed") == [[true], [false]] and _stagger() == [0, 3], "si rialza quando tocca a lui, con la barra da 3")
+	_check(_last("boss_attack_started")[0] == _boss.attacks[1], "rialzato, attacca: riparte da Morsi a raffica")
+
+	# Il contrattacco che chiude il duello.
+	_to_boss_turn(squad, _boss_copy(60.0, 5))
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	_check(_boss_hp() == 0 and _last("duel_ended") == [true], "il contrattacco porta il boss a zero: vittoria")
+	_step(4.0)
+	_check(_count("boss_attack_started") == 1 and _count("turn_changed") == 2, "dopo la vittoria per contrattacco non succede più niente")
+
+
+func _check_all_out() -> void:
+	_start(squad)
+	_check(_last("all_out_changed") == [60.0, 100.0], "All-Out: si arriva con la carica della squadra (60 su 100)")
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 0 and _count("choices_offered") == 1, "All-Out non carico: ignorato")
+	_act(1)
+	_check(_last("all_out_changed") == [70.0, 100.0], "All-Out: ogni mossa +10")
+	_act(0)
+	_check(_last("all_out_changed") == [70.0, 100.0], "All-Out: l'attacco base non carica")
+
+	_start(_setup(100, 100.0, 95.0))
+	_act(1)
+	_check(_last("all_out_changed") == [100.0, 100.0], "All-Out: la carica non supera il massimo")
+	_duel.on_all_out_chosen()
+	_check(_last("all_out_resolved") == [117], "All-Out: 117 danni (ha: %s)" % [_last("all_out_resolved")])
+	_check(_boss_hp() == _full - 46 - 117 and _last("all_out_changed") == [0.0, 100.0], "All-Out: 117 danni al boss, carica a zero")
+	_check(_last("mark_changed") == [_water] and _stagger() == [1, 5], "All-Out: non lascia segni e non riempie lo Squilibrio")
+	var offers: int = _count("choices_offered")
+	_step_until_count("boss_attack_started", 1)
+	_check(_count("choices_offered") == offers and _last("turn_changed") == [DuelSystem.Side.BOSS, 1], "All-Out: gli altri mostri non agiscono, tocca al boss")
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 1, "All-Out nel turno del boss: ignorato")
+
+	# Carico, ma non è il momento: durante un'azione e nel turno del boss.
+	_start(_setup(100, 100.0, 100.0))
+	_duel.on_action_chosen(0)
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 0, "All-Out carico durante l'azione di un mostro: ignorato")
+	_step(_duel.config.action_seconds + STEP)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("hit_incoming", 1)
+	_duel.on_all_out_chosen()
+	_check(_count("all_out_resolved") == 0 and _last("all_out_changed") == [100.0, 100.0], "All-Out carico nel turno del boss: ignorato, la carica resta")
+
+	# Sul boss a terra vale il doppio.
+	_start(_setup(100, 100.0, 100.0), _boss_copy(_boss.max_hp, 1))
+	_act(1)
+	_check(_last("boss_downed") == [true], "prova: il boss è a terra")
+	_duel.on_all_out_chosen()
+	_check(_last("all_out_resolved") == [234], "All-Out sul boss a terra: 234 danni (ha: %s)" % [_last("all_out_resolved")])
+
+	# Il segno scade alla fine del turno del giro dopo, se nessuno lo rinnova.
+	_start(_setup(100, 100.0, 100.0))
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(2)
+	_check(_last("mark_changed") == [_metal], "giro 2: il segno di Metallo del giro prima c'è ancora")
+	_duel.on_all_out_chosen()
+	_step_until_count("turn_changed", 4)
+	_check(_last("mark_changed") == [null], "fine del turno del giro dopo: il segno scade")
 
 
 # Gioca una partita intera con un bot; restituisce {won, rounds}.
@@ -625,6 +947,24 @@ func _check_keys() -> void:
 	_check(_exits == 0, "tasti: nessuno ha ancora chiesto di uscire")
 	await _press(KEY_ESCAPE)
 	_check(_exits == 1, "tasti: Esc chiede di tornare al gioco")
+	_start(_setup(100, 100.0, 100.0))
+	await _press(KEY_Q)
+	_check(_last("all_out_resolved") == [117], "tasti: Q lancia l'All-Out carico (ha: %s)" % [_last("all_out_resolved")])
+
+
+# La vista: il boss a terra sta davvero a terra, non sospeso (i piccoli
+# movimenti del colpo non devono rimetterlo in piedi).
+func _check_downed_view() -> void:
+	var stage: Node3D = find_child("DuelStage", true, false) as Node3D
+	_start(squad, _boss_copy(_boss.max_hp, 1))
+	await get_tree().create_timer(0.1).timeout
+	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
+	var standing: float = boss_sprite.position.y
+	_duel.on_action_chosen(1)
+	_check(_last("boss_downed") == [true], "vista: prova, il boss è a terra")
+	await get_tree().create_timer(0.8).timeout
+	_check(boss_sprite.position.y < standing - 0.4, "vista: il boss a terra è sceso a terra (era a %.2f, ora a %.2f)" % [standing, boss_sprite.position.y])
+	_check(boss_sprite.scale.y < 0.6, "vista: il boss a terra è schiacciato")
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
@@ -648,7 +988,11 @@ func _bot_tick(delta: float) -> void:
 	if _bot_choose_at >= 0.0 and _bot_clock >= _bot_choose_at:
 		_bot_choose_at = -1.0
 		var affordable: PackedByteArray = offers[offers.size() - 1][6]
-		_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
+		var charge: Array = _last("all_out_changed")
+		if not charge.is_empty() and charge[0] >= charge[1]:
+			_duel.on_all_out_chosen()
+		else:
+			_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]

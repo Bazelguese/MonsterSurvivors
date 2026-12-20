@@ -122,7 +122,7 @@ Sono le regole degli élite, che il giocatore conosce già. **[Proposta]**
 
 - Ogni colpo lascia sul boss il segno del suo elemento. Il segno dura fino alla fine del tuo turno successivo. **[Proposta]**
 - Una **mossa** di un elemento diverso su un boss segnato fa scattare la reazione di quella coppia, se esiste, e consuma il segno. Come nella partita, gli attacchi base lasciano il segno ma non fanno reazioni.
-- Nel duello una reazione è semplice **[Proposta]**: il suo nome a schermo, uno scoppio di danno e, dove i dati della reazione lo dicono già, un effetto in più:
+- Nel duello una reazione è semplice **[Proposta]**: il suo nome a schermo, uno scoppio di danno e, per quasi tutte, un effetto in più. *(Precisato il 2026-12-19 col passo D2: nei dati delle 28 reazioni quei campi non ci sono quasi più, quindi quale effetto lascia ognuna sta in una tabella a parte, `reaction_rules` in `data/config/duel.tres`, riempita per tema: 9 frastornano, 7 rendono vulnerabile, 6 bruciano, 6 fanno solo danno. Si cambia nel file.)* Gli effetti:
   - "armatura rotta" → il boss prende più danno fino alla fine del giro dopo;
   - bruciatura → danno all'inizio dei prossimi turni del boss;
   - stordimento, fermo immagine e simili → il boss è **frastornato** (vedi sotto).

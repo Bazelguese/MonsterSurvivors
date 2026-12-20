@@ -8,3 +8,5 @@ extends Resource
 @export var tamer_max_hp: int = 0
 ## Il Focus con cui si arriva.
 @export var focus: float = 0.0
+## La carica dell'All-Out con cui si arriva.
+@export var all_out_charge: float = 0.0
