@@ -428,6 +428,33 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	_save(report)
 
 
+## Da collegare al segnale boss_requested della partita: il tempo è scaduto e
+## si va al duello col boss. Il riepilogo della partita si salva adesso;
+## l'esito del duello lo aggiunge la scena del duello (save_duel_result).
+func on_boss_requested(elapsed: float) -> void:
+	if not _running:
+		return
+	if _focus_open and _queued_in_this_opening > 0:
+		_useful_openings += 1
+	_running = false
+	var report: String = _build_report(true, elapsed) + "\nArrivato al boss: comincia il duello."
+	print(report)
+	_save(report)
+
+
+## Aggiunge al registro l'esito del duello col boss.
+static func save_duel_result(won: bool, rounds: int) -> void:
+	var line: String = "DUELLO COL BOSS: %s al giro %d" % ["vinto" if won else "perso", rounds]
+	print(line)
+	DirAccess.make_dir_recursive_absolute(LOG_FOLDER)
+	var file: FileAccess = FileAccess.open(LOG_FILE, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_FILE) else FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_string(line + "\n\n")
+	file.close()
+
+
 ## Il riepilogo della run fin qui, senza chiuderla e senza salvarlo né
 ## toccare il conto del gate: per la partita automatica, che si ferma prima
 ## della fine della run (--seconds).

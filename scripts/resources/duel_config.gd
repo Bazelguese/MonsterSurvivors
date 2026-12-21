@@ -76,6 +76,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var boost_multiplier: float = 1.0
 @export var boost_rounds: int = 0
 
+@export_group("Dalla partita al duello")
+## Secondi (veri) dell'annuncio del boss, prima che si apra il duello.
+@export var entry_announce_seconds: float = 0.0
+
 @export_group("Domatore")
 ## Si entra nel duello con almeno questa parte della vita massima (0.5 = metà).
 @export_range(0.0, 1.0, 0.05) var entry_min_hp_fraction: float = 0.0

@@ -26,12 +26,19 @@ signal elite_requested(kind: EnemyData)
 signal run_clock_changed(elapsed: float, duration: float)
 ## La run è finita. survived = true: tempo scaduto; false: domatore KO.
 signal run_ended(survived: bool, elapsed: float)
+## Il tempo è scaduto e la partita finisce col duello col boss (vedi
+## ends_with_boss): niente più nemici né orologio; la vittoria o la sconfitta
+## le decide il duello.
+signal boss_requested(elapsed: float)
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
 ## Se aspettare la schermata di scelta della squadra prima di far partire
 ## l'orologio e le ondate.
 @export var wait_for_squad: bool = false
+## Se a tempo scaduto la partita chiede il duello col boss invece di finire
+## con la vittoria (docs/PIANO_BOSS.md). Acceso solo nella scena di gioco.
+@export var ends_with_boss: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
@@ -77,12 +84,20 @@ func _process(delta: float) -> void:
 		_update_elites()
 	_spawn(sim_delta)
 	if _elapsed >= _duration:
-		_end(true)
+		if ends_with_boss:
+			_over = true
+			run_clock_changed.emit(_elapsed, _duration)
+			boss_requested.emit(_elapsed)
+		else:
+			_end(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		get_tree().reload_current_scene()
+	# Debug: salta subito alla fine della partita, cioè al boss.
+	elif event.is_action_pressed(&"debug_boss") and ends_with_boss and _started and not _over and wave != null:
+		_elapsed = _duration
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.
@@ -101,6 +116,13 @@ func on_enemy_count_changed(count: int) -> void:
 
 
 ## Da collegare al segnale died del domatore.
+## Da collegare al segnale duel_skipped del passaggio al duello: niente
+## duello, la partita finisce con la vittoria come prima.
+func on_duel_skipped() -> void:
+	_over = false
+	_end(true)
+
+
 func on_tamer_died() -> void:
 	if wave != null:
 		_end(false)

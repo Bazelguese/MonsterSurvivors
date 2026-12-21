@@ -1,0 +1,140 @@
+extends Node
+## Prova del passaggio dalla partita al duello col boss (docs/PIANO_BOSS.md,
+## passo D5): scenes/tests/test_duel_gate.tscn.
+## Controlla da sola, senza la partita vera:
+## 1. la "fotografia" della squadra che DuelGate compone dai segnali (mostri,
+##    stadio, Potenza, mosse con i potenziamenti sul danno, vita, Focus,
+##    carica dell'All-Out), anche dopo un patto che cambia un mostro;
+## 2. la partita che a tempo scaduto chiede il boss invece di finire, solo se
+##    è accesa la fine col boss; il tasto di debug che ci arriva subito;
+## 3. DuelGate che, quando la partita chiede il boss, mette da parte la
+##    fotografia e annuncia il duello.
+## Nel pannello Output un "[ok]" o "[NO]" per controllo e la riga finale.
+## Opzioni (dopo "--"): --quit-at-end si chiude da sola (codice 1 se qualcosa non va).
+
+@onready var _gate: DuelGate = $DuelGate
+@onready var _run_boss: RunSystem = $RunBoss
+@onready var _run_plain: RunSystem = $RunPlain
+
+var _checks: int = 0
+var _failures: PackedStringArray = PackedStringArray()
+var _medusa: MonsterData = load("res://data/monsters/medusa_ciclope.tres")
+var _furetto: MonsterData = load("res://data/monsters/furetto_mascherato.tres")
+var _tartaruga: MonsterData = load("res://data/monsters/tartaruga_cyborg.tres")
+var _tasso: MonsterData = load("res://data/monsters/tasso_occhi.tres")
+var _water_jet: TechniqueData = load("res://data/moves/water/water_jet.tres")
+var _ripple: TechniqueData = load("res://data/moves/water/ripple.tres")
+var _flare: TechniqueData = load("res://data/moves/fire/flare.tres")
+var _railshot: TechniqueData = load("res://data/moves/metal/railshot.tres")
+var _miasma: TechniqueData = load("res://data/moves/corruption/miasma.tres")
+
+
+func _ready() -> void:
+	await _run_checks()
+	if _failures.is_empty():
+		print("Passaggio al duello: tutto come previsto (%d controlli)." % _checks)
+	else:
+		print("Passaggio al duello: %d cose non vanno su %d controlli:" % [_failures.size(), _checks])
+		for failure: String in _failures:
+			print("  - ", failure)
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures.is_empty() else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	_checks += 1
+	print("[ok] " if ok else "[NO] ", what)
+	if not ok:
+		_failures.append(what)
+
+
+func _press(action: StringName) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _run_checks() -> void:
+	# 1. La fotografia.
+	var monsters: Array[MonsterData] = [_medusa, _furetto, _tartaruga]
+	_gate.on_squad_chosen(monsters)
+	var techniques: Array[TechniqueData] = [_water_jet, _ripple, _flare, _railshot]
+	var owners: Array[MonsterData] = [_medusa, _medusa, _furetto, _tartaruga]
+	_gate.on_techniques_changed(techniques, owners, PackedInt32Array([0, 0, 1, 2]))
+	_gate.on_technique_upgrades_changed([{&"damage": 2}, {}, {&"area": 1}, {}])
+	_gate.on_monster_stages_changed(PackedInt32Array([1, 0, 2]))
+	_gate.on_power_multipliers_changed(PackedFloat32Array([1.02, 1.3, 1.68]))
+	_gate.on_tamer_hp_changed(37, 120)
+	_gate.on_focus_amount_changed(64.0, 100.0)
+	_gate.on_all_out_charge_changed(80.0, 100.0, 1.0)
+	var setup: DuelSetup = _gate.snapshot()
+	_check(setup.fighters.size() == 3, "fotografia: tre mostri")
+	_check(setup.fighters[0].monster == _medusa and setup.fighters[1].monster == _furetto and setup.fighters[2].monster == _tartaruga, "fotografia: i mostri della squadra, nell'ordine")
+	_check(setup.fighters[0].stage == 2 and setup.fighters[1].stage == 1 and setup.fighters[2].stage == 3, "fotografia: lo stadio di ognuno (da 1 a 3)")
+	_check(is_equal_approx(setup.fighters[0].power_multiplier, 1.02) and is_equal_approx(setup.fighters[2].power_multiplier, 1.68), "fotografia: la Potenza di ognuno")
+	_check(setup.fighters[0].moves == [_water_jet, _ripple] and setup.fighters[1].moves == [_flare] and setup.fighters[2].moves == [_railshot], "fotografia: le mosse di ognuno")
+	_check(setup.fighters[0].move_damage_factors.size() == 2 and is_equal_approx(setup.fighters[0].move_damage_factors[0], 1.4) and is_equal_approx(setup.fighters[0].move_damage_factors[1], 1.0), "fotografia: due potenziamenti sul danno valgono +40%% (ha: %s)" % [setup.fighters[0].move_damage_factors])
+	_check(is_equal_approx(setup.fighters[1].move_damage_factors[0], 1.0), "fotografia: un potenziamento sull'area non cambia il danno")
+	_check(setup.tamer_hp == 37 and setup.tamer_max_hp == 120, "fotografia: la vita del domatore")
+	_check(is_equal_approx(setup.focus, 64.0) and is_equal_approx(setup.all_out_charge, 80.0), "fotografia: Focus e carica dell'All-Out")
+	# Un patto cambia il secondo mostro: mosse e Potenza nuove.
+	_gate.on_monster_replaced(1, _tasso, 5, null)
+	techniques = [_water_jet, _ripple, _miasma, _railshot]
+	owners = [_medusa, _medusa, _tasso, _tartaruga]
+	_gate.on_techniques_changed(techniques, owners, PackedInt32Array([0, 0, 1, 2]))
+	_gate.on_technique_upgrades_changed([{&"damage": 2}, {}, {}, {}])
+	setup = _gate.snapshot()
+	_check(setup.fighters[1].monster == _tasso and setup.fighters[1].moves == [_miasma], "fotografia: dopo un patto c'è il mostro nuovo con le sue mosse")
+	# Senza dati sulla Potenza o sullo stadio non si rompe: vale 1 e il primo stadio.
+	var bare: DuelGate = DuelGate.new()
+	bare.on_squad_chosen(monsters)
+	var bare_setup: DuelSetup = bare.snapshot()
+	_check(bare_setup.fighters.size() == 3 and bare_setup.fighters[0].stage == 1 and is_equal_approx(bare_setup.fighters[0].power_multiplier, 1.0) and bare_setup.fighters[0].moves.is_empty(), "fotografia: senza altri dati, primo stadio, Potenza 1, nessuna mossa")
+	bare.free()
+
+	# 2. La partita che chiede il boss.
+	var asked: Array[float] = []
+	var ended: Array[bool] = []
+	_run_boss.boss_requested.connect(func(elapsed: float) -> void: asked.append(elapsed))
+	_run_boss.run_ended.connect(func(survived: bool, _elapsed: float) -> void: ended.append(survived))
+	var plain_asked: Array[float] = []
+	var plain_ended: Array[bool] = []
+	_run_plain.boss_requested.connect(func(elapsed: float) -> void: plain_asked.append(elapsed))
+	_run_plain.run_ended.connect(func(survived: bool, _elapsed: float) -> void: plain_ended.append(survived))
+	await get_tree().create_timer(0.5).timeout
+	_check(asked.is_empty() and plain_asked.is_empty() and ended.is_empty(), "partita: prima della fine nessuno chiede il boss")
+	await get_tree().create_timer(1.0).timeout
+	_check(asked.size() == 1 and ended.is_empty(), "partita con la fine col boss: a tempo scaduto chiede il boss, una volta, e non finisce (chiesto %d, finita %d)" % [asked.size(), ended.size()])
+	_check(plain_asked.is_empty() and plain_ended == [true], "partita senza: a tempo scaduto finisce con la vittoria, come prima")
+	_run_boss.on_tamer_died()
+	_check(ended.is_empty(), "partita: dopo aver chiesto il boss, il domatore che cade non la fa finire")
+
+	_run_boss.on_duel_skipped()
+	_check(ended == [true], "partita: se il duello non c'è, finisce con la vittoria come prima")
+
+	# 3. Il passaggio. Senza scena del duello: niente annuncio, la partita finisce come prima.
+	var announced: Array[float] = []
+	var skipped: Array[bool] = []
+	_gate.duel_announced.connect(func(seconds: float) -> void: announced.append(seconds))
+	_gate.duel_skipped.connect(func() -> void: skipped.append(true))
+	DuelGate.pending = null
+	_gate.on_boss_requested(600.0)
+	_check(DuelGate.pending != null and DuelGate.pending.fighters.size() == 3 and DuelGate.pending.fighters[1].monster == _tasso, "passaggio: la fotografia è messa da parte per la scena del duello")
+	_check(announced.is_empty() and skipped.size() == 1, "passaggio senza scena del duello: nessun annuncio, la partita finisce come prima")
+	# Con la scena del duello: annuncio, una volta sola. (Il nodo si toglie
+	# subito, prima che apra davvero la scena.)
+	var real: DuelGate = DuelGate.new()
+	real.config = _gate.config
+	real.duel_scene = "res://scenes/boss_duel_run.tscn"
+	add_child(real)
+	real.owner = self
+	real.on_squad_chosen(monsters)
+	real.duel_announced.connect(func(seconds: float) -> void: announced.append(seconds))
+	real.duel_skipped.connect(func() -> void: skipped.append(true))
+	real.on_boss_requested(600.0)
+	real.on_boss_requested(600.0)
+	_check(announced.size() == 1 and announced[0] > 0.0 and skipped.size() == 1, "passaggio con la scena del duello: annunciato, una volta sola")
+	real.free()

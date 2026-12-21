@@ -1014,6 +1014,16 @@ func _check_families() -> void:
 	_duel.on_action_chosen(4)
 	_check(_count("support_resolved") == 0 and _count("tamer_healed") == 0 and is_equal_approx(_focus(), 100.0), "cura a vita piena: rifiutata, il Focus non si spende")
 
+	# I potenziamenti sul danno presi in partita valgono in proporzione.
+	var upgraded: DuelFighter = _fighter(squad.fighters[0], squad.fighters[0].moves)
+	upgraded.move_damage_factors = PackedFloat32Array([1.2, 1.0, 1.0])
+	var upgraded_team: DuelSetup = _setup(100, 100.0)
+	upgraded_team.fighters = [upgraded, squad.fighters[1], squad.fighters[2]]
+	_start(upgraded_team)
+	_check(_last("choices_offered")[4] == PackedInt32Array([15, 55, 46, 46]), "mossa col danno potenziato del 20%%: 55 invece di 46 (ha: %s)" % [_last("choices_offered")[4]])
+	_duel.on_action_chosen(1)
+	_check(_last("action_resolved")[3] == 55, "mossa col danno potenziato: 55 danni davvero")
+
 	# Il potenziamento vale anche per l'All-Out.
 	var boosted: DuelSetup = _setup(100, 100.0, 100.0)
 	boosted.fighters = team.fighters

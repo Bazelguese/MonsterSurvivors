@@ -775,3 +775,8 @@ func on_duel_tamer_healed(_amount: int) -> void:
 ## Da collegare al segnale linger_ticked del duello.
 func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
 	play(config.hit)
+
+
+## Da collegare al segnale duel_announced del passaggio al duello: l'annuncio del boss.
+func on_duel_announced(_seconds: float) -> void:
+	play(config.announce)
