@@ -47,6 +47,8 @@ var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di KO che r
 var _tamer_near: PackedFloat32Array = PackedFloat32Array()  # secondi di domatore vicino
 var _since_hit: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
 var _all_down_sent: bool = false
+## Gli élite vivi in campo (id -> true): con loro la vita non torna.
+var _elites: Dictionary = {}
 ## Chi può salvare il domatore adesso (-1 = nessuno): può salvare anche sé stesso.
 var _rescuer: int = -1
 
@@ -67,8 +69,33 @@ func advance(sim_delta: float) -> void:
 			_advance_down(i, sim_delta)
 			continue
 		_since_hit[i] += sim_delta
+		if not regenerating():
+			continue
 		if _since_hit[i] >= config.regen_delay_seconds and _life[i] < _max_life[i]:
 			_set_life(i, minf(_max_life[i], _life[i] + _max_life[i] * config.regen_share_per_second * sim_delta))
+
+
+## Se adesso la vita può tornare: non con un élite vivo in campo, salvo
+## regen_during_elite.
+func regenerating() -> bool:
+	return config != null and (config.regen_during_elite or _elites.is_empty())
+
+
+## Da collegare al segnale elite_spawned dell'orda: con lui in campo la vita
+## non torna.
+func on_elite_spawned(id: int, _kind: EnemyData, _position: Vector2) -> void:
+	_elites[id] = true
+
+
+## Da collegare al segnale elite_defeated dell'orda: sconfitto, lo scontro è
+## finito (anche se resta a terra per il patto).
+func on_elite_defeated(id: int, _position: Vector2, _kind: EnemyData, _source: int, _seconds: float) -> void:
+	_elites.erase(id)
+
+
+## Da collegare al segnale elite_removed dell'orda.
+func on_elite_removed(id: int, _position: Vector2) -> void:
+	_elites.erase(id)
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

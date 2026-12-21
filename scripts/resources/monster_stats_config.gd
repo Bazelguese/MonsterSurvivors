@@ -18,11 +18,16 @@ extends Resource
 ## La vita massima per ogni valore della scala da 1 a 5 (l'elemento 0 non si
 ## usa). Crescita di livelli, carte ed evoluzione la moltiplica come le altre.
 @export var life_by_value: PackedFloat32Array = PackedFloat32Array()
-## Quanto danno toglie ogni punto di Difesa o Difesa magica (0.1 = 10%: a 1
-## toglie il 10%, a 3 il 30%, a 5 il 50%). La crescita moltiplica anche questa.
-@export var defense_per_point: float = 0.0
-## Oltre questa parte del danno la difesa non va mai (0.75 = 75%).
-@export var defense_cap: float = 0.0
+## Difesa "alla League of Legends" (deciso da Davide il 2026-12-21): ogni
+## valore della scala (1-5) vale tanti punti di difesa, moltiplicati dalla
+## crescita come le altre statistiche; la difesa toglie la parte
+## punti / (punti + defense_half_points) del danno. Ogni punto rende un po'
+## meno del precedente, ma vale sempre la stessa vita in più; non arriva mai al
+## 100% e non serve un tetto. Con 20 e 100: a 1 toglie il 17%, a 3 il 38%, a
+## 5 il 50%.
+@export var defense_points_per_value: float = 0.0
+## I punti di difesa a cui si toglie metà del danno.
+@export var defense_half_points: float = 0.0
 
 
 ## La vita massima di un mostro con Vita "value" (1-5) e crescita "growth"
@@ -34,9 +39,12 @@ func max_life(value: int, growth: float = 0.0) -> float:
 
 
 ## Che parte del danno toglie una Difesa (o Difesa magica) "value" con crescita
-## "growth": mai oltre defense_cap.
+## "growth": punti / (punti + defense_half_points).
 func defense_share(value: int, growth: float = 0.0) -> float:
-	return clampf(defense_per_point * value * (1.0 + growth), 0.0, defense_cap)
+	var points: float = maxf(defense_points_per_value * value * (1.0 + growth), 0.0)
+	if points + defense_half_points <= 0.0:
+		return 0.0
+	return points / (points + defense_half_points)
 
 
 ## Il danno che arriva a un mostro: prima debolezza o resistenza dei suoi

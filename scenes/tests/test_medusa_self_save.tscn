@@ -231,3 +231,6 @@ health = NodePath("../MonsterHealth")
 [connection signal="tamer_rescue_changed" from="Squad" to="MonsterHealth" method="on_rescue_changed"]
 [connection signal="monster_saved_itself" from="MonsterHealth" to="Squad" method="on_monster_saved_itself"]
 [connection signal="self_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
+[connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
+[connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
+[connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]

@@ -14,8 +14,11 @@ extends Resource
 @export var tamer_revive_radius: float = 0.0
 @export var tamer_revive_seconds: float = 0.0
 ## Dopo quanti secondi di gioco senza colpi la vita comincia a tornare, e
-## quanta ne torna ogni secondo (parte della vita massima: 0.04 = 4%).
+## quanta ne torna ogni secondo (parte della vita massima: 0.01 = 1%).
 @export var regen_delay_seconds: float = 0.0
 @export var regen_share_per_second: float = 0.0
+## Se la vita torna anche mentre c'è un élite in campo (vivo, non sconfitto).
+## Spento (deciso da Davide il 2026-12-21): durante lo scontro non torna.
+@export var regen_during_elite: bool = false
 ## Per debolezze e resistenze dei mostri (le stesse dei nemici).
 @export var type_chart: TypeChart

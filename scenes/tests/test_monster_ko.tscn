@@ -362,3 +362,6 @@ sounds = NodePath("../Sounds")
 [connection signal="monster_damaged" from="MonsterHealth" to="Sounds" method="on_monster_damaged"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="Sounds" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="Sounds" method="on_monster_revived"]
+[connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
+[connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
+[connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]

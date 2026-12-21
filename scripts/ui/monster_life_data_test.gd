@@ -56,7 +56,7 @@ func _ready() -> void:
 	_check_numbers()
 	_check_damage()
 	_check_elite_moves()
-	_check(not PROGRESSION.life_stats_in_cards, "la carta statistica non propone ancora Vita e difese (si accende col passo V5)")
+	_check(PROGRESSION.life_stats_in_cards, "la carta statistica propone anche Vita e difese (acceso dal passo V5)")
 	var summary: String = "Vita dei mostri, dati: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	_show(summary)
@@ -95,10 +95,15 @@ func _check_monsters() -> void:
 
 
 func _check_numbers() -> void:
-	_check(_near(STATS.max_life(3), 100.0) and _near(STATS.max_life(1), 60.0) and _near(STATS.max_life(5), 160.0), "vita: 60 a 1, 100 a 3, 160 a 5")
-	_check(_near(STATS.max_life(2, 0.2), 96.0), "vita 2 con +20% di crescita: 96")
-	_check(_near(STATS.defense_share(1), 0.1) and _near(STATS.defense_share(3), 0.3) and _near(STATS.defense_share(5), 0.5), "difesa: toglie il 10% a 1, il 30% a 3, il 50% a 5")
-	_check(_near(STATS.defense_share(5, 1.0), 0.75), "difesa 5 con +100%: si ferma al 75%")
+	_check(_near(STATS.max_life(3), 70.0) and _near(STATS.max_life(1), 40.0) and _near(STATS.max_life(5), 110.0), "vita: 40 a 1, 70 a 3, 110 a 5")
+	_check(_near(STATS.max_life(2, 0.2), 66.0), "vita 2 con +20% di crescita: 66")
+	# Difesa alla League of Legends: punti / (punti + 100), 20 punti per valore.
+	_check(_near(STATS.defense_share(1), 20.0 / 120.0) and _near(STATS.defense_share(3), 60.0 / 160.0) and _near(STATS.defense_share(5), 0.5),
+			"difesa: toglie il 17%% a 1 (%.3f), il 38%% a 3 (%.3f), il 50%% a 5 (%.3f)" % [STATS.defense_share(1), STATS.defense_share(3), STATS.defense_share(5)])
+	_check(_near(STATS.defense_share(5, 1.0), 200.0 / 300.0), "difesa 5 con +100%%: toglie il 67%% (%.3f), ogni punto rende meno" % STATS.defense_share(5, 1.0))
+	_check(STATS.defense_share(5, 50.0) < 1.0 and STATS.defense_share(5, 50.0) > 0.95, "anche enorme non toglie mai tutto il danno (%.4f)" % STATS.defense_share(5, 50.0))
+	# Ogni punto vale la stessa vita in più: con 100 punti si regge il doppio, con 200 il triplo.
+	_check(_near(1.0 / (1.0 - STATS.defense_share(5)), 2.0) and _near(1.0 / (1.0 - STATS.defense_share(5, 1.0)), 3.0), "100 punti = vita che regge il doppio, 200 punti = il triplo")
 
 
 func _check_damage() -> void:
@@ -107,15 +112,15 @@ func _check_damage() -> void:
 	var tasso: MonsterData = load(MONSTERS[7])
 	var fleche: TechniqueData = load("res://data/moves/signatures/fleche.tres")
 	var downpour: TechniqueData = load("res://data/moves/water/downpour.tres")
-	# Flèche (Fuoco, fisica) da 15 sulla medusa (Acqua, Difesa 2): resiste, poi -20%.
+	# Flèche (Fuoco, fisica) da 15 sulla medusa (Acqua, Difesa 2 = 40 punti): resiste, poi x100/140.
 	var on_medusa: float = MonsterStatsConfig.damage_to_monster(15.0, fleche.type, medusa.elements(), STATS.defense_share(medusa.defense), CHART)
-	_check(_near(on_medusa, 6.0), "Flèche da 15 sulla medusa: metà (resiste al Fuoco), poi -20%% di Difesa = %.2f (atteso 6)" % on_medusa)
-	# Sulla lumaca (Natura, Difesa 3): debole al Fuoco, x1,5, poi -30%.
+	_check(_near(on_medusa, 7.5 * 100.0 / 140.0), "Flèche da 15 sulla medusa: metà (resiste al Fuoco), poi x100/140 di Difesa = %.2f (atteso 5,36)" % on_medusa)
+	# Sulla lumaca (Natura, Difesa 3 = 60 punti): debole al Fuoco, x1,5, poi x100/160.
 	var on_lumaca: float = MonsterStatsConfig.damage_to_monster(15.0, fleche.type, lumaca.elements(), STATS.defense_share(lumaca.defense), CHART)
-	_check(_near(on_lumaca, 15.75), "Flèche da 15 sulla lumaca: x1,5 (debole al Fuoco), poi -30%% di Difesa = %.2f (atteso 15,75)" % on_lumaca)
-	# Downpour (Acqua, magica) sul tasso (Corruzione, Difesa magica 2): neutro, -20%.
+	_check(_near(on_lumaca, 22.5 * 100.0 / 160.0), "Flèche da 15 sulla lumaca: x1,5 (debole al Fuoco), poi x100/160 di Difesa = %.2f (atteso 14,06)" % on_lumaca)
+	# Downpour (Acqua, magica) sul tasso (Corruzione, Difesa magica 2 = 40 punti): neutro, x100/140.
 	var on_tasso: float = MonsterStatsConfig.damage_to_monster(15.0, downpour.type, tasso.elements(), STATS.defense_share(tasso.magic_defense), CHART)
-	_check(_near(on_tasso, 12.0), "Downpour da 15 sul tasso: neutro, -20%% di Difesa magica = %.2f (atteso 12)" % on_tasso)
+	_check(_near(on_tasso, 15.0 * 100.0 / 140.0), "Downpour da 15 sul tasso: neutro, x100/140 di Difesa magica = %.2f (atteso 10,71)" % on_tasso)
 
 
 func _check_elite_moves() -> void:

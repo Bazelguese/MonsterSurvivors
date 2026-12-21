@@ -793,3 +793,6 @@ script = ExtResource("duel_announce")
 [connection signal="life_changed" from="MonsterHealth" to="DuelGate" method="on_monster_life_changed"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="DuelGate" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="DuelGate" method="on_monster_revived"]
+[connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
+[connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
+[connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]

@@ -112,16 +112,17 @@ func _run_checks() -> void:
 
 func _check_start_and_damage() -> void:
 	var s: MonsterHealth = _new_system()
-	_check(_near(s.life_of(0), 100.0) and _near(s.life_of(1), 80.0) and _near(s.life_of(2), 160.0), "si parte con la vita piena: furetto 100, medusa 80, tartaruga 160")
+	_check(_near(s.life_of(0), 70.0) and _near(s.life_of(1), 55.0) and _near(s.life_of(2), 110.0), "si parte con la vita piena: furetto 70, medusa 55, tartaruga 110")
+	# Difesa alla League of Legends: il danno si moltiplica per 100 / (100 + punti), 20 punti per valore.
 	s.on_monster_struck(0, 15.0, FIRE, true)
 	var hit: Array = _last("damaged")
-	_check(_near(s.life_of(0), 88.0) and not hit.is_empty() and _near(hit[2], 12.0) and hit[3] == 0, "colpo di Fuoco fisico da 15 sul furetto: neutro, -20%% di Difesa, toglie 12 (vita %.1f)" % s.life_of(0))
+	_check(_near(s.life_of(0), 70.0 - 15.0 * 100.0 / 140.0) and not hit.is_empty() and _near(hit[2], 15.0 * 100.0 / 140.0) and hit[3] == 0, "colpo di Fuoco fisico da 15 sul furetto: neutro, Difesa 2 (40 punti, x100/140), toglie 10,7 (vita %.1f)" % s.life_of(0))
 	s.on_monster_struck(1, 15.0, LIGHTNING, false)
 	hit = _last("damaged")
-	_check(_near(s.life_of(1), 66.5) and hit[3] > 0, "colpo di Fulmine magico da 15 sulla medusa: debole (x1,5), -40%% di Difesa magica, toglie 13,5 (vita %.1f)" % s.life_of(1))
+	_check(_near(s.life_of(1), 55.0 - 22.5 * 100.0 / 180.0) and hit[3] > 0, "colpo di Fulmine magico da 15 sulla medusa: debole (x1,5), Difesa magica 4 (80 punti, x100/180), toglie 12,5 (vita %.1f)" % s.life_of(1))
 	s.on_monster_struck(2, 15.0, FIRE, true)
 	hit = _last("damaged")
-	_check(_near(s.life_of(2), 148.75) and hit[3] > 0, "lo stesso colpo di Fuoco sulla tartaruga (Metallo, debole al Fuoco, Difesa 5): x1,5 e -50%%, toglie 11,25 (vita %.2f)" % s.life_of(2))
+	_check(_near(s.life_of(2), 110.0 - 11.25) and hit[3] > 0, "lo stesso colpo di Fuoco sulla tartaruga (Metallo, debole al Fuoco, Difesa 5 = 100 punti): x1,5 e metà, toglie 11,25 (vita %.2f)" % s.life_of(2))
 	s.queue_free()
 
 
@@ -136,7 +137,7 @@ func _check_knockout_and_self_revive() -> void:
 	_wait(s, 0.2)
 	var up: Array = _last("revived")
 	_check(not s.is_down(1) and not up.is_empty() and up[2] == false, "dopo 10 secondi si rialza da sola")
-	_check(_near(s.life_of(1), 40.0), "si rialza con metà della vita: 40 su 80 (vita %.1f)" % s.life_of(1))
+	_check(_near(s.life_of(1), 27.5), "si rialza con metà della vita: 27,5 su 55 (vita %.1f)" % s.life_of(1))
 	s.queue_free()
 
 
@@ -149,7 +150,7 @@ func _check_tamer_revive() -> void:
 	_wait(s, 0.2)
 	var up: Array = _last("revived")
 	_check(not s.is_down(0) and not up.is_empty() and up[2] == true, "dopo 2 secondi col domatore accanto si rialza: l'ha rialzato il domatore")
-	_check(_near(s.life_of(0), 50.0), "anche così si rialza con metà della vita (vita %.1f)" % s.life_of(0))
+	_check(_near(s.life_of(0), 35.0), "anche così si rialza con metà della vita, 35 su 70 (vita %.1f)" % s.life_of(0))
 	# Il domatore deve restare vicino 2 secondi di fila.
 	s.on_monster_struck(0, BIG_HIT, FIRE, true)
 	_wait(s, 1.5)
@@ -166,19 +167,45 @@ func _check_tamer_revive() -> void:
 
 func _check_regen() -> void:
 	var s: MonsterHealth = _new_system()
-	s.on_monster_struck(2, 100.0, FIRE, true)  # tartaruga: 100 x0,5 = 50
+	s.on_monster_struck(2, 100.0, FIRE, true)  # tartaruga: 100 x1,5 x0,5 = 75, resta 35
 	var after_hit: float = s.life_of(2)
-	_wait(s, 4.9)
-	_check(_near(s.life_of(2), after_hit), "nei primi 5 secondi dopo il colpo la vita non torna")
+	_wait(s, 9.9)
+	_check(_near(s.life_of(2), after_hit), "nei primi 10 secondi dopo il colpo la vita non torna")
 	_wait(s, 1.1)
-	var expected: float = after_hit + 160.0 * HEALTH.regen_share_per_second * 1.0
-	_check(absf(s.life_of(2) - expected) <= 160.0 * HEALTH.regen_share_per_second * STEP + TOLERANCE, "poi torna il 4%% della vita massima al secondo (%.1f, atteso circa %.1f)" % [s.life_of(2), expected])
+	var expected: float = after_hit + 110.0 * HEALTH.regen_share_per_second * 1.0
+	_check(absf(s.life_of(2) - expected) <= 110.0 * HEALTH.regen_share_per_second * STEP + TOLERANCE, "poi torna l'1%% della vita massima al secondo (%.2f, atteso circa %.2f)" % [s.life_of(2), expected])
 	s.on_monster_struck(2, 2.0, FIRE, true)
 	var again: float = s.life_of(2)
 	_wait(s, 3.0)
-	_check(_near(s.life_of(2), again), "un colpo nuovo ferma la rigenerazione per altri 5 secondi")
-	_wait(s, 200.0)
-	_check(_near(s.life_of(2), 160.0), "non va mai oltre la vita massima")
+	_check(_near(s.life_of(2), again), "un colpo nuovo ferma la rigenerazione per altri 10 secondi")
+	_wait(s, 300.0)
+	_check(_near(s.life_of(2), 110.0), "non va mai oltre la vita massima")
+	s.queue_free()
+	# Con un élite vivo in campo la vita non torna (Davide, 2026-12-21).
+	s = _new_system()
+	s.on_monster_struck(0, 30.0, FIRE, true)
+	var wounded: float = s.life_of(0)
+	s.on_elite_spawned(7, null, Vector2.ZERO)
+	_wait(s, 30.0)
+	_check(_near(s.life_of(0), wounded) and not s.regenerating(), "con un élite in campo, anche dopo 30 secondi senza colpi, la vita non torna")
+	s.on_elite_spawned(8, null, Vector2.ZERO)
+	s.on_elite_defeated(7, Vector2.ZERO, null, 0, 8.0)
+	_wait(s, 30.0)
+	_check(_near(s.life_of(0), wounded), "sconfitto un élite ma con un altro ancora in campo, non torna")
+	s.on_elite_removed(8, Vector2.ZERO)
+	_check(s.regenerating(), "andati via tutti gli élite, la vita può tornare")
+	_wait(s, 1.0)
+	_check(s.life_of(0) > wounded, "e torna subito, perché i 10 secondi senza colpi sono già passati (%.2f)" % s.life_of(0))
+	s.queue_free()
+	var free_config: MonsterHealthConfig = HEALTH.duplicate() as MonsterHealthConfig
+	free_config.regen_during_elite = true
+	s = _new_system()
+	s.config = free_config
+	s.on_monster_struck(0, 30.0, FIRE, true)
+	wounded = s.life_of(0)
+	s.on_elite_spawned(7, null, Vector2.ZERO)
+	_wait(s, 11.0)
+	_check(s.life_of(0) > wounded, "con regen_during_elite acceso torna anche con l'élite in campo")
 	s.queue_free()
 
 
@@ -186,21 +213,21 @@ func _check_full_life() -> void:
 	var s: MonsterHealth = _new_system()
 	s.on_monster_struck(0, 50.0, FIRE, true)
 	s.on_leveled_up(0, 2)
-	_check(_near(s.life_of(0), 100.0), "salendo di livello il furetto torna con la vita piena")
+	_check(_near(s.life_of(0), 70.0), "salendo di livello il furetto torna con la vita piena")
 	s.on_monster_struck(1, 50.0, FIRE, true)
 	s.on_evolved(1, 1, "Gocciolo", "Efirella", "")
-	_check(_near(s.life_of(1), 80.0), "evolvendo la medusa torna con la vita piena")
-	s.on_monster_struck(0, 30.0, FIRE, true)  # 30 x0,8 = 24: 76
-	_send_vitals(s, 0, FURETTO, 0.2)  # vita massima 120
-	_check(_near(s.max_life_of(0), 120.0) and _near(s.life_of(0), 96.0), "con +20% di Vita la vita massima passa a 120 e la ferita resta la stessa (96)")
+	_check(_near(s.life_of(1), 55.0), "evolvendo la medusa torna con la vita piena")
+	s.on_monster_struck(0, 28.0, FIRE, true)  # 28 x100/140 = 20: resta 50
+	_send_vitals(s, 0, FURETTO, 0.2)  # vita massima 84 (anche la Difesa cresce, la ferita no)
+	_check(_near(s.max_life_of(0), 84.0) and _near(s.life_of(0), 64.0), "con +20%% di Vita la vita massima passa a 84 e la ferita resta la stessa (%.1f, attesa 64)" % s.life_of(0))
 	s.on_monster_healed(0, 0.1)
-	_check(_near(s.life_of(0), 108.0), "una cura del 10%% ridà 12 (vita %.1f)" % s.life_of(0))
+	_check(_near(s.life_of(0), 72.4), "una cura del 10%% ridà 8,4 (vita %.1f)" % s.life_of(0))
 	s.on_monster_struck(2, BIG_HIT, FIRE, true)
 	s.on_leveled_up(2, 2)
 	s.on_monster_healed(2, 0.5)
 	_check(s.is_down(2), "livello e cura non rialzano un mostro a terra")
 	s.on_monster_replaced(2, TARTARUGA, 1, null)
-	_check(not s.is_down(2) and _near(s.life_of(2), 160.0), "il mostro che arriva col patto al suo posto è in piedi, con la vita piena")
+	_check(not s.is_down(2) and _near(s.life_of(2), 110.0), "il mostro che arriva col patto al suo posto è in piedi, con la vita piena")
 	s.queue_free()
 
 
