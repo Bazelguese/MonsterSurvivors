@@ -163,6 +163,8 @@ Le 92 mosse di oggi sono pensate per lo spazio. Nel duello ognuna tiene **nome, 
 | **Difesa** | protezione del domatore, barriera | Scudo che assorbe il prossimo colpo che passa, oppure cura, secondo la mossa. *(vita dei mostri)* Su un bersaglio scelto dal giocatore: il domatore o un mostro. Le cure **rialzano anche un mostro KO**, con un quarto della vita. |
 | **Potenziamento** | potenziamento | La squadra fa più danno per 2 giri. |
 
+*(vita dei mostri, Davide 2026-12-21)* La medusa allo stadio 3 salva sé stessa e il domatore anche nel duello (torna stadio 1; nel duello non ricresce).
+
 *(vita dei mostri, Davide 2026-12-19)* Le mosse nel duello restano **per famiglie**: niente effetto scritto mossa per mossa (scartato). Le famiglie hanno tutti i mattoncini scelti da Davide: danno in un colpo o in più colpi, danno nei turni dopo, stati degli elementi, frastornare, cura o scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO. Senza una mossa di cura in squadra, un KO nel duello è per sempre.
 
 **Gli stati a turni** *(vita dei mostri, Davide 2026-12-19)*. Ognuno dura fino alla fine del giro dopo:
@@ -173,7 +175,7 @@ Le 92 mosse di oggi sono pensate per lo spazio. Nel duello ognuna tiene **nome, 
 | Rallentato (Acqua) | Come frastornato: l'anello si stringe più piano. |
 | Sbilanciato (Terra) | La prossima mossa, di qualsiasi elemento, riempie lo Squilibrio anche senza debolezza. |
 | Indebolito (Natura) | I suoi colpi fanno meno danno. |
-| Confuso (Aria) | Metà dei colpi del suo prossimo attacco colpiscono lui. |
+| Confuso (Aria) | Metà dei colpi del suo prossimo attacco colpiscono lui (arrotondata per eccesso: il primo, il terzo...; nel codice dal passo V10). |
 | Carico (Fulmine) | Il prossimo colpo che lo prende fa una scarica di danno in più. |
 | Armatura rotta (Metallo) | Prende più danno. |
 | Corrotto (Corruzione) | Prende più danno dalla squadra, ma fa più danno a domatore e mostri. |

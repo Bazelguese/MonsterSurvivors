@@ -285,12 +285,33 @@ func _tamer_hp() -> int:
 # Sceglie e aspetta che l'azione finisca.
 func _act(choice: int) -> void:
 	_duel.on_action_chosen(choice)
+	_auto_target()
 	_step(_duel.config.action_seconds + STEP)
+
+
+# Vita dei mostri (V10): una Difesa aspetta il bersaglio. Come prima del passo
+# V10 si sceglie il domatore; se lì non serve, il primo mostro dove serve; se
+# non serve da nessuna parte, indietro e attacco base.
+func _auto_target() -> void:
+	if _duel._state != DuelSystem._State.TARGETING:
+		return
+	var count: int = _duel._setup.fighters.size()
+	for target: int in count + 1:
+		_duel.on_support_target_chosen(target)
+		if _duel._state != DuelSystem._State.TARGETING:
+			return
+	_duel.on_support_target_chosen(count + 1)
+	_duel.on_action_chosen(0)
 
 
 # --- I controlli ---
 
 func _run_checks() -> void:
+	# Vita dei mostri (V10): questi controlli misurano le regole dei passi D2 e
+	# D3, senza gli stati degli elementi (li prova test_duel_monster_life).
+	var no_states: DuelConfig = _duel.config.duplicate() as DuelConfig
+	no_states.element_states = false
+	_duel.config = no_states
 	_check_data()
 	_check_player_turn()
 	_check_boss_turn()
@@ -923,7 +944,7 @@ func _check_families() -> void:
 	var offer: Array = _last("choices_offered")
 	_check(offer[4] == PackedInt32Array([15, 45, 15, 0, 0]), "medusa: Raffica 45 (3 colpi da 15), Controllo 15, Difesa 0 (ha: %s)" % [offer[4]])
 	_check(offer[5] == PackedInt32Array([1, 1, 1, 0, 0]), "medusa: le mosse di Difesa non hanno debolezza né resistenza")
-	_check(offer[8] == PackedStringArray(["", "3 colpi", "frastorna il boss", "scudo: annulla un colpo", "cura 20"]), "medusa: le note delle famiglie (ha: %s)" % [offer[8]])
+	_check(offer[8] == PackedStringArray(["", "3 colpi", "frastorna il boss", "scudo su chi scegli: annulla un colpo", "cura (scegli chi; rialza un KO)"]), "medusa: le note delle famiglie (ha: %s)" % [offer[8]])
 
 	# Raffica: un segno, un colpo di Squilibrio.
 	_duel.on_action_chosen(1)
@@ -958,6 +979,8 @@ func _check_families() -> void:
 	var marks: int = 0
 	_start(team)
 	_duel.on_action_chosen(3)
+	_check(_duel._state == DuelSystem._State.TARGETING and _count("support_resolved") == 0 and is_equal_approx(_focus(), 100.0), "Difesa: aspetta il bersaglio, e intanto non costa niente (vita dei mostri, V10)")
+	_auto_target()
 	_check(_count("action_resolved") == 0 and _last("support_resolved") == [0, 3, family.DEFENSE] and _last("shield_changed") == [true], "Difesa: nessun colpo sul boss, scudo al domatore")
 	_check(is_equal_approx(_focus(), 75.0) and _last("all_out_changed")[0] == 70.0, "Difesa: costa Focus e carica l'All-Out come le altre mosse")
 	_check(_stagger() == [0, 5] and _last("mark_changed") == [null] and _boss_hp() == _full, "Difesa: niente segno, niente Squilibrio, niente danno")
@@ -988,10 +1011,13 @@ func _check_families() -> void:
 	_start(doubled)
 	_act(3)
 	offer = _last("choices_offered")
-	_check(offer[6][3] == 0 and offer[8][3] == "scudo già attivo", "scudo già attivo: un secondo scudo non si può usare (ha: %s)" % [offer[8]])
+	# Vita dei mostri (V10): un secondo scudo serve ancora sui mostri, non sul domatore.
+	_check(offer[6][3] == 1, "scudo già attivo sul domatore: un secondo scudo si può dare a un mostro (ha: %s)" % [offer[8]])
 	var focus_now: float = _focus()
 	_duel.on_action_chosen(3)
-	_check(_count("support_resolved") == 1 and is_equal_approx(_focus(), focus_now), "secondo scudo: rifiutato, il Focus non si spende")
+	_duel.on_support_target_chosen(0)
+	_check(_count("support_resolved") == 1 and is_equal_approx(_focus(), focus_now), "secondo scudo sul domatore: rifiutato, il Focus non si spende")
+	_duel.on_support_target_chosen(_duel._setup.fighters.size() + 1)
 	_act(0)
 	_duel.on_action_chosen(0)
 	var hits_before: int = _count("hit_resolved")
@@ -1003,18 +1029,20 @@ func _check_families() -> void:
 	# Difesa, cura.
 	_start(team)
 	_duel.on_action_chosen(4)
+	_auto_target()
 	_check(_last("tamer_healed") == [20] and _tamer_hp() == 80 and _last("support_resolved") == [0, 4, family.DEFENSE], "cura: 20 di vita (da 60 a 80)")
 	var full_team: DuelSetup = _setup(95, 100.0)
 	full_team.fighters = team.fighters
 	_start(full_team)
 	_duel.on_action_chosen(4)
+	_auto_target()
 	_check(_tamer_hp() == 100 and _last("tamer_healed") == [5], "cura a vita quasi piena: non supera il massimo")
 
 	var healthy: DuelSetup = _setup(100, 100.0)
 	healthy.fighters = team.fighters
 	_start(healthy)
 	offer = _last("choices_offered")
-	_check(offer[6][4] == 0 and offer[8][4] == "vita già piena", "cura a vita piena: non si può usare")
+	_check(offer[6][4] == 0 and offer[8][4] == "nessuno da curare", "cura con domatore e mostri a vita piena: non si può usare")
 	_duel.on_action_chosen(4)
 	_check(_count("support_resolved") == 0 and _count("tamer_healed") == 0 and is_equal_approx(_focus(), 100.0), "cura a vita piena: rifiutata, il Focus non si spende")
 
@@ -1294,6 +1322,7 @@ func _bot_tick(delta: float) -> void:
 			if (not _check_mode or _bot_rotate) and affordable.size() > 1:
 				pick = 1 + (_bot_offers % (affordable.size() - 1))
 			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
+			_auto_target()
 	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]

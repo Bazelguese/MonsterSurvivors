@@ -111,6 +111,8 @@ var _target_ring: MeshInstance3D
 var _target: int = -1
 var _target_at: Vector3 = TAMER_AT
 var _knocked_out: Dictionary = {}
+## Vita dei mostri (V10): l'anello dello scudo di ogni mostro che ce l'ha.
+var _monster_shields: Dictionary = {}
 ## L'anello azzurro attorno al domatore finché ha lo scudo.
 var _shield_ring: MeshInstance3D
 ## Gli anelli in arrivo: {node, hit, left, total}.
@@ -139,6 +141,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_target = -1
 	_target_at = TAMER_AT
 	_knocked_out.clear()
+	_monster_shields.clear()
 	_active = -1
 	_setup = setup
 	_boss = null
@@ -309,7 +312,54 @@ func on_hit_wasted(hit: int) -> void:
 			return
 
 
+## Vita dei mostri (V10): da collegare al segnale fighter_revived del duello.
+func on_fighter_revived(fighter: int) -> void:
+	if fighter < 0 or fighter >= _fighters.size():
+		return
+	_knocked_out.erase(fighter)
+	var sprite: MeshInstance3D = _fighters[fighter]
+	var rise: Tween = sprite.create_tween().set_parallel(true)
+	rise.tween_property(sprite, ^"rotation_degrees:z", 0.0, 0.3)
+	rise.tween_property(sprite, ^"position", _homes[fighter], 0.3)
+	(sprite.material_override as StandardMaterial3D).albedo_color = Color.WHITE
+	_burst(SQUAD_AT[fighter], Color(0.35, 0.8, 0.45), 1.0, 0.0)
+
+
+## Vita dei mostri (V10): da collegare al segnale fighter_shield_changed del duello.
+func on_fighter_shield_changed(fighter: int, active: bool) -> void:
+	if fighter < 0 or fighter >= SQUAD_AT.size():
+		return
+	if active and not _monster_shields.has(fighter):
+		var ring: MeshInstance3D = _add_ring(SHIELD_COLOR, 0.07)
+		ring.position = SQUAD_AT[fighter] + Vector3(0.0, 0.07, 0.0)
+		ring.scale = Vector3(0.6, 1.0, 0.6)
+		_monster_shields[fighter] = ring
+	elif not active and _monster_shields.has(fighter):
+		(_monster_shields[fighter] as MeshInstance3D).queue_free()
+		_monster_shields.erase(fighter)
+
+
+## Vita dei mostri (V10): da collegare al segnale fighter_stage_changed del duello
+## (la medusa che salva torna allo stadio 1: cambia disegno).
+func on_fighter_stage_changed(fighter: int, stage: int) -> void:
+	if fighter < 0 or fighter >= _fighters.size() or _setup == null:
+		return
+	var data: MonsterData = _setup.fighters[fighter].monster
+	var sprite: MeshInstance3D = _fighters[fighter]
+	var side: float = _sprite_size(data, stage - 1)
+	(sprite.mesh as QuadMesh).size = Vector2(side, side)
+	(sprite.material_override as StandardMaterial3D).albedo_texture = data.sprite_at(stage - 1)
+	_homes[fighter] = SQUAD_AT[fighter] + _basis.y * (side * 0.5)
+	sprite.position = _homes[fighter]
+	_burst(SQUAD_AT[fighter], SHIELD_COLOR, 1.4, 0.0)
+
+
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
+	# Vita dei mostri (V10): il boss confuso si colpisce da solo.
+	if result == DuelSystem.Defense.SELF:
+		_burst(_boss_rest + Vector3(0.0, 1.0, 0.0), TAKEN_COLOR, 1.2, 0.0)
+		_shake(_boss, _boss_rest, 0.2, 0.12)
+		return
 	for i: int in _rings.size():
 		if _rings[i]["hit"] == hit:
 			(_rings[i]["node"] as MeshInstance3D).queue_free()

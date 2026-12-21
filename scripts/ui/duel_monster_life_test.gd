@@ -27,6 +27,11 @@ var _ended: Array = []
 var _incoming: Array = []  # [colpo, secondi]
 var _dodge_target: int = -2  # schiva i colpi su questo bersaglio (-2 = mai)
 var _current_target: int = -1
+## Passo V10: le scelte della squadra (una per turno di un mostro, poi
+## attacco base), i bersagli delle Difese, e gli eventi da contare.
+var _plan: Array = []
+var _target_plan: Array = []
+var _events: Dictionary = {}
 
 
 func _ready() -> void:
@@ -35,6 +40,9 @@ func _ready() -> void:
 	await _check_damage_and_dodge()
 	await _check_magic()
 	await _check_knockout()
+	await _check_states()
+	await _check_taunt_and_support()
+	await _check_medusa()
 	var summary: String = "Vita dei mostri nel duello: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	var label := Label.new()
@@ -74,14 +82,35 @@ func _new_duel(setup: DuelSetup, config: DuelConfig = CONFIG) -> void:
 	_dodge_target = -2
 	_duel.boss_target_changed.connect(func(f: int) -> void: _current_target = f)
 	_duel.boss_attack_started.connect(func(attack: BossAttackData, _index: int) -> void: _targets.append([_current_target, attack]))
+	_plan.clear()
+	_target_plan.clear()
+	_events.clear()
 	_duel.choices_offered.connect(func(f: int, _n: PackedStringArray, _e: Array[TypeData], _c: PackedFloat32Array, _d: PackedInt32Array, _m: PackedInt32Array, _a: PackedByteArray, _r: PackedStringArray, _no: PackedStringArray) -> void:
 		_offered.append(f)
-		_duel.on_action_chosen.call_deferred(0))
+		# Il piano si legge quando la scelta parte (dopo che la prova l'ha scritto).
+		(func() -> void: _duel.on_action_chosen(_plan.pop_front() if not _plan.is_empty() else 0)).call_deferred())
+	_duel.support_targets_offered.connect(func(_f: int, _choice: int, _names: PackedStringArray, _usable: PackedByteArray) -> void:
+		(func() -> void: _duel.on_support_target_chosen(_target_plan.pop_front() if not _target_plan.is_empty() else 0)).call_deferred())
+	for signal_name: String in ["boss_states_changed", "boss_state_damage", "boss_attack_skipped", "fighter_revived", "fighter_shield_changed", "fighter_saved", "fighter_stage_changed", "boss_attack_started"]:
+		_duel.connect(signal_name, _record.bind(signal_name))
 	_duel.hit_resolved.connect(func(hit: int, result: int, damage: int) -> void: _results.append([hit, result, damage, _current_target]))
 	_duel.fighter_knocked_out.connect(func(f: int) -> void: _knocked.append(f))
 	_duel.duel_ended.connect(func(won: bool) -> void: _ended.append(won))
 	_duel.hit_incoming.connect(func(hit: int, seconds: float, _color: Color) -> void: _incoming.append([hit, seconds, _current_target]))
 	_duel.start(setup)
+
+
+# Registra un segnale del duello coi suoi argomenti (l'ultimo argomento è il nome).
+func _record(a: Variant = null, b: Variant = null, c: Variant = null) -> void:
+	var args: Array = [a, b, c].filter(func(x: Variant) -> bool: return x != null)
+	var name: String = args.pop_back()
+	if not _events.has(name):
+		_events[name] = []
+	(_events[name] as Array).append(args)
+
+
+func _got(name: String) -> Array:
+	return _events.get(name, [])
 
 
 # Fa andare il duello per "seconds" secondi (a passi), schivando dove serve.
@@ -217,3 +246,116 @@ func _check_knockout() -> void:
 	_new_duel(_squad([3.0, 3.0, 3.0], [3.0, 3.0, 3.0]), config)
 	await _run(60.0)
 	_check(_knocked.size() == 3 and _ended == [false], "quando sono KO tutti e tre il duello è perso (KO: %s, fine: %s)" % [str(_knocked), str(_ended)])
+
+
+# --- Passo V10: stati a turni, provocazione, Difesa sui mostri, medusa -------
+
+func _fighter(monster: String, stage: int, moves: Array) -> DuelFighter:
+	var fighter: DuelFighter = DuelFighter.new()
+	fighter.monster = load("res://data/monsters/%s.tres" % monster)
+	fighter.stage = stage
+	var list: Array[TechniqueData] = []
+	for path: String in moves:
+		list.append(load("res://data/moves/%s.tres" % path))
+	fighter.moves = list
+	return fighter
+
+
+func _team(fighters: Array, tamer_hp: int = 100) -> DuelSetup:
+	var setup: DuelSetup = DuelSetup.new()
+	var list: Array[DuelFighter] = []
+	list.assign(fighters)
+	setup.fighters = list
+	setup.tamer_hp = tamer_hp
+	setup.tamer_max_hp = 100
+	setup.focus = 100.0
+	return setup
+
+
+func _states_have(text: String) -> bool:
+	for states: Array in _got("boss_states_changed"):
+		for name: String in states[0]:
+			if name.begins_with(text):
+				return true
+	return false
+
+
+func _check_states() -> void:
+	# Bruciatura: Flame Lance (Fuoco) lascia lo stato; brucia all'inizio del turno del boss.
+	_new_duel(_team([_fighter("furetto_mascherato", 2, ["fire/flame_lance"]), _fighter("lemure", 1, ["lightning/skybolt"]), _fighter("colibri_vortice", 1, ["air/downdraft"])]))
+	_plan = [1, 1, 1]
+	await _run(6.0)
+	_check(_states_have("bruciatura ×1"), "bruciatura: una mossa di Fuoco la lascia sul boss")
+	var scorched: bool = false
+	var discharged: bool = false
+	for item: Array in _got("boss_state_damage"):
+		scorched = scorched or (item[0] == "bruciatura" and item[1] > 0)
+		discharged = discharged or (item[0] == "scarica" and item[1] > 0)
+	_check(scorched, "bruciatura: danno al boss all'inizio del suo turno")
+	_check(_states_have("carico") and discharged, "carico: Skybolt (Fulmine) lo carica e il colpo dopo fa la scarica")
+	_check(_states_have("confuso"), "confuso: Downdraft (Aria) lo confonde")
+	var self_hits: int = 0
+	for r: Array in _results:
+		if r[1] == DuelSystem.Defense.SELF:
+			self_hits += 1
+	_check(self_hits >= 1, "confuso: nel suo attacco dopo metà dei colpi li prende lui (%d)" % self_hits)
+	# Stordito: Transfix fa saltare un attacco.
+	_new_duel(_team([_fighter("medusa_ciclope", 1, ["signatures/transfix"]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	_plan = [1]
+	await _run(6.0)
+	_check(_got("boss_attack_skipped").size() == 1 and _got("boss_attack_started").size() == CONFIG.attacks_per_turn - 1, "stordito: Transfix gli fa saltare un attacco (attacchi nel turno: %d)" % _got("boss_attack_started").size())
+
+
+func _check_taunt_and_support() -> void:
+	# Provocazione: Honeypot (esca) della lumaca: il prossimo attacco va su di lei.
+	_new_duel(_team([_fighter("furetto_mascherato", 1, []), _fighter("medusa_ciclope", 1, []), _fighter("lumaca_felce", 1, ["nature/honeypot"])]))
+	_plan = [0, 0, 1]
+	await _run(4.0)
+	_check(not _targets.is_empty() and _targets[0][0] == 2, "provocazione: dopo Honeypot il primo attacco del boss va sulla lumaca (bersaglio %s)" % str(_targets[0][0] if not _targets.is_empty() else "-"))
+	# Cura su un mostro KO: lo rialza con un quarto della vita.
+	_new_duel(_team([_fighter("medusa_ciclope", 1, ["water/hot_spring"]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	_duel._fighter_down[1] = 1  # la prova mette a terra il furetto
+	_duel._life[1] = 0.0
+	_plan = [1]
+	_target_plan = [2]  # 0 domatore, 1 medusa, 2 furetto
+	await _run(1.0)
+	_check(_got("fighter_revived").size() == 1 and not _duel.is_fighter_down(1) and is_equal_approx(_duel.fighter_life(1), _duel.fighter_max_life(1) * CONFIG.revive_life_share), "cura sul furetto KO: si rialza con un quarto della vita (%.0f)" % _duel.fighter_life(1))
+	# Scudo su un mostro: annulla il colpo che lo prende.
+	_new_duel(_team([_fighter("medusa_ciclope", 1, ["water/bubble_guard"]), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	_plan = [1]
+	_target_plan = [2]
+	await _run(0.5)
+	_check(_got("fighter_shield_changed").size() == 1 and _got("fighter_shield_changed")[0] == [1, true], "scudo sul furetto: ce l'ha")
+	_duel._taunt = 1  # la prova fa mirare il furetto
+	await _run(6.0)
+	var blocked: bool = false
+	for r: Array in _results:
+		blocked = blocked or (r[3] == 1 and r[1] == DuelSystem.Defense.BLOCKED)
+	_check(blocked and is_equal_approx(_duel.fighter_life(1), _duel.fighter_max_life(1)), "il colpo sul furetto con lo scudo non fa danno, e lo scudo si consuma")
+
+
+func _check_medusa() -> void:
+	# La medusa allo stadio 3 colpita a morte salva sé stessa: torna stadio 1, vita piena.
+	_new_duel(_team([_fighter("medusa_ciclope", 3, []), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
+	var max_three: float = _duel.fighter_max_life(0)
+	_duel._life[0] = 1.0
+	_duel._taunt = 0
+	await _run(6.0)
+	var saved: Array = _got("fighter_saved")
+	_check(not saved.is_empty() and saved[0] == [0, false] and not _duel.is_fighter_down(0), "medusa stadio 3 a zero: non va KO, salva sé stessa")
+	_check(_duel.fighter_stage(0) == 1 and _duel.fighter_max_life(0) < max_three and is_equal_approx(_duel.fighter_life(0), _duel.fighter_max_life(0)), "torna stadio 1 con la vita piena del polipo (%.0f; prima %.0f)" % [_duel.fighter_max_life(0), max_three])
+	# La medusa pronta salva il domatore dal colpo che lo ucciderebbe.
+	var config: DuelConfig = CONFIG.duplicate()
+	config.entry_min_hp_fraction = 0.0
+	config.monster_target_every = 0
+	_new_duel(_team([_fighter("medusa_ciclope", 3, []), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])], 1), config)
+	var hp_at_save: Array = []
+	_duel.fighter_saved.connect(func(_f: int, _t: bool) -> void: hp_at_save.append(_duel._tamer_hp))
+	await _run(6.0)
+	saved = _got("fighter_saved")
+	_check(not saved.is_empty() and saved[0] == [0, true] and _ended.is_empty() and _duel.fighter_stage(0) == 1, "medusa stadio 3: salva il domatore dal colpo che lo ucciderebbe e torna stadio 1")
+	_check(hp_at_save == [50], "il domatore resta con metà della vita (%s)" % str(hp_at_save))
+	# Da stadio 1 non salva più: il domatore a 1 di vita muore.
+	_new_duel(_team([_fighter("medusa_ciclope", 1, []), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])], 1), config)
+	await _run(6.0)
+	_check(_got("fighter_saved").is_empty() and _ended == [false], "medusa allo stadio 1: non salva nessuno")
