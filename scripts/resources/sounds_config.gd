@@ -93,6 +93,14 @@ extends Resource
 @export var ui_deselect: SoundData
 ## Schermata della squadra: scelta rifiutata (squadra già piena).
 @export var ui_refuse: SoundData
+
+@export_group("Duello col boss")
+## L'anello di un colpo in arrivo compare.
+@export var duel_ring: SoundData
+## Parata riuscita.
+@export var duel_parry: SoundData
+## Schivata riuscita.
+@export var duel_dodge: SoundData
 ## La squadra è scelta: si parte.
 @export var run_start: SoundData
 ## Level-up del domatore (si apre la scelta delle carte).

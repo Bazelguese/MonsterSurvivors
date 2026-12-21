@@ -302,6 +302,7 @@ func _run_checks() -> void:
 	_check_whole_games()
 	await _check_keys()
 	await _check_downed_view()
+	await _check_direction()
 
 
 func _check_data() -> void:
@@ -1178,6 +1179,40 @@ func _check_downed_view() -> void:
 	_check(_last("boss_downed") == [false], "vista: prova, il boss si è rialzato e attacca")
 	await get_tree().create_timer(0.8).timeout
 	_check(boss_sprite.scale.y > 0.9 and absf(boss_sprite.position.y - standing) < 0.2, "vista: rialzato mentre attacca, il boss è di nuovo in piedi (scala %.2f, altezza %.2f)" % [boss_sprite.scale.y, boss_sprite.position.y])
+
+
+# Passo D4, la regia: il boss è corrotto con gli occhi rossi, le mosse
+# mandano il loro disegno sul boss, la camera dice all'interfaccia dove sono
+# boss e domatore, i suoni del duello ci sono.
+func _check_direction() -> void:
+	var stage: Node3D = find_child("DuelStage", true, false) as Node3D
+	var shown: Array[Array] = []
+	var hits: Array[Array] = []
+	var anchors: Array[Array] = []
+	stage.connect("technique_shown", func(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2) -> void: shown.append([slot, technique, origin, a, b]))
+	stage.connect("hits_shown", func(positions: PackedVector2Array, amounts: PackedFloat32Array, _colors: PackedColorArray, weak: PackedByteArray) -> void: hits.append([positions, amounts, weak]))
+	stage.connect("anchors_changed", func(boss_at: Vector2, tamer_at: Vector2) -> void: anchors.append([boss_at, tamer_at]))
+	_check(find_child("AttackEffects", true, false) != null and find_child("VolumeEffects", true, false) != null, "regia: la scena ha gli effetti degli attacchi e quelli a volume")
+	_start(play_squad)
+	await get_tree().create_timer(0.2).timeout
+	var boss_sprite: MeshInstance3D = stage.get("_boss") as MeshInstance3D
+	var material: ShaderMaterial = boss_sprite.material_override as ShaderMaterial
+	_check(material != null and material.get_shader_parameter("corruption_on") == true, "regia: il boss ha lo shader della corruzione")
+	_check(material != null and material.get_shader_parameter("eye_masks") != null, "regia: il boss ha la maschera degli occhi rossi")
+	_check(not anchors.is_empty() and anchors[-1][0].x > 0.5 and anchors[-1][1].x < 0.5 and anchors[-1][0].y > 0.0 and anchors[-1][0].y < 1.0, "regia: la scena dice all'interfaccia dove sono boss (a destra) e domatore (a sinistra): %s" % [anchors[-1] if not anchors.is_empty() else []])
+	# Una mossa a cerchio va sul boss; una in linea parte dal mostro e arriva al boss.
+	_duel.on_action_chosen(1)
+	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
+	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
+	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
+	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 46.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
+	_check(shown[0][2].x < 0.0 and shown[0][4].is_equal_approx(boss_ground), "regia: il disegno parte dal mostro (a sinistra) e arriva al boss")
+	_step(_duel.config.action_seconds + STEP)
+	_duel.on_action_chosen(0)
+	_check(shown.size() == 1 and hits.size() == 2, "regia: l'attacco base non ha un disegno suo, ma il colpo sul boss sì")
+	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
+	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
+	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
