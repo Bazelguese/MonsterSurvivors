@@ -117,3 +117,4 @@ music_on_start = false
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
 [connection signal="tilt_changed" from="DuelStage" to="VolumeEffects" method="on_camera_tilt_changed"]
 [connection signal="tamer_position_changed" from="DuelStage" to="VolumeEffects" method="on_tamer_position_changed"]
+[connection signal="area_shown" from="DuelStage" to="AttackEffects" method="on_hit_area_shown"]

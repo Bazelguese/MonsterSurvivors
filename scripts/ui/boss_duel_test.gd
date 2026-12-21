@@ -1213,6 +1213,41 @@ func _check_direction() -> void:
 	var sounds_config: SoundsConfig = load("res://data/config/sounds.tres") as SoundsConfig
 	_check(sounds_config.duel_ring != null and sounds_config.duel_parry != null and sounds_config.duel_dodge != null, "regia: i suoni propri del duello (anello, parata, schivata) ci sono")
 	_check(find_child("Hd2dFilter", true, false) != null, "regia: la scena ha il filtro dell'atmosfera")
+	# La maschera degli occhi non è vuota: almeno un punto acceso.
+	var mask: Image = (load("res://data/config/corruption.tres") as CorruptionConfig).eye_mask(_boss.monster.sprite_at(_boss.stage - 1))
+	var lit: bool = false
+	for y: int in mask.get_height():
+		for x: int in mask.get_width():
+			lit = lit or mask.get_pixel(x, y).r > 0.5
+	_check(lit, "regia: lo sprite del boss ha gli occhi segnati (maschera non vuota)")
+	# Ogni mossa della squadra giocabile fa partire davvero un disegno.
+	var effects: AttackEffects = find_child("AttackEffects", true, false) as AttackEffects
+	var volumes: VolumeEffects = find_child("VolumeEffects", true, false) as VolumeEffects
+	var silent: PackedStringArray = PackedStringArray()
+	for f: int in play_squad.fighters.size():
+		for c: int in range(1, play_squad.fighters[f].moves.size() + 1):
+			var move: TechniqueData = play_squad.fighters[f].moves[c - 1]
+			var before: int = effects.active_count() + volumes.active_count()
+			stage.call("_show_move", f, c)
+			await get_tree().process_frame
+			if effects.active_count() + volumes.active_count() <= before:
+				silent.append(move.display_name)
+			await get_tree().create_timer(0.05).timeout
+	_check(silent.is_empty(), "regia: ogni mossa della squadra fa partire un disegno (senza: %s)" % [silent])
+	# Le scritte nascono dove la camera sta andando, non dov'è adesso.
+	_start(play_squad)
+	await get_tree().create_timer(0.6).timeout
+	boss_sprite = stage.get("_boss") as MeshInstance3D
+	anchors.clear()
+	_duel.on_action_chosen(1)
+	var born_at: Vector2 = anchors[-1][0] if not anchors.is_empty() else Vector2(-1.0, -1.0)
+	await get_tree().create_timer(0.6).timeout
+	var camera: Camera3D = stage.get("_camera") as Camera3D
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var boss_top: Vector3 = (stage.get("_boss_home") as Vector3) + (stage.get("_basis") as Basis).y * (boss_sprite.mesh.get_aabb().size.y * 0.5)
+	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
+	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
+	_check(camera.position.is_equal_approx(stage.get("_shot_position") as Vector3), "regia: finito il movimento, la camera è sul suo bersaglio")
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---

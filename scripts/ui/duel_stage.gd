@@ -18,6 +18,10 @@ signal tamer_position_changed(tamer_position: Vector3)
 ## (per i cerchi a = b = centro; per linee e coni a = inizio, b = fine; senza
 ## mira a = b = origin).
 signal technique_shown(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Il disegno di una mossa nel punto in cui colpisce: stessi argomenti di
+## hit_area_shown del combattimento. Serve alle mosse che nella partita si
+## disegnano dopo il lancio (atterraggi, trappole che scattano, cristalli).
+signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 ## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
@@ -53,6 +57,15 @@ const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 ## Le inquadrature: il punto guardato e la distanza della camera.
+## Le mosse che nella partita mostrano il disegno quando il colpo arriva, non
+## al lancio (lo manda il combattimento): nel duello lo mostra la scena.
+const LATE_DRAWN_EFFECTS: Array[TechniqueData.Effect] = [
+	TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CRYSTAL_RAIN,
+	TechniqueData.Effect.TRAP, TechniqueData.Effect.FLURRY, TechniqueData.Effect.DISCHARGE,
+	TechniqueData.Effect.BOLT_RAIN, TechniqueData.Effect.DAMAGE_AND_BURN,
+]
+## Il raggio più piccolo con cui si disegna un colpo sul boss.
+const MIN_AREA_RADIUS: float = 1.2
 const SHOT_SQUAD_LOOK: Vector3 = Vector3(-0.9, 0.5, 0.0)
 const SHOT_SQUAD_DISTANCE: float = 14.2
 const SHOT_BOSS_LOOK: Vector3 = Vector3(1.0, 0.7, 0.0)
@@ -69,7 +82,6 @@ var _camera: Camera3D
 ## Il movimento della camera in corso, e dove sta andando.
 var _shot: Tween
 var _shot_position: Vector3 = Vector3.ZERO
-var _anchor_boss: Vector2 = Vector2(-1.0, -1.0)
 var _anim_time: float = 0.0
 var _tamer: MeshInstance3D
 var _boss: MeshInstance3D
@@ -98,7 +110,6 @@ func _process(delta: float) -> void:
 	_anim_time += delta
 	if _boss != null and _boss.material_override is ShaderMaterial:
 		(_boss.material_override as ShaderMaterial).set_shader_parameter(&"anim_time", _anim_time)
-	_emit_anchors()
 	for ring: Dictionary in _rings:
 		ring["left"] = maxf(ring["left"] - delta, 0.0)
 		var share: float = ring["left"] / ring["total"]
@@ -138,7 +149,6 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_shield_ring.visible = false
 	tilt_changed.emit(TILT_DEGREES)
 	tamer_position_changed.emit(TAMER_AT)
-	_anchor_boss = Vector2(-1.0, -1.0)
 	_emit_anchors()
 
 
@@ -462,6 +472,7 @@ func _frame(look: Vector3, distance: float, seconds: float) -> void:
 	if _shot != null and _shot.is_valid():
 		_shot.kill()
 	_shot_position = look + CameraConfig.eye_offset_for(TILT_DEGREES, distance)
+	_emit_anchors()
 	_shot = _camera.create_tween()
 	_shot.tween_property(_camera, ^"position", _shot_position, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
@@ -489,13 +500,16 @@ func _show_move(fighter: int, choice: int) -> void:
 	var move: TechniqueData = moves[choice - 1]
 	var origin: Vector2 = Vector2(SQUAD_AT[fighter].x, SQUAD_AT[fighter].z)
 	var target: Vector2 = Vector2(BOSS_AT.x, BOSS_AT.z)
-	match move.shape:
-		TechniqueData.Shape.CIRCLE:
-			technique_shown.emit(fighter, move, origin, target, target)
-		TechniqueData.Shape.NO_AIM:
-			technique_shown.emit(fighter, move, origin, origin, origin)
-		_:
-			technique_shown.emit(fighter, move, origin, origin, target)
+	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
+		# Le catene non hanno mira: nella partita partono dal primo nemico.
+		technique_shown.emit(fighter, move, origin, target, target)
+	elif move.shape == TechniqueData.Shape.NO_AIM:
+		technique_shown.emit(fighter, move, origin, origin, origin)
+	else:
+		technique_shown.emit(fighter, move, origin, origin, target)
+	if LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
+		var color: Color = move.type.color if move.type != null else Color.WHITE
+		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, move.vfx_sheet)
 
 
 # Dice agli effetti del gioco che un colpo è arrivato sul boss.
@@ -504,19 +518,24 @@ func _show_hit(element: TypeData, damage: int, matchup: int) -> void:
 			PackedColorArray([element.color if element != null else Color.WHITE]), PackedByteArray([1 if matchup > 0 else 0]))
 
 
-# Dove sono sullo schermo boss e domatore: l'interfaccia ci mette le scritte.
+# Dove saranno sullo schermo boss e domatore quando la camera arriva dove sta
+# andando: l'interfaccia ci mette le scritte, che così nascono al posto giusto
+# anche mentre l'inquadratura cambia.
 func _emit_anchors() -> void:
-	if _camera == null or _boss == null:
+	if _camera == null or _boss == null or not is_inside_tree():
 		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	if view.x <= 0.0 or view.y <= 0.0:
 		return
+	# Si guarda dalla posizione d'arrivo, poi la camera torna dov'era (nello
+	# stesso istante: a schermo non si vede).
+	var now: Vector3 = _camera.position
+	_camera.position = _shot_position
 	var boss_top: Vector3 = _boss_home + _basis.y * (_boss.mesh.get_aabb().size.y * 0.5)
 	var boss_at: Vector2 = _camera.unproject_position(boss_top) / view
-	if boss_at.distance_to(_anchor_boss) < 0.002:
-		return
-	_anchor_boss = boss_at
-	anchors_changed.emit(boss_at, _camera.unproject_position(_tamer_home + Vector3(0.0, TAMER_HEIGHT * 0.5, 0.0)) / view)
+	var tamer_at: Vector2 = _camera.unproject_position(_tamer_home + Vector3(0.0, TAMER_HEIGHT * 0.5, 0.0)) / view
+	_camera.position = now
+	anchors_changed.emit(boss_at, tamer_at)
 
 
 # Un lampo di colore sullo sprite, poi torna al suo colore. Il boss corrotto
