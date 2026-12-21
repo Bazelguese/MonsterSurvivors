@@ -734,6 +734,8 @@ func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 			play(config.technique_queued)
 		DuelSystem.Defense.DODGED:
 			play(config.menu_switch)
+		DuelSystem.Defense.BLOCKED:
+			play(config.menu_select)
 		_:
 			play(config.tamer_hurt)
 
@@ -757,3 +759,19 @@ func on_duel_counter_resolved(_fighter: int, _element: TypeData, _damage: int, _
 ## Da collegare al segnale all_out_resolved del duello.
 func on_duel_all_out_resolved(_damage: int) -> void:
 	play(config.all_out_hit)
+
+
+## Da collegare al segnale support_resolved del duello: una mossa di Difesa o
+## di Potenziamento.
+func on_duel_support_resolved(_fighter: int, _choice: int, _family: int) -> void:
+	play(config.technique_queued)
+
+
+## Da collegare al segnale tamer_healed del duello.
+func on_duel_tamer_healed(_amount: int) -> void:
+	play(config.item_pickup)
+
+
+## Da collegare al segnale linger_ticked del duello.
+func on_duel_linger_ticked(_damage: int, _element: TypeData) -> void:
+	play(config.hit)

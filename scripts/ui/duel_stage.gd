@@ -31,6 +31,7 @@ const PARRY_COLOR: Color = Color(1.0, 0.85, 0.3)
 const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
+const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 
 var _basis: Basis = CameraConfig.sprite_basis(TILT_DEGREES, 0.0)
 var _root: Node3D
@@ -45,9 +46,14 @@ var _boss_rest: Vector3 = Vector3.ZERO
 ## Il movimento del boss in corso (scossa, passo avanti, caduta): uno alla
 ## volta, così l'ultimo non viene disfatto da quello di prima.
 var _boss_motion: Tween
+## La posa del boss (in piedi o schiacciato a terra): a parte, così uno
+## spostamento che parte subito dopo non la lascia a metà.
+var _boss_pose: Tween
 var _tamer_home: Vector3 = Vector3.ZERO
 var _active: int = -1
 var _target_ring: MeshInstance3D
+## L'anello azzurro attorno al domatore finché ha lo scudo.
+var _shield_ring: MeshInstance3D
 ## Gli anelli in arrivo: {node, hit, left, total}.
 var _rings: Array[Dictionary] = []
 
@@ -84,9 +90,12 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss_rest = _boss_home
 	_target_ring = _add_ring(Color.WHITE, 0.03)
 	_target_ring.visible = false
+	_shield_ring = _add_ring(SHIELD_COLOR, 0.07)
+	_shield_ring.scale = Vector3(0.6, 1.0, 0.6)
+	_shield_ring.visible = false
 
 
-func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray) -> void:
+func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray, _notes: PackedStringArray) -> void:
 	_active = fighter
 	for i: int in _fighters.size():
 		var forward: Vector3 = Vector3(STEP_FORWARD, 0.0, 0.0) if i == fighter else Vector3.ZERO
@@ -118,9 +127,11 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 func on_boss_downed(down: bool) -> void:
 	var height: float = _boss.mesh.get_aabb().size.y
 	_boss_rest = _boss_home - _basis.y * (height * 0.28) if down else _boss_home
-	var fall: Tween = _new_boss_motion().set_parallel(true)
-	fall.tween_property(_boss, ^"scale", Vector3(1.15, 0.45, 1.0) if down else Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	fall.tween_property(_boss, ^"position", _boss_rest, 0.25)
+	if _boss_pose != null and _boss_pose.is_valid():
+		_boss_pose.kill()
+	_boss_pose = _boss.create_tween()
+	_boss_pose.tween_property(_boss, ^"scale", Vector3(1.15, 0.45, 1.0) if down else Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_new_boss_motion().tween_property(_boss, ^"position", _boss_rest, 0.25)
 
 
 # Il mostro fighter scatta verso il boss e torna al suo posto; il boss incassa.
@@ -152,6 +163,30 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	_target_ring.visible = true
 
 
+# Una mossa senza colpo: chi la usa fa un saltello sul posto.
+func on_support_resolved(fighter: int, _choice: int, _family: int) -> void:
+	if fighter >= _fighters.size():
+		return
+	var sprite: MeshInstance3D = _fighters[fighter]
+	var hop: Tween = sprite.create_tween()
+	hop.tween_property(sprite, ^"position", _homes[fighter] + Vector3(0.0, 0.5, 0.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	hop.tween_property(sprite, ^"position", _homes[fighter], 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+func on_shield_changed(active: bool) -> void:
+	_shield_ring.visible = active
+
+
+func on_tamer_healed(_amount: int) -> void:
+	_burst(_tamer_home, Color(0.35, 0.8, 0.45), 0.9, 0.0)
+
+
+# La Raffica: uno scoppio in più per ogni colpo dopo il primo.
+func on_flurry_resolved(hits: int, _damage_each: int) -> void:
+	for k: int in range(1, hits):
+		_burst(_boss_rest + Vector3(randf_range(-0.6, 0.6), randf_range(-0.5, 0.5), 0.0), Color.WHITE, _boss.mesh.get_aabb().size.y * 0.18, 0.1 + 0.1 * k)
+
+
 # Pressione fuori tempo: l'anello di quel colpo diventa grigio.
 func on_hit_wasted(hit: int) -> void:
 	for ring: Dictionary in _rings:
@@ -173,6 +208,8 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			var punch: Tween = _tamer.create_tween()
 			punch.tween_property(_tamer, ^"scale", Vector3(1.25, 0.85, 1.25), 0.05)
 			punch.tween_property(_tamer, ^"scale", Vector3.ONE, 0.15)
+		DuelSystem.Defense.BLOCKED:
+			_burst(_tamer_home, SHIELD_COLOR, 1.2, 0.0)
 		DuelSystem.Defense.DODGED:
 			_burst(_tamer_home, DODGE_COLOR, 0.7, 0.0)
 			var hop: Tween = _tamer.create_tween()
@@ -191,6 +228,8 @@ func on_duel_ended(won: bool) -> void:
 	_target_ring.visible = false
 	if won:
 		# Il boss si accascia e svanisce.
+		if _boss_pose != null and _boss_pose.is_valid():
+			_boss_pose.kill()
 		var fall: Tween = _new_boss_motion().set_parallel(true)
 		fall.tween_property(_boss, ^"scale", Vector3(1.15, 0.05, 1.0), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		fall.tween_property(_boss, ^"position", _boss_home - _basis.y * (_boss.mesh.get_aabb().size.y * 0.5), 0.9)

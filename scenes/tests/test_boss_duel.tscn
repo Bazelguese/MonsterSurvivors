@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://scripts/ui/boss_duel_test.gd" id="test"]
 [ext_resource type="PackedScene" path="res://scenes/boss_duel.tscn" id="duel"]
 [ext_resource type="Resource" path="res://data/duel/prova_squadra.tres" id="squad"]
+[ext_resource type="Resource" path="res://data/duel/prova_famiglie.tres" id="play_squad"]
 
 [node name="TestBossDuel" type="Node3D"]
 script = ExtResource("test")
 squad = ExtResource("squad")
+play_squad = ExtResource("play_squad")
 
 [node name="BossDuel" parent="." instance=ExtResource("duel")]

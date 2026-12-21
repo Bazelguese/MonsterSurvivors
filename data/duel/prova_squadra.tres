@@ -8,10 +8,10 @@
 [ext_resource type="Resource" path="res://data/monsters/tartaruga_cyborg.tres" id="tartaruga"]
 [ext_resource type="Resource" path="res://data/moves/water/water_jet.tres" id="w1"]
 [ext_resource type="Resource" path="res://data/moves/water/ripple.tres" id="w2"]
-[ext_resource type="Resource" path="res://data/moves/signatures/transfix.tres" id="w3"]
+[ext_resource type="Resource" path="res://data/moves/water/sea_spray.tres" id="w3"]
 [ext_resource type="Resource" path="res://data/moves/fire/flame_lance.tres" id="f1"]
 [ext_resource type="Resource" path="res://data/moves/fire/flare.tres" id="f2"]
-[ext_resource type="Resource" path="res://data/moves/signatures/fleche.tres" id="f3"]
+[ext_resource type="Resource" path="res://data/moves/fire/hot_breath.tres" id="f3"]
 [ext_resource type="Resource" path="res://data/moves/metal/can_opener.tres" id="m1"]
 [ext_resource type="Resource" path="res://data/moves/metal/railshot.tres" id="m2"]
 
