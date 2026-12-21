@@ -161,6 +161,10 @@ signal elite_purified(id: int, position: Vector2, height: float)
 ## sdraiato, quanto è alto e quanti secondi di gioco gli restano (su quanti).
 signal defeated_elites_changed(ids: PackedInt32Array, positions: PackedVector2Array, heights: PackedFloat32Array, seconds_left: PackedFloat32Array, seconds_total: PackedFloat32Array)
 signal threat_updated(has_enemies: bool, nearest_to_tamer: Vector2, side_counts: PackedInt32Array, strongest_on_screen: Vector2, densest_on_screen: Vector2)
+## Minimappa a radar (2026-12-21): dove sono i nemici comuni (non gli élite)
+## entro radar.radius dal domatore, che sta in center. Parte ogni
+## radar.interval secondi veri, e solo se all'orda è dato il campo radar.
+signal radar_changed(center: Vector2, positions: PackedVector2Array)
 ## La risposta a hunters_changed della squadra (la fame del tasso, passo
 ## M17): per ogni mostro che insegue (hunters, come li ha mandati la squadra)
 ## dov'è il nemico vivo non corrotto (lo stato) più vicino a lui, dovunque
@@ -279,6 +283,8 @@ const STRIKE_PEAK: float = 0.25
 @export var tamer_data: TamerData
 @export var arena: ArenaConfig
 @export var camera_config: CameraConfig
+## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
+@export var radar: MinimapConfig
 ## La regola dei tipi: chi batte chi e quanto vale un colpo sulla debolezza.
 @export var type_chart: TypeChart
 ## Le regole del knockdown.
@@ -428,6 +434,7 @@ var _burst_amount: float = 0.0
 var _burst_target: float = 0.0
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
+var _radar_left: float = 0.0  # secondi veri al prossimo radar_changed
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
 var _spawn_center: Vector2 = Vector2.ZERO
 var _view_half_width: float = 1.0
@@ -871,6 +878,30 @@ func _process(delta: float) -> void:
 	_update_enemies(delta * _sim_speed)
 	_update_magnets(delta * _sim_speed)  # Passo M33b
 	_update_burst_view(delta)
+	if radar != null:
+		_update_radar(delta)
+
+
+# Minimappa: ogni radar.interval secondi veri, le posizioni dei nemici comuni
+# vivi entro il raggio dal domatore. Se sono più di radar.max_points se ne
+# manda uno ogni tanti, presi a passo fisso (restano sparsi come l'orda).
+func _update_radar(delta: float) -> void:
+	_radar_left -= delta
+	if _radar_left > 0.0:
+		return
+	_radar_left = radar.interval
+	var reach: float = radar.radius * radar.radius
+	var near: PackedVector2Array = PackedVector2Array()
+	for i: int in _count:
+		if _elite_id[i] < 0 and _hp[i] > 0.0 and _pos[i].distance_squared_to(_tamer_pos) <= reach:
+			near.append(_pos[i])
+	if radar.max_points > 0 and near.size() > radar.max_points:
+		var step: int = ceili(float(near.size()) / radar.max_points)
+		var thinned: PackedVector2Array = PackedVector2Array()
+		for k: int in range(0, near.size(), step):
+			thinned.append(near[k])
+		near = thinned
+	radar_changed.emit(_tamer_pos, near)
 
 
 ## Fa nascere dei nemici appena fuori dallo schermo. Con type_index = -1 ogni

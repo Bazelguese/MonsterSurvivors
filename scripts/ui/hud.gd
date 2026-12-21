@@ -14,6 +14,12 @@ extends CanvasLayer
 ## Dal 2026-12-19 in veste Elettrico (passo U1): caselle inclinate del colore
 ## dell'elemento con la luce attorno, barre inclinate, scritte coi caratteri
 ## della veste (ElectricUi) e col bordo scuro.
+## Dal 2026-12-21 (deciso da Davide, "lo schermo basso è troppo occupato"):
+## in basso c'è la striscia (HudStrip): una casella bassa per mostro coi numeri
+## che servono a colpo d'occhio. Le caselle complete descritte qui sopra sono
+## la "scheda": compaiono al posto della striscia tenendo premuto Tab (azione
+## hud_details), fuori dal Focus. Sotto la striscia: vita del domatore, Focus
+## ed esperienza della squadra.
 
 ## Larghezza minima della casella di un mostro; i nomi lunghi vanno a capo.
 const PANEL_WIDTH: float = 330.0
@@ -185,14 +191,49 @@ class EliteBanner extends Control:
 
 var _slots_tween: Tween = null
 var _camera_busy: bool = false
-var _slots_hidden: bool = false
-var _slots_home: float = -1.0
+
+## La striscia (2026-12-21): dove sta, quanto è alta, e la riga delle barre sotto.
+const STRIP_BOTTOM: float = 68.0
+const STRIP_WIDTH: float = 1100.0
+const BARS_TOP: float = 54.0
+const BARS_HEIGHT: float = 26.0
+const TAMER_BAR_WIDTH: float = 300.0
+const FOCUS_BAR_WIDTH: float = 460.0
+const BARS_GAP: float = 26.0
+const XP_BAR_TOP: float = 22.0
+const XP_BAR_HEIGHT: float = 8.0
+const TAMER_COLOR: Color = Color(0.35, 0.8, 0.45)
+const TAMER_LOW_COLOR: Color = Color(1.0, 0.45, 0.35)
+## Sotto questa parte della vita massima la barra del domatore diventa rossa.
+const TAMER_LOW_SHARE: float = 0.3
+const XP_COLOR: Color = Color(1.0, 0.88, 0.4)
+## L'azione che, tenuta premuta, mostra la scheda completa al posto della striscia.
+const DETAILS_ACTION: StringName = &"hud_details"
+## Cosa si vede in basso: la striscia, la scheda completa (Tab) o niente (Focus e raffica).
+enum BottomView { STRIP, DETAILS, NONE }
+var _strip: HudStrip
+var _strip_drop: float = 0.0  # di quanto la striscia è scesa (pixel)
+# Qualcosa è cambiato: la striscia si riempie una volta sola, al prossimo frame.
+var _strip_dirty: bool = false
+var _bottom_view: BottomView = BottomView.STRIP
+var _details_held: bool = false
+var _sprites: Array[Texture2D] = []
+var _tamer_hp: int = -1
+var _tamer_max_hp: int = 1
+var _tamer_bar: ProgressBar
+var _tamer_value: Label
+var _tamer_low: bool = false
+# La ricarica più lunga vista da quando la mossa è partita: quanto è piena la barretta.
+var _cooldown_peaks: PackedFloat32Array = PackedFloat32Array()
 
 func _ready() -> void:
 	_build_slots()
 	_build_all_out()
+	_build_strip()
 	_dress()
+	_layout_bars()
 	_refresh()
+	_show_bottom(_wanted_bottom(), true)
 
 
 # La veste Elettrico per quello che sta nella scena (barra del Focus, orologio)
@@ -202,12 +243,19 @@ func _dress() -> void:
 		if child is Control:
 			(child as Control).theme = ElectricUi.theme()
 	ElectricUi.dress_bar(_bar, FOCUS_BAR_COLOR)
-	ElectricUi.dress_label(_value, 26, ElectricUi.style().white, true)
+	ElectricUi.dress_bar(_tamer_bar, TAMER_COLOR)
+	ElectricUi.dress_label(_value, 24, ElectricUi.style().white, true)
 	ElectricUi.dress_label(_clock, 44, ElectricUi.style().white, true)
 
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	var held: bool = InputMap.has_action(DETAILS_ACTION) and Input.is_action_pressed(DETAILS_ACTION)
+	if held != _details_held:
+		_details_held = held
+		_show_bottom(_wanted_bottom())
+	if _strip_dirty:
+		_refresh_strip()
 	if _all_out_prompt.visible:
 		_all_out_prompt.modulate.a = 0.6 + 0.4 * sin(_pulse * 6.0)
 	if _next_label.visible:
@@ -233,6 +281,7 @@ func _process(delta: float) -> void:
 			if _level_up_left[monster] <= 0.0:
 				_level_up_left.erase(monster)
 		_refresh_levels()
+		_strip_dirty = true
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		_flash.visible = _flash_left > 0.0
@@ -439,29 +488,226 @@ func on_focus_amount_changed(amount: float, maximum: float) -> void:
 func on_focus_changed(active: bool) -> void:
 	_active = active
 	_refresh()
-	_slide_slots(_active or _camera_busy)
+	_show_bottom(_wanted_bottom())
 
 
 ## Da collegare al segnale view_mode_changed della camera: le caselle restano
 ## via anche nella raffica, finché la camera non è tornata alla vista classica.
 func on_view_mode_changed(mode: int) -> void:
 	_camera_busy = mode != CameraRig.Mode.CLASSIC
-	_slide_slots(_active or _camera_busy)
+	_show_bottom(_wanted_bottom())
 
 
-# In Focus le caselle dei mostri scivolano via (deciso da Davide il
-# 2026-12-04: le stesse informazioni sono nella lista del Focus); fuori tornano.
-func _slide_slots(hidden: bool) -> void:
-	if not is_node_ready() or hidden == _slots_hidden:
+# Cosa va mostrato in basso adesso. In Focus e nella raffica niente (deciso
+# da Davide il 2026-12-04: le stesse informazioni sono nella lista del Focus).
+func _wanted_bottom() -> BottomView:
+	if _active or _camera_busy:
+		return BottomView.NONE
+	return BottomView.DETAILS if _details_held else BottomView.STRIP
+
+
+## Vero se si vede la scheda completa (tasto Tab) al posto della striscia. Per le prove.
+func details_shown() -> bool:
+	return _bottom_view == BottomView.DETAILS
+
+
+## Vero se si vede la striscia. Per le prove.
+func strip_shown() -> bool:
+	return _bottom_view == BottomView.STRIP
+
+
+## Le scritte della casella della striscia del mostro in quel posto della
+## squadra (vedi HudStrip.shown; vuoto se non c'è). Per le prove.
+func strip_card(monster: int) -> Dictionary:
+	if _strip_dirty:
+		_refresh_strip()
+	return _strip.shown(_strip_order().find(monster))
+
+
+# La striscia scivola giù e svanisce; la scheda svanisce soltanto (cresce con
+# le mosse: spostarla la faceva finire sopra la barra del Focus).
+func _show_bottom(view: BottomView, at_once: bool = false) -> void:
+	if not is_node_ready() or (view == _bottom_view and not at_once):
 		return
-	_slots_hidden = hidden
+	_bottom_view = view
 	if _slots_tween != null:
 		_slots_tween.kill()
-	if _slots_home < 0.0:
-		_slots_home = _slots.position.y
+		_slots_tween = null
+	var strip_alpha: float = 1.0 if view == BottomView.STRIP else 0.0
+	var strip_drop: float = 0.0 if view == BottomView.STRIP else SLOTS_SLIDE_DISTANCE
+	var slots_alpha: float = 1.0 if view == BottomView.DETAILS else 0.0
+	if view == BottomView.DETAILS:
+		_slots.visible = true
+	if at_once:
+		_strip.modulate.a = strip_alpha
+		_set_strip_drop(strip_drop)
+		_slots.modulate.a = slots_alpha
+		_slots.visible = view == BottomView.DETAILS
+		return
 	_slots_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_slots_tween.tween_property(_slots, "modulate:a", 0.0 if hidden else 1.0, SLOTS_SLIDE_SECONDS)
-	_slots_tween.tween_property(_slots, "position:y", _slots_home + (SLOTS_SLIDE_DISTANCE if hidden else 0.0), SLOTS_SLIDE_SECONDS)
+	_slots_tween.tween_property(_strip, "modulate:a", strip_alpha, SLOTS_SLIDE_SECONDS)
+	_slots_tween.tween_method(_set_strip_drop, _strip_drop, strip_drop, SLOTS_SLIDE_SECONDS)
+	_slots_tween.tween_property(_slots, "modulate:a", slots_alpha, SLOTS_SLIDE_SECONDS)
+	if view != BottomView.DETAILS:
+		_slots_tween.chain().tween_callback(func() -> void: _slots.visible = false)
+
+
+func _set_strip_drop(drop: float) -> void:
+	_strip_drop = drop
+	_strip.offset_top = -(STRIP_BOTTOM + HudStrip.CARD_SIZE.y) + drop
+	_strip.offset_bottom = -STRIP_BOTTOM + drop
+
+
+# La striscia: sopra le barre, al centro. La riempie _refresh_strip.
+func _build_strip() -> void:
+	_strip = HudStrip.new()
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_strip.offset_left = -STRIP_WIDTH * 0.5
+	_strip.offset_right = STRIP_WIDTH * 0.5
+	add_child(_strip)
+	move_child(_strip, _slots.get_index())
+	_set_strip_drop(0.0)
+	# La vita del domatore: a sinistra del Focus, compare quando arriva (hp_changed).
+	_tamer_bar = ProgressBar.new()
+	_tamer_bar.show_percentage = false
+	_tamer_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tamer_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_tamer_bar.visible = false
+	add_child(_tamer_bar)
+	_tamer_value = _make_label("", 24, Color.WHITE)
+	ElectricUi.dress_label(_tamer_value, 24, ElectricUi.style().white, true)
+	_tamer_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tamer_value.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_tamer_value.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_tamer_value.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_tamer_bar.add_child(_tamer_value)
+
+
+# La riga delle barre sotto la striscia: vita del domatore (se si sa) e Focus
+# affiancati al centro, e sotto l'esperienza della squadra col suo numero a destra.
+func _layout_bars() -> void:
+	var with_tamer: bool = _tamer_hp >= 0
+	var total: float = FOCUS_BAR_WIDTH + (TAMER_BAR_WIDTH + BARS_GAP if with_tamer else 0.0)
+	var left: float = -total * 0.5
+	_tamer_bar.visible = with_tamer
+	if with_tamer:
+		_tamer_bar.offset_left = left
+		_tamer_bar.offset_right = left + TAMER_BAR_WIDTH
+		_tamer_bar.offset_top = -BARS_TOP
+		_tamer_bar.offset_bottom = -BARS_TOP + BARS_HEIGHT
+		left += TAMER_BAR_WIDTH + BARS_GAP
+	_bar.offset_left = left
+	_bar.offset_right = left + FOCUS_BAR_WIDTH
+	_bar.offset_top = -BARS_TOP
+	_bar.offset_bottom = -BARS_TOP + BARS_HEIGHT
+	_xp_bar.offset_left = -total * 0.5
+	_xp_bar.offset_right = total * 0.5
+	_xp_bar.offset_top = -XP_BAR_TOP
+	_xp_bar.offset_bottom = -XP_BAR_TOP + XP_BAR_HEIGHT
+	_xp_label.offset_left = total * 0.5 + 14.0
+	_xp_label.offset_right = total * 0.5 + 320.0
+	_xp_label.offset_top = -XP_BAR_TOP - 10.0
+	_xp_label.offset_bottom = -XP_BAR_TOP + XP_BAR_HEIGHT + 10.0
+
+
+## Da collegare al segnale hp_changed del domatore: la sua vita, a sinistra del Focus.
+func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	var first: bool = _tamer_hp < 0
+	_tamer_hp = maxi(hp, 0)
+	_tamer_max_hp = maxi(max_hp, 1)
+	if is_node_ready():
+		if first:
+			_layout_bars()
+		_refresh()
+
+
+## Da collegare al segnale monster_sprites_changed della squadra: la faccina
+## di ogni mostro nella striscia è lo sprite del suo stadio.
+func on_monster_sprites_changed(sprites: Array[Texture2D]) -> void:
+	_sprites = sprites
+	_strip_dirty = true
+
+
+# I mostri nell'ordine della squadra (come le caselle della scheda).
+func _strip_order() -> PackedInt32Array:
+	# Con la riserva: solo chi è in campo, posto per posto.
+	if not _field.is_empty() and not _techniques.is_empty():
+		return _field
+	var order: PackedInt32Array = PackedInt32Array()
+	for k: int in _techniques.size():
+		var who: int = _owner_slots[k] if k < _owner_slots.size() else 0
+		if not order.has(who):
+			order.append(who)
+	return order
+
+
+# La meccanica della linea del mostro: nome, valore, massimo ("" = nessuna).
+func _gauge_of(monster: int) -> Array:
+	if _battery.has(monster):
+		return ["Batteria", float(_battery[monster].x), float(_battery[monster].y)]
+	if _ardor.has(monster):
+		return ["Ardore", _ardor[monster].x, _ardor[monster].y]
+	if _heartbeat.has(monster):
+		return ["Battito", _heartbeat[monster].x, _heartbeat[monster].y]
+	if _burrow.has(monster):
+		return ["Carica", _burrow[monster].x, _burrow[monster].y]
+	if _hunger.has(monster):
+		return ["Fame", _hunger[monster].x, _hunger[monster].y]
+	return ["", 0.0, 1.0]
+
+
+# Riempie la striscia con quello che l'HUD sa adesso.
+func _refresh_strip() -> void:
+	_strip_dirty = false
+	var cards: Array[HudStrip.Card] = []
+	var order: PackedInt32Array = _strip_order()
+	for monster: int in order:
+		var card: HudStrip.Card = HudStrip.Card.new()
+		var data: MonsterData = null
+		for k: int in _techniques.size():
+			if _owner_slots[k] != monster:
+				continue
+			if data == null:
+				data = _owners[k]
+			var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
+			var peak: float = _cooldown_peaks[k] if k < _cooldown_peaks.size() else 0.0
+			var place: int = _queue.find(k)
+			var state: HudStrip.PipState = HudStrip.PipState.READY
+			if _monster_down.has(monster):
+				state = HudStrip.PipState.DOWN
+			elif place != -1:
+				state = HudStrip.PipState.QUEUED
+			elif left > 0.0:
+				state = HudStrip.PipState.COOLING
+			card.pip_states.append(state)
+			card.pip_colors.append(_techniques[k].type.color if _techniques[k].type != null else Color.WHITE)
+			card.pip_seconds.append(left)
+			card.pip_shares.append(1.0 - left / peak if peak > 0.0 else 1.0)
+			card.pip_places.append(place + 1)
+		if data == null:
+			continue
+		card.key = order.find(monster) + 1
+		card.title = _name_of(monster, data)
+		card.color = ElectricUi.vivid(data.primary_type.color) if data.primary_type != null else Color.WHITE
+		card.sprite = _sprites[monster] if monster < _sprites.size() and _sprites[monster] != null else data.sprite
+		if _levels.has(monster):
+			var info: Vector3 = _levels[monster]
+			card.level = int(info.x)
+			card.xp_share = info.y / maxf(info.z, 0.001)
+			card.level_flash = _level_up_left.has(monster)
+		if _monster_life.has(monster):
+			card.life = _monster_life[monster].x
+			card.max_life = _monster_life[monster].y
+		if _monster_down.has(monster):
+			card.down_seconds = maxf(_monster_down[monster], 0.0)
+			card.down_total = maxf(_knockout_seconds(), 0.001)
+		var gauge: Array = _gauge_of(monster)
+		card.gauge_name = gauge[0]
+		card.gauge = gauge[1]
+		card.gauge_max = gauge[2]
+		cards.append(card)
+	_strip.set_cards(cards)
 
 
 ## Da collegare al segnale techniques_ready della squadra.
@@ -469,6 +715,7 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 	_techniques = techniques
 	_owners = owners
 	_owner_slots = owner_slots
+	_cooldown_peaks.clear()
 	if is_node_ready():
 		_build_slots()
 		_refresh()
@@ -685,11 +932,15 @@ func on_monster_level_changed(monster: int, level: int, xp: float, needed: float
 ## livello si accende per un attimo.
 func on_monster_leveled_up(monster: int, _level: int) -> void:
 	_level_up_left[monster] = LEVEL_UP_SECONDS
+	_strip_dirty = true
 
 
 ## Da collegare al segnale technique_cooldowns_changed della squadra.
 func on_technique_cooldowns_changed(remaining: PackedFloat32Array) -> void:
 	_cooldowns = remaining
+	_cooldown_peaks.resize(remaining.size())
+	for k: int in remaining.size():
+		_cooldown_peaks[k] = maxf(_cooldown_peaks[k], remaining[k]) if remaining[k] > 0.0 else 0.0
 	_refresh()
 
 
@@ -719,7 +970,15 @@ func _refresh() -> void:
 		return
 	_bar.max_value = _maximum
 	_bar.value = _amount
-	_value.text = "FOCUS  %d" % int(_amount)
+	_value.text = "FOCUS  %d / %d" % [int(_amount), int(_maximum)]
+	if _tamer_hp >= 0:
+		var low: bool = _tamer_hp < _tamer_max_hp * TAMER_LOW_SHARE
+		_tamer_bar.max_value = _tamer_max_hp
+		_tamer_bar.value = _tamer_hp
+		_tamer_value.text = "DOMATORE  %d / %d" % [_tamer_hp, _tamer_max_hp]
+		if low != _tamer_low:
+			_tamer_low = low
+			ElectricUi.dress_bar(_tamer_bar, TAMER_LOW_COLOR if low else TAMER_COLOR)
 	_veil.visible = _active
 	_clock.visible = _run_elapsed >= 0.0
 	if _run_elapsed >= 0.0:
@@ -735,7 +994,8 @@ func _refresh() -> void:
 	if _xp >= 0.0:
 		_xp_bar.max_value = _xp_needed
 		_xp_bar.value = _xp
-		_xp_label.text = "Livello %d" % _xp_level
+		_xp_label.text = "Livello %d · %d/%d" % [_xp_level, floori(_xp), ceili(_xp_needed)]
+	_xp_label.visible = _xp >= 0.0
 	_class_label.visible = _all_out_charge >= 0.0 and _class_text != ""
 	_class_label.text = _class_text
 	_refresh_levels()
@@ -775,6 +1035,7 @@ func _refresh() -> void:
 		else:
 			label.text = "pronta" if left <= 0.0 else "%.1f s" % left
 			label.modulate = Color(0.6, 1.0, 0.6) if left <= 0.0 else Color(1.0, 0.75, 0.4)
+	_strip_dirty = true
 
 
 # Una casella per mostro: in alto il tasto che lo sceglie nella ruota del
@@ -1079,6 +1340,7 @@ func _thin_bar(color: Color) -> ProgressBar:
 
 # L'ardore di ogni mostro che ce l'ha: "Ardore 7/10" e la barretta.
 func _refresh_ardor() -> void:
+	_strip_dirty = true
 	for monster: int in _ardor_bars:
 		var ardor: Vector2 = _ardor.get(monster, Vector2.ZERO)
 		var bar: ProgressBar = _ardor_bars[monster]
@@ -1089,6 +1351,7 @@ func _refresh_ardor() -> void:
 
 # Il battito di ogni mostro che ce l'ha: "Battito 7/10" e la barretta.
 func _refresh_heartbeat() -> void:
+	_strip_dirty = true
 	for monster: int in _heartbeat_bars:
 		var beat: Vector2 = _heartbeat.get(monster, Vector2.ZERO)
 		var bar: ProgressBar = _heartbeat_bars[monster]
@@ -1099,6 +1362,7 @@ func _refresh_heartbeat() -> void:
 
 # La carica sotto terra di ogni mostro che ce l'ha: "Carica 7/10" e la barretta.
 func _refresh_burrow() -> void:
+	_strip_dirty = true
 	for monster: int in _burrow_bars:
 		var charge: Vector2 = _burrow.get(monster, Vector2.ZERO)
 		var bar: ProgressBar = _burrow_bars[monster]
@@ -1109,6 +1373,7 @@ func _refresh_burrow() -> void:
 
 # La fame di ogni mostro che ce l'ha: "Fame 7/10" e la barretta.
 func _refresh_hunger() -> void:
+	_strip_dirty = true
 	for monster: int in _hunger_bars:
 		var hunger: Vector2 = _hunger.get(monster, Vector2.ZERO)
 		var bar: ProgressBar = _hunger_bars[monster]
@@ -1166,18 +1431,17 @@ func _build_all_out() -> void:
 	_xp_bar.show_percentage = false
 	_xp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_xp_bar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_xp_bar.offset_left = -300.0
-	_xp_bar.offset_right = 300.0
-	_xp_bar.offset_top = -32.0
-	_xp_bar.offset_bottom = -12.0
-	ElectricUi.dress_bar(_xp_bar, Color(0.55, 0.95, 0.4))
+	# Gialla (2026-12-21): verde si confondeva con la vita. Misure in _layout_bars.
+	ElectricUi.dress_bar(_xp_bar, XP_COLOR, 1.0)
 	_xp_bar.visible = false
 	add_child(_xp_bar)
 	_xp_label = _make_label("Livello 1", 18, Color.WHITE)
-	ElectricUi.dress_label(_xp_label, 18, ElectricUi.style().white, true)
+	ElectricUi.dress_label(_xp_label, 18, ElectricUi.style().white)
+	_xp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_xp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_xp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_xp_bar.add_child(_xp_label)
+	_xp_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_xp_label.visible = false
+	add_child(_xp_label)
 	_wave_label = _corner_label(78.0, 26)
 	_wave_icon = _corner_icon(84.0)
 	_next_label = _corner_label(116.0, 30)

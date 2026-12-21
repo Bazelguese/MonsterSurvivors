@@ -1,16 +1,17 @@
 class_name ReserveStrip
 extends CanvasLayer
 ## La riserva sullo schermo (docs/PIANO_RISERVA.md, passo R6): una fascetta in
-## basso a destra, accanto alla barra del Focus, con un riquadro piccolo per
-## ogni mostro in riserva (ritratto, nome, livello, vita o "A TERRA") e sopra
-## quanto manca al prossimo cambio. A riserva vuota non c'è. In Focus sparisce,
+## basso a sinistra, accanto alla vita del domatore, con un riquadro piccolo per
+## ogni mostro in riserva (ritratto, nome, livello, vita o "A TERRA") e sopra, a
+## sinistra della striscia dei mostri, quanto manca al prossimo cambio. A riserva vuota non c'è. In Focus sparisce,
 ## come le caselle dei mostri: le stesse cose le dice la lista del Focus.
 ## Sa tutto dai segnali e non risponde a nessun tasto.
 
-const CHIP_SIZE: Vector2 = Vector2(286.0, 50.0)
-const CHIP_GAP: float = 12.0
-## Distanza dai bordi destro e basso dello schermo.
+const CHIP_SIZE: Vector2 = Vector2(244.0, 46.0)
+const CHIP_GAP: float = 4.0
+## Distanza dai bordi sinistro e basso dello schermo.
 const MARGIN: Vector2 = Vector2(22.0, 14.0)
+const HEAD_SIZE: int = 16
 const FADE_SECONDS: float = 0.25
 const LIFE_COLOR: Color = Color(0.55, 1.0, 0.6)
 const DOWN_COLOR: Color = Color(1.0, 0.45, 0.4)
@@ -110,14 +111,16 @@ func on_view_mode_changed(mode: int) -> void:
 
 
 ## Per le prove: "head" (la riga sopra, "" a riserva vuota), "rows" (nome,
-## livello e vita di ognuno) e "rects" (dove stanno i riquadri).
+## livello e vita di ognuno) e "rects" (dove stanno i riquadri) e
+## "head_right" (dove finisce la scritta del cambio).
 func shown() -> Dictionary:
 	var rows: PackedStringArray = PackedStringArray()
 	var rects: Array[Rect2] = []
 	for k: int in _reserve.size():
 		rows.append("%s · Liv. %d · %s" % [_name(_reserve[k]), _levels.get(_reserve[k], 1), _life_text(_reserve[k])])
 		rects.append(_chip_rect(k))
-	return {"head": _swap_text(), "rows": rows, "rects": rects, "alpha": _canvas.modulate.a}
+	return {"head": _swap_text(), "rows": rows, "rects": rects, "alpha": _canvas.modulate.a,
+			"head_right": _head_point().x + ElectricUi.text_width(ElectricUi.small_font(), _swap_text(), HEAD_SIZE, 1.0)}
 
 
 func _refresh() -> void:
@@ -128,7 +131,7 @@ func _refresh() -> void:
 func _swap_text() -> String:
 	if _reserve.is_empty():
 		return ""
-	return "Riserva · cambio fra %d s" % ceili(_swap_left) if _swap_left > 0.0 else "Riserva · cambio pronto (Focus, G)"
+	return "Cambio fra %d s" % ceili(_swap_left) if _swap_left > 0.0 else "Cambio pronto: Focus, G"
 
 
 func _name(monster: int) -> String:
@@ -140,17 +143,20 @@ func _life_text(monster: int) -> String:
 	return "A TERRA" if _down.has(monster) else "%d/%d" % [roundi(life.x), roundi(life.y)]
 
 
-# I riquadri partono da destra: il primo della riserva è il più a sinistra.
+# I riquadri in fila da sinistra, nell'ordine della riserva.
 func _chip_rect(k: int) -> Rect2:
-	var corner: Vector2 = _canvas.size - MARGIN - CHIP_SIZE
-	return Rect2(corner - Vector2((_reserve.size() - 1 - k) * (CHIP_SIZE.x + CHIP_GAP), 0.0), CHIP_SIZE)
+	return Rect2(Vector2(MARGIN.x + k * (CHIP_SIZE.x + CHIP_GAP), _canvas.size.y - MARGIN.y - CHIP_SIZE.y), CHIP_SIZE)
+
+
+# Dove comincia la scritta del cambio.
+func _head_point() -> Vector2:
+	return Vector2(MARGIN.x, _chip_rect(0).position.y - 10.0)
 
 
 func _draw_strip() -> void:
 	if _reserve.is_empty():
 		return
-	var head: Vector2 = _chip_rect(0).position + Vector2(14.0, -9.0)
-	ElectricUi.write(_canvas, head, _swap_text(), 16, WAIT_COLOR if _swap_left > 0.0 else LIFE_COLOR)
+	ElectricUi.write(_canvas, _head_point(), _swap_text(), HEAD_SIZE, WAIT_COLOR if _swap_left > 0.0 else LIFE_COLOR)
 	for k: int in _reserve.size():
 		_draw_chip(_chip_rect(k), _reserve[k])
 
@@ -167,22 +173,22 @@ func _draw_chip(rect: Rect2, monster: int) -> void:
 	ElectricUi.outline(_canvas, shape, fill.lightened(0.5), 1.5)
 	var picture: Texture2D = _sprites[monster] if monster < _sprites.size() else null
 	if picture != null:
-		var room: Vector2 = Vector2(48.0, 44.0)
+		var room: Vector2 = Vector2(42.0, 40.0)
 		var size: Vector2 = picture.get_size() * minf(room.x / picture.get_width(), room.y / picture.get_height())
-		_canvas.draw_texture_rect(picture, Rect2(rect.position + Vector2(20.0, 3.0) + (room - size) * 0.5, size), false, Color(0.45, 0.45, 0.5) if down else Color.WHITE)
-	var left: float = rect.position.x + 78.0
-	var right: float = rect.end.x - 24.0
+		_canvas.draw_texture_rect(picture, Rect2(rect.position + Vector2(14.0, 3.0) + (room - size) * 0.5, size), false, Color(0.45, 0.45, 0.5) if down else Color.WHITE)
+	var left: float = rect.position.x + 62.0
+	var right: float = rect.end.x - 14.0
 	var small: Font = ElectricUi.small_font()
 	var level: String = "Liv. %d" % _levels.get(monster, 1)
-	ElectricUi.write(_canvas, Vector2(right, rect.position.y + 21.0), level, 15, white, 1.0)
-	var room_left: float = right - left - ElectricUi.text_width(small, level, 15, 1.0) - 8.0
-	ElectricUi.write(_canvas, Vector2(left, rect.position.y + 21.0), _name(monster), ElectricUi.fit(small, _name(monster), 18, room_left, 1.0), white)
+	ElectricUi.write(_canvas, Vector2(right, rect.position.y + 19.0), level, 14, white, 1.0)
+	var room_left: float = right - left - ElectricUi.text_width(small, level, 14, 1.0) - 8.0
+	ElectricUi.write(_canvas, Vector2(left, rect.position.y + 19.0), _name(monster), ElectricUi.fit(small, _name(monster), 17, room_left, 1.0), white)
 	# Sotto, la barretta della vita e il numero (o "A TERRA").
 	var life: Vector2 = _life.get(monster, Vector2.ZERO)
 	var text: String = _life_text(monster)
-	ElectricUi.write(_canvas, Vector2(right - 8.0, rect.position.y + 41.0), text, 14, DOWN_COLOR.lightened(0.3) if down else white, 1.0)
+	ElectricUi.write(_canvas, Vector2(right - 8.0, rect.position.y + 38.0), text, 14, DOWN_COLOR.lightened(0.3) if down else white, 1.0)
 	if down:
 		return
-	var bar: Rect2 = Rect2(left, rect.position.y + 32.0, right - 8.0 - left - ElectricUi.text_width(small, text, 14, 1.0) - 10.0, 7.0)
+	var bar: Rect2 = Rect2(left, rect.position.y + 29.0, right - 8.0 - left - ElectricUi.text_width(small, text, 14, 1.0) - 10.0, 7.0)
 	_canvas.draw_rect(bar, Color(0.0, 0.0, 0.0, 0.6))
 	_canvas.draw_rect(Rect2(bar.position, Vector2(bar.size.x * (life.x / maxf(life.y, 1.0)), bar.size.y)), LIFE_COLOR)

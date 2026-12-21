@@ -1,8 +1,8 @@
 extends Node
 ## Scena di prova della riserva sullo schermo, passo R6 (docs/PIANO_RISERVA.md):
 ## scenes/tests/test_reserve_strip.tscn. Nella scena di gioco vera controlla
-## cosa dice la fascetta in basso a destra (nome, livello, vita, a terra,
-## ricarica del cambio), che stia nello schermo senza coprire la barra del Focus
+## cosa dice la fascetta in basso a sinistra (nome, livello, vita, a terra,
+## ricarica del cambio), che stia nello schermo senza coprire la barra del domatore
 ## né le caselle dei mostri, e che in Focus sparisca.
 ## Con -- --quit-at-end si chiude da sola. Per guardare: -- --pose=1 (con
 ## --class=specialista per quattro mostri in campo) e --shot=<file>.
@@ -46,17 +46,23 @@ func _run() -> void:
 	var hud: CanvasLayer = $Main/Hud
 	var first: Rect2 = _strip.shown()["rects"][0]
 	var last: Rect2 = _strip.shown()["rects"][1]
-	var bar: Rect2 = (hud.get_node("FocusBar") as Control).get_global_rect()
-	var slots: Rect2 = (hud.get_node("TechniqueSlots") as Control).get_global_rect()
+	var bar: Rect2 = (hud.get("_tamer_bar") as Control).get_global_rect()
+	var cards: HudStrip = hud.get("_strip")
+	var slots: Rect2 = cards.get_global_rect()
 	var screen: Rect2 = get_viewport().get_visible_rect()
 	_check("sta nello schermo", screen.encloses(first) and screen.encloses(last), "%s %s" % [first, last])
-	_check("non copre la barra del Focus", first.position.x > bar.end.x, "%s %s" % [first, bar])
-	_check("né le caselle dei mostri", first.position.y - 24.0 >= slots.end.y, "%s %s" % [first, slots])
+	_check("non copre la barra del domatore", last.end.x + 12.0 < bar.position.x, "%s %s" % [last, bar])
+	_check("né le caselle dei mostri", first.position.y >= slots.end.y, "%s %s" % [first, slots])
+	# La scritta del cambio sta all'altezza delle caselle: deve finire prima
+	# della prima (lo Specialista ne ha 4, centrate).
+	var first_card: float = slots.get_center().x - 2.0 * HudStrip.CARD_SIZE.x - 1.5 * HudStrip.CARD_GAP - HudStrip.CARD_SKEW
+	_check("né la scritta del cambio, anche con 4 caselle", _strip.shown()["head_right"] < first_card, "%.0f %.0f" % [_strip.shown()["head_right"], first_card])
 	_time.on_focus_granted(1000.0)
 	var entering: int = _reserve.reserve()[1]
 	_reserve.on_swap_requested(_reserve.field()[1], entering)
 	await _frames(2)
 	_check("dopo un cambio dice quanto manca", _strip.shown()["head"].contains("20 s") or _strip.shown()["head"].contains("19 s"), _strip.shown()["head"])
+	_check("la striscia in basso ha solo chi è in campo, col tasto del suo posto", cards.card_count() == _reserve.field().size() and cards.shown(1)["title"] == "2  PIUMETEA" and cards.shown(0)["title"] == "1  GERMOLO", "%d %s %s" % [cards.card_count(), cards.shown(0), cards.shown(1)])
 	_check("e chi è uscito è lì", _strip.shown()["rows"][1].contains("Gocciolo"), str(_strip.shown()["rows"]))
 	if _option("--pose=") != "":
 		var shot: String = _option("--shot=")
