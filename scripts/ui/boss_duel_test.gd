@@ -324,6 +324,7 @@ func _run_checks() -> void:
 	await _check_keys()
 	await _check_downed_view()
 	await _check_direction()
+	_check_polish()
 
 
 func _check_data() -> void:
@@ -1290,6 +1291,69 @@ func _check_direction() -> void:
 	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
 	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
 	_check(camera.position.is_equal_approx(stage.get("_shot_position") as Vector3), "regia: finito il movimento, la camera è sul suo bersaglio")
+
+
+# Rifiniture: le scritte che nascono insieme nello stesso punto non si coprono.
+func _popups_apart() -> bool:
+	var popups: Array = _hud.get("_popups")
+	for a: int in popups.size():
+		for b: int in range(a + 1, popups.size()):
+			var gap: Vector2 = (popups[a]["at"] as Vector2) - (popups[b]["at"] as Vector2)
+			if absf(gap.x) < 0.1 and absf(gap.y) < 0.045:
+				return false
+	return true
+
+
+# Tutti gli elementi del gioco (i file di data/types che sono un elemento).
+func chart_types() -> Array[TypeData]:
+	var found: Array[TypeData] = []
+	for file: String in DirAccess.get_files_at("res://data/types"):
+		var type: TypeData = load("res://data/types/%s" % file.trim_suffix(".remap")) as TypeData
+		if type != null:
+			found.append(type)
+	return found
+
+
+func _check_polish() -> void:
+	_start(squad)
+	# Due mosse che restano scattano insieme, e con loro la bruciatura.
+	_hud.on_linger_ticked(10, null)
+	_hud.on_linger_ticked(12, null)
+	_hud.on_burn_ticked(8)
+	_check((_hud.get("_popups") as Array).size() == 3 and _popups_apart(), "rifiniture: due mosse che restano e la bruciatura scattano insieme, le tre scritte non si coprono")
+	_start(squad)
+	# Due schivate una dopo l'altra, nello stesso punto.
+	_hud.on_hit_resolved(0, DuelSystem.Defense.DODGED, 0)
+	_hud.on_hit_resolved(1, DuelSystem.Defense.DODGED, 0)
+	_check((_hud.get("_popups") as Array).size() == 2 and _popups_apart(), "rifiniture: due schivate di fila non scrivono una sopra l'altra")
+	# Il numero del danno e "DEBOLE!" restano dove sono: non sono vicini.
+	_start(squad)
+	_hud.on_action_resolved(0, 1, null, 30, 1)
+	var pair: Array = _hud.get("_popups")
+	_check(pair.size() == 2 and is_equal_approx((pair[0]["at"] as Vector2).y - (pair[1]["at"] as Vector2).y, 0.07), "rifiniture: danno e \"DEBOLE!\" restano al loro posto")
+	# La terza riga del boss col segno dal nome più lungo e tutti e quattro gli stati.
+	_start(squad)
+	var longest: TypeData = _boss.types[0]
+	for type: TypeData in chart_types():
+		if type.display_name.length() > longest.display_name.length():
+			longest = type
+	_hud.on_mark_changed(longest)
+	_hud.on_boss_status_changed(true, 2, true)
+	_hud.on_linger_changed(2)
+	var tail: Dictionary = _hud.state_row()
+	_check(float(tail["end"]) <= DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN and int(tail["size"]) >= DuelHud.STATE_SMALLEST, "rifiniture: segno (%s) e quattro stati stanno nel riquadro del boss (lettere a %d, fine a %.0f su %.0f)" % [longest.display_name, int(tail["size"]), float(tail["end"]), DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN])
+	_hud.on_mark_changed(null)
+	_hud.on_boss_status_changed(true, 0, false)
+	_hud.on_linger_changed(0)
+	_check(int(_hud.state_row()["size"]) == DuelHud.STATE_SIZE, "rifiniture: con uno stato solo le lettere restano grandi")
+	# Ogni riga della lista dice di che elemento è.
+	_start(squad)
+	var offered: Array = _last("choices_offered")
+	var elements: Array = offered[2]
+	var named: bool = not elements.is_empty()
+	for row: int in elements.size():
+		named = named and _hud.element_label(row) == (elements[row] as TypeData).display_name and not _hud.element_label(row).is_empty()
+	_check(named and _hud.element_label(99).is_empty(), "rifiniture: ogni riga della lista ha il nome del suo elemento (%s...)" % _hud.element_label(0))
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
