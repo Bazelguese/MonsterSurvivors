@@ -27,8 +27,8 @@ const STATUS_SIZE: Vector2 = Vector2(520.0, 206.0)
 const ALL_OUT_COLOR: Color = Color(1.0, 0.78, 0.25)
 const BAR_HEIGHT: float = 22.0
 ## Dove compaiono le scritte: sul boss e sul domatore (frazioni dello schermo).
-const BOSS_POPUP: Vector2 = Vector2(0.7, 0.27)
-const TAMER_POPUP: Vector2 = Vector2(0.2, 0.36)
+const BOSS_POPUP_START: Vector2 = Vector2(0.7, 0.27)
+const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
 const HP_COLOR: Color = Color(0.85, 0.25, 0.25)
@@ -71,6 +71,10 @@ var _burn_turns: int = 0
 var _dazed: bool = false
 var _charge: float = 0.0
 var _charge_max: float = 0.0
+## Dove compaiono le scritte su boss e domatore: li aggiorna la scena, che sa
+## dove sono sullo schermo con la camera che si muove.
+var _boss_popup: Vector2 = BOSS_POPUP_START
+var _tamer_popup: Vector2 = TAMER_POPUP_START
 var _shield: bool = false
 var _boost: bool = false
 var _lingers: int = 0
@@ -168,11 +172,11 @@ func on_action_resolved(_fighter_index: int, _choice: int, element: TypeData, da
 	# La lista sparisce finché l'azione non è finita.
 	_names = PackedStringArray()
 	var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
-	_add_popup(str(damage), color, BOSS_POPUP, 64)
+	_add_popup(str(damage), color, _boss_popup, 64)
 	if matchup > 0:
-		_add_popup("DEBOLE!", WEAK_COLOR, BOSS_POPUP + Vector2(0.0, -0.07), 40)
+		_add_popup("DEBOLE!", WEAK_COLOR, _boss_popup + Vector2(0.0, -0.07), 40)
 	elif matchup < 0:
-		_add_popup("resiste", RESIST_COLOR, BOSS_POPUP + Vector2(0.0, -0.07), 34)
+		_add_popup("resiste", RESIST_COLOR, _boss_popup + Vector2(0.0, -0.07), 34)
 	queue_redraw()
 
 
@@ -199,6 +203,13 @@ func on_boss_attack_started(attack: BossAttackData, _index: int) -> void:
 	queue_redraw()
 
 
+## Da collegare al segnale anchors_changed della scena: la testa del boss e
+## quella del domatore sullo schermo (da 0 a 1). Le scritte nascono poco sopra.
+func on_anchors_changed(boss: Vector2, tamer: Vector2) -> void:
+	_boss_popup = Vector2(clampf(boss.x, 0.2, 0.85), clampf(boss.y - 0.03, 0.26, 0.6))
+	_tamer_popup = Vector2(clampf(tamer.x, 0.12, 0.6), clampf(tamer.y - 0.08, 0.26, 0.6))
+
+
 func on_stagger_changed(hits: int, maximum: int) -> void:
 	_stagger = hits
 	_stagger_max = maximum
@@ -208,7 +219,7 @@ func on_stagger_changed(hits: int, maximum: int) -> void:
 func on_boss_downed(down: bool) -> void:
 	_down = down
 	if down:
-		_add_popup("A TERRA!", WEAK_COLOR, BOSS_POPUP + Vector2(0.0, 0.1), 72)
+		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.1), 72)
 	queue_redraw()
 
 
@@ -219,7 +230,7 @@ func on_mark_changed(element: TypeData) -> void:
 
 func on_reaction_triggered(reaction: ReactionData, damage: int, _effect: int) -> void:
 	var color: Color = ElectricUi.vivid(reaction.element_a.color) if reaction.element_a != null else WHITE
-	_add_popup("REAZIONE: %s  %d" % [reaction.display_name, damage], color, BOSS_POPUP + Vector2(0.0, 0.17), 46)
+	_add_popup("REAZIONE: %s  %d" % [reaction.display_name, damage], color, _boss_popup + Vector2(0.0, 0.17), 46)
 
 
 func on_boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool) -> void:
@@ -230,12 +241,12 @@ func on_boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool) -> v
 
 
 func on_burn_ticked(damage: int) -> void:
-	_add_popup("brucia  %d" % damage, TAKEN_COLOR, BOSS_POPUP, 44)
+	_add_popup("brucia  %d" % damage, TAKEN_COLOR, _boss_popup, 44)
 
 
 func on_counter_resolved(_fighter_index: int, element: TypeData, damage: int, _matchup: int) -> void:
 	var color: Color = ElectricUi.vivid(element.color) if element != null else WHITE
-	_add_popup("CONTRATTACCO!  %d" % damage, color, BOSS_POPUP, 54)
+	_add_popup("CONTRATTACCO!  %d" % damage, color, _boss_popup, 54)
 
 
 func on_all_out_changed(charge: float, maximum: float) -> void:
@@ -246,11 +257,11 @@ func on_all_out_changed(charge: float, maximum: float) -> void:
 
 func on_all_out_resolved(damage: int) -> void:
 	_names = PackedStringArray()
-	_add_popup("ALL-OUT!  %d" % damage, ALL_OUT_COLOR, BOSS_POPUP, 84)
+	_add_popup("ALL-OUT!  %d" % damage, ALL_OUT_COLOR, _boss_popup, 84)
 
 
 func on_flurry_resolved(hits: int, _damage_each: int) -> void:
-	_add_popup("x%d colpi" % hits, WHITE, BOSS_POPUP + Vector2(0.12, 0.0), 40)
+	_add_popup("x%d colpi" % hits, WHITE, _boss_popup + Vector2(0.12, 0.0), 40)
 
 
 # Una mossa senza colpo: la lista sparisce finché l'azione non è finita.
@@ -260,19 +271,19 @@ func on_support_resolved(_fighter_index: int, _choice: int, _family: int) -> voi
 
 
 func on_tamer_healed(amount: int) -> void:
-	_add_popup("CURA +%d" % amount if amount > 0 else "vita già piena", TAMER_HP_COLOR, TAMER_POPUP, 48)
+	_add_popup("CURA +%d" % amount if amount > 0 else "vita già piena", TAMER_HP_COLOR, _tamer_popup, 48)
 
 
 func on_shield_changed(active: bool) -> void:
 	if active and not _shield:
-		_add_popup("SCUDO", SHIELD_COLOR, TAMER_POPUP, 44)
+		_add_popup("SCUDO", SHIELD_COLOR, _tamer_popup, 44)
 	_shield = active
 	queue_redraw()
 
 
 func on_boost_changed(active: bool) -> void:
 	if active and not _boost:
-		_add_popup("SQUADRA POTENZIATA", ALL_OUT_COLOR, TAMER_POPUP + Vector2(0.12, 0.12), 44)
+		_add_popup("SQUADRA POTENZIATA", ALL_OUT_COLOR, _tamer_popup + Vector2(0.12, 0.12), 44)
 	_boost = active
 	queue_redraw()
 
@@ -283,23 +294,23 @@ func on_linger_changed(count: int) -> void:
 
 
 func on_linger_ticked(damage: int, element: TypeData) -> void:
-	_add_popup("resta  %d" % damage, ElectricUi.vivid(element.color) if element != null else WHITE, BOSS_POPUP + Vector2(-0.1, 0.06), 40)
+	_add_popup("resta  %d" % damage, ElectricUi.vivid(element.color) if element != null else WHITE, _boss_popup + Vector2(-0.1, 0.06), 40)
 
 
 func on_hit_wasted(_hit: int) -> void:
-	_add_popup("fuori tempo", RESIST_COLOR, TAMER_POPUP, 32)
+	_add_popup("fuori tempo", RESIST_COLOR, _tamer_popup, 32)
 
 
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 	match result:
 		DuelSystem.Defense.PARRIED:
-			_add_popup("PARATA!", PARRY_COLOR, TAMER_POPUP, 48)
+			_add_popup("PARATA!", PARRY_COLOR, _tamer_popup, 48)
 		DuelSystem.Defense.DODGED:
-			_add_popup("SCHIVATA", WHITE, TAMER_POPUP, 40)
+			_add_popup("SCHIVATA", WHITE, _tamer_popup, 40)
 		DuelSystem.Defense.BLOCKED:
-			_add_popup("SCUDO!", SHIELD_COLOR, TAMER_POPUP, 48)
+			_add_popup("SCUDO!", SHIELD_COLOR, _tamer_popup, 48)
 		_:
-			_add_popup("-%d" % damage, TAKEN_COLOR, TAMER_POPUP, 56)
+			_add_popup("-%d" % damage, TAKEN_COLOR, _tamer_popup, 56)
 
 
 func on_duel_ended(won: bool) -> void:

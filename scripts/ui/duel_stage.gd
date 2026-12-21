@@ -5,8 +5,32 @@ extends Node3D
 ## domatore quando arriva un colpo. Ascolta i segnali del duello; non decide
 ## niente. Camera fissa: gli sprite sono quad girati una volta sola con
 ## CameraConfig.sprite_basis (niente billboard).
-## Passo D1: grafica minima. Il boss è solo tinto di viola (lo shader della
-## corruzione e i disegni delle mosse arrivano col passo D4).
+## Regia (passo D4): il boss è corrotto come i nemici dell'orda (shader
+## duel_boss, occhi rossi); ogni mossa manda il suo disegno agli effetti del
+## gioco (segnali technique_shown e hits_shown, per AttackEffects); la camera
+## cambia inquadratura secondo chi agisce e dice all'interfaccia dove sono
+## boss e domatore sullo schermo (anchors_changed).
+
+## L'inclinazione della camera, per gli effetti (come tilt_changed della camera del gioco).
+signal tilt_changed(tilt_degrees: float)
+signal tamer_position_changed(tamer_position: Vector3)
+## Una mossa è partita: stessi argomenti di technique_launched della squadra
+## (per i cerchi a = b = centro; per linee e coni a = inizio, b = fine; senza
+## mira a = b = origin).
+signal technique_shown(slot: int, technique: TechniqueData, origin: Vector2, a: Vector2, b: Vector2)
+## Il disegno di una mossa nel punto in cui colpisce: stessi argomenti di
+## hit_area_shown del combattimento. Serve alle mosse che nella partita si
+## disegnano dopo il lancio (atterraggi, trappole che scattano, cristalli).
+signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
+## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
+signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
+## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
+signal anchors_changed(boss: Vector2, tamer: Vector2)
+
+## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
+## Senza, il boss resta tinto di viola.
+@export var corruption: CorruptionConfig
+@export var boss_shader: Shader
 
 const TILT_DEGREES: float = 24.0
 const CAMERA_DISTANCE: float = 15.5
@@ -32,9 +56,33 @@ const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
+## Le inquadrature: il punto guardato e la distanza della camera.
+## Le mosse che nella partita mostrano il disegno quando il colpo arriva, non
+## al lancio (lo manda il combattimento): nel duello lo mostra la scena.
+const LATE_DRAWN_EFFECTS: Array[TechniqueData.Effect] = [
+	TechniqueData.Effect.LEAP_AND_BURN, TechniqueData.Effect.BURROW, TechniqueData.Effect.CRYSTAL_RAIN,
+	TechniqueData.Effect.TRAP, TechniqueData.Effect.FLURRY, TechniqueData.Effect.DISCHARGE,
+	TechniqueData.Effect.BOLT_RAIN, TechniqueData.Effect.DAMAGE_AND_BURN,
+]
+## Il raggio più piccolo con cui si disegna un colpo sul boss.
+const MIN_AREA_RADIUS: float = 1.2
+const SHOT_SQUAD_LOOK: Vector3 = Vector3(-0.9, 0.5, 0.0)
+const SHOT_SQUAD_DISTANCE: float = 14.2
+const SHOT_BOSS_LOOK: Vector3 = Vector3(1.0, 0.7, 0.0)
+const SHOT_BOSS_DISTANCE: float = 13.6
+const SHOT_BOSS_CLOSE_LOOK: Vector3 = Vector3(1.6, 0.8, 0.0)
+const SHOT_BOSS_CLOSE_DISTANCE: float = 12.4
+const SHOT_DEFENSE_LOOK: Vector3 = Vector3(-1.5, 0.5, 0.0)
+const SHOT_DEFENSE_DISTANCE: float = 13.6
 
 var _basis: Basis = CameraConfig.sprite_basis(TILT_DEGREES, 0.0)
 var _root: Node3D
+var _setup: DuelSetup
+var _camera: Camera3D
+## Il movimento della camera in corso, e dove sta andando.
+var _shot: Tween
+var _shot_position: Vector3 = Vector3.ZERO
+var _anim_time: float = 0.0
 var _tamer: MeshInstance3D
 var _boss: MeshInstance3D
 var _fighters: Array[MeshInstance3D] = []
@@ -59,6 +107,9 @@ var _rings: Array[Dictionary] = []
 
 
 func _process(delta: float) -> void:
+	_anim_time += delta
+	if _boss != null and _boss.material_override is ShaderMaterial:
+		(_boss.material_override as ShaderMaterial).set_shader_parameter(&"anim_time", _anim_time)
 	for ring: Dictionary in _rings:
 		ring["left"] = maxf(ring["left"] - delta, 0.0)
 		var share: float = ring["left"] / ring["total"]
@@ -75,6 +126,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_fighters.clear()
 	_homes.clear()
 	_active = -1
+	_setup = setup
+	_boss = null
 	_build_world()
 	_tamer = _add_tamer()
 	for i: int in mini(setup.fighters.size(), SQUAD_AT.size()):
@@ -86,6 +139,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 		_homes.append(sprite.position)
 	var boss_stage: int = boss.stage - 1
 	_boss = _add_sprite(boss.monster.sprite_at(boss_stage), boss.sprite_size, BOSS_AT, _faces_right(boss.monster, boss_stage), BOSS_TINT)
+	_corrupt_boss(boss.monster.sprite_at(boss_stage), _faces_right(boss.monster, boss_stage))
 	_boss_home = _boss.position
 	_boss_rest = _boss_home
 	_target_ring = _add_ring(Color.WHITE, 0.03)
@@ -93,21 +147,28 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_shield_ring = _add_ring(SHIELD_COLOR, 0.07)
 	_shield_ring.scale = Vector3(0.6, 1.0, 0.6)
 	_shield_ring.visible = false
+	tilt_changed.emit(TILT_DEGREES)
+	tamer_position_changed.emit(TAMER_AT)
+	_emit_anchors()
 
 
 func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Array[TypeData], _costs: PackedFloat32Array, _damages: PackedInt32Array, _matchups: PackedInt32Array, _affordable: PackedByteArray, _reactions: PackedStringArray, _notes: PackedStringArray) -> void:
 	_active = fighter
+	_frame(SHOT_SQUAD_LOOK, SHOT_SQUAD_DISTANCE, 0.35)
 	for i: int in _fighters.size():
 		var forward: Vector3 = Vector3(STEP_FORWARD, 0.0, 0.0) if i == fighter else Vector3.ZERO
 		_fighters[i].create_tween().tween_property(_fighters[i], ^"position", _homes[i] + forward, 0.15)
 
 
-func on_action_resolved(fighter: int, _choice: int, element: TypeData, _damage: int, _matchup: int) -> void:
+func on_action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
 	_strike(fighter, element)
+	_show_move(fighter, choice)
+	_show_hit(element, damage, matchup)
 
 
-func on_counter_resolved(fighter: int, element: TypeData, _damage: int, _matchup: int) -> void:
+func on_counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int) -> void:
 	_strike(fighter, element)
+	_show_hit(element, damage, matchup)
 
 
 # Tutta la squadra scatta sul boss.
@@ -115,6 +176,7 @@ func on_all_out_resolved(_damage: int) -> void:
 	for i: int in _fighters.size():
 		_strike(i, null)
 	_burst(_boss_rest, Color.WHITE, _boss.mesh.get_aabb().size.y * 0.55, 0.12)
+	_frame(SHOT_BOSS_CLOSE_LOOK, SHOT_BOSS_CLOSE_DISTANCE, 0.15)
 
 
 # La reazione: uno scoppio più grande, del colore dei suoi due elementi.
@@ -127,6 +189,8 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 func on_boss_downed(down: bool) -> void:
 	var height: float = _boss.mesh.get_aabb().size.y
 	_boss_rest = _boss_home - _basis.y * (height * 0.28) if down else _boss_home
+	if down:
+		_frame(SHOT_BOSS_CLOSE_LOOK, SHOT_BOSS_CLOSE_DISTANCE, 0.2)
 	if _boss_pose != null and _boss_pose.is_valid():
 		_boss_pose.kill()
 	_boss_pose = _boss.create_tween()
@@ -143,14 +207,14 @@ func _strike(fighter: int, element: TypeData) -> void:
 		var lunge: Tween = sprite.create_tween()
 		lunge.tween_property(sprite, ^"position", reach, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		lunge.tween_property(sprite, ^"position", _homes[fighter], 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
-	var color: Color = element.color if element != null else Color.WHITE
-	_burst(_boss_rest, color, _boss.mesh.get_aabb().size.y * 0.3, 0.1)
+	_frame(SHOT_BOSS_LOOK, SHOT_BOSS_DISTANCE, 0.15)
 	_flash(_boss, BOSS_TINT, 0.1)
 	_shake(_boss, _boss_rest, 0.25, 0.1)
 
 
 func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	# Il boss si fa avanti verso la squadra e torna.
+	_frame(SHOT_DEFENSE_LOOK, SHOT_DEFENSE_DISTANCE, 0.3)
 	var lunge: Tween = _new_boss_motion()
 	lunge.tween_property(_boss, ^"position", _boss_rest + Vector3(-0.8, 0.0, 0.0), 0.15)
 	lunge.tween_property(_boss, ^"position", _boss_rest, 0.3)
@@ -164,7 +228,8 @@ func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 
 
 # Una mossa senza colpo: chi la usa fa un saltello sul posto.
-func on_support_resolved(fighter: int, _choice: int, _family: int) -> void:
+func on_support_resolved(fighter: int, choice: int, _family: int) -> void:
+	_show_move(fighter, choice)
 	if fighter >= _fighters.size():
 		return
 	var sprite: MeshInstance3D = _fighters[fighter]
@@ -216,12 +281,14 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			hop.tween_property(_tamer, ^"position", _tamer_home + Vector3(-1.0, 0.0, 0.0), 0.08)
 			hop.tween_property(_tamer, ^"position", _tamer_home, 0.22)
 		_:
+			_shake_camera(0.18)
 			_burst(_tamer_home, TAKEN_COLOR, 1.0, 0.0)
 			_flash(_tamer, TAMER_COLOR, 0.12, TAKEN_COLOR)
 			_shake(_tamer, _tamer_home, 0.2, 0.12)
 
 
 func on_duel_ended(won: bool) -> void:
+	_frame(LOOK_AT, CAMERA_DISTANCE, 0.6)
 	for ring: Dictionary in _rings:
 		(ring["node"] as MeshInstance3D).queue_free()
 	_rings.clear()
@@ -249,6 +316,8 @@ func _build_world() -> void:
 	camera.position = LOOK_AT + CameraConfig.eye_offset_for(TILT_DEGREES, CAMERA_DISTANCE)
 	camera.look_at(LOOK_AT)
 	camera.current = true
+	_camera = camera
+	_shot_position = camera.position
 	var environment: Environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = BACKGROUND
@@ -370,8 +439,114 @@ func _burst(at: Vector3, color: Color, radius: float, delay: float) -> void:
 	grow.tween_callback(burst.queue_free)
 
 
-# Un lampo di colore sullo sprite, poi torna al suo colore.
+# --- Regia ---
+
+# Il boss corrotto: lo sprite passa nello shader della corruzione dei nemici,
+# con la maschera dei suoi occhi (sempre rossi).
+func _corrupt_boss(texture: Texture2D, faces_right: bool) -> void:
+	if corruption == null or boss_shader == null or texture == null:
+		return
+	var image: Image = texture.get_image()
+	image.generate_mipmaps()
+	var stack: Texture2DArray = Texture2DArray.new()
+	stack.create_from_images([image])
+	var eyes: Texture2DArray = Texture2DArray.new()
+	eyes.create_from_images([corruption.eye_mask(texture)])
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = boss_shader
+	material.set_shader_parameter(&"sprites", stack)
+	material.set_shader_parameter(&"eye_masks", eyes)
+	# Il boss guarda a sinistra, verso la squadra: specchiato se il disegno guarda a destra.
+	material.set_shader_parameter(&"mirrored", -1.0 if faces_right else 1.0)
+	material.set_shader_parameter(&"flash", 0.0)
+	material.set_shader_parameter(&"anim_time", 0.0)
+	corruption.apply(material)
+	_boss.material_override = material
+
+
+# Porta la camera a guardare look da distance unità, in seconds secondi.
+# Cambia solo la posizione: l'inclinazione resta quella degli sprite.
+func _frame(look: Vector3, distance: float, seconds: float) -> void:
+	if _camera == null:
+		return
+	if _shot != null and _shot.is_valid():
+		_shot.kill()
+	_shot_position = look + CameraConfig.eye_offset_for(TILT_DEGREES, distance)
+	_emit_anchors()
+	_shot = _camera.create_tween()
+	_shot.tween_property(_camera, ^"position", _shot_position, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+# Una scossa della camera (colpo preso), poi torna dov'era diretta.
+func _shake_camera(amount: float) -> void:
+	if _camera == null:
+		return
+	if _shot != null and _shot.is_valid():
+		_shot.kill()
+	_shot = _camera.create_tween()
+	for k: int in 4:
+		var side: float = amount * (1.0 - k * 0.25) * (1.0 if k % 2 == 0 else -1.0)
+		_shot.tween_property(_camera, ^"position", _shot_position + Vector3(side, side * 0.5, 0.0), 0.035)
+	_shot.tween_property(_camera, ^"position", _shot_position, 0.05)
+
+
+# Dice agli effetti del gioco di disegnare la mossa: dal mostro al boss.
+func _show_move(fighter: int, choice: int) -> void:
+	if _setup == null or choice <= 0 or fighter >= _setup.fighters.size() or fighter >= SQUAD_AT.size():
+		return
+	var moves: Array[TechniqueData] = _setup.fighters[fighter].moves
+	if choice > moves.size():
+		return
+	var move: TechniqueData = moves[choice - 1]
+	var origin: Vector2 = Vector2(SQUAD_AT[fighter].x, SQUAD_AT[fighter].z)
+	var target: Vector2 = Vector2(BOSS_AT.x, BOSS_AT.z)
+	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
+		# Le catene non hanno mira: nella partita partono dal primo nemico.
+		technique_shown.emit(fighter, move, origin, target, target)
+	elif move.shape == TechniqueData.Shape.NO_AIM:
+		technique_shown.emit(fighter, move, origin, origin, origin)
+	else:
+		technique_shown.emit(fighter, move, origin, origin, target)
+	if LATE_DRAWN_EFFECTS.has(move.effect) or move.gesture == TechniqueData.Gesture.SUMMON or move.grab_count > 0:
+		var color: Color = move.type.color if move.type != null else Color.WHITE
+		area_shown.emit(TechniqueData.Shape.CIRCLE, target, target, maxf(move.radius, MIN_AREA_RADIUS), color, move.vfx, move.vfx_sheet)
+
+
+# Dice agli effetti del gioco che un colpo è arrivato sul boss.
+func _show_hit(element: TypeData, damage: int, matchup: int) -> void:
+	hits_shown.emit(PackedVector2Array([Vector2(BOSS_AT.x, BOSS_AT.z)]), PackedFloat32Array([float(damage)]),
+			PackedColorArray([element.color if element != null else Color.WHITE]), PackedByteArray([1 if matchup > 0 else 0]))
+
+
+# Dove saranno sullo schermo boss e domatore quando la camera arriva dove sta
+# andando: l'interfaccia ci mette le scritte, che così nascono al posto giusto
+# anche mentre l'inquadratura cambia.
+func _emit_anchors() -> void:
+	if _camera == null or _boss == null or not is_inside_tree():
+		return
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return
+	# Si guarda dalla posizione d'arrivo, poi la camera torna dov'era (nello
+	# stesso istante: a schermo non si vede).
+	var now: Vector3 = _camera.position
+	_camera.position = _shot_position
+	var boss_top: Vector3 = _boss_home + _basis.y * (_boss.mesh.get_aabb().size.y * 0.5)
+	var boss_at: Vector2 = _camera.unproject_position(boss_top) / view
+	var tamer_at: Vector2 = _camera.unproject_position(_tamer_home + Vector3(0.0, TAMER_HEIGHT * 0.5, 0.0)) / view
+	_camera.position = now
+	anchors_changed.emit(boss_at, tamer_at)
+
+
+# Un lampo di colore sullo sprite, poi torna al suo colore. Il boss corrotto
+# lampeggia di bianco dal suo shader.
 func _flash(node: MeshInstance3D, back_to: Color, delay: float, flash_color: Color = FLASH) -> void:
+	if node.material_override is ShaderMaterial:
+		var shader_flash: Tween = node.create_tween()
+		shader_flash.tween_interval(delay)
+		shader_flash.tween_property(node.material_override, ^"shader_parameter/flash", 0.85, 0.03)
+		shader_flash.tween_property(node.material_override, ^"shader_parameter/flash", 0.0, 0.2)
+		return
 	var material: StandardMaterial3D = node.material_override as StandardMaterial3D
 	var flash: Tween = node.create_tween()
 	flash.tween_interval(delay)
