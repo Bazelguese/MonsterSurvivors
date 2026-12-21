@@ -3227,3 +3227,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - È un file suo, `scripts/ui/reserve_strip.gd`, che sa tutto dai segnali.
 - Prova nuova `scenes/tests/test_reserve_strip.tscn` (13 controlli; `--pose=1` per guardare).
 - Aperto: il giudizio di Davide sulle fotografie. Prossimo: R7, la prova generale.
+
+## 2026-12-21 — Riserva, passo R7: la prova generale
+
+- La partita automatica (`--pact`) usa la riserva: patto senza lasciare nessuno se c'è posto, e cambio nel Focus (esce chi è a terra o sotto metà vita, più un giro ogni 3 Focus). Nel resoconto finale c'è la riga "RISERVA".
+- Una partita intera per classe fino al duello, tutte vinte dal bot (domatore immortale): Stratega 9 cambi e duello al giro 4, Cacciatore 9 e giro 2, Specialista 12 e giro 5. Nessun errore di script e nessun mostro a terra.
+- 300 nemici: gate superato senza schermo; il lavoro del processore passa da 6,6 a 6,9 ms a fotogramma (una misura, partite un po' diverse). I 60 fps veri vanno guardati sul PC di Davide.
+- `test_learn_moves` aspettava la regola vecchia del patto: ora parte come a riserva piena, coi controlli di prima.
+- **Da confermare con Davide:** in riserva le ricariche delle mosse sono ferme; le carte del level-up escono solo per chi è in campo; il tasto del cambio è G. Aperti: equilibrio fra le classi, suono del cambio.
