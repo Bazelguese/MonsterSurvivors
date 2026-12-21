@@ -244,7 +244,7 @@ func on_action_chosen(choice: int) -> void:
 			var hits: int = _flurry_hits(fighter.moves[choice - 1])
 			flurry_resolved.emit(hits, damage / hits)
 		DuelConfig.Family.LINGER:
-			_lingers.append({"turns": config.linger_turns, "power": fighter.power_multiplier, "element": element})
+			_lingers.append({"turns": config.linger_turns, "power": fighter.power_multiplier * _move_factor(fighter, choice), "element": element})
 			linger_changed.emit(_lingers.size())
 		DuelConfig.Family.CONTROL:
 			_dazed = true
@@ -611,7 +611,7 @@ func _choice_note(fighter: DuelFighter, choice: int) -> String:
 		DuelConfig.Family.FLURRY:
 			return "%d colpi" % _flurry_hits(move)
 		DuelConfig.Family.LINGER:
-			return "poi %d per %d turni" % [_damage(config.linger_tick_damage, fighter.power_multiplier, move.type), config.linger_turns]
+			return "poi %d per %d turni" % [_damage(config.linger_tick_damage, fighter.power_multiplier * _move_factor(fighter, choice), move.type), config.linger_turns]
 		DuelConfig.Family.CONTROL:
 			return "frastorna il boss"
 		DuelConfig.Family.DEFENSE:
@@ -742,17 +742,26 @@ func _choice_damage(fighter: DuelFighter, choice: int) -> int:
 	var element: TypeData = _choice_element(fighter, choice)
 	if choice == 0:
 		return _damage(config.base_attack_damage, fighter.power_multiplier, element)
+	# I potenziamenti sul danno presi in partita valgono in proporzione.
+	var power: float = fighter.power_multiplier * _move_factor(fighter, choice)
 	match _choice_family(fighter, choice):
 		DuelConfig.Family.FLURRY:
 			var hits: int = _flurry_hits(fighter.moves[choice - 1])
-			return _damage(config.strike_damage / hits, fighter.power_multiplier, element) * hits
+			return _damage(config.strike_damage / hits, power, element) * hits
 		DuelConfig.Family.LINGER:
-			return _damage(config.linger_damage, fighter.power_multiplier, element)
+			return _damage(config.linger_damage, power, element)
 		DuelConfig.Family.CONTROL:
-			return _damage(config.control_damage, fighter.power_multiplier, element)
+			return _damage(config.control_damage, power, element)
 		DuelConfig.Family.DEFENSE, DuelConfig.Family.BOOST:
 			return 0
-	return _damage(config.strike_damage, fighter.power_multiplier, element)
+	return _damage(config.strike_damage, power, element)
+
+
+# Di quanto i potenziamenti presi in partita alzano il danno della voce.
+func _move_factor(fighter: DuelFighter, choice: int) -> float:
+	if choice <= 0 or choice > fighter.move_damage_factors.size():
+		return 1.0
+	return maxf(fighter.move_damage_factors[choice - 1], 0.0)
 
 
 # Il danno di un colpo sul boss com'è adesso (debolezza, a terra, vulnerabile).

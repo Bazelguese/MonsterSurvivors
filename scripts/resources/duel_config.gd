@@ -76,6 +76,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 @export var boost_multiplier: float = 1.0
 @export var boost_rounds: int = 0
 
+@export_group("Dalla partita al duello")
+## Secondi (veri) dell'annuncio del boss, prima che si apra il duello.
+@export var entry_announce_seconds: float = 0.0
+
 @export_group("Domatore")
 ## Si entra nel duello con almeno questa parte della vita massima (0.5 = metà).
 @export_range(0.0, 1.0, 0.05) var entry_min_hp_fraction: float = 0.0
@@ -109,8 +113,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti
 ## quella del suo gesto, o del suo effetto per le firme. Fuori tabella: Colpo.
 func family_of(move: TechniqueData) -> Family:
+	# In partita le mosse sono copie del file: si guarda anche da quale file vengono.
+	var file_move: TechniqueData = move.source_file()
 	for rule: DuelMoveOverride in move_overrides:
-		if rule.move == move:
+		if rule.move == move or rule.move == file_move:
 			return rule.family
 	if move.gesture != TechniqueData.Gesture.NONE:
 		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE
