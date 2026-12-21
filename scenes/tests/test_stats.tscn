@@ -275,6 +275,7 @@ ghost = true
 [connection signal="reactions_triggered" from="Horde" to="PlaytestLog" method="on_reactions_triggered"]
 [connection signal="techniques_ready" from="Squad" to="StatsTest" method="on_techniques_ready"]
 [connection signal="base_damages_changed" from="Squad" to="StatsTest" method="on_base_damages_changed"]
+[connection signal="monster_vitals_changed" from="Squad" to="StatsTest" method="on_monster_vitals_changed"]
 [connection signal="base_attack_fired" from="Squad" to="StatsTest" method="on_base_attack_fired"]
 [connection signal="base_area_attack_fired" from="Squad" to="StatsTest" method="on_base_area_attack_fired"]
 [connection signal="monster_positions_changed" from="Squad" to="StatsTest" method="on_monster_positions_changed"]

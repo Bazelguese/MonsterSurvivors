@@ -411,6 +411,23 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 
 
 ## Da collegare al segnale technique_cooldowns_changed della squadra.
+## Vita dei mostri (V5): un mostro a terra è grigio e non si sceglie.
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth.
+var _knocked_out: Dictionary = {}
+
+
+func on_monster_knocked_out(monster: int) -> void:
+	_knocked_out[monster] = true
+	if _canvas != null:
+		_refresh()
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_knocked_out.erase(monster)
+	if _canvas != null:
+		_refresh()
+
+
 func on_technique_cooldowns_changed(remaining: PackedFloat32Array) -> void:
 	_cooldowns = remaining
 	if _state != State.HIDDEN and is_node_ready():
@@ -535,6 +552,8 @@ func _emit_spotlight() -> void:
 # piena e c'è abbastanza Focus per pagarla. Dal 2026-12-05 (sequenze) lo
 # stesso mostro può mettere in coda più tecniche, ognuna in più costa di più.
 func _is_available(slot: int) -> bool:
+	if slot < _owner_slots.size() and _knocked_out.has(_owner_slots[slot]):
+		return false
 	return _cooldown_of(slot) <= 0.0 and not _queue.has(slot) and not _queue_full() \
 			and _focus >= _cost_of(slot)
 
@@ -588,6 +607,8 @@ func _cooldown_of(slot: int) -> float:
 
 # Perché una tecnica non si può scegliere, oppure "pronta".
 func _technique_status(slot: int) -> String:
+	if slot < _owner_slots.size() and _knocked_out.has(_owner_slots[slot]):
+		return "a terra"
 	var place: int = _queue.find(slot)
 	if place != -1:
 		return "in coda (%d)" % (place + 1)
@@ -606,6 +627,8 @@ func _technique_status(slot: int) -> String:
 
 # Lo stato di un mostro nella sua scheda, e se ha qualcosa da lanciare.
 func _monster_status(monster: int) -> Array:
+	if _knocked_out.has(monster):
+		return ["a terra", false]
 	var slots: PackedInt32Array = _monster_techniques[monster]
 	if slots.is_empty():
 		return ["nessuna tecnica", false]

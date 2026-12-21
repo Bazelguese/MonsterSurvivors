@@ -10,6 +10,7 @@ display_name = "Ravage"
 type = ExtResource("2")
 cooldown = 9.0
 move_kind = 1
+damage_class = 1
 shape = 0
 vfx_sheet = ExtResource("vfx_own")
 attack_range = 4.5

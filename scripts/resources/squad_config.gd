@@ -26,3 +26,9 @@ extends Resource
 ## elite_purified dell'orda), dove stava il suo corpo. Se il segnale non
 ## arriva entro tanti secondi di gioco, compare nella sua zona.
 @export var recruit_arrival_max_seconds: float = 0.0
+
+@export_group("Vita dei mostri")
+## Un mostro a terra (KO, passo V5): quanto è piegato lo sprite (gradi, 90 =
+## steso su un fianco) e di che colore si tinge (più scuro e spento).
+@export var knocked_out_lean_degrees: float = 0.0
+@export var knocked_out_tint: Color = Color.WHITE

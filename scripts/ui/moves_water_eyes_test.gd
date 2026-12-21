@@ -142,13 +142,20 @@ func _ready() -> void:
 		_run()
 
 
+## Vita dei mostri (V7): altri mostri fermi, dopo quello che lancia (slot 1, 2...).
+var _extra_monsters: PackedVector2Array = PackedVector2Array()
+
+
 func _process(delta: float) -> void:
 	_game_time += delta
 	var at: Vector2 = _caster()
 	if _marker != null:
 		_marker.global_position = Vector3(at.x, 0.3, at.y)
-	# Il combattimento sa dov'è il mostro (i getti che girano partono da lui).
-	combat.on_monster_positions_changed(PackedVector2Array([at]))
+	# Il combattimento sa dov'è il mostro (i getti che girano partono da lui),
+	# più i mostri in più di una prova (vita dei mostri, V7: Hot Spring).
+	var positions: PackedVector2Array = PackedVector2Array([at])
+	positions.append_array(_extra_monsters)
+	combat.on_monster_positions_changed(positions)
 
 
 # --- Le prove -------------------------------------------------------------------
@@ -335,6 +342,11 @@ func _test_hot_spring() -> void:
 	_place(inside, ENEMY_HP)
 	_place(outside, ENEMY_HP)
 	tamer.hp = 50
+	# Vita dei mostri (V7): un mostro nella pozza e uno fuori.
+	var monster_heals: Array = []
+	var on_monster_heal: Callable = func(m: int, share: float) -> void: monster_heals.append([m, share])
+	combat.monster_heal_requested.connect(on_monster_heal)
+	_extra_monsters = PackedVector2Array([spot + Vector2(0.0, -live.radius * 0.5), outside + Vector2(1.0, 0.0)])
 	await get_tree().process_frame
 	_begin_capture()
 	_launch(live, _caster())
@@ -349,6 +361,16 @@ func _test_hot_spring() -> void:
 	_heals.clear()
 	await _wait(1.0 + WAIT_SHORT)
 	_check(tag, "uscito dalla pozza: niente più cura, la pozza resta dov'era (chi è dentro è ancora rallentato)", _heals.is_empty() and _find(inside) != -1 and horde._status[_find(inside)] & Horde.STATUS_SLOW != 0 and horde._slow_left[_find(inside)] >= live.slow_seconds - CombatSystem.BURN_TICK - SECONDS_TOLERANCE, "hp %d" % tamer.hp)
+	var inside_heals: int = 0
+	var outside_heals: int = 0
+	for h: Array in monster_heals:
+		if h[0] == 1 and is_equal_approx(h[1], live.heal_fraction):
+			inside_heals += 1
+		elif h[0] == 2:
+			outside_heals += 1
+	_check(tag, "vita dei mostri: cura anche il mostro nella pozza (%s%% della sua vita a ogni secondo), non quello fuori" % _num(live.heal_fraction * 100.0), inside_heals >= 1 and outside_heals == 0, str(monster_heals))
+	combat.monster_heal_requested.disconnect(on_monster_heal)
+	_extra_monsters = PackedVector2Array()
 	_move_tamer(spot)
 	await _wait(live.duration)
 	_capturing = false

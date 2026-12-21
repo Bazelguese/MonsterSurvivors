@@ -25,6 +25,10 @@ extends Resource
 @export var monster_new_move_share: float = 0.0
 @export var monster_upgrade_share: float = 0.0
 @export var monster_stat_share: float = 0.0
+## Se la carta statistica può far crescere anche Vita, Difesa e Difesa magica.
+## Spento finché la vita dei mostri non è nel gioco (piano della vita dei
+## mostri, passo V5): prima quelle carte non farebbero niente.
+@export var life_stats_in_cards: bool = false
 @export var monster_level_share: float = 0.0
 @export var monster_xp_share: float = 0.0
 ## Carte +1 livello ed esperienza: il mostro più indietro esce più spesso.

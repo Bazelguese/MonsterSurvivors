@@ -22,6 +22,12 @@ const LEVEL_UP_SECONDS: float = 1.3
 const LEVEL_UP_COLOR: Color = Color(1.0, 0.88, 0.35)
 const EVOLUTION_COLOR: Color = Color(0.7, 1.0, 0.75, 0.9)
 const GOAL_COLOR: Color = Color(0.75, 0.88, 1.0, 0.9)
+## Vita dei mostri (V8): colore della vita, della vita bassa (sotto questa
+## parte della massima) e di "a terra".
+const LIFE_COLOR: Color = Color(0.55, 1.0, 0.6)
+const LOW_LIFE_COLOR: Color = Color(1.0, 0.6, 0.35)
+const LOW_LIFE_SHARE: float = 0.35
+const DOWN_COLOR: Color = Color(0.72, 0.72, 0.8)
 
 ## In Focus le caselle dei mostri scivolano giù di tanto (pixel) e svaniscono.
 const SLOTS_SLIDE_DISTANCE: float = 60.0
@@ -35,6 +41,9 @@ const UPGRADE_ROW_INDENT: int = 20
 
 ## I tipi di potenziamento delle mosse, per il colore dei pallini. Vuoto: pallini dorati.
 @export var move_upgrades: MoveUpgradesConfig
+## Vita dei mostri (V8): per quanti secondi sta a terra un mostro (il conto
+## alla rovescia nella sua casella).
+@export var health_config: MonsterHealthConfig
 
 @onready var _bar: ProgressBar = %FocusBar
 @onready var _value: Label = %FocusValue
@@ -79,6 +88,12 @@ var _evolution_labels: Dictionary = {}
 # Obiettivi delle mosse: mostro -> testo ("" = nessuno che si conta), e le scritte.
 var _goal_texts: Dictionary = {}
 var _goal_labels: Dictionary = {}
+## Vita dei mostri (passo V8): vita e vita massima di ogni mostro (Vector2),
+## chi è a terra (mostro -> secondi al rialzo), e le righe della casella.
+var _monster_life: Dictionary = {}
+var _monster_down: Dictionary = {}
+var _life_bars: Dictionary = {}  # mostro -> ProgressBar
+var _life_labels: Dictionary = {}  # mostro -> Label
 var _cooldowns: PackedFloat32Array = PackedFloat32Array()
 var _queue: PackedInt32Array = PackedInt32Array()
 var _run_elapsed: float = -1.0
@@ -733,13 +748,17 @@ func _refresh() -> void:
 		bar.max_value = maxi(battery.y, 1)
 		bar.value = battery.x
 		(_battery_labels[monster] as Label).text = "Batteria %d/%d" % [battery.x, battery.y]
+	_refresh_life()
 	for k: int in _cooldown_labels.size():
 		var left: float = _cooldowns[k] if k < _cooldowns.size() else 0.0
 		var label: Label = _cooldown_labels[k]
 		if label == null:
 			continue
 		var place: int = _queue.find(k)
-		if place != -1:
+		if k < _owner_slots.size() and _monster_down.has(_owner_slots[k]):
+			label.text = "a terra"
+			label.modulate = DOWN_COLOR
+		elif place != -1:
 			label.text = "in coda (%d)" % (place + 1)
 			label.modulate = Color(0.6, 0.9, 1.0)
 		else:
@@ -772,6 +791,8 @@ func _build_slots() -> void:
 	_level_labels.clear()
 	_evolution_labels.clear()
 	_goal_labels.clear()
+	_life_bars.clear()
+	_life_labels.clear()
 	# I mostri nell'ordine della squadra, con le loro tecniche.
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
@@ -810,6 +831,15 @@ func _build_slots() -> void:
 		header.add_child(title)
 		if _levels.has(monster):
 			_add_level(header, box, monster, color)
+		if _monster_life.has(monster):
+			# Vita dei mostri (V8): "Vita 88/100" e la barretta, o "A TERRA".
+			var life_label: Label = _make_label("", 15, LIFE_COLOR)
+			life_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			box.add_child(life_label)
+			var life_bar: ProgressBar = _thin_bar(LIFE_COLOR)
+			box.add_child(life_bar)
+			_life_labels[monster] = life_label
+			_life_bars[monster] = life_bar
 		if monster < _passive_names.size() and _passive_names[monster] != "":
 			var passive: Label = _make_label(_passive_names[monster], 14, Color(0.85, 0.8, 1.0, 0.9))
 			passive.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -975,6 +1005,54 @@ func _refresh_levels() -> void:
 
 
 # Una barretta sottile del colore dato su fondo chiaro trasparente.
+# Vita dei mostri (V8): la riga della vita di ogni mostro nella sua casella.
+func _refresh_life() -> void:
+	for monster: int in _life_labels:
+		var label: Label = _life_labels[monster]
+		var bar: ProgressBar = _life_bars[monster]
+		var life: Vector2 = _monster_life.get(monster, Vector2.ZERO)
+		bar.max_value = maxf(life.y, 1.0)
+		bar.value = life.x
+		if _monster_down.has(monster):
+			label.text = "A TERRA · si rialza fra %d s" % ceili(maxf(_monster_down[monster], 0.0))
+			label.add_theme_color_override(&"font_color", DOWN_COLOR)
+		else:
+			label.text = "Vita %d/%d" % [roundi(life.x), roundi(life.y)]
+			label.add_theme_color_override(&"font_color", LIFE_COLOR if life.x >= life.y * LOW_LIFE_SHARE else LOW_LIFE_COLOR)
+
+
+## Da collegare al segnale life_changed di MonsterHealth.
+func on_monster_life_changed(monster: int, life: float, max_life: float) -> void:
+	var first: bool = not _monster_life.has(monster)
+	_monster_life[monster] = Vector2(life, max_life)
+	# La squadra può mandarla prima che l'HUD sia pronto: le caselle le farà _ready.
+	if first and not _techniques.is_empty() and is_node_ready():
+		_build_slots()
+	_refresh()
+
+
+## Da collegare ai segnali monster_knocked_out, monster_revived e
+## revive_progress_changed di MonsterHealth.
+func on_monster_knocked_out(monster: int) -> void:
+	_monster_down[monster] = _knockout_seconds()
+	_refresh()
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_monster_down.erase(monster)
+	_refresh()
+
+
+func on_revive_progress_changed(monster: int, self_share: float, _tamer_share: float) -> void:
+	if _monster_down.has(monster):
+		_monster_down[monster] = (1.0 - self_share) * _knockout_seconds()
+		_refresh()
+
+
+func _knockout_seconds() -> float:
+	return health_config.knockout_seconds if health_config != null else 0.0
+
+
 func _thin_bar(color: Color) -> ProgressBar:
 	var bar: ProgressBar = ProgressBar.new()
 	bar.show_percentage = false

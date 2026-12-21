@@ -53,6 +53,7 @@ tamer_share = 0.15
 monster_new_move_share = 0.15
 monster_upgrade_share = 0.3
 monster_stat_share = 0.25
+life_stats_in_cards = true
 monster_level_share = 0.15
 monster_xp_share = 0.15
 behind_weight_per_level = 0.25

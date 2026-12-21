@@ -180,6 +180,16 @@ signal tamer_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: f
 ## regrowth volte tanto (0.5 = metà). Per l'Evoluzione e per l'obiettivo
 ## "tornare polipo" (Ebb Tide) del sistema Mosse.
 signal tamer_saved(monster: int, stage: int, regrowth: float)
+## Vita dei mostri (passo V6): la medusa pronta, arrivata a 0 HP, ha salvato
+## sé stessa: è tornata polipo come quando salva il domatore, e ricresce allo
+## stesso modo (lo ascolta l'Evoluzione, come tamer_saved). Non conta per
+## l'obiettivo "tornare polipo per salvare il domatore".
+signal self_saved(monster: int, stage: int, regrowth: float)
+## Vita dei mostri (passo V3): vita massima di un mostro e che parte del danno
+## tolgono la sua Difesa e la sua Difesa magica, coi suoi elementi (per
+## debolezze e resistenze). Parte con la squadra e a ogni ricalcolo del
+## mostro (livelli, carte, evoluzione, patto). Lo ascolta MonsterHealth.
+signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, elements: Array[TypeData])
 
 ## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
 const GLOW_BEHIND: float = -0.01
@@ -452,6 +462,10 @@ var _formation: PackedByteArray = PackedByteArray()
 # (il centro mirato, poi dov'era il nemico dell'ago prima), non più usato
 # (erano le uccisioni di Occhio del ciclone, tolto col passo M13), centro mirato].
 var _storms: Array = []
+## Vita dei mostri (passo V5): chi è a terra (KO) e dove è caduto. A terra il
+## mostro resta lì, steso e scuro, non attacca e non si muove.
+var _down: PackedByteArray = PackedByteArray()
+var _down_at: PackedVector2Array = PackedVector2Array()
 # Potenziamenti a tempo. Ogni voce: [mostro potenziato, slot della tecnica che
 # lo dà (-1 = una passiva), statistica, moltiplicatore, secondi di gioco
 # rimasti, quante volte più in fretta scorrono le sue ricariche (1 = come
@@ -811,6 +825,8 @@ func _setup() -> void:
 	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
+	for m: int in monsters.size():
+		_emit_vitals(m)
 	for i: int in count:
 		if monsters[i].battery_sparks > 0:
 			battery_changed.emit(i, 0, monsters[i].battery_sparks)
@@ -857,6 +873,13 @@ func _process(delta: float) -> void:
 			if _arrive_left[i] > 0.0:
 				continue
 			_arrive(i, Vector2.INF)
+		if _is_down(i):
+			# A terra (KO): fermo dove è caduto, steso; non attacca né si muove.
+			_world_positions[i] = _down_at[i]
+			_offsets[i] = _down_at[i] - _tamer_pos
+			_views[i].global_position = Vector3(_down_at[i].x, 0.0, _down_at[i].y)
+			_lay_down(i)
+			continue
 		# La Luce esca scorre anche se il mostro aspetta di lanciare una
 		# tecnica (resta fermo lì); si spegne prima se deve spostarsi (uno
 		# scatto, la raccolta dell'All-Out).
@@ -1142,7 +1165,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
-	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
+	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster):
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -1334,6 +1357,84 @@ func _queued_count(monster: int) -> int:
 	return count
 
 
+## Da collegare al segnale monster_knocked_out di MonsterHealth (vita dei
+## mostri, V5): il mostro va a terra dove si trova. Non attacca, non si
+## muove; le sue tecniche in coda saltano e il Focus speso è perso (deciso
+## da Davide); la tempesta d'aghi o la Luce esca in corso finiscono.
+func on_monster_knocked_out(monster: int) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	_grow_down(monster + 1)
+	_down[monster] = 1
+	_down_at[monster] = _world_positions[monster]
+	_dashing[monster] = 0
+	_leap_height[monster] = 0.0
+	_leap_lift[monster] = 0.0
+	_surface_left[monster] = 0.0
+	_cancel_sit_leap(monster)
+	_set_underground(monster, false, _down_at[monster])
+	if _lure_left[monster] > 0.0:
+		_end_lure(monster, _world_positions[monster])
+	var s: int = 0
+	while s < _storms.size():
+		if _storms[s][0] == monster:
+			_storms.remove_at(s)
+		else:
+			s += 1
+	# Le sue tecniche in coda saltano, senza ridare il Focus.
+	var k: int = 0
+	var removed: bool = false
+	while k < _queue_slots.size():
+		if _technique_owner[_queue_slots[k]] == monster:
+			_queue_slots.remove_at(k)
+			_queue_a.remove_at(k)
+			_queue_b.remove_at(k)
+			removed = true
+		else:
+			k += 1
+	_held[monster] = 0
+	if removed:
+		technique_queue_changed.emit(_queue_slots)
+	# A terra non salva il domatore (V6): lo si dice al domatore.
+	_emit_rescue()
+
+
+## Da collegare al segnale monster_revived di MonsterHealth: si rialza dove
+## era caduto e torna nella sua zona da solo.
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	if monster < 0 or monster >= _down.size() or _down[monster] == 0:
+		return
+	_down[monster] = 0
+	if monster < monsters.size() and _arriving[monster] == 0:
+		_offsets[monster] = _down_at[monster] - _tamer_pos
+	if monster < _view_sprites.size():
+		_view_sprites[monster].rotation.z = 0.0
+		_view_sprites[monster].modulate = Color.WHITE
+	_emit_rescue()
+
+
+## Vero se il mostro i è a terra (KO).
+func _is_down(i: int) -> bool:
+	return i < _down.size() and _down[i] == 1
+
+
+func _grow_down(count: int) -> void:
+	if _down.size() < count:
+		_down.resize(count)
+		_down_at.resize(count)
+
+
+# Lo sprite del mostro a terra: steso su un fianco e spento, sempre rivolto
+# alla camera (inclinazione e rotazione come gli altri sprite).
+func _lay_down(i: int) -> void:
+	var sprite: Sprite3D = _view_sprites[i]
+	var lean: float = deg_to_rad(config.knocked_out_lean_degrees) if config != null else 0.0
+	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), lean if sprite.flip_h else -lean)
+	sprite.position = Vector3.ZERO
+	sprite.scale = Vector3.ONE
+	sprite.modulate = config.knocked_out_tint if config != null else Color.WHITE
+
+
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
 func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
@@ -1358,7 +1459,7 @@ func on_tamer_damaged(_amount: int) -> void:
 	for i: int in monsters.size():
 		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
 		# Non se ha una tecnica in coda, sta già scattando o la squadra è raccolta (All-Out).
-		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1:
+		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1 or _is_down(i):
 			continue
 		_passive_timer[i] = rush.interval
 		var from: Vector2 = _world_positions[i]
@@ -3401,23 +3502,43 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
-	var growth_sum: float = 0.0  # crescita da livelli e carte, che si sommano
+	if stats_config != null:
+		var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
+		multiplier = stats_config.scale_multipliers[value]
+	multiplier *= 1.0 + _stat_growth(monster, stat)
+	if not _boosts.is_empty():
+		multiplier *= _boost_multiplier(monster, stat)
+	if stat == MonsterData.Stat.MOVE_SPEED:
+		multiplier *= _tailwind(monster)
+	return multiplier
+
+
+# La crescita della statistica stat del mostro monster, senza il valore di
+# partenza: livelli, salto dell'evoluzione e carte, che si SOMMANO (vedi
+# _stat_multiplier). La usano anche vita e difese (_emit_vitals).
+func _stat_growth(monster: int, stat: MonsterData.Stat) -> float:
+	var growth_sum: float = 0.0
 	if stats_config != null:
 		var data: MonsterData = monsters[monster]
-		var value: int = clampi(data.stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
-		multiplier = stats_config.scale_multipliers[value]
 		if _level[monster] > 1:
 			var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
 			var growth: float = stats_config.growth_main_per_level if main else stats_config.growth_other_per_level
 			growth_sum += growth * (_level[monster] - 1)
 		growth_sum += stats_config.evolution_jump * _stage[monster]
 	growth_sum += _card_growth[monster * MonsterData.STAT_NAMES.size() + stat]
-	multiplier *= 1.0 + growth_sum
-	if not _boosts.is_empty():
-		multiplier *= _boost_multiplier(monster, stat)
-	if stat == MonsterData.Stat.MOVE_SPEED:
-		multiplier *= _tailwind(monster)
-	return multiplier
+	return growth_sum
+
+
+# Vita dei mostri: vita massima e difese del mostro monster, con la sua
+# crescita (passo V3). I numeri li fa MonsterStatsConfig.
+func _emit_vitals(monster: int) -> void:
+	if stats_config == null or monster < 0 or monster >= monsters.size():
+		return
+	var data: MonsterData = monsters[monster]
+	var max_life: float = stats_config.max_life(data.life, _stat_growth(monster, MonsterData.Stat.LIFE))
+	var defense_cut: float = stats_config.defense_share(data.defense, _stat_growth(monster, MonsterData.Stat.DEFENSE))
+	var magic_cut: float = stats_config.defense_share(data.magic_defense, _stat_growth(monster, MonsterData.Stat.MAGIC_DEFENSE))
+	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements())
 
 
 # Vento in poppa: quanto più veloce si muove il mostro monster perché un
@@ -3439,6 +3560,7 @@ func _refresh_monster(monster: int) -> void:
 		if _technique_owner[slot] == monster:
 			_refresh_technique(slot)
 	_emit_base_damages()
+	_emit_vitals(monster)
 
 
 # La tecnica in campo = la base (file + carte) per le statistiche del suo
@@ -4297,6 +4419,15 @@ func on_tamer_rescued(rescuer: int) -> void:
 	_revert_to_first_stage(rescuer)
 
 
+## Da collegare al segnale monster_saved_itself di MonsterHealth (vita dei
+## mostri, V6): la medusa pronta è arrivata a 0 HP e invece di andare a terra
+## torna polipo, come quando salva il domatore. Il potere è consumato.
+func on_monster_saved_itself(monster: int) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	_revert_to_first_stage(monster, false)
+
+
 ## Chi salva il domatore adesso (-1 = nessuno): per le prove.
 func rescuing_monster() -> int:
 	return _rescuer() if _is_set_up else -1
@@ -4309,7 +4440,7 @@ func rescuing_monster() -> int:
 # (set_stage), e le firme più forti con lo stadio tornano come allo stadio 1.
 # Poi lo dice all'Evoluzione e alle Mosse (tamer_saved), con quanto in fretta
 # ricresce: regrowth_factor, diviso per Ritorno veloce se ce l'ha.
-func _revert_to_first_stage(i: int) -> void:
+func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 	var data: MonsterData = monsters[i]
 	if data.stages.is_empty():
 		return
@@ -4335,16 +4466,19 @@ func _revert_to_first_stage(i: int) -> void:
 	var fast: PassiveData = _passive_with(i, PassiveData.Effect.FAST_RETURN)
 	if fast != null and fast.multiplier > 0.0:
 		regrowth /= fast.multiplier
-	tamer_saved.emit(i, 0, regrowth)
+	if for_tamer:
+		tamer_saved.emit(i, 0, regrowth)
+	else:
+		self_saved.emit(i, 0, regrowth)
 
 
 # Chi può salvare il domatore adesso: il primo mostro della squadra arrivato
-# allo stadio da cui lo fa (MonsterData.rescue_from_stage), già in campo; -1
-# se nessuno.
+# allo stadio da cui lo fa (MonsterData.rescue_from_stage), già in campo e in
+# piedi (vita dei mostri, V6: a terra non salva nessuno); -1 se nessuno.
 func _rescuer() -> int:
 	for i: int in monsters.size():
 		var from_stage: int = monsters[i].rescue_from_stage
-		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0:
+		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0 and not _is_down(i):
 			return i
 	return -1
 

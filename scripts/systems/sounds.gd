@@ -471,6 +471,21 @@ func on_tamer_died() -> void:
 	play(config.tamer_down)
 
 
+## Vita dei mostri (V8): da collegare ai segnali monster_damaged,
+## monster_knocked_out e monster_revived di MonsterHealth.
+func on_monster_damaged(_monster: int, amount: float, _matchup: int) -> void:
+	if amount > 0.0:
+		play(config.monster_hurt)
+
+
+func on_monster_knocked_out(_monster: int) -> void:
+	play(config.monster_down)
+
+
+func on_monster_revived(_monster: int, _by_tamer: bool) -> void:
+	play(config.monster_revived)
+
+
 ## Da collegare al segnale attack_telegraphed degli attacchi degli élite.
 func on_elite_attack_telegraphed(_attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
 	play(config.elite_warning)

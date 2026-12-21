@@ -10,6 +10,7 @@ display_name = "Heartpiercer"
 type = ExtResource("2")
 cooldown = 10.0
 move_kind = 1
+damage_class = 1
 shape = 1
 attack_range = 14.0
 radius = 1.2

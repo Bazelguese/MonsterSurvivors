@@ -83,6 +83,19 @@ func _run_checks() -> void:
 	_check(is_equal_approx(setup.fighters[1].move_damage_factors[0], 1.0), "fotografia: un potenziamento sull'area non cambia il danno")
 	_check(setup.tamer_hp == 37 and setup.tamer_max_hp == 120, "fotografia: la vita del domatore")
 	_check(is_equal_approx(setup.focus, 64.0) and is_equal_approx(setup.all_out_charge, 80.0), "fotografia: Focus e carica dell'All-Out")
+	# Vita dei mostri (V9): vita e difese di ognuno; chi è a terra entra a vita 0.
+	var no_elements: Array[TypeData] = []
+	_gate.on_monster_vitals_changed(0, 96.0, 0.24, 0.48, no_elements)
+	_gate.on_monster_vitals_changed(1, 100.0, 0.2, 0.2, no_elements)
+	_gate.on_monster_life_changed(0, 70.0, 96.0)
+	_gate.on_monster_life_changed(1, 0.0, 100.0)
+	_gate.on_monster_knocked_out(1)
+	setup = _gate.snapshot()
+	_check(is_equal_approx(setup.fighters[0].max_life, 96.0) and is_equal_approx(setup.fighters[0].life, 70.0) and is_equal_approx(setup.fighters[0].magic_cut, 0.48), "fotografia: vita e difese di ogni mostro (medusa 70 su 96)")
+	_check(is_zero_approx(setup.fighters[1].life), "fotografia: un mostro a terra entra a vita 0 (il duello gliene darà un quarto)")
+	_check(setup.fighters[2].life < 0.0, "fotografia: di chi non si sa la vita, vita piena")
+	_gate.on_monster_revived(1, false)
+	_gate.on_monster_life_changed(1, 50.0, 100.0)
 	# Un patto cambia il secondo mostro: mosse e Potenza nuove.
 	_gate.on_monster_replaced(1, _tasso, 5, null)
 	techniques = [_water_jet, _ripple, _miasma, _railshot]

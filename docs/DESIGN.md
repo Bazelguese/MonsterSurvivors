@@ -23,7 +23,7 @@ Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battend
 - **Inizio:** il giocatore sceglie una classe di domatore, 3 mostri del roster e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
 - **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide, dal Focus.
-- **I mostri non hanno HP propri:** il danno lo prende solo il domatore. Semplifica tutto. Deciso da Davide il 2026-12-02: per ora resta così.
+- **I mostri hanno vita** (decisa da Davide il 2026-12-19; prima, dal 2026-12-02, non ne avevano): li colpiscono solo élite e boss, mai i nemici normali. Se sono KO tutti e tre, la partita è persa. Vedi I mostri, "Vita dei mostri".
 
 **Scaletta della run:**
 
@@ -111,7 +111,7 @@ Ogni elemento ha 2 debolezze, scelte a mano perché sembrino ovvie (niente cicli
 
 *Cambiato da Davide il 2026-12-03: l'Acqua è debole alla Terra (l'argine ferma il flusso) invece che alla Natura; di conseguenza la Terra resiste all'Acqua e la Natura non più. Nel codice (`data/types/chart.tres`) dal passo M19 delle mosse (2026-12-04).*
 
-Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. I mostri non hanno HP, quindi debolezze e resistenze contano solo sui nemici: più resistenze ha un elemento, più è dura la sua ondata.
+Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro un nemico di Fuoco colpisce la debolezza; "il Fuoco resiste alla Natura" vuol dire che una tecnica di Natura contro un nemico di Fuoco fa metà danno. Più resistenze ha un elemento, più è dura la sua ondata. Dal 2026-12-19 (Davide) debolezze e resistenze valgono anche sui mostri, quando li colpiscono élite e boss (vedi I mostri, "Vita dei mostri").
 
 - **Colpo sulla debolezza:** danno ×1,5.
 - **Colpo su una resistenza:** danno ×0,5, mai knockdown.
@@ -182,9 +182,9 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 
 **Cosa fa un mostro.** Combatte da solo nella sua zona (vedi Zone di combattimento) con l'attacco base automatico. Le tecniche le lancia quando lo decide il giocatore, **solo dal Focus**: fuori dal Focus i mostri usano solo l'attacco base.
 
-**Niente HP.** I mostri non vengono colpiti e non vanno KO: il danno lo prende solo il domatore.
+**Vita dei mostri** (decisa da Davide il 2026-12-19, una domanda alla volta; prende il posto della regola "niente HP" del 2026-12-02). I mostri hanno vita, Difesa e Difesa magica, ma **i nemici normali non li attaccano mai**: li colpiscono solo **élite e boss**. Tutto il sistema è nella sezione "Vita dei mostri" qui sotto. *Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri": nel codice dai passi V1-V10 (2026-12-19/21), provato tutto insieme col passo V11 (2026-12-21).*
 
-**Statistiche.** Sei, che valgono per tutto quello che il mostro fa:
+**Statistiche.** Nove, che valgono per tutto quello che il mostro fa (sei dal 2026-12-02, le ultime tre dal 2026-12-19):
 
 | Statistica | Cosa cambia |
 | --- | --- |
@@ -194,6 +194,9 @@ Lettura: "il Fuoco è debole all'Acqua" vuol dire che una tecnica d'Acqua contro
 | Area | La grandezza delle zone colpite |
 | Portata | Fin dove arriva: gittata delle tecniche, distanza a cui l'attacco base cerca il nemico |
 | Velocità di movimento | Quanto in fretta si sposta nella sua zona |
+| Vita | Quanti colpi di élite e boss regge prima di andare KO |
+| Difesa | Quanto danno toglie ai colpi **fisici** |
+| Difesa magica | Quanto danno toglie ai colpi **magici** |
 
 Le abilità tengono i loro numeri (danno, ricarica, gittata, area, durata) e le statistiche li moltiplicano. Nelle schede i valori di partenza si scrivono su una scala da 1 a 5, dove 3 è la media; i numeri veri si ricavano quando il mostro entra nel gioco. La durata degli effetti è un numero di ogni abilità, non una statistica. Regola per aggiungere statistiche: devono contare per tutti i mostri; quello che conta solo per alcuni è una carta di una tecnica. Scartate: colpo critico (il colpo forte è già la debolezza), quantità di colpi, durata a terra (bonus del Cacciatore), ricarica del Focus.
 
@@ -223,6 +226,30 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 **Elementi.** Al massimo 2. Il primo è quello della linea e non cambia. Il secondo arriva in un momento diverso per ogni mostro: allo stadio 1, 2 o 3 (o mai). L'attacco base resta sempre del primo elemento. Dal 2026-12-03 (vedi Tecniche) un mostro può imparare le mosse del catalogo di ognuno dei suoi elementi: col secondo elemento si apre anche il suo catalogo. Le 8 linee del roster hanno un elemento solo (deciso da Davide il 2026-12-02): il secondo elemento è per gli altri 8 mostri che verranno aggiunti più avanti.
 
 **La scheda di un mostro.** Per ogni linea si decidono: nome (uno per stadio, 3 per linea), elementi, zona e movimento, attacco base, mosse (le 2 firma e quando si sbloccano, le parti del corpo, la lista delle mosse dei cataloghi che può imparare e come; vedi `MOSSE.md`), passive per stadio (2 a stadio), statistiche di partenza, profilo di crescita, modo di evolvere. Le schede sono in `MOSTRI.md`.
+
+### Vita dei mostri
+
+*Decisa da Davide il 2026-12-19, una domanda alla volta (il percorso è nel diario). Tutti i numeri sono segnaposto. Piano a passi in `DIARIO.md`, "Piano: la vita dei mostri".* *Nel codice dal passo V1 (2026-12-19) ci sono i dati: le tre statistiche in `MonsterData` (`life`, `defense`, `magic_defense`), i numeri in `data/config/monster_stats.tres` (vita per valore; difesa: dal 2026-12-21 alla League of Legends, prima 10% a punto con tetto 75%), l'etichetta `damage_class` delle mosse; la carta statistica le proporrà dal passo V5 (`life_stats_in_cards` in `progression.tres`). Prova: `scenes/tests/test_monster_life_data.tscn`. Dal passo V2 c'è il sistema `MonsterHealth` (`scripts/systems/monster_health.gd`, numeri in `data/config/monster_health.tres`), provato da solo in `scenes/tests/test_monster_health.tscn`. Dal passo V3 è in `scenes/main.tscn`: i colpi degli élite feriscono i mostri nell'area (`monster_struck` di `EliteAttacks`), la Squadra manda vita e difese (`monster_vitals_changed`), e la vita dei mostri si legge nel pannello di debug (F1); prova `scenes/tests/test_elite_monsters.tscn`. Dal passo V4 un attacco su tre (`monster_target_every` in `data/config/elite_attacks.tres`) va sul mostro che ha fatto più danno all'élite (l'orda lo conta col segnale `elite_damaged_by`), col segno sopra la testa (`TargetMarks`, `scripts/ui/target_marks.gd`). Dal passo V5 il KO vale nella partita: il mostro a terra resta dove è caduto, steso e spento (`knocked_out_lean_degrees` e `knocked_out_tint` in `data/config/squad.tres`), non attacca, nella lista del Focus è "a terra" e grigio, le sue tecniche in coda saltano senza ridare il Focus, non prende esperienza; tre KO chiudono la run come sconfitta ("Squadra a terra"); la carta statistica propone anche Vita e difese. Prova `scenes/tests/test_monster_ko.tscn`. Dal passo V6 la medusa pronta (stadio 3, in piedi) a 0 HP torna polipo con la vita piena invece di andare a terra (segnale `monster_saved_itself` di `MonsterHealth`, poi `self_saved` della Squadra, che fa ricrescere come `tamer_saved` ma non conta per Ebb Tide), e una medusa a terra non salva il domatore. Prova `scenes/tests/test_medusa_self_save.tscn`. Dal passo V7 la pozza di Hot Spring cura anche i mostri che ci stanno dentro, della stessa quota della loro vita massima (segnale `monster_heal_requested` del combattimento); prova in `scenes/tests/test_moves_water_eyes.tscn`. Dal passo V8 si vede e si sente: barretta sotto il mostro ferito e cerchio del rialzo per terra (`MonsterBars`, `scripts/ui/monster_bars.gd`, che segue la camera), vita e "A TERRA" nelle caselle dell'HUD (le tecniche dicono "a terra"), tre suoni dal forno (`monster_hurt`, `monster_down`, `monster_revived`). Dai passi V9 e V10 vale anche nel duello col boss (vedi "Il boss: duello a turni"). Col passo V11 la prova generale: la partita automatica (`scenes/tests/test_autoplay.tscn`) scrive colpi, KO e rialzi dei mostri, va a rialzare i mostri a terra e, con `--duel`, a 10:00 passa al duello vero, giocato da un bot coi tasti (`scripts/ui/duel_autoplay_bot.gd`).*
+
+**Le statistiche.** Vita, Difesa e Difesa magica sono statistiche come le altre sei (tabella sopra): si scrivono da 1 a 5 nelle schede di `MOSTRI.md`, crescono col profilo di crescita e possono uscire nella carta "statistica" del level-up. **La difesa toglie una parte del danno, alla League of Legends** (deciso da Davide il 2026-12-21, dopo aver guardato come fanno League of Legends, Diablo 2, 3 e 4 e Path of Exile; prima era il 10% per punto, al massimo il 75%, come le resistenze di Diablo 2): ogni valore della scala vale 20 punti di difesa, che crescono coi livelli e le carte come le altre statistiche, e il danno si moltiplica per 100 / (100 + punti). Quindi 17% a 1, 38% a 3, 50% a 5; ogni punto rende un po' meno del precedente ma vale sempre la stessa vita in più (100 punti = si regge il doppio, 200 = il triplo), e non rende mai immuni, anche senza tetto. Numeri in `data/config/monster_stats.tres` (`defense_points_per_value`, `defense_half_points`). La Difesa vale contro i colpi fisici, la Difesa magica contro quelli magici.
+
+**Fisico o magico.** Di regola le mosse del corpo (`data/moves/body/`) sono fisiche e quelle degli elementi magiche; ogni mossa ha nei dati un'etichetta che può cambiare la regola, mossa per mossa. Delle mosse degli élite sono fisiche Tail Sweep, Feather Dart e Battering Ram (del corpo) e, per etichetta, Flèche, Ravage, Heartpiercer e Undermine: 7 fisiche e 9 magiche, così le due difese contano più o meno uguale. Ogni attacco del boss ha la sua etichetta nel suo file.
+
+**Chi colpisce i mostri.**
+- **I nemici normali mai**, neanche quando sono confusi (il Confuso colpisce gli altri nemici o il domatore) o scagliati dal Proiettile vivo.
+- **Élite e boss** sì, in due modi: colpiscono i mostri che si trovano nell'area dei loro attacchi; e **un attacco su tre** ha come bersaglio un mostro, quello che a quell'élite ha fatto più danno. Il mostro preso di mira ha un segno sopra la testa e **non schiva da solo**: lo difende il giocatore col Focus (stordendo l'élite, mandandolo a terra prima che colpisca).
+- **Debolezze e resistenze valgono anche sui mostri**, con la tabella degli elementi: un colpo di Fuoco fa metà danno a un mostro d'Acqua e una volta e mezza (×1,5, come sui nemici) a uno di Natura.
+- Un élite fa a un mostro lo stesso danno base che fa al domatore; poi contano difesa, debolezza o resistenza.
+
+**KO nell'arena.** A 0 HP il mostro va KO: si rialza da solo dopo 10 s con metà della vita, o subito se il domatore gli sta vicino per 2 s. Mentre è a terra non attacca, nel Focus è grigio e non si può scegliere, e non prende esperienza. Se va KO con una tecnica in coda, la tecnica salta e **il Focus speso è perso**. **Se sono KO tutti e tre i mostri, la partita è persa.**
+
+**Recupero.** Tutta la vita torna quando un mostro sale di livello o evolve; un mostro reclutato col patto arriva con la vita piena. Un po' alla volta torna anche quando nessuno lo colpisce, ma **mai mentre c'è un élite vivo in campo**: dopo 10 s senza colpi, l'1% della vita massima al secondo (deciso da Davide il 2026-12-21: il KO deve essere raro ma possibile, e con la rigenerazione di prima, 4% al secondo dopo 5 s, fra un colpo e l'altro i mostri tornavano sempre pieni). **Hot Spring** cura anche i mostri che stanno nella pozza; **Bubble Guard, Ironclad ed Ebb Tide** restano solo per il domatore.
+
+**La medusa immortale.** Ciclomeda (stadio 3) che arriva a 0 HP non va KO: torna Gocciolo con la vita piena e ricresce, come quando salva il domatore. Allo stadio 3 e in piedi salva il domatore come prima. Ogni salvataggio, di sé stessa o del domatore, consuma il potere: per riaverlo deve tornare allo stadio 3. Prima dello stadio 3 va KO come gli altri, e da KO non salva nessuno.
+
+**Dove si vede.** Una barretta sotto lo sprite, che compare solo quando il mostro è ferito, e il numero della vita nell'HUD.
+
+**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì e il boss li attacca con le stesse regole (un attacco su tre sul mostro che gli ha fatto più danno, segnato prima che arrivi); gli attacchi sui mostri li schiva o li para il giocatore, con gli stessi tasti di quando il bersaglio è il domatore. **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti e tre, la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
 
 ## Il roster
 
@@ -421,6 +448,7 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
   - Decisioni di Davide del 2026-12-03/04: l'élite è la creatura della linea dell'elemento dominante dell'ondata, allo **stadio 3**; al minuto 9 l'ondata è mista, quindi è una creatura a caso fra le 8. Usa contro il domatore **le tecniche della sua linea**, con l'area segnata a terra un attimo prima. Lo **Squilibrio** lo riempie solo il colpo di lancio di una tecnica sulla debolezza: non le aree che restano a terra, non i salti di una catena, non l'All-Out. Le spinte dei colpi non lo spostano. Un élite a terra dà +25 Focus e, col Cacciatore, +20 All-Out **al posto** del +4 normale. Sconfitto, finché il patto non c'è, resta a terra 8 s, poi sparisce, e dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
   - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
   - *Le mosse degli élite (risposta 4 di Davide del 2026-12-04; nel codice dal passo M29 delle mosse, 2026-12-05):* ogni élite tiene le **2 tecniche di prima, col nome nuovo**, e coi numeri e le aree di allora: furetto Flèche e Tail Sweep, medusa Maelstrom e Downpour, talpa Undermine e Crystal Shower, lumaca Bramble Patch e Frond Fan, colibrì Feather Dart e Heartpiercer, lemure Skybolt e Thunderhead, tartaruga Battering Ram e Hedgehog, tasso Ravage e Grave Burst. Della mossa l'élite usa solo forma, gittata e area (e velocità e altezza di balzo e carica): non le meccaniche delle linee (ardore, battito, fame, rovi...), e Hedgehog per lui resta un colpo attorno a sé, non la barriera; il danno è il suo. Le usa a turno, ma salta quella che da dov'è non arriva fino al domatore (ci torna la volta dopo).
+- **Élite e mostri (Davide, 2026-12-19):** un attacco su tre dell'élite ha come bersaglio un mostro (quello che gli ha fatto più danno) invece del domatore, e i suoi colpi feriscono anche i mostri che stanno nell'area. Vedi I mostri, "Vita dei mostri".
 - **Boss (minuto 10):** una creatura con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra. Non è più un élite nell'arena (deciso da Davide il 2026-12-19): a 10:00 l'orda sparisce e si combatte in un duello a turni. Vedi Il boss: duello a turni.
 
 **Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
@@ -473,6 +501,8 @@ Difesa e Potenziamento costano Focus e caricano l'All-Out, ma non lasciano segni
 **Focus e All-Out.** Il Focus è la moneta del duello: una mossa costa 25; si ricarica un po' a ogni turno, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
 
 **Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
+
+*Vita dei mostri nel duello (decisa da Davide il 2026-12-19; nel codice dai passi V9 e V10, 2026-12-21: vita, bersaglio e KO; stati degli elementi a turni, provocazione, cure e scudi su domatore o mostri a scelta, rialzo dei KO con le cure). Decisi da Davide il 2026-12-21: **la medusa salva sé stessa (e il domatore) anche nel duello**, come nella partita: allo stadio 3, in piedi, torna stadio 1 con la vita piena invece di andare KO, o lascia il domatore con metà della vita; il potere è consumato e nel duello non ricresce. Scelta di Claude da confermare: il confuso fa colpire sé stesso al boss nella metà dei colpi del suo attacco dopo arrotondata per eccesso (il primo, il terzo...), così vale anche per gli attacchi da un colpo solo.* Anche nel duello i mostri hanno vita e difese: un attacco su tre del boss va sul mostro che gli ha fatto più danno, e lo si schiva o para come per il domatore; un mostro KO resta KO finché una cura non lo rialza; tre KO = sconfitta. Le famiglie prendono i mattoncini decisi (stati degli elementi tradotti a turni, provocazione delle mosse esca, cura e scudo anche sui mostri, rialzo dei KO). Le regole sono in I mostri, "Vita dei mostri", e in `PIANO_BOSS.md` (parti segnate "(vita dei mostri)").
 
 **Il boss di prova.** Rampasso corrotto: il tasso allo stadio 3, Corruzione e Fuoco, con 4 attacchi di ritmo diverso. È un segnaposto: il boss vero si decide quando arrivano le linee a due elementi.
 
@@ -576,7 +606,7 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 
 ## Domande aperte
 
-- [x] I mostri devono avere HP propri? Deciso il 2026-12-02: no, per ora (vedi I mostri).
+- [x] I mostri devono avere HP propri? Deciso il 2026-12-02: no, per ora. Cambiato il 2026-12-19: sì, ma li colpiscono solo élite e boss (vedi I mostri, "Vita dei mostri").
 - [ ] Le tecniche restano frequenti (cooldown 6-12 s) o diventano colpi rari e pesanti?
 - [ ] Quale strumento è "Astra", e cosa produce davvero (frame, coerenza tra pose, licenza)?
 - [ ] Tastiera e mouse soltanto, o anche controller? Il mirino in Focus con il controller va progettato a parte.
@@ -637,7 +667,7 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 
 **Mostri (2026-12-02):**
 
-- Definito che cos'è un mostro: niente HP, 6 statistiche, livello ed esperienza per mostro con profilo di crescita, fino a 4 tecniche, passive scelte a inizio run e a ogni evoluzione, evoluzione in un modo diverso per ogni mostro, secondo elemento che può arrivare evolvendo. Vedi I mostri.
+- Definito che cos'è un mostro: niente HP (cambiato il 2026-12-19: vedi "Vita dei mostri"), 6 statistiche, livello ed esperienza per mostro con profilo di crescita, fino a 4 tecniche, passive scelte a inizio run e a ogni evoluzione, evoluzione in un modo diverso per ogni mostro, secondo elemento che può arrivare evolvendo. Vedi I mostri.
 - Il roster diventa quello delle 8 linee evolutive; il tratto firma diventa una passiva; le tecniche si lanciano solo dal Focus, con una ruota a due livelli.
 
 **Nemici e colpi (2026-12-02):**
@@ -684,3 +714,5 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Gli elementi hanno un significato: ogni elemento è un modo di attraversare il tempo restando sé stessi; ognuno ha il suo tempo e il suo ruolo. Vedi Elementi, "Cosa sono gli elementi".
 - Stati ripensati da capo: uno per elemento, dati solo dalle tecniche; stordito e terrorizzato sono delle mosse di controllo; tolti sanguinamento e bloccato. Vedi Elementi, "Stati".
 - Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).
+- **Vita dei mostri (Davide, 2026-12-19):** i mostri hanno Vita, Difesa e Difesa magica; li colpiscono solo élite e boss (nell'area dei loro attacchi e, un attacco su tre, scegliendo il mostro che ha fatto loro più danno), con debolezze e resistenze; KO di 10 s nell'arena (subito in piedi se il domatore gli sta vicino), KO fino a una cura nel duello; tre KO = partita persa; la medusa allo stadio 3 salva anche sé stessa. Prende il posto della regola "i mostri non hanno HP" del 2026-12-02. Vedi I mostri, "Vita dei mostri", e `PIANO_BOSS.md`.
+- **Numeri della vita dei mostri (Davide, 2026-12-21):** dopo la prova generale (nessun KO in una partita intera) il KO deve essere **raro**: capita se un mostro fa da bersaglio a un élite a lungo. Difesa alla League of Legends (danno x100/(100 + punti), 20 punti per valore, niente tetto) al posto del 10% a punto col tetto del 75%; meno vita (40/55/70/90/110 per valore, prima 60/80/100/130/160); niente rigenerazione con un élite vivo in campo, e dopo, 1% al secondo dopo 10 s senza colpi (prima 4% dopo 5 s). Il duello resta com'è (i colpi del boss sui mostri non cambiano; vita e difese arrivano dalla partita, quindi un po' più basse anche lì).

@@ -14,3 +14,4 @@ telegraph_border_width = 0.12
 telegraph_border_alpha = 0.95
 telegraph_blink_from = 0.7
 telegraph_blink_hz = 6.0
+monster_target_every = 3
