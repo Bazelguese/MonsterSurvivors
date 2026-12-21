@@ -1,4 +1,6 @@
-# Il boss come duello a turni — progetto (da approvare)
+# Il boss come duello a turni — progetto
+
+*Approvato da Davide il 2026-12-19. Costruito nei passi D1-D6, chiusi il 2026-12-21. Le regole così come sono nel gioco stanno ora in `docs/DESIGN.md`, sezione "Il boss: duello a turni": se questo documento e il design dicono cose diverse, vale il design.*
 
 *Scritto il 2026-12-19. Prende il posto del "Piano: il boss" del 2026-12-04 (in `docs/DIARIO.md`), che non era mai stato approvato.*
 
