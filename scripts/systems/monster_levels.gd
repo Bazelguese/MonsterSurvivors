@@ -29,6 +29,17 @@ var _run_over: bool = false
 ## Esperienza di uccisioni senza mostro (colpi senza autore):
 ## non va a nessuno. Si tiene il conto per le prove.
 var unassigned_xp: float = 0.0
+## Vita dei mostri (V5): i mostri a terra, che non prendono esperienza.
+var _knocked_out: Dictionary = {}
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth.
+func on_monster_knocked_out(monster: int) -> void:
+	_knocked_out[monster] = true
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_knocked_out.erase(monster)
 
 
 ## Da collegare al segnale techniques_ready della squadra: da qui si sa quanti
@@ -69,7 +80,8 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 		else:
 			unassigned_xp += xp
 	for monster: int in _level.size():
-		if gained[monster] > 0.0:
+		# Vita dei mostri (V5): chi è a terra non prende esperienza (va persa).
+		if gained[monster] > 0.0 and not _knocked_out.has(monster):
 			add_xp(monster, gained[monster])
 
 

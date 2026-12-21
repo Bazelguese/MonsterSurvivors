@@ -453,6 +453,10 @@ var _formation: PackedByteArray = PackedByteArray()
 # (il centro mirato, poi dov'era il nemico dell'ago prima), non più usato
 # (erano le uccisioni di Occhio del ciclone, tolto col passo M13), centro mirato].
 var _storms: Array = []
+## Vita dei mostri (passo V5): chi è a terra (KO) e dove è caduto. A terra il
+## mostro resta lì, steso e scuro, non attacca e non si muove.
+var _down: PackedByteArray = PackedByteArray()
+var _down_at: PackedVector2Array = PackedVector2Array()
 # Potenziamenti a tempo. Ogni voce: [mostro potenziato, slot della tecnica che
 # lo dà (-1 = una passiva), statistica, moltiplicatore, secondi di gioco
 # rimasti, quante volte più in fretta scorrono le sue ricariche (1 = come
@@ -860,6 +864,13 @@ func _process(delta: float) -> void:
 			if _arrive_left[i] > 0.0:
 				continue
 			_arrive(i, Vector2.INF)
+		if _is_down(i):
+			# A terra (KO): fermo dove è caduto, steso; non attacca né si muove.
+			_world_positions[i] = _down_at[i]
+			_offsets[i] = _down_at[i] - _tamer_pos
+			_views[i].global_position = Vector3(_down_at[i].x, 0.0, _down_at[i].y)
+			_lay_down(i)
+			continue
 		# La Luce esca scorre anche se il mostro aspetta di lanciare una
 		# tecnica (resta fermo lì); si spegne prima se deve spostarsi (uno
 		# scatto, la raccolta dell'All-Out).
@@ -1145,7 +1156,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
-	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1:
+	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster):
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -1337,6 +1348,81 @@ func _queued_count(monster: int) -> int:
 	return count
 
 
+## Da collegare al segnale monster_knocked_out di MonsterHealth (vita dei
+## mostri, V5): il mostro va a terra dove si trova. Non attacca, non si
+## muove; le sue tecniche in coda saltano e il Focus speso è perso (deciso
+## da Davide); la tempesta d'aghi o la Luce esca in corso finiscono.
+func on_monster_knocked_out(monster: int) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	_grow_down(monster + 1)
+	_down[monster] = 1
+	_down_at[monster] = _world_positions[monster]
+	_dashing[monster] = 0
+	_leap_height[monster] = 0.0
+	_leap_lift[monster] = 0.0
+	_surface_left[monster] = 0.0
+	_cancel_sit_leap(monster)
+	_set_underground(monster, false, _down_at[monster])
+	if _lure_left[monster] > 0.0:
+		_end_lure(monster, _world_positions[monster])
+	var s: int = 0
+	while s < _storms.size():
+		if _storms[s][0] == monster:
+			_storms.remove_at(s)
+		else:
+			s += 1
+	# Le sue tecniche in coda saltano, senza ridare il Focus.
+	var k: int = 0
+	var removed: bool = false
+	while k < _queue_slots.size():
+		if _technique_owner[_queue_slots[k]] == monster:
+			_queue_slots.remove_at(k)
+			_queue_a.remove_at(k)
+			_queue_b.remove_at(k)
+			removed = true
+		else:
+			k += 1
+	_held[monster] = 0
+	if removed:
+		technique_queue_changed.emit(_queue_slots)
+
+
+## Da collegare al segnale monster_revived di MonsterHealth: si rialza dove
+## era caduto e torna nella sua zona da solo.
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	if monster < 0 or monster >= _down.size() or _down[monster] == 0:
+		return
+	_down[monster] = 0
+	if monster < monsters.size() and _arriving[monster] == 0:
+		_offsets[monster] = _down_at[monster] - _tamer_pos
+	if monster < _view_sprites.size():
+		_view_sprites[monster].rotation.z = 0.0
+		_view_sprites[monster].modulate = Color.WHITE
+
+
+## Vero se il mostro i è a terra (KO).
+func _is_down(i: int) -> bool:
+	return i < _down.size() and _down[i] == 1
+
+
+func _grow_down(count: int) -> void:
+	if _down.size() < count:
+		_down.resize(count)
+		_down_at.resize(count)
+
+
+# Lo sprite del mostro a terra: steso su un fianco e spento, sempre rivolto
+# alla camera (inclinazione e rotazione come gli altri sprite).
+func _lay_down(i: int) -> void:
+	var sprite: Sprite3D = _view_sprites[i]
+	var lean: float = deg_to_rad(config.knocked_out_lean_degrees) if config != null else 0.0
+	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), lean if sprite.flip_h else -lean)
+	sprite.position = Vector3.ZERO
+	sprite.scale = Vector3.ONE
+	sprite.modulate = config.knocked_out_tint if config != null else Color.WHITE
+
+
 ## Da collegare al segnale unqueue_requested della ruota: toglie l'ultima.
 func on_unqueue_requested() -> void:
 	if _queue_slots.is_empty():
@@ -1361,7 +1447,7 @@ func on_tamer_damaged(_amount: int) -> void:
 	for i: int in monsters.size():
 		var rush: PassiveData = _passive_with(i, PassiveData.Effect.MATERNAL_RUSH)
 		# Non se ha una tecnica in coda, sta già scattando o la squadra è raccolta (All-Out).
-		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1:
+		if rush == null or _passive_timer[i] > 0.0 or _held[i] == 1 or _gather_left > 0.0 or _arriving[i] == 1 or _is_down(i):
 			continue
 		_passive_timer[i] = rush.interval
 		var from: Vector2 = _world_positions[i]

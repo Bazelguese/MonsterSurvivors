@@ -133,6 +133,13 @@ func on_tamer_died() -> void:
 	_tamer_dead = true
 
 
+## Vita dei mostri (V5): tutta la squadra a terra, partita persa.
+## Da collegare al segnale all_knocked_out di MonsterHealth.
+func on_all_monsters_knocked_out() -> void:
+	_ko_label.text = "Squadra a terra — premi R per ricominciare"
+	_tamer_dead = true
+
+
 ## Da collegare al segnale enemies_defeated dell'orda.
 func on_enemies_defeated(total: int) -> void:
 	_defeated = total
