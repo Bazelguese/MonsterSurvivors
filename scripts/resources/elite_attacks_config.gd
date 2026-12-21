@@ -9,6 +9,12 @@ extends Resource
 ## elemento (i nemici non hanno i colori del loro elemento: sono corrotti).
 @export var strike_element: TypeData
 
+@export_group("Bersaglio: un mostro")
+## Vita dei mostri (passo V4): un attacco su tanti (3 = il terzo, il sesto...)
+## l'élite lo manda sul mostro che gli ha fatto più danno, invece che sul
+## domatore. 0 = mai.
+@export var monster_target_every: int = 0
+
 @export_group("Colpi sparsi")
 ## Thunderhead (BOLT_RAIN) e Crystal Shower (CRYSTAL_RAIN): invece di un
 ## cerchio solo, tanti cerchi piccoli (raggio hit_radius della tecnica) sparsi

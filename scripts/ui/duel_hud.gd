@@ -7,6 +7,8 @@ extends Control
 
 ## La voce scelta per il mostro di turno (0 = attacco base).
 signal action_chosen(choice: int)
+## Vita dei mostri (V10): il bersaglio scelto per una mossa di Difesa.
+signal target_chosen(target: int)
 signal parry_pressed
 signal dodge_pressed
 ## Il giocatore vuole lanciare l'All-Out (Q).
@@ -41,6 +43,14 @@ const TAKEN_COLOR: Color = Color(1.0, 0.35, 0.3)
 const DISABLED: Color = Color(0.36, 0.37, 0.42)
 const WHITE: Color = Color(0.99, 0.98, 0.95)
 const INK: Color = Color(0.05, 0.05, 0.07)
+## Vita dei mostri (V9): il riquadro con la vita dei tre mostri, sopra il
+## foglietto del domatore; colori della vita, di "KO" e del segno del bersaglio.
+const SQUAD_ROW: float = 40.0
+const MONSTER_HP_COLOR: Color = Color(0.45, 0.95, 0.5)
+const KO_COLOR: Color = Color(0.55, 0.55, 0.62)
+const TARGET_COLOR: Color = Color(0.86, 0.12, 0.42)
+## Le scritte degli stati (V10) nascono un po' sotto quelle dei colpi.
+const STATE_POPUP_OFFSET: Vector2 = Vector2(0.0, 0.07)
 
 var _boss: BossData
 var _setup: DuelSetup
@@ -121,7 +131,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed(PICK_ACTIONS[pick]):
 			if pick < _names.size():
 				_cursor = pick
-				action_chosen.emit(pick)
+				_choose(pick)
 			return
 	if event.is_action_pressed(&"move_up"):
 		_cursor = posmod(_cursor - 1, _names.size())
@@ -130,11 +140,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		_cursor = posmod(_cursor + 1, _names.size())
 		queue_redraw()
 	elif event.is_action_pressed(&"focus_accept"):
-		action_chosen.emit(_cursor)
+		_choose(_cursor)
+
+
+# La voce scelta: una mossa, o (V10) il bersaglio di una Difesa.
+func _choose(index: int) -> void:
+	if _targeting:
+		target_chosen.emit(index)
+	else:
+		action_chosen.emit(index)
 
 
 func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_setup = setup
+	_monster_life.clear()
+	_monster_down.clear()
+	_target = -1
+	_targeting = false
+	_boss_states = PackedStringArray()
+	_monster_shield.clear()
+	_stage_now.clear()
 	_boss = boss
 	_ended = false
 	_down = false
@@ -154,6 +179,7 @@ func on_turn_changed(side: int, round: int) -> void:
 
 
 func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
+	_targeting = false
 	_fighter = fighter
 	_names = names
 	_elements = elements
@@ -267,6 +293,81 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 # Una mossa senza colpo: la lista sparisce finché l'azione non è finita.
 func on_support_resolved(_fighter_index: int, _choice: int, _family: int) -> void:
 	_names = PackedStringArray()
+	_targeting = false
+	queue_redraw()
+
+
+# --- Vita dei mostri: bersagli della Difesa, stati, medusa (passo V10) ---
+
+var _targeting: bool = false
+var _boss_states: PackedStringArray = PackedStringArray()
+var _monster_shield: Dictionary = {}
+var _stage_now: Dictionary = {}
+
+
+## Da collegare al segnale support_targets_offered del duello: la lista diventa
+## quella dei bersagli (domatore, mostri, indietro).
+func on_support_targets_offered(_fighter_index: int, _choice: int, names: PackedStringArray, usable: PackedByteArray) -> void:
+	_targeting = true
+	_names = names
+	_affordable = usable
+	var count: int = names.size()
+	_elements.clear()
+	_elements.resize(count)
+	_costs = PackedFloat32Array()
+	_costs.resize(count)
+	_damages = PackedInt32Array()
+	_damages.resize(count)
+	_matchups = PackedInt32Array()
+	_matchups.resize(count)
+	_reactions = PackedStringArray()
+	_reactions.resize(count)
+	_notes = PackedStringArray()
+	_notes.resize(count)
+	_cursor = usable.find(1)
+	queue_redraw()
+
+
+## Da collegare al segnale boss_states_changed del duello.
+func on_boss_states_changed(names: PackedStringArray) -> void:
+	_boss_states = names
+	queue_redraw()
+
+
+## Da collegare al segnale boss_state_damage del duello.
+func on_boss_state_damage(kind: String, damage: int) -> void:
+	# Un po' più in basso delle altre scritte sul boss, per non sovrapporsi.
+	_add_popup("%s -%d" % [kind, damage], WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET, 36)
+
+
+## Da collegare al segnale boss_attack_skipped del duello.
+func on_boss_attack_skipped() -> void:
+	_add_popup("stordito: salta un attacco", WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.0, 32)
+
+
+## Da collegare al segnale fighter_revived del duello.
+func on_fighter_revived(fighter: int) -> void:
+	_monster_down.erase(fighter)
+	_add_popup("IN PIEDI!", MONSTER_HP_COLOR, _tamer_popup, 44)
+	queue_redraw()
+
+
+## Da collegare al segnale fighter_shield_changed del duello.
+func on_fighter_shield_changed(fighter: int, active: bool) -> void:
+	if active:
+		_monster_shield[fighter] = true
+	else:
+		_monster_shield.erase(fighter)
+	queue_redraw()
+
+
+## Da collegare ai segnali fighter_saved e fighter_stage_changed del duello.
+func on_fighter_saved(_fighter_index: int, saved_tamer: bool) -> void:
+	_add_popup("SALVA IL DOMATORE!" if saved_tamer else "SI SALVA!", SHIELD_COLOR, _hit_popup(), 44)
+
+
+func on_fighter_stage_changed(fighter: int, stage: int) -> void:
+	_stage_now[fighter] = stage
 	queue_redraw()
 
 
@@ -298,19 +399,81 @@ func on_linger_ticked(damage: int, element: TypeData) -> void:
 
 
 func on_hit_wasted(_hit: int) -> void:
-	_add_popup("fuori tempo", RESIST_COLOR, _tamer_popup, 32)
+	_add_popup("fuori tempo", RESIST_COLOR, _hit_popup(), 32)
 
 
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 	match result:
 		DuelSystem.Defense.PARRIED:
-			_add_popup("PARATA!", PARRY_COLOR, _tamer_popup, 48)
+			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 48)
 		DuelSystem.Defense.DODGED:
-			_add_popup("SCHIVATA", WHITE, _tamer_popup, 40)
+			_add_popup("SCHIVATA", WHITE, _hit_popup(), 40)
 		DuelSystem.Defense.BLOCKED:
-			_add_popup("SCUDO!", SHIELD_COLOR, _tamer_popup, 48)
+			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 48)
+		DuelSystem.Defense.SELF:
+			_add_popup("SI COLPISCE! -%d" % damage, WEAK_COLOR, _boss_popup, 44)
 		_:
-			_add_popup("-%d" % damage, TAKEN_COLOR, _tamer_popup, 56)
+			_add_popup("-%d" % damage, TAKEN_COLOR, _hit_popup(), 56)
+
+
+# --- Vita dei mostri (passo V9) ---
+
+var _monster_life: Dictionary = {}  # mostro -> Vector2(vita, massima)
+var _monster_down: Dictionary = {}
+var _target: int = -1
+var _target_popup: Vector2 = TAMER_POPUP_START
+
+
+## Da collegare al segnale fighter_life_changed del duello.
+func on_fighter_life_changed(fighter: int, life: float, max_life: float) -> void:
+	_monster_life[fighter] = Vector2(life, max_life)
+	queue_redraw()
+
+
+## Da collegare al segnale fighter_knocked_out del duello.
+func on_fighter_knocked_out(fighter: int) -> void:
+	_monster_down[fighter] = true
+	_add_popup("KO!", KO_COLOR, _hit_popup(), 48)
+	queue_redraw()
+
+
+## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =
+## il domatore) è il bersaglio dell'attacco che parte.
+func on_boss_target_changed(fighter: int) -> void:
+	_target = fighter
+	queue_redraw()
+
+
+## Da collegare al segnale target_anchor_changed della scena.
+func on_target_anchor_changed(at: Vector2) -> void:
+	_target_popup = Vector2(clampf(at.x, 0.12, 0.6), clampf(at.y - 0.06, 0.26, 0.6))
+
+
+# Dove nascono le scritte di un colpo del boss: sul domatore o sul mostro mirato.
+func _hit_popup() -> Vector2:
+	return _target_popup if _target >= 0 else _tamer_popup
+
+
+# Il riquadro della squadra: nome, vita (o KO) e, se il boss lo mira, il segno.
+func _draw_squad(status: Rect2) -> void:
+	if _setup == null or _monster_life.is_empty():
+		return
+	var count: int = _setup.fighters.size()
+	var rect: Rect2 = Rect2(Vector2(status.position.x, status.position.y - 52.0 - SQUAD_ROW * count), Vector2(status.size.x, SQUAD_ROW * count + 16.0))
+	ElectricUi.note(self, rect, MONSTER_HP_COLOR)
+	for i: int in count:
+		var fighter: DuelFighter = _setup.fighters[i]
+		var y: float = rect.position.y + 10.0 + SQUAD_ROW * i
+		var down: bool = _monster_down.has(i)
+		var monster_name: String = fighter.monster.name_at((_stage_now.get(i, fighter.stage) as int) - 1)
+		if _monster_shield.has(i):
+			monster_name += "  ◆"  # lo scudo
+		ElectricUi.write(self, Vector2(rect.position.x + 44.0, y + 27.0), monster_name, 22, KO_COLOR if down else INK)
+		var life: Vector2 = _monster_life.get(i, Vector2.ONE)
+		var bar: Rect2 = Rect2(Vector2(rect.position.x + 190.0, y + 6.0), Vector2(rect.size.x - 250.0, SQUAD_ROW - 14.0))
+		_draw_bar(bar, 0.0 if down else life.x / maxf(life.y, 1.0), KO_COLOR if down else MONSTER_HP_COLOR, "KO" if down else "%d / %d" % [roundi(life.x), roundi(life.y)])
+		if i == _target and _side == DuelSystem.Side.BOSS and not down:
+			ElectricUi.write(self, Vector2(rect.position.x + 22.0, y + 28.0), "!", 30, TARGET_COLOR, 0.5)
 
 
 func on_duel_ended(won: bool) -> void:
@@ -381,6 +544,7 @@ func _draw_boss() -> void:
 		ElectricUi.star(self, Vector2(x, row.y), 6.0, ElectricUi.vivid(_mark.color))
 		x += 18.0 + ElectricUi.write(self, Vector2(x + 16.0, row.y + 8.0), "segno: %s" % _mark.display_name, 22, ink) + 22.0
 	var states: PackedStringArray = PackedStringArray()
+	states.append_array(_boss_states)
 	if _vulnerable:
 		states.append("vulnerabile")
 	if _burn_turns > 0:
@@ -395,6 +559,7 @@ func _draw_boss() -> void:
 
 func _draw_status() -> void:
 	var rect: Rect2 = Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
+	_draw_squad(rect)
 	ElectricUi.note(self, rect, FOCUS_COLOR)
 	# Sopra il foglietto: scudo e potenziamento, se ci sono.
 	var perks: PackedStringArray = PackedStringArray()
@@ -431,7 +596,7 @@ func _draw_list() -> void:
 	var step: float = ROW_HEIGHT + ROW_GAP
 	var top: float = size.y - MARGIN - 50.0 - step * _names.size()
 	var accent: Color = ElectricUi.vivid(_elements[0].color) if not _elements.is_empty() and _elements[0] != null else WHITE
-	ElectricUi.say(self, Vector2(MARGIN + 30.0, top - 14.0), _fighter_name(), 44, WHITE, accent)
+	ElectricUi.say(self, Vector2(MARGIN + 30.0, top - 14.0), _fighter_name() + ("  →  su chi?" if _targeting else ""), 44, WHITE, accent)
 	for row: int in _names.size():
 		var usable: bool = _affordable[row] == 1
 		var element: TypeData = _elements[row]
@@ -451,8 +616,9 @@ func _draw_list() -> void:
 			ElectricUi.write(self, Vector2(x + 310.0, baseline), "danno %d" % _damages[row], 22, ink)
 		if row < _notes.size() and not _notes[row].is_empty():
 			ElectricUi.write(self, Vector2(x + 530.0, baseline), _notes[row], ElectricUi.fit(ElectricUi.small_font(), _notes[row], 22, 270.0, 1.0), ink)
-		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
-		ElectricUi.write(self, Vector2(x + 420.0, baseline), cost, 22, ink)
+		if not _targeting:
+			var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
+			ElectricUi.write(self, Vector2(x + 420.0, baseline), cost, 22, ink)
 		if row < _reactions.size() and not _reactions[row].is_empty() and usable:
 			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 10.0), Vector2(236.0, ROW_HEIGHT - 20.0))
 			ElectricUi.note(self, react, color)

@@ -120,6 +120,13 @@ func on_tamer_died() -> void:
 		_end(false)
 
 
+## Vita dei mostri (V5): tutti i mostri a terra, la partita è persa (deciso
+## da Davide). Da collegare al segnale all_knocked_out di MonsterHealth.
+func on_all_monsters_knocked_out() -> void:
+	if wave != null:
+		_end(false)
+
+
 # Scaletta: passa al tratto dopo quando è ora, e lo annuncia un po' prima.
 func _update_segment() -> void:
 	while _segment < wave.segments.size() - 1 and _elapsed >= _segment_end:

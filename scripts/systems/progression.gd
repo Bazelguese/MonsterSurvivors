@@ -439,7 +439,8 @@ func _make_offer(entry: Dictionary) -> CardData:
 		return card
 	var offer: CardData = card.make_offer(slot, _name_of(slot), _sprite_of(slot), _level_of(slot))
 	if card.kind == CardData.Kind.STAT:
-		offer.stat = (randi() % MonsterData.STAT_NAMES.size()) as MonsterData.Stat
+		var stat_count: int = MonsterData.STAT_NAMES.size() if config.life_stats_in_cards else int(MonsterData.Stat.LIFE)
+		offer.stat = (randi() % stat_count) as MonsterData.Stat
 		offer.display_name = "%s +%d%%" % [MonsterData.STAT_NAMES[offer.stat], roundi(card.stat_bonus * 100.0)]
 		offer.description = MonsterData.STAT_EFFECTS[offer.stat]
 	elif card.kind == CardData.Kind.NEW_MOVE:

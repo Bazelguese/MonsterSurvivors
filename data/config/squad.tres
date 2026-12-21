@@ -10,4 +10,6 @@ launch_interval = 0.18
 move_slots = 4
 start_move_count = 2
 recruit_arrival_max_seconds = 3.0
+knocked_out_lean_degrees = 80.0
+knocked_out_tint = Color(0.45, 0.45, 0.52, 1)
 move_upgrades = ExtResource("2")

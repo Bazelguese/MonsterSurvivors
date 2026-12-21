@@ -139,6 +139,10 @@ signal elites_dealt_changed(ids: PackedInt32Array, multipliers: PackedFloat32Arr
 ## Un élite è andato a terra (lo Squilibrio era pieno): ricarica il Focus e,
 ## al Cacciatore, l'All-Out. Non conta in enemies_knocked_down.
 signal elite_knocked_down(id: int, position: Vector2)
+## Vita dei mostri (passo V4): il mostro "source" ha tolto "amount" di vita
+## all'élite "id" (colpi, aree, danno nel tempo: tutto ciò che ha un autore).
+## Lo ascolta EliteAttacks, per mirare il mostro che gli ha fatto più danno.
+signal elite_damaged_by(id: int, source: int, amount: float)
 ## Un élite è stato sconfitto (vita a 0): il suo numero, dov'è (x = X, y = Z),
 ## che creatura è, chi gli ha dato il colpo finale (lo slot del mostro, o una
 ## delle costanti SOURCE_ di AttackInfo) e per quanti secondi di gioco resta a
@@ -1299,6 +1303,8 @@ func _apply_damage(i: int, damage: float, attack_bit: int, can_knock_down: bool,
 		damage *= combat_config.downed_damage_taken * downed_multiplier
 	damage *= _taken_multiplier(i)
 	_hp[i] -= damage
+	if _elite_id[i] >= 0 and _hit_source >= 0:
+		elite_damaged_by.emit(_elite_id[i], _hit_source, damage)
 	# Passo M33a: di vetro, un colpo che lo lascia sotto la soglia lo manda in frantumi.
 	if _m33a_on and _glass_left[i] > 0.0 and _hp[i] > 0.0 and _hp[i] < _kind_max_hp[_type[i]] * _glass_threshold[i]:
 		_hp[i] = 0.0

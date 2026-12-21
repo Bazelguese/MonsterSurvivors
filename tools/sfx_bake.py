@@ -809,6 +809,40 @@ def duel_dodge():
     return finish(swish * 0.9)
 
 
+# ---------------------------------------------------------------------------
+# Vita dei mostri (passo V8): un mostro colpito, a terra, rialzato.
+
+
+def monster_hurt():
+    """Un mostro della squadra colpito da un élite: un colpo piu' leggero e
+    piu' acuto di quello del domatore, con un guaito breve che sale e scende
+    (e' un animaletto, non una persona)."""
+    t = seconds(0.3)
+    thump = sine(glide(t, 260.0, 110.0)) * envelope(t, 0.002, 0.06)
+    yelp = triangle(glide(t, 880.0, 520.0), t) * envelope(t, 0.004, 0.08) * fade_out(t, 0.08)
+    grit = bandpass(noise(t.size, 501), 1200.0, 5000.0) * envelope(t, 0.001, 0.03)
+    return finish(thump * 0.8 + yelp * 0.35 + grit * 0.4)
+
+
+def monster_down():
+    """Un mostro a terra (KO): due note che scendono, morbide, e un tonfo
+    piccolo. Triste ma breve: la partita continua."""
+    notes = melody(1.1, [(0.0, 523.25, 0.35, 0.2, "lead", 0.5), (0.22, 392.0, 0.8, 0.45, "lead", 0.55)])
+    t = seconds(1.1)
+    thud = sine(glide(t, 140.0, 55.0)) * envelope(t, 0.003, 0.15)
+    return finish(room(notes + thud * 0.5, size=0.9, mix=0.25, tail=0.35))
+
+
+def monster_revived():
+    """Un mostro che si rialza: tre note che salgono e un luccichio, come una
+    piccola guarigione."""
+    notes = melody(1.0, [(0.0, 392.0, 0.25, 0.15, "lead", 0.45), (0.12, 523.25, 0.25, 0.15, "lead", 0.45),
+                         (0.24, 659.25, 0.6, 0.4, "lead", 0.55)])
+    t = seconds(1.0)
+    sparkle = bell(1318.5, t, 0.3) * envelope(t, 0.25, 0.4) * 0.3
+    return finish(room(notes + sparkle, size=0.9, mix=0.3, tail=0.4))
+
+
 SOUNDS = {
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
@@ -866,6 +900,9 @@ SOUNDS = {
     "elite_warning": elite_warning,
     "elite_impact": elite_impact,
     "elite_knockdown": elite_knockdown,
+    "monster_hurt": monster_hurt,
+    "monster_down": monster_down,
+    "monster_revived": monster_revived,
 }
 
 

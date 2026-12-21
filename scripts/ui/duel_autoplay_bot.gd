@@ -1,0 +1,254 @@
+extends Node
+## Il bot del duello della partita automatica (scenes/tests/test_autoplay.tscn
+## con --duel, passo V11 della vita dei mostri). Lo aggiunge la partita
+## automatica alla radice dell'albero, così resta vivo quando si apre la scena
+## del duello (scenes/boss_duel_run.tscn). Lì gioca coi tasti, come una persona:
+## - sceglie coi tasti 1-5: l'All-Out (Q) quando è pieno; altrimenti la mossa
+##   pagabile col confronto migliore (debole > neutro > resiste), a parità
+##   cambiando mossa ogni volta; l'attacco base se non può pagare niente;
+## - nella lista "su chi?" di una Difesa sceglie un mostro a terra (la cura lo
+##   rialza), altrimenti il primo bersaglio dove serve; se non serve a nessuno,
+##   Indietro e attacco base;
+## - a ogni colpo del boss para (Spazio) poco prima che arrivi; con miss_every
+##   a N lascia passare un colpo ogni N (per vedere i mostri feriti e i KO).
+## Scrive nel pannello Output cosa succede: "[duello bot 12.3 s] ...".
+## Solo per le prove: non è nel gioco.
+class_name DuelAutoplayBot
+
+## Quanto aspetta prima di scegliere (secondi), perché nel video si veda la lista.
+const THINK_SECONDS: float = 1.1
+## Quanto manca al colpo quando para (dentro la finestra della parata).
+const PARRY_AT: float = 0.04
+## Secondi dopo la fine del duello prima di chiudere (con quit_at_end).
+const AFTER_END_SECONDS: float = 4.0
+const PICK_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
+
+var quit_at_end: bool = false
+## Un colpo del boss ogni tanti non lo para (0 = para sempre).
+var miss_every: int = 0
+
+var _duel: DuelSystem
+var _elapsed: float = 0.0
+var _choose_at: float = -1.0
+var _target_at: float = -1.0
+var _presses: PackedFloat32Array = PackedFloat32Array()
+var _offers: int = 0
+var _rings: int = 0
+var _affordable: PackedByteArray = PackedByteArray()
+var _matchups: PackedInt32Array = PackedInt32Array()
+var _names: PackedStringArray = PackedStringArray()
+var _target_usable: PackedByteArray = PackedByteArray()
+var _charge_full: bool = false
+## Dopo un "Indietro" dalla lista dei bersagli: la prossima scelta è l'attacco base.
+var _force_base: bool = false
+var _ended_at: float = -1.0
+var _round: int = 1
+var _fighter_names: PackedStringArray = PackedStringArray()
+# Il resoconto.
+var _parried: int = 0
+var _dodged: int = 0
+var _taken: int = 0
+var _blocked: int = 0
+var _self_hits: int = 0
+var _moves_used: int = 0
+var _base_attacks: int = 0
+var _all_outs: int = 0
+var _monster_hits: int = 0
+var _knockouts: PackedStringArray = PackedStringArray()
+var _revives: PackedStringArray = PackedStringArray()
+var _saves: PackedStringArray = PackedStringArray()
+var _states_seen: Dictionary = {}
+
+
+func _ready() -> void:
+	# Ci si collega appena il duello entra nell'albero, prima che parta (la
+	# scena lo fa partire nel suo _ready, con la prima scelta già offerta).
+	get_tree().node_added.connect(func(node: Node) -> void:
+		if _duel == null and node is DuelSystem:
+			_hook(node as DuelSystem))
+
+
+func _process(delta: float) -> void:
+	_elapsed += delta
+	if _duel == null:
+		return
+	if _ended_at >= 0.0:
+		if quit_at_end and _elapsed >= _ended_at + AFTER_END_SECONDS:
+			get_tree().quit()
+		return
+	if _choose_at >= 0.0 and _elapsed >= _choose_at:
+		_choose_at = -1.0
+		_choose()
+	if _target_at >= 0.0 and _elapsed >= _target_at:
+		_target_at = -1.0
+		_choose_target()
+	while not _presses.is_empty() and _presses[0] <= _elapsed:
+		_presses.remove_at(0)
+		_tap(KEY_SPACE)
+
+
+func _hook(duel: DuelSystem) -> void:
+	_duel = duel
+	_duel.duel_started.connect(_on_duel_started)
+	_duel.turn_changed.connect(func(side: int, round_number: int) -> void:
+		_round = round_number
+		if side == DuelSystem.Side.BOSS:
+			_log("giro %d: tocca al boss" % round_number))
+	_duel.choices_offered.connect(_on_choices_offered)
+	_duel.support_targets_offered.connect(_on_targets_offered)
+	_duel.all_out_changed.connect(func(charge: float, maximum: float) -> void: _charge_full = charge >= maximum)
+	_duel.hit_incoming.connect(func(_hit: int, seconds: float, _c: Color) -> void:
+		_rings += 1
+		if miss_every <= 0 or _rings % miss_every != 0:
+			_presses.append(_elapsed + maxf(seconds - PARRY_AT, 0.0)))
+	_duel.hit_resolved.connect(_on_hit_resolved)
+	_duel.boss_target_changed.connect(func(fighter: int) -> void:
+		if fighter >= 0:
+			_monster_hits += 1
+			_log("il boss mira a %s" % _name(fighter)))
+	_duel.boss_attack_started.connect(func(attack: BossAttackData, _i: int) -> void: _log("il boss attacca: %s" % attack.display_name))
+	_duel.action_resolved.connect(func(fighter: int, choice: int, _e: TypeData, damage: int, matchup: int) -> void:
+		_log("%s: %s, %d di danno%s" % [_name(fighter), _names[choice] if choice < _names.size() else "?", damage,
+				" (debole!)" if matchup > 0 else (" (resiste)" if matchup < 0 else "")]))
+	_duel.support_resolved.connect(func(fighter: int, choice: int, _f: int) -> void:
+		_log("%s: %s (Difesa o Potenziamento)" % [_name(fighter), _names[choice] if choice < _names.size() else "?"]))
+	_duel.all_out_resolved.connect(func(damage: int) -> void:
+		_all_outs += 1
+		_log("ALL-OUT: %d di danno" % damage))
+	_duel.fighter_life_changed.connect(func(fighter: int, life: float, max_life: float) -> void:
+		_log("vita di %s: %.0f/%.0f" % [_name(fighter), life, max_life]))
+	_duel.fighter_knocked_out.connect(func(fighter: int) -> void:
+		_knockouts.append("%s al giro %d" % [_name(fighter), _round])
+		_log("%s KO" % _name(fighter)))
+	_duel.fighter_revived.connect(func(fighter: int) -> void:
+		_revives.append("%s al giro %d" % [_name(fighter), _round])
+		_log("%s rialzato dalla cura" % _name(fighter)))
+	_duel.fighter_saved.connect(func(fighter: int, saved_tamer: bool) -> void:
+		_saves.append("%s %s al giro %d" % [_name(fighter), "salva il domatore" if saved_tamer else "salva sé stessa", _round])
+		_log("MEDUSA: %s %s" % [_name(fighter), "salva il domatore" if saved_tamer else "si salva"]))
+	_duel.boss_states_changed.connect(func(names: PackedStringArray) -> void:
+		for state: String in names:
+			_states_seen[state.get_slice(" ", 0)] = true
+		_log("stati del boss: %s" % (", ".join(names) if not names.is_empty() else "nessuno")))
+	_duel.boss_state_damage.connect(func(kind: String, damage: int) -> void: _log("%s: %d di danno" % [kind, damage]))
+	_duel.boss_attack_skipped.connect(func() -> void: _log("il boss è stordito: salta un attacco"))
+	_duel.boss_downed.connect(func(down: bool) -> void:
+		if down:
+			_log("BOSS A TERRA"))
+	_duel.boss_hp_changed.connect(func(hp: int, max_hp: int) -> void: _log("vita del boss %d/%d" % [hp, max_hp]))
+	_duel.tamer_hp_changed.connect(func(hp: int, max_hp: int) -> void: _log("vita del domatore %d/%d" % [hp, max_hp]))
+	_duel.duel_ended.connect(_on_duel_ended)
+	_log("collegato al duello")
+
+
+func _on_duel_started(setup: DuelSetup, _boss: BossData) -> void:
+	_fighter_names = PackedStringArray()
+	var lines: PackedStringArray = PackedStringArray()
+	for i: int in setup.fighters.size():
+		var fighter: DuelFighter = setup.fighters[i]
+		var stage_name: String = fighter.monster.name_at(fighter.stage - 1)
+		_fighter_names.append(stage_name)
+		lines.append("%s stadio %d, vita %.0f/%.0f%s, %d mosse" % [stage_name, fighter.stage, _duel.fighter_life(i), _duel.fighter_max_life(i),
+				" (KO)" if _duel.is_fighter_down(i) else "", fighter.moves.size()])
+	_log("SQUADRA NEL DUELLO: %s; domatore %d/%d, Focus %.0f, All-Out %.0f" % ["; ".join(lines), setup.tamer_hp, setup.tamer_max_hp, setup.focus, setup.all_out_charge])
+
+
+func _on_choices_offered(_fighter: int, names: PackedStringArray, _el: Array[TypeData], _costs: PackedFloat32Array, _dmg: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, _r: PackedStringArray, _n: PackedStringArray) -> void:
+	_offers += 1
+	_names = names
+	_matchups = matchups
+	_affordable = affordable
+	_choose_at = _elapsed + THINK_SECONDS
+
+
+func _on_targets_offered(_fighter: int, _choice: int, _names_now: PackedStringArray, usable: PackedByteArray) -> void:
+	_target_usable = usable
+	_target_at = _elapsed + THINK_SECONDS * 0.7
+
+
+func _choose() -> void:
+	if _charge_full:
+		_tap(KEY_Q)
+		return
+	var best: int = 0
+	if _force_base:
+		_force_base = false
+		_base_attacks += 1
+		_tap(PICK_KEYS[0])
+		return
+	var best_score: int = -100
+	var count: int = _affordable.size()
+	for step: int in range(1, count):
+		# A parità di confronto, ogni volta da una mossa diversa.
+		var j: int = 1 + ((step - 1 + _offers) % maxi(count - 1, 1))
+		if _affordable[j] != 1:
+			continue
+		var score: int = _matchups[j] if j < _matchups.size() else 0
+		if score > best_score:
+			best_score = score
+			best = j
+	if best == 0:
+		_base_attacks += 1
+	else:
+		_moves_used += 1
+	_tap(PICK_KEYS[mini(best, PICK_KEYS.size() - 1)])
+
+
+# Bersaglio della Difesa: un mostro a terra, poi il primo dove serve.
+func _choose_target() -> void:
+	var count: int = _target_usable.size()
+	var pick: int = -1
+	for i: int in range(1, count - 1):
+		if _target_usable[i] == 1 and _duel.is_fighter_down(i - 1):
+			pick = i
+			break
+	if pick == -1:
+		pick = _target_usable.find(1)
+	if pick == -1 or pick >= count - 1:
+		# Non serve a nessuno: Indietro (le voci tornano), poi l'attacco base.
+		_force_base = true
+		_moves_used -= 1
+		_tap(PICK_KEYS[mini(count - 1, PICK_KEYS.size() - 1)])
+		return
+	_tap(PICK_KEYS[mini(pick, PICK_KEYS.size() - 1)])
+
+
+func _on_hit_resolved(_hit: int, result: DuelSystem.Defense, damage: int) -> void:
+	match result:
+		DuelSystem.Defense.PARRIED:
+			_parried += 1
+		DuelSystem.Defense.DODGED:
+			_dodged += 1
+		DuelSystem.Defense.BLOCKED:
+			_blocked += 1
+		DuelSystem.Defense.SELF:
+			_self_hits += 1
+			_log("il boss confuso si colpisce: %d" % damage)
+		_:
+			_taken += 1
+
+
+func _on_duel_ended(won: bool) -> void:
+	_ended_at = _elapsed
+	_log("DUELLO FINITO: %s al giro %d" % ["VITTORIA" if won else "sconfitta", _round])
+	_log("colpi del boss: %d parati, %d schivati, %d presi, %d annullati da uno scudo, %d su sé stesso; attacchi sui mostri %d" % [_parried, _dodged, _taken, _blocked, _self_hits, _monster_hits])
+	_log("mosse %d, attacchi base %d, All-Out %d; stati visti: %s" % [_moves_used, _base_attacks, _all_outs, ", ".join(_states_seen.keys()) if not _states_seen.is_empty() else "nessuno"])
+	_log("KO: %s; rialzi: %s; medusa: %s" % ["; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno",
+			"; ".join(_revives) if not _revives.is_empty() else "nessuno", "; ".join(_saves) if not _saves.is_empty() else "niente"])
+
+
+func _name(fighter: int) -> String:
+	return _fighter_names[fighter] if fighter >= 0 and fighter < _fighter_names.size() else "mostro %d" % (fighter + 1)
+
+
+func _tap(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event: InputEventKey = InputEventKey.new()
+		event.physical_keycode = code
+		event.keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+
+
+func _log(text: String) -> void:
+	print("[duello bot %.1f s] %s" % [_elapsed, text])

@@ -30,6 +30,10 @@ signal shield_changed(active: bool)
 signal vortex_changed(active: bool, center: Vector2, radius: float, pull_speed: float, source: int, technique: TechniqueData)
 ## Il domatore recupera una quota dei suoi HP massimi (0.15 = 15%).
 signal tamer_heal_requested(fraction: float)
+## Vita dei mostri (passo V7): la pozza di Hot Spring cura anche il mostro
+## "monster" che ci sta dentro, della stessa quota della sua vita massima che
+## dà al domatore. Da collegare a on_monster_healed di MonsterHealth.
+signal monster_heal_requested(monster: int, share: float)
 ## Quante trappole (tagliole) ci sono a terra adesso.
 signal traps_changed(count: int)
 ## Una trappola è scattata nel punto dato (dov'era il nemico che l'ha calpestata).
@@ -2218,6 +2222,11 @@ func _update_springs(sim_delta: float) -> void:
 			spring.heal_tick -= HEAL_TICK
 			if _tamer_pos.distance_to(spring.center) <= spring.radius and spring.heal > 0.0:
 				tamer_heal_requested.emit(spring.heal)
+			# Vita dei mostri (V7): anche i mostri nella pozza.
+			if spring.heal > 0.0:
+				for m: int in _monster_positions.size():
+					if _monster_positions[m].distance_to(spring.center) <= spring.radius:
+						monster_heal_requested.emit(m, spring.heal)
 		spring.left -= sim_delta
 		if spring.left <= 0.0:
 			_springs.remove_at(k)

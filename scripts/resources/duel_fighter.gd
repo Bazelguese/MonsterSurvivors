@@ -14,3 +14,14 @@ extends Resource
 ## Per ogni mossa, di quanto i potenziamenti presi in partita ne alzano il
 ## danno (1.2 = +20%). Vuoto o più corto delle mosse = nessun potenziamento.
 @export var move_damage_factors: PackedFloat32Array = PackedFloat32Array()
+
+@export_group("Vita dei mostri")
+## Vita dei mostri (passo V9): la vita massima e quella che aveva a 10:00
+## (-1 = piena; 0 = era a terra: entra con knocked_out_entry_share della
+## configurazione). Con max_life a 0 (squadre scritte a mano) vita e difese si
+## ricavano dalle statistiche del mostro e dal suo stadio.
+@export var max_life: float = 0.0
+@export var life: float = -1.0
+## Che parte del danno tolgono Difesa e Difesa magica (MonsterStatsConfig.defense_share).
+@export var defense_cut: float = 0.0
+@export var magic_cut: float = 0.0

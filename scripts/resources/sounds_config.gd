@@ -119,6 +119,10 @@ extends Resource
 @export var tamer_hurt: SoundData
 ## Il domatore a terra: la partita è persa.
 @export var tamer_down: SoundData
+## Vita dei mostri (V8): un mostro colpito da un élite, a terra (KO), rialzato.
+@export var monster_hurt: SoundData
+@export var monster_down: SoundData
+@export var monster_revived: SoundData
 ## Un élite carica un attacco (compare la zona segnata a terra).
 @export var elite_warning: SoundData
 ## L'attacco dell'élite si abbatte.

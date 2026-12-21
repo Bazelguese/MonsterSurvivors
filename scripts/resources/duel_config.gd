@@ -109,6 +109,46 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Pausa fra un attacco e l'altro, e prima che torni il giocatore (secondi veri).
 @export var attack_gap_seconds: float = 0.0
 
+@export_group("Vita dei mostri")
+## Vita dei mostri nel duello (passo V9): un attacco del boss su tanti (3 = il
+## terzo, il sesto...) va sul mostro che gli ha fatto più danno. 0 = mai.
+@export var monster_target_every: int = 0
+## Un mostro che a 10:00 era a terra entra nel duello con questa parte della
+## sua vita massima.
+@export_range(0.0, 1.0, 0.05) var knocked_out_entry_share: float = 0.0
+## Per le squadre scritte a mano (prove) che non dicono la vita: la si ricava
+## dalle statistiche del mostro e dal suo stadio.
+@export var monster_stats: MonsterStatsConfig
+## Una cura su un mostro KO lo rialza con questa parte della sua vita massima.
+@export_range(0.0, 1.0, 0.05) var revive_life_share: float = 0.0
+
+@export_group("Stati degli elementi a turni")
+## Acceso nel gioco. Le prove dei passi D2 e D3 lo spengono per misurare i
+## loro numeri senza gli stati (V10): niente stati degli elementi, stordito,
+## terrore e provocazione.
+@export var element_states: bool = true
+## Vita dei mostri (passo V10, tabella di PIANO_BOSS.md, sezione 6): le mosse
+## di Colpo, Raffica e Resta lasciano lo stato del loro elemento, che dura fino
+## alla fine del giro dopo. Bruciatura: danno all'inizio di ogni turno del boss
+## per burn_state_turns turni, per ogni strato (ogni mossa di Fuoco ne aggiunge
+## uno e la fa ricominciare).
+@export var burn_state_damage: float = 0.0
+@export var burn_state_turns: int = 0
+@export var burn_state_max_stacks: int = 1
+## Indebolito: i colpi del boss fanno questa parte del danno.
+@export var weakened_multiplier: float = 1.0
+## Confuso: metà dei colpi del suo prossimo attacco (arrotondata per eccesso:
+## il primo, il terzo...) colpisce lui, con questo multiplo del danno del colpo.
+@export var confused_self_multiplier: float = 1.0
+## Carico: il prossimo colpo della squadra fa questa scarica in più.
+@export var charged_discharge_damage: float = 0.0
+## Armatura rotta: la squadra gli fa questo multiplo del danno.
+@export var armor_broken_multiplier: float = 1.0
+## Corrotto: la squadra gli fa questo multiplo del danno, e lui ne fa
+## questo multiplo a domatore e mostri.
+@export var corrupted_taken_multiplier: float = 1.0
+@export var corrupted_dealt_multiplier: float = 1.0
+
 
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti
 ## quella del suo gesto, o del suo effetto per le firme. Fuori tabella: Colpo.

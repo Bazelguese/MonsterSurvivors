@@ -2,7 +2,7 @@
 
 Dec 2, 2026 · @Davide
 
-Le **regole** di com'è fatto un mostro (niente HP, statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
+Le **regole** di com'è fatto un mostro (vita, che dal 2026-12-19 i mostri hanno: vedi "Vita dei mostri"; statistiche, livelli, tecniche, passive, evoluzione, elementi) sono in `DESIGN.md`, sezione "I mostri": decise con Davide il 2026-12-02, una domanda alla volta (il percorso è nel diario). Qui si compila la **scheda di ogni linea**, **una linea alla volta**. Aspetto e prompt delle linee restano in `LINEE_EVOLUTIVE.md`.
 
 Le schede sono entrate nel gioco un passo alla volta col piano delle mosse (`PIANO_MOSSE.md`, approvato da Davide il 2026-12-04, passi M1-M35 fatti il 2026-12-04/05): oggi ogni mostro ha 4 posti per le mosse, le firme arrivano allo stadio della scheda, tutte le mosse delle liste hanno un file, e le 8 meccaniche, le passive, gli stati e le 28 reazioni sono nel gioco. Sotto ogni scheda, in corsivo, cosa c'è nel gioco e con quale passo.
 
@@ -21,6 +21,7 @@ Le schede sono entrate nel gioco un passo alla volta col piano delle mosse (`PIA
 | Mosse che può imparare | I gesti dei cataloghi (elemento e corpo) adatti a lui; le mosse precise e quando si imparano si decidono coi cataloghi |
 | Passive | 2 per stadio, fra cui scegliere (6 in tutto) |
 | Statistiche | I valori di partenza delle 6 statistiche, su una scala da 1 a 5 (3 = media); i numeri veri si ricavano quando il mostro entra nel gioco |
+| Vita e difese | Dal 2026-12-19: i valori di partenza di Vita, Difesa e Difesa magica, sulla stessa scala |
 | Profilo di crescita | Quali statistiche crescono di più a ogni livello |
 | Evoluzione | Il modo per passare allo stadio 2 e allo stadio 3 |
 
@@ -79,6 +80,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 1 (maschera di fuoco che si allarga: coda
 | Passiva stadio 3 | **Momento eroico**: se la tecnica del furetto è la terza della raffica in coda nel Focus, fa +X% di danno e +X% di area (X segnaposto). Lo specchio di Duellista |
 | Passiva stadio 3 | **Punizione**: quando la bruciatura finisce su un nemico, o quando lui muore mentre brucia, prende danno pari al 10% della sua vita massima (5% se è un élite), e lo stesso danno arriva ai nemici attorno a lui |
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 3 · Portata 2 · Velocità di movimento 5 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 3 · Difesa 2 · Difesa magica 2: duellista che entra nella mischia, ma agile: né robusto né fragile |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 del furetto. **Stadio 3:** dare il colpo finale a un élite, oppure comunque al livello 12 (riserva). Numeri segnaposto. Finché gli élite non sono nel gioco (fase 3) vale solo la riserva. **Evolve da solo** appena arriva alla condizione |
 
@@ -101,7 +103,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Ruolo e zona | **Attorno.** Guardiana che paralizza: sta vicino al domatore e punge e immobilizza chi si avvicina troppo. Controllo difensivo, poco danno (Davide, 2026-12-02) |
 | Movimento | **Stadio 1:** resta accanto al domatore e lo segue saltellando sul piede a ventosa. **Stadi 2 e 3:** guardia, si mette fra il domatore e il nemico più vicino (Davide, 2026-12-02) |
 | Attacco base | **Pulsazione**: la medusa pulsa e manda un'onda d'acqua tutto attorno a sé, che ferisce poco. **Solo danno**: non rallenta più, perché gli stati li danno solo le tecniche (Davide, 2026-12-03) |
-| Meccanica | **La medusa immortale** (Davide, 2026-12-03; come la medusa vera che, ferita, torna polipo e ricresce). Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva. Poi ricresce **rifacendo le sue condizioni di evoluzione, ma più in fretta** (quanto, segnaposto). Può salvarlo di nuovo **solo dopo essere tornata allo stadio 3** |
+| Meccanica | **La medusa immortale** (Davide, 2026-12-03; come la medusa vera che, ferita, torna polipo e ricresce). Quando il domatore sta per morire, la medusa torna polipo (stadio 1) e lo salva. Poi ricresce **rifacendo le sue condizioni di evoluzione, ma più in fretta** (quanto, segnaposto). Può salvarlo di nuovo **solo dopo essere tornata allo stadio 3**. **Dal 2026-12-19 (Davide, con la vita dei mostri)** salva anche sé stessa: Ciclomeda che arriva a 0 HP non va KO, torna polipo con la vita piena e ricresce; ogni salvataggio, suo o del domatore, consuma il potere fino al prossimo stadio 3. Prima dello stadio 3 va KO come gli altri, e da KO non salva nessuno |
 | Stato | Le sue **tecniche** lasciano il **rallentato**, lo stato dell'Acqua (`DESIGN.md`, Stati). Transfix stordisce: lo stordito è uno stato delle mosse di controllo, di qualunque elemento |
 | Firma 1 (stadio 1) | **Transfix** (era *Sguardo paralizzante*; Acqua, dall'occhio): l'occhio si spalanca e stordisce i nemici in un cono davanti a lei. **Più è cresciuta, più è forte** (cono più grande e stordimento più lungo agli stadi 2 e 3; numeri segnaposto) |
 | Firma 2 (stadio 2) | **Maelstrom** (era *Gorgo*; Acqua, dall'efira che nuota): nuota in cerchio e risucchia i nemici verso un punto per qualche secondo; prepara Transfix. **Più forte allo stadio 3.** Quando torna polipo lo perde, finché non torna allo stadio 2 |
@@ -114,6 +116,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 2 (un occhio solo, grande, uguale nei tre
 | Passiva stadio 3 | **Ritorno veloce** (al posto di Acqua viva, che era uno schema comune; Davide, 2026-12-04): quando torna polipo per salvare il domatore, ricresce il doppio più in fretta (rifà le condizioni di evoluzione in metà del tempo; numeri segnaposto) |
 | Passiva stadio 3 | **Abbraccio** (al posto di Padrona dell'acqua; Davide, 2026-12-03): quando torna polipo per salvare il domatore, per qualche secondo lo avvolge e nessun nemico può colpirlo (durata segnaposto) |
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 · Ricarica 4 · Area 4 · Portata 3 · Velocità di movimento 2 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 2 · Difesa 2 · Difesa magica 4: corpo molle, ma è una creatura dell'acqua e dello sguardo: regge bene la magia |
 | Profilo di crescita | Cresce soprattutto in **Area** e **Ricarica**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5 della medusa. **Stadio 3:** risucchiare N nemici con Maelstrom, oppure comunque al livello 10 (riserva). Numeri segnaposto. **Evolve da sola** appena arriva alla condizione |
 
@@ -149,6 +152,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 3 (testa e zampe di talpa, corpo di geode
 | Passiva stadio 3 | **Occhi aperti**: lo Spuntone colpisce il nemico più forte (quello con più vita) nel suo raggio invece del più vicino, con +X% di danno sugli élite (X segnaposto) |
 | Passiva stadio 3 | **Gallerie profonde** (al posto di Schegge, che potenziava la Pioggia di cristalli, ora di catalogo; Davide, 2026-12-03): sottoterra la carica cresce il doppio più in fretta, così anche spostamenti brevi danno uscite forti |
 | Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 3 · Ricarica 3 · Area 3 · Portata 4 · Velocità di movimento 3 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 3 · Difesa 4 · Difesa magica 2: un geode: duro fuori, poco contro la magia |
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Portata**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** raccogliere N frammenti di cristallo (per esempio 10), che ogni tanto lasciano i nemici di Terra sconfitti; oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da sola**. I frammenti li raccoglie il domatore passandoci sopra: serve codice nuovo, oggi nel gioco non ci sono oggetti da raccogliere |
 
@@ -188,6 +192,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 4 (al posto del guscio una felce viva che
 | Passiva stadio 3 | **Linfa vitale**: il domatore guarisce un poco per ogni nemico che muore sui suoi rovi (quanto, segnaposto) |
 | Passiva stadio 3 | **Semi**: quando un nemico muore sui suoi rovi, lì nasce un piccolo cerchio di rovi |
 | Statistiche (scala 1-5, 3 = media) | Potenza 2 · Velocità d'attacco 3 (per lei: quanto spesso pungono i rovi della scia) · Ricarica 3 · Area 5 · Portata 2 · Velocità di movimento 2 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 4 · Difesa 3 · Difesa magica 3: lenta e col guscio: regge in tutto |
 | Profilo di crescita | Cresce soprattutto in **Area** e **Potenza**; le altre poco |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
 
@@ -219,6 +224,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 5 (sempre in volo; le ali si moltiplicano
 | Passiva stadio 3 | **Turbine** (al posto di Occhio del ciclone, che allungava la Tempesta di aghi, ora di catalogo; Davide, 2026-12-03): al battito massimo, ogni Raffica spara un ago in più |
 | Passiva stadio 3 | **Vento che resta**: il segno d'Aria che lascia sui nemici dura il doppio, per le reazioni della squadra |
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 3 · Area 2 · Portata 5 · Velocità di movimento 4 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 2 · Difesa 1 · Difesa magica 3: cecchino che sta lontano: fragile, si salva con la distanza |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** uccidere N nemici con Heartpiercer (per esempio 15), oppure comunque al livello 13 (riserva). Numeri segnaposto. **Evolve da solo** |
 
@@ -254,6 +260,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 6 (la coda ad anelli è una batteria che 
 | Passiva stadio 3 | **Scarico continuo**: ogni X secondi scarica attorno a sé un cerchio di energia elettrica che fa danno e poi scompare (X segnaposto; Davide, 2026-12-02) |
 | Passiva stadio 3 | **Occhio della tempesta** (legata alla batteria il 2026-12-03, perché il Temporale ora è di catalogo): quando la batteria è piena, gli altri mostri attaccano più in fretta, finché il lemure non la svuota |
 | Statistiche (scala 1-5, 3 = media) | Potenza 3 · Velocità d'attacco 4 · Ricarica 4 · Area 3 · Portata 3 · Velocità di movimento 3 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 3 · Difesa 2 · Difesa magica 3: sta vicino al domatore: nella media |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Ricarica** |
 | Evoluzione | **Stadio 2:** riempire la batteria N volte (per esempio 10), oppure comunque al livello 6 (riserva). **Stadio 3:** al primo All-Out Attack lanciato dopo il livello 10 (Davide, 2026-12-02): è il giocatore a scegliere il momento, lanciando l'All-Out. Numeri segnaposto |
 
@@ -289,6 +296,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 7 (una tartaruga alligatore che diventa m
 | Passiva stadio 3 | **Panico** (tenuta il 2026-12-03: il terrore può arrivare da qualunque mossa di controllo): i nemici terrorizzati prendono più danno da tutta la squadra mentre scappano (quanto, segnaposto) |
 | Passiva stadio 3 | **Pestone finale**: quando la Luce esca si spegne, batte i pistoni e stordisce per un attimo tutti i nemici attorno a sé |
 | Statistiche (scala 1-5, 3 = media) | Potenza 5 · Velocità d'attacco 2 · Ricarica 3 · Area 3 · Portata 1 · Velocità di movimento 1 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 5 · Difesa 5 · Difesa magica 2: la corazza della squadra, ma il metallo non ferma la magia |
 | Profilo di crescita | Cresce soprattutto in **Potenza** e **Area** |
 | Evoluzione | **Stadio 2:** al livello 5. **Stadio 3:** al livello 12. Numeri segnaposto. **Evolve da sola** |
 
@@ -327,6 +335,7 @@ Aspetto: `LINEE_EVOLUTIVE.md`, sezione 8 (un tasso col pelo grigio scuro e la st
 | Passiva stadio 3 | **Morso mostruoso**: ogni quattro graffi, il quinto è un morso enorme che colpisce ad area davanti a lui |
 | Passiva stadio 3 | **Occhi sulle strisce** (al posto di Ruggito, che era uno schema comune; Davide, 2026-12-04): quando usa Third Eye si aprono anche gli occhi sulle strisce, e il cono diventa un cerchio tutto attorno a lui |
 | Statistiche (scala 1-5, 3 = media) | Potenza 4 · Velocità d'attacco 5 · Ricarica 3 · Area 2 · Portata 1 · Velocità di movimento 4 |
+| Vita e difese (scala 1-5; proposta di Claude del 2026-12-19, da correggere) | Vita 4 · Difesa 3 · Difesa magica 2: la bestia nella mischia: tanta vita, poca difesa magica |
 | Profilo di crescita | Cresce soprattutto in **Velocità d'attacco** e **Potenza** |
 | Evoluzione | **Stadio 2:** terrorizzare N nemici con l'occhio (per esempio 50), oppure comunque al livello 6 (riserva; Davide, 2026-12-03). **Stadio 3:** uccidere N nemici corrotti (per esempio 150), oppure comunque al livello 12 (riserva). Numeri segnaposto. **Evolve da solo** |
 

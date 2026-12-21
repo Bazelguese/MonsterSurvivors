@@ -125,6 +125,15 @@ func on_techniques_ready(techniques: Array[TechniqueData], owners: Array[Monster
 
 
 ## Da collegare al segnale base_damages_changed della squadra.
+## Vita dei mostri (passo V3): vita massima e difese che la squadra manda a
+## MonsterHealth, per mostro: [vita, difesa, difesa magica, elementi].
+var _vitals: Dictionary = {}
+
+
+func on_monster_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, elements: Array[TypeData]) -> void:
+	_vitals[monster] = [max_life, defense_cut, magic_cut, elements]
+
+
 func on_base_damages_changed(damages: PackedFloat32Array) -> void:
 	_base_damages = damages
 
@@ -279,6 +288,18 @@ func _report() -> String:
 		for k: int in _techniques.size():
 			if _owner_slots[k] == slot:
 				lines.append("  " + _technique_line(k, slot))
+		# Vita dei mostri: livello 1, stadio 1, nessuna carta su Vita e difese.
+		if not _vitals.has(slot):
+			_mismatches += 1
+			lines.append("  vita e difese: la squadra non le ha mandate (DIVERSO)")
+		else:
+			var v: Array = _vitals[slot]
+			var vparts: PackedStringArray = PackedStringArray()
+			vparts.append(_check("vita", v[0], stats_config.max_life(data.life), NUMBER_TOLERANCE))
+			vparts.append(_check("difesa", v[1], stats_config.defense_share(data.defense), NUMBER_TOLERANCE))
+			vparts.append(_check("difesa magica", v[2], stats_config.defense_share(data.magic_defense), NUMBER_TOLERANCE))
+			vparts.append(_check("elementi", (v[3] as Array).size(), data.elements().size(), 0.0))
+			lines.append("  vita e difese: " + ", ".join(vparts))
 	if not _base_damages.is_empty():
 		var total: float = 0.0
 		var expected: float = 0.0

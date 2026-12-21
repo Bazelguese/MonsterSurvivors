@@ -89,6 +89,8 @@ const NUMBERS: PackedStringArray = ["damage", "damage_per_second", "burn_damage_
 
 @export var progression: ProgressionSystem
 @export var monster_levels: MonsterLevels
+## Quante statistiche ha un mostro (9 dalla vita dei mostri, 2026-12-19).
+const STAT_COUNT: int = 9
 @export var stats_config: MonsterStatsConfig
 ## La carta statistica da cui fare le copie della parte 3.
 @export var stat_card: CardData
@@ -126,7 +128,7 @@ var _sprites: Array[Texture2D] = []
 var _levels: PackedInt32Array = PackedInt32Array()
 var _xp: PackedFloat32Array = PackedFloat32Array()
 var _needed: PackedFloat32Array = PackedFloat32Array()
-var _card_growth: PackedFloat32Array = PackedFloat32Array()  # mostro * 6 + statistica
+var _card_growth: PackedFloat32Array = PackedFloat32Array()  # mostro * STAT_COUNT + statistica
 
 # Le carte proposte e cosa è successo.
 var _pending_offer: Array[CardData] = []
@@ -364,7 +366,7 @@ func _simulate_real_data() -> void:
 	var all_stats: bool = true
 	for n: int in stats:
 		all_stats = all_stats and n > 0
-	_check(group, "escono tutte e 6 le statistiche (%s)" % str(stats), all_stats, "")
+	_check(group, "escono tutte e %d le statistiche, Vita e difese comprese (%s)" % [STAT_COUNT, str(stats)], all_stats, "")
 	# La mossa nuova.
 	var new_group: String = "mossa nuova"
 	_check(new_group, "dice a chi va e che è una mossa nuova, l'elemento e cosa fa", result.bad_text.is_empty(), ", ".join(result.bad_text))
@@ -478,7 +480,9 @@ func _simulate(count: int) -> Dictionary:
 	counts.resize(CardData.Kind.size())
 	counts.fill(0)
 	var helped: Array[PackedInt32Array] = [PackedInt32Array([0, 0, 0]), PackedInt32Array([0, 0, 0])]
-	var stats: PackedInt32Array = PackedInt32Array([0, 0, 0, 0, 0, 0])
+	var stats: PackedInt32Array = PackedInt32Array()
+	stats.resize(STAT_COUNT)
+	stats.fill(0)
 	var new_moves: Array = [[], [], []]
 	var bad_text: PackedStringArray = PackedStringArray()
 	var bad_upgrades: PackedStringArray = PackedStringArray()
@@ -825,7 +829,7 @@ func _check_stat_change(slot: int, stat: MonsterData.Stat, before: Dictionary, a
 	var expected: PackedStringArray = _numbers_of(slot, stat, before.numbers)
 	changed.sort()
 	expected.sort()
-	_check("statistiche", "%s: cambiano solo i %d numeri di %s di %s (molt. %.3f → %.3f)" % [what, expected.size(), MonsterData.STAT_NAMES[stat], _names[slot], before.mult[slot * 6 + stat], _mult(slot, stat)], changed == expected, "cambiati %s invece di %s" % [str(changed), str(expected)])
+	_check("statistiche", "%s: cambiano solo i %d numeri di %s di %s (molt. %.3f → %.3f)" % [what, expected.size(), MonsterData.STAT_NAMES[stat], _names[slot], before.mult[slot * STAT_COUNT + stat], _mult(slot, stat)], changed == expected, "cambiati %s invece di %s" % [str(changed), str(expected)])
 
 
 # I numeri della squadra che dipendono dalla statistica stat del mostro slot.
@@ -866,7 +870,7 @@ func _snapshot() -> Dictionary:
 		numbers["base_damage/%d" % i] = _base_damages[i]
 	var mult: PackedFloat32Array = PackedFloat32Array()
 	for i: int in _monsters.size():
-		for stat: int in 6:
+		for stat: int in STAT_COUNT:
 			mult.append(_mult(i, stat as MonsterData.Stat))
 	var moves: Array = []
 	for i: int in _monsters.size():
@@ -889,7 +893,7 @@ func _key_of(k: int) -> String:
 func _track_card(card: CardData) -> void:
 	match card.kind:
 		CardData.Kind.STAT:
-			_card_growth[card.monster * 6 + card.stat] += card.stat_bonus
+			_card_growth[card.monster * STAT_COUNT + card.stat] += card.stat_bonus
 		CardData.Kind.TECHNIQUE:
 			var live: TechniqueData = _live_of(card.technique, card.monster)
 			var k: int = _live.find(live)
@@ -1178,7 +1182,7 @@ func _mult(slot: int, stat: MonsterData.Stat) -> float:
 	if level > 1:
 		var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
 		growth = (stats_config.growth_main_per_level if main else stats_config.growth_other_per_level) * (level - 1)
-	return value * (1.0 + growth + _card_growth[slot * 6 + stat])
+	return value * (1.0 + growth + _card_growth[slot * STAT_COUNT + stat])
 
 
 func _free_slots(slot: int) -> int:

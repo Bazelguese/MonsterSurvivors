@@ -413,6 +413,15 @@ func on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
 
 
 ## Da collegare al segnale run_ended del sistema Run.
+## Vita dei mostri (V5): la run è finita perché tutti i mostri erano a terra.
+var _squad_down: bool = false
+
+
+## Da collegare al segnale all_knocked_out di MonsterHealth.
+func on_all_monsters_knocked_out() -> void:
+	_squad_down = true
+
+
 func on_run_ended(survived: bool, elapsed: float) -> void:
 	if not _running:
 		return
@@ -479,7 +488,7 @@ func _build_report(survived: bool, elapsed: float, finished: bool = true, outcom
 		lines.append("Esito: VITTORIA, sopravvissuto fino a %s di gioco" % _clock(elapsed))
 	else:
 		lines.append("Esito: SCONFITTA a %s di gioco (minuto %d)" % [_clock(elapsed), int(elapsed) / 60 + 1])
-		var cause: String = "Causa: domatore a 0 HP con %d nemici vivi" % _alive
+		var cause: String = ("Causa: tutta la squadra a terra con %d nemici vivi" if _squad_down else "Causa: domatore a 0 HP con %d nemici vivi") % _alive
 		if _wave_name != "":
 			cause += ", durante l'ondata %s" % _wave_name
 		lines.append(cause)
