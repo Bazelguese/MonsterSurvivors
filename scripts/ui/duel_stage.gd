@@ -40,7 +40,13 @@ const CAMERA_DISTANCE: float = 15.5
 const CAMERA_FOV: float = 38.0
 const LOOK_AT: Vector3 = Vector3(0.0, 0.5, 0.0)
 const TAMER_AT: Vector3 = Vector3(-5.6, 0.0, 0.0)
-const SQUAD_AT: Array[Vector3] = [Vector3(-2.3, 0.0, -1.9), Vector3(-3.1, 0.0, 0.0), Vector3(-2.3, 0.0, 1.9)]
+## I posti dei mostri, per quanti sono in campo (passo R2 della riserva): in 4
+## stanno su due file, sfalsate perché si vedano tutti.
+const SQUAD_PLACES: Dictionary = {
+	2: [Vector3(-2.2, 0.0, -1.5), Vector3(-2.9, 0.0, 1.1)],
+	3: [Vector3(-2.3, 0.0, -1.9), Vector3(-3.1, 0.0, 0.0), Vector3(-2.3, 0.0, 1.9)],
+	4: [Vector3(-0.9, 0.0, -2.0), Vector3(-3.2, 0.0, -2.0), Vector3(-1.7, 0.0, 1.6), Vector3(-4.1, 0.0, 1.6)],
+}
 const BOSS_AT: Vector3 = Vector3(3.6, 0.0, 0.0)
 ## Di quanto avanza il mostro di turno, e fin dove scatta quando colpisce.
 const STEP_FORWARD: float = 0.8
@@ -94,6 +100,8 @@ var _boss: MeshInstance3D
 var _fighters: Array[MeshInstance3D] = []
 ## Dove sta ogni mostro a riposo (centro del quad).
 var _homes: PackedVector3Array = PackedVector3Array()
+## I posti a terra della squadra di questo duello (da SQUAD_PLACES).
+var _places: Array = []
 var _boss_home: Vector3 = Vector3.ZERO
 ## Dove sta il boss adesso a riposo: in piedi o sdraiato a terra.
 var _boss_rest: Vector3 = Vector3.ZERO
@@ -147,11 +155,13 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_boss = null
 	_build_world()
 	_tamer = _add_tamer()
-	for i: int in mini(setup.fighters.size(), SQUAD_AT.size()):
+	# Con un mostro solo si usano i posti da 2.
+	_places = SQUAD_PLACES[clampi(setup.fighters.size(), 2, 4)]
+	for i: int in mini(setup.fighters.size(), _places.size()):
 		var fighter: DuelFighter = setup.fighters[i]
 		var stage: int = fighter.stage - 1
 		var faces_right: bool = _faces_right(fighter.monster, stage)
-		var sprite: MeshInstance3D = _add_sprite(fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), SQUAD_AT[i], not faces_right, Color.WHITE)
+		var sprite: MeshInstance3D = _add_sprite(fighter.monster.sprite_at(stage), _sprite_size(fighter.monster, stage), _places[i], not faces_right, Color.WHITE)
 		_fighters.append(sprite)
 		_homes.append(sprite.position)
 	var boss_stage: int = boss.stage - 1
@@ -243,7 +253,7 @@ func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 ## L'anello e gli effetti dei colpi vanno sul bersaglio: il domatore o un mostro.
 func on_boss_target_changed(fighter: int) -> void:
 	_target = fighter
-	_target_at = SQUAD_AT[fighter] if fighter >= 0 and fighter < SQUAD_AT.size() else TAMER_AT
+	_target_at = _places[fighter] if fighter >= 0 and fighter < _places.size() else TAMER_AT
 	if _target_ring != null:
 		_target_ring.position = _target_at + Vector3(0.0, 0.03, 0.0)
 	_emit_target_anchor()
@@ -322,16 +332,16 @@ func on_fighter_revived(fighter: int) -> void:
 	rise.tween_property(sprite, ^"rotation_degrees:z", 0.0, 0.3)
 	rise.tween_property(sprite, ^"position", _homes[fighter], 0.3)
 	(sprite.material_override as StandardMaterial3D).albedo_color = Color.WHITE
-	_burst(SQUAD_AT[fighter], Color(0.35, 0.8, 0.45), 1.0, 0.0)
+	_burst(_places[fighter], Color(0.35, 0.8, 0.45), 1.0, 0.0)
 
 
 ## Vita dei mostri (V10): da collegare al segnale fighter_shield_changed del duello.
 func on_fighter_shield_changed(fighter: int, active: bool) -> void:
-	if fighter < 0 or fighter >= SQUAD_AT.size():
+	if fighter < 0 or fighter >= _places.size():
 		return
 	if active and not _monster_shields.has(fighter):
 		var ring: MeshInstance3D = _add_ring(SHIELD_COLOR, 0.07)
-		ring.position = SQUAD_AT[fighter] + Vector3(0.0, 0.07, 0.0)
+		ring.position = _places[fighter] + Vector3(0.0, 0.07, 0.0)
 		ring.scale = Vector3(0.6, 1.0, 0.6)
 		_monster_shields[fighter] = ring
 	elif not active and _monster_shields.has(fighter):
@@ -349,9 +359,9 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 	var side: float = _sprite_size(data, stage - 1)
 	(sprite.mesh as QuadMesh).size = Vector2(side, side)
 	(sprite.material_override as StandardMaterial3D).albedo_texture = data.sprite_at(stage - 1)
-	_homes[fighter] = SQUAD_AT[fighter] + _basis.y * (side * 0.5)
+	_homes[fighter] = _places[fighter] + _basis.y * (side * 0.5)
 	sprite.position = _homes[fighter]
-	_burst(SQUAD_AT[fighter], SHIELD_COLOR, 1.4, 0.0)
+	_burst(_places[fighter], SHIELD_COLOR, 1.4, 0.0)
 
 
 func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
@@ -633,13 +643,13 @@ func _shake_camera(amount: float) -> void:
 
 # Dice agli effetti del gioco di disegnare la mossa: dal mostro al boss.
 func _show_move(fighter: int, choice: int) -> void:
-	if _setup == null or choice <= 0 or fighter >= _setup.fighters.size() or fighter >= SQUAD_AT.size():
+	if _setup == null or choice <= 0 or fighter >= _setup.fighters.size() or fighter >= _places.size():
 		return
 	var moves: Array[TechniqueData] = _setup.fighters[fighter].moves
 	if choice > moves.size():
 		return
 	var move: TechniqueData = moves[choice - 1]
-	var origin: Vector2 = Vector2(SQUAD_AT[fighter].x, SQUAD_AT[fighter].z)
+	var origin: Vector2 = Vector2(_places[fighter].x, _places[fighter].z)
 	var target: Vector2 = Vector2(BOSS_AT.x, BOSS_AT.z)
 	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.

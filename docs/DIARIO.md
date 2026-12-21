@@ -3188,3 +3188,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - La partita automatica sceglie prima la classe, poi i mostri che le servono.
 - Prova nuova `scenes/tests/test_class_squads.tscn` (91 controlli). Ripassate: mosse d'inizio, mosse a livello, suoni, patto, reclutamento, KO, passaggio al duello, registro. Partite automatiche col Cacciatore e con lo Specialista fino dentro il duello, senza errori.
 - Aperto: il giudizio di Davide sulle descrizioni piccole con 4 mostri e sull'equilibrio fra le classi. Prossimo: R2, il duello con 2 e 4 mostri (gira già, ma l'aspetto è da guardare).
+
+## 2026-12-21 — Riserva, passo R2: il duello con 2, 3 e 4 mostri
+
+- Turni, lista delle mosse, bersagli e sconfitta funzionavano già con qualunque numero. Mancava la scena: aveva 3 posti, e il quarto mostro combatteva senza vedersi. Ora i posti dipendono da quanti sono (`SQUAD_PLACES` in `duel_stage.gd`): in 4 stanno su due file sfalsate; con 3 è tutto come prima. Le inquadrature non cambiano.
+- Il riquadro della vita con 4 mostri copriva i piedi del boss: ora le righe si stringono e resta alto come con 3.
+- Prova nuova `scenes/tests/test_duel_sizes.tscn` (107 controlli; `--pose=2|3|4` per guardare). Ripassate le prove del duello, della vita dei mostri, del passaggio e delle classi.
+- Un duello del bot per classe, iniziato subito (F7 a 8 secondi): Cacciatore vince al giro 4, Stratega al 5, Specialista al 6. Una partita sola ciascuno, quindi solo un indizio: nel duello il Focus è uno per tutti e una mossa costa 25 a chiunque, quindi pochi mostri forti lo spendono meglio di tanti deboli.
+- Aperto: se quel vantaggio si sente giocando, decidere con Davide come compensare lo Specialista nel duello. Prossimo: R3, lo stato "in riserva".

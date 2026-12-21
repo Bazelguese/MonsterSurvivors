@@ -1,6 +1,6 @@
 # La riserva e i mostri per classe
 
-*Progetto e piano a passi, 2026-12-21. L'idea è di Davide; la forma è la proposta di Claude. **Approvato da Davide il 2026-12-21**, compresi i dettagli aggiunti da Claude e segnati **(scelta mia)**. Tutti i numeri sono segnaposto. Le regole sono anche in `DESIGN.md`. Fatto: R1.*
+*Progetto e piano a passi, 2026-12-21. L'idea è di Davide; la forma è la proposta di Claude. **Approvato da Davide il 2026-12-21**, compresi i dettagli aggiunti da Claude e segnati **(scelta mia)**. Tutti i numeri sono segnaposto. Le regole sono anche in `DESIGN.md`. Fatti: R1, R2.*
 
 ## 1. A cosa serve
 
@@ -61,7 +61,7 @@ Oggi il patto fa perdere per sempre un mostro con la sua build. Con la riserva l
 Un passo alla volta, ognuno con la sua prova, il suo commit e le istruzioni per provarlo. Il gioco resta giocabile dopo ogni passo.
 
 1. **R1 — Mostri per classe. Fatto il 2026-12-21.** Numero in campo e danno nei dati delle classi; nella scelta della squadra il numero segue la classe; partita, HUD e Focus con 2, 3 o 4 mostri. Prova: una partita per classe.
-2. **R2 — Il duello con 2 o 4 mostri.** Turni, liste, posizioni e inquadrature. Prova: il duello con 2, 3 e 4 mostri.
+2. **R2 — Il duello con 2 o 4 mostri. Fatto il 2026-12-21.** Turni, liste, posizioni e inquadrature. Prova: il duello con 2, 3 e 4 mostri.
 3. **R3 — Lo stato "in riserva".** I sistemi saltano chi è in riserva; esperienza a metà, vita e KO fermi, sconfitta contata solo sul campo. Prova con un tasto di debug.
 4. **R4 — Il cambio nel Focus.** La voce "Cambia", costo, ricarica, entrata e uscita dal campo, suono. Prova: cambiare un mostro ferito e ritrovarlo com'era.
 5. **R5 — Il patto riempie la riserva.** Con posto libero e a riserva piena. Prova: tre patti di fila.
