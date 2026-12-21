@@ -428,7 +428,7 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Cacciatore | 2 | ×1,5 | 2 |
 | Specialista | 4 | ×0,75 | 2 |
 
-Il danno vale per attacchi base, mosse, All-Out e duello col boss. La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`, `monster_damage_multiplier`). La riserva arriva coi passi R3-R6: vedi Orda, élite e patto, "La riserva".
+Il danno vale per attacchi base, mosse, All-Out e duello col boss. La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`, `monster_damage_multiplier`). La riserva: vedi Orda, élite e patto, "La riserva".
 
 **Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
 
@@ -475,9 +475,9 @@ Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite
 
 **Mentre la scelta del patto è aperta il gioco è fermo**, come per le carte del level-up: si fermano l'orda, il domatore e anche gli 8 s dell'élite a terra. Se si rifiuta, l'élite resta a terra col tempo che gli restava (approvato da Davide nel piano del patto, passo P1; scritto qui su sua richiesta il 2026-12-04).
 
-Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
+Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. A riserva piena scegli quale mostro lasciare, e quello lo perdi con tutta la sua build: è la decisione più pesante della run, ed è voluto che lo sia.
 
-**La riserva** (approvata da Davide il 2026-12-21, cambia la regola qui sopra; **non ancora nel gioco**: arriva coi passi R3-R6 di `PIANO_RISERVA.md`, e fino ad allora vale la regola qui sopra). La domanda diventa "chi metto in campo adesso?". Numeri segnaposto.
+**La riserva** (approvata da Davide il 2026-12-21, nel gioco dai passi R3-R6 di `PIANO_RISERVA.md`). La domanda diventa "chi metto in campo adesso?". Numeri segnaposto.
 
 - La riserva ha 2 posti e parte vuota. Il mostro del patto va lì, al livello più basso fra quelli in campo (al livello 1 col Patto puro). Se è piena si sceglie chi lasciare fra tutti, campo e riserva: il nuovo prende il suo posto e il suo livello. Il Patto del compagno toglie 2 livelli al mostro in campo col livello più alto, escluso quello che si lascia.
 - Il cambio si fa nel Focus: costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.

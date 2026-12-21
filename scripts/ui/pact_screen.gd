@@ -39,6 +39,10 @@ enum Page { NONE, OFFERS, REPLACEMENT, MOVES }
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 const OFFER_CARD_SIZE: Vector2 = Vector2(430.0, 230.0)
 const MONSTER_CARD_SIZE: Vector2 = Vector2(430.0, 480.0)
+## Quanto spazio hanno in tutto le carte dei mostri (pixel).
+const CARDS_WIDTH: float = 1840.0
+## Quanto le scritte stanno dentro il bordo delle carte strette (pixel).
+const NARROW_MARGIN: float = 42.0
 const CREATURE_SPRITE_SIZE: float = 230.0
 const MONSTER_SPRITE_SIZE: float = 130.0
 const MOVE_CARD_SIZE: Vector2 = Vector2(330.0, 250.0)
@@ -52,6 +56,8 @@ const IDLE_TINT: Color = Color(0.72, 0.72, 0.78)
 ## premuto un attimo prima non sceglie per sbaglio).
 const ACCEPT_DELAY: float = 0.3
 const WARNING_TEXT: String = "Chi lasci se ne va per sempre: lo perdi, con livello, passiva e carte."
+## Con posto in riserva, sotto le offerte.
+const ROOM_TEXT: String = "C'è posto in riserva: non lasci nessuno."
 const WARNING_COLOR: Color = Color(1.0, 0.55, 0.45)
 const PASSIVE_COLOR: Color = Color(0.85, 0.8, 1.0)
 const HELP_COLOR: Color = Color(1.0, 1.0, 1.0, 0.6)
@@ -80,6 +86,12 @@ var _move_choices: Array[TechniqueData] = []
 var _move_count: int = 0
 var _picked: PackedInt32Array = PackedInt32Array()
 var _refusals: int = 0
+# La riserva (R5): posti liberi, chi è in riserva, e quale mostro mostra ogni
+# carta di "chi lasci?" (prima il campo, posto per posto, poi la riserva).
+var _free: int = 0
+var _field: PackedInt32Array = PackedInt32Array()
+var _reserve: PackedInt32Array = PackedInt32Array()
+var _card_monsters: PackedInt32Array = PackedInt32Array()
 
 var _screen: Control
 var _offers_page: VBoxContainer
@@ -87,6 +99,7 @@ var _creature_picture: TextureRect
 var _creature_name: Label
 var _creature_element: Label
 var _offer_cards: HBoxContainer
+var _room_label: Label
 var _decline_button: Button
 var _replace_page: VBoxContainer
 var _replace_title: Label
@@ -179,6 +192,7 @@ func on_offers_shown(_elite_id: int, kind: EnemyData, offers: Array[PactOfferDat
 		_offer_titles.append(offers[k].display_name)
 		_offer_cards.add_child(_offer_card(k, offers[k]))
 	_count = offers.size()
+	_room_label.visible = _free > 0
 	_show_page(Page.OFFERS)
 
 
@@ -190,12 +204,26 @@ func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData)
 	_replace_title.text = "Chi lasci per %s?" % creature_name
 	_replace_offer.text = "%s · %s" % [offer.display_name, offer.cost_text]
 	_clear(_monster_cards)
-	_count = _names.size()
-	for slot: int in _names.size():
-		_monster_cards.add_child(_monster_card(slot, line))
+	_card_monsters = _field + _reserve
+	if _card_monsters.is_empty():
+		_card_monsters = PackedInt32Array(range(_names.size()))
+	_count = _card_monsters.size()
+	for k: int in _count:
+		_monster_cards.add_child(_monster_card(k, line))
 	# Con 4 mostri il tasto 4 sceglie il quarto: indietro si torna con Esc.
 	_set_wide_text(_back_button, "[4 / Esc]  Indietro" if _count < 4 else "[Esc]  Indietro")
 	_show_page(Page.REPLACEMENT)
+
+
+## Da collegare al segnale room_changed della riserva.
+func on_room_changed(free: int, _next_monster: int) -> void:
+	_free = free
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, reserve: PackedInt32Array) -> void:
+	_field = field
+	_reserve = reserve
 
 
 ## Da collegare al segnale moves_asked del sistema Patto: la terza pagina, le
@@ -207,8 +235,8 @@ func on_moves_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData, slot:
 		return
 	var color: Color = _element_color(line)
 	_moves_title.text = "Le mosse di %s" % line.name_at(0)
-	var left: String = _names[slot] if slot >= 0 and slot < _names.size() else "?"
-	_moves_offer.text = "%s · al posto di %s" % [offer.display_name if offer != null else "", left]
+	var goes: String = "va in riserva" if slot >= _names.size() else "al posto di %s" % (_names[slot] if slot >= 0 else "?")
+	_moves_offer.text = "%s · %s" % [offer.display_name if offer != null else "", goes]
 	_moves_picture.texture = line.sprite_at(0)
 	var signatures: PackedStringArray = PackedStringArray()
 	for move: TechniqueData in line.signature_moves_at(0):
@@ -367,7 +395,7 @@ func _pick(index: int) -> void:
 	if _page == Page.OFFERS:
 		offer_picked.emit(index)
 	elif _page == Page.REPLACEMENT:
-		slot_picked.emit(index)
+		slot_picked.emit(_card_monsters[index])
 
 
 func _leave() -> void:
@@ -490,6 +518,8 @@ func _build_offers_page() -> void:
 	_offers_page.add_child(_label("Strappala alla corruzione: scegli il prezzo.", 26, Color(0.99, 0.98, 0.95)))
 	_offer_cards = _cards_row()
 	_offers_page.add_child(_offer_cards)
+	_room_label = _label(ROOM_TEXT, 26, CHOSEN_COLOR)
+	_offers_page.add_child(_room_label)
 	_decline_button = _wide_button("[4 / Esc]  Rifiuta", _leave)
 	_offers_page.add_child(_decline_button)
 	_offers_page.add_child(_label("Clic su un'offerta, o tasti 1, 2, 3. Il gioco è fermo finché non scegli. Se rifiuti, l'élite resta a terra il tempo che gli resta.", 20, HELP_COLOR))
@@ -507,7 +537,7 @@ func _build_replace_page() -> void:
 	_replace_page.add_child(_warning)
 	_back_button = _wide_button("[4 / Esc]  Indietro", _leave)
 	_replace_page.add_child(_back_button)
-	_replace_page.add_child(_label("Clic su un mostro, o tasti 1, 2, 3. Si può lasciare anche un mostro della stessa linea.", 20, HELP_COLOR))
+	_replace_page.add_child(_label("Clic su un mostro, o il numero sulla sua carta. Si può lasciare anche un mostro della stessa linea.", 20, HELP_COLOR))
 
 
 func _build_moves_page() -> void:
@@ -578,12 +608,15 @@ func _offer_card(index: int, offer: PactOfferData) -> Button:
 	return parts[0]
 
 
-func _monster_card(slot: int, line: MonsterData) -> Button:
+func _monster_card(card: int, line: MonsterData) -> Button:
+	var slot: int = _card_monsters[card]
 	var monster: MonsterData = _monsters[slot] if slot < _monsters.size() else null
-	var parts: Array = _card(slot, MONSTER_CARD_SIZE, _element_color(monster))
+	# Fino a 4 carte larghe come sempre; con la riserva piena si stringono.
+	var width: float = minf(MONSTER_CARD_SIZE.x, (CARDS_WIDTH - 28.0 * (_count - 1)) / _count)
+	var parts: Array = _card(card, Vector2(width, MONSTER_CARD_SIZE.y), _element_color(monster))
 	var box: VBoxContainer = parts[1]
-	box.add_child(_label("[%d]" % (slot + 1), 20, Color(1.0, 1.0, 1.0, 0.55)))
-	var picture: TextureRect = _picture(MONSTER_SPRITE_SIZE)
+	box.add_child(_label("[%d]%s" % [card + 1, "  In riserva" if _reserve.has(slot) else ""], 20, Color.WHITE if _reserve.has(slot) else Color(1.0, 1.0, 1.0, 0.55)))
+	var picture: TextureRect = _picture(minf(MONSTER_SPRITE_SIZE, width * 0.38))
 	picture.texture = _sprites[slot] if slot < _sprites.size() else null
 	box.add_child(picture)
 	box.add_child(_label(_names[slot], 34, Color.WHITE))
@@ -598,6 +631,13 @@ func _monster_card(slot: int, line: MonsterData) -> Button:
 		var text: Label = _label(passive.description, 18, Color(1.0, 1.0, 1.0, 0.75))
 		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(text)
+	if width < MONSTER_CARD_SIZE.x:
+		# Carte strette: le scritte vanno a capo dentro il riquadro inclinato.
+		box.offset_left = NARROW_MARGIN
+		box.offset_right = -NARROW_MARGIN
+		for child: Node in box.get_children():
+			if child is Label:
+				(child as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return parts[0]
 
 

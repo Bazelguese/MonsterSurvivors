@@ -368,12 +368,14 @@ func on_pact_accepted(_elite_id: int, kind: EnemyData, offer: PactOfferData, slo
 	var stage: StageData = kind.stage_data() if kind != null else null
 	var names: PackedStringArray = _names_at_ask if slot < _names_at_ask.size() else _names
 	var levels: PackedInt32Array = _levels_at_ask if slot < _levels_at_ask.size() else _levels
+	# Nessuno ha chiesto "chi lasci?": c'era posto in riserva.
+	var joined: bool = _names_at_ask.is_empty()
 	var pact: Dictionary = {
 		"clock": _clock(_now()),
 		"elite": stage.display_name if stage != null else (kind.display_name if kind != null else "?"),
 		"offer": offer.display_name if offer != null else "?",
 		"slot": slot,
-		"out": _with_level(names[slot] if slot < names.size() else _monster_name(slot), levels[slot] if slot < levels.size() else 0),
+		"out": "nessuno (in riserva)" if joined else _with_level(names[slot] if slot < names.size() else _monster_name(slot), levels[slot] if slot < levels.size() else 0),
 		"in": _arrivals.get(slot, ""),
 	}
 	_arrivals.erase(slot)

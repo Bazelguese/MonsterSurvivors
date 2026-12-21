@@ -830,3 +830,6 @@ script = ExtResource("duel_announce")
 [connection signal="level_changed" from="MonsterLevels" to="TechniqueWheel" method="on_monster_level_changed"]
 [connection signal="life_changed" from="MonsterHealth" to="TechniqueWheel" method="on_monster_life_changed"]
 [connection signal="monster_entered" from="Squad" to="AttackEffects" method="on_summon_born"]
+[connection signal="room_changed" from="Reserve" to="PactSystem" method="on_room_changed"]
+[connection signal="room_changed" from="Reserve" to="PactScreen" method="on_room_changed"]
+[connection signal="field_changed" from="Reserve" to="PactScreen" method="on_field_changed"]

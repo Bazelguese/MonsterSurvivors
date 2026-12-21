@@ -3212,3 +3212,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Chi entra spunta da una nuvoletta del suo colore. Suono nuovo `monster_swap`, fatto dal forno.
 - Prova nuova `scenes/tests/test_reserve_swap.tscn` (26 controlli; `--pose=row|swap` per guardare). Ripassate le prove del Focus, dei suoni, delle carte e delle barre dei mostri.
 - Aperto: il suono lo deve giudicare Davide. Prossimo: R5, il patto riempie la riserva.
+
+## 2026-12-21 — Riserva, passo R5: il patto riempie la riserva
+
+- Con un posto libero il patto non chiede più "chi lasci?": si sceglie l'offerta, poi le mosse, e il mostro nuovo va in riserva (la prima pagina lo dice in verde).
+- A riserva piena si sceglie fra tutti, campo e riserva (fino a 6 carte, tasti 1-6); chi è in riserva è segnato, e il nuovo prende il suo posto e il suo livello.
+- La riserva dice al patto quanti posti ha col segnale `room_changed`. Il registro di playtest scrive "nessuno (in riserva)".
+- Prova nuova `scenes/tests/test_reserve_pact.tscn` (22 controlli, quattro patti di fila; `--pose=full` per guardare). Ripassate le prove del patto.
+- Prossimo: R6, la riserva nell'HUD.

@@ -14,6 +14,8 @@ extends Node
 signal field_changed(field: PackedInt32Array, reserve: PackedInt32Array)
 ## Debug: la squadra deve aggiungere questo mostro alla riserva.
 signal recruit_requested(data: MonsterData)
+## Quanti posti liberi ha la riserva, e il numero che avrebbe un mostro in più.
+signal room_changed(free: int, next_monster: int)
 ## Un cambio fatto dal giocatore: quanto Focus costa, e chi esce ed entra.
 signal swap_paid(cost: float)
 signal swap_made(leaving: int, entering: int)
@@ -139,6 +141,7 @@ func reserve() -> PackedInt32Array:
 
 func _announce() -> void:
 	field_changed.emit(_field.duplicate(), _reserve.duplicate())
+	room_changed.emit(maxi(_places - _reserve.size(), 0), _squad.size())
 
 
 func _debug_step() -> void:
