@@ -73,12 +73,12 @@ func _fresh(kind: EnemyData) -> void:
 		_health.queue_free()
 	_elite = EliteAttacks.new()
 	_elite.config = ELITE_CONFIG
-	_elite.set_process(false)
 	add_child(_elite)
+	_elite.set_process(false)  # dopo add_child: entrando nella scena Godot lo riaccende
 	_health = MonsterHealth.new()
 	_health.config = HEALTH
-	_health.set_process(false)
 	add_child(_health)
+	_health.set_process(false)
 	_elite.monster_struck.connect(_health.on_monster_struck)
 	_elite.monster_struck.connect(func(m: int, damage: float, element: TypeData, physical: bool) -> void: _struck.append([m, damage, element, physical]))
 	_elite.attack_telegraphed.connect(func(_attack: int, _id: int, technique: TechniqueData, shape: TechniqueData.Shape, a: PackedVector2Array, b: PackedVector2Array, size: float, _seconds: float) -> void:

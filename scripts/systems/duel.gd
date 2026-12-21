@@ -10,6 +10,11 @@ extends Node
 ## Squilibrio e a barra piena il boss va a terra; ogni colpo lascia il segno
 ## del suo elemento e una mossa di un altro elemento fa scattare la reazione;
 ## chi para tutti i colpi di un attacco contrattacca; l'All-Out a carica piena.
+## Vita dei mostri (passo V9): i mostri hanno vita e difese anche qui. Un
+## attacco del boss su monster_target_every va sul mostro che gli ha fatto più
+## danno (lo si schiva o para come per il domatore); il danno tiene conto di
+## debolezze, resistenze e Difesa o Difesa magica. Un mostro KO resta KO e
+## salta i suoi turni; tutti KO = sconfitta.
 ## L'orologio va col tempo vero: non usa il sistema Tempo della partita né
 ## Engine.time_scale.
 
@@ -91,6 +96,13 @@ signal all_out_changed(charge: float, maximum: float)
 ## La squadra ha lanciato l'All-Out.
 signal all_out_resolved(damage: int)
 signal duel_ended(won: bool)
+## Vita dei mostri (V9): la vita del mostro fighter è cambiata.
+signal fighter_life_changed(fighter: int, life: float, max_life: float)
+## Il mostro fighter è KO: resta a terra e salta i suoi turni.
+signal fighter_knocked_out(fighter: int)
+## Il bersaglio dell'attacco che sta per partire: un mostro, o -1 = il domatore.
+## Arriva prima di boss_attack_started.
+signal boss_target_changed(fighter: int)
 
 var _state: _State = _State.IDLE
 var _setup: DuelSetup
@@ -145,6 +157,17 @@ var _shield: bool = false
 var _boost_until_round: int = 0
 ## Le mosse che restano sul boss: {turns, power, element}.
 var _lingers: Array[Dictionary] = []
+## Vita dei mostri (V9), per mostro: vita, vita massima, difese, se è KO, quanto
+## danno ha fatto al boss; quanti attacchi ha fatto il boss e il bersaglio
+## dell'attacco in corso (-1 = il domatore).
+var _life: PackedFloat32Array = PackedFloat32Array()
+var _max_life: PackedFloat32Array = PackedFloat32Array()
+var _defense_cut: PackedFloat32Array = PackedFloat32Array()
+var _magic_cut: PackedFloat32Array = PackedFloat32Array()
+var _fighter_down: PackedByteArray = PackedByteArray()
+var _dealt_by: PackedFloat32Array = PackedFloat32Array()
+var _boss_attack_count: int = 0
+var _target: int = -1
 
 
 func _process(delta: float) -> void:
@@ -175,7 +198,10 @@ func start(setup: DuelSetup) -> void:
 	_shield = false
 	_boost_until_round = 0
 	_lingers.clear()
+	_init_fighters(setup)
 	duel_started.emit(setup, boss)
+	for i: int in _life.size():
+		fighter_life_changed.emit(i, _life[i], _max_life[i])
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
 	tamer_hp_changed.emit(_tamer_hp, _tamer_max_hp)
 	focus_changed.emit(_focus, config.focus_max)
@@ -238,6 +264,7 @@ func on_action_chosen(choice: int) -> void:
 	var matchup: int = _matchup(element)
 	var damage: int = _choice_damage(fighter, choice)
 	_boss_hp = maxi(_boss_hp - damage, 0)
+	_dealt_by[_actor] += damage
 	action_resolved.emit(_actor, choice, element, damage, matchup)
 	match family:
 		DuelConfig.Family.FLURRY:
@@ -266,8 +293,9 @@ func on_all_out_chosen() -> void:
 	if _state != _State.CHOOSING or all_out == null or _charge < _charge_max():
 		return
 	var sum: float = 0.0
-	for fighter: DuelFighter in _setup.fighters:
-		sum += config.base_attack_damage * fighter.power_multiplier
+	for i: int in _setup.fighters.size():
+		if not is_fighter_down(i):  # chi è KO non partecipa
+			sum += config.base_attack_damage * _setup.fighters[i].power_multiplier
 	var multiplier: float = all_out.damage_multiplier * _vulnerable_multiplier() * _boost_multiplier()
 	if _down:
 		multiplier *= all_out.downed_multiplier
@@ -309,6 +337,9 @@ func _begin_player_turn() -> void:
 
 # Offre le voci al mostro di turno; finiti i mostri, tocca al boss.
 func _offer_or_pass() -> void:
+	# Vita dei mostri (V9): chi è KO salta il suo turno.
+	while _actor < _setup.fighters.size() and is_fighter_down(_actor):
+		_actor += 1
 	if _actor >= _setup.fighters.size():
 		_end_player_turn()
 		return
@@ -403,6 +434,8 @@ func _end(won: bool) -> void:
 func _begin_attack() -> void:
 	_attack = boss.attacks[_attack_cursor % boss.attacks.size()]
 	_attack_cursor += 1
+	_target = _choose_target()
+	boss_target_changed.emit(_target)
 	_attacks_left -= 1
 	_attack_time = 0.0
 	_impacts.clear()
@@ -488,6 +521,9 @@ func _take(hit: int) -> void:
 	_hits[hit] = _Hit.DONE
 	_all_parried = false
 	_lockout_left = config.press_lockout_seconds
+	if _target >= 0:
+		_take_on_fighter(hit)
+		return
 	if _shield:
 		# Lo scudo annulla questo colpo e si consuma.
 		_shield = false
@@ -507,15 +543,23 @@ func _take(hit: int) -> void:
 func _counter() -> void:
 	if _setup.fighters.is_empty():
 		return
-	var who: int = 0
+	# Vita dei mostri (V9): contrattacca solo chi è in piedi.
+	var who: int = -1
 	for i: int in _setup.fighters.size():
+		if is_fighter_down(i):
+			continue
+		if who < 0:
+			who = i
 		if _matchup(_setup.fighters[i].monster.primary_type) > 0:
 			who = i
 			break
+	if who < 0:
+		return
 	var fighter: DuelFighter = _setup.fighters[who]
 	var element: TypeData = fighter.monster.primary_type
 	var damage: int = _damage(config.base_attack_damage * config.counter_damage_multiplier, fighter.power_multiplier, element)
 	_boss_hp = maxi(_boss_hp - damage, 0)
+	_dealt_by[who] += damage
 	counter_resolved.emit(who, element, damage, _matchup(element))
 	_set_mark(element)
 	boss_hp_changed.emit(_boss_hp, _boss_max_hp)
@@ -523,6 +567,99 @@ func _counter() -> void:
 		_end(true)
 		return
 	_add_stagger()
+
+
+# --- Vita dei mostri (passo V9) ---
+
+## Vero se il mostro fighter è KO (anche per le viste e le prove).
+func is_fighter_down(fighter: int) -> bool:
+	return fighter >= 0 and fighter < _fighter_down.size() and _fighter_down[fighter] == 1
+
+
+## Vita del mostro fighter (per le viste e le prove).
+func fighter_life(fighter: int) -> float:
+	return _life[fighter] if fighter >= 0 and fighter < _life.size() else 0.0
+
+
+func fighter_max_life(fighter: int) -> float:
+	return _max_life[fighter] if fighter >= 0 and fighter < _max_life.size() else 0.0
+
+
+# Vita e difese dei mostri all'inizio del duello: quelle della partita (la
+# fotografia), o, se la squadra è scritta a mano, quelle delle sue statistiche
+# al suo stadio. Chi era KO entra con knocked_out_entry_share della vita.
+func _init_fighters(setup: DuelSetup) -> void:
+	var count: int = setup.fighters.size()
+	_life.resize(count)
+	_max_life.resize(count)
+	_defense_cut.resize(count)
+	_magic_cut.resize(count)
+	_fighter_down.resize(count)
+	_fighter_down.fill(0)
+	_dealt_by.resize(count)
+	_dealt_by.fill(0.0)
+	_boss_attack_count = 0
+	_target = -1
+	for i: int in count:
+		var fighter: DuelFighter = setup.fighters[i]
+		var max_life: float = fighter.max_life
+		var defense_cut: float = fighter.defense_cut
+		var magic_cut: float = fighter.magic_cut
+		if max_life <= 0.0 and config.monster_stats != null and fighter.monster != null:
+			var stats: MonsterStatsConfig = config.monster_stats
+			var growth: float = stats.evolution_jump * (fighter.stage - 1)
+			max_life = stats.max_life(fighter.monster.life, growth)
+			defense_cut = stats.defense_share(fighter.monster.defense, growth)
+			magic_cut = stats.defense_share(fighter.monster.magic_defense, growth)
+		_max_life[i] = maxf(max_life, 1.0)
+		_defense_cut[i] = defense_cut
+		_magic_cut[i] = magic_cut
+		if fighter.life < 0.0:
+			_life[i] = _max_life[i]
+		elif fighter.life <= 0.0:
+			_life[i] = _max_life[i] * config.knocked_out_entry_share
+		else:
+			_life[i] = minf(fighter.life, _max_life[i])
+
+
+# Il bersaglio del prossimo attacco: un attacco su monster_target_every è il
+# mostro in piedi che ha fatto più danno al boss; se nessuno gliene ha fatto,
+# il domatore, e il turno del mostro passa all'attacco dopo.
+func _choose_target() -> int:
+	var every: int = config.monster_target_every
+	var target: int = -1
+	if every > 0 and _boss_attack_count % every == every - 1:
+		var best: float = 0.0
+		for i: int in _dealt_by.size():
+			if not is_fighter_down(i) and _dealt_by[i] > best:
+				best = _dealt_by[i]
+				target = i
+		if target < 0:
+			_boss_attack_count -= 1
+	_boss_attack_count += 1
+	return target
+
+
+# Il colpo hit va a segno sul mostro mirato: debolezze e resistenze dei suoi
+# elementi, poi Difesa o Difesa magica (secondo l'attacco). A zero è KO; se
+# sono KO tutti, il duello è perso. Su un mostro già KO il colpo non fa niente.
+func _take_on_fighter(hit: int) -> void:
+	var i: int = _target
+	if is_fighter_down(i):
+		hit_resolved.emit(hit, Defense.TAKEN, 0)
+		return
+	var fighter: DuelFighter = _setup.fighters[i]
+	var cut: float = _defense_cut[i] if _attack.physical else _magic_cut[i]
+	var damage: int = roundi(MonsterStatsConfig.damage_to_monster(_attack.damage_per_hit, _attack.type, fighter.monster.elements(), cut, chart))
+	_life[i] = maxf(_life[i] - damage, 0.0)
+	hit_resolved.emit(hit, Defense.TAKEN, damage)
+	fighter_life_changed.emit(i, _life[i], _max_life[i])
+	if _life[i] > 0.0:
+		return
+	_fighter_down[i] = 1
+	fighter_knocked_out.emit(i)
+	if not _fighter_down.has(0):
+		_end(false)
 
 
 # --- Famiglie delle mosse ---

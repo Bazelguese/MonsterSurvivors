@@ -60,8 +60,8 @@ func _near(a: float, b: float) -> bool:
 func _new_system() -> MonsterHealth:
 	var system := MonsterHealth.new()
 	system.config = HEALTH
-	system.set_process(false)  # nelle prove il tempo lo fa passare advance()
 	add_child(system)
+	system.set_process(false)  # nelle prove il tempo lo fa passare advance() (dopo add_child: entrando nella scena Godot lo riaccende)
 	_events.clear()
 	system.monster_damaged.connect(func(m: int, amount: float, matchup: int) -> void: _events.append(["damaged", m, amount, matchup]))
 	system.monster_knocked_out.connect(func(m: int) -> void: _events.append(["down", m]))

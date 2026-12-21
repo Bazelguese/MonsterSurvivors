@@ -109,6 +109,17 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## Pausa fra un attacco e l'altro, e prima che torni il giocatore (secondi veri).
 @export var attack_gap_seconds: float = 0.0
 
+@export_group("Vita dei mostri")
+## Vita dei mostri nel duello (passo V9): un attacco del boss su tanti (3 = il
+## terzo, il sesto...) va sul mostro che gli ha fatto più danno. 0 = mai.
+@export var monster_target_every: int = 0
+## Un mostro che a 10:00 era a terra entra nel duello con questa parte della
+## sua vita massima.
+@export_range(0.0, 1.0, 0.05) var knocked_out_entry_share: float = 0.0
+## Per le squadre scritte a mano (prove) che non dicono la vita: la si ricava
+## dalle statistiche del mostro e dal suo stadio.
+@export var monster_stats: MonsterStatsConfig
+
 
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti
 ## quella del suo gesto, o del suo effetto per le firme. Fuori tabella: Colpo.

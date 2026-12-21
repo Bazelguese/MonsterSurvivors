@@ -4,8 +4,11 @@ extends Resource
 ## schivare o parare a tempo. Un file .tres per attacco in data/bosses/attacks/.
 
 @export var display_name: String = ""
-## Solo per colore e suono: il domatore non ha debolezze.
+## Per colore e suono, e (vita dei mostri, V9) per debolezze e resistenze del
+## mostro che colpisce: il domatore non ha debolezze.
 @export var type: TypeData
+## Vita dei mostri (V9): colpo fisico (lo para la Difesa) o magico (la Difesa magica).
+@export var physical: bool = true
 ## Danno di ogni colpo che va a segno.
 @export var damage_per_hit: float = 0.0
 ## Il ritmo: per ogni colpo, i secondi (veri) dall'inizio dell'attacco (il

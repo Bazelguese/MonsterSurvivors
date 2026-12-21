@@ -789,3 +789,7 @@ script = ExtResource("duel_announce")
 [connection signal="monster_damaged" from="MonsterHealth" to="Sounds" method="on_monster_damaged"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="Sounds" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="Sounds" method="on_monster_revived"]
+[connection signal="monster_vitals_changed" from="Squad" to="DuelGate" method="on_monster_vitals_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="DuelGate" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="DuelGate" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="DuelGate" method="on_monster_revived"]

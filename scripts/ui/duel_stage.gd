@@ -26,6 +26,9 @@ signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
 signal anchors_changed(boss: Vector2, tamer: Vector2)
+## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
+## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
+signal target_anchor_changed(at: Vector2)
 
 ## La corruzione dei nemici (data/config/corruption.tres) e lo shader del boss.
 ## Senza, il boss resta tinto di viola.
@@ -56,6 +59,9 @@ const DODGE_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TAKEN_COLOR: Color = Color(1.0, 0.25, 0.2)
 const WASTED_COLOR: Color = Color(0.45, 0.45, 0.5)
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
+## Vita dei mostri (V9): un mostro KO è steso (gradi) e spento.
+const KO_LEAN_DEGREES: float = 80.0
+const KO_TINT: Color = Color(0.42, 0.42, 0.5)
 ## Le inquadrature: il punto guardato e la distanza della camera.
 ## Le mosse che nella partita mostrano il disegno quando il colpo arriva, non
 ## al lancio (lo manda il combattimento): nel duello lo mostra la scena.
@@ -100,6 +106,11 @@ var _boss_pose: Tween
 var _tamer_home: Vector3 = Vector3.ZERO
 var _active: int = -1
 var _target_ring: MeshInstance3D
+## Vita dei mostri (V9): il bersaglio dell'attacco del boss (-1 = il domatore),
+## dove stanno i suoi piedi, e chi è KO.
+var _target: int = -1
+var _target_at: Vector3 = TAMER_AT
+var _knocked_out: Dictionary = {}
 ## L'anello azzurro attorno al domatore finché ha lo scudo.
 var _shield_ring: MeshInstance3D
 ## Gli anelli in arrivo: {node, hit, left, total}.
@@ -125,6 +136,9 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_rings.clear()
 	_fighters.clear()
 	_homes.clear()
+	_target = -1
+	_target_at = TAMER_AT
+	_knocked_out.clear()
 	_active = -1
 	_setup = setup
 	_boss = null
@@ -156,6 +170,8 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 	_active = fighter
 	_frame(SHOT_SQUAD_LOOK, SHOT_SQUAD_DISTANCE, 0.35)
 	for i: int in _fighters.size():
+		if _knocked_out.has(i):
+			continue  # chi è KO resta steso
 		var forward: Vector3 = Vector3(STEP_FORWARD, 0.0, 0.0) if i == fighter else Vector3.ZERO
 		_fighters[i].create_tween().tween_property(_fighters[i], ^"position", _homes[i] + forward, 0.15)
 
@@ -220,8 +236,41 @@ func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	lunge.tween_property(_boss, ^"position", _boss_rest, 0.3)
 
 
+## Vita dei mostri (V9): da collegare al segnale boss_target_changed del duello.
+## L'anello e gli effetti dei colpi vanno sul bersaglio: il domatore o un mostro.
+func on_boss_target_changed(fighter: int) -> void:
+	_target = fighter
+	_target_at = SQUAD_AT[fighter] if fighter >= 0 and fighter < SQUAD_AT.size() else TAMER_AT
+	if _target_ring != null:
+		_target_ring.position = _target_at + Vector3(0.0, 0.03, 0.0)
+	_emit_target_anchor()
+
+
+## Vita dei mostri (V9): da collegare al segnale fighter_knocked_out del duello.
+func on_fighter_knocked_out(fighter: int) -> void:
+	if fighter < 0 or fighter >= _fighters.size():
+		return
+	_knocked_out[fighter] = true
+	var sprite: MeshInstance3D = _fighters[fighter]
+	var side: float = (sprite.mesh as QuadMesh).size.y
+	var lie: Tween = sprite.create_tween().set_parallel(true)
+	lie.tween_property(sprite, ^"rotation_degrees:z", KO_LEAN_DEGREES, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	lie.tween_property(sprite, ^"position", _homes[fighter] - _basis.y * (side * 0.3), 0.35)
+	(sprite.material_override as StandardMaterial3D).albedo_color = KO_TINT
+
+
+## Per le prove: chi è steso e dove sta l'anello.
+func knocked_out_fighters() -> Array:
+	return _knocked_out.keys()
+
+
+func target_position() -> Vector3:
+	return _target_at
+
+
 func on_hit_incoming(hit: int, seconds: float, color: Color) -> void:
 	var node: MeshInstance3D = _add_ring(color, 0.05)
+	node.position = _target_at + Vector3(0.0, 0.05, 0.0)
 	node.scale = Vector3(RING_START, 1.0, RING_START)
 	_rings.append({"node": node, "hit": hit, "left": seconds, "total": maxf(seconds, 0.01)})
 	_target_ring.visible = true
@@ -267,6 +316,10 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			_rings.remove_at(i)
 			break
 	_target_ring.visible = not _rings.is_empty()
+	# Vita dei mostri (V9): il colpo è su un mostro.
+	if _target >= 0 and _target < _fighters.size():
+		_monster_hit_result(_target, result)
+		return
 	match result:
 		DuelSystem.Defense.PARRIED:
 			_burst(_tamer_home, PARRY_COLOR, 1.3, 0.0)
@@ -285,6 +338,44 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			_burst(_tamer_home, TAKEN_COLOR, 1.0, 0.0)
 			_flash(_tamer, TAMER_COLOR, 0.12, TAKEN_COLOR)
 			_shake(_tamer, _tamer_home, 0.2, 0.12)
+
+
+# Vita dei mostri (V9): com'è andato un colpo del boss sul mostro i.
+func _monster_hit_result(i: int, result: int) -> void:
+	var sprite: MeshInstance3D = _fighters[i]
+	var home: Vector3 = _homes[i]
+	match result:
+		DuelSystem.Defense.PARRIED:
+			_burst(home, PARRY_COLOR, 1.3, 0.0)
+		DuelSystem.Defense.DODGED:
+			_burst(home, DODGE_COLOR, 0.7, 0.0)
+			if not _knocked_out.has(i):
+				var hop: Tween = sprite.create_tween()
+				hop.tween_property(sprite, ^"position", home + Vector3(0.0, 0.0, 0.8), 0.08)
+				hop.tween_property(sprite, ^"position", home, 0.22)
+		_:
+			_shake_camera(0.15)
+			_burst(home, TAKEN_COLOR, 1.0, 0.0)
+			if not _knocked_out.has(i):
+				_flash(sprite, Color.WHITE, 0.12, TAKEN_COLOR)
+				_shake(sprite, home, 0.2, 0.12)
+
+
+# Dove sta sullo schermo la testa del bersaglio (come _emit_anchors).
+func _emit_target_anchor() -> void:
+	if _camera == null or not is_inside_tree():
+		return
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	if view.x <= 0.0 or view.y <= 0.0:
+		return
+	var height: float = TAMER_HEIGHT
+	if _target >= 0 and _target < _fighters.size():
+		height = (_fighters[_target].mesh as QuadMesh).size.y
+	var now: Vector3 = _camera.position
+	_camera.position = _shot_position
+	var head: Vector2 = _camera.unproject_position(_target_at + Vector3(0.0, height * 0.6, 0.0)) / view
+	_camera.position = now
+	target_anchor_changed.emit(head)
 
 
 func on_duel_ended(won: bool) -> void:

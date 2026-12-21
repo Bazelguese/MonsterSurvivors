@@ -36,6 +36,11 @@ var _technique_slots: PackedInt32Array = PackedInt32Array()
 var _upgrades: Array = []
 var _tamer_hp: int = 0
 var _tamer_max_hp: int = 0
+## Vita dei mostri (V9), per mostro: [vita massima, difesa, difesa magica] dalla
+## Squadra, la vita da MonsterHealth, e chi è a terra.
+var _vitals: Dictionary = {}
+var _life: Dictionary = {}
+var _down: Dictionary = {}
 var _focus: float = 0.0
 var _charge: float = 0.0
 var _announced: bool = false
@@ -96,6 +101,24 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 	_monsters[monster] = data
 
 
+## Vita dei mostri (V9): da collegare al segnale monster_vitals_changed della Squadra.
+func on_monster_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, _elements: Array[TypeData]) -> void:
+	_vitals[monster] = [max_life, defense_cut, magic_cut]
+
+
+## Da collegare ai segnali life_changed, monster_knocked_out e monster_revived di MonsterHealth.
+func on_monster_life_changed(monster: int, life: float, _max_life: float) -> void:
+	_life[monster] = life
+
+
+func on_monster_knocked_out(monster: int) -> void:
+	_down[monster] = true
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_down.erase(monster)
+
+
 ## Da collegare al segnale hp_changed del domatore.
 func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
 	_tamer_hp = hp
@@ -146,6 +169,14 @@ func snapshot() -> DuelSetup:
 				factors.append(_damage_factor(k))
 		fighter.moves = moves
 		fighter.move_damage_factors = factors
+		# Vita dei mostri (V9): vita e difese di adesso; chi è a terra entra con
+		# vita 0 (il duello gliene dà una parte, knocked_out_entry_share).
+		if _vitals.has(i):
+			var vitals: Array = _vitals[i]
+			fighter.max_life = vitals[0]
+			fighter.defense_cut = vitals[1]
+			fighter.magic_cut = vitals[2]
+			fighter.life = 0.0 if _down.has(i) else (_life.get(i, -1.0) as float)
 		fighters.append(fighter)
 	setup.fighters = fighters
 	setup.tamer_hp = _tamer_hp
