@@ -46,6 +46,7 @@
 [ext_resource type="Resource" path="res://data/enemies/corruption_elite.tres" id="corruption_elite"]
 [ext_resource type="PackedScene" path="res://scenes/elite_bars.tscn" id="elite_bars"]
 [ext_resource type="PackedScene" path="res://scenes/elite_attacks.tscn" id="elite_attacks"]
+[ext_resource type="PackedScene" path="res://scenes/monster_health.tscn" id="monster_health"]
 [ext_resource type="PackedScene" path="res://scenes/elite_telegraphs.tscn" id="elite_telegraphs"]
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
@@ -149,6 +150,8 @@ ghost = true
 [node name="EliteBars" parent="." instance=ExtResource("elite_bars")]
 
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]
+
+[node name="MonsterHealth" parent="." instance=ExtResource("monster_health")]
 
 [node name="EliteTelegraphs" parent="." instance=ExtResource("elite_telegraphs")]
 
@@ -703,3 +706,16 @@ horde = NodePath("../Horde")
 [connection signal="monster_names_changed" from="Squad" to="FocusConstellation" method="on_monster_names_changed"]
 [connection signal="shot_framed" from="CameraRig" to="FocusConstellation" method="on_shot_framed"]
 [connection signal="technique_launched" from="Squad" to="FocusConstellation" method="on_technique_launched"]
+[connection signal="monster_positions_changed" from="Squad" to="EliteAttacks" method="on_monster_positions_changed"]
+[connection signal="burrow_changed" from="Squad" to="EliteAttacks" method="on_burrow_changed"]
+[connection signal="monster_struck" from="EliteAttacks" to="MonsterHealth" method="on_monster_struck"]
+[connection signal="sim_speed_changed" from="TimeSystem" to="MonsterHealth" method="on_sim_speed_changed"]
+[connection signal="position_changed" from="Tamer" to="MonsterHealth" method="on_tamer_position_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="MonsterHealth" method="on_monster_positions_changed"]
+[connection signal="monster_vitals_changed" from="Squad" to="MonsterHealth" method="on_vitals_changed"]
+[connection signal="leveled_up" from="MonsterLevels" to="MonsterHealth" method="on_leveled_up"]
+[connection signal="evolved" from="EvolutionSystem" to="MonsterHealth" method="on_evolved"]
+[connection signal="monster_replaced" from="Squad" to="MonsterHealth" method="on_monster_replaced"]
+[connection signal="life_changed" from="MonsterHealth" to="DebugOverlay" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="DebugOverlay" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="DebugOverlay" method="on_monster_revived"]

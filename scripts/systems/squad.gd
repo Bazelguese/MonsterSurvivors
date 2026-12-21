@@ -176,6 +176,11 @@ signal tamer_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: f
 ## regrowth volte tanto (0.5 = metà). Per l'Evoluzione e per l'obiettivo
 ## "tornare polipo" (Ebb Tide) del sistema Mosse.
 signal tamer_saved(monster: int, stage: int, regrowth: float)
+## Vita dei mostri (passo V3): vita massima di un mostro e che parte del danno
+## tolgono la sua Difesa e la sua Difesa magica, coi suoi elementi (per
+## debolezze e resistenze). Parte con la squadra e a ogni ricalcolo del
+## mostro (livelli, carte, evoluzione, patto). Lo ascolta MonsterHealth.
+signal monster_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_cut: float, elements: Array[TypeData])
 
 ## Il contorno luminoso sta appena dietro lo sprite (unità, verso il fondo).
 const GLOW_BEHIND: float = -0.01
@@ -807,6 +812,8 @@ func _setup() -> void:
 	_emit_names()
 	technique_cooldowns_changed.emit(_cooldown_left)
 	_emit_base_damages()
+	for m: int in monsters.size():
+		_emit_vitals(m)
 	for i: int in count:
 		if monsters[i].battery_sparks > 0:
 			battery_changed.emit(i, 0, monsters[i].battery_sparks)
@@ -3397,23 +3404,43 @@ func _start_cooldown(slot: int, scale: float = 1.0) -> void:
 # Quando livello o stadio cambiano, va chiamata _refresh_monster(monster).
 func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 	var multiplier: float = 1.0
-	var growth_sum: float = 0.0  # crescita da livelli e carte, che si sommano
+	if stats_config != null:
+		var value: int = clampi(monsters[monster].stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
+		multiplier = stats_config.scale_multipliers[value]
+	multiplier *= 1.0 + _stat_growth(monster, stat)
+	if not _boosts.is_empty():
+		multiplier *= _boost_multiplier(monster, stat)
+	if stat == MonsterData.Stat.MOVE_SPEED:
+		multiplier *= _tailwind(monster)
+	return multiplier
+
+
+# La crescita della statistica stat del mostro monster, senza il valore di
+# partenza: livelli, salto dell'evoluzione e carte, che si SOMMANO (vedi
+# _stat_multiplier). La usano anche vita e difese (_emit_vitals).
+func _stat_growth(monster: int, stat: MonsterData.Stat) -> float:
+	var growth_sum: float = 0.0
 	if stats_config != null:
 		var data: MonsterData = monsters[monster]
-		var value: int = clampi(data.stat_value(stat), 1, stats_config.scale_multipliers.size() - 1)
-		multiplier = stats_config.scale_multipliers[value]
 		if _level[monster] > 1:
 			var main: bool = stat == data.growth_main_a or stat == data.growth_main_b
 			var growth: float = stats_config.growth_main_per_level if main else stats_config.growth_other_per_level
 			growth_sum += growth * (_level[monster] - 1)
 		growth_sum += stats_config.evolution_jump * _stage[monster]
 	growth_sum += _card_growth[monster * MonsterData.STAT_NAMES.size() + stat]
-	multiplier *= 1.0 + growth_sum
-	if not _boosts.is_empty():
-		multiplier *= _boost_multiplier(monster, stat)
-	if stat == MonsterData.Stat.MOVE_SPEED:
-		multiplier *= _tailwind(monster)
-	return multiplier
+	return growth_sum
+
+
+# Vita dei mostri: vita massima e difese del mostro monster, con la sua
+# crescita (passo V3). I numeri li fa MonsterStatsConfig.
+func _emit_vitals(monster: int) -> void:
+	if stats_config == null or monster < 0 or monster >= monsters.size():
+		return
+	var data: MonsterData = monsters[monster]
+	var max_life: float = stats_config.max_life(data.life, _stat_growth(monster, MonsterData.Stat.LIFE))
+	var defense_cut: float = stats_config.defense_share(data.defense, _stat_growth(monster, MonsterData.Stat.DEFENSE))
+	var magic_cut: float = stats_config.defense_share(data.magic_defense, _stat_growth(monster, MonsterData.Stat.MAGIC_DEFENSE))
+	monster_vitals_changed.emit(monster, max_life, defense_cut, magic_cut, data.elements())
 
 
 # Vento in poppa: quanto più veloce si muove il mostro monster perché un
@@ -3435,6 +3462,7 @@ func _refresh_monster(monster: int) -> void:
 		if _technique_owner[slot] == monster:
 			_refresh_technique(slot)
 	_emit_base_damages()
+	_emit_vitals(monster)
 
 
 # La tecnica in campo = la base (file + carte) per le statistiche del suo

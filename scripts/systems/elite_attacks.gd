@@ -12,6 +12,9 @@ extends Node
 ## non toccano i nemici (nemmeno l'élite stesso): qui non si chiede mai danno
 ## all'orda. A terra, stordito, terrorizzato o morto, l'élite non attacca, e il
 ## colpo che stava caricando si perde.
+## Vita dei mostri (passo V3): il colpo ferisce anche i mostri della squadra
+## che sono dentro l'area quando parte (non la talpa sotto terra); il danno lo
+## toglie MonsterHealth (segnale monster_struck).
 ## L'élite vive negli array dell'orda: qui si sa di lui solo dai segnali
 ## (elite_spawned, elites_changed). Tutto scorre in secondi di gioco (sim_speed).
 
@@ -31,6 +34,11 @@ signal attack_cancelled(attack: int, elite: int)
 ## Il colpo ha preso il domatore: da collegare a take_damage del domatore,
 ## come il tamer_hit dell'orda.
 signal tamer_hit(damage: float)
+## Vita dei mostri (passo V3): il colpo ha preso un mostro della squadra che
+## era dentro l'area. damage: prima di debolezze e difese (le fa MonsterHealth);
+## attack_type: l'elemento della mossa; physical: se lo para la Difesa.
+## Da collegare a on_monster_struck di MonsterHealth.
+signal monster_struck(monster: int, damage: float, attack_type: TypeData, physical: bool)
 
 @export var config: EliteAttacksConfig
 ## Per non mirare troppo lontano: la velocità stimata del domatore non supera
@@ -41,6 +49,10 @@ var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
 var _last_tamer_pos: Vector2 = Vector2.ZERO
 var _tamer_velocity: Vector2 = Vector2.ZERO
+## Dove sono i mostri della squadra, e chi è sotto terra (la talpa: lì sotto i
+## colpi degli élite non la prendono).
+var _monster_pos: PackedVector2Array = PackedVector2Array()
+var _underground: Dictionary = {}
 var _attack_serial: int = 0
 ## numero dell'élite -> stato (vedi _new_state).
 var _elites: Dictionary = {}
@@ -78,6 +90,19 @@ func on_sim_speed_changed(sim_speed: float) -> void:
 ## Da collegare al segnale position_changed del domatore.
 func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
+
+
+## Da collegare al segnale monster_positions_changed della Squadra.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_monster_pos = positions
+
+
+## Da collegare al segnale burrow_changed della Squadra.
+func on_burrow_changed(monster: int, underground: bool, _position: Vector2) -> void:
+	if underground:
+		_underground[monster] = true
+	else:
+		_underground.erase(monster)
 
 
 ## Da collegare al segnale elite_spawned dell'orda.
@@ -236,8 +261,16 @@ func _land(id: int, state: Dictionary) -> void:
 	state["cooldown"] = kind.elite_attack_interval
 	var color: Color = config.strike_element.color if config.strike_element != null else Color.WHITE
 	attack_landed.emit(attack, id, state["technique"], state["shape"], state["a"], state["b"], state["size"], color, hit)
+	var damage: float = kind.elite_attack_damage * (state["dealt"] as float)
 	if hit:
-		tamer_hit.emit(kind.elite_attack_damage * (state["dealt"] as float))
+		tamer_hit.emit(damage)
+	# Vita dei mostri: anche i mostri dentro l'area prendono il colpo.
+	var technique: TechniqueData = state["technique"]
+	for m: int in _monster_pos.size():
+		if _underground.has(m):
+			continue
+		if inside(state["shape"], state["a"], state["b"], state["size"], _monster_pos[m]):
+			monster_struck.emit(m, damage, technique.type, technique.is_physical())
 
 
 func _cancel(id: int, state: Dictionary) -> void:

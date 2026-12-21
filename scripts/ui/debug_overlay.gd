@@ -27,6 +27,10 @@ var _all_out: float = -1.0
 var _all_out_max: float = 0.0
 var _real_seconds: float = 0.0
 var _sim_seconds: float = 0.0
+## Vita dei mostri (passo V3): vita e vita massima di ogni mostro, chi è a terra.
+var _monster_life: PackedFloat32Array = PackedFloat32Array()
+var _monster_max: PackedFloat32Array = PackedFloat32Array()
+var _monster_down: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -51,6 +55,7 @@ func _process(delta: float) -> void:
 		"sim_speed: %.2f" % _sim_speed,
 		"Focus: %d / %d%s" % [int(_focus), int(_focus_max), "  (aperto)" if _focus_active else ""],
 		"All-Out: %s" % ("%d / %d" % [int(_all_out), int(_all_out_max)] if _all_out >= 0.0 else "non in questa scena"),
+		"Vita dei mostri: %s" % _monster_life_text(),
 		"Tempo reale: %.1f s" % _real_seconds,
 		"Tempo di gioco: %.1f s" % _sim_seconds,
 		"",
@@ -65,6 +70,40 @@ func _process(delta: float) -> void:
 		"F1: nasconde questo pannello",
 	]))
 	_ko_label.visible = _tamer_dead
+
+
+## Da collegare al segnale life_changed di MonsterHealth.
+func on_monster_life_changed(monster: int, life: float, max_life: float) -> void:
+	_grow_monsters(monster + 1)
+	_monster_life[monster] = life
+	_monster_max[monster] = max_life
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth.
+func on_monster_knocked_out(monster: int) -> void:
+	_grow_monsters(monster + 1)
+	_monster_down[monster] = 1
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	_grow_monsters(monster + 1)
+	_monster_down[monster] = 0
+
+
+func _grow_monsters(count: int) -> void:
+	if _monster_life.size() < count:
+		_monster_life.resize(count)
+		_monster_max.resize(count)
+		_monster_down.resize(count)
+
+
+func _monster_life_text() -> String:
+	if _monster_life.is_empty():
+		return "non in questa scena"
+	var parts: PackedStringArray = PackedStringArray()
+	for i: int in _monster_life.size():
+		parts.append("KO" if _monster_down[i] == 1 else "%d/%d" % [roundi(_monster_life[i]), roundi(_monster_max[i])])
+	return " · ".join(parts)
 
 
 ## Da collegare al segnale charge_changed del sistema All-Out.
