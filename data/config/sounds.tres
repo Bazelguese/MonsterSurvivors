@@ -25,6 +25,9 @@
 [ext_resource type="Resource" path="res://data/sounds/ui_select.tres" id="ui_ui_select"]
 [ext_resource type="Resource" path="res://data/sounds/ui_deselect.tres" id="ui_ui_deselect"]
 [ext_resource type="Resource" path="res://data/sounds/ui_refuse.tres" id="ui_ui_refuse"]
+[ext_resource type="Resource" path="res://data/sounds/duel_ring.tres" id="duel_ring"]
+[ext_resource type="Resource" path="res://data/sounds/duel_parry.tres" id="duel_parry"]
+[ext_resource type="Resource" path="res://data/sounds/duel_dodge.tres" id="duel_dodge"]
 [ext_resource type="Resource" path="res://data/sounds/run_start.tres" id="ui_run_start"]
 [ext_resource type="Resource" path="res://data/sounds/level_up.tres" id="ui_level_up"]
 [ext_resource type="Resource" path="res://data/sounds/cards_dealt.tres" id="ui_cards_dealt"]
@@ -92,6 +95,9 @@ reaction = ExtResource("x_reaction")
 ui_select = ExtResource("ui_ui_select")
 ui_deselect = ExtResource("ui_ui_deselect")
 ui_refuse = ExtResource("ui_ui_refuse")
+duel_ring = ExtResource("duel_ring")
+duel_parry = ExtResource("duel_parry")
+duel_dodge = ExtResource("duel_dodge")
 run_start = ExtResource("ui_run_start")
 level_up = ExtResource("ui_level_up")
 cards_dealt = ExtResource("ui_cards_dealt")

@@ -719,7 +719,7 @@ func on_duel_action_resolved(_fighter: int, _choice: int, element: TypeData, _da
 
 ## Da collegare al segnale hit_incoming del duello: l'anello compare.
 func on_duel_hit_incoming(_hit: int, _seconds: float, _color: Color) -> void:
-	play(config.menu_move)
+	play(config.duel_ring if config.duel_ring != null else config.menu_move)
 
 
 ## Da collegare al segnale hit_wasted del duello: pressione fuori tempo.
@@ -731,9 +731,9 @@ func on_duel_hit_wasted(_hit: int) -> void:
 func on_duel_hit_resolved(_hit: int, result: int, _damage: int) -> void:
 	match result:
 		DuelSystem.Defense.PARRIED:
-			play(config.technique_queued)
+			play(config.duel_parry if config.duel_parry != null else config.technique_queued)
 		DuelSystem.Defense.DODGED:
-			play(config.menu_switch)
+			play(config.duel_dodge if config.duel_dodge != null else config.menu_switch)
 		DuelSystem.Defense.BLOCKED:
 			play(config.menu_select)
 		_:

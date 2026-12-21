@@ -144,3 +144,11 @@ extends Resource
 @export_range(0.0, 5.0, 0.05) var run_crossfade_seconds: float = 0.0
 ## Secondi veri per far tacere la musica della partita quando finisce.
 @export_range(0.0, 10.0, 0.1) var run_end_fade_seconds: float = 0.0
+
+@export_group("Duello col boss")
+## L'anello di un colpo in arrivo compare.
+@export var duel_ring: SoundData
+## Parata riuscita.
+@export var duel_parry: SoundData
+## Schivata riuscita.
+@export var duel_dodge: SoundData

@@ -782,7 +782,37 @@ def elite_knockdown():
     return finish(room(thud * 1.2 + clang * 0.4 + dust * 0.4, size=1.2, mix=0.3, tail=0.4))
 
 
+def duel_ring():
+    """Duello col boss: compare l'anello di un colpo in arrivo. Un rintocco
+    basso e corto, che si sente bene anche in mezzo agli altri: dice 'arriva'."""
+    t = seconds(0.22)
+    knock = sine(glide(t, 330.0, 220.0)) * envelope(t, 0.002, 0.09)
+    ping = bell(660.0, t, 0.08, ((1.0, 1.0), (2.0, 0.35))) * envelope(t, 0.001, 0.1)
+    return finish(knock * 0.8 + ping * 0.5)
+
+
+def duel_parry():
+    """Duello col boss: parata riuscita. Un colpo di metallo chiaro e secco,
+    con una coda che brilla: il suono piu' bello del duello, perche' premia."""
+    t = seconds(0.7)
+    clang = bell(1396.9, t, 0.22, ((1.0, 1.0), (2.4, 0.6), (3.9, 0.35), (5.6, 0.2))) * envelope(t, 0.0008, 0.3)
+    snap = highpass(noise(t.size, 411), 4000.0) * envelope(t, 0.0003, 0.012)
+    shine = bell(2793.8, t, 0.3) * envelope(t, 0.02, 0.4) * 0.35
+    return finish(room(clang + snap * 0.7 + shine, size=0.8, mix=0.3, tail=0.35))
+
+
+def duel_dodge():
+    """Duello col boss: schivata riuscita. Un soffio d'aria veloce che passa,
+    senza nota: e' la mossa sicura, non quella che premia."""
+    t = seconds(0.26)
+    swish = bandpass(noise(t.size, 412), glide(t, 600.0, 3200.0), glide(t, 3000.0, 9000.0)) * swell(t, 0.3, 1.6)
+    return finish(swish * 0.9)
+
+
 SOUNDS = {
+    "duel_ring": duel_ring,
+    "duel_parry": duel_parry,
+    "duel_dodge": duel_dodge,
     "focus_open": focus_open,
     "focus_close": focus_close,
     "technique_queued": technique_queued,
