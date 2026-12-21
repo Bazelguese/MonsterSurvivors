@@ -31,6 +31,10 @@ extends Node
 ##   F, se --start-moves dice "random" per quel posto della squadra),
 ##   lasciando le schermate a schermo un attimo. Mentre va verso l'élite non apre il Focus né l'All-Out (il
 ##   patto in Focus non si apre).
+## - vita dei mostri (passo V11): scrive i colpi degli élite sui mostri, i
+##   bersagli segnati, i KO e i rialzi; quando un mostro è a terra il domatore
+##   ci va vicino per rialzarlo (prima dei frammenti, dopo il corpo
+##   dell'élite del patto); nel Focus salta i mostri a terra.
 ## Solo in questa prova: il domatore non muore (quando scende sotto metà vita
 ## viene curato del tutto, con la stessa cura che usano le tecniche). Se però
 ## c'è una medusa pronta a salvarlo (medusa immortale, passo M18) non lo cura:
@@ -93,6 +97,17 @@ extends Node
 ##                                         caso
 ##   --passive=random                      la passiva dell'evoluzione: random
 ##                                         (senza l'opzione) o first (la prima)
+##   --duel                                a 10:00 (o con --boss-at) si va al
+##                                         duello vero (scenes/boss_duel_run.tscn)
+##                                         con la squadra della partita, e lo
+##                                         gioca un bot coi tasti (para sempre:
+##                                         scripts/ui/duel_autoplay_bot.gd). Senza,
+##                                         come nel gioco dentro un'altra scena:
+##                                         la partita finisce con la vittoria
+##   --duel-miss=3                         nel duello il bot lascia passare un
+##                                         colpo del boss ogni 3 (senza: para tutti)
+##   --boss-at=240                         a tanti secondi di run preme F7 (va
+##                                         subito al boss): per i video
 ##   --seconds=90 --quit-at-end            si chiude da sola dopo tanti secondi
 ##                                         (o poco dopo la fine della run, se
 ##                                         arriva prima: vittoria o sconfitta)
@@ -172,6 +187,8 @@ const AIM_SCREEN_MAX: Vector2 = Vector2(1840.0, 780.0)
 @onready var _moves: MovesSystem = $Main/MovesSystem
 @onready var _learn_screen: LearnMoveScreen = $Main/LearnMoveScreen
 @onready var _evolution_screen: EvolutionScreen = $Main/EvolutionScreen
+@onready var _health: MonsterHealth = $Main/MonsterHealth
+@onready var _gate: DuelGate = $Main/DuelGate
 
 var _squad_names: PackedStringArray = DEFAULT_SQUAD
 var _class_name: String = DEFAULT_CLASS
@@ -189,6 +206,10 @@ var _goals_reached: int = 0
 var _learn_mode: String = "smart"  # smart, learn, replace, refuse, space, random
 var _card_mode: String = "smart"  # smart, first, random
 var _passive_mode: String = "random"  # random, first
+var _duel: bool = false
+var _boss_at: float = -1.0  # secondi di run; meno di zero = spento
+var _boss_pressed: bool = false
+var _duel_miss: int = 0
 
 var _elapsed: float = 0.0  # secondi reali dall'avvio
 var _run_clock: float = 0.0
@@ -276,6 +297,16 @@ var _pact_replaced: Dictionary = {}  # l'ultimo monster_replaced
 var _pacts: Array[Dictionary] = []  # un resoconto per patto
 var _slot_pact: Dictionary = {}  # slot -> indice in _pacts del reclutato che c'è
 var _pact_missed: PackedStringArray = PackedStringArray()
+# Vita dei mostri (V11).
+var _down: Dictionary = {}  # mostro -> secondi reali a cui è caduto
+var _monster_hits: Dictionary = {}  # mostro -> colpi presi dagli élite
+var _monster_damage: Dictionary = {}  # mostro -> danno preso
+var _targeted_count: int = 0
+var _knockouts: PackedStringArray = PackedStringArray()
+var _revives_by_tamer: int = 0
+var _revives_alone: int = 0
+var _self_saves: PackedStringArray = PackedStringArray()
+var _monster_life: Dictionary = {}  # mostro -> [vita, massimo]
 
 
 func _ready() -> void:
@@ -357,6 +388,20 @@ func _ready() -> void:
 		_log("élite %d: %s segnato a terra per %.1f s" % [id, technique.display_name, seconds]))
 	_elite_attacks.attack_landed.connect(func(_attack: int, id: int, technique: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _z: float, _c: Color, hit: bool) -> void:
 		_log("élite %d: %s %s" % [id, technique.display_name, "ha preso il domatore" if hit else "a vuoto"]))
+	# Vita dei mostri: colpi degli élite, bersagli, KO, rialzi.
+	_elite_attacks.monster_targeted.connect(func(monster: int, _attack: int, active: bool) -> void:
+		if active:
+			_targeted_count += 1
+			_log("élite: prende di mira %s (segno sopra la testa)" % _name_of(monster)))
+	_health.monster_damaged.connect(_on_monster_damaged)
+	_health.life_changed.connect(func(monster: int, life: float, max_life: float) -> void: _monster_life[monster] = [life, max_life])
+	_health.monster_knocked_out.connect(_on_monster_knocked_out)
+	_health.monster_revived.connect(_on_monster_revived)
+	_health.monster_saved_itself.connect(func(monster: int) -> void:
+		_self_saves.append("%s a %.1f s di run" % [_name_of(monster), _run_clock])
+		_log("la medusa %s salva sé stessa e torna polipo" % _name_of(monster)))
+	if _duel:
+		_prepare_duel()
 	_log("squadra %s, classe %s, livelli veloci %s, Focus ogni %.0f s, nemici %s, %s" % [
 		", ".join(_squad_names), _class_name,
 		("ogni %.1f s" % _fast_levels) if _fast_levels > 0.0 else "no", _focus_every,
@@ -395,6 +440,12 @@ func _read_args() -> void:
 			_quit_at_end = true
 		elif arg == "--pact":
 			_pact = true
+		elif arg == "--duel":
+			_duel = true
+		elif arg.begins_with("--duel-miss="):
+			_duel_miss = maxi(arg.trim_prefix("--duel-miss=").to_int(), 0)
+		elif arg.begins_with("--boss-at="):
+			_boss_at = maxf(arg.trim_prefix("--boss-at=").to_float(), 1.0)
 		elif arg.begins_with("--pact-offer="):
 			_pact = true
 			_pact_offer = clampi(arg.trim_prefix("--pact-offer=").to_int(), 0, 3)
@@ -425,6 +476,10 @@ func _process(delta: float) -> void:
 			if _fast_clock >= _fast_levels:
 				_fast_clock -= _fast_levels
 				_give_levels()
+		if _boss_at > 0.0 and not _boss_pressed and not _busy and _run_clock >= _boss_at:
+			_boss_pressed = true
+			_log("F7: subito al boss a %.1f s di run" % _run_clock)
+			_tap(KEY_F7)
 		_crowd_clock += delta
 		if _crowd > 0 and not _busy and _enemy_count < _crowd and _crowd_clock >= CROWD_EVERY:
 			_crowd_clock = 0.0
@@ -888,6 +943,9 @@ func _focus_round() -> void:
 			_busy = true
 		if _focus < _time.config.focus_cost_per_technique or not _focus_active:
 			break
+		if _down.has(monster):
+			queued.append("%s: niente (a terra)" % _name_of(monster))
+			continue
 		await _key(KEY_1 + monster)
 		await _wait(STEP_SECONDS)
 		var shown: Dictionary = _wheel.shown()
@@ -1203,6 +1261,13 @@ func _walk(delta: float, can_move: bool) -> void:
 		goal = _defeated_bodies[elite]
 		best = 0.0
 		found = true
+	elif not _down.is_empty():
+		# Un mostro a terra: il domatore gli va vicino e resta lì (rialzo).
+		var fallen: int = _down.keys()[0]
+		if fallen < _positions.size():
+			goal = _positions[fallen]
+			best = 0.0
+			found = true
 	for item: Vector2 in _items:
 		var d: float = item.distance_to(_tamer_pos)
 		if d < best:
@@ -1287,6 +1352,30 @@ func _on_tamer_saved(monster: int, stage: int, regrowth: float) -> void:
 	_log("SALVATAGGIO della medusa: " + line)
 
 
+func _on_monster_damaged(monster: int, amount: float, matchup: int) -> void:
+	_monster_hits[monster] = _monster_hits.get(monster, 0) + 1
+	_monster_damage[monster] = _monster_damage.get(monster, 0.0) + amount
+	var life: Array = _monster_life.get(monster, [0.0, 0.0])
+	var how: String = " (debole)" if matchup > 0 else (" (resiste)" if matchup < 0 else "")
+	_log("%s colpito da un élite: -%.0f%s, vita %.0f/%.0f" % [_name_of(monster), amount, how, life[0], life[1]])
+
+
+func _on_monster_knocked_out(monster: int) -> void:
+	_down[monster] = _elapsed
+	_knockouts.append("%s a %.1f s di run" % [_name_of(monster), _run_clock])
+	_log("%s A TERRA (KO); il domatore va a rialzarlo" % _name_of(monster))
+
+
+func _on_monster_revived(monster: int, by_tamer: bool) -> void:
+	var since: float = _elapsed - (_down.get(monster, _elapsed) as float)
+	_down.erase(monster)
+	if by_tamer:
+		_revives_by_tamer += 1
+	else:
+		_revives_alone += 1
+	_log("%s di nuovo in piedi (%s, dopo %.1f s reali)" % [_name_of(monster), "rialzato dal domatore" if by_tamer else "da solo", since])
+
+
 func _on_move_learned(monster: int, move: TechniqueData, replaced: TechniqueData) -> void:
 	_learned_at["%d:%s" % [monster, move.resource_path]] = _elapsed
 	if replaced == null:
@@ -1336,8 +1425,31 @@ func _name_of(monster: int) -> String:
 	return _names[monster] if monster < _names.size() else "mostro %d" % (monster + 1)
 
 
+# --duel: il passaggio al duello crede che la partita sia la scena aperta (di
+# norma, dentro questa prova, non parte); il bot del duello va alla radice,
+# così resta vivo quando la scena cambia.
+func _prepare_duel() -> void:
+	_gate.owner = self
+	var bot: DuelAutoplayBot = DuelAutoplayBot.new()
+	bot.name = "DuelAutoplayBot"
+	bot.quit_at_end = _quit_at_end
+	bot.miss_every = _duel_miss
+	get_tree().root.add_child.call_deferred(bot)
+	_gate.duel_announced.connect(func(seconds: float) -> void:
+		_run_over = true
+		_release_moves()
+		_log("IL BOSS: annuncio di %.1f s, poi il duello (lo gioca il bot)" % seconds)
+		_report())
+
+
 func _finish() -> void:
 	set_process(false)
+	_report()
+	get_tree().quit()
+
+
+# Il resoconto della partita, nel pannello Output.
+func _report() -> void:
 	var levels: PackedStringArray = PackedStringArray()
 	for monster: int in _monster_count():
 		levels.append("%s liv. %d" % [_name_of(monster), _monster_level.get(monster, 1)])
@@ -1355,6 +1467,15 @@ func _finish() -> void:
 	_log("passive dell'evoluzione (--passive=%s): %s" % [_passive_mode, "; ".join(_passives_taken) if not _passives_taken.is_empty() else "nessuna"])
 	_log("mosse in campo: %s" % _moves_now())
 	_log("salvataggi della medusa: %s" % ("; ".join(_saves) if not _saves.is_empty() else "nessuno"))
+	var hits: PackedStringArray = PackedStringArray()
+	for monster: int in _monster_count():
+		var life: Array = _monster_life.get(monster, [0.0, 0.0])
+		hits.append("%s %d colpi, %.0f di danno, vita ora %.0f/%.0f%s" % [_name_of(monster), _monster_hits.get(monster, 0),
+				_monster_damage.get(monster, 0.0), life[0], life[1], " (A TERRA)" if _down.has(monster) else ""])
+	_log("VITA DEI MOSTRI: %s; bersagli segnati %d" % ["; ".join(hits), _targeted_count])
+	_log("KO: %s; rialzi: %d dal domatore, %d da soli; la medusa si salva da sola: %s" % [
+		"; ".join(_knockouts) if not _knockouts.is_empty() else "nessuno", _revives_by_tamer, _revives_alone,
+		"; ".join(_self_saves) if not _self_saves.is_empty() else "mai"])
 	if _skipped_risky > 0:
 		_log("mosse rimandate nel Focus (vita bassa o niente danno da riavvolgere): %d volte" % _skipped_risky)
 	var goals: PackedStringArray = PackedStringArray()
@@ -1382,7 +1503,6 @@ func _finish() -> void:
 	var playtest: PlaytestLog = get_node_or_null("Main/PlaytestLog") as PlaytestLog
 	if playtest != null and not _run_over:
 		print("[autoplay] REGISTRO DI PLAYTEST (fin qui):\n" + playtest.report_so_far())
-	get_tree().quit()
 
 
 func _log(text: String) -> void:
