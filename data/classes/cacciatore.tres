@@ -11,6 +11,7 @@ bonus_text = "Bonus: i nemici restano a terra 3,5 s invece di 2,5"
 all_out_text = "All-Out: elimina i nemici a terra sotto il 30% degli HP"
 field_monsters = 2
 monster_damage_multiplier = 1.5
+reserve_monsters = 2
 charge_per_knockdown = 4.0
 charge_per_elite_knockdown = 20.0
 knockdown_seconds = 3.5

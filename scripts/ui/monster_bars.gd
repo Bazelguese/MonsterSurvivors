@@ -10,7 +10,7 @@ extends Node3D
 ## steso a terra, fermo nel mondo (come le ombre). Tutto arriva dai segnali
 ## di MonsterHealth e della Squadra; i pezzi sono creati all'avvio e riusati.
 
-const MAX_MONSTERS: int = 4
+const MAX_MONSTERS: int = 6
 ## La barretta: grandezza del disegno (pixel) e nel mondo (unità), e quanto
 ## sotto i piedi sta il suo centro (verso la camera, lungo il suo "su").
 const BAR_CANVAS: Vector2i = Vector2i(256, 48)
@@ -36,6 +36,18 @@ var _ring_quads: Array[MeshInstance3D] = []
 var _life: PackedFloat32Array = PackedFloat32Array()
 var _max: PackedFloat32Array = PackedFloat32Array()
 var _down: PackedByteArray = PackedByteArray()
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva: niente barrette per chi
+## è fuori.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	for k: int in _bar_quads.size():
+		_refresh(k)
 var _positions: PackedVector2Array = PackedVector2Array()
 var _basis: Basis = Basis.IDENTITY
 var _view_tilt: float = 0.0
@@ -204,8 +216,9 @@ func shown() -> Array[Dictionary]:
 # La barretta si vede se il mostro è ferito o a terra; il cerchio se è a terra.
 func _refresh(k: int) -> void:
 	var down: bool = _down[k] == 1
-	_bar_quads[k].visible = down or _life[k] < _max[k] - 0.01
-	_ring_quads[k].visible = down
+	var out: bool = ReserveSystem.is_out(_field, k)
+	_bar_quads[k].visible = not out and (down or _life[k] < _max[k] - 0.01)
+	_ring_quads[k].visible = down and not out
 	_place(k)
 
 

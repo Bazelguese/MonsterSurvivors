@@ -12,3 +12,6 @@ extends Resource
 ## ogni livello dopo (come il livello del giocatore).
 @export var first_level_xp: float = 0.0
 @export var xp_growth_per_level: float = 0.0
+## Riserva (docs/PIANO_RISERVA.md): quanta della quota media di chi è in campo
+## (esperienza presa diviso mostri in campo) va a ogni mostro in riserva.
+@export_range(0.0, 1.0, 0.05) var reserve_xp_share: float = 0.0

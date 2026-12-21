@@ -109,6 +109,9 @@ signal technique_queue_changed(slots: PackedInt32Array)
 signal technique_queued(repeat: int)
 ## Una tecnica è stata tolta dalla coda prima di partire: il costo torna indietro.
 signal technique_unqueued
+## Una tecnica è uscita dalla coda da sola, dal posto place, perché il suo
+## mostro è andato in riserva: il suo Focus torna.
+signal technique_withdrawn(place: int)
 ## Focus regalato dalla batteria piena (lemure).
 signal focus_granted(amount: float)
 ## Il danno dell'attacco base di ogni mostro (uno per slot), già moltiplicato
@@ -495,6 +498,10 @@ var _arrivals: Dictionary = {}
 var _recruit_moves: Dictionary = {}
 # Il danno dei mostri con la classe scelta (ClassData.monster_damage_multiplier).
 var _class_damage: float = 1.0
+# La riserva (R3): chi è in campo, posto per posto (vuoto = tutti). Chi è fuori
+# tiene tutto (livello, mosse, carte, ricariche ferme) ma non si vede, non
+# combatte e la sua passiva è spenta.
+var _team: PackedInt32Array = PackedInt32Array()
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -706,9 +713,8 @@ func signatures_of(monster: int) -> Array[TechniqueData]:
 	return list
 
 
-# Prepara mostri, tecniche e memoria per la squadra che c'è in monsters.
-func _setup() -> void:
-	var count: int = monsters.size()
+# Un posto per mostro in tutti gli elenchi (chi c'era tiene i suoi valori).
+func _resize_memory(count: int) -> void:
 	_offsets.resize(count)
 	_world_positions.resize(count)
 	_waypoints.resize(count)
@@ -721,49 +727,28 @@ func _setup() -> void:
 	_spiral_t.resize(count)
 	_spiral_outward.resize(count)
 	_hop_left.resize(count)
-	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
 	_stage.resize(count)
-	_stage.fill(0)
 	_passives.resize(count)
-	for i: int in count:
-		_passives[i] = _chosen_passives[i] if i < _chosen_passives.size() else null
 	_passive_timer.resize(count)
-	_passive_timer.fill(0.0)
 	_spike_count.resize(count)
-	_spike_count.fill(0)
 	_claw_count.resize(count)
-	_claw_count.fill(0)
 	_hits_left.resize(count)
-	_hits_left.fill(0)
 	_hit_timer.resize(count)
 	_trail_anchor.resize(count)
-	_trail_anchor.fill(Vector2(INF, INF))
 	_battery.resize(count)
-	_battery.fill(0)
 	_ardor.resize(count)
-	_ardor.fill(0.0)
 	_ardor_idle.resize(count)
-	_ardor_idle.fill(0.0)
 	_ardor_shown.resize(count)
-	_ardor_shown.fill(0.0)
 	_ardor_glows.resize(count)
 	_heartbeat.resize(count)
-	_heartbeat.fill(0.0)
 	_heartbeat_idle.resize(count)
-	_heartbeat_idle.fill(0.0)
 	_heartbeat_shown.resize(count)
-	_heartbeat_shown.fill(0.0)
 	_heartbeat_at_max.resize(count)
-	_heartbeat_at_max.fill(0.0)
 	_heartbeat_halos.resize(count)
 	_halo_phase.resize(count)
-	_halo_phase.fill(0.0)
 	_level.resize(count)
-	_level.fill(1)
 	_card_growth.resize(count * MonsterData.STAT_NAMES.size())
-	_card_growth.fill(0.0)
 	_level_label_left.resize(count)
-	_level_label_left.fill(0.0)
 	_breath_time.resize(count)
 	_hop_phase.resize(count)
 	_move_blend.resize(count)
@@ -771,9 +756,6 @@ func _setup() -> void:
 	_lunge_dir.resize(count)
 	_lean.resize(count)
 	_bob_time.resize(count)
-	for i: int in count:
-		# Sfasati: i mostri non respirano all'unisono.
-		_breath_time[i] = float(i) / maxf(float(count), 1.0)
 	_held.resize(count)
 	_hold_position.resize(count)
 	_dashing.resize(count)
@@ -781,48 +763,78 @@ func _setup() -> void:
 	_dash_speed.resize(count)
 	_leap_from.resize(count)
 	_leap_height.resize(count)
-	_leap_height.fill(0.0)
 	_leap_lift.resize(count)
-	_leap_lift.fill(0.0)
 	_underground.resize(count)
-	_underground.fill(0)
 	_burrow_dash.resize(count)
-	_burrow_dash.fill(0)
 	_surface_left.resize(count)
-	_surface_left.fill(0.0)
 	_burrow_charge.resize(count)
-	_burrow_charge.fill(0.0)
 	_burrow_charge_shown.resize(count)
-	_burrow_charge_shown.fill(0.0)
 	_burrow_full_counted.resize(count)
-	_burrow_full_counted.fill(0)
 	_emerge_left.resize(count)
-	_emerge_left.fill(0.0)
 	_burrow_glows.resize(count)
 	_rescue_glows.resize(count)
 	_hunger.resize(count)
-	_hunger.fill(0.0)
 	_hunger_shown.resize(count)
-	_hunger_shown.fill(0.0)
 	_hunting.resize(count)
-	_hunting.fill(0)
 	_hunt_target.resize(count)
-	_hunt_target.fill(Vector2(INF, INF))
 	_hunger_glows.resize(count)
 	_formation.resize(count)
-	_formation.fill(0)
 	_sit_leap.resize(count)
-	_sit_leap.fill(0)
 	_sit_from.resize(count)
 	_sit_to.resize(count)
 	_lure_left.resize(count)
-	_lure_left.fill(0.0)
 	_lure_center.resize(count)
 	_dirt_anchor.resize(count)
-	_dirt_anchor.fill(Vector2(INF, INF))
 	_arriving.resize(count)
-	_arriving.fill(0)
 	_arrive_left.resize(count)
+
+
+# Prepara mostri, tecniche e memoria per la squadra che c'è in monsters.
+func _setup() -> void:
+	var count: int = monsters.size()
+	_resize_memory(count)
+	# Oggi tutti partono dallo stadio 1; l'evoluzione (passo 25) userà set_stage.
+	_stage.fill(0)
+	for i: int in count:
+		_passives[i] = _chosen_passives[i] if i < _chosen_passives.size() else null
+	_passive_timer.fill(0.0)
+	_spike_count.fill(0)
+	_claw_count.fill(0)
+	_hits_left.fill(0)
+	_trail_anchor.fill(Vector2(INF, INF))
+	_battery.fill(0)
+	_ardor.fill(0.0)
+	_ardor_idle.fill(0.0)
+	_ardor_shown.fill(0.0)
+	_heartbeat.fill(0.0)
+	_heartbeat_idle.fill(0.0)
+	_heartbeat_shown.fill(0.0)
+	_heartbeat_at_max.fill(0.0)
+	_halo_phase.fill(0.0)
+	_level.fill(1)
+	_card_growth.fill(0.0)
+	_level_label_left.fill(0.0)
+	for i: int in count:
+		# Sfasati: i mostri non respirano all'unisono.
+		_breath_time[i] = float(i) / maxf(float(count), 1.0)
+	_leap_height.fill(0.0)
+	_leap_lift.fill(0.0)
+	_underground.fill(0)
+	_burrow_dash.fill(0)
+	_surface_left.fill(0.0)
+	_burrow_charge.fill(0.0)
+	_burrow_charge_shown.fill(0.0)
+	_burrow_full_counted.fill(0)
+	_emerge_left.fill(0.0)
+	_hunger.fill(0.0)
+	_hunger_shown.fill(0.0)
+	_hunting.fill(0)
+	_hunt_target.fill(Vector2(INF, INF))
+	_formation.fill(0)
+	_sit_leap.fill(0)
+	_lure_left.fill(0.0)
+	_dirt_anchor.fill(Vector2(INF, INF))
+	_arriving.fill(0)
 	_arrive_left.fill(0.0)
 	for i: int in count:
 		var data: MonsterData = monsters[i]
@@ -879,6 +891,10 @@ func _process(delta: float) -> void:
 		_gather_left -= sim_delta
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
+		if _is_out(i):
+			# In riserva: non c'è. Per chi guarda le posizioni è col domatore.
+			_world_positions[i] = _tamer_pos
+			continue
 		if _arriving[i] == 1:
 			# Reclutato col patto: aspetta l'élite che si purifica, invisibile
 			# e fermo accanto al domatore (non attacca, non si muove).
@@ -906,7 +922,7 @@ func _process(delta: float) -> void:
 					_end_lure(i, _lure_center[i])
 		if _gather_left > 0.0 and _held[i] == 0:
 			# All-Out: tutti attorno al domatore, a cerchio; niente attacchi base intanto.
-			var spot: Vector2 = Vector2.from_angle(TAU * i / monsters.size() - PI * 0.5) * GATHER_DISTANCE
+			var spot: Vector2 = Vector2.from_angle(TAU * _place_of(i) / _field_size() - PI * 0.5) * GATHER_DISTANCE
 			_cancel_sit_leap(i)
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
 			var gathered: Vector2 = _tamer_pos + _offsets[i]
@@ -1179,7 +1195,7 @@ func on_technique_confirmed(slot: int, a: Vector2, b: Vector2) -> void:
 	# Sequenze (Davide, 2026-12-05): lo stesso mostro può avere più tecniche
 	# in coda, ma diverse; se è fermo per altro (uno scatto in corso) no.
 	var repeat: int = _queued_count(monster)
-	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster):
+	if _run_over or _queue_slots.size() >= config.queue_size or _queue_slots.has(slot) or (_held[monster] == 1 and repeat == 0) or _cooldown_left[slot] > 0.0 or _arriving[monster] == 1 or _is_down(monster) or _is_out(monster):
 		return
 	_queue_slots.append(slot)
 	_queue_a.append(a)
@@ -1493,7 +1509,7 @@ func on_tamer_damaged(_amount: int) -> void:
 ## se è la Trivella (BURROW) di un mostro che ha la passiva, ogni nemico
 ## colpito toglie secondi alla ricarica di tutte le sue tecniche.
 func on_enemies_struck(count: int, source: int, technique: TechniqueData) -> void:
-	if not _is_set_up or source < 0 or source >= monsters.size() or count <= 0:
+	if not _is_set_up or source < 0 or source >= monsters.size() or count <= 0 or _is_out(source):
 		return
 	# Senza tecnica: un attacco base a segno (la stoccata del furetto). L'ardore
 	# cresce una volta per stoccata, quanti che siano i nemici presi.
@@ -1686,14 +1702,19 @@ func on_pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot
 	var moves: Array[TechniqueData] = []
 	moves.assign(_recruit_moves.get(elite_id, []))
 	_recruit_moves.erase(elite_id)
-	if not _is_set_up or kind == null or kind.monster == null or slot < 0 or slot >= monsters.size():
+	if not _is_set_up or kind == null or kind.monster == null or slot < 0 or slot > monsters.size():
 		return
-	var level: int = _level[slot]
+	# Uno slot in più: c'era posto in riserva, e nessuno se ne va. Il mostro
+	# nuovo arriva al livello più basso di chi è in campo.
+	var level: int = _lowest_field_level() if slot == monsters.size() else _level[slot]
 	if offer != null and offer.effect == PactOfferData.Effect.RECRUIT_LEVEL:
 		level = maxi(roundi(offer.amount), 1)
 	var choices: Array[PassiveData] = kind.monster.passives_at(0)
 	var passive: PassiveData = choices.pick_random() if not choices.is_empty() else null
-	replace_monster(slot, kind.monster, level, passive, moves)
+	if slot == monsters.size():
+		add_monster(kind.monster, level, passive, moves)
+	else:
+		replace_monster(slot, kind.monster, level, passive, moves)
 	_arrivals[elite_id] = slot
 
 
@@ -1706,6 +1727,146 @@ func on_elite_purified(id: int, position: Vector2, _height: float) -> void:
 	_arrivals.erase(id)
 	if slot < _arriving.size() and _arriving[slot] == 1:
 		_arrive(slot, position)
+
+
+## Un mostro in più nella squadra (la riserva, R3 e R5): prende il primo numero
+## libero, e il sistema Riserva lo mette fra quelli fuori. Il resto è come per
+## replace_monster.
+func add_monster(data: MonsterData, level: int, passive: PassiveData, start_moves: Array[TechniqueData] = []) -> void:
+	if not _is_set_up or data == null:
+		return
+	monsters = monsters.duplicate()
+	monsters.append(data)
+	_resize_memory(monsters.size())
+	_views.append(null)
+	_view_sprites.append(null)
+	_level_labels.append(_build_level_label())
+	replace_monster(monsters.size() - 1, data, level, passive, start_moves)
+
+
+## Da collegare al segnale recruit_requested della riserva (tasto di debug F8):
+## un mostro nuovo, come quello di un patto.
+func on_recruit_requested(data: MonsterData) -> void:
+	var choices: Array[PassiveData] = data.passives_at(0)
+	add_monster(data, _lowest_field_level(), choices.pick_random() if not choices.is_empty() else null)
+
+
+# Il livello più basso fra i mostri in campo.
+func _lowest_field_level() -> int:
+	var lowest: int = 0
+	for i: int in monsters.size():
+		if not _is_out(i) and (lowest == 0 or _level[i] < lowest):
+			lowest = _level[i]
+	return maxi(lowest, 1)
+
+
+# --- La riserva (R3) --------------------------------------------------------------
+
+func _is_out(i: int) -> bool:
+	return ReserveSystem.is_out(_team, i)
+
+
+# Il posto in campo del mostro i, e quanti sono in campo.
+func _place_of(i: int) -> int:
+	return i if _team.is_empty() else _team.find(i)
+
+
+func _field_size() -> int:
+	return monsters.size() if _team.is_empty() else _team.size()
+
+
+## Da collegare al segnale field_changed della riserva: chi non è più in un
+## posto esce, e chi c'è adesso compare nello stesso punto.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	var before: PackedInt32Array = _team
+	_team = field
+	if not _is_set_up or before.is_empty():
+		return
+	var changed: bool = false
+	for place: int in mini(field.size(), before.size()):
+		if before[place] != field[place]:
+			_enter_field(field[place], _leave_field(before[place]))
+			changed = true
+	if not changed:
+		return
+	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
+	for m: int in monsters.size():
+		_refresh_monster(m)
+	_emit_rescue()
+
+
+# Il mostro va in riserva: finisce quello che stava facendo (senza colpi
+# finali), le sue tecniche in coda tornano indietro col loro Focus, i
+# potenziamenti a tempo si spengono. Restituisce dov'era.
+func _leave_field(monster: int) -> Vector2:
+	var at: Vector2 = _down_at[monster] if _is_down(monster) else _world_positions[monster]
+	_withdraw_techniques(monster)
+	_arriving[monster] = 0
+	_arrive_left[monster] = 0.0
+	_held[monster] = 0
+	_dashing[monster] = 0
+	_burrow_dash[monster] = 0
+	_formation[monster] = 0
+	_surface_left[monster] = 0.0
+	_emerge_left[monster] = 0.0
+	_leap_height[monster] = 0.0
+	_leap_lift[monster] = 0.0
+	_hits_left[monster] = 0
+	_cancel_sit_leap(monster)
+	if _lure_left[monster] > 0.0:
+		_lure_left[monster] = 0.0
+		lure_changed.emit(monster, false, _lure_center[monster], monsters[monster].lure_radius, 0.0, 0.0, _lure_color(monster))
+	if _underground[monster] == 1:
+		_underground[monster] = 0
+		burrow_changed.emit(monster, false, at)
+	for s: int in range(_storms.size() - 1, -1, -1):
+		if _storms[s][0] == monster:
+			_storms.remove_at(s)
+			needle_storm_changed.emit(monster, 0.0)
+	_end_storm_eye(monster)
+	for b: int in range(_boosts.size() - 1, -1, -1):
+		var boost: Array = _boosts[b]
+		if boost[0] == monster:
+			_boosts.remove_at(b)
+			boost_changed.emit(monster, boost[2], _boost_multiplier(monster, boost[2]))
+	_views[monster].visible = false
+	return at
+
+
+# Il mostro entra in campo nel punto at, com'era quando ne è uscito (anche a
+# terra), e di lì va al suo posto da solo.
+func _enter_field(monster: int, at: Vector2) -> void:
+	_world_positions[monster] = at
+	_offsets[monster] = at - _tamer_pos
+	_trail_anchor[monster] = Vector2(INF, INF)
+	_dirt_anchor[monster] = Vector2(INF, INF)
+	if _is_down(monster):
+		_down_at[monster] = at
+	elif _layout_ready:
+		_start_behavior(monster, false)
+	_views[monster].global_position = Vector3(at.x, 0.0, at.y)
+	_views[monster].visible = true
+	_level_labels[monster].text = "%s!" % monsters[monster].name_at(_stage[monster])
+	_level_label_left[monster] = LEVEL_LABEL_SECONDS
+	# Occhio della tempesta: rientra con la batteria ancora piena.
+	var sparks: int = monsters[monster].battery_sparks
+	if sparks > 0 and _battery[monster] >= sparks:
+		_start_storm_eye(monster)
+	monster_arrived.emit(monster, at)
+
+
+# Toglie dalla coda le tecniche del mostro, ognuna col suo Focus.
+func _withdraw_techniques(monster: int) -> void:
+	var removed: bool = false
+	for place: int in range(_queue_slots.size() - 1, -1, -1):
+		if _technique_owner[_queue_slots[place]] == monster:
+			_queue_slots.remove_at(place)
+			_queue_a.remove_at(place)
+			_queue_b.remove_at(place)
+			technique_withdrawn.emit(place)
+			removed = true
+	if removed:
+		technique_queue_changed.emit(_queue_slots)
 
 
 ## Mette data nello slot monster al posto del mostro che c'era, che se ne va
@@ -1732,7 +1893,8 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_reset_monster(monster, level, passive)
 	# Un corpo nuovo (nome, colori e sprite del nuovo), con la sua ombra.
 	var old_view: Node3D = _views[monster]
-	old_view.queue_free()
+	if old_view != null:
+		old_view.queue_free()
 	if monster < _shadows.size():
 		_shadows[monster] = null
 	_ardor_glows[monster] = null
@@ -1756,8 +1918,9 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 		_chosen_start_moves[monster] = start_moves.duplicate()
 	_signature_drops.erase(monster)
 	_give_start_moves(monster)
-	_arriving[monster] = 1
-	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null else 0.0
+	# In riserva non compare: aspetta lì.
+	_arriving[monster] = 0 if _is_out(monster) else 1
+	_arrive_left[monster] = config.recruit_arrival_max_seconds if config != null and _arriving[monster] == 1 else 0.0
 	# Vento in poppa e simili guardano anche gli altri: si ricalcolano tutti.
 	for m: int in monsters.size():
 		_refresh_monster(m)
@@ -2621,7 +2784,7 @@ func _update_ardor(sim_delta: float) -> void:
 		return
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
-		if data.ardor_max <= 0.0 or _ardor[i] <= 0.0:
+		if data.ardor_max <= 0.0 or _ardor[i] <= 0.0 or _is_out(i):
 			continue
 		_ardor_idle[i] += sim_delta
 		if _ardor_idle[i] >= data.ardor_idle_seconds and data.ardor_fade_per_second > 0.0:
@@ -2759,7 +2922,7 @@ func _update_heartbeat(sim_delta: float) -> void:
 		return
 	for i: int in mini(monsters.size(), _heartbeat.size()):
 		var data: MonsterData = monsters[i]
-		if data.heartbeat_max <= 0.0 or _heartbeat[i] <= 0.0:
+		if data.heartbeat_max <= 0.0 or _heartbeat[i] <= 0.0 or _is_out(i):
 			continue
 		if _heartbeat[i] >= data.heartbeat_max and not _run_over:
 			_heartbeat_at_max[i] += sim_delta
@@ -3116,7 +3279,7 @@ func _direction_to(from: Vector2, to: Vector2) -> Vector2:
 func _update_cooldowns(sim_delta: float) -> void:
 	var changed: bool = false
 	for k: int in _cooldown_left.size():
-		if _cooldown_left[k] > 0.0:
+		if _cooldown_left[k] > 0.0 and not _is_out(_technique_owner[k]):
 			var speed: float = _recharge_speed(_technique_owner[k]) if not _boosts.is_empty() else 1.0
 			_cooldown_left[k] = maxf(_cooldown_left[k] - sim_delta * speed, 0.0)
 			changed = true
@@ -3434,6 +3597,8 @@ func _start_boost(monster: int, slot: int, technique: TechniqueData) -> void:
 # potenziamento in più, fino a stack_limit insieme; oltre, riparte da capo
 # quello che finisce prima.
 func _add_boost(monster: int, slot: int, stat: MonsterData.Stat, multiplier: float, seconds: float, recharge: float, giver: int, stack_limit: int = 0) -> void:
+	if _is_out(monster):
+		return
 	var renewed: bool = false
 	var same: Array = _boosts.filter(func(boost: Array) -> bool: return boost[0] == monster and boost[1] == slot and boost[2] == stat and boost[6] == giver)
 	if stack_limit > 0 and same.size() < stack_limit:
@@ -3740,6 +3905,8 @@ func _build_level_label() -> Label3D:
 func _update_level_labels(delta: float) -> void:
 	for i: int in _level_labels.size():
 		var label: Label3D = _level_labels[i]
+		if _is_out(i):
+			_level_label_left[i] = 0.0
 		if _level_label_left[i] <= 0.0:
 			label.visible = false
 			continue
@@ -4202,7 +4369,7 @@ func _update_burrow_glows() -> void:
 
 # La passiva attiva del mostro i, se fa effect; altrimenti null.
 func _passive_with(i: int, effect: PassiveData.Effect) -> PassiveData:
-	var passive: PassiveData = _passives[i] if i < _passives.size() else null
+	var passive: PassiveData = _passives[i] if i < _passives.size() and not _is_out(i) else null
 	return passive if _has_effect(passive, effect) else null
 
 
@@ -4280,7 +4447,7 @@ func _update_hunger(sim_delta: float) -> void:
 	var positions: PackedVector2Array = PackedVector2Array()
 	for i: int in monsters.size():
 		var data: MonsterData = monsters[i]
-		if data.hunger_max <= 0.0:
+		if data.hunger_max <= 0.0 or _is_out(i):
 			continue
 		if sim_delta > 0.0 and not _run_over and _arriving[i] == 0 and data.hunger_per_second > 0.0:
 			var rate: float = data.hunger_per_second
@@ -4494,7 +4661,7 @@ func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 func _rescuer() -> int:
 	for i: int in monsters.size():
 		var from_stage: int = monsters[i].rescue_from_stage
-		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0 and not _is_down(i):
+		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0 and not _is_down(i) and not _is_out(i):
 			return i
 	return -1
 

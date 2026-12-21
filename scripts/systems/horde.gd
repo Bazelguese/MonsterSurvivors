@@ -1736,9 +1736,28 @@ func _flush_discharges() -> void:
 ## cambiano quanto danno prendono i nemici (Veleno urticante: gli storditi;
 ## Panico: i terrorizzati).
 func on_passives_changed(passives: Array[PassiveData]) -> void:
+	_squad_passives = passives
+	_refresh_passive_bonuses()
+
+
+## Da collegare al segnale field_changed della riserva: in riserva le passive
+## sono spente.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_squad_field = field
+	_refresh_passive_bonuses()
+
+
+var _squad_passives: Array[PassiveData] = []
+var _squad_field: PackedInt32Array = PackedInt32Array()
+
+
+func _refresh_passive_bonuses() -> void:
 	_stunned_taken_bonus = 0.0
 	_terrified_taken_bonus = 0.0
-	for passive: PassiveData in passives:
+	for monster: int in _squad_passives.size():
+		if ReserveSystem.is_out(_squad_field, monster):
+			continue
+		var passive: PassiveData = _squad_passives[monster]
 		if passive != null and passive.effect == PassiveData.Effect.STUNNED_TAKE_MORE:
 			_stunned_taken_bonus = maxf(_stunned_taken_bonus, passive.bonus)
 		elif passive != null and passive.effect == PassiveData.Effect.PANIC:

@@ -228,6 +228,10 @@ var _series_step: int = 0
 var _burst_count: int = 0
 var _monster_count: int = 0
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
 # Aree che restano a terra e fanno danno nel tempo (terreno ardente, rovi,
 # scia della lumaca). Ogni voce: [a, b, misura, colpo di uno scatto, secondi
 # rimasti, secondi dall'ultimo scatto, tipo, forma, secondi fra due scatti].
@@ -847,9 +851,21 @@ func on_techniques_ready(_techniques: Array[TechniqueData], owners: Array[Monste
 		_monster_types[monster] = owner_data.primary_type
 		_monster_data[monster] = owner_data
 	# Si contano gli slot, non i dati: col patto due mostri possono essere della stessa linea.
+	_count_field()
+
+
+## Da collegare al segnale field_changed della riserva: la squadra che conta è
+## quella in campo.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	_count_field()
+
+
+func _count_field() -> void:
 	_monster_count = 0
-	for slot: int in owner_slots:
-		_monster_count = maxi(_monster_count, slot + 1)
+	for monster: int in _monster_types.size():
+		if _owner_slots.has(monster) and not ReserveSystem.is_out(_field, monster):
+			_monster_count += 1
 
 
 ## Da collegare al segnale burns_ended dell'orda. Punizione: quando una
@@ -1054,7 +1070,8 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 
 # La passiva del mostro monster (vuota se non ne ha o se non è un mostro).
 func _passive(monster: int) -> PassiveData:
-	return _passives[monster] if monster >= 0 and monster < _passives.size() else null
+	# In riserva la passiva è spenta (anche per le bruciature che ha lasciato).
+	return _passives[monster] if monster >= 0 and monster < _passives.size() and not ReserveSystem.is_out(_field, monster) else null
 
 
 # Passo ardente: una scia di fuoco lungo il percorso di uno scatto, da from a

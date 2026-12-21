@@ -32,6 +32,15 @@ var unassigned_xp: float = 0.0
 ## Vita dei mostri (V5): i mostri a terra, che non prendono esperienza.
 var _knocked_out: Dictionary = {}
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
 
 ## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth.
 func on_monster_knocked_out(monster: int) -> void:
@@ -75,14 +84,36 @@ func on_enemies_defeated_by(sources: PackedInt32Array, _techniques: Array[Techni
 		if source >= 0 and source < _level.size():
 			gained[source] += xp
 		elif source == AttackInfo.SOURCE_SQUAD:
-			for monster: int in _level.size():
-				gained[monster] += xp / _level.size()
+			var team: PackedInt32Array = _in_field()
+			for monster: int in team:
+				gained[monster] += xp / team.size()
 		else:
 			unassigned_xp += xp
 	for monster: int in _level.size():
 		# Vita dei mostri (V5): chi è a terra non prende esperienza (va persa).
 		if gained[monster] > 0.0 and not _knocked_out.has(monster):
 			add_xp(monster, gained[monster])
+			_share_with_reserve(monster, gained[monster])
+
+
+# I mostri in campo.
+func _in_field() -> PackedInt32Array:
+	var team: PackedInt32Array = PackedInt32Array()
+	for monster: int in _level.size():
+		if not ReserveSystem.is_out(_field, monster):
+			team.append(monster)
+	return team
+
+
+# Il mostro monster, in campo, ha preso amount di esperienza: ogni mostro in
+# riserva (non a terra) prende la sua parte della quota media.
+func _share_with_reserve(monster: int, amount: float) -> void:
+	if ReserveSystem.is_out(_field, monster):
+		return
+	var team: PackedInt32Array = _in_field()
+	for other: int in _level.size():
+		if not team.has(other) and not _knocked_out.has(other):
+			add_xp(other, amount / team.size() * config.reserve_xp_share)
 
 
 ## Da collegare al segnale card_applied della progressione: le carte +1
@@ -92,15 +123,20 @@ func on_card_applied(card: CardData) -> void:
 		CardData.Kind.LEVEL:
 			add_levels(card.monster, card.levels)
 		CardData.Kind.EXPERIENCE:
-			add_xp(card.monster, needed_for(level_of(card.monster)) * card.level_fraction)
+			var amount: float = needed_for(level_of(card.monster)) * card.level_fraction
+			add_xp(card.monster, amount)
+			_share_with_reserve(card.monster, amount)
 
 
 ## Da collegare al segnale monster_replaced della squadra (patto di
 ## reclutamento): nello slot monster c'è un mostro nuovo, al livello level,
-## senza esperienza.
+## senza esperienza. Uno slot in più è un mostro nuovo della riserva.
 func on_monster_replaced(monster: int, _data: MonsterData, level: int, _passive: PassiveData) -> void:
-	if monster < 0 or monster >= _level.size():
+	if monster < 0 or monster > _level.size():
 		return
+	if monster == _level.size():
+		_level.append(1)
+		_xp.append(0.0)
 	_level[monster] = maxi(level, 1)
 	_xp[monster] = 0.0
 	level_changed.emit(monster, _level[monster], _xp[monster], needed_for(_level[monster]))
@@ -117,12 +153,12 @@ func on_pact_accepted(_elite_id: int, _kind: EnemyData, offer: PactOfferData, sl
 
 
 ## Chi paga il costo "un altro mostro perde livelli" quando il patto prende lo
-## slot recruited: il mostro col livello più alto fra gli altri (a parità il
+## slot recruited: il mostro in campo col livello più alto fra gli altri (a parità il
 ## primo); -1 se non c'è nessun altro.
 func other_to_pay(recruited: int) -> int:
 	var best: int = -1
 	for monster: int in _level.size():
-		if monster == recruited:
+		if monster == recruited or ReserveSystem.is_out(_field, monster):
 			continue
 		if best == -1 or _level[monster] > _level[best]:
 			best = monster

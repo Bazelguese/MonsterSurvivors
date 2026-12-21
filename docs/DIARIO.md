@@ -3196,3 +3196,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Prova nuova `scenes/tests/test_duel_sizes.tscn` (107 controlli; `--pose=2|3|4` per guardare). Ripassate le prove del duello, della vita dei mostri, del passaggio e delle classi.
 - Un duello del bot per classe, iniziato subito (F7 a 8 secondi): Cacciatore vince al giro 4, Stratega al 5, Specialista al 6. Una partita sola ciascuno, quindi solo un indizio: nel duello il Focus è uno per tutti e una mossa costa 25 a chiunque, quindi pochi mostri forti lo spendono meglio di tanti deboli.
 - Aperto: se quel vantaggio si sente giocando, decidere con Davide come compensare lo Specialista nel duello. Prossimo: R3, lo stato "in riserva".
+
+## 2026-12-21 — Riserva, passo R3: lo stato "in riserva"
+
+- Sistema nuovo `ReserveSystem` (`scripts/systems/reserve.gd`): dice chi è in campo, posto per posto, e chi in riserva (`field_changed`). I mostri non cambiano mai numero, quindi build e vita restano dove sono; quindici sistemi saltano chi è fuori.
+- Tasto di debug F8: aggiunge un mostro alla riserva finché c'è posto, poi scambia il primo in campo col primo della riserva.
+- Scelte non scritte nel piano, da confermare con Davide: in riserva si fermano anche le ricariche delle mosse; le carte del level-up escono solo per chi è in campo.
+- Prova nuova `scenes/tests/test_reserve.tscn` (56 controlli). Ripassate le prove di patto, reclutamento, KO, vita, evoluzione, mosse, duello e classi; aperte tutte le scene.
+- Prossimo: R4, il cambio nel Focus.

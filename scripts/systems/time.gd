@@ -205,6 +205,16 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale technique_withdrawn della squadra (cambio con la
+## riserva): torna quello che era stato pagato per quel posto della coda.
+func on_technique_withdrawn(place: int) -> void:
+	if place < 0 or place >= _paid.size():
+		return
+	focus = minf(focus + _paid[place], config.focus_max)
+	_paid.remove_at(place)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
 ## del sistema All-Out: Focus regalato (o ripreso, se negativo).
 func on_focus_granted(amount: float) -> void:

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
+[ext_resource type="PackedScene" path="res://scenes/reserve.tscn" id="reserve"]
 [ext_resource type="PackedScene" path="res://scenes/barrier_view.tscn" id="barrier_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
@@ -187,6 +188,8 @@ ghost = true
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+
+[node name="Reserve" parent="." instance=ExtResource("reserve")]
 
 [node name="DuelGate" type="Node" parent="."]
 script = ExtResource("duel_gate")
@@ -797,3 +800,23 @@ script = ExtResource("duel_announce")
 [connection signal="elite_spawned" from="Horde" to="MonsterHealth" method="on_elite_spawned"]
 [connection signal="elite_defeated" from="Horde" to="MonsterHealth" method="on_elite_defeated"]
 [connection signal="elite_removed" from="Horde" to="MonsterHealth" method="on_elite_removed"]
+[connection signal="class_chosen" from="SquadSelect" to="Reserve" method="on_class_chosen"]
+[connection signal="squad_chosen" from="SquadSelect" to="Reserve" method="on_squad_chosen"]
+[connection signal="monster_replaced" from="Squad" to="Reserve" method="on_monster_replaced"]
+[connection signal="recruit_requested" from="Reserve" to="Squad" method="on_recruit_requested"]
+[connection signal="technique_withdrawn" from="Squad" to="TimeSystem" method="on_technique_withdrawn"]
+[connection signal="field_changed" from="Reserve" to="Squad" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="Horde" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="CombatSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="AllOutSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="ProgressionSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterLevels" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="EvolutionSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MovesSystem" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="EliteAttacks" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterHealth" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="Hud" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="TechniqueWheel" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="TargetMarks" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="MonsterBars" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="DuelGate" method="on_field_changed"]

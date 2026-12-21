@@ -131,6 +131,9 @@ var _heartbeat: Array[Vector2] = []  # per mostro: (battito, massimo); massimo 0
 var _burrow: Array[Vector2] = []  # per mostro: (carica sotto terra, massimo); massimo 0 = non ce l'ha
 var _hunger: Array[Vector2] = []  # per mostro: (fame, massimo); massimo 0 = non ce l'ha
 var _current: int = 0  # il mostro aperto
+# La riserva (R3): chi è in campo, posto per posto (vuoto = tutti). Schede,
+# tasti 1-4 e A / D vanno per posto.
+var _field: PackedInt32Array = PackedInt32Array()
 var _cursor: int = 0  # la riga evidenziata
 var _hover_tab: int = -1
 var _chosen: int = -1  # slot della tecnica in mira
@@ -188,7 +191,7 @@ func _input(event: InputEvent) -> void:
 		_on_cancel()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"wheel_previous") or event.is_action_pressed(&"wheel_next"):
-		_open_monster(posmod(_current + (1 if event.is_action_pressed(&"wheel_next") else -1), maxi(_monsters.size(), 1)))
+		_open_place(posmod(_team().find(_current) + (1 if event.is_action_pressed(&"wheel_next") else -1), maxi(_team().size(), 1)))
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"move_up") or event.is_action_pressed(&"move_down"):
 		if _state == State.TECHNIQUES:
@@ -202,9 +205,9 @@ func _input(event: InputEvent) -> void:
 				_choose_row(k)
 				get_viewport().set_input_as_handled()
 				return
-		for k: int in _monsters.size():
+		for k: int in _team().size():
 			if event.is_action_pressed(StringName("pick_%d" % (k + 1))):
-				_open_monster(k)
+				_open_place(k)
 				get_viewport().set_input_as_handled()
 				return
 
@@ -217,7 +220,7 @@ func _on_click(event: InputEvent) -> void:
 	var local: Vector2 = (_canvas.make_input_local(event) as InputEventMouse).position
 	var tab: int = _tab_at(local)
 	if tab != -1:
-		_open_monster(tab)
+		_open_place(tab)
 		get_viewport().set_input_as_handled()
 		return
 	var row: int = _row_at(local)
@@ -389,7 +392,7 @@ func on_technique_confirmed(slot: int, _a: Vector2, _b: Vector2) -> void:
 	_chosen = -1
 	_state = State.TECHNIQUES
 	var used: int = _owner_slots[slot] if slot < _owner_slots.size() else _current
-	_current = _next_free_monster((used + 1) % maxi(_monsters.size(), 1), used)
+	_current = _next_free_monster(_team().find(used) + 1, used)
 	_panel_alpha = 0.0
 	_cursor = _first_available_row(_current)
 	_refresh()
@@ -401,7 +404,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots
 	# Appena messa in coda una tecnica, si passa al prossimo mostro libero.
 	if _state == State.TECHNIQUES and _monster_is_queued(_current):
-		var next: int = _next_free_monster((_current + 1) % maxi(_monsters.size(), 1), _current)
+		var next: int = _next_free_monster(_team().find(_current) + 1, _current)
 		if next != _current:
 			_current = next
 			_panel_alpha = 0.0
@@ -485,15 +488,44 @@ func _cancel_choice() -> void:
 	choice_cancelled.emit()
 
 
-# Il primo mostro senza tecnica in coda, a partire da from (compreso); se sono
-# tutti in coda, fallback.
+# Il primo mostro in campo senza tecnica in coda, a partire dal posto from
+# (compreso); se sono tutti in coda, fallback.
 func _next_free_monster(from: int, fallback: int = -1) -> int:
-	var count: int = _monsters.size()
-	for k: int in count:
-		var monster: int = (from + k) % count
+	var team: PackedInt32Array = _team()
+	for k: int in team.size():
+		var monster: int = team[(from + k) % team.size()]
 		if not _monster_is_queued(monster):
 			return monster
-	return fallback if fallback != -1 else clampi(from, 0, maxi(count - 1, 0))
+	if fallback != -1 or team.is_empty():
+		return maxi(fallback, 0)
+	return team[clampi(from, 0, team.size() - 1)]
+
+
+# I mostri in campo, nell'ordine dei posti.
+func _team() -> PackedInt32Array:
+	return PackedInt32Array(range(_monsters.size())) if _field.is_empty() else _field
+
+
+func _open_place(place: int) -> void:
+	var team: PackedInt32Array = _team()
+	if place >= 0 and place < team.size():
+		_open_monster(team[place])
+
+
+## Da collegare al segnale field_changed della riserva. Se il mostro aperto è
+## uscito, si apre quello entrato al suo posto.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	var place: int = _team().find(_current)
+	_field = field
+	if ReserveSystem.is_out(field, _current):
+		if _state == State.CHOSEN:
+			_cancel_choice()
+		_current = field[clampi(place, 0, field.size() - 1)]
+		_cursor = _first_available_row(_current)
+		_panel_alpha = 0.0
+		if _state != State.HIDDEN:
+			monster_selected.emit(_current)
+	_refresh()
 
 
 # La prima riga che si può scegliere (0 se nessuna).
@@ -527,7 +559,7 @@ func _refresh() -> void:
 		State.TECHNIQUES:
 			var keys: String = " ".join(TECHNIQUE_KEYS.slice(0, maxi(_row_count(), 1)))
 			var unqueue: String = "     Clic destro: togli l'ultima" if not _queue.is_empty() else ""
-			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_monsters.size(), 1), unqueue, leave]
+			_hint.text = "%s o W / S + Invio: tecnica     A / D, 1-%d: mostro%s     %s" % [keys, maxi(_team().size(), 1), unqueue, leave]
 		State.CHOSEN:
 			_hint.text = "%s (%s)     Clic sinistro: conferma, costa %d Focus     Clic destro: torna alla lista" % [
 				_techniques[_chosen].display_name, _name_of_monster(_owner_slots[_chosen]), int(_cost_of(_chosen))]
@@ -689,7 +721,7 @@ func shown() -> Dictionary:
 			status.append(_technique_status(slot))
 			upgrades.append(MoveUpgradesConfig.dots_text(_upgrades_of(slot)))
 	var tabs: PackedStringArray = PackedStringArray()
-	for m: int in _monsters.size():
+	for m: int in _team():
 		tabs.append("%s: %s" % [_name_of_monster(m), _monster_status(m)[0]])
 	var queue: PackedStringArray = PackedStringArray()
 	for slot: int in _queue:
@@ -708,7 +740,7 @@ func sector_center(k: int) -> Vector2:
 	return _canvas.get_global_transform_with_canvas() * _row_rect(k).get_center()
 
 
-## Il centro della scheda del mostro m sullo schermo (per le scene di prova).
+## Il centro della scheda del posto m sullo schermo (per le scene di prova).
 func tab_center(m: int) -> Vector2:
 	return _canvas.get_global_transform_with_canvas() * _tab_rect(m).get_center()
 
@@ -738,7 +770,7 @@ func _total_height() -> float:
 
 
 func _tab_rect(m: int) -> Rect2:
-	var count: int = maxi(_monsters.size(), 1)
+	var count: int = maxi(_team().size(), 1)
 	var width: float = (PANEL_WIDTH - PAD * (count - 1)) / count
 	return Rect2(_origin() + Vector2(m * (width + PAD), 0.0), Vector2(width, TAB_HEIGHT))
 
@@ -776,7 +808,7 @@ func _row_at(point: Vector2) -> int:
 func _tab_at(point: Vector2) -> int:
 	if _state != State.TECHNIQUES:
 		return -1
-	for m: int in _monsters.size():
+	for m: int in _team().size():
 		if _tab_rect(m).has_point(point):
 			return m
 	return -1
@@ -802,8 +834,8 @@ func _draw_menu() -> void:
 	if _state == State.TECHNIQUES:
 		var grow: float = _ease(_panel_alpha)
 		_draw_orbit(grow)
-		for m: int in _monsters.size():
-			_draw_tab(m)
+		for place: int in _team().size():
+			_draw_tab(place)
 		_draw_name(grow)
 		for k: int in _row_count():
 			_draw_row(k, grow)
@@ -852,19 +884,20 @@ func _ellipse(center: Vector2, radius: float) -> PackedVector2Array:
 
 # La scheda di un mostro: un riquadro inclinato del suo colore, con numero,
 # nome e la riga sotto (batteria, ardore... o lo stato); quella aperta è accesa.
-func _draw_tab(m: int) -> void:
-	var rect: Rect2 = _tab_rect(m)
+func _draw_tab(tab: int) -> void:
+	var rect: Rect2 = _tab_rect(tab)
+	var m: int = _team()[tab]
 	var tint: Color = ElectricUi.vivid(_color_of_monster(m))
 	var status: Array = _monster_status(m)
 	var open: bool = m == _current
-	var alpha: float = 1.0 if open or status[1] or m == _hover_tab else 0.55
+	var alpha: float = 1.0 if open or status[1] or tab == _hover_tab else 0.55
 	var fill: Color = tint if open else ElectricUi.dim(tint)
-	if not open and m == _hover_tab:
+	if not open and tab == _hover_tab:
 		fill = fill.lightened(0.15)
 	ElectricUi.panel(_canvas, rect, fill, open, alpha)
 	var ink: Color = ElectricUi.ink_on(fill)
 	var inner: float = rect.size.x - 34.0
-	var label: String = "%d  %s" % [m + 1, _name_of_monster(m).to_upper()]
+	var label: String = "%d  %s" % [tab + 1, _name_of_monster(m).to_upper()]
 	var font: Font = ElectricUi.body_font()
 	var size: int = ElectricUi.fit(font, label, 24, inner, 1.0, MIN_FONT_SIZE)
 	ElectricUi.letters(_canvas, font, rect.position + Vector2(18.0, 22.0), label, size, Color(ink, alpha), 1.0)

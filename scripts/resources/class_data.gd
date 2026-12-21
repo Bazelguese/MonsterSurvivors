@@ -21,6 +21,8 @@ enum Kind { SPECIALIST, STRATEGIST, HUNTER }
 ## Per quanto si moltiplica il danno di ogni suo mostro, attacchi base e mosse
 ## (1 = come sempre): pochi mostri fanno più danno l'uno, tanti meno.
 @export var monster_damage_multiplier: float = 1.0
+## Quanti mostri può tenere in riserva, oltre a quelli in campo.
+@export var reserve_monsters: int = 0
 
 @export_group("Specialista")
 ## Carica data dalle tecniche dello stesso elemento in fila: la prima vale il

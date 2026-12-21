@@ -102,6 +102,9 @@ var _cooldown_labels: Array[Label] = []
 # I potenziamenti presi da ogni tecnica (technique_upgrades_changed), e la
 # fila dei loro pallini sotto il nome.
 var _upgrades: Array = []
+# La riserva (R3): chi è in campo, posto per posto (vuoto = tutti). Una casella
+# per posto.
+var _field: PackedInt32Array = PackedInt32Array()
 var _upgrade_boxes: Array[HBoxContainer] = []
 
 # All-Out: barra in alto al centro, invito a lanciarlo e lampo quando colpisce.
@@ -697,6 +700,14 @@ func on_run_clock_changed(elapsed: float, duration: float) -> void:
 	_refresh()
 
 
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	if is_node_ready() and not _techniques.is_empty():
+		_build_slots()
+		_refresh()
+
+
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots
@@ -797,14 +808,18 @@ func _build_slots() -> void:
 	var order: PackedInt32Array = PackedInt32Array()
 	for k: int in _techniques.size():
 		var who: int = _owner_slots[k] if k < _owner_slots.size() else 0
-		if not order.has(who):
+		if not order.has(who) and not ReserveSystem.is_out(_field, who):
 			order.append(who)
+	if not _field.is_empty():
+		order = _field
 	for monster: int in order:
 		var data: MonsterData = null
 		for k: int in _techniques.size():
 			if _owner_slots[k] == monster:
 				data = _owners[k]
 				break
+		if data == null:
+			continue
 		var color: Color = ElectricUi.vivid(data.primary_type.color) if data.primary_type != null else Color.WHITE
 		# Veste Elettrico: una casella inclinata del colore del mostro (più
 		# spento e un po' trasparente, per vedere il gioco sotto), bordo acceso
@@ -822,7 +837,7 @@ func _build_slots() -> void:
 		var header: HBoxContainer = HBoxContainer.new()
 		header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(header)
-		var title: Label = _make_label("%d  %s" % [monster + 1, _name_of(monster, data).to_upper()], 26, ElectricUi.style().white)
+		var title: Label = _make_label("%d  %s" % [order.find(monster) + 1, _name_of(monster, data).to_upper()], 26, ElectricUi.style().white)
 		ElectricUi.dress_label(title, 26, ElectricUi.style().white, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
