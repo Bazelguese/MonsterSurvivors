@@ -42,6 +42,8 @@ var _paused: bool = false
 var _evolving: bool = false
 # Fermo per il patto di reclutamento.
 var _pact: bool = false
+## Il boss è stato annunciato: il gioco resta fermo finché non si apre il duello.
+var _duel: bool = false
 # Fermo per la proposta di una mossa da imparare (sistema Mosse).
 var _learning: bool = false
 # Quante tecniche ci sono in coda (dalla squadra).
@@ -106,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -233,6 +235,21 @@ func on_elite_defeated(_id: int, _position: Vector2, _kind: EnemyData, _source: 
 
 ## Da collegare al segnale run_ended del sistema Run: il gioco si ferma del
 ## tutto e il Focus non si apre più.
+## Da collegare al segnale duel_announced del passaggio al duello: il gioco si
+## ferma, e come a fine partita si chiudono cut-in, carica del colpo e Focus.
+func on_duel_announced(_seconds: float) -> void:
+	_duel = true
+	if _cut_in_left > 0.0:
+		_cut_in_left = 0.0
+		cut_in_changed.emit(false)
+	if _windup_left > 0.0:
+		_end_windup()
+	if focus_active:
+		focus_active = false
+		focus_changed.emit(false)
+	_refresh_speed()
+
+
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 	if _cut_in_left > 0.0:
@@ -298,7 +315,7 @@ func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vecto
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _waiting or _run_over or _paused or _evolving or _pact or _learning or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
+	if _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
 		_set_sim_speed(0.0)
 	elif _hit_stop_left > 0.0 and not focus_active:
 		_set_sim_speed(config.hit_stop_speed)

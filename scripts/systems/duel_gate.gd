@@ -1,0 +1,168 @@
+class_name DuelGate
+extends Node
+## Il passaggio dalla partita al duello col boss (docs/PIANO_BOSS.md, passo
+## D5). Durante la partita ascolta i segnali degli altri sistemi e tiene
+## aggiornata la "fotografia" della squadra: mostri, stadio, Potenza, mosse
+## coi potenziamenti sul danno, vita del domatore, Focus, carica dell'All-Out.
+## Quando la partita chiede il boss (a tempo scaduto) mette da parte la
+## fotografia, annuncia il duello e, finito l'annuncio, apre la scena del
+## duello, che la prende da qui.
+
+## La fotografia per la scena del duello: la lascia la partita, la prende (e
+## la toglie) la scena del duello.
+static var pending: DuelSetup
+
+@export var config: DuelConfig
+## Per sapere quanto vale un potenziamento del danno di una mossa.
+@export var move_upgrades: MoveUpgradesConfig
+## La scena del duello. Vuoto = niente duello: la partita finisce come prima.
+@export_file("*.tscn") var duel_scene: String = ""
+
+## Il duello sta per cominciare: per seconds secondi (veri) c'è l'annuncio.
+signal duel_announced(seconds: float)
+## Niente duello (scena non data, o la partita è dentro un'altra scena, come
+## nella partita automatica): la partita finisce con la vittoria, come prima.
+signal duel_skipped
+
+const DAMAGE_UPGRADE: StringName = &"damage"
+
+var _monsters: Array[MonsterData] = []
+var _stages: PackedInt32Array = PackedInt32Array()
+var _powers: PackedFloat32Array = PackedFloat32Array()
+## Le tecniche della squadra e a quale mostro appartengono, come le manda la Squadra.
+var _techniques: Array[TechniqueData] = []
+var _technique_slots: PackedInt32Array = PackedInt32Array()
+## I potenziamenti di ogni tecnica (tipo -> quante volte), nello stesso ordine.
+var _upgrades: Array = []
+var _tamer_hp: int = 0
+var _tamer_max_hp: int = 0
+var _focus: float = 0.0
+var _charge: float = 0.0
+var _announced: bool = false
+## Secondi (veri) che restano all'annuncio; meno di zero = nessun annuncio.
+var _announce_left: float = -1.0
+
+
+func _process(delta: float) -> void:
+	if _announce_left < 0.0:
+		return
+	_announce_left -= delta
+	if _announce_left <= 0.0:
+		_announce_left = -1.0
+		if get_tree().change_scene_to_file(duel_scene) != OK:
+			# La scena del duello non si apre: meglio finire la partita che restare fermi.
+			push_error("Passaggio al duello: non riesco ad aprire %s" % duel_scene)
+			pending = null
+			duel_skipped.emit()
+
+
+## Da collegare al segnale squad_chosen della scelta della squadra.
+func on_squad_chosen(monsters: Array[MonsterData]) -> void:
+	_monsters = monsters.duplicate()
+
+
+## Da collegare ai segnali techniques_ready e techniques_changed della squadra.
+func on_techniques_changed(techniques: Array[TechniqueData], owners: Array[MonsterData], owner_slots: PackedInt32Array) -> void:
+	_techniques = techniques.duplicate()
+	_technique_slots = owner_slots.duplicate()
+	# I mostri si ricavano anche da qui, se la scelta della squadra non è passata.
+	for k: int in owner_slots.size():
+		var slot: int = owner_slots[k]
+		while _monsters.size() <= slot:
+			_monsters.append(null)
+		if k < owners.size() and owners[k] != null:
+			_monsters[slot] = owners[k]
+
+
+## Da collegare al segnale technique_upgrades_changed della squadra.
+func on_technique_upgrades_changed(upgrades: Array) -> void:
+	_upgrades = upgrades.duplicate(true)
+
+
+## Da collegare al segnale monster_stages_changed della squadra (stadi da 0).
+func on_monster_stages_changed(stages: PackedInt32Array) -> void:
+	_stages = stages.duplicate()
+
+
+## Da collegare al segnale power_multipliers_changed della squadra.
+func on_power_multipliers_changed(multipliers: PackedFloat32Array) -> void:
+	_powers = multipliers.duplicate()
+
+
+## Da collegare al segnale monster_replaced della squadra (patto).
+func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive: PassiveData) -> void:
+	while _monsters.size() <= monster:
+		_monsters.append(null)
+	_monsters[monster] = data
+
+
+## Da collegare al segnale hp_changed del domatore.
+func on_tamer_hp_changed(hp: int, max_hp: int) -> void:
+	_tamer_hp = hp
+	_tamer_max_hp = max_hp
+
+
+## Da collegare al segnale focus_amount_changed del sistema Tempo.
+func on_focus_amount_changed(amount: float, _maximum: float) -> void:
+	_focus = amount
+
+
+## Da collegare al segnale charge_changed dell'All-Out.
+func on_all_out_charge_changed(charge: float, _maximum: float, _next_multiplier: float) -> void:
+	_charge = charge
+
+
+## Da collegare al segnale boss_requested della partita: il tempo è scaduto.
+func on_boss_requested(_elapsed: float) -> void:
+	if _announced:
+		return
+	_announced = true
+	# Dentro un'altra scena (partita automatica) o senza scena del duello non
+	# si cambia scena: la partita finisce come prima.
+	if duel_scene.is_empty() or config == null or owner != get_tree().current_scene:
+		duel_skipped.emit()
+		return
+	pending = snapshot()
+	_announce_left = maxf(config.entry_announce_seconds, 0.01)
+	duel_announced.emit(_announce_left)
+
+
+## La fotografia della squadra com'è adesso.
+func snapshot() -> DuelSetup:
+	var setup: DuelSetup = DuelSetup.new()
+	var fighters: Array[DuelFighter] = []
+	for i: int in _monsters.size():
+		if _monsters[i] == null:
+			continue
+		var fighter: DuelFighter = DuelFighter.new()
+		fighter.monster = _monsters[i]
+		fighter.stage = clampi((_stages[i] if i < _stages.size() else 0) + 1, 1, 3)
+		fighter.power_multiplier = _powers[i] if i < _powers.size() else 1.0
+		var moves: Array[TechniqueData] = []
+		var factors: PackedFloat32Array = PackedFloat32Array()
+		for k: int in _techniques.size():
+			if k < _technique_slots.size() and _technique_slots[k] == i:
+				moves.append(_techniques[k])
+				factors.append(_damage_factor(k))
+		fighter.moves = moves
+		fighter.move_damage_factors = factors
+		fighters.append(fighter)
+	setup.fighters = fighters
+	setup.tamer_hp = _tamer_hp
+	setup.tamer_max_hp = _tamer_max_hp
+	setup.focus = _focus
+	setup.all_out_charge = _charge
+	return setup
+
+
+# Di quanto i potenziamenti presi in partita alzano il danno della tecnica k.
+func _damage_factor(k: int) -> float:
+	if k >= _upgrades.size() or move_upgrades == null:
+		return 1.0
+	var times: int = (_upgrades[k] as Dictionary).get(DAMAGE_UPGRADE, 0)
+	if times <= 0:
+		return 1.0
+	for kind: MoveUpgradeData in move_upgrades.kinds:
+		if kind.id == DAMAGE_UPGRADE:
+			return 1.0 + kind.step * times
+	return 1.0

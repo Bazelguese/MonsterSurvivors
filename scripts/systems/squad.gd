@@ -115,6 +115,10 @@ signal focus_granted(amount: float)
 ## per la Potenza: serve all'All-Out. Parte con la squadra e di nuovo ogni volta
 ## che le statistiche di un mostro cambiano.
 signal base_damages_changed(damages: PackedFloat32Array)
+## Per il duello col boss: quanto vale la Potenza di ogni mostro (statistica,
+## livello, stadio, carte), cioè il moltiplicatore del suo danno. Parte
+## insieme a base_damages_changed.
+signal power_multipliers_changed(multipliers: PackedFloat32Array)
 ## Una tecnica è partita. origin = dov'è il mostro. Per i cerchi a = b = centro;
 ## per le linee a = inizio, b = fine; senza mira a = b = origin.
 ## Le tecniche partono solo dalla coda del Focus.
@@ -3565,9 +3569,12 @@ func _emit_names() -> void:
 
 func _emit_base_damages() -> void:
 	var damages: PackedFloat32Array = PackedFloat32Array()
+	var powers: PackedFloat32Array = PackedFloat32Array()
 	for i: int in monsters.size():
 		damages.append(_base_damage(i))
+		powers.append(_stat_multiplier(i, MonsterData.Stat.POWER))
 	base_damages_changed.emit(damages)
+	power_multipliers_changed.emit(powers)
 
 
 # --- Aiuti -----------------------------------------------------------------

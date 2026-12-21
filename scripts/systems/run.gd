@@ -26,12 +26,19 @@ signal elite_requested(kind: EnemyData)
 signal run_clock_changed(elapsed: float, duration: float)
 ## La run è finita. survived = true: tempo scaduto; false: domatore KO.
 signal run_ended(survived: bool, elapsed: float)
+## Il tempo è scaduto e la partita finisce col duello col boss (vedi
+## ends_with_boss): niente più nemici né orologio; la vittoria o la sconfitta
+## le decide il duello.
+signal boss_requested(elapsed: float)
 
 ## Le ondate di questa run. Vuoto = nessuna run, solo il tasto R.
 @export var wave: WaveData
 ## Se aspettare la schermata di scelta della squadra prima di far partire
 ## l'orologio e le ondate.
 @export var wait_for_squad: bool = false
+## Se a tempo scaduto la partita chiede il duello col boss invece di finire
+## con la vittoria (docs/PIANO_BOSS.md). Acceso solo nella scena di gioco.
+@export var ends_with_boss: bool = false
 
 var _sim_speed: float = 1.0
 var _elapsed: float = 0.0
@@ -77,12 +84,19 @@ func _process(delta: float) -> void:
 		_update_elites()
 	_spawn(sim_delta)
 	if _elapsed >= _duration:
-		_end(true)
+		if ends_with_boss:
+			_request_boss()
+		else:
+			_end(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		get_tree().reload_current_scene()
+	# Debug: va subito al boss, senza far passare il resto della partita
+	# (niente élite né ondate che scattano tutte insieme).
+	elif event.is_action_pressed(&"debug_boss") and ends_with_boss and _started and not _over and wave != null:
+		_request_boss()
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.
@@ -205,6 +219,21 @@ func _spawn(sim_delta: float) -> void:
 	if amount > 0:
 		_alive += amount
 		spawn_requested.emit(amount, _element, share, speed_multiplier, stage_two_share)
+
+
+## Da collegare al segnale duel_skipped del passaggio al duello: niente
+## duello, la partita finisce con la vittoria come prima.
+func on_duel_skipped() -> void:
+	_over = false
+	_end(true)
+
+
+# La partita si ferma e chiede il duello col boss: vittoria o sconfitta le
+# decide il duello.
+func _request_boss() -> void:
+	_over = true
+	run_clock_changed.emit(_elapsed, _duration)
+	boss_requested.emit(_elapsed)
 
 
 func _end(survived: bool) -> void:

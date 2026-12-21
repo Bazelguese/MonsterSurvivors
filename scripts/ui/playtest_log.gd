@@ -428,6 +428,39 @@ func on_run_ended(survived: bool, elapsed: float) -> void:
 	_save(report)
 
 
+## Da collegare al segnale boss_requested della partita: il tempo è scaduto e
+## si va al duello col boss. Il riepilogo della partita si salva adesso;
+## l'esito del duello lo aggiunge la scena del duello (save_duel_result).
+func on_boss_requested(elapsed: float) -> void:
+	if not _running:
+		return
+	if _focus_open and _queued_in_this_opening > 0:
+		_useful_openings += 1
+	_running = false
+	var report: String = boss_report(elapsed)
+	print(report)
+	_save(report)
+
+
+## Il riepilogo della partita quando si arriva al boss: non è ancora una
+## vittoria (la decide il duello) e non tocca il conto del gate.
+func boss_report(elapsed: float) -> String:
+	return _build_report(true, elapsed, false, "Esito: ARRIVATO AL BOSS a %s di gioco: comincia il duello" % _clock(elapsed))
+
+
+## Aggiunge al registro l'esito del duello col boss.
+static func save_duel_result(won: bool, rounds: int) -> void:
+	var line: String = "DUELLO COL BOSS: %s al giro %d" % ["vinto" if won else "perso", rounds]
+	print(line)
+	DirAccess.make_dir_recursive_absolute(LOG_FOLDER)
+	var file: FileAccess = FileAccess.open(LOG_FILE, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_FILE) else FileAccess.WRITE)
+	if file == null:
+		return
+	file.seek_end()
+	file.store_string(line + "\n\n")
+	file.close()
+
+
 ## Il riepilogo della run fin qui, senza chiuderla e senza salvarlo né
 ## toccare il conto del gate: per la partita automatica, che si ferma prima
 ## della fine della run (--seconds).
@@ -435,10 +468,12 @@ func report_so_far() -> String:
 	return _build_report(false, _now(), false)
 
 
-func _build_report(survived: bool, elapsed: float, finished: bool = true) -> String:
+func _build_report(survived: bool, elapsed: float, finished: bool = true, outcome: String = "") -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("=== Run del %s ===" % Time.get_datetime_string_from_system(false, true))
-	if not finished:
+	if not outcome.is_empty():
+		lines.append(outcome)
+	elif not finished:
 		lines.append("Esito: run ancora in corso a %s di gioco (riepilogo fin qui)" % _clock(elapsed))
 	elif survived:
 		lines.append("Esito: VITTORIA, sopravvissuto fino a %s di gioco" % _clock(elapsed))
