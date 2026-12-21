@@ -113,8 +113,10 @@ enum Family { STRIKE, FLURRY, LINGER, CONTROL, DEFENSE, BOOST }
 ## La famiglia della mossa nel duello: la correzione a mano se c'è, altrimenti
 ## quella del suo gesto, o del suo effetto per le firme. Fuori tabella: Colpo.
 func family_of(move: TechniqueData) -> Family:
+	# In partita le mosse sono copie del file: si guarda anche da quale file vengono.
+	var file_move: TechniqueData = move.source_file()
 	for rule: DuelMoveOverride in move_overrides:
-		if rule.move == move:
+		if rule.move == move or rule.move == file_move:
 			return rule.family
 	if move.gesture != TechniqueData.Gesture.NONE:
 		return gesture_families[move.gesture] if move.gesture >= 0 and move.gesture < gesture_families.size() else Family.STRIKE

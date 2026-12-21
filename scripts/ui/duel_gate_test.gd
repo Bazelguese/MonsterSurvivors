@@ -15,6 +15,9 @@ extends Node
 @onready var _gate: DuelGate = $DuelGate
 @onready var _run_boss: RunSystem = $RunBoss
 @onready var _run_plain: RunSystem = $RunPlain
+@onready var _run_jump: RunSystem = $RunJump
+@onready var _time: TimeSystem = $TimeSystem
+@onready var _log: PlaytestLog = $PlaytestLog
 
 var _checks: int = 0
 var _failures: PackedStringArray = PackedStringArray()
@@ -114,6 +117,25 @@ func _run_checks() -> void:
 
 	_run_boss.on_duel_skipped()
 	_check(ended == [true], "partita: se il duello non c'è, finisce con la vittoria come prima")
+	# Il tasto di debug: al boss subito, col tempo vero della partita.
+	var jumped: Array[float] = []
+	_run_jump.boss_requested.connect(func(elapsed: float) -> void: jumped.append(elapsed))
+	await _press(&"debug_boss")
+	_check(jumped.size() == 1 and jumped[0] < 10.0, "tasto di debug: chiede il boss subito, e dice il tempo vero (ha: %s)" % [jumped])
+	await _press(&"debug_boss")
+	_check(jumped.size() == 1, "tasto di debug premuto due volte: il boss è chiesto una volta")
+
+	# Il registro: arrivare al boss non è ancora una vittoria.
+	var report: String = _log.boss_report(125.0)
+	_check(report.contains("ARRIVATO AL BOSS") and not report.contains("VITTORIA"), "registro: arrivato al boss, non ancora vittoria")
+
+	# L'annuncio ferma il gioco e chiude il Focus, che non si riapre.
+	_time.call("_set_focus_active", true)
+	_check(_time.focus_active, "prova: il Focus è aperto")
+	_time.on_duel_announced(2.0)
+	_check(not _time.focus_active and is_zero_approx(_time.sim_speed), "annuncio del boss: il Focus si chiude e il gioco è fermo")
+	await _press(&"focus")
+	_check(not _time.focus_active, "durante l'annuncio il Focus non si riapre")
 
 	# 3. Il passaggio. Senza scena del duello: niente annuncio, la partita finisce come prima.
 	var announced: Array[float] = []
@@ -122,8 +144,18 @@ func _run_checks() -> void:
 	_gate.duel_skipped.connect(func() -> void: skipped.append(true))
 	DuelGate.pending = null
 	_gate.on_boss_requested(600.0)
-	_check(DuelGate.pending != null and DuelGate.pending.fighters.size() == 3 and DuelGate.pending.fighters[1].monster == _tasso, "passaggio: la fotografia è messa da parte per la scena del duello")
-	_check(announced.is_empty() and skipped.size() == 1, "passaggio senza scena del duello: nessun annuncio, la partita finisce come prima")
+	_check(announced.is_empty() and skipped.size() == 1 and DuelGate.pending == null, "passaggio senza scena del duello: nessun annuncio, nessuna fotografia, la partita finisce come prima")
+	# Dentro un'altra scena (nessun proprietario): niente duello, niente fotografia lasciata in giro.
+	var nested: DuelGate = DuelGate.new()
+	nested.config = _gate.config
+	nested.duel_scene = "res://scenes/boss_duel_run.tscn"
+	add_child(nested)
+	nested.on_squad_chosen(monsters)
+	nested.duel_skipped.connect(func() -> void: skipped.append(true))
+	DuelGate.pending = null
+	nested.on_boss_requested(600.0)
+	_check(skipped.size() == 2 and DuelGate.pending == null, "partita dentro un'altra scena: niente duello e nessuna fotografia lasciata")
+	nested.free()
 	# Con la scena del duello: annuncio, una volta sola. (Il nodo si toglie
 	# subito, prima che apra davvero la scena.)
 	var real: DuelGate = DuelGate.new()
@@ -136,5 +168,7 @@ func _run_checks() -> void:
 	real.duel_skipped.connect(func() -> void: skipped.append(true))
 	real.on_boss_requested(600.0)
 	real.on_boss_requested(600.0)
-	_check(announced.size() == 1 and announced[0] > 0.0 and skipped.size() == 1, "passaggio con la scena del duello: annunciato, una volta sola")
+	_check(announced.size() == 1 and announced[0] > 0.0 and skipped.size() == 2, "passaggio con la scena del duello: annunciato, una volta sola")
+	_check(DuelGate.pending != null and DuelGate.pending.fighters.size() == 3 and DuelGate.pending.fighters[0].monster == _medusa, "passaggio: la fotografia è messa da parte per la scena del duello")
+	DuelGate.pending = null
 	real.free()

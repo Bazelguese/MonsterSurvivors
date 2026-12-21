@@ -437,9 +437,15 @@ func on_boss_requested(elapsed: float) -> void:
 	if _focus_open and _queued_in_this_opening > 0:
 		_useful_openings += 1
 	_running = false
-	var report: String = _build_report(true, elapsed) + "\nArrivato al boss: comincia il duello."
+	var report: String = boss_report(elapsed)
 	print(report)
 	_save(report)
+
+
+## Il riepilogo della partita quando si arriva al boss: non è ancora una
+## vittoria (la decide il duello) e non tocca il conto del gate.
+func boss_report(elapsed: float) -> String:
+	return _build_report(true, elapsed, false, "Esito: ARRIVATO AL BOSS a %s di gioco: comincia il duello" % _clock(elapsed))
 
 
 ## Aggiunge al registro l'esito del duello col boss.
@@ -462,10 +468,12 @@ func report_so_far() -> String:
 	return _build_report(false, _now(), false)
 
 
-func _build_report(survived: bool, elapsed: float, finished: bool = true) -> String:
+func _build_report(survived: bool, elapsed: float, finished: bool = true, outcome: String = "") -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("=== Run del %s ===" % Time.get_datetime_string_from_system(false, true))
-	if not finished:
+	if not outcome.is_empty():
+		lines.append(outcome)
+	elif not finished:
 		lines.append("Esito: run ancora in corso a %s di gioco (riepilogo fin qui)" % _clock(elapsed))
 	elif survived:
 		lines.append("Esito: VITTORIA, sopravvissuto fino a %s di gioco" % _clock(elapsed))

@@ -49,7 +49,11 @@ func _process(delta: float) -> void:
 	_announce_left -= delta
 	if _announce_left <= 0.0:
 		_announce_left = -1.0
-		get_tree().change_scene_to_file(duel_scene)
+		if get_tree().change_scene_to_file(duel_scene) != OK:
+			# La scena del duello non si apre: meglio finire la partita che restare fermi.
+			push_error("Passaggio al duello: non riesco ad aprire %s" % duel_scene)
+			pending = null
+			duel_skipped.emit()
 
 
 ## Da collegare al segnale squad_chosen della scelta della squadra.
@@ -113,12 +117,12 @@ func on_boss_requested(_elapsed: float) -> void:
 	if _announced:
 		return
 	_announced = true
-	pending = snapshot()
 	# Dentro un'altra scena (partita automatica) o senza scena del duello non
 	# si cambia scena: la partita finisce come prima.
 	if duel_scene.is_empty() or config == null or owner != get_tree().current_scene:
 		duel_skipped.emit()
 		return
+	pending = snapshot()
 	_announce_left = maxf(config.entry_announce_seconds, 0.01)
 	duel_announced.emit(_announce_left)
 

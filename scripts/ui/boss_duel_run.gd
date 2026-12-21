@@ -12,6 +12,9 @@ extends Node3D
 @onready var _hud: DuelHud = $BossDuel/Ui/DuelHud
 @onready var _sounds: SoundSystem = $BossDuel/Sounds
 
+## Un tempo di partita oltre l'ultimo strato della musica: li accende tutti.
+const FINAL_SECONDS: float = 100000.0
+
 var _round: int = 1
 
 
@@ -24,6 +27,8 @@ func _ready() -> void:
 	DuelGate.pending = null
 	# La musica della partita, con lo strato dell'élite acceso.
 	_sounds.start_run_music()
+	# Tutti gli strati, come alla fine della partita.
+	_sounds.on_run_clock_changed(FINAL_SECONDS, FINAL_SECONDS)
 	_sounds.on_elite_spawned(0, null, Vector2.ZERO)
 	_duel.start(setup)
 

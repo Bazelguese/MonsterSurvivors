@@ -911,6 +911,10 @@ func _check_families() -> void:
 	override.family = family.BOOST
 	corrected.move_overrides = [override]
 	_check(corrected.family_of(water_jet) == family.BOOST and corrected.family_of(downpour) == family.FLURRY, "famiglie: una mossa si può correggere a mano")
+	# In partita le mosse sono copie del file: la correzione vale anche per loro.
+	var run_copy: TechniqueData = water_jet.duplicate() as TechniqueData
+	run_copy.origin = water_jet
+	_check(run_copy.source_file() == water_jet and corrected.family_of(run_copy) == family.BOOST, "famiglie: la correzione a mano vale anche per la copia della mossa usata in partita")
 
 	# Le offerte: danni e note.
 	var team: DuelSetup = _setup(60, 100.0)

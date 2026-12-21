@@ -85,9 +85,7 @@ func _process(delta: float) -> void:
 	_spawn(sim_delta)
 	if _elapsed >= _duration:
 		if ends_with_boss:
-			_over = true
-			run_clock_changed.emit(_elapsed, _duration)
-			boss_requested.emit(_elapsed)
+			_request_boss()
 		else:
 			_end(true)
 
@@ -95,9 +93,10 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		get_tree().reload_current_scene()
-	# Debug: salta subito alla fine della partita, cioè al boss.
+	# Debug: va subito al boss, senza far passare il resto della partita
+	# (niente élite né ondate che scattano tutte insieme).
 	elif event.is_action_pressed(&"debug_boss") and ends_with_boss and _started and not _over and wave != null:
-		_elapsed = _duration
+		_request_boss()
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la run parte.
@@ -116,13 +115,6 @@ func on_enemy_count_changed(count: int) -> void:
 
 
 ## Da collegare al segnale died del domatore.
-## Da collegare al segnale duel_skipped del passaggio al duello: niente
-## duello, la partita finisce con la vittoria come prima.
-func on_duel_skipped() -> void:
-	_over = false
-	_end(true)
-
-
 func on_tamer_died() -> void:
 	if wave != null:
 		_end(false)
@@ -227,6 +219,21 @@ func _spawn(sim_delta: float) -> void:
 	if amount > 0:
 		_alive += amount
 		spawn_requested.emit(amount, _element, share, speed_multiplier, stage_two_share)
+
+
+## Da collegare al segnale duel_skipped del passaggio al duello: niente
+## duello, la partita finisce con la vittoria come prima.
+func on_duel_skipped() -> void:
+	_over = false
+	_end(true)
+
+
+# La partita si ferma e chiede il duello col boss: vittoria o sconfitta le
+# decide il duello.
+func _request_boss() -> void:
+	_over = true
+	run_clock_changed.emit(_elapsed, _duration)
+	boss_requested.emit(_elapsed)
 
 
 func _end(survived: bool) -> void:

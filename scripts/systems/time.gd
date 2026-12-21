@@ -108,7 +108,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_end_cut_in()
 			get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed(&"focus") and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
+	if event.is_action_pressed(&"focus") and not _duel and not _run_over and not _waiting and not _paused and not _evolving and not _pact and not _learning:
 		if not focus_active and _burst_lock:
 			return
 		_set_focus_active(not focus_active)
@@ -150,12 +150,6 @@ func on_evolution_changed(active: bool) -> void:
 ## Da collegare al segnale pact_changed del sistema Patto: mentre si sceglie
 ## il patto il gioco è fermo, come per le carte (anche il conto alla rovescia
 ## dell'élite a terra).
-## Da collegare al segnale duel_announced del passaggio al duello: il gioco si ferma.
-func on_duel_announced(_seconds: float) -> void:
-	_duel = true
-	_refresh_speed()
-
-
 func on_pact_changed(active: bool) -> void:
 	_pact = active
 	_refresh_speed()
@@ -241,6 +235,21 @@ func on_elite_defeated(_id: int, _position: Vector2, _kind: EnemyData, _source: 
 
 ## Da collegare al segnale run_ended del sistema Run: il gioco si ferma del
 ## tutto e il Focus non si apre più.
+## Da collegare al segnale duel_announced del passaggio al duello: il gioco si
+## ferma, e come a fine partita si chiudono cut-in, carica del colpo e Focus.
+func on_duel_announced(_seconds: float) -> void:
+	_duel = true
+	if _cut_in_left > 0.0:
+		_cut_in_left = 0.0
+		cut_in_changed.emit(false)
+	if _windup_left > 0.0:
+		_end_windup()
+	if focus_active:
+		focus_active = false
+		focus_changed.emit(false)
+	_refresh_speed()
+
+
 func on_run_ended(_survived: bool, _elapsed: float) -> void:
 	_run_over = true
 	if _cut_in_left > 0.0:

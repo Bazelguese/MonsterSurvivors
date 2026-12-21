@@ -6,10 +6,17 @@
 [ext_resource type="Script" path="res://scripts/resources/wave_data.gd" id="wave_script"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel"]
 [ext_resource type="Resource" path="res://data/config/move_upgrades.tres" id="upgrades"]
+[ext_resource type="PackedScene" path="res://scenes/time_system.tscn" id="time"]
+[ext_resource type="PackedScene" path="res://scenes/playtest_log.tscn" id="log"]
 
 [sub_resource type="Resource" id="short_wave"]
 script = ExtResource("wave_script")
 duration_seconds = 1.0
+max_alive = 0
+
+[sub_resource type="Resource" id="long_wave"]
+script = ExtResource("wave_script")
+duration_seconds = 100.0
 max_alive = 0
 
 [node name="TestDuelGate" type="Node"]
@@ -26,3 +33,11 @@ ends_with_boss = true
 
 [node name="RunPlain" parent="." instance=ExtResource("run")]
 wave = SubResource("short_wave")
+
+[node name="RunJump" parent="." instance=ExtResource("run")]
+wave = SubResource("long_wave")
+ends_with_boss = true
+
+[node name="TimeSystem" parent="." instance=ExtResource("time")]
+
+[node name="PlaytestLog" parent="." instance=ExtResource("log")]
