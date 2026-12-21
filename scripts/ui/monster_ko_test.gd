@@ -21,6 +21,12 @@ const SQUAD_CONFIG: SquadConfig = preload("res://data/config/squad.tres")
 @export var playtest: Node
 @export var debug_overlay: Node
 @export var horde: Horde
+## Passo V8: la barretta e il cerchio del rialzo, l'HUD, i suoni.
+@export var bars: MonsterBars
+@export var hud: Node
+@export var sounds: SoundSystem
+const SOUNDS_CONFIG: SoundsConfig = preload("res://data/config/sounds.tres")
+var _played: Array[SoundData] = []
 
 var _checks: int = 0
 var _failed: int = 0
@@ -35,6 +41,7 @@ func _ready() -> void:
 	squad.base_area_attack_fired.connect(func(_s: TechniqueData.Shape, _a: Vector2, _b: Vector2, _size: float, attack: AttackInfo) -> void: _count_fire(attack))
 	var run: Node = get_parent().get_node("RunSystem")
 	run.run_ended.connect(func(survived: bool, _elapsed: float) -> void: _run_ended.append(survived))
+	sounds.sound_played.connect(func(sound: SoundData, _pitch: float) -> void: _played.append(sound))
 	horde.spawn(40)  # nemici attorno, così i mostri attaccano
 	await _frames(30)
 	await _run_checks()
@@ -84,12 +91,33 @@ func _slot_of(monster: int) -> int:
 func _run_checks() -> void:
 	_check(PROGRESSION.life_stats_in_cards, "la carta statistica ora può far crescere anche Vita e difese")
 	_check(health.max_life_of(0) > 0.0 and health.max_life_of(2) > 0.0, "la squadra ha mandato vita e difese a MonsterHealth (furetto %d, talpa %d)" % [health.max_life_of(0), health.max_life_of(2)])
+	await _check_looks()
 	await _check_knockout()
 	await _check_queue()
 	_check_experience()
 	await _check_revive()
 	await _check_tamer_revive()
 	await _check_all_down()
+
+
+# Passo V8: barretta solo da feriti, vita nell'HUD, suono del colpo.
+func _check_looks() -> void:
+	var shown: Array[Dictionary] = bars.shown()
+	_check(shown.is_empty(), "con la vita piena nessuna barretta sotto i mostri")
+	_check((hud._life_labels[2] as Label).text.begins_with("Vita "), "nella casella dell'HUD c'è la vita: \"%s\"" % (hud._life_labels[2] as Label).text)
+	_played.clear()
+	health.on_monster_struck(2, 30.0, FIRE, true)
+	await _frames(2)
+	shown = bars.shown()
+	_check(shown.size() == 1 and shown[0]["monster"] == 2 and shown[0]["bar"] and shown[0]["share"] < 1.0 and not shown[0]["ring"], "colpita, sotto la talpa compare la barretta (piena al %d%%), senza cerchio" % roundi((shown[0]["share"] if shown.size() > 0 else 0.0) * 100.0))
+	_check(_played.has(SOUNDS_CONFIG.monster_hurt), "si sente \"mostro colpito\"")
+	var want: Basis = CameraConfig.sprite_basis(30.0, 20.0)
+	bars.on_camera_tilt_changed(30.0)
+	bars.on_camera_turn_changed(20.0)
+	shown = bars.shown()
+	_check(shown.size() == 1 and (shown[0]["up"] as Vector3).is_equal_approx(want.y.normalized()), "la barretta segue la camera (inclinazione e rotazione), come gli sprite")
+	bars.on_camera_turn_changed(0.0)
+	bars.on_camera_tilt_changed((load("res://data/config/camera.tres") as CameraConfig).tilt_degrees)
 
 
 func _check_knockout() -> void:
@@ -104,6 +132,16 @@ func _check_knockout() -> void:
 	_check(not _fired_by.has(0), "a terra non fa attacchi base (altri mostri intanto: %s)" % str(_fired_by))
 	var sprite: Sprite3D = squad._view_sprites[0]
 	_check(absf(absf(rad_to_deg(sprite.rotation.z)) - SQUAD_CONFIG.knocked_out_lean_degrees) < 0.5 and sprite.modulate.is_equal_approx(SQUAD_CONFIG.knocked_out_tint), "lo sprite è steso (%.0f°) e spento" % rad_to_deg(sprite.rotation.z))
+	var shown: Array[Dictionary] = bars.shown()
+	var bar_zero: Dictionary = {}
+	for item: Dictionary in shown:
+		if item["monster"] == 0:
+			bar_zero = item
+	_check(not bar_zero.is_empty() and bar_zero["down"] and bar_zero["ring"] and (bar_zero["ring_up"] as Vector3).is_equal_approx(Vector3.UP), "sotto il furetto a terra la barretta dice \"A TERRA\" e per terra c'è il cerchio del rialzo")
+	_check((hud._life_labels[0] as Label).text.begins_with("A TERRA"), "nell'HUD: \"%s\"" % (hud._life_labels[0] as Label).text)
+	var slot_zero: int = _slot_of(0)
+	_check(slot_zero >= 0 and (hud._cooldown_labels[slot_zero] as Label).text == "a terra", "e le sue tecniche nell'HUD dicono \"a terra\" invece di \"pronta\"")
+	_check(_played.has(SOUNDS_CONFIG.monster_down), "si sente \"mostro a terra\"")
 	var status: Array = wheel._monster_status(0)
 	_check(status[0] == "a terra" and status[1] == false, "nella lista del Focus è \"a terra\" e grigio")
 	var slot: int = _slot_of(0)
@@ -143,6 +181,10 @@ func _check_revive() -> void:
 	health.advance(10.1)
 	await _frames(2)
 	_check(not squad._is_down(0) and not squad._is_down(1), "dopo 10 secondi furetto e medusa si rialzano")
+	var still_ring: bool = false
+	for item: Dictionary in bars.shown():
+		still_ring = still_ring or (item["monster"] <= 1 and item["ring"])
+	_check(not still_ring and _played.has(SOUNDS_CONFIG.monster_revived), "il cerchio sparisce e si sente \"mostro rialzato\"")
 	_check(is_zero_approx(squad._view_sprites[0].rotation.z) or absf(rad_to_deg(squad._view_sprites[0].rotation.z)) < 20.0, "lo sprite torna in piedi")
 	_check(wheel._monster_status(0)[0] != "a terra", "nella lista del Focus non è più a terra")
 	_fired_by.clear()
@@ -156,7 +198,15 @@ func _check_tamer_revive() -> void:
 	var fallen: Vector2 = squad._world_positions[2]
 	_move_tamer(Vector3(fallen.x + 0.5, 0.0, fallen.y))
 	await _frames(3)
-	for k: int in 21:
+	for k: int in 10:
+		health.advance(0.1)
+		await get_tree().process_frame
+	var ring_share: float = -1.0
+	for item: Dictionary in bars.shown():
+		if item["monster"] == 2:
+			ring_share = item["tamer_share"]
+	_check(ring_share > 0.3 and ring_share < 0.7, "col domatore accanto il filo verde del cerchio si chiude (a metà: %.2f)" % ring_share)
+	for k: int in 11:
 		health.advance(0.1)
 		await get_tree().process_frame
 	_check(not squad._is_down(2), "il domatore accanto alla talpa a terra la rialza in 2 secondi")

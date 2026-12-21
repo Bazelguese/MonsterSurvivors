@@ -25,6 +25,8 @@ const SWEEP_HZ: float = 0.12
 @export var elite_bars: EliteBars
 ## Vita dei mostri (V4): il segno sopra il mostro mirato da un élite.
 @export var target_marks: TargetMarks
+## Vita dei mostri (V8): la barretta sotto i mostri feriti.
+@export var monster_bars: MonsterBars
 ## Passo M25: le creature evocate (Sproutlings, Shadow Brood).
 @export var summons: SummonSystem
 ## Se chiudere la scena dopo i controlli (per le prove automatiche).
@@ -117,6 +119,8 @@ func _check_all(angle: float) -> void:
 	_check(group, "barre degli élite", _same(elite_bars._basis.x, view.x) and _same(elite_bars._basis.y, view.y), "")
 	if target_marks != null:
 		_check(group, "segni del bersaglio degli élite", _same(target_marks._basis.x, view.x) and _same(target_marks._basis.y, view.y), "")
+	if monster_bars != null:
+		_check(group, "barrette della vita dei mostri", _same(monster_bars._basis.x, view.x) and _same(monster_bars._basis.y, view.y), "")
 	if summons != null:
 		var shadows_turn: bool = not summons._looks.is_empty()
 		for look: Array in summons._looks.values():

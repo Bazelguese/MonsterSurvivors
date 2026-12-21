@@ -28,6 +28,7 @@
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
 
 [ext_resource type="PackedScene" path="res://scenes/monster_health.tscn" id="monster_health"]
+[ext_resource type="PackedScene" path="res://scenes/monster_bars.tscn" id="monster_bars"]
 [ext_resource type="PackedScene" path="res://scenes/monster_levels.tscn" id="monster_levels"]
 [ext_resource type="Script" path="res://scripts/ui/monster_ko_test.gd" id="ko_test"]
 
@@ -93,7 +94,9 @@ ghost = true
 
 [node name="MonsterLevels" parent="." instance=ExtResource("monster_levels")]
 
-[node name="MonsterKoTest" type="Node" parent="." node_paths=PackedStringArray("squad", "health", "wheel", "levels", "time_system", "tamer", "playtest", "debug_overlay", "horde")]
+[node name="MonsterBars" parent="." instance=ExtResource("monster_bars")]
+
+[node name="MonsterKoTest" type="Node" parent="." node_paths=PackedStringArray("squad", "health", "wheel", "levels", "time_system", "tamer", "playtest", "debug_overlay", "horde", "bars", "hud", "sounds")]
 script = ExtResource("ko_test")
 squad = NodePath("../Squad")
 health = NodePath("../MonsterHealth")
@@ -104,6 +107,9 @@ tamer = NodePath("../Tamer")
 playtest = NodePath("../PlaytestLog")
 debug_overlay = NodePath("../DebugOverlay")
 horde = NodePath("../Horde")
+bars = NodePath("../MonsterBars")
+hud = NodePath("../Hud")
+sounds = NodePath("../Sounds")
 
 [connection signal="sim_speed_changed" from="TimeSystem" to="Tamer" method="on_sim_speed_changed"]
 [connection signal="focus_changed" from="TimeSystem" to="Tamer" method="on_focus_changed"]
@@ -342,3 +348,17 @@ horde = NodePath("../Horde")
 [connection signal="all_knocked_out" from="MonsterHealth" to="PlaytestLog" method="on_all_monsters_knocked_out"]
 [connection signal="all_knocked_out" from="MonsterHealth" to="RunSystem" method="on_all_monsters_knocked_out"]
 [connection signal="all_knocked_out" from="MonsterHealth" to="DebugOverlay" method="on_all_monsters_knocked_out"]
+[connection signal="life_changed" from="MonsterHealth" to="MonsterBars" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="MonsterBars" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="MonsterBars" method="on_monster_revived"]
+[connection signal="revive_progress_changed" from="MonsterHealth" to="MonsterBars" method="on_revive_progress_changed"]
+[connection signal="monster_positions_changed" from="Squad" to="MonsterBars" method="on_monster_positions_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="MonsterBars" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="MonsterBars" method="on_camera_turn_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="Hud" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="Hud" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="Hud" method="on_monster_revived"]
+[connection signal="revive_progress_changed" from="MonsterHealth" to="Hud" method="on_revive_progress_changed"]
+[connection signal="monster_damaged" from="MonsterHealth" to="Sounds" method="on_monster_damaged"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="Sounds" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="Sounds" method="on_monster_revived"]

@@ -52,6 +52,9 @@
 [ext_resource type="Resource" path="res://data/sounds/enemy_die.tres" id="p_enemy_die"]
 [ext_resource type="Resource" path="res://data/sounds/tamer_hurt.tres" id="p_tamer_hurt"]
 [ext_resource type="Resource" path="res://data/sounds/tamer_down.tres" id="p_tamer_down"]
+[ext_resource type="Resource" path="res://data/sounds/monster_hurt.tres" id="p_monster_hurt"]
+[ext_resource type="Resource" path="res://data/sounds/monster_down.tres" id="p_monster_down"]
+[ext_resource type="Resource" path="res://data/sounds/monster_revived.tres" id="p_monster_revived"]
 [ext_resource type="Resource" path="res://data/sounds/elite_warning.tres" id="p_elite_warning"]
 [ext_resource type="Resource" path="res://data/sounds/elite_impact.tres" id="p_elite_impact"]
 [ext_resource type="Resource" path="res://data/sounds/elite_knockdown.tres" id="p_elite_knockdown"]
@@ -117,6 +120,9 @@ run_end_fade_seconds = 3.0
 enemy_die = ExtResource("p_enemy_die")
 tamer_hurt = ExtResource("p_tamer_hurt")
 tamer_down = ExtResource("p_tamer_down")
+monster_hurt = ExtResource("p_monster_hurt")
+monster_down = ExtResource("p_monster_down")
+monster_revived = ExtResource("p_monster_revived")
 elite_warning = ExtResource("p_elite_warning")
 elite_impact = ExtResource("p_elite_impact")
 elite_knockdown = ExtResource("p_elite_knockdown")

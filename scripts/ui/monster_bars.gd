@@ -1,0 +1,231 @@
+class_name MonsterBars
+extends Node3D
+## Vita dei mostri (passo V8): sotto ogni mostro ferito una barretta della
+## vita, nella veste Elettrico, su un quad rivolto alla camera che ne segue
+## inclinazione (tilt_changed) e rotazione (turn_changed), come gli sprite
+## (regola 4). Si vede solo quando il mostro è ferito o a terra. A terra la
+## barretta dice "A TERRA" e per terra, attorno al mostro, c'è il cerchio del
+## rialzo: un filo grigio che si chiude coi secondi del KO e uno verde, più
+## spesso, che si chiude mentre il domatore gli sta accanto. Il cerchio sta
+## steso a terra, fermo nel mondo (come le ombre). Tutto arriva dai segnali
+## di MonsterHealth e della Squadra; i pezzi sono creati all'avvio e riusati.
+
+const MAX_MONSTERS: int = 4
+## La barretta: grandezza del disegno (pixel) e nel mondo (unità), e quanto
+## sotto i piedi sta il suo centro (verso la camera, lungo il suo "su").
+const BAR_CANVAS: Vector2i = Vector2i(256, 48)
+const BAR_WORLD_WIDTH: float = 1.7
+const BAR_BELOW_FEET: float = 0.22
+## Il cerchio del rialzo: grandezza del disegno e raggio nel mondo.
+const RING_CANVAS: Vector2i = Vector2i(256, 256)
+const RING_WORLD_RADIUS: float = 1.0
+## Colori: vita piena e bassa (sotto LOW_SHARE), a terra, i due fili.
+const LIFE_COLOR: Color = Color(0.45, 0.95, 0.5)
+const LOW_COLOR: Color = Color(1.0, 0.55, 0.3)
+const LOW_SHARE: float = 0.35
+const DOWN_COLOR: Color = Color(0.6, 0.6, 0.68)
+const SELF_RING_COLOR: Color = Color(0.85, 0.85, 0.92, 0.75)
+const TAMER_RING_COLOR: Color = Color(0.5, 1.0, 0.55, 0.95)
+
+@export var camera_config: CameraConfig
+
+var _bars: Array[BarCanvas] = []
+var _bar_quads: Array[MeshInstance3D] = []
+var _rings: Array[RingCanvas] = []
+var _ring_quads: Array[MeshInstance3D] = []
+var _life: PackedFloat32Array = PackedFloat32Array()
+var _max: PackedFloat32Array = PackedFloat32Array()
+var _down: PackedByteArray = PackedByteArray()
+var _positions: PackedVector2Array = PackedVector2Array()
+var _basis: Basis = Basis.IDENTITY
+var _view_tilt: float = 0.0
+var _view_turn: float = 0.0
+
+
+## Il disegno di una barretta.
+class BarCanvas extends Control:
+	var share: float = 1.0
+	var down: bool = false
+
+	func _draw() -> void:
+		var rect: Rect2 = Rect2(Vector2(10.0, 8.0), size - Vector2(20.0, 16.0))
+		draw_colored_polygon(ElectricUi.shape(rect, 8.0), Color(0.0, 0.0, 0.0, 0.65))
+		if down:
+			ElectricUi.say(self, Vector2(rect.get_center().x, rect.get_center().y + 9.0), "A TERRA", 30, ElectricUi.style().white, MonsterBars.DOWN_COLOR, 0.5, 1.0)
+		else:
+			var fill: Rect2 = Rect2(rect.position + Vector2(4.0, 4.0), Vector2((rect.size.x - 8.0) * clampf(share, 0.0, 1.0), rect.size.y - 8.0))
+			if fill.size.x > 2.0:
+				draw_colored_polygon(ElectricUi.shape(fill, 6.0), MonsterBars.LOW_COLOR.lerp(MonsterBars.LIFE_COLOR, clampf((share - MonsterBars.LOW_SHARE * 0.5) / MonsterBars.LOW_SHARE, 0.0, 1.0)))
+		ElectricUi.outline(self, ElectricUi.shape(rect, 8.0), ElectricUi.style().white, 2.0)
+
+
+## Il disegno del cerchio del rialzo.
+class RingCanvas extends Control:
+	var self_share: float = 0.0
+	var tamer_share: float = 0.0
+
+	func _draw() -> void:
+		var center: Vector2 = size * 0.5
+		var radius: float = size.x * 0.44
+		draw_arc(center, radius, 0.0, TAU, 64, Color(MonsterBars.DOWN_COLOR, 0.35), 4.0, true)
+		if self_share > 0.0:
+			draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * clampf(self_share, 0.0, 1.0), 64, MonsterBars.SELF_RING_COLOR, 6.0, true)
+		if tamer_share > 0.0:
+			draw_arc(center, radius - 12.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(tamer_share, 0.0, 1.0), 64, MonsterBars.TAMER_RING_COLOR, 14.0, true)
+
+
+func _ready() -> void:
+	if camera_config != null:
+		_set_tilt(camera_config.tilt_degrees)
+	for k: int in MAX_MONSTERS:
+		var bar: BarCanvas = BarCanvas.new()
+		_bars.append(bar)
+		_bar_quads.append(_quad(bar, BAR_CANVAS, Vector2(BAR_WORLD_WIDTH, BAR_WORLD_WIDTH * BAR_CANVAS.y / BAR_CANVAS.x), true))
+		var ring: RingCanvas = RingCanvas.new()
+		_rings.append(ring)
+		_ring_quads.append(_quad(ring, RING_CANVAS, Vector2.ONE * RING_WORLD_RADIUS * 2.0, false))
+	_life.resize(MAX_MONSTERS)
+	_max.resize(MAX_MONSTERS)
+	_down.resize(MAX_MONSTERS)
+
+
+# Un quad che mostra il disegno "canvas": in piedi (no_depth, sopra a tutto)
+# per la barretta, steso a terra per il cerchio.
+func _quad(canvas: Control, canvas_size: Vector2i, world_size: Vector2, on_top: bool) -> MeshInstance3D:
+	var viewport: SubViewport = SubViewport.new()
+	viewport.size = canvas_size
+	viewport.transparent_bg = true
+	viewport.disable_3d = true
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
+	add_child(viewport)
+	canvas.size = Vector2(canvas_size)
+	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	viewport.add_child(canvas)
+	var quad: MeshInstance3D = MeshInstance3D.new()
+	var mesh: QuadMesh = QuadMesh.new()
+	mesh.size = world_size
+	quad.mesh = mesh
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = on_top
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.render_priority = 9 if on_top else 1
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	material.albedo_texture = viewport.get_texture()
+	quad.material_override = material
+	quad.visible = false
+	add_child(quad)
+	return quad
+
+
+## Da collegare al segnale life_changed di MonsterHealth.
+func on_monster_life_changed(monster: int, life: float, max_life: float) -> void:
+	if monster < 0 or monster >= _bars.size():
+		return
+	_life[monster] = life
+	_max[monster] = max_life
+	_bars[monster].share = life / maxf(max_life, 0.001)
+	_bars[monster].queue_redraw()
+	_refresh(monster)
+
+
+## Da collegare ai segnali monster_knocked_out e monster_revived di MonsterHealth.
+func on_monster_knocked_out(monster: int) -> void:
+	if monster < 0 or monster >= _bars.size():
+		return
+	_down[monster] = 1
+	_bars[monster].down = true
+	_bars[monster].queue_redraw()
+	on_revive_progress_changed(monster, 0.0, 0.0)
+	_refresh(monster)
+
+
+func on_monster_revived(monster: int, _by_tamer: bool) -> void:
+	if monster < 0 or monster >= _bars.size():
+		return
+	_down[monster] = 0
+	_bars[monster].down = false
+	_bars[monster].queue_redraw()
+	_refresh(monster)
+
+
+## Da collegare al segnale revive_progress_changed di MonsterHealth.
+func on_revive_progress_changed(monster: int, self_share: float, tamer_share: float) -> void:
+	if monster < 0 or monster >= _rings.size():
+		return
+	_rings[monster].self_share = self_share
+	_rings[monster].tamer_share = tamer_share
+	_rings[monster].queue_redraw()
+
+
+## Da collegare al segnale monster_positions_changed della Squadra.
+func on_monster_positions_changed(positions: PackedVector2Array) -> void:
+	_positions = positions
+	for k: int in mini(positions.size(), _bars.size()):
+		if _bar_quads[k].visible or _ring_quads[k].visible:
+			_place(k)
+
+
+## Da collegare al segnale tilt_changed della camera.
+func on_camera_tilt_changed(tilt_degrees: float) -> void:
+	_set_tilt(tilt_degrees)
+	_place_all()
+
+
+## Da collegare al segnale turn_changed della camera (Focus e raffica).
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
+	_set_tilt(_view_tilt)
+	_place_all()
+
+
+## Per le prove: cosa si vede per ogni mostro.
+func shown() -> Array[Dictionary]:
+	var list: Array[Dictionary] = []
+	for k: int in _bars.size():
+		if _bar_quads[k].visible or _ring_quads[k].visible:
+			list.append({
+				"monster": k,
+				"bar": _bar_quads[k].visible,
+				"share": _bars[k].share,
+				"down": _bars[k].down,
+				"ring": _ring_quads[k].visible,
+				"tamer_share": _rings[k].tamer_share,
+				"self_share": _rings[k].self_share,
+				"position": _bar_quads[k].global_position,
+				"up": _bar_quads[k].global_basis.y.normalized(),
+				"ring_up": _ring_quads[k].global_basis.z.normalized(),
+			})
+	return list
+
+
+# La barretta si vede se il mostro è ferito o a terra; il cerchio se è a terra.
+func _refresh(k: int) -> void:
+	var down: bool = _down[k] == 1
+	_bar_quads[k].visible = down or _life[k] < _max[k] - 0.01
+	_ring_quads[k].visible = down
+	_place(k)
+
+
+func _place_all() -> void:
+	# La camera può dire la sua inclinazione prima che i pezzi siano creati.
+	for k: int in _bar_quads.size():
+		_place(k)
+
+
+func _place(k: int) -> void:
+	if k >= _positions.size():
+		return
+	var feet: Vector3 = Vector3(_positions[k].x, 0.0, _positions[k].y)
+	var bar_height: float = (_bar_quads[k].mesh as QuadMesh).size.y
+	# Subito sotto i piedi sullo schermo (si disegna sopra a tutto).
+	_bar_quads[k].transform = Transform3D(_basis, feet - _basis.y * (BAR_BELOW_FEET + bar_height * 0.5))
+	# Il cerchio steso a terra (il quad guarda in su), fermo nel mondo.
+	_ring_quads[k].transform = Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).orthonormalized(), feet + Vector3(0.0, 0.03, 0.0))
+
+
+func _set_tilt(tilt_degrees: float) -> void:
+	_view_tilt = tilt_degrees
+	_basis = CameraConfig.sprite_basis(tilt_degrees, _view_turn)
