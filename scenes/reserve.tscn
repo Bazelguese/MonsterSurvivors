@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/systems/reserve.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/roster.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/reserve.tres" id="3"]
 
 [node name="Reserve" type="Node"]
 script = ExtResource("1")
 roster = ExtResource("2")
+config = ExtResource("3")

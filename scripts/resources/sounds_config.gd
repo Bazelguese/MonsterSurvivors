@@ -123,6 +123,8 @@ extends Resource
 @export var monster_hurt: SoundData
 @export var monster_down: SoundData
 @export var monster_revived: SoundData
+## La riserva (R4): un mostro esce e un altro entra al suo posto.
+@export var monster_swap: SoundData
 ## Un élite carica un attacco (compare la zona segnata a terra).
 @export var elite_warning: SoundData
 ## L'attacco dell'élite si abbatte.

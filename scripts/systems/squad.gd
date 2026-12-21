@@ -112,6 +112,8 @@ signal technique_unqueued
 ## Una tecnica è uscita dalla coda da sola, dal posto place, perché il suo
 ## mostro è andato in riserva: il suo Focus torna.
 signal technique_withdrawn(place: int)
+## Un mostro è entrato in campo dalla riserva, in at: la nuvoletta che lo mostra.
+signal monster_entered(at: Vector2, radius: float, color: Color)
 ## Focus regalato dalla batteria piena (lemure).
 signal focus_granted(amount: float)
 ## Il danno dell'attacco base di ogni mostro (uno per slot), già moltiplicato
@@ -1853,6 +1855,8 @@ func _enter_field(monster: int, at: Vector2) -> void:
 	if sparks > 0 and _battery[monster] >= sparks:
 		_start_storm_eye(monster)
 	monster_arrived.emit(monster, at)
+	var element: TypeData = monsters[monster].primary_type
+	monster_entered.emit(at, _sprite_size(monster) * 0.6, element.color if element != null else Color.WHITE)
 
 
 # Toglie dalla coda le tecniche del mostro, ognuna col suo Focus.

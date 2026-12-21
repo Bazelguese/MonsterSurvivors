@@ -486,6 +486,17 @@ func on_monster_revived(_monster: int, _by_tamer: bool) -> void:
 	play(config.monster_revived)
 
 
+## Da collegare al segnale swap_made della riserva.
+func on_swap_made(_leaving: int, _entering: int) -> void:
+	play(config.monster_swap)
+
+
+## Da collegare al segnale swap_refused della lista del Focus: la voce
+## "Cambia" non si può usare adesso.
+func on_swap_refused() -> void:
+	play(config.ui_refuse)
+
+
 ## Da collegare al segnale attack_telegraphed degli attacchi degli élite.
 func on_elite_attack_telegraphed(_attack: int, _elite: int, _technique: TechniqueData, _shape: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _seconds: float) -> void:
 	play(config.elite_warning)

@@ -205,6 +205,12 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale swap_paid della riserva: un cambio costa Focus.
+func on_swap_paid(cost: float) -> void:
+	focus = maxf(focus - cost, 0.0)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale technique_withdrawn della squadra (cambio con la
 ## riserva): torna quello che era stato pagato per quel posto della coda.
 func on_technique_withdrawn(place: int) -> void:

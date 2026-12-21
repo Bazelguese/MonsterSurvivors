@@ -3204,3 +3204,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Scelte non scritte nel piano, da confermare con Davide: in riserva si fermano anche le ricariche delle mosse; le carte del level-up escono solo per chi è in campo.
 - Prova nuova `scenes/tests/test_reserve.tscn` (56 controlli). Ripassate le prove di patto, reclutamento, KO, vita, evoluzione, mosse, duello e classi; aperte tutte le scene.
 - Prossimo: R4, il cambio nel Focus.
+
+## 2026-12-21 — Riserva, passo R4: il cambio nel Focus
+
+- Nella lista del Focus, sotto le mosse, c'è "Cambia" (tasto G, clic, o W/S e Invio): apre chi è in riserva, con livello e vita, e si sceglie come una mossa. Con la riserva vuota la voce non c'è.
+- Costo e ricarica in `data/config/reserve.tres` (25 Focus, 20 s di gioco). Se il Focus non basta o la ricarica non è finita la voce lo dice, e un suono lo rifiuta. Il Focus delle mosse in coda di chi esce torna.
+- Chi entra spunta da una nuvoletta del suo colore. Suono nuovo `monster_swap`, fatto dal forno.
+- Prova nuova `scenes/tests/test_reserve_swap.tscn` (26 controlli; `--pose=row|swap` per guardare). Ripassate le prove del Focus, dei suoni, delle carte e delle barre dei mostri.
+- Aperto: il suono lo deve giudicare Davide. Prossimo: R5, il patto riempie la riserva.

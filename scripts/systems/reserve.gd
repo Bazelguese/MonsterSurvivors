@@ -7,13 +7,21 @@ extends Node
 ## field_changed e salta chi è fuori (is_out).
 ##
 ## Debug: F8 aggiunge un mostro alla riserva finché c'è posto, poi scambia il
-## mostro del primo posto col primo della riserva.
+## mostro del primo posto col primo della riserva (gratis, senza ricarica).
 
 ## Chi è in campo (field[posto] = mostro) e chi è in riserva, nell'ordine in
 ## cui ci è entrato. Parte con la squadra e a ogni cambio.
 signal field_changed(field: PackedInt32Array, reserve: PackedInt32Array)
 ## Debug: la squadra deve aggiungere questo mostro alla riserva.
 signal recruit_requested(data: MonsterData)
+## Un cambio fatto dal giocatore: quanto Focus costa, e chi esce ed entra.
+signal swap_paid(cost: float)
+signal swap_made(leaving: int, entering: int)
+## Secondi di gioco che mancano al prossimo cambio (0 = si può), e quanti sono
+## in tutto.
+signal swap_recharge_changed(left: float, total: float)
+
+@export var config: ReserveConfig
 
 ## Da qui il tasto di debug prende i mostri da aggiungere.
 @export var roster: RosterData
@@ -21,6 +29,9 @@ signal recruit_requested(data: MonsterData)
 var _field: PackedInt32Array = PackedInt32Array()
 var _reserve: PackedInt32Array = PackedInt32Array()
 var _places: int = 0
+var _swap_left: float = 0.0
+var _sim_speed: float = 1.0
+var _focus: float = 0.0
 var _squad: Array[MonsterData] = []  # per numero del mostro
 
 
@@ -28,6 +39,10 @@ var _squad: Array[MonsterData] = []  # per numero del mostro
 ## tutti in campo; un mostro appena aggiunto, che field non conosce, è fuori.
 static func is_out(in_field: PackedInt32Array, monster: int) -> bool:
 	return not in_field.is_empty() and not in_field.has(monster)
+
+
+func _process(delta: float) -> void:
+	advance(delta * _sim_speed)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -63,6 +78,41 @@ func on_monster_replaced(monster: int, data: MonsterData, _level: int, _passive:
 	if not _field.has(monster) and not _reserve.has(monster):
 		_reserve.append(monster)
 		_announce()
+
+
+## Da collegare al segnale sim_speed_changed del sistema Tempo.
+func on_sim_speed_changed(sim_speed: float) -> void:
+	_sim_speed = sim_speed
+
+
+## Da collegare al segnale focus_amount_changed del sistema Tempo.
+func on_focus_amount_changed(amount: float, _maximum: float) -> void:
+	_focus = amount
+
+
+## Fa passare la ricarica del cambio (secondi di gioco).
+func advance(sim_delta: float) -> void:
+	if _swap_left <= 0.0 or sim_delta <= 0.0:
+		return
+	_swap_left = maxf(_swap_left - sim_delta, 0.0)
+	swap_recharge_changed.emit(_swap_left, config.swap_recharge_seconds)
+
+
+## Da collegare al segnale swap_requested della lista del Focus: il cambio del
+## giocatore, se la ricarica è finita e il Focus basta.
+func on_swap_requested(leaving: int, entering: int) -> void:
+	if _swap_left > 0.0 or _focus < config.swap_focus_cost or not _field.has(leaving) or not _reserve.has(entering):
+		return
+	swap_paid.emit(config.swap_focus_cost)
+	swap(leaving, entering)
+	_swap_left = config.swap_recharge_seconds
+	swap_recharge_changed.emit(_swap_left, config.swap_recharge_seconds)
+	swap_made.emit(leaving, entering)
+
+
+## Quanti secondi di gioco mancano al prossimo cambio (per le prove).
+func swap_left() -> float:
+	return _swap_left
 
 
 ## Mette entering (dalla riserva) nel posto di leaving (in campo). Falso, e non
