@@ -176,6 +176,11 @@ signal tamer_rescue_changed(rescuer: int, hp_fraction: float, embrace_seconds: f
 ## regrowth volte tanto (0.5 = metà). Per l'Evoluzione e per l'obiettivo
 ## "tornare polipo" (Ebb Tide) del sistema Mosse.
 signal tamer_saved(monster: int, stage: int, regrowth: float)
+## Vita dei mostri (passo V6): la medusa pronta, arrivata a 0 HP, ha salvato
+## sé stessa: è tornata polipo come quando salva il domatore, e ricresce allo
+## stesso modo (lo ascolta l'Evoluzione, come tamer_saved). Non conta per
+## l'obiettivo "tornare polipo per salvare il domatore".
+signal self_saved(monster: int, stage: int, regrowth: float)
 ## Vita dei mostri (passo V3): vita massima di un mostro e che parte del danno
 ## tolgono la sua Difesa e la sua Difesa magica, coi suoi elementi (per
 ## debolezze e resistenze). Parte con la squadra e a ogni ricalcolo del
@@ -1386,6 +1391,8 @@ func on_monster_knocked_out(monster: int) -> void:
 	_held[monster] = 0
 	if removed:
 		technique_queue_changed.emit(_queue_slots)
+	# A terra non salva il domatore (V6): lo si dice al domatore.
+	_emit_rescue()
 
 
 ## Da collegare al segnale monster_revived di MonsterHealth: si rialza dove
@@ -1399,6 +1406,7 @@ func on_monster_revived(monster: int, _by_tamer: bool) -> void:
 	if monster < _view_sprites.size():
 		_view_sprites[monster].rotation.z = 0.0
 		_view_sprites[monster].modulate = Color.WHITE
+	_emit_rescue()
 
 
 ## Vero se il mostro i è a terra (KO).
@@ -4404,6 +4412,15 @@ func on_tamer_rescued(rescuer: int) -> void:
 	_revert_to_first_stage(rescuer)
 
 
+## Da collegare al segnale monster_saved_itself di MonsterHealth (vita dei
+## mostri, V6): la medusa pronta è arrivata a 0 HP e invece di andare a terra
+## torna polipo, come quando salva il domatore. Il potere è consumato.
+func on_monster_saved_itself(monster: int) -> void:
+	if not _is_set_up or monster < 0 or monster >= monsters.size():
+		return
+	_revert_to_first_stage(monster, false)
+
+
 ## Chi salva il domatore adesso (-1 = nessuno): per le prove.
 func rescuing_monster() -> int:
 	return _rescuer() if _is_set_up else -1
@@ -4416,7 +4433,7 @@ func rescuing_monster() -> int:
 # (set_stage), e le firme più forti con lo stadio tornano come allo stadio 1.
 # Poi lo dice all'Evoluzione e alle Mosse (tamer_saved), con quanto in fretta
 # ricresce: regrowth_factor, diviso per Ritorno veloce se ce l'ha.
-func _revert_to_first_stage(i: int) -> void:
+func _revert_to_first_stage(i: int, for_tamer: bool = true) -> void:
 	var data: MonsterData = monsters[i]
 	if data.stages.is_empty():
 		return
@@ -4442,16 +4459,19 @@ func _revert_to_first_stage(i: int) -> void:
 	var fast: PassiveData = _passive_with(i, PassiveData.Effect.FAST_RETURN)
 	if fast != null and fast.multiplier > 0.0:
 		regrowth /= fast.multiplier
-	tamer_saved.emit(i, 0, regrowth)
+	if for_tamer:
+		tamer_saved.emit(i, 0, regrowth)
+	else:
+		self_saved.emit(i, 0, regrowth)
 
 
 # Chi può salvare il domatore adesso: il primo mostro della squadra arrivato
-# allo stadio da cui lo fa (MonsterData.rescue_from_stage), già in campo; -1
-# se nessuno.
+# allo stadio da cui lo fa (MonsterData.rescue_from_stage), già in campo e in
+# piedi (vita dei mostri, V6: a terra non salva nessuno); -1 se nessuno.
 func _rescuer() -> int:
 	for i: int in monsters.size():
 		var from_stage: int = monsters[i].rescue_from_stage
-		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0:
+		if from_stage > 0 and _stage[i] + 1 >= from_stage and _arriving[i] == 0 and not _is_down(i):
 			return i
 	return -1
 

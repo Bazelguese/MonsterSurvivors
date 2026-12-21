@@ -26,6 +26,10 @@ signal monster_revived(monster: int, by_tamer: bool)
 signal revive_progress_changed(monster: int, self_share: float, tamer_share: float)
 ## Sono a terra tutti i mostri della squadra: la partita è persa.
 signal all_knocked_out
+## Vita dei mostri (V6): il mostro pronto a salvare il domatore (la medusa
+## allo stadio 3) è arrivato a 0 HP e invece di andare a terra ha salvato sé
+## stesso: torna polipo con la vita piena (lo fa la Squadra).
+signal monster_saved_itself(monster: int)
 
 @export var config: MonsterHealthConfig
 
@@ -43,6 +47,8 @@ var _down_left: PackedFloat32Array = PackedFloat32Array()  # secondi di KO che r
 var _tamer_near: PackedFloat32Array = PackedFloat32Array()  # secondi di domatore vicino
 var _since_hit: PackedFloat32Array = PackedFloat32Array()  # secondi dall'ultimo colpo
 var _all_down_sent: bool = false
+## Chi può salvare il domatore adesso (-1 = nessuno): può salvare anche sé stesso.
+var _rescuer: int = -1
 
 
 func _process(delta: float) -> void:
@@ -120,7 +126,20 @@ func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physi
 	_set_life(monster, _life[monster] - amount)
 	monster_damaged.emit(monster, amount, matchup)
 	if _life[monster] <= 0.0:
-		_knock_out(monster)
+		if monster == _rescuer:
+			# La medusa pronta salva sé stessa: vita piena, e la Squadra la fa
+			# tornare polipo (il potere è consumato: lo dirà tamer_rescue_changed).
+			_rescuer = -1
+			_set_life(monster, _max_life[monster])
+			monster_saved_itself.emit(monster)
+		else:
+			_knock_out(monster)
+
+
+## Da collegare al segnale tamer_rescue_changed della Squadra: chi può salvare
+## il domatore adesso, e quindi anche sé stesso (-1 = nessuno).
+func on_rescue_changed(rescuer: int, _hp_fraction: float, _embrace_seconds: float) -> void:
+	_rescuer = rescuer
 
 
 ## Cura un mostro in piedi di "share" della sua vita massima (Hot Spring, passo V7).
