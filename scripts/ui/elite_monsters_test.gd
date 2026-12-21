@@ -15,6 +15,9 @@ const WATER_ELITE: EnemyData = preload("res://data/enemies/water_elite.tres")
 const FURETTO: MonsterData = preload("res://data/monsters/furetto_mascherato.tres")
 const MEDUSA: MonsterData = preload("res://data/monsters/medusa_ciclope.tres")
 const TARTARUGA: MonsterData = preload("res://data/monsters/tartaruga_cyborg.tres")
+const MARKS_SCENE: PackedScene = preload("res://scenes/target_marks.tscn")
+## Vicino all'élite (che sta in 0, 0), alla portata di Flèche.
+const NEAR: Array = [Vector2(3, 3), Vector2(-3, 3), Vector2(0, -4)]
 const ELITE_ID: int = 7
 const STEP: float = 0.05
 const FAR: Vector2 = Vector2(40, 40)
@@ -30,6 +33,8 @@ var _telegraph: Dictionary = {}
 var _landed: int = 0
 var _tamer_hits: int = 0
 var _struck: Array = []  # [mostro, danno, elemento, fisico]
+var _targeted: Array = []  # [mostro, attacco, acceso]
+var _marks: TargetMarks
 
 
 func _ready() -> void:
@@ -37,6 +42,10 @@ func _ready() -> void:
 	_check_water_elite()
 	_check_underground()
 	_check_corrupted()
+	_check_target_rhythm()
+	_check_target_choice()
+	_check_target_reach()
+	_check_marks_follow_camera()
 	var summary: String = "Élite contro i mostri: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	var label := Label.new()
@@ -76,6 +85,13 @@ func _fresh(kind: EnemyData) -> void:
 		_telegraph = {"technique": technique, "shape": shape, "a": a, "b": b, "size": size})
 	_elite.attack_landed.connect(func(_attack: int, _id: int, _t: TechniqueData, _s: TechniqueData.Shape, _a: PackedVector2Array, _b: PackedVector2Array, _size: float, _color: Color, _hit: bool) -> void: _landed += 1)
 	_elite.tamer_hit.connect(func(_damage: float) -> void: _tamer_hits += 1)
+	_elite.monster_targeted.connect(func(m: int, attack: int, active: bool) -> void: _targeted.append([m, attack, active]))
+	if _marks != null:
+		_marks.queue_free()
+	_marks = MARKS_SCENE.instantiate()
+	add_child(_marks)
+	_elite.monster_targeted.connect(_marks.on_monster_targeted)
+	_targeted.clear()
 	for i: int in _squad.size():
 		var data: MonsterData = _squad[i]
 		_health.on_vitals_changed(i, STATS.max_life(data.life), STATS.defense_share(data.defense), STATS.defense_share(data.magic_defense), data.elements())
@@ -100,6 +116,8 @@ func _place(positions: Array) -> void:
 		packed.append(p)
 	_elite.on_monster_positions_changed(packed)
 	_health.on_monster_positions_changed(packed)
+	if _marks != null:
+		_marks.on_monster_positions_changed(packed)
 
 
 # Fa andare il tempo finché l'élite segna un'area (al massimo "limit" secondi).
@@ -203,3 +221,96 @@ func _check_corrupted() -> void:
 
 static func _max_life_of(data: MonsterData) -> float:
 	return STATS.max_life(data.life)
+
+
+# --- Passo V4: il bersaglio scelto ------------------------------------------
+
+# Un attacco intero: segnato e partito. Il mostro mirato (-1 = il domatore).
+func _one_attack() -> int:
+	var before: int = _targeted.size()
+	_until_telegraph()
+	var target: int = -1
+	for k: int in range(before, _targeted.size()):
+		if _targeted[k][2]:
+			target = _targeted[k][0]
+	_until_landed()
+	return target
+
+
+func _near_positions() -> Array:
+	return [NEAR[0], NEAR[1], NEAR[2]]
+
+
+func _check_target_rhythm() -> void:
+	_fresh(FIRE_ELITE)
+	_place(_near_positions())
+	var targets: Array = []
+	for k: int in 3:
+		targets.append(_one_attack())
+	_check(targets == [-1, -1, -1], "se nessun mostro gli ha fatto danno, l'élite attacca sempre il domatore")
+	_fresh(FIRE_ELITE)
+	_place(_near_positions())
+	_elite.on_elite_damaged_by(ELITE_ID, 2, 50.0)
+	_elite.on_elite_damaged_by(ELITE_ID, 1, 10.0)
+	targets.clear()
+	for k: int in 6:
+		targets.append(_one_attack())
+	_check(targets == [-1, -1, 2, -1, -1, 2], "un attacco su tre (il terzo, il sesto) va sul mostro che gli ha fatto più danno, la tartaruga (%s)" % str(targets))
+
+
+func _check_target_choice() -> void:
+	_fresh(FIRE_ELITE)
+	_place(_near_positions())
+	_elite.on_elite_damaged_by(ELITE_ID, 2, 50.0)
+	_elite.on_elite_damaged_by(ELITE_ID, 1, 10.0)
+	_one_attack()
+	_one_attack()
+	# Il terzo: segnato sulla tartaruga.
+	_until_telegraph()
+	var turtle: Vector2 = NEAR[2]
+	_check(EliteAttacks.inside(_telegraph["shape"], _telegraph["a"], _telegraph["b"], _telegraph["size"], turtle), "l'area del terzo attacco è sulla tartaruga")
+	var shown: Array[Dictionary] = _marks.shown_marks()
+	_check(shown.size() == 1 and shown[0]["monster"] == 2, "sopra la tartaruga compare il segno del bersaglio, e solo lì")
+	if shown.size() == 1:
+		var mark: Vector3 = shown[0]["position"]
+		_check(Vector2(mark.x, mark.z).distance_to(turtle) < 2.0 and mark.y > 1.0, "il segno sta sopra la sua testa (%.1f, %.1f, %.1f)" % [mark.x, mark.y, mark.z])
+	_struck.clear()
+	_until_landed()
+	_check(_marks.shown_marks().is_empty(), "quando il colpo parte il segno sparisce")
+	_check(_struck.size() == 1 and _struck[0][0] == 2, "e il colpo prende la tartaruga (che non schiva da sola)")
+	# A terra non si mira: tocca a chi viene dopo (il secondo per danno).
+	_elite.on_monster_knocked_out(2)
+	_one_attack()
+	_one_attack()
+	_check(_one_attack() == 1, "con la tartaruga a terra, il terzo attacco va sulla medusa (la seconda per danno)")
+	_elite.on_monster_revived(2, false)
+	_elite.on_burrow_changed(2, true, NEAR[2])
+	_one_attack()
+	_one_attack()
+	_check(_one_attack() == 1, "nemmeno un mostro sotto terra si mira")
+
+
+func _check_target_reach() -> void:
+	_fresh(FIRE_ELITE)
+	_place([FAR, NEAR[1], NEAR[2]])
+	_elite.on_elite_damaged_by(ELITE_ID, 0, 80.0)
+	_one_attack()
+	_one_attack()
+	_check(_one_attack() == -1, "se nessuna mossa arriva fino al mostro (il furetto lontano), l'élite attacca il domatore")
+	_place(_near_positions())
+	_check(_one_attack() == 0, "e all'attacco dopo, col furetto di nuovo vicino, tocca a lui")
+	_check(_one_attack() == -1, "poi si riparte: altri due sul domatore")
+
+
+func _check_marks_follow_camera() -> void:
+	_fresh(FIRE_ELITE)
+	_place(_near_positions())
+	_marks.on_monster_targeted(1, 99, true)
+	for tilt_turn: Vector2 in [Vector2(55, 0), Vector2(30, 20), Vector2(30, -20)]:
+		_marks.on_camera_tilt_changed(tilt_turn.x)
+		_marks.on_camera_turn_changed(tilt_turn.y)
+		var want: Basis = CameraConfig.sprite_basis(tilt_turn.x, tilt_turn.y)
+		var shown: Array[Dictionary] = _marks.shown_marks()
+		_check(shown.size() == 1 and (shown[0]["up"] as Vector3).is_equal_approx(want.y.normalized()) and (shown[0]["normal"] as Vector3).is_equal_approx(want.z.normalized()), "il segno segue la camera (inclinazione %d°, rotazione %d°), come gli sprite" % [tilt_turn.x, tilt_turn.y])
+	_marks.on_monster_targeted(1, 99, false)
+	_check(_marks.shown_marks().is_empty(), "finito l'attacco, il segno si spegne")

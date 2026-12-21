@@ -3,7 +3,8 @@ extends Node
 ## nella raffica, deciso da Davide il 2026-12-04). La camera viene tenuta girata
 ## di vari angoli e si controlla che tutti quelli che disegnano sprite la
 ## seguano: squadra (sprite, ombre), orda, proiettili, numeri dei danni,
-## effetti delle tecniche, effetti a volume, barre degli élite, creature
+## effetti delle tecniche, effetti a volume, barre degli élite, segni del
+## bersaglio degli élite (vita dei mostri, V4), creature
 ## evocate (passo M25: sprite e ombre). Poi, se non si
 ## chiude da sola, la camera continua a girare avanti e indietro per guardarla.
 ## Scena: scenes/tests/test_camera_turn.tscn. Con --quit alla fine si chiude.
@@ -22,6 +23,8 @@ const SWEEP_HZ: float = 0.12
 @export var attack_effects: AttackEffects
 @export var volume_effects: VolumeEffects
 @export var elite_bars: EliteBars
+## Vita dei mostri (V4): il segno sopra il mostro mirato da un élite.
+@export var target_marks: TargetMarks
 ## Passo M25: le creature evocate (Sproutlings, Shadow Brood).
 @export var summons: SummonSystem
 ## Se chiudere la scena dopo i controlli (per le prove automatiche).
@@ -112,6 +115,8 @@ func _check_all(angle: float) -> void:
 	_check(group, "effetti delle tecniche", _same(attack_effects._right, view.x) and _same(attack_effects._up, view.y), "")
 	_check(group, "effetti a volume", _same(volume_effects._view.x, view.x) and _same(volume_effects._view.y, view.y), "")
 	_check(group, "barre degli élite", _same(elite_bars._basis.x, view.x) and _same(elite_bars._basis.y, view.y), "")
+	if target_marks != null:
+		_check(group, "segni del bersaglio degli élite", _same(target_marks._basis.x, view.x) and _same(target_marks._basis.y, view.y), "")
 	if summons != null:
 		var shadows_turn: bool = not summons._looks.is_empty()
 		for look: Array in summons._looks.values():

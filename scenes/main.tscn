@@ -47,6 +47,7 @@
 [ext_resource type="PackedScene" path="res://scenes/elite_bars.tscn" id="elite_bars"]
 [ext_resource type="PackedScene" path="res://scenes/elite_attacks.tscn" id="elite_attacks"]
 [ext_resource type="PackedScene" path="res://scenes/monster_health.tscn" id="monster_health"]
+[ext_resource type="PackedScene" path="res://scenes/target_marks.tscn" id="target_marks"]
 [ext_resource type="PackedScene" path="res://scenes/elite_telegraphs.tscn" id="elite_telegraphs"]
 
 [ext_resource type="PackedScene" path="res://scenes/squad_select.tscn" id="40"]
@@ -152,6 +153,8 @@ ghost = true
 [node name="EliteAttacks" parent="." instance=ExtResource("elite_attacks")]
 
 [node name="MonsterHealth" parent="." instance=ExtResource("monster_health")]
+
+[node name="TargetMarks" parent="." instance=ExtResource("target_marks")]
 
 [node name="EliteTelegraphs" parent="." instance=ExtResource("elite_telegraphs")]
 
@@ -719,3 +722,10 @@ horde = NodePath("../Horde")
 [connection signal="life_changed" from="MonsterHealth" to="DebugOverlay" method="on_monster_life_changed"]
 [connection signal="monster_knocked_out" from="MonsterHealth" to="DebugOverlay" method="on_monster_knocked_out"]
 [connection signal="monster_revived" from="MonsterHealth" to="DebugOverlay" method="on_monster_revived"]
+[connection signal="elite_damaged_by" from="Horde" to="EliteAttacks" method="on_elite_damaged_by"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="EliteAttacks" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="EliteAttacks" method="on_monster_revived"]
+[connection signal="monster_targeted" from="EliteAttacks" to="TargetMarks" method="on_monster_targeted"]
+[connection signal="monster_positions_changed" from="Squad" to="TargetMarks" method="on_monster_positions_changed"]
+[connection signal="tilt_changed" from="CameraRig" to="TargetMarks" method="on_camera_tilt_changed"]
+[connection signal="turn_changed" from="CameraRig" to="TargetMarks" method="on_camera_turn_changed"]
