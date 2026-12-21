@@ -18,7 +18,8 @@ signal exit_requested
 const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4", "pick_5"]
 const MARGIN: float = 40.0
 const BOSS_PANEL: Rect2 = Rect2(460.0, 24.0, 1000.0, 142.0)
-const LIST_WIDTH: float = 1080.0
+const LIST_WIDTH: float = 1240.0
+const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 const ROW_HEIGHT: float = 54.0
 const ROW_GAP: float = 8.0
 const LIST_HEADER: float = 60.0
@@ -60,6 +61,7 @@ var _damages: PackedInt32Array = PackedInt32Array()
 var _matchups: PackedInt32Array = PackedInt32Array()
 var _affordable: PackedByteArray = PackedByteArray()
 var _reactions: PackedStringArray = PackedStringArray()
+var _notes: PackedStringArray = PackedStringArray()
 var _stagger: int = 0
 var _stagger_max: int = 0
 var _down: bool = false
@@ -69,6 +71,9 @@ var _burn_turns: int = 0
 var _dazed: bool = false
 var _charge: float = 0.0
 var _charge_max: float = 0.0
+var _shield: bool = false
+var _boost: bool = false
+var _lingers: int = 0
 var _cursor: int = 0
 var _attack_name: String = ""
 var _ended: bool = false
@@ -144,7 +149,7 @@ func on_turn_changed(side: int, round: int) -> void:
 	queue_redraw()
 
 
-func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray) -> void:
+func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[TypeData], costs: PackedFloat32Array, damages: PackedInt32Array, matchups: PackedInt32Array, affordable: PackedByteArray, reactions: PackedStringArray, notes: PackedStringArray) -> void:
 	_fighter = fighter
 	_names = names
 	_elements = elements
@@ -153,6 +158,7 @@ func on_choices_offered(fighter: int, names: PackedStringArray, elements: Array[
 	_matchups = matchups
 	_affordable = affordable
 	_reactions = reactions
+	_notes = notes
 	# Il cursore parte dalla prima mossa che ci si può permettere.
 	_cursor = 1 if affordable.size() > 1 and affordable[1] == 1 else 0
 	queue_redraw()
@@ -243,6 +249,43 @@ func on_all_out_resolved(damage: int) -> void:
 	_add_popup("ALL-OUT!  %d" % damage, ALL_OUT_COLOR, BOSS_POPUP, 84)
 
 
+func on_flurry_resolved(hits: int, _damage_each: int) -> void:
+	_add_popup("x%d colpi" % hits, WHITE, BOSS_POPUP + Vector2(0.12, 0.0), 40)
+
+
+# Una mossa senza colpo: la lista sparisce finché l'azione non è finita.
+func on_support_resolved(_fighter_index: int, _choice: int, _family: int) -> void:
+	_names = PackedStringArray()
+	queue_redraw()
+
+
+func on_tamer_healed(amount: int) -> void:
+	_add_popup("CURA +%d" % amount if amount > 0 else "vita già piena", TAMER_HP_COLOR, TAMER_POPUP, 48)
+
+
+func on_shield_changed(active: bool) -> void:
+	if active and not _shield:
+		_add_popup("SCUDO", SHIELD_COLOR, TAMER_POPUP, 44)
+	_shield = active
+	queue_redraw()
+
+
+func on_boost_changed(active: bool) -> void:
+	if active and not _boost:
+		_add_popup("SQUADRA POTENZIATA", ALL_OUT_COLOR, TAMER_POPUP + Vector2(0.12, 0.12), 44)
+	_boost = active
+	queue_redraw()
+
+
+func on_linger_changed(count: int) -> void:
+	_lingers = count
+	queue_redraw()
+
+
+func on_linger_ticked(damage: int, element: TypeData) -> void:
+	_add_popup("resta  %d" % damage, ElectricUi.vivid(element.color) if element != null else WHITE, BOSS_POPUP + Vector2(-0.1, 0.06), 40)
+
+
 func on_hit_wasted(_hit: int) -> void:
 	_add_popup("fuori tempo", RESIST_COLOR, TAMER_POPUP, 32)
 
@@ -253,6 +296,8 @@ func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
 			_add_popup("PARATA!", PARRY_COLOR, TAMER_POPUP, 48)
 		DuelSystem.Defense.DODGED:
 			_add_popup("SCHIVATA", WHITE, TAMER_POPUP, 40)
+		DuelSystem.Defense.BLOCKED:
+			_add_popup("SCUDO!", SHIELD_COLOR, TAMER_POPUP, 48)
 		_:
 			_add_popup("-%d" % damage, TAKEN_COLOR, TAMER_POPUP, 56)
 
@@ -331,6 +376,8 @@ func _draw_boss() -> void:
 		states.append("brucia (%d)" % _burn_turns)
 	if _dazed:
 		states.append("frastornato")
+	if _lingers > 0:
+		states.append("resta (%d)" % _lingers)
 	if not states.is_empty():
 		ElectricUi.write(self, Vector2(x, row.y + 8.0), " · ".join(states), 22, ink)
 
@@ -338,6 +385,14 @@ func _draw_boss() -> void:
 func _draw_status() -> void:
 	var rect: Rect2 = Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
 	ElectricUi.note(self, rect, FOCUS_COLOR)
+	# Sopra il foglietto: scudo e potenziamento, se ci sono.
+	var perks: PackedStringArray = PackedStringArray()
+	if _shield:
+		perks.append("scudo: annulla un colpo")
+	if _boost:
+		perks.append("squadra potenziata")
+	if not perks.is_empty():
+		ElectricUi.write(self, Vector2(rect.end.x - 20.0, rect.position.y - 12.0), "  ·  ".join(perks), 24, SHIELD_COLOR if _shield else ALL_OUT_COLOR, 1.0)
 	var left: float = rect.position.x + 44.0
 	var bar_left: float = left + 130.0
 	var bar_width: float = rect.size.x - 44.0 - 130.0 - 36.0
@@ -381,10 +436,12 @@ func _draw_list() -> void:
 		ElectricUi.key(self, Vector2(x + 16.0, rect.position.y + ROW_HEIGHT * 0.5), str(row + 1), fill, 34.0)
 		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, 250.0)
 		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 2.0), _names[row], name_size, ink, 1.0)
-		ElectricUi.write(self, Vector2(x + 310.0, baseline), element.display_name if element != null else "", 22, ink)
-		ElectricUi.write(self, Vector2(x + 430.0, baseline), "danno %d" % _damages[row], 22, ink)
+		if _damages[row] > 0:
+			ElectricUi.write(self, Vector2(x + 310.0, baseline), "danno %d" % _damages[row], 22, ink)
+		if row < _notes.size() and not _notes[row].is_empty():
+			ElectricUi.write(self, Vector2(x + 530.0, baseline), _notes[row], ElectricUi.fit(ElectricUi.small_font(), _notes[row], 22, 270.0, 1.0), ink)
 		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
-		ElectricUi.write(self, Vector2(x + 545.0, baseline), cost, 22, ink)
+		ElectricUi.write(self, Vector2(x + 420.0, baseline), cost, 22, ink)
 		if row < _reactions.size() and not _reactions[row].is_empty() and usable:
 			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 10.0), Vector2(236.0, ROW_HEIGHT - 20.0))
 			ElectricUi.note(self, react, color)

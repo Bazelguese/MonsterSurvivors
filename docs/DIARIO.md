@@ -2930,3 +2930,23 @@ Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), cos�
 - Verificato: prova automatica 176 controlli tutti giusti; 96 scene che partono senza errori; fotogrammi guardati (Squilibrio, segno, reazione in anteprima, All-Out, boss a terra e che si rialza, contrattacco); un video con l'audio. Non verificato: i suoni (non posso ascoltarli) e il fotogramma del boss a terra dopo la correzione (lo copre il controllo sulla sua posizione).
 - Lasciato per dopo: una reazione può comparire anche sul colpo che ha già ucciso il boss; con mark e tre stati insieme la terza riga del riquadro del boss potrebbe uscire dal bordo.
 - Aperto: il giudizio di Davide su D2 e sugli abbinamenti reazione → effetto; poi D3 (famiglie delle mosse).
+
+## 2026-12-20 — Duello col boss, passo D3: le famiglie delle mosse
+
+- Davide ha dato il via ("Vai col passo D3"). Piano tecnico in `docs/superpowers/plans/2026-12-20-duello-boss-d3.md`.
+- Fatto: nel duello ogni mossa prende comportamento e danno dalla sua famiglia, ricavata dal gesto che ha già nei dati (dall'effetto per le 16 firme, che non hanno gesto). Tabelle `gesture_families` ed `effect_families` in `data/config/duel.tres`, lette da `DuelConfig.family_of`; `move_overrides` corregge una singola mossa (oggi è vuoto).
+  - **Colpo** (colpo su un punto, salto, scatto, linea lunga, cono, onda, colpo singolo): un colpo da 30.
+  - **Raffica** (pioggia, catena): lo stesso danno in più colpi (quelli della mossa, 3 se non lo dice, al massimo 5); conta una volta per segno, reazione e Squilibrio.
+  - **Resta** (area che resta, trappola, evocazione): 15 al lancio, poi 10 all'inizio dei prossimi 2 turni del boss, anche se li salta.
+  - **Controllo** (risucchio, esca): 10 e boss frastornato.
+  - **Difesa** (protezione del domatore, barriera): nessun colpo; cura il 20% della vita se la mossa cura, altrimenti uno scudo che annulla il prossimo colpo che andrebbe a segno.
+  - **Potenziamento:** nessun colpo; i colpi della squadra +30% fino alla fine del giro dopo.
+- Difesa e Potenziamento costano Focus e caricano l'All-Out, ma non lasciano segni, non fanno reazioni e non riempiono lo Squilibrio.
+- A schermo: nella riga di ogni mossa la nota della famiglia ("3 colpi", "poi 12 per 2 turni", "frastorna il boss", "scudo: annulla un colpo", "cura 20", "squadra +30% per 2 giri"); scritte per raffica, scudo, cura, potenziamento, mosse che restano; anello azzurro attorno al domatore con lo scudo; "resta (n)" fra gli stati del boss. Nelle righe non c'è più il nome dell'elemento (lo dice il colore).
+- Squadra giocabile nuova, `data/duel/prova_famiglie.tres`, con tutte e sei le famiglie: medusa (Water Jet, Downpour, Maelstrom, Bubble Guard), furetto (Flame Lance, Flèche, Flare, Second Wind), tartaruga (Can Opener, Bear Trap, Ironclad, Hot Spring). I controlli automatici restano sulla squadra di soli Colpi, così i loro numeri non cambiano.
+- Corretto un difetto di ieri: il boss che si rialzava e attaccava nello stesso istante restava disegnato sdraiato (ora posa e spostamento sono separati).
+- Verificato: prova automatica 216 controlli tutti giusti; 96 scene che partono senza errori; fotogrammi guardati (lista con le note, reazioni, boss rialzato in piedi); un video con l'audio. Non verificato: i suoni.
+- Scelte mie (segnaposto): le firme prendono la famiglia dall'effetto; una mossa col gesto "linea lunga" che nella partita lascia fuoco a terra (Lava Flow) nel duello è un Colpo, perché decide il gesto; Second Wind e Hot Spring date a furetto e tartaruga solo per avere tutte le famiglie nella prova.
+- Aperto: il giudizio di Davide; poi D4 (regia).
+- Dopo la rilettura di un revisore: l'All-Out ora conta il potenziamento della squadra (+30%); uno scudo con lo scudo già attivo e una cura a vita piena non si possono usare (riga grigia con scritto perché), così non si spreca Focus; controlli rinforzati (mossa senza gesto e con effetto sconosciuto, Difesa con un segno vero sul boss, una partita intera con la squadra di tutte le famiglie). Prova automatica: 224 controlli tutti giusti.
+- Lasciato per dopo: la nota "poi N per 2 turni" usa i moltiplicatori del momento, che possono finire prima del secondo scatto; una Raffica può valere 1-2 punti meno di un Colpo per gli arrotondamenti; due mosse che restano scattano con le scritte una sopra l'altra; con segno e quattro stati insieme il testo esce un po' dal riquadro del boss; nelle righe manca il nome dell'elemento.

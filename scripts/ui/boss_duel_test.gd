@@ -25,6 +25,9 @@ const BOT_DODGE_AT: float = 0.20
 const BOT_THINK_SECONDS: float = 1.1
 
 @export var squad: DuelSetup
+## La squadra con cui si gioca (tutte le famiglie di mosse); i controlli usano
+## "squad", che ha solo mosse da un colpo, così i loro numeri restano fermi.
+@export var play_squad: DuelSetup
 ## La scena a cui si torna con Esc.
 @export_file("*.tscn") var exit_scene: String = "res://scenes/main.tscn"
 
@@ -50,7 +53,7 @@ var _nature: TypeData = load("res://data/types/nature.tres")
 var _vapore: ReactionData = load("res://data/reactions/vapore.tres")
 var _ruggine: ReactionData = load("res://data/reactions/ruggine.tres")
 var _incendio: ReactionData = load("res://data/reactions/incendio.tres")
-var _nature_move: TechniqueData = load("res://data/moves/nature/bramble_patch.tres")
+var _nature_move: TechniqueData = load("res://data/moves/nature/thorn_volley.tres")
 ## L'orologio dei controlli e, per ogni anello comparso, quando colpisce.
 var _clock: float = 0.0
 var _impacts: PackedFloat32Array = PackedFloat32Array()
@@ -59,6 +62,8 @@ var _bot_offers: int = 0
 var _bot_rings: int = 0
 var _bot_presses: PackedFloat32Array = PackedFloat32Array()
 var _bot_clock: float = 0.0
+## Il bot usa una mossa diversa ogni volta (per provare tutte le famiglie).
+var _bot_rotate: bool = false
 ## Quando il bot sceglierà la voce (meno di zero = niente da scegliere).
 var _bot_choose_at: float = -1.0
 
@@ -82,7 +87,7 @@ func _ready() -> void:
 		_finish()
 		return
 	_bot_reset()
-	_duel.start(squad)
+	_duel.start(play_squad if play_squad != null else squad)
 
 
 func _process(delta: float) -> void:
@@ -293,6 +298,7 @@ func _run_checks() -> void:
 	_check_marks_and_reactions()
 	_check_counter()
 	_check_all_out()
+	_check_families()
 	_check_whole_games()
 	await _check_keys()
 	await _check_downed_view()
@@ -866,10 +872,192 @@ func _check_all_out() -> void:
 	_check(_last("mark_changed") == [null], "fine del turno del giro dopo: il segno scade")
 
 
+# --- Passo D3: le famiglie delle mosse ---
+
+func _move(path: String) -> TechniqueData:
+	return load("res://data/moves/%s.tres" % path) as TechniqueData
+
+
+func _check_families() -> void:
+	var family: Dictionary = DuelConfig.Family
+	var config: DuelConfig = _duel.config
+	var water_jet: TechniqueData = _move("water/water_jet")
+	var downpour: TechniqueData = _move("water/downpour")
+	var maelstrom: TechniqueData = _move("signatures/maelstrom")
+	var bubble: TechniqueData = _move("water/bubble_guard")
+	var hot_spring: TechniqueData = _move("water/hot_spring")
+	var fleche: TechniqueData = _move("signatures/fleche")
+	var second_wind: TechniqueData = _move("air/second_wind")
+	var bear_trap: TechniqueData = _move("signatures/bear_trap")
+
+	# La tabella.
+	_check(config.family_of(water_jet) == family.STRIKE, "famiglie: Water Jet (linea lunga) è un Colpo")
+	_check(config.family_of(downpour) == family.FLURRY and config.family_of(_move("signatures/stormcatcher")) == family.FLURRY, "famiglie: Downpour (pioggia) e Stormcatcher (fulmini) sono Raffiche")
+	_check(config.family_of(fleche) == family.LINGER and config.family_of(bear_trap) == family.LINGER and config.family_of(_move("nature/bramble_patch")) == family.LINGER, "famiglie: Flèche, Bear Trap e Bramble Patch restano")
+	_check(config.family_of(maelstrom) == family.CONTROL and config.family_of(_move("signatures/transfix")) == family.CONTROL, "famiglie: Maelstrom e Transfix sono di Controllo")
+	_check(config.family_of(bubble) == family.DEFENSE and config.family_of(hot_spring) == family.DEFENSE, "famiglie: Bubble Guard e Hot Spring sono di Difesa")
+	_check(config.family_of(second_wind) == family.BOOST and config.family_of(_move("signatures/wing_frenzy")) == family.BOOST, "famiglie: Second Wind e Wing Frenzy sono Potenziamenti")
+	var odd: TechniqueData = TechniqueData.new()
+	odd.gesture = 99 as TechniqueData.Gesture
+	odd.effect = 99 as TechniqueData.Effect
+	_check(config.family_of(odd) == family.STRIKE, "famiglie: gesto fuori tabella vale Colpo")
+	var odd_signature: TechniqueData = TechniqueData.new()
+	odd_signature.effect = 99 as TechniqueData.Effect
+	_check(odd_signature.gesture == TechniqueData.Gesture.NONE and config.family_of(odd_signature) == family.STRIKE, "famiglie: senza gesto e con un effetto fuori tabella vale Colpo")
+	var corrected: DuelConfig = config.duplicate() as DuelConfig
+	var override: DuelMoveOverride = DuelMoveOverride.new()
+	override.move = water_jet
+	override.family = family.BOOST
+	corrected.move_overrides = [override]
+	_check(corrected.family_of(water_jet) == family.BOOST and corrected.family_of(downpour) == family.FLURRY, "famiglie: una mossa si può correggere a mano")
+
+	# Le offerte: danni e note.
+	var team: DuelSetup = _setup(60, 100.0)
+	team.fighters = [_fighter(squad.fighters[0], [downpour, maelstrom, bubble, hot_spring]), _fighter(squad.fighters[1], [fleche, second_wind]), _fighter(squad.fighters[2], [bear_trap])]
+	_start(team)
+	var offer: Array = _last("choices_offered")
+	_check(offer[4] == PackedInt32Array([15, 45, 15, 0, 0]), "medusa: Raffica 45 (3 colpi da 15), Controllo 15, Difesa 0 (ha: %s)" % [offer[4]])
+	_check(offer[5] == PackedInt32Array([1, 1, 1, 0, 0]), "medusa: le mosse di Difesa non hanno debolezza né resistenza")
+	_check(offer[8] == PackedStringArray(["", "3 colpi", "frastorna il boss", "scudo: annulla un colpo", "cura 20"]), "medusa: le note delle famiglie (ha: %s)" % [offer[8]])
+
+	# Raffica: un segno, un colpo di Squilibrio.
+	_duel.on_action_chosen(1)
+	_check(_last("action_resolved") == [0, 1, _water, 45, 1] and _last("flurry_resolved") == [3, 15], "Raffica: 45 danni in 3 colpi da 15 (ha: %s)" % [_last("flurry_resolved")])
+	_check(_stagger() == [1, 5] and _last("mark_changed") == [_water], "Raffica: conta una volta sola per lo Squilibrio, lascia il segno")
+	_step(config.action_seconds + STEP)
+
+	# Resta: colpo al lancio, poi a ogni turno del boss.
+	offer = _last("choices_offered")
+	_check(offer[4] == PackedInt32Array([12, 18, 0]) and offer[8] == PackedStringArray(["", "poi 12 per 2 turni", "squadra +30% per 2 giri"]), "furetto: Resta 18 poi 12 per 2 turni, Potenziamento (ha: %s %s)" % [offer[4], offer[8]])
+	_duel.on_action_chosen(1)
+	_check(_last("action_resolved") == [1, 1, _fire, 18, 0] and _last("linger_changed") == [1], "Resta: 18 danni al lancio e una mossa che resta")
+	_check(_count("reaction_triggered") == 1, "Resta: è un colpo, sul segno d'Acqua fa la reazione")
+	var hp_before: int = _boss_hp()
+	_step(config.action_seconds + STEP)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+	_check(_last("linger_ticked") == [12, _fire] and _boss_hp() == hp_before - 8 - 12, "Resta: 12 danni all'inizio del turno del boss (ha: %s)" % [_last("linger_ticked")])
+	_step_until_player_turn(2)
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 3)
+	_check(_count("linger_ticked") == 2 and _last("linger_changed") == [0], "Resta: secondo e ultimo scatto, poi finisce")
+
+	# Controllo: poco danno e boss frastornato.
+	_start(team)
+	_duel.on_action_chosen(2)
+	_check(_last("action_resolved") == [0, 2, _water, 15, 1] and _status() == [false, 0, true], "Controllo: 15 danni e boss frastornato")
+
+	# Difesa, scudo: nessun colpo, il segno resta, il prossimo colpo preso non fa danno.
+	var marks: int = 0
+	_start(team)
+	_duel.on_action_chosen(3)
+	_check(_count("action_resolved") == 0 and _last("support_resolved") == [0, 3, family.DEFENSE] and _last("shield_changed") == [true], "Difesa: nessun colpo sul boss, scudo al domatore")
+	_check(is_equal_approx(_focus(), 75.0) and _last("all_out_changed")[0] == 70.0, "Difesa: costa Focus e carica l'All-Out come le altre mosse")
+	_check(_stagger() == [0, 5] and _last("mark_changed") == [null] and _boss_hp() == _full, "Difesa: niente segno, niente Squilibrio, niente danno")
+	_step(config.action_seconds + STEP)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("hit_resolved", 1)
+	_check(_hit(0) == [0, DuelSystem.Defense.BLOCKED, 0] and _tamer_hp() == 60 and _last("shield_changed") == [false], "scudo: il colpo non fa danno e lo scudo si consuma (ha: %s)" % [_hit(0)])
+	_step_until_count("hit_resolved", 2)
+	_check(_hit(1)[1] == DuelSystem.Defense.TAKEN and _tamer_hp() == 55, "scudo consumato: il colpo dopo fa danno")
+	# Lo scudo resta se il colpo viene parato; due scudi non si sommano.
+	_free_moves(true)
+	_start(team)
+	_act(3)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	_check(_hit(0)[1] == DuelSystem.Defense.PARRIED and _last("shield_changed") == [true], "colpo parato: lo scudo resta")
+	var doubled: DuelSetup = _setup(60, 100.0)
+	doubled.fighters = [team.fighters[0], team.fighters[0], team.fighters[2]]
+	_start(doubled)
+	_act(0)
+	var marks_before: int = _count("mark_changed")
+	_act(3)
+	_check(_count("mark_changed") == marks_before and _last("mark_changed") == [_water] and _count("reaction_triggered") == 0, "Difesa con un segno sul boss: il segno resta, nessuna reazione")
+	_start(doubled)
+	_act(3)
+	offer = _last("choices_offered")
+	_check(offer[6][3] == 0 and offer[8][3] == "scudo già attivo", "scudo già attivo: un secondo scudo non si può usare (ha: %s)" % [offer[8]])
+	var focus_now: float = _focus()
+	_duel.on_action_chosen(3)
+	_check(_count("support_resolved") == 1 and is_equal_approx(_focus(), focus_now), "secondo scudo: rifiutato, il Focus non si spende")
+	_act(0)
+	_duel.on_action_chosen(0)
+	var hits_before: int = _count("hit_resolved")
+	_step_until_count("hit_resolved", hits_before + 2)
+	var after: Array[Array] = _all("hit_resolved").slice(hits_before)
+	_check(after[0][1] == DuelSystem.Defense.BLOCKED and after[1][1] == DuelSystem.Defense.TAKEN, "due scudi di fila: annullano un colpo solo")
+	_free_moves(false)
+
+	# Difesa, cura.
+	_start(team)
+	_duel.on_action_chosen(4)
+	_check(_last("tamer_healed") == [20] and _tamer_hp() == 80 and _last("support_resolved") == [0, 4, family.DEFENSE], "cura: 20 di vita (da 60 a 80)")
+	var full_team: DuelSetup = _setup(95, 100.0)
+	full_team.fighters = team.fighters
+	_start(full_team)
+	_duel.on_action_chosen(4)
+	_check(_tamer_hp() == 100 and _last("tamer_healed") == [5], "cura a vita quasi piena: non supera il massimo")
+
+	var healthy: DuelSetup = _setup(100, 100.0)
+	healthy.fighters = team.fighters
+	_start(healthy)
+	offer = _last("choices_offered")
+	_check(offer[6][4] == 0 and offer[8][4] == "vita già piena", "cura a vita piena: non si può usare")
+	_duel.on_action_chosen(4)
+	_check(_count("support_resolved") == 0 and _count("tamer_healed") == 0 and is_equal_approx(_focus(), 100.0), "cura a vita piena: rifiutata, il Focus non si spende")
+
+	# Il potenziamento vale anche per l'All-Out.
+	var boosted: DuelSetup = _setup(100, 100.0, 100.0)
+	boosted.fighters = team.fighters
+	_start(boosted)
+	_act(0)
+	_act(2)
+	_check(_last("boost_changed") == [true], "prova: squadra potenziata con l'All-Out carico")
+	_duel.on_all_out_chosen()
+	_check(_last("all_out_resolved") == [152], "All-Out con la squadra potenziata: 152 danni, il 30%% in più (ha: %s)" % [_last("all_out_resolved")])
+
+	# Potenziamento: la squadra fa più danno fino alla fine del giro dopo.
+	_start(team)
+	_act(0)
+	marks = _count("mark_changed")
+	_duel.on_action_chosen(2)
+	_check(_last("support_resolved") == [1, 2, family.BOOST] and _last("boost_changed") == [true], "Potenziamento: la squadra è potenziata")
+	_check(_count("mark_changed") == marks and _count("reaction_triggered") == 0, "Potenziamento con un segno sul boss: il segno resta, nessuna reazione")
+	_step(config.action_seconds + STEP)
+	offer = _last("choices_offered")
+	_check(offer[4] == PackedInt32Array([11, 16]), "potenziata: i danni della tartaruga salgono del 30%% (ha: %s)" % [offer[4]])
+	_act(0)
+	_step_until_player_turn(2)
+	_check(_last("choices_offered")[4][0] == 20, "potenziata: vale ancora nel giro dopo (ha: %s)" % [_last("choices_offered")[4]])
+	_act(0)
+	_act(0)
+	_act(0)
+	_step_until_player_turn(3)
+	_check(_last("boost_changed") == [false] and _last("choices_offered")[4][0] == 15, "potenziamento: finisce alla fine del giro dopo")
+
+	# Una mossa che resta, e il boss muore prima dello scatto: niente dopo.
+	_start(team, _boss_copy(18.0 + 8.0 - 1.0, 5))
+	_act(3)
+	_act(1)
+	_check(_last("linger_changed") == [1] and _count("duel_ended") == 0, "prova: una mossa che resta, boss ancora vivo")
+	_duel.on_action_chosen(0)
+	_check(_last("duel_ended") == [true], "prova: il boss muore col terzo colpo")
+	_step(4.0)
+	_check(_count("linger_ticked") == 0 and _count("turn_changed") == 1, "boss morto con una mossa che resta: nessuno scatto dopo")
+
+
 # Gioca una partita intera con un bot; restituisce {won, rounds}.
-func _play(bot: String) -> Dictionary:
+func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Dictionary:
 	_bot = bot
-	_start(squad)
+	_bot_rotate = rotate
+	_start(team if team != null else squad)
 	_bot_reset()
 	var waited: float = 0.0
 	while _count("duel_ended") == 0 and waited < 900.0:
@@ -877,6 +1065,7 @@ func _play(bot: String) -> Dictionary:
 		_tick()
 		waited += STEP
 	_bot = ""
+	_bot_rotate = false
 	var ended: Array = _last("duel_ended")
 	return {"won": not ended.is_empty() and ended[0], "rounds": _last("turn_changed")[1], "ended": not ended.is_empty()}
 
@@ -890,6 +1079,9 @@ func _check_whole_games() -> void:
 	_check(with_dodge["won"] and with_dodge["rounds"] <= 10, "chi schiva sempre vince in non più di 10 giri (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
 	_check(without["ended"] and not without["won"], "chi non preme mai perde")
+	var families: Dictionary = _play("parry", play_squad, true)
+	print("Partita con tutte le famiglie: ", families)
+	_check(families["ended"] and families["won"], "squadra con tutte le famiglie, una mossa diversa ogni volta: chi para vince")
 
 
 # Un tasto premuto, come lo manderebbe la tastiera.
@@ -965,6 +1157,27 @@ func _check_downed_view() -> void:
 	await get_tree().create_timer(0.8).timeout
 	_check(boss_sprite.position.y < standing - 0.4, "vista: il boss a terra è sceso a terra (era a %.2f, ora a %.2f)" % [standing, boss_sprite.position.y])
 	_check(boss_sprite.scale.y < 0.6, "vista: il boss a terra è schiacciato")
+	# Si rialza e attacca nello stesso istante: deve tornare in piedi.
+	_start(squad, _boss_copy(_boss.max_hp, 2))
+	await get_tree().create_timer(0.1).timeout
+	boss_sprite = stage.get("_boss") as MeshInstance3D
+	_act(1)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 1)
+	_step_to_impact(0, 0.05)
+	_duel.on_parry_pressed()
+	# Il tempo vero di finire la caduta, prima di andare avanti.
+	await get_tree().create_timer(0.6).timeout
+	_check(boss_sprite.scale.y < 0.6, "vista: prova, il boss è sdraiato dopo il contrattacco")
+	_step_until_player_turn(2)
+	_act(0)
+	_act(0)
+	_duel.on_action_chosen(0)
+	_step_until_count("boss_attack_started", 2)
+	_check(_last("boss_downed") == [false], "vista: prova, il boss si è rialzato e attacca")
+	await get_tree().create_timer(0.8).timeout
+	_check(boss_sprite.scale.y > 0.9 and absf(boss_sprite.position.y - standing) < 0.2, "vista: rialzato mentre attacca, il boss è di nuovo in piedi (scala %.2f, altezza %.2f)" % [boss_sprite.scale.y, boss_sprite.position.y])
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---
@@ -992,7 +1205,11 @@ func _bot_tick(delta: float) -> void:
 		if not charge.is_empty() and charge[0] >= charge[1]:
 			_duel.on_all_out_chosen()
 		else:
-			_duel.on_action_chosen(1 if affordable.size() > 1 and affordable[1] == 1 else 0)
+			var pick: int = 1
+			# A velocità vera (video): una mossa diversa ogni volta, per far vedere tutte le famiglie.
+			if (not _check_mode or _bot_rotate) and affordable.size() > 1:
+				pick = 1 + (_bot_offers % (affordable.size() - 1))
+			_duel.on_action_chosen(pick if affordable.size() > pick and affordable[pick] == 1 else 0)
 	var rings: Array[Array] = _all("hit_incoming")
 	while _bot_rings < rings.size():
 		var seconds: float = rings[_bot_rings][1]
