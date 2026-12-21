@@ -18,7 +18,7 @@ Le evoluzioni sono entrate nel design il 2026-12-02 (vedi I mostri); in quale fa
 
 ## Core loop
 
-Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP.
+Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP. Il boss non si affronta nell'arena: a 10:00 l'orda sparisce e parte un **duello a turni** in una schermata a parte (deciso da Davide il 2026-12-19; vedi Il boss: duello a turni).
 
 - **Inizio:** il giocatore sceglie una classe di domatore, 3 mostri del roster e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
@@ -33,7 +33,7 @@ Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battend
 | 2-5 | Ondate a tipo dominante che cambia ogni 60 s |
 | 3, 5, 7, 9 | Un élite per volta, reclutabile con un patto |
 | 9-10 | Ondata mista ad alta densità |
-| 10 | Boss a doppio tipo |
+| 10 | L'orda sparisce: duello a turni col boss a doppio tipo |
 
 Il ritmo che il design cerca, a ogni scala di tempo: caos → apertura (un knockdown) → Focus → raffica di tecniche in coda → carica e lancio dell'All-Out Attack → di nuovo caos.
 
@@ -421,7 +421,7 @@ L'orda è fatta delle stesse creature del roster in versione "corrotta", più 2 
   - Decisioni di Davide del 2026-12-03/04: l'élite è la creatura della linea dell'elemento dominante dell'ondata, allo **stadio 3**; al minuto 9 l'ondata è mista, quindi è una creatura a caso fra le 8. Usa contro il domatore **le tecniche della sua linea**, con l'area segnata a terra un attimo prima. Lo **Squilibrio** lo riempie solo il colpo di lancio di una tecnica sulla debolezza: non le aree che restano a terra, non i salti di una catena, non l'All-Out. Le spinte dei colpi non lo spostano. Un élite a terra dà +25 Focus e, col Cacciatore, +20 All-Out **al posto** del +4 normale. Sconfitto, finché il patto non c'è, resta a terra 8 s, poi sparisce, e dà molta esperienza al mostro che l'ha finito e una ricarica del Focus.
   - Confermato da Davide il 2026-12-04 (scelte dei passi E3-E5): il Gorgo dell'élite fa solo danno, non tira il domatore; i colpi degli élite hanno il colore della Corruzione; dopo knockdown, stordimento o terrore l'élite aspetta un giro intero prima di riattaccare; l'élite si stordisce e si terrorizza come i comuni; l'impresa del furetto vale con qualunque suo colpo finale (anche bruciatura o reazione); il ×2 del Colpo al cuore vale anche per le aree che la tecnica lascia a terra; un élite sconfitto vale l'esperienza di 40 nemici comuni per il mostro del colpo finale, +50 Focus, e per il giocatore come un comune.
   - *Le mosse degli élite (risposta 4 di Davide del 2026-12-04; nel codice dal passo M29 delle mosse, 2026-12-05):* ogni élite tiene le **2 tecniche di prima, col nome nuovo**, e coi numeri e le aree di allora: furetto Flèche e Tail Sweep, medusa Maelstrom e Downpour, talpa Undermine e Crystal Shower, lumaca Bramble Patch e Frond Fan, colibrì Feather Dart e Heartpiercer, lemure Skybolt e Thunderhead, tartaruga Battering Ram e Hedgehog, tasso Ravage e Grave Burst. Della mossa l'élite usa solo forma, gittata e area (e velocità e altezza di balzo e carica): non le meccaniche delle linee (ardore, battito, fame, rovi...), e Hedgehog per lui resta un colpo attorno a sé, non la barriera; il danno è il suo. Le usa a turno, ma salta quella che da dov'è non arriva fino al domatore (ci torna la volta dopo).
-- **Boss (minuto 10):** un élite con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra.
+- **Boss (minuto 10):** una creatura con due elementi, quindi con più debolezze e più resistenze, che costringe a usare tutta la squadra. Non è più un élite nell'arena (deciso da Davide il 2026-12-19): a 10:00 l'orda sparisce e si combatte in un duello a turni. Vedi Il boss: duello a turni.
 
 **Il patto di reclutamento:** un élite sconfitto resta a terra per 8 s. Se il domatore lo raggiunge e preme il tasto, si apre una scelta tra 3 offerte con un costo, per esempio:
 
@@ -438,6 +438,43 @@ Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite
 **Mentre la scelta del patto è aperta il gioco è fermo**, come per le carte del level-up: si fermano l'orda, il domatore e anche gli 8 s dell'élite a terra. Se si rifiuta, l'élite resta a terra col tempo che gli restava (approvato da Davide nel piano del patto, passo P1; scritto qui su sua richiesta il 2026-12-04).
 
 Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
+
+## Il boss: duello a turni
+
+*Deciso da Davide il 2026-12-19: per il boss "qualcosa di diverso" dal resto della partita, a turni come in Persona (debolezze) e in Clair Obscur: Expedition 33 (turni in cui si interviene). Scelte sue: **a turni**; nel turno del boss ci si difende con un **tasto a tempo**; **boss da solo**; **schermata a parte**. Il resto di questa sezione è il progetto che ha approvato lo stesso giorno (`PIANO_BOSS.md`), costruito nei passi D1-D5 fra il 2026-12-19 e il 2026-12-21. Tutti i numeri sono segnaposto e stanno in `data/config/duel.tres`; il boss e i suoi attacchi in `data/bosses/`.*
+
+**Quando.** A 10:00 nemici e orologio si fermano, compare l'annuncio e si apre il duello: squadra e domatore a sinistra, boss grande e corrotto a destra. Dopo dieci minuti di orda il finale è un momento a sé, calmo e teso, in cui conta cosa si è costruito e non quanto si corre bene.
+
+**Cosa passa dalla partita.** I tre mostri col loro stadio (anche quelli presi con un patto); la loro Potenza (livello, stadio, carte statistica); le mosse imparate, fino a 4 a mostro, coi potenziamenti sul danno; la vita del domatore (si entra con almeno metà vita); il Focus; la carica dell'All-Out. Non passano, in questa versione: le regole di carica delle classi (vale la regola base dell'All-Out), le passive, le alterazioni delle mosse, le meccaniche proprie delle linee, gli stati degli elementi, le carte su reazioni, domatore e tempo. Come nella partita, i mostri non hanno vita: l'unico che la ha è il domatore.
+
+**Il giro.** Prima il turno del giocatore, poi quello del boss.
+
+- **Turno del giocatore.** I tre mostri agiscono uno alla volta, nell'ordine della squadra. Per ognuno si sceglie l'attacco base (gratis, debole), una mossa (25 Focus) o, se è carico, l'All-Out.
+- **Turno del boss.** 2 attacchi (3 sotto metà vita), presi a giro sempre nello stesso ordine, così i ritmi si imparano. Ogni attacco è una serie di 1-3 colpi sul domatore; per ogni colpo un anello si stringe su di lui. **Schivata** (finestra larga): nessun danno. **Parata** (finestra stretta): nessun danno e Focus. Un solo tentativo per colpo: un tasto premuto fuori tempo lo spreca e quel colpo va a segno; un errore costa solo quel colpo, non la serie. Non ci sono tasti a tempo quando si attacca.
+- **Contrattacco.** Parati tutti i colpi di un attacco, colpisce da solo il primo mostro che prende la debolezza del boss.
+
+**Debolezze, Squilibrio, a terra.** Le regole degli élite. Il boss ha due elementi: debolezze e resistenze si sommano come in Debolezze e resistenze. Una mossa sulla debolezza, e ogni contrattacco, riempiono di un colpo la barra dello Squilibrio (5 colpi). A barra piena il boss va **a terra**: prende più danno, dà Focus e salta il suo turno; se cade nel proprio turno perde gli attacchi che restano e resta a terra per tutto il turno del giocatore dopo. Ogni volta che si rialza la barra si allunga di un colpo.
+
+**Segni e reazioni.** Ogni colpo lascia il segno del suo elemento; una mossa di un altro elemento fa scattare la reazione della coppia, che consuma il segno. Nel duello una reazione è il suo nome, uno scoppio di danno e uno fra tre effetti: **vulnerabile** (il boss prende più danno fino alla fine del giro dopo), **bruciatura** (danno all'inizio dei suoi prossimi turni), **frastornato** (nel suo prossimo turno difendersi è più facile). Quale effetto ha ogni reazione è una tabella a parte, perché gli effetti della partita sono quasi tutti legati allo spazio (nubi, alberi, tempeste). *Gli abbinamenti di oggi sono una proposta di Claude, da rivedere.*
+
+**Le famiglie delle mosse.** Le mosse sono pensate per lo spazio; nel duello ognuna tiene nome, elemento e disegno, e prende comportamento e danno dalla **famiglia** del suo gesto (dell'effetto, per le firme). Una singola mossa si può correggere a mano.
+
+| Famiglia | Gesti | Nel duello |
+| --- | --- | --- |
+| Colpo | colpo su un punto, salto, scatto, linea lunga, cono, onda, colpo singolo | Un colpo forte |
+| Raffica | pioggia, catena | Lo stesso danno in più colpi; conta una volta per segno, reazione e Squilibrio |
+| Resta | area che resta, trappola, evocazione | Un colpo al lancio, poi danno all'inizio dei prossimi 2 turni del boss |
+| Controllo | risucchio, esca | Poco danno, e il boss resta frastornato |
+| Difesa | protezione del domatore, barriera | Nessun colpo: uno scudo che annulla un colpo, oppure una cura |
+| Potenziamento | potenziamento | Nessun colpo: la squadra fa più danno fino alla fine del giro dopo |
+
+Difesa e Potenziamento costano Focus e caricano l'All-Out, ma non lasciano segni, non fanno reazioni e non riempiono lo Squilibrio. Uno scudo con lo scudo già attivo e una cura a vita piena non si possono usare.
+
+**Focus e All-Out.** Il Focus è la moneta del duello: una mossa costa 25; si ricarica un po' a ogni turno, con ogni parata e quando il boss va a terra. Le ricariche a secondi delle mosse non contano. L'All-Out si carica a ogni mossa; a carica piena lo lancia tutta la squadra al posto delle azioni che restano, e vale il doppio sul boss a terra.
+
+**Come finisce.** Boss a zero: vittoria. Domatore a zero: sconfitta. Nessun limite di tempo.
+
+**Il boss di prova.** Rampasso corrotto: il tasso allo stadio 3, Corruzione e Fuoco, con 4 attacchi di ritmo diverso. È un segnaposto: il boss vero si decide quando arrivano le linee a due elementi.
 
 ## Level-up
 
@@ -525,7 +562,7 @@ Quattro fasi, ognuna chiusa da un gate: finché il criterio non è soddisfatto n
 | 0 · Base tecnica | Domatore che si muove, 3 mostri nelle loro zone con attacco base, forme semplici. Orda in MultiMesh con griglia spaziale, overlay di debug. | 300 nemici a schermo a 60 fps |
 | 1 · Il cuore: Focus | Ruota delle tecniche, mira con raggio e gittata, coda di 3, `sim_speed`. Ancora forme segnaposto, nessuna arte. | In 10 run il Focus si usa da solo ogni 15-30 s, senza restare sempre acceso |
 | 2 · Squadra e tipi | Elementi con debolezze, resistenze e reazioni, knockdown, 3 classi con il loro All-Out, ondate tipizzate, level-up. I 6 mostri come forme colorate per elemento; poi (2026-12-03) le 8 linee nuove con livello, passive ed evoluzione. | Davide gioca qualche partita intera con le 8 linee nuove e decide lui se la fase è chiusa; non serve vincere fino a 10:00, perché i numeri sono segnaposto (alleggerito da Davide il 2026-12-03; prima: "vincono due squadre diverse, con classi diverse, con le 8 linee nuove", e ancora prima "una squadra monotipo e una mista") |
-| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi. Pipeline AI completa sugli 8 mostri del roster, style bible applicata. | Gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda (deciso da Davide il 2026-12-03; prima: "i 6 mostri") |
+| 3 · Élite, patto e arte | Élite, patto di reclutamento, boss con due elementi (duello a turni). Pipeline AI completa sugli 8 mostri del roster, style bible applicata. | Gli 8 mostri, in tutti e 3 gli stadi (24 disegni), sembrano della stessa mano, anche in mezzo all'orda (deciso da Davide il 2026-12-03; prima: "i 6 mostri") |
 
 Dopo la fase 3: decisione su pagina Steam e demo.
 
@@ -557,6 +594,8 @@ Dopo la fase 3: decisione su pagina Steam e demo.
 - [x] Le quote delle carte di un mostro: decise il 2026-12-04 (vedi Level-up e `MOSSE.md`, sezione 5).
 - [ ] Come si vede negli sprite un secondo elemento preso evolvendo.
 - [x] Roster da 8 o da 16 linee: per ora le 8 a un elemento, le altre 8 più avanti (Davide, 2026-12-03).
+- [x] Com'è il boss: un duello a turni in una schermata a parte (Davide, 2026-12-19; vedi Il boss: duello a turni).
+- [ ] Il duello col boss, da giudicare giocando: se il tasto a tempo è divertente; gli abbinamenti reazione-effetto; cosa della partita deve ancora passare nel duello (regole delle classi, passive, alterazioni, carte); se dopo il duello si torna a una partita nuova con la stessa squadra o alla scelta della squadra; quale boss vero, al posto di quello di prova.
 
 ## Decisioni prese durante lo sviluppo
 
@@ -625,6 +664,12 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - **Veste Elettrico (Davide, 2026-12-19):** prende il posto della veste Octopath nel Focus (lista, mira, coda, presentazione, raffica); vedi Sistema Focus, "Veste Elettrico". Approvata da Davide dopo averla vista ("mi piace, vai avanti con le altre schermate"): lo stesso giorno è passata anche al resto dell'interfaccia (HUD, élite, carte del level-up, mossa da imparare, scelta della squadra, evoluzione, patto). Tolti gli stili di presentazione scartati (uno alla volta, a fasce oblique, ritratti a lato).
 - Tolto dal codice il lancio diretto con i tasti 1-6, come già deciso il 2026-12-02; le caselle in basso non mostrano più i tasti.
 - **Patto a gioco fermo (Davide, 2026-12-04):** mentre la scelta del patto è aperta il gioco è fermo, compreso il conto alla rovescia dell'élite a terra; rifiutando, l'élite resta a terra col tempo che gli restava. Vedi Orda, élite e patto.
+
+**Boss (2026-12-19/21):**
+
+- Il boss non è più un élite nell'arena: è un duello a turni in una schermata a parte, col boss da solo; nel suo turno ci si difende con un tasto a tempo (Davide, 2026-12-19). Vedi Il boss: duello a turni.
+- Il progetto del duello (`PIANO_BOSS.md`) approvato da Davide il 2026-12-19; costruito nei passi D1-D5. Scelte prese da Claude durante la costruzione, tutte segnaposto: due tasti in difesa (parata e schivata), un errore costa solo quel colpo, contrattacco, Squilibrio da 5 che si allunga, abbinamenti reazione-effetto, sei famiglie delle mosse, Focus come moneta, vita del boss di prova.
+- Dalla partita si arriva al duello con un cambio di scena; dopo il duello si riparte con una partita nuova e la stessa squadra.
 
 **Mosse (2026-12-03):**
 
