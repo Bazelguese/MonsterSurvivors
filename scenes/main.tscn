@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/bramble_view.tscn" id="bramble_view"]
 [ext_resource type="PackedScene" path="res://scenes/reserve.tscn" id="reserve"]
+[ext_resource type="PackedScene" path="res://scenes/reserve_strip.tscn" id="reserve_strip"]
 [ext_resource type="PackedScene" path="res://scenes/barrier_view.tscn" id="barrier_view"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
 [ext_resource type="PackedScene" path="res://scenes/arena.tscn" id="1"]
@@ -124,6 +125,8 @@ horde = NodePath("../Horde")
 [node name="AimPreview" parent="." instance=ExtResource("15")]
 
 [node name="Hud" parent="." instance=ExtResource("13")]
+
+[node name="ReserveStrip" parent="." instance=ExtResource("reserve_strip")]
 
 [node name="TechniqueWheel" parent="." instance=ExtResource("14")]
 
@@ -833,3 +836,15 @@ script = ExtResource("duel_announce")
 [connection signal="room_changed" from="Reserve" to="PactSystem" method="on_room_changed"]
 [connection signal="room_changed" from="Reserve" to="PactScreen" method="on_room_changed"]
 [connection signal="field_changed" from="Reserve" to="PactScreen" method="on_field_changed"]
+[connection signal="field_changed" from="Reserve" to="ReserveStrip" method="on_field_changed"]
+[connection signal="swap_recharge_changed" from="Reserve" to="ReserveStrip" method="on_swap_recharge_changed"]
+[connection signal="techniques_ready" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
+[connection signal="techniques_changed" from="Squad" to="ReserveStrip" method="on_techniques_ready"]
+[connection signal="monster_names_changed" from="Squad" to="ReserveStrip" method="on_monster_names_changed"]
+[connection signal="monster_sprites_changed" from="Squad" to="ReserveStrip" method="on_monster_sprites_changed"]
+[connection signal="level_changed" from="MonsterLevels" to="ReserveStrip" method="on_monster_level_changed"]
+[connection signal="life_changed" from="MonsterHealth" to="ReserveStrip" method="on_monster_life_changed"]
+[connection signal="monster_knocked_out" from="MonsterHealth" to="ReserveStrip" method="on_monster_knocked_out"]
+[connection signal="monster_revived" from="MonsterHealth" to="ReserveStrip" method="on_monster_revived"]
+[connection signal="focus_changed" from="TimeSystem" to="ReserveStrip" method="on_focus_changed"]
+[connection signal="view_mode_changed" from="CameraRig" to="ReserveStrip" method="on_view_mode_changed"]

@@ -3220,3 +3220,10 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - La riserva dice al patto quanti posti ha col segnale `room_changed`. Il registro di playtest scrive "nessuno (in riserva)".
 - Prova nuova `scenes/tests/test_reserve_pact.tscn` (22 controlli, quattro patti di fila; `--pose=full` per guardare). Ripassate le prove del patto.
 - Prossimo: R6, la riserva nell'HUD.
+
+## 2026-12-21 — Riserva, passo R6: come si vede
+
+- Fascetta in basso a destra, accanto alla barra del Focus: per ogni mostro in riserva ritratto, nome, livello, vita (o "A TERRA", grigio), e sopra quanto manca al prossimo cambio. A riserva vuota non c'è; in Focus sparisce, perché le stesse cose le dice la lista. Nessun pannello nuovo ai lati.
+- È un file suo, `scripts/ui/reserve_strip.gd`, che sa tutto dai segnali.
+- Prova nuova `scenes/tests/test_reserve_strip.tscn` (13 controlli; `--pose=1` per guardare).
+- Aperto: il giudizio di Davide sulle fotografie. Prossimo: R7, la prova generale.
