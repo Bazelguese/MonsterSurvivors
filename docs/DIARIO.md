@@ -2992,3 +2992,15 @@ Domanda aperta: unire prima la PR #73 (sequenze di mosse e vesti di prova), cos�
 - Non verificato: i suoni (non posso ascoltarli); una partita giocata da una persona.
 - Aperto: il giudizio di Davide sul duello (tasto a tempo, suoni, grandezza dei disegni delle mosse, annuncio, ritorno al gioco dopo il duello, abbinamenti reazione-effetto). Col passo D6 il progetto del boss è finito; della fase 3 restano il gate dell'arte (i 24 disegni) e quello che Davide vorrà rivedere.
 - Video: l'ultimo tratto di una partita automatica coi livelli veloci, l'annuncio, il duello intero con la squadra allo stadio 3 fino alla vittoria e il ritorno a una partita nuova. Fotogrammi guardati; nessun errore di shader né di script nella registrazione. Una cosa piccola vista lì: se un mostro sale di livello proprio mentre arriva il boss, la scritta "Liv. N!" finisce sopra la scritta "IL BOSS".
+
+## 2026-12-21 — Duello col boss: rifiniture
+
+- Davide ha messo da parte l'arte ("Lascia da parte l'arte") e ha scelto di rifinire il duello. Solo difetti piccoli già scritti nel diario: nessuna regola cambiata, `docs/DESIGN.md` non toccato.
+- **Scritte che si coprivano.** Quando due scritte nascono nello stesso punto (due schivate di fila, due mosse che restano, la bruciatura), la seconda scende di un gradino invece di finire sopra la prima (`_add_popup` di `DuelHud`).
+- **Terza riga del riquadro del boss.** Con segno e quattro stati il testo usciva dal bordo: ora le lettere si rimpiccioliscono quanto serve per stare dentro (`state_row`; da 22 a 18 nel caso peggiore, mai sotto 15).
+- **Elemento nelle righe.** Ogni voce della lista dice di che elemento è (una stella e il nome dopo il nome della mossa); la nota della mossa si stringe fin dove comincia il foglietto a destra.
+- **Duello lasciato a metà.** R o Esc prima della fine scrivono nel registro di playtest "DUELLO COL BOSS: lasciato al giro N"; prima la partita restava ferma ad "arrivato al boss".
+- **Annuncio.** Prima lo schermo si scurisce, poi arriva la scritta "IL BOSS": così non si legge sopra un "Liv. N!" comparso in quel momento.
+- Verificato: prova del duello 247 controlli (6 nuovi, i primi due visti fallire prima della correzione), prova del passaggio 29 (3 nuovi), registro di playtest 19; il controllo dalla partita al duello con R a metà legge la riga nuova nel registro; 141 scene che partono senza errori; fotografie guardate (lista dei tre mostri, riquadro del boss nel caso peggiore, scritte in colonna, annuncio in tre momenti).
+- Restano dal passo D2-D5, non toccati perché sono regole o suoni: una reazione può comparire sul colpo che ha già ucciso il boss; il disegno dello scudo dura i suoi secondi; contrattacco e colpo preso riusano suoni del gioco; linee e coni lunghi sul boss forse troppo grandi; il brano della musica nel duello è scelto di nuovo a caso.
+- Aperto: il giudizio di Davide; il Focus scarso nel duello (le mosse si usano poco), che è una scelta di design.

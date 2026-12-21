@@ -16,6 +16,8 @@ extends Node3D
 const FINAL_SECONDS: float = 100000.0
 
 var _round: int = 1
+## Il duello è arrivato alla fine (vittoria o sconfitta).
+var _over: bool = false
 
 
 func _ready() -> void:
@@ -38,8 +40,14 @@ func _on_turn_changed(_side: int, round_number: int) -> void:
 
 
 func _on_duel_ended(won: bool) -> void:
+	_over = true
 	PlaytestLog.save_duel_result(won, _round)
 
 
 func _back_to_game() -> void:
+	# Lasciato a metà: il registro lo dice, altrimenti la partita resterebbe
+	# ferma a "arrivato al boss" senza esito.
+	if not _over:
+		_over = true
+		PlaytestLog.save_duel_result(false, _round, false)
 	get_tree().change_scene_to_file(game_scene)

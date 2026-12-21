@@ -448,9 +448,18 @@ func boss_report(elapsed: float) -> String:
 	return _build_report(true, elapsed, false, "Esito: ARRIVATO AL BOSS a %s di gioco: comincia il duello" % _clock(elapsed))
 
 
+## La riga del registro con l'esito del duello col boss. finished falso = il
+## giocatore ha lasciato il duello prima della fine (R o Esc).
+static func duel_line(won: bool, rounds: int, finished: bool = true) -> String:
+	var outcome: String = "lasciato"
+	if finished:
+		outcome = "vinto" if won else "perso"
+	return "DUELLO COL BOSS: %s al giro %d" % [outcome, rounds]
+
+
 ## Aggiunge al registro l'esito del duello col boss.
-static func save_duel_result(won: bool, rounds: int) -> void:
-	var line: String = "DUELLO COL BOSS: %s al giro %d" % ["vinto" if won else "perso", rounds]
+static func save_duel_result(won: bool, rounds: int, finished: bool = true) -> void:
+	var line: String = duel_line(won, rounds, finished)
 	print(line)
 	DirAccess.make_dir_recursive_absolute(LOG_FOLDER)
 	var file: FileAccess = FileAccess.open(LOG_FILE, FileAccess.READ_WRITE if FileAccess.file_exists(LOG_FILE) else FileAccess.WRITE)

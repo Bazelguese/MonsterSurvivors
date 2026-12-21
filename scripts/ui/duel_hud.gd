@@ -23,6 +23,14 @@ const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 const ROW_HEIGHT: float = 54.0
 const ROW_GAP: float = 8.0
 const LIST_HEADER: float = 60.0
+## Le colonne di una riga della lista, dal bordo sinistro del suo contenuto:
+## nome, elemento, danno, costo, nota.
+const NAME_WIDTH: float = 226.0
+const ELEMENT_COLUMN: float = 296.0
+const ELEMENT_WIDTH: float = 104.0
+const DAMAGE_COLUMN: float = 424.0
+const COST_COLUMN: float = 528.0
+const NOTE_COLUMN: float = 628.0
 const STATUS_SIZE: Vector2 = Vector2(520.0, 206.0)
 const ALL_OUT_COLOR: Color = Color(1.0, 0.78, 0.25)
 const BAR_HEIGHT: float = 22.0
@@ -31,6 +39,18 @@ const BOSS_POPUP_START: Vector2 = Vector2(0.7, 0.27)
 const TAMER_POPUP_START: Vector2 = Vector2(0.2, 0.36)
 const POPUP_SECONDS: float = 1.1
 const POPUP_RISE: float = 70.0
+## Due scritte nate da poco così vicine (frazioni dello schermo) si coprono:
+## la nuova scende di un gradino finché trova posto.
+const POPUP_NEAR: Vector2 = Vector2(0.1, 0.05)
+const POPUP_STEP: float = 0.055
+const POPUP_CROWD_SECONDS: float = 0.6
+const POPUP_MAX_STEPS: int = 5
+## La terza riga del riquadro del boss: dove comincia dopo le stelle, quanto
+## spazio resta libero a destra (il riquadro è inclinato) e le grandezze.
+const STATE_ROW_MARGIN: float = 78.0
+const STATE_SIZE: int = 22
+const STATE_SMALLEST: int = 15
+const STATE_GAP: float = 22.0
 const HP_COLOR: Color = Color(0.85, 0.25, 0.25)
 const TAMER_HP_COLOR: Color = Color(0.35, 0.8, 0.45)
 const FOCUS_COLOR: Color = Color(0.4, 0.7, 1.0)
@@ -321,8 +341,24 @@ func on_duel_ended(won: bool) -> void:
 
 
 func _add_popup(value: String, color: Color, at: Vector2, font_size: int) -> void:
-	_popups.append({"text": value, "color": color, "at": at, "age": 0.0, "size": font_size})
+	# Se lì c'è già una scritta appena nata, questa scende di un gradino.
+	var free_at: Vector2 = at
+	for step: int in POPUP_MAX_STEPS:
+		if not _popup_crowded(free_at):
+			break
+		free_at.y += POPUP_STEP
+	_popups.append({"text": value, "color": color, "at": free_at, "age": 0.0, "size": font_size})
 	queue_redraw()
+
+
+func _popup_crowded(at: Vector2) -> bool:
+	for popup: Dictionary in _popups:
+		if popup["age"] >= POPUP_CROWD_SECONDS:
+			continue
+		var gap: Vector2 = (popup["at"] as Vector2) - at
+		if absf(gap.x) < POPUP_NEAR.x and absf(gap.y) < POPUP_NEAR.y:
+			return true
+	return false
 
 
 func _draw() -> void:
@@ -376,10 +412,20 @@ func _draw_boss() -> void:
 			ElectricUi.star(self, at, 6.0, WEAK_COLOR)
 		else:
 			draw_circle(at, 5.0, Color(INK, 0.45))
-	var x: float = row.x + 150.0 + 26.0 * maxi(_stagger_max, 5)
+	var tail: Dictionary = state_row()
+	var x: float = tail["start"]
 	if _mark != null:
 		ElectricUi.star(self, Vector2(x, row.y), 6.0, ElectricUi.vivid(_mark.color))
-		x += 18.0 + ElectricUi.write(self, Vector2(x + 16.0, row.y + 8.0), "segno: %s" % _mark.display_name, 22, ink) + 22.0
+		x += 16.0 + ElectricUi.write(self, Vector2(x + 16.0, row.y + 8.0), tail["mark"], tail["size"], ink) + STATE_GAP
+	if not (tail["states"] as String).is_empty():
+		ElectricUi.write(self, Vector2(x, row.y + 8.0), tail["states"], tail["size"], ink)
+
+
+## La coda della terza riga del boss: il segno e gli stati, con la grandezza
+## delle lettere che li fa stare dentro il riquadro. start ed end sono in
+## pixel dello schermo di progetto.
+func state_row() -> Dictionary:
+	var mark: String = "segno: %s" % _mark.display_name if _mark != null else ""
 	var states: PackedStringArray = PackedStringArray()
 	if _vulnerable:
 		states.append("vulnerabile")
@@ -389,8 +435,24 @@ func _draw_boss() -> void:
 		states.append("frastornato")
 	if _lingers > 0:
 		states.append("resta (%d)" % _lingers)
-	if not states.is_empty():
-		ElectricUi.write(self, Vector2(x, row.y + 8.0), " · ".join(states), 22, ink)
+	var line: String = " · ".join(states)
+	var start: float = BOSS_PANEL.position.x + 28.0 + 150.0 + 26.0 * maxi(_stagger_max, 5)
+	var limit: float = BOSS_PANEL.end.x - STATE_ROW_MARGIN
+	var font: Font = ElectricUi.small_font()
+	var text_size: int = STATE_SIZE
+	var end: float = start
+	while true:
+		end = start
+		if not mark.is_empty():
+			end += 16.0 + ElectricUi.text_width(font, mark, text_size, 1.0)
+			if not line.is_empty():
+				end += STATE_GAP
+		if not line.is_empty():
+			end += ElectricUi.text_width(font, line, text_size, 1.0)
+		if end <= limit or text_size <= STATE_SMALLEST:
+			break
+		text_size -= 1
+	return {"mark": mark, "states": line, "size": text_size, "start": start, "end": end}
 
 
 func _draw_status() -> void:
@@ -445,15 +507,27 @@ func _draw_list() -> void:
 		var baseline: float = rect.position.y + ROW_HEIGHT * 0.5 + 10.0
 		var x: float = rect.position.x + 26.0
 		ElectricUi.key(self, Vector2(x + 16.0, rect.position.y + ROW_HEIGHT * 0.5), str(row + 1), fill, 34.0)
-		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, 250.0)
+		var name_size: int = ElectricUi.fit(ElectricUi.body_font(), _names[row], 34, NAME_WIDTH)
 		ElectricUi.letters(self, ElectricUi.body_font(), Vector2(x + 50.0, baseline + 2.0), _names[row], name_size, ink, 1.0)
+		# L'elemento della voce: una stella del suo colore e il nome.
+		var element_name: String = element_label(row)
+		if not element_name.is_empty():
+			ElectricUi.star(self, Vector2(x + ELEMENT_COLUMN, rect.position.y + ROW_HEIGHT * 0.5), 6.0, WHITE if usable else ink)
+			ElectricUi.write(self, Vector2(x + ELEMENT_COLUMN + 16.0, baseline), element_name, ElectricUi.fit(ElectricUi.small_font(), element_name, 22, ELEMENT_WIDTH, 1.0), ink)
 		if _damages[row] > 0:
-			ElectricUi.write(self, Vector2(x + 310.0, baseline), "danno %d" % _damages[row], 22, ink)
+			ElectricUi.write(self, Vector2(x + DAMAGE_COLUMN, baseline), "danno %d" % _damages[row], 22, ink)
+		var has_reaction: bool = row < _reactions.size() and not _reactions[row].is_empty() and usable
 		if row < _notes.size() and not _notes[row].is_empty():
-			ElectricUi.write(self, Vector2(x + 530.0, baseline), _notes[row], ElectricUi.fit(ElectricUi.small_font(), _notes[row], 22, 270.0, 1.0), ink)
+			# La nota arriva fin dove comincia il primo foglietto a destra.
+			var note_end: float = rect.end.x - 40.0
+			if has_reaction:
+				note_end = rect.end.x - 400.0 - 26.0
+			elif _matchups[row] != 0:
+				note_end = rect.end.x - 150.0 - 26.0
+			ElectricUi.write(self, Vector2(x + NOTE_COLUMN, baseline), _notes[row], ElectricUi.fit(ElectricUi.small_font(), _notes[row], 22, note_end - (x + NOTE_COLUMN), 1.0), ink)
 		var cost: String = "gratis" if _costs[row] <= 0.0 else "%d Focus" % roundi(_costs[row])
-		ElectricUi.write(self, Vector2(x + 420.0, baseline), cost, 22, ink)
-		if row < _reactions.size() and not _reactions[row].is_empty() and usable:
+		ElectricUi.write(self, Vector2(x + COST_COLUMN, baseline), cost, 22, ink)
+		if has_reaction:
 			var react: Rect2 = Rect2(Vector2(rect.end.x - 400.0, rect.position.y + 10.0), Vector2(236.0, ROW_HEIGHT - 20.0))
 			ElectricUi.note(self, react, color)
 			ElectricUi.write(self, react.position + Vector2(react.size.x * 0.5 + 4.0, react.size.y - 9.0), "reazione: %s" % _reactions[row], ElectricUi.fit(ElectricUi.small_font(), "reazione: %s" % _reactions[row], 22, 210.0, 1.0), INK, 0.5)
@@ -463,6 +537,13 @@ func _draw_list() -> void:
 			var tag: Rect2 = Rect2(Vector2(rect.end.x - 150.0, rect.position.y + 10.0), Vector2(128.0, ROW_HEIGHT - 20.0))
 			ElectricUi.note(self, tag, WEAK_COLOR if weak else RESIST_COLOR)
 			ElectricUi.write(self, tag.position + Vector2(tag.size.x * 0.5 + 4.0, tag.size.y - 9.0), "DEBOLE!" if weak else "resiste", 22, INK, 0.5)
+
+
+## Il nome dell'elemento della voce row della lista ("" se non ne ha).
+func element_label(row: int) -> String:
+	if row < 0 or row >= _elements.size() or _elements[row] == null:
+		return ""
+	return _elements[row].display_name
 
 
 func _fighter_name() -> String:
