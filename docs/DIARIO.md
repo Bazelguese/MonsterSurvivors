@@ -3172,3 +3172,9 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Verificato: prova del duello 247 controlli (6 nuovi, i primi due visti fallire prima della correzione), prova del passaggio 29 (3 nuovi), registro di playtest 19; il controllo dalla partita al duello con R a metà legge la riga nuova nel registro; 141 scene che partono senza errori; fotografie guardate (lista dei tre mostri, riquadro del boss nel caso peggiore, scritte in colonna, annuncio in tre momenti).
 - Restano dal passo D2-D5, non toccati perché sono regole o suoni: una reazione può comparire sul colpo che ha già ucciso il boss; il disegno dello scudo dura i suoi secondi; contrattacco e colpo preso riusano suoni del gioco; linee e coni lunghi sul boss forse troppo grandi; il brano della musica nel duello è scelto di nuovo a caso.
 - Aperto: il giudizio di Davide; il Focus scarso nel duello (le mosse si usano poco), che è una scelta di design.
+
+## 2026-12-21 — Progetto della riserva e dei mostri per classe (da approvare)
+
+- Idea di Davide: ogni classe ha un numero di mostri usabili, i mostri del patto vanno in una riserva e si scambiano; poi mappa 3D e camera libera. Alla proposta di Claude ha risposto "Procedi".
+- Fatto: `docs/PIANO_RISERVA.md`, con regole, strade considerate e piano a passi R1-R7. Solo documenti: gioco e `DESIGN.md` non sono cambiati.
+- Aperto: l'ok di Davide al piano e alle regole segnate "scelta mia". Mappa 3D e camera vengono dopo, partendo da una scena di prova.
