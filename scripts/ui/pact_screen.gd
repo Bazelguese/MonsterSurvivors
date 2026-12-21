@@ -5,9 +5,9 @@ extends CanvasLayer
 ## 1. le offerte: la creatura che torna (lo sprite carino dello stadio 1 della
 ##    sua linea, nome ed elemento) e le offerte pescate, coi tasti 1-3 o col
 ##    clic; "Rifiuta" col tasto 4, con Esc o col clic;
-## 2. chi lasciare: i 3 mostri della squadra (sprite, nome dello stadio,
-##    livello, passiva), coi tasti 1-3 o col clic; "Indietro" col tasto 4, con
-##    Esc o col clic torna alle offerte;
+## 2. chi lasciare: i mostri della squadra (sprite, nome dello stadio, livello,
+##    passiva), coi loro numeri o col clic; "Indietro" col tasto 4 (se i mostri
+##    sono meno di 4), con Esc o col clic torna alle offerte;
 ## 3. le mosse della creatura che arriva (piano delle mosse, M30): le sue firme
 ##    dello stadio 1 col rombo ◆ (ci sono da sole) e il suo gruppo d'inizio, da
 ##    cui se ne scelgono 2 come nella scelta della squadra (stessa regola:
@@ -193,6 +193,8 @@ func on_replacement_asked(_elite_id: int, kind: EnemyData, offer: PactOfferData)
 	_count = _names.size()
 	for slot: int in _names.size():
 		_monster_cards.add_child(_monster_card(slot, line))
+	# Con 4 mostri il tasto 4 sceglie il quarto: indietro si torna con Esc.
+	_set_wide_text(_back_button, "[4 / Esc]  Indietro" if _count < 4 else "[Esc]  Indietro")
 	_show_page(Page.REPLACEMENT)
 
 
@@ -652,6 +654,11 @@ func _wide_button(text: String, action: Callable) -> Button:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	button.add_child(label)
 	return button
+
+
+# Cambia la scritta di un bottone fatto da _wide_button (l'ultima cosa che ha dentro).
+func _set_wide_text(button: Button, text: String) -> void:
+	(button.get_child(button.get_child_count() - 1) as Label).text = text
 
 
 # Un bottone senza il suo disegno: lo fa il pannello ornato dietro.

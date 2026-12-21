@@ -20,7 +20,7 @@ Le evoluzioni sono entrate nel design il 2026-12-02 (vedi I mostri); in quale fa
 
 Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP. Il boss non si affronta nell'arena: a 10:00 l'orda sparisce e parte un **duello a turni** in una schermata a parte (deciso da Davide il 2026-12-19; vedi Il boss: duello a turni).
 
-- **Inizio:** il giocatore sceglie una classe di domatore, 3 mostri del roster e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
+- **Inizio:** il giocatore sceglie una classe di domatore, i mostri del roster che la classe porta in campo (2, 3 o 4: vedi All-Out Attack e classi, "Mostri per classe") e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
 - **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide, dal Focus.
 - **I mostri hanno vita** (decisa da Davide il 2026-12-19; prima, dal 2026-12-02, non ne avevano): li colpiscono solo élite e boss, mai i nemici normali. Se sono KO tutti e tre, la partita è persa. Vedi I mostri, "Vita dei mostri".
@@ -420,6 +420,16 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
 | Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
 
+**Mostri per classe** (approvato da Davide il 2026-12-21; numeri segnaposto; nel gioco dal passo R1): ogni classe porta in campo un numero suo di mostri, e il loro danno compensa.
+
+| Classe | In campo | Danno di ogni mostro | In riserva |
+| --- | --- | --- | --- |
+| Stratega | 3 | come sempre | 2 |
+| Cacciatore | 2 | ×1,5 | 2 |
+| Specialista | 4 | ×0,75 | 2 |
+
+Il danno vale per attacchi base, mosse, All-Out e duello col boss. La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`, `monster_damage_multiplier`). La riserva arriva coi passi R3-R6: vedi Orda, élite e patto, "La riserva".
+
 **Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
 
 Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
@@ -466,6 +476,14 @@ Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite
 **Mentre la scelta del patto è aperta il gioco è fermo**, come per le carte del level-up: si fermano l'orda, il domatore e anche gli 8 s dell'élite a terra. Se si rifiuta, l'élite resta a terra col tempo che gli restava (approvato da Davide nel piano del patto, passo P1; scritto qui su sua richiesta il 2026-12-04).
 
 Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
+
+**La riserva** (approvata da Davide il 2026-12-21, cambia la regola qui sopra; **non ancora nel gioco**: arriva coi passi R3-R6 di `PIANO_RISERVA.md`, e fino ad allora vale la regola qui sopra). La domanda diventa "chi metto in campo adesso?". Numeri segnaposto.
+
+- La riserva ha 2 posti e parte vuota. Il mostro del patto va lì, al livello più basso fra quelli in campo (al livello 1 col Patto puro). Se è piena si sceglie chi lasciare fra tutti, campo e riserva: il nuovo prende il suo posto e il suo livello. Il Patto del compagno toglie 2 livelli al mostro in campo col livello più alto, escluso quello che si lascia.
+- Il cambio si fa nel Focus: costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.
+- In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello. Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano.
+- Un mostro KO si può mandare in riserva, dove resta KO: il tempo del rialzo si ferma e riprende in campo. Si perde quando sono KO tutti quelli in campo, anche con una riserva sana.
+- Al duello col boss entra chi è in campo a 10:00.
 
 ## Il boss: duello a turni
 
@@ -716,3 +734,4 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).
 - **Vita dei mostri (Davide, 2026-12-19):** i mostri hanno Vita, Difesa e Difesa magica; li colpiscono solo élite e boss (nell'area dei loro attacchi e, un attacco su tre, scegliendo il mostro che ha fatto loro più danno), con debolezze e resistenze; KO di 10 s nell'arena (subito in piedi se il domatore gli sta vicino), KO fino a una cura nel duello; tre KO = partita persa; la medusa allo stadio 3 salva anche sé stessa. Prende il posto della regola "i mostri non hanno HP" del 2026-12-02. Vedi I mostri, "Vita dei mostri", e `PIANO_BOSS.md`.
 - **Numeri della vita dei mostri (Davide, 2026-12-21):** dopo la prova generale (nessun KO in una partita intera) il KO deve essere **raro**: capita se un mostro fa da bersaglio a un élite a lungo. Difesa alla League of Legends (danno x100/(100 + punti), 20 punti per valore, niente tetto) al posto del 10% a punto col tetto del 75%; meno vita (40/55/70/90/110 per valore, prima 60/80/100/130/160); niente rigenerazione con un élite vivo in campo, e dopo, 1% al secondo dopo 10 s senza colpi (prima 4% dopo 5 s). Il duello resta com'è (i colpi del boss sui mostri non cambiano; vita e difese arrivano dalla partita, quindi un po' più basse anche lì).
+- **Mostri per classe e riserva (Davide, 2026-12-21):** la classe decide quanti mostri si portano in campo (Stratega 3, Cacciatore 2, Specialista 4); i mostri del patto vanno in una riserva di 2 posti e si scambiano nel Focus, invece di sostituire per sempre un mostro. Vedi All-Out Attack e classi, "Mostri per classe", e Orda, élite e patto, "La riserva". Piano in `PIANO_RISERVA.md`. Mappa 3D e camera libera vengono dopo, da una scena di prova.

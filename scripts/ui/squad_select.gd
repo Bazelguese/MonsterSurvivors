@@ -1,7 +1,9 @@
 class_name SquadSelect
 extends CanvasLayer
 ## Schermata di scelta della squadra, prima della run: una carta per ogni
-## mostro del roster, se ne scelgono tanti quanti ne chiede il roster.
+## mostro del roster, se ne scelgono tanti quanti ne porta la classe del
+## domatore (senza classe scelta, quanti ne dice il roster). Passando a una
+## classe che ne porta meno restano fuori gli ultimi scelti.
 ## Finché è aperta ferma tutti i tasti del gioco.
 ##
 ## Sotto le carte, per ogni mostro scelto, le 2 passive del suo stadio 1: una
@@ -45,6 +47,14 @@ const CARD_SIZE: Vector2 = Vector2(218.0, 316.0)
 const PASSIVE_SIZE: Vector2 = Vector2(290.0, 92.0)
 const MOVE_SIZE: Vector2 = Vector2(290.0, 66.0)
 const LOADOUT_ROW_HEIGHT: float = 304.0
+## Quanto può essere larga tutta la fila, e lo spazio fra due mostri e fra due
+## pulsanti: con 4 mostri i pulsanti si stringono quanto serve per starci.
+const LOADOUT_ROW_WIDTH: float = 1840.0
+const LOADOUT_GAP: float = 24.0
+const LOADOUT_BUTTON_GAP: float = 8.0
+## Le descrizioni nei pulsanti stretti: righe più vicine (pixel), lettere più piccole.
+const NARROW_LINE_SPACING: int = -5
+const NARROW_FONT_SIZE: int = 11
 ## Lo sprite dello stadio 1 sulla carta.
 const SPRITE_SIZE: Vector2 = Vector2(80.0, 80.0)
 const CLASS_CARD_SIZE: Vector2 = Vector2(590.0, 102.0)
@@ -96,6 +106,10 @@ var _class_buttons: Array[Button] = []
 var _open: bool = false
 # Il mostro (indice nel roster) su cui agiscono A, D e Q, E, R, F; -1 = nessuno.
 var _current: int = -1
+# I mostri scelti, dal primo scelto all'ultimo (indici nel roster).
+var _pick_order: PackedInt32Array = PackedInt32Array()
+# La larghezza dei pulsanti di passive e mosse, secondo quanti mostri si scelgono.
+var _loadout_button_width: float = PASSIVE_SIZE.x
 
 
 func _ready() -> void:
@@ -104,7 +118,6 @@ func _ready() -> void:
 	ElectricUi.dress_label(_status, 28, ElectricUi.style().white, true)
 	ElectricUi.dress_button(_start, START_COLOR, false, 0.3)
 	_start.add_theme_font_size_override(&"font_size", 34)
-	_title.text = "Scegli %d mostri%s" % [roster.squad_size, "" if roster.classes.is_empty() else " e una classe"]
 	_build_cards()
 	_build_classes()
 	_loadouts.custom_minimum_size = Vector2(0.0, LOADOUT_ROW_HEIGHT)
@@ -113,7 +126,7 @@ func _ready() -> void:
 	_boss_duel.visible = not boss_duel_scene.is_empty()
 	_boss_duel.pressed.connect(_open_boss_duel)
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
-	if _remembered.size() == roster.squad_size and class_known and not _ask_again:
+	if class_known and _remembered.size() == roster.field_size(_remembered_class) and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
 		# un attimo, così tutti i sistemi della scena sono pronti a sentirlo.
 		_screen.visible = false
@@ -181,7 +194,7 @@ func _pick_action(k: int) -> StringName:
 
 func _toggle(index: int) -> void:
 	var button: Button = _buttons[index]
-	if not button.button_pressed and _selected().size() >= roster.squad_size:
+	if not button.button_pressed and _selected().size() >= _field_size():
 		choice_refused.emit()
 		return  # squadra già piena: prima se ne toglie uno
 	button.set_pressed_no_signal(not button.button_pressed)
@@ -192,7 +205,7 @@ func _toggle(index: int) -> void:
 
 
 func _on_card_toggled(pressed: bool, index: int) -> void:
-	if pressed and _selected().size() > roster.squad_size:
+	if pressed and _selected().size() > _field_size():
 		_buttons[index].set_pressed_no_signal(false)
 		choice_refused.emit()
 	else:
@@ -218,7 +231,27 @@ func _pick_class(index: int) -> void:
 	choice_changed.emit(true)
 	for k: int in _class_buttons.size():
 		_class_buttons[k].set_pressed_no_signal(k == index)
+	# Una classe con meno posti: gli ultimi scelti restano fuori.
+	for n: int in range(_field_size(), _pick_order.size()):
+		_buttons[_pick_order[n]].set_pressed_no_signal(false)
 	_refresh()
+
+
+# Quanti mostri si scelgono adesso, con la classe accesa.
+func _field_size() -> int:
+	return roster.field_size(_selected_class())
+
+
+# Tiene _pick_order al passo coi pulsanti: via chi è uscito, in fondo chi è entrato.
+func _note_picks(chosen: PackedInt32Array) -> void:
+	var order: PackedInt32Array = PackedInt32Array()
+	for index: int in _pick_order:
+		if chosen.has(index):
+			order.append(index)
+	for index: int in chosen:
+		if not order.has(index):
+			order.append(index)
+	_pick_order = order
 
 
 func _selected_class() -> int:
@@ -239,7 +272,7 @@ func _selected() -> PackedInt32Array:
 func _confirm() -> void:
 	var picked: PackedInt32Array = _selected()
 	var picked_class: int = _selected_class()
-	if not _open or picked.size() != roster.squad_size or (picked_class == -1 and not roster.classes.is_empty()):
+	if not _open or picked.size() != _field_size() or (picked_class == -1 and not roster.classes.is_empty()):
 		return
 	if not _missing_moves(picked).is_empty():
 		return
@@ -362,6 +395,8 @@ func _pick_passive(index: int, choice: int) -> void:
 
 func _refresh() -> void:
 	var picked: int = _selected().size()
+	var size: int = _field_size()
+	_title.text = "Scegli %d mostri%s" % [size, "" if roster.classes.is_empty() else " e una classe"]
 	for k: int in _buttons.size():
 		var chosen: bool = _buttons[k].button_pressed
 		_marks[k].text = "IN SQUADRA" if chosen else ""
@@ -369,21 +404,22 @@ func _refresh() -> void:
 	for button: Button in _class_buttons:
 		button.modulate = SELECTED_TINT if button.button_pressed else IDLE_TINT
 	var chosen: PackedInt32Array = _selected()
+	_note_picks(chosen)
 	if not chosen.has(_current):
 		_current = chosen[chosen.size() - 1] if not chosen.is_empty() else -1
 	_build_loadouts()
 	var class_ok: bool = roster.classes.is_empty() or _selected_class() != -1
 	var missing: PackedStringArray = _missing_moves(chosen)
-	var ready_to_go: bool = picked == roster.squad_size and class_ok and missing.is_empty()
+	var ready_to_go: bool = picked == size and class_ok and missing.is_empty()
 	_start.disabled = not ready_to_go
 	if ready_to_go:
 		_status.text = "Tutto pronto. Premi Invio o il pulsante per iniziare."
-	elif picked == roster.squad_size and not missing.is_empty():
+	elif picked == size and not missing.is_empty():
 		_status.text = "Scegli le mosse di %s." % ", ".join(missing)
-	elif picked == roster.squad_size:
+	elif picked == size:
 		_status.text = "Squadra pronta. Scegli la classe del domatore."
 	else:
-		_status.text = "Mostri scelti: %d di %d%s" % [picked, roster.squad_size, "" if class_ok else "  ·  manca la classe"]
+		_status.text = "Mostri scelti: %d di %d%s" % [picked, size, "" if class_ok else "  ·  manca la classe"]
 
 
 # Una carta per mostro, con quello che ha allo stadio 1: nome, sprite,
@@ -437,6 +473,11 @@ func _build_cards() -> void:
 # dello stadio 1 col rombo e le mosse del gruppo d'inizio (nome, elemento e una
 # riga di descrizione; quelle scelte sono accese).
 func _build_loadouts() -> void:
+	_loadout_button_width = PASSIVE_SIZE.x
+	var columns: int = _selected().size()
+	if columns > 0:
+		var column_width: float = (LOADOUT_ROW_WIDTH - LOADOUT_GAP * (columns - 1)) / columns
+		_loadout_button_width = minf(PASSIVE_SIZE.x, floorf((column_width - LOADOUT_BUTTON_GAP) * 0.5))
 	for child: Node in _loadouts.get_children():
 		_loadouts.remove_child(child)
 		child.queue_free()
@@ -495,7 +536,7 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 	var button: Button = Button.new()
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = MOVE_SIZE
+	button.custom_minimum_size = Vector2(_loadout_button_width, MOVE_SIZE.y)
 	ElectricUi.dress_button(button, technique.element_in(data, 0).color, false, 0.12)
 	button.set_pressed_no_signal(chosen)
 	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
@@ -506,23 +547,33 @@ func _move_button(technique: TechniqueData, data: MonsterData, chosen: bool, key
 	box.add_theme_constant_override(&"separation", 0)
 	button.add_child(box)
 	var element: TypeData = technique.element_in(data, 0)
-	var title: String = "%s  ·  %s" % [technique.display_name, element.display_name]
+	# Nei pulsanti stretti l'elemento lo dice solo il colore: così il nome sta su una riga.
+	var narrow: bool = _loadout_button_width < PASSIVE_SIZE.x
+	var title: String = technique.display_name if narrow else "%s  ·  %s" % [technique.display_name, element.display_name]
 	if key != "":
 		title = "[%s]  %s" % [key, title]
 	if chosen:
 		title = "✓ " + title
-	box.add_child(_label(title, 17, Color(0.55, 1.0, 0.6) if chosen else ElectricUi.style().white))
+	box.add_child(_label(title, 16 if narrow else 17, Color(0.55, 1.0, 0.6) if chosen else ElectricUi.style().white))
 	var text: Label = _label(TechniqueInfo.describe(technique, element), 12, Color(1.0, 1.0, 1.0, 0.85))
-	text.custom_minimum_size = Vector2(MOVE_SIZE.x - 12.0, 0.0)
+	text.custom_minimum_size = Vector2(_loadout_button_width - 12.0, 0.0)
+	_tighten(text)
 	box.add_child(text)
 	return button
+
+
+# Nei pulsanti stretti le descrizioni vanno su più righe: si avvicinano.
+func _tighten(text: Label) -> void:
+	if _loadout_button_width < PASSIVE_SIZE.x:
+		text.add_theme_constant_override(&"line_spacing", NARROW_LINE_SPACING)
+		text.add_theme_font_size_override(&"font_size", NARROW_FONT_SIZE)
 
 
 func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int) -> Button:
 	var button: Button = Button.new()
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = PASSIVE_SIZE
+	button.custom_minimum_size = Vector2(_loadout_button_width, PASSIVE_SIZE.y)
 	ElectricUi.dress_button(button, PASSIVE_COLOR, false, 0.12)
 	button.set_pressed_no_signal(chosen)
 	button.modulate = SELECTED_TINT if chosen else IDLE_TINT
@@ -534,7 +585,8 @@ func _passive_button(passive: PassiveData, chosen: bool, index: int, choice: int
 	button.add_child(box)
 	box.add_child(_label(passive.display_name, 20, Color(0.55, 1.0, 0.6) if chosen else Color.WHITE))
 	var text: Label = _label(passive.description, 12, Color(1.0, 1.0, 1.0, 0.85))
-	text.custom_minimum_size = Vector2(PASSIVE_SIZE.x - 16.0, 0.0)
+	text.custom_minimum_size = Vector2(_loadout_button_width - 16.0, 0.0)
+	_tighten(text)
 	box.add_child(text)
 	return button
 
@@ -555,13 +607,22 @@ func _build_classes() -> void:
 		box.add_theme_constant_override(&"separation", 0)
 		button.add_child(box)
 		var key: String = CLASS_KEYS[k] if k < CLASS_KEYS.size() else "-"
-		var class_title: Label = _label("%s  %s" % [key, data.display_name.to_upper()], 26, Color.WHITE)
+		var class_title: Label = _label("%s  %s  ·  %s" % [key, data.display_name.to_upper(), _team_text(k)], 26, Color.WHITE)
 		ElectricUi.dress_label(class_title, 26, ElectricUi.style().white, true)
 		box.add_child(class_title)
 		for line: String in [data.charge_text, data.bonus_text, data.all_out_text]:
 			box.add_child(_label(line, 15, Color(1.0, 1.0, 1.0, 0.8)))
 		_classes.add_child(button)
 		_class_buttons.append(button)
+
+
+# Quanti mostri porta la classe k e, se cambia, quanto danno fanno.
+func _team_text(k: int) -> String:
+	var text: String = "%d mostri" % roster.field_size(k)
+	var damage: float = roster.classes[k].monster_damage_multiplier
+	if is_equal_approx(damage, 1.0):
+		return text
+	return "%s, danno ×%s" % [text, String.num(damage, 2).replace(".", ",")]
 
 
 func _portrait(texture: Texture2D) -> TextureRect:

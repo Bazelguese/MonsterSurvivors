@@ -92,7 +92,7 @@ text = "Inizia la run"
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.55)
 theme_override_font_sizes/font_size = 18
-text = "Durante la run: Spazio apre il Focus (1, 2, 3 o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata. F1 mostra il pannello di debug."
+text = "Durante la run: Spazio apre il Focus (i numeri o A / D per il mostro, clic sulla tecnica, clic per confermare la mira).\nR ricomincia con la stessa squadra, la stessa classe, le stesse passive e le stesse mosse, C torna a questa schermata. F1 mostra il pannello di debug."
 horizontal_alignment = 1
 
 [node name="BossDuel" type="Button" parent="Screen"]

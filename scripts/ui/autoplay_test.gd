@@ -520,21 +520,24 @@ func _choose_squad() -> void:
 			push_warning("Autoplay: mostro '%s' non trovato nel roster" % wanted)
 		elif not picked.has(index):
 			picked.append(index)
-	# Se ne mancano, i primi del roster.
-	var k: int = 0
-	while picked.size() < roster.squad_size and k < roster.monsters.size():
-		if not picked.has(k):
-			picked.append(k)
-		k += 1
-	for index: int in picked:
-		await _key(KEY_1 + index)
-		await _wait(0.35)
+	# Prima la classe: dice quanti mostri si scelgono.
 	var class_index: int = 0
 	for c: int in roster.classes.size():
 		var data: ClassData = roster.classes[c]
 		if data.display_name.to_lower() == _class_name or data.resource_path.get_file().get_basename() == _class_name:
 			class_index = c
 	await _key([KEY_Z, KEY_X, KEY_C][class_index])
+	var size: int = roster.field_size(class_index)
+	picked = picked.slice(0, size)
+	# Se ne mancano, i primi del roster.
+	var k: int = 0
+	while picked.size() < size and k < roster.monsters.size():
+		if not picked.has(k):
+			picked.append(k)
+		k += 1
+	for index: int in picked:
+		await _key(KEY_1 + index)
+		await _wait(0.35)
 	await _wait(0.4)
 	for m: int in picked.size():
 		var spec: String = _start_moves[mini(m, _start_moves.size() - 1)] if not _start_moves.is_empty() else "smart"

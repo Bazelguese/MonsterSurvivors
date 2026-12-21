@@ -3178,3 +3178,13 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Idea di Davide: ogni classe ha un numero di mostri usabili, i mostri del patto vanno in una riserva e si scambiano; poi mappa 3D e camera libera. Alla proposta di Claude ha risposto "Procedi".
 - Fatto: `docs/PIANO_RISERVA.md`, con regole, strade considerate e piano a passi R1-R7. Solo documenti: gioco e `DESIGN.md` non sono cambiati.
 - Aperto: l'ok di Davide al piano e alle regole segnate "scelta mia". Mappa 3D e camera vengono dopo, partendo da una scena di prova.
+
+## 2026-12-21 — Riserva, passo R1: mostri per classe
+
+- Davide ha approvato il piano della riserva con le regole aggiunte ("Sì procedi continua"). Le regole sono ora in `DESIGN.md`.
+- Fatto: ogni classe porta il suo numero di mostri (Stratega 3, Cacciatore 2 con danno ×1,5, Specialista 4 con danno ×0,75), scritto in `data/classes/`. Nella scelta della squadra il numero segue la classe; passando a una classe con meno posti restano fuori gli ultimi scelti. Con 4 mostri i pulsanti di passive e mosse si stringono (l'elemento della mossa lo dice il colore).
+- Il danno passa dalla Potenza dei mostri: vale da solo per attacchi base, mosse, All-Out e duello.
+- Patto con 4 mostri: il tasto 4 sceglie il quarto, quindi "Indietro" dice solo Esc.
+- La partita automatica sceglie prima la classe, poi i mostri che le servono.
+- Prova nuova `scenes/tests/test_class_squads.tscn` (91 controlli). Ripassate: mosse d'inizio, mosse a livello, suoni, patto, reclutamento, KO, passaggio al duello, registro. Partite automatiche col Cacciatore e con lo Specialista fino dentro il duello, senza errori.
+- Aperto: il giudizio di Davide sulle descrizioni piccole con 4 mostri e sull'equilibrio fra le classi. Prossimo: R2, il duello con 2 e 4 mostri (gira già, ma l'aspetto è da guardare).

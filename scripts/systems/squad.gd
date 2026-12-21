@@ -1,6 +1,6 @@
 class_name Squad
 extends Node3D
-## Sistema Squadra: i 3 mostri, come si muovono nella loro zona, quando
+## Sistema Squadra: i mostri in campo (2, 3 o 4 secondo la classe), come si muovono nella loro zona, quando
 ## lanciano l'attacco base, e la coda delle tecniche scelte in Focus.
 ## Le posizioni sono relative al domatore, perché le zone lo seguono.
 ##
@@ -289,7 +289,7 @@ const HUNGER_GLOW_PULSE: float = 0.3
 const HUNGER_GLOW_MIN_SHARE: float = 0.05
 const HUNT_STOP_SHARE: float = 0.5
 
-## I mostri in squadra (3 slot).
+## I mostri in squadra (tanti quanti ne porta la classe del domatore).
 @export var monsters: Array[MonsterData] = []
 ## Se aspettare la schermata di scelta prima di preparare la squadra. Spento
 ## (scene di prova): usa subito i mostri scritti qui sopra.
@@ -493,6 +493,8 @@ var _arrivals: Dictionary = {}
 # numero dell'élite del patto -> le mosse d'inizio scelte per il reclutato
 # (Array[TechniqueData], dalla pagina delle mosse del patto: M30).
 var _recruit_moves: Dictionary = {}
+# Il danno dei mostri con la classe scelta (ClassData.monster_damage_multiplier).
+var _class_damage: float = 1.0
 
 var _sim_speed: float = 1.0
 var _tamer_pos: Vector2 = Vector2.ZERO
@@ -598,6 +600,18 @@ func set_passive(monster: int, passive: PassiveData) -> void:
 	passives_changed.emit(_passives)
 	# Abbraccio: cambia quello che il domatore sa del suo salvataggio.
 	_emit_rescue()
+
+
+## Da collegare al segnale class_chosen della schermata di scelta, che arriva
+## prima di squad_chosen: quanto danno fa ogni mostro con questa classe
+## (docs/PIANO_RISERVA.md, R1).
+func on_class_chosen(tamer_class: ClassData) -> void:
+	_class_damage = tamer_class.monster_damage_multiplier
+	if not _is_set_up:
+		return
+	for i: int in monsters.size():
+		_refresh_monster(i)
+	_emit_base_damages()
 
 
 ## Da collegare al segnale squad_chosen della schermata di scelta: la squadra
@@ -3510,6 +3524,8 @@ func _stat_multiplier(monster: int, stat: MonsterData.Stat) -> float:
 		multiplier *= _boost_multiplier(monster, stat)
 	if stat == MonsterData.Stat.MOVE_SPEED:
 		multiplier *= _tailwind(monster)
+	elif stat == MonsterData.Stat.POWER:
+		multiplier *= _class_damage
 	return multiplier
 
 
