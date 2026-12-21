@@ -771,3 +771,4 @@ script = ExtResource("duel_announce")
 [connection signal="tamer_rescue_changed" from="Squad" to="MonsterHealth" method="on_rescue_changed"]
 [connection signal="monster_saved_itself" from="MonsterHealth" to="Squad" method="on_monster_saved_itself"]
 [connection signal="self_saved" from="Squad" to="EvolutionSystem" method="on_tamer_saved"]
+[connection signal="monster_heal_requested" from="CombatSystem" to="MonsterHealth" method="on_monster_healed"]

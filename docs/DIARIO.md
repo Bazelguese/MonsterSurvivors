@@ -3073,3 +3073,10 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Scelta mia, da confermare: salvare sé stessa non conta per Ebb Tide (l'obiettivo dice "per salvare il domatore").
 - Prova nuova: `scenes/tests/test_medusa_self_save.tscn` (la scena della medusa immortale con `MonsterHealth`), 13 controlli tutti giusti. Passano `test_medusa_immortal` (61), `test_line_medusa` (59), `test_evolution` (123 + 89), `test_moves_water_eyes` (102), `test_monster_ko` (23), `test_monster_health` (29); la scena di gioco e le 99 scene di prova partono senza errori. Un mio errore nella scena di prova (la riga della risorsa nuova messa dopo le risorse interne) l'ha segnalato Godot al primo avvio: corretto.
 - Prossimo: V7, Hot Spring cura anche i mostri nella pozza.
+
+## 2026-12-21 — Vita dei mostri, passo V7: Hot Spring cura anche i mostri
+
+- Davide: "vai avanti con V7".
+- Fatto: il combattimento, a ogni scatto di cura della pozza di Hot Spring (uno al secondo), oltre al domatore cura ogni mostro che è dentro la pozza, della stessa quota della sua vita massima (3% al secondo, anche con le alterazioni: "dura il doppio, protegge metà" dimezza anche questa). Segnale nuovo `monster_heal_requested(monster, share)` di `CombatSystem`, collegato a `on_monster_healed` di `MonsterHealth` in `scenes/main.tscn` (che non cura chi è a terra). Le altre protezioni (Bubble Guard, Ironclad, Ebb Tide) restano solo per il domatore, come deciso.
+- Prova: aggiunta alla parte di Hot Spring di `scenes/tests/test_moves_water_eyes.tscn` (due mostri fermi in più, uno nella pozza e uno fuori: la prova li tiene in una lista a parte, perché a ogni fotogramma rimette la posizione del mostro che lancia). Al primo tentativo il controllo guardava troppo presto e poi le posizioni venivano rimesse dalla prova: corretto nella prova, non nel gioco. 103 controlli, tutti giusti. La scena di gioco e le 100 scene di prova partono senza errori.
+- Prossimo: V8, come si vede e come si sente (barretta sotto lo sprite, vita e "a terra" nelle caselle dell'HUD, scritta del KO e cerchio del rialzo, suoni).
