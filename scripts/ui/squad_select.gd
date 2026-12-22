@@ -78,6 +78,8 @@ const CLASS_TEXT_TOP: float = 894.0
 const START_TOP: float = 956.0
 ## Il comando del duello di prova: in alto, a sinistra del titolo.
 const BOSS_DUEL_TOP: float = 60.0
+## Sotto, il comando della demo dei colpi legati.
+const LINKED_DEMO_TOP: float = 116.0
 const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei mostri · R ricomincia con la stessa squadra · C torna qui · F1 il pannello di debug"
 
 @export var roster: RosterData
@@ -87,6 +89,9 @@ const HELP_TEXT: String = "In partita: Spazio apre il Focus · Tab la scheda dei
 ## La scena del duello col boss, che si apre da qui col comando o col tasto B
 ## (per provarlo: non è ancora la fine della partita). Vuoto = niente comando.
 @export_file("*.tscn") var boss_duel_scene: String = ""
+## La demo dei colpi legati nel Focus (prova del 2026-12-22), che si apre da qui
+## col comando o col tasto G. Vuoto = niente comando.
+@export_file("*.tscn") var linked_demo_scene: String = ""
 
 @onready var _screen: Control = %Screen
 
@@ -130,6 +135,7 @@ var _move_tiles: Array[ChoiceTile] = []
 var _preview_tiles: Array[ChoiceTile] = []
 var _start: ChoiceButton
 var _boss_duel: ChoiceMini
+var _linked_demo: ChoiceMini
 var _status_text: String = ""
 var _loadout_head: String = ""
 
@@ -183,6 +189,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_boss_duel()
 		return
+	if event.is_action_pressed(&"open_linked_demo") and not linked_demo_scene.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_linked_demo()
+		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -199,6 +209,33 @@ func _open_boss_duel() -> void:
 		return
 	_open = false
 	get_tree().change_scene_to_file(boss_duel_scene)
+
+
+# Apre la demo dei colpi legati: parte subito con la squadra scelta, o con i
+# primi mostri se la scelta non è completa. Senza classe, quella che porta i
+# mostri di sempre (roster.squad_size).
+func _open_linked_demo() -> void:
+	if linked_demo_scene.is_empty():
+		return
+	var picked_class: int = _selected_class()
+	for k: int in roster.classes.size():
+		if picked_class == -1 and roster.field_size(k) == roster.squad_size:
+			picked_class = k
+	var picked: PackedInt32Array = _selected()
+	if picked.size() != roster.field_size(picked_class) or not _missing_moves(picked).is_empty():
+		picked = PackedInt32Array(range(roster.field_size(picked_class)))
+		for index: int in picked:
+			_remembered_moves.erase(index)
+	_remembered = picked
+	_remembered_class = picked_class
+	_ask_again = false
+	_open = false
+	get_tree().change_scene_to_file(linked_demo_scene)
+
+
+## Al prossimo avvio della partita si torna a questa schermata (per la demo).
+static func ask_again() -> void:
+	_ask_again = true
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).
@@ -714,6 +751,11 @@ func _build() -> void:
 	_boss_duel.visible = not boss_duel_scene.is_empty()
 	_boss_duel.pressed.connect(_open_boss_duel)
 	_screen.add_child(_boss_duel)
+	_linked_demo = ChoiceMini.new()
+	_linked_demo.setup("G", "Demo: i colpi legati")
+	_linked_demo.visible = not linked_demo_scene.is_empty()
+	_linked_demo.pressed.connect(_open_linked_demo)
+	_screen.add_child(_linked_demo)
 	_screen.resized.connect(_place)
 	_place()
 
@@ -729,6 +771,7 @@ func _place() -> void:
 		_class_tiles[k].position = Vector2(_left_at(CLASSES_TOP + CLASS_TILE.y) + k * (CLASS_TILE.x + 8.0), CLASSES_TOP)
 	_start.position = Vector2(middle + ChoiceHeader.RIGHT - ChoiceButton.BUTTON_SIZE.x, START_TOP)
 	_boss_duel.position = Vector2(_left_at(BOSS_DUEL_TOP + ChoiceMini.HEIGHT), BOSS_DUEL_TOP)
+	_linked_demo.position = Vector2(_left_at(LINKED_DEMO_TOP + ChoiceMini.HEIGHT), LINKED_DEMO_TOP)
 	if _open:
 		_build_loadout()
 

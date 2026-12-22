@@ -1,0 +1,45 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/linked_spike/linked_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_links = 20
+start_enemies = 60
+gesture_traits = {
+1: [4, 8, 16],
+2: [2],
+3: [2, 6],
+4: [3, 6, 12],
+5: [0, 12, 7, 14],
+6: [0, 13, 10],
+7: [3, 13, 8],
+8: [11, 5, 15],
+9: [15, 0],
+10: [2, 16],
+11: [5, 11],
+12: [4, 9],
+13: [1],
+14: [1, 9],
+15: [1, 9],
+16: [4, 9],
+17: [4, 1]
+}
+signature_traits = {
+"bear_trap": 11,
+"blow_a_fuse": 8,
+"clamp_down": 13,
+"fault_line": 12,
+"fleche": 2,
+"frond_fan": 0,
+"heartpiercer": 3,
+"maelstrom": 5,
+"ravage": 6,
+"riposte": 14,
+"stormcatcher": 15,
+"third_eye": 7,
+"transfix": 11,
+"undermine": 2,
+"unfurl": 10,
+"wing_frenzy": 1
+}

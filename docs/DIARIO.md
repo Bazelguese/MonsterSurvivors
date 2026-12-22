@@ -3554,3 +3554,18 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - La scena `scenes/squad_select.tscn` ha solo `Screen`: il resto lo costruisce lo script. Le prove non leggono più pulsanti ed etichette ma chiedono alla schermata (`can_start`, `status_text`, `tab_tiles`, `passive_tiles`, `move_tiles`, `class_tiles`, `class_text`, `loadout_head`, `look_at`).
 - **Prove.** Nuova `test_squad_screen` (21 controlli; pose 1-3): titolo, caselle dentro lo schermo, poster che segue mouse e tasti, anteprima a squadra vuota, classe e mostri coi tasti e col clic, rifiuti, linguette, passiva e mosse cambiate, frase del duello, 4 mostri con lo Specialista, quello che parte con Invio. Adattate `test_start_moves` (130 controlli: una linguetta al posto della colonna; la descrizione intera di ogni mossa deve stare nella casella) e `test_class_squads` (93: con 4 mostri linguette, passive e mosse stanno sopra le classi).
 - **Il piano M1-M5 è finito.** Aperto: il giudizio di Davide giocando; la presentazione della costellazione (P3) è rimasta nello stile di prima; `ChoiceBand` non la usa più nessuno.
+
+## 2026-12-22 — Focus: prova veloce dei "colpi legati" (da buttare)
+
+- **Perché.** Davide sente il Focus come un rallentamento e cerca un motivo per mettersi a decidere i colpi. Idea discussa a voce, non ancora nel design: i nemici presi da un colpo della raffica restano legati, e se il colpo dopo ne tocca uno arriva a tutti. In più un carattere per mossa (vale se è la prima, l'ultima, in mezzo...) e gemme alla Slay the Spire da mettere sulla mossa che si vuole.
+- **Fatto.** `scenes/tests/test_linked_shots.tscn` apre la partita vera e sostituisce orda e squadra con due estensioni (`scripts/linked_spike/`): nessun file del gioco è cambiato. 17 caratteri, 9 gemme, fili a schermo, anteprima che conta anche i colpi in coda, pannello col tasto G per cambiarli. Numeri e abbinamenti in `data/config/linked_shots.tres`: proposte di Claude, segnaposto. Controlli: `-- --check` (regole) e `-- --fuzz` (raffiche a caso con le 90 mosse).
+- **Limiti noti.** I nemici deboli muoiono al primo colpo e i fili si svuotano; mosse allargate più volte prendono quasi tutto lo schermo; nel duello non c'è.
+- Aperto: il giudizio di Davide giocando. Se piace si scrive il progetto e si rifà bene; se no si cancellano quei file.
+
+## 2026-12-22 — Colpi legati: la demo nel gioco
+
+- **Chiesto da Davide:** "montala in game, magari come demo".
+- **Fatto.** Nella schermata della squadra c'è il comando "Demo: i colpi legati" (tasto G, azione `open_linked_demo`), come quello del duello. Parte con la squadra scelta, o con i primi tre mostri e lo Stratega se la scelta non è completa. All'inizio una spiegazione in cinque righe (`linked_guide.gd`), Focus sempre pieno, R tiene caratteri e gemme, Esc due volte torna al gioco (il primo libera il cursore). La partita normale usa ancora orda e squadra di prima.
+- **Unita al ramo principale** (riserva, telecamera libera, colline): la demo segue il numero di mostri della classe (il Coro chiede tutti quelli in campo, al massimo tre), i fili seguono il rilievo, G nel Focus resta il cambio con la riserva.
+- **Per toglierla:** svuotare `linked_demo_scene` in `scenes/squad_select.tscn` (il pulsante sparisce), poi cancellare `scripts/linked_spike/`, la scena di prova e `data/config/linked_shots.tres`.
+- Aperto: il giudizio di Davide giocando.
