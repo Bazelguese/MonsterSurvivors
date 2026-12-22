@@ -509,7 +509,10 @@ func _launch(choice: int, target: int) -> void:
 func _confirm(choice: int, then: Callable) -> void:
 	_state = _State.WAITING
 	var fighter: DuelFighter = _setup.fighters[_actor]
-	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), _choice_hits_boss(fighter, choice))
+	var data: DuelMoveData = _version(fighter, choice)
+	# Una mossa che scoppia il giro dopo per ora non colpisce.
+	var hits_now: bool = _choice_hits_boss(fighter, choice) and not (data != null and data.delayed)
+	action_confirmed.emit(_actor, choice, _choice_element(fighter, choice), hits_now)
 	_wait_scene(_act.bind(then))
 
 

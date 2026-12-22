@@ -9,6 +9,7 @@ extends Node
 ##   --pose=2|3|4         niente controlli: mostra il duello con tanti mostri
 ##   --moment=pick|boss   con --pose: la scelta della mossa, o il boss che mira
 ##                        all'ultimo mostro
+##   --target=N           con --moment=boss: a chi mira (-1 = il domatore)
 ##   --move=<file .tres>  con --pose e --shot: lancia quella mossa dal posto
 ##                        dell'ultimo mostro e ne salva tre fotogrammi
 ##   --shot=<file>        con --pose: salva la schermata e si chiude
@@ -39,12 +40,15 @@ func _ready() -> void:
 	var pose: int = 0
 	var moment: String = "pick"
 	var move: String = ""
+	var target: int = -2
 	var shot: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pose="):
 			pose = arg.trim_prefix("--pose=").to_int()
 		elif arg.begins_with("--moment="):
 			moment = arg.trim_prefix("--moment=")
+		elif arg.begins_with("--target="):
+			target = arg.trim_prefix("--target=").to_int()
 		elif arg.begins_with("--shot="):
 			shot = arg.trim_prefix("--shot=")
 		elif arg.begins_with("--move="):
@@ -53,7 +57,7 @@ func _ready() -> void:
 		await _show_drawing(maxi(pose, 2), move, shot)
 		return
 	if pose > 0:
-		await _show_pose(pose, moment, shot)
+		await _show_pose(pose, moment, target if target > -2 else pose - 1, shot)
 		return
 	for count: int in [2, 3, 4]:
 		await _check_size(count)
@@ -89,6 +93,7 @@ func _open(count: int, life: float = 0.0) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_hud = _scene.get_node(^"Ui/DuelHud") as DuelHud
 	_duel.set_process(false)
+	_duel.waits_for_scene = false  # qui il tempo lo muove la prova, a passi
 	_offered.clear()
 	_ended.clear()
 	_knocked.clear()
@@ -110,46 +115,40 @@ func _open(count: int, life: float = 0.0) -> void:
 func _check_size(count: int) -> void:
 	await _open(count)
 	var who: String = "%d mostri" % count
-	var sprites: Array[MeshInstance3D] = _stage.get("_fighters")
+	var sprites: Array[DuelFigure] = _stage.get("_fighters")
 	_check("%s: in scena ce ne sono %d" % [who, count], sprites.size() == count, "%d" % sprites.size())
-	# Le inquadrature del turno del giocatore e di quello del boss.
+	# Le inquadrature del turno del giocatore e di quello del boss, con ognuno in
+	# punta (nel turno del boss anche il domatore, -1).
 	var config: DuelStageConfig = _stage.config
-	for shot: Array in [["scelta", config.choice_shot], ["difesa", config.defense_shot]]:
+	for front: int in range(-1, count):
+		for shot: Array in [["scelta", config.choice_shot], ["difesa", config.defense_shot]]:
+			if front >= 0 or shot[0] == "difesa":
+				_check_view(count, front, shot[0], shot[1])
+	_stand(0)
+	# Il colpo e il boss a terra: la camera stringe, chi aspetta può restare
+	# fuori. Chi colpisce (dalla punta fin dal boss) e il boss si vedono interi.
+	for shot: Array in [["colpo", config.strike_shot], ["boss a terra", config.crowd_shot if count > 3 else config.close_shot]]:
 		_look(shot[1])
-		var rects: Array[Rect2] = []
-		for sprite: MeshInstance3D in sprites:
-			rects.append(_on_screen(sprite))
-		var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
-		var panel: Rect2 = _hud.squad_rect(_hud.status_rect())
-		_check("%s, %s: il riquadro in alto non copre la testa del boss" % [who, shot[0]], not DuelHud.BOSS_PANEL.intersects(boss), str(boss))
-		_check("%s, %s: il boss è tutto dentro lo schermo" % [who, shot[0]], Rect2(Vector2.ZERO, SCREEN).encloses(boss), str(boss))
-		_check("%s, %s: la vita della squadra non copre il boss" % [who, shot[0]], panel.position.y >= boss.end.y, "riquadro da %.0f, boss fino a %.0f" % [panel.position.y, boss.end.y])
-		var tamer_rect: Rect2 = _on_screen(_stage.get("_tamer"), 0.48)
-		var tamer: Vector2 = tamer_rect.get_center()
-		# La sagoma del domatore è più stretta del suo disegno.
-		var tamer_body: Rect2 = Rect2(tamer.x - tamer_rect.size.x * 0.25, tamer_rect.position.y, tamer_rect.size.x * 0.5, tamer_rect.size.y)
-		_check("%s, %s: il domatore è dentro lo schermo" % [who, shot[0]], Rect2(Vector2.ZERO, SCREEN).encloses(tamer_rect), str(tamer_rect))
-		for i: int in rects.size():
-			_check("%s, %s: il mostro %d non copre il domatore" % [who, shot[0], i + 1], not rects[i].has_point(tamer), str(rects[i]))
-			_check("%s, %s: il domatore non copre il mostro %d" % [who, shot[0], i + 1], not tamer_body.has_point(rects[i].get_center()), "%s su %s" % [tamer_body, rects[i]])
-			_check("%s, %s: il boss è a destra del mostro %d, staccato" % [who, shot[0], i + 1], boss.get_center().x - rects[i].get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - rects[i].get_center().x))
-			_check("%s, %s: il mostro %d è dentro lo schermo" % [who, shot[0], i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(rects[i]), str(rects[i]))
-			_check("%s, %s: il mostro %d non è sotto il riquadro del boss" % [who, shot[0], i + 1], not DuelHud.BOSS_PANEL.intersects(rects[i]), str(rects[i]))
-			for k: int in range(i + 1, rects.size()):
-				var gap: float = rects[i].get_center().distance_to(rects[k].get_center())
-				_check("%s, %s: i mostri %d e %d sono staccati" % [who, shot[0], i + 1, k + 1], gap >= APART, "%.0f pixel" % gap)
-			if shot[0] == "scelta":
-				# La lista più lunga (5 voci): deve restare fuori metà del mostro.
-				_check("%s: la lista non copre il mostro %d" % [who, i + 1], rects[i].get_center().y < _list_top(), "%.0f, lista da %.0f" % [rects[i].get_center().y, _list_top()])
-	# Mentre si colpisce si vedono tutti, almeno col centro del corpo e un margine.
-	_look(config.strike_shot)
-	for i: int in sprites.size():
-		var struck: Rect2 = _on_screen(sprites[i], 0.3)
-		_check("%s, colpo: il mostro %d resta nello schermo" % [who, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(struck), str(struck))
+		var struck: Rect2 = _on_screen(_stage.get("_boss"), 0.42)
+		_check("%s, %s: il boss resta nello schermo" % [who, shot[0]], Rect2(Vector2.ZERO, SCREEN).encloses(struck), str(struck))
+		for i: int in count:
+			_stand(i)
+			var figure: DuelFigure = _stage.figure_of(i)
+			for feet: Vector3 in [figure.home, _stage.call("_reach", i)]:
+				figure.feet = feet
+				figure.pose()
+				var rushing: Rect2 = _on_screen(figure, 0.3)
+				_check("%s, %s: il mostro %d che colpisce resta nello schermo" % [who, shot[0], i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(rushing), str(rushing))
+		_stand(0)
+	# In quattro il boss a terra si guarda da più lontano: dentro ci sono tutti.
+	if count > 3:
+		for i: int in sprites.size():
+			var close: Rect2 = _on_screen(sprites[i], 0.3)
+			_check("%s, boss a terra: il mostro %d si vede" % [who, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(close), str(close))
 	# Il boss mira a ognuno, e l'anello è sotto di lui.
 	for i: int in count:
 		_stage.on_boss_target_changed(i)
-		var under: float = absf(_stage.target_position().x - sprites[i].position.x) if i < sprites.size() else INF
+		var under: float = absf(_stage.target_position().x - _stage.figure_of(i).middle().x) if i < sprites.size() else INF
 		_check("%s: l'anello del bersaglio è sotto il mostro %d" % [who, i + 1], under < 1.0, "%.1f" % under)
 	_stage.on_boss_target_changed(-1)
 	# Un giro intero: tocca a tutti, in ordine, poi al boss.
@@ -172,6 +171,47 @@ func _check_size(count: int) -> void:
 	_check("%s: si perde quando sono KO tutti, non prima" % who, _knocked.size() == count and _ended == [false], "KO %s, fine %s" % [_knocked, _ended])
 
 
+# Un'inquadratura con front in punta: tutti dentro, nessuno nascosto.
+func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> void:
+	var who: String = "%d mostri, in punta %s" % [count, "il domatore" if front < 0 else "il %d" % (front + 1)]
+	_look(shot)
+	_stand(front)
+	var sprites: Array[DuelFigure] = _stage.get("_fighters")
+	_check("%s, %s: chi è in punta è sul cerchio" % [who, shot_name], _stage.in_front() == front and _stage.place_of(front).is_equal_approx(_stage.config.front()))
+	var rects: Array[Rect2] = []
+	for sprite: MeshInstance3D in sprites:
+		rects.append(_on_screen(sprite))
+	var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
+	var panel: Rect2 = _hud.squad_rect(_hud.status_rect())
+	_check("%s, %s: il riquadro in alto non copre la testa del boss" % [who, shot_name], not DuelHud.BOSS_PANEL.intersects(boss), str(boss))
+	_check("%s, %s: il boss è tutto dentro lo schermo" % [who, shot_name], Rect2(Vector2.ZERO, SCREEN).encloses(boss), str(boss))
+	_check("%s, %s: la vita della squadra non copre il boss" % [who, shot_name], panel.position.y >= boss.end.y, "riquadro da %.0f, boss fino a %.0f" % [panel.position.y, boss.end.y])
+	var tamer_rect: Rect2 = _on_screen(_stage.get("_tamer"), 0.48)
+	var tamer: Vector2 = tamer_rect.get_center()
+	# La sagoma del domatore è più stretta del suo disegno.
+	var tamer_body: Rect2 = Rect2(tamer.x - tamer_rect.size.x * 0.25, tamer_rect.position.y, tamer_rect.size.x * 0.5, tamer_rect.size.y)
+	_check("%s, %s: il domatore è dentro lo schermo" % [who, shot_name], Rect2(Vector2.ZERO, SCREEN).encloses(tamer_rect), str(tamer_rect))
+	for i: int in rects.size():
+		_check("%s, %s: il mostro %d non copre il domatore" % [who, shot_name, i + 1], not rects[i].has_point(tamer), str(rects[i]))
+		_check("%s, %s: il domatore non copre il mostro %d" % [who, shot_name, i + 1], not tamer_body.has_point(rects[i].get_center()), "%s su %s" % [tamer_body, rects[i]])
+		_check("%s, %s: il boss è a destra del mostro %d, staccato" % [who, shot_name, i + 1], boss.get_center().x - rects[i].get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - rects[i].get_center().x))
+		_check("%s, %s: il mostro %d è dentro lo schermo" % [who, shot_name, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(rects[i]), str(rects[i]))
+		_check("%s, %s: il mostro %d non è sotto il riquadro del boss" % [who, shot_name, i + 1], not DuelHud.BOSS_PANEL.intersects(rects[i]), str(rects[i]))
+		for k: int in range(i + 1, rects.size()):
+			var gap: float = rects[i].get_center().distance_to(rects[k].get_center())
+			_check("%s, %s: i mostri %d e %d sono staccati" % [who, shot_name, i + 1, k + 1], gap >= APART, "%.0f pixel" % gap)
+		if shot_name == "scelta":
+			# La lista più lunga (5 voci): deve restare fuori metà del mostro.
+			_check("%s: la lista non copre il mostro %d" % [who, i + 1], rects[i].get_center().y < _list_top(), "%.0f, lista da %.0f" % [rects[i].get_center().y, _list_top()])
+
+
+# Mette front in punta, subito.
+func _stand(front: int) -> void:
+	_stage.call("_seat", front)
+	for i: int in range(-1, (_stage.get("_fighters") as Array).size()):
+		_stage.figure_of(i).snap_home()
+
+
 # Passo G1 della regia: le figure cambiano tinta, disegno e ombra quando
 # devono, e ricominciare non lascia pezzi della scena di prima.
 func _check_figures() -> void:
@@ -182,9 +222,9 @@ func _check_figures() -> void:
 	await get_tree().process_frame
 	_check("ricominciare: una radura sola", _stage.find_children("*", "DuelScenery", true, false).size() == 1)
 	_check("ricominciare: una camera sola", _stage.find_children("*", "Camera3D", true, false).size() == 1)
-	_check("la rotazione della camera arriva a chi disegna", turns == [_stage.config.turn_degrees], str(turns))
+	_check("la rotazione della camera arriva a chi disegna", not turns.is_empty() and is_equal_approx(turns[-1], (_stage.get("_camera") as DuelCamera).get("_angle").y), str(turns))
 	for effects: String in ["AttackEffects", "VolumeEffects"]:
-		_check("%s disegna girato come la camera" % effects, is_equal_approx(_scene.get_node(NodePath(effects)).get("_view_turn") as float, _stage.config.turn_degrees))
+		_check("%s disegna girato come la camera" % effects, not turns.is_empty() and is_equal_approx(_scene.get_node(NodePath(effects)).get("_view_turn") as float, turns[-1]))
 	var sprite: MeshInstance3D = (_stage.get("_fighters") as Array)[1]
 	var shadow: MeshInstance3D = sprite.get_node_or_null(^"Shadow") as MeshInstance3D
 	_check("il mostro ha la sua ombra", shadow != null and _value(shadow, &"sprite") == _value(sprite, &"sprite"))
@@ -193,7 +233,7 @@ func _check_figures() -> void:
 	_stage.on_fighter_knocked_out(1)
 	_check("KO: il mostro si spegne", _value(sprite, &"tint") == DuelStage.KO_TINT, str(_value(sprite, &"tint")))
 	_stage.on_fighter_revived(1)
-	_check("rialzato: torna del suo colore", _value(sprite, &"tint") == Color.WHITE, str(_value(sprite, &"tint")))
+	_check("rialzato: torna com'è chi aspetta", _value(sprite, &"tint") == _stage.config.waiting_tint, str(_value(sprite, &"tint")))
 	var before: Texture2D = _value(sprite, &"sprite")
 	_stage.on_fighter_stage_changed(1, 1)
 	_check("cambio di stadio: disegno nuovo, anche nell'ombra", _value(sprite, &"sprite") != before and _value(shadow, &"sprite") == _value(sprite, &"sprite"))
@@ -245,7 +285,7 @@ func _check_self_save() -> void:
 	_stage.on_hit_incoming(1, 9.0, Color.RED)
 	_stage.on_hit_resolved(0, DuelSystem.Defense.TAKEN, 5)
 	_stage.on_fighter_stage_changed(0, 1)
-	var home: Vector3 = (_stage.get("_homes") as Array)[0]
+	var home: Vector3 = _stage.figure_of(0).middle()
 	var target: MeshInstance3D = _stage.get("_target_ring")
 	_check("medusa salva: l'anello del bersaglio è su di lei", target.position.is_equal_approx(home), "%s, lei %s" % [target.position, home])
 	for ring: Dictionary in _stage.get("_rings") as Array:
@@ -256,7 +296,7 @@ func _check_self_save() -> void:
 	for figure: MeshInstance3D in [medusa, medusa.get_node(^"Shadow")]:
 		_check("medusa salva: %s guarda il boss" % figure.name, _value(figure, &"flip") == not data.stages[0].sprite_faces_right)
 	await get_tree().create_timer(0.7).timeout
-	_check("medusa salva: resta coi piedi a terra", medusa.position.is_equal_approx(home), "%s, a terra %s" % [medusa.position, home])
+	_check("medusa salva: resta coi piedi a terra", medusa.position.distance_to(_stage.figure_of(0).middle()) < 0.02, "%s, a terra %s" % [medusa.position, _stage.figure_of(0).middle()])
 
 
 func _value(node: MeshInstance3D, what: StringName) -> Variant:
@@ -293,12 +333,11 @@ func _wait_boss() -> void:
 		_duel.advance(STEP)
 
 
-func _look(shot: Vector4) -> void:
-	var camera: Camera3D = _stage.get("_camera")
-	var moving: Tween = _stage.get("_shot")
-	if moving != null and moving.is_valid():
-		moving.kill()
-	camera.position = _stage.config.eye_for(shot)
+func _look(shot: DuelShot) -> void:
+	var camera: DuelCamera = _stage.get("_camera")
+	camera.setup(_stage.config)
+	camera.go(shot, 0.0)
+	camera.advance(0.0)
 
 
 # Il rettangolo del mostro sullo schermo. share = mezzo lato contato: 0,42 toglie
@@ -315,13 +354,18 @@ func _list_top() -> float:
 	return SCREEN.y - DuelHud.MARGIN - 50.0 - (DuelHud.ROW_HEIGHT + DuelHud.ROW_GAP) * 5.0 - 50.0
 
 
-func _show_pose(count: int, moment: String, shot: String) -> void:
+func _show_pose(count: int, moment: String, target: int, shot: String) -> void:
 	await _open(count)
 	_duel.set_process(true)
+	_duel.waits_for_scene = true
 	await get_tree().create_timer(1.0).timeout
 	if moment == "boss":
-		_duel.set("_target", count - 1)
-		_duel.boss_target_changed.emit(count - 1)
+		_duel.set_process(false)
+		_stage.on_side_changed(DuelSystem.Side.BOSS, 1)
+		_duel.set("_target", target)
+		_duel.boss_target_changed.emit(target)
+		_stage.on_boss_preparing(null, 0)
+		await get_tree().create_timer(0.7).timeout
 		_stage.on_boss_attack_started(null, 0)
 		_stage.on_hit_incoming(0, 3.0, Color.RED)
 		_hud.set("_side", DuelSystem.Side.BOSS)

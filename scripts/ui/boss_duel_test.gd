@@ -87,6 +87,7 @@ func _ready() -> void:
 	_hud.exit_requested.connect(_on_exit_requested)
 	if _check_mode:
 		_duel.set_process(false)
+		_duel.waits_for_scene = false  # qui il tempo lo muove la prova, a passi
 		await _run_checks()
 		_finish()
 		return
@@ -1305,10 +1306,10 @@ func _check_direction() -> void:
 	await get_tree().create_timer(0.6).timeout
 	var camera: Camera3D = stage.get("_camera") as Camera3D
 	var view: Vector2 = get_viewport().get_visible_rect().size
-	var boss_top: Vector3 = (stage.get("_boss_home") as Vector3) + (stage.get("_basis") as Basis).y * (boss_sprite.mesh.get_aabb().size.y * 0.5)
+	var boss_top: Vector3 = (stage.get("_boss") as DuelFigure).top()
 	var seen_at: Vector2 = camera.unproject_position(boss_top) / view
 	_check(born_at.distance_to(seen_at) < 0.02, "regia: la scritta nasce dove sarà il boss a camera ferma (nata %s, boss %s)" % [born_at, seen_at])
-	_check(camera.position.is_equal_approx(stage.get("_shot_position") as Vector3), "regia: finito il movimento, la camera è sul suo bersaglio")
+	_check(camera.position.is_equal_approx((camera as DuelCamera).aim().eye()), "regia: finito il movimento, la camera è sul suo bersaglio")
 
 
 # Rifiniture: le scritte che nascono insieme nello stesso punto non si coprono.

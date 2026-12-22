@@ -1,0 +1,349 @@
+extends Node
+## Prova della regia del duello (docs/PIANO_REGIA_DUELLO.md, passo G2), con la
+## scena vera e il tempo della scena: chi ha la parola sta in punta, chi c'era
+## prende il suo posto, coi colpi in arrivo la camera è ferma, ogni azione sta
+## dentro la sua durata massima, un duello intero va da solo fino in fondo.
+## Opzione dopo "--": --quit-at-end (codice 1 se qualcosa non va).
+
+const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
+const SQUAD: DuelSetup = preload("res://data/duel/prova_famiglie.tres")
+const FOURTH: MonsterData = preload("res://data/monsters/lemure.tres")
+## Le durate massime della sezione 8 del piano (secondi).
+const BASE_MAX: float = 0.9
+const MOVE_MAX: float = 1.3
+const PASS_MAX: float = 0.8
+const PREPARE_MAX: float = 0.6
+const FRAME: float = 0.035
+const NEAR: float = 0.02
+
+var _scene: Node3D
+var _duel: DuelSystem
+var _stage: DuelStage
+var _camera: DuelCamera
+var _clock: float = 0.0
+## [nome del segnale, quando, argomenti], in ordine.
+var _events: Array[Array] = []
+var _checks: int = 0
+var _failures: int = 0
+
+
+func _ready() -> void:
+	await _check_choice()
+	await _check_action()
+	await _check_boss_turn()
+	await _check_knocked_out()
+	await _check_mole()
+	await _check_restart()
+	for count: int in [2, 4]:
+		await _check_whole_duel(count)
+	print("La regia del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
+	if OS.get_cmdline_user_args().has("--quit-at-end"):
+		get_tree().quit(0 if _failures == 0 else 1)
+
+
+func _process(delta: float) -> void:
+	_clock += delta
+
+
+# Apre il duello con tanti mostri. targets = il boss mira a un mostro ogni
+# tanti attacchi (0 = come nel gioco).
+func _open(count: int, stage: int = 3, targets: int = 0) -> void:
+	if _scene != null:
+		_scene.queue_free()
+		await get_tree().process_frame
+	_scene = DUEL_SCENE.instantiate() as Node3D
+	add_child(_scene)
+	_duel = _scene.get_node(^"DuelSystem") as DuelSystem
+	_stage = _scene.get_node(^"DuelStage") as DuelStage
+	_events.clear()
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "turn_changed", "boss_target_changed", "boss_preparing", "boss_attack_started", "hit_incoming", "hit_resolved", "boss_attack_finished", "fighter_knocked_out", "duel_ended"]:
+		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
+	if targets > 0:
+		_duel.config = _duel.config.duplicate() as DuelConfig
+		_duel.config.monster_target_every = targets
+	_duel.start(_squad(count, stage))
+	_camera = _stage.get("_camera")
+
+
+func _squad(count: int, stage: int) -> DuelSetup:
+	var setup: DuelSetup = SQUAD.duplicate(true) as DuelSetup
+	var fighters: Array[DuelFighter] = []
+	for i: int in count:
+		var fighter: DuelFighter = SQUAD.fighters[i % SQUAD.fighters.size()].duplicate() as DuelFighter
+		if i >= SQUAD.fighters.size():
+			fighter.monster = FOURTH
+		fighter.stage = stage
+		fighters.append(fighter)
+	setup.fighters = fighters
+	return setup
+
+
+# --- La scelta ---
+
+func _check_choice() -> void:
+	await _open(3)
+	await _wait_for("choices_offered", 1)
+	await _pause(0.6)
+	_check("chi sceglie per primo è in punta", _at_front(0))
+	_check("chi aspetta è più scuro, lui no", _tint(0) == Color.WHITE and _tint(1) == _stage.config.waiting_tint and _tint(2) == _stage.config.waiting_tint)
+	_duel.on_fighter_selected(1)
+	var top: float = 0.0
+	var pushed: float = 0.0
+	for k: int in 60:
+		await get_tree().process_frame
+		top = maxf(top, _stage.figure_of(1).lift)
+		pushed = maxf(pushed, (_camera.get("_push_left") as float))
+	_check("cambio: il nuovo salta in punta", _at_front(1) and top > _stage.config.hop_height * 0.8, "alto %.2f" % top)
+	_check("cambio: la camera dà una spinta", pushed > 0.0)
+	_check("cambio: ora è lui quello chiaro", _tint(1) == Color.WHITE and _tint(0) == _stage.config.waiting_tint)
+	# A / D premuti più in fretta dei salti.
+	for k: int in 7:
+		_duel.on_fighter_selected(1)
+		await _pause(0.07)
+	await _pause(0.7)
+	_check("A / D a raffica: ognuno al suo posto, posti diversi", _all_home() and _all_apart())
+	_check("e in punta c'è chi sta scegliendo", _stage.in_front() == _duel.get("_actor") as int)
+	var still: int = 0
+	var last: Transform3D = _camera.transform
+	for k: int in 120:
+		await get_tree().process_frame
+		still += 1 if _camera.transform.is_equal_approx(last) else 0
+		last = _camera.transform
+	_check("mentre si sceglie la camera non è mai ferma", still == 0, "%d fotogrammi" % still)
+	var off: float = 0.0
+	for figure: DuelFigure in [_stage.figure_of(0), _stage.figure_of(-1), _stage.get("_boss")]:
+		var foot: Vector3 = figure.global_transform * Vector3(0.0, -figure.side * 0.5, 0.0)
+		off = maxf(off, foot.distance_to(figure.home))
+	_check("con la camera che gira tutti restano coi piedi a terra", off < NEAR, "%.3f" % off)
+
+
+func _check_action() -> void:
+	await _open(3)
+	await _wait_for("choices_offered", 1)
+	await _pause(0.6)
+	for case: Array in [["attacco base", 0, BASE_MAX], ["mossa", 1, MOVE_MAX]]:
+		_events.clear()
+		var who: int = _stage.in_front()
+		var from: float = _clock
+		_duel.on_action_chosen(case[1])
+		_check("%s: il domatore dà l'ordine" % case[0], _sprite(-1) == _stage.config.tamer_order)
+		_check("%s: il colpo aspetta che il mostro arrivi" % case[0], _times("action_resolved") == 0)
+		await _wait_for("action_resolved", 1)
+		var boss: DuelFigure = _stage.get("_boss")
+		_check("%s: quando il numero nasce il mostro è dal boss" % case[0], _stage.figure_of(who).feet.distance_to(boss.home) < 4.5, "%.1f" % _stage.figure_of(who).feet.distance_to(boss.home))
+		await _wait_for("choices_offered", 1)
+		var took: float = _clock - from
+		_check("%s: dura al massimo %.1f s" % [case[0], case[2]], took <= case[2] + FRAME, "%.2f" % took)
+		await _pause(0.7)
+		_check("%s: poi tocca al prossimo, in punta" % case[0], _stage.in_front() != who and _all_home() and _all_apart())
+		_check("%s: il domatore è di nuovo in attesa" % case[0], _sprite(-1) == _stage.config.tamer_idle)
+
+
+# --- Il turno del boss ---
+
+func _check_boss_turn() -> void:
+	await _open(3, 3, 2)  # due attacchi per turno: uno al domatore, uno a un mostro
+	var seen: Array[int] = []
+	await _finish_player_turn()
+	_check("passaggio al boss: al massimo %.1f s" % PASS_MAX, _when("boss_target_changed") - _when("turn_changed") <= PASS_MAX + FRAME, "%.2f" % (_when("boss_target_changed") - _when("turn_changed")))
+	for attack: int in _duel.config.attacks_per_turn:
+		if attack > 0:
+			_events.clear()
+			await _wait_for("boss_target_changed", 1)
+		var target: int = _last_args("boss_target_changed")[0]
+		seen.append(target)
+		await _wait_for("boss_attack_started", 1)
+		_check("preparazione: al massimo %.1f s" % PREPARE_MAX, _when("boss_attack_started") - _when("boss_preparing") <= PREPARE_MAX + FRAME, "%.2f" % (_when("boss_attack_started") - _when("boss_preparing")))
+		_check("bersaglio %d: è in punta prima del primo anello" % target, _at_front(target))
+		_check("bersaglio %d: il boss ha gli occhi accesi" % target, (_stage.get("_boss") as DuelFigure).material_override.get("shader_parameter/eye_glow") > _stage.corruption.eye_glow)
+		# Da qui all'ultimo colpo la camera non si muove di un millimetro, neanche
+		# se i colpi vanno a segno.
+		var still: Transform3D = _camera.transform
+		var moved: float = 0.0
+		while _times("boss_attack_finished") == 0:
+			moved = maxf(moved, _camera.transform.origin.distance_to(still.origin))
+			moved = maxf(moved, _camera.transform.basis.z.distance_to(still.basis.z))
+			await get_tree().process_frame
+		_check("bersaglio %d: coi colpi in arrivo la camera è ferma" % target, moved == 0.0 and _times("hit_incoming") > 0, "%.4f" % moved)
+		_check("bersaglio %d: ognuno in un posto suo" % target, _all_apart())
+	_check("il boss ha mirato al domatore e a un mostro", seen.has(-1) and seen.max() >= 0, str(seen))
+	_events.clear()
+	await _wait_for("choices_offered", 1)
+	await _pause(0.7)
+	_check("finito il turno del boss: il domatore è dietro alla squadra", _stage.place_of(-1).is_equal_approx(_stage.config.tamer_at) and _all_home() and _all_apart(), _where())
+
+
+# Il bersaglio va KO: resta steso, e lascia la punta a chi viene dopo.
+func _check_knocked_out() -> void:
+	await _open(3, 2, 1)
+	await _finish_player_turn()
+	var target: int = _last_args("boss_target_changed")[0]
+	await _wait_for("boss_attack_started", 1)
+	_stage.on_fighter_knocked_out(target)
+	await _pause(0.6)
+	_check("KO: è steso", _stage.figure_of(target).fallen == 1.0)
+	_stage.on_boss_target_changed((target + 1) % 3)
+	await _pause(0.6)
+	_check("KO: lascia la punta", _at_front((target + 1) % 3) and _all_home() and _all_apart())
+	_check("KO: e nel ventaglio resta steso e spento", _stage.figure_of(target).fallen == 1.0 and _stage.figure_of(target).lift == 0.0 and _tint(target) == DuelStage.KO_TINT)
+
+
+# La talpa sottoterra: resta il mucchietto, che va dove va lei.
+func _check_mole() -> void:
+	await _open(3)
+	await _wait_for("choices_offered", 1)
+	_stage.on_fighter_dug(0, true)
+	await _pause(0.5)
+	_check("sottoterra: non si vede", not _stage.figure_of(0).visible)
+	var mounds: Dictionary = _stage.get("_mounds")
+	_check("sottoterra: al suo posto c'è un mucchietto", mounds.has(0) and (mounds[0] as DuelFigure).home.is_equal_approx(_stage.config.front()))
+	_duel.on_fighter_selected(1)
+	await _pause(0.7)
+	_check("il mucchietto la segue nel ventaglio", (mounds[0] as DuelFigure).feet.distance_to(_stage.place_of(0)) < NEAR and not _stage.place_of(0).is_equal_approx(_stage.config.front()))
+	_stage.on_fighter_dug(0, false)
+	await _pause(0.5)
+	_check("quando esce il mucchietto sparisce", mounds.is_empty() and _stage.figure_of(0).visible and _stage.figure_of(0).depth == 0.0)
+
+
+# R nel mezzo di una scena: si riparte puliti.
+func _check_restart() -> void:
+	for moment: String in ["action_confirmed", "boss_preparing", "boss_attack_started"]:
+		await _open(3)
+		await _wait_for("choices_offered", 1)
+		if moment == "action_confirmed":
+			_duel.on_action_chosen(1)
+			await _pause(0.1)
+		else:
+			await _finish_player_turn()
+			await _wait_for(moment, 1)
+			await _pause(0.1)
+		_events.clear()
+		_duel.start(_squad(3, 3))
+		_camera = _stage.get("_camera")
+		await _wait_for("choices_offered", 1)
+		await _pause(0.7)
+		_check("ricominciare da %s: tutto al suo posto" % moment, _at_front(0) and _all_home() and _all_apart() and not _camera.is_held())
+		_check("ricominciare da %s: niente avanza dalla scena di prima" % moment, _times("action_resolved") == 0 and _times("boss_attack_started") == 0 and _times("choices_offered") == 1)
+
+
+# Un duello intero giocato a caso, coi colpi parati ogni tanto.
+func _check_whole_duel(count: int) -> void:
+	seed(7)
+	await _open(count, 2)
+	var from: float = _clock
+	var lost: int = 0
+	var longest: float = 0.0
+	var waiting_since: float = _clock
+	while _times("duel_ended") == 0 and _clock - from < 400.0:
+		await get_tree().process_frame
+		var offered: int = _times("choices_offered")
+		if offered > 0:
+			_events.clear()
+			longest = maxf(longest, _clock - waiting_since)
+			await _pause(0.45)
+			if not (_at_front(_stage.in_front()) and _stage.in_front() == _duel.get("_actor") as int and _all_home() and _all_apart()):
+				lost += 1
+				print(_where())
+			_duel.on_fighter_selected([0, 1, -1].pick_random())
+			_duel.on_action_chosen(randi_range(0, 4))
+			_duel.on_action_chosen(0)
+			for target: int in range(-1, count):
+				_duel.on_support_target_chosen(target)
+			# L'offerta di prima, per chi non ha potuto agire, non conta.
+			if _times("action_confirmed") > 0:
+				_events = _events.filter(func(event: Array) -> bool: return event[0] == "duel_ended")
+			waiting_since = _clock
+	_check("%d mostri, duello intero: arriva in fondo" % count, _times("duel_ended") == 1, "%.0f s" % (_clock - from))
+	_check("%d mostri, duello intero: a ogni scelta ognuno è al suo posto" % count, lost == 0, "%d volte no" % lost)
+
+
+# --- Attrezzi ---
+
+# Fa agire tutti con l'attacco base, finché tocca al boss e ha scelto a chi mirare.
+func _finish_player_turn() -> void:
+	_events.clear()
+	var from: float = _clock
+	if (_duel.get("_state") as int) != 0:
+		_duel.on_action_chosen(0)
+	while _times("boss_target_changed") == 0 and _clock - from < 20.0:
+		_duel.on_action_chosen(0)
+		await get_tree().process_frame
+
+
+func _wait_for(what: String, count: int, limit: float = 15.0) -> void:
+	var from: float = _clock
+	while _times(what) < count:
+		if _clock - from > limit:
+			_check("arriva %s" % what, false, "mai in %.0f s" % limit)
+			return
+		await get_tree().process_frame
+
+
+func _pause(seconds: float) -> void:
+	var from: float = _clock
+	while _clock - from < seconds:
+		await get_tree().process_frame
+
+
+func _times(what: String) -> int:
+	return _events.filter(func(event: Array) -> bool: return event[0] == what).size()
+
+
+func _when(what: String) -> float:
+	for event: Array in _events:
+		if event[0] == what:
+			return event[1]
+	return INF
+
+
+func _last_args(what: String) -> Array:
+	for k: int in range(_events.size() - 1, -1, -1):
+		if _events[k][0] == what:
+			return _events[k][2]
+	return [0]
+
+
+func _at_front(who: int) -> bool:
+	return _stage.in_front() == who and _stage.figure_of(who).feet.distance_to(_stage.config.front()) < NEAR
+
+
+func _everyone() -> Array[DuelFigure]:
+	var all: Array[DuelFigure] = [_stage.figure_of(-1)]
+	all.append_array(_stage.get("_fighters") as Array[DuelFigure])
+	return all
+
+
+func _all_home() -> bool:
+	return _everyone().all(func(figure: DuelFigure) -> bool: return figure.feet.distance_to(figure.home) < NEAR and figure.lift < NEAR)
+
+
+func _all_apart() -> bool:
+	var all: Array[DuelFigure] = _everyone()
+	for a: int in all.size():
+		for b: int in range(a + 1, all.size()):
+			if all[a].home.distance_to(all[b].home) < 1.0:
+				return false
+	return true
+
+
+# Chi è dove, per capire cosa non va.
+func _where() -> String:
+	var texts: PackedStringArray = PackedStringArray(["punta %d, sceglie %d" % [_stage.in_front(), _duel.get("_actor")]])
+	for figure: DuelFigure in _everyone():
+		texts.append("%s casa %s piedi %s alto %.2f" % [figure.name, figure.home, figure.feet, figure.lift])
+	return " | ".join(texts)
+
+
+func _tint(who: int) -> Color:
+	return (_stage.figure_of(who).material_override as ShaderMaterial).get_shader_parameter(&"tint")
+
+
+func _sprite(who: int) -> Texture2D:
+	return (_stage.figure_of(who).material_override as ShaderMaterial).get_shader_parameter(&"sprite")
+
+
+func _check(what: String, ok: bool, detail: String = "") -> void:
+	_checks += 1
+	if not ok:
+		_failures += 1
+	print("[%s] %s%s" % ["ok" if ok else "NO", what, "" if ok or detail == "" else " — " + detail])

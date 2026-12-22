@@ -15,6 +15,8 @@ extends Resource
 @export var places_two: PackedVector3Array = PackedVector3Array()
 @export var places_three: PackedVector3Array = PackedVector3Array()
 @export var places_four: PackedVector3Array = PackedVector3Array()
+## Dove aspetta il mostro di punta quando in punta ci va il domatore.
+@export var spare_at: Vector3 = Vector3.ZERO
 
 @export_group("Domatore")
 ## La sagoma provvisoria: per il disegno vero si cambiano queste due immagini.
@@ -23,19 +25,75 @@ extends Resource
 @export var tamer_order: Texture2D
 @export var tamer_height: float = 2.25
 
-@export_group("Camera")
-## Inclinazione verso il basso e rotazione della camera (quella di tutti gli sprite).
-@export_range(0.5, 60.0, 0.1, "degrees") var tilt_degrees: float = 4.7
-@export_range(-90.0, 90.0, 0.1, "degrees") var turn_degrees: float = -36.9
-@export_range(10.0, 90.0, 0.5, "degrees") var fov_degrees: float = 42.0
-## Le inquadrature: x, y, z = il punto guardato, w = da quanto lontano.
-## Finché c'è la lista delle mosse di oggi (fino al passo G3) sono larghe e
-## basse, così le figure le stanno sopra.
-@export var wide_shot: Vector4 = Vector4(-0.8, 0.9, -0.8, 14.5)
-@export var choice_shot: Vector4 = Vector4(-0.8, 0.9, -0.8, 14.5)
-@export var strike_shot: Vector4 = Vector4(-0.8, 0.9, -0.8, 14.5)
-@export var close_shot: Vector4 = Vector4(-0.8, 0.9, -0.8, 14.5)
-@export var defense_shot: Vector4 = Vector4(-0.8, 0.9, -0.8, 14.5)
+@export_group("Inquadrature")
+## Il finale e l'attesa.
+@export var wide_shot: DuelShot
+## La scelta: domatore, squadra e boss tutti dentro. Finché c'è la lista delle
+## mosse di oggi (fino al passo G3) le figure le devono stare sopra.
+@export var choice_shot: DuelShot
+## La conferma: stretta su chi sta in punta.
+@export var confirm_shot: DuelShot
+## Il colpo che arriva sul boss.
+@export var strike_shot: DuelShot
+## Il boss a terra e l'All-Out; crowd_shot è la stessa con 4 mostri in campo.
+@export var close_shot: DuelShot
+@export var crowd_shot: DuelShot
+## Il turno del boss: più bassa, il boss incombe.
+@export var defense_shot: DuelShot
+
+## Sotto questa inclinazione gli effetti stesi a terra sarebbero una riga: per
+## loro la camera guarda in giù almeno così.
+@export_range(0.0, 60.0, 0.1, "degrees") var effects_tilt_min: float = 4.0
+
+@export_group("Movimenti della camera")
+## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
+## quanti secondi dura un'andata e ritorno.
+@export var sway_turn: float = 0.0
+@export var sway_tilt: float = 0.0
+@export var sway_roll: float = 0.0
+@export var sway_seconds: float = 9.0
+## La spinta verso la punta quando si cambia mostro.
+@export var push_distance: float = 0.0
+@export var push_roll: float = 0.0
+@export var push_seconds: float = 0.5
+## Quanto forti sono scosse e lampi (0 = spenti).
+@export_range(0.0, 2.0, 0.05) var shake_strength: float = 1.0
+@export_range(0.0, 1.0, 0.05) var flash_strength: float = 1.0
+
+@export_group("Tempi della scena")
+## Il salto con cui due si scambiano di posto: quanto dura e quanto è alto.
+@export var hop_seconds: float = 0.4
+@export var hop_height: float = 0.9
+## Conferma: il mostro si carica e corre dal boss. Poi il colpo.
+@export var charge_seconds: float = 0.2
+@export var dash_seconds: float = 0.14
+## Quanto resta la scena dopo il colpo: attacco base, mossa, mossa di
+## sostegno, All-Out, la talpa che scava.
+@export var base_seconds: float = 0.5
+@export var move_seconds: float = 0.85
+@export var support_seconds: float = 0.7
+@export var all_out_seconds: float = 1.2
+@export var dig_seconds: float = 0.6
+## Il passaggio al turno del boss, e la sua preparazione prima di ogni attacco.
+@export var pass_seconds: float = 0.7
+@export var prepare_seconds: float = 0.6
+## Mentre si prepara gli occhi del boss brillano tante volte di più.
+@export var prepare_eyes: float = 2.5
+
+@export_group("Punta")
+## Quanto sono più scuri i mostri che aspettano a ventaglio.
+@export var waiting_tint: Color = Color(0.62, 0.6, 0.76)
+## Il cerchio a terra: raggio, e colore quando il boss prende la mira.
+@export var front_radius: float = 1.15
+@export var threat_color: Color = Color(1.0, 0.16, 0.3)
+## Il filo di luce dal domatore alla punta: largo quanto, e quanto è acceso
+## mentre si sceglie e quando si conferma.
+@export var thread_width: float = 0.5
+@export_range(0.0, 1.0, 0.05) var thread_dim: float = 0.3
+@export_range(0.0, 1.0, 0.05) var thread_bright: float = 1.0
+## Il mucchietto di terra della talpa sottoterra.
+@export var mound: Texture2D
+@export var mound_height: float = 0.9
 
 @export_group("Radura")
 ## Il seme delle posizioni: stesso seme, stessa radura.
@@ -85,11 +143,11 @@ func middle() -> Vector3:
 	return (boss_at + tamer_at) * 0.5
 
 
-## Com'è girata la camera: anche la direzione di tutti gli sprite.
+## L'angolo della scelta: quello con cui si dispone la radura.
 func view_basis() -> Basis:
-	return CameraConfig.sprite_basis(tilt_degrees, turn_degrees)
+	return choice_shot.view()
 
 
-## Dove sta la camera per un'inquadratura.
-func eye_for(shot: Vector4) -> Vector3:
-	return Vector3(shot.x, shot.y, shot.z) + view_basis().z * shot.w
+## Tutte le inquadrature.
+func shots() -> Array[DuelShot]:
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot]

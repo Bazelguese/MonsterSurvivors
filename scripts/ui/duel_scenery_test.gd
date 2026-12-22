@@ -23,12 +23,10 @@ func _ready() -> void:
 		if arg.begins_with("--shot="):
 			shot = arg.trim_prefix("--shot=")
 	_camera = Camera3D.new()
-	_camera.fov = CONFIG.fov_degrees
 	_camera.far = 300.0
 	add_child(_camera)
 	_camera.current = true
-	_camera.basis = CONFIG.view_basis()
-	_camera.position = CONFIG.eye_for(CONFIG.choice_shot)
+	_look(CONFIG.choice_shot)
 	var scenery: DuelScenery = DuelScenery.new()
 	add_child(scenery)
 	scenery.build(CONFIG)
@@ -62,10 +60,10 @@ func _check_all(scenery: DuelScenery) -> void:
 			inside += 1
 	_check("niente alberi o pietre dentro il campo", inside == 0, "%d" % inside)
 	# Nessuna pianta tra la camera e le figure, in nessuna inquadratura.
-	var shots: Dictionary = {"larga": CONFIG.wide_shot, "scelta": CONFIG.choice_shot, "colpo": CONFIG.strike_shot, "vicina": CONFIG.close_shot, "difesa": CONFIG.defense_shot}
+	var shots: Dictionary = {"larga": CONFIG.wide_shot, "scelta": CONFIG.choice_shot, "conferma": CONFIG.confirm_shot, "colpo": CONFIG.strike_shot, "vicina": CONFIG.close_shot, "vicina in quattro": CONFIG.crowd_shot, "difesa": CONFIG.defense_shot}
 	for shot_name: String in shots:
-		_camera.position = CONFIG.eye_for(shots[shot_name])
-		var figures: Array = [[CONFIG.tamer_at, TAMER_SIZE], [CONFIG.boss_at, BOSS_SIZE]]
+		_look(shots[shot_name])
+		var figures: Array = [[CONFIG.tamer_at, TAMER_SIZE], [CONFIG.boss_at, BOSS_SIZE], [CONFIG.spare_at, MONSTER_SIZE]]
 		for count: int in [2, 3, 4]:
 			for place: Vector3 in CONFIG.places(count):
 				figures.append([place, MONSTER_SIZE])
@@ -91,6 +89,12 @@ func _check_all(scenery: DuelScenery) -> void:
 		if lights.size() != DuelScenery.LIGHTS or not is_equal_approx(lights[0].z, 6.0) or not is_equal_approx(colors[0].x, CONFIG.light_gain) or lights[1].z != 0.0:
 			dark.append(str(lights))
 	_check("la luce arriva a terreno e piante", scenery.lit_materials().size() >= 9 and dark.is_empty(), "%d materiali, %s" % [scenery.lit_materials().size(), dark])
+
+
+func _look(shot: DuelShot) -> void:
+	_camera.fov = shot.fov
+	_camera.basis = shot.view()
+	_camera.position = shot.eye()
 
 
 func _depth(at: Vector3) -> float:

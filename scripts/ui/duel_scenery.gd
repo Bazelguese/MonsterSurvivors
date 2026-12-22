@@ -56,6 +56,10 @@ var _copies: Dictionary = {}
 var _views: Array[Dictionary] = []
 ## Quanto la luce degli effetti accende la radura (light_gain dei dati).
 var _gain: float = 1.0
+## Com'era girata la camera quando si è piantato tutto, e chi si gira con lei.
+var _planted_turn: float = 0.0
+var _plant_materials: Array[ShaderMaterial] = []
+var _banks: Array[MeshInstance3D] = []
 
 
 ## Costruisce la radura (da capo, se c'era già).
@@ -66,6 +70,9 @@ func build(config: DuelStageConfig) -> void:
 	_planted.clear()
 	_lit.clear()
 	_copies.clear()
+	_plant_materials.clear()
+	_banks.clear()
+	_planted_turn = config.choice_shot.turn
 	_build_sky(config)
 	_build_ground(config)
 	_find_views(config)
@@ -93,6 +100,15 @@ static func teach_lights(material: ShaderMaterial, spots: PackedVector3Array, gl
 		colors[i] = glows[i] * gain
 	material.set_shader_parameter(&"lights", lights)
 	material.set_shader_parameter(&"light_colors", colors)
+
+
+## La camera gira: piante e nebbia restano rivolte a lei. turn in gradi.
+func face(turn: float) -> void:
+	var turned: float = deg_to_rad(turn - _planted_turn)
+	for material: ShaderMaterial in _plant_materials:
+		material.set_shader_parameter(&"turned", turned)
+	for bank: MeshInstance3D in _banks:
+		bank.basis = CameraConfig.sprite_basis(0.0, turn)
 
 
 ## Per le prove: cosa è stato piantato ({at, height, kind}) e chi prende luce.
@@ -195,6 +211,7 @@ func _build_plants(config: DuelStageConfig) -> void:
 		quad.subdivide_depth = 5
 		var material: ShaderMaterial = _material(PLANT_SHADER, {"sprite": texture})
 		_lit.append(material)
+		_plant_materials.append(material)
 		_scatter(quad, material, config.view_basis(), copies)
 
 
@@ -208,7 +225,8 @@ func _build_fog(config: DuelStageConfig) -> void:
 		quad.size = FOG_SIZE
 		var tint: Color = Color(0.42, 0.26, 0.72).lerp(Color(0.28, 0.26, 0.58), float(k) / FOG_BANKS.size())
 		var bank: MeshInstance3D = _add(quad, _material(FOG_SHADER, {"color": tint, "amount": FOG_BANKS[k].y, "bank_seed": k * 3.7}), config.middle() + toward * FOG_BANKS[k].x + Vector3(0.0, 1.25, 0.0))
-		bank.basis = config.view_basis()
+		_banks.append(bank)
+	face(_planted_turn)
 
 
 func _build_motes(config: DuelStageConfig) -> void:
@@ -228,13 +246,13 @@ func _build_motes(config: DuelStageConfig) -> void:
 # Dove si vedono le figure da ogni inquadratura, per tutte le squadre.
 func _find_views(config: DuelStageConfig) -> void:
 	_views.clear()
-	var view: Basis = config.view_basis()
-	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM]]
+	var figures: Array[Array] = [[config.tamer_at, FIGURE_ROOM], [config.boss_at, BOSS_ROOM], [config.spare_at, FIGURE_ROOM]]
 	for count: int in [2, 3, 4]:
 		for place: Vector3 in config.places(count):
 			figures.append([place, FIGURE_ROOM])
-	for shot: Vector4 in [config.wide_shot, config.choice_shot, config.strike_shot, config.close_shot, config.defense_shot]:
-		var eye: Vector3 = config.eye_for(shot)
+	for shot: DuelShot in config.shots():
+		var view: Basis = shot.view()
+		var eye: Vector3 = shot.eye()
 		var seen: Array[Array] = []
 		for figure: Array in figures:
 			seen.append([_seen(view, eye, figure[0], figure[1]), -((figure[0] as Vector3) - eye).dot(view.z)])

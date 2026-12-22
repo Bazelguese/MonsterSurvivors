@@ -94,6 +94,25 @@ def stone(seed,w=64,h=112,cap=False):
     return im
 
 
+def mound(seed,w=48,h=48):
+    r=random.Random(seed)
+    im=Image.new('RGBA',(w,h))
+    d=ImageDraw.Draw(im)
+    top=[(x,h-2-15*np.sin(np.pi*(x-3)/(w-6))**0.7-r.uniform(0,2.5)) for x in range(4,w-3,3)]
+    d.polygon([(2,h)]+top+[(w-2,h)],fill=(96,70,72,255))
+    d.polygon([(2,h)]+[(x-1,y+5) for x,y in top[:9]]+[(w*.45,h)],fill=(62,44,58,255))
+    d.line(top[len(top)//2:],fill=(168,132,120,255),width=2)
+    for k in range(26):
+        x=r.uniform(8,w-8)
+        y=r.uniform(h-12,h-1)
+        s=r.choice([1,2,2,3])
+        d.rectangle([x,y,x+s,y+s*.7],fill=r.choice([(48,34,48,255),(130,98,94,255),(150,118,106,255)]))
+    for k in range(5):
+        x=r.choice([r.uniform(0,7),r.uniform(w-9,w-3)])
+        d.rectangle([x,h-3,x+2,h-1],fill=(110,82,82,255))
+    return im
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", default="")
@@ -105,6 +124,7 @@ def main():
         images[f"stone{i}"] = stone(i + 4)
     for i in range(2):
         images[f"dead{i}"] = dead(i + 3)
+    images["mound"] = mound(3)
     os.makedirs(OUT, exist_ok=True)
     for name, image in images.items():
         image.save(os.path.join(OUT, name + ".png"))
