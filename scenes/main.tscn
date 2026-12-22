@@ -901,6 +901,7 @@ script = ExtResource("duel_announce")
 [connection signal="focus_amount_changed" from="TimeSystem" to="Reserve" method="on_focus_amount_changed"]
 [connection signal="swap_requested" from="TechniqueWheel" to="Reserve" method="on_swap_requested"]
 [connection signal="swap_refused" from="TechniqueWheel" to="Sounds" method="on_swap_refused"]
+[connection signal="aim_refused" from="TechniqueWheel" to="Sounds" method="on_swap_refused"]
 [connection signal="swap_paid" from="Reserve" to="TimeSystem" method="on_swap_paid"]
 [connection signal="swap_made" from="Reserve" to="Sounds" method="on_swap_made"]
 [connection signal="swap_recharge_changed" from="Reserve" to="TechniqueWheel" method="on_swap_recharge_changed"]

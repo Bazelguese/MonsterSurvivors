@@ -51,6 +51,9 @@ signal cursor_moved
 signal swap_requested(leaving: int, entering: int)
 ## La voce "Cambia" adesso non si può usare (ricarica, poco Focus): per il suono.
 signal swap_refused
+## Colpi legati: la tecnica che si stava mirando non si può più mettere in coda
+## (costa di più, o non c'è più posto) e si è tornati alla lista: per il suono.
+signal aim_refused
 
 enum State { HIDDEN, TECHNIQUES, CHOSEN, SWAP }
 
@@ -119,6 +122,9 @@ const UPGRADE_GROUP_GAP: float = 8.0
 @export var move_upgrades: MoveUpgradesConfig
 ## Quanto costa un cambio con la riserva.
 @export var reserve_config: ReserveConfig
+## Colpi legati: costi e posti della coda con le gemme, e la mira che si chiude se
+## la tecnica non ci sta più. Vuoto: tutto come prima.
+@export var links_config: LinksConfig
 
 @onready var _canvas: Control = %Canvas
 @onready var _hint: Label = %Hint
@@ -134,10 +140,9 @@ var _focus: float = 0.0
 # stesso ordine dell'elenco (technique_upgrades_changed della squadra).
 var _upgrades: Array = []
 # Colpi legati: la gemma di ogni tecnica (vuoto = nessuna), e quanto si è
-# pagata ogni tecnica in coda (_knows_paid: il sistema Tempo l'ha detto).
+# pagata ogni tecnica in coda.
 var _gems: Array[MoveGemData] = []
 var _paid: PackedFloat32Array = PackedFloat32Array()
-var _knows_paid: bool = false
 # I mostri della squadra, uno per slot, e le loro tecniche (slot dell'elenco tecniche).
 var _monsters: Array[MonsterData] = []
 var _monster_techniques: Array[PackedInt32Array] = []
@@ -308,6 +313,7 @@ func on_level_up_changed(active: bool) -> void:
 ## Da collegare al segnale focus_amount_changed del sistema Tempo.
 func on_focus_amount_changed(amount: float, _maximum: float) -> void:
 	_focus = amount
+	_watch_aim()
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 
@@ -342,13 +348,13 @@ func on_technique_upgrades_changed(upgrades: Array) -> void:
 func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
 	_gems = gems
 	_refresh()
+	_watch_aim()
 
 
 ## Da collegare al segnale queue_paid_changed del sistema Tempo: il costo delle
 ## tecniche in coda è quello pagato davvero.
 func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
 	_paid = paid
-	_knows_paid = true
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 
@@ -461,6 +467,7 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 			_cursor = _first_available_row(_current)
 			monster_selected.emit(_current)
 	_refresh()
+	_watch_aim()
 
 
 ## Da collegare al segnale technique_cooldowns_changed della squadra.
@@ -617,6 +624,24 @@ func _move_cursor(step: int) -> void:
 	_canvas.queue_redraw()
 
 
+# Colpi legati: mentre si mira il prezzo può salire e i posti in coda possono
+# calare (Staffetta o Quarta corda a terra). Si guarda a fine fotogramma, quando
+# tutti i segnali dello stesso momento sono arrivati.
+func _watch_aim() -> void:
+	if links_config != null and _state == State.CHOSEN:
+		_check_aim.call_deferred()
+
+
+# Se la tecnica che si mira non si può più mettere in coda si torna alla lista.
+# Se è andato a terra il suo mostro no: la mira resta, come sempre.
+func _check_aim() -> void:
+	if _state != State.CHOSEN or _knocked_out.has(_owner_slots[_chosen]):
+		return
+	if _queue_full(_chosen) or _focus < _cost_of(_chosen):
+		_cancel_choice()
+		aim_refused.emit()
+
+
 func _cancel_choice() -> void:
 	_chosen = -1
 	_state = State.TECHNIQUES
@@ -751,7 +776,7 @@ func _queue_gems(entering: int = -1) -> Array[MoveGemData]:
 
 
 func _gem_of(slot: int) -> MoveGemData:
-	return _gems[slot] if slot >= 0 and slot < _gems.size() else null
+	return _gems[slot] if links_config != null and slot >= 0 and slot < _gems.size() else null
 
 
 # Quante tecniche di questo mostro sono già in coda.
@@ -766,10 +791,10 @@ func _queued_count(monster: int) -> int:
 # Quanto costerebbe adesso mettere in coda questa tecnica: il costo di base
 # (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
 # stesso mostro già in coda, e quello che cambiano le gemme. Una tecnica già in
-# coda: quanto si è pagata.
+# coda: coi colpi legati quanto si è pagata, se no quanto costa la sua.
 func _cost_of(slot: int) -> float:
 	var place: int = _queue.find(slot)
-	if place != -1 and _knows_paid and place < _paid.size():
+	if links_config != null and place != -1 and place < _paid.size():
 		return _paid[place]
 	var monster: int = _owner_slots[slot] if slot < _owner_slots.size() else -1
 	var repeat: int = _queued_count(monster)
@@ -1322,6 +1347,7 @@ var _focus_cost: float = -1.0
 ## l'Affilatura le tecniche costano meno per qualche secondo.
 func on_focus_cost_changed(cost: float) -> void:
 	_focus_cost = cost
+	_watch_aim()
 	if _state != State.HIDDEN and is_node_ready():
 		_canvas.queue_redraw()
 

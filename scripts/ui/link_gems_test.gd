@@ -14,7 +14,7 @@ const FOUR_KEYS: Array[Key] = [KEY_Z, KEY_1, KEY_2, KEY_3, KEY_6, KEY_ENTER]
 const LEMUR: int = 3
 const GEM: Dictionary = MoveGemData.Id
 ## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
-const EXPECTED: int = 101
+const EXPECTED: int = 128
 
 var _wheel: TechniqueWheel
 var _cut_in: FocusCutIn
@@ -26,6 +26,8 @@ var _heard: Array[Array] = []
 var _numbers: Array[Dictionary] = []
 var _damages: Array[Dictionary] = []
 var _gems_seen: Array[MoveGemData] = []
+## Quante volte la lista ha tolto la mira, e quante si è sentito il suono del rifiuto.
+var _refused: int = 0
 
 
 func _run() -> void:
@@ -37,6 +39,8 @@ func _run() -> void:
 		await _key(KEY_F8)
 	_hurry()
 	_time.config.focus_regen_per_second = 0.0
+	# Quattro mosse possono costare più di 100: qui la barra ne tiene di più.
+	_time.config.focus_max = 200.0
 	_squad.technique_priced.connect(func(cost: float, free: bool, gifted: bool, no_repeat: bool) -> void: _heard.append(["priced", cost, free, gifted, no_repeat]))
 	_squad.technique_queued.connect(func(repeat: int) -> void: _heard.append(["queued", repeat]))
 	_squad.technique_queue_changed.connect(func(slots: PackedInt32Array) -> void: _heard.append(["queue", slots.size()]))
@@ -46,6 +50,7 @@ func _run() -> void:
 	_time.queue_paid_changed.connect(func(paid: PackedFloat32Array) -> void: _heard.append(["paid", Array(paid)]))
 	_squad.technique_gems_changed.connect(func(gems: Array[MoveGemData]) -> void: _gems_seen = gems)
 	_squad.technique_launched.connect(_on_numbers)
+	_wheel.aim_refused.connect(func() -> void: _refused += 1)
 	_combat.area_damage_requested.connect(func(_s: TechniqueData.Shape, _a: Vector2, _b: Vector2, _z: float, attack: AttackInfo) -> void:
 		if attack.technique != null:
 			_damages.append({live = attack.technique, damage = attack.damage}))
@@ -58,6 +63,7 @@ func _run() -> void:
 	await _check_signals()
 	await _check_empty_bar()
 	await _check_capacity()
+	await _check_aiming()
 	await _check_knocked_out()
 	await _check_swaps()
 	await _check_replaced_in_queue()
@@ -127,7 +133,8 @@ func _focus(amount: float) -> void:
 	_time.on_focus_granted(amount - _time.focus)
 
 
-# Mette in coda queste mosse, da qualunque Focus. Risponde quanto si è pagata ognuna.
+# Mette in coda queste mosse senza passare dalla lista (che guarda se il Focus
+# basta: qui ce ne deve essere abbastanza). Risponde quanto si è pagata ognuna.
 func _confirm(moves: Array) -> Array:
 	for move: TechniqueData in moves:
 		_squad.on_technique_confirmed(_slot(move), _at(6.0), _at(6.0))
@@ -211,7 +218,7 @@ func _check_prices() -> void:
 # Più mosse dello stesso mostro, e Quarta corda.
 func _check_repeats() -> void:
 	_team()
-	await _open()
+	await _open(200.0)
 	_check(_confirm([FLARE, DOWNPOUR, POWDER_KEG]) == [25.0, 35.0, 45.0], "senza gemme: 25, 35, 45", _paid())
 	_empty()
 	_gem(DOWNPOUR, GEM.FOURTH)
@@ -226,6 +233,7 @@ func _check_repeats() -> void:
 	_focus(0.0)
 	_reserve.swap(1, 4)
 	_check(_time.focus == 25.0 and _paid() == [25.0, 25.0], "esce lei col cambio: torna il suo, gli altri prezzi restano", [_time.focus, _paid()])
+	_focus(100.0)
 	_check(_wheel._cost_of(_slot(POWDER_KEG)) == 45.0 and _confirm([POWDER_KEG]) == [25.0, 25.0, 45.0], "la terza del mostro adesso costa 45", _paid())
 	_empty()
 	_reserve.swap(4, 1)
@@ -365,20 +373,45 @@ func _check_empty_bar() -> void:
 
 # Apre il mostro, sceglie la mossa e conferma col clic, come Davide.
 func _pick(monster: int, move: TechniqueData) -> void:
+	await _aim(monster, move)
+	if _aiming():
+		await _click()
+
+
+# Apre il mostro e sceglie la mossa: si mira, se si può.
+func _aim(monster: int, move: TechniqueData) -> void:
 	await _key([KEY_1, KEY_2, KEY_3, KEY_4][monster])
 	var row: int = Array(_wheel._monster_techniques[monster]).find(_slot(move))
 	await _key([KEY_Q, KEY_E, KEY_R, KEY_F][row])
 	await _frames(3)
-	if _wheel.shown()["level"] == "aiming":
-		var at: Vector2 = get_viewport().get_visible_rect().size * 0.5
-		for pressed: bool in [true, false]:
-			var event: InputEventMouseButton = InputEventMouseButton.new()
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.position = at
-			event.global_position = at
-			event.pressed = pressed
-			get_viewport().push_input(event, true)
-			await _frames(3)
+
+
+func _aiming() -> bool:
+	return _wheel.shown()["level"] == "aiming"
+
+
+# Il clic sinistro (conferma) o destro (annulla), in mezzo allo schermo.
+func _click(button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	var at: Vector2 = get_viewport().get_visible_rect().size * 0.5
+	for pressed: bool in [true, false]:
+		var event: InputEventMouseButton = InputEventMouseButton.new()
+		event.button_index = button
+		event.position = at
+		event.global_position = at
+		event.pressed = pressed
+		get_viewport().push_input(event, true)
+		await _frames(3)
+
+
+# Il mostro va a terra (o si rialza) per tutta la partita, come lo dice MonsterHealth.
+func _fall(monster: int) -> void:
+	_game.get_node("MonsterHealth").monster_knocked_out.emit(monster)
+	await _frames(3)
+
+
+func _rise(monster: int) -> void:
+	_game.get_node("MonsterHealth").monster_revived.emit(monster, true)
+	await _frames(3)
 
 
 func _status(move: TechniqueData) -> String:
@@ -411,12 +444,113 @@ func _check_capacity() -> void:
 	_check(_launches.map(func(launch: Dictionary) -> TechniqueData: return launch.move) == [FLARE, SKYBOLT, BALL, SIROCCO], "con lei la raffica è di quattro", _launches.size())
 
 
+# Mentre si mira cambiano il prezzo o i posti: se la mossa non si può più mettere
+# in coda la mira si chiude, e non esce mai Focus dal niente.
+func _check_aiming() -> void:
+	# Staffetta a terra: la mossa regalata adesso costa 25, e ci sono 0 Focus.
+	_team()
+	_gem(SKYBOLT, GEM.RELAY)
+	await _open(25.0)
+	await _pick(1, SKYBOLT)
+	await _aim(2, BALL)
+	_check(_aiming() and _time.focus == 0.0, "si mira la mossa regalata a zero Focus")
+	_refused = 0
+	await _fall(1)
+	_check(not _aiming() and _wheel.shown()["level"] == "techniques" and _refused == 1, "Staffetta a terra: la mira si chiude, torna la lista e si sente il rifiuto", [_wheel.shown()["level"], _refused])
+	await _click()
+	_check(_queued().is_empty() and _paid() == [], "e il clic non la mette in coda", _paid())
+	await _click(MOUSE_BUTTON_RIGHT)
+	_check(_time.focus == 0.0, "col clic destro non esce Focus dal niente", _time.focus)
+	await _rise(1)
+	_empty()
+	# Con 25 Focus la mira resta, e si paga.
+	await _open(50.0)
+	await _pick(1, SKYBOLT)
+	await _aim(2, BALL)
+	_refused = 0
+	await _fall(1)
+	_check(_aiming() and _refused == 0, "se il Focus basta la mira resta")
+	await _click()
+	_check(_queued() == [BALL] and _paid() == [25.0] and _time.focus == 0.0, "e la mossa si paga 25", [_paid(), _time.focus])
+	await _rise(1)
+	_empty()
+	# Quarta corda a terra mentre si mira la seconda mossa di un mostro: da 25 a 35.
+	_gem(SKYBOLT, GEM.FOURTH)
+	await _open(75.0)
+	await _pick(1, SKYBOLT)
+	await _pick(0, FLARE)
+	await _aim(0, DOWNPOUR)
+	_check(_aiming() and _time.focus == 25.0, "con Quarta corda la ripetizione si mira con 25 Focus")
+	await _fall(1)
+	await _click()
+	_check(_queued() == [FLARE] and _paid() == [25.0] and _time.focus == 25.0, "a terra Quarta corda, la ripetizione da 35 non entra", [_paid(), _time.focus])
+	await _rise(1)
+	_empty()
+	# La quarta mossa, e Quarta corda va a terra: adesso è la terza, e ci sta.
+	await _open()
+	_confirm([SKYBOLT, FLARE, BALL])
+	await _frames(2)
+	await _aim(3, SIROCCO)
+	await _fall(1)
+	_check(_aiming(), "persa Quarta corda con altre due in coda la mira resta: c'è posto")
+	await _click()
+	_check(_queued() == [FLARE, BALL, SIROCCO] and _paid() == [25.0, 25.0, 25.0], "ed entra per terza", _paid())
+	await _rise(1)
+	_empty()
+	# Perde la gemma ma resta in coda: per la quarta non c'è più posto.
+	await _open()
+	_confirm([SKYBOLT, FLARE, BALL])
+	await _frames(2)
+	await _aim(3, SIROCCO)
+	_check(_aiming(), "la quarta si mira")
+	_refused = 0
+	_gem(SKYBOLT, GEM.NONE)
+	await _frames(3)
+	_check(not _aiming() and _refused == 1 and _queued() == [SKYBOLT, FLARE, BALL], "senza più il quarto posto la mira si chiude", _refused)
+	_empty()
+	# Va a terra il mostro che mira: come sempre, resta la mira e il clic non fa niente.
+	_gem(FLARE, GEM.RELAY)
+	await _open(25.0)
+	await _pick(0, FLARE)
+	await _aim(0, DOWNPOUR)
+	_refused = 0
+	await _fall(0)
+	_check(_aiming() and _refused == 0, "a terra il mostro che mira: la mira resta, come sempre")
+	await _click()
+	_check(not _aiming() and _queued().is_empty() and _paid() == [] and _time.focus == 0.0, "e il clic non mette niente in coda", [_paid(), _time.focus])
+	await _rise(0)
+	_empty()
+	# L'Affilatura finisce mentre si mira: da 12,5 a 25.
+	_gem(FLARE, GEM.NONE)
+	await _open(20.0)
+	await _aim_with_discount(FLARE)
+	_check(not _aiming() and _queued().is_empty(), "finita l'Affilatura la mossa costa troppo: la mira si chiude")
+	_empty()
+	# Comunque vada, il Tempo segna solo quello che ha preso davvero.
+	await _open(10.0)
+	_check(_confirm([FLARE]) == [10.0] and _time.focus == 0.0, "con 10 Focus se ne segnano 10", _paid())
+	_squad.on_unqueue_requested()
+	_check(_time.focus == 10.0, "e ne tornano 10", _time.focus)
+	_empty()
+
+
+# Mira la mossa del primo mostro a metà prezzo, poi lo sconto finisce.
+func _aim_with_discount(move: TechniqueData) -> void:
+	_time._discount_share = 0.5
+	_time._discount_left = 1000.0
+	_time.focus_cost_changed.emit(_time.focus_cost())
+	await _aim(0, move)
+	_check(_aiming(), "a metà prezzo si mira con 20 Focus")
+	_time._update_discount(1000.0)
+	await _frames(3)
+
+
 # Il mostro va a terra con la coda piena.
 func _check_knocked_out() -> void:
 	_team()
 	_gem(SKYBOLT, GEM.FOURTH)
 	_gem(BALL, GEM.RECALL)
-	await _open()
+	await _open(200.0)
 	_confirm([FLARE, SKYBOLT, BALL, SIROCCO])
 	_focus(0.0)
 	_heard.clear()
@@ -437,6 +571,7 @@ func _check_knocked_out() -> void:
 	_squad.on_monster_revived(0, true)
 	# KO in mezzo, poi un cambio: torna il costo giusto.
 	_gem(FLARE, GEM.LOAN)
+	_focus(100.0)
 	_confirm([FLARE, SKYBOLT, BALL])
 	_squad.on_monster_knocked_out(1)
 	_focus(0.0)
@@ -482,6 +617,18 @@ func _check_replaced_in_queue() -> void:
 	_focus(0.0)
 	_give(0, [POWDER_KEG])
 	_check(_time.focus == 35.0 and _paid() == [25.0, 0.0] and _queued() == [SKYBOLT, BALL], "tolta dall'elenco: torna il suo, non quello dell'ultima", [_time.focus, _paid()])
+	_empty()
+	# Staffetta e la mossa che ha regalato se ne vanno insieme: tornano i 25 pagati.
+	_team()
+	_gem(FLARE, GEM.RELAY)
+	await _open()
+	_check(_confirm([SKYBOLT, FLARE, DOWNPOUR]) == [25.0, 25.0, 0.0], "Staffetta regala una mossa dello stesso mostro", _paid())
+	_focus(0.0)
+	_heard.clear()
+	_give(0, [POWDER_KEG])
+	_check(_time.focus == 25.0 and _paid() == [25.0] and _queued() == [SKYBOLT], "tolte insieme: tornano 25", [_time.focus, _paid()])
+	_check(_names("withdrawn") == [["withdrawn", 2], ["withdrawn", 1]], "e si dicono dall'ultima", _names("withdrawn"))
+	_check(_squad._held[0] == 0 and _squad._held[1] == 1, "il mostro senza più mosse in coda è libero, l'altro no", [_squad._held[0], _squad._held[1]])
 	_empty()
 
 
@@ -746,6 +893,27 @@ func _check_without_links() -> void:
 	_squad.on_monster_knocked_out(0)
 	_check(_names("lost").is_empty() and _queued() == [SKYBOLT], "spenti: il KO non dice i posti", _heard)
 	_squad.on_monster_revived(0, true)
+	_empty()
+	# Cade l'ultima: la lista e la presentazione rifanno il conto, come prima.
+	await _open()
+	_confirm([FLARE, DOWNPOUR, SKYBOLT])
+	_squad.on_monster_knocked_out(1)
+	var listed: Array = [_wheel._cost_of(_slot(FLARE)), _wheel._cost_of(_slot(DOWNPOUR))]
+	_check(_queued() == [FLARE, DOWNPOUR] and listed == [25.0, 35.0], "spenti: dopo un KO la lista scrive 25 e 35", listed)
+	_forget()
+	_time._set_focus_active(false)
+	var cards: Array = [_cut_in.shown_numbers(0)["focus"], _cut_in.shown_numbers(1)["focus"]]
+	_check(_time._cut_in_left > 0.0 and cards == [25.0, 35.0] and _cut_in.shown_total().contains("60 FOCUS"), "spenti: e anche la presentazione", [cards, _cut_in.shown_total()])
+	_time._end_cut_in()
+	await _until(func() -> bool: return _launches.size() >= 2)
+	_squad.on_monster_revived(1, true)
+	# Mirando non cambia niente: finito lo sconto la mira resta e si conferma.
+	await _open(20.0)
+	_refused = 0
+	await _aim_with_discount(FLARE)
+	_check(_aiming() and _refused == 0, "spenti: la mira resta anche se il prezzo sale")
+	await _click()
+	_check(_queued() == [FLARE] and _paid() == [25.0], "spenti: e la mossa entra, come sempre", _paid())
 	_empty()
 	await _open()
 	_confirm([DOWNPOUR, SKYBOLT])

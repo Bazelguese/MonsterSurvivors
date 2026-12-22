@@ -228,6 +228,10 @@ func on_technique_queued(repeat: int = 0) -> void:
 		_saved[_paid.size() - 1] = 0.0 if _next_free else cost
 	if _next_free or _next_gifted:
 		cost = 0.0
+	# Non si segna mai più di quello che si prende: se no, togliendola, tornerebbe
+	# Focus mai pagato.
+	if links_config != null:
+		cost = minf(cost, focus)
 	on_technique_priced(0.0, false, false, false)
 	_paid.append(cost)
 	_saved.append(0.0)

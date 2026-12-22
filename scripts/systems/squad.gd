@@ -2087,19 +2087,20 @@ func _drop_slots(drop: PackedByteArray) -> void:
 		gems.append(_technique_gems[slot])
 		cooldowns.append(_cooldown_left[slot])
 	if not _queue_slots.is_empty():
-		var k: int = 0
-		while k < _queue_slots.size():
-			var moved: int = remap[_queue_slots[k]]
-			if moved == -1:
-				var gone_owner: int = _technique_owner[_queue_slots[k]]
-				_queue_slots.remove_at(k)
-				_queue_a.remove_at(k)
-				_queue_b.remove_at(k)
-				_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
-				_give_back(k)
-			else:
-				_queue_slots[k] = moved
-				k += 1
+		# Dall'ultima, come il cambio con la riserva: se escono insieme Staffetta
+		# e la mossa che ha regalato, torna tutto il Focus pagato.
+		for k: int in range(_queue_slots.size() - 1, -1, -1):
+			if remap[_queue_slots[k]] != -1:
+				continue
+			var gone_owner: int = _technique_owner[_queue_slots[k]]
+			_queue_slots.remove_at(k)
+			_queue_a.remove_at(k)
+			_queue_b.remove_at(k)
+			_held[gone_owner] = 1 if _queued_count(gone_owner) > 0 else 0
+			_give_back(k)
+		# I posti nuovi solo adesso: finché si toglie, i proprietari sono i vecchi.
+		for k: int in _queue_slots.size():
+			_queue_slots[k] = remap[_queue_slots[k]]
 		technique_queue_changed.emit(_queue_slots)
 	_techniques = techniques
 	_technique_bases = bases

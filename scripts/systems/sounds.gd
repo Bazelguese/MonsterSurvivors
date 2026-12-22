@@ -491,8 +491,8 @@ func on_swap_made(_leaving: int, _entering: int) -> void:
 	play(config.monster_swap)
 
 
-## Da collegare al segnale swap_refused della lista del Focus: la voce
-## "Cambia" non si può usare adesso.
+## Da collegare ai segnali swap_refused e aim_refused della lista del Focus: la
+## voce "Cambia" non si può usare adesso, o la mira si è chiusa da sola.
 func on_swap_refused() -> void:
 	play(config.ui_refuse)
 
