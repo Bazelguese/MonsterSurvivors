@@ -19,9 +19,10 @@ extends Resource
 @export var height_image: Texture2D
 @export var height_min: float = 0.0
 @export var height_max: float = 0.0
-## La luce cotta del rilievo, un punto per ogni altezza: rosso = sole (sopra
-## metà) o ombra portata (sotto); verde = angoli chiusi (sotto metà) o spigoli
-## sporgenti (sopra). Il sole è quello delle ombre degli sprite
+## La luce cotta di rilievo e rocce, più fitta delle altezze (gli estremi
+## coincidono): rosso = sole (sopra metà) o ombra portata (sotto); verde = angoli
+## chiusi (sotto metà) o spigoli sporgenti (sopra); blu = fin dove l'ombra arriva
+## in alto sopra il terreno, per le rocce. Il sole è quello delle ombre degli sprite
 ## (shadow_reach in data/config/sprite_shade.tres).
 @export var light_image: Texture2D
 ## I materiali, un punto per ogni altezza: rosso = roccia (sopra metà) o
@@ -45,6 +46,11 @@ extends Resource
 @export var terrain_full_detail_margin: float = 0.0
 @export var terrain_half_detail_margin: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
+## Le rocce: le forme, e dove sta ognuna. Una roccia sono ROCK_STRIDE numeri di
+## fila: x, z, girata in radianti, scala, quale forma. Nella forma la quota 0 è
+## il livello del terreno: quello che sta sotto è interrato.
+@export var rock_meshes: Array[Mesh] = []
+@export var rocks: PackedFloat32Array = PackedFloat32Array()
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()
 ## Diametro del cerchio di un guado: si è "in acqua" entro il raggio
@@ -59,6 +65,8 @@ extends Resource
 ## Punti di controllo scritti dal forno, con la loro altezza vera.
 @export var probe_points: PackedVector2Array = PackedVector2Array()
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array()
+
+const ROCK_STRIDE: int = 5
 
 var _heights: PackedFloat32Array = PackedFloat32Array()
 
@@ -92,6 +100,23 @@ func height_at(p: Vector2) -> float:
 	var along: float = column - left
 	return lerpf(lerpf(table[at], table[at + 1], along),
 			lerpf(table[at + size.x], table[at + size.x + 1], along), row - top)
+
+
+func rock_count() -> int:
+	return rocks.size() / ROCK_STRIDE
+
+
+## Quale forma (indice in rock_meshes) ha la roccia numero `index`.
+func rock_shape(index: int) -> int:
+	return int(rocks[index * ROCK_STRIDE + 4])
+
+
+## Dove sta la roccia numero `index`: appoggiata al terreno sotto il suo centro.
+func rock_transform(index: int) -> Transform3D:
+	var at: int = index * ROCK_STRIDE
+	var spot := Vector2(rocks[at], rocks[at + 1])
+	return Transform3D(Basis(Vector3.UP, rocks[at + 2]).scaled(Vector3.ONE * rocks[at + 3]),
+			Vector3(spot.x, height_at(spot), spot.y))
 
 
 func _decode_heights() -> PackedFloat32Array:

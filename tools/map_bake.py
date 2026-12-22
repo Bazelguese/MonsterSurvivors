@@ -14,7 +14,8 @@ libera.
 Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
                                                       art/maps/canyon/ (altezze,
-                                                      luce cotta, materiali),
+                                                      luce cotta, materiali, forme
+                                                      delle rocce),
                                                       data/maps/canyon.tres, il
                                                       materiale del terreno
                                                       (canyon_terrain.tres) e le
@@ -46,8 +47,8 @@ import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, polyline_distance, polyline_length, slope_degrees,
-    tres_bool, tres_call, tres_color, tres_number, tres_points, window_drop, write_height_png,
-    write_material, write_rgb_png, write_tres,
+    place_points, shape_vertices, tres_bool, tres_call, tres_color, tres_number, tres_points,
+    window_drop, write_height_png, write_material, write_rgb_png, write_rock_obj, write_tres,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -63,6 +64,11 @@ PROBES = 64  # punti di controllo scritti nel file della mappa
 # pixel devono arrivare intatti.
 MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
               "detect_3d/compress_to": "0"}
+# E quelle delle rocce: le facce restano quelle scritte, coi loro spigoli precisi, a
+# ogni distanza.
+ROCK_IMPORT = {"generate_tangents": "false", "generate_lods": "false",
+               "generate_shadow_mesh": "false", "generate_lightmap_uv2": "false",
+               "force_disable_mesh_compression": "true"}
 # Lo shader del terreno, per il materiale che il forno scrive per ogni mappa.
 TERRAIN_SHADER = "res://shaders/terrain.gdshader"
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
@@ -290,15 +296,15 @@ def probes(build, field):
     return found[True] + found[False]
 
 
-def patch_import(path):
-    """Mette nel .import di un'immagine della mappa le voci che servono."""
+def patch_import(path, entries):
+    """Mette nel .import di un file della mappa le voci che servono."""
     if not path.exists():
         print(f"Manca {path.name}: importa il progetto (tools/godot.sh --headless --path . "
               "--import) e rilancia il forno.")
         return
     old = path.read_text(encoding="utf-8")
     new = old
-    for key, value in MAP_IMPORT.items():
+    for key, value in entries.items():
         new, found = re.subn(rf"^{re.escape(key)}=.*$", f"{key}={value}", new, flags=re.M)
         if not found:
             sys.exit(f"{path.name}: manca la voce {key}.")
@@ -329,11 +335,15 @@ def write_map(build):
     image, light, mask = art / "height.png", art / "light.png", art / "mask.png"
     data = ROOT / "data/maps" / f"{build.name}.tres"
     material = ROOT / "data/maps" / f"{build.name}_terrain.tres"
+    shapes = [art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))]
     art.mkdir(parents=True, exist_ok=True)
     data.parent.mkdir(parents=True, exist_ok=True)
     low, high = write_height_png(image, build.height)
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
+    for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
+        write_rock_obj(path, path.stem, blocks, [block["rim"] for block in wanted],
+                       recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
     moods = write_moods(build)
     write_material(material, TERRAIN_SHADER, build.look)
     res = lambda path: "res://" + path.relative_to(ROOT).as_posix()
@@ -351,6 +361,7 @@ def write_map(build):
     heights = height_at(build.height, build.rect, build.cell, *np.array(points).T)
     obstacle_list = ", ".join(f'SubResource("{ident}")' for ident, _, _ in subs)
     mood_list = ", ".join(f'ExtResource("mood_{number}")' for number in range(1, len(moods) + 1))
+    shape_list = ", ".join(f'ExtResource("rock_{number}")' for number in range(len(shapes)))
     write_tres(
         data, "MapData",
         [("script", "Script", "res://scripts/resources/map_data.gd"),
@@ -360,7 +371,8 @@ def write_map(build):
          ("light", "Texture2D", res(light)),
          ("mask", "Texture2D", res(mask)),
          ("terrain", "ShaderMaterial", res(material))]
-        + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)],
+        + [(f"mood_{number}", "Resource", res(path)) for number, path in enumerate(moods, 1)]
+        + [(f"rock_{number}", "ArrayMesh", res(path)) for number, path in enumerate(shapes)],
         subs,
         [("label", f'"{build.name}"'),
          ("rect", tres_call("Rect2", build.rect)),
@@ -381,6 +393,8 @@ def write_map(build):
          ("terrain_full_detail_margin", tres_number(build.full_detail_margin)),
          ("terrain_half_detail_margin", tres_number(build.half_detail_margin)),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
+         ("rock_meshes", f"Array[Mesh]([{shape_list}])"),
+         ("rocks", tres_call("PackedFloat32Array", [v for rock in build.rocks for v in rock])),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
          ("max_walk_slope_degrees", tres_number(recipe.MAX_WALK_SLOPE)),
@@ -389,10 +403,11 @@ def write_map(build):
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
-    for path in (image, light, mask, *moods, material, data):
+    for path in (image, light, mask, *shapes, *moods, material, data):
         print(path.relative_to(ROOT))
-    for picture in (image, light, mask):
-        patch_import(picture.with_name(picture.name + ".import"))
+    for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT)):
+        for path in paths:
+            patch_import(path.with_name(path.name + ".import"), entries)
 
 
 # ---------------------------------------------------------------------------
@@ -417,6 +432,23 @@ def camera_view(target):
         corners += [(target[0] + side * wide, target[1] + eye_z - eye_y / math.tan(angle))
                     for side in sides]
     return corners
+
+
+def outline(points):
+    """Il contorno (inviluppo convesso) di un gruppo di punti, in giro."""
+    points = sorted(map(tuple, points))
+    sides = []
+    for line in (points, points[::-1]):
+        side = []
+        for point in line:
+            while len(side) > 1:
+                (ax, az), (bx, bz) = side[-2:]
+                if (bx - ax) * (point[1] - bz) > (bz - az) * (point[0] - bx):
+                    break
+                side.pop()
+            side.append(point)
+        sides += side[:-1]
+    return sides
 
 
 def draw_plan(build):
@@ -459,6 +491,12 @@ def draw_plan(build):
         spot = px(point)
         draw.text((spot[0] + 12, spot[1] - 10), text, fill=color, font=font,
                   stroke_width=3, stroke_fill=(0, 0, 0))
+
+    # Le rocce, ognuna col contorno che ha a terra.
+    for rock in build.rocks:
+        foot = shape_vertices(build.rock_shapes[rock[4]])
+        spots = place_points(rock, foot)
+        draw.polygon([px(spot) for spot in outline(spots[:, (0, 2)])], outline=(255, 214, 150))
 
     half = build.ford_width / 2
     for number, (fx, fz) in enumerate(build.fords, 1):

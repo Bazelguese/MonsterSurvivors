@@ -9,7 +9,8 @@ render_mode unshaded, fog_disabled;
 
 // --- La mappa (li mette MapTerrain) ---
 // Luce cotta: rosso = sole (sopra 0.5) o ombra portata; verde = angoli chiusi
-// (sotto 0.5) o spigoli sporgenti (sopra).
+// (sotto 0.5) o spigoli sporgenti (sopra); blu = fin dove l'ombra portata arriva
+// in alto sopra il terreno (1 = shade_ceiling unità), per le rocce.
 uniform sampler2D light_map : filter_linear, repeat_disable;
 // Materiali: rosso = roccia (sopra 0.5) o sabbia; verde = bagnato (sopra 0.5);
 // blu = variazione larga, che fa ondeggiare gli strati.
@@ -19,12 +20,13 @@ uniform sampler2D mask_map : filter_linear, repeat_disable;
 uniform sampler2D relief_map : filter_linear, repeat_disable;
 // Il terreno nel mondo: x e z dell'angolo nord-ovest, larghezza, profondità.
 uniform vec4 map_rect = vec4(0.0, 0.0, 1.0, 1.0);
-// Ogni quante unità c'è un punto nelle tre immagini.
-uniform float map_cell = 1.0;
 // Verso il sole.
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 // Per le forme che non sono il terreno (le rocce): pendenza e quota sono
-// quelle della forma, non quelle dell'immagine.
+// quelle della forma, non quelle dell'immagine; ombra e righe sugli spigoli sono
+// le loro. Le coordinate della trama di queste forme dicono cosa disegnare sul
+// lato più vicino della faccia (x: 0 niente, 0.5 inchiostro, da lì a 1 una riga di
+// luce sempre più larga) e quanto dista (y, in unità della forma): le scrive il forno.
 uniform bool mesh_normals = false;
 
 // --- L'atmosfera (li mette MapTerrain a ogni cambio) ---
@@ -35,7 +37,7 @@ uniform vec3 rim_color : source_color = vec3(1.0);
 uniform vec3 fog_color : source_color = vec3(0.2);
 uniform float fog_density = 0.0;
 
-// --- L'aspetto (numeri in scenes/map.tscn) ---
+// --- L'aspetto (numeri nel materiale della mappa, data/maps/) ---
 group_uniforms toni;
 // Quanto una faccia deve guardare il sole per essere in luce, e sotto quanto è
 // in ombra (1 = lo guarda in pieno, 0 = di taglio). Il piano sta in mezzo.
@@ -100,6 +102,28 @@ uniform float joint_spacing = 2.5;
 uniform float joint_share = 0.4;
 uniform float joint_wobble = 0.3;
 
+group_uniforms rocce;
+// Solo per le forme con mesh_normals. Quanto vale il blu della luce cotta, e di
+// quanto un punto può stare sotto il filo dell'ombra ed essere ancora al sole
+// (unità: i punti dell'immagine sono più radi degli spigoli delle rocce).
+uniform float shade_ceiling = 5.0;
+uniform float shade_bias = 0.1;
+// Le righe sugli spigoli, luce e inchiostro: larghezza su ogni faccia (unità). La
+// riga di luce è piena sugli spigoli verso il sole e si assottiglia girando, fino
+// a edge_rim_least (0-1) su quelli che gli danno le spalle.
+uniform float edge_rim_width = 0.07;
+uniform float edge_rim_least = 0.2;
+uniform float edge_ink_width = 0.045;
+// I fianchi in ombra non sono tutti uguali: quelli che danno meno le spalle al
+// sole (oltre side_from) sono più chiari, quelli che gliele danno di più (sotto
+// side_dark_below) più scuri (a moltiplicare). Così si vedono le facce.
+uniform float side_from = -0.35;
+uniform float side_tone = 1.25;
+uniform float side_dark_below = -0.5;
+uniform float side_dark_tone = 0.85;
+// E ogni cima ha un tono appena diverso da quelle accanto: di quanto, al più.
+uniform float top_tone = 0.08;
+
 group_uniforms piano;
 // Sul piano la roccia è a gradini bassi, uno per strato: il bordo di ogni
 // gradino è un nastro che prende luce se guarda il sole e fa ombra se no, e si
@@ -153,10 +177,16 @@ uniform float fog_depth_gain = 12.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
+varying vec2 face_edge;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	world_normal = vec3(0.0, 1.0, 0.0);
+	face_edge = vec2(0.0);
+	if (mesh_normals) {
+		world_normal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		face_edge = vec2(UV.x, UV.y * length(MODEL_MATRIX[1].xyz));
+	}
 }
 
 // Un numero a caso fra 0 e 1 per ogni numero, e per ogni casella. Senza seni:
@@ -257,9 +287,10 @@ float ink(float gap, float width) {
 
 // Un'immagine della mappa letta con una curva morbida fra i punti (16 punti
 // invece di 4): i confini tagliati a metà vengono lisci, senza spigoli.
-vec4 smooth_sample(sampler2D map, vec2 uv) {
+// `spot` va da 0 a 1 sul terreno: gli estremi cadono sul centro dei punti ai bordi.
+vec4 smooth_sample(sampler2D map, vec2 spot) {
 	vec2 size = vec2(textureSize(map, 0));
-	vec2 spot = uv * size - 0.5;
+	spot *= size - 1.0;
 	vec2 base = floor(spot);
 	vec2 f = spot - base;
 	vec2 f2 = f * f;
@@ -276,15 +307,19 @@ vec4 smooth_sample(sampler2D map, vec2 uv) {
 }
 
 void fragment() {
-	vec2 map_uv = (world_position.xz - map_rect.xy + 0.5 * map_cell) / (map_rect.zw + map_cell);
+	vec2 map_uv = (world_position.xz - map_rect.xy) / map_rect.zw;
 	vec3 baked = smooth_sample(light_map, map_uv).rgb;
 	vec3 mask = smooth_sample(mask_map, map_uv).rgb;
 	// Pendenza e quota: lisce dall'immagine per il terreno, dalla forma per il resto.
-	vec3 normal = normalize(world_normal);
-	vec2 slope = -normal.xz / max(normal.y, 0.05);
+	vec3 relief = smooth_sample(relief_map, map_uv).rgb;
+	vec3 normal;
+	vec2 slope;
 	float height = world_position.y;
-	if (!mesh_normals) {
-		vec3 relief = smooth_sample(relief_map, map_uv).rgb;
+	if (mesh_normals) {
+		normal = normalize(world_normal);
+		slope = -normal.xz / max(normal.y, 0.05);
+		mask.rg = vec2(1.0, 0.0);
+	} else {
 		slope = relief.rg;
 		normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 		// Sul piano la quota liscia dell'immagine, perché le curve di livello
@@ -355,7 +390,7 @@ void fragment() {
 	float toward_sun = dot(-slope, sun_direction.xz)
 			/ max(length(slope) * length(sun_direction.xz), 1e-6);
 	float step_ink = ink(gap / level_pixel, step_width * abs(toward_sun) / pixel)
-			* cut(step_slope_from, length(slope)) * (1.0 - wall) * rock;
+			* cut(step_slope_from, length(slope)) * (1.0 - wall) * rock * (mesh_normals ? 0.0 : 1.0);
 	float lit_step = cut(0.0, toward_sun);
 
 	// Le giunture: sulle pareti ogni banco è tagliato in blocchi da crepe
@@ -377,8 +412,8 @@ void fragment() {
 	vec2 pebble = stones(world_position.xz, pebble_cell, pebble_share * (1.0 - wall) * (1.0 - wet),
 			pebble_size, pixel);
 	pebble = max(pebble, stones(world_position.xz, gravel_cell, gravel_share * wet, gravel_size, pixel));
-	float stone = pebble.x;
-	float stone_shadow = pebble.y;
+	float stone = mesh_normals ? 0.0 : pebble.x;
+	float stone_shadow = mesh_normals ? 0.0 : pebble.y;
 
 	// Le crepe della roccia del piano: a chiazze, serpeggianti, interrotte.
 	vec2 swayed = world_position.xz + crack_wobble * (vec2(soft_noise(world_position.xz * 0.7 + 3.3),
@@ -400,6 +435,11 @@ void fragment() {
 	float floor_tone = mix(floor_low_tone, floor_high_tone,
 			clamp((layer_height - floor_low) / (floor_high - floor_low), 0.0, 1.0))
 			+ (hash(layer + 0.19) - 0.5) * 2.0 * floor_step_tone * rock;
+	// La cima di una roccia è una faccia sola: niente gradini, un tono solo, che
+	// dipende da come pende (è uguale su tutta la faccia).
+	if (mesh_normals) {
+		floor_tone = floor_high_tone + top_tone * sin(dot(normal.xz, vec2(61.0, 83.0)));
+	}
 	vec3 surface = mix(vec3(floor_tone), rock_tint * mix(floor_tone, layer_tone, wall), rock);
 	surface *= mix(vec3(1.0), wet_tint, wet);
 	surface *= mix(1.0, step_shade, step_ink * (1.0 - lit_step));
@@ -410,11 +450,16 @@ void fragment() {
 
 	// I tre toni.
 	float facing = dot(normal, sun_direction);
-	float sunlit = cut(0.5, baked.r);
+	// Il terreno è al sole o no; una roccia lo è dal filo dell'ombra in su.
+	float shadow_top = relief.b + baked.b * shade_ceiling;
+	float sunlit = mesh_normals ? cut(-shade_bias, world_position.y - shadow_top) : cut(0.5, baked.r);
 	// In luce stanno solo le facce di roccia girate verso il sole: il piano al
 	// sole è il tono di mezzo, e la luce la prendono i bordi dei suoi gradini.
 	float in_light = cut(light_from, facing) * sunlit * wall;
-	float in_shade = 1.0 - cut(shade_below, facing) * sunlit * cut(corner_shade_below, baked.g);
+	// La cima di una roccia, comunque penda, sta al sole: la spengono solo le ombre.
+	float turned_away = mesh_normals ? wall : 1.0;
+	float open = mesh_normals ? 1.0 : cut(corner_shade_below, baked.g);
+	float in_shade = 1.0 - mix(1.0, cut(shade_below, facing), turned_away) * sunlit * open;
 	// Quanto è in luce: 0 = in ombra, 1 = tono di mezzo, 2 = in luce. Una cengia
 	// che sporge sale di un tono, una che rientra scende di uno.
 	float tone = clamp(1.0 + in_light - in_shade + ledge - notch, -1.0, 2.0);
@@ -425,11 +470,30 @@ void fragment() {
 	// I gradini che guardano il sole prendono un po' della riga di luce.
 	color = mix(color, rim_color, step_rim * step_ink * lit_step * (1.0 - in_shade));
 
-	// La riga di luce sugli spigoli in alto: larga uguale dappertutto, e sempre
-	// più sottile dove lo spigolo si smussa, fino a finire in punta.
+	// La riga di luce sugli spigoli in alto. Sul terreno è larga uguale
+	// dappertutto, e sempre più sottile dove lo spigolo si smussa, fino a finire
+	// in punta; le rocce hanno la loro, qui sotto.
 	float rim_taper = smoothstep(rim_corner_from, rim_corner_to, baked.g);
 	float rim = ink(abs(steep - rim_slope) / max(fwidth(steep), 1e-6), rim_width * rim_taper / pixel)
 			* (1.0 - wet);
+	if (mesh_normals) {
+		// Le righe sugli spigoli delle rocce, e il tono dei fianchi.
+		float edge_pixel = max(fwidth(face_edge.y), 1e-6);
+		float rim_share = max(face_edge.x - 0.5, 0.0) * 2.0;
+		// Da che parte sta lo spigolo: dove la distanza da lui cala, sulla faccia.
+		vec3 toward_edge = cross(normal, dFdy(world_position)) * dFdx(face_edge.y)
+				- cross(normal, dFdx(world_position)) * dFdy(face_edge.y);
+		toward_edge *= sign(dot(cross(dFdx(world_position), dFdy(world_position)), normal));
+		float edge_sun = dot(toward_edge.xz, sun_direction.xz)
+				/ max(length(toward_edge.xz) * length(sun_direction.xz), 1e-9);
+		float is_ink = step(0.25, face_edge.x) * step(rim_share, 0.01);
+		rim = ink(face_edge.y / edge_pixel, 2.0 * edge_rim_width * rim_share
+				* mix(edge_rim_least, 1.0, 0.5 + 0.5 * edge_sun) / edge_pixel);
+		float side = facing > side_from ? side_tone : (facing < side_dark_below ? side_dark_tone : 1.0);
+		color *= mix(1.0, side, wall * (1.0 - in_light));
+		color *= mix(1.0, line_tone, is_ink
+				* ink(face_edge.y / edge_pixel, 2.0 * edge_ink_width / edge_pixel));
+	}
 	color = mix(color, rim_color, rim);
 
 	// La foschia: in lontananza e nel fondo.

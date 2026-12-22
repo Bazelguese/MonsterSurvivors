@@ -6,7 +6,8 @@ extends Node3D
 ## perché non restino fessure. Nessuna luce di Godot: lo shader
 ## (shaders/terrain.gdshader) colora da solo coi tre toni dell'atmosfera, dalla
 ## luce cotta dal forno, dalla direzione del sole e dal rilievo, che riceve
-## come immagine. Solo disegno.
+## come immagine. Con lo stesso shader disegna le rocce, ferme al loro posto: un
+## MultiMesh per forma. Solo disegno.
 
 ## Cambia quando cambia l'atmosfera (indice in map.moods).
 signal mood_changed(index: int)
@@ -23,13 +24,13 @@ const COARSEST_STEP: int = 4
 # Il materiale della mappa, in una copia sua: i colori dell'atmosfera e le
 # immagini che ci mette non toccano il file dei dati.
 var _material: ShaderMaterial
+# Lo stesso, per le rocce: qui lo shader guarda la forma e non il rilievo.
+var _rock_material: ShaderMaterial
 var _chunks: Array[MeshInstance3D] = []
 var _vertex_counts: PackedInt32Array = PackedInt32Array()
 var _triangles: int = 0
 # Usati solo mentre si costruisce.
 var _heights: PackedFloat32Array = PackedFloat32Array()
-# Le pendenze in ogni punto della griglia: salita verso est, salita verso sud.
-var _slopes: PackedFloat32Array = PackedFloat32Array()
 var _grid: Vector2i = Vector2i.ZERO
 var _steps: PackedInt32Array = PackedInt32Array()
 var _chunk_grid: Vector2i = Vector2i.ZERO
@@ -44,6 +45,10 @@ func _ready() -> void:
 	_material = map.terrain_material.duplicate()
 	_apply_map()
 	_build()
+	# Dopo il terreno: la copia si porta dietro tutto quello che lo shader sa già.
+	_rock_material = _material.duplicate()
+	_rock_material.set_shader_parameter(&"mesh_normals", true)
+	_add_rocks()
 	if not map.moods.is_empty():
 		apply_mood(clampi(map.default_mood, 0, map.moods.size() - 1))
 
@@ -57,17 +62,18 @@ func apply_mood(index: int) -> void:
 	mood_changed.emit(index)
 
 
-## Colora il terreno con un'atmosfera qualsiasi, anche fuori da map.moods (le
+## Colora terreno e rocce con un'atmosfera qualsiasi, anche fuori da map.moods (le
 ## prove ne usano una col fondo di un colore impossibile). Non manda segnali.
 func show_mood(mood: MapMood) -> void:
-	if _material == null or mood == null:
+	if _rock_material == null or mood == null:
 		return
-	_material.set_shader_parameter(&"light_color", mood.light_color)
-	_material.set_shader_parameter(&"mid_color", mood.mid_color)
-	_material.set_shader_parameter(&"shade_color", mood.shade_color)
-	_material.set_shader_parameter(&"rim_color", mood.rim_color)
-	_material.set_shader_parameter(&"fog_color", mood.fog_color)
-	_material.set_shader_parameter(&"fog_density", mood.fog_density)
+	for material: ShaderMaterial in [_material, _rock_material]:
+		material.set_shader_parameter(&"light_color", mood.light_color)
+		material.set_shader_parameter(&"mid_color", mood.mid_color)
+		material.set_shader_parameter(&"shade_color", mood.shade_color)
+		material.set_shader_parameter(&"rim_color", mood.rim_color)
+		material.set_shader_parameter(&"fog_color", mood.fog_color)
+		material.set_shader_parameter(&"fog_density", mood.fog_density)
 	_environment.environment.background_color = mood.sky_color
 
 
@@ -109,7 +115,6 @@ func _apply_map() -> void:
 	_material.set_shader_parameter(&"mask_map", _smooth_texture(map.mask_image))
 	_material.set_shader_parameter(&"map_rect", Vector4(map.rect.position.x, map.rect.position.y,
 			map.rect.size.x, map.rect.size.y))
-	_material.set_shader_parameter(&"map_cell", map.cell)
 	# L'ombra cade verso shadow_reach: il sole sta dalla parte opposta, e tanto
 	# più alto quanto più l'ombra è corta.
 	var reach: Vector2 = sprite_shade.shadow_reach
@@ -136,7 +141,7 @@ func _build() -> void:
 			or cells.x % COARSEST_STEP != 0 or cells.y % COARSEST_STEP != 0):
 		push_error("MapTerrain: altezze mancanti, o lati della mappa e dei pezzi non multipli di %d celle." % COARSEST_STEP)
 		return
-	_measure_slopes()
+	_make_relief_map()
 	for obstacle: MapObstacle in map.obstacles:
 		if obstacle.kind == MapObstacle.Kind.BORDER and obstacle.closed:
 			_border = obstacle.points
@@ -149,19 +154,16 @@ func _build() -> void:
 		for column: int in _chunk_grid.x:
 			_add_chunk(column, row)
 	_heights = PackedFloat32Array()
-	_slopes = PackedFloat32Array()
 	_steps = PackedInt32Array()
 	_border = PackedVector2Array()
 
 
-# Le pendenze di tutta la griglia, dalle altezze vicine. Servono due volte: per
-# le normali dei vertici e, come immagine insieme alle altezze, allo shader,
-# che così conosce pendenza e quota in ogni pixel e non solo ai vertici (i
-# confini fra i toni e le righe degli strati seguono il rilievo lisci, senza
-# fare scalette sui triangoli).
-func _measure_slopes() -> void:
-	_slopes.resize(_grid.x * _grid.y * 2)
-	# Per l'immagine: salita verso est, salita verso sud, quota, niente.
+# Il rilievo come immagine per lo shader: pendenze (dalle altezze vicine) e quota
+# in ogni punto della griglia. Così lo shader le conosce in ogni pixel e non solo
+# ai vertici: i confini fra i toni e le righe degli strati seguono il rilievo
+# lisci, senza fare scalette sui triangoli. I vertici non hanno normali.
+func _make_relief_map() -> void:
+	# Salita verso est, salita verso sud, quota, niente.
 	var relief := PackedFloat32Array()
 	relief.resize(_grid.x * _grid.y * 4)
 	for z: int in _grid.y:
@@ -177,8 +179,6 @@ func _measure_slopes() -> void:
 			var at: int = row + x
 			var slope_x: float = (_heights[row + east] - _heights[row + west]) / ((east - west) * map.cell)
 			var slope_z: float = (_heights[south + x] - _heights[north + x]) * rise_z
-			_slopes[at * 2] = slope_x
-			_slopes[at * 2 + 1] = slope_z
 			relief[at * 4] = slope_x
 			relief[at * 4 + 1] = slope_z
 			relief[at * 4 + 2] = _heights[at]
@@ -238,15 +238,12 @@ func _add_chunk(column: int, row: int) -> void:
 	var across: int = cells.size.x / step + 1
 	var down: int = cells.size.y / step + 1
 	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
 	vertices.resize(across * down)
-	normals.resize(across * down)
 	for j: int in down:
 		for i: int in across:
 			var x: int = cells.position.x + i * step
 			var z: int = cells.position.y + j * step
 			vertices[j * across + i] = _vertex(x, z)
-			normals[j * across + i] = _normal(x, z)
 	# I lati che toccano un pezzo più fitto: lì i quadrati si cuciono a ventaglio
 	# sui vertici del vicino, così non restano fessure. [nord, est, sud, ovest]
 	var finer: PackedInt32Array = [_finer(step, column, row - 1), _finer(step, column + 1, row),
@@ -272,11 +269,10 @@ func _add_chunk(column: int, row: int) -> void:
 					indices.append_array([corner, east, south, east, south + 1, south])
 			else:
 				_stitch(Vector2i(cells.position.x + i * step, cells.position.y + j * step), step,
-						edges, corner, across, vertices, normals, indices, extra)
+						edges, corner, across, vertices, indices, extra)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -301,8 +297,7 @@ func _finer(step: int, column: int, row: int) -> int:
 # triangoli attorno al suo centro, che lungo quel lato usa tutti i vertici del
 # vicino. `edges` è il passo lungo i lati nord, est, sud, ovest.
 func _stitch(origin: Vector2i, step: int, edges: PackedInt32Array, corner: int, across: int,
-		vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array,
-		extra: Dictionary[int, int]) -> void:
+		vertices: PackedVector3Array, indices: PackedInt32Array, extra: Dictionary[int, int]) -> void:
 	# I quattro angoli in senso orario visti dall'alto, e la direzione di ogni lato.
 	var corners: Array[Vector2i] = [origin, origin + Vector2i(step, 0), origin + Vector2i(step, step),
 			origin + Vector2i(0, step)]
@@ -312,19 +307,18 @@ func _stitch(origin: Vector2i, step: int, edges: PackedInt32Array, corner: int, 
 	for side: int in 4:
 		ring.append(corner_index[side])
 		for along: int in range(edges[side], step, edges[side]):
-			ring.append(_extra_vertex(corners[side] + directions[side] * along, vertices, normals, extra))
-	var center: int = _extra_vertex(origin + Vector2i(step / 2, step / 2), vertices, normals, extra)
+			ring.append(_extra_vertex(corners[side] + directions[side] * along, vertices, extra))
+	var center: int = _extra_vertex(origin + Vector2i(step / 2, step / 2), vertices, extra)
 	for at: int in ring.size():
 		indices.append_array([center, ring[at], ring[(at + 1) % ring.size()]])
 
 
-func _extra_vertex(spot: Vector2i, vertices: PackedVector3Array, normals: PackedVector3Array,
+func _extra_vertex(spot: Vector2i, vertices: PackedVector3Array,
 		extra: Dictionary[int, int]) -> int:
 	var key: int = spot.y * _grid.x + spot.x
 	if not extra.has(key):
 		extra[key] = vertices.size()
 		vertices.append(_vertex(spot.x, spot.y))
-		normals.append(_normal(spot.x, spot.y))
 	return extra[key]
 
 
@@ -333,8 +327,25 @@ func _vertex(x: int, z: int) -> Vector3:
 			map.rect.position.y + z * map.cell)
 
 
-# La normale in un punto della griglia, dalle pendenze (sempre quelle di tutte
-# le altezze, anche nei pezzi radi).
-func _normal(x: int, z: int) -> Vector3:
-	var at: int = (z * _grid.x + x) * 2
-	return Vector3(-_slopes[at], 1.0, -_slopes[at + 1]).normalized()
+# Le rocce della mappa, un MultiMesh per forma. Stanno ferme: si mettono a posto
+# una volta sola.
+func _add_rocks() -> void:
+	var places: Array[Array] = []
+	places.resize(map.rock_meshes.size())
+	for i: int in map.rock_count():
+		places[map.rock_shape(i)].append(map.rock_transform(i))
+	for shape: int in places.size():
+		if places[shape].is_empty():
+			continue
+		var multimesh := MultiMesh.new()
+		multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		multimesh.mesh = map.rock_meshes[shape]
+		multimesh.instance_count = places[shape].size()
+		for i: int in places[shape].size():
+			multimesh.set_instance_transform(i, places[shape][i])
+		var rocks := MultiMeshInstance3D.new()
+		rocks.name = "Rocks_%d" % shape
+		rocks.multimesh = multimesh
+		rocks.material_override = _rock_material
+		rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(rocks)
