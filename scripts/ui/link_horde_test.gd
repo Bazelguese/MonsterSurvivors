@@ -19,6 +19,8 @@ const FRAME: float = 1.0 / 60.0
 const HP: float = 100000.0
 const NEAR: Vector2 = Vector2(3.0, 0.0)
 const FAR: Vector2 = Vector2(9.0, 0.0)
+## Quanti controlli deve fare: se uno script si rompe a metà gruppo, ne mancano.
+const EXPECTED_CHECKS: int = 136
 const NOWHERE: Vector2 = Vector2(-30.0, -30.0)
 ## Specie di prova: senza elemento, debole al Fuoco, élite debole al Fuoco.
 const PLAIN: int = 0
@@ -56,11 +58,15 @@ func _ready() -> void:
 	_check_nested()
 	_check_echo()
 	_check_off()
-	var summary: String = "Colpi legati, fili: %s (%d controlli%s)" % ["tutto come previsto" if _failed == 0 else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
+	var all_done: bool = _checks == EXPECTED_CHECKS
+	if not all_done:
+		print("[NO] controlli fatti: %d, attesi: %d (un gruppo si è fermato a metà?)" % [_checks, EXPECTED_CHECKS])
+	var fine: bool = _failed == 0 and all_done
+	var summary: String = "Colpi legati, fili: %s (%d controlli%s)" % ["tutto come previsto" if fine else "QUALCOSA NON VA", _checks, "" if _failed == 0 else ", %d sbagliati" % _failed]
 	print(summary)
 	_show(summary)
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
-		get_tree().quit(0 if _failed == 0 else 1)
+		get_tree().quit(0 if fine else 1)
 
 
 func _listen(signal_name: String) -> void:
@@ -322,6 +328,50 @@ func _check_max() -> void:
 	_check(_linked() == range(30, 36) and _heard("links_broken").size() == 1, "con 20 legati, un colpo su 6 slegati riparte da quei 6", _linked())
 	_check(_heard("links_changed") == [6], "il conto passa da 20 a 6", _heard("links_changed"))
 
+	# Il fuoco a terra uccide un legato e tocca uno slegato: un posto solo.
+	var shot: LinkShot = _full_chain(PLAIN)
+	horde._hp[0] = 1.0
+	_hit(_attack(shot).with_damage(1.0), horde._pos[0] + Vector2(-0.5, 0.0), 0.3)
+	_check(horde._hp[0] <= 0.0 and _lost(20) == 1.0, "20 legati: il fuoco a terra ne uccide uno e tocca uno slegato")
+	_check(_linked().size() == 20 and _told_most() <= 20, "e i legati non passano mai 20", _heard("links_changed"))
+	_check(_linked().has(21) and not _linked().has(20), "il filo del morto va prima al suo vicino", _linked())
+	# E a mossa aperta il fuoco non prenota posti per dopo.
+	shot = _full_chain(PLAIN)
+	horde.on_link_shot_started(_relaunch(shot))
+	_hit(_attack(shot).with_damage(1.0), horde._pos[20], 0.05)
+	_hit(_attack(shot), horde._pos[21], 0.05)
+	_settle()
+	_check(_linked() == [21], "con 20 legati il fuoco a terra non mette nessuno in attesa", _linked())
+	# Lo stesso dentro un altro colpo, che ha ancora un filo da passare.
+	shot = _full_chain(WEAK)
+	horde._hp[0] = 1.0
+	var tick: AttackInfo = _attack(shot).with_damage(1.0)
+	var answer: Callable = func(_count: int) -> void: _hit(tick, horde._pos[20], 0.05)
+	horde.linked_knocked_down.connect(answer, CONNECT_ONE_SHOT)
+	_shoot(horde._pos[0], 0.05)
+	_check(horde._hp[0] <= 0.0 and _lost(20) > 0.0 and not horde.linked_knocked_down.is_connected(answer), "20 legati: il fuoco a terra lega mentre un altro colpo ne uccide uno", [horde._hp[0], _lost(20), horde.linked_knocked_down.is_connected(answer)])
+	_check(_linked().size() == 20 and _told_most() <= 20, "neanche così", _heard("links_changed"))
+
+
+# 20 legati (0-19) da una mossa già chiusa, e due slegati lì vicino (20 e 21).
+func _full_chain(kind: int) -> LinkShot:
+	_crowd(kind, 20)
+	var shot: LinkShot = _start()
+	var soft: AttackInfo = _attack(shot)
+	soft.can_knock_down = false
+	_hit(soft, NEAR, 12.0)
+	_settle()
+	_add(kind, 2)
+	horde._pos[20] = horde._pos[0] + Vector2(-1.0, 0.0)
+	horde._pos[21] = horde._pos[0] + Vector2(-2.2, 0.0)
+	_step()
+	_forget()
+	return shot
+
+
+func _told_most() -> int:
+	return (_heard("links_changed") + [0]).max()
+
 
 func _check_late_hits() -> void:
 	# Il fuoco a terra dopo che la mossa si è chiusa.
@@ -366,6 +416,17 @@ func _check_late_hits() -> void:
 	_step(0.3)
 	_check(_linked().is_empty(), "e dopo 2 s spariscono anche quelli")
 
+	_check_same_move_twice()
+
+	# Una mossa a vuoto si chiude; un suo pezzo che arriva dopo non corre.
+	_stage()
+	_tie_near()
+	shot = _start()
+	_hit(_attack(shot), NOWHERE, 1.0)
+	_start()
+	_hit(_attack(shot), horde._pos[0], 0.05)
+	_check(_lost(0) == 20.0 and _lost(1) == 10.0 and _heard("links_hit").is_empty(), "a mossa chiusa non corre neanche un colpo che fa reagire", _lost(1))
+
 	# Una mossa a vuoto, poi un'altra: il fuoco della prima non spezza la catena.
 	_stage()
 	shot = _start()
@@ -389,6 +450,69 @@ func _check_late_hits() -> void:
 
 
 # --- I caratteri ----------------------------------------------------------------------
+
+# La stessa mossa due volte (Richiamo): il fuoco a terra della prima arriva
+# prima del colpo lento della seconda.
+func _check_same_move_twice() -> void:
+	_stage()
+	var shot: LinkShot = _shoot(NEAR, 1.2)
+	_settle()
+	_forget()
+	var again: LinkShot = _relaunch(shot)
+	again.landing = 1.0
+	horde.on_link_shot_started(again)
+	var tick: AttackInfo = _attack(shot).with_damage(1.0)
+	_hit(tick, FAR, 0.5)
+	_check(_linked() == [0, 1, 2, 3, 4, 5, 6], "il fuoco del lancio prima lega", _linked())
+	_hit(tick, horde._pos[0], 0.05)
+	_check(_lost(0) == 11.0 and _lost(1) == 10.0 and _heard("links_hit").is_empty(), "ma non corre")
+	_step(1.0)
+	_check(not again.closed and not again.hit and _heard("links_broken").is_empty(), "e non chiude il lancio nuovo")
+	_hit(_attack(again), horde._pos[0], 0.05)
+	_check(_lost(1) == 20.0 and _lost(6) == 11.0 and _heard("links_hit") == [7], "poi il colpo vero corre su tutti", [_lost(1), _lost(6)])
+	_settle()
+	_check(again.closed and _linked().size() == 7, "e il lancio si chiude", _linked())
+
+	# Lo stesso, ma il colpo vero prende uno slegato: la catena si spezza.
+	horde.on_link_shot_started(_relaunch(shot))
+	_hit(tick, horde._pos[0], 0.05)
+	_hit(_attack(shot), horde._pos[8], 0.05)
+	_settle()
+	_check(_linked() == [8] and _heard("links_broken").size() == 1, "se il colpo vero prende uno slegato la catena si spezza, anche se il fuoco tocca un legato", _linked())
+
+	# Chi muore per il fuoco del lancio prima non conta per il nuovo.
+	_stage()
+	shot = _shoot(NEAR, 1.2)
+	_settle()
+	_forget()
+	again = _relaunch(shot)
+	again.active = [MoveCharacterData.Id.HARVEST]
+	horde.on_link_shot_started(again)
+	horde._hp[7] = 1.0
+	_hit(_attack(shot).with_damage(1.0), horde._pos[7], 0.05)
+	var killed: bool = horde._hp[7] <= 0.0
+	_hit(_attack(again), horde._pos[0], 0.05)
+	_settle()
+	_check(killed and again.hit and _heard("link_focus_requested").is_empty(), "Raccolto non conta i morti del lancio prima", _heard("link_focus_requested"))
+
+	# Le mosse che al lancio colpiscono senza far reagire restano come prima.
+	for quiet: bool in [true, false]:
+		_stage()
+		_tie_near()
+		shot = _start()
+		if quiet:
+			shot.technique.leaves_mark = false
+		else:
+			shot.technique.effect = TechniqueData.Effect.LEAF_FAN
+		_hit(_attack(shot).with_damage(10.0), horde._pos[0], 0.05)
+		_check(_lost(3) == 20.0 and _heard("links_hit") == [6], "%s: corre anche il colpo che non fa reagire" % ("mossa che non lascia il segno" if quiet else "ventaglio di foglie"), _lost(3))
+
+
+func _relaunch(shot: LinkShot) -> LinkShot:
+	var again := LinkShot.new()
+	again.technique = shot.technique
+	return again
+
 
 func _check_characters() -> void:
 	var id := MoveCharacterData.Id
@@ -508,6 +632,16 @@ func _check_characters() -> void:
 	horde.on_link_shot_started(shot)
 	_check(_heard("link_heal_requested").size() == 1 and horde._knock[0].y > 3.0, "chi non colpisce: Linfa e Perno subito, verso il punto mirato", horde._knock[0])
 	_check(_linked().size() == 6 and horde._closer_on and horde._links_left == CONFIG.close_seconds, "e Chiusura; il Detonatore no")
+	_stage()
+	_tie_near()
+	shot = LinkShot.new()
+	shot.technique = TechniqueData.new()
+	shot.strikes = false
+	shot.point = NEAR
+	shot.active = [id.SAP]
+	shot.gem = _gem(MoveGemData.Id.LOAN)
+	horde.on_link_shot_started(shot)
+	_check(_heard("link_heal_requested").size() == 1 and _linked().is_empty() and _heard("links_changed") == [0], "Prestito su chi non colpisce: il carattere agisce, poi i fili finiscono", _linked())
 
 
 # Una folla di count nemici in fila da NEAR, ancora slegati.

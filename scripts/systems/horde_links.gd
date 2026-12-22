@@ -54,6 +54,8 @@ var _told_positions: bool = false
 ## suo conto.
 class Strike extends RefCounted:
 	var shot: LinkShot
+	## È un colpo di lancio (vedi HordeLinks._launches).
+	var launch: bool = false
 	## Chi ha preso -> (segno, filo) che aveva prima del colpo.
 	var struck: Dictionary[int, Vector2i] = {}
 	var fell: bool = false
@@ -214,12 +216,23 @@ func _shot_of(attack: AttackInfo) -> LinkShot:
 	return _shots.get(attack.technique) if attack.technique != null else null
 
 
+# Se è un colpo di lancio della mossa shot, che può aprirla, correre o spezzare
+# la catena. Il fuoco a terra, magari di un lancio prima della stessa mossa, e i
+# colpi dopo il primo non fanno reagire: legano soltanto. Fanno eccezione le
+# mosse che anche al lancio colpiscono senza far reagire: quelle che non
+# lasciano il segno (Third Eye, Hot Spring) e i ventagli, dove reagisce solo il
+# primo nemico della prima foglia (Thorn Volley, Frond Fan).
+func _launches(shot: LinkShot, attack: AttackInfo) -> bool:
+	return attack.can_react or not shot.technique.leaves_mark or shot.technique.effect == TechniqueData.Effect.LEAF_FAN
+
+
 # Comincia a contare un colpo. Risponde quello in corso, da ridare a _end.
 func _begin(attack: AttackInfo) -> Strike:
 	var outer: Strike = _strike_now
 	_strike_now = Strike.new()
 	_strike_now.shot = _shot_of(attack)
 	var shot: LinkShot = _strike_now.shot
+	_strike_now.launch = shot != null and _launches(shot, attack)
 	if shot != null and not shot.hit and not shot.closed:
 		shot.mark = _link_order
 	return outer
@@ -272,7 +285,8 @@ func _count_kill(i: int) -> void:
 		if _elite_id[i] < 0:
 			(_lost_threads if _strike_now == null else _strike_now.lost).append([_pos[i], _link[i]])
 		_link[i] = 0
-	if _strike_now != null and _strike_now.shot != null:
+	# Prima che la mossa arrivi, i morti sono di un suo lancio precedente.
+	if _strike_now != null and _strike_now.shot != null and (_strike_now.launch or _strike_now.shot.hit):
 		_strike_now.shot.kills += 1
 	super(i)
 
@@ -286,13 +300,14 @@ func _after_strike(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: flo
 		if _closer_on and attack.technique == null and attack.source >= 0:
 			_run_base(shape, a, b, size, attack, center)
 		return
-	shot.landed = true
 	var direct: Dictionary[int, Vector2i] = strike.struck.duplicate()
-	if shot.closed:
-		# In ritardo: lega soltanto, e solo a fili accesi.
+	if shot.closed or not strike.launch:
+		# In ritardo, o non è il colpo di lancio: lega soltanto, a fili accesi.
 		if _links_left > 0.0:
-			_bind(direct, center)
+			_pass_threads(strike.lost, strike.struck)
+			_bind(direct, center, false)
 		return
+	shot.landed = true
 	var prior: PackedInt32Array = _linked(shot.mark)
 	var touched: bool = shot.has(MoveCharacterData.Id.HOOK) and not shot.ran and not prior.is_empty()
 	if direct.is_empty() and not touched:
@@ -319,7 +334,7 @@ func _after_strike(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: flo
 			if _hp[i] > 0.0 and _elite_id[i] < 0:
 				_pin_left[i] = maxf(_pin_left[i], links_config.anchor_seconds)
 	_pass_threads(strike.lost, strike.struck)
-	_bind(direct, center)
+	_bind(direct, center, not shot.ran)
 	shot.fell = shot.fell or strike.fell
 	if shot.fell and shot.has(MoveCharacterData.Id.DOMINO):
 		_topple_linked(shot)
@@ -376,8 +391,9 @@ func _run(who: PackedInt32Array, shape: TechniqueData.Shape, a: Vector2, b: Vect
 
 # Lega chi è stato preso (direct), i più vicini al centro per primi, fino al
 # massimo; con Filo lungo anche i loro vicini. Chi è morto per il colpo che lo
-# legava passa il suo filo.
-func _bind(direct: Dictionary[int, Vector2i], center: Vector2) -> void:
+# legava passa il suo filo. Con waits (la mossa può ancora spezzare la catena)
+# chi non ci sta aspetta un posto.
+func _bind(direct: Dictionary[int, Vector2i], center: Vector2, waits: bool) -> void:
 	var shot: LinkShot = _strike_now.shot
 	_link_order += 1
 	var fresh: Array = []
@@ -397,8 +413,6 @@ func _bind(direct: Dictionary[int, Vector2i], center: Vector2) -> void:
 	fresh.sort()
 	dead.sort()
 	var room: int = links_config.max_links - _linked().size()
-	# Se la mossa può ancora spezzare la catena, chi non ci sta aspetta.
-	var waits: bool = not shot.closed and not shot.ran
 	for item: Array in fresh:
 		if room <= 0 and not waits:
 			return
@@ -423,13 +437,17 @@ func _free_enemies(struck: Dictionary[int, Vector2i]) -> PackedInt32Array:
 	return free
 
 
-# I fili di chi è morto passano ai più vicini che il colpo non ha preso.
+# I fili di chi è morto passano ai più vicini che il colpo non ha preso, se nel
+# frattempo un altro colpo non ha occupato il posto.
 func _pass_threads(lost: Array, struck: Dictionary[int, Vector2i]) -> void:
 	if lost.is_empty():
 		return
 	var free: PackedInt32Array = _free_enemies(struck)
+	var room: int = links_config.max_links - _linked().size()
 	for item: Array in lost:
-		_give_thread(item[0], item[1], free)
+		var waiting: bool = item[1] < 0
+		if (waiting or room > 0) and _give_thread(item[0], item[1], free) and not waiting:
+			room -= 1
 	lost.clear()
 
 
@@ -513,8 +531,9 @@ func _close(shot: LinkShot) -> void:
 			_blast(shot, linked)
 		if shot.has(MoveCharacterData.Id.HARVEST) and shot.kills > 0:
 			link_focus_requested.emit(minf(links_config.harvest_focus * shot.kills, links_config.harvest_max))
-		if shot.has_gem(MoveGemData.Id.LOAN):
-			_end_threads()
+	# Prestito: il prezzo si paga anche con una mossa che non colpisce.
+	if shot.has_gem(MoveGemData.Id.LOAN):
+		_end_threads()
 	_report_count()
 
 
