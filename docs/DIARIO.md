@@ -3586,3 +3586,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - **Fatto.** Ognuna delle 90 mosse ha il suo carattere (tabella del progetto). Ci sono i file dei 12 caratteri (`data/characters/`), delle 9 gemme col loro prezzo (`data/gems/`) e dei numeri (`data/config/links.tres`). Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_data.tscn`.
 - Aperto: il passo L2, le regole.
+
+## 2026-12-22 — Colpi legati, passo L2: le regole
+
+- **Fatto.** Scritte le regole in un file a parte (`scripts/systems/link_rules.gd`): quale carattere vale nel suo posto in coda, quanto cresce una mossa (mai oltre 2,2 volte), quanto costa con le gemme, quante ne stanno in coda e quali gemme e secondi caratteri può ricevere. Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_rules.tscn`.
+- Aperto: il passo L3, i fili.
