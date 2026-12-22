@@ -812,3 +812,16 @@ func on_duel_state_damage(_kind: String, damage: int) -> void:
 ## Da collegare al segnale duel_announced del passaggio al duello: l'annuncio del boss.
 func on_duel_announced(_seconds: float) -> void:
 	play(config.announce)
+
+
+# --- Colpi legati (passo L6) ---
+
+## Da collegare al segnale links_hit dell'orda: il colpo corre lungo i fili. Con
+## Chiusura arriva a ogni attacco base: lo rende rado min_interval nei dati.
+func on_links_hit(_count: int, _point: Vector2) -> void:
+	play(config.link_run)
+
+
+## Da collegare al segnale links_broken dell'orda.
+func on_links_broken() -> void:
+	play(config.link_snap)

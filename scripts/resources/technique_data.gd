@@ -845,6 +845,8 @@ var origin: TechniqueData
 ## mette la Squadra e lo toglie subito dopo). Serve a chi legge le misure più
 ## tardi: le trappole che scoppiano e la tempesta d'aghi.
 var launch_growth: float = 1.0
+## Colpi legati: solo sulle copie dell'anteprima, come sarà il suo lancio.
+var forecast: LaunchForecast
 
 
 ## La tecnica del file: questa, o quella da cui è stata copiata.

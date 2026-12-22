@@ -810,6 +810,34 @@ def duel_dodge():
 
 
 # ---------------------------------------------------------------------------
+# Colpi legati (passo L6): il colpo che corre lungo i fili, la catena spezzata.
+
+
+def link_run():
+    """Colpi legati: il colpo corre lungo i fili. Cinque corde pizzicate in
+    salita, vicinissime, con un filo di corrente sotto: di nemico in nemico."""
+    t = seconds(0.55)
+    out = np.zeros_like(t)
+    for k, note in enumerate((523.3, 659.3, 784.0, 1046.5, 1318.5)):
+        start = 0.045 * k
+        local = np.maximum(t - start, 0.0)
+        pluck = triangle(np.full_like(t, note)) * 0.6 + bell(note, local, 0.12, ((1.0, 0.7), (2.0, 0.4)))
+        out += pluck * envelope(local, 0.001, 0.13) * (t >= start) * (0.7 + 0.1 * k)
+    spark = bandpass(noise(t.size, 511), glide(t, 1500.0, 5000.0), glide(t, 4000.0, 9000.0)) * swell(t, 0.25, 1.4) * 0.35
+    return finish(room(out + spark, size=0.6, mix=0.22, tail=0.25))
+
+
+def link_snap():
+    """Colpi legati: la catena si spezza. Una corda tesa che salta: lo schiocco,
+    la nota che cade e la corda che resta a vibrare storta."""
+    t = seconds(0.42)
+    crack = highpass(noise(t.size, 512), 2500.0) * envelope(t, 0.0004, 0.02)
+    fall = triangle(glide(t, 620.0, 130.0)) * envelope(t, 0.001, 0.12)
+    wobble = sine(196.0 + 24.0 * np.sin(2.0 * np.pi * 17.0 * t)) * envelope(t, 0.01, 0.16) * 0.5
+    return finish(room(crack * 0.9 + fall * 0.8 + wobble, size=0.5, mix=0.18, tail=0.2))
+
+
+# ---------------------------------------------------------------------------
 # Vita dei mostri (passo V8): un mostro colpito, a terra, rialzato.
 
 
@@ -858,6 +886,8 @@ SOUNDS = {
     "duel_ring": duel_ring,
     "duel_parry": duel_parry,
     "duel_dodge": duel_dodge,
+    "link_run": link_run,
+    "link_snap": link_snap,
     "focus_open": focus_open,
     "focus_close": focus_close,
     "technique_queued": technique_queued,

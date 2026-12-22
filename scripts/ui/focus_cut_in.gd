@@ -25,12 +25,25 @@ const ELECTRIC_CARD: Vector2 = Vector2(380.0, 370.0)
 ## centro della fila (parte dell'altezza dello schermo).
 const ELECTRIC_RISE: float = 90.0
 const ELECTRIC_MIDDLE: float = 0.54
+## Quanta parte dello schermo occupa la fila (da bordo a bordo); con quattro
+## mosse di più, così le schede stanno staccate senza stringersi.
+const ELECTRIC_SPREAD: float = 0.76
+const ELECTRIC_SPREAD_FOUR: float = 0.9
+## Spazio fra una scheda e l'altra, oltre alla loro inclinazione.
+const ELECTRIC_GAP: float = 120.0
+const ELECTRIC_GAP_FOUR: float = 100.0
 ## Il foglietto dei numeri in fondo alla scheda: altezza, e dopo quanti
 ## secondi dall'entrata della scheda compare.
 const NOTE_HEIGHT: float = 62.0
 const NOTE_DELAY: float = 0.1
 const NOTE_WEAK: Color = Color(0.75, 0.48, 0.0)
 const NOTE_GREY: Color = Color(0.32, 0.32, 0.37)
+## Colpi legati: il foglietto dei caratteri, sopra la scheda a destra (quota
+## della sua larghezza, altezza, distanza dalla scheda).
+const LINK_NOTE_WIDTH: float = 0.62
+const LINK_NOTE_HEIGHT: float = 50.0
+const LINK_NOTE_GAP: float = 10.0
+const BREAKS: Color = Color(0.82, 0.05, 0.1)
 ## Quanto schiarisce il lampo d'entrata del mostro (modulazione sopra 1 = verso il bianco).
 const FLASH_GAIN: float = 6.0
 
@@ -67,6 +80,13 @@ var _focus_cost: float = -1.0
 # presentazione.
 var _paid: PackedFloat32Array = PackedFloat32Array()
 var _shown_paid: PackedFloat32Array = PackedFloat32Array()
+# Colpi legati: la gemma di ogni tecnica, e l'ultima anteprima (alla chiusura
+# del Focus: la coda che parte).
+var _gems: Array[MoveGemData] = []
+var _link_moves: Array[TechniqueData] = []
+var _link_gems: Array[MoveGemData] = []
+var _reach: PackedInt32Array = PackedInt32Array()
+var _broken: PackedByteArray = PackedByteArray()
 
 
 func _ready() -> void:
@@ -136,6 +156,38 @@ func on_queue_paid_changed(paid: PackedFloat32Array) -> void:
 	_paid = paid
 
 
+## Da collegare al segnale technique_gems_changed della squadra: il danno scritto
+## tiene conto del prezzo della gemma.
+func on_technique_gems_changed(gems: Array[MoveGemData]) -> void:
+	_gems = gems
+
+
+## Da collegare al segnale link_forecast_changed della squadra.
+func on_link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
+	_link_moves = moves
+	_link_gems = gems
+
+
+## Da collegare al segnale link_preview_changed dell'orda.
+func on_link_preview_changed(reach: PackedInt32Array, broken: PackedByteArray, _scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+	_reach = reach
+	_broken = broken
+
+
+## Cosa si scrive dei colpi legati sulla scheda numero index (vedi
+## LinkView.marks); vuoto se sono spenti o non si sa.
+func shown_marks(index: int) -> Dictionary:
+	var list: PackedInt32Array = _shown if _active else _queue
+	if links_config == null or index >= list.size() or index >= _link_moves.size() or _link_moves[index].forecast.slot != list[index]:
+		return {}
+	return LinkView.marks(_link_moves, _link_gems, index, _reach, _broken)
+
+
+# Quanto danno resta col prezzo della gemma (Testarda, Staffetta).
+func _gem_damage(slot: int) -> float:
+	return _gems[slot].damage_multiplier if links_config != null and slot < _gems.size() and _gems[slot] != null else 1.0
+
+
 ## I numeri della scheda numero index della presentazione: "focus" (-1 = non
 ## si sa), "damage" (0 = non fa danno), "per_second" (vero: il danno è al
 ## secondo), "hits" e "weak" (-1 = non si sa). Per le prove.
@@ -146,7 +198,7 @@ func shown_numbers(index: int) -> Dictionary:
 	var slot: int = list[index]
 	var technique: TechniqueData = _techniques[slot]
 	var counted: Vector2i = _counts.get(slot, Vector2i(-1, -1))
-	return {"focus": _cost_of(list, index), "damage": technique.damage if technique.damage > 0.0 else technique.damage_per_second,
+	return {"focus": _cost_of(list, index), "damage": (technique.damage if technique.damage > 0.0 else technique.damage_per_second) * _gem_damage(slot),
 			"per_second": technique.damage <= 0.0 and technique.damage_per_second > 0.0, "hits": counted.x, "weak": counted.y}
 
 
@@ -159,7 +211,11 @@ func shown_total() -> String:
 	var counted: bool = false
 	for k: int in list.size():
 		focus += maxf(_cost_of(list, k), 0.0)
-		if _counts.has(list[k]):
+		if not shown_marks(k).is_empty() and k < _reach.size():
+			# Coi colpi legati si sa a quanti arriva, non solo quanti ne tocca.
+			hits += _reach[k]
+			counted = true
+		elif _counts.has(list[k]):
 			hits += (_counts[list[k]] as Vector2i).x
 			counted = true
 	if time_config != null:
@@ -234,15 +290,12 @@ func _draw_electric(view: Vector2, t: float) -> void:
 		_canvas.draw_rect(Rect2(Vector2.ZERO, view), Color(1.0, 1.0, 1.0, 0.35 * (1.0 - t / 0.08)))
 	var n: int = _shown.size()
 	var white: Color = ElectricUi.style().white
-	var room: float = view.x / n
-	var card_size: Vector2 = Vector2(minf(ELECTRIC_CARD.x, room - 120.0), ELECTRIC_CARD.y)
+	var cards: Array[Rect2] = card_rects()
 	var centers: Array[Vector2] = []
 	var enters: Array[float] = []
 	for k: int in n:
-		var u: float = (k + 0.5) / n
 		var enter: float = _ease_out(clampf((t - 0.08 - k * ELECTRIC_STAGGER) / ELECTRIC_SLIDE, 0.0, 1.0))
-		var spot: Vector2 = Vector2(view.x * (0.12 + 0.76 * u), view.y * ELECTRIC_MIDDLE - (k - (n - 1) * 0.5) * ELECTRIC_RISE)
-		centers.append(spot + Vector2((1.0 - enter) * ELECTRIC_FROM - leave * view.x * 0.6, 0.0))
+		centers.append(cards[k].get_center() + Vector2((1.0 - enter) * ELECTRIC_FROM - leave * view.x * 0.6, 0.0))
 		enters.append(enter)
 	# Il titolo in alto a sinistra, che entra ingrandito.
 	var word: float = _ease_out(clampf(t / 0.2, 0.0, 1.0))
@@ -271,7 +324,7 @@ func _draw_electric(view: Vector2, t: float) -> void:
 		var technique: TechniqueData = _techniques[slot]
 		var owner: MonsterData = _owners[slot]
 		var tint: Color = ElectricUi.vivid(technique.type.color)
-		var rect: Rect2 = Rect2(centers[k] - card_size * 0.5, card_size)
+		var rect: Rect2 = Rect2(centers[k] - cards[k].size * 0.5, cards[k].size)
 		var alpha: float = 1.0 - leave
 		ElectricUi.panel(_canvas, rect, tint, true, alpha)
 		# Righe veloci dietro la scheda mentre entra.
@@ -291,7 +344,65 @@ func _draw_electric(view: Vector2, t: float) -> void:
 		var who: String = "%s  ·  %s" % [owner.name_at(_stage_of(slot)).to_upper(), technique.type.display_name.to_upper()]
 		ElectricUi.write(_canvas, Vector2(rect.position.x + rect.size.x * 0.5 - 20.0, rect.position.y + rect.size.y * 0.755), who, 17, Color(ElectricUi.ink_on(tint), alpha), 0.5, 3.0)
 		ElectricUi.say(_canvas, rect.position + Vector2(38.0, 70.0), "%02d" % (k + 1), 66, ElectricUi.ink_on(tint), tint, 0.0, 1.0, alpha)
+		_draw_marks(k, rect, tint, alpha * clampf((local - ELECTRIC_SLIDE - NOTE_DELAY) / 0.12, 0.0, 1.0))
 		_draw_numbers(k, rect, tint, alpha * clampf((local - ELECTRIC_SLIDE - NOTE_DELAY) / 0.12, 0.0, 1.0))
+
+
+## Le schede ferme al loro posto (senza l'inclinazione).
+func card_rects() -> Array[Rect2]:
+	var view: Vector2 = _canvas.size
+	var n: int = _shown.size()
+	var four: bool = n > 3
+	var spread: float = ELECTRIC_SPREAD_FOUR if four else ELECTRIC_SPREAD
+	var room: float = view.x * spread / n if four else view.x / n
+	var card_size: Vector2 = Vector2(minf(ELECTRIC_CARD.x, room - (ELECTRIC_GAP_FOUR if four else ELECTRIC_GAP)), ELECTRIC_CARD.y)
+	var rects: Array[Rect2] = []
+	for k: int in n:
+		var center: Vector2 = Vector2(view.x * (0.5 + spread * ((k + 0.5) / n - 0.5)), view.y * ELECTRIC_MIDDLE - (k - (n - 1) * 0.5) * ELECTRIC_RISE)
+		rects.append(Rect2(center - card_size * 0.5, card_size))
+	return rects
+
+
+## Di quanto il lato alto di una scheda sporge a destra rispetto al basso.
+func card_lean() -> float:
+	var style: ElectricUiStyle = ElectricUi.style()
+	return minf(ELECTRIC_CARD.y * style.skew_share, style.skew_max)
+
+
+## Dove sta il foglietto dei caratteri di una scheda: sopra di lei, allineato a
+## destra col suo bordo alto (che l'inclinazione porta più a destra).
+func marks_rect(card: Rect2, lines: int = 2) -> Rect2:
+	var width: float = card.size.x * LINK_NOTE_WIDTH
+	var height: float = LINK_NOTE_HEIGHT * lines * 0.5
+	return Rect2(card.end.x + card_lean() * 0.5 - width, card.position.y - LINK_NOTE_GAP - height, width, height)
+
+
+# Colpi legati, sopra la scheda: un foglietto coi caratteri (pieno
+# = vale, vuoto = no) e sotto a quanti nemici arriva, in rosso se la catena si
+# spezza.
+func _draw_marks(index: int, card: Rect2, tint: Color, alpha: float) -> void:
+	var marks: Dictionary = shown_marks(index)
+	if alpha <= 0.01 or marks.is_empty() or (marks.characters.is_empty() and marks.text == ""):
+		return
+	var small: Font = ElectricUi.small_font()
+	var note: Rect2 = marks_rect(card, 2 if marks.text != "" else 1)
+	var width: float = note.size.x
+	ElectricUi.note(_canvas, note, tint.darkened(0.3), alpha)
+	var names: String = "".join(marks.characters.map(func(mark: Array) -> String: return (mark[0] as String).to_upper()))
+	var gaps: float = 24.0 * marks.characters.size()
+	var size: int = ElectricUi.fit(small, names, 16, width - 24.0 - gaps, 1.0, 9)
+	var x: float = note.get_center().x - (ElectricUi.text_width(small, names, size, 1.0) + gaps - 10.0) * 0.5
+	for mark: Array in marks.characters:
+		var ink: Color = Color(ElectricUi.style().black if mark[1] else NOTE_GREY, alpha * (1.0 if mark[1] else 0.7))
+		var dot: Vector2 = Vector2(x + 5.0, note.position.y + 21.0 - size * 0.34)
+		if mark[1]:
+			_canvas.draw_circle(dot, 4.5, ink)
+		else:
+			_canvas.draw_arc(dot, 4.0, 0.0, TAU, 16, ink, 1.5, true)
+		x += 14.0 + ElectricUi.write(_canvas, Vector2(x + 14.0, note.position.y + 21.0), (mark[0] as String).to_upper(), size, ink, 0.0, 1.0) + 10.0
+	if marks.text != "":
+		var color: Color = BREAKS if marks.broken else tint.darkened(0.5)
+		ElectricUi.write(_canvas, Vector2(note.get_center().x, note.end.y - 8.0), (marks.text as String).to_upper(), 19, Color(color, alpha), 0.5, 1.0)
 
 
 # Il foglietto in fondo alla scheda: una casella per numero (valore grande,
@@ -322,7 +433,7 @@ func _draw_numbers(index: int, card: Rect2, tint: Color, alpha: float) -> void:
 	for c: int in cells.size():
 		var x: float = note.position.x + 12.0 + step * (c + 0.5)
 		ElectricUi.write(_canvas, Vector2(x, note.position.y + 32.0), cells[c][0], 30, Color(cells[c][2] as Color, alpha), 0.5, 0.5)
-		ElectricUi.write(_canvas, Vector2(x, note.position.y + 52.0), cells[c][1], 13, Color(NOTE_GREY, alpha), 0.5, 2.0)
+		ElectricUi.write(_canvas, Vector2(x, note.position.y + 52.0), cells[c][1], ElectricUi.fit(ElectricUi.small_font(), cells[c][1], 13, step - 4.0, 2.0, 9), Color(NOTE_GREY, alpha), 0.5, 2.0)
 
 
 # Lo sprite del mostro, alto quanto il ritratto, con i piedi in "feet",

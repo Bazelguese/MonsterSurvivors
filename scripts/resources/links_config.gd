@@ -55,3 +55,19 @@ extends Resource
 ## Cadute lungo i fili: Focus e carica dell'All-Out al massimo per raffica.
 @export var linked_focus_max: int = 0
 @export var linked_charge_max: int = 0
+
+@export_group("Cosa si vede")
+## Ogni quanti secondi veri, al massimo, si rifà l'anteprima nel Focus.
+@export var preview_seconds: float = 0.1
+## I fili: altezza dal terreno (unità), colore, spessore e stelle (pixel).
+@export var thread_height: float = 0.0
+@export var thread_color: Color = Color.WHITE
+@export var thread_width: float = 1.0
+@export var thread_star: float = 1.0
+## Il colpo che corre lungo i fili: velocità (unità al secondo) e durata.
+@export var flash_speed: float = 1.0
+@export var flash_seconds: float = 0.0
+## Scritte "N LEGATI" e "CATENA SPEZZATA" e scoppi di Detonatore (secondi veri).
+@export var pop_seconds: float = 0.0
+@export var broken_color: Color = Color.RED
+@export var blast_seconds: float = 0.0

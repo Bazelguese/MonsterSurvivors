@@ -75,6 +75,7 @@
 [ext_resource type="PackedScene" path="res://scenes/learn_move_screen.tscn" id="learn_screen"]
 [ext_resource type="PackedScene" path="res://scenes/summons.tscn" id="summons"]
 [ext_resource type="PackedScene" path="res://scenes/focus_constellation.tscn" id="constellation"]
+[ext_resource type="PackedScene" path="res://scenes/link_view.tscn" id="link_view"]
 [ext_resource type="Script" path="res://scripts/systems/duel_gate.gd" id="duel_gate"]
 [ext_resource type="Script" path="res://scripts/ui/duel_announce.gd" id="duel_announce"]
 [ext_resource type="Resource" path="res://data/config/duel.tres" id="duel_config"]
@@ -237,6 +238,9 @@ terrain = ExtResource("hills")
 horde = NodePath("../Horde")
 
 [node name="FocusConstellation" parent="." instance=ExtResource("constellation")]
+terrain = ExtResource("hills")
+
+[node name="LinkView" parent="." instance=ExtResource("link_view")]
 terrain = ExtResource("hills")
 
 [node name="Reserve" parent="." instance=ExtResource("reserve")]
@@ -945,3 +949,23 @@ script = ExtResource("duel_announce")
 [connection signal="link_heal_requested" from="Horde" to="Tamer" method="on_heal_requested"]
 [connection signal="link_focus_requested" from="Horde" to="TimeSystem" method="on_focus_granted"]
 [connection signal="technique_queue_changed" from="Squad" to="AllOutSystem" method="on_technique_queue_changed"]
+[connection signal="aim_moved" from="AimPreview" to="LinkView" method="on_aim_moved"]
+[connection signal="forecast_requested" from="LinkView" to="Squad" method="on_link_forecast_requested"]
+[connection signal="link_forecast_changed" from="Squad" to="AimPreview" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="TechniqueWheel" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="FocusCutIn" method="on_link_forecast_changed"]
+[connection signal="link_forecast_changed" from="Squad" to="LinkView" method="on_link_forecast_changed"]
+[connection signal="link_preview_requested" from="LinkView" to="Horde" method="on_link_preview_requested"]
+[connection signal="link_preview_changed" from="Horde" to="LinkView" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="AimPreview" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="TechniqueWheel" method="on_link_preview_changed"]
+[connection signal="link_preview_changed" from="Horde" to="FocusCutIn" method="on_link_preview_changed"]
+[connection signal="technique_gems_changed" from="Squad" to="FocusCutIn" method="on_technique_gems_changed"]
+[connection signal="focus_changed" from="TimeSystem" to="LinkView" method="on_focus_changed"]
+[connection signal="link_positions_changed" from="Horde" to="LinkView" method="on_link_positions_changed"]
+[connection signal="link_shot_started" from="Squad" to="LinkView" method="on_link_shot_started"]
+[connection signal="links_hit" from="Horde" to="LinkView" method="on_links_hit"]
+[connection signal="links_hit" from="Horde" to="Sounds" method="on_links_hit"]
+[connection signal="links_broken" from="Horde" to="LinkView" method="on_links_broken"]
+[connection signal="links_broken" from="Horde" to="Sounds" method="on_links_broken"]
+[connection signal="links_burst" from="Horde" to="LinkView" method="on_links_burst"]

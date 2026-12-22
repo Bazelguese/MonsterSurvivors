@@ -28,6 +28,8 @@
 [ext_resource type="Resource" path="res://data/sounds/duel_ring.tres" id="duel_ring"]
 [ext_resource type="Resource" path="res://data/sounds/duel_parry.tres" id="duel_parry"]
 [ext_resource type="Resource" path="res://data/sounds/duel_dodge.tres" id="duel_dodge"]
+[ext_resource type="Resource" path="res://data/sounds/link_run.tres" id="link_run"]
+[ext_resource type="Resource" path="res://data/sounds/link_snap.tres" id="link_snap"]
 [ext_resource type="Resource" path="res://data/sounds/run_start.tres" id="ui_run_start"]
 [ext_resource type="Resource" path="res://data/sounds/level_up.tres" id="ui_level_up"]
 [ext_resource type="Resource" path="res://data/sounds/cards_dealt.tres" id="ui_cards_dealt"]
@@ -96,6 +98,8 @@ neutral_attack = ExtResource("x_attack_neutral")
 hit = ExtResource("x_hit")
 hit_weak = ExtResource("x_hit_weak")
 reaction = ExtResource("x_reaction")
+link_run = ExtResource("link_run")
+link_snap = ExtResource("link_snap")
 ui_select = ExtResource("ui_ui_select")
 ui_deselect = ExtResource("ui_ui_deselect")
 ui_refuse = ExtResource("ui_ui_refuse")

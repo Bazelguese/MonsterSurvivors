@@ -23,6 +23,11 @@ signal linked_knocked_down(count: int)
 ## Linfa (quota della vita del domatore) e Raccolto (Focus).
 signal link_heal_requested(fraction: float)
 signal link_focus_requested(amount: float)
+## Risposta all'anteprima del Focus (on_link_preview_requested), una voce per
+## mossa: quanti nemici prenderà in tutto (0 se non colpisce), cosa fa alla
+## catena (LinkRules.Chain; BREAKS = la spezza), di quanto cresce. linked: dove
+## sono i nemici che resteranno legati alla fine.
+signal link_preview_changed(reach: PackedInt32Array, broken: PackedByteArray, scales: PackedFloat32Array, linked: PackedVector2Array)
 
 ## I numeri dei colpi legati (vuoto = spenti).
 @export var links_config: LinksConfig
@@ -225,9 +230,10 @@ func _shot_of(attack: AttackInfo) -> LinkShot:
 # arrivato a vuoto, il primo di loro che prende qualcuno vale come il lancio.
 # Fanno eccezione le mosse che anche al lancio colpiscono senza far reagire:
 # quelle che non lasciano il segno (Third Eye, Hot Spring) e i ventagli, dove
-# reagisce solo il primo nemico della prima foglia (Thorn Volley, Frond Fan).
+# reagisce solo il primo nemico della prima foglia (Thorn Volley, Frond Fan; le
+# foglie prendono un nemico alla volta, i rovi che lasciano no).
 func _launches(shot: LinkShot, attack: AttackInfo) -> bool:
-	return attack.can_react or (shot.landed and not shot.hit) or not shot.technique.leaves_mark or shot.technique.effect == TechniqueData.Effect.LEAF_FAN
+	return attack.can_react or (shot.landed and not shot.hit) or not shot.technique.leaves_mark or (shot.technique.effect == TechniqueData.Effect.LEAF_FAN and attack.single_target)
 
 
 # Comincia a contare un colpo. Risponde quello in corso, da ridare a _end.
@@ -517,14 +523,15 @@ func _close(shot: LinkShot) -> void:
 	if shot.strikes and not shot.hit:
 		return
 	if shot.strikes:
-		_settle_chain(shot)
+		if _settle_chain(shot):
+			links_broken.emit()
 	else:
 		shot.center = shot.point
 	var linked: PackedInt32Array = _linked()
 	if shot.has(MoveCharacterData.Id.PIVOT):
 		for i: int in linked:
 			if _elite_id[i] < 0:
-				_knock[i] = ((shot.center - _pos[i]) * links_config.pull_share).limit_length(links_config.pull_max)
+				_knock[i] = _pull_to(shot.center, i)
 	if shot.has(MoveCharacterData.Id.SAP) and not linked.is_empty():
 		link_heal_requested.emit(minf(links_config.sap_per_enemy * linked.size(), links_config.sap_max))
 	if shot.has(MoveCharacterData.Id.CLOSER):
@@ -541,9 +548,15 @@ func _close(shot: LinkShot) -> void:
 	_report_count()
 
 
-# Ha preso solo slegati: i fili di prima cadono e restano i suoi. Poi i posti
-# liberi vanno a chi aspettava, i più vicini per primi.
-func _settle_chain(shot: LinkShot) -> void:
+# Perno: la strada che il legato i fa verso il centro.
+func _pull_to(center: Vector2, i: int) -> Vector2:
+	return ((center - _pos[i]) * links_config.pull_share).limit_length(links_config.pull_max)
+
+
+# Se ha preso solo slegati i fili di prima cadono e restano i suoi (risponde
+# true: catena spezzata). Poi i posti liberi vanno a chi aspettava, i più vicini
+# per primi.
+func _settle_chain(shot: LinkShot) -> bool:
 	var prior: PackedInt32Array = _linked(shot.mark)
 	var broken: bool = not shot.ran and not prior.is_empty()
 	if broken:
@@ -558,8 +571,7 @@ func _settle_chain(shot: LinkShot) -> void:
 	for k: int in waiting.size():
 		var i: int = waiting[k][1]
 		_link[i] = -_link[i] if k < room else 0
-	if broken:
-		links_broken.emit()
+	return broken
 
 
 # Detonatore: i fili finiscono e ogni legato scoppia. Gli scoppi non legano.
@@ -608,3 +620,200 @@ func _land(i: int) -> void:
 		if _hp[i] > 0.0:
 			_landed_along += 1
 	super(i)
+
+
+# --- L'anteprima nel Focus --------------------------------------------------------------
+
+## Da collegare al segnale link_preview_requested dei fili (LinkView): cosa
+## farebbero queste mosse, una dopo l'altra, sui nemici come sono adesso. aims: due
+## punti per mossa, quelli mirati (la misura la fa crescere qui LinkRules). È una
+## stima: non prevede chi muore, chi si sposta (salvo Perno) e i colpi a caso.
+## Gira con le regole vere (_bind, _settle_chain) su una copia dei fili.
+func on_link_preview_requested(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array) -> void:
+	if links_config == null:
+		return
+	var real_link: PackedInt32Array = _link
+	var real_pos: PackedVector2Array = _pos
+	var real_order: int = _link_order
+	var real_strike: Strike = _strike_now
+	_link = real_link.duplicate()
+	var reach: PackedInt32Array = PackedInt32Array()
+	var chain: PackedByteArray = PackedByteArray()
+	var scales: PackedFloat32Array = PackedFloat32Array()
+	var homes: Dictionary = {}  # dove sono arrivati i mostri che si spostano
+	for place: int in moves.size():
+		var move: TechniqueData = moves[place]
+		var forecast: LaunchForecast = move.forecast if move.forecast != null else LaunchForecast.new()
+		var scale: float = LinkRules.scale_at(moves, gems, place, _linked().size(), links_config)
+		var big: TechniqueData = forecast.grown(move, scale, links_config)
+		var from: Vector2 = homes.get(forecast.monster, forecast.from)
+		var a: Vector2 = aims[place * 2]
+		var points: PackedVector2Array = LaunchForecast.launch_points(big, from, _tamer_pos, forecast.opens_eyes, a, forecast.far_end(move, big, a, aims[place * 2 + 1]), self)
+		homes[forecast.monster] = LaunchForecast.home_after(big, from, points[0], points[1])
+		var shot: LinkShot = LinkShot.new()
+		shot.active = LinkRules.active_at(moves, gems, place)
+		shot.gem = gems[place]
+		_strike_now = Strike.new()
+		_strike_now.shot = shot
+		if move.strikes_at_launch():
+			for strike: Array in _would_strike(big, from, points[0], points[1]):
+				_rehearse(shot, strike[0], strike[1])
+		var broken: bool = shot.hit and _settle_chain(shot)
+		reach.append(_strike_now.struck.size())
+		chain.append(LinkRules.Chain.BREAKS if broken else (LinkRules.Chain.RUNS if shot.ran else LinkRules.Chain.STARTS))
+		scales.append(scale)
+		if shot.hit and shot.has(MoveCharacterData.Id.PIVOT):
+			_rehearse_pull(shot, real_pos)
+		if (shot.hit and shot.has(MoveCharacterData.Id.BLASTER)) or ((shot.hit or not move.strikes_at_launch()) and shot.has_gem(MoveGemData.Id.LOAN)):
+			_link.fill(0)
+	_pos = real_pos
+	var linked: PackedVector2Array = _positions_of(_linked())
+	_link = real_link
+	_link_order = real_order
+	_strike_now = real_strike
+	link_preview_changed.emit(reach, chain, scales, linked)
+
+
+# Un colpo dell'anteprima: i conti di _after_strike, senza toccare i nemici.
+func _rehearse(shot: LinkShot, who: PackedInt32Array, center: Vector2) -> void:
+	if not shot.hit:
+		shot.mark = _link_order
+	var prior: PackedInt32Array = _linked(shot.mark)
+	var direct: Dictionary[int, Vector2i] = {}
+	var touched: bool = shot.has(MoveCharacterData.Id.HOOK) and not shot.ran and not prior.is_empty()
+	for i: int in who:
+		direct[i] = Vector2i(_mark[i], _link[i])
+		_strike_now.struck[i] = direct[i]
+		touched = touched or (_link[i] > 0 and _link[i] <= shot.mark)
+	if direct.is_empty() and not touched:
+		return
+	shot.hit = true
+	shot.add_piece(center)
+	if touched and not shot.ran:
+		shot.ran = true
+		for i: int in prior:
+			if not _strike_now.struck.has(i):
+				_strike_now.struck[i] = Vector2i(_mark[i], _link[i])
+	_bind(direct, center, not shot.ran)
+
+
+# Perno sposta i legati verso il centro: le mosse dopo li trovano lì.
+func _rehearse_pull(shot: LinkShot, real_pos: PackedVector2Array) -> void:
+	var moved: PackedVector2Array = _pos.duplicate() if _pos == real_pos else _pos
+	for i: int in _linked():
+		if _elite_id[i] < 0 and _pin_left[i] <= 0.0 and not shot.has(MoveCharacterData.Id.ANCHOR):
+			moved[i] = _pos[i] + _pull_to(shot.center, i)
+	_pos = moved
+
+
+# I colpi di lancio della mossa (già cresciuta) da a a b, col mostro in from:
+# [chi prende, centro] per ognuno, con le scelte di CombatSystem.
+func _would_strike(move: TechniqueData, from: Vector2, a: Vector2, b: Vector2) -> Array[Array]:
+	var strikes: Array[Array] = []
+	var shape: TechniqueData.Shape = move.shape
+	var size: float = move.radius
+	match shape:
+		TechniqueData.Shape.LINE:
+			size = move.width
+		TechniqueData.Shape.CONE:
+			size = move.angle_degrees
+		TechniqueData.Shape.NO_AIM:
+			shape = TechniqueData.Shape.CIRCLE
+	var circle: TechniqueData.Shape = TechniqueData.Shape.CIRCLE
+	match move.effect:
+		TechniqueData.Effect.LEAF_FAN:
+			for end: Vector2 in CombatSystem.leaf_ends(move, a, b, size):
+				var direction: Vector2 = (end - a).normalized()
+				CombatSystem.leaf_path(self, a, direction, a.distance_to(end), move, func(enemy: Vector2, _place: int) -> void:
+					strikes.append([_one(_single_target(enemy, CombatSystem.TRAP_GRAB_RADIUS)), enemy]))
+			return strikes
+		TechniqueData.Effect.CHAIN:
+			return [[_chain_from(_single_target(a, size), move), a]]
+		TechniqueData.Effect.PULL when move.grab_count > 0:
+			var skip: float = 0.0
+			for n: int in move.grab_count:
+				var target: Vector2 = nearest_enemy_position(a, move.radius, skip)
+				if not target.is_finite():
+					break
+				skip = a.distance_to(target) + CombatSystem.NEAREST_STEP
+				strikes.append([_one(_single_target(target, CombatSystem.TRAP_GRAB_RADIUS)), target])
+			return strikes
+		TechniqueData.Effect.HEAL_AND_SCALD:
+			return [[_in_area(circle, _tamer_pos, _tamer_pos, size), _tamer_pos]]
+		TechniqueData.Effect.CRYSTAL_RAIN, TechniqueData.Effect.BOLT_RAIN:
+			# Colpi a caso nel cerchio: si contano tutti quelli che ci sono dentro.
+			var center: Vector2 = _tamer_pos if move.follows_tamer and move.effect == TechniqueData.Effect.BOLT_RAIN else a
+			return [[_in_area(circle, center, center, size), center]]
+	var pieces: PackedVector2Array = PackedVector2Array([a, b])
+	if move.effect == TechniqueData.Effect.DAMAGE and shape == TechniqueData.Shape.LINE and move.tip_only:
+		pieces[0] = a.lerp(b, 1.0 - clampf(move.tip_fraction, 0.0, 1.0))
+	if move.effect == TechniqueData.Effect.DAMAGE or move.effect == TechniqueData.Effect.DAMAGE_AND_BURN:
+		if shape == TechniqueData.Shape.LINE:
+			pieces = move.line_pieces(pieces[0], b, size)
+		elif move.shape == circle or (shape == circle and move.effect == TechniqueData.Effect.DAMAGE_AND_BURN):
+			pieces.clear()
+			for point: Vector2 in move.strike_points(from, a, size):
+				pieces.append_array([point, point])
+	if move.effect == TechniqueData.Effect.LEAP_AND_BURN and move.landing_ring > 0.0:
+		size *= move.landing_ring
+	var hole: float = 0.0
+	if move.effect in [TechniqueData.Effect.DAMAGE_AND_BURN, TechniqueData.Effect.DASH_AND_BURN, TechniqueData.Effect.DASH_TO_TAMER]:
+		hole = size * move.ring_hole
+	for k: int in range(0, pieces.size(), 2):
+		var center: Vector2 = pieces[k] if shape == circle else (pieces[k] + pieces[k + 1]) * 0.5
+		var single: bool = move.single_target or move.effect == TechniqueData.Effect.FLURRY
+		strikes.append([_chosen_in(move, shape, pieces[k], pieces[k + 1], size) if single else _in_area(shape, pieces[k], pieces[k + 1], size, hole), center])
+	return strikes
+
+
+func _one(i: int) -> PackedInt32Array:
+	return PackedInt32Array([i]) if i != -1 else PackedInt32Array()
+
+
+# Tutti i vivi che toccano l'area; con hole il cerchio ha un buco di quel raggio.
+func _in_area(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, hole: float = 0.0) -> PackedInt32Array:
+	var who: PackedInt32Array = PackedInt32Array()
+	var length: float = a.distance_to(b)
+	if shape != TechniqueData.Shape.CIRCLE and length <= 0.0001:
+		return who
+	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
+	for i: int in _count:
+		if _hp[i] > 0.0 and _inside_area(i, shape, a, direction, length, size, deg_to_rad(size) * 0.5):
+			if hole <= 0.0 or shape != TechniqueData.Shape.CIRCLE or _pos[i].distance_to(a) - _radius[i] > hole:
+				who.append(i)
+	return who
+
+
+# Il bersaglio di una mossa a un nemico solo, e il secondo se ce l'ha: le stesse
+# scelte di on_area_damage_requested.
+func _chosen_in(move: TechniqueData, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> PackedInt32Array:
+	var length: float = a.distance_to(b)
+	var circle: bool = shape == TechniqueData.Shape.CIRCLE
+	if not circle and length <= 0.0001:
+		return PackedInt32Array()
+	var direction: Vector2 = (b - a) / length if length > 0.0001 else Vector2.ZERO
+	var half_angle: float = deg_to_rad(size) * 0.5
+	var state: TypeData.ElementState = move.type.element_state if move.strongest_state_target and move.type != null else TypeData.ElementState.NONE
+	var first: int = _single_target(a, size) if circle else _single_in_shape(shape, a, direction, length, size, half_angle, -1, state)
+	if move.weakest_target:
+		first = _weakest_in_area(shape, a, direction, length, size, half_angle)
+	var who: PackedInt32Array = _one(first)
+	if first != -1 and move.second_target > 0.0:
+		who.append_array(_one(_single_target(a, size, first) if circle else _single_in_shape(shape, a, direction, length, size, half_angle, first)))
+	return who
+
+
+# Il primo nemico e quelli su cui salta la catena.
+func _chain_from(first: int, move: TechniqueData) -> PackedInt32Array:
+	if first == -1:
+		return PackedInt32Array()
+	var touched: Dictionary = {first: true}
+	for branch: int in (2 if move.chain_split else 1):
+		var current: Vector2 = _pos[first]
+		for jump: int in move.chain_jumps:
+			var next: int = _next_in_chain(current, touched, move.chain_range * move.chain_range, move.chain_farthest)
+			if next == -1:
+				break
+			touched[next] = true
+			current = _pos[next]
+	return PackedInt32Array(touched.keys())

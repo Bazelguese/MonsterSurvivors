@@ -2168,18 +2168,7 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 		# Passo M28: il nemico da cui parte il salto (Contagion col suo Finale).
 		var from: int = hit_list[hit_list.size() - 1]
 		for jump: int in attack.chain_jumps:
-			var best: int = -1
-			var best_sq: float = -1.0 if attack.chain_farthest else range_sq
-			for j: int in _count:
-				if _hp[j] <= 0.0 or touched.has(j):
-					continue
-				var dist_sq: float = _pos[j].distance_squared_to(current)
-				var better: bool = dist_sq < best_sq
-				if attack.chain_farthest:
-					better = dist_sq > best_sq and dist_sq <= range_sq
-				if better:
-					best_sq = dist_sq
-					best = j
+			var best: int = _next_in_chain(current, touched, range_sq, attack.chain_farthest)
 			if best == -1:
 				break
 			touched[best] = true
@@ -2209,6 +2198,21 @@ func _chain(hit_list: PackedInt32Array, attack: AttackInfo, attack_bit: int, mar
 	if not links.is_empty():
 		chain_struck.emit(links, attack.attack_type)
 	return knocked_down
+
+
+# Il nemico su cui salta la catena da from: il più vicino non ancora toccato
+# entro la portata (al quadrato), o il più lontano; -1 se non ce n'è.
+func _next_in_chain(from: Vector2, touched: Dictionary, range_sq: float, farthest: bool) -> int:
+	var best: int = -1
+	var best_sq: float = -1.0 if farthest else range_sq
+	for j: int in _count:
+		if _hp[j] <= 0.0 or touched.has(j):
+			continue
+		var dist_sq: float = _pos[j].distance_squared_to(from)
+		if (dist_sq > best_sq and dist_sq <= range_sq) if farthest else dist_sq < best_sq:
+			best_sq = dist_sq
+			best = j
+	return best
 
 
 # Applica una reazione ai nemici che l'hanno fatta scattare (who: i loro posti

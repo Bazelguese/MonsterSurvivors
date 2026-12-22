@@ -609,14 +609,7 @@ func on_technique_launched(slot: int, technique: TechniqueData, origin: Vector2,
 				thorns.root_slowed_seconds = 0.0
 			attack.knockback = technique.knockback_distance
 			attack.single_target = true
-			if technique.shape == TechniqueData.Shape.NO_AIM:
-				# Passo M24: il cono diventato un cerchio attorno al mostro (Forma
-				# del cono, Thorn Volley): le spine partono tutto attorno, lunghe
-				# quanto il raggio, a distanze uguali.
-				var count: int = maxi(technique.hits, 1)
-				_throw_leaves(a, a + Vector2.RIGHT * size, 360.0 * (count - 1) / count, technique, attack, thorns, monster)
-			else:
-				_throw_leaves(a, b, size, technique, attack, thorns, monster)
+			_throw_leaves(a, b, size, technique, attack, thorns, monster)
 		TechniqueData.Effect.STUN:
 			attack.stun_seconds = technique.stun_seconds
 			area_damage_requested.emit(shape, a, b, size, attack)
@@ -1129,18 +1122,15 @@ func _update_seeds(sim_delta: float) -> void:
 # Frond Fan (thorns = le punture dei rovi, vuoto = niente rovi): quando sono
 # volate tutte, i rovi del mostro che le foglie hanno toccato vanno al
 # massimo, e lungo ogni foglia nascono rovi nuovi (un gruppo per lancio).
-func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: TechniqueData, attack: AttackInfo, thorns: AttackInfo = null, monster: int = AttackInfo.SOURCE_NONE) -> void:
-	var reach: Vector2 = b - a
-	var length: float = reach.length()
-	if length <= 0.0001:
+func _throw_leaves(a: Vector2, b: Vector2, size: float, technique: TechniqueData, attack: AttackInfo, thorns: AttackInfo = null, monster: int = AttackInfo.SOURCE_NONE) -> void:
+	var ends: PackedVector2Array = leaf_ends(technique, a, b, size)
+	if ends.is_empty():
 		return
-	var count: int = maxi(technique.hits, 1)
-	var half: float = deg_to_rad(angle_degrees) * 0.5
+	var length: float = a.distance_to(ends[0])
 	var color: Color = technique.type.color
 	var paths: Array[Vector2] = []
-	for k: int in count:
-		var turn: float = 0.0 if count == 1 else lerpf(-half, half, float(k) / (count - 1))
-		var direction: Vector2 = (reach / length).rotated(turn)
+	for k: int in ends.size():
+		var direction: Vector2 = (ends[k] - a) / length
 		var leaf: AttackInfo = attack if k == 0 else attack.with_damage(attack.damage)
 		var hits: PackedVector2Array = _fly_leaf(a, direction, length, technique, leaf) if horde != null else PackedVector2Array()
 		hit_area_shown.emit(TechniqueData.Shape.LINE, a, a + direction * length, technique.hit_radius, color, TechniqueData.Vfx.BEAM, null)
@@ -1167,32 +1157,58 @@ func _throw_leaves(a: Vector2, b: Vector2, angle_degrees: float, technique: Tech
 # della foglia); i successivi, sempre meno danno e nessuna spinta. Risponde i
 # punti dei nemici presi, in ordine.
 func _fly_leaf(start: Vector2, direction: Vector2, length: float, technique: TechniqueData, first: AttackInfo) -> PackedVector2Array:
+	var damage: Array[float] = [first.damage]
+	return leaf_path(horde, start, direction, length, technique, func(enemy: Vector2, place: int) -> void:
+		if place == 0:
+			var push_from: Vector2 = enemy - direction * LEAF_PUSH_OFFSET
+			area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, first)
+			return
+		damage[0] *= technique.pierce_falloff
+		var piece: AttackInfo = first.with_damage(damage[0])
+		piece.knockback = 0.0
+		piece.root_slowed_seconds = 0.0
+		area_damage_requested.emit(TechniqueData.Shape.CIRCLE, enemy, enemy, TRAP_GRAB_RADIUS, piece))
+
+
+## Dove finisce ogni foglia di un ventaglio (LEAF_FAN) lanciato da a verso b,
+## aperto size gradi; senza mira (passo M24, Forma del cono di Thorn Volley)
+## tutto attorno, lunghe size, a distanze uguali. Vuoto se non ha lunghezza.
+static func leaf_ends(technique: TechniqueData, a: Vector2, b: Vector2, size: float) -> PackedVector2Array:
+	var count: int = maxi(technique.hits, 1)
+	var degrees: float = size
+	if technique.shape == TechniqueData.Shape.NO_AIM:
+		b = a + Vector2.RIGHT * size
+		degrees = 360.0 * (count - 1) / count
+	var ends: PackedVector2Array = PackedVector2Array()
+	if a.distance_to(b) <= 0.0001:
+		return ends
+	var half: float = deg_to_rad(degrees) * 0.5
+	for k: int in count:
+		ends.append(a + (b - a).rotated(0.0 if count == 1 else lerpf(-half, half, float(k) / (count - 1))))
+	return ends
+
+
+## La strada di una foglia: chiama on_hit(nemico, quanti ne ha già presi) per
+## ognuno che trapassa, in ordine, e risponde dove sono. La usano il colpo vero e
+## l'anteprima dei colpi legati.
+static func leaf_path(enemies: Horde, start: Vector2, direction: Vector2, length: float, technique: TechniqueData, on_hit: Callable) -> PackedVector2Array:
 	var hits: PackedVector2Array = PackedVector2Array()
 	var reach: float = technique.hit_radius
 	var step: float = maxf(reach * LEAF_STEP_FRACTION, 0.05)
 	var most: int = technique.pierce_max + 1
-	var damage: float = first.damage
 	var t: float = 0.0
 	while t <= length + step and hits.size() < most:
 		var point: Vector2 = start + direction * minf(t, length)
 		var skip: float = 0.0
 		while hits.size() < most:
-			var enemy: Vector2 = horde.nearest_enemy_position(point, reach, skip)
+			var enemy: Vector2 = enemies.nearest_enemy_position(point, reach, skip)
 			if not enemy.is_finite():
 				break
 			skip = point.distance_to(enemy) + NEAREST_STEP
 			var along: float = (enemy - start).dot(direction)
 			if hits.has(enemy) or along < 0.0 or along > length:
 				continue
-			if hits.is_empty():
-				var push_from: Vector2 = enemy - direction * LEAF_PUSH_OFFSET
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, push_from, push_from, LEAF_PUSH_OFFSET + TRAP_GRAB_RADIUS, first)
-			else:
-				damage *= technique.pierce_falloff
-				var piece: AttackInfo = first.with_damage(damage)
-				piece.knockback = 0.0
-				piece.root_slowed_seconds = 0.0
-				area_damage_requested.emit(TechniqueData.Shape.CIRCLE, enemy, enemy, TRAP_GRAB_RADIUS, piece)
+			on_hit.call(enemy, hits.size())
 			hits.append(enemy)
 		t += step
 	return hits

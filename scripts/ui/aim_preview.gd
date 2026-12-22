@@ -46,6 +46,9 @@ signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
 ## confermato e quanti sono deboli, come si leggevano mirando (per la
 ## presentazione della costellazione, 2026-12-22).
 signal aim_counted(slot: int, count: int, weak_count: int)
+## Colpi legati: la mossa che si mira e i suoi punti, non allargati (slot -1 =
+## non si mira più). Solo con links_config.
+signal aim_moved(slot: int, a: Vector2, b: Vector2)
 
 const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
@@ -77,6 +80,8 @@ const STAGGER_EMPTY: Color = Color(0.12, 0.12, 0.2, 0.85)
 ## Il riquadro dei dati: distanza dal bordo destro e dall'alto, in pixel.
 const CARD_RIGHT: float = 90.0
 const CARD_TOP: float = 360.0
+## Coi colpi legati la coda può avere quattro posti: il riquadro sta più giù.
+const CARD_TOP_LINKS: float = 376.0
 ## Sotto questa distanza la mira non si considera spostata (per il fantasma).
 const MOVE_EPSILON: float = 0.01
 ## Veste Elettrico: quanto ci mette la stella a cadere sul punto mirato, quanto
@@ -96,6 +101,9 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 @export var show_ghost: bool = false
 ## Le colline (vuoto = tutto piatto).
 @export var terrain: TerrainData
+## Colpi legati: l'area si disegna alla misura che avrà davvero nella raffica.
+## Vuoto: quella di sempre.
+@export var links_config: LinksConfig
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _overlay: Control = %Overlay
@@ -128,6 +136,10 @@ var _aim_b: Vector2 = Vector2.ZERO
 var _ghost_sent: bool = false
 var _ghost_a: Vector2 = Vector2.ZERO
 var _ghost_b: Vector2 = Vector2.ZERO
+# Colpi legati: le mosse in coda e quella mirata come partirebbero (slot ->
+# copia della Squadra), e le stesse alla misura vera (slot -> copia cresciuta).
+var _planned: Dictionary = {}
+var _grown: Dictionary = {}
 # Aree delle tecniche in coda (slot -> [a, b]).
 var _queued: Dictionary = {}
 # Veste Elettrico: dove sta adesso il cerchio che vola verso la mira (mondo),
@@ -171,11 +183,14 @@ func _process(delta: float) -> void:
 	if _chosen == -1:
 		_open = 0.0
 		return
-	var technique: TechniqueData = _techniques[_chosen]
-	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
+	var technique: TechniqueData = drawn_move(_chosen)
 	var target: Array = _target_for(_chosen)
-	var a: Vector2 = target[0]
-	var b: Vector2 = target[1]
+	_aim_a = target[0]
+	_aim_b = target[1]
+	if links_config != null:
+		aim_moved.emit(_chosen, _aim_a, _aim_b)
+	var a: Vector2 = _aim_a
+	var b: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
 	var pulse: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * TAU * AIM_PULSE_HZ)
 	var fill: float = lerpf(AIM_FILL_LOW, AIM_FILL_HIGH, pulse)
 	var border: float = lerpf(AIM_BORDER_LOW, AIM_BORDER_HIGH, pulse)
@@ -199,6 +214,20 @@ func _process(delta: float) -> void:
 	_aim_ready = true
 	if show_ghost:
 		_send_ghost(technique, a, b)
+
+
+## La tecnica coi numeri che avrà nella raffica: quella in campo, o coi colpi
+## legati la copia cresciuta.
+func drawn_move(slot: int) -> TechniqueData:
+	return _grown.get(slot, _techniques[slot]) if links_config != null else _techniques[slot]
+
+
+# Dove finisce il disegno di una tecnica mirata da a a b: linee e coni cresciuti
+# arrivano più lontano.
+func _drawn_end(slot: int, a: Vector2, b: Vector2) -> Vector2:
+	if links_config == null or not _grown.has(slot):
+		return b
+	return (_planned[slot] as TechniqueData).forecast.far_end(_planned[slot], _grown[slot], a, b)
 
 
 # Dove colpirebbe adesso una tecnica, con il cursore dov'è: [a, b].
@@ -259,6 +288,25 @@ func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 			_queued.erase(slot)
 
 
+## Da collegare al segnale link_forecast_changed della squadra.
+func on_link_forecast_changed(moves: Array[TechniqueData], _gems: Array[MoveGemData], _aims: PackedVector2Array) -> void:
+	_planned.clear()
+	_grown.clear()
+	for move: TechniqueData in moves:
+		_planned[move.forecast.slot] = move
+
+
+## Da collegare al segnale link_preview_changed dell'orda: di quanto cresce ogni
+## mossa, nell'ordine dell'ultima previsione della squadra.
+func on_link_preview_changed(_reach: PackedInt32Array, _broken: PackedByteArray, scales: PackedFloat32Array, _linked: PackedVector2Array) -> void:
+	if links_config == null:
+		return
+	var slots: Array = _planned.keys()
+	for k: int in mini(slots.size(), scales.size()):
+		var move: TechniqueData = _planned[slots[k]]
+		_grown[slots[k]] = move.forecast.grown(move, scales[k], links_config)
+
+
 ## Da collegare al segnale choice_cancelled della ruota.
 func on_choice_cancelled() -> void:
 	_stop_aiming()
@@ -310,6 +358,8 @@ func _stop_aiming() -> void:
 	if _area_active:
 		_area_active = false
 		aim_area_changed.emit(false, TechniqueData.Shape.NO_AIM, Vector2.ZERO, Vector2.ZERO, 0.0, null)
+	if links_config != null:
+		aim_moved.emit(-1, Vector2.ZERO, Vector2.ZERO)
 	if _ghost_sent:
 		_ghost_sent = false
 		aim_technique_changed.emit(null, Vector2.ZERO, Vector2.ZERO)
@@ -317,8 +367,6 @@ func _stop_aiming() -> void:
 
 func _set_area(active: bool, shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float) -> void:
 	_area_active = active
-	_aim_a = a
-	_aim_b = b
 	aim_area_changed.emit(active, shape, a, b, size, _techniques[_chosen].type if _chosen != -1 else null)
 
 
@@ -336,7 +384,7 @@ func _send_ghost(technique: TechniqueData, a: Vector2, b: Vector2) -> void:
 # disegna il sistema AttackEffects.
 func _draw_queued() -> void:
 	for slot: int in _queued:
-		_draw_area(_techniques[slot], _queued[slot][0], _queued[slot][1], FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
+		_draw_area(drawn_move(slot), _queued[slot][0], _drawn_end(slot, _queued[slot][0], _queued[slot][1]), FILL_ALPHA * QUEUED_FADE, QUEUED_BORDER, QUEUED_FADE)
 
 
 func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, border: float, strength: float) -> void:
@@ -399,7 +447,8 @@ func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Arra
 # anelli che volano dal mostro al punto mirato col filo che li lega, per linee
 # e coni il contorno che brilla e le frecce che corrono; la stella cade sul punto.
 func _draw_electric_area(camera: Camera3D) -> void:
-	var technique: TechniqueData = _techniques[_chosen]
+	var technique: TechniqueData = drawn_move(_chosen)
+	var end: Vector2 = _drawn_end(_chosen, _aim_a, _aim_b)
 	var tint: Color = ElectricUi.vivid(technique.type.color)
 	var monster: Vector2 = _monster_positions[_owner_slots[_chosen]]
 	var grow: float = 1.0 - pow(1.0 - minf(_aim_age / 0.3, 1.0), 3.0)
@@ -418,8 +467,8 @@ func _draw_electric_area(camera: Camera3D) -> void:
 			ElectricUi.link(_overlay, from, target, tint, 3.0, 0.9)
 			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
-			var direction: Vector2 = (_aim_b - _aim_a).normalized() if _aim_a.distance_to(_aim_b) > 0.001 else Vector2.UP
-			var length: float = _aim_a.distance_to(_aim_b) * grow
+			var direction: Vector2 = (end - _aim_a).normalized() if _aim_a.distance_to(end) > 0.001 else Vector2.UP
+			var length: float = _aim_a.distance_to(end) * grow
 			var edge: PackedVector2Array
 			if technique.shape == TechniqueData.Shape.LINE:
 				edge = GroundShapes.strip_points(_aim_a, _aim_a + direction * length, technique.width)
@@ -513,6 +562,11 @@ func _draw_resist_mark(at: Vector2) -> void:
 	_overlay.draw_line(at + Vector2(-s * 0.55, 0.0), at + Vector2(s * 0.55, 0.0), Color.BLACK, 3.0)
 
 
+## Quanto sta in basso il riquadro della mira.
+func card_top() -> float:
+	return CARD_TOP_LINKS if links_config != null else CARD_TOP
+
+
 # Il riquadro a destra, sotto la coda: il nome della
 # tecnica in un riquadro inclinato del suo colore, sotto un foglietto bianco con
 # chi la lancia, cosa fa, quanti nemici prende e gli élite.
@@ -556,7 +610,7 @@ func _draw_card(_camera: Camera3D) -> void:
 	# in sviluppo c'è l'overlay di debug.
 	var view: Vector2 = _overlay.size
 	var x: float = view.x - PLATE_WIDTH - CARD_RIGHT
-	var y: float = minf(CARD_TOP, view.y - height - 130.0)
+	var y: float = minf(card_top(), view.y - height - 130.0)
 	var open: float = 1.0 - pow(1.0 - _open, 3.0)
 	var plate: Rect2 = Rect2(x, y, PLATE_WIDTH * open, PLATE_HEIGHT)
 	ElectricUi.panel(_overlay, plate, tint, true)

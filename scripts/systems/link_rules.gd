@@ -10,6 +10,9 @@ extends RefCounted
 const GROWN: Array[String] = ["radius", "width", "hit_radius", "burst_radius", "angle_degrees", "attack_range"]
 ## I soli secondi caratteri utili a una mossa che non colpisce al lancio.
 const NEUTRAL_SECONDS: Array[MoveCharacterData.Id] = [MoveCharacterData.Id.HELPER, MoveCharacterData.Id.CLOSER, MoveCharacterData.Id.PIVOT, MoveCharacterData.Id.SAP]
+## Cosa fa una mossa alla catena: la comincia (o non ci entra), la spezza, corre
+## lungo i fili.
+enum Chain { STARTS, BREAKS, RUNS }
 
 
 static func holds(when: MoveCharacterData.When, place: int, total: int) -> bool:
@@ -40,6 +43,21 @@ static func active_at(moves: Array[TechniqueData], gems: Array[MoveGemData], pla
 	if _is(gem, MoveGemData.Id.MIRROR) and place > 0:
 		_add_if_holds(active, moves[place - 1].character, place, total, true)
 	return active
+
+
+## Tutti i caratteri della mossa al posto place, da scrivere: [carattere, se vale].
+static func shown_at(moves: Array[TechniqueData], gems: Array[MoveGemData], place: int) -> Array[Array]:
+	var active: Array[MoveCharacterData.Id] = active_at(moves, gems, place)
+	var own: Array[MoveCharacterData] = [moves[place].character]
+	if _is(gems[place], MoveGemData.Id.DOUBLE):
+		own.append(gems[place].second)
+	if _is(gems[place], MoveGemData.Id.MIRROR) and place > 0:
+		own.append(moves[place - 1].character)
+	var shown: Array[Array] = []
+	for k: int in own.size():
+		if own[k] != null and own.find(own[k]) == k:
+			shown.append([own[k], active.has(own[k].id)])
+	return shown
 
 
 ## Quanto è più grande la mossa al posto place, con linked nemici già legati

@@ -145,6 +145,11 @@ signal technique_launched(slot: int, technique: TechniqueData, origin: Vector2, 
 ## Colpi legati: una mossa della raffica sta per partire (anche una che non
 ## colpisce). Arriva prima di technique_launched. Solo con links_config.
 signal link_shot_started(shot: LinkShot)
+## Colpi legati: risposta a on_link_forecast_requested. Le mosse in coda, più
+## quella che si mira in fondo, come partirebbero: copie coi numeri di Raffica
+## del loro posto e il resto in TechniqueData.forecast; aims ha due punti per
+## mossa, quelli mirati.
+signal link_forecast_changed(moves: Array[TechniqueData], gems: Array[MoveGemData], aims: PackedVector2Array)
 ## Colpi legati: la mossa appena partita arriva dopo, e ce n'è un'altra in
 ## coda, che aspetta seconds secondi di gioco.
 signal landing_awaited(seconds: float)
@@ -1374,18 +1379,18 @@ func _apply_alteration(slot: int, alteration: MoveAlterationData) -> void:
 # niente è cambiato). La raffica è _burst_slots: la prima è quella partita
 # per prima dopo la chiusura del Focus, l'ultima quella che lascia la coda
 # vuota.
-func _burst_alterations(slot: int) -> Dictionary:
+#
+# technique è la tecnica in campo, o la copia da prevedere; burst la raffica
+# intera; first e last se è la prima e l'ultima.
+func _burst_alterations(slot: int, technique: TechniqueData, burst: PackedInt32Array, first: bool, last: bool) -> Dictionary:
 	var before: Dictionary = {}
 	var rules: MoveUpgradesConfig = config.move_upgrades if config != null else null
 	var taken: Dictionary = _technique_upgrades[slot] if slot < _technique_upgrades.size() else {}
 	if rules == null or taken.is_empty():
 		return before
-	var technique: TechniqueData = _techniques[slot]
-	var first: bool = _burst_launched == 0
-	var last: bool = _queue_slots.is_empty()
 	var others: int = 0
 	var same_element: bool = false
-	for k: int in _burst_slots:
+	for k: int in burst:
 		if k == slot or k < 0 or k >= _techniques.size():
 			continue
 		others += 1
@@ -3466,6 +3471,68 @@ func _gem_damage(slot: int) -> float:
 	return gem.damage_multiplier if gem != null else 1.0
 
 
+## Da collegare al segnale forecast_requested dei fili (LinkView): come
+## partirebbero le mosse in coda, più quella che si mira (slot aimed, -1 =
+## nessuna) da a a b. Risponde link_forecast_changed.
+func on_link_forecast_requested(aimed: int, a: Vector2, b: Vector2) -> void:
+	if links_config == null:
+		return
+	var slots: PackedInt32Array = _queue_slots.duplicate()
+	var aims: PackedVector2Array = PackedVector2Array()
+	for k: int in slots.size():
+		aims.append_array([_queue_a[k], _queue_b[k]])
+	if aimed >= 0 and aimed < _techniques.size() and not slots.has(aimed):
+		slots.append(aimed)
+		aims.append_array([a, b])
+	var moves: Array[TechniqueData] = []
+	var gems: Array[MoveGemData] = []
+	# Batteria e Ardore di ogni mostro, come li lasciano le mosse prima.
+	var charges: Dictionary = {}
+	var ardors: Dictionary = {}
+	for place: int in slots.size():
+		var slot: int = slots[place]
+		var monster: int = _technique_owner[slot]
+		var move: TechniqueData = _techniques[slot].duplicate()
+		move.origin = _techniques[slot].origin
+		var forecast: LaunchForecast = LaunchForecast.new()
+		forecast.outside = _burst_alterations(slot, move, slots, place == 0, place == slots.size() - 1)
+		forecast.slot = slot
+		forecast.monster = monster
+		forecast.from = _hold_position[monster] if _queued_count(monster) > 0 else _world_positions[monster]
+		forecast.opens_eyes = _opens_eyes(monster, move)
+		forecast.area = _forecast_area(monster, move, place, charges, ardors)
+		move.forecast = forecast
+		moves.append(move)
+		gems.append(_gem_of(slot))
+	link_forecast_changed.emit(moves, gems, aims)
+
+
+# Quanto batteria, Ardore e Momento eroico allargano l'area della mossa, come fa
+# il combattimento al lancio; segna quello che la mossa consuma.
+func _forecast_area(monster: int, move: TechniqueData, place: int, charges: Dictionary, ardors: Dictionary) -> float:
+	var data: MonsterData = monsters[monster]
+	var area: float = 1.0
+	var charge: float = charges.get(monster, float(_battery[monster]) / data.battery_sparks if data.battery_sparks > 0 else 0.0)
+	if move.effect == TechniqueData.Effect.DISCHARGE:
+		area *= 1.0 + move.battery_area_bonus * charge
+		charges[monster] = 0.0
+	elif charge >= 1.0 and _passive_with(monster, PassiveData.Effect.HIGH_VOLTAGE) != null:
+		charges[monster] = 0.0
+	if data.ardor_max > 0.0:
+		var ardor: float = ardors.get(monster, _ardor[monster])
+		if move.spends_ardor:
+			area *= 1.0 + move.ardor_area_bonus * clampf(ardor / data.ardor_max, 0.0, 1.0)
+			ardor = 0.0
+		elif _moves_monster(move):
+			ardor = minf(ardor + data.ardor_per_dash, data.ardor_max)
+		ardors[monster] = ardor
+	var heroic: PassiveData = _passive_with(monster, PassiveData.Effect.HEROIC_MOMENT)
+	if heroic != null and place + 1 == heroic.count:
+		area *= 1.0 + heroic.area_bonus
+	# La pozza e i tentacoli hanno la misura della mossa e basta.
+	return 1.0 if move.effect == TechniqueData.Effect.HEAL_AND_SCALD or move.grab_count > 0 else area
+
+
 # Annuncia la mossa che sta per partire (già tolta dalla coda) e risponde di
 # quanto cresce. I posti sono quelli veri: le mosse già partite, lei, e quelle
 # ancora in coda.
@@ -3521,7 +3588,7 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 	# può far salire un livello, che ricalcola la tecnica.
 	var growth: float = _start_shot(slot, a, b) if links_config != null else 1.0
 	# Raffica: per questo lancio la tecnica in campo cambia (poi torna com'era).
-	var burst_before: Dictionary = _burst_alterations(slot)
+	var burst_before: Dictionary = _burst_alterations(slot, technique, _burst_slots, _burst_launched == 0, _queue_slots.is_empty())
 	if growth > 1.0:
 		burst_before.merge(LinkRules.grow(technique, burst_before, growth, links_config))
 		burst_before["launch_growth"] = technique.launch_growth
@@ -3644,29 +3711,9 @@ func _launch(slot: int, a: Vector2, b: Vector2) -> void:
 		_refresh_technique(now)
 
 
-# I due punti veri di un lancio mirato da a a b. Le senza mira partono dal
-# mostro o dal domatore, lo scatto verso il domatore vale dove atterra, il
-# lampo a catena sul primo nemico.
+# I due punti veri di un lancio mirato da a a b, dal punto in cui è fermo il mostro.
 func _launch_points(monster: int, technique: TechniqueData, a: Vector2, b: Vector2) -> PackedVector2Array:
-	var origin: Vector2 = _hold_position[monster]
-	if technique.shape == TechniqueData.Shape.NO_AIM or _opens_eyes(monster, technique):
-		# Passi M21 e M22: l'onda con la Forma "parte dal domatore" (Ripple, Tremor).
-		a = _tamer_pos if technique.from_tamer else origin
-		b = a
-	match technique.effect:
-		TechniqueData.Effect.DASH_TO_TAMER:
-			# Atterra vicino al domatore, dalla parte in cui è il mostro.
-			var side: Vector2 = origin - _tamer_pos
-			side = side.normalized() if side.length_squared() > 0.0001 else Vector2.UP
-			a = _tamer_pos + side * technique.dash_land_distance
-			b = a
-		TechniqueData.Effect.CHAIN:
-			if horde != null:
-				var first: Vector2 = horde.nearest_enemy_position(origin, technique.attack_range)
-				if first.is_finite():
-					a = first
-					b = first
-	return PackedVector2Array([a, b])
+	return LaunchForecast.launch_points(technique, _hold_position[monster], _tamer_pos, _opens_eyes(monster, technique), a, b, horde)
 
 
 # Occhi sulle strisce: se questa mossa (Third Eye) si apre tutto attorno.
