@@ -354,10 +354,10 @@ func on_fighter_dug(fighter: int, under: bool) -> void:
 func on_move_closed(_fighter_index: int, _choice: int, text: String) -> void:
 	_cinema = true
 	# Accanto al danno e a "DEBOLE!", non sopra: lì c'è la targa del boss.
-	# Quando le scritte sono a sinistra del boss, sopra c'è posto.
+	# Quando le scritte sono a sinistra del boss, ancora più a sinistra.
 	var at: Vector2 = Vector2(minf(_boss_popup.x + 0.16, 0.86), _boss_popup.y - 0.04)
 	if _is_beside():
-		at = _boss_popup + Vector2(0.0, -0.14)
+		at = _boss_popup + Vector2(-0.16, -0.04)
 	if not _struck:
 		# Una cura o una protezione: sta su chi la riceve, non sul boss.
 		at = _tamer_popup + Vector2(0.0, -0.1)

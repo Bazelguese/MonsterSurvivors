@@ -3625,3 +3625,13 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto,** solo in `scripts/ui/card_facts_test.gd`: la chiusura si guarda nell'istante stesso del tasto (più severo di prima); le schede vecchie si riconoscono dal numero, e devono essere nuove tutte e tre invece di controllarne una; nemici di partenza spenti (`spawn_initial`). I controlli restano 43. Nessun file del gioco è cambiato.
 - **Verificato:** 43 su 43 senza errori di script in 28 passate, da 2 a 144 fotogrammi al secondo e a velocità libera. Guastando apposta la schermata (si chiude un fotogramma dopo; le schede non escono) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
+
+## 2026-12-22 — Regia del duello, passo G4: coreografie ed effetti
+
+- **Fatto.** Ogni azione ha la sua coreografia: chi colpisce da vicino si carica, corre e torna con un balzo; chi salta vola addosso al boss; chi tira da lontano resta in punta e il colpo attraversa il campo; i colpi dal cielo cadono; trappole, esche, barriere e creature si vedono posare; cure, scudi e potenziamenti illuminano chi li riceve. Una mossa buona (debolezza, reazione o mossa che chiude) stringe la camera e ferma tutto per un attimo. Numero, barra della vita e suono nascono quando il colpo arriva. Le figure respirano e sentono i colpi.
+- **Effetti che partono da soli.** Creature, bruciatura e mosse che restano scattano insieme all'inizio del turno del boss, colpi che tornano e cure insieme all'inizio di quello del giocatore: 0,6 secondi al massimo, due volte a giro. Una mossa che scoppia il giro dopo cade dal cielo e non fa correre nessuno, neanche chi è KO.
+- **Boss.** Ogni anello ha il suo colpo che vola dal boss al bersaglio e arriva quando l'anello si chiude. Le scritte seguono chi le ha fatte nascere anche quando la camera cambia, e col boss vicino stanno alla sua sinistra, non sugli occhi.
+- **Scelte.** L'attacco base su una debolezza si ferma sull'impatto ma non dura di più (il massimo del progetto è 0,9 s). Nelle mosse in linea e a cono il disegno parte col colpo, non all'impatto: è lui che attraversa il campo. Tail Sweep e Rend sono assalti, anche se il gesto direbbe altro.
+- **Corretto guardando le foto delle 90 mosse.** I cristalli di Crystal Shower erano uno solo, grande quanto lo schermo: ora ne cadono cinque piccoli. "x4 colpi" copriva gli occhi del boss.
+- **Verificato.** Le 90 mosse girate con 2, 3 e 4 mostri entro 1,3 s (1,8 s le buone); bilanciamento identico a prima; nessun errore negli shader.
+- **Aperto.** Gli fps sul PC di Davide e il suo giudizio sulla durata delle scene. Momenti grandi (CHIUDE!, All-Out, contrattacco, KO, finale) e disegni stesi a terra schiacciati: G5.

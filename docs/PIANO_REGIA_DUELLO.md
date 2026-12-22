@@ -162,7 +162,7 @@ Dopo ogni passo Claude manda un video e dice come provarlo; si va avanti con l'o
 | **G1** *(fatto il 2026-12-22)* | Il luogo, la luce, i posti (2, 3 e 4 mostri), la sagoma del domatore | Il duello si gioca come oggi, nella radura. Davide legge gli fps |
 | **G2** *(fatto il 2026-12-22)* | La camera viva, la punta, gli scambi di posto, la preparazione del boss; il duello impara ad aspettare la scena | La scelta non è mai ferma; camera ferma durante gli anelli |
 | **G3** *(fatto il 2026-12-22)* | La schermata nuova | Ventaglio, barre e squadra; l'elenco delle informazioni è completo |
-| **G4** | Le sei coreografie col peso normale e buono; gli effetti che partono da soli; numeri e suoni all'impatto | Tutte le 90 mosse girate senza errori e dentro la durata massima |
+| **G4** *(fatto il 2026-12-22)* | Le sei coreografie col peso normale e buono; gli effetti che partono da soli; numeri e suoni all'impatto | Tutte le 90 mosse girate senza errori e dentro la durata massima |
 | **G5** | I momenti forti: entrata, CHIUDE!, All-Out, boss a terra, contrattacco, parata, metà vita, KO, finale | Il video di un duello intero |
 | **G6** | Prova generale: partita vera fino al boss, bot, 2-3-4 mostri; `DESIGN.md`, `CLAUDE.md` e diario aggiornati | Tutte le prove del duello passano; Davide gioca e giudica |
 
