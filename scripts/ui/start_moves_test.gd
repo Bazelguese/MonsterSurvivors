@@ -87,9 +87,9 @@ func _check_lines() -> void:
 		var data: MonsterData = roster.monsters[k]
 		var who: String = data.name_at(0)
 		await _key(KEYS_MONSTER[k])
-		var column: Control = _column(k)
-		_check(who, "con il tasto %d entra in squadra e compaiono le sue mosse" % (k + 1), column != null and _select._selected().has(k), "")
-		if column == null:
+		var shown: bool = _select._selected().has(k) and _select.current_monster() == k and not _select.move_tiles().is_empty()
+		_check(who, "con il tasto %d entra in squadra e compaiono le sue mosse" % (k + 1), shown, "")
+		if not shown:
 			continue
 		var choices: Array[TechniqueData] = data.start_move_choices()
 		var rows: int = 0
@@ -97,42 +97,49 @@ func _check_lines() -> void:
 			if entry != null:
 				rows += 1
 		_check(who, "gruppo d'inizio di 3-4 mosse, tutte con un file (%d)" % choices.size(), choices.size() >= 3 and choices.size() <= 4 and choices.size() == rows, "%d con file su %d righe" % [choices.size(), rows])
-		var buttons: Array[Button] = _move_buttons(k)
+		var buttons: Array[ChoiceTile] = _move_buttons(k)
 		_check(who, "un pulsante per ogni mossa del gruppo d'inizio", buttons.size() == choices.size(), "%d pulsanti" % buttons.size())
 		var described: bool = buttons.size() == choices.size()
 		var bad: String = ""
 		for c: int in mini(buttons.size(), choices.size()):
 			var text: String = _text_of(buttons[c])
 			var move: TechniqueData = choices[c]
-			if not text.contains(move.display_name) or not text.contains(move.element_in(data, 0).display_name) or not text.contains(TechniqueInfo.describe(move, move.element_in(data, 0))):
+			# L'elemento lo dice il colore della casella; la descrizione c'è tutta,
+			# coi numeri davanti.
+			var complete: bool = text.contains(move.display_name) and buttons[c].accent.is_equal_approx(ElectricUi.vivid(move.element_in(data, 0).color))
+			for piece: String in TechniqueInfo.describe(move, move.element_in(data, 0)).split(" · "):
+				complete = complete and text.to_lower().contains(piece.to_lower())
+			for measured: Array in buttons[c].measured_texts():
+				complete = complete and float(measured[2]) <= float(measured[3]) + 0.5
+			if not complete:
 				described = false
 				bad = text
-		_check(who, "ogni mossa con nome, elemento e descrizione", described, bad)
+		_check(who, "ogni mossa con nome, colore dell'elemento e descrizione intera, dentro la casella", described, bad)
 		# Le firme: scritte col rombo, mai su un pulsante.
 		var head: String = _head_text(k)
 		var signatures_ok: bool = true
 		for move: TechniqueData in data.signature_moves_at(0):
 			if not head.contains("◆ %s" % move.display_name):
 				signatures_ok = false
-			for button: Button in buttons:
+			for button: ChoiceTile in buttons:
 				if _text_of(button).contains(move.display_name):
 					signatures_ok = false
 		if data.signature_moves_at(0).is_empty():
 			# Una linea senza firme col file allo stadio 1 (dal passo M11 non ce ne sono più: era il lemure).
-			_check(who, "nessuna firma con un file allo stadio 1: si scelgono solo le 2 mosse", not head.contains("◆") and head.contains("scegline 2"), head)
+			_check(who, "nessuna firma con un file allo stadio 1: si scelgono solo le 2 mosse", not head.contains("◆") and head.contains("2 mosse"), head)
 		else:
 			_check(who, "firme dello stadio 1 col rombo e senza pulsante: %s" % _names(data.signature_moves_at(0)), signatures_ok, head)
 		# Valori di partenza: le prime 2, accese.
 		var first: Array[TechniqueData] = data.first_start_moves(2)
 		_check(who, "già scelte le prime 2: %s" % _names(first), _select.moves_for(k) == first and _pressed(buttons) == PackedInt32Array([0, 1]), "%s, accese %s" % [_names(_select.moves_for(k)), _pressed(buttons)])
-		_check(who, "è il mostro dei tasti Q E R F e i tasti sono scritti sulle mosse", _select.current_monster() == k and _text_of(buttons[0]).contains("[Q]"), "")
+		_check(who, "è il mostro dei tasti Q E R F e i tasti sono scritti sulle mosse", _select.current_monster() == k and buttons[0].key_text == "Q", "")
 		# Q E R F toccano solo il gruppo d'inizio: le firme restano.
 		await _key(KEY_Q)
 		var after_q: Array[TechniqueData] = _select.moves_for(k)
 		await _key(KEY_Q)
 		_check(who, "Q lascia e riprende la prima mossa, le firme restano scritte", after_q.size() == 1 and after_q[0] == choices[1] and _select.moves_for(k) == first and _head_text(k) == head, _names(after_q))
 		await _key(KEYS_MONSTER[k])
-		_check(who, "con il tasto %d esce dalla squadra" % (k + 1), not _select._selected().has(k) and _column(k) == null, "")
+		_check(who, "con il tasto %d esce dalla squadra" % (k + 1), not _select._selected().has(k) and _select.current_monster() != k, "")
 
 
 # --- 2. La squadra della prova --------------------------------------------------
@@ -161,33 +168,37 @@ func _choose_team() -> void:
 		var after_a: int = _select.current_monster()
 		await _key(KEY_A)
 		_check("tasti", "D va al primo (in giro), A torna indietro", after_d == ferret and after_a == turtle and _select.current_monster() == medusa, "%d, %d, %d" % [after_d, after_a, _select.current_monster()])
-		_check("tasti", "il nome del mostro dei tasti è segnato ▶ ◀", _title_text(medusa).begins_with("▶") and not _title_text(ferret).begins_with("▶"), _title_text(medusa))
+		_check("tasti", "la linguetta del mostro dei tasti è accesa, le altre no", _tab(medusa).chosen and not _tab(ferret).chosen and _tab(medusa).title == roster.monsters[medusa].name_at(0), _tab(medusa).title)
 	await _key(KEY_A)  # furetto
 	# Furetto, da tastiera: lascia la prima (Q), prende la terza (R).
 	var refused: int = _refused
 	await _key(KEY_Q)
 	if _pose == 0:
-		_check("furetto", "con una mossa sola non si parte", _select._start.disabled and _select._status.text.contains(roster.monsters[ferret].name_at(0)), _select._status.text)
+		_check("furetto", "con una mossa sola non si parte", not _select.can_start() and _select.status_text().contains(roster.monsters[ferret].name_at(0)), _select.status_text())
 	await _key(KEY_R)
 	if _pose == 0:
 		_check("furetto", "Q lascia la prima e R prende la terza: %s" % _names([ferret_moves[1], ferret_moves[2]]), _select.moves_for(ferret) == [ferret_moves[1], ferret_moves[2]], _names(_select.moves_for(ferret)))
 		await _key(KEY_Q)
 		_check("furetto", "con 2 mosse la terza (Q) è rifiutata", _select.moves_for(ferret) == [ferret_moves[1], ferret_moves[2]] and _refused == refused + 1, "%s, rifiuti %d" % [_names(_select.moves_for(ferret)), _refused - refused])
-	# Medusa, col mouse: lascia la prima, prende l'ultima.
+	# Medusa, col mouse: clic sulla sua linguetta, poi lascia la prima e prende
+	# l'ultima.
 	var medusa_last: int = medusa_moves.size() - 1
+	await _click(_tab(medusa))
+	if _pose == 0:
+		_check("medusa", "il clic sulla linguetta la fa diventare il mostro dei tasti", _select.current_monster() == medusa, "%d" % _select.current_monster())
 	await _click(_move_buttons(medusa)[0])
 	await _click(_move_buttons(medusa)[medusa_last])
 	if _pose == 0:
 		_check("medusa", "clic: lascia la prima, prende l'ultima: %s" % _names([medusa_moves[1], medusa_moves[medusa_last]]), _select.moves_for(medusa) == [medusa_moves[1], medusa_moves[medusa_last]], _names(_select.moves_for(medusa)))
-		_check("medusa", "il clic la fa diventare il mostro dei tasti", _select.current_monster() == medusa, "%d" % _select.current_monster())
+		_check("medusa", "resta lei il mostro dei tasti", _select.current_monster() == medusa, "%d" % _select.current_monster())
 		refused = _refused
 		await _click(_move_buttons(medusa)[0])
-		_check("medusa", "con 2 mosse il clic sulla terza è rifiutato", _select.moves_for(medusa) == [medusa_moves[1], medusa_moves[medusa_last]] and _refused == refused + 1 and not _move_buttons(medusa)[0].button_pressed, "%s" % _names(_select.moves_for(medusa)))
+		_check("medusa", "con 2 mosse il clic sulla terza è rifiutato", _select.moves_for(medusa) == [medusa_moves[1], medusa_moves[medusa_last]] and _refused == refused + 1 and not _move_buttons(medusa)[0].chosen, "%s" % _names(_select.moves_for(medusa)))
 	# Tartaruga: clic sulle firme (non succede niente), poi le mosse 2 e 3.
-	var head: Label = _head_label(turtle)
+	await _click(_tab(turtle))
 	var before: Array[TechniqueData] = _select.moves_for(turtle)
 	var changes: int = _changed
-	await _click(head)
+	await _click_at(_select.head_point())
 	if _pose == 0:
 		_check("tartaruga", "clic sulle firme: non cambia niente", _select.moves_for(turtle) == before and _changed == changes and _head_text(turtle).contains("◆"), _names(_select.moves_for(turtle)))
 	await _click(_move_buttons(turtle)[0])
@@ -200,7 +211,7 @@ func _choose_team() -> void:
 	if _pose == 1:
 		print("Posa: schermata di scelta con le mosse cambiate.")
 		return
-	_check("squadra", "tutto pronto: il pulsante si può premere", not _select._start.disabled, _select._status.text)
+	_check("squadra", "tutto pronto: il pulsante si può premere", _select.can_start(), _select.status_text())
 	_expected_moves.clear()
 	_expected_start.clear()
 	for k: int in team:
@@ -299,7 +310,7 @@ func _after_change_squad() -> void:
 		var who: String = "%s (C)" % roster.monsters[k].name_at(0)
 		var expected: PackedStringArray = _expected_start[i]
 		var lit: PackedStringArray = PackedStringArray()
-		var buttons: Array[Button] = _move_buttons(k)
+		var buttons: Array[ChoiceTile] = _move_buttons(k)
 		var choices: Array[TechniqueData] = roster.monsters[k].start_move_choices()
 		for c: int in _pressed(buttons):
 			lit.append(choices[c].display_name)
@@ -333,49 +344,42 @@ func _after_change_squad() -> void:
 
 # --- Aiuti ----------------------------------------------------------------------
 
-# La colonna di passive e mosse del mostro k del roster (null se non c'è).
-func _column(k: int) -> Control:
-	return _select._loadouts.get_node_or_null(NodePath("Loadout%d" % k)) as Control
-
-
-func _move_buttons(k: int) -> Array[Button]:
-	var list: Array[Button] = []
-	var column: Control = _column(k)
-	if column == null:
+# Le caselle delle mosse d'inizio del mostro k del roster: passive e mosse si
+# vedono di un mostro alla volta, quindi prima lo si guarda (vuoto se non è
+# in squadra).
+func _move_buttons(k: int) -> Array[ChoiceTile]:
+	var list: Array[ChoiceTile] = []
+	if not _select._selected().has(k):
 		return list
-	for child: Node in column.get_node(^"Moves").get_children():
-		if child is Button and not child.is_queued_for_deletion():
-			list.append(child as Button)
+	if _select.current_monster() != k:
+		_select.look_at(k)
+	list.append_array(_select.move_tiles())
 	return list
 
 
-func _head_label(k: int) -> Label:
-	var column: Control = _column(k)
-	return column.get_node(^"MovesHead") as Label if column != null else null
+# La linguetta col nome del mostro k del roster (deve essere in squadra).
+func _tab(k: int) -> ChoiceTile:
+	return _select.tab_tiles()[_select._selected().find(k)]
 
 
+# La riga che dice cosa scegliere per il mostro k, con le sue firme.
 func _head_text(k: int) -> String:
-	var head: Label = _head_label(k)
-	return head.text if head != null else ""
+	if not _select._selected().has(k):
+		return ""
+	if _select.current_monster() != k:
+		_select.look_at(k)
+	return _select.loadout_head()
 
 
-func _title_text(k: int) -> String:
-	var column: Control = _column(k)
-	return (column.get_child(0) as Label).text if column != null else ""
+# Tutto il testo scritto su una casella.
+func _text_of(button: ChoiceTile) -> String:
+	return button.shown_text()
 
 
-# Tutto il testo scritto su un pulsante.
-func _text_of(button: Button) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for label: Node in button.find_children("*", "Label", true, false):
-		parts.append((label as Label).text)
-	return "\n".join(parts)
-
-
-func _pressed(buttons: Array[Button]) -> PackedInt32Array:
+func _pressed(buttons: Array[ChoiceTile]) -> PackedInt32Array:
 	var lit: PackedInt32Array = PackedInt32Array()
 	for c: int in buttons.size():
-		if buttons[c].button_pressed:
+		if buttons[c].chosen:
 			lit.append(c)
 	return lit
 
@@ -403,8 +407,13 @@ func _key(code: Key) -> void:
 
 # Un clic vero al centro del controllo (mouse sopra, giù, su).
 func _click(control: Control) -> void:
+	await _click_at(control.get_global_rect().get_center())
+	# La casella cliccata rifà la schermata un attimo dopo.
 	await _frames(1)
-	var at: Vector2 = control.get_global_rect().get_center()
+
+
+func _click_at(at: Vector2) -> void:
+	await _frames(1)
 	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
 	motion.position = at
 	motion.global_position = at

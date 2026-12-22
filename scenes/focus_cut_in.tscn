@@ -2,11 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/ui/focus_cut_in.gd" id="1"]
 [ext_resource type="Resource" path="res://data/config/focus_cut_in.tres" id="2"]
+[ext_resource type="Resource" path="res://data/config/time.tres" id="3"]
 
 [node name="FocusCutIn" type="CanvasLayer"]
 layer = 112
 script = ExtResource("1")
 config = ExtResource("2")
+time_config = ExtResource("3")
 
 [node name="Canvas" type="Control" parent="."]
 unique_name_in_owner = true

@@ -71,11 +71,11 @@ func _check_screen() -> void:
 	await _key(KEY_4)
 	_check("senza classe se ne scelgono 3, il quarto è rifiutato", _select._selected() == PackedInt32Array([0, 1, 2]) and _refused == 1)
 	await _key(KEY_Z)
-	_check("Specialista: 3 su 4, non si parte ancora", _select._start.disabled and _select._status.text.contains("3 di 4"), _select._status.text)
+	_check("Specialista: 3 su 4, non si parte ancora", not _select.can_start() and _select.status_text().contains("3 di 4"), _select.status_text())
 	await _key(KEY_ENTER)
 	_check("e Invio non fa niente", _select._open)
 	await _key(KEY_8)
-	_check("col quarto si parte", _select._selected().size() == 4 and not _select._start.disabled)
+	_check("col quarto si parte", _select._selected().size() == 4 and _select.can_start())
 	# Il primo del roster tolto e rimesso: adesso è l'ultimo scelto.
 	await _key(KEY_1)
 	await _key(KEY_1)
@@ -88,37 +88,41 @@ func _check_screen() -> void:
 	await _key(KEY_X)
 	_check("Stratega: resta fuori l'ultimo scelto (il furetto)", _select._selected() == PackedInt32Array([1, 2, 7]), str(_select._selected()))
 	await _key(KEY_C)
-	_check("Cacciatore: ne restano 2, i primi scelti", _select._selected() == PackedInt32Array([1, 2]) and not _select._start.disabled, str(_select._selected()))
+	_check("Cacciatore: ne restano 2, i primi scelti", _select._selected() == PackedInt32Array([1, 2]) and _select.can_start(), str(_select._selected()))
 	await _key(KEY_1)
 	_check("il terzo è rifiutato", _select._selected().size() == 2 and _refused == 2)
 	await _key(KEY_Z)
-	_check("tornando allo Specialista ne mancano 2", _select._selected().size() == 2 and _select._start.disabled)
+	_check("tornando allo Specialista ne mancano 2", _select._selected().size() == 2 and not _select.can_start())
 	for k: int in FIELD.size():
-		var text: String = ""
-		for label: Node in _select._class_buttons[k].find_children("*", "Label", true, false):
-			text += (label as Label).text + "\n"
+		var text: String = _select.class_text(k)
 		_check("la carta della classe dice \"%d mostri\"" % FIELD[k], text.to_lower().contains("%d mostri" % FIELD[k]), text)
 
 
-# Con 4 mostri passive e mosse stanno nello schermo, e le scritte nei pulsanti.
+# Con 4 mostri linguette, passive e mosse stanno nello schermo, sopra le
+# classi, e le scritte nelle caselle. Passive e mosse si vedono di un mostro
+# alla volta: si guardano tutti.
 func _check_fits(team: Array[int]) -> void:
 	await _frames(3)
 	_check("scelti %s" % str(team), _select._selected() == PackedInt32Array(team), str(_select._selected()))
 	var row: Rect2 = Rect2()
 	var out: PackedStringArray = PackedStringArray()
-	for column: Node in _select._loadouts.get_children():
-		if column.is_queued_for_deletion():
-			continue
-		var rect: Rect2 = (column as Control).get_global_rect()
-		row = rect if row.size == Vector2.ZERO else row.merge(rect)
-		for button: Node in column.find_children("*", "Button", true, false):
-			var frame: Rect2 = (button as Control).get_global_rect()
-			for label: Node in button.find_children("*", "Label", true, false):
-				if (label as Control).get_global_rect().end.y > frame.end.y:
-					out.append((label as Label).text)
+	for k: int in team:
+		_select.look_at(k)
+		await _frames(2)
+		var tiles: Array[ChoiceTile] = []
+		tiles.append_array(_select.tab_tiles())
+		tiles.append_array(_select.passive_tiles())
+		tiles.append_array(_select.move_tiles())
+		for tile: ChoiceTile in tiles:
+			var rect: Rect2 = tile.get_global_rect()
+			row = rect if row.size == Vector2.ZERO else row.merge(rect)
+			for text: Array in tile.measured_texts():
+				if float(text[2]) > float(text[3]) + 0.5:
+					out.append(str(text[0]))
+	_check("4 mostri: quattro linguette, una per mostro", _select.tab_tiles().size() == 4, str(_select.tab_tiles().size()))
 	_check("4 mostri: passive e mosse stanno nello schermo", row.position.x >= 0.0 and row.end.x <= 1920.0, str(row))
-	_check("4 mostri: la fila non spinge giù le classi", row.size.y <= SquadSelect.LOADOUT_ROW_HEIGHT, "%s" % row.size.y)
-	_check("4 mostri: le scritte stanno nei pulsanti", out.is_empty(), " | ".join(out))
+	_check("4 mostri: la fila non arriva alle classi", row.end.y <= _select.class_tiles()[0].get_global_rect().position.y, "%s" % row.end.y)
+	_check("4 mostri: le scritte stanno nelle caselle", out.is_empty(), " | ".join(out))
 
 
 # --- 2. In partita ----------------------------------------------------------------
@@ -171,8 +175,7 @@ func _check_pact(who: String, count: int) -> void:
 	_check("%s: le carte del patto stanno nello schermo" % who, first.position.x >= 0.0 and end.end.x <= 1920.0, "%s - %s" % [first, end])
 	await _key(KEYS_MONSTER[count - 1])
 	_check("%s: il tasto %d sceglie l'ultimo" % [who, count], picked == [count - 1], str(picked))
-	var back: Label = screen._back_button.get_child(screen._back_button.get_child_count() - 1) as Label
-	_check("%s: \"Indietro\" dice il tasto giusto" % who, back.text.contains("4") == (count < 4), back.text)
+	_check("%s: \"Indietro\" dice il tasto giusto" % who, screen.back_key().contains("4") == (count < 4) and screen._back_button.key_text == screen.back_key(), screen.back_key())
 	screen.on_pact_changed(false)
 	screen.slot_picked.disconnect(note)
 

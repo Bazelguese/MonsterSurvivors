@@ -9,6 +9,10 @@ extends CanvasLayer
 ## Gira a tempo reale. Solo disegno. Tempi e misure in
 ## data/config/focus_cut_in.tres. (Gli stili di prima, uno alla volta, a fasce
 ## oblique e coi ritratti a lato, sono stati tolti con la veste Elettrico.)
+## Dal 2026-12-22 (schermate di scelta, passo P3, deciso da Davide): schede
+## più piccole, in salita lungo la linea che le unisce; sotto ogni scheda un
+## foglietto coi numeri (costo in Focus, danno, nemici presi e quanti deboli,
+## come si leggevano mirando); in alto a destra il totale della raffica.
 
 ## Ritardo fra una scheda e la successiva, entrata e uscita (secondi), da
 ## quanto lontano entrano (pixel), misure delle schede.
@@ -16,7 +20,17 @@ const ELECTRIC_STAGGER: float = 0.12
 const ELECTRIC_SLIDE: float = 0.22
 const ELECTRIC_LEAVE: float = 0.18
 const ELECTRIC_FROM: float = 900.0
-const ELECTRIC_CARD: Vector2 = Vector2(400.0, 460.0)
+const ELECTRIC_CARD: Vector2 = Vector2(380.0, 370.0)
+## Di quanto sale ogni scheda rispetto a quella prima (pixel), e dov'è il
+## centro della fila (parte dell'altezza dello schermo).
+const ELECTRIC_RISE: float = 90.0
+const ELECTRIC_MIDDLE: float = 0.54
+## Il foglietto dei numeri in fondo alla scheda: altezza, e dopo quanti
+## secondi dall'entrata della scheda compare.
+const NOTE_HEIGHT: float = 62.0
+const NOTE_DELAY: float = 0.1
+const NOTE_WEAK: Color = Color(0.75, 0.48, 0.0)
+const NOTE_GREY: Color = Color(0.32, 0.32, 0.37)
 ## Quanto schiarisce il lampo d'entrata del mostro (modulazione sopra 1 = verso il bianco).
 const FLASH_GAIN: float = 6.0
 
@@ -26,6 +40,9 @@ signal announce_shown
 signal cut_in_shown(index: int)
 
 @export var config: FocusCutInConfig
+## I numeri del costo in Focus di una tecnica (di base e in più per ogni
+## tecnica dello stesso mostro già in coda). Vuoto: il costo non si scrive.
+@export var time_config: TimeConfig
 
 @onready var _canvas: Control = %Canvas
 
@@ -40,6 +57,10 @@ var _shown: PackedInt32Array = PackedInt32Array()
 var _time: float = 0.0
 var _active: bool = false
 var _last_shown: int = -2  # l'ultimo pezzo annunciato col segnale (-1 = titolo)
+# Nemici presi e deboli di ogni tecnica confermata (slot -> Vector2i), come
+# si leggevano mirando; e il costo di base di una tecnica adesso (-1 = quello dei dati).
+var _counts: Dictionary = {}
+var _focus_cost: float = -1.0
 
 
 func _ready() -> void:
@@ -85,6 +106,71 @@ func on_monster_stages_changed(stages: PackedInt32Array) -> void:
 ## Da collegare al segnale technique_queue_changed della squadra.
 func on_technique_queue_changed(slots: PackedInt32Array) -> void:
 	_queue = slots
+	# I conteggi di una tecnica tolta dalla coda non servono più.
+	for slot: int in _counts.keys():
+		if not slots.has(slot) and not (_active and _shown.has(slot)):
+			_counts.erase(slot)
+
+
+## Da collegare al segnale aim_counted della mira: quanti nemici prende la
+## tecnica appena confermata e quanti sono deboli.
+func on_aim_counted(slot: int, count: int, weak_count: int) -> void:
+	_counts[slot] = Vector2i(count, weak_count)
+
+
+## Da collegare al segnale focus_cost_changed del sistema Tempo: quanto costa
+## adesso una tecnica (cambia con l'Affilatura).
+func on_focus_cost_changed(cost: float) -> void:
+	_focus_cost = cost
+
+
+## I numeri della scheda numero index della presentazione: "focus" (-1 = non
+## si sa), "damage" (0 = non fa danno), "per_second" (vero: il danno è al
+## secondo), "hits" e "weak" (-1 = non si sa). Per le prove.
+func shown_numbers(index: int) -> Dictionary:
+	var list: PackedInt32Array = _shown if _active else _queue
+	if index < 0 or index >= list.size() or list[index] >= _techniques.size():
+		return {}
+	var slot: int = list[index]
+	var technique: TechniqueData = _techniques[slot]
+	var counted: Vector2i = _counts.get(slot, Vector2i(-1, -1))
+	return {"focus": _cost_of(list, index), "damage": technique.damage if technique.damage > 0.0 else technique.damage_per_second,
+			"per_second": technique.damage <= 0.0 and technique.damage_per_second > 0.0, "hits": counted.x, "weak": counted.y}
+
+
+## Il totale della raffica com'è scritto in alto a destra. Per le prove.
+func shown_total() -> String:
+	var list: PackedInt32Array = _shown if _active else _queue
+	var parts: PackedStringArray = PackedStringArray(["%d %s" % [list.size(), "TECNICA" if list.size() == 1 else "TECNICHE"]])
+	var focus: float = 0.0
+	var hits: int = 0
+	var counted: bool = false
+	for k: int in list.size():
+		focus += maxf(_cost_of(list, k), 0.0)
+		if _counts.has(list[k]):
+			hits += (_counts[list[k]] as Vector2i).x
+			counted = true
+	if time_config != null:
+		parts.append("%d FOCUS" % roundi(focus))
+	if counted:
+		parts.append("%d %s" % [hits, "COLPITO" if hits == 1 else "COLPITI"])
+	return "  ·  ".join(parts)
+
+
+# Quanto è costata la tecnica al posto index della coda: il costo di base
+# (con lo sconto dell'Affilatura) più il supplemento per ogni tecnica dello
+# stesso mostro che viene prima (stesso conto della lista del Focus).
+func _cost_of(list: PackedInt32Array, index: int) -> float:
+	if time_config == null:
+		return -1.0
+	var base: float = time_config.focus_cost_per_technique
+	var share: float = (_focus_cost if _focus_cost >= 0.0 else base) / base if base > 0.0 else 1.0
+	var monster: int = _owner_slots[list[index]] if list[index] < _owner_slots.size() else -1
+	var repeat: int = 0
+	for k: int in index:
+		if list[k] < _owner_slots.size() and _owner_slots[list[k]] == monster:
+			repeat += 1
+	return (base + time_config.focus_cost_repeat * repeat) * share
 
 
 ## Da collegare al segnale cut_in_changed del sistema Tempo.
@@ -115,11 +201,13 @@ func _draw_cut_ins() -> void:
 		_draw_electric(_canvas.size, _time)
 
 
-# Veste Elettrico (2026-12-19): la scena si scurisce, in alto entra il titolo
-# COSTELLAZIONE, poi una scheda inclinata per tecnica, del colore del suo
-# elemento, che entra da destra con le righe veloci; dentro il mostro (con il
-# lampo d'entrata), il nome della tecnica e chi la lancia, in alto il numero.
-# Le schede sono unite da linee che brillano. Alla fine tutto esce a sinistra.
+# Veste Elettrico (2026-12-19; rifatta il 2026-12-22): la scena si scurisce,
+# in alto a sinistra entra il titolo COSTELLAZIONE e a destra il totale della
+# raffica; poi una scheda inclinata per tecnica, del colore del suo elemento,
+# che entra da destra con le righe veloci, ognuna più in alto di quella prima;
+# dentro il mostro (con il lampo d'entrata), il nome della tecnica, chi la
+# lancia, in alto il numero e in fondo il foglietto coi numeri. Le schede sono
+# unite da linee che brillano. Alla fine tutto esce a sinistra.
 func _draw_electric(view: Vector2, t: float) -> void:
 	var total: float = config.pause_seconds(_shown.size())
 	var leave: float = _ease_in(clampf((t - (total - ELECTRIC_LEAVE)) / ELECTRIC_LEAVE, 0.0, 1.0))
@@ -136,16 +224,23 @@ func _draw_electric(view: Vector2, t: float) -> void:
 	for k: int in n:
 		var u: float = (k + 0.5) / n
 		var enter: float = _ease_out(clampf((t - 0.08 - k * ELECTRIC_STAGGER) / ELECTRIC_SLIDE, 0.0, 1.0))
-		var spot: Vector2 = Vector2(view.x * (0.12 + 0.76 * u), view.y * (0.55 - 0.04 * sin(u * PI * 1.3 + 0.3)))
+		var spot: Vector2 = Vector2(view.x * (0.12 + 0.76 * u), view.y * ELECTRIC_MIDDLE - (k - (n - 1) * 0.5) * ELECTRIC_RISE)
 		centers.append(spot + Vector2((1.0 - enter) * ELECTRIC_FROM - leave * view.x * 0.6, 0.0))
 		enters.append(enter)
-	# Il titolo in alto, che entra ingrandito.
+	# Il titolo in alto a sinistra, che entra ingrandito.
 	var word: float = _ease_out(clampf(t / 0.2, 0.0, 1.0))
 	var accent: Color = ElectricUi.vivid(_techniques[_shown[0]].type.color) if _shown[0] < _techniques.size() else white
 	var bump: float = 1.0 + 0.3 * (1.0 - word)
-	_canvas.draw_set_transform(Vector2(view.x * 0.5, view.y * 0.17 - leave * 120.0), 0.0, Vector2(bump, bump))
-	ElectricUi.say(_canvas, Vector2.ZERO, "COSTELLAZIONE", 104, white, accent, 0.5, 6.0, word * (1.0 - leave))
+	_canvas.draw_set_transform(Vector2(view.x * 0.08, view.y * 0.165 - leave * 120.0), 0.0, Vector2(bump, bump))
+	ElectricUi.say(_canvas, Vector2.ZERO, "COSTELLAZIONE", 104, white, accent, 0.0, 6.0, word * (1.0 - leave))
 	_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Il totale della raffica, su un foglietto in alto a destra, che entra da destra.
+	var sum: float = _ease_out(clampf((t - 0.12) / 0.22, 0.0, 1.0))
+	var sum_text: String = shown_total()
+	var sum_width: float = ElectricUi.text_width(ElectricUi.small_font(), sum_text, 28, 2.0) + 64.0
+	var sum_rect: Rect2 = Rect2(view.x * 0.92 - sum_width + (1.0 - sum) * 260.0, view.y * 0.165 - 52.0 - leave * 120.0, sum_width, 58.0)
+	ElectricUi.note(_canvas, sum_rect, accent, sum * (1.0 - leave))
+	ElectricUi.write(_canvas, Vector2(sum_rect.get_center().x, sum_rect.position.y + 39.0), sum_text, 28, Color(ElectricUi.style().black, sum * (1.0 - leave)), 0.5, 2.0)
 	# Le linee fra una scheda e l'altra, quando sono entrate tutte e due.
 	for k: int in range(1, n):
 		if _shown[k] >= _techniques.size():
@@ -159,7 +254,7 @@ func _draw_electric(view: Vector2, t: float) -> void:
 		var technique: TechniqueData = _techniques[slot]
 		var owner: MonsterData = _owners[slot]
 		var tint: Color = ElectricUi.vivid(technique.type.color)
-		var rect: Rect2 = Rect2(centers[k] - card_size * Vector2(0.5, 0.55), card_size)
+		var rect: Rect2 = Rect2(centers[k] - card_size * 0.5, card_size)
 		var alpha: float = 1.0 - leave
 		ElectricUi.panel(_canvas, rect, tint, true, alpha)
 		# Righe veloci dietro la scheda mentre entra.
@@ -170,15 +265,47 @@ func _draw_electric(view: Vector2, t: float) -> void:
 			_canvas.draw_line(Vector2(x, y), Vector2(x + 140.0 + speed * 500.0, y), Color(tint.lightened(0.5), 0.6 * alpha), 2.0)
 		var local: float = t - 0.08 - k * ELECTRIC_STAGGER
 		var flash: float = clampf(1.0 - local / maxf(config.flash_seconds, 0.001), 0.0, 1.0)
-		var tall: float = rect.size.y * 0.58
+		var tall: float = rect.size.y * 0.5
 		var side: float = -1.0 if k % 2 == 0 else 1.0
-		_draw_portrait(owner, _stage_of(slot), rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.68), side, tint, alpha, tall / config.portrait_height, flash)
+		_draw_portrait(owner, _stage_of(slot), rect.position + Vector2(rect.size.x * 0.52, rect.size.y * 0.56), side, tint, alpha, tall / config.portrait_height, flash)
 		var label: String = technique.display_name.to_upper()
-		var size: int = ElectricUi.fit(ElectricUi.title_font(), label, 62, rect.size.x + 10.0, 1.0, 24)
-		ElectricUi.say(_canvas, Vector2(rect.position.x + rect.size.x * 0.5 - 30.0, rect.end.y - 46.0), label, size, white, tint, 0.5, 1.0, alpha)
+		var label_size: int = ElectricUi.fit(ElectricUi.title_font(), label, 58, rect.size.x - 30.0, 1.0, 24)
+		ElectricUi.say(_canvas, Vector2(rect.position.x + rect.size.x * 0.5 - 14.0, rect.position.y + rect.size.y * 0.68), label, label_size, white, tint, 0.5, 1.0, alpha)
 		var who: String = "%s  ·  %s" % [owner.name_at(_stage_of(slot)).to_upper(), technique.type.display_name.to_upper()]
-		ElectricUi.write(_canvas, Vector2(rect.position.x + rect.size.x * 0.5 - 40.0, rect.end.y - 14.0), who, 19, Color(ElectricUi.ink_on(tint), alpha), 0.5, 3.0)
-		ElectricUi.say(_canvas, rect.position + Vector2(44.0, 78.0), "%02d" % (k + 1), 72, ElectricUi.ink_on(tint), tint, 0.0, 1.0, alpha)
+		ElectricUi.write(_canvas, Vector2(rect.position.x + rect.size.x * 0.5 - 20.0, rect.position.y + rect.size.y * 0.755), who, 17, Color(ElectricUi.ink_on(tint), alpha), 0.5, 3.0)
+		ElectricUi.say(_canvas, rect.position + Vector2(38.0, 70.0), "%02d" % (k + 1), 66, ElectricUi.ink_on(tint), tint, 0.0, 1.0, alpha)
+		_draw_numbers(k, rect, tint, alpha * clampf((local - ELECTRIC_SLIDE - NOTE_DELAY) / 0.12, 0.0, 1.0))
+
+
+# Il foglietto in fondo alla scheda: una casella per numero (valore grande,
+# etichetta piccola sotto): costo in Focus, danno, nemici presi, deboli.
+func _draw_numbers(index: int, card: Rect2, tint: Color, alpha: float) -> void:
+	if alpha <= 0.01:
+		return
+	var numbers: Dictionary = shown_numbers(index)
+	var cells: Array[Array] = []
+	var deep: Color = tint.darkened(0.5)
+	if float(numbers["focus"]) >= 0.0:
+		cells.append([str(roundi(numbers["focus"])), "FOCUS", deep])
+	if float(numbers["damage"]) > 0.0:
+		cells.append([ChoiceFacts.number(numbers["damage"]), "AL SECONDO" if numbers["per_second"] else "DANNO", deep])
+	if int(numbers["hits"]) >= 0:
+		cells.append([str(numbers["hits"]), "COLPITO" if int(numbers["hits"]) == 1 else "COLPITI", deep])
+		cells.append([str(numbers["weak"]), "DEBOLE" if int(numbers["weak"]) == 1 else "DEBOLI", NOTE_WEAK if int(numbers["weak"]) > 0 else NOTE_GREY])
+	if cells.is_empty():
+		return
+	# La scheda è inclinata: in basso il suo bordo sta più a sinistra, e il
+	# foglietto lo segue per restarle dentro.
+	var style: ElectricUiStyle = ElectricUi.style()
+	var lean: float = minf(card.size.y * style.skew_share, style.skew_max)
+	var middle: float = (card.size.y - 18.0 - NOTE_HEIGHT * 0.5) / card.size.y
+	var note: Rect2 = Rect2(card.position.x + 18.0 - lean * (2.0 * middle - 1.0), card.end.y - NOTE_HEIGHT - 18.0, card.size.x - 36.0, NOTE_HEIGHT)
+	ElectricUi.note(_canvas, note, tint.darkened(0.3), alpha)
+	var step: float = (note.size.x - 24.0) / cells.size()
+	for c: int in cells.size():
+		var x: float = note.position.x + 12.0 + step * (c + 0.5)
+		ElectricUi.write(_canvas, Vector2(x, note.position.y + 32.0), cells[c][0], 30, Color(cells[c][2] as Color, alpha), 0.5, 0.5)
+		ElectricUi.write(_canvas, Vector2(x, note.position.y + 52.0), cells[c][1], 13, Color(NOTE_GREY, alpha), 0.5, 2.0)
 
 
 # Lo sprite del mostro, alto quanto il ritratto, con i piedi in "feet",

@@ -87,6 +87,58 @@ var upgrade_times: int = 0
 var alteration: MoveAlterationData = null
 
 
+## Carta proposta: genere, righe "prima → dopo" e tacche per la schermata
+## delle carte (2026-12-22). Li riempie la progressione ogni volta che la
+## propone, anche sulle carte che restano il file (reazioni, domatore).
+var facts: ChoiceFacts = null
+
+## Come si chiama e come si scrive il numero che una carta REACTION o TAMER
+## cambia, dal nome che ha nei dati: [pezzo del nome, etichetta, genere del
+## valore]. Vale la prima riga che combacia; nessuna = "VALORE", numero semplice.
+const VALUE_NAMES: Array[Array] = [
+	["focus_regen_per_second", "FOCUS AL SECONDO", "number"],
+	["focus_max", "FOCUS MASSIMO", "number"],
+	["flower_focus", "FOCUS PER FIORE", "number"],
+	["move_speed", "VELOCITÀ", "number"],
+	["seconds", "DURATA", "seconds"],
+	["radius", "RAGGIO", "number"],
+	["damage_share", "DANNO", "percent"],
+	["damage", "DANNO", "number"],
+	["share", "VITA TOLTA", "percent"],
+	["max_hp", "VITA MASSIMA", "number"],
+	["threshold", "SOGLIA", "percent"],
+	["area_bonus", "AREA IN PIÙ", "percent"],
+	["multiplier", "MOLTIPLICATORE", "times"],
+]
+
+
+## L'etichetta del numero che questa carta cambia ("DURATA", "RAGGIO"...).
+func value_label() -> String:
+	var row: Array = _value_row()
+	return row[1] if not row.is_empty() else "VALORE"
+
+
+## Quel numero scritto per chi gioca: "4.5 s", "7.5%", "x3".
+func value_text(value: float) -> String:
+	var row: Array = _value_row()
+	match (row[2] as String) if not row.is_empty() else "number":
+		"seconds":
+			return "%s s" % ChoiceFacts.number(value)
+		"percent":
+			return "%s%%" % ChoiceFacts.number(value * 100.0)
+		"times":
+			return "x%s" % ChoiceFacts.number(value)
+	return ChoiceFacts.number(value)
+
+
+func _value_row() -> Array:
+	var text: String = String(property)
+	for row: Array in VALUE_NAMES:
+		if text.contains(row[0]):
+			return row
+	return []
+
+
 ## Il valore nuovo di un numero che prima valeva "before".
 func apply_to(before: float) -> float:
 	return before * multiplier + add

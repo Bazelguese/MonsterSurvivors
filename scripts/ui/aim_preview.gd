@@ -42,6 +42,10 @@ signal aim_technique_changed(technique: TechniqueData, a: Vector2, b: Vector2)
 ## Per i cerchi a = b = centro; per le linee a = inizio, b = fine; senza mira a = b = mostro.
 ## Le tecniche si lanciano solo così, dal Focus (il lancio diretto non c'è più).
 signal technique_confirmed(slot: int, a: Vector2, b: Vector2)
+## Appena prima di technique_confirmed: quanti nemici prende il colpo
+## confermato e quanti sono deboli, come si leggevano mirando (per la
+## presentazione della costellazione, 2026-12-22).
+signal aim_counted(slot: int, count: int, weak_count: int)
 
 const FILL_ALPHA: float = 0.3
 const OUTLINE_ALPHA: float = 0.95
@@ -153,7 +157,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"focus_confirm") and _chosen != -1 and _aim_ready:
 		var slot: int = _chosen
 		_queued[slot] = [_aim_a, _aim_b]
+		var counted: Vector2i = Vector2i(_enemy_count, _weak_count)
 		_stop_aiming()
+		aim_counted.emit(slot, counted.x, counted.y)
 		technique_confirmed.emit(slot, _aim_a, _aim_b)
 		get_viewport().set_input_as_handled()
 
