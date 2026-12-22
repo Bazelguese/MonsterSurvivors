@@ -61,3 +61,24 @@ terrain = ExtResource("hills")
 
 [node name="GhostVolumes" parent="."]
 terrain = ExtResource("hills")
+
+[node name="AimPreview" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Minimap" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Hd2dFilter" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Sparkles" parent="."]
+terrain = ExtResource("hills")
+
+[node name="FocusCinema" parent="."]
+terrain = ExtResource("hills")
+
+[node name="FocusConstellation" parent="."]
+terrain = ExtResource("hills")
+
+[node name="TechniqueWheel" parent="."]
+terrain = ExtResource("hills")

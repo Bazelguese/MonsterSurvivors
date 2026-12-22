@@ -14,6 +14,8 @@ extends CanvasLayer
 ## Gira a tempo reale. Solo disegno. Numeri in data/config/focus_cinema.tres.
 
 @export var config: FocusCinemaConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _canvas: Control = %Canvas
 
@@ -256,7 +258,7 @@ func _draw_callouts(camera: Camera3D) -> void:
 		var share: float = callout.age / config.callout_seconds
 		var pop: float = 1.0 + 0.5 * maxf(1.0 - callout.age / 0.12, 0.0)
 		var alpha: float = 1.0 if share < 0.7 else 1.0 - (share - 0.7) / 0.3
-		var at: Vector2 = camera.unproject_position(Vector3(callout.at.x, 1.5, callout.at.y))
+		var at: Vector2 = camera.unproject_position(TerrainData.ground(terrain, callout.at, 1.5))
 		at.y -= config.callout_rise * share + callout.row * (config.callout_size * 0.95)
 		var size: int = callout.size
 		_canvas.draw_set_transform(at, 0.0, Vector2(pop, pop))

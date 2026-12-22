@@ -157,6 +157,20 @@ static func band(mesh: ImmediateMesh, points: PackedVector2Array, closed: bool, 
 	mesh.surface_end()
 
 
+## Gli stessi punti con altri in mezzo, perché il contorno (chiuso) segua il
+## pendio anche nei lati lunghi. Senza rilievo restano quelli.
+static func denser(points: PackedVector2Array, terrain: TerrainData) -> PackedVector2Array:
+	if terrain == null:
+		return points
+	var out: PackedVector2Array = PackedVector2Array()
+	for k: int in points.size():
+		var to: Vector2 = points[(k + 1) % points.size()]
+		var cuts: int = _cuts(points[k].distance_to(to))
+		for n: int in cuts:
+			out.append(points[k].lerp(to, float(n) / cuts))
+	return out
+
+
 ## I punti del bordo di un cerchio.
 static func circle_points(center: Vector2, radius: float) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()

@@ -9,6 +9,8 @@ extends Resource
 ## inclinati come la camera, comincerebbero a entrare nel pendio alle loro spalle.
 const MAX_SLOPE: float = 30.0
 const SLOPE_REACH: float = 0.25
+## Di quanto si avanza alla volta cercando dove uno sguardo tocca il terreno.
+const RAY_STEP: float = 0.25
 ## Quanto poco può guardare in giù la camera nei conti di "nearer".
 const MIN_VIEW: float = 0.17
 ## In quante parti si divide per lato un foglio di effetti steso a terra.
@@ -34,6 +36,30 @@ static func height(terrain: TerrainData, p: Vector2) -> float:
 ## Un punto del terreno nello spazio, alzato di lift.
 static func ground(terrain: TerrainData, p: Vector2, lift: float = 0.0) -> Vector3:
 	return Vector3(p.x, height(terrain, p) + lift, p.y)
+
+
+## Il punto del terreno che si vede lungo uno sguardo (quello sotto il cursore):
+## parte da origin e va in direction, che deve scendere.
+static func seen(terrain: TerrainData, origin: Vector3, direction: Vector3) -> Vector2:
+	var flat: Vector3 = origin + direction * (origin.y / -direction.y)
+	if terrain == null:
+		return Vector2(flat.x, flat.z)
+	# Dalla quota della cima più alta in giù, finché non si è sotto il terreno.
+	var before: Vector3 = origin + direction * maxf((origin.y - terrain.highest()) / -direction.y, 0.0)
+	var steps: int = maxi(ceili(before.distance_to(flat) / RAY_STEP), 1)
+	var after: Vector3 = flat
+	for k: int in range(1, steps + 1):
+		after = before.lerp(flat, 1.0 / (steps - k + 1))
+		if after.y <= terrain.height_at(Vector2(after.x, after.z)):
+			break
+		before = after
+	for k: int in 6:
+		var middle: Vector3 = (before + after) * 0.5
+		if middle.y <= terrain.height_at(Vector2(middle.x, middle.z)):
+			after = middle
+		else:
+			before = middle
+	return Vector2(after.x, after.z)
 
 
 ## Come va girata una cosa piccola e piatta per posarla sul pendio in p.

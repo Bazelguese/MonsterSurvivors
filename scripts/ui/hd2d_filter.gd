@@ -7,6 +7,8 @@ extends CanvasLayer
 ## camera (mostro e area), e il resto si scurisce. Gira a tempo reale. Solo disegno.
 
 @export var config: Hd2dConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _rect: ColorRect = %Screen
 
@@ -103,11 +105,11 @@ func _update_spot() -> void:
 		return
 	var view: Vector2 = get_viewport().get_visible_rect().size
 	var monster: Vector2 = _monster_positions[_spotlight]
-	var feet: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y))
+	var feet: Vector2 = camera.unproject_position(TerrainData.ground(terrain, monster))
 	_spot_uv = feet / view - Vector2(0.0, config.spot_lift)
 	_spot_radius = config.spot_radius
 	if _reach > 0.0:
-		var edge: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y) + camera.global_basis.x * _reach)
+		var edge: Vector2 = camera.unproject_position(TerrainData.ground(terrain, monster) + camera.global_basis.x * _reach)
 		_spot_radius = maxf(_spot_radius, feet.distance_to(edge) / view.y * config.aim_spot_margin)
 		_spot_uv = feet / view
 	_spot_end = _spot_uv
@@ -126,11 +128,11 @@ func _update_shot_spot(camera: Camera3D) -> void:
 				longest = p.distance_to(q)
 				from = p
 				to = q
-	var start: Vector2 = camera.unproject_position(Vector3(from.x, 0.0, from.y))
-	var end: Vector2 = camera.unproject_position(Vector3(to.x, 0.0, to.y))
+	var start: Vector2 = camera.unproject_position(TerrainData.ground(terrain, from))
+	var end: Vector2 = camera.unproject_position(TerrainData.ground(terrain, to))
 	var middle: Vector2 = (from + to) * 0.5
-	var center: Vector2 = camera.unproject_position(Vector3(middle.x, 0.0, middle.y))
-	var side: Vector2 = camera.unproject_position(Vector3(middle.x, 0.0, middle.y) + camera.global_basis.x * (_shot_pad + config.burst_spot_margin))
+	var center: Vector2 = camera.unproject_position(TerrainData.ground(terrain, middle))
+	var side: Vector2 = camera.unproject_position(TerrainData.ground(terrain, middle) + camera.global_basis.x * (_shot_pad + config.burst_spot_margin))
 	_spot_uv = start / view
 	_spot_end = end / view
 	_spot_radius = maxf(config.spot_radius, center.distance_to(side) / view.y)

@@ -3330,3 +3330,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Proiettili, numeri dei danni ed effetti (piatti e a volume) seguono il pendio nella scena con le colline. Il gioco vero resta piatto e gli effetti lì sono uguali a prima. Prova `scenes/tests/test_terrain_effects.tscn`.
 - Aperti: mira del Focus, costellazione, raffica, filtro e radar (C7).
+
+## 2026-12-22 — Passo C7: il Focus sulle colline
+
+- Mira col mouse, aree, costellazione, raffica, filtro e radar seguono il rilievo. Prova `scenes/tests/test_terrain_focus.tscn`. Tolto un errore del radar che c'era già in pianura.
+- Aperti: mappa vera e prova generale (C8), poi il giudizio di Davide con gli fps (C9). Restano i due difetti già noti di Fan the Flames e Flèche.

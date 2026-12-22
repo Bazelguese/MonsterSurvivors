@@ -110,6 +110,8 @@ const UPGRADE_GROUP_GAP: float = 8.0
 
 ## Da qui si legge quanto Focus costa una tecnica.
 @export var time_config: TimeConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Per sapere quante tecniche stanno in coda (queue_size).
 @export var squad_config: SquadConfig
 ## I tipi di potenziamento delle mosse (nomi e colori dei pallini). Vuoto:
@@ -948,7 +950,7 @@ func _subject_screen() -> Vector2:
 	if camera == null or _current >= _monster_positions.size():
 		return fallback
 	var at: Vector2 = _monster_positions[_current]
-	return camera.unproject_position(Vector3(at.x, 0.0, at.y)) + Vector2(0.0, -ORBIT_LIFT)
+	return camera.unproject_position(TerrainData.ground(terrain, at)) + Vector2(0.0, -ORBIT_LIFT)
 
 
 # --- Disegno (veste Elettrico, passo E3, 2026-12-19) ------------------------------
