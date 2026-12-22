@@ -159,7 +159,7 @@ Dopo ogni passo Claude manda un video e dice come provarlo; si va avanti con l'o
 
 | Passo | Cosa | Come si vede che è fatto |
 | --- | --- | --- |
-| **G1** | Il luogo, la luce, i posti (2, 3 e 4 mostri), la sagoma del domatore | Il duello si gioca come oggi, nella radura. Davide legge gli fps |
+| **G1** *(fatto il 2026-12-22)* | Il luogo, la luce, i posti (2, 3 e 4 mostri), la sagoma del domatore | Il duello si gioca come oggi, nella radura. Davide legge gli fps |
 | **G2** | La camera viva, la punta, gli scambi di posto, la preparazione del boss; il duello impara ad aspettare la scena | La scelta non è mai ferma; camera ferma durante gli anelli |
 | **G3** | La schermata nuova | Ventaglio, barre e squadra; l'elenco delle informazioni è completo |
 | **G4** | Le sei coreografie col peso normale e buono; gli effetti che partono da soli; numeri e suoni all'impatto | Tutte le 90 mosse girate senza errori e dentro la durata massima |

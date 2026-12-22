@@ -3593,3 +3593,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - **Fatto.** Tre bozze per Davide (l'ultima girata dentro Godot in una copia a parte, coi mostri, gli effetti e i suoni del gioco) e il progetto con il piano a passi G1-G6 in `docs/PIANO_REGIA_DUELLO.md`. I file dell'ultima bozza sono in `docs/bozze/regia_duello/`, solo come riferimento. Nessun file del gioco è cambiato.
 - **Aperto.** Il progetto è da approvare. Il disegno vero del domatore non esiste ancora: fino ad allora si usa una sagoma.
+
+## 2026-12-22 — Regia del duello, passo G1: la radura
+
+- **Fatto.** Davide ha approvato il progetto ("Approvo, parti da G1"). Il duello col boss si gioca in una radura di notte: luna alle spalle del boss, pini, pietre incise, nebbia, terreno che si illumina con gli effetti. La squadra sta attorno al domatore (2, 3 o 4 mostri, ognuno al suo posto), il boss è lontano a destra e grande il doppio; il domatore è una sagoma provvisoria. Regole, tempi e tasti del duello non sono cambiati.
+- **Scelte.** Gli anelli della parata stanno in piedi attorno al bersaglio (con la camera così bassa, stesi a terra erano una riga). Il riquadro del boss è a sinistra, perché al centro gli copriva la testa. F1 mostra gli fps anche nel duello.
+- **Trovato dalla revisione e corretto.** Alcuni disegni delle mosse (Clamp Down, Chomp e altri) sparivano con la camera bassa; quando la medusa si salvava a metà di un attacco gli anelli restavano all'altezza di prima e il polipo dava le spalle al boss (questo c'era già); col quarto mostro lontano il colpo lo tagliava a metà.
+- **Aperto.** Gli fps sul PC di Davide. La lista delle mosse è ancora quella vecchia (G3); la camera si muove poco (G2); i disegni stesi a terra si vedono schiacciati (effetti, G5); durante All-Out e boss a terra l'inquadratura stretta lascia fuori il quarto mostro (G2).

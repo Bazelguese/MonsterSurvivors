@@ -23,6 +23,8 @@ const PICK_ACTIONS: PackedStringArray = ["pick_1", "pick_2", "pick_3", "pick_4",
 const MARGIN: float = 40.0
 ## A sinistra della testa del boss, che non va mai coperta (passo G1 della regia).
 const BOSS_PANEL: Rect2 = Rect2(110.0, 24.0, 1000.0, 142.0)
+## Dove comincia la scritta sotto il riquadro del boss.
+const BANNER_LEFT: float = 64.0
 const LIST_WIDTH: float = 1240.0
 const SHIELD_COLOR: Color = Color(0.45, 0.75, 1.0)
 ## Una riga della lista: sopra nome, elemento, danno, costo e ruolo; sotto, più
@@ -748,19 +750,20 @@ func _draw_status() -> void:
 	_draw_bar(Rect2(Vector2(bar_left - 24.0, rect.position.y + 146.0), Vector2(bar_width, BAR_HEIGHT + 4.0)), _charge / maxf(_charge_max, 1.0), ALL_OUT_COLOR, "Q: LANCIA L'ALL-OUT" if ready else "%d / %d" % [roundi(_charge), roundi(_charge_max)])
 
 
-# Sotto la barra del boss: di chi è il turno, o il nome dell'attacco.
+# Sotto la barra del boss, a sinistra: di chi è il turno, o il nome
+# dell'attacco. Non al centro: lì salgono le scritte sopra il domatore.
 func _draw_banner() -> void:
 	if _ended:
 		return
-	var at: Vector2 = Vector2(BOSS_PANEL.get_center().x, BOSS_PANEL.end.y + 62.0)
+	var at: Vector2 = Vector2(BANNER_LEFT, BOSS_PANEL.end.y + 62.0)
 	if not _waiting.is_empty():
 		var waiting: String = "in campo: " + " · ".join(_waiting)
-		ElectricUi.write(self, Vector2(BOSS_PANEL.get_center().x, BOSS_PANEL.end.y + 24.0), waiting, ElectricUi.fit(ElectricUi.small_font(), waiting, WAITING_SIZE, BOSS_PANEL.size.x, 1.0), WHITE, 0.5)
+		ElectricUi.write(self, Vector2(BANNER_LEFT, BOSS_PANEL.end.y + 24.0), waiting, ElectricUi.fit(ElectricUi.small_font(), waiting, WAITING_SIZE, BOSS_PANEL.size.x, 1.0), WHITE)
 		at.y += 22.0
 	if _side == DuelSystem.Side.BOSS:
-		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR, 0.5)
+		ElectricUi.say(self, at, "Il boss è a terra: salta il turno" if _down and _attack_name.is_empty() else _attack_name, 52, WHITE, WEAK_COLOR if _down and _attack_name.is_empty() else TAKEN_COLOR)
 	else:
-		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR, 0.5)
+		ElectricUi.say(self, at, "Giro %d — tocca a te" % _round, 36, WHITE, WEAK_COLOR)
 
 
 func _draw_list() -> void:

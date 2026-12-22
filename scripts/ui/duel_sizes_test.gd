@@ -9,6 +9,8 @@ extends Node
 ##   --pose=2|3|4         niente controlli: mostra il duello con tanti mostri
 ##   --moment=pick|boss   con --pose: la scelta della mossa, o il boss che mira
 ##                        all'ultimo mostro
+##   --move=<file .tres>  con --pose e --shot: lancia quella mossa dal posto
+##                        dell'ultimo mostro e ne salva tre fotogrammi
 ##   --shot=<file>        con --pose: salva la schermata e si chiude
 
 const DUEL_SCENE: PackedScene = preload("res://scenes/boss_duel.tscn")
@@ -36,6 +38,7 @@ var _failures: int = 0
 func _ready() -> void:
 	var pose: int = 0
 	var moment: String = "pick"
+	var move: String = ""
 	var shot: String = ""
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--pose="):
@@ -44,6 +47,11 @@ func _ready() -> void:
 			moment = arg.trim_prefix("--moment=")
 		elif arg.begins_with("--shot="):
 			shot = arg.trim_prefix("--shot=")
+		elif arg.begins_with("--move="):
+			move = arg.trim_prefix("--move=")
+	if move != "":
+		await _show_drawing(maxi(pose, 2), move, shot)
+		return
 	if pose > 0:
 		await _show_pose(pose, moment, shot)
 		return
@@ -133,6 +141,11 @@ func _check_size(count: int) -> void:
 			if shot[0] == "scelta":
 				# La lista più lunga (5 voci): deve restare fuori metà del mostro.
 				_check("%s: la lista non copre il mostro %d" % [who, i + 1], rects[i].get_center().y < _list_top(), "%.0f, lista da %.0f" % [rects[i].get_center().y, _list_top()])
+	# Mentre si colpisce si vedono tutti, almeno col centro del corpo e un margine.
+	_look(config.strike_shot)
+	for i: int in sprites.size():
+		var struck: Rect2 = _on_screen(sprites[i], 0.3)
+		_check("%s, colpo: il mostro %d resta nello schermo" % [who, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(struck), str(struck))
 	# Il boss mira a ognuno, e l'anello è sotto di lui.
 	for i: int in count:
 		_stage.on_boss_target_changed(i)
@@ -184,7 +197,9 @@ func _check_figures() -> void:
 	var before: Texture2D = _value(sprite, &"sprite")
 	_stage.on_fighter_stage_changed(1, 1)
 	_check("cambio di stadio: disegno nuovo, anche nell'ombra", _value(sprite, &"sprite") != before and _value(shadow, &"sprite") == _value(sprite, &"sprite"))
-	_check("cambio di stadio: l'ombra è grande come il mostro", (shadow.mesh as QuadMesh).size == (sprite.mesh as QuadMesh).size)
+	await _check_self_save()
+	sprite = (_stage.get("_fighters") as Array)[1]
+	shadow = sprite.get_node(^"Shadow") as MeshInstance3D
 	_stage.on_fighter_dug(1, true)
 	await get_tree().create_timer(0.5).timeout
 	_check("sottoterra: né mostro né ombra", not sprite.is_visible_in_tree() and not shadow.is_visible_in_tree())
@@ -196,6 +211,11 @@ func _check_figures() -> void:
 	for lit: MeshInstance3D in [sprite, _stage.get("_boss"), _stage.get("_tamer")]:
 		var lights: Variant = _value(lit, &"lights")
 		_check("la luce degli effetti arriva a %s" % lit.name, lights is PackedVector4Array and is_equal_approx((lights as PackedVector4Array)[0].z, 5.0), str(lights))
+	# La nebbia sta dietro al boss: davanti gli velerebbe corpo e occhi.
+	var toward: Vector3 = _stage.config.view_basis().z
+	for bank: Vector2 in DuelScenery.FOG_BANKS:
+		var depth: float = (_stage.config.middle() + toward * bank.x).dot(toward)
+		_check("la nebbia a %.1f sta dietro al boss" % bank.x, depth < _stage.config.boss_at.dot(toward) - 0.2, "%.2f davanti a %.2f" % [depth, _stage.config.boss_at.dot(toward)])
 	# F1: gli fps, nascosti finché non li si chiede.
 	var fps: Label = _scene.get_node_or_null(^"Ui/Fps") as Label
 	_check("fps: nascosti all'avvio", fps != null and not fps.visible)
@@ -213,9 +233,50 @@ func _check_figures() -> void:
 	_check("senza dati della scena: il duello si apre lo stesso", (_stage.get("_fighters") as Array).size() == 3)
 
 
+# La medusa si salva a metà di un attacco (torna polipo, più bassa): sta coi
+# piedi a terra, guarda il boss, e gli anelli che si stringono la seguono.
+func _check_self_save() -> void:
+	_duel.start(_squad(3))
+	await get_tree().process_frame
+	var medusa: MeshInstance3D = (_stage.get("_fighters") as Array)[0]
+	_stage.on_boss_target_changed(0)
+	_stage.on_fighter_shield_changed(0, true)
+	_stage.on_hit_incoming(0, 0.05, Color.RED)
+	_stage.on_hit_incoming(1, 9.0, Color.RED)
+	_stage.on_hit_resolved(0, DuelSystem.Defense.TAKEN, 5)
+	_stage.on_fighter_stage_changed(0, 1)
+	var home: Vector3 = (_stage.get("_homes") as Array)[0]
+	var target: MeshInstance3D = _stage.get("_target_ring")
+	_check("medusa salva: l'anello del bersaglio è su di lei", target.position.is_equal_approx(home), "%s, lei %s" % [target.position, home])
+	for ring: Dictionary in _stage.get("_rings") as Array:
+		_check("medusa salva: l'anello in arrivo è su di lei", (ring["node"] as MeshInstance3D).position.is_equal_approx(home), str((ring["node"] as MeshInstance3D).position))
+	var shield: MeshInstance3D = (_stage.get("_monster_shields") as Dictionary)[0]
+	_check("medusa salva: lo scudo è su di lei", shield.position.is_equal_approx(home), str(shield.position))
+	var data: MonsterData = _squad(3).fighters[0].monster
+	for figure: MeshInstance3D in [medusa, medusa.get_node(^"Shadow")]:
+		_check("medusa salva: %s guarda il boss" % figure.name, _value(figure, &"flip") == not data.stages[0].sprite_faces_right)
+	await get_tree().create_timer(0.7).timeout
+	_check("medusa salva: resta coi piedi a terra", medusa.position.is_equal_approx(home), "%s, a terra %s" % [medusa.position, home])
+
+
 func _value(node: MeshInstance3D, what: StringName) -> Variant:
 	var material: ShaderMaterial = node.material_override as ShaderMaterial
 	return material.get_shader_parameter(what) if material != null else null
+
+
+# Una mossa sola dal posto dell'ultimo mostro, fotografata mentre si vede:
+# per controllare che il disegno ci sia (senza schermo non si può).
+func _show_drawing(count: int, move: String, shot: String) -> void:
+	await _open(count)
+	await get_tree().create_timer(1.0).timeout
+	var setup: DuelSetup = _stage.get("_setup")
+	setup.fighters[count - 1].moves = [load(move) as TechniqueData]
+	_stage.call("_show_move", count - 1, 1)
+	for k: int in 12:
+		await get_tree().process_frame
+		if k % 4 == 3:
+			get_viewport().get_texture().get_image().save_png("%s_%d.png" % [shot.get_basename(), k])
+	get_tree().quit()
 
 
 func _wait_choice(count: int) -> void:

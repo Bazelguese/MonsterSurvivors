@@ -188,7 +188,7 @@ func on_choices_offered(fighter: int, _names: PackedStringArray, _elements: Arra
 		if _knocked_out.has(i):
 			continue  # chi è KO resta steso
 		var forward: Vector3 = _numbers.line() * STEP_FORWARD if i == fighter else Vector3.ZERO
-		_fighters[i].create_tween().tween_property(_fighters[i], ^"position", _homes[i] + forward, 0.15)
+		_new_motion(_fighters[i]).tween_property(_fighters[i], ^"position", _homes[i] + forward, 0.15)
 
 
 func on_action_resolved(fighter: int, choice: int, element: TypeData, damage: int, matchup: int) -> void:
@@ -238,7 +238,7 @@ func _strike(fighter: int, element: TypeData) -> void:
 		var aside: Vector3 = _places[fighter] - _numbers.tamer_at
 		aside = (aside - line * aside.dot(line)) * LUNGE_SPREAD
 		var reach: Vector3 = _numbers.boss_at - line * LUNGE_TO_BOSS + aside + _homes[fighter] - _places[fighter]
-		var lunge: Tween = sprite.create_tween()
+		var lunge: Tween = _new_motion(sprite)
 		lunge.tween_property(sprite, ^"position", reach, 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		lunge.tween_property(sprite, ^"position", _homes[fighter], 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	_frame(_numbers.strike_shot, 0.15)
@@ -387,8 +387,22 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 	(sprite.mesh as QuadMesh).size = Vector2(side, side)
 	(sprite.material_override as ShaderMaterial).set_shader_parameter(&"sprite", data.sprite_at(stage - 1))
 	((sprite.get_node(^"Shadow") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter(&"sprite", data.sprite_at(stage - 1))
+	# Il disegno nuovo può guardare dall'altra parte.
+	var mirrored: bool = not _faces_right(data, stage - 1)
+	for figure: MeshInstance3D in [sprite, sprite.get_node(^"Shadow")]:
+		(figure.material_override as ShaderMaterial).set_shader_parameter(&"flip", mirrored)
+	# Una scossa o un saltello a metà la riporterebbe all'altezza di prima.
+	for motion: Tween in sprite.get_meta(&"motions", []) as Array:
+		motion.kill()
 	_homes[fighter] = _places[fighter] + _basis.y * (side * 0.5)
 	sprite.position = _homes[fighter]
+	# Gli anelli già in scena la seguono.
+	if _monster_shields.has(fighter):
+		(_monster_shields[fighter] as MeshInstance3D).position = _homes[fighter]
+	if _target == fighter:
+		_target_ring.position = _homes[fighter]
+		for ring: Dictionary in _rings:
+			(ring["node"] as MeshInstance3D).position = _homes[fighter]
 	_burst(_places[fighter], SHIELD_COLOR, 1.4, 0.0)
 
 
@@ -474,7 +488,7 @@ func _monster_hit_result(i: int, result: int) -> void:
 		DuelSystem.Defense.DODGED:
 			_burst(home, DODGE_COLOR, 0.7, 0.0)
 			if not _knocked_out.has(i):
-				var hop: Tween = sprite.create_tween()
+				var hop: Tween = _new_motion(sprite)
 				hop.tween_property(sprite, ^"position", home - _numbers.line() * 0.8, 0.08)
 				hop.tween_property(sprite, ^"position", home, 0.22)
 		_:
@@ -778,6 +792,15 @@ func _flash(node: MeshInstance3D, delay: float, flash_color: Color = FLASH) -> v
 	flash.tween_method(light_up, 0.85, 0.0, 0.2)
 
 
+# Un movimento di una figura, ricordato: chi cambia stadio a metà lo ferma.
+func _new_motion(node: MeshInstance3D) -> Tween:
+	var motion: Tween = node.create_tween()
+	var motions: Array = (node.get_meta(&"motions", []) as Array).filter(func(old: Tween) -> bool: return old.is_valid())
+	motions.append(motion)
+	node.set_meta(&"motions", motions)
+	return motion
+
+
 # Un movimento nuovo del boss: ferma quello che c'era.
 func _new_boss_motion() -> Tween:
 	if _boss_motion != null and _boss_motion.is_valid():
@@ -787,7 +810,7 @@ func _new_boss_motion() -> Tween:
 
 
 func _shake(node: MeshInstance3D, home: Vector3, amount: float, delay: float) -> void:
-	var shake: Tween = _new_boss_motion() if node == _boss else node.create_tween()
+	var shake: Tween = _new_boss_motion() if node == _boss else _new_motion(node)
 	shake.tween_interval(delay)
 	for k: int in 4:
 		var side: float = amount * (1.0 - k * 0.25) * (1.0 if k % 2 == 0 else -1.0)

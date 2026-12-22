@@ -33,7 +33,7 @@ const RIDGES: Array[Array] = [
 ]
 ## I banchi di nebbia: quanto stanno indietro (o avanti) rispetto al centro
 ## del campo, e quanto sono densi.
-const FOG_BANKS: Array[Vector2] = [Vector2(-13.0, 0.55), Vector2(-9.5, 0.5), Vector2(-7.0, 0.42), Vector2(-5.2, 0.36)]
+const FOG_BANKS: Array[Vector2] = [Vector2(-13.0, 0.55), Vector2(-9.5, 0.5), Vector2(-7.4, 0.42), Vector2(-5.8, 0.36)]
 const FOG_SIZE: Vector2 = Vector2(30.0, 3.4)
 const PINE_SHARE: float = 0.78
 const TREE_SWAY: float = 0.035
