@@ -50,13 +50,8 @@ const REFUSE_COLOR: Color = Color(0.74, 0.84, 0.96)
 const BACK_COLOR: Color = Color(0.03, 0.04, 0.08, 1.0)
 const BACK_FULL_ABOVE: float = 215.0
 const BACK_ENDS_ABOVE: float = 190.0
-## Il titolo in alto a destra: bordo destro (pixel dal centro dello schermo),
-## righe di base del titolo e della riga sotto, spazio che hanno.
-const HEADER_RIGHT: float = 880.0
-const HEADER_BASE: float = 150.0
-const HINT_BASE: float = 194.0
-const HEADER_ROOM: float = 1090.0
-const TITLE_COLOR: Color = Color(1.0, 0.82, 0.29)
+## Il bordo destro di pulsanti e scritte (pixel dal centro): quello del titolo.
+const HEADER_RIGHT: float = ChoiceHeader.RIGHT
 ## Pagina 1: la fascia della mossa nuova (da dove parte, dal centro e
 ## dall'alto, e quanto è larga), la lista delle mosse che ha, i pulsanti.
 const NEW_RIBBON_AT: Vector2 = Vector2(-250.0, 232.0)
@@ -115,7 +110,7 @@ var _evolution_open: bool = false
 var _screen: Control
 var _back: Control
 var _poster: ChoicePoster
-var _header: Control
+var _header: ChoiceHeader
 var _offer_page: Control
 var _new_card_holder: Control
 var _owned_list: Control
@@ -397,7 +392,7 @@ func _show_page(page: Page, restart: bool = false) -> void:
 	_offer_page.visible = page == Page.OFFER
 	_replace_page.visible = page == Page.REPLACE
 	_screen.visible = true
-	_header.queue_redraw()
+	_header.announce(header_title(), header_hint(), restart, ChoiceHeader.NORMAL_SIZE, _back_button.size.x if page == Page.REPLACE else 0.0)
 	_place_header()
 	if _data != null:
 		var detail: String = WARNING_TEXT if page == Page.REPLACE else "%s: %s" % [_move.display_name, _description_text]
@@ -469,10 +464,8 @@ func _build() -> void:
 	_poster = ChoicePoster.new()
 	_poster.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen.add_child(_poster)
-	_header = Control.new()
-	_header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_header = ChoiceHeader.new()
 	_header.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_header.draw.connect(_draw_header)
 	_header.resized.connect(_place_header)
 	_screen.add_child(_header)
 	_build_offer_page()
@@ -492,27 +485,10 @@ func _draw_back() -> void:
 			PackedColorArray([BACK_COLOR, BACK_COLOR, clear, clear]))
 
 
-# Il titolo grande in alto a destra e la riga sotto (nella pagina 2 lascia il
-# posto, a destra, al comando "Esc Indietro").
-func _draw_header() -> void:
-	if _page == Page.NONE:
-		return
-	var white: Color = ElectricUi.style().white
-	var right: float = _header.size.x * 0.5 + HEADER_RIGHT
-	var font: Font = ElectricUi.title_font()
-	var title: Array = ChoiceCard.one_line(font, header_title(), 128, 48, HEADER_ROOM, 3.0)
-	ElectricUi.letters(_header, font, Vector2(right + 6.0, HEADER_BASE + 6.0), title[0], title[1], Color(0.04, 0.04, 0.08, 0.8), 3.0, 1.0)
-	ElectricUi.letters(_header, font, Vector2(right, HEADER_BASE), title[0], title[1], TITLE_COLOR, 3.0, 1.0)
-	var hint_right: float = right - 6.0
-	if _page == Page.REPLACE:
-		hint_right -= _back_button.size.x + 26.0
-	var hint: Array = ChoiceCard.one_line(ElectricUi.small_font(), header_hint(), 24, 14, HEADER_ROOM - (right - 6.0 - hint_right), 0.5)
-	ElectricUi.write(_header, Vector2(hint_right, HINT_BASE), hint[0], hint[1], Color(white, 0.88), 1.0, 0.5)
-
-
+# Il comando "Esc Indietro" sta a destra della riga sotto il titolo.
 func _place_header() -> void:
 	if _back_button != null:
-		_back_button.position = Vector2(_header.size.x * 0.5 + HEADER_RIGHT - _back_button.size.x, HINT_BASE - 32.0)
+		_back_button.position = _header.mini_position(_back_button.size)
 
 
 func _build_offer_page() -> void:

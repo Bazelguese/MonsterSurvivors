@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/level_up_screen.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/ui/choice_poster.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/ui/choice_header.gd" id="3"]
 
 [node name="LevelUpScreen" type="CanvasLayer"]
 layer = 115
@@ -40,6 +41,7 @@ mouse_filter = 2
 
 [node name="Header" type="Control" parent="Screen"]
 unique_name_in_owner = true
+script = ExtResource("3")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

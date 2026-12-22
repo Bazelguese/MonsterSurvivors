@@ -3,8 +3,8 @@ extends RefCounted
 ## I numeri e le schede di una mossa nelle schermate di scelta (mossa da
 ## imparare, firma nuova nell'evoluzione): danno e ricarica coi potenziamenti
 ## presi, senza le statistiche del mostro (così una mossa nuova e una che il
-## mostro ha già si confrontano alla pari), quante carte si perdono lasciando
-## una mossa, e la riga "ENTRA" della mossa che arriva. Solo conti e disegno.
+## mostro ha già si confrontano alla pari) e quante carte si perdono lasciando
+## una mossa. Solo conti.
 
 const GOLD: Color = Color(1.0, 0.8, 0.3)
 
@@ -64,18 +64,3 @@ static func slot_facts(move: TechniqueData, element: TypeData, blocked: String, 
 	facts.sentence = ChoiceFacts.without_numbers(TechniqueInfo.describe(move, element))
 	facts.duel = TechniqueInfo.duel_line(move)
 	return facts
-
-
-## La riga "ENTRA": la mossa che arriva, col suo nome e i suoi numeri.
-static func draw_enter_row(canvas: Control, move: TechniqueData, element: TypeData) -> void:
-	var white: Color = ElectricUi.style().white
-	var tint: Color = ElectricUi.vivid(element.color) if element != null else GOLD
-	var rect: Rect2 = Rect2(Vector2.ZERO, canvas.size)
-	var points: PackedVector2Array = ElectricUi.shape(rect, 7.0)
-	canvas.draw_colored_polygon(points, Color(0.04, 0.04, 0.07, 0.78))
-	canvas.draw_line(points[3], points[0], tint, 6.0, true)
-	var x: float = 26.0
-	x += ElectricUi.write(canvas, Vector2(x, 38.0), "ENTRA", 17, Color(white, 0.85), 0.0, 4.0) + 18.0
-	var numbers_width: float = ElectricUi.write(canvas, Vector2(rect.end.x - 22.0, 38.0), numbers_line(move), 18, tint.lightened(0.3), 1.0, 1.0)
-	var name_text: Array = ChoiceCard.one_line(ElectricUi.title_font(), move.display_name.to_upper(), 42, 22, rect.end.x - 40.0 - numbers_width - x, 1.0)
-	ElectricUi.letters(canvas, ElectricUi.title_font(), Vector2(x, 44.0), name_text[0], name_text[1], white, 1.0)

@@ -3505,3 +3505,20 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - Dopo l'unione: passano le 20 prove delle schermate (carte, mossa, evoluzione, patto, mosse, HUD, radar), `test_level_up` parte senza errori, le 175 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Registrato il giro delle schermate (`test_ui_screens -- --tour`): le carte nello stile nuovo si aprono nella partita senza errori.
 - `test_card_facts` ha fallito una volta su sei il controllo della rimescolata (dipende dalle carte a caso; non si è ripetuto in altre cinque prove): il messaggio del controllo ora dice rimescolate, schede e pagina della mossa aperta, per capirlo se ricapita.
 - **Da rivedere prima del patto (M4):** con la riserva il patto è cambiato (i reclutati vanno in riserva): gli esempi del patto fatti prima vanno rifatti sulle regole nuove.
+
+## 2026-12-22 — Schermate di scelta, stile Manifesto: M3, l'evoluzione
+
+- Davide, visto l'esempio: "Costruisci l'evoluzione".
+- **La schermata** (`evolution_screen.gd`; scelte, tasti, ritardo, Esc e segnali sono quelli di prima):
+  - poster col mostro nuovo grande, che compare col lampo bianco crescendo come prima, e quello di prima piccolo in alto a sinistra col suo nome e la freccia; sotto il nome nuovo "Terra · stadio 1 → 2 · statistiche +20%", poi la firma nuova coi suoi numeri e come ci è arrivato;
+  - a destra "Evoluzione" e sotto "Ciottolo evolve in Scavino: scegli la passiva del nuovo stadio"; le passive come fasce (accesa quella sotto il mouse, all'apertura la prima);
+  - pagina della firma coi posti pieni: come "quale mossa lasci" della mossa da imparare (fasce basse con danno, ricarica, carte perse e frase del duello; firme grigie), col comando "Esc Passive"; sul poster l'avviso che la mossa lasciata perde ricarica e potenziamenti.
+- **Pezzi comuni:**
+  - `ChoiceHeader` (`scripts/ui/choice_header.gd`): il titolo grande in alto a destra con la riga sotto, che entra da destra e può lasciare il posto a un comando piccolo. Lo usano carte, mossa da imparare ed evoluzione (prima ognuna lo disegnava da sé);
+  - `ChoicePoster`: `show_before` (il mostro di prima con la freccia, e il lampo su quello nuovo); nome, notizie e frase ora si disegnano **sopra** gli sprite (prima i piedi della creatura coprivano il nome).
+- Le prove esistenti leggono ancora i nomi e le righe di prima (`_old_name`, `_new_name`, `_lines`, `shown_cards`): sono rimasti, identici, come scritte che non si vedono.
+- **Prove.** `test_evolution_screen` aggiornata (23 controlli): titolo e riga, poster (mostro nuovo, mostro di prima, stadio e statistiche, firma nuova, come ci è arrivato), fasce delle passive a scalare, pagina della firma con le quattro fasce basse dentro lo schermo, avviso sul poster, Esc e il comando col clic.
+- `ChoiceBand` non la usa più nessuna schermata, e `ChoiceCard` resta solo come base della fascia: si tolgono (o si tengono) quando anche patto e squadra sono passati al Manifesto.
+- Aperto: il giudizio di Davide; poi M4, il patto: va riletto con la riserva arrivata da main, e l'esempio va rifatto.
+- **Verifica del passo M3:** passano `test_evolution_screen` 23, `test_evolution` (gruppi 1 e 2), `test_learn_screen` 30, `test_card_facts` 43, `test_learn_moves`, `test_cards`, le 8 `test_line_*`, `test_line_techniques`, `test_medusa_immortal`, `test_medusa_self_save`, `test_passives`, `test_move_slots`, `test_start_moves`, `test_upgrades`, `test_alterations`, `test_pact`, `test_pact_recruit`, `test_reserve_pact`, `test_cut_in`, `test_hud_strip`, `test_minimap`, `test_playtest_log`; `test_level_up` parte senza errori. Le 175 scene partono senza errori di script (tranne `scenes/gate_test.tscn` da sola, come prima). Guardate nel gioco le due pagine (pose 1 e 2 di `test_evolution_screen`).
+- Tolto da `MoveChoice` il disegno della riga "ENTRA", che non usa più nessuno.

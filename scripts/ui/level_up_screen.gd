@@ -31,11 +31,8 @@ const BAND_COLOR: Color = Color(1.0, 0.82, 0.29)
 const RIBBONS_AT: Vector2 = Vector2(-200.0, 250.0)
 const RIBBON_STEP: float = 48.0
 const RIBBON_GAP: float = 18.0
-## Il titolo: il bordo destro (dal centro), le righe di base, quanto ci mette a entrare.
-const HEADER_RIGHT: float = 880.0
-const HEADER_BASE: float = 178.0
-const HINT_BASE: float = 222.0
-const HEADER_SECONDS: float = 0.3
+## Il titolo (ChoiceHeader): quanto è grande, e la riga sotto.
+const HEADER_SIZE: int = 170
 const HINT_TEXT: String = "Scegli una carta: a sinistra vedi a chi va · clic o tasti 1, 2, 3"
 ## Il pulsante della rimescolata (pixel).
 const REROLL_SIZE: Vector2 = Vector2(440.0, 52.0)
@@ -48,7 +45,7 @@ const VEIL_ENDS_ABOVE: float = 190.0
 @onready var _screen: Control = %Screen
 @onready var _veil: Control = %Veil
 @onready var _poster: ChoicePoster = %Poster
-@onready var _header: Control = %Header
+@onready var _header: ChoiceHeader = %Header
 @onready var _cards: Control = %Cards
 @onready var _reroll: Button = %Reroll
 @onready var _ghosts: Control = %Ghosts
@@ -58,7 +55,6 @@ var _count: int = 0
 var _rerolls_left: int = 0
 var _level: int = 0
 var _highlight: int = -1
-var _header_time: float = 0.0
 
 
 func _ready() -> void:
@@ -72,14 +68,7 @@ func _ready() -> void:
 	_reroll.mouse_entered.connect(_reroll.queue_redraw)
 	_reroll.mouse_exited.connect(_reroll.queue_redraw)
 	_veil.draw.connect(_draw_veil)
-	_header.draw.connect(_draw_header)
 	_cards.resized.connect(_place_cards)
-
-
-func _process(delta: float) -> void:
-	if _open and _header_time < HEADER_SECONDS:
-		_header_time += delta
-		_header.queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -115,9 +104,7 @@ func on_cards_offered(level: int, cards: Array[CardData], targets: PackedStringA
 	_reroll.queue_redraw()
 	_open = true
 	_screen.visible = true
-	if restart:
-		_header_time = 0.0
-	_header.queue_redraw()
+	_header.announce("Livello %d" % _level, HINT_TEXT, restart, HEADER_SIZE)
 	_highlight = -1
 	_show_highlight(0, restart)
 
@@ -203,7 +190,7 @@ func _place_cards() -> void:
 	var middle: float = _cards.size.x * 0.5
 	var y: float = RIBBONS_AT.y
 	var index: int = 0
-	var right: float = middle + HEADER_RIGHT
+	var right: float = middle + ChoiceHeader.RIGHT
 	for card: ChoiceCard in shown_cards():
 		card.position = Vector2(middle + RIBBONS_AT.x + RIBBON_STEP * index, y)
 		y += card.size.y + RIBBON_GAP
@@ -241,17 +228,6 @@ func _draw_veil() -> void:
 	_veil.draw_rect(Rect2(0.0, 0.0, view.x, full), VEIL_COLOR)
 	_veil.draw_polygon(PackedVector2Array([Vector2(0.0, full), Vector2(view.x, full), Vector2(view.x, ends), Vector2(0.0, ends)]),
 			PackedColorArray([VEIL_COLOR, VEIL_COLOR, clear, clear]))
-
-
-# Il titolo in alto a destra, che entra da destra, e sotto cosa fare.
-func _draw_header() -> void:
-	var t: float = clampf(_header_time / HEADER_SECONDS, 0.0, 1.0)
-	var shift: float = 260.0 * pow(1.0 - t, 3.0)
-	var right: float = _header.size.x * 0.5 + HEADER_RIGHT + shift
-	var title: String = "Livello %d" % _level
-	ElectricUi.letters(_header, ElectricUi.title_font(), Vector2(right + 7.0, HEADER_BASE + 7.0), title, 170, Color(0.04, 0.04, 0.08, 0.8 * t), 4.0, 1.0)
-	ElectricUi.letters(_header, ElectricUi.title_font(), Vector2(right, HEADER_BASE), title, 170, Color(BAND_COLOR, t), 4.0, 1.0)
-	ElectricUi.write(_header, Vector2(right - 6.0, HINT_BASE), HINT_TEXT, 24, Color(ElectricUi.style().white, 0.85 * t), 1.0, 0.5)
 
 
 # Il pulsante della rimescolata: il tasto in un tassello bianco e la scritta.
