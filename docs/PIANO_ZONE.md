@@ -1,14 +1,18 @@
 # La brughiera del temporale: progetto della prova
 
-*2026-12-22, seconda versione. L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **In attesa dell'ok di Davide.** Tutti i numeri sono segnaposto. Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
+*2026-12-22, terza versione: aggiunto il caso (sezione 3). L'idea è di Davide: la mappa come un musou, con zone che liberate danno qualcosa di utile, difficoltà che sale e la tana del boss chiusa fino alla fine. **In attesa dell'ok di Davide, che arriva dopo la mappa 3D del canyon** (ramo `claude/affectionate-ritchie-mm6qi9`, PR 88, `docs/PIANO_CANYON.md`). Tutti i numeri sono segnaposto. Lo schema da toccare è la pagina "Mappa delle zone": https://claude.ai/artifact/RDZBLkTE6q9gim8vtgFTWH*
 
 **Deciso da Davide:**
 - nella tana entra il giocatore, quando vuole;
 - una mappa per tema, grande, con tante attività in giro; niente ambienti diversi nella stessa mappa;
 - le orde sono **eserciti che si consumano**: ogni roccaforte ha un numero vero di nemici, chi batti non torna, quasi a zero esce il guardiano, i superstiti rinforzano le altre;
-- la partita dura **20 minuti**, poi il boss viene comunque.
+- la partita dura **20 minuti**, poi il boss viene comunque;
+- è un **roguelike**: la terra è fissa, il resto si sorteggia (sezione 3);
+- le roccaforti stanno nella **brughiera grande**; il canyon resta una mappa a sé;
+- il primo mostro si sceglie, per ogni altro posto ne escono 3 e se ne prende uno;
+- oltre a mappa e carte, sono casuali **cimeli, eventi a sorpresa e boss**. Gli altari maledetti (un guaio in cambio di un vantaggio) non li ha scelti.
 
-La terra (brughiera), le otto attività, la sella, "Vai tu!", il temporale e i numeri sono proposte di Claude: a Davide la mappa piace, i dettagli si confermano con l'ok a questo documento.
+La terra (brughiera), le otto attività, la sella, "Vai tu!", il temporale, i singoli cimeli ed eventi e i numeri sono proposte di Claude: a Davide la mappa piace, i dettagli si confermano con l'ok a questo documento.
 
 ## 1. A cosa serve
 
@@ -23,28 +27,18 @@ Oggi la mappa ha le colline, ma nessun motivo per andare in un posto invece che 
 
 ## 2. Le regole
 
-**La partita.** Si parte al centro di una mappa di 380 unità di lato (oggi 200, quasi quattro volte la superficie). Cinque roccaforti, 14 attività sparse, la tana a nord. Dopo due roccaforti la tana si apre. A 20:00 il boss arriva ovunque si sia.
+**La partita.** Si parte vicino al centro di una mappa di 380 unità di lato (oggi 200, quasi quattro volte la superficie). Cinque roccaforti, 14 attività sparse, la tana. Dopo due roccaforti la tana si apre. A 20:00 il boss arriva ovunque si sia.
 
 I 20 minuti sono **tempo di gioco**, come i 10 di oggi: il Focus rallenta l'orologio, quindi la partita vera dura di più. Nella partita automatica, che apre il Focus ogni 7 secondi, 10 minuti veri sono 5:30-6:50 di gioco: a quel ritmo 20 minuti diventano 30-35. Chi usa meno il Focus ci mette meno.
 
-**Le roccaforti**
-
-| Roccaforte | Dove (x, z) | Esercito | Premio |
-| --- | --- | --- | --- |
-| Cerchio di pietre | (-98, -72) | 600 | Evoluzione: un mostro a scelta evolve subito |
-| Quercia folgorata | (104, -66) | 700 | Mosse scordate: un mostro reimpara una mossa sostituita o rifiutata |
-| Fonte calda | (-114, 80) | 800 | Vita piena a domatore e mostri, riserva compresa; rialza chi è KO |
-| Grande nido | (4, 128) | 900 | Una creatura selvatica entra in riserva |
-| Cresta di ferro | (120, 84) | 1000 | Focus massimo +40 fino alla fine, duello compreso |
-
-Posti e premi sono fissi. L'elemento di ogni esercito si estrae a inizio partita (70% dei suoi nemici), così l'ordine migliore cambia. Raggio 29.
+**Le roccaforti.** Sono 5, sorteggiate fra 8 luoghi fatti a mano (sezione 3). Raggio 29. L'esercito di base cresce con la distanza dalla partenza: 600, 700, 800, 900, 1000. Il 70% dei nemici è dell'elemento della roccaforte.
 
 **Gli eserciti**
 
 1. Il numero si legge sotto il nome della roccaforte, sulla mappa e quando ci si entra. Nessun pannello fisso nuovo.
 2. Chi viene battuto abbassa il numero e non torna.
 3. Attorno al domatore ce ne sono sempre abbastanza: 120 vivi alla prima roccaforte, 260 all'ultima, mai più di 300. Finché l'esercito ne ha, quelli che cadono vengono rimpiazzati subito: **una squadra più forte finisce prima**.
-4. Quando ne resta il 20% esce il guardiano (gli élite di oggi, col patto). Battuto lui, la roccaforte è libera.
+4. Quando ne resta il 20% esce il guardiano (gli élite di oggi). Battuto lui, la roccaforte è libera, e si sceglie: **il patto con lui, oppure un cimelio fra tre**.
 5. I superstiti scappano nelle altre e danno l'allarme: ognuna arriva a 150 nemici in più.
 6. Ogni 4 minuti dalla tana parte una **colonna di 150 nemici** verso la roccaforte ancora in piedi più vicina. Si vede marciare: si intercetta, oppure quei 150 si sommano all'esercito.
 7. Se si esce, l'orda insegue solo fino a poco fuori dal bordo (già scelto da Davide in `IDEE_MONDO.md`). Chi resta indietro torna nel numero: scappare non consuma l'esercito, ma non lo riempie neanche.
@@ -63,7 +57,7 @@ Un giocatore vero sta nel mezzo, perché deve schivare. Il progetto conta 5 al s
 
 **Il boss** cresce col tempo: 50% della vita fino a 8:00, 100% a 20:00; danno dal 70% al 100%. Ogni vena della tana chiusa gli toglie l'8%. Premendo E alla tana si chiede conferma, perché non si torna indietro.
 
-**Le attività.** Ogni partita ne mette 14 in 21 posti possibili.
+**Le attività.** Ogni partita ne mette 14, in posti sorteggiati fra una trentina.
 
 | Attività | Cosa si fa | Nemici | Cosa dà |
 | --- | --- | --- | --- |
@@ -84,11 +78,79 @@ Mai più di una chiamata alla volta ("un branco è circondato a est"), e ignorar
 
 **Il temporale** attraversa la mappa in dieci minuti e torna indietro. Sotto le nuvole cadono fulmini segnati a terra, che colpiscono anche i nemici, e l'esperienza vale doppio.
 
-## 3. La crescita va rifatta
+## 3. Il caso
 
-Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita automatica arriva al livello 19 del giocatore, e a mostri di livello 12-22: oggi lo stadio 3 arriva al più tardi al 12. Il livello del giocatore va bene così (una scelta al minuto, circa). L'esperienza dei mostri va invece allungata, o a metà partita sarebbero tutti allo stadio 3 e il premio del Cerchio di pietre non servirebbe più.
+**Il principio.** Il sorteggio crea il problema, il giocatore trova la soluzione. Quindi ciò che conta si vede **prima** di scegliere: roccaforti, elementi, eserciti e premi sono sulla mappa dal primo secondo. Le sole sorprese sono gli eventi, annunciati 20 secondi prima.
 
-## 4. Il piano: tre prove
+Cambiare solo i posti non basta: Nightreign lo fa su una mappa sola e la critica più comune è che si ripete. Per questo cambiano anche la squadra e le regole (i cimeli).
+
+| Cosa | Sempre uguale | Sorteggiato |
+| --- | --- | --- |
+| La terra | Colline, strade, 8 luoghi | Quali 5 sono roccaforti; partenza (4 punti); tana (3 punti, a nord) |
+| Gli eserciti | Più lontani, più duri | Elemento (tutti diversi) e carattere |
+| I premi | Una cura c'è sempre | 5 su 8, e dove stanno |
+| Le attività | 8 tipi | Quali 14, e dove |
+| La squadra | Il primo mostro è scelto | 3 offerte per ogni altro posto |
+| La crescita | Mosse e carte come oggi | I cimeli |
+| Gli eventi | 3 a partita | Quali 3 su 8, e quando |
+| Il boss | Si entra quando si vuole | Chi è |
+
+**I luoghi.** Cerchio di pietre (-98, -72), Quercia folgorata (104, -66), Fonte calda (-114, 80), Cresta di ferro (120, 84), Grande nido (4, 128), Torre caduta (4, 8), Torbiera (-156, -2), Mulino spezzato (156, 6). Tana in (0, -142), (-150, -146) o (150, -146). I tre luoghi che non sono roccaforti restano da vedere.
+
+**I premi.** Cura (domatore e mostri, riserva compresa, e rialza i KO); Evoluzione; Mosse scordate; Focus massimo +40, anche nel duello; un mostro nuovo in riserva; una seconda passiva accesa a un mostro; una reazione a scelta che scoppia due volte; due livelli a tutta la squadra.
+
+**I caratteri.** Sciame (×1,5, fragili), Veterani (la metà, quasi tutti stadio 2), Di corsa (più veloci del domatore a piedi), Corazzati (a terra solo al secondo colpo), Due guardiani, Imboscata (sbucano attorno).
+
+**La squadra.** Il primo si sceglie con passiva e mosse, come oggi. Gli altri arrivano come un reclutato del patto: passiva a caso, mosse d'inizio scelte dal giocatore. Fra le tre offerte almeno una batte un elemento a cui il primo è debole. Il Cacciatore riceve un'offerta, lo Stratega due, lo Specialista tre. Lo Specialista resta da ripensare: è già fra le domande aperte di `DESIGN.md`.
+
+**La fortuna onesta**
+
+1. Una delle due roccaforti più vicine ha un elemento che la squadra batte.
+2. La più vicina non ha mai un carattere.
+3. Almeno 2 roccaforti e 2 premi diversi dalla partita prima.
+4. Un cimelio che non può servire adesso non viene offerto (il Fischietto con la riserva vuota), e mai tre della stessa famiglia.
+5. Ogni partita ha un codice: con lo stesso codice esce la stessa partita. Serve per le prove e per i bug.
+
+Le prime tre sono provate nella pagina con 20.000 sorteggi: mai violate.
+
+**I cimeli.** Un cimelio cambia una regola, non dà mai solo "+10%". Come le mosse, ognuno ha la versione da duello. Da 0 a 5 a partita, visto che ogni volta si può preferire il patto.
+
+| Famiglia | Cimelio | Nella partita | Nel duello |
+| --- | --- | --- | --- |
+| Focus | Clessidra crepata | La prima tecnica di ogni Focus è gratis, ma il Focus non si ricarica più da solo | La prima mossa del giro è gratis, niente Focus a inizio turno |
+| Focus | Coda di cometa | La terza tecnica di una raffica si ripete a metà danno | La terza mossa del giro si ripete a metà danno |
+| Focus | Tre corde | Una raffica con tre elementi diversi ridà 30 Focus | Un giro con tre elementi ridà 15 Focus |
+| Reazioni | Mortaio d'ossidiana | Dopo una reazione resta il segno del secondo elemento | Uguale |
+| Reazioni | Vetro di fulmine | La prima reazione di ogni Focus scoppia due volte | La prima reazione del giro scoppia due volte |
+| Reazioni | Seme testardo | Chi cade col segno lo passa ai tre più vicini | Il boss comincia col segno scelto dal giocatore |
+| Squadra | Fischietto d'osso | Chi entra dalla riserva lancia subito una tecnica gratis | Il primo che agisce usa una mossa gratis |
+| Squadra | Sedia vuota | Con un posto libero in campo gli altri fanno +40% | Vale anche con un KO |
+| Squadra | Campanella | Dopo un KO gli altri hanno subito pronte le tecniche | Dopo un KO la mossa seguente è gratis |
+| Domatore | Sella di nuvola | Il mostro cavalcato continua ad attaccare | La prima schivata del giro vale una parata |
+| Domatore | Bastone del pastore | Finché il domatore è fermo, attacchi 40% più rapidi | Dopo una parata, la mossa seguente fa +40% |
+| Domatore | Stivali del viandante | Correre carica l'All-Out | L'All-Out parte carico a metà |
+| Eserciti | Stendardo rubato | Ogni 100 battuti, un'onda manda a terra chi circonda | Un colpo di Squilibrio ogni due roccaforti libere |
+| Eserciti | Corno d'ambra | I branchi salvati restano fino al boss | Il branco colpisce a ogni giro |
+| Eserciti | Parafulmine | I fulmini seguono il domatore e colpiscono solo i nemici | Un fulmine sul boss ogni due giri |
+
+**Gli eventi.** Tre a partita, attorno a 5:00, 10:00 e 15:00 (50 secondi prima o dopo). Contano come "chiamata": mai due insieme.
+
+- **Luna rossa:** un minuto di soli stadio 2, esperienza doppia.
+- **Il guardiano esce:** lascia la roccaforte e cerca il domatore; battuto fuori, metà del suo esercito si disperde.
+- **Il temporale si ferma** su una roccaforte: perde il 30% dei nemici, ma i fulmini colpiscono anche il domatore.
+- **Nebbia:** un minuto senza radar; anche gli eserciti vedono solo da vicino.
+- **Creatura rara:** attraversa la mappa in 40 secondi; chi la raggiunge ha il patto.
+- **Assalto:** metà di un esercito esce e marcia sul domatore; la roccaforte resta mezza vuota.
+- **Il viandante:** un cimelio in cambio di un altro, scelto fra tre.
+- **Tregua:** 40 secondi di calma fuori dalle roccaforti, poi una colonna doppia.
+
+**Il boss.** Ogni roccaforte lo svela: primo elemento; secondo elemento (e quindi le debolezze, proprio quando la tana si apre); attacchi e loro ordine; poi un colpo di Squilibrio già fatto, e un altro. Oggi il boss è uno: il sorteggio parte quando sono almeno tre, cioè con le linee a due elementi. Svelarlo funziona già con uno.
+
+## 4. La crescita va rifatta
+
+Più nemici vuol dire più esperienza. Con circa 3600 nemici battuti la partita automatica arriva al livello 19 del giocatore, e a mostri di livello 12-22: oggi lo stadio 3 arriva al più tardi al 12. Il livello del giocatore va bene così (una scelta al minuto, circa). L'esperienza dei mostri va invece allungata, o a metà partita sarebbero tutti allo stadio 3 e il premio Evoluzione non servirebbe più.
+
+## 5. Il piano: tre prove
 
 Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che si apre dal menù della squadra: il gioco normale non cambia, e se non piace si toglie.
 
@@ -96,15 +158,17 @@ Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che s
 
 | Passo | Cosa si fa | Come si vede che va |
 | --- | --- | --- |
-| **B1** | La demo, la mappa grande con tre roccaforti (Cerchio, Quercia, Fonte) e la tana, sul radar; la sella | Si gira tutta la brughiera senza annoiarsi |
+| **B1** | La demo, la mappa grande con tre luoghi (Cerchio, Quercia, Fonte) e la tana, sul radar; la sella | Si gira tutta la brughiera senza annoiarsi |
 | **B2** | Gli eserciti: numero, rimpiazzi, chi esce dal bordo, colonne e pattuglie. Misura dei nemici battuti al secondo | Il numero scende e non risale da solo |
 | **B3** | Guardiano al 20%, roccaforte libera, allarme alle altre | Si liberano tre roccaforti, coi patti |
-| **B4** | I tre premi e la crescita ricalibrata | Ogni premio funziona anche se non serve |
+| **B4** | Tre premi (Cura, Evoluzione, Mosse scordate) e la crescita ricalibrata. Elementi e premi si sorteggiano, col codice | Ogni premio funziona anche se non serve; stesso codice, stessa partita |
 | **B5** | Tana, boss che cresce, arrivo a 20:00; prova generale | Si entra presto e tardi: due boss diversi |
 
-**Prova 2, la vita.** Branco, élite vagante, vena, pietra dormiente; le ultime due roccaforti. **Prova 3, il tema.** Il temporale e "Vai tu!", poi le altre attività una alla volta. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
+**Prova 2, il caso.** Domanda: *dopo cinque partite, sono state cinque partite diverse?* Gli altri cinque luoghi, la squadra offerta, sei cimeli, tre eventi, e quattro attività (branco, élite vagante, vena, pietra dormiente).
 
-## 5. Cosa si è guardato
+**Prova 3, il tema.** Il temporale e "Vai tu!", poi il resto un pezzo alla volta. Cimeli ed eventi che usano il temporale arrivano qui; il boss a sorteggio quando i boss sono almeno tre. I passi delle prove 2 e 3 si scrivono quando la prova prima è piaciuta.
+
+## 6. Cosa si è guardato
 
 - **Everything is Crab:** le creature si danno la caccia sulla mappa ([Rogueliker](https://rogueliker.com/everything-is-crab-review/)); dopo qualche partita stanca ([But Why Tho](https://butwhytho.net/2026/05/everything-is-crab-review/)).
 - **PokeBonk:** ogni zona ha l'altare di un guardiano, le creature si indeboliscono e si prendono ([guida](https://pokebonk.gg/beginner-guide)).
@@ -113,13 +177,18 @@ Dopo ogni prova decide Davide se andare avanti. Tutto in una demo a parte, che s
 - **Elden Ring Nightreign:** terreno fisso, luoghi che cambiano ([guida](https://itemlevel.net/elden-ring-nightreign-complete-limveld-map-guide/)).
 - **Temtem: Swarm:** difendere le uova può annoiare ([games.gg](https://games.gg/temtem-swarm/guides/temtem-swarm-before-you-play/)): qui 30 secondi, in un cerchio largo.
 
-Scartati: più ambienti nella stessa mappa (Davide), un esercito unico per tutta la mappa e la sola aggiunta di nemici a schermo (Davide ha scelto gli eserciti per roccaforte), una barra del morale (un'altra cosa da guardare).
+- **Hades:** le stanze sono disegnate a mano ([Kotaku](https://kotaku.com/hades-level-design-is-less-random-than-it-seems-1845254545)); il simbolo sulla porta dice il premio prima di combattere ([Shacknews](https://shacknews.com/article/122186/door-symbol-meanings-hades?amphtml=1)). Letti solo nel riassunto della ricerca.
+- **Nightreign, la critica:** una mappa sola, la ripetizione arriva presto ([RPGFan](https://www.rpgfan.com/review/elden-ring-nightreign/), dal riassunto della ricerca).
 
-## 6. Note per chi costruisce
+Scartati: gli altari maledetti (Davide), una mappa generata a caso (non si impara e non si cura a mano), più ambienti nella stessa mappa (Davide), un esercito unico per tutta la mappa e la sola aggiunta di nemici a schermo (Davide ha scelto gli eserciti per roccaforte), una barra del morale (un'altra cosa da guardare).
+
+## 7. Note per chi costruisce
 
 - **File.** Script in `scripts/zones_spike/`, numeri in `data/config/zones_spike.tres`, scena `scenes/tests/test_zones_spike.tscn`, sul modello di `scripts/linked_spike/linked_test.gd`.
-- **Mappa.** Il lato è `size` in `data/config/arena.tres` (la demo usa una copia); le colline della brughiera sono un `TerrainData` nuovo. I posti vanno ricontrollati in piano quando le colline ci sono. Fps da rimisurare sul PC di Davide.
+- **Mappa.** Il lato è `size` in `data/config/arena.tres` (la demo usa una copia); la brughiera si costruisce **dopo il canyon e con i suoi strumenti** (il forno delle mappe, il rilievo preso da una forma, gli ostacoli, il campo di direzioni dell'orda): se quei passi cambiano qualcosa, questo progetto si aggiorna. Nella brughiera pochi ostacoli: il canyon serve proprio a provarli. I posti vanno ricontrollati in piano quando le colline ci sono. Fps da rimisurare sul PC di Davide.
 - **Eserciti.** L'esercito è un contatore: in campo esistono solo i nemici vicini al domatore, creati con `spawn_requested`. Una versione di prova di `RunSystem` tiene i vivi al numero voluto e scala il contatore coi battuti. L'orda oggi non toglie chi resta lontano: serve, e chi viene tolto così non conta come battuto. Serve anche sapere a quale esercito appartiene un nemico.
+- **Sorteggio.** Un solo punto che, dal codice della partita, decide tutto prima che si cominci e lo lascia in una "scheda della partita"; gli altri sistemi la leggono. Ha un suo generatore di numeri casuali: carte, danni e nascite non devono spostarlo. Luoghi, premi, caratteri, cimeli ed eventi sono file di dati.
+- **Cimeli.** Ognuno è un effetto fra quelli che un sistema sa già fare; chi conosce la regola lo applica quando riceve il segnale "cimelio preso". La schermata usa poster e fasce, come il patto.
 - **Guardiano.** `Horde.on_elite_requested` lo fa nascere fuori dallo schermo: qui nasce nella roccaforte, con vita e danno moltiplicati. La vita massima è per specie (`_kind_max_hp`), quindi serve una versione di prova dell'orda.
 - **Evoluzione.** `EvolutionSystem` evolve chi è nella sua fila d'attesa: il premio ce lo mette, il resto è quello di oggi. Se sono tutti allo stadio 3: +2 livelli a uno.
 - **Mosse.** `MovesSystem` ricorda le rifiutate (`refused_moves`) ma non le sostituite: vanno segnate da `move_learned` e confrontando `techniques_changed`, perché `Squad._give_signature` toglie una mossa senza quel segnale. Se non ce ne sono, si sceglie fra 3 che può imparare. Schermate con `ChoicePoster`, `ChoiceHeader` e `ChoiceRibbon`.
@@ -130,8 +199,8 @@ Scartati: più ambienti nella stessa mappa (Davide), un esercito unico per tutta
 - **Terreno.** Quello che si disegna a terra prende il campo `terrain` e la quota da `TerrainData.ground`.
 - **Per togliere la demo:** la cartella e i suoi file, il pulsante in `squad_select`, il tasto in `project.godot` e le aggiunte a `DuelGate`, `DuelSetup`, `DuelSystem` e `boss_duel_run`.
 
-## 7. Cosa comporta l'ok
+## 8. Cosa comporta l'ok
 
 - È un lavoro **fuori dalla fase 3**: serve un'eccezione di Davide, come per la mappa e la telecamera. L'arte della fase 3 aspetta.
-- È più grande della prima versione. L'ok vale per la **prova 1** (B1-B5); le altre due si approvano dopo.
-- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.
+- È più grande della prima versione. L'ok vale per la **prova 1** (B1-B5); le altre due si approvano dopo. Parte quando il canyon è finito.
+- Se entra nel gioco vero cambiano in `DESIGN.md`: durata, scelta della squadra, patto (diventa un'alternativa al cimelio), scaletta delle ondate e degli élite, evoluzione, esperienza dei mostri, boss sempre uguale.
