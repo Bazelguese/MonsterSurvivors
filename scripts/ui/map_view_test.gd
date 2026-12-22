@@ -18,7 +18,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 20
+const EXPECTED_CHECKS: int = 21
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.

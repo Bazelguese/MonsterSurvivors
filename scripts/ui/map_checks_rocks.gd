@@ -15,6 +15,10 @@ const FOOT_STEP: float = 0.25
 const BASE_TOLERANCE: float = 0.01
 ## Quanti posti sbagliati si scrivono, al massimo.
 const MAX_LISTED: int = 6
+## Il bordo: si guarda verso fuori partendo da questo tanto dentro il campo (se una
+## roccia sporge si vede dal davanti), fino a questo tanto oltre dove ci si ferma.
+const LOOK_BACK: float = 1.5
+const LOOK_AHEAD: float = 6.0
 
 
 ## L'esito di un controllo.
@@ -34,10 +38,11 @@ static func run(map: MapData) -> Array[Result]:
 	# Se l'elenco è rotto le forme non si possono guardare: gli altri non passano.
 	if results[0].ok:
 		var tops: PackedFloat32Array = _tops(map)
-		results.append_array([_check_inside(map, tops), _check_low(map, tops), _check_seated(map),
-				_check_covered(map, tops)])
+		results.append_array([_check_inside(map, tops), _check_low(map), _check_seated(map),
+				_check_covered(map, tops), _check_border(map)])
 	else:
-		for what: String in ["dentro le forme", "basse nel campo", "appoggiate", "ostacoli coperti"]:
+		for what: String in ["dentro le forme", "basse nel campo", "appoggiate", "ostacoli coperti",
+				"bordo chiuso"]:
 			results.append(Result.new(what, false, "senza rocce non c'è niente da guardare"))
 	return results
 
@@ -80,29 +85,36 @@ static func _check_inside(map: MapData, tops: PackedFloat32Array) -> Result:
 			map.max_decor_height, wrong.size(), _list(wrong)])
 
 
-static func _check_low(map: MapData, tops: PackedFloat32Array) -> Result:
-	var border: PackedVector2Array = PackedVector2Array()
-	for obstacle: MapObstacle in map.obstacles:
-		if obstacle.kind == MapObstacle.Kind.BORDER:
-			border = obstacle.points
+## Dentro il campo niente copre troppo: si guarda ogni vertice che sta dalla parte
+## dove si cammina, anche quelli di una roccia del bordo che sporge.
+static func _check_low(map: MapData) -> Result:
+	var stop_line: PackedVector2Array = _stop_line(map)
 	var inside: int = 0
 	var highest: float = 0.0
 	var wrong: PackedStringArray = PackedStringArray()
 	for i: int in map.rock_count():
-		var spot: Vector2 = _spot(map, i)
-		if not Geometry2D.is_point_in_polygon(spot, border):
+		var place: Transform3D = map.rock_transform(i)
+		var top: float = -INF
+		for vertex: Vector3 in map.rock_meshes[map.rock_shape(i)].get_faces():
+			var point: Vector3 = place * vertex
+			var spot := Vector2(point.x, point.z)
+			var height: float = point.y - map.height_at(spot)
+			if height > maxf(top, 0.0) and Geometry2D.is_point_in_polygon(spot, stop_line):
+				top = height
+		if top <= 0.0:
 			continue
 		inside += 1
-		highest = maxf(highest, tops[i])
-		if tops[i] > map.max_field_obstacle_height:
-			wrong.append("%s alta %.2f" % [_place(spot), tops[i]])
+		highest = maxf(highest, top)
+		if top > map.max_field_obstacle_height:
+			wrong.append("%s alta %.2f" % [_place(_spot(map, i)), top])
 	return Result.new("basse nel campo", inside > 0 and wrong.is_empty(),
-			"%d rocce dentro il contorno del campo, la più alta %.2f sopra il terreno (al massimo %.1f)%s" % [
+			"%d rocce hanno vertici dove si cammina, il più alto a %.2f dal terreno (al massimo %.1f)%s" % [
 			inside, highest, map.max_field_obstacle_height, _list(wrong)])
 
 
 ## La base di ogni roccia è interrata tutt'attorno: niente fessure da cui si
-## vede sotto. Si segue il contorno vero della base, lato per lato.
+## vede sotto. Si segue il giro più largo della base (l'inviluppo dei vertici più
+## bassi, che contiene tutti i suoi blocchi), lato per lato.
 static func _check_seated(map: MapData) -> Result:
 	var outlines: Array[PackedVector3Array] = []
 	for mesh: Mesh in map.rock_meshes:
@@ -153,7 +165,152 @@ static func _check_covered(map: MapData, tops: PackedFloat32Array) -> Result:
 			points, worst, wrong.size(), _list(wrong)])
 
 
+## Niente muri invisibili nemmeno al bordo: davanti a chi si ferma c'è roccia, più
+## alta di una decorazione. Da ogni punto della linea dove ci si ferma si guarda
+## dritto verso fuori, contro i triangoli veri delle rocce. Fuori dal conto solo
+## l'orlo dove il terreno cade e le due bocche del torrente: quanto sono lunghi e dove
+## cominciano e finiscono è scritto nel risultato.
+static func _check_border(map: MapData) -> Result:
+	var border: MapObstacle = null
+	var water: MapObstacle = null
+	for obstacle: MapObstacle in map.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER:
+			border = obstacle
+		elif obstacle.kind == MapObstacle.Kind.WATER:
+			water = obstacle
+	var stop_line: PackedVector2Array = _stop_line(map)
+	if border == null or stop_line.is_empty() or map.border_check_step <= 0.0:
+		return Result.new("bordo chiuso", false, "manca il bordo, o il passo con cui guardarlo")
+	var faces: Array[PackedVector3Array] = _placed_faces(map)
+	var length: float = _length(stop_line)
+	var walled: int = 0
+	var worst: float = 0.0
+	var total: float = 0.0
+	var wrong: PackedStringArray = PackedStringArray()
+	var edge := PackedVector2Array()  # i punti dell'orlo che cade
+	var mouths: Array[PackedVector2Array] = []  # e di ogni bocca del torrente
+	var last_kind: int = -1
+	for i: int in ceili(length / map.border_check_step):
+		var stop: Vector2 = _point_at(stop_line, i * map.border_check_step)
+		var on_border: Vector2 = _nearest(stop, border)
+		var out: Vector2 = (on_border - stop).normalized()
+		var kind: int = 0
+		if water != null and _distance(stop, water) <= water.radius + map.border_water_margin:
+			kind = 1
+			if last_kind != 1:
+				mouths.append(PackedVector2Array())
+			mouths[-1].append(stop)
+		elif (map.height_at(on_border + out * map.border_fall_probe) - map.height_at(on_border)
+				<= -map.border_fall):
+			kind = 2
+			edge.append(stop)
+		last_kind = kind
+		if kind != 0:
+			continue
+		walled += 1
+		var gap: float = _gap_to_rock(map, faces, stop, out)
+		worst = maxf(worst, gap)
+		total += gap
+		if gap > map.max_border_gap:
+			wrong.append("%s %s" % [_place(stop), "%.1f" % gap if gap < LOOK_AHEAD else "niente"])
+	# La linea è chiusa: una bocca a cavallo del suo inizio è una sola.
+	if mouths.size() > 1 and last_kind == 1 and mouths[0][0].is_equal_approx(stop_line[0]):
+		mouths[0].append_array(mouths.pop_back())
+	var mouths_ok: bool = mouths.size() == 2
+	var excluded := PackedStringArray(["l'orlo che cade, %.0f unità%s" % [
+			edge.size() * map.border_check_step, _ends(edge)]])
+	for mouth: PackedVector2Array in mouths:
+		var width: float = mouth.size() * map.border_check_step
+		mouths_ok = mouths_ok and width <= map.max_mouth_width
+		excluded.append("una bocca del torrente, %.1f unità%s" % [width, _ends(mouth)])
+	return Result.new("bordo chiuso", walled > 0 and wrong.is_empty() and mouths_ok,
+			"%d punti su %.0f unità di bordo, roccia in media a %.2f, al massimo a %.2f (limite %.1f), %d scoperti%s; esclusi %s (bocche: 2, larghe al massimo %.0f)" % [
+			walled, length, total / maxi(walled, 1), worst, map.max_border_gap, wrong.size(),
+			_list(wrong), "; ".join(excluded), map.max_mouth_width])
+
+
 # ---------------------------------------------------------------------------
+
+
+## La linea dove si ferma chi cammina: dentro il bordo, a un raggio da lui.
+static func _stop_line(map: MapData) -> PackedVector2Array:
+	for obstacle: MapObstacle in map.obstacles:
+		if obstacle.kind == MapObstacle.Kind.BORDER:
+			var lines: Array[PackedVector2Array] = Geometry2D.offset_polygon(obstacle.points,
+					-obstacle.radius, Geometry2D.JOIN_ROUND)
+			if lines.size() == 1:
+				var closed: PackedVector2Array = lines[0]
+				closed.append(closed[0])
+				return closed
+	return PackedVector2Array()
+
+
+## Le facce di ogni roccia, nel mondo.
+static func _placed_faces(map: MapData) -> Array[PackedVector3Array]:
+	var placed: Array[PackedVector3Array] = []
+	for i: int in map.rock_count():
+		placed.append(map.rock_transform(i) * map.rock_meshes[map.rock_shape(i)].get_faces())
+	return placed
+
+
+## Quanto terreno vuoto c'è da `stop`, andando verso `out`, prima di una roccia alta
+## più di una decorazione. Se una roccia sporge oltre la linea, zero.
+static func _gap_to_rock(map: MapData, faces: Array[PackedVector3Array], stop: Vector2,
+		out: Vector2) -> float:
+	var height: float = map.height_at(stop) + map.max_decor_height
+	var from := Vector3(stop.x - out.x * LOOK_BACK, height, stop.y - out.y * LOOK_BACK)
+	var to := Vector3(stop.x + out.x * LOOK_AHEAD, height, stop.y + out.y * LOOK_AHEAD)
+	var gap: float = LOOK_AHEAD
+	for i: int in faces.size():
+		if _spot(map, i).distance_to(stop) > LOOK_AHEAD:
+			continue
+		var rock: PackedVector3Array = faces[i]
+		for at: int in range(0, rock.size(), 3):
+			var hit: Variant = Geometry3D.segment_intersects_triangle(from, to, rock[at], rock[at + 1],
+					rock[at + 2])
+			if hit != null:
+				gap = minf(gap, maxf(from.distance_to(hit) - LOOK_BACK, 0.0))
+	return gap
+
+
+static func _length(line: PackedVector2Array) -> float:
+	var length: float = 0.0
+	for i: int in line.size() - 1:
+		length += line[i].distance_to(line[i + 1])
+	return length
+
+
+## Il punto a `far` unità dall'inizio della linea.
+static func _point_at(line: PackedVector2Array, far: float) -> Vector2:
+	for i: int in line.size() - 1:
+		var length: float = line[i].distance_to(line[i + 1])
+		if far <= length and length > 0.0:
+			return line[i].lerp(line[i + 1], far / length)
+		far -= length
+	return line[line.size() - 1]
+
+
+static func _nearest(spot: Vector2, obstacle: MapObstacle) -> Vector2:
+	var nearest := Vector2.INF
+	var count: int = obstacle.points.size()
+	for i: int in count if obstacle.closed else count - 1:
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(spot, obstacle.points[i],
+				obstacle.points[(i + 1) % count])
+		if spot.distance_to(near) < spot.distance_to(nearest):
+			nearest = near
+	return nearest
+
+
+## Da dove a dove va un tratto: i suoi due punti più a ovest e più a est.
+static func _ends(points: PackedVector2Array) -> String:
+	if points.is_empty():
+		return ""
+	var west: Vector2 = points[0]
+	var east: Vector2 = points[0]
+	for point: Vector2 in points:
+		west = point if point.x < west.x else west
+		east = point if point.x > east.x else east
+	return " da %s a %s" % [_place(west), _place(east)]
 
 
 static func _spot(map: MapData, index: int) -> Vector2:
@@ -174,7 +331,8 @@ static func _tops(map: MapData) -> PackedFloat32Array:
 	return tops
 
 
-## Il contorno della base di una forma: i suoi vertici più bassi, in giro.
+## Il giro più largo della base di una forma: l'inviluppo convesso dei suoi vertici
+## più bassi.
 static func _base_outline(mesh: Mesh) -> PackedVector3Array:
 	var base: float = mesh.get_aabb().position.y
 	var low := PackedVector2Array()
@@ -202,12 +360,7 @@ static func _along(points: PackedVector2Array, step: float) -> PackedVector2Arra
 
 
 static func _distance(spot: Vector2, obstacle: MapObstacle) -> float:
-	var nearest: float = INF
-	var count: int = obstacle.points.size()
-	for i: int in count if obstacle.closed else count - 1:
-		nearest = minf(nearest, spot.distance_to(Geometry2D.get_closest_point_to_segment(spot,
-				obstacle.points[i], obstacle.points[(i + 1) % count])))
-	return nearest
+	return spot.distance_to(_nearest(spot, obstacle))
 
 
 static func _place(spot: Vector2) -> String:

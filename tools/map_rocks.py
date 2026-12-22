@@ -11,8 +11,19 @@ from dataclasses import dataclass
 import numpy as np
 
 from map_core import (
-    blur, cast_shadow, grid_points, height_at, polyline_distance, polyline_length, walk_polyline,
+    blur, cast_shadow, grid_points, height_at, inside_polygon, polyline_distance, polyline_length,
+    walk_polyline,
 )
+
+
+@dataclass
+class RockRow:
+    """Una fila di rocce lungo il bordo."""
+
+    every: tuple[float, float]  # ogni quanto un posto
+    turn: float  # di quanti gradi girano a caso
+    away: tuple[float, float]  # quanto stanno verso fuori
+    kinds: tuple  # (forma, quante volte su uno, altezza)
 
 
 @dataclass
@@ -28,11 +39,20 @@ class RockLayout:
     chip_share: float
     chip_away: tuple[float, float]
     chip_tall: tuple[float, float]
-    foot_rows: tuple  # le file al piede delle pareti del bordo
-    foot_probe: float
-    foot_rise: float
-    foot_water: float
-    long_shapes: tuple[int, ...]  # le forme lunghe, che stanno lungo la parete
+    back: RockRow  # i costoni contro le pareti del bordo
+    back_rise: float
+    front: RockRow  # i pezzi franati davanti
+    front_gap: float
+    front_fan: float
+    front_tries: int
+    front_ahead: tuple[float, float]
+    talus_every: tuple[float, float]
+    talus_away: float
+    talus_away_max: float
+    low: float  # fino a questa altezza una roccia e' decorazione, e non chiude niente
+    fall_probe: float
+    fall: float
+    water_margin: float
 
 
 # ---------------------------------------------------------------------------
@@ -117,8 +137,8 @@ def place_points(rock, points):
 
 def rock_blocks(blocks, rng, sink, lean, jitter):
     """Una forma della ricetta diventa blocchi: per ognuno i suoi tagli (block_faces).
-    Continuano fino a `sink` sotto il terreno; il caso inclina i fianchi (gradi fra i due
-    di `lean`) e li gira (al piu' `jitter` gradi)."""
+    Continuano fino a `sink` sotto il terreno (o cominciano dalla loro "base"); il caso
+    inclina i fianchi (gradi fra i due di `lean`) e li gira (al piu' `jitter` gradi)."""
     result = []
     for block in blocks:
         at_x, at_z = block["at"]
@@ -128,7 +148,7 @@ def rock_blocks(blocks, rng, sink, lean, jitter):
             around = math.radians(azimuth)
             return at_x + distance * math.cos(around), y, at_z + distance * math.sin(around)
 
-        planes = [cut_plane(0, 180, (0, -sink, 0)),
+        planes = [cut_plane(0, 180, (0, block.get("base", -sink), 0)),
                   cut_plane(*block["tilt"], (at_x, top, at_z))]
         for azimuth, distance in block["sides"]:
             turned = azimuth + rng.uniform(-1, 1) * jitter
@@ -177,27 +197,160 @@ def place_rocks(layout, shapes, height, rect, cell, obstacles):
         put(shape, x - along_z * aside, z + along_x * aside,
             math.degrees(math.atan2(-along_z, along_x)) + yaw, tall)
     put_chips(wall)
-    for group, stones in zip(groups, layout.groups):
+    for group, stones in zip(groups, layout.groups, strict=True):
         first_x, first_z = group.points[0]
         for shape, dx, dz, yaw, tall in stones:
             put(shape, first_x + dx, first_z + dz, yaw, tall)
         put_chips(group)
 
-    for every, away, loose, as_wall, kinds in layout.foot_rows:
-        shares = np.array([share for _, share, _ in kinds])
-        for x, z, (along_x, along_z) in walk_polyline(border.points, every, closed=True, rng=rng):
-            # Il bordo gira in senso orario visto dall'alto: fuori e' a sinistra di chi va.
-            out_x, out_z = along_z, -along_x
-            shape, _, tall = kinds[rng.choice(len(kinds), p=shares / shares.sum())]
-            out, high, turn = rng.uniform(*away), rng.uniform(*tall), rng.uniform(-loose, loose)
-            rise = (ground(x + out_x * layout.foot_probe, z + out_z * layout.foot_probe)
-                    - ground(x, z))
-            if (rise < layout.foot_rise
-                    or polyline_distance(x, z, water.points) < water.radius + layout.foot_water):
-                continue
-            if shape in layout.long_shapes:  # il davanti guarda il campo
-                turn += math.degrees(math.atan2(-out_x, -out_z))
-            put(shape, x + out_x * out, z + out_z * out, turn, high * rise if as_wall else high)
+    rocks += border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng)
+    return rocks
+
+
+def smooth_normals(points):
+    """In ogni vertice della spezzata chiusa (in senso orario visto dall'alto), verso
+    dove e' fuori."""
+    line = np.array(points)
+    along = np.roll(line, -1, axis=0) - line
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    along = along + np.roll(along, 1, axis=0)
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    return np.column_stack((along[:, 1], -along[:, 0]))
+
+
+def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
+    """Il piede rotto delle pareti del bordo: costoni dietro, pezzi franati davanti, e
+    nessun varco fra loro (vedi la ricetta)."""
+    rocks = []
+    ground = lambda x, z: height_at(height, rect, cell, x, z)
+    line, normals = border.points + border.points[:1], smooth_normals(border.points)
+    normals = np.vstack((normals, normals[:1]))
+    marks = np.append(0.0, np.cumsum([math.dist(a, b) for a, b in zip(line, line[1:])]))
+    # Di ogni forma, i vertici di cio' che spunta da terra e quelli della base.
+    seen = [np.vstack([shape_vertices([np.vstack((planes, (0.0, -1.0, 0.0, 0.0)))])
+                       for planes in blocks]) for blocks in shapes]
+    bases = [v[v[:, 1] < v[:, 1].min() + 0.01] for v in map(shape_vertices, shapes)]
+
+    def station(mark):
+        """Il punto del bordo a `mark` dall'inizio, e verso dove e' fuori."""
+        at = min(int(np.searchsorted(marks, mark, side="right")) - 1, len(line) - 2)
+        t = (mark - marks[at]) / (marks[at + 1] - marks[at])
+        out = normals[at] * (1 - t) + normals[at + 1] * t
+        return np.array(line[at]) * (1 - t) + np.array(line[at + 1]) * t, out / np.hypot(*out)
+
+    def rise(spot, out):
+        beyond = spot + out * layout.fall_probe
+        return float(ground(*beyond) - ground(*spot))
+
+    def walled(spot, out):
+        """Falso dove roccia non ne serve: l'orlo che cade e le bocche del torrente."""
+        stop = spot - out * border.radius
+        return (rise(spot, out) > -layout.fall
+                and polyline_distance(*stop, water.points) > water.radius + layout.water_margin)
+
+    def stands(row):
+        mark = 0.0
+        while mark < marks[-1]:
+            spot, out = station(mark)
+            if walled(spot, out):
+                yield spot, out
+            mark += rng.uniform(*row.every)
+
+    def pick(row, out, shape=None):
+        """(forma, altezza, girata) a caso, secondo la fila; la forma, se non e' data."""
+        if shape is None:
+            shares = np.array([share for _, share, _ in row.kinds])
+            shape = row.kinds[rng.choice(len(row.kinds), p=shares / shares.sum())][0]
+        low, high = next(tall for kind, _, tall in row.kinds if kind == shape)
+        # Tante basse e poche alte.
+        return (shape, low + (high - low) * rng.random() ** 1.3,
+                math.degrees(math.atan2(-out[0], -out[1])) + rng.uniform(-row.turn, row.turn))
+
+    def make(shape, tall, yaw, spot):
+        yaw = (yaw + 180) % 360 - 180
+        return (round(float(spot[0]), 2), round(float(spot[1]), 2), round(math.radians(yaw), 3),
+                round(float(tall / tops[shape]), 3), int(shape))
+
+    def sound(rock):
+        """Vero se la base e' tutta interrata e la roccia non finisce nell'acqua."""
+        base = place_points(rock, bases[rock[4]])
+        buried = ground(base[:, 0], base[:, 2]) - ground(rock[0], rock[1]) - base[:, 1]
+        dry = polyline_distance(base[:, 0], base[:, 2], water.points) > water.radius
+        return bool(buried.min() > 0.05 and dry.all())
+
+    def fitted(shape, tall, yaw, spot, out, slack):
+        """La roccia, spinta finche' il suo davanti sta `slack` oltre la linea dove ci
+        si ferma."""
+        for _ in range(4):
+            rock = make(shape, tall, yaw, spot)
+            points = place_points(rock, seen[shape])[:, (0, 2)].T
+            depth = polyline_distance(*points, border.points, True)
+            depth = np.where(inside_polygon(*points, border.points), depth, -depth)
+            spot = spot + out * (depth.max() - border.radius + slack)
+        return make(shape, tall, yaw, spot)
+
+    fan = [np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
+           for a in map(math.radians, (-layout.front_fan, 0.0, layout.front_fan))]
+
+    def closes(rock, spot, out):
+        """Se da qui, guardando verso fuori (dritto, e un po' di qua e di la'), questa
+        roccia comincia subito: vero o falso per ognuno dei tre sguardi."""
+        stop = spot - out * border.radius
+        if math.dist(rock[:2], stop) > 4.0:
+            return np.zeros(len(fan), bool)
+        far = np.arange(-0.5, layout.front_gap, 0.04)
+        x, z = np.stack([stop[:, None] + (turned @ out)[:, None] * far for turned in fan], axis=1)
+        wanted = float(ground(*stop)) + layout.low + 0.04 - float(ground(rock[0], rock[1]))
+        dx, dz, cos, sin = x - rock[0], z - rock[1], math.cos(rock[2]), math.sin(rock[2])
+        local = (dx * cos - dz * sin) / rock[3], (dx * sin + dz * cos) / rock[3]
+        return np.any([(rock[3] * block_top(planes, *local) > wanted).any(axis=1)
+                       for planes in shapes[rock[4]]], axis=0)
+
+    for spot, out in stands(layout.back):
+        wall = rise(spot, out)
+        shape, tall, yaw = pick(layout.back, out)
+        rock = make(shape, tall * wall, yaw, spot + out * rng.uniform(*layout.back.away))
+        if wall >= layout.back_rise and sound(rock):
+            rocks.append(rock)
+    # Il davanti: dove manca roccia si provano piu' pezzi e resta quello che chiude di piu'.
+    step = layout.front.every[0]
+    places = [station(mark) for mark in np.arange(0.0, marks[-1], step)]
+    closed = np.array([[not walled(*place)] * len(fan) for place in places])
+    for rock in rocks:
+        closed |= [closes(rock, *place) for place in places]
+    for here in range(len(places)):
+        rounds = 0
+        while not closed[here].all():
+            shape, _, _ = pick(layout.front, places[here][1])
+            best = (0.0, None, None)
+            for _ in range(layout.front_tries):
+                there = places[(here + int(rng.uniform(*layout.front_ahead) / step)) % len(places)]
+                _, tall, yaw = pick(layout.front, there[1], shape)
+                rock = fitted(shape, tall, yaw, *there, rng.uniform(*layout.front.away))
+                shut = np.zeros_like(closed)
+                for at in range(here - 3, here + round(5.0 / step)):
+                    shut[at % len(places)] = closes(rock, *places[at % len(places)])
+                worth = (shut & ~closed).sum() * rng.uniform(0.6, 1.0)
+                if (shut & ~closed)[here].any() and worth > best[0] and sound(rock):
+                    best = (worth, rock, shut)
+            if best[1]:
+                rocks.append(best[1])
+                closed |= best[2]
+            rounds += 1
+            if rounds > 60:
+                spot = places[here][0]
+                raise SystemExit(f"Il bordo resta aperto in ({spot[0]:.1f}, {spot[1]:.1f}).")
+
+    mark = 0.0  # i sassi rotolati verso il campo
+    while mark < marks[-1]:
+        spot, out = station(mark)
+        away = rng.exponential(layout.talus_away)
+        if walled(spot, out) and away < layout.talus_away_max:
+            small = 1.0 - away / layout.talus_away_max  # lontano, solo i piu' piccoli
+            low, high = layout.chip_tall
+            rocks.append(make(layout.chip, low + (high - low) * small * rng.uniform(0.3, 1.0),
+                              rng.uniform(-180, 180), spot - out * (border.radius + away)))
+        mark += rng.uniform(*layout.talus_every)
     return rocks
 
 
@@ -261,9 +414,10 @@ def write_rock_obj(path, name, blocks, rims, flat_above, steep_below):
     inchiostro (spigolo fra due facce ripide); da li' a 1 una riga di luce, sempre
     piu' larga (spigolo fra una faccia che guarda in su, con la normale oltre
     `flat_above`, e una ripida, sotto `steep_below`; sta sulla prima). `rims` dice
-    quanto e' larga, blocco per blocco (1 = tutta, 0 = niente)."""
+    quanto e' larga, blocco per blocco (1 = tutta, 0 = niente), e se sta solo sugli
+    spigoli al sole: allora u e' 1 piu' la larghezza."""
     vertices, details, normals, triangles = [], [], [], []
-    for planes, block_rim in zip(blocks, rims):
+    for planes, (block_rim, sunny) in zip(blocks, rims, strict=True):
         for own, corners, beyond in block_faces(planes):
             normal = planes[own][:3]
             if normal[1] < -0.5:
@@ -282,7 +436,10 @@ def write_rock_obj(path, name, blocks, rims, flat_above, steep_below):
                 near = planes[other][1]
                 kind = EDGE_PLAIN
                 if normal[1] >= flat_above and -0.5 < near < steep_below:
-                    kind = EDGE_INK + (1.0 - EDGE_INK) * block_rim if block_rim > 0 else EDGE_PLAIN
+                    if sunny:
+                        kind = 1.0 + block_rim
+                    elif block_rim > 0:
+                        kind = EDGE_INK + (1.0 - EDGE_INK) * block_rim
                 elif max(normal[1], near) < flat_above and near > -0.5:
                     kind = EDGE_INK
                 first = len(vertices) + 1

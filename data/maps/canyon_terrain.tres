@@ -45,6 +45,7 @@ shader_parameter/shade_ceiling = 5.0
 shader_parameter/shade_bias = 0.12
 shader_parameter/edge_rim_width = 0.042
 shader_parameter/edge_rim_least = 0.2
+shader_parameter/edge_sun_from = 0.25
 shader_parameter/edge_ink_width = 0.045
 shader_parameter/side_from = -0.35
 shader_parameter/side_tone = 1.28

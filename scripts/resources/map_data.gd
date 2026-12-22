@@ -62,6 +62,18 @@ extends Resource
 @export var max_screen_drop: float = 0.0
 @export var max_field_obstacle_height: float = 0.0
 @export var max_decor_height: float = 0.0
+## Il bordo di roccia: fra dove ci si ferma e la roccia al massimo questo spazio,
+## guardando ogni border_check_step unità di bordo.
+@export var max_border_gap: float = 0.0
+@export var border_check_step: float = 0.0
+## Dove il bordo non è roccia, apposta: l'orlo in cui il terreno cade (a
+## border_fall_probe unità oltre il bordo è più basso di almeno border_fall), e le
+## due bocche del torrente, dove entra e dove esce (l'acqua, e border_water_margin unità da ogni parte).
+@export var border_fall_probe: float = 0.0
+@export var border_fall: float = 0.0
+@export var border_water_margin: float = 0.0
+## Quanto può essere larga, al massimo, una bocca del torrente.
+@export var max_mouth_width: float = 0.0
 ## Punti di controllo scritti dal forno, con la loro altezza vera.
 @export var probe_points: PackedVector2Array = PackedVector2Array()
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array()

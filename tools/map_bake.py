@@ -343,7 +343,7 @@ def write_map(build):
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
     for path, blocks, (_, wanted) in zip(shapes, build.rock_shapes, recipe.ROCK_SHAPES):
-        write_rock_obj(path, path.stem, blocks, [block["rim"] for block in wanted],
+        write_rock_obj(path, path.stem, blocks, [(block["rim"], block.get("sunny", False)) for block in wanted],
                        recipe.ROCK_FLAT_ABOVE, recipe.ROCK_STEEP_BELOW)
     moods = write_moods(build)
     write_material(material, TERRAIN_SHADER, build.look)
@@ -402,6 +402,12 @@ def write_map(build):
          ("max_screen_drop", tres_number(recipe.MAX_SCREEN_DROP)),
          ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
+         ("max_border_gap", tres_number(recipe.MAX_BORDER_GAP)),
+         ("border_check_step", tres_number(recipe.BORDER_CHECK_STEP)),
+         ("border_fall_probe", tres_number(recipe.BORDER_FALL_PROBE)),
+         ("border_fall", tres_number(recipe.BORDER_FALL)),
+         ("border_water_margin", tres_number(recipe.BORDER_WATER_MARGIN)),
+         ("max_mouth_width", tres_number(recipe.MAX_MOUTH_WIDTH)),
          ("probe_points", tres_points(points)),
          ("probe_heights", tres_call("PackedFloat32Array", heights))])
     for path in (image, light, mask, *shapes, *moods, material, data):

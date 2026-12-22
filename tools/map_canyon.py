@@ -21,7 +21,7 @@ from map_core import (
     MapBuild, Obstacle, bake_light, blur, grid_points, inside_polygon, noise, polyline_closeness,
     polyline_distance, read_tres_numbers, smooth_curve, smoothstep, soft_steps,
 )
-from map_rocks import RockLayout, place_rocks, rock_blocks, shade_rocks
+from map_rocks import RockLayout, RockRow, place_rocks, rock_blocks, shade_rocks
 
 # ---------------------------------------------------------------------------
 # Misure e limiti
@@ -39,6 +39,16 @@ FORD_WIDTH = 6.0  # quanto deve essere largo un guado, almeno
 START_CLEARANCE = 8.0  # spazio libero attorno alla partenza
 MIN_OPEN = 0.85  # quanta parte del campo deve restare libera
 SEED = 20261222  # il caso, sempre lo stesso: la mappa non cambia mai
+
+# Il bordo di roccia: chi cammina si ferma davanti a pietra vera, non al vuoto.
+MAX_BORDER_GAP = 0.5  # fra dove ci si ferma e la roccia, al massimo
+BORDER_CHECK_STEP = 0.5  # ogni quanto si guarda, lungo il bordo
+# Dove invece roccia non ce n'e', apposta: l'orlo in cui il terreno cade (a questa
+# distanza oltre il bordo e' piu' basso di almeno tanto) e la bocca del torrente
+# (l'acqua, e questo tanto di riva da ogni parte), larga al massimo cosi'.
+MAX_MOUTH_WIDTH = 14.0
+BORDER_FALL_PROBE, BORDER_FALL = 3.0, 0.5
+BORDER_WATER_MARGIN = 1.6
 
 # ---------------------------------------------------------------------------
 # Dove stanno le cose
@@ -119,7 +129,7 @@ BORDER_HEIGHT = 12.0  # ferma i proiettili a qualunque altezza volino
 # ---------------------------------------------------------------------------
 # Le rocce: la pietra che si vede dove non si passa
 
-# Sei forme, spaccate come la roccia del canyon: blocchi a facce piatte, gradone sopra
+# Le forme, spaccate come la roccia del canyon: blocchi a facce piatte, gradone sopra
 # gradone, con la cima quasi piana e un taglio obliquo verso il sole (da sinistra e
 # da dietro) che prende luce. Le misure sono in unita', a scala 1; x e' il lato lungo.
 # Gli angoli: 0 = est, 90 = sud (verso la camera), 180 = ovest, 270 = nord.
@@ -127,7 +137,8 @@ BORDER_HEIGHT = 12.0  # ferma i proiettili a qualunque altezza volino
 # (verso dove guarda, quanto dista dal centro a terra); "tilt" verso dove scende la
 # cima e di quanti gradi; "cuts" gli spigoli smussati (verso dove guarda il taglio,
 # quanto e' girato dalla verticale, quanto se ne mangia); "rim" quanto e' larga la riga
-# di luce sul filo della cima (1 = tutta).
+# di luce sul filo della cima (1 = tutta); con "sunny" la riga sta solo sugli spigoli
+# che prendono il sole, e gli altri restano senza.
 SUN = 212  # il taglio verso il sole che dalla camera si vede ancora: ovest-nord-ovest
 ROCK_SHAPES = [
     ("muro", [
@@ -181,8 +192,106 @@ ROCK_SHAPES = [
         {"at": (0.0, 0.0), "top": 0.24, "tilt": (214, 14), "cuts": [], "rim": 0.0,
          "sides": [(112, 0.3), (48, 0.36), (338, 0.38), (258, 0.3), (186, 0.42)]},
     ]),
+    # Una forma guida per ogni gruppo di massi (il primo ha il "masso" qui sopra).
+    ("guglia", [
+        {"at": (-0.2, -0.1), "top": 2.05, "tilt": (232, 16), "cuts": [(80, 60, 0.1)], "rim": 1.0,
+         "sides": [(98, 0.6), (38, 0.66), (330, 0.6), (262, 0.58), (190, 0.7)]},
+        {"at": (0.5, 0.12), "top": 1.4, "tilt": (28, 18), "cuts": [], "rim": 0.8,
+         "sides": [(84, 0.62), (22, 0.62), (300, 0.6), (205, 0.6), (140, 0.66)]},
+        {"at": (0.0, 0.32), "top": 0.62, "tilt": (110, 8), "cuts": [], "rim": 0.5,
+         "sides": [(92, 0.7), (30, 1.1), (320, 0.9), (215, 0.96), (156, 1.02)]},
+    ]),
+    ("fungo", [  # un cappello di roccia dura su un piede consumato
+        {"at": (0.0, 0.0), "top": 1.3, "tilt": (90, 2), "cuts": [], "rim": 0.0,
+         "sides": [(100, 0.7), (44, 0.76), (340, 0.72), (262, 0.7), (186, 0.76)]},
+        {"at": (-0.05, 0.0), "base": 1.15, "top": 1.78, "tilt": (238, 7), "cuts": [(SUN, 42, 0.26)],
+         "rim": 1.0,
+         "sides": [(76, 0.98), (28, 1.16), (336, 1.2), (278, 0.96), (214, 1.14), (134, 1.16)]},
+        {"at": (0.4, 0.42), "top": 0.5, "tilt": (58, 14), "cuts": [], "rim": 0.5,
+         "sides": [(96, 0.5), (30, 0.66), (310, 0.6), (200, 0.7), (146, 0.62)]},
+    ]),
+    ("masso spaccato", [  # due meta' che si sono aperte, con la fessura in mezzo
+        {"at": (-0.55, -0.05), "top": 1.95, "tilt": (196, 15), "cuts": [(100, 58, 0.12)], "rim": 1.0,
+         "sides": [(96, 0.92), (12, 0.46), (282, 0.9), (228, 0.86), (170, 0.72)]},
+        {"at": (0.56, 0.06), "top": 1.6, "tilt": (18, 19), "cuts": [], "rim": 0.9,
+         "sides": [(82, 0.86), (36, 0.82), (344, 0.74), (274, 0.9), (194, 0.44)]},
+        {"at": (-0.1, 0.45), "top": 0.4, "tilt": (100, 9), "cuts": [], "rim": 0.4,
+         "sides": [(94, 0.56), (28, 0.9), (330, 0.8), (205, 0.9), (150, 0.84)]},
+    ]),
+    ("libri", [  # strati ribaltati, uno appoggiato all'altro
+        {"at": (-0.75, 0.08), "top": 0.72, "tilt": (184, 30), "cuts": [], "rim": 0.8,
+         "sides": [(86, 0.78), (8, 0.42), (270, 0.8), (188, 0.5)]},
+        {"at": (-0.05, -0.08), "top": 1.2, "tilt": (178, 27), "cuts": [], "rim": 0.9,
+         "sides": [(98, 0.88), (4, 0.42), (276, 0.86), (182, 0.44)]},
+        {"at": (0.66, 0.02), "top": 1.6, "tilt": (186, 32), "cuts": [], "rim": 1.0,
+         "sides": [(84, 0.8), (22, 0.5), (344, 0.5), (266, 0.82), (180, 0.46)]},
+    ]),
+    # Il piede rotto delle pareti: qui il davanti (90) guarda il campo. Niente cime
+    # piane: ogni blocco pende per conto suo.
+    ("costone", [  # dietro alto, davanti a gradini rotti: basta da solo a chiudere il passo
+        {"at": (-0.9, -0.42), "top": 2.2, "tilt": (138, 15), "cuts": [(20, 52, 0.12)], "rim": 1.1,
+         "sunny": True, "sides": [(98, 0.6), (34, 0.68), (330, 0.6), (256, 0.62), (186, 0.62)]},
+        {"at": (0.12, -0.5), "top": 1.76, "tilt": (42, 19), "cuts": [], "rim": 1.0, "sunny": True,
+         "sides": [(82, 0.62), (16, 0.66), (292, 0.56), (208, 0.6), (150, 0.64)]},
+        {"at": (1.1, -0.38), "top": 1.22, "tilt": (98, 13), "cuts": [], "rim": 0.0,
+         "sides": [(104, 0.56), (40, 0.62), (338, 0.54), (262, 0.6), (180, 0.64)]},
+        {"at": (-1.12, 0.36), "top": 1.12, "tilt": (172, 17), "cuts": [], "rim": 0.0,
+         "sides": [(86, 0.54), (20, 0.5), (280, 0.6), (190, 0.48), (138, 0.58)]},
+        {"at": (-0.2, 0.42), "top": 1.42, "tilt": (72, 14), "cuts": [(150, 54, 0.1)], "rim": 0.9,
+         "sunny": True, "sides": [(96, 0.48), (28, 0.52), (310, 0.6), (188, 0.52)]},
+        {"at": (0.7, 0.36), "top": 0.8, "tilt": (22, 21), "cuts": [], "rim": 0.0,
+         "sides": [(84, 0.56), (24, 0.62), (290, 0.6), (184, 0.56)]},
+        {"at": (1.42, 0.3), "top": 0.5, "tilt": (112, 12), "cuts": [], "rim": 0.0,
+         "sides": [(94, 0.5), (22, 0.44), (270, 0.5), (178, 0.5)]},
+    ]),
+    ("costone gemello", [  # lo stesso mestiere, con le altezze girate e altri tagli
+        {"at": (0.82, -0.44), "top": 2.15, "tilt": (28, 17), "cuts": [(160, 52, 0.12)], "rim": 1.1,
+         "sunny": True, "sides": [(106, 0.6), (48, 0.62), (350, 0.62), (280, 0.58), (196, 0.64)]},
+        {"at": (-0.22, -0.5), "top": 1.9, "tilt": (204, 12), "cuts": [], "rim": 1.0, "sunny": True,
+         "sides": [(84, 0.6), (8, 0.62), (300, 0.62), (236, 0.6), (164, 0.6)]},
+        {"at": (-1.18, -0.36), "top": 1.3, "tilt": (146, 21), "cuts": [], "rim": 0.0,
+         "sides": [(92, 0.6), (24, 0.56), (286, 0.56), (198, 0.58), (146, 0.62)]},
+        {"at": (0.92, 0.36), "top": 1.0, "tilt": (60, 19), "cuts": [], "rim": 0.8, "sunny": True,
+         "sides": [(98, 0.52), (36, 0.6), (340, 0.56), (210, 0.62)]},
+        {"at": (0.02, 0.4), "top": 0.7, "tilt": (110, 15), "cuts": [], "rim": 0.0,
+         "sides": [(86, 0.52), (18, 0.6), (280, 0.56), (178, 0.6)]},
+        {"at": (-0.76, 0.4), "top": 1.28, "tilt": (188, 18), "cuts": [(80, 56, 0.1)], "rim": 0.0,
+         "sides": [(102, 0.5), (30, 0.5), (302, 0.6), (200, 0.52), (150, 0.54)]},
+        {"at": (-1.42, 0.3), "top": 0.56, "tilt": (80, 16), "cuts": [], "rim": 0.0,
+         "sides": [(90, 0.52), (10, 0.5), (274, 0.5), (196, 0.46)]},
+    ]),
+    ("spuntone", [
+        {"at": (0.0, -0.1), "top": 1.7, "tilt": (62, 36), "cuts": [(190, 48, 0.22)], "rim": 1.5,
+         "sunny": True, "sides": [(108, 0.8), (50, 0.86), (348, 0.76), (272, 0.72), (196, 0.84)]},
+        {"at": (-0.55, 0.28), "top": 0.8, "tilt": (150, 30), "cuts": [], "rim": 1.2, "sunny": True,
+         "sides": [(92, 0.6), (26, 0.7), (300, 0.66), (212, 0.62), (150, 0.6)]},
+    ]),
+    ("lastrone", [  # una lastra staccata, appoggiata di sbieco alla parete
+        {"at": (0.0, 0.0), "top": 1.0, "tilt": (104, 40), "cuts": [], "rim": 1.2, "sunny": True,
+         "sides": [(86, 0.82), (18, 1.2), (336, 1.05), (274, 0.72), (198, 1.0), (152, 1.12)]},
+        {"at": (0.75, 0.42), "top": 0.5, "tilt": (30, 26), "cuts": [], "rim": 0.0,
+         "sides": [(98, 0.44), (32, 0.6), (300, 0.5), (200, 0.6)]},
+    ]),
+    ("cuneo", [  # il davanti largo e dritto, la cima che scende di traverso
+        {"at": (0.0, 0.0), "top": 1.0, "tilt": (38, 25), "cuts": [(112, 56, 0.12)], "rim": 1.0,
+         "sunny": True,
+         "sides": [(92, 0.72), (34, 1.12), (346, 1.0), (268, 0.7), (190, 1.05), (142, 1.1)]},
+        {"at": (0.62, 0.22), "top": 0.58, "tilt": (128, 20), "cuts": [], "rim": 0.0,
+         "sides": [(86, 0.5), (14, 0.62), (280, 0.5), (176, 0.6)]},
+    ]),
+    ("frana", [  # un mucchio di pezzi, dal piu' grosso al piu' piccolo
+        {"at": (-0.5, -0.2), "top": 0.8, "tilt": (118, 30), "cuts": [], "rim": 1.2, "sunny": True,
+         "sides": [(98, 0.5), (30, 0.54), (300, 0.5), (206, 0.56)]},
+        {"at": (0.45, -0.1), "top": 0.6, "tilt": (24, 24), "cuts": [], "rim": 1.0, "sunny": True,
+         "sides": [(110, 0.5), (38, 0.46), (320, 0.5), (230, 0.5), (168, 0.46)]},
+        {"at": (-0.05, 0.42), "top": 0.5, "tilt": (196, 27), "cuts": [], "rim": 0.0,
+         "sides": [(84, 0.34), (12, 0.42), (270, 0.4), (180, 0.4)]},
+        {"at": (1.0, 0.34), "top": 0.42, "tilt": (80, 30), "cuts": [], "rim": 0.0,
+         "sides": [(100, 0.28), (20, 0.32), (285, 0.34), (190, 0.34)]},
+    ]),
 ]
-WALL_BLOCK, BROKEN_WALL, BOULDER, LEANING, SLAB, CHIP = range(6)
+(WALL_BLOCK, BROKEN_WALL, BOULDER, LEANING, SLAB, CHIP, SPIRE, HOODOO, SPLIT, TILTED,
+ BUTTRESS_ROCK, BUTTRESS_TWIN, STUB, PLATE, WEDGE, RUBBLE) = range(16)
 ROCK_SINK = 0.7  # quanto ogni forma continua sotto il terreno, a scala 1
 ROCK_LEAN = (4.0, 11.0)  # di quanti gradi i fianchi rientrano salendo
 ROCK_JITTER = 5.0  # e di quanti gradi il caso li gira
@@ -203,10 +312,10 @@ WALL_SIDESTEP = 0.15  # quanto escono dalla fila, di qua e di la'
 # gruppo, girata in gradi, altezza).
 BOULDER_ROCKS = [
     [(BOULDER, 0.0, 0.0, 10, 2.2), (LEANING, 1.35, 0.95, -15, 1.35), (SLAB, 0.35, 1.0, 20, 0.6)],
-    [(LEANING, 0.1, 0.05, 15, 1.4), (BOULDER, 1.25, -0.5, 64, 2.3), (SLAB, 0.6, 0.35, -20, 0.6)],
-    [(BOULDER, 0.05, -0.05, -46, 1.9), (LEANING, 0.7, 1.2, 70, 1.2)],
-    [(SLAB, -0.1, 0.3, -10, 0.8), (BOULDER, 0.8, 0.65, 196, 2.1), (LEANING, 0.15, -0.1, -8, 1.4)],
-    [(BOULDER, 1.05, -0.35, -84, 1.7), (LEANING, 0.0, 0.1, 24, 1.15), (SLAB, 0.6, 0.35, 0, 0.5)],
+    [(SPIRE, 1.2, -0.45, -8, 2.3), (LEANING, 0.1, 0.05, 15, 1.4), (SLAB, 0.6, 0.35, -20, 0.6)],
+    [(HOODOO, 0.05, 0.0, -14, 1.9), (LEANING, 0.7, 1.2, 70, 1.05)],
+    [(SPLIT, 0.45, 0.4, -28, 2.1), (SLAB, 1.1, 1.0, 30, 0.7)],
+    [(TILTED, 0.65, -0.2, 14, 1.7), (SLAB, -0.1, 0.15, 60, 0.7)],
 ]
 # Le schegge ai piedi di parete e massi: basse, non fermano nessuno.
 CHIP_EVERY = 1.9  # una ogni tanto, lungo il giro dell'ostacolo
@@ -214,26 +323,44 @@ CHIP_SHARE = 0.55  # quanti posti ne hanno una
 CHIP_AWAY = (0.05, 0.75)  # quanto stanno fuori dall'ostacolo
 CHIP_TALL = (0.12, 0.3)
 
-# Il piede delle pareti del bordo: due file. Dietro, speroni di roccia mezzi dentro la
-# parete, che ne spezzano la faccia fino al primo ripiano; davanti, i macigni franati,
-# che riempiono lo spazio fra dove ci si ferma e dove la parete comincia a salire.
-# Per ogni fila: ogni quanto un posto; quanto lontano dal bordo (meno = verso il campo);
-# di quanti gradi girano a caso; se l'altezza e' in parti di quella della parete che
-# hanno alle spalle (se no, in unita'); le forme: (forma, quante volte su uno, altezza).
-FOOT_ROWS = (
-    ((2.2, 3.6), (0.75, 1.1), 12.0, True,
-     ((WALL_BLOCK, 0.44, (0.66, 1.0)), (BROKEN_WALL, 0.44, (0.7, 1.04)), (BOULDER, 0.12, (0.6, 0.9)))),
-    ((1.6, 3.1), (-0.6, 0.0), 55.0, False,
-     ((LEANING, 0.46, (0.7, 1.5)), (SLAB, 0.42, (0.5, 1.0)), (BOULDER, 0.12, (1.3, 1.9)))),
-)
-FOOT_PROBE = 3.0  # qui fuori dal bordo si guarda se c'e' una parete...
-FOOT_RISE = 2.0  # ...cioe' se il terreno e' salito almeno di tanto
-FOOT_WATER = 1.6  # quanto stanno lontane dall'acqua
+# Il piede delle pareti del bordo: due file, col davanti verso il campo. Dietro, costoni
+# mezzi dentro la parete, che ne spezzano la faccia fino al primo ripiano. Davanti, i
+# pezzi franati: camminando lungo il bordo, dove la roccia e' ancora troppo lontana se ne
+# mette uno, spinto finche' il suo davanti tocca la linea dove ci si ferma, e si va avanti
+# finche' il muro e' chiuso. Per ogni fila: di quanti gradi girano a caso; le forme:
+# (forma, quante volte su uno, altezza).
+BORDER_BACK_EVERY, BORDER_BACK_TURN = (3.0, 6.5), 22.0
+BORDER_BACK_AWAY = (0.7, 1.15)  # quanto oltre il bordo
+BORDER_BACK_RISE = 2.0  # solo dove la parete sale almeno di tanto
+BORDER_BACK = (  # l'altezza e' in parti di quella della parete che hanno alle spalle
+    (BUTTRESS_ROCK, 0.36, (0.75, 1.15)), (BUTTRESS_TWIN, 0.36, (0.75, 1.15)),
+    (STUB, 0.28, (0.6, 1.0)))
+BORDER_FRONT_TURN = 20.0
+BORDER_FRONT_SLACK = (-0.12, 0.08)  # il davanti: oltre la linea dove ci si ferma (o appena prima)
+BORDER_FRONT = (
+    (BUTTRESS_ROCK, 0.2, (1.2, 2.9)), (BUTTRESS_TWIN, 0.2, (1.2, 2.9)), (STUB, 0.2, (1.1, 2.4)),
+    (WEDGE, 0.18, (0.8, 1.7)), (PLATE, 0.14, (1.0, 2.0)), (RUBBLE, 0.08, (0.7, 1.0)))
+BORDER_FRONT_GAP = 0.4  # si chiude un po' piu' stretto di MAX_BORDER_GAP...
+BORDER_FRONT_FAN = 9.0  # guardando dritto e di tanti gradi di qua e di la'...
+BORDER_FRONT_STEP = 0.25  # ...guardando il bordo ogni tanto cosi'
+BORDER_FRONT_TRIES = 7  # quanti pezzi si provano in ogni varco: resta quello che chiude meglio
+BORDER_FRONT_AHEAD = (0.0, 1.5)  # e quanto piu' avanti del varco si prova a metterli
+# I sassi che rotolano verso il campo: sempre meno e piu' piccoli allontanandosi.
+TALUS_EVERY = (0.8, 5.0)
+TALUS_AWAY, TALUS_AWAY_MAX = 0.6, 2.6  # quanto lontano, di solito e al massimo
+
 ROCK_LAYOUT = RockLayout(
     seed=ROCK_SEED, wall=WALL_ROCKS, wall_sidestep=WALL_SIDESTEP, groups=BOULDER_ROCKS,
     chip=CHIP, chip_every=CHIP_EVERY, chip_share=CHIP_SHARE, chip_away=CHIP_AWAY,
-    chip_tall=CHIP_TALL, foot_rows=FOOT_ROWS, foot_probe=FOOT_PROBE, foot_rise=FOOT_RISE,
-    foot_water=FOOT_WATER, long_shapes=(WALL_BLOCK, BROKEN_WALL),
+    chip_tall=CHIP_TALL,
+    back=RockRow(BORDER_BACK_EVERY, BORDER_BACK_TURN, BORDER_BACK_AWAY, BORDER_BACK),
+    back_rise=BORDER_BACK_RISE,
+    front=RockRow((BORDER_FRONT_STEP, BORDER_FRONT_STEP), BORDER_FRONT_TURN, BORDER_FRONT_SLACK,
+                  BORDER_FRONT),
+    front_gap=BORDER_FRONT_GAP, front_fan=BORDER_FRONT_FAN,
+    front_tries=BORDER_FRONT_TRIES, front_ahead=BORDER_FRONT_AHEAD,
+    talus_every=TALUS_EVERY, talus_away=TALUS_AWAY, talus_away_max=TALUS_AWAY_MAX, low=MAX_DECOR,
+    fall_probe=BORDER_FALL_PROBE, fall=BORDER_FALL, water_margin=BORDER_WATER_MARGIN,
 )
 ROCK_RASTER = 3  # assaggi per lato di ogni casella, per ombre e angoli delle rocce
 
@@ -393,7 +520,7 @@ TERRAIN_LOOK = {
     "floor_low_tone": 0.88, "floor_high_tone": 1.1, "floor_step_tone": 0.035,
     # le rocce
     "shade_ceiling": SHADE_CEILING, "shade_bias": 0.12,
-    "edge_rim_width": 0.042, "edge_rim_least": 0.2, "edge_ink_width": 0.045,
+    "edge_rim_width": 0.042, "edge_rim_least": 0.2, "edge_sun_from": 0.25, "edge_ink_width": 0.045,
     "side_from": -0.35, "side_tone": 1.28, "side_dark_below": -0.5, "side_dark_tone": 0.8,
     "top_tone": 0.1,
     # le crepe della roccia del piano

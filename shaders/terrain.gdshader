@@ -26,7 +26,7 @@ uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 // quelle della forma, non quelle dell'immagine; ombra e righe sugli spigoli sono
 // le loro. Le coordinate della trama di queste forme dicono cosa disegnare sul
 // lato più vicino della faccia (x: 0 niente, 0.5 inchiostro, da lì a 1 una riga di
-// luce sempre più larga) e quanto dista (y, in unità della forma): le scrive il forno.
+// luce sempre più larga; oltre 1 una riga larga x - 1, solo sugli spigoli al sole) e quanto dista (y, in unità della forma): le scrive il forno.
 uniform bool mesh_normals = false;
 
 // --- L'atmosfera (li mette MapTerrain a ogni cambio) ---
@@ -113,6 +113,8 @@ uniform float shade_bias = 0.1;
 // a edge_rim_least (0-1) su quelli che gli danno le spalle.
 uniform float edge_rim_width = 0.07;
 uniform float edge_rim_least = 0.2;
+// Le righe "solo al sole" stanno sugli spigoli che lo guardano almeno così (-1, 1).
+uniform float edge_sun_from = 0.25;
 uniform float edge_ink_width = 0.045;
 // I fianchi in ombra non sono tutti uguali: quelli che danno meno le spalle al
 // sole (oltre side_from) sono più chiari, quelli che gliele danno di più (sotto
@@ -438,7 +440,8 @@ void fragment() {
 	// La cima di una roccia è una faccia sola: niente gradini, un tono solo, che
 	// dipende da come pende (è uguale su tutta la faccia).
 	if (mesh_normals) {
-		floor_tone = floor_high_tone + top_tone * sin(dot(normal.xz, vec2(61.0, 83.0)));
+		float swing = abs(fract(dot(normal.xz, vec2(9.7, 13.2))) * 2.0 - 1.0);
+		floor_tone = floor_high_tone + top_tone * (swing * 2.0 - 1.0);
 	}
 	vec3 surface = mix(vec3(floor_tone), rock_tint * mix(floor_tone, layer_tone, wall), rock);
 	surface *= mix(vec3(1.0), wet_tint, wet);
@@ -479,7 +482,8 @@ void fragment() {
 	if (mesh_normals) {
 		// Le righe sugli spigoli delle rocce, e il tono dei fianchi.
 		float edge_pixel = max(fwidth(face_edge.y), 1e-6);
-		float rim_share = max(face_edge.x - 0.5, 0.0) * 2.0;
+		float sunny = step(1.01, face_edge.x);
+		float rim_share = mix(max(face_edge.x - 0.5, 0.0) * 2.0, face_edge.x - 1.0, sunny);
 		// Da che parte sta lo spigolo: dove la distanza da lui cala, sulla faccia.
 		vec3 toward_edge = cross(normal, dFdy(world_position)) * dFdx(face_edge.y)
 				- cross(normal, dFdx(world_position)) * dFdy(face_edge.y);
@@ -488,7 +492,8 @@ void fragment() {
 				/ max(length(toward_edge.xz) * length(sun_direction.xz), 1e-9);
 		float is_ink = step(0.25, face_edge.x) * step(rim_share, 0.01);
 		rim = ink(face_edge.y / edge_pixel, 2.0 * edge_rim_width * rim_share
-				* mix(edge_rim_least, 1.0, 0.5 + 0.5 * edge_sun) / edge_pixel);
+				* mix(mix(edge_rim_least, 1.0, 0.5 + 0.5 * edge_sun), step(edge_sun_from, edge_sun), sunny)
+				/ edge_pixel);
 		float side = facing > side_from ? side_tone : (facing < side_dark_below ? side_dark_tone : 1.0);
 		color *= mix(1.0, side, wall * (1.0 - in_light));
 		color *= mix(1.0, line_tone, is_ink
