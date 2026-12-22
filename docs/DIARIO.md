@@ -3588,3 +3588,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto.** `scripts/ui/free_camera_test.gd` aspetta secondi: 1,5 per il ritorno della telecamera, fino a 10 perché i mostri si muovano. Controlli e tolleranze sono gli stessi. Nessun file del gioco è cambiato.
 - **Verificato:** 9 volte su 9 senza schermo, una volta a 30, 60 e 240 fps fissi, una con lo schermo finto. Guastando apposta il gioco (ritorno lento la metà, mostri specchiati al contrario) la prova fallisce come deve.
 - Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
+
+## 2026-12-22 — Progetto: la regia del duello col boss
+
+- **Fatto.** Tre bozze per Davide (l'ultima girata dentro Godot in una copia a parte, coi mostri, gli effetti e i suoni del gioco) e il progetto con il piano a passi G1-G6 in `docs/PIANO_REGIA_DUELLO.md`. I file dell'ultima bozza sono in `docs/bozze/regia_duello/`, solo come riferimento. Nessun file del gioco è cambiato.
+- **Aperto.** Il progetto è da approvare. Il disegno vero del domatore non esiste ancora: fino ad allora si usa una sagoma.
