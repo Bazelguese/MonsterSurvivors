@@ -36,6 +36,9 @@ extends Resource
 ## saturazione medie del terreno a schermo, senza figure.
 @export var max_ground_luma: float = 0.0
 @export var max_ground_saturation: float = 0.0
+## Quanto le creature possono risaltare di meno che sul pavimento della partita di oggi
+## (scenes/arena.tscn): differenza di luminosità col terreno, da 0 a 1.
+@export var contrast_slack: float = 0.0
 ## Come si disegna il terreno: il materiale (shaders/terrain.gdshader) coi
 ## numeri dell'aspetto di questa mappa.
 @export var terrain_material: ShaderMaterial

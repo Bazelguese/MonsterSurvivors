@@ -418,6 +418,7 @@ def write_map(build):
          ("default_mood", str(build.default_mood)),
          ("max_ground_luma", tres_number(build.max_ground_luma)),
          ("max_ground_saturation", tres_number(build.max_ground_saturation)),
+         ("contrast_slack", tres_number(recipe.CONTRAST_SLACK)),
          ("terrain_material", 'ExtResource("terrain")'),
          ("terrain_chunk_cells", str(build.chunk_cells)),
          ("terrain_full_detail_margin", tres_number(build.full_detail_margin)),

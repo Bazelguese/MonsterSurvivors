@@ -395,12 +395,12 @@ PROP_STYLE = {
 # (questi, divisi per la luce di quell'atmosfera): nel gioco lo tinge l'atmosfera che
 # c'e'. Sono sfondo: restano sotto MAX_PROP_LUMA e MAX_PROP_SATURATION in ogni atmosfera.
 PROP_TONES = {
-    "paglia": ("#5f5341", "#7f7257", "#9c8e72"),
-    "spiga": ("#54443a", "#705e4e", "#8c7865"),
-    "legno": ("#4c4138", "#6c5d4c", "#8a7962"),
-    "salvia": ("#4e4e3c", "#6c6c50", "#8b8b69"),
-    "osso": ("#58503f", "#786d59", "#8f8369"),
-    "corno": ("#51453a", "#726552", "#8d7f67"),
+    "paglia": ("#423a2e", "#59503d", "#6d6350"),
+    "spiga": ("#3b3029", "#4e4237", "#625447"),
+    "legno": ("#352e27", "#4c4135", "#615545"),
+    "salvia": ("#37372a", "#4c4c38", "#61614a"),
+    "osso": ("#3e382c", "#544c3e", "#645c4a"),
+    "corno": ("#393029", "#504739", "#635948"),
 }
 # Gli oggetti sono sfondo: piu' scuri e meno colorati delle creature. Per ogni disegno
 # e ogni atmosfera, luminosita' e saturazione medie (pixel pieni, contorno escluso,
@@ -613,30 +613,32 @@ PATCH = ((0.75, 34.0), (0.35, 11.0))  # (quanto conta, larghezza)
 # quelli del fondo del canyon (in luce, di mezzo, in ombra); la roccia delle
 # pareti li scurisce. Il filtro HD-2D del gioco scalda e contrasta: questi sono
 # i colori prima del filtro. Davide ne sceglie una guardandole nella vetrina.
+# Quanto sono scuri lo decide il controllo "risalto" della vetrina: le creature ci
+# devono risaltare come sul pavimento della partita di oggi (CONTRAST_SLACK).
 
 MOODS = [
     {  # crepuscolo rosso spento: luce bassa e calda, ombre e foschia fredde
         "label": "crepuscolo",
-        "sky_color": "#232028", "fog_color": "#4c5569", "fog_density": 0.011,
-        "light_color": "#a38068", "mid_color": "#61565a", "shade_color": "#373a45",
-        "rim_color": "#d9a877", "water_color": "#3d5a64", "water_deep_color": "#22353f",
-        "water_foam_color": "#8fa3a5",
+        "sky_color": "#18161b", "fog_color": "#343a47", "fog_density": 0.011,
+        "light_color": "#795f4d", "mid_color": "#3c3538", "shade_color": "#262930",
+        "rim_color": "#bf9469", "water_color": "#2e444c", "water_deep_color": "#18252c",
+        "water_foam_color": "#78898b",
     },
     {  # notte con la luna: buio e quasi di un colore solo, ma dove batte la luna
         # la roccia e' chiara e i bordi sono d'argento; il fondo sparisce nel nero
         "label": "luna",
-        "sky_color": "#11151f", "fog_color": "#1a212e", "fog_density": 0.009,
-        "light_color": "#88a0c1", "mid_color": "#374153", "shade_color": "#282f3e",
-        "rim_color": "#b4cde6", "water_color": "#2f4d66", "water_deep_color": "#16202e",
-        "water_foam_color": "#7f9bb5",
+        "sky_color": "#10131a", "fog_color": "#1a1f28", "fog_density": 0.009,
+        "light_color": "#70839e", "mid_color": "#303846", "shade_color": "#242934",
+        "rim_color": "#a7bfd6", "water_color": "#2c4357", "water_deep_color": "#161d28",
+        "water_foam_color": "#758fa7",
     },
     {  # cielo coperto prima del temporale: luce piatta, senza ombre forti, e una
         # foschia chiara che si mangia le pareti e il fondo
         "label": "temporale",
-        "sky_color": "#2d3338", "fog_color": "#586368", "fog_density": 0.04,
-        "light_color": "#656d6d", "mid_color": "#525a59", "shade_color": "#42494e",
-        "rim_color": "#92a19c", "water_color": "#435c60", "water_deep_color": "#2b3d42",
-        "water_foam_color": "#8b9d9a",
+        "sky_color": "#1f2326", "fog_color": "#3c4347", "fog_density": 0.04,
+        "light_color": "#494e4e", "mid_color": "#343938", "shade_color": "#2b2f33",
+        "rim_color": "#7e8a86", "water_color": "#324548", "water_deep_color": "#1d292d",
+        "water_foam_color": "#738280",
     },
 ]
 # ---------------------------------------------------------------------------
@@ -721,9 +723,12 @@ FULL_DETAIL_MARGIN = 20.0  # fin qui dal campo: tutte le altezze
 HALF_DETAIL_MARGIN = 55.0  # fin qui: una su due; oltre, una su quattro
 
 DEFAULT_MOOD = 0  # il crepuscolo, quello del progetto (docs/PIANO_MAPPE.md, sezione 5)
-# Lo sfondo non deve rubare la scena: luminosita' e saturazione medie a schermo.
-MAX_GROUND_LUMA = 0.30
+# Lo sfondo non deve rubare la scena: luminosita' e saturazione medie a schermo. La
+# luminosita' sta appena sopra la piu' alta misurata oggi (0.169, temporale).
+MAX_GROUND_LUMA = 0.18
 MAX_GROUND_SATURATION = 0.40
+# Le creature risaltano almeno quanto sul pavimento della partita di oggi, meno tanto.
+CONTRAST_SLACK = 0.02
 
 
 def prop_colors():

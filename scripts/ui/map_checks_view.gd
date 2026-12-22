@@ -9,8 +9,6 @@ const FEET_TOLERANCE: float = 0.02
 const MONSTERS: int = 3
 const TAMERS: int = 1
 const HORDE: int = 12
-## Quanto le creature devono essere più chiare del terreno attorno (da 0 a 1).
-const MIN_CONTRAST: float = 0.15
 ## "Attorno": il riquadro di una creatura, allargato di questa quota da ogni parte.
 const AROUND: float = 0.5
 ## Un pixel della maschera delle creature.
@@ -273,24 +271,71 @@ static func _rock_tops(map: MapData) -> Dictionary[Vector2i, float]:
 	return tops
 
 
-## Le creature risaltano sul terreno: per ogni atmosfera, alla partenza, vista classica
-## e filtro acceso, la luminosità media dei loro pixel contro quella del terreno che
-## hanno attorno. I pixel di ogni creatura vengono da una maschera (le stesse figure
-## di un colore solo), e il terreno da un'immagine senza figure. `grab` dà l'immagine
-## di adesso. Vuole uno schermo.
+## Le creature risaltano sul terreno almeno quanto sul pavimento su cui si gioca oggi
+## (scenes/arena.tscn), meno map.contrast_slack. Alla partenza, vista classica e filtro
+## acceso, la luminosità media dei loro pixel meno quella del terreno che hanno attorno:
+## prima sul pavimento di oggi, misurato qui ogni volta, poi in ogni atmosfera. I pixel di
+## ogni creatura vengono da una maschera (le stesse figure di un colore solo), e il
+## terreno da un'immagine senza figure. `grab` dà l'immagine di adesso. Vuole uno schermo.
 static func check_contrast(view: MapViewTest, grab: Callable) -> MapChecksRocks.Result:
-	var figures: MapViewFigures = view.figures()
+	var arena := MapViewArena.new(Vector2i(view.get_viewport().get_texture().get_size()),
+			view.figures(), view.camera_config)
+	view.add_child(arena)
+	arena.stand(view.camera_config.tilt_degrees)
+	var masks: Array[Image] = await _creature_masks(arena.figures, arena.filter, arena.grab)
+	var today: Contrast = await _contrast(arena.figures, masks, arena.grab)
+	arena.queue_free()
+	var least: float = today.gap() - view.map.contrast_slack
 	var terrain: MapTerrain = view.terrain()
 	view.look(view.map.start, MapViewTest.View.CLASSIC, 0.0)
-	var least: float = INF
+	masks = await _creature_masks(view.figures(), view.filter(), grab)
 	var summary: PackedStringArray = PackedStringArray()
 	var weak: PackedStringArray = PackedStringArray()
-	# Le maschere: una per creatura, senza filtro.
-	view.filter().visible = false
+	for index: int in view.map.moods.size():
+		terrain.apply_mood(index)
+		var mood: Contrast = await _contrast(view.figures(), masks, grab)
+		summary.append("%s %s" % [view.map.moods[index].label, mood.told()])
+		if not (mood.is_measured() and mood.gap() >= least):
+			weak.append(view.map.moods[index].label)
+	view.figures().show_monsters_only(false)
+	terrain.apply_mood(view.map.default_mood)
+	return MapChecksRocks.Result.new("risalto", today.is_measured() and not summary.is_empty()
+			and weak.is_empty(), "pavimento di oggi %s; serve almeno %+.3f (%.2f di meno); %s%s" % [
+			today.told(), least, view.map.contrast_slack, "; ".join(summary),
+			"" if weak.is_empty() else ": non basta in " + ", ".join(weak)])
+
+
+## Quanto risaltano le creature: per ognuna, somma delle luminosità e numero dei suoi
+## pixel (x, y) e del terreno attorno (z, w).
+class Contrast extends RefCounted:
+	var sums: Array[Vector4] = []
+
+	func is_measured() -> bool:
+		return not sums.is_empty() and sums.all(func(one: Vector4) -> bool: return one.y > 0.0 and one.w > 0.0)
+
+	func _all() -> Vector4:
+		return sums.reduce(func(total: Vector4, one: Vector4) -> Vector4: return total + one, Vector4.ZERO)
+
+	func gap() -> float:
+		var all: Vector4 = _all()
+		return all.x / maxf(all.y, 1.0) - all.z / maxf(all.w, 1.0)
+
+	func told() -> String:
+		var each: PackedStringArray = PackedStringArray()
+		for one: Vector4 in sums:
+			each.append("%.3f su %.3f" % [one.x / maxf(one.y, 1.0), one.z / maxf(one.w, 1.0)])
+		var all: Vector4 = _all()
+		return "%+.3f (creature %.3f, terreno %.3f; una per una %s)" % [gap(), all.x / maxf(all.y, 1.0),
+				all.z / maxf(all.w, 1.0), ", ".join(each)]
+
+
+## Una maschera per creatura: solo lei, di un colore solo, senza filtro.
+static func _creature_masks(figures: MapViewFigures, filter: CanvasLayer, grab: Callable) -> Array[Image]:
+	var masks: Array[Image] = []
+	filter.visible = false
 	figures.visible = true
 	figures.show_monsters_only(true)
 	figures.show_as_mask(true)
-	var masks: Array[Image] = []
 	for monster: Node3D in figures.monsters():
 		for other: Node3D in figures.monsters():
 			other.visible = other == monster
@@ -298,33 +343,19 @@ static func check_contrast(view: MapViewTest, grab: Callable) -> MapChecksRocks.
 	for monster: Node3D in figures.monsters():
 		monster.visible = true
 	figures.show_as_mask(false)
-	view.filter().visible = true
-	for index: int in view.map.moods.size():
-		terrain.apply_mood(index)
-		figures.visible = true
-		var shown: Image = await grab.call()
-		figures.visible = false
-		var bare: Image = await grab.call()
-		var body := Vector2.ZERO  # somma delle luminosità e numero di pixel
-		var ground := Vector2.ZERO
-		var each: PackedStringArray = PackedStringArray()
-		for mask: Image in masks:
-			var sums: Vector4 = _luma_sums(shown, bare, mask, masks)
-			body += Vector2(sums.x, sums.y)
-			ground += Vector2(sums.z, sums.w)
-			each.append("%.3f su %.3f" % [sums.x / maxf(sums.y, 1.0), sums.z / maxf(sums.w, 1.0)])
-		var gap: float = body.x / maxf(body.y, 1.0) - ground.x / maxf(ground.y, 1.0)
-		least = minf(least, gap if body.y > 0.0 and ground.y > 0.0 else -INF)
-		summary.append("%s %+.3f (creature %.3f, terreno %.3f; una per una %s)" % [
-				view.map.moods[index].label, gap, body.x / maxf(body.y, 1.0),
-				ground.x / maxf(ground.y, 1.0), ", ".join(each)])
-		if gap < MIN_CONTRAST:
-			weak.append(view.map.moods[index].label)
-	figures.show_monsters_only(false)
-	terrain.apply_mood(view.map.default_mood)
-	return MapChecksRocks.Result.new("risalto", not masks.is_empty() and least >= MIN_CONTRAST,
-			"%s; serve almeno +%.2f%s" % ["; ".join(summary), MIN_CONTRAST,
-			"" if weak.is_empty() else ": non basta in " + ", ".join(weak)])
+	filter.visible = true
+	return masks
+
+
+static func _contrast(figures: MapViewFigures, masks: Array[Image], grab: Callable) -> Contrast:
+	figures.visible = true
+	var shown: Image = await grab.call()
+	figures.visible = false
+	var bare: Image = await grab.call()
+	var contrast := Contrast.new()
+	for mask: Image in masks:
+		contrast.sums.append(_luma_sums(shown, bare, mask, masks))
+	return contrast
 
 
 ## Somma delle luminosità e numero dei pixel di una creatura (x, y) e del terreno
