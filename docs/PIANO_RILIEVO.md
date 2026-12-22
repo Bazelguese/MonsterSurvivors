@@ -64,11 +64,11 @@
 
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
-| **C4** (fatto, mancano gli fps) | Il file del rilievo, il terreno, domatore, telecamera, orda e mostri con le loro ombre | Piedi e ombre sul terreno ovunque; fps misurati da Davide |
+| **C4** (fatto) | Il file del rilievo, il terreno, domatore, telecamera, orda e mostri con le loro ombre | Piedi e ombre sul terreno ovunque; fps misurati da Davide |
 | **C5** (fatto) | Barre della vita, segni sugli élite, segnali d'attacco a terra, oggetti, creature evocate, rovi e barriere | Ognuno alla quota giusta in cima a una collina e a metà pendio |
 | **C6** (fatto) | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
 | **C7** (fatto) | Focus: mira col mouse, anteprima, costellazione, raffica, filtro e radar | Il punto mirato sta sotto il cursore anche sui pendii |
-| **C8** (fatto, fps esclusi) | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
+| **C8** (fatto) | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
 | **C9** (fatto) | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
 
 A ogni passo si rilanciano le prove dei sistemi toccati.
@@ -103,7 +103,7 @@ Prova generale con la partita automatica sulle colline: dieci minuti di gioco, d
 
 ## 6. Cosa serve da Davide
 
-- **Gli fps** che legge nel gioco vero (F5) con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). Non li ha ancora misurati: se sono sotto 60 si alleggerisce il terreno.
+- **Gli fps** che legge nel gioco vero (F5) con 300 nemici (F1 mostra il pannello, F2 aggiunge 100 nemici). **Misurati da Davide il 2026-12-22: 60 o più**, il terreno resta com'è.
 - **A C3 e C9:** giocare e dire se va.
 
 ## 7. Cosa comporta l'ok
