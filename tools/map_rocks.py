@@ -57,6 +57,9 @@ class RockLayout:
     scree_away: tuple[float, float]  # ...e a che distanza dal bordo
     low: float  # fino a questa altezza una roccia e' decorazione, e non chiude niente
     least: float  # una roccia del bordo piu' bassa di cosi' non si mette
+    slabs: tuple  # le forme a lastra: hanno una faccia larga, che al sole sembra una cassa...
+    sun: tuple[float, float]  # ...quindi non si mettono col davanti verso il sole (x, z: da che parte sta)
+    sun_facing: float  # "verso il sole": da questo coseno in su
     water_margin: float
 
 
@@ -273,9 +276,11 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, ceilin
             mark += rng.uniform(*row.every)
 
     def pick(row, out, shape=None):
-        """(forma, altezza, girata) a caso, secondo la fila; la forma, se non e' data."""
+        """(forma, altezza, girata) a caso, secondo la fila; la forma, se non e' data. Il
+        davanti guarda il campo: dove quello e' il verso del sole, niente lastre."""
         if shape is None:
-            shares = np.array([share for _, share, _ in row.kinds])
+            sunny = -(out[0] * layout.sun[0] + out[1] * layout.sun[1]) > layout.sun_facing
+            shares = np.array([0.0 if sunny and kind in layout.slabs else share for kind, share, _ in row.kinds])
             shape = row.kinds[rng.choice(len(row.kinds), p=shares / shares.sum())][0]
         low, high = next(tall for kind, _, tall in row.kinds if kind == shape)
         # Tante basse e poche alte.

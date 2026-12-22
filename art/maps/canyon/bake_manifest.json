@@ -5,9 +5,9 @@
     "pillow": "13.0.0"
   },
   "files": {
-    "art/maps/canyon/height.png": "cc0ca3fc49e6cad6d0df84c282300718e81d87c37c7f7fdb90f05fcc627e4718",
-    "art/maps/canyon/light.png": "4432e7889f697a479ce4bf76e23ae7c0f33185bfaf866ef57f785af425ca6541",
-    "art/maps/canyon/mask.png": "d90d192fb0cff8799e84692fec19ad376bf0278c729b7d17cf989433c1e55152",
+    "art/maps/canyon/height.png": "c84950949fdf92ad03a3dee8de6cd5af608c222541f56895d7a3dace2df1efb9",
+    "art/maps/canyon/light.png": "ff2cf34abf5afdc806cb49ec92ebffc857bb94bdc1f4cca8be721343d1389680",
+    "art/maps/canyon/mask.png": "b67e0f02531ec1f8db199e8d2d35f48875a9a688604ef5d6da5adaf2069cf38c",
     "art/maps/canyon/props.png": "71f73c048a19ba5656130f05bc8f068f96a93e43ca3c19832ce07f09c0165326",
     "art/maps/canyon/rock_0.obj": "babc20dc31bd4ce875d7a3c08c81e32dd0b8caeefe3182230849281d0d9ab262",
     "art/maps/canyon/rock_1.obj": "6e276691e7e465bb70f1ac958fceb4c49d1b72035252094a41fcbde93cad2f7c",
@@ -25,16 +25,16 @@
     "art/maps/canyon/rock_7.obj": "e44603a6c936975671d271cc37ae637eca83b38bbbd0bba8e3dbe12974de915e",
     "art/maps/canyon/rock_8.obj": "b58ad8975808cf82aa418c567bde71a967f9ffa9334b77d27d186dde0174e5ee",
     "art/maps/canyon/rock_9.obj": "566f86834df55703692e42af34002dbb3c61aea6fc8b282a38eddca7c5d592a1",
-    "art/maps/canyon/roof.png": "33869d546edd32a43492aec44759ead67202ee70a67f5a5f4b88a6202bc2482a",
+    "art/maps/canyon/roof.png": "856dd1616ad3e79c0d391f209a1ea38b14a17756b1ec2bcddfadaea82e542293",
     "data/maps/canyon.tres": "8a7acd51d7ddd98a476d7c553f6f3396583c4c4c3f2b62884889e768a9a36e2c",
     "data/maps/canyon_limits.tres": "55303ad2365c4ff03e073cb5317ddce726440906f80ccd55f221d4174b1cb657",
-    "data/maps/canyon_look.tres": "ebadad83065ef5c7469907cfd93f522958d36a3399ad0229f89b80edb1b99b4f",
+    "data/maps/canyon_look.tres": "683d45372e7dce1ed20630abb264e2824129f73672589e0a3b387a65622cf687",
     "data/maps/canyon_moods/crepuscolo.tres": "d0f394741825f2c8ddd6099efba9aaae1585032c523570f6e75cb19c911469d9",
     "data/maps/canyon_moods/luna.tres": "f690f94a979688398b86886412dd42beb33353fac4d793ee841c44679b8f407e",
     "data/maps/canyon_moods/temporale.tres": "83b3606f600dd0876e2e9d6c63780dc326211b110a7f130ef19281ebbb03f581",
     "data/maps/canyon_prop_shadow.tres": "b4eed23280b02a75c8fbb8eac7681679d1664aedff708d80bf897e6514999f7b",
     "data/maps/canyon_props.tres": "7f70a559b3facc4eda0a1461f198d8987bddb3c249f3c74ea6d552e5fb27a371",
-    "data/maps/canyon_shape.tres": "8a5459d27ff0b47ca7d9319c9d7662c31f24b0109eafd7457354969abc956b3a",
+    "data/maps/canyon_shape.tres": "9ad6c778f3303631d6febccc0c2f2f06a07c6550799839c72e9369cadc50b181",
     "data/maps/canyon_terrain.tres": "c08e15be949b93f7ab85918696114c75c51a0bc31d18271608f34a6327745584",
     "data/maps/canyon_water.tres": "a567add1ec52ca23ce14a987e316aaa613de8bacfa4fedee9a791852b3008b3e"
   }

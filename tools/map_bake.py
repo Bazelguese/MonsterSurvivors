@@ -73,10 +73,10 @@ import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, of_kind, polyline_distance, polyline_length,
-    read_tres_numbers, roof, slope_degrees, tres_bool, tres_call, tres_color, tres_number,
+    read_tres_numbers, roof, slope_degrees, spot_name, stop_line, tres_bool, tres_call, tres_color, tres_number,
     tres_points, window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
-from map_rocks import check_rim, place_points, shape_vertices, write_rock_obj
+from map_rocks import check_rim, place_points, shape_vertices, stretches, write_rock_obj
 from map_view_checks import check_closed_world, check_eye
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -249,28 +249,14 @@ def check(build):
          f"l'ostacolo piu' vicino e' a {clearance:.1f} (almeno {recipe.START_CLEARANCE:.0f})")
 
     if border:
-        south_mean, wall_top, wall_x, gorge = rim_heights(build, border[0], water, recipe)
+        south_mean = south_fall(build, border[0])
         note("sud", south_mean <= low - 3,
              f"oltre il bordo il terreno sta in media a {south_mean:.1f}, "
              f"il campo non scende sotto {low:.1f} (almeno 3 di meno)")
-        rises = wall_top >= high + 12
-        if not gorge.any() or rises[gorge].all():
-            note("nord", False, "manca la gola da cui esce il torrente: la parete nord e' chiusa "
-                 "da una parte all'altra" if rises.all() else
-                 "manca la gola da cui esce il torrente, e la parete nord non arriva dappertutto "
-                 f"12 sopra il campo (nel punto piu' basso {wall_top.min():.1f})")
-        else:
-            opening = float(np.ptp(wall_x[gorge])) + build.cell
-            note("nord", bool(rises[~gorge].all()) and opening <= recipe.MAX_GORGE_WIDTH,
-                 f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro {recipe.NORTH_WALL_WITHIN:.0f} oltre il bordo, la parete arriva "
-                 f"almeno a {wall_top[~gorge].min(initial=math.inf):.1f}, il campo al massimo a "
-                 f"{high:.1f} (almeno 12 di piu'); esclusa la gola del torrente, da x "
-                 f"{wall_x[gorge][0]:.1f} a {wall_x[gorge][-1]:.1f}: larga {opening:.1f} "
-                 f"(al massimo {recipe.MAX_GORGE_WIDTH:.0f}), li' si scende fino a "
-                 f"{wall_top.min():.1f}")
+        note("pareti", *check_walls(build, recipe, high))
     else:
         note("sud", False, "manca il bordo")
-        note("nord", False, "manca il bordo")
+        note("pareti", False, "manca il bordo")
 
     for name, result in (("occhio fuori", check_eye), ("mondo chiuso", check_closed_world),
                          ("orlo sud", check_rim)):
@@ -291,28 +277,85 @@ def check(build):
     return lines
 
 
-def rim_heights(build, border, water, recipe):
-    """Cosa c'e' oltre il bordo, colonna per colonna e senza gli angoli del campo.
-    Restituisce la quota media nelle 10 unita' a sud; per ogni colonna, la cima che
-    la parete tocca nelle NORTH_WALL_WITHIN unita' a nord e la sua x; e quali colonne
-    sono la gola da cui esce il torrente, dove la parete manca apposta: quelle che in
-    quelle unita' passano dove la gola e' scavata almeno a meta'."""
+def south_fall(build, border):
+    """La quota media del terreno nelle 10 unita' a sud del bordo, colonna per colonna e
+    senza gli angoli del campo."""
     x, z = grid_points(build.rect, build.cell)
     inside = inside_polygon(x, z, border.points)
-    to_water = np.min([polyline_distance(x, z, o.points) for o in water]
-                      or [np.full(x.shape, np.inf)], axis=0)
-    half_gorge = sum(recipe.GORGE) / 2
-    south_rows, north_rows = round(10 / build.cell), round(recipe.NORTH_WALL_WITHIN / build.cell)
+    south_rows = round(10 / build.cell)
     reach = max(abs(px) for px, _ in border.points) - 20
-    south, north, gorge = [], [], []
-    columns = np.nonzero(np.abs(x[0]) <= reach)[0]
-    for col in columns:
-        rows = np.nonzero(inside[:, col])[0]
-        south.append(build.height[rows[-1] + 1:rows[-1] + 1 + south_rows, col].mean())
-        beyond = slice(rows[0] - north_rows, rows[0])
-        north.append(build.height[beyond, col].max())
-        gorge.append(to_water[beyond, col].min() <= half_gorge)
-    return float(np.mean(south)), np.array(north), x[0, columns], np.array(gorge)
+    south = []
+    for col in np.nonzero(np.abs(x[0]) <= reach)[0]:
+        last = np.nonzero(inside[:, col])[0][-1]
+        south.append(build.height[last + 1:last + 1 + south_rows, col].mean())
+    return float(np.mean(south))
+
+
+def check_walls(build, recipe, high):
+    """Le grandi pareti chiudono il canyon da ogni parte: da ogni punto in cui ci si ferma
+    (fuori dalle due bocche del torrente), allontanandosi dritti dal centro del campo, entro
+    WALLS_WITHIN la roccia arriva WALL_RISE sopra il punto piu' alto del campo (`high`). A sud
+    e' la parete oltre la gola. La parete e' interrotta solo dalla gola da cui il torrente
+    entra: ci dev'essere, e fra le sue due sponde ci sono al piu' MAX_GORGE_WIDTH.
+    Restituisce (passa?, cosa dire)."""
+    border, water = of_kind(build, "border")[0], of_kind(build, "water")
+    within, needed = recipe.WALLS_WITHIN, high + recipe.WALL_RISE
+    ground = lambda x, z: height_at(build.height, build.rect, build.cell, x, z)
+    stops = stop_line(build, recipe.VIEW_STEP)
+    if not len(stops):
+        return False, "dentro il bordo non c'e' posto per nessuno"
+    if not water:
+        return False, "manca il torrente, con la gola da cui entra"
+    # Verso fuori: via dal centro del campo. Andando verso il punto piu' vicino del bordo, dai
+    # fianchi di uno sperone si attraverserebbe lo sperone, che e' tutto alla portata della
+    # camera e quindi basso.
+    out = stops - np.mean(border.points, axis=0)
+    out /= np.hypot(*out.T)[:, None]
+    far = np.arange(0.0, within + build.cell / 4, build.cell / 2)
+    tall = ground(stops[:, :1] + out[:, :1] * far, stops[:, 1:] + out[:, 1:] * far) >= needed
+    reached = np.where(tall.any(axis=1), far[tall.argmax(axis=1)], np.inf)
+    wet = np.min([polyline_distance(*stops.T, o.points) - o.radius for o in water],
+                 axis=0) <= recipe.BORDER_WATER_MARGIN
+    problems = []
+    lost = stretches(~np.isfinite(reached) & ~wet)
+    if lost:
+        problems.append("senza parete " + ", ".join(
+            f"{len(part) * recipe.VIEW_STEP:.0f} unita' da {spot_name(stops[part[0]])} a {spot_name(stops[part[-1]])}"
+            for part in lost))
+    # Dove la parete e' piu' lontana, lato per lato (da che parte e' "fuori").
+    worst = []
+    for name, facing in (("nord", (0, -1)), ("est", (1, 0)), ("sud", (0, 1)), ("ovest", (-1, 0))):
+        own = np.nonzero((out @ np.array(facing) >= math.sqrt(0.5) - 1e-9) & np.isfinite(reached) & ~wet)[0]
+        at = own[reached[own].argmax()] if len(own) else None
+        worst.append(f"{name} mai" if at is None else f"{name} a {reached[at]:.1f} da {spot_name(stops[at])}")
+    # La gola da cui il torrente entra: lungo il suo corso, dalla sorgente al bordo, la roccia
+    # non lo chiude mai; e dove ai suoi lati ci sono le pareti, fra una e l'altra c'e' poco.
+    course = np.array(water[0].points)
+    inlet = course[:int(np.argmax(inside_polygon(*course.T, border.points)))]
+    gorge = "manca"
+    if not len(inlet) or (ground(*inlet.T) >= needed).any():
+        problems.append("manca la gola da cui esce il torrente: la parete e' chiusa da una parte all'altra")
+    else:
+        way = np.gradient(inlet, axis=0)
+        across = np.column_stack((-way[:, 1], way[:, 0])) / np.hypot(*way.T)[:, None]
+        aside = np.arange(0.0, recipe.MAX_GORGE_WIDTH + build.cell / 4, build.cell / 2)
+        banks = []
+        for sign in (-1.0, 1.0):
+            wall = ground(inlet[:, :1] + sign * across[:, :1] * aside, inlet[:, 1:] + sign * across[:, 1:] * aside) >= needed
+            banks.append(np.where(wall.any(axis=1), aside[wall.argmax(axis=1)], np.inf))
+        wide = banks[0] + banks[1]
+        if not np.isfinite(wide).any():
+            problems.append("la gola da cui esce il torrente non ha pareti ai lati")
+        else:
+            widest = float(wide[np.isfinite(wide)].max())
+            gorge = f"larga al piu' {widest:.1f} fra le sue pareti (al massimo {recipe.MAX_GORGE_WIDTH:.0f})"
+            if widest > recipe.MAX_GORGE_WIDTH:
+                problems.append("la gola da cui esce il torrente e' troppo larga")
+    return not problems, (
+        f"da {int((~wet).sum())} punti dove ci si ferma, allontanandosi dal centro del campo, la roccia arriva "
+        f"a {needed:.1f} ({recipe.WALL_RISE:.0f} sopra il punto piu' alto del campo, {high:.1f}) entro {within:.0f}; "
+        f"al piu' tardi: {', '.join(worst)}; la gola da cui esce il torrente: {gorge}"
+        + ("; " + "; ".join(problems) if problems else ""))
 
 
 # ---------------------------------------------------------------------------

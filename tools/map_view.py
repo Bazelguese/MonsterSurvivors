@@ -50,6 +50,15 @@ RIG_FORMULAS = (
     # on_technique_launched, on_enemies_knocked_down e _apply: la scossa
     "_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)",
     "look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount",
+    # on_looked: il mouse vale solo nella vista normale, e li' sposta l'inclinazione subito,
+    # anche a meta' di un ritorno (lo scatto dopo la raffica, in game_views)
+    "if _mode != Mode.CLASSIC or free_config == null:",
+    "_tilt += _look_tilt - before",
+    # _process e on_technique_launched: dopo l'ultimo colpo la raffica resta ferma per
+    # finale_hold_seconds, e intanto colpo di camera e scossa si spengono
+    "_finale_left = config.finale_hold_seconds",
+    "_punch = move_toward(_punch, 0.0, delta * config.punch_recovery)",
+    "_shake_left = config.shake_seconds * (2.0 if finale else 1.0)",
 )
 
 
@@ -137,12 +146,26 @@ def game_views(root: Path, aspect: float = 16 / 9, steps: int = PASSAGE_STEPS) -
         # La rincorsa: da dove comincia a dove arriva, finita la spinta e col colpo finale.
         far_windup, windup(start * (1.0 - camera("windup_push")) * (1.0 - punch)),
     ]
+    # Lo scatto dopo la raffica. Finita la raffica la camera torna alla vista normale, e
+    # intanto il mouse vale di nuovo: on_looked aggiunge all'inclinazione che si vede, subito,
+    # tutto lo spostamento del mouse. Chi guardava dall'alto (tilt_max) e alza lo sguardo di
+    # colpo fino in fondo (tilt_min) si trova per un attimo con l'inclinazione della raffica
+    # meno tutta quella corsa, piu' bassa di ogni vista normale, mentre la distanza e' ancora
+    # quella lunga della raffica. Di li' torna alla vista piu' bassa come in ogni passaggio.
+    # Quel che resta del colpo di camera e della scossa dell'ultimo colpo, dopo la sosta sul
+    # finale, conta ancora (oggi niente: la sosta e' piu' lunga).
+    held = camera("finale_hold_seconds")
+    left = max(camera("finale_punch") - camera("punch_recovery") * held, 0.0)
+    flick = framed("scatto dopo la raffica", burst - (free("tilt_max") - low.tilt), camera("burst_max_distance"),
+                   shake if 2.0 * camera("shake_seconds") > held else 0.0, left)
+    flick.back = far_burst.back  # il punto guardato e' ancora quello della raffica
+    views.append(flick)
     # I passaggi: inclinazione, distanza e punto guardato cambiano insieme (camera_rig.gd,
     # _process). Si parte dall'inclinazione piu' bassa, che a parita' di distanza dal punto
     # guardato tiene l'occhio piu' in basso. Il ritorno dalla raffica copre le distanze
     # oltre la vista normale: li' e' la strada piu' bassa che l'occhio fa. La scossa resta
     # intera: cosi' valgono anche per il viaggio dalla rincorsa alla raffica, piu' alto.
-    for other in (far_windup, focus, far_burst):
+    for other in (far_windup, focus, far_burst, flick):
         for step in range(1, steps + 1):
             between = lambda one, two: one + (two - one) * step / (steps + 1)
             views.append(View(f"fra normale e {other.name}", between(low.tilt, other.tilt),
@@ -189,6 +212,18 @@ def screen_rays(view: View, turn_deg: float, aspect: float, columns: int, rows: 
     return rays / np.linalg.norm(rays, axis=-1, keepdims=True)
 
 
+def eye_reach(views, cell):
+    """Fin dove arriva l'occhio di ogni vista, contando da chi viene inquadrato, e fin dove un
+    punto del terreno conta ancora per lei: [(distanza, vista)], dalla piu' vicina. Oltre
+    all'occhio contano la scossa e le celle fra cui il controllo "occhio fuori" media."""
+    reaches = []
+    for view in views:
+        away = math.hypot(view.aside, view.back + view.distance * math.cos(math.radians(view.tilt)))
+        loose = (math.ceil(view.shake / cell) + 1) * cell * math.sqrt(2.0)
+        reaches.append((away + loose, view))
+    return sorted(reaches, key=lambda reach: reach[0])
+
+
 def eye_ceiling(ground, rect, cell, standing, views, margin, tallest):
     """Fin dove possono arrivare in alto terreno e rocce, in ogni punto delle altezze, perche'
     l'occhio della camera ne resti fuori: e' la regola del controllo "occhio fuori"
@@ -202,15 +237,9 @@ def eye_ceiling(ground, rect, cell, standing, views, margin, tallest):
     # Il terreno guardato: il piu' basso attorno a chi si inquadra, fin dove arriva lo sguardo.
     look = max(math.hypot(view.aside, view.back) for view in views) + cell * diagonal
     base = _least_around(ground, look / cell)
-    # Il limite di ogni vista, a che distanza da chi si inquadra sta il suo occhio, e di
-    # quanto un punto del terreno puo' starne lontano e contare lo stesso: la scossa, e le
-    # celle fra cui il controllo media.
-    limits = []
-    for view in views:
-        away = math.hypot(view.aside, view.back + view.distance * math.cos(math.radians(view.tilt)))
-        loose = (math.ceil(view.shake / cell) + 1) * cell * diagonal
-        limits.append((away + loose, view.height - margin if view.height >= tallest + margin else tallest))
-    limits.sort()
+    # Il limite di ogni vista, e fin dove vale.
+    limits = [(reach, view.height - margin if view.height >= tallest + margin else tallest)
+              for reach, view in eye_reach(views, cell)]
     far = limits[-1][0]
     # A ogni distanza vale il limite piu' basso fra le viste che arrivano almeno li'.
     reaches = np.array([reach for reach, _ in limits])
