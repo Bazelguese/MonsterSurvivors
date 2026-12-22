@@ -1,6 +1,6 @@
 # Le mosse nel duello — progetto
 
-*Scritto il 2026-12-21, da approvare. Dopo l'approvazione e la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
+*Scritto il 2026-12-21, **approvato da Davide il 2026-12-22** (tutto, scelta di chi agisce compresa). Piano di lavoro in `docs/superpowers/plans/2026-12-22-mosse-duello.md`. Dopo la costruzione le regole passano in `docs/DESIGN.md`, sezione "Il boss: duello a turni"; se i due documenti dicono cose diverse, vale il design.*
 
 Le scelte sono segnate così:
 
