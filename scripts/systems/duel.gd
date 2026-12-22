@@ -124,6 +124,9 @@ signal boss_status_changed(vulnerable: bool, burn_turns: int, dazed: bool)
 ## La bruciatura ha fatto danno all'inizio del turno del boss.
 signal burn_ticked(damage: int)
 ## Parati tutti i colpi di un attacco: il mostro fighter contrattacca.
+## Attacco parato tutto: il mostro fighter parte per il contrattacco (i numeri
+## arrivano con counter_resolved, quando la scena l'ha mostrato).
+signal counter_incoming(fighter: int, element: TypeData)
 signal counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int)
 ## La squadra parte per l'All-Out: i numeri arrivano con all_out_resolved, quando
 ## la scena l'ha mostrata.
@@ -1305,6 +1308,14 @@ func _counter() -> void:
 			break
 	if who < 0:
 		return
+	counter_incoming.emit(who, _setup.fighters[who].monster.primary_type)
+	_wait_scene(_land_counter.bind(who))
+
+
+# Il contrattacco arriva sul boss, poi la pausa fra un attacco e l'altro.
+func _land_counter(who: int) -> void:
+	_state = _State.BOSS_GAP
+	_gap_left = config.attack_gap_seconds
 	var fighter: DuelFighter = _setup.fighters[who]
 	var element: TypeData = fighter.monster.primary_type
 	var damage: int = _damage(config.base_attack_damage * config.counter_damage_multiplier, fighter.power_multiplier, element)

@@ -63,3 +63,4 @@ cut_face_at = 0.66
 cut_drift = 60.0
 cut_lines = 26
 cut_title_size = 150
+last_parry_size = 104

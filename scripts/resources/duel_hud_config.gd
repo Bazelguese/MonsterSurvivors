@@ -71,6 +71,9 @@ extends Resource
 ## In quanti secondi la vita persa dal boss, rimasta chiara, raggiunge la barra.
 @export var life_trail_seconds: float = 0.7
 
+## "PARATA!" sull'ultimo colpo di un attacco: quanto è grande.
+@export var last_parry_size: int = 104
+
 @export_group("A tutto schermo (DuelCut)")
 ## Il lampo: quanto dura e quanto copre.
 @export var flash_seconds: float = 0.16

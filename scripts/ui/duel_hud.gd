@@ -82,6 +82,8 @@ var _lone_count: int = 0
 ## Le bande nere: chieste adesso, e quanto sono dentro (0-1).
 var _cinema: bool = false
 var _bands: float = 0.0
+## L'ultimo colpo dell'attacco è stato parato.
+var _parried_last: bool = false
 ## Invio è premuto.
 var _accept_held: bool = false
 
@@ -438,7 +440,7 @@ func on_boss_downed(down: bool) -> void:
 	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
 	state.skips_turn = down and state.attack_name.is_empty()
 	if down:
-		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.075), 72)
+		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.085), 96)
 	_changed()
 
 
@@ -609,17 +611,34 @@ func on_hit_wasted(_hit: int) -> void:
 
 
 func on_hit_resolved(_hit: int, result: int, damage: int) -> void:
+	# A metà serie scritte corte e piccole: il colpo dopo può arrivare subito.
+	_parried_last = result == DuelSystem.Defense.PARRIED
 	match result:
 		DuelSystem.Defense.PARRIED:
-			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 48, _hit_on())
+			_add_popup("PARATA!", PARRY_COLOR, _hit_popup(), 38, _hit_on())
 		DuelSystem.Defense.DODGED:
-			_add_popup("SCHIVATA", WHITE, _hit_popup(), 40, _hit_on())
+			_add_popup("SCHIVATA", WHITE, _hit_popup(), 36, _hit_on())
 		DuelSystem.Defense.BLOCKED:
-			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 48, _hit_on())
+			_add_popup("SCUDO!", SHIELD_COLOR, _hit_popup(), 38, _hit_on())
 		DuelSystem.Defense.SELF:
 			_add_popup("SI COLPISCE! -%d" % damage, WEAK_COLOR, _boss_popup, 44)
 		_:
-			_add_popup("-%d" % damage, TAKEN_COLOR, _hit_popup(), 56, _hit_on())
+			# Chi è già a terra non prende altro: niente "-0".
+			if damage > 0:
+				_add_popup("-%d" % damage, TAKEN_COLOR, _hit_popup(), 56, _hit_on())
+
+
+## Da collegare al segnale boss_attack_finished del duello: se l'ultimo colpo è
+## stato parato, la sua scritta è quella grande.
+func on_boss_attack_finished() -> void:
+	if _parried_last and not _popups.is_empty():
+		_popups[-1]["size"] = config.last_parry_size
+	_parried_last = false
+
+
+## Da collegare al segnale counter_incoming del duello.
+func on_counter_incoming(_fighter_index: int, _element: TypeData) -> void:
+	_cinema = true
 
 
 func on_duel_ended(won: bool) -> void:

@@ -117,6 +117,8 @@ var _anim_time: float = 0.0
 var _tamer: DuelFigure
 var _boss: DuelFigure
 var _fighters: Array[DuelFigure] = []
+## Come si chiamava chi ha appena cambiato forma.
+var _name_before: String = ""
 ## Lo stadio di ogni mostro adesso (la medusa che salva torna indietro).
 var _stages: PackedInt32Array = PackedInt32Array()
 ## Il posto a terra di ogni mostro adesso, chi sta in punta (TAMER = il
@@ -157,6 +159,8 @@ var _slow_left: float = 0.0
 var _last_flash: float = -INF
 ## La scossa di un colpo preso, che aspetta l'ultimo colpo dell'attacco.
 var _shake_waiting: float = 0.0
+## L'ultimo colpo dell'attacco in corso è stato parato.
+var _parried_last: bool = false
 var _eyes: Tween
 ## L'ultimo posto della punta detto all'interfaccia.
 var _front_seen: Vector2 = Vector2.INF
@@ -244,6 +248,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_mounds.clear()
 	_busy_left = 0.0
 	_shake_waiting = 0.0
+	_parried_last = false
 	_shield = false
 	_barrier = false
 	_target = TAMER
@@ -450,10 +455,16 @@ func on_support_resolved(fighter: int, choice: int, _family: int) -> void:
 	_acts.land(fighter, choice, move.type.color if move != null and move.type != null else element_color(fighter), false, 0)
 
 
+## Da collegare al segnale counter_incoming del duello: il mostro parte.
+func on_counter_incoming(fighter: int, element: TypeData) -> void:
+	_moments.counter(fighter, element.color if element != null else element_color(fighter))
+
+
+## Il contrattacco è arrivato: i numeri nascono adesso.
 func on_counter_resolved(fighter: int, element: TypeData, damage: int, matchup: int) -> void:
-	dash_in(fighter)
-	hurt_boss_view(element.color if element != null else Color.WHITE, true, _numbers.quick_dash)
-	look(_numbers.strike_shot, _numbers.quick_dash)
+	hurt_boss_view(element.color if element != null else element_color(fighter), true)
+	freeze(_numbers.hit_stop_seconds)
+	quake(_numbers.good_shake)
 	_show_hit(element, damage, matchup)
 	occupy(_numbers.base_seconds)
 
@@ -470,7 +481,7 @@ func on_all_out_resolved(_damage: int) -> void:
 	_moments.all_out_landed()
 
 
-## Scatta sul boss senza carica (contrattacco, All-Out). Chi è KO resta steso.
+## Scatta sul boss senza carica (All-Out). Chi è KO resta steso.
 func dash_in(fighter: int) -> void:
 	if fighter < _fighters.size() and not _knocked_out.has(fighter):
 		_fighters[fighter].strike(reach_of(fighter), 0.0, _numbers.quick_dash, _numbers.back_seconds)
@@ -497,6 +508,24 @@ func face_of(fighter: int) -> Dictionary:
 	var texture: Texture2D = data.sprite_at(level)
 	var mirrored: bool = not _faces_right(data, level)
 	return {"face": texture, "mirrored": mirrored, "eyes": _eyes_in(texture, mirrored), "color": element_color(fighter)}
+
+
+func name_of(fighter: int) -> String:
+	return _setup.fighters[fighter].monster.name_at(_stages[fighter] - 1)
+
+
+## Per quanto è ancora occupata la scena.
+func busy_for() -> float:
+	return _busy_left
+
+
+## Chi è KO lascia la punta al primo in piedi (o al domatore).
+func relieve(fighter: int) -> void:
+	if _in_front != fighter or not _knocked_out.has(fighter):
+		return
+	var able: PackedInt32Array = standing()
+	_seat(able[1] if able.size() > 1 else TAMER)
+	_dim_waiting(_numbers.dim_seconds)
 
 
 func camera() -> DuelCamera:
@@ -652,7 +681,7 @@ func on_reaction_triggered(reaction: ReactionData, _damage: int, _effect: int) -
 func on_boss_downed(down: bool) -> void:
 	_boss.settle(DOWNED_SHAPE if down else Vector2.ONE, _numbers.dim_seconds)
 	if down:
-		look_close(_numbers.close_seconds)
+		_moments.downed()
 
 
 ## Da collegare al segnale move_closed del duello: la mossa incassa, il colpo
@@ -772,6 +801,8 @@ func on_boss_attack_finished() -> void:
 	if _shake_waiting > 0.0:
 		_camera.shake(_shake_waiting)
 		_shake_waiting = 0.0
+	_moments.attack_over(figure_of(_target) if _parried_last else null)
+	_parried_last = false
 
 
 ## Quanto brillano gli occhi del boss, in volte la loro luce di sempre: non si
@@ -810,6 +841,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 	if result == DuelSystem.Defense.SELF:
 		_burst(_boss.middle() + Vector3.UP, TAKEN_COLOR, 1.2, 0.0)
 		_boss.shake(_numbers.boss_shake, 0.0)
+		_parried_last = false
 		return
 	for i: int in _rings.size():
 		if _rings[i]["hit"] == hit:
@@ -818,6 +850,7 @@ func on_hit_resolved(hit: int, result: int, _damage: int) -> void:
 			_rings.remove_at(i)
 			break
 	_target_ring.visible = not _rings.is_empty()
+	_parried_last = result == DuelSystem.Defense.PARRIED
 	var figure: DuelFigure = figure_of(_target)
 	var stands: bool = not _knocked_out.has(_target)
 	match result:
@@ -850,6 +883,7 @@ func on_fighter_knocked_out(fighter: int) -> void:
 	_knocked_out[fighter] = true
 	_fighters[fighter].fall()
 	_fighters[fighter].set_tint(KO_TINT)
+	_moments.fallen(fighter)
 
 
 ## Vita dei mostri (V10): da collegare al segnale fighter_revived del duello.
@@ -898,10 +932,16 @@ func on_fighter_stage_changed(fighter: int, stage: int) -> void:
 	if fighter < 0 or fighter >= _fighters.size() or _setup == null:
 		return
 	var data: MonsterData = _setup.fighters[fighter].monster
+	_name_before = name_of(fighter)
 	_stages[fighter] = stage
 	_fighters[fighter].show_sprite(data.sprite_at(stage - 1), _sprite_size(data, stage - 1), not _faces_right(data, stage - 1))
 	_place_rings()
 	_burst(_places[fighter], SHIELD_COLOR, 1.4, 0.0)
+
+
+## Da collegare al segnale fighter_saved del duello (arriva dopo il cambio di forma).
+func on_fighter_saved(fighter: int, saved_tamer: bool) -> void:
+	_moments.saved(fighter, _name_before, saved_tamer)
 
 
 ## Da collegare al segnale fighter_dug del duello: la talpa va sottoterra, al suo

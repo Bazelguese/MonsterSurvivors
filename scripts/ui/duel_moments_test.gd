@@ -50,6 +50,11 @@ func _ready() -> void:
 		await _check_closing()
 	if _part("allout"):
 		await _check_all_out()
+	if _part("boss"):
+		await _check_parry()
+		await _check_fallen()
+		await _check_saved()
+		await _check_downed()
 	print("I momenti forti del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -298,6 +303,132 @@ func _slowest() -> float:
 	return least
 
 
+# --- Il turno del boss ---
+
+func _check_parry() -> void:
+	await _open(3)
+	await _attack("PPP")
+	var sizes: Array = _popup_sizes("PARATA!")
+	_check("parata: in mezzo alla serie scritte piccole, l'ultima grande", sizes.size() == 3 and sizes[0] <= 40 and sizes[1] <= 40 and sizes[2] >= 90, str(sizes))
+	_check("parata: nessun rallentatore coi colpi in arrivo, poi sì", _slowest_until("boss_attack_finished") >= 1.0 and _slowest() <= CONFIG.slow_pace, "%.2f e %.2f" % [_slowest_until("boss_attack_finished"), _slowest()])
+	_check("contrattacco: annunciato, i numeri aspettano", _count("counter_incoming") == 1 and _count("counter_resolved") == 0)
+	var hp: int = _duel._boss_hp
+	var from: float = _clock
+	await _wait_for("counter_resolved")
+	_check("contrattacco: il danno arriva col mostro", _near_boss() == 1 and _duel._boss_hp < hp, "%d vicini" % _near_boss())
+	_events.clear()
+	await _wait_for("boss_preparing")
+	_check("contrattacco: tutto entro 2 secondi e mezzo", _clock - from <= 2.5, "%.2f" % (_clock - from))
+	# Parata solo l'ultimo: grande, ma niente contrattacco.
+	await _open(3)
+	await _attack("TTP")
+	sizes = _popup_sizes("PARATA!")
+	_check("solo l'ultimo parato: grande, senza contrattacco", sizes.size() == 1 and sizes[0] >= 90 and _count("counter_incoming") == 0, str(sizes))
+	# L'ultimo preso: nessun rallentatore.
+	await _open(3)
+	await _attack("PPT")
+	await _pause(0.3)
+	_check("ultimo colpo preso: nessun rallentatore, niente PARATA grande", _slowest() >= 1.0 and _popup_sizes("PARATA!").max() <= 40, "%.2f" % _slowest())
+	# Senza attese il contrattacco è immediato e il ritmo resta quello.
+	await _open(3, true, func() -> void: _duel.waits_for_scene = false)
+	await _attack("PPP")
+	_check("senza attese il contrattacco è nello stesso istante", _count("counter_resolved") == 1 and is_equal_approx(_when("counter_resolved"), _when("boss_attack_finished")))
+
+
+func _check_fallen() -> void:
+	await _open(3)
+	await _attack("TPP", 1, func() -> void: _duel._life[1] = 1.0)
+	_check("KO: cade subito, al suo colpo", _when("fighter_knocked_out") < _when("boss_attack_finished") - 0.2 and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+	var title: Array = _args("title_shown")
+	_check("KO: la sua scena dopo l'ultimo colpo, col suo nome", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and title[0] == _name_of(1), str(title))
+	await _pause(0.6)
+	var low: float = _camera.unproject_position(_stage.figure_of(1).home).y
+	_check("KO: la fascia non lo copre", low < _cut().title_rect().position.y + 12.0, "piedi %.0f, fascia %.0f" % [low, _cut().title_rect().position.y])
+	_check("KO: la camera va su di lui", _camera.aim() == CONFIG.fallen_shot)
+	_events.clear()
+	await _wait_for("boss_preparing")
+	_check("KO: in punta non ci resta", _stage.in_front() != 1)
+	await _pause(0.5)
+	_check("KO: steso al suo nuovo posto", _stage.figure_of(1).feet.distance_to(_stage.place_of(1)) < NEAR and is_equal_approx(_stage.figure_of(1).fallen, 1.0))
+
+
+	await _open(3)
+	await _attack("TTT", 1, func() -> void: _duel._life[1] = 1.0)
+	var texts: Array = (_hud.get("_popups") as Array).map(func(popup: Dictionary) -> String: return popup["text"])
+	_check("KO: chi è già a terra non prende numeri", not texts.any(func(text: String) -> bool: return text.trim_prefix("-").trim_prefix("−") == "0"), str(texts))
+
+
+func _check_saved() -> void:
+	# La medusa allo stadio 3, pronta: a zero torna alla prima forma.
+	await _open(3)
+	await _attack("TPP", 0, func() -> void: _duel._life[0] = 1.0)
+	_check("medusa: cambia forma subito", _count("fighter_saved") == 1 and _when("fighter_saved") < _when("boss_attack_finished") - 0.2)
+	_check("medusa: la sua scena dopo l'ultimo colpo", _count("title_shown") == 1 and _when("title_shown") >= _when("boss_attack_finished") and _args("title_shown")[0] == _name_of(0), str(_args("title_shown")))
+	_events.clear()
+	await _wait_for("boss_preparing")
+	_check("medusa: resta in piedi", is_zero_approx(_stage.figure_of(0).fallen))
+
+
+func _check_downed() -> void:
+	await _open(3)
+	_duel._stagger = _duel._stagger_max - 1
+	_duel._mark = null
+	_events.clear()
+	_duel.on_action_chosen(1)
+	await _wait_for("boss_downed")
+	_check("a terra: rallentatore mentre cade", _slowest() <= CONFIG.slow_pace)
+	_check("a terra: scritta grande", _popup_sizes("A TERRA!").max() >= 90, str(_popup_sizes("A TERRA!")))
+	var down_at: float = _clock
+	await _wait_for("ground_kicked", _count("ground_kicked") + 1)
+	_check("a terra: la polvere quando tocca terra", _clock - down_at > 0.1 and _clock - down_at < 0.8, "%.2f" % (_clock - down_at))
+	await _wait_for("choices_offered")
+	_check("a terra: la scena non dura troppo", _clock - _when("action_confirmed") <= 2.6, "%.2f" % (_clock - _when("action_confirmed")))
+
+
+# Fa partire un attacco del boss da tre colpi su target e lo gioca: una lettera
+# a colpo, P = parato, T = preso. Finisce con l'ultimo colpo.
+func _attack(plan: String, target: int = 0, before: Callable = Callable()) -> void:
+	for k: int in _duel.boss.attacks.size():
+		if _duel.boss.attacks[k].hit_delays.size() == plan.length():
+			_duel._attack_cursor = k
+			break
+	_duel._dealt_by.fill(0)
+	_duel._dealt_by[target] = 5000
+	_duel._boss_attack_count = _duel.config.monster_target_every - 1
+	if before.is_valid():
+		before.call()
+	_events.clear()
+	_duel._end_player_turn()
+	var from: float = _clock
+	while _count("boss_attack_finished") == 0 and _clock - from < 12.0:
+		if _duel._state == DuelSystem._State.BOSS_ATTACK:
+			for hit: int in _duel._hits.size():
+				if _duel._hits[hit] == DuelSystem._Hit.PENDING:
+					if plan[hit] == "P" and _duel._impacts[hit] - _duel._attack_time < 0.03:
+						_duel.on_parry_pressed()
+					break
+		await get_tree().process_frame
+
+
+func _name_of(fighter: int) -> String:
+	var one: DuelFighter = _duel._setup.fighters[fighter]
+	return one.monster.name_at(one.stage - 1)
+
+
+func _popup_sizes(text: String) -> Array:
+	return (_hud.get("_popups") as Array).filter(func(popup: Dictionary) -> bool: return popup["text"] == text).map(func(popup: Dictionary) -> int: return popup["size"])
+
+
+func _slowest_until(what: String) -> float:
+	var least: float = 1.0
+	for event: Array in _events:
+		if event[1] >= _when(what):
+			break
+		if event[0] == "effects_pace_changed":
+			least = minf(least, event[2][0])
+	return least
+
+
 # --- Le foto ---
 
 func _film_all() -> void:
@@ -316,6 +447,21 @@ func _film_all() -> void:
 			_duel._charge = _duel._charge_max()
 			_duel.on_all_out_chosen()
 			await _shoot("allout%d" % count, [0.2, 0.4, 0.6, 0.9, 1.15, 1.3, 1.4, 1.5, 1.7, 2.1])
+	if _part("boss"):
+		await _open(3)
+		await _attack("PPP")
+		await _shoot("boss1_parry", [0.03, 0.2, 0.4, 0.6, 0.75, 0.95, 1.3])
+		await _open(3)
+		await _attack("TTT", 1, func() -> void: _duel._life[1] = 1.0)
+		await _shoot("boss2_fallen", [0.05, 0.3, 0.8, 1.5])
+		await _open(3)
+		await _attack("TTT", 0, func() -> void: _duel._life[0] = 1.0)
+		await _shoot("boss3_saved", [0.05, 0.3, 0.8, 1.5])
+		await _open(3)
+		_duel._stagger = _duel._stagger_max - 1
+		_duel.on_action_chosen(1)
+		await _wait_for("boss_downed")
+		await _shoot("boss4_down", [0.05, 0.2, 0.36, 0.5, 0.8])
 
 
 # Una foto a ogni istante di times (secondi da adesso).

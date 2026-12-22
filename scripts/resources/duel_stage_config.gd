@@ -55,6 +55,8 @@ extends Resource
 ## mentre ruggisce.
 @export var eyes_shot: DuelShot
 @export var roar_shot: DuelShot
+## Un mostro va KO, o la medusa salva: su chi sta in punta.
+@export var fallen_shot: DuelShot
 
 @export_group("Movimenti della camera")
 ## L'ondeggiare durante la scelta: gradi di lato, in alto, di pendenza, e
@@ -126,6 +128,17 @@ extends Resource
 ## L'All-Out: la squadra si raccoglie, poi parte uno dopo l'altro.
 @export var all_out_charge: float = 0.3
 @export var all_out_stagger: float = 0.07
+## Il turno del boss, finiti i colpi: l'ultimo parato (quanto dura prima del
+## contrattacco, di cui parte al rallentatore), un mostro KO, la medusa che salva.
+@export var parry_seconds: float = 0.5
+@export var parry_slow: float = 0.3
+@export var counter_charge: float = 0.14
+@export var fallen_seconds: float = 1.3
+@export var saved_seconds: float = 1.3
+## Il boss che va a terra: in quanto cade (al rallentatore) e quanto resta la scena.
+@export var down_fall: float = 0.3
+@export var down_seconds: float = 1.0
+@export var down_shake: float = 0.35
 
 @export_group("Coreografie")
 ## La coreografia di ogni gesto, nell'ordine di TechniqueData.Gesture (il primo,
@@ -335,4 +348,4 @@ func numbers_of(act: DuelMoveData.Act, is_base: bool = false) -> DuelAct:
 
 ## Tutte le inquadrature.
 func shots() -> Array[DuelShot]:
-	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot]
+	return [wide_shot, choice_shot, confirm_shot, strike_shot, close_shot, crowd_shot, defense_shot, field_shot, impact_shot, squad_shot, roar_shot, fallen_shot]
