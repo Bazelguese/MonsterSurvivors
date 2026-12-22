@@ -33,10 +33,10 @@ float star(vec2 p, float far) {
 		vec2 q = abs((k == 0 ? p : mat2(vec2(0.7071, 0.7071), vec2(-0.7071, 0.7071)) * p * 1.8) / grown);
 		// Larga al centro, a punta in fondo.
 		float along = max(q.x, q.y);
-		float thick = mix(0.42, 0.1, share) * pow(max(1.0 - along, 0.0), 1.6);
+		float thick = mix(0.34, 0.1, share) * pow(max(1.0 - along, 0.0), 1.6);
 		light = max(light, smoothstep(thick, thick * 0.3, min(q.x, q.y)) * step(along, 0.98));
 	}
-	return light * 2.0 * (1.0 - share * share) + halo(far * 1.8) * 0.7;
+	return light * 2.0 * (1.0 - share * share) + halo(far * 2.0) * 0.35;
 }
 
 float ring(float far) {
@@ -75,7 +75,7 @@ float comet(vec2 uv) {
 	float tail = smoothstep(ragged, ragged * 0.35, across) * max(1.0 - back / trail, 0.0) * 1.3;
 	vec2 near = vec2((uv.x - 0.86) * 3.6, uv.y - 0.5) * 2.0;
 	float head = smoothstep(0.78, 0.4, length(near)) * 2.0 + pow(max(1.0 - length(near), 0.0), 2.0) * 0.8;
-	return tail + head;
+	return tail * step(uv.x, 0.88) + head;
 }
 
 void fragment() {

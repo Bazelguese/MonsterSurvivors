@@ -78,6 +78,9 @@ func _ready() -> void:
 		await _check_base()
 		await _check_light()
 		await _check_repeat()
+	if _part("lone"):
+		await _check_lone()
+		await _check_burst()
 	print("Le coreografie del duello: %s (%d controlli)." % ["tutto come previsto" if _failures == 0 else "%d ERRORI" % _failures, _checks])
 	if OS.get_cmdline_user_args().has("--quit-at-end"):
 		get_tree().quit(0 if _failures == 0 else 1)
@@ -412,6 +415,114 @@ func _film(folder: String) -> void:
 		strip.save_png("%s/%s.png" % [folder, title.replace("/", "-")])
 
 
+# --- Gli effetti che partono da soli ---
+
+func _check_lone() -> void:
+	var moves: Dictionary = all_moves()
+	await _open(3, moves["water/water_jet"])
+	_add_lone_effects(moves)
+	var front: int = -9
+	var from: int = 0
+	_play(0)
+	# I tre mostri usano l'attacco base, poi tocca al boss.
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("turn_changed")
+	front = _stage.in_front()
+	await _wait_for("lone_moment_started")
+	from = _events.size()
+	var began: float = _clock
+	await get_tree().process_frame
+	var ticks: int = _count("linger_ticked") + _count("burn_ticked") + _count("boss_state_damage")
+	_check("creature, bruciatura e mosse che restano scattano insieme", ticks >= 4 and _events.slice(from).all(func(event: Array) -> bool: return event[1] - began <= FRAME), "%d scatti" % ticks)
+	var sparks: DuelSparks = _stage.get("_sparks")
+	_check("un lampo per ognuno", sparks.alive() >= ticks, "%d lampi per %d scatti" % [sparks.alive(), ticks])
+	_check("chi era in punta ci resta", _stage.in_front() == front)
+	await _pause(0.25)
+	_check("nessuno corre", _all_home(false))
+	await _wait_for("boss_target_changed")
+	_check("poi il boss attacca, entro %.1f s" % LONE_MAX, _clock - began <= LONE_MAX + FRAME and _clock - began >= 0.3, "%.2f" % (_clock - began))
+	await _wait_for("turn_changed", 2)
+	await _wait_for("lone_moment_started", 2)
+	began = _clock
+	await _wait_for("choices_offered", 3)
+	_check("colpi che tornano e cure: insieme, entro %.1f s" % LONE_MAX, _clock - began <= LONE_MAX + FRAME and _clock - began >= 0.3, "%.2f" % (_clock - began))
+	_check("al massimo due momenti a giro", _count("lone_moment_started") == 2, "%d" % _count("lone_moment_started"))
+	# Il boss muore per uno di questi: un risultato solo, dopo la scena.
+	await _open(3, null)
+	_add_lone_effects(moves)
+	_play(0)
+	for k: int in 2:
+		await _wait_for("choices_offered", k + 1)
+		_duel.on_action_chosen(0)
+	await _wait_for("action_resolved", 3)
+	_duel.set("_boss_hp", 1)
+	await _wait_for("lone_moment_started")
+	began = _clock
+	_check("il boss muore da solo: il risultato aspetta la scena", _count("duel_ended") == 0)
+	await _wait_for("duel_ended")
+	_check("poi arriva", _clock - began >= 0.3 and _clock - began <= LONE_MAX + FRAME, "%.2f" % (_clock - began))
+	await _pause(1.0)
+	_check("una volta sola", _count("duel_ended") == 1 and _count("boss_attack_started") == 0)
+
+
+# Creature, bruciatura, due mosse che restano, un colpo che torna e una cura.
+func _add_lone_effects(moves: Dictionary) -> void:
+	var inner: DuelMoves = _duel.get("_moves")
+	var wanted: Array[DuelMoveEffect.Kind] = [DuelMoveEffect.Kind.CREATURES, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.LINGER, DuelMoveEffect.Kind.RETURN, DuelMoveEffect.Kind.HEAL_LATER]
+	for title: String in moves:
+		for effect: DuelMoveEffect in (moves[title] as TechniqueData).duel.effects:
+			if wanted.has(effect.kind):
+				wanted.erase(effect.kind)
+				var item: DuelMoves.Placed = DuelMoves.Placed.new()
+				item.effect = effect
+				item.kind = effect.kind
+				item.move = moves[title]
+				item.element = (moves[title] as TechniqueData).type
+				item.owner = 0
+				item.choice = 1
+				item.turns = 3
+				item.count = maxi(item.count, 1)
+				item.power = 1.0
+				inner.placed.append(item)
+	(_duel.get("_states") as DuelStates).apply(TypeData.ElementState.BURN)
+	_check("ci sono tutti gli effetti da provare", wanted.is_empty(), str(wanted))
+
+
+# Powder Keg: scoppia il giro dopo, anche se chi l'ha lanciata è KO.
+func _check_burst() -> void:
+	for down: bool in [false, true]:
+		await _open(3, all_moves()["fire/powder_keg"])
+		_play(1)
+		for k: int in 2:
+			await _wait_for("choices_offered", k + 1)
+			_duel.on_action_chosen(0)
+		await _wait_for("boss_attack_finished")
+		if down:
+			(_duel.get("_life") as PackedFloat32Array)[0] = 0.0
+			var fallen: PackedByteArray = _duel.get("_fighter_down")
+			fallen[0] = 1
+			_duel.set("_fighter_down", fallen)
+			_duel.fighter_knocked_out.emit(0)
+			await _pause(0.5)
+		await _wait_for("burst_incoming")
+		var began: float = _clock
+		var resolved: int = _count("action_resolved")
+		_check("scoppio: prima il colpo cade", resolved == 3 - 1 and (_stage.get("_sparks") as DuelSparks).alive() > 0, "%d" % resolved)
+		var most: float = 0.0
+		var figure: DuelFigure = _stage.figure_of(0)
+		var at: Vector3 = figure.feet
+		while _count("action_resolved") == resolved and _clock - began < 2.0:
+			await get_tree().process_frame
+			most = maxf(most, figure.feet.distance_to(at))
+		_check("scoppio: il numero nasce quando è caduto", _clock - began >= 0.2 and _clock - began <= 0.6, "%.2f" % (_clock - began))
+		await _wait_for("choices_offered", 3)
+		most = maxf(most, figure.feet.distance_to(at)) if down else most
+		_check("scoppio: nessuno corre%s" % (", neanche chi è KO" if down else ""), most < 0.4 if not down else most < 0.001, "%.2f" % most)
+		_check("scoppio: sta in %.1f s" % GOOD_MAX, _clock - began <= GOOD_MAX + FRAME, "%.2f" % (_clock - began))
+
+
 # Apre il duello con tanti mostri; il primo ha solo questa mossa. Il boss non
 # muore e il Focus basta per tutto.
 func _open(count: int, move: TechniqueData) -> void:
@@ -424,7 +535,7 @@ func _open(count: int, move: TechniqueData) -> void:
 	_stage = _scene.get_node(^"DuelStage") as DuelStage
 	_duel.boss = _duel.boss.duplicate() as BossData
 	_duel.boss.max_hp = 90000
-	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "duel_ended"]:
+	for signal_name: String in ["choices_offered", "action_confirmed", "action_resolved", "support_resolved", "reaction_triggered", "move_closed", "turn_changed", "boss_target_changed", "boss_attack_started", "boss_state_damage", "linger_ticked", "burn_ticked", "hit_incoming", "hit_resolved", "boss_attack_finished", "lone_moment_started", "burst_incoming", "duel_ended"]:
 		_duel.connect(signal_name, func(...args: Array) -> void: _events.append([signal_name, _clock, args]))
 	_duel.start(_squad(count, move))
 	_camera = _stage.get("_camera")
@@ -485,10 +596,10 @@ func _wait_for(what: String, count: int = 1, limit: float = 12.0) -> void:
 		await get_tree().process_frame
 
 
-func _all_home() -> bool:
+func _all_home(settled: bool = true) -> bool:
 	for i: int in range(-1, (_stage.get("_fighters") as Array).size()):
 		var figure: DuelFigure = _stage.figure_of(i)
-		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or figure.knock.length() > NEAR:
+		if figure.feet.distance_to(figure.home) > NEAR or figure.lift > NEAR or (settled and figure.knock.length() > NEAR):
 			return false
 	return true
 

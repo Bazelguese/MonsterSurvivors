@@ -124,6 +124,9 @@ var _rings: Array[Dictionary] = []
 var _speed: float = 1.0
 var _busy_left: float = 0.0
 var _later: Array[Dictionary] = []
+## Gli effetti che partono da soli: per quanto ancora, e quanti se ne sono visti.
+var _lone_left: float = 0.0
+var _lone_count: int = 0
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
 ## La scossa di un colpo preso, che aspetta l'ultimo colpo dell'attacco.
@@ -153,6 +156,7 @@ func _advance(delta: float) -> void:
 		if task["left"] <= 0.0 and _later.has(task):
 			_later.erase(task)
 			(task["what"] as Callable).call()
+	_lone_left = maxf(_lone_left - delta, 0.0)
 	if _frozen_left > 0.0:
 		_frozen_left -= delta
 		if _frozen_left <= 0.0:
@@ -214,6 +218,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_target = TAMER
 	_in_front = 0
 	_spared = -1
+	_lone_left = 0.0
+	_lone_count = 0
 	_frozen_left = 0.0
 	_acts.rest()
 	_setup = setup
@@ -550,7 +556,39 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 ## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
 ## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
 func on_boss_state_damage(_kind: String, _damage: int) -> void:
-	_sparks.flash(DuelSparks.Kind.STAR, _around_boss(randi() % 6), SHIELD_COLOR, _numbers.star_size * 0.5, 0.25)
+	_spark_on_boss(SHIELD_COLOR)
+
+
+## Da collegare al segnale linger_ticked del duello.
+func on_linger_ticked(_damage: int, element: TypeData) -> void:
+	_spark_on_boss(element.color if element != null else SHIELD_COLOR)
+
+
+## Da collegare al segnale burn_ticked del duello.
+func on_burn_ticked(_damage: int) -> void:
+	_spark_on_boss(TAKEN_COLOR)
+
+
+## Da collegare al segnale lone_moment_started del duello: gli effetti che
+## partono da soli arrivano adesso, tutti insieme; un momento breve.
+func on_lone_moment_started() -> void:
+	_lone_left = _numbers.lone_seconds
+	_lone_count = 0
+	occupy(_numbers.lone_seconds)
+
+
+## Da collegare al segnale burst_incoming del duello.
+func on_burst_incoming(fighter: int, _choice: int, element: TypeData) -> void:
+	_acts.begin_burst(element.color if element != null else _element_color(fighter))
+
+
+# Un danno senza nessuno che colpisce: un lampo sul boss, ognuno al suo posto;
+# se sono tanti insieme, uno dopo l'altro.
+func _spark_on_boss(color: Color) -> void:
+	var delay: float = minf(_lone_count * _numbers.lone_step, _numbers.lone_seconds * 0.6) if _lone_left > 0.0 else 0.0
+	_sparks.flash(DuelSparks.Kind.STAR, _around_boss(_lone_count), color, _numbers.star_size * 0.6, 0.25, delay)
+	_boss.shake(_numbers.boss_shake * 0.4, delay)
+	_lone_count += 1
 
 
 # Un punto sul boss, ogni volta da un'altra parte.

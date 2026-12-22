@@ -36,4 +36,6 @@ fan_open_seconds = 0.3
 cursor_seconds = 0.09
 band_height = 84.0
 band_seconds = 0.22
+lone_window = 0.3
+lone_step = 0.08
 life_trail_seconds = 0.7

@@ -68,6 +68,12 @@ signal support_aimed(target: int)
 ## Regia (G2): il mostro fighter ha scelto la voce choice e l'ha pagata; il
 ## colpo parte appena la scena è libera (subito, se nessuno si dichiara occupato).
 signal action_confirmed(fighter: int, choice: int, element: TypeData, hits_boss: bool)
+## Regia (G4): parte da solo un gruppo di effetti (creature, bruciatura, mosse
+## che restano; colpi che tornano e cure): si vedono insieme, poi si va avanti.
+signal lone_moment_started
+## Regia (G4): sta per scoppiare la mossa lanciata un giro fa dal mostro
+## fighter; il colpo arriva appena la scena è libera, con action_resolved.
+signal burst_incoming(fighter: int, choice: int, element: TypeData)
 ## Il colpo appena risolto era una Raffica: quanti colpi e quanto ognuno.
 signal flurry_resolved(hits: int, damage_each: int)
 ## Il mostro fighter ha usato una mossa che non colpisce (Difesa o
@@ -691,10 +697,8 @@ func _begin_player_turn() -> void:
 		_start_queue.append(_play_burst.bind(burst))
 	if rises:
 		_start_queue.append(_play_rise)
-	for item: DuelMoves.Placed in _moves.returns():
-		_start_queue.append(_moves.play_return.bind(item))
-	for item: DuelMoves.Placed in _moves.heals():
-		_start_queue.append(_play_heal.bind(item))
+	if not _moves.returns().is_empty() or not _moves.heals().is_empty():
+		_start_queue.append(_play_returns)
 	_state = _State.STARTING
 	_next_at_start()
 
@@ -720,8 +724,18 @@ func _next_at_start() -> void:
 
 func _play_burst(burst: DuelMoves.Placed) -> bool:
 	_moves.bursts.erase(burst)
-	_moves.burst(burst)
+	burst_incoming.emit(burst.owner, burst.choice, burst.move.type)
+	_wait_scene(_land_burst.bind(burst))
 	return true
+
+
+# Lo scoppio è arrivato sul boss.
+func _land_burst(burst: DuelMoves.Placed) -> void:
+	_state = _State.STARTING
+	_action_left = config.event_seconds
+	_moves.burst(burst)
+	if not is_over():
+		_moves.emit_waiting()
 
 
 func _play_rise() -> bool:
@@ -731,9 +745,18 @@ func _play_rise() -> bool:
 	return false
 
 
-func _play_heal(item: DuelMoves.Placed) -> bool:
-	_moves.play_heal(item)
-	return true
+# I colpi che tornano e le cure in ritardo, tutti insieme. Vero se si è visto
+# qualcosa.
+func _play_returns() -> bool:
+	lone_moment_started.emit()
+	var shown: bool = not _moves.heals().is_empty()
+	for item: DuelMoves.Placed in _moves.returns():
+		shown = _moves.play_return(item) or shown
+		if is_over():
+			return true
+	for item: DuelMoves.Placed in _moves.heals():
+		_moves.play_heal(item)
+	return shown
 
 
 ## Vero se il mostro può ancora agire in questo turno.
@@ -812,9 +835,7 @@ func _end_player_turn() -> void:
 		mark_changed.emit(_mark)
 	_lines.end_player_turn()
 	_states.expire_marks()
-	_moves.play_creatures()
-	if not is_over():
-		_begin_boss_turn()
+	_begin_boss_turn()
 
 
 func _begin_boss_turn() -> void:
@@ -823,8 +844,13 @@ func _begin_boss_turn() -> void:
 	_wait_scene(_open_boss_turn)
 
 
-# La scena è passata al boss: danni che restano, turni persi, primo attacco.
+# La scena è passata al boss: gli effetti che partono da soli, tutti insieme.
 func _open_boss_turn() -> void:
+	if _states.has(TypeData.ElementState.BURN) or _burn_turns > 0 or not _lingers.is_empty() or _moves.has_lone_effects():
+		lone_moment_started.emit()
+	_moves.play_creatures()
+	if is_over():
+		return
 	_parries = 0
 	_life_before = _all_life()
 	_ring_rush = _moves.ring_multiplier()
@@ -850,6 +876,11 @@ func _open_boss_turn() -> void:
 	if is_over():
 		return
 	_moves.emit_waiting()
+	_wait_scene(_open_attacks)
+
+
+# Turni persi, poi il primo attacco.
+func _open_attacks() -> void:
 	_attacks_done = 0
 	if _down and not _rises_on_own_turn:
 		# A terra: salta il turno.

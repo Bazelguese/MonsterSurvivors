@@ -117,6 +117,16 @@ func _launch(fighter: int, choice: int, color: Color) -> void:
 				stage.sparks().flash(Kind.BEAM, stage.figure_of(who).home, color, config.beam_height, _numbers.travel + _numbers.after * 0.8)
 
 
+## Una mossa lanciata un giro fa sta per scoppiare: il colpo cade sul boss e
+## nessuno si muove, neanche se chi l'ha lanciata è KO.
+func begin_burst(color: Color) -> void:
+	var config: DuelStageConfig = stage.numbers()
+	rest()
+	stage.look(config.field_shot, config.burst_seconds)
+	drop(color, config.burst_seconds)
+	stage.occupy(config.burst_seconds)
+
+
 ## Un colpo che cade dal cielo sul boss in seconds secondi.
 func drop(color: Color, seconds: float) -> void:
 	var config: DuelStageConfig = stage.numbers()

@@ -132,6 +132,11 @@ extends Resource
 @export var follow_seconds: float = 0.1
 ## Una Raffica: secondi fra un colpo e l'altro.
 @export var flurry_step: float = 0.09
+## Gli effetti che partono da soli: quanto dura il loro momento e quanto passa
+## fra un lampo e l'altro; quanto ci mette a cadere una mossa lanciata un giro fa.
+@export var lone_seconds: float = 0.6
+@export var lone_step: float = 0.08
+@export var burst_seconds: float = 0.4
 ## Lo scatto senza carica (contrattacco, All-Out).
 @export var quick_dash: float = 0.12
 

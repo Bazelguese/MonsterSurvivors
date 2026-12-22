@@ -58,5 +58,9 @@ extends Resource
 @export var cursor_seconds: float = 0.09
 @export var band_height: float = 84.0
 @export var band_seconds: float = 0.22
+## Effetti che partono da soli: per quanti secondi i loro numeri nascono in
+## fila, e quanto passa fra uno e l'altro (come lone_step della scena).
+@export var lone_window: float = 0.3
+@export var lone_step: float = 0.08
 ## In quanti secondi la vita persa dal boss, rimasta chiara, raggiunge la barra.
 @export var life_trail_seconds: float = 0.7

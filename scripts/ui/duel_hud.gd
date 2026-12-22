@@ -64,6 +64,9 @@ var _tamer_popup: Vector2 = TAMER_POPUP_START
 var _target_popup: Vector2 = TAMER_POPUP_START
 ## Le scritte che salgono e svaniscono: {text, color, at, age, size}.
 var _popups: Array[Dictionary] = []
+## Effetti che partono da soli: per quanto ancora i loro numeri nascono in fila.
+var _lone_left: float = 0.0
+var _lone_count: int = 0
 ## Le bande nere: chieste adesso, e quanto sono dentro (0-1).
 var _cinema: bool = false
 var _bands: float = 0.0
@@ -102,6 +105,7 @@ func _process(delta: float) -> void:
 	if _bands != goal:
 		_bands = move_toward(_bands, goal, delta / maxf(config.band_seconds, 0.01))
 		queue_redraw()
+	_lone_left = maxf(_lone_left - delta, 0.0)
 	if _popups.is_empty():
 		return
 	for popup: Dictionary in _popups:
@@ -220,6 +224,7 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	state.setup = setup
 	state.boss = boss
 	_popups.clear()
+	_lone_left = 0.0
 	_cinema = false
 	_bands = 0.0
 	queue_redraw()
@@ -419,23 +424,38 @@ func on_waiting_changed(texts: PackedStringArray) -> void:
 	_changed()
 
 
+## Da collegare al segnale lone_moment_started del duello: da adesso, per un
+## attimo, i numeri nascono uno dopo l'altro, come i loro lampi.
+func on_lone_moment_started() -> void:
+	_lone_left = config.lone_window
+	_lone_count = 0
+
+
+# Una scritta di un effetto che parte da solo.
+func _add_lone_popup(value: String, color: Color, at: Vector2, font_size: int) -> void:
+	_add_popup(value, color, at, font_size)
+	if _lone_left > 0.0:
+		_popups[-1]["age"] = -_lone_count * config.lone_step
+		_lone_count += 1
+
+
 func on_linger_changed(count: int) -> void:
 	state.lingers = count
 	_changed()
 
 
 func on_linger_ticked(damage: int, element: TypeData) -> void:
-	_add_popup("resta  %d" % damage, _element_color(element), _boss_popup + Vector2(-0.1, 0.06), 40)
+	_add_lone_popup("resta  %d" % damage, _element_color(element), _boss_popup + Vector2(-0.1, 0.06), 40)
 
 
 func on_burn_ticked(damage: int) -> void:
-	_add_popup("brucia  %d" % damage, TAKEN_COLOR, _boss_popup, 44)
+	_add_lone_popup("brucia  %d" % damage, TAKEN_COLOR, _boss_popup, 44)
 
 
 ## Da collegare al segnale boss_state_damage del duello.
 func on_boss_state_damage(kind: String, damage: int) -> void:
 	# Un po' più in basso delle altre scritte sul boss, per non sovrapporsi.
-	_add_popup("%s -%d" % [kind, damage], WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET, 36)
+	_add_lone_popup("%s -%d" % [kind, damage], WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET, 36)
 
 
 ## Da collegare al segnale boss_attack_skipped del duello.
@@ -645,6 +665,8 @@ func _popup_at(popup: Dictionary) -> Vector2:
 
 func _draw_top() -> void:
 	for popup: Dictionary in _popups:
+		if (popup["age"] as float) < 0.0:
+			continue
 		var share: float = popup["age"] / POPUP_SECONDS
 		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
