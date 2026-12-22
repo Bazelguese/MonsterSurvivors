@@ -3616,3 +3616,12 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Scelte.** Le voci del ventaglio restano ferme al loro posto (nella bozza scorrevano): così i numeri 1-6 non si spostano e ce ne stanno sei.
 - **Trovato dalla revisione e corretto.** All'inizio del turno del boss la scritta "bersaglio!" stava su chi era stato colpito la volta prima; "ha agito" restava un attimo nel turno nuovo; se il boss cadeva nel suo turno si leggeva "salta il turno" anche se poi attaccava (questo c'era già).
 - **Aperto.** Gli fps sul PC di Davide. Numeri, barre e suoni all'impatto uno per uno, figure ferme quando aspettano (G4); "CHIUDE!" è ancora una scritta piccola, il taglio a tutto schermo è G5.
+
+## 2026-12-22 — Prova delle carte del level-up: falliva sui computer lenti
+
+- **Causa.** La schermata del level-up è a posto: sbagliava la prova. Dopo il tasto 2 aspettava quattro fotogrammi e poi contava le tre schede in uscita. Le schede però durano meno di mezzo secondo (0,26 quelle scartate, 0,42 quella scelta): con pochi fotogrammi al secondo erano già sparite, e la prova diceva "NO". A 60 al secondo passava. Riprodotto uguale alla segnalazione a 3 fotogrammi al secondo fissi (`--fixed-fps 3`).
+- **Gli errori `Array.has ... typed`** avevano la stessa origine, non un tipo sbagliato: dopo la rimescolata la prova cercava fra le schede nuove una scheda vecchia già cancellata.
+- **Un terzo inciampo, uscito solo a 5 e 10 fotogrammi al secondo:** la prova diceva "niente nemici" ma i 50 di partenza li mette l'orda, non la Run. I mostri li sconfiggevano e prendevano esperienza in mezzo al controllo di Ciottolo.
+- **Fatto,** solo in `scripts/ui/card_facts_test.gd`: la chiusura si guarda nell'istante stesso del tasto (più severo di prima); le schede vecchie si riconoscono dal numero, e devono essere nuove tutte e tre invece di controllarne una; nemici di partenza spenti (`spawn_initial`). I controlli restano 43. Nessun file del gioco è cambiato.
+- **Verificato:** 43 su 43 senza errori di script in 28 passate, da 2 a 144 fotogrammi al secondo e a velocità libera. Guastando apposta la schermata (si chiude un fotogramma dopo; le schede non escono) la prova fallisce come deve.
+- Aperto: altre prove aspettano ancora contando i fotogrammi; non sono state controllate.
