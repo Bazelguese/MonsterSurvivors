@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+text = "Lo stato che lascia dura un giro in più; bruciatura e carico ne mettono due."
+note = "il suo stato dura di più"
+damage = 10.0
+state_longer = true

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 24
+turns = 1
+damage = 8.0
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+text = "Lascia una carica, e nel prossimo turno del boss ogni tua parata gli dà una scossa."
+note = "+1 carica · ogni parata: scossa da {a}"
+damage = 10.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

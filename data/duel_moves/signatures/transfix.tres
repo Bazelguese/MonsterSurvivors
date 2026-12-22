@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 9
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 10
+from_stage = 2
+tick_state = 2
+note = "rallentato"
+
+[sub_resource type="Resource" id="effect_3"]
+script = ExtResource("3")
+kind = 7
+from_stage = 3
+count = 1
+note = "scoperto"
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Il boss salta il prossimo attacco. Da medusa cresciuta lo rallenta, e poi lo lascia anche scoperto."
+note = "salta il prossimo attacco"
+guard_note = "in guardia: lo rallenta e basta"
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2"), SubResource("effect_3")])

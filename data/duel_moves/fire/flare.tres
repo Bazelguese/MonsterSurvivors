@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+focus_back = 5.0
+text_on = "ridà 5 Focus: brucia già"
+text_off = "ridà Focus se brucia già"
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 1
+text = "Colpo leggero che mette uno strato di bruciatura. Se il boss brucia già, ridà un po' di Focus."
+note = "+1 bruciatura"
+damage = 20.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

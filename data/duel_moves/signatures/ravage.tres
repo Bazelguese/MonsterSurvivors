@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 21
+per_count = 11.0
+consumes = true
+text_on = "sazia {n} fame"
+text_off = "più forte con la fame"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Sazia tutta la fame in un colpo: più ne hai, più fa male."
+note = "corrotto normale"
+damage = 40.0
+state_resets = true
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

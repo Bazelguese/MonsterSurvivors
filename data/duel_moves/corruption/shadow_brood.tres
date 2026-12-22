@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 4
+count = 3
+maximum = 3
+turns = 3
+damage = 10.0
+
+[sub_resource type="Resource" id="effect_2"]
+script = ExtResource("3")
+kind = 28
+amount = 0.1
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 0
+text = "Tre creature attaccano da sole per 3 turni. Il prezzo: un po' della vita del domatore."
+note = "3 creature da {a} per 3 turni · prezzo: 10% vita"
+effects = Array[ExtResource("3")]([SubResource("effect_1"), SubResource("effect_2")])

@@ -326,7 +326,7 @@ func _check_taunt_and_support() -> void:
 	_target_plan = [2]
 	await _run(0.5)
 	_check(_got("fighter_shield_changed").size() == 1 and _got("fighter_shield_changed")[0] == [1, true], "scudo sul furetto: ce l'ha")
-	_duel._taunt = 1  # la prova fa mirare il furetto
+	_duel._moves.taunt_by = 1  # la prova fa mirare il furetto
 	await _run(6.0)
 	var blocked: bool = false
 	for r: Array in _results:
@@ -339,7 +339,7 @@ func _check_medusa() -> void:
 	_new_duel(_team([_fighter("medusa_ciclope", 3, []), _fighter("furetto_mascherato", 1, []), _fighter("lemure", 1, [])]))
 	var max_three: float = _duel.fighter_max_life(0)
 	_duel._life[0] = 1.0
-	_duel._taunt = 0
+	_duel._moves.taunt_by = 0
 	await _run(6.0)
 	var saved: Array = _got("fighter_saved")
 	_check(not saved.is_empty() and saved[0] == [0, false] and not _duel.is_fighter_down(0), "medusa stadio 3 a zero: non va KO, salva sé stessa")

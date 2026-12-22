@@ -3198,6 +3198,55 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - **Costo misurato** (script usa e getta, senza schermo): il radar con 1500 nemici 0,3 millisecondi a invio, cinque volte al secondo; la striscia 0,12 millisecondi a fotogramma (un fotogramma a 60 fps ne dura 16,7). **Non verificato qui:** i 60 fps veri, perché questa macchina non ha scheda grafica; e `test_gate` non contiene né l'HUD né il radar, quindi non misura questo lavoro. Va guardato sul PC di Davide (F1 mostra gli fps).
 - Aperto: il giudizio di Davide giocando; il raggio del radar (36: l'orda nasce appena fuori schermo, quindi sta quasi tutta vicino al centro; se serve più dettaglio si abbassa in `minimap.tres`); il pannello di debug (F1) si apre sopra il radar; nel Focus le righe sottili della cornice passano sopra il cerchio.
 
+## 2026-12-21 — Progetto: le mosse nel duello
+
+- Chiesto da Davide: le mosse devono funzionare in due modi, uno nell'orda e uno nel duello, con un sistema ricco in tutti e due. Guardando i dati: nel duello 54 mosse su 90 erano lo stesso "Colpo". Davide ha scelto **una versione da duello per ogni mossa** (riapre la decisione del 2026-12-19, "restano per famiglie") e vuole **tutte le 90**, costruite su stati e meccaniche del gioco.
+- Scritto il progetto in `docs/MOSSE_DUELLO.md`: regole comuni, contatori delle linee, le 90 mosse, ordine di lavoro in 11 passi. Riletto da un secondo lettore, che ha trovato 10 punti da correggere (il più grosso: con l'ordine fisso dei mostri molte combinazioni non si potevano fare). **Nel gioco non è cambiato niente.**
+- Aperto: l'approvazione di Davide, soprattutto sulla scelta di chi agisce, che cambia una regola già approvata.
+
+## 2026-12-22 — Mosse nel duello, passo 1: le fondamenta
+
+- **Approvato da Davide** il progetto `docs/MOSSE_DUELLO.md`, compresa la scelta di chi agisce ("Sì, approvo tutto"). Piano tecnico in `docs/superpowers/plans/2026-12-22-mosse-duello.md`; si fanno tutti gli 11 passi.
+- **Dati nuovi:** `DuelMoveData` (campo `duel` di una mossa: peso, ruolo, colpo, stato), con i suoi pezzi `DuelMoveBonus` (condizioni) e `DuelMoveEffect` (cose che restano, trappole, barriere...); `DuelLineData` (campo `duel_line` di un mostro: le tacche). Costi, riposo, limiti in `data/config/duel.tres`.
+- **Codice:** `duel.gd` tiene turni, orologio, attacchi del boss e vita; i conti e gli effetti delle mosse sono in `duel_moves.gd`, gli stati del boss in `duel_states.gd`, le tacche in `duel_lines.gd`. Con `move_versions` spento valgono le famiglie di prima (così le prove dei passi D2-D3 restano valide).
+- **Nel duello:** A e D cambiano mostro prima di scegliere; attacco base +6 Focus; pesanti che riposano un giro; bruciatura fino a 5, cariche fino a 3; un attacco perso al massimo per turno e mai in due turni di fila; bonus aperti sommati fino a +100%; "Scava" per la talpa; righe che dicono cosa farebbe la mossa adesso e si accendono quando chiude. Le tacche entrano dalla partita (`DuelGate`).
+- **Prova nuova:** `scenes/tests/test_duel_moves.tscn` (54 controlli); passano `test_boss_duel` 248, `test_duel_monster_life` 27, `test_duel_gate` 34.
+
+## 2026-12-22 — Mosse nel duello, passi 2-10: le 90 mosse
+
+- Tutte le 90 mosse hanno la loro versione da duello, con i numeri delle tabelle di `docs/MOSSE_DUELLO.md`: un file per mossa in `data/duel_moves/`, collegato dal campo `duel` della mossa. Le tacche delle linee (ardore, carica, rovi, battito, batteria, fame) sono in `data/duel_lines/`, collegate dal campo `duel_line` del mostro.
+- **Prova:** `scenes/tests/test_duel_moves.tscn`, 685 controlli: per ognuna delle 90 peso, costo, ruolo, danno, stato, frase e riga, più il comportamento particolare (scoppi, trappole, barriere, tacche consumate, prezzi). Un gruppo solo con `-- --only=Fuoco`.
+- I passi sono in un commit unico perché le prove dei nove gruppi sono state scritte insieme.
+
+## 2026-12-22 — Mosse nel duello, passo 11: la riga "Nel duello", l'equilibrio, i documenti
+
+- **La frase "Nel duello: ..."** di ogni mossa si legge ora anche nella partita: scelta della squadra (una riga sola in basso, per la mossa sotto il mouse o appena scelta: nei pulsanti non ci stava), mossa nuova, mossa da sostituire, patto, firma dell'evoluzione, carta "mossa nuova". Carte un po' più alte per farcela stare.
+- **Equilibrio.** Prova nuova `scenes/tests/test_duel_balance.tscn`: gioca centinaia di duelli senza schermo, con squadre e mosse a caso, e scrive giri, vittorie e colpi più grossi. Con 800 di vita il boss durava 3-4 giri: **ora ne ha 1500**. Parando metà dei colpi: vinti 94%, 5-6 giri; schivandone metà: 90%, 6-8 giri; senza difendersi: 42%. Il colpo preparato più grosso (Grave Burst) toglie circa un quarto della vita. **Undermine abbassata** (+9 per tacca invece di +14, x1,2 a terra invece di x1,5).
+- **La squadra del tasto B** (`prova_famiglie.tres`) è salita allo stadio 3 con Potenza circa 2, come una squadra vera a fine partita: con quella di prima, a metà strada, contro 1500 di vita il duello si trascinava. La prova "chi schiva sempre vince" gioca ora con questa squadra, e il limite passa da 10 a 14 giri, perché quel bot usa le mosse in fila senza guardare quando servono (12 giri).
+- **Prova generale.** Quattro partite automatiche fino al duello vero (salto al boss a 90 s, esperienza accelerata), con tutte e 8 le linee: nessun errore, tre vittorie (giri 4, 6, 6) e una sconfitta, quella in cui il bot non parava mai.
+- Aperto: il giudizio di Davide giocando (numeri, durata, se la lista si legge bene). Il bot sceglie meglio di una persona: se il duello sembra lungo si abbassa `max_hp` in `data/bosses/rampasso.tres`.
+- **Revisione finale** di un secondo lettore su tutto il ramo: nessun errore grave, i dati delle 90 mosse corrispondono alle tabelle. Corretti: con il boss **in guardia** le mosse che lo fermano (Transfix, Third Eye, Tangle, Bear Trap, Flytrap) promettevano ancora l'attacco perso, ora dicono la verità (campo `guard_note`) e "in guardia" si legge fra gli stati del boss; la **barriera** aspetta se il boss salta il turno, invece di sparire; dopo la fine del duello non compare più nessun danno; il danno doppio di Bear Trap su un boss già all'amo è nei dati. Gruppo di prove nuovo "Revisione" in `test_duel_moves`.
+- I difetti piccoli rimandati sono sistemati nella voce qui sotto.
+
+## 2026-12-22 — Mosse nel duello: i difetti piccoli
+
+Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una prova che prima falliva (`test_duel_moves`, gruppi "Scoperto, Focus e trappole" e "Misura"; `test_boss_duel` per il KO).
+
+- **Colpi troppo grossi.** Misurate tutte le mosse nel caso migliore: oltre a Undermine passavano il terzo della vita del boss anche Flèche (42%), Powder Keg (40%), Heartpiercer (39%) e Ravage (38%). Danno in più per tacca o strato: Undermine +7 (era +9) e x1,1 a terra (era x1,2); Flèche, Powder Keg e Ravage +11 (erano +16, +15, +14); Heartpiercer +10 (era +13) e +35% (era +40%). Ora il massimo è il 33%. Il conto è a Potenza 2: un mostro più potente può ancora passarlo.
+- **Scoperto.** Non lo consumano più Wither e lo scoppio di Powder Keg (che quindi non prende il suo +50%); uno nuovo non accorcia quello da due mosse di Maelstrom; se non c'è nessun altro in piedi la riga dice "scoperto inutile".
+- **Focus che manca.** La riga grigia dice "mancano N Focus" e non promette più "CHIUDE!".
+- **KO.** Un mostro a terra resta steso anche quando scoppia la sua Powder Keg.
+- **Trappole.** Al massimo 3 armate insieme (`traps_max` in `duel.tres`): con tre in campo le mosse trappola sono grigie e dicono perché.
+- **Errore mio nella misura dell'equilibrio, corretto.** Il bot di `test_duel_balance` non dava mai ai mostri le firme (16 mosse su 90), che nel gioco ci sono sempre: i numeri della voce "passo 11" erano senza di loro. Rimisurato con le firme e coi danni nuovi: parando metà dei colpi si vince sempre o quasi in 5-6 giri; schivandone metà 84%, 7-9 giri; senza difendersi 54%. Con Potenza 1,6: 94%, 84% e 22%. La vita del boss resta 1500.
+
+## 2026-12-22 — Prova dell'ardore del furetto: corretta la prova, non il gioco
+
+- **Il difetto.** `test_furetto_ardore` lanciata con `--fixed-fps 60` falliva sempre il controllo di Fan the Flames (conti [0, 2, 4] invece di [0, 3, 5]).
+- **La causa.** La prova dava per scontato che il furetto restasse fermo fra una Flame Lance e l'altra. Ma appena libero lui scatta verso il gruppo di nemici più fitto (`docs/MOSTRI.md`, scheda del furetto, "Movimento"), cioè in mezzo alla fila messa dalla prova: la seconda lancia partiva da x = 3,64 e il primo nemico (x = 3, largo 0,4) era ormai alle sue spalle. L'orda (`burns_grown`) conta giusto: una crescita per ogni nemico colpito, e i colpiti erano due.
+- **Perché prima passava.** A tempo vero la seconda lancia partiva da x = 3,38, e il primo nemico era preso per 2 centesimi; la terza lo mancava lo stesso, ma 3 + 2 fa 5 e il conto tornava per caso. Non è una regressione: anche al commit dell'HUD a striscia (2133974) passa a tempo vero e fallisce a passo fisso.
+- **La correzione**, solo in `scripts/ui/furetto_ardor_test.gd`: il furetto sta fermo per le tre lance (`_stand_still`). Il controllo che falliva è rimasto uguale; ce n'è uno in più, che ognuna delle tre lance prenda tutti e 3 i nemici (il conto dell'obiettivo si ferma a 5 e da solo non lo direbbe). Passa 3 volte su 3 a passo fisso e 3 su 3 a tempo vero, 90 controlli.
+- Aperto: niente.
+
 ## 2026-12-22 — Mappe in 3D: progetto approvato
 
 - Chiesto da Davide: le mappe in 3D del gioco, con altezze e dislivelli, coerenti col bioma, "non voglio lavori raffazzonati, voglio la perfezione". Il progetto è in `docs/PIANO_MAPPE.md`, **approvato da Davide il 2026-12-22**. Scritto anche in `docs/DESIGN.md` (voce "Mappe") e in `CLAUDE.md` (eccezione alla regola delle fasi).

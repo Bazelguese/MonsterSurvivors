@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://data/vfx/surge.tres" id="3"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/corruption/bloodlust.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_bloodlust_finale_0"]
 script = ExtResource("alt_change")
@@ -38,3 +39,4 @@ boost_stat = 0
 boost_multiplier = 1.5
 leaves_element_state = false
 tamer_damage_taken = 0.5
+duel = ExtResource("duel_version")

@@ -11,7 +11,7 @@ signal card_picked(index: int)
 ## Il giocatore vuole altre carte.
 signal reroll_requested
 
-const CARD_SIZE: Vector2 = Vector2(440.0, 400.0)
+const CARD_SIZE: Vector2 = Vector2(440.0, 480.0)
 ## Il colore della riga "a chi va", per genere (CardData.Kind): potenziamento
 ## di un numero preciso (prove), reazione, domatore, livello, esperienza,
 ## statistica, mossa nuova, potenziamento di una mossa.

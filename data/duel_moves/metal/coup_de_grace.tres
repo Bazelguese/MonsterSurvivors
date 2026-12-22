@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 15
+share = 0.25
+multiply = 1.5
+text_on = "x2,5: è quasi finito"
+text_off = "x2,5 sotto un quarto di vita"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Il colpo di grazia: se al boss resta meno di un quarto della vita fa più del doppio."
+note = "rompe l'armatura"
+damage = 45.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

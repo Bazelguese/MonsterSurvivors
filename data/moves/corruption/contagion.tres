@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/corruption.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/corruption/contagion.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_contagion_finale_0"]
 script = ExtResource("alt_change")
@@ -37,3 +38,4 @@ damage = 6.0
 chain_jumps = 4
 chain_range = 3.5
 corrupt_seconds = 5.0
+duel = ExtResource("duel_version")

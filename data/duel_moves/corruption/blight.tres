@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 0
+turns = 3
+damage = 14.0
+ring_multiplier = 0.8
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Il marciume resta 3 turni e fa tanto danno. Il prezzo: gli anelli del boss si stringono più in fretta."
+note = "poi {a} per 3 turni · prezzo: anelli più veloci"
+damage = 12.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

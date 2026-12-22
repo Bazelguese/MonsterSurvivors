@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 4
+multiply = 0.7
+consumes = true
+text_on = "+70%: consuma il confuso"
+text_off = "+70% se è confuso"
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 2
+text = "Un colpo dall'alto. Se il boss è confuso lo consuma e fa molto più danno."
+damage = 50.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

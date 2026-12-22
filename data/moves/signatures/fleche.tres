@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/fire.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/leap.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/fleche.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -26,3 +27,4 @@ burn_seconds = 3.0
 spends_ardor = true
 ardor_damage_bonus = 3.0
 ardor_area_bonus = 0.6
+duel = ExtResource("duel_version")

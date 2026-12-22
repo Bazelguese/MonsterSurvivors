@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 1
+text = "Quattro graffi veloci: con il boss carico, ognuno può far scattare una scarica."
+note = "e il suo stato"
+damage = 5.0
+hits = 4

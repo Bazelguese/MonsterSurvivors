@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/rend.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/body/rend.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_rend_stronger_0"]
 script = ExtResource("alt_change")
@@ -37,3 +38,4 @@ attack_range = 3.0
 angle_degrees = 90.0
 effect = 0
 damage = 18.0
+duel = ExtResource("duel_version")

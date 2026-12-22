@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 10
+per_count = 7.0
+closes_from = 2
+text_on = "più forte: stati ×{n}"
+text_off = "più forte per ogni stato"
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 2
+text = "Trapassa, ed è più forte per ogni stato diverso che il boss ha addosso."
+note = "trapassa"
+damage = 18.0
+pierces = true
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

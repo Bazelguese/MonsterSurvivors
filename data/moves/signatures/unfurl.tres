@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/resources/technique_data.gd" id="1"]
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
 [ext_resource type="Resource" path="res://data/vfx/unfurl.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/signatures/unfurl.tres" id="duel_version"]
 
 [resource]
 script = ExtResource("1")
@@ -20,3 +21,4 @@ knockback_distance = 4.0
 strips_brambles = true
 strip_damage_bonus = 2.0
 strip_knockback_bonus = 0.5
+duel = ExtResource("duel_version")

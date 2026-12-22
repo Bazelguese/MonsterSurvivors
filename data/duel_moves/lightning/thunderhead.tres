@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 1
+turns = 2
+damage = 10.0
+count = 3
+discharges = true
+
+[resource]
+script = ExtResource("1")
+weight = 2
+role = 1
+text = "Tre fulmini adesso e tre all'inizio dei tuoi prossimi 2 turni. Ognuno può far scattare una scarica."
+note = "poi 3 da {a} nei prossimi 2 turni"
+damage = 10.0
+hits = 3
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

@@ -20,7 +20,7 @@ signal choice_refused
 
 const CARD_SIZE: Vector2 = Vector2(460.0, 215.0)
 ## Le carte dei posti nella pagina della firma (fino a 4 in fila).
-const SLOT_CARD_SIZE: Vector2 = Vector2(400.0, 215.0)
+const SLOT_CARD_SIZE: Vector2 = Vector2(400.0, 330.0)
 ## Grandezza degli sprite (pixel): quello di prima e quello nuovo, più grande.
 const OLD_SPRITE_SIZE: float = 200.0
 const NEW_SPRITE_SIZE: float = 300.0
@@ -299,7 +299,7 @@ func _show_signature_page() -> void:
 		elif _drops.has(move):
 			_cards.add_child(_build_card(k, move.display_name, "%s · Già scelta per un'altra firma" % element_name, true))
 		else:
-			_cards.add_child(_build_card(k, move.display_name, "%s · %s · Lascia il posto" % [element_name, TechniqueInfo.describe(move, element)]))
+			_cards.add_child(_build_card(k, move.display_name, "\n".join(PackedStringArray(["%s · %s · Lascia il posto" % [element_name, TechniqueInfo.describe(move, element)], TechniqueInfo.duel_line(move)])).strip_edges()))
 	_passive_title.text = "Firma nuova: %s. I posti sono pieni: quale mossa lascia il posto?" % signature.display_name
 	_help.text = "Clic su una mossa, o tasti 1-4. Le firme ◆ non si tolgono. Esc: torna alle passive. La mossa che lasci perde ricarica e potenziamenti."
 	_page_seconds = 0.0

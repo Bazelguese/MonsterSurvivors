@@ -1,0 +1,97 @@
+class_name DuelLines
+extends RefCounted
+## I contatori delle linee nel duello (docs/MOSSE_DUELLO.md, sezione 5): le
+## tacche di ardore, battito, batteria, fame, rovi e carica di ogni mostro.
+## Li usa DuelSystem; le regole di ogni linea sono in DuelLineData.
+
+## Le tacche del mostro fighter sono cambiate.
+signal changed(fighter: int)
+## La linea si è svuotata da sola e ridà questo Focus.
+signal overflowed(fighter: int, focus: float)
+
+var _lines: Array[DuelLineData] = []
+var _values: PackedInt32Array = PackedInt32Array()
+## 1 = in questo turno è stata alimentata (non cala).
+var _fed: PackedByteArray = PackedByteArray()
+
+
+## All'inizio del duello: chi ha la meccanica, e con quante tacche entra.
+func start(fighters: Array[DuelFighter], enabled: bool) -> void:
+	_lines.clear()
+	_values.clear()
+	_fed.clear()
+	for fighter: DuelFighter in fighters:
+		var line: DuelLineData = fighter.monster.duel_line if enabled and fighter.monster != null else null
+		if line != null and fighter.stage < line.from_stage:
+			line = null
+		_lines.append(line)
+		_fed.append(0)
+		var value: int = roundi(fighter.line_share * line.maximum) if line != null else 0
+		# Chi si svuota da solo a tacche piene non può entrare già pieno.
+		if line != null and line.full_focus > 0.0:
+			value = mini(value, line.maximum - 1)
+		_values.append(value)
+
+
+func line(fighter: int) -> DuelLineData:
+	return _lines[fighter] if fighter >= 0 and fighter < _lines.size() else null
+
+
+func value(fighter: int) -> int:
+	return _values[fighter] if fighter >= 0 and fighter < _values.size() else 0
+
+
+func gain(fighter: int, amount: int) -> void:
+	var data: DuelLineData = line(fighter)
+	if data == null or amount == 0:
+		return
+	if amount > 0:
+		_fed[fighter] = 1
+	var before: int = _values[fighter]
+	_values[fighter] = clampi(before + amount, 0, data.maximum)
+	if data.full_focus > 0.0 and _values[fighter] >= data.maximum:
+		_values[fighter] = 0
+		overflowed.emit(fighter, data.full_focus)
+	if _values[fighter] != before:
+		changed.emit(fighter)
+
+
+## Toglie tutte le tacche e dice quante erano.
+func spend(fighter: int) -> int:
+	var before: int = value(fighter)
+	if before > 0:
+		_values[fighter] = 0
+		changed.emit(fighter)
+	return before
+
+
+func is_full(fighter: int) -> bool:
+	var data: DuelLineData = line(fighter)
+	return data != null and _values[fighter] >= data.maximum
+
+
+## Quanto fanno di più le mosse del mostro (1 = come sempre).
+func move_multiplier(fighter: int) -> float:
+	var data: DuelLineData = line(fighter)
+	return 1.0 + data.move_damage_per_notch * value(fighter) if data != null else 1.0
+
+
+func base_multiplier(fighter: int) -> float:
+	var data: DuelLineData = line(fighter)
+	return 1.0 + data.base_damage_per_notch * value(fighter) if data != null else 1.0
+
+
+## Inizio di un giro (dal secondo).
+func begin_round() -> void:
+	for i: int in _lines.size():
+		_fed[i] = 0
+		if _lines[i] != null and (_values[i] > 0 or not _lines[i].gain_needs_one):
+			gain(i, _lines[i].gain_per_round)
+			_fed[i] = 0
+
+
+## Fine del turno del giocatore: cala chi non è stato alimentato.
+func end_player_turn() -> void:
+	for i: int in _lines.size():
+		if _lines[i] != null and _lines[i].fade > 0 and _fed[i] == 0:
+			gain(i, -_lines[i].fade)

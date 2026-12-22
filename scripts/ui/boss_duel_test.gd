@@ -1,7 +1,7 @@
 extends Node3D
 ## Prova del duello col boss (docs/PIANO_BOSS.md, passo D1):
 ## scenes/tests/test_boss_duel.tscn.
-## Senza opzioni si gioca: squadra fissa (data/duel/prova_squadra.tres) contro
+## Senza opzioni si gioca: squadra fissa (data/duel/prova_famiglie.tres) contro
 ## il boss di prova. Tasti: W/S + Invio oppure 1-5 per scegliere, Spazio para,
 ## D o Shift schiva, R ricomincia, Esc torna al gioco. Si apre anche dal gioco:
 ## nella schermata della squadra, pulsante o tasto B.
@@ -20,6 +20,10 @@ const WAIT_LIMIT: float = 60.0
 ## I bot: quanto manca al colpo quando premono.
 const BOT_PARRY_AT: float = 0.05
 const BOT_DODGE_AT: float = 0.20
+## Quanti giri al massimo per il bot che schiva sempre e usa le mosse in fila,
+## senza guardare quando servono (chi sceglie bene ne fa 6-8: lo misura
+## scenes/tests/test_duel_balance.tscn).
+const BLIND_BOT_ROUNDS: int = 14
 ## A velocità vera il bot aspetta un attimo prima di scegliere, così nei
 ## video si vede la lista.
 const BOT_THINK_SECONDS: float = 1.1
@@ -311,6 +315,7 @@ func _run_checks() -> void:
 	# D3, senza gli stati degli elementi (li prova test_duel_monster_life).
 	var no_states: DuelConfig = _duel.config.duplicate() as DuelConfig
 	no_states.element_states = false
+	no_states.move_versions = false
 	_duel.config = no_states
 	_check_data()
 	_check_player_turn()
@@ -1115,17 +1120,19 @@ func _play(bot: String, team: DuelSetup = null, rotate: bool = false) -> Diction
 
 
 func _check_whole_games() -> void:
-	var with_parry: Dictionary = _play("parry")
-	var with_dodge: Dictionary = _play("dodge")
-	var without: Dictionary = _play("none")
+	# Con la squadra che si gioca, forte come una vera a fine partita: la vita del
+	# boss è misurata su quella (quella dei controlli è di metà partita).
+	var with_parry: Dictionary = _play("parry", play_squad, true)
+	var with_dodge: Dictionary = _play("dodge", play_squad, true)
+	var without: Dictionary = _play("none", play_squad, true)
 	print("Partite intere: parata %s, schivata %s, senza premere %s" % [with_parry, with_dodge, without])
 	_check(with_parry["won"], "chi para sempre vince")
-	_check(with_dodge["won"] and with_dodge["rounds"] <= 10, "chi schiva sempre vince in non più di 10 giri (giri: %d)" % with_dodge["rounds"])
+	_check(with_dodge["won"] and with_dodge["rounds"] <= BLIND_BOT_ROUNDS, "chi schiva sempre vince senza che il duello si trascini (giri: %d)" % with_dodge["rounds"])
 	_check(with_dodge["rounds"] > with_parry["rounds"], "chi para vince in meno giri di chi schiva")
 	_check(without["ended"] and not without["won"], "chi non preme mai perde")
-	var families: Dictionary = _play("parry", play_squad, true)
-	print("Partita con tutte le famiglie: ", families)
-	_check(families["ended"] and families["won"], "squadra con tutte le famiglie, una mossa diversa ogni volta: chi para vince")
+	var weaker: Dictionary = _play("parry")
+	print("Squadra di metà partita, sempre la stessa mossa: ", weaker)
+	_check(weaker["ended"] and weaker["won"], "anche una squadra di metà partita, se para sempre, vince")
 
 
 # Un tasto premuto, come lo manderebbe la tastiera.
@@ -1248,7 +1255,7 @@ func _check_direction() -> void:
 	var water_jet: TechniqueData = play_squad.fighters[0].moves[0]
 	_check(shown.size() == 1 and shown[0][0] == 0 and shown[0][1] == water_jet, "regia: la mossa usata manda il suo disegno")
 	var boss_ground: Vector2 = hits[0][0][0] if not hits.is_empty() else Vector2.ZERO
-	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 46.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
+	_check(hits.size() == 1 and boss_ground.x > 2.0 and is_equal_approx(hits[0][1][0], 81.0) and hits[0][2][0] == 1, "regia: il colpo sul boss, col suo danno e la debolezza (ha: %s)" % [hits])
 	_check(shown[0][2].x < 0.0 and shown[0][4].is_equal_approx(boss_ground), "regia: il disegno parte dal mostro (a sinistra) e arriva al boss")
 	_step(_duel.config.action_seconds + STEP)
 	_duel.on_action_chosen(0)
@@ -1277,6 +1284,17 @@ func _check_direction() -> void:
 				silent.append(move.display_name)
 			await get_tree().create_timer(0.05).timeout
 	_check(silent.is_empty(), "regia: ogni mossa della squadra fa partire un disegno (senza: %s)" % [silent])
+	# Lo scoppio in ritardo di chi è KO non lo fa rialzare a vista.
+	stage.call("on_fighter_knocked_out", 1)
+	await get_tree().create_timer(0.5).timeout
+	var fallen: MeshInstance3D = (stage.get("_fighters") as Array)[1]
+	var lying_at: Vector3 = fallen.position
+	stage.call("on_action_resolved", 1, 1, _fire, 30, 0)
+	var moved: float = 0.0
+	for k: int in 10:
+		await get_tree().create_timer(0.06).timeout
+		moved = maxf(moved, fallen.position.distance_to(lying_at))
+	_check(moved < 0.001, "regia: chi è KO resta steso quando scoppia la sua mossa (si è spostato di %.2f)" % moved)
 	# Le scritte nascono dove la camera sta andando, non dov'è adesso.
 	_start(play_squad)
 	await get_tree().create_timer(0.6).timeout
