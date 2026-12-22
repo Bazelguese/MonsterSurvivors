@@ -44,6 +44,16 @@ var _down: Dictionary = {}
 ## Quanto è piena la meccanica della linea di ogni mostro (ardore, battito,
 ## batteria, carica, fame), da 0 a 1: nel duello diventa tacche.
 var _line_shares: Dictionary = {}
+
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Nel duello
+## entra solo lui, nell'ordine dei posti.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
 var _focus: float = 0.0
 var _charge: float = 0.0
 var _announced: bool = false
@@ -164,8 +174,11 @@ func on_boss_requested(_elapsed: float) -> void:
 func snapshot() -> DuelSetup:
 	var setup: DuelSetup = DuelSetup.new()
 	var fighters: Array[DuelFighter] = []
-	for i: int in _monsters.size():
-		if _monsters[i] == null:
+	var team: PackedInt32Array = _field
+	if team.is_empty():
+		team = PackedInt32Array(range(_monsters.size()))
+	for i: int in team:
+		if i >= _monsters.size() or _monsters[i] == null:
 			continue
 		var fighter: DuelFighter = DuelFighter.new()
 		fighter.monster = _monsters[i]

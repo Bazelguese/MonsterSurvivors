@@ -2,18 +2,22 @@ class_name CombatZones
 extends Node3D
 ## Le tre zone di combattimento, calcolate attorno al domatore:
 ## - Attorno: un cerchio attorno al domatore;
-## - Perimetro: la fascia esterna dello schermo;
+## - Perimetro: la fascia esterna;
 ## - Campo: tutto quello che sta in mezzo.
-## La camera segue il domatore senza ruotare, quindi le forme delle zone
-## rispetto al domatore non cambiano mai: si calcolano una volta sola.
+## Nel gioco sono cerchi (passo C2 di docs/PIANO_RILIEVO.md): la telecamera gira
+## e le zone restano uguali da ogni parte. Con perimeter_radius a zero hanno
+## invece la forma dello schermo che guarda a nord. In tutti e due i casi non
+## dipendono da come è girata la camera: si calcolano una volta sola.
 
 ## Le forme sono relative al domatore (x = X del mondo, y = Z del mondo).
 ## field: il bordo interno del Perimetro, cioè il limite esterno del Campo.
 ## screen: il terreno inquadrato, cioè il limite esterno del Perimetro.
-## Angoli in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra.
+## Punti in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra. Le
+## zone rotonde hanno più punti, sempre in quest'ordine e lo stesso numero per
+## lato: il primo quarto è il lato in alto (nord), poi destra, basso, sinistra.
 signal layout_changed(around_radius: float, field: PackedVector2Array, screen: PackedVector2Array)
 
-const CIRCLE_STEPS: int = 64
+const CIRCLE_STEPS: int = 64  # multiplo di 4: i quattro lati delle zone
 const DEBUG_HEIGHT: float = 0.03
 const FILL_COLOR: Color = Color(1.0, 1.0, 1.0, 0.07)
 const LINE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
@@ -27,6 +31,7 @@ const LINE_COLOR: Color = Color(1.0, 1.0, 1.0, 0.7)
 # raffica): gli sprite le seguono.
 var _view_tilt: float = 45.0
 var _view_turn: float = 0.0
+var _round_sent: bool = false
 @onready var _debug: Node3D = %Debug
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _around_label: Label3D = %AroundLabel
@@ -51,6 +56,9 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 
 
 func _rebuild() -> void:
+	if config.perimeter_radius > 0.0:
+		_rebuild_round()
+		return
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y
 	var f: float = config.perimeter_fraction
@@ -58,6 +66,27 @@ func _rebuild() -> void:
 	var field: PackedVector2Array = _ground_rect(f, aspect)
 	layout_changed.emit(config.around_radius, field, screen)
 	_draw_debug(field, screen)
+
+
+# Le zone rotonde: non dipendono dallo schermo, quindi si mandano una volta sola
+# (ogni invio rimette i mostri al loro posto di partenza).
+func _rebuild_round() -> void:
+	if _round_sent:
+		return
+	_round_sent = true
+	var field: PackedVector2Array = _circle(config.field_radius)
+	# Il giro del Perimetro passa a metà fra il Campo e il bordo esterno.
+	var outer: PackedVector2Array = _circle(config.perimeter_radius * 2.0 - config.field_radius)
+	layout_changed.emit(config.around_radius, field, outer)
+	_draw_debug(field, outer)
+
+
+# Un cerchio che parte da nord-ovest e gira verso est.
+func _circle(radius: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for k: int in CIRCLE_STEPS:
+		points.append(Vector2.from_angle(-PI * 0.75 + TAU * k / CIRCLE_STEPS) * radius)
+	return points
 
 
 # Il rettangolo di schermo rientrato di "inset" su ogni lato, proiettato a terra.
@@ -76,8 +105,8 @@ func _draw_debug(field: PackedVector2Array, screen: PackedVector2Array) -> void:
 	# Fascia del Perimetro: quattro pezzi tra il bordo dello schermo e il Campo.
 	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	mesh.surface_set_color(FILL_COLOR)
-	for k: int in 4:
-		var n: int = (k + 1) % 4
+	for k: int in field.size():
+		var n: int = (k + 1) % field.size()
 		_add_triangle(mesh, screen[k], screen[n], field[n])
 		_add_triangle(mesh, screen[k], field[n], field[k])
 	# Disco dell'Attorno.
@@ -89,9 +118,9 @@ func _draw_debug(field: PackedVector2Array, screen: PackedVector2Array) -> void:
 	# Contorni: bordo interno del Perimetro e cerchio dell'Attorno.
 	mesh.surface_begin(Mesh.PRIMITIVE_LINES)
 	mesh.surface_set_color(LINE_COLOR)
-	for k: int in 4:
+	for k: int in field.size():
 		mesh.surface_add_vertex(_lift(field[k]))
-		mesh.surface_add_vertex(_lift(field[(k + 1) % 4]))
+		mesh.surface_add_vertex(_lift(field[(k + 1) % field.size()]))
 	for k: int in CIRCLE_STEPS:
 		mesh.surface_add_vertex(_lift(Vector2.from_angle(TAU * k / CIRCLE_STEPS) * radius))
 		mesh.surface_add_vertex(_lift(Vector2.from_angle(TAU * (k + 1) / CIRCLE_STEPS) * radius))
@@ -99,7 +128,8 @@ func _draw_debug(field: PackedVector2Array, screen: PackedVector2Array) -> void:
 	_shapes.mesh = mesh
 	# Etichette, inclinate come la camera così si leggono dritte.
 	var tilt: Vector3 = Vector3(-camera_config.tilt_degrees, _view_turn, 0.0)
-	var field_right: float = (field[1].x + field[2].x) * 0.5
+	var side: int = field.size() / 4
+	var field_right: float = (field[side].x + field[side * 2].x) * 0.5
 	_place_label(_around_label, Vector2(0.0, -radius), tilt)
 	_place_label(_field_label, Vector2((radius + field_right) * 0.5, 0.0), tilt)
 	_place_label(_perimeter_label, Vector2(0.0, (screen[0].y + field[0].y) * 0.5), tilt)

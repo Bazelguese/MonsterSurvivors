@@ -33,7 +33,8 @@ signal moves_asked(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: i
 ## del suo gruppo d'inizio). Parte subito prima di pact_accepted, e solo se
 ## c'era da sceglierle.
 signal recruit_moves_chosen(elite_id: int, slot: int, moves: Array[TechniqueData])
-## Il patto è fatto: offerta scelta e mostro da lasciare (slot 0-2). Parte una
+## Il patto è fatto: offerta scelta e mostro da lasciare (lo slot; uno in più
+## dell'ultimo = la creatura va in riserva e non si lascia nessuno). Parte una
 ## volta per élite. Il gioco riparte subito dopo (pact_changed false).
 signal pact_accepted(elite_id: int, kind: EnemyData, offer: PactOfferData, slot: int)
 ## Il giocatore ha rifiutato: l'élite resta a terra il tempo che gli resta.
@@ -60,6 +61,9 @@ var _open_id: int = -1
 var _offers: Array[PactOfferData] = []
 var _offer: PactOfferData
 var _slot: int = -1
+# La riserva (R5): posti liberi, e il numero che avrebbe il mostro nuovo.
+var _free: int = 0
+var _next_monster: int = -1
 
 
 func _process(_delta: float) -> void:
@@ -120,26 +124,38 @@ func on_view_mode_changed(mode: int) -> void:
 	_cinematic = mode != CameraRig.Mode.CLASSIC
 
 
-## Da collegare al segnale offer_picked della schermata del patto.
+## Da collegare al segnale room_changed della riserva: con un posto libero il
+## mostro nuovo va lì e non si lascia nessuno.
+func on_room_changed(free: int, next_monster: int) -> void:
+	_free = free
+	_next_monster = next_monster
+
+
+## Da collegare al segnale offer_picked della schermata del patto. Con un posto
+## in riserva la domanda "chi lasci?" non c'è: si passa alle mosse.
 func on_offer_picked(index: int) -> void:
 	if _step != Step.OFFERS or index < 0 or index >= _offers.size():
 		return
 	_offer = _offers[index]
+	if _free > 0:
+		_take_slot(_next_monster)
+		return
 	_step = Step.REPLACEMENT
 	replacement_asked.emit(_open_id, _kinds[_open_id], _offer)
 
 
 ## Da collegare al segnale back_requested della schermata: dalla scelta del
 ## mostro si torna alle stesse offerte; dalla scelta delle mosse, alla scelta
-## del mostro (con la stessa offerta).
+## del mostro (con la stessa offerta) o, se c'era posto in riserva, alle offerte.
 func on_back_requested() -> void:
-	if _step == Step.MOVES:
+	if _step == Step.MOVES and _free <= 0:
 		_slot = -1
 		_step = Step.REPLACEMENT
 		replacement_asked.emit(_open_id, _kinds[_open_id], _offer)
 		return
-	if _step != Step.REPLACEMENT:
+	if _step != Step.REPLACEMENT and _step != Step.MOVES:
 		return
+	_slot = -1
 	_offer = null
 	_step = Step.OFFERS
 	offers_shown.emit(_open_id, _kinds[_open_id], _offers)
@@ -159,8 +175,12 @@ func on_declined() -> void:
 ## Poi si scelgono le mosse d'inizio della creatura; se non ne ha da scegliere,
 ## il patto è fatto subito.
 func on_slot_picked(slot: int) -> void:
-	if _step != Step.REPLACEMENT or slot < 0:
-		return
+	if _step == Step.REPLACEMENT and slot >= 0:
+		_take_slot(slot)
+
+
+# Lo slot della creatura è deciso: si chiedono le mosse, o il patto è fatto.
+func _take_slot(slot: int) -> void:
 	_slot = slot
 	var kind: EnemyData = _kinds[_open_id]
 	if move_pick_count(kind) > 0:

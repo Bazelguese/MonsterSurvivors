@@ -52,6 +52,18 @@ var _elites: Dictionary = {}
 ## Chi può salvare il domatore adesso (-1 = nessuno): può salvare anche sé stesso.
 var _rescuer: int = -1
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori si salta.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva: chi è fuori tiene la
+## vita che ha, e se è a terra il tempo del rialzo si ferma. Se adesso in campo
+## sono tutti a terra, la partita è persa.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	_check_all_down()
+
 
 func _process(delta: float) -> void:
 	advance(delta * _sim_speed)
@@ -63,7 +75,7 @@ func advance(sim_delta: float) -> void:
 	if sim_delta <= 0.0 or config == null:
 		return
 	for i: int in _life.size():
-		if _known[i] == 0:
+		if _known[i] == 0 or ReserveSystem.is_out(_field, i):
 			continue
 		if _down[i] == 1:
 			_advance_down(i, sim_delta)
@@ -131,6 +143,10 @@ func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_
 	_max_life[monster] = max_life
 	if first:
 		_set_life(monster, max_life, true)
+	elif _down[monster] == 0 and ReserveSystem.is_out(_field, monster):
+		# In riserva la vita non torna: chi era ferito resta ferito, chi era
+		# sano resta sano anche se il suo massimo cresce.
+		_set_life(monster, max_life if _life[monster] >= old_max else minf(_life[monster], max_life), true)
 	elif _down[monster] == 0:
 		_set_life(monster, clampf(_life[monster] + maxf(0.0, max_life - old_max), 0.0, max_life), true)
 	else:
@@ -141,7 +157,7 @@ func on_vitals_changed(monster: int, max_life: float, defense_cut: float, magic_
 ## difese, "attack_type" l'elemento del colpo, "physical" se lo para la
 ## Difesa (altrimenti la Difesa magica). Un mostro a terra non si colpisce.
 func on_monster_struck(monster: int, damage: float, attack_type: TypeData, physical: bool) -> void:
-	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or damage <= 0.0:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or damage <= 0.0 or ReserveSystem.is_out(_field, monster):
 		return
 	var types: Array[TypeData] = []
 	types.assign(_elements[monster])
@@ -171,14 +187,16 @@ func on_rescue_changed(rescuer: int, _hp_fraction: float, _embrace_seconds: floa
 
 ## Cura un mostro in piedi di "share" della sua vita massima (Hot Spring, passo V7).
 func on_monster_healed(monster: int, share: float) -> void:
-	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1:
+	if monster < 0 or monster >= _life.size() or _known[monster] == 0 or _down[monster] == 1 or ReserveSystem.is_out(_field, monster):
 		return
 	_set_life(monster, minf(_max_life[monster], _life[monster] + _max_life[monster] * share))
 
 
-## Da collegare al segnale leveled_up dei Livelli dei mostri: vita piena.
+## Da collegare al segnale leveled_up dei Livelli dei mostri: vita piena (non
+## in riserva).
 func on_leveled_up(monster: int, _level: int) -> void:
-	_fill(monster)
+	if not ReserveSystem.is_out(_field, monster):
+		_fill(monster)
 
 
 ## Da collegare al segnale evolved dell'Evoluzione: vita piena.
@@ -233,6 +251,11 @@ func _knock_out(i: int) -> void:
 	_tamer_near[i] = 0.0
 	monster_knocked_out.emit(i)
 	revive_progress_changed.emit(i, 0.0, 0.0)
+	_check_all_down()
+
+
+# Tutti quelli in campo a terra: lo dice una volta.
+func _check_all_down() -> void:
 	if not _all_down_sent and _all_down():
 		_all_down_sent = true
 		all_knocked_out.emit()
@@ -249,7 +272,7 @@ func _revive(i: int, by_tamer: bool) -> void:
 func _all_down() -> bool:
 	var any: bool = false
 	for i: int in _life.size():
-		if _known[i] == 0:
+		if _known[i] == 0 or ReserveSystem.is_out(_field, i):
 			continue
 		any = true
 		if _down[i] == 0:

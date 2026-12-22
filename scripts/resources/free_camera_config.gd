@@ -1,0 +1,24 @@
+class_name FreeCameraConfig
+extends Resource
+## Numeri della telecamera libera (docs/PIANO_RILIEVO.md, passo C1).
+## I valori veri sono in data/config/free_camera.tres.
+
+## Gradi di rotazione per ogni pixel di mouse, di lato e in su/giù.
+@export_range(0.01, 1.0, 0.01) var turn_per_pixel: float = 0.0
+@export_range(0.01, 1.0, 0.01) var tilt_per_pixel: float = 0.0
+## Inclinazione permessa (90 = dall'alto a piombo) e quella di partenza.
+@export_range(10.0, 90.0, 0.5, "degrees") var tilt_min: float = 0.0
+@export_range(10.0, 90.0, 0.5, "degrees") var tilt_max: float = 0.0
+@export_range(10.0, 90.0, 0.5, "degrees") var tilt_start: float = 0.0
+## Ogni quanti gradi si dice all'orda che cosa si inquadra.
+@export_range(0.1, 45.0, 0.1, "degrees") var view_step: float = 0.0
+## Se si parte girando solo col tasto destro premuto (T cambia maniera).
+@export var hold_to_turn: bool = false
+## Per quanti secondi resta la scritta che spiega i comandi.
+@export var hint_seconds: float = 0.0
+
+@export_group("Colline")
+## Quanto in fretta la camera segue la quota del terreno che guarda (al secondo).
+@export var height_follow: float = 0.0
+## Quanto sta almeno sopra il terreno, in unità.
+@export var ground_margin: float = 0.0

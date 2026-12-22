@@ -25,6 +25,8 @@ const LOSS_MEMORY_SECONDS: float = 60.0
 
 @export var data: TamerData
 @export var arena: ArenaConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
 ## Ombra a terra. Senza, niente ombra.
@@ -56,8 +58,10 @@ var _shield_hits_left: int = 0
 # Il tempo di gioco passato e la vita persa: per ogni perdita quando
 # (_clock) e quanta (Ebb Tide).
 var _clock: float = 0.0
+var _shadow_look: ShaderMaterial
 var _loss_times: PackedFloat32Array = PackedFloat32Array()
 var _loss_amounts: PackedInt32Array = PackedInt32Array()
+var _view_turn: float = 0.0  # quanto è girata la camera (gradi)
 
 
 func _ready() -> void:
@@ -70,8 +74,18 @@ func _ready() -> void:
 	_body.material_override = _body_material
 	if shade_config != null:
 		_build_shadow()
+	_stand_on_ground()
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
+
+
+# I piedi sul terreno: la quota è solo da vedere, la velocità non cambia.
+func _stand_on_ground() -> void:
+	if terrain == null:
+		return
+	global_position.y = terrain.height_at(Vector2(global_position.x, global_position.z))
+	if _shadow_look != null:
+		_shadow_look.set_shader_parameter(&"feet_height", global_position.y)
 
 
 # L'ombra del domatore: un riquadro alto e largo come lui, dritto in piedi,
@@ -85,6 +99,9 @@ func _build_shadow() -> void:
 	material.shader = load("res://shaders/sprite_shadow.gdshader") as Shader
 	material.render_priority = -1
 	shade_config.apply_shadow(material, 0.0)
+	TerrainData.teach(terrain, material)
+	shade_config.bend_shadow(quad, material, terrain)
+	_shadow_look = material
 	var shadow: MeshInstance3D = MeshInstance3D.new()
 	shadow.name = "Shadow"
 	shadow.mesh = quad
@@ -108,14 +125,21 @@ func _process(delta: float) -> void:
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input == Vector2.ZERO:
 		return
-	# Sullo schermo "su" è lontano dalla camera, cioè -Z.
+	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
+	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
-	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
+	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
 	var limit: float = arena.size * 0.5 - arena.edge_margin
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
 	global_position = next
+	_stand_on_ground()
 	position_changed.emit(global_position)
+
+
+## Da collegare al segnale turn_changed della camera: si cammina come si guarda.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

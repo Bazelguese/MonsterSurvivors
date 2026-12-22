@@ -242,37 +242,37 @@ static func key(canvas: CanvasItem, center: Vector2, label: String, fill: Color,
 # --- A terra ----------------------------------------------------------------------------
 
 ## Un cerchio sul terreno visto dalla camera (raggio in unità del mondo).
-static func ground_circle(camera: Camera3D, center: Vector2, radius: float, steps: int = 64) -> PackedVector2Array:
+static func ground_circle(camera: Camera3D, center: Vector2, radius: float, steps: int = 64, terrain: TerrainData = null) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
 	for k: int in steps + 1:
 		var angle: float = TAU * k / steps
-		points.append(camera.unproject_position(Vector3(center.x + cos(angle) * radius, 0.02, center.y + sin(angle) * radius)))
+		points.append(camera.unproject_position(TerrainData.ground(terrain, center + Vector2.from_angle(angle) * radius, 0.02)))
 	return points
 
 
 ## Un arco del cerchio a terra, da start per una quota del giro (share 1 = intero).
-static func ground_arc(camera: Camera3D, center: Vector2, radius: float, start: float, share: float) -> PackedVector2Array:
+static func ground_arc(camera: Camera3D, center: Vector2, radius: float, start: float, share: float, terrain: TerrainData = null) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
 	var steps: int = maxi(int(96 * share), 2)
 	for k: int in steps + 1:
 		var angle: float = start + TAU * share * k / steps
-		points.append(camera.unproject_position(Vector3(center.x + cos(angle) * radius, 0.02, center.y + sin(angle) * radius)))
+		points.append(camera.unproject_position(TerrainData.ground(terrain, center + Vector2.from_angle(angle) * radius, 0.02)))
 	return points
 
 
 ## Il cerchio Elettrico a terra: tre anelli che girano (bianco, colore, colore
 ## chiaro) e le tacche; progress (0-1) quanto è già stato tracciato.
 static func ground_rings(canvas: CanvasItem, camera: Camera3D, center: Vector2, radius: float, color: Color,
-		progress: float = 1.0, spin: float = 0.0, alpha: float = 1.0) -> void:
+		progress: float = 1.0, spin: float = 0.0, alpha: float = 1.0, terrain: TerrainData = null) -> void:
 	if progress <= 0.01 or alpha <= 0.01:
 		return
 	var s: ElectricUiStyle = style()
 	var rings: Array = [[1.0, s.white, 2.5], [0.86, color, 4.0], [0.5, color.lightened(0.3), 1.5]]
 	for k: int in rings.size():
 		var ring: Array = rings[k]
-		trace(canvas, ground_arc(camera, center, radius * ring[0], spin * (1.0 if k % 2 == 0 else -1.3), progress), ring[1], ring[2], alpha)
-	var outer: PackedVector2Array = ground_circle(camera, center, radius, 48)
-	var inner: PackedVector2Array = ground_circle(camera, center, radius * 0.92, 48)
+		trace(canvas, ground_arc(camera, center, radius * ring[0], spin * (1.0 if k % 2 == 0 else -1.3), progress, terrain), ring[1], ring[2], alpha)
+	var outer: PackedVector2Array = ground_circle(camera, center, radius, 48, terrain)
+	var inner: PackedVector2Array = ground_circle(camera, center, radius * 0.92, 48, terrain)
 	for k: int in int(48 * progress):
 		if k % 4 == 0:
 			var i: int = int(fposmod(k + spin * 8.0, 48.0))
