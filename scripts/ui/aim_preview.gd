@@ -90,6 +90,8 @@ const NOTE_RESIST: Color = Color(0.4, 0.4, 0.45)
 ## Il fantasma dell'effetto vero della mossa dentro l'area. Spento dal
 ## 2026-12-19: Davide nella veste Elettrico vuole solo il cerchio.
 @export var show_ghost: bool = false
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _shapes: MeshInstance3D = %Shapes
 @onready var _overlay: Control = %Overlay
@@ -241,7 +243,7 @@ func on_technique_chosen(slot: int) -> void:
 		_fly = _monster_positions[_owner_slots[slot]]
 		var camera: Camera3D = get_viewport().get_camera_3d()
 		if camera != null:
-			_fall_from = camera.unproject_position(Vector3(_fly.x, 0.0, _fly.y)) + Vector2(160.0, -150.0)
+			_fall_from = camera.unproject_position(TerrainData.ground(terrain, _fly)) + Vector2(160.0, -150.0)
 
 
 ## Da collegare al segnale technique_queue_changed della squadra.
@@ -337,14 +339,14 @@ func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, b
 	var edge: PackedVector2Array
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
-			GroundShapes.circle(_mesh, a, technique.radius, color, fill, 0.0)
+			GroundShapes.circle(_mesh, a, technique.radius, color, fill, 0.0, terrain)
 			edge = GroundShapes.circle_points(a, technique.radius)
 		TechniqueData.Shape.LINE:
-			GroundShapes.strip(_mesh, a, b, technique.width, color, fill, 0.0)
+			GroundShapes.strip(_mesh, a, b, technique.width, color, fill, 0.0, terrain)
 			edge = GroundShapes.strip_points(a, b, technique.width)
 		TechniqueData.Shape.CONE:
 			var reach: float = a.distance_to(b)
-			GroundShapes.sector(_mesh, a, (b - a).normalized(), reach, technique.angle_degrees, color, fill, 0.0)
+			GroundShapes.sector(_mesh, a, (b - a).normalized(), reach, technique.angle_degrees, color, fill, 0.0, terrain)
 			edge = GroundShapes.sector_points(a, (b - a).normalized(), reach, technique.angle_degrees)
 		_:
 			return
@@ -352,7 +354,7 @@ func _draw_area(technique: TechniqueData, a: Vector2, b: Vector2, fill: float, b
 	# Elettrico sullo schermo (_draw_electric_area).
 	if strength >= 1.0:
 		return
-	GroundShapes.band(_mesh, edge, true, border, outline)
+	GroundShapes.band(_mesh, edge, true, border, outline, terrain)
 
 
 # --- Sopra lo schermo: la veste Elettrico, i segni sui nemici, il riquadro ------
@@ -374,7 +376,7 @@ func _draw_overlay() -> void:
 		if _mark_visible(camera, p, view):
 			_draw_weak_mark(_mark_on_screen(camera, p))
 	for k: int in _elite_positions.size():
-		var feet: Vector3 = Vector3(_elite_positions[k].x, 0.0, _elite_positions[k].y)
+		var feet: Vector3 = TerrainData.ground(terrain, _elite_positions[k])
 		if not camera.is_position_behind(feet) and view.has_point(camera.unproject_position(feet)):
 			_draw_stagger_row(camera.unproject_position(feet) + Vector2(0.0, STAGGER_BELOW), _elite_staggers[k], _elite_maxes[k], _elite_weak[k] == 1)
 	_draw_card(camera)
@@ -383,7 +385,7 @@ func _draw_overlay() -> void:
 func _project(camera: Camera3D, points: PackedVector2Array) -> PackedVector2Array:
 	var out: PackedVector2Array = PackedVector2Array()
 	for p: Vector2 in points:
-		out.append(camera.unproject_position(Vector3(p.x, 0.02, p.y)))
+		out.append(camera.unproject_position(TerrainData.ground(terrain, p, 0.02)))
 	return out
 
 
@@ -398,17 +400,17 @@ func _draw_electric_area(camera: Camera3D) -> void:
 	if technique.shape == TechniqueData.Shape.NO_AIM:
 		# Senza mira ma con un raggio (colpisce attorno al mostro): i tre anelli lì.
 		if technique.radius > 0.0:
-			ElectricUi.ground_rings(_overlay, camera, monster, technique.radius, tint, grow, -_aim_age * 0.8)
+			ElectricUi.ground_rings(_overlay, camera, monster, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 		return
-	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 120)
+	var reach: PackedVector2Array = ElectricUi.ground_circle(camera, monster, technique.attack_range, 120, terrain)
 	for k: int in range(0, reach.size(), 3):
 		_overlay.draw_rect(Rect2(reach[k] - Vector2.ONE * 1.5, Vector2(3.0, 3.0)), Color(tint, 0.7 * grow))
-	var from: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y))
-	var target: Vector2 = camera.unproject_position(Vector3(_fly.x, 0.0, _fly.y))
+	var from: Vector2 = camera.unproject_position(TerrainData.ground(terrain, monster))
+	var target: Vector2 = camera.unproject_position(TerrainData.ground(terrain, _fly))
 	match technique.shape:
 		TechniqueData.Shape.CIRCLE:
 			ElectricUi.link(_overlay, from, target, tint, 3.0, 0.9)
-			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8)
+			ElectricUi.ground_rings(_overlay, camera, _fly, technique.radius, tint, grow, -_aim_age * 0.8, 1.0, terrain)
 		TechniqueData.Shape.LINE, TechniqueData.Shape.CONE:
 			var direction: Vector2 = (_aim_b - _aim_a).normalized() if _aim_a.distance_to(_aim_b) > 0.001 else Vector2.UP
 			var length: float = _aim_a.distance_to(_aim_b) * grow
@@ -417,7 +419,7 @@ func _draw_electric_area(camera: Camera3D) -> void:
 				edge = GroundShapes.strip_points(_aim_a, _aim_a + direction * length, technique.width)
 			else:
 				edge = GroundShapes.sector_points(_aim_a, direction, length, technique.angle_degrees)
-			var screen: PackedVector2Array = _project(camera, edge)
+			var screen: PackedVector2Array = _project(camera, GroundShapes.denser(edge, terrain))
 			if screen.size() > 1:
 				screen.append(screen[0])
 				ElectricUi.trace(_overlay, screen, tint, 3.0)
@@ -441,11 +443,11 @@ func _draw_electric_area(camera: Camera3D) -> void:
 
 
 func _mark_on_screen(camera: Camera3D, p: Vector2) -> Vector2:
-	return camera.unproject_position(Vector3(p.x, MARK_HEIGHT, p.y))
+	return camera.unproject_position(TerrainData.ground(terrain, p, MARK_HEIGHT))
 
 
 func _mark_visible(camera: Camera3D, p: Vector2, view: Rect2) -> bool:
-	var world: Vector3 = Vector3(p.x, MARK_HEIGHT, p.y)
+	var world: Vector3 = TerrainData.ground(terrain, p, MARK_HEIGHT)
 	return not camera.is_position_behind(world) and view.has_point(camera.unproject_position(world))
 
 
@@ -587,5 +589,4 @@ func _cursor_on_ground() -> Vector2:
 	var direction: Vector3 = camera.project_ray_normal(_mouse_position)
 	if direction.y > -0.001:
 		return Vector2(origin.x, origin.z)
-	var hit: Vector3 = origin + direction * (origin.y / -direction.y)
-	return Vector2(hit.x, hit.z)
+	return TerrainData.seen(terrain, origin, direction)

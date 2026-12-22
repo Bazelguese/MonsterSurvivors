@@ -142,6 +142,16 @@ var _goals_done: Array = []
 # L'ultimo testo dell'HUD mandato per ogni slot (si manda solo se cambia).
 var _goal_texts: Dictionary = {}
 
+## La riserva (R3): chi è in campo, dal segnale field_changed della riserva
+## (vuoto = tutti). Chi è fuori non fa
+## obiettivi, e le sue mosse aspettano che torni.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+
 
 ## Da collegare ai segnali techniques_ready e techniques_changed della
 ## squadra: chi c'è in ogni slot e le mosse che ha nei posti.
@@ -486,6 +496,8 @@ func _pause_changed(active: bool, was_active: bool) -> void:
 func _batch_for_pause() -> Array:
 	var batch: Array = []
 	for slot: int in _squad.size():
+		if ReserveSystem.is_out(_field, slot):
+			continue
 		var backlog_taken: bool = false
 		var k: int = 0
 		while k < _pending.size():
@@ -542,7 +554,7 @@ func _add_pending(monster: int, move: TechniqueData, backlog: bool) -> void:
 # sua lista e non l'ha ancora raggiunto, si conta; arrivato al numero della
 # riga, la mossa va in attesa (se ha un file) e l'obiettivo è fatto.
 func _count_goal(monster: int, goal: MoveEntry.Goal, amount: int) -> void:
-	if _run_over or amount <= 0 or monster < 0 or monster >= _squad.size() or _squad[monster] == null:
+	if _run_over or amount <= 0 or monster < 0 or monster >= _squad.size() or _squad[monster] == null or ReserveSystem.is_out(_field, monster):
 		return
 	var done: Dictionary = _goals_done[monster]
 	var entry: MoveEntry = _goal_entry(monster, goal)

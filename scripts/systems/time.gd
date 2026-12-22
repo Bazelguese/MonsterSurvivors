@@ -18,6 +18,9 @@ extends Node
 
 signal sim_speed_changed(sim_speed: float)
 signal focus_changed(active: bool)
+## Se c'è qualcosa da scegliere (Focus o una schermata aperta) o si gioca. La
+## raffica conta come gioco: lì il tempo si ferma da solo, senza scelte.
+signal choosing_changed(active: bool)
 signal focus_amount_changed(amount: float, maximum: float)
 ## I cut-in della chiusura del Focus sono partiti (true) o finiti (false).
 signal cut_in_changed(active: bool)
@@ -35,6 +38,7 @@ var sim_speed: float = 1.0
 var focus: float = 0.0
 var focus_active: bool = false
 var _run_over: bool = false
+var _choosing: bool = false  # l'ultimo choosing_changed mandato
 var _waiting: bool = false
 # Fermo per la scelta di una carta di level-up.
 var _paused: bool = false
@@ -67,6 +71,7 @@ func _ready() -> void:
 	# In attesa della scelta della squadra il gioco è fermo.
 	_waiting = wait_for_start
 	_refresh_speed()
+	choosing_changed.emit(_choosing)
 	focus_changed.emit(focus_active)
 	focus_amount_changed.emit(focus, config.focus_max)
 	focus_cost_changed.emit(focus_cost())  # Passo M33b
@@ -205,6 +210,22 @@ func on_technique_unqueued() -> void:
 	focus_amount_changed.emit(focus, config.focus_max)
 
 
+## Da collegare al segnale swap_paid della riserva: un cambio costa Focus.
+func on_swap_paid(cost: float) -> void:
+	focus = maxf(focus - cost, 0.0)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
+## Da collegare al segnale technique_withdrawn della squadra (cambio con la
+## riserva): torna quello che era stato pagato per quel posto della coda.
+func on_technique_withdrawn(place: int) -> void:
+	if place < 0 or place >= _paid.size():
+		return
+	focus = minf(focus + _paid[place], config.focus_max)
+	_paid.remove_at(place)
+	focus_amount_changed.emit(focus, config.focus_max)
+
+
 ## Da collegare al segnale focus_granted della squadra (batteria del lemure) e
 ## del sistema All-Out: Focus regalato (o ripreso, se negativo).
 func on_focus_granted(amount: float) -> void:
@@ -315,7 +336,11 @@ func on_technique_launched(_slot: int, _technique: TechniqueData, _origin: Vecto
 # La velocità del gioco in questo momento: fermo se si aspetta, se la run è
 # finita o se si sta scegliendo una carta, un'evoluzione o il patto; altrimenti lento in Focus, normale fuori.
 func _refresh_speed() -> void:
-	if _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
+	var stopped: bool = _duel or _waiting or _run_over or _paused or _evolving or _pact or _learning
+	if (stopped or focus_active) != _choosing:
+		_choosing = not _choosing
+		choosing_changed.emit(_choosing)
+	if stopped or _cut_in_left > 0.0 or (_windup_left > 0.0 and not focus_active):
 		_set_sim_speed(0.0)
 	elif _hit_stop_left > 0.0 and not focus_active:
 		_set_sim_speed(config.hit_stop_speed)

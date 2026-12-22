@@ -10,7 +10,7 @@ extends Node3D
 ## all'avvio e riusati.
 
 ## Quanti mostri al massimo (la squadra ne ha 3).
-const MAX_MARKS: int = 4
+const MAX_MARKS: int = 6
 ## Grandezza del disegno (pixel) e nel mondo (unità).
 const CANVAS_SIZE: Vector2i = Vector2i(128, 128)
 const WORLD_SIZE: float = 0.9
@@ -21,6 +21,8 @@ const BOB: float = 0.08
 const PULSE_HZ: float = 2.5
 
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Il colore del segno: quello delle aree segnate dagli élite.
 @export var elite_config: EliteAttacksConfig
 
@@ -104,7 +106,23 @@ func on_monster_targeted(monster: int, _attack: int, active: bool) -> void:
 	if monster < 0 or monster >= MAX_MARKS or _quads.is_empty():
 		return
 	_targeted[monster] = maxi(0, _targeted[monster] + (1 if active else -1))
-	_quads[monster].visible = _targeted[monster] > 0
+	_refresh(monster)
+
+
+## La riserva (R3): chi è in campo (vuoto = tutti). Il segno su un mostro che
+## esce si spegne: l'attacco si abbatte comunque dov'era.
+var _field: PackedInt32Array = PackedInt32Array()
+
+
+## Da collegare al segnale field_changed della riserva.
+func on_field_changed(field: PackedInt32Array, _reserve: PackedInt32Array) -> void:
+	_field = field
+	for k: int in _quads.size():
+		_refresh(k)
+
+
+func _refresh(monster: int) -> void:
+	_quads[monster].visible = _targeted[monster] > 0 and not ReserveSystem.is_out(_field, monster)
 	if _quads[monster].visible:
 		_place(monster)
 
@@ -147,7 +165,7 @@ func _place_all() -> void:
 func _place(k: int) -> void:
 	if k >= _positions.size():
 		return
-	var feet: Vector3 = Vector3(_positions[k].x, 0.0, _positions[k].y)
+	var feet: Vector3 = TerrainData.ground(terrain, _positions[k])
 	var lift: float = HEIGHT + BOB * sin(_pulse * TAU * PULSE_HZ * 0.5)
 	_quads[k].transform = Transform3D(_basis, feet + _basis.y * lift)
 

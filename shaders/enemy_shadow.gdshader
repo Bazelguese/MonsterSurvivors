@@ -20,7 +20,7 @@ void vertex() {
 		posed = enemy_pose(VERTEX, COLOR, INSTANCE_CUSTOM, MODEL_MATRIX, INSTANCE_ID);
 	}
 	vec3 world = (MODEL_MATRIX * vec4(posed, 1.0)).xyz;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world), 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world, 0.0), 1.0)).xyz;
 }
 
 void fragment() {

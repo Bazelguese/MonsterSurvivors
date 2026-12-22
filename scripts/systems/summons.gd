@@ -48,6 +48,8 @@ const TURN_MIN_STEP: float = 0.0005
 @export var camera_config: CameraConfig
 ## Le ombre a terra (come quelle di mostri e domatore).
 @export var shade_config: SpriteShadeConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Per le funzioni di domanda (nearest_enemy_position, hit_first_enemy).
 @export var horde: Horde
 
@@ -505,7 +507,10 @@ func _look(sprite: Texture2D) -> Array:
 	shade.set_shader_parameter(&"sprite", sprite)
 	if shade_config != null:
 		shade_config.apply_shadow(shade, _view_tilt)
+		shade_config.bend_shadow(shadow, shade, terrain)
 	SpriteShadeConfig.set_turn(shade, _view_turn)
+	TerrainData.teach(terrain, shade)
+	shade.set_shader_parameter(&"feet_on_ground", true)
 	shadow.material = shade
 	var shadow_mesh: MultiMesh = _multimesh(shadow, false)
 	var body_buffer: PackedFloat32Array = PackedFloat32Array()
@@ -568,6 +573,7 @@ func _draw() -> void:
 			var tall: float = group.size * clampf(pop, 0.0, 1.0)
 			var wide: float = tall * group.aspect * _flip[i]
 			var lift: float = absf(sin(PI * _hop[i])) * config.hop_height * group.size
+			lift += TerrainData.height(terrain, _pos[i])
 			var b: int = n * BODY_STRIDE
 			var s: int = n * SHADOW_STRIDE
 			var row: Array = [

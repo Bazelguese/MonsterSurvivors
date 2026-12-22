@@ -20,7 +20,7 @@ Le evoluzioni sono entrate nel design il 2026-12-02 (vedi I mostri); in quale fa
 
 Una run dura 10 minuti in un'unica arena e finisce con un boss. Si vince battendo il boss; si perde se il domatore arriva a 0 HP. Il boss non si affronta nell'arena: a 10:00 l'orda sparisce e parte un **duello a turni** in una schermata a parte (deciso da Davide il 2026-12-19; vedi Il boss: duello a turni).
 
-- **Inizio:** il giocatore sceglie una classe di domatore, 3 mostri del roster e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
+- **Inizio:** il giocatore sceglie una classe di domatore, i mostri del roster che la classe porta in campo (2, 3 o 4: vedi All-Out Attack e classi, "Mostri per classe") e, per ognuno, la sua passiva (vedi I mostri). Nel gioco finale si partirà da meno e si recluterà durante la run; qui serve testare subito le sinergie.
 - **Il domatore** si muove e basta: non attacca, ha gli HP della run e gestisce Focus e level-up.
 - **I 3 mostri** agiscono ognuno nella propria zona di combattimento (vedi Zone di combattimento), attaccano da soli con l'attacco base e lanciano le tecniche quando il giocatore lo decide, dal Focus.
 - **I mostri hanno vita** (decisa da Davide il 2026-12-19; prima, dal 2026-12-02, non ne avevano): li colpiscono solo élite e boss, mai i nemici normali. Se sono KO tutti e tre, la partita è persa. Vedi I mostri, "Vita dei mostri".
@@ -249,7 +249,7 @@ Un'impresa può avere un **livello di riserva** (deciso da Davide il 2026-12-02)
 
 **Dove si vede.** Una barretta sotto lo sprite, che compare solo quando il mostro è ferito, e il numero della vita nell'HUD.
 
-**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì e il boss li attacca con le stesse regole (un attacco su tre sul mostro che gli ha fatto più danno, segnato prima che arrivi); gli attacchi sui mostri li schiva o li para il giocatore, con gli stessi tasti di quando il bersaglio è il domatore. **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti e tre, la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
+**Nel duello col boss** (vedi `PIANO_BOSS.md`): i mostri hanno vita anche lì e il boss li attacca con le stesse regole (un attacco su tre sul mostro che gli ha fatto più danno, segnato prima che arrivi); gli attacchi sui mostri li schiva o li para il giocatore, con gli stessi tasti di quando il bersaglio è il domatore. **Un mostro KO resta KO** finché una mossa di cura non lo rialza, con un quarto della vita. Se sono KO tutti quelli entrati nel duello (2, 3 o 4, secondo la classe), la partita è persa. Si entra nel duello con la vita che i mostri avevano a 10:00; chi a 10:00 è KO entra con un quarto della vita. Le mosse nel duello funzionano per famiglie, coi loro mattoncini (danno, danno nei turni dopo, stati degli elementi tradotti a turni, frastornare, cura e scudo su domatore o mostri, provocazione, potenziamento, rialzare un KO): le tabelle sono in `PIANO_BOSS.md`, sezione 6.
 
 ## Il roster
 
@@ -300,13 +300,15 @@ Ogni specie combatte in una zona fissa e al suo interno si muove da sola. Le zon
 
 **Le tre zone** — ogni mostro combatte nella sua zona, che segue il domatore. Dall'esterno verso l'interno:
 
-- **Perimetro** (Kitsune, Driade): la fascia esterna dello schermo, dove l'orda entra in campo.
+- **Perimetro** (Kitsune, Driade): la fascia più esterna, dal lato da cui arriva l'orda.
 - **Campo** (Salamandra, Kappa): tra il bordo e il domatore.
 - **Attorno** (Golem, Ondina): un cerchio a ridosso del domatore.
 
-- **Attorno:** un cerchio di circa 3 unità Godot attorno al domatore.
-- **Campo:** lo spazio tra Attorno e Perimetro.
-- **Perimetro:** la fascia esterna dello schermo, circa il 15% su ogni lato.
+- **Attorno:** un cerchio di 3 unità Godot attorno al domatore.
+- **Campo:** l'anello tra Attorno e Perimetro, fino a 7,5 unità.
+- **Perimetro:** un anello largo 3 unità; i mostri ne percorrono il centro, a 9 unità dal domatore.
+
+*Le zone sono rotonde dal 2026-12-22 (approvato da Davide con la telecamera libera, passo C2 di `PIANO_RILIEVO.md`); prima avevano la forma dello schermo che guarda a nord. Così sono uguali da qualunque parte si guardi: circa quattro quinti del giro del Perimetro restano a schermo, il resto è alle spalle della telecamera. Numeri in `data/config/zones_round.tres`.*
 
 | Mostro | Zona | Comportamento nella zona |
 | --- | --- | --- |
@@ -420,6 +422,16 @@ L'All-Out Attack si carica in modo diverso a seconda della **classe del domatore
 | Stratega | Squadra varia | +10 per ogni tecnica di un mostro diverso dal precedente, +15 extra se tutti e 3 i mostri colpiscono entro 2 s | L'ultima tecnica di una raffica con 3 mostri diversi fa +30% di danno | Ogni nemico viene colpito dal tipo a cui è debole, se la squadra ce l'ha |
 | Cacciatore | Debolezze | +4 per ogni knockdown, +20 per un élite a terra | I nemici a terra restano giù 3,5 s invece di 2,5 | Elimina subito i nemici a terra sotto il 30% degli HP |
 
+**Mostri per classe** (approvato da Davide il 2026-12-21; numeri segnaposto; nel gioco dal passo R1): ogni classe porta in campo un numero suo di mostri, e il loro danno compensa.
+
+| Classe | In campo | Danno di ogni mostro | In riserva |
+| --- | --- | --- | --- |
+| Stratega | 3 | come sempre | 2 |
+| Cacciatore | 2 | ×1,5 | 2 |
+| Specialista | 4 | ×0,75 | 2 |
+
+Il danno vale per attacchi base, mosse, All-Out e duello col boss. La coda del Focus resta di 3 tecniche per tutti. Numeri nei file di `data/classes/` (`field_monsters`, `monster_damage_multiplier`). La riserva: vedi Orda, élite e patto, "La riserva".
+
 **Lo Specialista è da ripensare** con gli 8 elementi e le reazioni: un elemento solo non reagisce con sé stesso, quindi la serie dello stesso tipo rinuncia alle reazioni. Decisione aperta, da prendere prima del passo delle classi.
 
 Per la serie dello Specialista conta il tipo della tecnica, non quello del mostro: una squadra monotipo Fuoco tiene la serie usando solo le tecniche di Fuoco, e le altre tecniche restano una scelta consapevole per rompere la serie quando serve. Altre classi (difensiva, ad alto rischio) dopo il prototipo.
@@ -465,7 +477,15 @@ Decisioni di Davide sul patto (2026-12-04): si apre premendo E vicino all'élite
 
 **Mentre la scelta del patto è aperta il gioco è fermo**, come per le carte del level-up: si fermano l'orda, il domatore e anche gli 8 s dell'élite a terra. Se si rifiuta, l'élite resta a terra col tempo che gli restava (approvato da Davide nel piano del patto, passo P1; scritto qui su sua richiesta il 2026-12-04).
 
-Se accetti, scegli quale dei tuoi 3 mostri sostituire, e quello lo perdi con tutta la sua build. È la decisione più pesante della run, ed è voluto che lo sia.
+Se accetti e c'è posto in riserva, il mostro nuovo va lì e non lasci nessuno. A riserva piena scegli quale mostro lasciare, e quello lo perdi con tutta la sua build: è la decisione più pesante della run, ed è voluto che lo sia.
+
+**La riserva** (approvata da Davide il 2026-12-21, nel gioco dai passi R3-R6 di `PIANO_RISERVA.md`). La domanda diventa "chi metto in campo adesso?". Numeri segnaposto.
+
+- La riserva ha 2 posti e parte vuota. Il mostro del patto va lì, al livello più basso fra quelli in campo (al livello 1 col Patto puro). Se è piena si sceglie chi lasciare fra tutti, campo e riserva: il nuovo prende il suo posto e il suo livello. Il Patto del compagno toglie 2 livelli al mostro in campo col livello più alto, escluso quello che si lascia.
+- Il cambio si fa nel Focus, con la voce "Cambia" o il tasto G (confermato da Davide il 2026-12-22): costa 25 Focus e ha una ricarica di 20 s di gioco, una sola per tutta la squadra. Le tecniche in coda di chi esce escono dalla coda e il loro Focus torna.
+- In riserva un mostro tiene livello, stadio, mosse, carte, passiva e vita; non combatte, la sua passiva è spenta e non recupera vita, neanche salendo di livello. Quando un mostro in campo guadagna esperienza, ogni riserva riceve la metà della quota media (guadagno ÷ mostri in campo × 0,5). Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano. Le ricariche delle sue mosse sono ferme, e le carte del level-up escono solo per chi è in campo (confermato da Davide il 2026-12-22).
+- Un mostro KO si può mandare in riserva, dove resta KO: il tempo del rialzo si ferma e riprende in campo. Si perde quando sono KO tutti quelli in campo, anche con una riserva sana.
+- Al duello col boss entra chi è in campo a 10:00.
 
 ## Il boss: duello a turni
 
@@ -566,7 +586,7 @@ Due scelte reggono tutto il resto: **i dati stanno fuori dal codice** e **il tem
 - **Dati come Resource (.tres):** ogni mostro, tecnica, tratto, tipo e ondata è un file di dati. Per aggiungere un mostro si crea un file, non si scrive codice.
 - **Un tempo di simulazione proprio:** un valore `sim_speed` (1,0 normale, 0,1 in Focus: deciso da Davide il 2026-12-03, prima era 0,15) moltiplica il delta di orda, proiettili, cooldown ed effetti. UI, cursore e anteprime girano a tempo reale. Non usare `Engine.time_scale`, che rallenterebbe anche l'interfaccia.
 - **L'orda non è fatta di nodi:** i nemici sono array di dati (posizione, velocità, HP, tipo, stato) aggiornati in un unico ciclo, disegnati con un `MultiMeshInstance3D`. Le collisioni passano da una griglia spaziale, non dalla fisica. Obiettivo: 300 nemici a 60 fps su un PC medio.
-- **Sprite rivolti alla camera:** la camera non ruota mai in orizzontale, quindi gli sprite sono quad orientati verso di lei. In Focus la camera si abbassa e gli sprite seguono la sua inclinazione (deciso da Davide il 2026-12-03). Niente billboard, quindi niente problemi noti di ombre e ordinamento.
+- **Sprite rivolti alla camera:** gli sprite sono quad orientati verso la camera, che il giocatore gira col mouse (deciso da Davide il 2026-12-22; prima non ruotava in orizzontale). In Focus la camera si abbassa e gli sprite seguono la sua inclinazione (deciso da Davide il 2026-12-03). Niente billboard, quindi niente problemi noti di ombre e ordinamento.
 - **Proiettili in un pool:** creati all'inizio e riutilizzati, mai istanziati e distrutti a ogni colpo.
 
 **I sistemi:**
@@ -725,7 +745,10 @@ Scelte fatte da Davide mentre il prototipo veniva costruito, che completano o co
 - Acqua debole a Fulmine e Terra (non più alla Natura). Niente Ghiaccio. Le reazioni sono riscritte (vedi sopra).
 - **Vita dei mostri (Davide, 2026-12-19):** i mostri hanno Vita, Difesa e Difesa magica; li colpiscono solo élite e boss (nell'area dei loro attacchi e, un attacco su tre, scegliendo il mostro che ha fatto loro più danno), con debolezze e resistenze; KO di 10 s nell'arena (subito in piedi se il domatore gli sta vicino), KO fino a una cura nel duello; tre KO = partita persa; la medusa allo stadio 3 salva anche sé stessa. Prende il posto della regola "i mostri non hanno HP" del 2026-12-02. Vedi I mostri, "Vita dei mostri", e `PIANO_BOSS.md`.
 - **Numeri della vita dei mostri (Davide, 2026-12-21):** dopo la prova generale (nessun KO in una partita intera) il KO deve essere **raro**: capita se un mostro fa da bersaglio a un élite a lungo. Difesa alla League of Legends (danno x100/(100 + punti), 20 punti per valore, niente tetto) al posto del 10% a punto col tetto del 75%; meno vita (40/55/70/90/110 per valore, prima 60/80/100/130/160); niente rigenerazione con un élite vivo in campo, e dopo, 1% al secondo dopo 10 s senza colpi (prima 4% dopo 5 s). Il duello resta com'è (i colpi del boss sui mostri non cambiano; vita e difese arrivano dalla partita, quindi un po' più basse anche lì).
+- **Mostri per classe e riserva (Davide, 2026-12-21):** la classe decide quanti mostri si portano in campo (Stratega 3, Cacciatore 2, Specialista 4); i mostri del patto vanno in una riserva di 2 posti e si scambiano nel Focus, invece di sostituire per sempre un mostro. Vedi All-Out Attack e classi, "Mostri per classe", e Orda, élite e patto, "La riserva". Piano in `PIANO_RISERVA.md`. Mappa 3D e camera libera vengono dopo, da una scena di prova.
 - **HUD a striscia e radar (Davide, 2026-12-21):** "lo schermo basso è troppo occupato". Al posto delle tre caselle alte (un terzo dello schermo, sotto il domatore) c'è una **striscia bassa al centro**: per ogni mostro faccina, tasto e nome, livello con la percentuale, vita e meccanica della linea coi loro numeri, e un tassello per mossa (acceso = pronta, altrimenti i secondi che mancano). Sotto: vita del domatore, Focus ed esperienza della squadra, coi numeri. I dettagli (passiva, "Evolve: …", obiettivo della prossima mossa, nomi delle mosse, pallini dei potenziamenti) compaiono tenendo premuto **Tab**; in Focus e nella raffica la striscia va via come prima. In alto a sinistra una **minimappa a radar**: domatore al centro, nord in alto, l'orda a puntini, gli élite vivi (freccia sul bordo se lontani), gli élite a terra per il patto, il campo inquadrato dalla camera e il bordo dell'arena; sotto, quanti nemici e quanti élite. Non mostra i mostri né i frammenti (scelta di Davide). Scelte di Claude approvate col progetto: il tasto Tab, la vita del domatore nell'HUD, l'esperienza in giallo, la posizione del radar, il conteggio. Raggio e misure del radar sono segnaposto (`data/config/minimap.tres`).
+- **Telecamera libera (Davide, 2026-12-22):** il mouse gira la telecamera tutto attorno al domatore e ne cambia di poco l'inclinazione (35-50°); WASD segue lo sguardo. Il cursore è nascosto mentre si gioca e torna nel Focus e nelle schermate in cui si sceglie. Focus e raffica tengono l'angolo in cui si stava guardando: la rotazione automatica di 20° è spenta. T passa a "gira solo col tasto destro", Esc libera il cursore. Il seguito (zone rotonde, colline dolci) è in `docs/PIANO_RILIEVO.md`.
+- **Colline (Davide, 2026-12-22: "Colline sì, le voglio", "Metti le colline"):** l'arena ha colline dolci, alte fino a 3 e mai più ripide di 30°, su una sola mappa disegnata a mano, con la partenza in una radura piatta. L'altezza si vede e basta: stessa velocità, stessi danni, stesse distanze, niente salto. Niente altopiani né pareti, così l'orda raggiunge sempre il domatore. La disposizione è una proposta di Claude, da ritoccare. Vedi `PIANO_RILIEVO.md`.
 
 **Mappe (2026-12-22):**
 

@@ -555,28 +555,47 @@ func _hit_popup() -> Vector2:
 	return _target_popup if _target >= 0 else _tamer_popup
 
 
+## Dove sta il riquadro della squadra, sopra quello del domatore (anche per le prove).
+func squad_rect(status: Rect2) -> Rect2:
+	var rows: float = _squad_row() * _setup.fighters.size()
+	return Rect2(Vector2(status.position.x, status.position.y - 52.0 - rows), Vector2(status.size.x, rows + 16.0))
+
+
+# L'altezza di una riga: con 4 mostri si stringono, così il riquadro resta alto
+# come con 3 e non copre il boss.
+func _squad_row() -> float:
+	return minf(SQUAD_ROW, SQUAD_ROW * 3.0 / maxi(_setup.fighters.size(), 1))
+
+
+## Il riquadro in basso a destra: domatore, Focus, All-Out.
+func status_rect() -> Rect2:
+	return Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
+
+
 # Il riquadro della squadra: nome, vita (o KO) e, se il boss lo mira, il segno.
 func _draw_squad(status: Rect2) -> void:
 	if _setup == null or _monster_life.is_empty():
 		return
 	var count: int = _setup.fighters.size()
-	var rect: Rect2 = Rect2(Vector2(status.position.x, status.position.y - 52.0 - SQUAD_ROW * count), Vector2(status.size.x, SQUAD_ROW * count + 16.0))
+	var rect: Rect2 = squad_rect(status)
+	var row: float = _squad_row()
+	var baseline: float = row * 0.5 + 7.0
 	ElectricUi.note(self, rect, MONSTER_HP_COLOR)
 	for i: int in count:
 		var fighter: DuelFighter = _setup.fighters[i]
-		var y: float = rect.position.y + 10.0 + SQUAD_ROW * i
+		var y: float = rect.position.y + 10.0 + row * i
 		var down: bool = _monster_down.has(i)
 		var monster_name: String = fighter.monster.name_at((_stage_now.get(i, fighter.stage) as int) - 1)
 		if _monster_shield.has(i):
 			monster_name += "  +"  # lo scudo
 		if _dug.get(i, false):
 			monster_name += " (sotto)"
-		ElectricUi.write(self, Vector2(rect.position.x + 44.0, y + 27.0), monster_name, ElectricUi.fit(ElectricUi.small_font(), monster_name, 22, 140.0, 1.0), KO_COLOR if down else INK)
+		ElectricUi.write(self, Vector2(rect.position.x + 44.0, y + baseline), monster_name, ElectricUi.fit(ElectricUi.small_font(), monster_name, 22, 140.0, 1.0), KO_COLOR if down else INK)
 		var life: Vector2 = _monster_life.get(i, Vector2.ONE)
-		var bar: Rect2 = Rect2(Vector2(rect.position.x + 190.0, y + 6.0), Vector2(rect.size.x - 250.0, SQUAD_ROW - 14.0))
+		var bar: Rect2 = Rect2(Vector2(rect.position.x + 190.0, y + (row - 26.0) * 0.5), Vector2(rect.size.x - 250.0, 24.0 if row < SQUAD_ROW else 26.0))
 		_draw_bar(bar, 0.0 if down else life.x / maxf(life.y, 1.0), KO_COLOR if down else MONSTER_HP_COLOR, "KO" if down else "%d / %d" % [roundi(life.x), roundi(life.y)])
 		if i == _target and _side == DuelSystem.Side.BOSS and not down:
-			ElectricUi.write(self, Vector2(rect.position.x + 22.0, y + 28.0), "!", 30, TARGET_COLOR, 0.5)
+			ElectricUi.write(self, Vector2(rect.position.x + 22.0, y + baseline + 1.0), "!", 30, TARGET_COLOR, 0.5)
 
 
 func on_duel_ended(won: bool) -> void:
@@ -703,7 +722,7 @@ func state_row() -> Dictionary:
 
 
 func _draw_status() -> void:
-	var rect: Rect2 = Rect2(size - STATUS_SIZE - Vector2(MARGIN, MARGIN + 50.0), STATUS_SIZE)
+	var rect: Rect2 = status_rect()
 	_draw_squad(rect)
 	ElectricUi.note(self, rect, FOCUS_COLOR)
 	# Sopra il foglietto: scudo e potenziamento, se ci sono.

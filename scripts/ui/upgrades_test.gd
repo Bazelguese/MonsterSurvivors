@@ -470,7 +470,9 @@ func _test_dots() -> void:
 	_check(group, "lista del Focus: i pallini di ogni riga di Ciottolo (%s)" % str(rows), rows == expected_rows, str(expected_rows))
 	_check(group, "lista del Focus: in fondo i potenziamenti di Boulder Toss (\"%s\")" % shown.footer, (shown.footer as String).contains("Danno 3/3") and (shown.footer as String).contains("Area 3/3") and (shown.footer as String).contains("Ricarica 3/3"), "")
 	wheel._cursor = squad.moves_of(TALPA).find(FAULT_LINE)
-	_check(group, "lista del Focus: Fault Line dice Gittata 1/3 (\"%s\")" % wheel.shown().footer, (wheel.shown().footer as String).contains("Gittata 1/3"), "")
+	# Una volta l'ha presa la prova; la carta scelta a caso può averne data un'altra.
+	var range_text: String = "Gittata %d/3" % int(_taken(_slot_of(TALPA, FAULT_LINE)).get(&"range", 0))
+	_check(group, "lista del Focus: Fault Line dice %s (\"%s\")" % [range_text, wheel.shown().footer], range_text != "Gittata 0/3" and (wheel.shown().footer as String).contains(range_text), "")
 	wheel.on_focus_changed(false)
 
 

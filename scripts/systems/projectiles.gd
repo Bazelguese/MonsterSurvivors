@@ -18,6 +18,8 @@ const BOUNCE_CLEARANCE: float = 0.7
 
 @export var config: ProjectileConfig
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## L'orda a cui chiedere se un proiettile ha toccato un nemico.
 @export var horde: Horde
 
@@ -177,11 +179,16 @@ func _write_sprites() -> void:
 	for i: int in _active:
 		# La direzione a terra, vista sul piano dello sprite.
 		var ground: Vector3 = Vector3(_dir[i].x, 0.0, _dir[i].y)
+		var floor_y: float = 0.0
+		if terrain != null:
+			# Vola alla stessa altezza dal terreno: sale e scende col pendio.
+			floor_y = terrain.height_at(_pos[i])
+			ground.y = (terrain.height_at(_pos[i] + _dir[i] * 0.5) - floor_y) * 2.0
 		var seen: Vector2 = Vector2(ground.dot(_right), ground.dot(_up))
 		seen = seen.normalized() if seen.length_squared() > 0.000001 else Vector2.RIGHT
 		var x_axis: Vector3 = _right * seen.x + _up * seen.y
 		var y_axis: Vector3 = _right * -seen.y + _up * seen.x
-		var center: Vector3 = Vector3(_pos[i].x, config.flight_height, _pos[i].y) + x_axis * back
+		var center: Vector3 = Vector3(_pos[i].x, config.flight_height + floor_y, _pos[i].y) + x_axis * back
 		var b: int = i * STRIDE
 		_buffer[b] = x_axis.x * wide
 		_buffer[b + 1] = y_axis.x * tall

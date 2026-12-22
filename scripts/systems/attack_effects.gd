@@ -42,6 +42,8 @@ const STRIDE: int = 16
 @export var config: AttackEffectsConfig
 ## Per mettere gli effetti in piedi con la stessa inclinazione della camera.
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Acceso: questo nodo disegna solo il fantasma della mira (l'effetto della
 ## tecnica che si sta mirando, ripetuto e mezzo trasparente, a tempo reale).
 @export var ghost: bool = false
@@ -142,6 +144,8 @@ func _ready() -> void:
 		var material: ShaderMaterial = sheet.material(config.ramps, config.brightness)
 		var quad: QuadMesh = QuadMesh.new()
 		quad.material = material
+		if sheet.flat:
+			TerrainData.bend_sheet(terrain, quad, material)
 		var multimesh: MultiMesh = MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.use_custom_data = true
@@ -897,7 +901,12 @@ func _write(k: int) -> void:
 		z_axis = x_axis.cross(y_axis)
 		# Quanto scende sotto il punto d'appoggio: fin lì arriva verso la camera.
 		nearer = (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y * _nearer_per_unit
+		if terrain != null:
+			nearer = TerrainData.nearer(terrain, _pos[k], (sheet.frame_size.y - sheet.origin.y) * unit * _scale[k].y, Basis(_right, _up, z_axis))
 	var center: Vector3 = Vector3(_pos[k].x, GroundShapes.HEIGHT, _pos[k].y) + x_axis * right + y_axis * above
+	if terrain != null:
+		# I fogli stesi li alza lo shader, punto per punto.
+		center.y += GroundShapes.HILL_LIFT if sheet.flat else terrain.height_at(_pos[k])
 	var buffer: PackedFloat32Array = _buffers[s]
 	var b: int = slot * STRIDE
 	buffer[b] = x_axis.x * wide
