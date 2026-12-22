@@ -269,6 +269,7 @@ follow_seconds = 0.1
 flurry_step = 0.09
 shield_sheet = ExtResource("shield")
 heal_sheet = ExtResource("heal")
+area_radius_max = 2.6
 worn_share = 0.6
 crystals = 5
 crystal_spread = 1.6

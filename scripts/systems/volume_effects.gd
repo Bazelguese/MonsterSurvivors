@@ -674,7 +674,7 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 		var z_axis: Vector3 = Vector3.UP
 		var nearer: float = 0.0
 		if sheet.flat and flat_rise > 0.0:
-			var axes: Array[Vector3] = _raised(sheet, [x_axis, y_axis, z_axis], view)
+			var axes: Array[Vector3] = _raised(sheet, [x_axis, y_axis, z_axis], view, Vector2(sheet.frame_size.x * unit, sheet.frame_size.y * unit_across))
 			x_axis = axes[0]
 			y_axis = axes[1]
 			z_axis = axes[2]
@@ -774,8 +774,8 @@ func _update_layers(sim_delta: float, view: Basis) -> void:
 
 # Un foglio steso alzato verso chi guarda: uno tondo attorno all'orizzontale
 # dello schermo, uno lungo quanto il colpo attorno a sé stesso.
-func _raised(sheet: VfxSheet, axes: Array[Vector3], view: Basis) -> Array[Vector3]:
-	return GroundShapes.raised(axes, view, flat_rise, Vector3.ZERO if sheet.is_centered() else axes[0])
+func _raised(sheet: VfxSheet, axes: Array[Vector3], view: Basis, size: Vector2) -> Array[Vector3]:
+	return GroundShapes.raised(axes, view, flat_rise, Vector3.ZERO if sheet.is_centered() else axes[0], (maxf(size.x, size.y) if sheet.is_centered() else size.y) * 0.5)
 
 
 # Fa volare scintille, sassi, fuoco e fumo, e ne riscrive i riquadri e le ombre.

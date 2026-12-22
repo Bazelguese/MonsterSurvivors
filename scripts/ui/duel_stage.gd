@@ -1159,6 +1159,10 @@ func show_move(fighter: int, choice: int) -> void:
 		return
 	var origin: Vector2 = _flat(_places[fighter])
 	var target: Vector2 = _flat(spot_of(fighter, choice))
+	if move.radius > _numbers.area_radius_max:
+		# Solo il disegno: la mossa vera resta com'è.
+		move = move.duplicate() as TechniqueData
+		move.radius = _numbers.area_radius_max
 	if move.shape == TechniqueData.Shape.CIRCLE or move.effect == TechniqueData.Effect.CHAIN:
 		# Le catene non hanno mira: nella partita partono dal primo nemico.
 		technique_shown.emit(fighter, move, origin, target, target)

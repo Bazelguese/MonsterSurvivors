@@ -899,7 +899,7 @@ func _write(k: int) -> void:
 		y_axis = Vector3(_dir[k].y, 0.0, -_dir[k].x)
 		z_axis = Vector3.UP
 		if flat_rise > 0.0:
-			var axes: Array[Vector3] = GroundShapes.raised([x_axis, y_axis, z_axis], Basis(_right, _up, _right.cross(_up)), flat_rise, Vector3.ZERO if sheet.is_centered() else x_axis)
+			var axes: Array[Vector3] = GroundShapes.raised([x_axis, y_axis, z_axis], Basis(_right, _up, _right.cross(_up)), flat_rise, Vector3.ZERO if sheet.is_centered() else x_axis, (maxf(wide, tall) if sheet.is_centered() else tall) * 0.5)
 			x_axis = axes[0]
 			y_axis = axes[1]
 			z_axis = axes[2]

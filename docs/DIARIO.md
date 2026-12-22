@@ -3656,3 +3656,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Documenti.** In `docs/DESIGN.md`, sezione del boss, c'è "La regia"; la decisione è in fondo.
 - **Rimandato (piccole cose).** Se la medusa cambia forma a metà attacco il colpo dopo arriva un po' alto; Blaze Trail apre una pausa vuota; alcune misure dei bagliori nel codice.
 - **Aperto.** Gli fps sul PC di Davide, il suo giudizio su durata delle scene, suoni e momenti forti; il disegno vero del domatore.
+
+## 2026-12-22 — Duello: i cerchi a terra coprivano il boss
+
+- **Segnalato da Davide** con un fotogramma di Downpour: il cerchio d'acqua, largo quasi 9, saliva davanti al boss e gli tagliava le gambe. Per il resto "la regia va bene".
+- **Causa.** I disegni a terra sono inclinati di 16 gradi (G5) per leggersi con la camera bassa: su uno grande il centro si alzava di oltre un'unità. E i raggi sono quelli della partita, pensati per l'orda.
+- **Corretto per tutte le mosse.** Raggio del disegno al massimo 2,6 (il boss è alto 6); più il disegno è largo, meno si inclina. Danni e regole invariati. Guardate le foto di tutte le 90 mosse.
+- **Aperto.** Gli fps sul PC di Davide; l'anello colorato attorno al boss sulle debolezze, se gli sembra troppo.

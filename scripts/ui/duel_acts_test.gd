@@ -689,6 +689,22 @@ func _check_popups() -> void:
 	_stage.show_move(0, 1)
 	await _pause(0.5)
 	_check("Crystal Shower: tanti cristalli piccoli", sizes.size() >= 3 and sizes.max() <= 1.3, str(sizes))
+	# Le zone sono pensate per l'orda: qui il disegno sta sotto al boss, che è uno.
+	var widest: Array[float] = [0.0]
+	var which: Array[String] = [""]
+	var measure: Callable = func(size: float, what: String) -> void:
+		if size > widest[0]:
+			widest[0] = size
+			which[0] = what
+	_stage.area_shown.connect(func(_shape: int, _a: Vector2, _b: Vector2, size: float, _color: Color, _vfx: int, _sheet: VfxSheet) -> void: measure.call(size, "area"))
+	_stage.technique_shown.connect(func(_slot: int, move: TechniqueData, _origin: Vector2, _a: Vector2, _b: Vector2) -> void: measure.call(move.radius, move.display_name))
+	var all: Dictionary = all_moves()
+	var radius_before: float = all["water/downpour"].radius
+	for title: String in all:
+		(_stage.get("_setup") as DuelSetup).fighters[0].moves.assign([all[title]])
+		_stage.show_move(0, 1)
+	_check("nessun disegno è più largo del boss", widest[0] <= _duel.boss.sprite_size * 0.5, "%s: %.1f" % [which[0], widest[0]])
+	_check("la mossa vera non cambia", all["water/downpour"].radius == radius_before)
 
 
 func _popup_ends_before(hud: DuelHud, what: Callable, x: float) -> bool:

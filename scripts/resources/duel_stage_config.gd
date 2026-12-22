@@ -195,6 +195,9 @@ extends Resource
 @export var shield_sheet: VfxSheet
 @export var heal_sheet: VfxSheet
 @export var worn_share: float = 0.6
+## Il disegno di una zona non è mai più largo di così (raggio): nella partita
+## copre un'orda, qui sta sotto un boss solo.
+@export var area_radius_max: float = 2.6
 ## La pioggia di cristalli: quanti se ne vedono e quanto lontano dal punto.
 @export var crystals: int = 5
 @export var crystal_spread: float = 1.6

@@ -158,6 +158,11 @@ func _check_ground_sheets() -> void:
 	var back: Vector3 = Vector3(-view.z.x, 0.0, -view.z.z).normalized()
 	var far: float = raised[0].y * lying[0].dot(back) + raised[1].y * lying[1].dot(back)
 	_check("il bordo lontano sale di quanto chiesto", is_equal_approx(far, sin(deg_to_rad(16.0))), "%.3f" % far)
+	# Uno grande si alza di meno: al centro, dove sta il boss, mai oltre le caviglie.
+	for half: float in [0.8, 2.6, 4.5]:
+		var axes: Array[Vector3] = GroundShapes.raised(lying, view, 16.0, Vector3.ZERO, half)
+		var middle: float = GroundShapes.raised_center(axes, Vector2.ONE * half * 2.0)
+		_check("foglio largo %.1f: il centro resta basso" % (half * 2.0), middle <= 0.5 and middle >= 0.15, "%.2f" % middle)
 	_check("il foglio resta quadrato", is_zero_approx(raised[0].dot(raised[1])) and is_equal_approx(raised[0].length(), 1.0) and raised[2].is_equal_approx(raised[0].cross(raised[1])))
 
 
