@@ -1,6 +1,6 @@
 # Mappa con rilievo e telecamera libera: progetto della prova
 
-*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Approvato da Davide il 2026-12-22, con le due scene.** Fatto: T1. Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
+*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Approvato da Davide il 2026-12-22, con le due scene.** Fatti: T1, T2 (a Davide la telecamera libera piace: "Mi piace, vai con T3") e T3. Aspetta il giudizio di Davide sulle colline (T4). Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
 
 ## 1. A cosa serve
 
@@ -55,7 +55,15 @@ Una scena semplice: domatore, 3 mostri che lo seguono e 300 nemici che lo insegu
 - **Nemici:** gli sprite corrotti di oggi, disegnati tutti insieme come nell'orda vera, con le ombre appoggiate al pendio.
 - **Scritta in alto:** fps e nemici a schermo. Due tasti tolgono e aggiungono 100 nemici.
 
-**Limite della misura:** qui i nemici fanno meno conti di quelli veri. Se va piano già così, il rilievo è troppo costoso; se va bene, è un buon segno ma non una garanzia.
+**Limite della misura:** l'orda è quella vera del gioco, con i suoi conti e i suoi disegni **(scelta mia: il progetto prevedeva un'orda semplificata, che avrebbe dato fps meno onesti)**. Mancano però mosse, effetti e danni: se va piano già così, il rilievo è troppo costoso; se va bene, è un buon segno ma non una garanzia.
+
+**Trovato costruendo T3:**
+
+- **L'orda si ammucchia davvero.** Col domatore fermo in cima a un altopiano, dopo 25 secondi circa 80 nemici su 300 restano fermi sotto le pareti; una quarantina arriva in cima, gli altri sono ancora sulla rampa o in coda. Nel gioco vero servirebbe un sistema che trovi la strada, oppure un terreno senza pareti.
+- **Costo:** tenere i nemici fuori dalle pareti aggiunge circa 1 ms a fotogramma con 300 nemici (i conti dell'orda ne prendono circa 3,5). È misurato sul computer di Claude, senza scheda video: gli fps veri si leggono sul PC di Davide.
+- **Chi sta dietro un altopiano sparirebbe:** domatore e mostri coperti dal terreno si vedono in trasparenza **(scelta mia)**. I nemici coperti no.
+- **I mostri seguono la strada fatta dal domatore**, in fila, così salgono dalle rampe e non restano sotto **(scelta mia)**.
+- **I nemici nascono anche fuori dal campo**, sulla pianura attorno: il campo è più piccolo della distanza a cui compaiono.
 
 **Rischio noto:** i nemici vanno dritti verso il domatore, senza cercare la strada. Dietro un altopiano possono ammucchiarsi. Le forme sono tonde perché ci scivolino attorno. Se si ammucchiano lo stesso, nel gioco vero servirebbe un sistema che trovi la strada, e va messo nel conto.
 
@@ -64,8 +72,8 @@ Una scena semplice: domatore, 3 mostri che lo seguono e 300 nemici che lo insegu
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
 | **T1** (fatto) | Telecamera libera, nella scena 1: `scenes/tests/test_free_camera.tscn` | Controllo automatico: W va in fondo allo schermo a ogni angolo; nemici sempre fuori vista quando compaiono; il Focus mira nel punto giusto con la telecamera girata; il cursore torna quando serve |
-| **T2** | Davide prova la scena 1 | Suo giudizio. Se la telecamera non piace, ci si ferma e si decide se le colline hanno senso da sole |
-| **T3** | Colline, nella scena 2 | Controllo automatico: nessuno attraversa le pareti, piedi e ombre stanno sul terreno, la telecamera non entra nelle colline. Video per Davide |
+| **T2** (fatto: gli piace) | Davide prova la scena 1 | Suo giudizio. Se la telecamera non piace, ci si ferma e si decide se le colline hanno senso da sole |
+| **T3** (fatto) | Colline, nella scena 2: `scenes/tests/test_hills.tscn` | Controllo automatico: nessuno attraversa le pareti, piedi e ombre stanno sul terreno, la telecamera non entra nelle colline. Video per Davide |
 | **T4** | Davide prova la scena 2 sul suo PC | Suo giudizio, con gli fps letti a schermo |
 
 Tutto sta in file nuovi: scene in `scenes/tests/`, numeri in `data/config/`. Il gioco vero non cambia: dopo ogni passo si rilanciano le prove di telecamera, Focus e orda per confermarlo.

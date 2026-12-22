@@ -119,7 +119,11 @@ func _tell_horde() -> void:
 		return
 	_sent_turn = _rig.free_turn
 	_sent_tilt = _rig.free_tilt
-	var corners: PackedVector2Array = _rig.free_corners()
+	tell_view(_rig.free_corners(), _horde)
+
+
+## Dice all'orda cosa si inquadra a telecamera girata (anche per le colline).
+static func tell_view(corners: PackedVector2Array, horde: Horde) -> void:
 	var low: Vector2 = corners[0]
 	var high: Vector2 = corners[0]
 	var center: Vector2 = Vector2.ZERO
@@ -129,11 +133,11 @@ func _tell_horde() -> void:
 		center += c * 0.25
 	# L'orda vuole un riquadro centrato di lato: si prende il lato più lontano.
 	var half: float = maxf(absf(low.x), absf(high.x))
-	_horde.on_ground_view_changed(PackedVector2Array([Vector2(-half, low.y), Vector2(half, low.y), Vector2(half, high.y), Vector2(-half, high.y)]))
-	_horde._spawn_center = center
-	_horde._spawn_outline.clear()
+	horde.on_ground_view_changed(PackedVector2Array([Vector2(-half, low.y), Vector2(half, low.y), Vector2(half, high.y), Vector2(-half, high.y)]))
+	horde._spawn_center = center
+	horde._spawn_outline.clear()
 	for c: Vector2 in corners:
-		_horde._spawn_outline.append(c + (c - center).normalized() * _horde.config.spawn_margin * 2.0)
+		horde._spawn_outline.append(c + (c - center).normalized() * horde.config.spawn_margin * 2.0)
 
 
 # I mostri guardano dalla parte in cui vanno sullo schermo, non a est o ovest.
@@ -171,28 +175,40 @@ func _screen_right() -> Vector2:
 # Lo stesso per i nemici, che li gira lo shader: se ne fa una copia in memoria
 # con la destra dello schermo al posto dell'est.
 func _teach_enemies() -> void:
-	var layer_right: PackedFloat32Array = PackedFloat32Array()
-	layer_right.resize(32)
-	var seen: int = 0
-	for data: EnemyData in _horde.enemy_types:
-		if data.draw_sprite() != null and seen < layer_right.size():
-			layer_right[seen] = 1.0 if data.draws_facing_right() else 0.0
-			seen += 1
-	var pose: String = FileAccess.get_file_as_string(POSE_FILE)
-	var free_pose: String = "uniform vec2 view_right = vec2(1.0, 0.0);\nuniform float layer_right[32];\n" + pose.replace(POSE_SIDE, POSE_SIDE_FREE)
 	var materials: Array[ShaderMaterial] = [_horde._material, _horde._shadow_material]
 	for k: int in materials.size():
-		var material: ShaderMaterial = materials[k]
-		var code: String = material.shader.code
-		var look: String = POSE_LOOK % POSE_LOOKS[k]
-		if not (code.contains(POSE_INCLUDE) and code.contains(look) and pose.contains(POSE_SIDE)):
-			push_error("Telecamera libera: lo shader dei nemici è cambiato, i nemici guarderanno a est e ovest.")
+		var code: String = turned_code(materials[k].shader.code, POSE_LOOKS[k])
+		if code == "":
 			return
 		var shader: Shader = Shader.new()
-		shader.code = code.replace(POSE_INCLUDE, free_pose).replace(look, POSE_LOOK_FREE % [POSE_LOOKS[k], POSE_LOOKS[k]])
-		_shaders[material] = material.shader
-		material.shader = shader
-		material.set_shader_parameter(&"layer_right", layer_right)
+		shader.code = code
+		_shaders[materials[k]] = materials[k].shader
+		materials[k].shader = shader
+		materials[k].set_shader_parameter(&"layer_right", layer_sides(_horde))
+
+
+## Il testo di uno shader dei nemici, con la destra dello schermo al posto
+## dell'est ("" se lo shader del gioco è cambiato e non si sa più dove mettere mano).
+static func turned_code(code: String, look_name: String) -> String:
+	var pose: String = FileAccess.get_file_as_string(POSE_FILE)
+	var look: String = POSE_LOOK % look_name
+	if not (code.contains(POSE_INCLUDE) and code.contains(look) and pose.contains(POSE_SIDE)):
+		push_error("Telecamera libera: lo shader dei nemici è cambiato, i nemici guarderanno a est e ovest.")
+		return ""
+	var free_pose: String = "uniform vec2 view_right = vec2(1.0, 0.0);\nuniform float layer_right[32];\n" + pose.replace(POSE_SIDE, POSE_SIDE_FREE)
+	return code.replace(POSE_INCLUDE, free_pose).replace(look, POSE_LOOK_FREE % [look_name, look_name])
+
+
+## Per ogni sprite della pila dei nemici: 1 se il disegno guarda a destra.
+static func layer_sides(horde: Horde) -> PackedFloat32Array:
+	var sides: PackedFloat32Array = PackedFloat32Array()
+	sides.resize(32)
+	var seen: int = 0
+	for data: EnemyData in horde.enemy_types:
+		if data.draw_sprite() != null and seen < sides.size():
+			sides[seen] = 1.0 if data.draws_facing_right() else 0.0
+			seen += 1
+	return sides
 
 
 func _build_hint() -> void:

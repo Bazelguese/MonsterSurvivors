@@ -30,6 +30,11 @@ func _run() -> void:
 	_tamer.hp_changed.connect(func(hp: int, max_hp: int) -> void:
 		if hp < max_hp * 0.6:
 			_tamer.on_heal_requested.call_deferred(1.0))
+	# Niente esperienza: una schermata di livello aperta a caso fermerebbe la prova.
+	for system: Node in [$FreeCamera/Main/ProgressionSystem, $FreeCamera/Main/MonsterLevels]:
+		for link: Dictionary in system.get_incoming_connections():
+			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
+				(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
 	_check("scelta della squadra: il cursore c'è", not _play.is_looking())
 	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
@@ -184,13 +189,13 @@ func _focus_checks() -> void:
 	_check("la raffica parte e tiene l'angolo", burst and kept)
 	await _frames(90)
 	_check("poi si torna alla vista di prima", _rig.mode_now() == CameraRig.Mode.CLASSIC and absf(_rig._tilt - _rig.free_tilt) < 0.1 and absf(_rig._distance - _rig.config.distance) < 0.1, "%.1f %.1f" % [_rig._tilt, _rig._distance])
-	# Se la raffica ha fatto salire di livello c'è una schermata: lì il cursore serve.
-	print("dopo la raffica: carte %s, evoluzione %s, mossa da imparare %s" % [_time._paused, _time._evolving, _time._learning])
-	_check("il mouse è della camera solo se non c'è da scegliere", _play.is_looking() == _play.is_playing())
-	for signal_name: StringName in [&"level_up", &"evolution", &"learning"]:
-		_time.call("on_%s_changed" % signal_name, false)
+	_check("il mouse gira di nuovo", _play.is_looking())
+	_time.on_level_up_changed(true)
 	await _frames(2)
-	_check("e chiusa la schermata il mouse gira di nuovo", _play.is_looking())
+	_check("con una schermata aperta il cursore torna", not _play.is_looking())
+	_time.on_level_up_changed(false)
+	await _frames(2)
+	_check("e chiusa la schermata il mouse gira ancora", _play.is_looking())
 
 
 # --- Aiuti ----------------------------------------------------------------------

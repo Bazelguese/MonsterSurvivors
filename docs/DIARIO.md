@@ -3281,3 +3281,10 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Davide ha approvato il progetto con le due scene. Fatta `scenes/tests/test_free_camera.tscn`: mouse per girare (T passa al tasto destro premuto, Esc libera il cursore), WASD segue lo sguardo, Focus e raffica tengono l'angolo. Nessun file del gioco toccato. Prova `scenes/tests/test_free_camera_check.tscn`: 62 controlli con lo schermo, 59 senza.
 - Aperto: il giudizio di Davide (T2). A telecamera girata talpa e colibrì stanno fuori schermo circa metà del tempo, perché le zone restano girate a nord: da decidere se la telecamera piace.
+
+## 2026-12-22 — Mappa 3D, passo T3: colline e altopiani
+
+- A Davide la telecamera libera piace (T2 chiuso). Fatta `scenes/tests/test_hills.tscn`: 6 colline, 2 altopiani con due rampe, domatore, 3 mostri che lo seguono e l'orda vera del gioco (1 e 2 tolgono e aggiungono 100 nemici). Nessun file del gioco toccato. Prova `scenes/tests/test_hills_check.tscn`: 26 controlli. Video con `scenes/tests/test_hills_video.tscn`.
+- Trovato: col domatore in cima a un altopiano circa 80 nemici su 300 restano fermi sotto le pareti, perché l'orda va dritta e non cerca la strada.
+- `test_free_camera_check` ogni tanto falliva: una schermata di livello si apriva a caso durante la prova. Ora la prova toglie l'esperienza e apre la schermata lei stessa (60 controlli).
+- Aperto: il giudizio di Davide sulle colline e gli fps sul suo PC (T4).
