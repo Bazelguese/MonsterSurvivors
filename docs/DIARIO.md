@@ -3573,4 +3573,4 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 ## 2026-12-22 — Colline: fps misurati da Davide
 
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
-- Aperto: quale maniera del mouse preferisce (tasto T).
+- Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
