@@ -331,7 +331,8 @@ func on_fighter_dug(fighter: int, under: bool) -> void:
 ## Da collegare al segnale move_closed del duello: la mossa ha incassato.
 func on_move_closed(_fighter_index: int, _choice: int, text: String) -> void:
 	_cinema = true
-	_add_popup("CHIUDE!", WEAK_COLOR, _boss_popup + Vector2(0.0, -0.1), 76)
+	# Accanto al danno e a "DEBOLE!", non sopra: lì c'è la targa del boss.
+	_add_popup("CHIUDE!", WEAK_COLOR, Vector2(minf(_boss_popup.x + 0.16, 0.86), _boss_popup.y - 0.04), 76)
 	var what: String = text.trim_prefix("CHIUDE! ")
 	if not what.is_empty() and what != "CHIUDE!":
 		_add_popup(what, WHITE, _boss_popup + Vector2(0.0, 0.11), 34)
@@ -618,10 +619,27 @@ func _draw() -> void:
 	draw_rect(Rect2(0.0, size.y - height, size.x, height), Color.BLACK)
 
 
+## Dove sono adesso le scritte volanti, in pixel (anche per le prove).
+func popup_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for popup: Dictionary in _popups:
+		var at: Vector2 = _popup_at(popup)
+		var width: float = ElectricUi.text_width(ElectricUi.title_font(), popup["text"], popup["size"], 2.0)
+		out.append(Rect2(at.x - width * 0.5, at.y - (popup["size"] as int) * 0.74, width, (popup["size"] as int) * 0.8))
+	return out
+
+
+# Sale piano, e si ferma sotto la targa del boss.
+func _popup_at(popup: Dictionary) -> Vector2:
+	var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(0.0, -POPUP_RISE * (popup["age"] as float) / POPUP_SECONDS)
+	at.y = maxf(at.y, _parts["boss"].area().end.y + (popup["size"] as int) * 0.76)
+	return at
+
+
 func _draw_top() -> void:
 	for popup: Dictionary in _popups:
 		var share: float = popup["age"] / POPUP_SECONDS
-		var at: Vector2 = (popup["at"] as Vector2) * size + Vector2(0.0, -POPUP_RISE * share)
+		var at: Vector2 = _popup_at(popup)
 		ElectricUi.say(_top, at, popup["text"], popup["size"], WHITE, popup["color"], 0.5, 2.0, 1.0 - share * share)
 	if state.ended:
 		_draw_end()

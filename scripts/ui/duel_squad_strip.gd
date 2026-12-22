@@ -60,8 +60,8 @@ func _paint_monster(i: int) -> void:
 	_life(at, room, 0.0 if knocked else life.x / maxf(life.y, 1.0), "KO" if knocked else "%d / %d" % [roundi(life.x), roundi(life.y)], LIFE)
 	var line: Array = state.line_of(i)
 	if not line.is_empty():
-		var width: float = _small(at + Vector2(TEXT_LEFT - 6.0, 67.0), line[0], 15, GREY if knocked else CREAM)
-		_notches(at + Vector2(TEXT_LEFT + width + 8.0, 62.0), 0 if knocked else line[1], line[2], 6.0, GOLD)
+		var width: float = _small(at + Vector2(TEXT_LEFT - 1.0, 67.0), line[0], 15, GREY if knocked else CREAM)
+		_notches(at + Vector2(TEXT_LEFT + width + 12.0, 62.0), 0 if knocked else line[1], line[2], 6.0, GOLD)
 	# I cartellini, sul bordo alto da destra.
 	var tags: Array[Array] = []
 	if aimed:
@@ -84,7 +84,7 @@ func _paint_tamer() -> void:
 	_title(at + Vector2(TEXT_LEFT, 27.0), "Domatore", 27, CREAM)
 	_life(at, room, float(state.tamer_hp) / state.tamer_max_hp, "%d / %d" % [state.tamer_hp, state.tamer_max_hp], LIFE)
 	if state.barrier > 0:
-		_small(at + Vector2(TEXT_LEFT - 6.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
+		_small(at + Vector2(TEXT_LEFT - 1.0, 68.0), "barriera %d" % state.barrier, 17, SHIELD)
 	var tags: Array[Array] = []
 	if aimed:
 		tags.append(["bersaglio!", TARGET_COLOR])
@@ -102,7 +102,7 @@ func _life(at: Vector2, room: float, share: float, text: String, color: Color) -
 # Uno sopra l'altro, dal bordo alto della casella.
 func _tags(at: Vector2, tags: Array[Array]) -> void:
 	for k: int in tags.size():
-		_tag(at + Vector2(config.cell_size.x - 2.0, -18.0 - (TAG_SIZE + 13.0) * k), tags[k][0], tags[k][1], TAG_SIZE, 1.0)
+		_tag(at + Vector2(config.cell_size.x - 2.0, -23.0 - (TAG_SIZE + 13.0) * k), tags[k][0], tags[k][1], TAG_SIZE, 1.0)
 
 
 # La faccina guarda sempre a destra, verso il boss.

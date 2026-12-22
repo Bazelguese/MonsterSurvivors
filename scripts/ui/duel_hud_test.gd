@@ -371,6 +371,18 @@ func _check_moments() -> void:
 	_duel.on_action_chosen(1)
 	await _settle()
 	_check("una mossa che chiude: bande", _hud.bands() == 1.0, str(_hud.bands()))
+	# Le scritte del colpo salgono, ma non finiscono sulla targa del boss.
+	await _settle(90)  # quelle del colpo di prima se ne vanno
+	_hud.on_anchors_changed(Vector2(0.61, 0.2), Vector2(0.3, 0.5))
+	_hud.on_action_resolved(0, 1, null, 28, 1)
+	_hud.on_move_closed(0, 1, "CHIUDE! x2 sul boss a terra")
+	for k: int in 6:
+		await _settle(10)
+		var written: Array[Rect2] = _hud.popup_rects()
+		for a: int in written.size():
+			_check("la scritta %d non copre la targa (%d)" % [a + 1, k], not written[a].intersects(_hud.part_rects()["boss"]) and SCREEN.encloses(written[a]), str(written[a]))
+			for b: int in range(a + 1, written.size()):
+				_check("le scritte %d e %d non si coprono (%d)" % [a + 1, b + 1, k], not written[a].intersects(written[b]), "%s %s" % [written[a], written[b]])
 	_wait_offer()
 	await _settle()
 	_check("alla scelta dopo le bande non ci sono più", _hud.bands() == 0.0, str(_hud.bands()))

@@ -3608,3 +3608,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Trovato dalla revisione e corretto.** La talpa restava invisibile dopo aver agito da sottoterra; la camera faceva uno scatto con A/D premuti in fretta.
 - **Rimandato.** L'anello dello scudo arriva al posto nuovo un attimo prima di chi salta; uscire con Esc o R nel secondo prima del risultato segna il duello come non finito nel registro; alcuni tempi della camera sono ancora nel codice.
 - **Aperto.** Gli fps sul PC di Davide. La lista delle mosse è ancora quella vecchia (G3); le figure sono ferme quando aspettano (G4); i momenti grandi e i disegni a terra schiacciati (G5).
+
+## 2026-12-22 — Regia del duello, passo G3: la schermata nuova
+
+- **Fatto.** Al posto della lista larga c'è un ventaglio accanto al mostro di turno: la mossa scelta è una carta grande e chiara (danno, costo, elemento, ruolo, nota, tutti i segni), le altre strisce scure con nome, danno, costo e il segno più importante. "Su chi?" usa lo stesso ventaglio. Nome del mostro grande ai suoi piedi con le tacche; boss in alto a destra con stati e cose in campo sotto; squadra e domatore in basso a sinistra con le faccine; Focus, All-Out e i tasti del momento in basso a destra. Mentre una mossa si gioca restano vita del boss e squadra; con CHIUDE!, All-Out e contrattacco entrano due bande nere. L'inquadratura della scelta è un po' più alta sulle figure, perché in basso adesso c'è posto.
+- **Elenco delle informazioni.** Fatto prima di costruire (è nel piano `docs/superpowers/plans/2026-12-22-regia-duello-g3.md`); una prova nuova le controlla tutte, anche con tutte le mosse del gioco e con 2, 3 e 4 mostri. In più rispetto a prima: chi ha già agito, le tacche di tutti, "Invio: più veloce".
+- **Scelte.** Le voci del ventaglio restano ferme al loro posto (nella bozza scorrevano): così i numeri 1-6 non si spostano e ce ne stanno sei.
+- **Aperto.** Gli fps sul PC di Davide. Numeri, barre e suoni all'impatto uno per uno, figure ferme quando aspettano (G4); "CHIUDE!" è ancora una scritta piccola, il taglio a tutto schermo è G5.
