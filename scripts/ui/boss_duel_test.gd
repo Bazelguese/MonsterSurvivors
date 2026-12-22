@@ -330,7 +330,7 @@ func _run_checks() -> void:
 	await _check_keys()
 	await _check_downed_view()
 	await _check_direction()
-	_check_polish()
+	await _check_polish()
 
 
 func _check_data() -> void:
@@ -1323,6 +1323,12 @@ func _popups_apart() -> bool:
 	return true
 
 
+# Lascia alla schermata il tempo di aprirsi e disegnare.
+func _settle_hud() -> void:
+	for k: int in 30:
+		await get_tree().process_frame
+
+
 # Tutti gli elementi del gioco (i file di data/types che sono un elemento).
 func chart_types() -> Array[TypeData]:
 	var found: Array[TypeData] = []
@@ -1359,20 +1365,30 @@ func _check_polish() -> void:
 	_hud.on_mark_changed(longest)
 	_hud.on_boss_status_changed(true, 2, true)
 	_hud.on_linger_changed(2)
-	var tail: Dictionary = _hud.state_row()
-	_check(float(tail["end"]) <= DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN and int(tail["size"]) >= DuelHud.STATE_SMALLEST, "rifiniture: segno (%s) e quattro stati stanno nel riquadro del boss (lettere a %d, fine a %.0f su %.0f)" % [longest.display_name, int(tail["size"]), float(tail["end"]), DuelHud.BOSS_PANEL.end.x - DuelHud.STATE_ROW_MARGIN])
+	await _settle_hud()
+	var column: float = _hud.config.chips_corner.x - _hud.config.chips_width
+	var held: bool = true
+	var read: String = ""
+	for line: Dictionary in _hud.shown_texts("chips"):
+		read += "%s|" % line["text"]
+		held = held and (line["rect"] as Rect2).position.x >= column and (line["rect"] as Rect2).end.x <= _hud.config.chips_corner.x and (line["size"] as float) >= DuelBossChips.SMALLEST
+	for what: String in ["segno: %s" % longest.display_name, "vulnerabile", "brucia (2)", "frastornato", "resta (2)"]:
+		held = held and read.contains(what)
+	_check(held, "rifiniture: segno (%s) e quattro stati stanno accanto al boss (%s)" % [longest.display_name, read])
 	_hud.on_mark_changed(null)
 	_hud.on_boss_status_changed(true, 0, false)
 	_hud.on_linger_changed(0)
-	_check(int(_hud.state_row()["size"]) == DuelHud.STATE_SIZE, "rifiniture: con uno stato solo le lettere restano grandi")
+	await _settle_hud()
+	var single: Array[Dictionary] = _hud.shown_texts("chips")
+	_check(single.size() == 1 and roundi(single[0]["size"]) == DuelBossChips.LARGEST, "rifiniture: con uno stato solo le lettere restano grandi")
 	# Ogni riga della lista dice di che elemento è.
 	_start(squad)
 	var offered: Array = _last("choices_offered")
 	var elements: Array = offered[2]
 	var named: bool = not elements.is_empty()
 	for row: int in elements.size():
-		named = named and _hud.element_label(row) == (elements[row] as TypeData).display_name and not _hud.element_label(row).is_empty()
-	_check(named and _hud.element_label(99).is_empty(), "rifiniture: ogni riga della lista ha il nome del suo elemento (%s...)" % _hud.element_label(0))
+		named = named and _hud.state.element_label(row) == (elements[row] as TypeData).display_name and not _hud.state.element_label(row).is_empty()
+	_check(named and _hud.state.element_label(99).is_empty(), "rifiniture: ogni riga della lista ha il nome del suo elemento (%s...)" % _hud.state.element_label(0))
 
 
 # --- Il bot (nei controlli e, con --bot, a velocità vera) ---

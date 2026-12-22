@@ -15,6 +15,7 @@
 [ext_resource type="PackedScene" path="res://scenes/attack_effects.tscn" id="atk_fx"]
 [ext_resource type="PackedScene" path="res://scenes/hd2d_filter.tscn" id="hd2d"]
 [ext_resource type="PackedScene" path="res://scenes/volume_effects.tscn" id="vol_fx"]
+[ext_resource type="Resource" path="res://data/config/duel_hud.tres" id="hud_numbers"]
 
 [node name="BossDuel" type="Node3D"]
 
@@ -49,17 +50,17 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("hud")
+config = ExtResource("hud_numbers")
 
 [node name="Fps" type="Label" parent="Ui"]
 visible = false
-offset_left = 1500.0
-offset_top = 16.0
-offset_right = 1890.0
-offset_bottom = 50.0
+offset_left = 40.0
+offset_top = 116.0
+offset_right = 500.0
+offset_bottom = 150.0
 theme_override_font_sizes/font_size = 24
 theme_override_constants/outline_size = 8
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-horizontal_alignment = 2
 script = ExtResource("fps")
 
 [node name="Sounds" parent="." instance=ExtResource("sounds")]
@@ -128,6 +129,7 @@ music_on_start = false
 [connection signal="technique_shown" from="DuelStage" to="AttackEffects" method="on_technique_launched"]
 [connection signal="hits_shown" from="DuelStage" to="AttackEffects" method="on_enemies_hit"]
 [connection signal="anchors_changed" from="DuelStage" to="Ui/DuelHud" method="on_anchors_changed"]
+[connection signal="front_anchor_changed" from="DuelStage" to="Ui/DuelHud" method="on_front_anchor_changed"]
 [connection signal="volume_requested" from="AttackEffects" to="VolumeEffects" method="play"]
 [connection signal="volume_strength_changed" from="AttackEffects" to="VolumeEffects" method="on_strength_changed"]
 [connection signal="tilt_changed" from="DuelStage" to="VolumeEffects" method="on_camera_tilt_changed"]

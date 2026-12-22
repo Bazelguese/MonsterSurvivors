@@ -18,7 +18,7 @@ roll = 0
 
 [sub_resource type="Resource" id="choice"]
 script = ExtResource("shot")
-look_at = Vector3(-1.4, 0.8, -0.9)
+look_at = Vector3(-1.4, 1.2, -0.9)
 distance = 13.4
 tilt = 4.7
 turn = -36.9

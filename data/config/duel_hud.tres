@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="DuelHudConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_hud_config.gd" id="1"]
+[ext_resource type="Texture2D" path="res://art/duel/tamer_idle.png" id="tamer"]
+
+[resource]
+script = ExtResource("1")
+boss_plate = Rect2(800, 20, 1080, 50)
+chips_corner = Vector2(1884, 124)
+chips_width = 345.0
+chips_bottom = 500.0
+fan_offset = Vector2(190, 60)
+fan_room = Rect2(1190, 520, 700, 404)
+row_size = Vector2(590, 38)
+row_gap = 5.0
+card_size = Vector2(650, 172)
+fan_curve = 34.0
+fan_turn = 0.7
+front_default = Vector2(0.55, 0.64)
+name_offset = Vector2(-300, 92)
+name_width = 400.0
+name_turn = -3.0
+squad_corner = Vector2(44, 948)
+cell_size = Vector2(226, 76)
+cell_gap = 14.0
+cell_lift = 12.0
+tamer_face = ExtResource("tamer")
+tamer_face_region = Rect2(20, 0, 180, 180)
+focus_bar = Rect2(1286, 978, 290, 20)
+all_out_plate = Rect2(1620, 950, 258, 56)
+help_corner = Vector2(1886, 1058)
+guard_corner = Vector2(1880, 890)
+banner_at = Vector2(52, 66)
+open_seconds = 0.18
+fan_open_seconds = 0.3
+cursor_seconds = 0.09
+band_height = 84.0
+band_seconds = 0.22
+life_trail_seconds = 0.7

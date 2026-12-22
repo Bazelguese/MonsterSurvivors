@@ -32,6 +32,9 @@ signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: floa
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
 signal anchors_changed(boss: Vector2, tamer: Vector2)
+## Dove si vede la punta della formazione (i piedi, da 0 a 1 sullo schermo) con
+## la camera com'è adesso: nome e ventaglio delle mosse ci stanno attaccati.
+signal front_anchor_changed(at: Vector2)
 ## Vita dei mostri (V9): dove sta sullo schermo (da 0 a 1) la testa del
 ## bersaglio dell'attacco del boss, il domatore o un mostro: lì nascono le scritte.
 signal target_anchor_changed(at: Vector2)
@@ -131,6 +134,8 @@ var _striking: int = -1
 ## La scossa di un colpo preso, che aspetta l'ultimo colpo dell'attacco.
 var _shake_waiting: float = 0.0
 var _eyes: Tween
+## L'ultimo posto della punta detto all'interfaccia.
+var _front_seen: Vector2 = Vector2.INF
 
 
 func _process(delta: float) -> void:
@@ -143,6 +148,7 @@ func _process(delta: float) -> void:
 		var scale_now: float = lerpf(1.0, RING_START, share)
 		(ring["node"] as MeshInstance3D).scale = Vector3(scale_now, 1.0, scale_now)
 	_advance(delta * _speed)
+	_emit_front_anchor()
 
 
 # L'orologio della scena: cose rimandate e fine di quello che si mostra.
@@ -857,6 +863,15 @@ func _emit_anchors() -> void:
 
 
 # Dove sta sullo schermo la testa del bersaglio (come _emit_anchors).
+func _emit_front_anchor() -> void:
+	if _camera == null or not _camera.is_inside_tree():
+		return
+	var at: Vector2 = _camera.unproject_position(_numbers.front()) / get_viewport().get_visible_rect().size
+	if not at.is_equal_approx(_front_seen):
+		_front_seen = at
+		front_anchor_changed.emit(at)
+
+
 func _emit_target_anchor() -> void:
 	if _camera == null or not is_inside_tree():
 		return

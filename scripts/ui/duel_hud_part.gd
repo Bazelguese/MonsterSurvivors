@@ -1,0 +1,175 @@
+class_name DuelHudPart
+extends Control
+## Un pezzo della schermata del duello: disegna una parte di DuelHudState, si
+## apre e si chiude da solo secondo wanted(), e annota ogni scritta che
+## disegna (shown_texts), così una prova può dire che cosa si legge davvero.
+
+const INK: Color = Color(0.035, 0.03, 0.08)
+const CREAM: Color = Color(1.0, 0.98, 0.93)
+const GREY: Color = Color(0.6, 0.6, 0.68)
+const GOLD: Color = Color(1.0, 0.82, 0.25)
+const WARM: Color = Color(1.0, 0.36, 0.3)
+const LIFE: Color = Color(0.4, 0.92, 0.48)
+const BOSS_LIFE: Color = Color(1.0, 0.2, 0.3)
+const FOCUS: Color = Color(0.4, 0.74, 1.0)
+const SHIELD: Color = Color(0.5, 0.82, 1.0)
+const OUTLINE: float = 0.22
+
+var state: DuelHudState
+var config: DuelHudConfig
+
+## Quanto è aperto (0-1).
+var _open: float = 0.0
+var _texts: Array[Dictionary] = []
+var _at: Transform2D = Transform2D.IDENTITY
+## La voce che si sta disegnando (-1 = nessuna).
+var _row: int = -1
+
+
+func setup(new_state: DuelHudState, new_config: DuelHudConfig) -> void:
+	state = new_state
+	config = new_config
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	modulate.a = 0.0
+
+
+## Qualcosa è cambiato: si ridisegna.
+func refresh() -> void:
+	queue_redraw()
+
+
+## Vero se adesso va visto (ogni pezzo decide).
+func wanted() -> bool:
+	return true
+
+
+func _process(delta: float) -> void:
+	if state == null or state.boss == null:
+		return
+	var goal: float = 1.0 if wanted() else 0.0
+	if not is_equal_approx(_open, goal):
+		_open = move_toward(_open, goal, delta / maxf(_open_time(), 0.01))
+		modulate.a = _open
+		_opening()
+		queue_redraw()
+	_live(delta)
+
+
+func _open_time() -> float:
+	return config.open_seconds
+
+
+# Mentre si apre o si chiude (ogni pezzo aggiunge il suo movimento).
+func _opening() -> void:
+	pass
+
+
+# A ogni fotogramma, da aperto.
+func _live(_delta: float) -> void:
+	pass
+
+
+func _draw() -> void:
+	_texts.clear()
+	_at = Transform2D.IDENTITY
+	if state == null or state.boss == null or _open <= 0.0:
+		return
+	_paint()
+
+
+# Il disegno del pezzo.
+func _paint() -> void:
+	pass
+
+
+## Le scritte che si leggono adesso: {text, rect, size, row}, in pixel dello
+## schermo (row = la voce del ventaglio, -1 altrove).
+func shown_texts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _open <= 0.5 or not wanted():
+		return out
+	for line: Dictionary in _texts:
+		var seen: Dictionary = line.duplicate()
+		seen["rect"] = get_global_transform() * (line["rect"] as Rect2)
+		out.append(seen)
+	return out
+
+
+## Lo spazio occupato (vuoto se non si vede).
+func area() -> Rect2:
+	var out: Rect2 = Rect2()
+	for line: Dictionary in shown_texts():
+		out = line["rect"] if out.size == Vector2.ZERO else out.merge(line["rect"])
+	return out
+
+
+# --- Strumenti di disegno ---
+
+# Da qui in poi si disegna attorno a at, girato di tanti gradi.
+func _lay(at: Vector2, degrees: float = 0.0, grow: float = 1.0) -> void:
+	_at = Transform2D(deg_to_rad(degrees), Vector2(grow, grow), 0.0, at)
+	draw_set_transform_matrix(_at)
+
+
+# Una scritta; edge = colore del contorno (trasparente = senza). Torna la larghezza.
+func _put(font: Font, at: Vector2, value: String, text_size: int, color: Color, align: float = 0.0, edge: Color = Color.TRANSPARENT) -> float:
+	if value.is_empty():
+		return 0.0
+	if edge.a > 0.0:
+		ElectricUi.letters(self, font, at, value, text_size, edge, 0.5, align, maxi(roundi(text_size * OUTLINE), 5))
+	var width: float = ElectricUi.letters(self, font, at, value, text_size, color, 0.5, align)
+	var box: Rect2 = Rect2(at.x - width * align, at.y - text_size * 0.74, width, text_size * 0.8)
+	_texts.append({"text": value, "rect": _at * box, "size": text_size * _at.get_scale().y, "row": _row})
+	return width
+
+
+func _title(at: Vector2, value: String, text_size: int, color: Color, align: float = 0.0, edge: Color = Color.TRANSPARENT) -> float:
+	return _put(ElectricUi.title_font(), at, value, text_size, color, align, edge)
+
+
+func _small(at: Vector2, value: String, text_size: int, color: Color, align: float = 0.0, edge: Color = Color.TRANSPARENT) -> float:
+	return _put(ElectricUi.small_font(), at, value, text_size, color, align, edge)
+
+
+# Una lastra inclinata (skew = di quanto lo spigolo alto va a destra).
+func _slab(rect: Rect2, color: Color, skew: float = 10.0) -> void:
+	if rect.size.x > 0.5 and rect.size.y > 0.5:
+		draw_colored_polygon(ElectricUi.shape(rect, skew * 0.5), color)
+
+
+# Una barra inclinata: fondo, quello che è appena andato via, quello che resta.
+func _bar(rect: Rect2, share: float, color: Color, trail: float = 0.0, skew: float = 6.0) -> void:
+	_slab(rect.grow(3.0), Color(INK, 0.92), skew)
+	_slab(rect, Color(0.2, 0.17, 0.28), skew)
+	if trail > share:
+		_slab(Rect2(rect.position, Vector2(rect.size.x * minf(trail, 1.0), rect.size.y)), CREAM, skew)
+	var full: Rect2 = Rect2(rect.position, Vector2(rect.size.x * clampf(share, 0.0, 1.0), rect.size.y))
+	_slab(full, color, skew)
+	_slab(Rect2(full.position + Vector2(skew * 0.2, 0.0), Vector2(full.size.x, full.size.y * 0.28)), Color(color.lightened(0.45), 0.8), skew * 0.3)
+
+
+# Un cartellino colorato con una scritta scura; align come le scritte. Torna la larghezza.
+func _tag(at: Vector2, value: String, color: Color, text_size: int = 18, align: float = 0.0) -> float:
+	var width: float = ElectricUi.text_width(ElectricUi.title_font(), value, text_size, 0.5) + 22.0
+	var rect: Rect2 = Rect2(at.x - width * align, at.y, width, text_size + 9.0)
+	_slab(rect.grow(3.0), INK, 8.0)
+	_slab(rect, color, 8.0)
+	_title(rect.position + Vector2(width * 0.5, text_size * 0.86 + 3.0), value, text_size, INK if color.get_luminance() > 0.35 else CREAM, 0.5)
+	return width
+
+
+# Le tacche: rombi pieni e vuoti da at (il centro del primo). Torna la larghezza.
+func _notches(at: Vector2, full: int, total: int, radius: float, color: Color) -> float:
+	var step: float = radius * 2.7
+	for k: int in total:
+		var points: PackedVector2Array = _diamond(at + Vector2(step * k, 0.0), radius, color if k < full else Color(INK, 0.85))
+		ElectricUi.outline(self, points, CREAM if k < full else GREY, maxf(radius * 0.2, 1.5))
+	return step * total
+
+
+# Un rombo pieno. Torna la sua sagoma.
+func _diamond(center: Vector2, radius: float, color: Color) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array([center + Vector2(0.0, -radius), center + Vector2(radius, 0.0), center + Vector2(0.0, radius), center + Vector2(-radius, 0.0)])
+	draw_colored_polygon(points, color)
+	return points

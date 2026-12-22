@@ -36,6 +36,8 @@ enum _State { IDLE, CHOOSING, ACTING, BOSS_ATTACK, BOSS_GAP, ENDED, TARGETING, S
 ## giocatore ha premuto fuori tempo, all'impatto fa danno; DONE = concluso.
 enum _Hit { PENDING, SPENT, DONE }
 
+## La nota di una mossa che riposa (l'interfaccia la riconosce).
+const REST_NOTE: String = "riposa: torna al prossimo giro"
 const BASE_ATTACK_NAME: String = "Attacco base"
 
 @export var config: DuelConfig
@@ -1658,7 +1660,7 @@ func _choice_note(fighter: DuelFighter, choice: int, cast: DuelMoves.Cast) -> St
 	if choice == 0:
 		return _base_note()
 	if is_resting(_actor, choice):
-		return "riposa: torna al prossimo giro"
+		return REST_NOTE
 	if _is_dig(fighter, choice) or cast != null:
 		var reason: String = _wasted_reason(fighter, choice)
 		if not reason.is_empty():

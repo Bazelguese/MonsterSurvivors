@@ -182,8 +182,9 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 	for sprite: MeshInstance3D in sprites:
 		rects.append(_on_screen(sprite))
 	var boss: Rect2 = _on_screen(_stage.get("_boss"), 0.5)
-	var panel: Rect2 = _hud.squad_rect(_hud.status_rect())
-	_check("%s, %s: il riquadro in alto non copre la testa del boss" % [who, shot_name], not DuelHud.BOSS_PANEL.intersects(boss), str(boss))
+	var plate: Rect2 = _hud.part_rects()["boss"]
+	var panel: Rect2 = _hud.part_rects()["squad"]
+	_check("%s, %s: la targa in alto non copre la testa del boss" % [who, shot_name], plate.size.y > 0.0 and not plate.intersects(boss), "%s, boss %s" % [plate, boss])
 	_check("%s, %s: il boss è tutto dentro lo schermo" % [who, shot_name], Rect2(Vector2.ZERO, SCREEN).encloses(boss), str(boss))
 	_check("%s, %s: la vita della squadra non copre il boss" % [who, shot_name], panel.position.y >= boss.end.y, "riquadro da %.0f, boss fino a %.0f" % [panel.position.y, boss.end.y])
 	var tamer_rect: Rect2 = _on_screen(_stage.get("_tamer"), 0.48)
@@ -196,13 +197,19 @@ func _check_view(count: int, front: int, shot_name: String, shot: DuelShot) -> v
 		_check("%s, %s: il domatore non copre il mostro %d" % [who, shot_name, i + 1], not tamer_body.has_point(rects[i].get_center()), "%s su %s" % [tamer_body, rects[i]])
 		_check("%s, %s: il boss è a destra del mostro %d, staccato" % [who, shot_name, i + 1], boss.get_center().x - rects[i].get_center().x >= BOSS_APART, "%.0f pixel" % (boss.get_center().x - rects[i].get_center().x))
 		_check("%s, %s: il mostro %d è dentro lo schermo" % [who, shot_name, i + 1], Rect2(Vector2.ZERO, SCREEN).encloses(rects[i]), str(rects[i]))
-		_check("%s, %s: il mostro %d non è sotto il riquadro del boss" % [who, shot_name, i + 1], not DuelHud.BOSS_PANEL.intersects(rects[i]), str(rects[i]))
+		_check("%s, %s: il mostro %d non è sotto la targa del boss" % [who, shot_name, i + 1], not plate.intersects(rects[i]), str(rects[i]))
 		for k: int in range(i + 1, rects.size()):
 			var gap: float = rects[i].get_center().distance_to(rects[k].get_center())
 			_check("%s, %s: i mostri %d e %d sono staccati" % [who, shot_name, i + 1, k + 1], gap >= APART, "%.0f pixel" % gap)
 		if shot_name == "scelta":
-			# La lista più lunga (5 voci): deve restare fuori metà del mostro.
-			_check("%s: la lista non copre il mostro %d" % [who, i + 1], rects[i].get_center().y < _list_top(), "%.0f, lista da %.0f" % [rects[i].get_center().y, _list_top()])
+			# Il ventaglio più lungo (6 voci) e il nome ai piedi: deve restare fuori
+			# il centro del mostro.
+			_check("%s: il ventaglio non copre il mostro %d" % [who, i + 1], not _hud.config.fan_room.has_point(rects[i].get_center()), str(rects[i]))
+			_check("%s: il nome non copre il mostro %d" % [who, i + 1], not _name_box().has_point(rects[i].get_center()), "%s su %s" % [_name_box(), rects[i]])
+	if shot_name == "scelta":
+		# Gli occhi stanno nella metà alta del disegno.
+		_check("%s: il ventaglio non copre gli occhi del boss" % who, boss.get_center().y < _hud.config.fan_room.position.y, str(boss))
+		_check("%s: il nome non copre il domatore" % who, not _name_box().has_point(tamer), "%s su %s" % [_name_box(), tamer])
 
 
 # Mette front in punta, subito.
@@ -350,8 +357,10 @@ func _on_screen(sprite: MeshInstance3D, share: float = 0.42) -> Rect2:
 	return Rect2(a, b - a).abs()
 
 
-func _list_top() -> float:
-	return SCREEN.y - DuelHud.MARGIN - 50.0 - (DuelHud.ROW_HEIGHT + DuelHud.ROW_GAP) * 5.0 - 50.0
+# Dove sta il nome di chi è in punta, con tacche e scritta sotto.
+func _name_box() -> Rect2:
+	var feet: Vector2 = (_stage.get("_camera") as Camera3D).unproject_position(_stage.config.front())
+	return Rect2(feet + _hud.config.name_offset + Vector2(0.0, -70.0), Vector2(_hud.config.name_width, 150.0))
 
 
 func _show_pose(count: int, moment: String, target: int, shot: String) -> void:
@@ -368,9 +377,7 @@ func _show_pose(count: int, moment: String, target: int, shot: String) -> void:
 		await get_tree().create_timer(0.7).timeout
 		_stage.on_boss_attack_started(null, 0)
 		_stage.on_hit_incoming(0, 3.0, Color.RED)
-		_hud.set("_side", DuelSystem.Side.BOSS)
-		_hud.set("_names", PackedStringArray())
-		_hud.queue_redraw()
+		_hud.on_turn_changed(DuelSystem.Side.BOSS, 1)
 	await get_tree().create_timer(1.2).timeout
 	if shot != "":
 		get_viewport().get_texture().get_image().save_png(shot)
