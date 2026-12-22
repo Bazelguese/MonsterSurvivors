@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4, C5, C6 e C7.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4, C5, C6, C7 e C8. Manca C9, che tocca a Davide.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -68,7 +68,7 @@
 | **C5** (fatto) | Barre della vita, segni sugli élite, segnali d'attacco a terra, oggetti, creature evocate, rovi e barriere | Ognuno alla quota giusta in cima a una collina e a metà pendio |
 | **C6** (fatto) | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
 | **C7** (fatto) | Focus: mira col mouse, anteprima, costellazione, raffica, filtro e radar | Il punto mirato sta sotto il cursore anche sui pendii |
-| **C8** | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
+| **C8** (fatto, fps esclusi) | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
 | **C9** | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
 
 A ogni passo si rilanciano le prove dei sistemi toccati.
@@ -84,6 +84,20 @@ A ogni passo si rilanciano le prove dei sistemi toccati.
 **Come è fatto C6.** I disegni a terra si piegano sul pendio; fiamme, spuntoni e scoppi partono dalla quota del loro punto; scintille e sassi rimbalzano sul terreno che hanno sotto; un colpo lungo (getto, stoccata) segue la pendenza e passa sopra le gobbe; il proiettile vola sempre alla stessa altezza da terra. Prova `scenes/tests/test_terrain_effects.tscn`: tutti i 68 effetti a volume attorno a una collina, guardati nelle schermate.
 
 **Come è fatto C7.** Lo sguardo del mouse si segue passo passo finché tocca il terreno: il punto mirato sta sotto il cursore (errore misurato: 0,2 pixel), e una collina davanti ferma la mira sulla sua faccia. Cerchi, linee, coni, aree in coda, stelle della costellazione, luce del filtro, scritte e lucine seguono il pendio; il radar mostra il pezzo inquadrato vero. Prova `scenes/tests/test_terrain_focus.tscn`. Sistemato anche un difetto di prima: quando nel Focus la camera guardava un mostro fuori dal radar, il riquadro si intrecciava e Godot scriveva un errore a ogni fotogramma; ora in quel caso il riquadro non si disegna.
+
+**Come è fatto C8.** La mappa vera è in `data/terrain/hills.tres`: 50 colline messe a mano, la più ripida di 25°, un quarto del terreno in rilievo. **Le zone sono una scelta mia**, da cambiare liberamente (i nomi servono solo a parlarne):
+
+| Zona | Dove | Cosa c'è |
+|---|---|---|
+| Radura | centro | si parte in piano, con quattro colline attorno |
+| Le gemelle | nord-ovest | le due più larghe, vicine |
+| La schiena | nord-est | quattro in fila, una cresta lunga |
+| La conca | sud-ovest | sette in cerchio attorno a un piano |
+| Le dune | sud-est | nove basse e fitte |
+| Il colle lungo | sud | tre attaccate |
+| I guardiani | nord | due ai lati di un passaggio |
+
+Prova generale con `scenes/tests/test_hills_autoplay.tscn`: dieci minuti di gioco, duello vinto al secondo giro, nessun errore. I conti dell'orda in pianura e sulle colline costano uguale al processore; quanto pesa il disegno sulla scheda video lo dicono solo gli fps di Davide. Nessun nemico può restare bloccato, perché l'orda si muove ancora in piano.
 
 ## 6. Cosa serve da Davide
 

@@ -3335,3 +3335,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Mira col mouse, aree, costellazione, raffica, filtro e radar seguono il rilievo. Prova `scenes/tests/test_terrain_focus.tscn`. Tolto un errore del radar che c'era già in pianura.
 - Aperti: mappa vera e prova generale (C8), poi il giudizio di Davide con gli fps (C9). Restano i due difetti già noti di Fan the Flames e Flèche.
+
+## 2026-12-22 — Passo C8: la mappa vera e la prova generale
+
+- `data/terrain/hills.tres` è ora una mappa disegnata a mano (50 colline, zone diverse: vedi `docs/PIANO_RILIEVO.md`). Partita automatica sulle colline fino al duello, vinto, senza errori (`scenes/tests/test_hills_autoplay.tscn`).
+- Aperti: fps sul PC di Davide con 300 nemici e il suo giudizio (C9). Il gioco vero resta piatto fino ad allora.
