@@ -31,7 +31,7 @@ void vertex() {
 	vec4 point = prop_point(UV, INSTANCE_CUSTOM, COLOR, MODEL_MATRIX);
 	// L'ombra di un punto alto `point.z` cade più in là, sul terreno che trova lì.
 	vec2 spot = point.xy + MODEL_MATRIX[0].xz * point.w + shadow_reach * point.z;
-	VERTEX = vec3(spot.x, ground_at(spot) + ground_height, spot.y);
+	VERTEX = vec3(spot.x, map_ground_at(spot) + ground_height, spot.y);
 	sheet_uv = prop_sheet_uv(UV, INSTANCE_CUSTOM, COLOR, sheet_cells);
 	world_position = VERTEX;
 }

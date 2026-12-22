@@ -642,7 +642,7 @@ MOODS = [
     },
 ]
 # ---------------------------------------------------------------------------
-# Come si disegna il terreno: i numeri di shaders/terrain.gdshader, dove ognuno
+# Come si disegna il terreno: i numeri di shaders/map_terrain.gdshader, dove ognuno
 # e' spiegato. Il forno li scrive nel materiale della mappa. Le lunghezze sono
 # in unita' di gioco, i toni moltiplicano il colore dell'atmosfera, le quote
 # (0-1) dicono "quanta parte".

@@ -4,7 +4,7 @@ extends Node3D
 ## MapData, a pezzi (così quello che è fuori schermo non si disegna), fitto dove
 ## si gioca e più rado lontano dal campo, cucendo i pezzi di passo diverso
 ## perché non restino fessure. Nessuna luce di Godot: lo shader
-## (shaders/terrain.gdshader) colora da solo coi tre toni dell'atmosfera, dalla
+## (shaders/map_terrain.gdshader) colora da solo coi tre toni dell'atmosfera, dalla
 ## luce cotta dal forno, dalla direzione del sole e dal rilievo, che riceve
 ## come immagine. Con lo stesso shader disegna le rocce, ferme al loro posto: un
 ## MultiMesh per forma. L'acqua è un nastro steso nel letto del torrente, con uno

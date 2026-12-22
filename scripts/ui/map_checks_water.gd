@@ -5,7 +5,7 @@ extends RefCounted
 ## il nastro. Usano l'esito di MapChecksRocks.
 
 ## Gli shader della mappa: nessuno deve leggere il tempo del motore.
-const SHADERS: Array[String] = ["res://shaders/map_water.gdshader", "res://shaders/terrain.gdshader",
+const SHADERS: Array[String] = ["res://shaders/map_water.gdshader", "res://shaders/map_terrain.gdshader",
 		"res://shaders/map_common.gdshaderinc", "res://shaders/map_prop.gdshader",
 		"res://shaders/map_prop_shadow.gdshader", "res://shaders/map_prop.gdshaderinc"]
 const ENGINE_CLOCK: String = "TIME"

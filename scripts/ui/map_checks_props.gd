@@ -197,7 +197,7 @@ static func _check_turned(props: MapProps) -> MapChecksRocks.Result:
 ## I piedi stanno sul terreno. Dove disegnare la base di ogni riquadro lo decide lo
 ## shader, che legge la quota da un'immagine: qui si prende proprio quell'immagine,
 ## dal materiale con cui si disegna, la si legge col conto dello shader
-## (ground_at in shaders/map_prop.gdshaderinc) sotto ogni colonna di ogni riquadro, e
+## (map_ground_at in shaders/map_prop.gdshaderinc) sotto ogni colonna di ogni riquadro, e
 ## la si confronta con map.height_at. In più: ogni riquadro sta sopra il posto scritto
 ## nei dati, e il disegno comincia dal fondo della sua casella.
 static func _check_seated(map: MapData, props: MapProps, drawn: Array[Vector2i]) -> MapChecksRocks.Result:
@@ -243,7 +243,7 @@ static func _check_seated(map: MapData, props: MapProps, drawn: Array[Vector2i])
 			"legge la stessa immagine" if same else "legge un'ALTRA immagine", _list(wrong)])
 
 
-## La quota che lo shader legge in un punto (x, z): lo stesso conto di ground_at in
+## La quota che lo shader legge in un punto (x, z): lo stesso conto di map_ground_at in
 ## shaders/map_prop.gdshaderinc, col filtro lineare della scheda video (i punti
 ## dell'immagine stanno al centro dei pixel; oltre il bordo vale il bordo).
 static func _shader_ground(image: Image, rect: Vector4, spot: Vector2) -> float:

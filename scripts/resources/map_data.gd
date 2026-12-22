@@ -39,7 +39,7 @@ extends Resource
 ## Quanto le creature possono risaltare di meno che sul pavimento della partita di oggi
 ## (scenes/arena.tscn): differenza di luminosità col terreno, da 0 a 1.
 @export var contrast_slack: float = 0.0
-## Come si disegna il terreno: il materiale (shaders/terrain.gdshader) coi
+## Come si disegna il terreno: il materiale (shaders/map_terrain.gdshader) coi
 ## numeri dell'aspetto di questa mappa.
 @export var terrain_material: ShaderMaterial
 ## Il terreno si disegna a pezzi: lato di un pezzo, in celle delle altezze.

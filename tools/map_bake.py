@@ -84,7 +84,7 @@ ROCK_IMPORT = {"generate_tangents": "false", "generate_lods": "false",
                "generate_shadow_mesh": "false", "generate_lightmap_uv2": "false",
                "force_disable_mesh_compression": "true"}
 # Gli shader di terreno e acqua, per i materiali che il forno scrive per ogni mappa.
-TERRAIN_SHADER = "res://shaders/terrain.gdshader"
+TERRAIN_SHADER = "res://shaders/map_terrain.gdshader"
 WATER_SHADER = "res://shaders/map_water.gdshader"
 PROP_SHADER = "res://shaders/map_prop.gdshader"
 PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"

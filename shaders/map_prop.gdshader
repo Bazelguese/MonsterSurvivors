@@ -29,7 +29,7 @@ uniform float shade_ceiling = 5.0;
 uniform float shade_bias = 0.05;
 
 group_uniforms foschia;
-// Come il terreno (shaders/terrain.gdshader).
+// Come il terreno (shaders/map_terrain.gdshader).
 uniform float fog_start = 26.0;
 uniform float fog_top = -3.0;
 uniform float fog_depth_gain = 12.0;
@@ -41,7 +41,7 @@ varying vec4 stand;
 
 void vertex() {
 	vec4 point = prop_point(UV, INSTANCE_CUSTOM, COLOR, MODEL_MATRIX);
-	float ground = ground_at(point.xy);
+	float ground = map_ground_at(point.xy);
 	// La base segue il terreno: su un pendio nessun angolo resta sollevato.
 	VERTEX = vec3(point.x, ground, point.y) + MODEL_MATRIX[0].xyz * point.w + MODEL_MATRIX[1].xyz * point.z;
 	sheet_uv = prop_sheet_uv(UV, INSTANCE_CUSTOM, COLOR, sheet_cells);
