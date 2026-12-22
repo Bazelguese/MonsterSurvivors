@@ -1,6 +1,6 @@
 # La regia del duello col boss
 
-*Progetto e piano a passi, 2026-12-22. La richiesta e le correzioni sono di Davide; la forma è la proposta di Claude, vista in tre bozze. **Da approvare.** I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto. Riferimento visivo: le immagini in `docs/bozze/regia_duello/`.*
+*Progetto e piano a passi, 2026-12-22. La richiesta e le correzioni sono di Davide; la forma è la proposta di Claude, vista in tre bozze. **Approvato da Davide il 2026-12-22.** I dettagli che Davide non ha ancora visto o scelto sono segnati **(scelta mia)**. Tutti i numeri sono segnaposto. Riferimento visivo: le immagini in `docs/bozze/regia_duello/`.*
 
 ## 1. A cosa serve
 
