@@ -1,6 +1,6 @@
 # Gli otto luoghi della brughiera
 
-*2026-12-22. Chiesto da Davide: ogni luogo con una battaglia sua. Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok**: tutto quello che c'è qui è una proposta di Claude, numeri compresi. Niente è costruito.*
+*2026-12-22. Chiesto da Davide: ogni luogo con una battaglia sua. Completa `docs/PIANO_ZONE.md`. **Gli otto luoghi gli piacciono tutti** ("Mi piacciono tutti", 2026-12-22); i numeri sono segnaposto di Claude. Niente è costruito: la costruzione aspetta l'ok alle prove.*
 
 ## 1. L'idea
 
