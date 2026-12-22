@@ -816,3 +816,5 @@ script = ExtResource("duel_announce")
 [connection signal="level_up_changed" from="ProgressionSystem" to="LearnMoveScreen" method="on_level_up_changed"]
 [connection signal="aim_counted" from="AimPreview" to="FocusCutIn" method="on_aim_counted"]
 [connection signal="focus_cost_changed" from="TimeSystem" to="FocusCutIn" method="on_focus_cost_changed"]
+[connection signal="technique_upgrades_changed" from="Squad" to="EvolutionScreen" method="on_technique_upgrades_changed"]
+[connection signal="evolution_changed" from="EvolutionSystem" to="LearnMoveScreen" method="on_evolution_changed"]

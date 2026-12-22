@@ -26,6 +26,7 @@ const WAIT_LIMIT: float = 5.0
 @onready var _levels: MonsterLevels = $"../MonsterLevels"
 @onready var _screen: LevelUpScreen = $"../LevelUpScreen"
 @onready var _hud: Hud = $"../Hud"
+@onready var _learn: LearnMoveScreen = $"../LearnMoveScreen"
 
 var _techniques: Array[TechniqueData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
@@ -316,6 +317,22 @@ func _press_key(key: Key) -> void:
 		await _frames(2)
 
 
+# Le carte sono a caso: se quella scelta era una "mossa nuova" coi posti pieni
+# si apre la proposta della mossa, che ferma tasti e clic. La prova la rifiuta
+# (Esc se è sulla pagina Sostituisci, poi il tasto 3).
+func _refuse_learning() -> void:
+	await _frames(4)
+	var tries: int = 0
+	while _learn.shown_page() != "" and tries < 4:
+		tries += 1
+		await get_tree().create_timer(LearnMoveScreen.ACCEPT_DELAY + 0.1).timeout
+		if _learn.shown_page() == "sostituisci":
+			await _press_key(KEY_ESCAPE)
+			await get_tree().create_timer(LearnMoveScreen.ACCEPT_DELAY + 0.1).timeout
+		await _press_key(KEY_3)
+		await _frames(4)
+
+
 func _all_fit(card: ChoiceCard) -> bool:
 	for text: Array in card.measured_texts():
 		if float(text[2]) > float(text[3]) + 0.5:
@@ -351,6 +368,7 @@ func _check_screen() -> void:
 	_check(not _screen._open and ghosts.get_child_count() == 3 and _screen.shown_cards().is_empty(), "la schermata si chiude subito, le tre schede escono di scena")
 	await get_tree().create_timer(ChoiceCard.PICKED_SECONDS + 0.2).timeout
 	_check(ghosts.get_child_count() == 0, "finita l'uscita non resta niente")
+	await _refuse_learning()
 	# Scelta col clic.
 	await _open_level_up()
 	await get_tree().create_timer(0.5).timeout
@@ -371,6 +389,7 @@ func _check_screen() -> void:
 		await _frames(2)
 	_check(_picked == [2], "clic sulla terza scheda: scelta la terza carta (aperta %s, schede %d, clic in %s)" % [_screen._open, _screen.shown_cards().size(), at])
 	await get_tree().create_timer(0.6).timeout
+	await _refuse_learning()
 	# Rimescolata col tasto 4: le carte di prima cadono, ne arrivano altre.
 	await _open_level_up()
 	var old: Array[ChoiceCard] = _screen.shown_cards()
@@ -380,6 +399,7 @@ func _check_screen() -> void:
 	_check(_rerolls == 1 and fresh.size() == 3 and not fresh.has(old[0]) and _screen._open, "tasto 4: rimescolata, tre schede nuove")
 	await _press_key(KEY_1)
 	await get_tree().create_timer(0.6).timeout
+	await _refuse_learning()
 	# Testi lunghissimi: niente esce dal bordo.
 	var long_card: ChoiceCard = _long_card()
 	add_child(long_card)

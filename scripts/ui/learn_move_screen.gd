@@ -94,6 +94,8 @@ var _squad_owner_slots: PackedInt32Array = PackedInt32Array()
 var _squad_upgrades: Array = []
 # Sotto c'è la schermata delle carte: la striscia dei mostri resta accesa.
 var _over_cards: bool = false
+var _cards_open: bool = false
+var _evolution_open: bool = false
 
 var _screen: Control
 var _back: Control
@@ -148,7 +150,19 @@ func on_learning_changed(active: bool) -> void:
 ## si apre sopra le carte, il fondo si ferma sopra la striscia dei mostri (che
 ## lì resta accesa); sopra le altre schermate è pieno.
 func on_level_up_changed(active: bool) -> void:
-	_over_cards = active
+	_cards_open = active
+	_refresh_back()
+
+
+## Da collegare al segnale evolution_changed dell'evoluzione: anche la sua
+## schermata lascia accesa la striscia dei mostri.
+func on_evolution_changed(active: bool) -> void:
+	_evolution_open = active
+	_refresh_back()
+
+
+func _refresh_back() -> void:
+	_over_cards = _cards_open or _evolution_open
 	if _back != null:
 		_back.queue_redraw()
 
@@ -362,41 +376,16 @@ func _taken(move: TechniqueData) -> Dictionary:
 
 # Quante carte ha preso la mossa (potenziamenti e alterazioni).
 func _upgrade_times(move: TechniqueData) -> int:
-	var total: int = 0
-	for times: Variant in _taken(move).values():
-		total += int(times)
-	return total
-
-
-# Per quanto è moltiplicato un numero della mossa dai potenziamenti presi.
-func _factor(move: TechniqueData, property: String) -> float:
-	var factor: float = 1.0
-	if move_upgrades == null:
-		return factor
-	var taken: Dictionary = _taken(move)
-	for kind: MoveUpgradeData in move_upgrades.kinds:
-		if taken.has(kind.id) and kind.properties.has(property):
-			factor *= kind.factor(int(taken[kind.id]))
-	return factor
+	return MoveChoice.card_count(_taken(move))
 
 
 # Danno (o danno al secondo) e ricarica di una mossa: [etichetta, valore].
 func _numbers(move: TechniqueData) -> Array[PackedStringArray]:
-	var rows: Array[PackedStringArray] = []
-	if move.damage > 0.0:
-		rows.append(PackedStringArray(["DANNO", ChoiceFacts.number(move.damage * _factor(move, "damage"))]))
-	elif move.damage_per_second > 0.0:
-		rows.append(PackedStringArray(["DANNO AL SECONDO", ChoiceFacts.number(move.damage_per_second * _factor(move, "damage_per_second"))]))
-	if move.cooldown > 0.0:
-		rows.append(PackedStringArray(["RICARICA", "%s s" % ChoiceFacts.number(move.cooldown * _factor(move, "cooldown"))]))
-	return rows
+	return MoveChoice.numbers(move, _taken(move), move_upgrades)
 
 
 func _numbers_line(move: TechniqueData) -> String:
-	var parts: PackedStringArray = PackedStringArray()
-	for row: PackedStringArray in _numbers(move):
-		parts.append("%s %s" % [row[0], row[1]])
-	return " · ".join(parts)
+	return MoveChoice.numbers_line(move, _taken(move), move_upgrades)
 
 
 # I fatti della scheda della mossa nuova.
@@ -512,15 +501,7 @@ func _move_card(k: int) -> ChoiceCard:
 	var move: TechniqueData = _moves[k]
 	var signature: bool = _signatures[k] == 1
 	var element: TypeData = move.element_in(_data, _stage)
-	var facts: ChoiceFacts = ChoiceFacts.new()
-	facts.tag = "FIRMA ◆ · NON SI TOGLIE" if signature else "LASCIA IL POSTO"
-	facts.who = element.display_name if element != null else ""
-	facts.title = move.display_name
-	for row: PackedStringArray in _numbers(move):
-		facts.add_row(row[0], "", row[1])
-	if not signature:
-		facts.add_row("CARTE PERSE", "", str(_upgrade_times(move)))
-	facts.sentence = TechniqueInfo.describe(move, element)
+	var facts: ChoiceFacts = MoveChoice.slot_facts(move, element, "Firma ◆ · non si toglie" if signature else "", _taken(move), move_upgrades)
 	var card: ChoiceCard = ChoiceCard.new()
 	card.setup(str(k + 1), element.color if element != null else GOLD, null, facts, k * CARD_STAGGER)
 	card.enabled = not signature
@@ -564,21 +545,8 @@ func _draw_owned() -> void:
 
 # Pagina 2, in alto: la mossa che entra, coi suoi numeri.
 func _draw_enter_row() -> void:
-	if _move == null or _data == null:
-		return
-	var white: Color = ElectricUi.style().white
-	var element: TypeData = _move.element_in(_data, _stage)
-	var tint: Color = ElectricUi.vivid(element.color) if element != null else GOLD
-	var rect: Rect2 = Rect2(Vector2.ZERO, _enter_row.size)
-	var points: PackedVector2Array = ElectricUi.shape(rect, 7.0)
-	_enter_row.draw_colored_polygon(points, Color(0.04, 0.04, 0.07, 0.78))
-	_enter_row.draw_line(points[3], points[0], tint, 6.0, true)
-	var x: float = 26.0
-	x += ElectricUi.write(_enter_row, Vector2(x, 38.0), "ENTRA", 17, Color(white, 0.85), 0.0, 4.0) + 18.0
-	var numbers: String = _numbers_line(_move)
-	var numbers_width: float = ElectricUi.write(_enter_row, Vector2(rect.end.x - 22.0, 38.0), numbers, 18, tint.lightened(0.3), 1.0, 1.0)
-	var name_text: Array = ChoiceCard.one_line(ElectricUi.title_font(), _move.display_name.to_upper(), 42, 22, rect.end.x - 40.0 - numbers_width - x, 1.0)
-	ElectricUi.letters(_enter_row, ElectricUi.title_font(), Vector2(x, 44.0), name_text[0], name_text[1], white, 1.0)
+	if _move != null and _data != null:
+		MoveChoice.draw_enter_row(_enter_row, _move, _move.element_in(_data, _stage))
 
 
 func _page_root() -> Control:
