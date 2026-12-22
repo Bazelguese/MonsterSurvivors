@@ -1,0 +1,245 @@
+"""Strumenti del forno delle mappe (tools/map_bake.py), buoni per ogni mappa.
+
+Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
+(Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
+curve morbide, distanze, punti vietati, pendenze, regioni collegate.
+
+Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
+tabella: una riga per z, una colonna per x, estremi compresi.
+"""
+
+import math
+from collections import deque
+from dataclasses import dataclass, field
+
+import numpy as np
+
+# Lato di una casella della griglia dei punti vietati (come la griglia dell'orda).
+BLOCK_CELL = 1.0
+
+
+# ---------------------------------------------------------------------------
+# Le schede
+
+
+@dataclass
+class Obstacle:
+    """Una forma che non si attraversa: una spezzata con uno spessore."""
+
+    kind: str  # "rock" | "water" | "border"
+    points: list[tuple[float, float]]  # spezzata, in unita' del mondo (x, z)
+    radius: float  # meta' spessore
+    height: float  # quanto sporge dal terreno (0 per l'acqua)
+    closed: bool  # la spezzata si richiude (il bordo)
+    stops_shots: bool  # ferma i proiettili (roccia e bordo si', acqua no)
+
+
+@dataclass
+class MapBuild:
+    """Una mappa sfornata, prima di diventare file."""
+
+    name: str
+    # Tutto il terreno disegnato: x e z dell'angolo nord-ovest, larghezza, profondita'.
+    rect: tuple[float, float, float, float]
+    cell: float  # lato di una cella delle altezze
+    height: np.ndarray  # float32 [righe z, colonne x], in unita'
+    obstacles: list[Obstacle]
+    start: tuple[float, float]
+    # I guadi: l'acqua resta un ostacolo solo, ma non ferma chi sta entro
+    # ford_width / 2 dal centro di un guado.
+    fords: list[tuple[float, float]] = field(default_factory=list)
+    ford_width: float = 0.0
+    rocks: list[tuple] = field(default_factory=list)  # (x, z, yaw, scale, mesh_index)
+    props: list[tuple] = field(default_factory=list)  # (x, z, cell_index, height, mirror)
+    moods: list[dict] = field(default_factory=list)
+
+
+def grid_points(rect, cell):
+    """Le x e le z di ogni punto delle altezze, come due tabelle."""
+    x0, z0, width, depth = rect
+    xs = x0 + np.arange(round(width / cell) + 1) * cell
+    zs = z0 + np.arange(round(depth / cell) + 1) * cell
+    return np.meshgrid(xs, zs)
+
+
+def block_centers(rect):
+    """Le x e le z del centro di ogni casella dei punti vietati."""
+    x0, z0, width, depth = rect
+    xs = x0 + (np.arange(round(width / BLOCK_CELL)) + 0.5) * BLOCK_CELL
+    zs = z0 + (np.arange(round(depth / BLOCK_CELL)) + 0.5) * BLOCK_CELL
+    return np.meshgrid(xs, zs)
+
+
+# ---------------------------------------------------------------------------
+# Curve e rumore
+
+
+def smoothstep(start, end, value):
+    """Da 0 (a `start`) a 1 (a `end`), partendo e arrivando piano."""
+    t = np.clip((value - start) / (end - start), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def soft_steps(profile, value):
+    """Una scalinata morbida: passa per i punti (distanza, altezza) di `profile`,
+    piatta in ognuno, e resta ferma prima del primo e dopo l'ultimo."""
+    result = np.full(np.shape(value), float(profile[0][1]))
+    for (start, low), (end, high) in zip(profile, profile[1:]):
+        result = result + (high - low) * smoothstep(start, end, value)
+    return result
+
+
+def smooth_curve(points, step, closed=False):
+    """Una curva morbida che passa per i punti dati (Catmull-Rom), spezzata in
+    tratti lunghi circa `step`. Coordinate al centesimo: cosi' i controlli
+    vedono gli stessi numeri che finiscono nei file."""
+    count = len(points)
+    pins = np.array(points, dtype=float)
+    curve = []
+    for i in range(count if closed else count - 1):
+        if closed:
+            a, b, c, d = (pins[(i + k) % count] for k in (-1, 0, 1, 2))
+        else:
+            b, c = pins[i], pins[i + 1]
+            a = pins[i - 1] if i > 0 else 2 * b - c
+            d = pins[i + 2] if i + 2 < count else 2 * c - b
+        pieces = max(1, round(math.dist(b, c) / step))
+        for t in np.arange(pieces) / pieces:
+            curve.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t**2
+                                + (3 * b - a - 3 * c + d) * t**3))
+    if not closed:
+        curve.append(pins[-1])
+    return [(round(float(x), 2), round(float(z), 2)) for x, z in curve]
+
+
+def noise(x, z, wavelength, seed):
+    """Rumore morbido fra -1 e 1 circa: colline larghe circa `wavelength`."""
+    rng = np.random.default_rng(seed)
+    size = 256
+    angles = rng.random((size, size)) * 2 * math.pi
+    grad_x, grad_z = np.cos(angles), np.sin(angles)
+    u, v = x / wavelength, z / wavelength
+    col, row = np.floor(u).astype(int), np.floor(v).astype(int)
+    fu, fv = u - col, v - row
+    ease_u = fu**3 * (fu * (6 * fu - 15) + 10)
+    ease_v = fv**3 * (fv * (6 * fv - 15) + 10)
+
+    def corner(dc, dr):
+        c, r = (col + dc) % size, (row + dr) % size
+        return grad_x[r, c] * (fu - dc) + grad_z[r, c] * (fv - dr)
+
+    top = corner(0, 0) * (1 - ease_u) + corner(1, 0) * ease_u
+    bottom = corner(0, 1) * (1 - ease_u) + corner(1, 1) * ease_u
+    return (top * (1 - ease_v) + bottom * ease_v) * math.sqrt(2)
+
+
+# ---------------------------------------------------------------------------
+# Distanze e punti vietati
+
+
+def polyline_distance(x, z, points, closed=False):
+    """Quanto dista ogni punto (x, z) dalla spezzata."""
+    ends = list(points) + [points[0]] if closed else list(points)
+    if len(ends) == 1:
+        return np.hypot(x - ends[0][0], z - ends[0][1])
+    best = np.full(np.shape(x), np.inf)
+    for (ax, az), (bx, bz) in zip(ends, ends[1:]):
+        dx, dz = bx - ax, bz - az
+        length2 = dx * dx + dz * dz
+        t = np.clip(((x - ax) * dx + (z - az) * dz) / length2, 0.0, 1.0) if length2 else 0.0
+        best = np.minimum(best, (x - ax - t * dx) ** 2 + (z - az - t * dz) ** 2)
+    return np.sqrt(best)
+
+
+def polyline_closeness(x, z, points, width):
+    """Quanto e' vicina la spezzata: circa 1 sopra di essa, quasi 0 oltre due
+    volte `width`. A differenza della distanza non ha spigoli nelle anse, quindi
+    il terreno modellato con questa resta liscio."""
+    total = np.zeros(np.shape(x))
+    for (ax, az), (bx, bz) in zip(points, points[1:]):
+        near = np.exp(-((x - (ax + bx) / 2) ** 2 + (z - (az + bz) / 2) ** 2) / width**2)
+        total += near * math.dist((ax, az), (bx, bz))
+    total /= width * math.sqrt(math.pi)
+    return np.tanh(1.6 * total) / math.tanh(1.6)
+
+
+def polyline_length(points):
+    return sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+
+
+def inside_polygon(x, z, points):
+    """Vero per i punti dentro la spezzata chiusa."""
+    inside = np.zeros(np.shape(x), dtype=bool)
+    for (ax, az), (bx, bz) in zip(points, points[1:] + points[:1]):
+        if az != bz:
+            crosses = (az > z) != (bz > z)
+            inside ^= crosses & (x < ax + (z - az) * (bx - ax) / (bz - az))
+    return inside
+
+
+def blocked_at(build, kinds, x, z):
+    """Vero dove (x, z) sta dentro un ostacolo di uno dei tipi dati.
+    Il bordo vieta la sua fascia e tutto quello che c'e' fuori; l'acqua non
+    vieta i guadi."""
+    blocked = np.zeros(np.shape(x), dtype=bool)
+    for obstacle in build.obstacles:
+        if obstacle.kind not in kinds:
+            continue
+        hit = polyline_distance(x, z, obstacle.points, obstacle.closed) <= obstacle.radius
+        if obstacle.kind == "border":
+            hit |= ~inside_polygon(x, z, obstacle.points)
+        elif obstacle.kind == "water":
+            for ford_x, ford_z in build.fords:
+                hit &= np.hypot(x - ford_x, z - ford_z) > build.ford_width / 2
+        blocked |= hit
+    return blocked
+
+
+def blocked_grid(build, kinds):
+    """La griglia dei punti vietati: una casella ogni unita', giudicata al centro."""
+    return blocked_at(build, kinds, *block_centers(build.rect))
+
+
+# ---------------------------------------------------------------------------
+# Misure
+
+
+def slope_degrees(height, cell):
+    """La pendenza in ogni punto, in gradi."""
+    along_z, along_x = np.gradient(height.astype(float), cell)
+    return np.degrees(np.arctan(np.hypot(along_x, along_z)))
+
+
+def label_regions(free):
+    """Numera le regioni di caselle vere che si toccano per un lato.
+    Restituisce la tabella dei numeri (0 = casella falsa) e quante sono."""
+    labels = np.zeros(free.shape, dtype=int)
+    rows, cols = free.shape
+    count = 0
+    for seed in zip(*np.nonzero(free)):
+        if labels[seed]:
+            continue
+        count += 1
+        labels[seed] = count
+        queue = deque([seed])
+        while queue:
+            r, c = queue.popleft()
+            for near in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+                if (0 <= near[0] < rows and 0 <= near[1] < cols
+                        and free[near] and not labels[near]):
+                    labels[near] = count
+                    queue.append(near)
+    return labels, count
+
+
+def window_drop(height, use, columns, rows):
+    """Per ogni finestra di rows x columns punti, il dislivello fra il punto
+    piu' alto e il piu' basso, contando solo i punti dove `use` e' vero."""
+    def slide(table, pick):
+        view = np.lib.stride_tricks.sliding_window_view
+        table = pick(view(table, columns, axis=1), axis=-1)
+        return pick(view(table, rows, axis=0), axis=-1)
+
+    drop = (slide(np.where(use, height, -np.inf), np.max)
+            - slide(np.where(use, height, np.inf), np.min))
+    return np.maximum(drop, 0.0)  # le finestre senza punti buoni valgono 0

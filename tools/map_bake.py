@@ -1,0 +1,337 @@
+"""Forno delle mappe: scolpisce il terreno del gioco a partire da una ricetta.
+
+Come il forno degli effetti (tools/vfx_bake.py) e quello dei suoni
+(tools/sfx_bake.py), qui non c'e' niente di disegnato a mano: ogni mappa e' una
+ricetta con ogni cosa al suo posto (tools/map_canyon.py: qui il torrente, qui
+la parete, qui i guadi), e il forno la trasforma in altezze e ostacoli. La
+mappa e' sempre uguale: stessa ricetta, stesso risultato.
+
+Per spostare qualcosa si cambia la ricetta, si guarda la pianta (--preview) e
+si rilancia --check, che dice se la mappa e' ancora buona da giocare: si
+cammina dappertutto, niente salite ripide, i guadi si passano, la partenza e'
+libera.
+
+Uso:
+    python3 tools/map_bake.py canyon --check          i controlli, uno per riga
+    python3 tools/map_bake.py canyon --preview DIR    in DIR la pianta (plan.png)
+                                                      e le pendenze (slope.png)
+
+Serve Python 3 con numpy e Pillow.
+"""
+
+import argparse
+import math
+import re
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+import map_canyon
+from map_core import (
+    BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, inside_polygon,
+    label_regions, polyline_distance, polyline_length, slope_degrees, window_drop,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+RECIPES = {"canyon": map_canyon}
+
+WALKER = {"rock", "water", "border"}  # cosa ferma chi cammina
+FLOATER = {"rock", "border"}  # cosa ferma chi fluttua
+
+
+# ---------------------------------------------------------------------------
+# I controlli
+
+
+def of_kind(build, kind):
+    return [o for o in build.obstacles if o.kind == kind]
+
+
+def span(obstacle):
+    """Quanto e' lungo in tutto un ostacolo, spessore compreso."""
+    far = max(math.dist(a, b) for a in obstacle.points for b in obstacle.points)
+    return far + 2 * obstacle.radius
+
+
+def split_rocks(build):
+    """(pareti, gruppi di massi): e' parete cio' che e' lungo piu' di 8 unita'."""
+    rocks = of_kind(build, "rock")
+    return [o for o in rocks if span(o) > 8.0], [o for o in rocks if span(o) <= 8.0]
+
+
+def ford_passage(build, water, ford):
+    """Quanto e' larga la strettoia di un guado: la distanza piu' corta fra
+    l'acqua che sta a monte e quella che sta a valle."""
+    reach = build.ford_width / 2 + 2 * water.radius
+    side = np.arange(-reach, reach + 0.05, 0.2)
+    x, z = np.meshgrid(ford[0] + side, ford[1] + side)
+    wet = blocked_at(build, {"water"}, x, z)
+    labels, count = label_regions(wet)
+    if count != 2:
+        return 0.0
+    first, second = (np.column_stack((x[labels == n], z[labels == n])) for n in (1, 2))
+    gaps = first[:, None, :] - second[None, :, :]
+    return float(np.hypot(gaps[..., 0], gaps[..., 1]).min())
+
+
+def check(build):
+    """Controlla la mappa. Restituisce una riga per controllo, [ok] o [NO]."""
+    recipe = RECIPES[build.name]
+    lines = []
+
+    def note(name, passed, detail):
+        lines.append(f"[{'ok' if passed else 'NO'}] {name}: {detail}")
+
+    border = of_kind(build, "border")
+    water = of_kind(build, "water")
+    walls, boulders = split_rocks(build)
+    center_x, center_z = block_centers(build.rect)
+    point_x, point_z = grid_points(build.rect, build.cell)
+
+    free = ~blocked_grid(build, WALKER)
+    # Pendenze e dislivelli si guardano su ogni punto delle altezze, piu' fitti
+    # delle caselle: due per unita'.
+    open_points = ~blocked_at(build, WALKER, point_x, point_z)
+    low = float(build.height[open_points].min())
+    high = float(build.height[open_points].max())
+
+    width = float(np.ptp(center_x[free])) + BLOCK_CELL
+    depth = float(np.ptp(center_z[free])) + BLOCK_CELL
+    note("campo", 130 <= width <= 150 and 130 <= depth <= 150,
+         f"largo {width:.0f} e profondo {depth:.0f} (fra 130 e 150)")
+
+    steepest = float(slope_degrees(build.height, build.cell)[open_points].max())
+    note("pendenza", steepest <= recipe.MAX_WALK_SLOPE,
+         f"al massimo {steepest:.1f} gradi (limite {recipe.MAX_WALK_SLOPE:.0f})")
+
+    columns, rows = (round(side / build.cell) + 1 for side in recipe.SCREEN_WINDOW)
+    drop = float(window_drop(build.height, open_points, columns, rows).max())
+    note("dislivello", drop <= recipe.MAX_SCREEN_DROP,
+         f"al massimo {drop:.2f} in una schermata (limite {recipe.MAX_SCREEN_DROP:.1f})")
+
+    note("rilievo", high - low >= 4.0,
+         f"{high - low:.2f} fra il punto piu' basso e il piu' alto (almeno 4)")
+
+    inside = (inside_polygon(center_x, center_z, border[0].points) if border
+              else np.ones(free.shape, dtype=bool))
+    share = free.sum() / inside.sum()
+    note("aperto", share >= recipe.MIN_OPEN,
+         f"{share:.1%} del campo e' libero (almeno {recipe.MIN_OPEN:.0%})")
+
+    start_cell = (int((build.start[1] - build.rect[1]) / BLOCK_CELL),
+                  int((build.start[0] - build.rect[0]) / BLOCK_CELL))
+    for name, open_cells in (("unito a piedi", free),
+                             ("unito in volo", ~blocked_grid(build, FLOATER))):
+        _, regions = label_regions(open_cells)
+        note(name, regions == 1 and bool(open_cells[start_cell]),
+             f"{regions} regione/i, partenza {'libera' if open_cells[start_cell] else 'VIETATA'}")
+
+    if len(water) == 1:
+        labels, banks = label_regions(~blocked_grid(replace(build, fords=[]), {"water", "border"}))
+        sizes = [float((labels == n).sum() / inside.sum()) for n in range(1, banks + 1)]
+        note("torrente", banks == 2 and min(sizes) >= 0.2,
+             f"senza guadi taglia il campo in {banks} rive "
+             f"({', '.join(f'{size:.0%}' for size in sizes)} del campo)")
+        gaps = [ford_passage(build, water[0], ford) for ford in build.fords]
+        note("guadi", len(gaps) == 2 and min(gaps) >= recipe.FORD_WIDTH,
+             f"{len(gaps)} varchi, larghi {', '.join(f'{gap:.1f}' for gap in gaps) or '-'} "
+             f"nel punto piu' stretto (2, almeno {recipe.FORD_WIDTH:.0f})")
+    else:
+        note("torrente", False, f"{len(water)} ostacoli d'acqua (ne serve 1)")
+        note("guadi", False, "nessun torrente, nessun guado")
+
+    note("parete",
+         len(walls) == 1 and 18 <= polyline_length(walls[0].points) + 2 * walls[0].radius <= 24
+         and 2.0 <= walls[0].height <= 2.5,
+         ", ".join(f"lunga {polyline_length(o.points) + 2 * o.radius:.1f}, alta {o.height}"
+                   for o in walls) or "nessuna parete")
+
+    note("massi", len(boulders) in (4, 5) and all(2 <= span(o) <= 4 for o in boulders),
+         f"{len(boulders)} gruppi, larghi {', '.join(f'{span(o):.1f}' for o in boulders) or '-'}")
+
+    tallest = max((o.height for o in build.obstacles if o.kind != "border"), default=0.0)
+    note("altezze", tallest <= recipe.MAX_FIELD_OBSTACLE,
+         f"l'ostacolo piu' alto dentro il campo e' {tallest} (limite {recipe.MAX_FIELD_OBSTACLE})")
+
+    clearance = min((float(polyline_distance(*build.start, o.points, o.closed)) - o.radius
+                     for o in build.obstacles), default=math.inf)
+    note("partenza", bool(free[start_cell]) and clearance >= recipe.START_CLEARANCE,
+         f"l'ostacolo piu' vicino e' a {clearance:.1f} (almeno {recipe.START_CLEARANCE:.0f})")
+
+    if border:
+        south_mean, north_rise = rim_heights(build, border[0], water, point_x, point_z)
+        note("sud", south_mean <= low - 3,
+             f"oltre il bordo il terreno sta in media a {south_mean:.1f}, "
+             f"il campo non scende sotto {low:.1f} (almeno 3 di meno)")
+        note("nord", north_rise >= high + 12,
+             f"entro 20 oltre il bordo la parete arriva almeno a {north_rise:.1f}, "
+             f"il campo al massimo a {high:.1f} (almeno 12 di piu')")
+    else:
+        note("sud", False, "manca il bordo")
+        note("nord", False, "manca il bordo")
+
+    half = recipe.FIELD / 2
+    wanted = (-half - recipe.APRON_SIDE, -half - recipe.APRON_NORTH,
+              recipe.FIELD + 2 * recipe.APRON_SIDE,
+              recipe.FIELD + recipe.APRON_NORTH + recipe.APRON_SOUTH)
+    note("contorno", tuple(build.rect) == wanted and build.height.shape == point_x.shape,
+         f"terreno {tuple(build.rect)}, {build.height.shape[1]}x{build.height.shape[0]} altezze")
+
+    again = recipe.build()
+    note("ripetibile", np.array_equal(again.height, build.height)
+         and again.obstacles == build.obstacles,
+         "due sfornate, stesse altezze e stessi ostacoli")
+    return lines
+
+
+def rim_heights(build, border, water, x, z):
+    """Cosa c'e' oltre il bordo: la quota media nelle 10 unita' a sud, e la cima
+    piu' bassa fra quelle che la parete tocca nelle 20 unita' a nord. Colonna per
+    colonna, senza gli angoli e, a nord, senza la gola da cui esce il torrente."""
+    inside = inside_polygon(x, z, border.points)
+    dry = np.ones(x.shape[1], dtype=bool)
+    for stream in water:
+        near = polyline_distance(x, z, stream.points) < 15
+        dry &= ~(near & (z < build.start[1]) & ~inside).any(axis=0)
+    reach = max(abs(px) for px, _ in border.points) - 20
+    south, north = [], []
+    for col in np.nonzero(np.abs(x[0]) <= reach)[0]:
+        rows = np.nonzero(inside[:, col])[0]
+        steps = lambda units: round(units / build.cell)
+        south.append(build.height[rows[-1] + 1:rows[-1] + 1 + steps(10), col].mean())
+        if dry[col]:
+            north.append(build.height[rows[0] - steps(20):rows[0], col].max())
+    return float(np.mean(south)), float(np.min(north))
+
+
+# ---------------------------------------------------------------------------
+# Le anteprime
+
+PIXELS = 5  # pixel per unita' del mondo
+KIND_COLORS = {"rock": (214, 128, 62), "water": (64, 132, 214), "border": (150, 70, 160)}
+
+
+def camera_view(target):
+    """Gli angoli del terreno che la camera della partita inquadra guardando
+    `target`, su uno schermo 16:9. I numeri sono quelli di camera.tres."""
+    text = (ROOT / "data/config/camera.tres").read_text()
+    tilt, distance, fov = (float(re.search(rf"^{key} = ([\d.]+)", text, re.M).group(1))
+                           for key in ("tilt_degrees", "distance", "fov_degrees"))
+    tilt, half = math.radians(tilt), math.radians(fov / 2)
+    eye_y, eye_z = distance * math.sin(tilt), distance * math.cos(tilt)
+    corners = []
+    for angle, sides in ((tilt - half, (-1, 1)), (tilt + half, (1, -1))):
+        ray = eye_y / math.sin(angle)  # dall'occhio al terreno
+        wide = ray * math.cos(half) * math.tan(half) * 16 / 9
+        corners += [(target[0] + side * wide, target[1] + eye_z - eye_y / math.tan(angle))
+                    for side in sides]
+    return corners
+
+
+def draw_plan(build):
+    """La pianta dall'alto. Il campo usa tutta la scala dei grigi; fuori, dove i
+    dislivelli sono dieci volte tanto, la scala e' un'altra e tende al viola."""
+    x0, z0, width, depth = build.rect
+    size = (round(width * PIXELS), round(depth * PIXELS))
+    px = lambda p: ((p[0] - x0) * PIXELS, (p[1] - z0) * PIXELS)
+    height = np.asarray(Image.fromarray(build.height).resize(size, Image.Resampling.BICUBIC))
+    x, z = np.meshgrid(x0 + (np.arange(size[0]) + 0.5) / PIXELS,
+                       z0 + (np.arange(size[1]) + 0.5) / PIXELS)
+    borders = of_kind(build, "border")
+    inside = inside_polygon(x, z, borders[0].points) if borders else np.ones(x.shape, bool)
+
+    def grey(part, low_tone, high_tone):
+        low, high = height[part].min(), height[part].max()
+        return low_tone + (height - low) / max(high - low, 0.01) * (high_tone - low_tone)
+
+    tone = grey(inside, 60, 235)
+    image = np.repeat(tone[..., None], 3, axis=2)
+    if not inside.all():
+        image[~inside] = (grey(~inside, 15, 170)[..., None] * (0.95, 0.85, 1.0))[~inside]
+    # Curve di livello: ogni mezza unita' nel campo, ogni 2 fuori.
+    level = np.floor(np.where(inside, height / 0.5, height / 2.0))
+    line = np.zeros(level.shape, bool)
+    line[1:] |= level[1:] != level[:-1]
+    line[:, 1:] |= level[:, 1:] != level[:, :-1]
+    image[line] *= 0.72
+    for kind, color in KIND_COLORS.items():
+        shape = blocked_at(build, {kind}, x, z)
+        if kind == "border":  # solo la sua fascia, non tutto il fuori
+            shape &= inside
+        image[shape] = image[shape] * 0.25 + np.array(color) * 0.75
+
+    picture = Image.fromarray(np.clip(image, 0, 255).astype(np.uint8))
+    draw = ImageDraw.Draw(picture)
+    font = ImageFont.load_default(18)
+
+    def label(point, text, color):
+        spot = px(point)
+        draw.text((spot[0] + 12, spot[1] - 10), text, fill=color, font=font,
+                  stroke_width=3, stroke_fill=(0, 0, 0))
+
+    half = build.ford_width / 2
+    for number, (fx, fz) in enumerate(build.fords, 1):
+        draw.ellipse(px((fx - half, fz - half)) + px((fx + half, fz + half)),
+                     outline=(120, 255, 160), width=3)
+        label((fx + half, fz), f"guado {number}", (120, 255, 160))
+    view = [px(corner) for corner in camera_view(build.start)]
+    draw.line(view + view[:1], fill=(255, 230, 90), width=3)
+    sx, sy = px(build.start)
+    draw.ellipse((sx - 7, sy - 7, sx + 7, sy + 7), fill=(255, 255, 255), outline=(0, 0, 0))
+    label(build.start, "partenza", (255, 255, 255))
+    # In un angolo: quanto e' lungo un passo di 20 unita', e il nord in alto.
+    draw.line((20, 40, 20 + 20 * PIXELS, 40), fill=(255, 255, 255), width=4)
+    draw.text((20, 12), "20 unita'   (nord in alto)", fill=(255, 255, 255), font=font)
+    return picture
+
+
+def draw_slope(build):
+    """Le pendenze: piu' chiaro = piu' ripido; in rosso dove si cammina e si
+    superano gli 8 gradi."""
+    slope = slope_degrees(build.height, build.cell)
+    walkable = ~blocked_at(build, WALKER, *grid_points(build.rect, build.cell))
+    grey = np.where(walkable, slope * 18 + 40, np.minimum(slope * 1.6, 110))
+    image = np.repeat(np.clip(grey, 0, 255)[..., None], 3, axis=2)
+    image[~walkable] *= (0.8, 0.75, 1.0)
+    image[walkable & (slope > 8)] = (230, 40, 40)
+    picture = Image.fromarray(image.astype(np.uint8))
+    return picture.resize((picture.width * 2, picture.height * 2), Image.Resampling.NEAREST)
+
+
+def write_previews(build, folder):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, picture in (("plan.png", draw_plan(build)), ("slope.png", draw_slope(build))):
+        picture.save(folder / name)
+        print(folder / name)
+
+
+# ---------------------------------------------------------------------------
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Forno delle mappe.")
+    parser.add_argument("map", choices=sorted(RECIPES), help="quale mappa")
+    parser.add_argument("--check", action="store_true", help="controlla la mappa")
+    parser.add_argument("--preview", metavar="DIR", type=Path, help="scrive le anteprime in DIR")
+    options = parser.parse_args()
+    if not options.check and options.preview is None:
+        parser.error("serve --check oppure --preview DIR")
+
+    build = RECIPES[options.map].build()
+    if options.preview is not None:
+        write_previews(build, options.preview)
+    if options.check:
+        lines = check(build)
+        print("\n".join(lines))
+        failed = [line[5:].split(":")[0] for line in lines if line.startswith("[NO]")]
+        if failed:
+            print(f"Forno delle mappe, {build.name}: non va: {', '.join(failed)}.")
+            sys.exit(1)
+        print(f"Forno delle mappe, {build.name}: tutto come previsto ({len(lines)} controlli).")
+
+
+if __name__ == "__main__":
+    main()
