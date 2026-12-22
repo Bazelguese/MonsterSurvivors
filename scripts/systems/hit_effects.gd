@@ -14,6 +14,8 @@ const MAX_DIGITS: int = 4
 
 @export var config: HitEffectsConfig
 @export var camera_config: CameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 @onready var _sprites: MultiMeshInstance3D = %Digits
 
@@ -147,7 +149,7 @@ func _show_number(point: Vector2, amount: float, color: Color, size: float) -> v
 	for d: int in text.length():
 		_digits[k * MAX_DIGITS + d] = text.unicode_at(d) - 48
 	_life[k] = config.number_seconds
-	_origin[k] = Vector3(point.x + randf_range(-1.0, 1.0) * config.number_spread, config.number_height, point.y)
+	_origin[k] = Vector3(point.x + randf_range(-1.0, 1.0) * config.number_spread, config.number_height + TerrainData.height(terrain, point), point.y)
 	_scale[k] = size * config.number_scale
 	_row[k] = config.ramps.row_of(color)
 

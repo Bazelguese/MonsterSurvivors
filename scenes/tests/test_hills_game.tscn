@@ -43,3 +43,21 @@ terrain = ExtResource("hills")
 
 [node name="Summons" parent="."]
 terrain = ExtResource("hills")
+
+[node name="Projectiles" parent="."]
+terrain = ExtResource("hills")
+
+[node name="HitEffects" parent="."]
+terrain = ExtResource("hills")
+
+[node name="AttackEffects" parent="."]
+terrain = ExtResource("hills")
+
+[node name="VolumeEffects" parent="."]
+terrain = ExtResource("hills")
+
+[node name="AimGhost" parent="."]
+terrain = ExtResource("hills")
+
+[node name="GhostVolumes" parent="."]
+terrain = ExtResource("hills")

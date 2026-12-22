@@ -3325,3 +3325,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Nella scena con le colline stanno sul pendio anche barre della vita, segni, aree d'attacco degli élite, oggetti, fiori, creature evocate, rovi e barriere. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain_marks.tscn`.
 - Aperti: numeri dei danni, proiettili ed effetti (C6), mira del Focus (C7). Gli fps li misura Davide alla fine.
+
+## 2026-12-22 — Passo C6: colpi e mosse sulle colline
+
+- Proiettili, numeri dei danni ed effetti (piatti e a volume) seguono il pendio nella scena con le colline. Il gioco vero resta piatto e gli effetti lì sono uguali a prima. Prova `scenes/tests/test_terrain_effects.tscn`.
+- Aperti: mira del Focus, costellazione, raffica, filtro e radar (C7).

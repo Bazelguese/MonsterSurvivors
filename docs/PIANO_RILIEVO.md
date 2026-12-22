@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4 e C5.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatti: C1, C2, C3 ("Vanno bene, vai con C4", Davide 2026-12-22), C4, C5 e C6.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -66,7 +66,7 @@
 |---|---|---|
 | **C4** (fatto, mancano gli fps) | Il file del rilievo, il terreno, domatore, telecamera, orda e mostri con le loro ombre | Piedi e ombre sul terreno ovunque; fps misurati da Davide |
 | **C5** (fatto) | Barre della vita, segni sugli élite, segnali d'attacco a terra, oggetti, creature evocate, rovi e barriere | Ognuno alla quota giusta in cima a una collina e a metà pendio |
-| **C6** | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
+| **C6** (fatto) | Colpi e mosse: proiettili, effetti piatti e a volume | I disegni a terra seguono il pendio; si riguardano le mosse una per una, su una collina |
 | **C7** | Focus: mira col mouse, anteprima, costellazione, raffica, filtro e radar | Il punto mirato sta sotto il cursore anche sui pendii |
 | **C8** | La mappa vera e la prova generale: partita automatica fino al duello, fps, video | Nessun errore, nessun nemico bloccato |
 | **C9** | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
@@ -81,7 +81,9 @@ A ogni passo si rilanciano le prove dei sistemi toccati.
 
 **Come è fatto C5.** Barre, segni, aree degli élite, oggetti, fiori, creature evocate, rovi e barriere chiedono la quota allo stesso file. Le aree a terra si dividono in quadretti e si piegano sul pendio; anelli e fiori piccoli si inclinano con lui; il cerchio del rialzo si piega. Prova `scenes/tests/test_terrain_marks.tscn`, a metà pendio (27°) e in cima.
 
-**Ancora in pianura fino a C6-C7:** numeri dei danni, proiettili, effetti e la mira del Focus. In cima a una collina si vedono più in basso del dovuto.
+**Come è fatto C6.** I disegni a terra si piegano sul pendio; fiamme, spuntoni e scoppi partono dalla quota del loro punto; scintille e sassi rimbalzano sul terreno che hanno sotto; un colpo lungo (getto, stoccata) segue la pendenza e passa sopra le gobbe; il proiettile vola sempre alla stessa altezza da terra. Prova `scenes/tests/test_terrain_effects.tscn`: tutti i 68 effetti a volume attorno a una collina, guardati nelle schermate.
+
+**Ancora in pianura fino a C7:** la mira del Focus. In cima a una collina si vedono più in basso del dovuto.
 
 ## 6. Cosa serve da Davide
 

@@ -237,6 +237,8 @@ func _quad(sheet: VfxSheet, at: Vector2, scale: float, frame: float, row: int) -
 	var above: float = (sheet.origin.y - sheet.frame_size.y * 0.5) * unit * scale
 	var z_axis: Vector3 = _right.cross(_up)
 	var nearer: float = (sheet.frame_size.y - sheet.origin.y) * unit * scale * _nearer_per_unit
+	if terrain != null:
+		nearer = TerrainData.nearer(terrain, at, (sheet.frame_size.y - sheet.origin.y) * unit * scale, Basis(_right, _up, z_axis))
 	var center: Vector3 = TerrainData.ground(terrain, at, GroundShapes.HEIGHT) + _right * right + _up * above
 	return PackedFloat32Array([
 		_right.x * wide, _up.x * tall, z_axis.x, center.x,

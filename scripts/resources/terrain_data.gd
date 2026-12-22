@@ -9,6 +9,10 @@ extends Resource
 ## inclinati come la camera, comincerebbero a entrare nel pendio alle loro spalle.
 const MAX_SLOPE: float = 30.0
 const SLOPE_REACH: float = 0.25
+## Quanto poco può guardare in giù la camera nei conti di "nearer".
+const MIN_VIEW: float = 0.17
+## In quante parti si divide per lato un foglio di effetti steso a terra.
+const SHEET_CUTS: int = 15
 
 ## Lato della mappa quadrata e lato di un quadretto del rilievo (unità).
 @export var size: float = 200.0
@@ -38,6 +42,32 @@ static func lean(terrain: TerrainData, p: Vector2) -> Basis:
 		return Basis.IDENTITY
 	var slope: Vector2 = terrain.slope_at(p)
 	return Basis(Quaternion(Vector3.UP, Vector3(-slope.x, 1.0, -slope.y).normalized()))
+
+
+## Di quanto far contare più vicino alla camera un riquadro in piedi che
+## scende di "below" sotto il suo punto d'appoggio, perché il pendio davanti
+## non lo tagli (view: il verso degli sprite). In piano: below per la
+## cotangente dell'inclinazione.
+static func nearer(terrain: TerrainData, p: Vector2, below: float, view: Basis) -> float:
+	var toward: Vector2 = Vector2(view.z.x, view.z.z)
+	var tilt_cos: float = toward.length()
+	var tilt_sin: float = maxf(view.z.y, MIN_VIEW)
+	if below <= 0.0 or tilt_cos < 0.001:
+		return 0.0
+	# Quanto sale il terreno verso la camera, fin dove la vista lo incontra.
+	var reach: float = below / tilt_sin
+	var slope: float = (height(terrain, p + toward / tilt_cos * reach) - height(terrain, p)) / reach
+	return below * (tilt_cos + slope * tilt_sin) / maxf(tilt_sin - slope * tilt_cos, MIN_VIEW)
+
+
+## Prepara un foglio steso a terra: diviso in quadretti, si piega sul pendio
+## (lo alza lo shader).
+static func bend_sheet(terrain: TerrainData, quad: QuadMesh, material: ShaderMaterial) -> void:
+	if terrain == null:
+		return
+	quad.subdivide_width = SHEET_CUTS
+	quad.subdivide_depth = SHEET_CUTS
+	teach(terrain, material)
 
 
 ## Dà il rilievo a un materiale il cui shader usa terrain.gdshaderinc. Va
