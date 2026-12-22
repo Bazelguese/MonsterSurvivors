@@ -5,8 +5,16 @@ extends Node
 ## tiene l'angolo e mira dov'è il cursore, il cursore torna quando serve.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le
 ## schermate (serve uno schermo, anche finto: xvfb-run).
+## Le attese di ciò che dura (camera che torna, mostri che si muovono) sono in
+## secondi, non in fotogrammi: senza schermo Godot ne fa più di 60 al secondo.
 
 const ANGLES: Array[float] = [0.0, 60.0, 90.0, 180.0, 250.0]
+## Quanto si aspetta al massimo che i mostri si muovano: stanno fermi finché non attaccano.
+const FACING_SECONDS: float = 10.0
+## Quanto può durare al massimo la raffica.
+const BURST_SECONDS: float = 15.0
+## In quanto tempo la camera deve essere tornata alla vista di prima.
+const RETURN_SECONDS: float = 1.5
 
 @onready var _look: CameraLook = $Main/CameraLook
 @onready var _rig: CameraRig = $Main/CameraRig
@@ -72,7 +80,7 @@ func _angle_checks(angle: float) -> void:
 	for step: Array in [[KEY_W, Vector2(0.0, -1.0)], [KEY_D, Vector2(1.0, 0.0)]]:
 		var from: Vector3 = _tamer.global_position
 		_send_key(step[0], true)
-		await _frames(12)
+		await _seconds(0.2)
 		_send_key(step[0], false)
 		await _frames(2)
 		var moved: Vector3 = _tamer.global_position - from
@@ -89,7 +97,7 @@ func _angle_checks(angle: float) -> void:
 			visible_now += 1
 	_check(name_at + "i nemici nascono fuori vista", _horde._count > before and visible_now == 0, "%d in vista su %d, fino a %.1f" % [visible_now, _horde._count - before, outline_far])
 	# L'orda conta a schermo quelli che si vedono davvero, né più né meno.
-	await _frames(20)
+	await _seconds(0.35)
 	var wrong_view: int = 0
 	for i: int in _horde._count:
 		var p: Vector2 = _horde._pos[i] - _horde._tamer_pos
@@ -119,12 +127,12 @@ func _angle_checks(angle: float) -> void:
 func _facing_check(name_at: String) -> void:
 	var wrong: int = 0
 	var seen: int = 0
-	for n: int in 240:
-		if seen >= 20:
-			break
+	var passed: float = 0.0
+	while seen < 20 and passed < FACING_SECONDS:
 		var was: PackedVector2Array = _squad._world_positions.duplicate()
 		await get_tree().process_frame
 		await _late()
+		passed += get_process_delta_time()
 		for i: int in was.size():
 			var way: Vector2 = _squad._world_positions[i] - was[i]
 			if _squad._pop_left[i] > 0.0:
@@ -171,7 +179,7 @@ func _focus_checks() -> void:
 	await _turn_to(130.0, 40.0)
 	_time.on_focus_granted(1000.0)
 	await _key(KEY_SPACE)
-	await _frames(40)
+	await _seconds(0.7)
 	_check("nel Focus il cursore c'è", _time.focus_active and not _look.is_looking())
 	_check_mouse_mode("e si vede", Input.MOUSE_MODE_VISIBLE)
 	_check("il Focus tiene l'angolo", is_equal_approx(_rig._turn, 130.0), str(_rig._turn))
@@ -179,12 +187,12 @@ func _focus_checks() -> void:
 	await _move(Vector2(150.0, 0.0))
 	_check("nel Focus il mouse non gira la camera", is_equal_approx(_rig._look_turn, turn))
 	await _key(KEY_1)
-	await _frames(40)
+	await _seconds(0.7)
 	var at: Vector2 = _screen_at(_squad._world_positions[0])
 	_check("il mostro scelto sta a sinistra, dove lo mette il gioco", absf(at.x / _view().x - _rig.config.focus_subject_screen_x) < 0.12, str(at / _view()))
 	await _shot("focus")
 	await _key(KEY_E)
-	await _frames(60)
+	await _seconds(1.0)
 	_check("si sta mirando", _wheel.shown()["level"] == "aiming", str(_wheel.shown()["level"]))
 	var aim_at: Vector2 = _screen_at(_squad._world_positions[0]) + Vector2(140.0, -90.0)
 	await _pointer(aim_at)
@@ -197,8 +205,10 @@ func _focus_checks() -> void:
 	var burst: bool = false
 	var kept: bool = true
 	var shot: bool = false
-	for n: int in 900:
+	var passed: float = 0.0
+	while passed < BURST_SECONDS:
 		await get_tree().process_frame
+		passed += get_process_delta_time()
 		if _rig.mode() == CameraRig.Mode.BURST:
 			burst = true
 			kept = kept and absf(_rig._turn - 130.0) < 0.1
@@ -210,7 +220,7 @@ func _focus_checks() -> void:
 		elif burst:
 			break
 	_check("la raffica parte e tiene l'angolo", burst and kept)
-	await _frames(90)
+	await _seconds(RETURN_SECONDS)
 	_check("poi si torna alla vista di prima", _rig.mode() == CameraRig.Mode.CLASSIC and absf(_rig._tilt - _rig._look_tilt) < 0.1 and absf(_rig._distance - _rig.config.distance) < 0.1, "%.1f %.1f" % [_rig._tilt, _rig._distance])
 	_check("il mouse gira di nuovo", _look.is_looking())
 	_time.on_level_up_changed(true)
@@ -270,6 +280,14 @@ func _shot(title: String) -> void:
 func _frames(count: int) -> void:
 	for n: int in count:
 		await get_tree().process_frame
+
+
+# Secondi veri, contati come li conta la camera: vale a qualunque numero di fps.
+func _seconds(amount: float) -> void:
+	var passed: float = 0.0
+	while passed < amount:
+		await get_tree().process_frame
+		passed += get_process_delta_time()
 
 
 # Dopo tutti i _process di questo fotogramma.
