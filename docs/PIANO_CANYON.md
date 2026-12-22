@@ -1,6 +1,6 @@
 # Il canyon nel gioco, con telecamera libera, colline e ostacoli veri — progetto
 
-*Scritto il 2026-12-22. **Da approvare**: finché Davide non lo approva non si costruisce niente e `docs/DESIGN.md` non cambia. Prende il posto dei passi M1-M7 di `docs/PIANO_MAPPE.md`, sospesi lo stesso giorno. Il passo M0 (la vetrina del canyon) è fatto e resta com'è.*
+*Scritto il 2026-12-22. **Approvato da Davide il 2026-12-22** ("Approvo il progetto"), con le proposte della sezione 9 ai punti 1, 4 e 5 e il salto dei mostri. Si costruisce nei passi K1-K6; `docs/DESIGN.md` si aggiorna all'ultimo passo. Prende il posto dei passi M1-M7 di `docs/PIANO_MAPPE.md`, sospesi lo stesso giorno. Il passo M0 (la vetrina del canyon) è fatto e resta com'è.*
 
 Ogni scelta è segnata così:
 

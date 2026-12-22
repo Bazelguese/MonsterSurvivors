@@ -3502,3 +3502,11 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 **Il "risalto" è una misura da mostrare a Davide, non una soglia che ha approvato lui.** Il metro (il pavimento di oggi), i 0,02 di tolleranza e i terreni scuriti sono scelte di Claude.
 
 **Aperto:** il giudizio di Davide sulla vetrina; gli fps sul suo PC; come stanno insieme canyon, colline e telecamera libera (voce qui sopra).
+
+## 2026-12-22 — Il canyon nel gioco: progetto approvato
+
+- Davide ha scelto **"Ostacoli veri"**: il canyon deve avere torrente, parete e massi che nessuno attraversa, anche se per le colline aveva scelto "niente pareti". Poi ha approvato `docs/PIANO_CANYON.md`, che prende il posto dei passi M1-M7 di `docs/PIANO_MAPPE.md`.
+- Approvate insieme al progetto, come proposte di Claude: il canyon prende il posto delle colline all'ultimo passo (il file delle colline resta, per tornare indietro con una riga); la mira si ferma al bordo del campo; vicino a una roccia la camera ravvicinata si alza un po'; i mostri della squadra raggiungono il loro posto con un salto.
+- Dalla rilettura del progetto, coi numeri veri della camera: perché niente copra mai il domatore la roccia del bordo dovrebbe essere alta al ginocchio e le grandi pareti stare a 16-17 unità, da dove si vedono poco; e parete bassa e massi lo coprono comunque. Per questo il primo passo, K1a, sono due prove del bordo da guardare e poi buttare, e sceglie Davide.
+- Passi: K1 (le due prove, poi il contorno ridisegnato), K2 (il canyon come rilievo del gioco), K3 (ostacoli per domatore, mostri e proiettili; camera sopra le rocce), K4 (l'orda e gli ostacoli), K5 (la partita automatica nel canyon), K6 (fps e ingresso nel gioco).
+- Aperto: il giudizio di Davide sulla vetrina (atmosfera, quanto scuro, oggetti disegnati dal codice, fps), che entra in K1; `docs/DESIGN.md` non è stato toccato e va aggiornato a K6 (le voci "Colline" e "Mappe" non vanno ancora d'accordo sugli ostacoli).
