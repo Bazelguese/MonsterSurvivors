@@ -587,12 +587,12 @@ TERRACE_WOBBLE, TERRACE_WOBBLE_WIDTH = 0.6, 38.0
 # Rientranze e speroni: la parete non corre parallela al bordo. Nelle rientranze (larghe
 # circa cosi') resta piu' bassa di tanto e il ripiano del banco si allunga; piu' in la' le
 # recupera, e li' e' piu' ripida. Crescono fra le prime due distanze, si spengono fra le altre.
-RECESS, RECESS_WIDTH = 3.4, 19.0
-RECESS_SHARE = (0.05, 0.4)  # da che punto a che punto del rumore c'e' la rientranza
-RECESS_FROM, RECESS_END = (6.5, 9.0), (12.5, 17.0)
+RECESS, RECESS_WIDTH = 2.4, 19.0
+RECESS_SHARE = (0.15, 0.5)  # da che punto a che punto del rumore c'e' la rientranza
+RECESS_FROM, RECESS_END = (6.5, 9.0), (11.5, 15.0)
 # I canaloni: tacche strette che scendono dritte verso il campo, una ogni tanto cosi' lungo
 # il bordo, profonde al piu' tanto, larghe questa parte del passo.
-GULLY, GULLY_EVERY = 1.6, 7.0
+GULLY, GULLY_EVERY = 1.3, 7.0
 GULLY_SHARE = (0.62, 0.9)
 # Le grandi pareti, oltre dove arriva la camera: (distanza, quota rispetto al fondo). Le
 # alzate sono strette e i ripiani larghi. Stanno piu' in alto di ogni occhio: nessuno sguardo
