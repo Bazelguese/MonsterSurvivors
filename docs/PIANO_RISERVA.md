@@ -36,7 +36,7 @@ Oggi il patto fa perdere per sempre un mostro con la sua build. Con la riserva l
 - Non recupera vita, neanche salendo di livello.
 - **Esperienza:** quando un mostro in campo ne guadagna, ogni riserva riceve metà della quota media: guadagno ÷ mostri in campo × 0,5 **(scelta mia: oggi l'esperienza va solo a chi dà il colpo finale)**.
 - Evoluzioni e mosse da imparare aspettano che torni in campo; le sue imprese non avanzano **(scelta mia)**.
-- Le ricariche delle sue mosse si fermano, e le carte del level-up escono solo per chi è in campo **(scelta mia, fatta costruendo R3: da confermare)**.
+- Le ricariche delle sue mosse si fermano, e le carte del level-up escono solo per chi è in campo **(scelta mia, fatta costruendo R3; confermata da Davide il 2026-12-22)**.
 
 **KO**
 

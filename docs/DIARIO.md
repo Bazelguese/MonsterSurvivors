@@ -3265,3 +3265,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 
 - Uniti i due lavori della giornata: la striscia dei mostri mostra solo chi è in campo, col tasto del suo posto; la fascetta della riserva sta in basso a sinistra, dove non copre né le barre né la scritta dell'esperienza, anche con 4 mostri.
 - `test_reserve_strip` controlla anche questo (15 controlli). La scheda del tasto Tab segue già la riserva.
+
+## 2026-12-22 — Riserva: confermate le tre scelte
+
+- Davide ha confermato: in riserva le ricariche delle mosse sono ferme, le carte del level-up escono solo per chi è in campo, il tasto del cambio è G. Scritte in `DESIGN.md`; il gioco faceva già così.
+- Aperti: il giudizio di Davide giocando (fps con 300 nemici, suono del cambio, equilibrio fra le classi).
