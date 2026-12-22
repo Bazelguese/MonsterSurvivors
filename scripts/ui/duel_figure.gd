@@ -49,6 +49,8 @@ var _view: Basis = Basis.IDENTITY
 var _shadow: MeshInstance3D
 var _tweens: Array[Tween] = []
 var _motion: Tween
+## Un movimento per ogni stato che cambia (steso, sottoterra).
+var _states: Dictionary = {}
 var _dimming: Tween
 var _tint: Color = Color.WHITE
 
@@ -225,26 +227,24 @@ func fall() -> void:
 	var from: Vector3 = feet
 	var from_lift: float = lift
 	_start().tween_method(func(share: float) -> void:
-		fallen = share
 		feet = from.lerp(home, share)
-		lift = from_lift * (1.0 - share), fallen, 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		lift = from_lift * (1.0 - share), 0.0, 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_change_state(^"fallen", 1.0, FALL_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 func rise() -> void:
-	var motion: Tween = _start()
-	motion.tween_property(self, ^"fallen", 0.0, 0.3)
-	_come_back(motion, 0.3)
+	_come_back(_start(), 0.3)
+	_change_state(^"fallen", 0.0, 0.3)
 
 
 ## Va sottoterra (e sparisce) o ne esce.
 func dig(under: bool) -> void:
 	if not under:
 		visible = true
-	var motion: Tween = _start()
-	motion.tween_property(self, ^"depth", 1.0 if under else 0.0, 0.25)
-	_come_back(motion, 0.25)
+	_come_back(_start(), 0.25)
+	_change_state(^"depth", 1.0 if under else 0.0, 0.25)
 	if under:
-		motion.tween_property(self, ^"visible", false, 0.0)
+		(_states[^"depth"] as Tween).tween_property(self, ^"visible", false, 0.0)
 
 
 ## Un sobbalzo di lato (colpo preso), senza fermare quello che stava facendo.
@@ -289,6 +289,15 @@ func _start() -> Tween:
 	squash = Vector2.ONE
 	_motion = _run()
 	return _motion
+
+
+# In piedi o stesa, sopra o sotto terra: va fino in fondo anche se intanto
+# comincia un altro movimento (la talpa esce e colpisce nello stesso istante).
+func _change_state(what: NodePath, value: float, seconds: float) -> PropertyTweener:
+	if _states.has(what) and (_states[what] as Tween).is_valid():
+		(_states[what] as Tween).kill()
+	_states[what] = _run()
+	return (_states[what] as Tween).tween_property(self, what, value, seconds)
 
 
 # Intanto torna al suo posto, se il movimento di prima l'aveva lasciata lontana.

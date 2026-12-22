@@ -203,6 +203,21 @@ func _check_mole() -> void:
 	_stage.on_fighter_dug(0, false)
 	await _pause(0.5)
 	_check("quando esce il mucchietto sparisce", mounds.is_empty() and _stage.figure_of(0).visible and _stage.figure_of(0).depth == 0.0)
+	# Esce e agisce nello stesso istante, come fa il duello: deve rivedersi.
+	for hits_boss: bool in [true, false]:
+		_stage.on_fighter_dug(0, true)
+		await _pause(0.5)
+		_stage.on_fighter_dug(0, false)
+		_stage.on_action_confirmed(0, 0, null, hits_boss)
+		await _pause(0.8)
+		_check("esce %s: si vede tutta" % ("e colpisce" if hits_boss else "con una mossa di sostegno"), _stage.figure_of(0).visible and _stage.figure_of(0).depth == 0.0, "sottoterra %.2f" % _stage.figure_of(0).depth)
+	# Chi si rialza e subito cambia posto torna in piedi.
+	_stage.on_fighter_knocked_out(1)
+	await _pause(0.6)
+	_stage.on_fighter_revived(1)
+	_stage.on_boss_target_changed(1)
+	await _pause(0.8)
+	_check("rialzato e subito in punta: è in piedi", _stage.figure_of(1).fallen == 0.0, "%.2f" % _stage.figure_of(1).fallen)
 
 
 # R nel mezzo di una scena: si riparte puliti.

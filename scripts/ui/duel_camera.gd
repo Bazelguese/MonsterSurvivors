@@ -91,7 +91,11 @@ func push(toward: Vector3) -> void:
 	if _held:
 		return
 	_push_at = toward
-	_push_left = _config.push_seconds
+	if _push_left <= 0.0:
+		_push_left = _config.push_seconds
+	elif _push_left < _config.push_seconds * 0.5:
+		# Stava tornando: riparte da dov'è, senza scatti.
+		_push_left = _config.push_seconds - _push_left
 
 
 func shake(amount: float) -> void:

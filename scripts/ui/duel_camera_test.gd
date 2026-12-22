@@ -73,6 +73,27 @@ func _check_moves() -> void:
 	_check("la spinta va verso la punta", before - _camera.position.distance_to(CONFIG.front()) > CONFIG.push_distance * 0.7)
 	_step(CONFIG.push_seconds)
 	_check("e torna da sola", _camera.position.is_equal_approx(CONFIG.strike_shot.eye()))
+	# A / D a raffica: le spinte si sommano senza scatti. Il passo più lungo
+	# fra due fotogrammi resta quello di una spinta sola.
+	var single: float = _longest_step([0.0])
+	for gap: float in [0.1, 0.2, 0.3, 0.45]:
+		var burst: float = _longest_step([0.0, gap, gap, gap])
+		_check("spinte ogni %.2f s: nessuno scatto" % gap, burst < single * 1.6, "%.3f contro %.3f" % [burst, single])
+
+
+# Una spinta dopo ognuna di queste attese, alternando il punto: il passo più lungo.
+func _longest_step(gaps: Array) -> float:
+	var longest: float = 0.0
+	var last: Vector3 = _camera.position
+	for k: int in gaps.size() + 1:
+		var wait: float = gaps[k] if k < gaps.size() else 1.0
+		for frame: int in roundi(wait * 60.0):
+			_step(1.0 / 60.0)
+			longest = maxf(longest, _camera.position.distance_to(last))
+			last = _camera.position
+		if k < gaps.size():
+			_camera.push(CONFIG.front())
+	return longest
 
 
 func _check_hold() -> void:
