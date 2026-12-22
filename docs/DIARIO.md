@@ -3271,3 +3271,8 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Davide ha confermato: in riserva le ricariche delle mosse sono ferme, le carte del level-up escono solo per chi è in campo, il tasto del cambio è G. Scritte in `DESIGN.md`; il gioco faceva già così.
 - Aperti: il giudizio di Davide giocando (fps con 300 nemici, suono del cambio, equilibrio fra le classi).
 - Nuova scena `scenes/tests/test_reserve_video.tscn` per registrare un video della riserva (patto, cambio nel Focus, patto a riserva piena) coi tasti veri. Resta aperto: il giudizio di Davide sul video.
+
+## 2026-12-22 — Mappa 3D e telecamera libera: progetto della prova
+
+- Scritto `docs/PIANO_MAPPA3D.md`: due scene da buttare se non divertono, la telecamera libera nella partita vera (in piano) e le colline in una scena semplice, in 4 passi (T1-T4). Niente costruito.
+- Aperto: l'ok di Davide al progetto, in particolare le due scene al posto di una e le altre "scelta mia".
