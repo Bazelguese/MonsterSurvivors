@@ -52,6 +52,9 @@ var sprite: Texture2D = null
 var facts: ChoiceFacts = null
 ## Falso: non si può scegliere (grigia, non si accende sotto il mouse).
 var enabled: bool = true
+## Vero: resta accesa anche senza il mouse sopra (la scelta che una schermata
+## tiene in evidenza).
+var lit: bool = false
 
 var _delay: float = 0.0
 var _appear: float = 0.0
@@ -139,7 +142,7 @@ func _process(delta: float) -> void:
 	elif _appear < 1.0:
 		_appear = minf(_appear + delta / ENTER_SECONDS, 1.0)
 		changed = true
-	var target: float = 1.0 if _hovering and enabled and _fate == Fate.NONE else 0.0
+	var target: float = 1.0 if (_hovering or lit) and enabled and _fate == Fate.NONE else 0.0
 	if not is_equal_approx(_hover, target):
 		_hover = move_toward(_hover, target, delta / HOVER_SECONDS)
 		changed = true
@@ -165,7 +168,7 @@ func _draw() -> void:
 		return
 	# Entrata, mouse e uscita: spostano, ingrandiscono e sfumano tutto il disegno.
 	var enter: float = 1.0 - pow(1.0 - _appear, 3.0)
-	var offset: Vector2 = Vector2((1.0 - enter) * ENTER_FROM, -HOVER_LIFT * _hover)
+	var offset: Vector2 = Vector2((1.0 - enter) * ENTER_FROM, 0.0) + _hover_offset()
 	var alpha: float = enter
 	var zoom: float = 1.0
 	var flash: float = 0.0
@@ -178,11 +181,16 @@ func _draw() -> void:
 		var t: float = clampf(_fate_time / DROPPED_SECONDS, 0.0, 1.0)
 		offset.y += DROP_DISTANCE * t * t
 		alpha = 1.0 - t
-	var center: Vector2 = CARD_SIZE * 0.5
+	var center: Vector2 = size * 0.5
 	draw_set_transform(center + offset - center * zoom, 0.0, Vector2(zoom, zoom))
 	modulate.a = alpha
 	_draw_card(flash)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Di quanto si sposta sotto il mouse: la scheda si alza.
+func _hover_offset() -> Vector2:
+	return Vector2(0.0, -HOVER_LIFT * _hover)
 
 
 func _draw_card(flash: float) -> void:

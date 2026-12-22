@@ -11,7 +11,8 @@ extends Node
 ##    rimescolata, striscia dei mostri non coperta dal velo.
 ## Scena: scenes/tests/test_card_facts.tscn. Opzioni dopo "--":
 ## --quit-at-end (si chiude da sola, esce con 1 se qualcosa non torna);
-## --pose=1 (tre carte di generi diversi, ferme) e --pose=2 (testi lunghissimi).
+## --pose=1 (tre carte di generi diversi, ferme), --pose=2 (testi lunghissimi)
+## e --pose=3 (come la 1, col mouse sulla seconda: il poster con la creatura).
 
 const SCINTILLO: int = 0
 const CIOTTOLO: int = 2
@@ -353,14 +354,25 @@ func _check_screen() -> void:
 	_check(_screen.band_text().begins_with("LIVELLO ") and _screen._screen.visible, "la fascia dice \"%s\"" % _screen.band_text())
 	var fit: bool = true
 	for card: ChoiceCard in cards:
-		fit = fit and _all_fit(card) and card.size.is_equal_approx(ChoiceCard.CARD_SIZE)
-	_check(fit, "titoli e righe stanno nel bordo, le schede sono grandi uguali")
+		var tall: float = ChoiceRibbon.HEIGHT + (ChoiceRibbon.DUEL_HEIGHT if card.facts.duel != "" else 0.0)
+		fit = fit and card is ChoiceRibbon and _all_fit(card) and card.size.is_equal_approx(Vector2(ChoiceRibbon.WIDTH, tall))
+	_check(fit, "le carte sono fasce larghe uguali (più alte solo con la frase del duello), titoli e righe stanno nel bordo")
+	_check(cards[1].position.x > cards[0].position.x and cards[2].position.x > cards[1].position.x and cards[1].position.y >= cards[0].position.y + cards[0].size.y and cards[2].get_global_rect().end.x <= get_viewport().get_visible_rect().size.x,
+			"le fasce stanno una sotto l'altra, a scalare verso destra, dentro lo schermo")
+	# Il poster mostra a chi va la carta in evidenza: all'apertura la prima.
+	var poster: ChoicePoster = _screen.poster()
+	var first_name: String = _poster_name(cards[0])
+	_check(_screen.highlighted() == 0 and cards[0].lit and not cards[1].lit and poster.shown_name() == first_name and poster.shown_picture() == cards[0].sprite and poster.shown_detail() == cards[0].facts.sentence,
+			"all'apertura è in evidenza la prima carta: il poster dice \"%s\"" % poster.shown_name())
 	await get_tree().create_timer(ChoiceCard.ENTER_SECONDS + LevelUpScreen.CARD_STAGGER * 3.0 + 0.1).timeout
 	_check(cards[0].is_settled() and cards[2].is_settled() and is_equal_approx(cards[2].modulate.a, 1.0), "entrate una dopo l'altra, dopo un attimo sono tutte al loro posto")
 	# La striscia dei mostri resta fuori dal velo.
 	var strip: Control = _hud.get("_strip")
 	var view: float = get_viewport().get_visible_rect().size.y
-	_check(strip.get_global_rect().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[0].get_global_rect().end.y < view - LevelUpScreen.VEIL_FULL_ABOVE + 1.0, "il velo finisce sopra la striscia dei mostri, le carte stanno sopra il velo pieno")
+	_check(strip.get_global_rect().position.y >= view - LevelUpScreen.VEIL_ENDS_ABOVE and cards[2].get_global_rect().end.y < strip.get_global_rect().position.y, "il velo finisce sopra la striscia dei mostri, le fasce stanno sopra la striscia")
+	# Il mouse sulla terza fascia: va in evidenza lei, e il poster cambia.
+	await _hover(cards[2].get_global_rect().get_center())
+	_check(_screen.highlighted() == 2 and cards[2].lit and not cards[0].lit and poster.shown_name() == _poster_name(cards[2]) and poster.shown_picture() == cards[2].sprite, "mouse sulla terza fascia: in evidenza lei, il poster dice \"%s\"" % poster.shown_name())
 	# Scelta col tasto 2: lo dice una volta, le schede escono su un piano a parte e poi spariscono.
 	_picked.clear()
 	await _press_key(KEY_2)
@@ -375,11 +387,7 @@ func _check_screen() -> void:
 	await get_tree().create_timer(0.5).timeout
 	_picked.clear()
 	var at: Vector2 = _screen.shown_cards()[2].get_global_rect().get_center()
-	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
-	motion.position = at
-	motion.global_position = at
-	get_viewport().push_input(motion, true)
-	await _frames(1)
+	await _hover(at)
 	for pressed: bool in [true, false]:
 		var click: InputEventMouseButton = InputEventMouseButton.new()
 		click.button_index = MOUSE_BUTTON_LEFT
@@ -411,6 +419,17 @@ func _check_screen() -> void:
 	var block: int = ChoiceCard.block_size(ElectricUi.small_font(), long_card.facts.sentence, room, 21, 12)
 	_check(ElectricUi.small_font().get_multiline_string_size(long_card.facts.sentence, HORIZONTAL_ALIGNMENT_LEFT, room.x, block).y <= room.y or block == 12, "una frase lunghissima va a capo e si rimpicciolisce (a %d)" % block)
 	long_card.queue_free()
+	# Lo stesso sulla fascia: titolo coi puntini, righe e frase del duello nel bordo.
+	var long_ribbon: ChoiceRibbon = ChoiceRibbon.new()
+	var long_facts: ChoiceFacts = _long_card().facts
+	long_facts.add_row("RICARICA", "12345.6 s", "98765.4 s", "-12%")
+	long_facts.duel = "Nel duello: " + long_facts.sentence
+	long_ribbon.setup("1", Color(1.0, 0.55, 0.25), null, long_facts)
+	add_child(long_ribbon)
+	await _frames(2)
+	var ribbon_texts: Array = long_ribbon.measured_texts()
+	_check(_all_fit(long_ribbon) and (ribbon_texts[1][0] as String).ends_with("…") and is_equal_approx(long_ribbon.size.y, ChoiceRibbon.HEIGHT + ChoiceRibbon.DUEL_HEIGHT), "sulla fascia: titolo coi puntini (\"%s\" a %d), righe e frase del duello nel loro posto" % [ribbon_texts[1][0], ribbon_texts[1][1]])
+	long_ribbon.queue_free()
 	# Una carta arrivata senza fatti (dalle altre prove) si legge lo stesso.
 	var bare: CardData = CardData.new()
 	bare.display_name = "Carta di prova"
@@ -421,6 +440,21 @@ func _check_screen() -> void:
 	var shown: ChoiceFacts = _screen.shown_cards()[0].facts
 	_check(shown.title == "Carta di prova" and shown.who == "Qualcuno" and shown.sentence == "Una frase.", "una carta senza fatti mostra titolo, a chi va e frase")
 	_screen.on_level_up_changed(false)
+
+
+# Il mouse in un punto dello schermo.
+func _hover(at: Vector2) -> void:
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = at
+	motion.global_position = at
+	get_viewport().push_input(motion, true)
+	await _frames(2)
+
+
+# Il nome che il poster deve dire per una carta: il primo pezzo di "a chi va".
+func _poster_name(card: ChoiceCard) -> String:
+	var pieces: PackedStringArray = card.facts.who.split(" · ", false)
+	return pieces[0] if not pieces.is_empty() else card.facts.title
 
 
 func _long_card() -> ChoiceCard:
@@ -439,7 +473,7 @@ func _long_card() -> ChoiceCard:
 # Per le fotografie: 1 = tre carte di generi diversi; 2 = testi lunghissimi.
 func _pose(pose: int) -> void:
 	var cards: Array[CardData] = []
-	if pose == 1:
+	if pose == 1 or pose == 3:
 		cards.append(_offer(_card("vapore_denso"), -1))
 		for option: Array in _progression.upgrade_options_of(CIOTTOLO):
 			if option[1] is MoveUpgradeData and (option[1] as MoveUpgradeData).id == &"cooldown":
@@ -461,3 +495,6 @@ func _pose(pose: int) -> void:
 	var targets: PackedStringArray = PackedStringArray()
 	targets.resize(cards.size())
 	_screen.on_cards_offered(3, cards, targets, 2)
+	if pose == 3:
+		await get_tree().create_timer(0.6).timeout
+		await _hover(_screen.shown_cards()[1].get_global_rect().get_center())
