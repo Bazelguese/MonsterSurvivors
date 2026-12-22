@@ -9,6 +9,7 @@ Le girate sono quelle di camera_rig.gd: 0 guarda a nord, 90 a ovest, 180 a sud.
 """
 
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -38,6 +39,17 @@ RIG_FORMULAS = (
     # on_technique_launched e _apply: il colpo di camera accorcia la distanza che c'e'
     "_punch = config.finale_punch if finale else config.punch",
     "CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))",
+    # Dove guarda, rispetto a chi inquadra. _target: il Focus guarda un po' alla destra
+    # dello schermo, secondo quanto e' larga
+    "var width: float = 2.0 * config.focus_distance * tan(deg_to_rad(config.fov_degrees) * 0.5) * _aspect()",
+    "* width * (0.5 - config.focus_subject_screen_x)",
+    # _frame: mira e raffica tengono il bersaglio al centro del terreno che si vede
+    "var look_z: float = (low.y + high.y) * 0.5 - (far.y + near.y) * 0.5",
+    # _burst_target: la rincorsa guarda un po' dietro i piedi del mostro
+    "CameraConfig.turn_ground(Vector2(0.0, -WINDUP_LIFT), _look_turn)",
+    # on_technique_launched, on_enemies_knocked_down e _apply: la scossa
+    "_shake = minf(_shake + count * config.shake_per_knockdown, config.shake_max)",
+    "look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount",
 )
 
 
@@ -53,49 +65,97 @@ class View:
     tilt: float  # gradi sotto l'orizzonte
     distance: float  # dal punto guardato all'occhio
     fov: float  # apertura verticale, gradi
+    # Il punto guardato non sta proprio su chi si inquadra: di quanto e' spostato verso la
+    # destra dello schermo e verso la camera, e di quanto lo scuote al piu' ogni colpo,
+    # lungo ognuno dei due assi del mondo.
+    aside: float = 0.0
+    back: float = 0.0
+    shake: float = 0.0
+
+    @property
+    def height(self):
+        """Quanto sta l'occhio sopra il terreno guardato, prima che il gioco lo alzi."""
+        return self.distance * math.sin(math.radians(self.tilt))
 
     def __str__(self):
         return f"{self.name} ({self.tilt:.1f} gradi, {self.distance:.2f})"
 
 
-def game_views(root: Path) -> list[View]:
-    """Tutte le viste del gioco, agli estremi che possono raggiungere, e i passaggi."""
-    rig = " ".join((root / RIG).read_text(encoding="utf-8").split())
+def framing_back(tilt, distance, fov, bands):
+    """Di quanto mira e raffica guardano piu' vicino alla camera del loro bersaglio, perche'
+    stia al centro del terreno fra le bande nere (camera_rig.gd, _frame, col conto di
+    CameraConfig.ground_point_for)."""
+    tilt, half = math.radians(tilt), math.tan(math.radians(fov) / 2)
+    seen = []
+    for down in (bands[0], 1.0 - bands[1]):
+        up = (1.0 - 2.0 * down) * half
+        reach = distance * math.sin(tilt) / (math.sin(tilt) - up * math.cos(tilt))
+        seen.append(distance * math.cos(tilt) - (math.cos(tilt) + up * math.sin(tilt)) * reach)
+    return -sum(seen) / 2
+
+
+def game_views(root: Path, aspect: float = 16 / 9) -> list[View]:
+    """Tutte le viste del gioco su uno schermo largo `aspect` volte la sua altezza, agli
+    estremi che possono raggiungere, e i passaggi."""
+    rig_text = (root / RIG).read_text(encoding="utf-8")
+    rig = " ".join(rig_text.split())
     lost = [formula for formula in RIG_FORMULAS if formula not in rig]
-    if lost:
-        raise CameraChanged(f"{RIG} non fa piu' questo conto: \"{lost[0]}\"; "
+    lift = re.search(r"^const WINDUP_LIFT: float = ([\d.]+)$", rig_text, re.M)
+    if lost or not lift:
+        raise CameraChanged(f"{RIG} non fa piu' questo conto: \"{(lost or ['WINDUP_LIFT'])[0]}\"; "
                             "vanno riviste le viste di tools/map_view.py")
     camera = lambda name: read_tres_numbers(root / CAMERA, name)[0]
     free = lambda name: read_tres_numbers(root / FREE_CAMERA, name)[0]
     fov, normal, near = camera("fov_degrees"), camera("distance"), camera("focus_distance")
-    aim, burst, windup = (camera(f"{name}_tilt_degrees") for name in ("aim", "burst", "windup"))
-    # Il colpo di camera piu' forte (di quanto si accorcia la distanza, in parti).
+    bands = camera("band_screen_top"), camera("band_screen_bottom")
+    # Il colpo di camera piu' forte (di quanto si accorcia la distanza, in parti) e la
+    # scossa piu' forte.
     punch = max(camera("punch"), camera("finale_punch"))
-    start = camera("windup_distance")
-    view = lambda name, tilt, distance: View(name, tilt, distance, fov)
+    shake = max(camera("shake"), camera("finale_shake"), camera("shake_max"))
 
-    low = view("normale", free("tilt_min"), normal)
-    focus = view("focus", camera("focus_tilt_degrees"), near)
-    far_burst = view("raffica", burst, camera("burst_max_distance"))
-    far_windup = view("rincorsa", windup, start)
+    def framed(name, tilt, distance, shake=0.0, closer=0.0):
+        """Mira o raffica; il colpo di camera (`closer`) avvicina senza spostare lo sguardo."""
+        return View(name, tilt, distance * (1.0 - closer), fov,
+                    back=framing_back(tilt, distance, fov, bands), shake=shake)
+
+    def windup(distance):
+        return View("rincorsa", camera("windup_tilt_degrees"), distance, fov,
+                    back=-float(lift.group(1)), shake=shake)
+
+    low = View("normale", free("tilt_min"), normal, fov)
+    width = 2.0 * near * math.tan(math.radians(fov) / 2) * aspect
+    focus = View("focus", camera("focus_tilt_degrees"), near, fov,
+                 aside=width * (0.5 - camera("focus_subject_screen_x")))
+    aim, burst = camera("aim_tilt_degrees"), camera("burst_tilt_degrees")
+    far_burst = framed("raffica", burst, camera("burst_max_distance"), shake)
+    start = camera("windup_distance")
+    far_windup = windup(start)
     views = [
-        low, view("normale", free("tilt_max"), normal), focus,
-        view("mira", aim, near), view("mira", aim, camera("aim_max_distance")),
-        view("raffica", burst, near * (1.0 - punch)), far_burst,
+        low, View("normale", free("tilt_max"), normal, fov), focus,
+        framed("mira", aim, near), framed("mira", aim, camera("aim_max_distance")),
+        framed("raffica", burst, near, shake, punch), far_burst,
         # La rincorsa: da dove comincia a dove arriva, finita la spinta e col colpo finale.
-        far_windup, view("rincorsa", windup, start * (1.0 - camera("windup_push")) * (1.0 - punch)),
+        far_windup, windup(start * (1.0 - camera("windup_push")) * (1.0 - punch)),
     ]
-    # I passaggi: inclinazione e distanza cambiano insieme (camera_rig.gd, _process). Si
-    # parte dall'inclinazione piu' bassa, che a parita' di distanza dal punto guardato
-    # tiene l'occhio piu' in basso. Il ritorno dalla raffica copre le distanze oltre la
-    # vista normale: li' e' la strada piu' bassa che l'occhio fa.
+    # I passaggi: inclinazione, distanza e punto guardato cambiano insieme (camera_rig.gd,
+    # _process). Si parte dall'inclinazione piu' bassa, che a parita' di distanza dal punto
+    # guardato tiene l'occhio piu' in basso. Il ritorno dalla raffica copre le distanze
+    # oltre la vista normale: li' e' la strada piu' bassa che l'occhio fa. La scossa resta
+    # intera: cosi' valgono anche per il viaggio dalla rincorsa alla raffica, piu' alto.
     for other in (far_windup, focus, far_burst):
         for step in range(1, PASSAGE_STEPS + 1):
-            share = step / (PASSAGE_STEPS + 1)
-            views.append(view(f"fra normale e {other.name}",
-                              low.tilt + (other.tilt - low.tilt) * share,
-                              low.distance + (other.distance - low.distance) * share))
+            between = lambda one, two: one + (two - one) * step / (PASSAGE_STEPS + 1)
+            views.append(View(f"fra normale e {other.name}", between(low.tilt, other.tilt),
+                              between(low.distance, other.distance), fov, between(0.0, other.aside),
+                              between(0.0, other.back), other.shake))
     return views
+
+
+def looked_at(subjects, view: View, turn_deg: float) -> np.ndarray:
+    """Il punto guardato, quando si inquadra chi sta in ognuno dei punti [n, 2] (x, z)."""
+    turn = math.radians(turn_deg)
+    right, toward = np.array((math.cos(turn), -math.sin(turn))), np.array((math.sin(turn), math.cos(turn)))
+    return subjects + right * view.aside + toward * view.back
 
 
 def turn_name(turn_deg):

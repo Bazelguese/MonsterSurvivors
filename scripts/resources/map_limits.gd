@@ -26,8 +26,9 @@ extends Resource
 @export var view_clearance: float = 0.0
 ## La camera della partita, che gira tutto attorno: da ogni punto in cui ci si ferma
 ## lungo il bordo (uno ogni view_step unità), in view_directions direzioni e in ogni
-## vista, l'occhio sta almeno eye_margin sopra terreno e rocce del bordo. Lo prova il
-## forno; eye_margin è il ground_margin di data/config/free_camera.tres.
+## vista, l'occhio sta almeno eye_margin sopra terreno e rocce del bordo. Dove sta più
+## basso di max_field_obstacle_height + eye_margin lo alza il gioco, e lì terreno e rocce
+## non superano max_field_obstacle_height. Lo prova il forno (tools/map_view_checks.py); eye_margin è il ground_margin di data/config/free_camera.tres.
 @export var eye_margin: float = 0.0
 @export var view_directions: int = 0
 @export var view_step: float = 0.0

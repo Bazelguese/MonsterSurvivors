@@ -10,7 +10,7 @@ Per spostare qualcosa si cambia la ricetta, si guarda la pianta (--preview) e
 si rilancia --check, che dice se la mappa e' ancora buona da giocare: si
 cammina dappertutto, niente salite ripide, i guadi si passano, la partenza e'
 libera, e la camera che gira tutto attorno non entra nella roccia e non vede mai
-dove finisce il terreno (tools/map_view.py).
+dove finisce il terreno (tools/map_view_checks.py).
 
 Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
@@ -72,12 +72,12 @@ from PIL import Image, ImageDraw, ImageFont
 import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
-    inside_polygon, label_regions, polyline_distance, polyline_length, read_tres_numbers,
-    rim_rocks, roof, slope_degrees, stop_line, tres_bool, tres_call, tres_color, tres_number,
+    inside_polygon, label_regions, of_kind, polyline_distance, polyline_length,
+    read_tres_numbers, roof, slope_degrees, tres_bool, tres_call, tres_color, tres_number,
     tres_points, window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
-from map_rocks import place_points, rock_gaps, shape_vertices, write_rock_obj
-from map_view import CameraChanged, World, eye, game_views, screen_rays, turn_name
+from map_rocks import check_rim, place_points, shape_vertices, write_rock_obj
+from map_view_checks import check_closed_world, check_eye
 
 ROOT = Path(__file__).resolve().parent.parent
 RECIPES = {"canyon": map_canyon}
@@ -108,8 +108,6 @@ PROP_SHADER = "res://shaders/map_prop.gdshader"
 PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"
 MANIFEST = "bake_manifest.json"  # accanto alle immagini della mappa
 FORD_SAMPLE = 0.05  # il passo con cui si misura la larghezza dei guadi
-ROCK_SAMPLE = 0.05  # e quello con cui si guarda l'impronta delle rocce del bordo
-GAP_REACH = 6.0  # la roccia del bordo si cerca fin qui, da dove ci si ferma
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color", "water_deep_color", "water_foam_color")
@@ -117,10 +115,6 @@ MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_colo
 
 # ---------------------------------------------------------------------------
 # I controlli
-
-
-def of_kind(build, kind):
-    return [o for o in build.obstacles if o.kind == kind]
 
 
 def span(obstacle):
@@ -319,158 +313,6 @@ def rim_heights(build, border, water, recipe):
         north.append(build.height[beyond, col].max())
         gorge.append(to_water[beyond, col].min() <= half_gorge)
     return float(np.mean(south)), np.array(north), x[0, columns], np.array(gorge)
-
-
-# ---------------------------------------------------------------------------
-# I controlli della camera che gira: (passa?, cosa dire)
-
-
-def rim_views(build, recipe):
-    """Tutte le prove lungo il bordo, una vista e una direzione alla volta: (vista,
-    girata, un occhio per ogni punto in cui ci si ferma). Restituisce anche i punti."""
-    stops = stop_line(build, recipe.VIEW_STEP)
-    ground = height_at(build.height, build.rect, build.cell, *stops.T)
-    views = game_views(ROOT)
-    turns = np.arange(recipe.VIEW_DIRECTIONS) * 360 / recipe.VIEW_DIRECTIONS
-    probes = [(view, turn, eye(stops.T, ground, view, turn)) for view in views for turn in turns]
-    told = (f"{len(stops)} punti dove ci si ferma lungo il bordo x {len(turns)} direzioni x "
-            f"{len(views)} viste")
-    return stops, ground, probes, told
-
-
-def spot_name(point):
-    return f"({point[0]:.1f}, {point[1]:.1f})"
-
-
-def check_eye(build, recipe):
-    """L'occhio della camera non entra mai nel terreno ne' nelle rocce del bordo."""
-    if not of_kind(build, "border"):
-        return False, "manca il bordo"
-    try:
-        stops, _, probes, told = rim_views(build, recipe)
-    except CameraChanged as problem:
-        return False, str(problem)
-    if not len(stops):
-        return False, "dentro il bordo non c'e' posto per nessuno"
-    # Parete bassa e massi non contano: li' la camera la alza il gioco.
-    rocks = rim_rocks(build)
-    top = roof(build, rocks)
-    tight, inside, worst, bad_stops = 0, 0, None, set()
-    for view, turn, eyes in probes:
-        room = eyes[:, 1] - height_at(top, build.rect, build.cell, eyes[:, 0], eyes[:, 2])
-        bad = np.nonzero(room < recipe.EYE_MARGIN)[0]
-        tight += len(bad)
-        inside += int((room < 0).sum())
-        bad_stops.update(bad.tolist())
-        at = int(room.argmin())
-        if worst is None or room[at] < worst[0]:
-            worst = (float(room[at]), stops[at], view, turn, eyes[at])
-    room, stop, view, turn, spot = worst
-    missing = "" if rocks else "manca la roccia al bordo, si e' guardato solo il terreno; "
-    return not tight and bool(rocks), (
-        f"{missing}{len(probes) * len(stops)} prove ({told}), contro terreno e {len(rocks)} rocce "
-        f"del bordo (non parete bassa e massi); troppo bassi {tight} occhi, {inside} proprio dentro, "
-        f"da {len(bad_stops)} punti; margine peggiore {room:.2f} (almeno {recipe.EYE_MARGIN:.1f}) da "
-        f"{spot_name(stop)}, girata {turn_name(turn)}, vista {view}, con l'occhio sopra "
-        f"{spot_name(spot[[0, 2]])}")
-
-
-def check_closed_world(build, recipe):
-    """Da nessuna vista, su nessuno schermo, si vede dove finisce il terreno."""
-    if not of_kind(build, "border"):
-        return False, "manca il bordo"
-    try:
-        stops, ground, probes, told = rim_views(build, recipe)
-    except CameraChanged as problem:
-        return False, str(problem)
-    if not len(stops):
-        return False, "dentro il bordo non c'e' posto per nessuno"
-    world = World(build.height, build.rect, build.cell)
-    columns, rows = recipe.SCREEN_RAYS
-    each = columns * rows
-    lost, open_views, raised, worst = 0, 0, 0, (0,)
-    toward = dict.fromkeys(("nord", "est", "sud", "ovest"), 0)
-    for view, turn, eyes in probes:
-        # Un occhio finito sotto terra il gioco lo rialza (camera_rig.gd, _apply).
-        least = height_at(build.height, build.rect, build.cell, eyes[:, 0], eyes[:, 2]) + recipe.EYE_MARGIN
-        raised += int((eyes[:, 1] < least).sum())
-        eyes[:, 1] = np.maximum(eyes[:, 1], least)
-        rays = np.vstack([screen_rays(view, turn, wide / tall, columns, rows).reshape(-1, 3)
-                          for wide, tall in recipe.SCREENS])
-        leaving = world.leaving(eyes, rays, float(ground.min()))
-        if not leaving.any():
-            continue
-        for side, count in zip(toward, world.sides(eyes, rays, leaving)):
-            toward[side] += count
-        per_screen = leaving.reshape(len(stops), len(recipe.SCREENS), each).sum(axis=2)
-        lost += int(per_screen.sum())
-        open_views += int((per_screen > 0).sum())
-        at, screen = np.unravel_index(per_screen.argmax(), per_screen.shape)
-        if per_screen[at, screen] > worst[0]:
-            worst = (int(per_screen[at, screen]), stops[at], view, turn, recipe.SCREENS[screen])
-    count = len(probes) * len(stops) * len(recipe.SCREENS)
-    screens = ", ".join(f"{wide}x{tall}" for wide, tall in recipe.SCREENS)
-    detail = (f"{count} prove ({told} x {len(recipe.SCREENS)} schermi: {screens}), {columns}x{rows} "
-              f"raggi l'una, contro il solo terreno; ")
-    if not lost:
-        detail += "nessun raggio esce dalla mappa"
-    else:
-        rays, stop, view, turn, (wide, tall) = worst
-        detail += (f"{lost} raggi usciti in {open_views} prove (oltre il lato "
-                   + ", ".join(f"{side} {number}" for side, number in toward.items())
-                   + f"); la peggiore ne perde {rays} su {each}: da {spot_name(stop)}, girata "
-                   f"{turn_name(turn)}, vista {view}, schermo {wide}x{tall}")
-    if raised:
-        detail += f"; {raised} occhi finivano sotto terra e sono stati rialzati, come fa il gioco"
-    return not lost, detail
-
-
-def stretches(flags):
-    """I tratti di fila di una linea chiusa dove `flags` e' vero: i loro indici, in ordine."""
-    count = len(flags)
-    if flags.all():
-        return [np.arange(count)]
-    first = int(np.nonzero(~flags)[0][0])  # si comincia da un punto fuori: nessun tratto a cavallo
-    order = np.roll(np.arange(count), -first)
-    cuts = np.nonzero(np.diff(flags[order].astype(int)))[0] + 1
-    return [part for part in np.split(order, cuts) if flags[part[0]]]
-
-
-def check_rim(build, recipe):
-    """Lungo tutto il bordo, anche a sud dove il terreno scende, ci si ferma davanti a
-    roccia vera; escluse solo le due bocche del torrente."""
-    border, water = of_kind(build, "border"), of_kind(build, "water")
-    for found, what in ((border, "manca il bordo"), (water, "manca il torrente, con le sue due bocche"),
-                        (build.rocks, "manca la roccia: nella mappa non ce n'e' nessuna")):
-        if not found:
-            return False, what
-    step = recipe.BORDER_CHECK_STEP
-    stops = stop_line(build, step)
-    if not len(stops):
-        return False, "dentro il bordo non c'e' posto per nessuno"
-    wet = np.min([polyline_distance(*stops.T, o.points) - o.radius for o in water],
-                 axis=0) <= recipe.BORDER_WATER_MARGIN
-    # Conta la roccia che spunta piu' di una decorazione sopra i piedi di chi si ferma.
-    floors = height_at(build.height, build.rect, build.cell, *stops.T) + recipe.MAX_DECOR
-    gaps = rock_gaps(stops, floors, build.height, build.rect, build.cell, build.rock_shapes,
-                     build.rocks, GAP_REACH, ROCK_SAMPLE)
-    told = lambda parts: ", ".join(f"{len(part) * step:.1f} unita' da {spot_name(stops[part[0]])} a "
-                                   f"{spot_name(stops[part[-1]])}" for part in parts)
-    mouths = stretches(wet)
-    mouths_ok = len(mouths) == 2 and all(len(part) * step <= recipe.MAX_MOUTH_WIDTH for part in mouths)
-    excluded = (f"escluse le bocche del torrente: {told(mouths) or 'nessuna'} (devono essere 2, larghe "
-                f"al massimo {recipe.MAX_MOUTH_WIDTH:.0f})")
-    if wet.all():
-        return False, f"il torrente bagna tutto il bordo; {excluded}"
-    gaps[wet] = 0.0
-    bare = gaps > recipe.MAX_BORDER_GAP
-    at = int(gaps.argmax())
-    far = f"oltre {GAP_REACH:.0f}" if gaps[at] >= GAP_REACH else f"{gaps[at]:.2f}"
-    return not bare.any() and mouths_ok, (
-        f"{int((~wet).sum())} punti, uno ogni {step} unita' di bordo; la roccia piu' vicina sta al "
-        f"massimo a {far} (limite {recipe.MAX_BORDER_GAP}), nel punto {spot_name(stops[at])}; "
-        f"{int(bare.sum())} punti senza roccia davanti"
-        + (f" ({told(stretches(bare))})" if bare.any() else "") + f"; {excluded}")
 
 
 # ---------------------------------------------------------------------------

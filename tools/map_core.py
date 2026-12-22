@@ -42,6 +42,15 @@ class Obstacle:
     name: str = ""  # come la chiama la ricetta, per i messaggi
 
 
+def of_kind(build, kind):
+    return [o for o in build.obstacles if o.kind == kind]
+
+
+def spot_name(point):
+    """Un punto (x, z) scritto nei messaggi."""
+    return f"({point[0]:.1f}, {point[1]:.1f})"
+
+
 def the_only(obstacles, kind, what):
     """L'unico ostacolo di un tipo ("border" | "water"). Se manca, o se sono di piu',
     il forno si ferma e dice `what` non trova."""

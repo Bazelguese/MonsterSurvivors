@@ -11,9 +11,12 @@ from dataclasses import dataclass
 import numpy as np
 
 from map_core import (
-    blur, cast_shadow, grid_points, height_at, inside_polygon, polyline_distance, polyline_length,
-    rocks_by_role, the_only, walk_polyline,
+    blur, cast_shadow, grid_points, height_at, inside_polygon, of_kind, polyline_distance,
+    polyline_length, rocks_by_role, spot_name, stop_line, the_only, walk_polyline,
 )
+
+ROCK_SAMPLE = 0.05  # il passo con cui si guarda l'impronta delle rocce del bordo
+GAP_REACH = 6.0  # la roccia del bordo si cerca fin qui, da dove ci si ferma
 
 
 @dataclass
@@ -449,6 +452,58 @@ def rock_gaps(stops, floors, height, rect, cell, shapes, rocks, reach, sample):
                 away = np.hypot(spot_x[tall] - stops[at, 0], spot_z[tall] - stops[at, 1]).min()
                 gaps[at] = min(gaps[at], away)
     return gaps
+
+
+# ---------------------------------------------------------------------------
+# Il controllo del bordo: (passa?, cosa dire)
+
+
+def stretches(flags):
+    """I tratti di fila di una linea chiusa dove `flags` e' vero: i loro indici, in ordine."""
+    count = len(flags)
+    if flags.all():
+        return [np.arange(count)]
+    first = int(np.nonzero(~flags)[0][0])  # si comincia da un punto fuori: nessun tratto a cavallo
+    order = np.roll(np.arange(count), -first)
+    cuts = np.nonzero(np.diff(flags[order].astype(int)))[0] + 1
+    return [part for part in np.split(order, cuts) if flags[part[0]]]
+
+
+def check_rim(build, recipe):
+    """Lungo tutto il bordo, anche a sud dove il terreno scende, ci si ferma davanti a
+    roccia vera; escluse solo le due bocche del torrente."""
+    border, water = of_kind(build, "border"), of_kind(build, "water")
+    for found, what in ((border, "manca il bordo"), (water, "manca il torrente, con le sue due bocche"),
+                        (build.rocks, "manca la roccia: nella mappa non ce n'e' nessuna")):
+        if not found:
+            return False, what
+    step = recipe.BORDER_CHECK_STEP
+    stops = stop_line(build, step)
+    if not len(stops):
+        return False, "dentro il bordo non c'e' posto per nessuno"
+    wet = np.min([polyline_distance(*stops.T, o.points) - o.radius for o in water],
+                 axis=0) <= recipe.BORDER_WATER_MARGIN
+    # Conta la roccia che spunta piu' di una decorazione sopra i piedi di chi si ferma.
+    floors = height_at(build.height, build.rect, build.cell, *stops.T) + recipe.MAX_DECOR
+    gaps = rock_gaps(stops, floors, build.height, build.rect, build.cell, build.rock_shapes,
+                     build.rocks, GAP_REACH, ROCK_SAMPLE)
+    told = lambda parts: ", ".join(f"{len(part) * step:.1f} unita' da {spot_name(stops[part[0]])} a "
+                                   f"{spot_name(stops[part[-1]])}" for part in parts)
+    mouths = stretches(wet)
+    mouths_ok = len(mouths) == 2 and all(len(part) * step <= recipe.MAX_MOUTH_WIDTH for part in mouths)
+    excluded = (f"escluse le bocche del torrente: {told(mouths) or 'nessuna'} (devono essere 2, larghe "
+                f"al massimo {recipe.MAX_MOUTH_WIDTH:.0f})")
+    if wet.all():
+        return False, f"il torrente bagna tutto il bordo; {excluded}"
+    gaps[wet] = 0.0
+    bare = gaps > recipe.MAX_BORDER_GAP
+    at = int(gaps.argmax())
+    far = f"oltre {GAP_REACH:.0f}" if gaps[at] >= GAP_REACH else f"{gaps[at]:.2f}"
+    return not bare.any() and mouths_ok, (
+        f"{int((~wet).sum())} punti, uno ogni {step} unita' di bordo; la roccia piu' vicina sta al "
+        f"massimo a {far} (limite {recipe.MAX_BORDER_GAP}), nel punto {spot_name(stops[at])}; "
+        f"{int(bare.sum())} punti senza roccia davanti"
+        + (f" ({told(stretches(bare))})" if bare.any() else "") + f"; {excluded}")
 
 
 # ---------------------------------------------------------------------------

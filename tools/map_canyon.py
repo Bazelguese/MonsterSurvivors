@@ -54,7 +54,8 @@ BORDER_WATER_MARGIN = 1.6
 
 # La camera gira tutto attorno: da ogni punto in cui ci si ferma lungo il bordo, in ogni
 # direzione e in ogni vista (tools/map_view.py), l'occhio deve stare sopra terreno e
-# rocce, e nessuno sguardo deve arrivare alla fine del terreno.
+# rocce (dove sta basso lo alza il gioco, purche' sotto non ci sia niente di piu' alto di
+# MAX_FIELD_OBSTACLE), e nessuno sguardo deve arrivare alla fine del terreno.
 FREE_CAMERA = Path(__file__).resolve().parent.parent / "data/config/free_camera.tres"
 EYE_MARGIN = read_tres_numbers(FREE_CAMERA, "ground_margin")[0]  # quanto sopra: come nel gioco
 VIEW_STEP = 1.0  # ogni quanto si prova, lungo il bordo
