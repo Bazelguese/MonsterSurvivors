@@ -177,7 +177,7 @@ Non si aggiungono pannelli fissi allo schermo. I fili seguono le colline e la te
 - La coda è quella vera al momento del lancio: se una mossa esce (KO, cambio con la riserva) i caratteri si ricontano sulle mosse rimaste.
 - Il costo si scala alla conferma, già con le gemme. Se una mossa si toglie dalla coda o il suo mostro esce col cambio, torna quello che si era pagato. **Se il mostro va KO il Focus è perso**, come oggi (regola di Davide).
 - "Non costa Focus" (Staffetta sulla mossa dopo, Prestito su sé) vuol dire zero: comprende il costo in più per lo stesso mostro e quello della gemma. Si può confermare anche a barra vuota. Staffetta vale per la mossa confermata subito dopo; se poi si toglie Staffetta, torna il suo costo meno quello che ha fatto risparmiare, mai sotto zero.
-- Quarta corda porta la coda a 4 solo finché è in coda; due non fanno 5. Toglie il costo per lo stesso mostro alle mosse confermate dopo di lei. Se esce con quattro mosse in coda, esce anche l'ultima.
+- Quarta corda porta la coda a 4 solo finché è in coda; due non fanno 5. Toglie il costo per lo stesso mostro alle mosse confermate dopo di lei. Se esce con quattro mosse in coda, le altre tre restano (corretto con Davide il 2026-12-22).
 - L'attesa fra una mossa e l'altra (regola 7) è in tempo di gioco. Vale solo per le mosse che colpiscono in ritardo (scoppi a tempo, salti, scavi); le altre partono col ritmo di oggi. Valanga conta i legati quando parte.
 - Specchio copia il carattere della mossa prima come se valesse in quel posto. Se la mossa prima ha Doppia natura, copia solo il suo carattere fisso. Da prima della coda non fa niente.
 - Nodo doppio: il colpo dopo arriva una seconda volta a chi era già legato, senza legare di nuovo.

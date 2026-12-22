@@ -45,9 +45,9 @@ Comando delle prove (codice d'uscita 0 = tutto bene): `tools/godot.sh --headless
 4. **Tutti i nemici muoiono al primo colpo e nessuno è vicino:** la catena è vuota, la mossa dopo colpisce normalmente, niente errori. (L3)
 5. **Nessuna mossa può ricevere una gemma al primo level-up:** escono tre carte normali, niente posti vuoti. (L7)
 
-## Una correzione al progetto (da confermare)
+## Una correzione al progetto (confermata da Davide il 2026-12-22)
 
-Il progetto dice: "Se Quarta corda esce con quattro mosse in coda, esce anche l'ultima". È un errore di conto di Claude: tolta lei ne restano tre, che ci stanno. Togliere anche l'ultima sarebbe una punizione senza motivo. In questo piano **le altre tre restano**. Con l'ok al piano si corregge anche il progetto.
+Se Quarta corda esce con quattro mosse in coda, **le altre tre restano**. Il progetto diceva che usciva anche l'ultima: era un errore di conto, ed è già corretto.
 
 ## I file
 
