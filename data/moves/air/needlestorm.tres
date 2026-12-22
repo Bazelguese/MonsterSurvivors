@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/air.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/air/needlestorm.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_needlestorm_trade_0"]
 script = ExtResource("alt_change")
@@ -37,3 +38,4 @@ damage = 4.0
 duration = 4.0
 hits = 16
 heartbeat_per_hit = 0.5
+duel = ExtResource("duel_version")

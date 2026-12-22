@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://data/types/nature.tres" id="2"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
+[ext_resource type="Resource" path="res://data/duel_moves/nature/bramble_patch.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_bramble_patch_shape_0"]
 script = ExtResource("alt_change")
@@ -43,3 +44,4 @@ damage = 4.0
 duration = 4.0
 damage_per_second = 3.0
 thorns = true
+duel = ExtResource("duel_version")

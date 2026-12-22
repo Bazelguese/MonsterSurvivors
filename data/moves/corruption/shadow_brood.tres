@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/bite.tres" id="4"]
 [ext_resource type="Texture2D" uid="uid://3mtwv33xqsw5" path="res://art/sprites/falena_1.png" id="3"]
+[ext_resource type="Resource" path="res://data/duel_moves/corruption/shadow_brood.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_shadow_brood_trade_0"]
 script = ExtResource("alt_change")
@@ -58,3 +59,4 @@ summon_size = 0.6
 summon_sprite = ExtResource("3")
 summon_tint = Color(0.55, 0.42, 0.62, 1)
 tamer_life_cost = 0.05
+duel = ExtResource("duel_version")

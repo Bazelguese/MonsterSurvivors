@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 18
+multiply = 0.6
+text_on = "+60%: ultima azione"
+text_off = "+60% come ultima azione"
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 1
+text = "Più forte se è l'ultima azione del tuo turno: arriva con la punta."
+damage = 16.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

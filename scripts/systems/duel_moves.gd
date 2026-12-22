@@ -189,6 +189,9 @@ func forecast(fighter: int, choice: int, data: DuelMoveData) -> Cast:
 		parts.append("in guardia: lo rallenta e basta")
 	if not data.note.is_empty():
 		parts.append(_format_note(data, fighter, choice, element))
+	for effect: DuelMoveEffect in data.effects:
+		if not effect.note.is_empty() and _reaches_stage(effect, fighter):
+			parts.append(effect.note)
 	if cast.hits > 1 and not data.delayed:
 		parts.insert(0, "%d colpi" % cast.hits)
 	if cast.closes:

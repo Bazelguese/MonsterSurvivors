@@ -40,6 +40,8 @@ enum Kind {
 @export var kind: Kind = Kind.LINGER
 ## Solo da questo stadio in su di chi la usa.
 @export_range(1, 3) var from_stage: int = 1
+## In più nella riga della lista, da quello stadio in su.
+@export var note: String = ""
 @export var turns: int = 0
 @export var damage: float = 0.0
 @export var step: float = 0.0
@@ -48,7 +50,7 @@ enum Kind {
 @export var amount: float = 0.0
 @export var price: float = 0.0
 @export var heal: float = 0.0
-## Lo stato che lascia quando agisce, e quanto (count_state).
+## Lo stato che lascia quando agisce, e quanto (tick_amount).
 @export var tick_state: TypeData.ElementState = TypeData.ElementState.NONE
 @export var tick_amount: int = 1
 ## Resta: lo stato che rimette all'inizio di ogni turno del giocatore.

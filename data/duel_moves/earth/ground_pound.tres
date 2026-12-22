@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_bonus.gd" id="2"]
+
+[sub_resource type="Resource" id="bonus_1"]
+script = ExtResource("2")
+when = 13
+per_count = 8.0
+closes_from = 2
+text_on = "più forte: Squilibrio a {n}"
+text_off = "più forte con lo Squilibrio pieno"
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 2
+text = "Più è pieno lo Squilibrio del boss, più fa male. Non lo consuma."
+damage = 20.0
+bonuses = Array[ExtResource("2")]([SubResource("bonus_1")])

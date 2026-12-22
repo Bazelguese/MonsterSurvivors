@@ -22,6 +22,7 @@
 [ext_resource type="Resource" path="res://data/moves/air/headwind.tres" id="m26_headwind"]
 [ext_resource type="Resource" path="res://data/moves/air/downdraft.tres" id="m26_downdraft"]
 [ext_resource type="Resource" path="res://data/moves/air/dust_devil.tres" id="m26_dust_devil"]
+[ext_resource type="Resource" path="res://data/duel_lines/colibri_vortice.tres" id="duel_line"]
 [sub_resource type="Resource" id="body_part_1"]
 script = ExtResource("m1_2")
 part = 4
@@ -228,3 +229,4 @@ stages = Array[ExtResource("2")]([SubResource("stage_1"), SubResource("stage_2")
 start_moves = Array[ExtResource("m1_1")]([SubResource("start_1"), SubResource("start_2"), SubResource("start_3"), SubResource("start_4")])
 level_moves = Array[ExtResource("m1_1")]([SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4")])
 goal_moves = Array[ExtResource("m1_1")]([SubResource("goal_1"), SubResource("goal_2")])
+duel_line = ExtResource("duel_line")

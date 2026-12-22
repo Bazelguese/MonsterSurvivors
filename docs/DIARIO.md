@@ -3211,3 +3211,9 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - **Codice:** `duel.gd` tiene turni, orologio, attacchi del boss e vita; i conti e gli effetti delle mosse sono in `duel_moves.gd`, gli stati del boss in `duel_states.gd`, le tacche in `duel_lines.gd`. Con `move_versions` spento valgono le famiglie di prima (così le prove dei passi D2-D3 restano valide).
 - **Nel duello:** A e D cambiano mostro prima di scegliere; attacco base +6 Focus; pesanti che riposano un giro; bruciatura fino a 5, cariche fino a 3; un attacco perso al massimo per turno e mai in due turni di fila; bonus aperti sommati fino a +100%; "Scava" per la talpa; righe che dicono cosa farebbe la mossa adesso e si accendono quando chiude. Le tacche entrano dalla partita (`DuelGate`).
 - **Prova nuova:** `scenes/tests/test_duel_moves.tscn` (54 controlli); passano `test_boss_duel` 248, `test_duel_monster_life` 27, `test_duel_gate` 34.
+
+## 2026-12-22 — Mosse nel duello, passi 2-10: le 90 mosse
+
+- Tutte le 90 mosse hanno la loro versione da duello, con i numeri delle tabelle di `docs/MOSSE_DUELLO.md`: un file per mossa in `data/duel_moves/`, collegato dal campo `duel` della mossa. Le tacche delle linee (ardore, carica, rovi, battito, batteria, fame) sono in `data/duel_lines/`, collegate dal campo `duel_line` del mostro.
+- **Prova:** `scenes/tests/test_duel_moves.tscn`, 685 controlli: per ognuna delle 90 peso, costo, ruolo, danno, stato, frase e riga, più il comportamento particolare (scoppi, trappole, barriere, tacche consumate, prezzi). Un gruppo solo con `-- --only=Fuoco`.
+- I passi sono in un commit unico perché le prove dei nove gruppi sono state scritte insieme.

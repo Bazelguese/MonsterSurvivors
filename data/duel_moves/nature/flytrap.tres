@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 2
+damage = 25.0
+stops = true
+second_damage = 15.0
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Trappola: al prossimo attacco si chiude e quell'attacco è perso. Il turno dopo morde ancora."
+note = "al prossimo attacco: {a} e lo ferma"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

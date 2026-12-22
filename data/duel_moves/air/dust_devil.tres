@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 7
+count = 1
+
+[resource]
+script = ExtResource("1")
+weight = 1
+role = 0
+text = "Il mulinello lascia il boss scoperto: la prossima mossa di un altro mostro fa molto più danno."
+note = "scoperto: +50% alla mossa di un altro"
+damage = 10.0
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

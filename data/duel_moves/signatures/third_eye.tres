@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DuelMoveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/duel_move_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/resources/duel_move_effect.gd" id="3"]
+
+[sub_resource type="Resource" id="effect_1"]
+script = ExtResource("3")
+kind = 9
+terror = true
+
+[resource]
+script = ExtResource("1")
+weight = 0
+role = 0
+text = "Terrorizza il boss, che salta il prossimo attacco. Fa crescere la fame."
+note = "+2 fame · salta il prossimo attacco"
+effects = Array[ExtResource("3")]([SubResource("effect_1")])

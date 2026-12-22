@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_data.gd" id="alt_data"]
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/hot_breath.tres" id="vfx_own"]
+[ext_resource type="Resource" path="res://data/duel_moves/fire/hot_breath.tres" id="duel_version"]
 
 [sub_resource type="Resource" id="own_hot_breath_trade_0"]
 script = ExtResource("alt_change")
@@ -50,3 +51,4 @@ effect = 0
 damage = 8.0
 burn_damage_per_second = 3.0
 burn_seconds = 3.0
+duel = ExtResource("duel_version")
