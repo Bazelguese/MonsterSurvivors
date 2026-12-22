@@ -1,6 +1,6 @@
 # I colpi legati: progetto
 
-*2026-12-22. Idea nata con Davide; la demo gli è piaciuta ("Ok mi piace"). **Da approvare.** Quello che ha deciso lui è segnato **(Davide)**; il resto è proposta di Claude. Tutti i numeri sono segnaposto.*
+*2026-12-22. Idea nata con Davide; la demo gli è piaciuta ("Ok mi piace"). **Approvato da Davide il 2026-12-22.** Quello che ha deciso lui è segnato **(Davide)**; il resto è proposta di Claude. Tutti i numeri sono segnaposto.*
 
 ## 1. A cosa serve
 

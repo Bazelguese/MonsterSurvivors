@@ -3574,7 +3574,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - A Davide la demo piace ("Ok mi piace"). Deciso da lui: le gemme arrivano dalle carte del level-up.
 - **Scritto il progetto** in `docs/superpowers/specs/2026-12-22-colpi-legati-design.md`: 12 caratteri (erano 17), assegnati a tutte le 90 mosse, 9 gemme con un prezzo, quote delle carte, cosa si vede nel Focus. Controllato sui dati: nessun carattere contraddice i potenziamenti "Raffica" e ogni mostro parte con quattro caratteri diversi. Nessun codice del gioco è cambiato.
-- Aperto: l'approvazione di Davide. Poi il piano a passi; `DESIGN.md` e `MOSSE.md` si aggiornano dopo l'ok.
+- **Progetto approvato da Davide lo stesso giorno.** Scritto il piano in nove passi, L1-L9: `docs/superpowers/plans/2026-12-22-colpi-legati.md`. Da L6 si prova in una scena, da L9 nella partita normale.
+- Aperto: l'ok di Davide al piano, compresa una correzione su Quarta corda (se esce dalla coda, le altre tre restano). `DESIGN.md` e `MOSSE.md` si aggiornano al passo L9.
 
 ## 2026-12-22 — Colline: fps misurati da Davide
 
