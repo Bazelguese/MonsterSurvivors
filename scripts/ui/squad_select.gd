@@ -63,6 +63,7 @@ const START_COLOR: Color = Color(0.3, 0.9, 0.5)
 const CLASS_COLOR: Color = Color(1.0, 0.78, 0.25)
 const PASSIVE_COLOR: Color = Color(0.6, 0.45, 1.0)
 const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
+const LINKED_DEMO_COLOR: Color = Color(1.0, 0.8, 0.25)
 
 @export var roster: RosterData
 ## I posti delle mosse: quante mosse ha un mostro e quante se ne scelgono dal
@@ -71,6 +72,9 @@ const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
 ## La scena del duello col boss, che si apre da qui col pulsante o col tasto B
 ## (per provarlo: non è ancora la fine della partita). Vuoto = niente pulsante.
 @export_file("*.tscn") var boss_duel_scene: String = ""
+## La demo dei colpi legati nel Focus (prova del 2026-12-22), che si apre da qui
+## col pulsante o col tasto G. Vuoto = niente pulsante.
+@export_file("*.tscn") var linked_demo_scene: String = ""
 
 @onready var _screen: Control = %Screen
 @onready var _title: Label = %Title
@@ -81,6 +85,7 @@ const BOSS_DUEL_COLOR: Color = Color(0.9, 0.35, 0.6)
 var _duel_line: Label
 @onready var _start: Button = %Start
 @onready var _boss_duel: Button = %BossDuel
+@onready var _linked_demo: Button = %LinkedDemo
 
 # Ricaricare la scena azzera tutto: la scelta fatta si tiene qui, fuori dalla scena.
 static var _remembered: PackedInt32Array = PackedInt32Array()
@@ -119,6 +124,9 @@ func _ready() -> void:
 	ElectricUi.dress_button(_boss_duel, BOSS_DUEL_COLOR, false, 0.3)
 	_boss_duel.visible = not boss_duel_scene.is_empty()
 	_boss_duel.pressed.connect(_open_boss_duel)
+	ElectricUi.dress_button(_linked_demo, LINKED_DEMO_COLOR, false, 0.3)
+	_linked_demo.visible = not linked_demo_scene.is_empty()
+	_linked_demo.pressed.connect(_open_linked_demo)
 	var class_known: bool = roster.classes.is_empty() or (_remembered_class >= 0 and _remembered_class < roster.classes.size())
 	if _remembered.size() == roster.squad_size and class_known and not _ask_again:
 		# Run ricominciata con R: stessa squadra, niente schermata. Si aspetta
@@ -163,6 +171,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_open_boss_duel()
 		return
+	if event.is_action_pressed(&"open_linked_demo") and not linked_demo_scene.is_empty():
+		get_viewport().set_input_as_handled()
+		_open_linked_demo()
+		return
 	# Mentre si sceglie, nessun tasto arriva al gioco.
 	get_viewport().set_input_as_handled()
 
@@ -179,6 +191,28 @@ func _open_boss_duel() -> void:
 		return
 	_open = false
 	get_tree().change_scene_to_file(boss_duel_scene)
+
+
+# Apre la demo dei colpi legati: parte subito con la squadra scelta, o con i
+# primi mostri e la prima classe se la scelta non è completa.
+func _open_linked_demo() -> void:
+	if linked_demo_scene.is_empty():
+		return
+	var picked: PackedInt32Array = _selected()
+	if picked.size() != roster.squad_size or not _missing_moves(picked).is_empty():
+		picked = PackedInt32Array(range(roster.squad_size))
+		for index: int in picked:
+			_remembered_moves.erase(index)
+	_remembered = picked
+	_remembered_class = maxi(_selected_class(), 0)
+	_ask_again = false
+	_open = false
+	get_tree().change_scene_to_file(linked_demo_scene)
+
+
+## Al prossimo avvio della partita si torna a questa schermata (per la demo).
+static func ask_again() -> void:
+	_ask_again = true
 
 
 # L'azione del tasto che sceglie il mostro k: i tasti da 1 a 8 (pick_1-8).

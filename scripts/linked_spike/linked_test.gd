@@ -5,6 +5,7 @@ extends Node
 ## cambiano. Per toglierla: scripts/linked_spike/, data/config/linked_shots.tres
 ## e scenes/tests/test_linked_shots.tscn.
 ##
+## Dal gioco: tasto G nella schermata della squadra (la demo), Esc per tornare.
 ## G: caratteri e gemme. F2: altri 100 nemici. L: carta del level-up. Il resto come nel gioco.
 ## "-- --check": controlli automatici; "-- --fuzz": raffiche a caso con tutte le mosse; "-- --shots=<cartella>": schermate.
 
@@ -14,7 +15,9 @@ const LinkedSquad := preload("res://scripts/linked_spike/linked_squad.gd")
 const View := preload("res://scripts/linked_spike/linked_view.gd")
 const GemPanel := preload("res://scripts/linked_spike/linked_panel.gd")
 const Check := preload("res://scripts/linked_spike/linked_check.gd")
+const Guide := preload("res://scripts/linked_spike/linked_guide.gd")
 const QUEUE_SIZE: int = 3
+const GAME_SCENE: String = "res://scenes/main.tscn"
 
 var main: Node
 var links: Rules
@@ -28,6 +31,7 @@ var _techniques: Array[TechniqueData] = []
 var _queue: PackedInt32Array = PackedInt32Array()
 var _adjusted: float = 0.0
 var _squad_config: SquadConfig
+var _testing: bool = false
 
 
 func _ready() -> void:
@@ -72,15 +76,21 @@ func _ready() -> void:
 	horde.links_burst.connect(view.on_burst)
 	horde.heal_requested.connect(main.get_node("Tamer").on_heal_requested)
 	horde.focus_requested.connect(time.on_focus_granted)
+	# Dentro la demo i pulsanti delle altre prove non servono.
+	var select: SquadSelect = main.get_node("SquadSelect")
+	select.boss_duel_scene = ""
+	select.linked_demo_scene = ""
 	add_child(main)
 	add_child(view)
 	add_child(panel)
 	# Dopo quelli del gioco: il costo della mossa è già stato tolto.
 	squad.technique_queue_changed.connect(_on_queue)
 	time.focus_changed.connect(_on_focus)
-	(main.get_node("SquadSelect") as Node).squad_chosen.connect(func(_monsters: Array[MonsterData]) -> void: horde.spawn.call_deferred(links.config.start_enemies))
+	select.squad_chosen.connect(_on_squad_chosen)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--check" or arg == "--fuzz" or arg.begins_with("--shots="):
+			_testing = true
+			GemPanel.free_focus = false
 			var check: Node = Check.new()
 			check.test = self
 			check.shots = "" if arg == "--check" else "fuzz" if arg == "--fuzz" else arg.trim_prefix("--shots=")
@@ -102,6 +112,29 @@ func _swap(node: Node, script: Script) -> void:
 func _process(_delta: float) -> void:
 	if panel.free_focus and time.focus < time.config.focus_max and not time.focus_active:
 		time.on_focus_granted(time.config.focus_max)
+
+
+func _on_squad_chosen(_monsters: Array[MonsterData]) -> void:
+	horde.spawn.call_deferred(links.config.start_enemies)
+	view.hint = "DEMO: COLPI LEGATI\nG  caratteri e gemme\nF2  altri nemici\nC  cambia squadra\nEsc  torna al gioco"
+	if _testing or Guide.seen:
+		return
+	var guide: Guide = Guide.new()
+	guide.closed.connect(func() -> void: time.on_learning_changed(false))
+	time.on_learning_changed.call_deferred(true)
+	add_child(guide)
+
+
+# Esc: chiude il pannello, o lascia la demo e torna alla schermata della squadra.
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed(&"ui_cancel") or time.focus_active:
+		return
+	get_viewport().set_input_as_handled()
+	if panel.visible:
+		panel.close()
+		return
+	SquadSelect.ask_again()
+	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _input(event: InputEvent) -> void:

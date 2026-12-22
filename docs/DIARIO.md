@@ -3253,3 +3253,10 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 - **Fatto.** `scenes/tests/test_linked_shots.tscn` apre la partita vera e sostituisce orda e squadra con due estensioni (`scripts/linked_spike/`): nessun file del gioco è cambiato. 17 caratteri, 9 gemme, fili a schermo, anteprima che conta anche i colpi in coda, pannello col tasto G per cambiarli. Numeri e abbinamenti in `data/config/linked_shots.tres`: proposte di Claude, segnaposto. Controlli: `-- --check` (regole) e `-- --fuzz` (raffiche a caso con le 90 mosse).
 - **Limiti noti.** I nemici deboli muoiono al primo colpo e i fili si svuotano; mosse allargate più volte prendono quasi tutto lo schermo; nel duello non c'è.
 - Aperto: il giudizio di Davide giocando. Se piace si scrive il progetto e si rifà bene; se no si cancellano quei file.
+
+## 2026-12-22 — Colpi legati: la demo nel gioco
+
+- **Chiesto da Davide:** "montala in game, magari come demo".
+- **Fatto.** Nella schermata della squadra c'è il pulsante "Demo: colpi legati" (tasto G, azione `open_linked_demo`), come quello del duello. Parte con la squadra scelta, o con i primi tre mostri e la prima classe se la scelta non è completa. All'inizio una spiegazione in cinque righe (`linked_guide.gd`), Focus sempre pieno, R tiene caratteri e gemme, Esc torna al gioco. La partita normale usa ancora orda e squadra di prima.
+- **Per toglierla:** svuotare `linked_demo_scene` in `scenes/squad_select.tscn` (il pulsante sparisce), poi cancellare `scripts/linked_spike/`, la scena di prova e `data/config/linked_shots.tres`.
+- Aperto: il giudizio di Davide giocando.

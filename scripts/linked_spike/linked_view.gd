@@ -17,6 +17,9 @@ var links: Rules
 var horde: LinkedHorde
 var wheel: TechniqueWheel
 
+## Una riga di aiuto in basso a destra, fuori dal Focus.
+var hint: String = ""
+
 var _canvas: Control
 var _techniques: Array[TechniqueData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
@@ -137,6 +140,13 @@ func _draw() -> void:
 		return
 	_draw_threads(camera, _preview.get("linked", PackedVector2Array()) if _focus else horde.linked_positions())
 	_draw_blasts(camera)
+	if hint != "" and not _focus:
+		var font: Font = ElectricUi.small_font()
+		var lines: PackedStringArray = hint.split("\n")
+		for k: int in lines.size():
+			var at: Vector2 = Vector2(_canvas.size.x - 350.0, _canvas.size.y - 26.0 - 27.0 * (lines.size() - 1 - k))
+			_canvas.draw_string_outline(font, at, lines[k], HORIZONTAL_ALIGNMENT_RIGHT, 320.0, 19, 6, Color(0.0, 0.0, 0.0, 0.8))
+			_canvas.draw_string(font, at, lines[k], HORIZONTAL_ALIGNMENT_RIGHT, 320.0, 19, Color(1.0, 0.86, 0.35) if k == 0 else Color(1.0, 1.0, 1.0, 0.85))
 	if _focus:
 		_draw_sizes(camera)
 		_draw_queue_tags()

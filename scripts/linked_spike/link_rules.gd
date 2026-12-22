@@ -64,9 +64,10 @@ var left: float = 0.0
 var closing: bool = false
 var last_attack: AttackInfo = null
 
-var _traits: Dictionary = {}
-var _seconds: Dictionary = {}
-var _gems: Dictionary = {}
+# Restano anche ricominciando con R.
+static var _traits: Dictionary = {}
+static var _seconds: Dictionary = {}
+static var _gems: Dictionary = {}
 var _shots: Dictionary = {}
 var _cooldown_scale: float = 1.0
 var _knot: bool = false

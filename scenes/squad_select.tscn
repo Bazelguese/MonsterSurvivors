@@ -10,6 +10,7 @@ script = ExtResource("1")
 roster = ExtResource("2")
 squad_config = ExtResource("3")
 boss_duel_scene = "res://scenes/tests/test_boss_duel.tscn"
+linked_demo_scene = "res://scenes/tests/test_linked_shots.tscn"
 
 [node name="Screen" type="Control" parent="."]
 unique_name_in_owner = true
@@ -110,3 +111,15 @@ grow_horizontal = 0
 focus_mode = 0
 theme_override_font_sizes/font_size = 26
 text = "B · Prova il duello col boss"
+
+[node name="LinkedDemo" type="Button" parent="Screen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(430, 56)
+layout_mode = 0
+offset_left = 40.0
+offset_top = 22.0
+offset_right = 470.0
+offset_bottom = 78.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 26
+text = "G · Demo: colpi legati"

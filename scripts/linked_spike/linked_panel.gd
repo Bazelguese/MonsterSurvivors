@@ -8,7 +8,7 @@ signal closed
 
 var links: Rules
 ## Focus sempre pieno (per provare senza aspettare).
-var free_focus: bool = false
+static var free_focus: bool = true
 
 var _techniques: Array[TechniqueData] = []
 var _owner_slots: PackedInt32Array = PackedInt32Array()
