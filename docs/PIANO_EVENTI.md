@@ -1,6 +1,6 @@
 # La regia della brughiera: eventi e cose prese da altri giochi
 
-*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok**, tranne la grande carica, che gli piace. Gli altri eventi, le vene, i quarti e i numeri sono proposte di Claude; niente è costruito.*
+*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **Approvato da Davide il 2026-12-22** ("Sì, approvo gli eventi"): i 14 eventi, le vene e i quarti. I numeri sono segnaposto; niente è costruito.*
 
 ## 1. Cosa insegna la ricerca
 
@@ -64,7 +64,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 | --- | --- | --- | --- | --- |
 | **La caccia** | Un guardiano lascia la sua roccaforte e ti segue per 90 secondi | Metà del suo esercito si disperde, e la roccaforte non ha più guardiano | Torna a casa, più forte: due guardiani insieme | medio |
 | **I ladri** | Uno sciame veloce ti porta via un cimelio e scappa verso la tana | Il cimelio torna, e ne scegli un altro fra tre | Il cimelio resta spento fino alla prossima roccaforte libera | medio |
-| **Il Colosso** | Un élite enorme marcia piano verso una roccaforte libera, con 100 nemici | Il patto | La roccaforte ricade, con 300 nemici. Il premio resta tuo, ma il boss riprende il 10% di vita finché non la liberi | grande |
+| **Il Colosso** | Un élite enorme marcia piano verso una roccaforte libera, con 100 nemici | Il patto | La roccaforte ricade, con 300 nemici. Il premio resta tuo: c'è solo da riprenderla *(tolto il 10% di vita al boss: le roccaforti non pesano sul finale, Davide 2026-12-22)* | grande |
 | **Assalto** | Metà di un esercito esce e ti viene addosso da due lati | Quella roccaforte resta mezza vuota | Se corri via rientrano, stanchi: un quarto in meno | piccolo |
 | **Nebbia** | Un minuto senza radar. Dentro si muovono imboscate | Le roccaforti ti vedono solo da vicino: si può arrivare al guardiano senza svegliare l'esercito | Passa | medio |
 
