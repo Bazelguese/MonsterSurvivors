@@ -3581,3 +3581,8 @@ Chiesti da Davide ("sistema anche i difetti piccoli rimasti"). Ognuno ha una pro
 
 - Con 300 nemici sulle colline, sul PC di Davide: 60 fps o più. Il terreno non va alleggerito.
 - Mouse: Davide ha scelto "sempre", com'era già all'avvio. Il tasto T per cambiare resta.
+
+## 2026-12-22 — Colpi legati, passo L1: i dati
+
+- **Fatto.** Ognuna delle 90 mosse ha il suo carattere (tabella del progetto). Ci sono i file dei 12 caratteri (`data/characters/`), delle 9 gemme col loro prezzo (`data/gems/`) e dei numeri (`data/config/links.tres`). Nel gioco non cambia ancora niente. Prova: `scenes/tests/test_link_data.tscn`.
+- Aperto: il passo L2, le regole.

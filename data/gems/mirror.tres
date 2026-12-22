@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MoveGemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_gem_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 2
+display_name = "Specchio"
+text = "vale anche il carattere della mossa prima"
+price_text = "costa 10 Focus in più"
+focus_cost = 10.0
+cooldown_multiplier = 1.0
+damage_multiplier = 1.0

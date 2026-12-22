@@ -316,5 +316,32 @@ static func duel_line(technique: TechniqueData) -> String:
 	return "Nel duello: %s" % data.text if data != null and not data.text.is_empty() else ""
 
 
+## Il carattere della mossa ("Detonatore · se è l'ultima, ...") e, se ha una
+## gemma, su una seconda riga la gemma col suo prezzo ("" se non c'è niente).
+static func character_line(technique: TechniqueData, gem: MoveGemData = null) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	if technique.character != null:
+		lines.append(_character_words(technique.character))
+	if gem != null:
+		# Doppia natura dice qual è il secondo carattere.
+		var gives: String = gem.text if gem.second == null else "anche %s" % _character_words(gem.second)
+		lines.append("%s: %s · %s" % [gem.display_name, gives, gem.price_text])
+	return "\n".join(lines)
+
+
+## Tutto quello che si legge di una mossa dove la si sceglie, oltre ai numeri:
+## carattere, gemma e frase del duello, una per riga.
+static func notes(technique: TechniqueData, gem: MoveGemData = null) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for line: String in [character_line(technique, gem), duel_line(technique)]:
+		if not line.is_empty():
+			lines.append(line)
+	return "\n".join(lines)
+
+
+static func _character_words(character: MoveCharacterData) -> String:
+	return "%s · %s, %s" % [character.display_name, character.when_text, character.text]
+
+
 static func _number(value: float) -> String:
 	return str(int(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value

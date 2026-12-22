@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/resources/move_alteration_change.gd" id="alt_change"]
 [ext_resource type="Resource" path="res://data/vfx/miasma.tres" id="vfx_own"]
 [ext_resource type="Resource" path="res://data/duel_moves/corruption/miasma.tres" id="duel_version"]
+[ext_resource type="Resource" path="res://data/characters/opener.tres" id="character"]
 
 [sub_resource type="Resource" id="own_miasma_stronger_0"]
 script = ExtResource("alt_change")
@@ -39,3 +40,4 @@ vfx_sheet = ExtResource("vfx_own")
 effect = 0
 damage = 4.0
 duel = ExtResource("duel_version")
+character = ExtResource("character")

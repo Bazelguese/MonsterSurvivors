@@ -177,6 +177,10 @@ enum DamageClass { AUTO, PHYSICAL, MAGICAL }
 ## Cosa fa nel duello col boss (docs/MOSSE_DUELLO.md). Vuoto = la sua famiglia.
 @export var duel: DuelMoveData
 
+@export_group("Colpi legati")
+## Il carattere della mossa (data/characters/): vale nel posto giusto della coda.
+@export var character: MoveCharacterData
+
 @export_group("Alterazioni")
 ## Le alterazioni sue (MOSSE.md, sezione 5, "Le alterazioni proprie"; passo
 ## M10): di solito una, due se ne sostituisce una del gesto. Le 2 del gesto
@@ -938,6 +942,15 @@ func fill_states(attack: AttackInfo, damage_scale: float = 1.0) -> void:
 		TypeData.ElementState.CORRUPTED:
 			attack.corrupt_seconds = (corrupt_seconds if corrupt_seconds > 0.0 else seconds) * longer
 	attack.terror_seconds = terror_seconds
+
+
+## Se al lancio colpisce qualcuno: scudi, potenziamenti, trappole, evocazioni,
+## barriere, esche, aghi e ritorno no (nei colpi legati non legano e non
+## spezzano).
+func strikes_at_launch() -> bool:
+	if barrier_life > 0.0 or summon_count > 0:
+		return false
+	return not effect in [Effect.STAT_BOOST, Effect.NEEDLE_STORM, Effect.SQUAD_BOOST, Effect.HEARTBEAT_RUSH, Effect.DECOY, Effect.SHIELD, Effect.REWIND, Effect.TRAP]
 
 
 ## Dove colpisce un colpo su un punto mirato in a, lanciato da origin, con

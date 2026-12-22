@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MoveCharacterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/move_character_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = 3
+when = 2
+display_name = "Spalla"
+when_text = "se ne ha una dopo"
+text = "la mossa dopo è molto più grande"
