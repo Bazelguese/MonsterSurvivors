@@ -1,6 +1,6 @@
 # La crescita dei mostri nei 20 minuti
 
-*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`, sezione 4. **Regole e numeri sono una proposta di Claude e aspettano il suo ok.** Vale solo per la mappa delle zone: la partita di oggi non cambia. Niente è costruito.*
+*2026-12-22. Chiesta da Davide. Completa `docs/PIANO_ZONE.md`, sezione 4. **Le quattro regole sono approvate da Davide il 2026-12-22** ("Sì, approvo la crescita"); i numeri sono segnaposto. Vale solo per la mappa delle zone: la partita di oggi non cambia. Niente è costruito.*
 
 ## 1. Cosa non va con le regole di oggi
 
@@ -38,7 +38,7 @@ Entrare presto dal boss resta un rischio vero: lui ha metà della vita, ma la sq
 
 **4. L'impresa anticipa, non salta.** Un'impresa fa evolvere fino a **3 livelli prima** del livello di riserva, non di più: furetto e talpa dal 9 invece che dal 12. Resta un modo per arrivare primi, non un regalo al minuto 3. Finché il livello manca, la scheda dice "impresa fatta, al livello 9".
 
-Provate nel gioco le regole 1, 2 e 3, stesse squadre e stesso tempo:
+Provate nel gioco le regole 1, 2 e 3, stesse squadre e tempo quasi uguale (la quarta non è ancora provata):
 
 | Squadra | Oggi | Con le regole nuove |
 | --- | --- | --- |
