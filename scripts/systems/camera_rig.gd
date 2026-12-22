@@ -1,8 +1,10 @@
 class_name CameraRig
 extends Camera3D
-## La camera. Nel gioco normale non ruota mai in orizzontale; nel Focus e nella
-## raffica può girare a destra e sinistra (deciso da Davide il 2026-12-04), e
-## lo dice con turn_changed. Ha tre inquadrature:
+## La camera. Con free_config la gira il giocatore col mouse, tutto attorno al
+## domatore (deciso da Davide il 2026-12-22): Focus e raffica tengono l'angolo
+## in cui si stava guardando. Senza free_config (scene di prova) nel gioco
+## normale non ruota, e nel Focus e nella raffica gira da sola a destra e
+## sinistra (2026-12-04). Lo dice con turn_changed. Ha tre inquadrature:
 ## - classica: segue il domatore dall'alto;
 ## - Focus: si avvicina e si abbassa sul mostro scelto nella ruota (lasciando
 ##   la destra alla ruota); mentre si mira si allontana quanto basta per far
@@ -18,7 +20,8 @@ extends Camera3D
 ## I numeri sono in data/config/camera.tres.
 
 ## Gli angoli del terreno inquadrato, relativi al punto guardato (x = X, y = Z),
-## in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra.
+## in ordine: alto-sinistra, alto-destra, basso-destra, basso-sinistra dello
+## schermo. A camera girata sono girati anche loro.
 ## È sempre la vista classica: l'orda la usa per far nascere i nemici fuori
 ## dallo schermo, e non deve farli nascere vicino quando la camera si avvicina.
 signal ground_view_changed(corners: PackedVector2Array)
@@ -47,6 +50,8 @@ const WINDUP_PAD: float = 1.0
 const WINDUP_LIFT: float = 0.6
 
 @export var config: CameraConfig
+## La telecamera girata dal giocatore; vuoto = la camera di prima, fissa a nord.
+@export var free_config: FreeCameraConfig
 
 var _mode: Mode = Mode.CLASSIC
 var _tamer: Vector2 = Vector2.ZERO
@@ -57,6 +62,11 @@ var _distance: float = 0.0
 var _sent_tilt: float = -1.0
 var _turn: float = 0.0  # gradi a destra o sinistra
 var _sent_turn: float = 0.0
+# La vista classica scelta dal giocatore, e l'ultima detta all'orda.
+var _look_turn: float = 0.0
+var _look_tilt: float = 0.0
+var _told_turn: float = 0.0
+var _told_tilt: float = 0.0
 var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 
 # Focus: il mostro in risalto e quanto terreno serve vedergli attorno.
@@ -100,7 +110,8 @@ var _returning: bool = false
 
 func _ready() -> void:
 	fov = config.fov_degrees
-	_tilt = config.tilt_degrees
+	_look_tilt = free_config.tilt_start if free_config != null else config.tilt_degrees
+	_tilt = _look_tilt
 	_distance = config.distance
 	get_viewport().size_changed.connect(_emit_ground_view)
 	_emit_ground_view()
@@ -149,6 +160,24 @@ func _process(delta: float) -> void:
 	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
+
+
+## Da collegare al segnale looked di CameraLook: il mouse si è mosso di tanti
+## pixel. A destra si guarda a destra, in su si guarda più lontano. Vale solo
+## nella vista classica.
+func on_looked(pixels: Vector2) -> void:
+	if _mode != Mode.CLASSIC or free_config == null:
+		return
+	var turned: float = -pixels.x * free_config.turn_per_pixel
+	var before: float = _look_tilt
+	_look_turn += turned
+	_look_tilt = clampf(_look_tilt + pixels.y * free_config.tilt_per_pixel, free_config.tilt_min, free_config.tilt_max)
+	# Subito, senza la dolcezza dei passaggi: la mano non deve sentire ritardo.
+	_turn += turned
+	_tilt += _look_tilt - before
+	_apply()
+	if absf(_look_turn - _told_turn) >= free_config.view_step or absf(_look_tilt - _told_tilt) >= free_config.view_step:
+		_emit_ground_view()
 
 
 ## Da collegare al segnale position_changed del domatore.
@@ -311,7 +340,7 @@ func _target() -> Array:
 		Mode.BURST:
 			if _shot_index < _shots.size():
 				return _burst_target()
-	return [Vector2.ZERO, config.tilt_degrees, config.distance]
+	return [Vector2.ZERO, _look_tilt, config.distance]
 
 
 # La raffica: in carica il primo piano sul mostro, che si avvicina ancora un
@@ -322,7 +351,7 @@ func _burst_target() -> Array:
 	# La camera guarda proprio il mostro (un po' dietro i piedi, così al centro
 	# dello schermo c'è il corpo): da vicino e da basso, centrare l'area nel
 	# terreno visto lo spingerebbe in cima allo schermo.
-	var subject: Vector2 = _shot_monster_now() + Vector2(0.0, -WINDUP_LIFT)
+	var subject: Vector2 = _shot_monster_now() + CameraConfig.turn_ground(Vector2(0.0, -WINDUP_LIFT), _look_turn)
 	var close_view: Array = [subject - _tamer, config.windup_tilt_degrees, close_distance]
 	if not _strike:
 		return close_view
@@ -357,13 +386,16 @@ func _send_spot() -> void:
 		shot_framed.emit(PackedVector2Array([_shot_monster_now()]), WINDUP_PAD)
 
 
-# Di quanti gradi deve essere girata la camera adesso: 0 nella vista classica;
+# Di quanti gradi deve essere girata la camera adesso. Se la gira il giocatore,
+# sempre dove guardava lui. Altrimenti: 0 nella vista classica;
 # nel Focus verso il lato del mostro scelto; nella raffica attorno al mostro
 # durante la carica (un colpo da un lato, il dopo dall'altro), e meno alla fine
 # del viaggio verso l'area.
 func _target_turn() -> float:
 	if not is_nan(_forced_turn):
 		return _forced_turn
+	if free_config != null:
+		return _look_turn
 	match _mode:
 		Mode.FOCUS:
 			if _spotlight >= 0 and _spotlight < _monster_positions.size():
@@ -470,14 +502,14 @@ func _apply() -> void:
 		turn_changed.emit(_turn)
 
 
-# La vista classica: la camera non ruota e resta alla stessa altezza, quindi il
-# terreno inquadrato ha sempre la stessa forma e si sposta col domatore.
+# Il terreno inquadrato nella vista classica, attorno al domatore, con la camera
+# girata e inclinata come vuole il giocatore.
 func _emit_ground_view() -> void:
 	var size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = size.x / size.y
-	ground_view_changed.emit(PackedVector2Array([
-		config.ground_point(Vector2(0.0, 0.0), aspect),
-		config.ground_point(Vector2(1.0, 0.0), aspect),
-		config.ground_point(Vector2(1.0, 1.0), aspect),
-		config.ground_point(Vector2(0.0, 1.0), aspect),
-	]))
+	_told_turn = _look_turn
+	_told_tilt = _look_tilt
+	var corners: PackedVector2Array = PackedVector2Array()
+	for uv: Vector2 in [Vector2.ZERO, Vector2(1.0, 0.0), Vector2.ONE, Vector2(0.0, 1.0)]:
+		corners.append(CameraConfig.turn_ground(config.ground_point_for(uv, aspect, _look_tilt, config.distance), _look_turn))
+	ground_view_changed.emit(corners)

@@ -522,6 +522,7 @@ var _light_glows: PackedVector3Array = PackedVector3Array()
 var _lit: bool = false  # c'è una luce accesa (o va spenta al prossimo giro)
 var _camera_tilt: float = -1.0  # inclinazione della camera; -1 = quella della vista classica
 var _camera_turn: float = 0.0  # gradi a destra o sinistra (Focus e raffica)
+var _screen_right: Vector2 = Vector2.RIGHT  # la destra dello schermo, sul terreno
 
 # Forme delle zone, ricevute dal sistema delle zone.
 var _is_set_up: bool = false
@@ -1007,7 +1008,7 @@ func _process(delta: float) -> void:
 		_views[i].global_position = Vector3(world.x, 0.0, world.y)
 		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
-		var step_x: float = world.x - _world_positions[i].x
+		var step_x: float = (world - _world_positions[i]).dot(_screen_right)
 		if absf(step_x) > FACING_MIN_STEP:
 			_view_sprites[i].flip_h = (step_x > 0.0) != _faces_right(i)
 		_animate(i, data, world - _world_positions[i], sim_delta)
@@ -1040,6 +1041,7 @@ func on_camera_tilt_changed(tilt_degrees: float) -> void:
 ## la camera gira a destra o sinistra, e sprite, scritte e ombre con lei.
 func on_camera_turn_changed(turn_degrees: float) -> void:
 	_camera_turn = turn_degrees
+	_screen_right = CameraConfig.turn_ground(Vector2.RIGHT, turn_degrees)
 	for shadow: MeshInstance3D in _shadows:
 		if shadow != null:
 			SpriteShadeConfig.set_turn(shadow.material_override as ShaderMaterial, turn_degrees)
@@ -4040,8 +4042,9 @@ func _start_attack_pose(i: int, _data: MonsterData, aim: Vector2) -> void:
 		return
 	_lunge_dir[i] = aim.normalized()
 	# Guarda il bersaglio mentre colpisce.
-	if _sprite(i) != null and absf(aim.x) > FACING_MIN_STEP:
-		_view_sprites[i].flip_h = (aim.x > 0.0) != _faces_right(i)
+	var side: float = aim.dot(_screen_right)
+	if _sprite(i) != null and absf(side) > FACING_MIN_STEP:
+		_view_sprites[i].flip_h = (side > 0.0) != _faces_right(i)
 
 
 # Muove lo sprite di un mostro. Da fermo respira e dondola; in corsa saltella
@@ -4095,12 +4098,13 @@ func _animate(i: int, data: MonsterData, step: Vector2, sim_delta: float) -> voi
 	if _floats(i):
 		_bob_time[i] = fposmod(_bob_time[i] + sim_delta / anim_config.float_bob_seconds, 1.0)
 		hover = (anim_config.float_height + sin(TAU * _bob_time[i]) * anim_config.float_bob) * size
-	sprite.position = Vector3(lunge.x + shake, hop * anim_config.hop_height * size + jump + hover + _leap_lift[i], lunge.y) / data.radius
+	sprite.position = Vector3(lunge.x + shake * _screen_right.x, hop * anim_config.hop_height * size + jump + hover + _leap_lift[i], lunge.y + shake * _screen_right.y) / data.radius
 	# Piegato verso dove corre o colpisce; da fermo dondola appena.
-	var run_side: float = signf(step.x) if moving and absf(step.x) > FACING_MIN_STEP else 0.0
+	var step_side: float = step.dot(_screen_right)
+	var run_side: float = signf(step_side) if moving and absf(step_side) > FACING_MIN_STEP else 0.0
 	var target_lean: float = run_side * anim_config.run_lean * blend
 	_lean[i] = move_toward(_lean[i], target_lean, sim_delta / anim_config.move_blend_seconds * anim_config.run_lean)
-	var lean: float = _lean[i] + signf(_lunge_dir[i].x) * strike * anim_config.attack_lean \
+	var lean: float = _lean[i] + signf(_lunge_dir[i].dot(_screen_right)) * strike * anim_config.attack_lean \
 			+ cos(TAU * _breath_time[i]) * anim_config.idle_sway * (1.0 - blend) * (1.0 - charge)
 	sprite.rotation = Vector3(deg_to_rad(-_current_tilt()), deg_to_rad(_camera_turn), -atan(lean))
 	if shade_config != null:

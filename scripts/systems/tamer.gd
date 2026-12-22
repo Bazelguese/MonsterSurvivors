@@ -58,6 +58,7 @@ var _shield_hits_left: int = 0
 var _clock: float = 0.0
 var _loss_times: PackedFloat32Array = PackedFloat32Array()
 var _loss_amounts: PackedInt32Array = PackedInt32Array()
+var _view_turn: float = 0.0  # quanto è girata la camera (gradi)
 
 
 func _ready() -> void:
@@ -108,14 +109,20 @@ func _process(delta: float) -> void:
 	var input: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
 	if input == Vector2.ZERO:
 		return
-	# Sullo schermo "su" è lontano dalla camera, cioè -Z.
+	# Sullo schermo "su" è lontano dalla camera: -Z, girato come guarda lei.
+	var way: Vector2 = CameraConfig.turn_ground(input, _view_turn)
 	# Passo M27: la corazza di Ironclad col suo Scambio lo fa camminare più piano.
-	var next: Vector3 = global_position + Vector3(input.x, 0.0, input.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
+	var next: Vector3 = global_position + Vector3(way.x, 0.0, way.y) * data.move_speed * (1.0 - _guard_slow) * delta * _sim_speed
 	var limit: float = arena.size * 0.5 - arena.edge_margin
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
 	global_position = next
 	position_changed.emit(global_position)
+
+
+## Da collegare al segnale turn_changed della camera: si cammina come si guarda.
+func on_camera_turn_changed(turn_degrees: float) -> void:
+	_view_turn = turn_degrees
 
 
 ## Da collegare al segnale sim_speed_changed del sistema Tempo.

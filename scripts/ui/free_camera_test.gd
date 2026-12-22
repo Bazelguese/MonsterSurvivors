@@ -1,7 +1,6 @@
 extends Node
-## Controlli della telecamera libera (passo T1 di docs/PIANO_MAPPA3D.md):
-## scenes/tests/test_free_camera_check.tscn, che contiene la scena da giocare
-## (scenes/tests/test_free_camera.tscn). A vari angoli: W va in fondo allo
+## Controlli della telecamera libera (passo C1 di docs/PIANO_RILIEVO.md) sulla
+## partita vera: scenes/tests/test_free_camera.tscn. A vari angoli: W va in fondo allo
 ## schermo, i nemici nascono fuori vista, sprite e nemici seguono, il Focus
 ## tiene l'angolo e mira dov'è il cursore, il cursore torna quando serve.
 ## Con -- --quit-at-end si chiude da sola; --shots=<cartella> salva le
@@ -9,14 +8,15 @@ extends Node
 
 const ANGLES: Array[float] = [0.0, 60.0, 90.0, 180.0, 250.0]
 
-@onready var _play: FreeCameraPlay = $FreeCamera
-@onready var _rig: FreeCameraRig = $FreeCamera/Main/CameraRig
-@onready var _tamer: FreeCameraTamer = $FreeCamera/Main/Tamer
-@onready var _horde: Horde = $FreeCamera/Main/Horde
-@onready var _squad: Squad = $FreeCamera/Main/Squad
-@onready var _time: TimeSystem = $FreeCamera/Main/TimeSystem
-@onready var _wheel: TechniqueWheel = $FreeCamera/Main/TechniqueWheel
-@onready var _aim: AimPreview = $FreeCamera/Main/AimPreview
+@onready var _look: CameraLook = $Main/CameraLook
+@onready var _rig: CameraRig = $Main/CameraRig
+@onready var _tamer: Tamer = $Main/Tamer
+@onready var _horde: Horde = $Main/Horde
+@onready var _squad: Squad = $Main/Squad
+@onready var _time: TimeSystem = $Main/TimeSystem
+@onready var _wheel: TechniqueWheel = $Main/TechniqueWheel
+@onready var _hint: CameraHint = $Main/CameraHint
+@onready var _aim: AimPreview = $Main/AimPreview
 
 var _checks: int = 0
 var _failures: int = 0
@@ -31,21 +31,23 @@ func _run() -> void:
 		if hp < max_hp * 0.6:
 			_tamer.on_heal_requested.call_deferred(1.0))
 	# Niente esperienza: una schermata di livello aperta a caso fermerebbe la prova.
-	for system: Node in [$FreeCamera/Main/ProgressionSystem, $FreeCamera/Main/MonsterLevels]:
+	for system: Node in [$Main/ProgressionSystem, $Main/MonsterLevels]:
 		for link: Dictionary in system.get_incoming_connections():
 			if (link["signal"] as Signal).get_name() in [&"enemies_defeated", &"enemies_defeated_by"]:
 				(link["signal"] as Signal).disconnect(link["callable"])
 	await _frames(5)
-	_check("scelta della squadra: il cursore c'è", not _play.is_looking())
+	_check("scelta della squadra: il cursore c'è", not _look.is_looking())
 	for code: Key in [KEY_X, KEY_1, KEY_2, KEY_3, KEY_ENTER]:
 		await _key(code)
 	await _frames(10)
-	_check("in partita il mouse gira la camera", _play.is_looking())
+	_check("in partita il mouse gira la camera", _look.is_looking())
 	_check_mouse_mode("cursore nascosto", Input.MOUSE_MODE_CAPTURED)
 	_check("si parte come nel gioco", is_equal_approx(_rig._tilt, 45.0) and is_zero_approx(_rig._turn))
+	_check("la scritta dei comandi c'è", _hint._label.visible)
 	await _mouse_checks()
 	for angle: float in ANGLES:
 		await _angle_checks(angle)
+	_measure_turn()
 	await _style_checks()
 	await _focus_checks()
 	print("%d controlli, %d falliti" % [_checks, _failures])
@@ -55,7 +57,7 @@ func _run() -> void:
 
 func _mouse_checks() -> void:
 	await _move(Vector2(200.0, 0.0))
-	_check("mouse a destra: si guarda a destra", is_equal_approx(_rig._turn, -200.0 * _play.free_config.turn_per_pixel), str(_rig._turn))
+	_check("mouse a destra: si guarda a destra", is_equal_approx(_rig._turn, -200.0 * _rig.free_config.turn_per_pixel), str(_rig._turn))
 	await _move(Vector2(0.0, -3000.0))
 	_check("in su si ferma a 35°", is_equal_approx(_rig._tilt, 35.0), str(_rig._tilt))
 	await _move(Vector2(0.0, 3000.0))
@@ -86,14 +88,26 @@ func _angle_checks(angle: float) -> void:
 		if _on_screen(_horde._pos[i]):
 			visible_now += 1
 	_check(name_at + "i nemici nascono fuori vista", _horde._count > before and visible_now == 0, "%d in vista su %d, fino a %.1f" % [visible_now, _horde._count - before, outline_far])
-	# L'orda conta a schermo tutti quelli che si vedono davvero.
+	# L'orda conta a schermo quelli che si vedono davvero, né più né meno.
 	await _frames(20)
-	var missed: int = 0
+	var wrong_view: int = 0
 	for i: int in _horde._count:
 		var p: Vector2 = _horde._pos[i] - _horde._tamer_pos
-		if _on_screen(_horde._pos[i]) and (p.y < _horde._view_top_z - 0.5 or p.y > _horde._view_bottom_z + 0.5 or absf(p.x) > _horde._view_top_half + 0.5):
-			missed += 1
-	_check(name_at + "nessun nemico in vista è dimenticato", missed == 0, str(missed))
+		var x: float = absf(p.dot(_horde._view_right)) - _horde._view_top_half - (p.dot(_horde._view_down) - _horde._view_top_z) * _horde._view_widening
+		var y: float = maxf(_horde._view_top_z - p.dot(_horde._view_down), p.dot(_horde._view_down) - _horde._view_bottom_z)
+		# Chi sta proprio sul bordo non conta: fra un avviso e l'altro la camera gira di poco.
+		if absf(maxf(x, y)) > 0.8 and (maxf(x, y) < 0.0) != _on_screen(_horde._pos[i]):
+			wrong_view += 1
+	_check(name_at + "l'orda conta chi è a schermo", wrong_view == 0 and _horde._count > 0, str(wrong_view))
+	var turned_away: int = 0
+	var walking: int = 0
+	for i: int in _horde._count:
+		var side: float = _horde._vel[i].dot(_squad._screen_right)
+		if absf(side) > 0.5 and _horde._hp[i] > 0.0:
+			walking += 1
+			if (_horde._facing_right[i] == 1) != (side > 0.0):
+				turned_away += 1
+	_check(name_at + "i nemici guardano dove vanno", walking > 10 and turned_away == 0, "%d sbagliati su %d" % [turned_away, walking])
 	var facing: Basis = CameraConfig.sprite_basis(_rig._tilt, _rig._turn)
 	_check(name_at + "i nemici sono rivolti alla camera", _horde._quad_basis.is_equal_approx(facing))
 	_check(name_at + "i mostri anche", absf(angle_difference(_squad._view_sprites[0].rotation.y, deg_to_rad(_rig._turn))) < 0.01)
@@ -115,7 +129,7 @@ func _facing_check(name_at: String) -> void:
 			var way: Vector2 = _squad._world_positions[i] - was[i]
 			if _squad._pop_left[i] > 0.0:
 				continue
-			var side: float = way.dot(_play._screen_right())
+			var side: float = way.dot(_squad._screen_right)
 			if absf(side) < 0.01:
 				continue
 			seen += 1
@@ -124,24 +138,33 @@ func _facing_check(name_at: String) -> void:
 	_check(name_at + "i mostri guardano dove vanno", seen > 0 and wrong == 0, "%d sbagliati su %d" % [wrong, seen])
 
 
+# Quanto costa un movimento del mouse (tutti gli sprite si rivolgono di nuovo
+# alla camera), con l'orda che c'è adesso.
+func _measure_turn() -> void:
+	var start: int = Time.get_ticks_usec()
+	for n: int in 60:
+		_rig.on_looked(Vector2(8.0 if n % 2 == 0 else -8.0, 4.0 if n % 2 == 0 else -4.0))
+	print("  girare la camera con %d nemici: %.2f ms a fotogramma" % [_horde._count, (Time.get_ticks_usec() - start) / 60000.0])
+
+
 func _style_checks() -> void:
 	await _key(KEY_T)
-	_check("T: ora serve il tasto destro", not _play.is_looking())
+	_check("T: ora serve il tasto destro", not _look.is_looking())
 	_check_mouse_mode("cursore visibile", Input.MOUSE_MODE_VISIBLE)
-	var turn: float = _rig.free_turn
+	var turn: float = _rig._look_turn
 	await _move(Vector2(100.0, 0.0))
-	_check("senza tasto destro non gira", is_equal_approx(_rig.free_turn, turn))
+	_check("senza tasto destro non gira", is_equal_approx(_rig._look_turn, turn))
 	await _button(MOUSE_BUTTON_RIGHT, true)
 	await _move(Vector2(100.0, 0.0))
-	_check("col tasto destro gira", not is_equal_approx(_rig.free_turn, turn))
+	_check("col tasto destro gira", not is_equal_approx(_rig._look_turn, turn))
 	await _button(MOUSE_BUTTON_RIGHT, false)
 	await _key(KEY_T)
-	_check("T ancora: torna il mouse e basta", _play.is_looking())
+	_check("T ancora: torna il mouse e basta", _look.is_looking())
 	await _key(KEY_ESCAPE)
-	_check("Esc libera il cursore", not _play.is_looking())
+	_check("Esc libera il cursore", not _look.is_looking())
 	await _button(MOUSE_BUTTON_LEFT, true)
 	await _button(MOUSE_BUTTON_LEFT, false)
-	_check("un clic lo riprende", _play.is_looking())
+	_check("un clic lo riprende", _look.is_looking())
 
 
 func _focus_checks() -> void:
@@ -149,12 +172,12 @@ func _focus_checks() -> void:
 	_time.on_focus_granted(1000.0)
 	await _key(KEY_SPACE)
 	await _frames(40)
-	_check("nel Focus il cursore c'è", _time.focus_active and not _play.is_looking())
+	_check("nel Focus il cursore c'è", _time.focus_active and not _look.is_looking())
 	_check_mouse_mode("e si vede", Input.MOUSE_MODE_VISIBLE)
 	_check("il Focus tiene l'angolo", is_equal_approx(_rig._turn, 130.0), str(_rig._turn))
-	var turn: float = _rig.free_turn
+	var turn: float = _rig._look_turn
 	await _move(Vector2(150.0, 0.0))
-	_check("nel Focus il mouse non gira la camera", is_equal_approx(_rig.free_turn, turn))
+	_check("nel Focus il mouse non gira la camera", is_equal_approx(_rig._look_turn, turn))
 	await _key(KEY_1)
 	await _frames(40)
 	var at: Vector2 = _screen_at(_squad._world_positions[0])
@@ -176,7 +199,7 @@ func _focus_checks() -> void:
 	var shot: bool = false
 	for n: int in 900:
 		await get_tree().process_frame
-		if _rig.mode_now() == CameraRig.Mode.BURST:
+		if _rig.mode() == CameraRig.Mode.BURST:
 			burst = true
 			kept = kept and absf(_rig._turn - 130.0) < 0.1
 			if not shot and _rig._phase_time > 0.3:
@@ -188,20 +211,20 @@ func _focus_checks() -> void:
 			break
 	_check("la raffica parte e tiene l'angolo", burst and kept)
 	await _frames(90)
-	_check("poi si torna alla vista di prima", _rig.mode_now() == CameraRig.Mode.CLASSIC and absf(_rig._tilt - _rig.free_tilt) < 0.1 and absf(_rig._distance - _rig.config.distance) < 0.1, "%.1f %.1f" % [_rig._tilt, _rig._distance])
-	_check("il mouse gira di nuovo", _play.is_looking())
+	_check("poi si torna alla vista di prima", _rig.mode() == CameraRig.Mode.CLASSIC and absf(_rig._tilt - _rig._look_tilt) < 0.1 and absf(_rig._distance - _rig.config.distance) < 0.1, "%.1f %.1f" % [_rig._tilt, _rig._distance])
+	_check("il mouse gira di nuovo", _look.is_looking())
 	_time.on_level_up_changed(true)
 	await _frames(2)
-	_check("con una schermata aperta il cursore torna", not _play.is_looking())
+	_check("con una schermata aperta il cursore torna", not _look.is_looking())
 	_time.on_level_up_changed(false)
 	await _frames(2)
-	_check("e chiusa la schermata il mouse gira ancora", _play.is_looking())
+	_check("e chiusa la schermata il mouse gira ancora", _look.is_looking())
 
 
 # --- Aiuti ----------------------------------------------------------------------
 
 func _turn_to(turn: float, tilt: float) -> void:
-	await _move(Vector2((_rig.free_turn - turn) / _play.free_config.turn_per_pixel, (tilt - _rig.free_tilt) / _play.free_config.tilt_per_pixel))
+	await _move(Vector2((_rig._look_turn - turn) / _rig.free_config.turn_per_pixel, (tilt - _rig._look_tilt) / _rig.free_config.tilt_per_pixel))
 	await _frames(3)
 
 

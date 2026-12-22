@@ -1,6 +1,6 @@
 # Telecamera libera e colline nel gioco vero: progetto
 
-*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **I passi qui sotto aspettano il suo ok: niente è ancora costruito.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
+*2026-12-22. Segue la prova di `docs/PIANO_MAPPA3D.md`, piaciuta a Davide ("Mi piace", "Colline sì, le voglio"). La proposta in quattro punti è di Claude; Davide ha risposto "Vai con la tua proposta". **Approvato il 2026-12-22 ("Approvo, parti con C1"). Fatto: C1.** Ciò che Claude ha aggiunto dopo quella risposta è segnato **(scelta mia)**. I numeri sono segnaposto.*
 
 ## 1. Cosa cambia per chi gioca
 
@@ -56,9 +56,9 @@
 
 | Passo | Cosa | Come si capisce che funziona |
 |---|---|---|
-| **C1** | Telecamera libera nel gioco vero: mouse, WASD, cursore, chi guarda dove, inquadratura vera per l'orda | Gli stessi controlli della prova, sulla scena di gioco; le prove di camera, Focus e orda passano |
+| **C1** (fatto) | Telecamera libera nel gioco vero: mouse, WASD, cursore, chi guarda dove, inquadratura vera per l'orda | Gli stessi controlli della prova, sulla scena di gioco; le prove di camera, Focus e orda passano |
 | **C2** | Zone rotonde | Prova nuova: talpa e colibrì in vista per almeno tre quarti del giro a ogni angolo; nessun mostro salta di posto girando la camera |
-| **C3** | Davide gioca qualche partita | Suo giudizio. Poi si aggiorna la regola 4 di `CLAUDE.md` e si cancella la scena di prova della telecamera |
+| **C3** | Davide gioca qualche partita | Suo giudizio |
 
 **Seconda parte: colline.** Si costruiscono in una scena a parte con la partita intera, e arrivano nel gioco solo all'ultimo passo: a metà strada il gioco vero resta sempre giocabile.
 
@@ -72,6 +72,10 @@
 | **C9** | Davide gioca; se va bene le colline entrano in `scenes/main.tscn` | Suo giudizio. Poi si cancellano le scene di prova |
 
 A ogni passo si rilanciano le prove dei sistemi toccati.
+
+**Come è fatto C1.** Il sistema nuovo `CameraLook` (`scripts/systems/camera_look.gd`) legge il mouse e lo dice alla camera. Sa quando si sta scegliendo qualcosa dal segnale `choosing_changed` del Tempo. La camera del gioco gira se ha il file `data/config/free_camera.tres`, che oggi è dato solo in `scenes/main.tscn`: nelle altre scene resta quella di prima. I file della prova T1 sono stati tolti già qui, e non a C3, perché facevano le stesse cose del gioco vero **(scelta mia)**. La scena `scenes/tests/test_free_camera.tscn` ora è il controllo automatico sulla partita vera.
+
+**Resta aperto fino a C2:** le zone sono ancora girate a nord, quindi talpa e colibrì a telecamera girata escono spesso dallo schermo.
 
 ## 6. Cosa serve da Davide
 

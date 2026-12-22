@@ -437,6 +437,11 @@ var _tamer_pos: Vector2 = Vector2.ZERO
 var _radar_left: float = 0.0  # secondi veri al prossimo radar_changed
 var _spawn_outline: PackedVector2Array = PackedVector2Array()
 var _spawn_center: Vector2 = Vector2.ZERO
+# La destra e il basso dello schermo sul terreno: la vista è misurata lungo loro.
+var _view_right: Vector2 = Vector2.RIGHT
+var _view_down: Vector2 = Vector2.DOWN
+# La destra dello schermo in questo momento (anche nel Focus): per specchiarsi.
+var _facing_side: Vector2 = Vector2.RIGHT
 var _view_half_width: float = 1.0
 var _view_half_depth: float = 1.0
 var _side_counts: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
@@ -956,7 +961,7 @@ func _spawn_many(amount: int, type_index: int, element: TypeData, share: float, 
 		_knock[i] = Vector2.ZERO
 		_status[i] = 0
 		# Nasce guardando verso il domatore.
-		_facing_right[i] = 1 if p.x < _tamer_pos.x else 0
+		_facing_right[i] = 1 if (_tamer_pos - p).dot(_facing_side) > 0.0 else 0
 		_flash_left[i] = 0.0
 		_move_blend[i] = 0.0
 		_down_age[i] = 0.0
@@ -1806,9 +1811,13 @@ func on_camera_tilt_changed(tilt_degrees: float) -> void:
 ## la camera gira a destra o sinistra, e i quad e le ombre con lei.
 func on_camera_turn_changed(turn_degrees: float) -> void:
 	_view_turn = turn_degrees
+	_facing_side = CameraConfig.turn_ground(Vector2.RIGHT, turn_degrees)
+	if _material != null:
+		_material.set_shader_parameter(&"view_right", _facing_side)
 	_refresh_view()
 	if _shadow_material != null:
 		SpriteShadeConfig.set_turn(_shadow_material, turn_degrees)
+		_shadow_material.set_shader_parameter(&"view_right", _facing_side)
 
 
 ## Da collegare al segnale shot_framed della camera: nella raffica il
@@ -2341,7 +2350,8 @@ func on_screen_damage_requested(attack: AttackInfo) -> void:
 	for i: int in _count:
 		if _hp[i] <= 0.0:
 			continue
-		var from_tamer: Vector2 = _pos[i] - _tamer_pos
+		var offset: Vector2 = _pos[i] - _tamer_pos
+		var from_tamer: Vector2 = Vector2(offset.dot(_view_right), offset.dot(_view_down))
 		if from_tamer.y < _view_top_z or from_tamer.y > _view_bottom_z \
 				or absf(from_tamer.x) > _view_top_half + (from_tamer.y - _view_top_z) * _view_widening:
 			continue
@@ -2498,8 +2508,9 @@ func on_elite_attack_telegraphed(_attack: int, elite: int, technique: TechniqueD
 	_pin_left[i] = INF
 	if not b.is_empty():
 		var toward: Vector2 = b[0] if b[0].distance_squared_to(_pos[i]) > 0.0001 else a[0]
-		if absf(toward.x - _pos[i].x) > FACING_MIN_SPEED:
-			_facing_right[i] = 1 if toward.x > _pos[i].x else 0
+		var side: float = (toward - _pos[i]).dot(_facing_side)
+		if absf(side) > FACING_MIN_SPEED:
+			_facing_right[i] = 1 if side > 0.0 else 0
 	# Balzo e carica: l'élite va fino al punto del colpo (il centro del
 	# cerchio del balzo, la fine della linea della carica), alla velocità
 	# della tecnica, e ci arriva quando il colpo parte; dopo resta lì.
@@ -2668,7 +2679,9 @@ func on_tamer_position_changed(tamer_position: Vector3) -> void:
 	_tamer_pos = Vector2(tamer_position.x, tamer_position.z)
 
 
-## Da collegare al segnale ground_view_changed della camera.
+## Da collegare al segnale ground_view_changed della camera. La camera può
+## essere girata: si tengono la destra e il basso dello schermo, e lungo quelli
+## si misura se un nemico è inquadrato.
 func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	# Allarga il contorno dello schermo: i nemici nascono su questa linea.
 	var center: Vector2 = Vector2.ZERO
@@ -2676,6 +2689,12 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 		center += c
 	center /= corners.size()
 	_spawn_center = center
+	_view_right = (corners[1] - corners[0]).normalized()
+	_view_down = Vector2(-_view_right.y, _view_right.x)
+	var world_corners: PackedVector2Array = corners
+	corners = PackedVector2Array()
+	for c: Vector2 in world_corners:
+		corners.append(Vector2(c.dot(_view_right), c.dot(_view_down)))
 	_view_half_width = (corners[1].x - corners[0].x + corners[2].x - corners[3].x) * 0.25
 	_view_half_depth = (corners[3].y - corners[0].y) * 0.5
 	_view_top_z = corners[0].y
@@ -2683,7 +2702,7 @@ func on_ground_view_changed(corners: PackedVector2Array) -> void:
 	_view_top_half = corners[1].x
 	_view_widening = (corners[2].x - corners[1].x) / (corners[3].y - corners[0].y)
 	_spawn_outline.clear()
-	for c: Vector2 in corners:
+	for c: Vector2 in world_corners:
 		_spawn_outline.append(c + (c - center).normalized() * config.spawn_margin * 2.0)
 	# Riquadri per cercare il gruppo più fitto: coprono tutto lo schermo.
 	if config.density_cell_size > 0.0:
@@ -3058,6 +3077,9 @@ func _update_enemies(sim_delta: float) -> void:
 	var bottom: int = 0
 	var left: int = 0
 	var on_screen: int = 0
+	var view_right: Vector2 = _view_right
+	var view_down: Vector2 = _view_down
+	var facing_side: Vector2 = _facing_side
 	var view_top: float = _view_top_z
 	var view_bottom: float = _view_bottom_z
 	var view_top_half: float = _view_top_half
@@ -3165,18 +3187,21 @@ func _update_enemies(sim_delta: float) -> void:
 				nearest_sq = dist_sq
 				nearest = p
 			# È dentro il terreno inquadrato?
-			if from_tamer.y >= view_top and from_tamer.y <= view_bottom \
-					and absf(from_tamer.x) <= view_top_half + (from_tamer.y - view_top) * view_widening:
+			var seen_x: float = from_tamer.dot(view_right)
+			var seen_y: float = from_tamer.dot(view_down)
+			if seen_y >= view_top and seen_y <= view_bottom \
+					and absf(seen_x) <= view_top_half + (seen_y - view_top) * view_widening:
 				on_screen += 1
 				if _hp[i] > strongest_hp:
 					strongest_hp = _hp[i]
 					strongest = p
 				if density_cols > 0:
-					var box: int = clampi(int((from_tamer.y - view_top) * density_scale) * density_cols \
-							+ clampi(int((from_tamer.x - density_left) * density_scale), 0, density_cols - 1), 0, density_last)
+					var box: int = clampi(int((seen_y - view_top) * density_scale) * density_cols \
+							+ clampi(int((seen_x - density_left) * density_scale), 0, density_cols - 1), 0, density_last)
 					_density_count[box] += 1
 					_density_sum[box] += p
-			# Verso quale lato dello schermo sta, visto dal domatore.
+			# Verso quale lato delle zone dei mostri sta, visto dal domatore (le
+			# zone non girano con la camera: passo C2 di docs/PIANO_RILIEVO.md).
 			if absf(from_tamer.x) * side_x > absf(from_tamer.y) * side_z:
 				if from_tamer.x > 0.0:
 					right += 1
@@ -3315,7 +3340,7 @@ func _update_enemies(sim_delta: float) -> void:
 			_flash_left[i] = flash
 		# Chi ha uno sprite non usa la fascia: al suo posto lo shader legge se specchiarlo.
 		if _kind_is_sprite[sprite_kind] == 1:
-			var vx: float = _vel[i].x
+			var vx: float = _vel[i].dot(facing_side)
 			if absf(vx) > FACING_MIN_SPEED:
 				_facing_right[i] = 1 if vx > 0.0 else 0
 			# Si specchia quando la direzione è diversa da quella del disegno.

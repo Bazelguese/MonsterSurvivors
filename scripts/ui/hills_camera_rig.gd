@@ -1,5 +1,5 @@
 class_name HillsCameraRig
-extends FreeCameraRig
+extends CameraRig
 ## PROVA delle colline (passo T3): la telecamera libera, che in più segue con
 ## dolcezza la quota del domatore e non entra mai nel terreno.
 

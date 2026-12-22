@@ -25,7 +25,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_rig.free_turn += TURN_SPEED * _turning * delta
+	_rig._look_turn += TURN_SPEED * _turning * delta
 
 
 func _run() -> void:

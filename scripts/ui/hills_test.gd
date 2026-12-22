@@ -83,7 +83,7 @@ func _run() -> void:
 	_check("la telecamera è salita con lui", absf(_rig._lift - near.w) < 0.05, "%.2f" % _rig._lift)
 	_check("e i mostri l'hanno seguito", _terrain.height_at(_play.monsters_at()[0]) > near.w - 0.3)
 	for angle: int in [0, 90, 200]:
-		_rig.free_turn = angle
+		_rig._look_turn = angle
 		await _frames(40)
 		await _shot("cima_%d" % angle)
 	# Quanti ci raggiungono lassù, e quanti restano sotto le pareti.
@@ -93,16 +93,16 @@ func _run() -> void:
 	await _shot("assediato")
 	_measure_cost()
 	# Dietro l'altopiano, dalla parte che la camera non vede.
-	_rig.free_turn = 0.0
+	_rig._look_turn = 0.0
 	_put(Vector2(near.x, near.y - near.z - config.wall_width - 0.3))
 	await _frames(60)
 	_check("dietro la parete il domatore si vede in trasparenza", _play._ghost.visible)
 	await _shot("nascosto")
 	# La camera più bassa, sopra una collina: gira tutto attorno.
 	_put(Vector2(-14.0, -2.0))
-	_rig.free_tilt = _rig.free_config.tilt_min
+	_rig._look_tilt = _rig.free_config.tilt_min
 	for n: int in 90:
-		_rig.free_turn += 4.0
+		_rig._look_turn += 4.0
 		await _frames(1)
 	await _shot("collina")
 	_check("la telecamera non entra mai nel terreno", _camera_low >= config.ground_margin, "minimo %.1f sopra" % _camera_low)

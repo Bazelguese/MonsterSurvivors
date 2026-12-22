@@ -3299,3 +3299,11 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Davide: "Vai con la tua proposta". Scritto `docs/PIANO_RILIEVO.md`, passi C1-C9: telecamera libera con zone rotonde, poi colline dolci senza altopiani, altezza solo da vedere. Niente costruito.
 - Misurato: un giro rotondo resta tutto in vista solo fino a raggio 7; a 9 (proposto) circa quattro quinti.
 - Aperti: l'ok di Davide ai passi; gli fps sul suo PC, prima di C4.
+
+## 2026-12-22 — Passo C1: telecamera libera nel gioco vero
+
+- Davide ha approvato `docs/PIANO_RILIEVO.md`. La telecamera gira col mouse nella partita vera; WASD, orda, mostri, Focus e raffica la seguono. Sistema nuovo `CameraLook`, scritta dei comandi per 6 secondi a inizio partita (`CameraHint`). Prova `scenes/tests/test_free_camera.tscn`, ora sulla partita vera.
+- L'orda conta a schermo con la forma vera dell'inquadratura girata (nella prova T1 contava qualcuno in più agli angoli).
+- Tolti i file della prova T1; la scena delle colline usa ora camera, domatore e shader del gioco.
+- Aperti: zone ancora girate a nord (C2). Se si gira la camera mentre un élite carica o un nemico è bloccato, lui resta specchiato com'era finché non si muove.
+- Trovato, già presente prima: `test_furetto_ardore` fallisce un controllo (Fan the Flames, terza lancia) e `test_elite_attacks` ogni tanto sfora di poco il limite dopo la Flèche.

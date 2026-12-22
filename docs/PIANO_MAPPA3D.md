@@ -1,6 +1,6 @@
 # Mappa con rilievo e telecamera libera: progetto della prova
 
-*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Approvato da Davide il 2026-12-22, con le due scene.** Fatti: T1, T2 (a Davide la telecamera libera piace: "Mi piace, vai con T3") e T3. T4: a Davide piacciono anche le colline ("Colline sì, le voglio", 2026-12-22); mancano gli fps letti sul suo PC. Il seguito è in `docs/PIANO_RILIEVO.md`. Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
+*2026-12-22. L'idea è di Davide ("la mappa un po' 3D come Megabonk in un certo senso e poter muovere la telecamera"); la forma è la proposta di Claude, a cui Davide ha risposto "Vai, scrivi il progetto della scena di prova". **Approvato da Davide il 2026-12-22, con le due scene.** Fatti: T1, T2 (a Davide la telecamera libera piace: "Mi piace, vai con T3") e T3. T4: a Davide piacciono anche le colline ("Colline sì, le voglio", 2026-12-22); mancano gli fps letti sul suo PC. Il seguito è in `docs/PIANO_RILIEVO.md`: dal passo C1 la telecamera libera è nel gioco vero, e i file di T1 non ci sono più. Ciò che Claude ha aggiunto dopo quel sì è segnato **(scelta mia)**. Tutti i numeri sono segnaposto.*
 
 ## 1. A cosa serve
 

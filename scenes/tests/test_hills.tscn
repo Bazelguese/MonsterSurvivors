@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/hills_camera_rig.gd" id="rig"]
 [ext_resource type="Script" path="res://scripts/ui/hills_tamer.gd" id="tamer"]
 [ext_resource type="Script" path="res://scripts/resources/enemy_data.gd" id="enemy_data"]
+[ext_resource type="Script" path="res://scripts/systems/camera_look.gd" id="look"]
 [ext_resource type="Resource" path="res://data/config/hills.tres" id="hills"]
 [ext_resource type="Resource" path="res://data/config/hills_arena_tamer.tres" id="arena_tamer"]
 [ext_resource type="Resource" path="res://data/config/hills_arena_horde.tres" id="arena_horde"]
@@ -70,6 +71,10 @@ script = ExtResource("rig")
 terrain = NodePath("../Terrain")
 config = ExtResource("camera")
 free_config = ExtResource("free")
+
+[node name="CameraLook" type="Node" parent="."]
+script = ExtResource("look")
+config = ExtResource("free")
 
 [node name="Horde" parent="." instance=ExtResource("horde_scene")]
 spawn_initial = false

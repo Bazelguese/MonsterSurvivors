@@ -5,7 +5,7 @@ extends Node3D
 ## l'orda vera del gioco che lo insegue, su un terreno con colline e altopiani.
 ## Niente mosse, danni, Focus o schermate. L'orda fa i suoi conti in piano, come
 ## sempre: qui la si tiene fuori dalle pareti e la si disegna alla quota giusta.
-## - Mouse, T, Esc: la telecamera, come in test_free_camera.tscn.
+## - Mouse, T, Esc: la telecamera, come nel gioco.
 ## - 1 e 2: cento nemici in meno o in più.
 
 const HINT: String = "Mouse: telecamera (T: solo col tasto destro, Esc: libera il cursore) · WASD: cammina · 1 / 2: 100 nemici in meno / in più"
@@ -39,15 +39,10 @@ const SHADOW_CUTS: int = 3  # l'ombra è tagliata in quadretti, per piegarsi sul
 
 @onready var terrain: HillsTerrain = $Terrain
 @onready var _rig: HillsCameraRig = $CameraRig
+@onready var _look: CameraLook = $CameraLook
 @onready var _tamer: HillsTamer = $Tamer
 @onready var _horde: Horde = $Horde
 
-var hold: bool = false  # la telecamera gira solo col tasto destro
-var _held: bool = false
-var _released: bool = false
-var _looking: bool = false
-var _sent_turn: float = INF
-var _sent_tilt: float = INF
 var _on_screen: int = 0
 var _trail: PackedVector2Array = PackedVector2Array()  # dalla più recente
 var _at: PackedVector2Array = PackedVector2Array()  # dove sono i mostri
@@ -76,12 +71,13 @@ func _ready() -> void:
 	_raise_tamer()
 	_build_monsters()
 	_build_labels()
-	FreeCameraPlay.tell_view(_rig.free_corners(), _horde)
+	_rig._emit_ground_view()
+	_look.looked.connect(_rig.on_looked)
+	_look.on_choosing_changed(false)
 	_horde.spawn(config.enemy_count)
 
 
 func _exit_tree() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# Materiale e riquadro dei nemici sono gli stessi del gioco: si rimettono com'erano.
 	_horde._material.shader = load("res://shaders/enemy_disc.gdshader") as Shader
 	(_horde._multimesh.mesh as QuadMesh).subdivide_width = 0
@@ -89,22 +85,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion:
-		if _looking:
-			_rig.look((event as InputEventMouseMotion).relative)
-	elif event is InputEventMouseButton:
-		var click: InputEventMouseButton = event
-		if click.button_index == MOUSE_BUTTON_RIGHT:
-			_held = click.pressed
-		elif click.pressed:
-			_released = false
-	elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+	if event is InputEventKey and event.is_pressed() and not event.is_echo():
 		match (event as InputEventKey).physical_keycode:
-			KEY_T:
-				hold = not hold
-				_released = false
-			KEY_ESCAPE:
-				_released = true
 			KEY_1:
 				change_enemies(-config.enemy_step)
 			KEY_2:
@@ -113,14 +95,6 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
-	_looking = _held if hold else not _released
-	var wanted: Input.MouseMode = Input.MOUSE_MODE_CAPTURED if _looking else Input.MOUSE_MODE_VISIBLE
-	if Input.mouse_mode != wanted:
-		Input.mouse_mode = wanted
-	if absf(_rig.free_turn - _sent_turn) >= free_config.view_step or absf(_rig.free_tilt - _sent_tilt) >= free_config.view_step:
-		_sent_turn = _rig.free_turn
-		_sent_tilt = _rig.free_tilt
-		FreeCameraPlay.tell_view(_rig.free_corners(), _horde)
 	_keep_enemies_out()
 	_move_monsters(delta)
 	_draw_figures()
@@ -160,19 +134,16 @@ func _keep_enemies_out() -> void:
 		_horde._pos = places
 
 
-# Gli shader dei nemici e delle loro ombre, con in più la quota del terreno
-# (e la destra dello schermo, come nella prova della telecamera). In memoria:
+# Gli shader dei nemici e delle loro ombre, con in più la quota del terreno. In memoria:
 # i file del gioco restano com'erano.
 func _raise_enemies() -> void:
-	var body: String = FreeCameraPlay.turned_code(_horde._material.shader.code, "ring_color")
-	var shade: String = FreeCameraPlay.turned_code(_horde._shadow_material.shader.code, "look")
+	var body: String = _horde._material.shader.code
+	var shade: String = _horde._shadow_material.shader.code
 	if not body.contains(SPRITE_ANCHOR):
 		push_error("Colline: lo shader dei nemici è cambiato, resteranno in piano.")
 		return
 	_give(_horde._material, _with_height(body).replace(SPRITE_ANCHOR, SPRITE_LIFT))
 	_give(_horde._shadow_material, _cast_on_hills(shade))
-	for material: ShaderMaterial in [_horde._material, _horde._shadow_material]:
-		material.set_shader_parameter(&"layer_right", FreeCameraPlay.layer_sides(_horde))
 	_horde._shadow_material.set_shader_parameter(&"ground_height", SHADOW_GROUND)
 	_cut(_horde._multimesh.mesh as QuadMesh)
 
@@ -269,7 +240,7 @@ func _move_monsters(delta: float) -> void:
 	var here: Vector2 = Vector2(_tamer.global_position.x, _tamer.global_position.z)
 	if _trail.is_empty() or _trail[0].distance_to(here) >= TRAIL_STEP:
 		_trail.insert(0, here)
-	var right: Vector2 = CameraConfig.turn_ground(Vector2.RIGHT, _rig.free_turn)
+	var right: Vector2 = CameraConfig.turn_ground(Vector2.RIGHT, _rig._turn)
 	var per_gap: int = maxi(roundi(config.monster_gap / TRAIL_STEP), 1)
 	if _trail.size() > per_gap * (_at.size() + 2):
 		_trail.resize(per_gap * (_at.size() + 2))
@@ -301,8 +272,6 @@ func _draw_figures() -> void:
 		SpriteShadeConfig.set_turn(_shadows[i], _rig._turn)
 	_ghost.visible = terrain.hides(eye, _tamer.global_position + Vector3.UP * 0.8)
 	_tamer_shadow.set_shader_parameter(&"lifted", _tamer.global_position.y)
-	for material: ShaderMaterial in [_horde._material, _horde._shadow_material]:
-		material.set_shader_parameter(&"view_right", CameraConfig.turn_ground(Vector2.RIGHT, _rig._turn))
 
 
 # --- Scritte --------------------------------------------------------------------

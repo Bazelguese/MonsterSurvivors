@@ -1,5 +1,5 @@
 class_name HillsTamer
-extends FreeCameraTamer
+extends Tamer
 ## PROVA delle colline (passo T3): il domatore cammina sul rilievo e non sale
 ## le pareti. La velocità è la stessa in salita e in discesa.
 

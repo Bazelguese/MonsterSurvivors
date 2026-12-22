@@ -10,3 +10,4 @@ tilt_min = 35.0
 tilt_max = 50.0
 tilt_start = 45.0
 view_step = 2.0
+hint_seconds = 6.0

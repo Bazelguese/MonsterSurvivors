@@ -1,6 +1,6 @@
 class_name FreeCameraConfig
 extends Resource
-## Numeri della telecamera libera di prova (docs/PIANO_MAPPA3D.md, passo T1).
+## Numeri della telecamera libera (docs/PIANO_RILIEVO.md, passo C1).
 ## I valori veri sono in data/config/free_camera.tres.
 
 ## Gradi di rotazione per ogni pixel di mouse, di lato e in su/giù.
@@ -12,3 +12,7 @@ extends Resource
 @export_range(10.0, 90.0, 0.5, "degrees") var tilt_start: float = 0.0
 ## Ogni quanti gradi si dice all'orda che cosa si inquadra.
 @export_range(0.1, 45.0, 0.1, "degrees") var view_step: float = 0.0
+## Se si parte girando solo col tasto destro premuto (T cambia maniera).
+@export var hold_to_turn: bool = false
+## Per quanti secondi resta la scritta che spiega i comandi.
+@export var hint_seconds: float = 0.0

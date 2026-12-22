@@ -107,7 +107,7 @@ func _update_spot() -> void:
 	_spot_uv = feet / view - Vector2(0.0, config.spot_lift)
 	_spot_radius = config.spot_radius
 	if _reach > 0.0:
-		var edge: Vector2 = camera.unproject_position(Vector3(monster.x + _reach, 0.0, monster.y))
+		var edge: Vector2 = camera.unproject_position(Vector3(monster.x, 0.0, monster.y) + camera.global_basis.x * _reach)
 		_spot_radius = maxf(_spot_radius, feet.distance_to(edge) / view.y * config.aim_spot_margin)
 		_spot_uv = feet / view
 	_spot_end = _spot_uv
@@ -130,7 +130,7 @@ func _update_shot_spot(camera: Camera3D) -> void:
 	var end: Vector2 = camera.unproject_position(Vector3(to.x, 0.0, to.y))
 	var middle: Vector2 = (from + to) * 0.5
 	var center: Vector2 = camera.unproject_position(Vector3(middle.x, 0.0, middle.y))
-	var side: Vector2 = camera.unproject_position(Vector3(middle.x + _shot_pad + config.burst_spot_margin, 0.0, middle.y))
+	var side: Vector2 = camera.unproject_position(Vector3(middle.x, 0.0, middle.y) + camera.global_basis.x * (_shot_pad + config.burst_spot_margin))
 	_spot_uv = start / view
 	_spot_end = end / view
 	_spot_radius = maxf(config.spot_radius, center.distance_to(side) / view.y)
