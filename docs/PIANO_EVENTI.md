@@ -1,6 +1,6 @@
 # La regia della brughiera: eventi e cose prese da altri giochi
 
-*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok.** Eventi, vene, quarti e numeri sono proposte di Claude; niente è costruito.*
+*2026-12-22. Chiesto da Davide: "un bel piano completo di eventi e di cose prese da giochi simili e musou, guarda ciò che funziona". Completa `docs/PIANO_ZONE.md`. **In attesa del suo ok**, tranne la grande carica, che gli piace. Gli altri eventi, le vene, i quarti e i numeri sono proposte di Claude; niente è costruito.*
 
 ## 1. Cosa insegna la ricerca
 
@@ -77,7 +77,7 @@ Tre eventi a partita, uno per atto, ognuno dal suo mazzo. Le ondate di fondo (co
 | **Guerra fra corrotti** | Due roccaforti si attaccano a metà strada | Aspetti, poi colpisci chi resta: tutti e due gli eserciti a metà, e i due guardiani già feriti | Il vincitore prende i superstiti dell'altro | medio |
 | **Luna rossa** | Per un minuto sono tutti stadio 2. Esperienza doppia, All-Out che si carica il doppio | Un livello o due, e l'All-Out pieno per il duello | Passa | piccolo |
 
-**La grande carica** è quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300.
+**La grande carica** è il momento forte della partita *(confermato da Davide il 2026-12-22)*, quella da fare meglio di tutte: se ne funziona una sola, deve essere questa. Usa cose che ci sono già (creature evocate, camera della raffica, musica che si accende a strati). Se non si è salvato nessun branco si carica solo con la squadra, e i nemici sono 300.
 
 ## 4. Le vene: il boss perde un'arma
 
