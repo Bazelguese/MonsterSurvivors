@@ -10,6 +10,9 @@ enum Sign { NONE, CLOSES, REACTION, WEAK, RESIST, REST, FOCUS, IDLE }
 const ROLE_NAMES: PackedStringArray = ["prepara", "spinge", "chiude"]
 const CLOSES_PREFIX: String = "CHIUDE! "
 
+## Il boss non ha ancora scelto chi colpire.
+const NO_TARGET: int = -2
+
 var setup: DuelSetup
 var boss: BossData
 var side: int = DuelSystem.Side.PLAYER
@@ -23,6 +26,9 @@ var boss_max_hp: int = 1
 var stagger: int = 0
 var stagger_max: int = 0
 var down: bool = false
+## A terra dal turno del giocatore: il suo prossimo turno lo salta. Se cade nel
+## suo turno, invece, al prossimo si rialza e attacca.
+var skips_turn: bool = false
 var mark: TypeData
 var boss_states: PackedStringArray = PackedStringArray()
 var vulnerable: bool = false
@@ -50,8 +56,8 @@ var dug: Dictionary = {}
 var stages: Dictionary = {}
 var lines: Dictionary = {}  # mostro -> [nome, tacche, massimo]
 var can_act: PackedByteArray = PackedByteArray()
-## Chi prende di mira il boss (-1 = il domatore).
-var target: int = -1
+## Chi prende di mira il boss (-1 = il domatore, NO_TARGET = ancora nessuno).
+var target: int = NO_TARGET
 
 # --- La scelta (vuota mentre un mostro agisce o tocca al boss) ---
 var fighter: int = -1
@@ -118,7 +124,7 @@ func has_acted(index: int) -> bool:
 	return side == DuelSystem.Side.PLAYER and index < can_act.size() and can_act[index] == 0 and not knocked.has(index)
 
 
-## Il segno, gli stati e poi le cose in attesa del boss, in parole.
+## Il segno e gli stati del boss, in parole (le cose in attesa sono in waiting).
 func boss_notes() -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if mark != null:

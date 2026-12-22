@@ -156,6 +156,7 @@ func _check_bars() -> void:
 	_hud.on_turn_changed(DuelSystem.Side.BOSS, 4)
 	await _settle(3)
 	_reads("il boss a terra salta il turno", "salta il turno")
+	_check("il boss salta il turno: nessuno è segnato come bersaglio", not _seen("bersaglio", "squad"))
 	_hud.on_boss_downed(false)
 	_hud.on_boss_target_changed(0)
 	_hud.on_boss_attack_started(_duel.boss.attacks[0], 0)
@@ -416,11 +417,44 @@ func _check_moments() -> void:
 	_reads("turno del boss: nome dell'attacco", _hud.state.attack_name, "banner")
 	_reads("turno del boss: Focus", "Focus", "meters")
 	_check("turno del boss: nessuno risulta \"ha agito\"", not _seen("ha agito", "squad"))
+	await _check_stale()
 	# Fine: niente ventaglio, tasti per ricominciare e uscire.
 	_hud.on_duel_ended(true)
 	await _settle()
 	_reads("fine: ricomincia", "ricomincia", "meters")
 	_check("fine: niente ventaglio né turno", _hud.shown_texts("fan").is_empty() and _hud.shown_texts("banner").is_empty())
+
+
+# Fra un turno e l'altro non resta scritto quello del turno prima.
+func _check_stale() -> void:
+	# Cade nel suo turno, mentre attacca: si rialza al prossimo, e attacca.
+	_hud.on_boss_target_changed(1)
+	_hud.on_boss_downed(true)
+	_hud.on_turn_changed(DuelSystem.Side.PLAYER, 5)
+	_hud.on_who_can_act_changed(PackedByteArray([0, 0, 0]), 2)
+	await _settle(3)
+	_reads("chi ha agito si legge", "ha agito", "squad")
+	_hud.on_turn_changed(DuelSystem.Side.BOSS, 5)
+	await _settle(3)
+	_check("caduto nel suo turno: non si dice che salta il prossimo", not _seen("salta il turno"))
+	_check("comincia il turno del boss: ancora nessun bersaglio", not _seen("bersaglio", "squad"))
+	_hud.on_boss_downed(false)
+	_hud.on_boss_target_changed(-1)
+	_hud.on_boss_attack_started(_duel.boss.attacks[0], 0)
+	await _settle(3)
+	_reads("il domatore è il bersaglio", "bersaglio", "squad")
+	_hud.on_boss_attack_skipped()
+	await _settle(3)
+	_check("attacco perso: nessun bersaglio", not _seen("bersaglio", "squad"))
+	_hud.on_turn_changed(DuelSystem.Side.PLAYER, 6)
+	await _settle(3)
+	_check("comincia il tuo turno: nessuno risulta aver già agito", not _seen("ha agito", "squad"))
+	_check("comincia il tuo turno: nessuno è ancora di turno", _hud.state.fighter == -1)
+	# Cade nel turno del giocatore: il prossimo lo salta davvero.
+	_hud.on_boss_downed(true)
+	_hud.on_turn_changed(DuelSystem.Side.BOSS, 6)
+	await _settle(3)
+	_reads("caduto nel tuo turno: salta il suo", "salta il turno")
 
 
 func _wait_offer() -> void:

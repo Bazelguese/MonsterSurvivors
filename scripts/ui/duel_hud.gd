@@ -231,9 +231,12 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 func on_turn_changed(side: int, round: int) -> void:
 	state.side = side
 	state.round = round
+	state.target = DuelHudState.NO_TARGET
 	_cinema = false
 	if side == DuelSystem.Side.PLAYER:
 		state.attack_name = ""
+		state.can_act = PackedByteArray()
+		state.fighter = -1
 	else:
 		state.clear_choice()
 	_changed()
@@ -381,6 +384,8 @@ func on_stagger_changed(hits: int, maximum: int) -> void:
 
 func on_boss_downed(down: bool) -> void:
 	state.down = down
+	# Prima che cominci un attacco: il turno del boss lo salta. Dopo, no.
+	state.skips_turn = down and state.attack_name.is_empty()
 	if down:
 		_add_popup("A TERRA!", WEAK_COLOR, _boss_popup + Vector2(0.0, 0.1), 72)
 	_changed()
@@ -435,7 +440,9 @@ func on_boss_state_damage(kind: String, damage: int) -> void:
 
 ## Da collegare al segnale boss_attack_skipped del duello.
 func on_boss_attack_skipped() -> void:
+	state.target = DuelHudState.NO_TARGET
 	_add_popup("attacco perso!", WEAK_COLOR, _boss_popup + STATE_POPUP_OFFSET * 2.0, 32)
+	_changed()
 
 
 ## Da collegare al segnale boss_target_changed del duello: un mostro (o -1 =

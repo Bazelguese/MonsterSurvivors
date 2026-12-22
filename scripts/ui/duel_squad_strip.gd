@@ -76,7 +76,7 @@ func _paint_monster(i: int) -> void:
 
 
 func _paint_tamer() -> void:
-	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target < 0
+	var aimed: bool = state.side == DuelSystem.Side.BOSS and state.target == -1
 	var at: Vector2 = _cell(state.fighter_count(), TARGET_COLOR if aimed else TAMER_COLOR, aimed, false)
 	if config.tamer_face != null:
 		_draw_face(config.tamer_face, Rect2(at + Vector2(2.0, -14.0), Vector2(FACE, FACE)), config.tamer_face_region, Color.WHITE, false)

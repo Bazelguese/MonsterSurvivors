@@ -862,7 +862,7 @@ func _emit_anchors() -> void:
 	anchors_changed.emit(_camera.project_at_arrival(_boss.home + up * _boss.side), _camera.project_at_arrival(_tamer.home + up * _tamer.side))
 
 
-# Dove sta sullo schermo la testa del bersaglio (come _emit_anchors).
+# Dove sta sullo schermo la punta: il ventaglio e il nome ci stanno accanto.
 func _emit_front_anchor() -> void:
 	if _camera == null or not _camera.is_inside_tree():
 		return
@@ -872,6 +872,7 @@ func _emit_front_anchor() -> void:
 		front_anchor_changed.emit(at)
 
 
+# Dove sta sullo schermo la testa del bersaglio (come _emit_anchors).
 func _emit_target_anchor() -> void:
 	if _camera == null or not is_inside_tree():
 		return

@@ -10,7 +10,7 @@ func wanted() -> bool:
 func _line() -> String:
 	if state.side == DuelSystem.Side.PLAYER:
 		return "Giro %d" % state.round
-	return "Il boss è a terra: salta il turno" if state.down and state.attack_name.is_empty() else state.attack_name
+	return "Il boss è a terra: salta il turno" if state.skips_turn and state.attack_name.is_empty() else state.attack_name
 
 
 func _paint() -> void:
