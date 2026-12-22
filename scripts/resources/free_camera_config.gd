@@ -16,3 +16,9 @@ extends Resource
 @export var hold_to_turn: bool = false
 ## Per quanti secondi resta la scritta che spiega i comandi.
 @export var hint_seconds: float = 0.0
+
+@export_group("Colline")
+## Quanto in fretta la camera segue la quota del terreno che guarda (al secondo).
+@export var height_follow: float = 0.0
+## Quanto sta almeno sopra il terreno, in unità.
+@export var ground_margin: float = 0.0

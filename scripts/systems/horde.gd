@@ -282,6 +282,8 @@ const STRIKE_PEAK: float = 0.25
 @export var enemy_types: Array[EnemyData] = []
 @export var tamer_data: TamerData
 @export var arena: ArenaConfig
+## Le colline (vuoto = tutto piatto): i nemici li alza lo shader, i conti restano in piano.
+@export var terrain: TerrainData
 @export var camera_config: CameraConfig
 ## Numeri della minimappa: se c'è, l'orda manda radar_changed. Vuoto: niente.
 @export var radar: MinimapConfig
@@ -805,7 +807,7 @@ func _ready() -> void:
 	_multimesh.visible_instance_count = 0
 	# Riquadro fisso grande quanto l'arena: Godot non deve ricalcolarlo a ogni frame.
 	var half: float = arena.size * 0.5
-	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0, arena.size))
+	_multimesh.custom_aabb = AABB(Vector3(-half, -1.0, -half), Vector3(arena.size, 6.0 + (terrain.highest() if terrain != null else 0.0), arena.size))
 	var material: ShaderMaterial = (_multimesh.mesh as PrimitiveMesh).material as ShaderMaterial
 	# I colori degli elementi, per i segni e i tondini (il primo, nero, è "nessuno").
 	material.set_shader_parameter(&"element_colors", element_colors)
@@ -813,6 +815,7 @@ func _ready() -> void:
 	# Le icone sopra gli élite restano grandi quasi come quelle dei comuni.
 	material.set_shader_parameter(&"icon_size_cap", config.icon_sprite_size_cap)
 	_material = material
+	TerrainData.teach(terrain, material)
 	if anim_config != null:
 		_flash_seconds = anim_config.hit_flash_seconds
 		_pop_seconds = anim_config.attack_pop_seconds
@@ -1841,8 +1844,8 @@ func on_shot_framed(points: PackedVector2Array, pad: float) -> void:
 				longest = p.distance_to(q)
 				from = p
 				to = q
-	_material.set_shader_parameter(&"focus_a", Vector3(from.x, FOCUS_HEIGHT, from.y))
-	_material.set_shader_parameter(&"focus_b", Vector3(to.x, FOCUS_HEIGHT, to.y))
+	_material.set_shader_parameter(&"focus_a", TerrainData.ground(terrain, from, FOCUS_HEIGHT))
+	_material.set_shader_parameter(&"focus_b", TerrainData.ground(terrain, to, FOCUS_HEIGHT))
 	_material.set_shader_parameter(&"area_radius", pad)
 	_material.set_shader_parameter(&"clear_radius", pad + config.burst_clear_margin)
 	_material.set_shader_parameter(&"icon_radius", pad + config.burst_icon_margin)
@@ -1884,6 +1887,8 @@ func _build_shadows(material: ShaderMaterial) -> void:
 	for parameter: StringName in POSE_PARAMETERS:
 		_shadow_material.set_shader_parameter(parameter, material.get_shader_parameter(parameter))
 	shade_config.apply_shadow(_shadow_material, camera_config.tilt_degrees)
+	TerrainData.teach(terrain, _shadow_material)
+	shade_config.bend_shadow(_multimesh.mesh as QuadMesh, _shadow_material, terrain)
 	material.set_shader_parameter(&"light_gain", shade_config.light_gain)
 	var shadows: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	shadows.name = "Shadows"

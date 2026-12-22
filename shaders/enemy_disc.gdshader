@@ -75,6 +75,7 @@ uniform vec3 element_colors[9] : source_color;
 // il colore dell'elemento che ce l'ha come stato).
 uniform vec3 state_colors[11] : source_color;
 
+#include "res://shaders/terrain.gdshaderinc"
 #include "res://shaders/enemy_anim.gdshaderinc"
 // La corruzione (sagoma viola con gli occhi rossi): spenta finché qualcuno non
 // accende corruption_on (l'orda la accende con CorruptionConfig).
@@ -131,6 +132,12 @@ void vertex() {
 	}
 	// La luce degli effetti vicini (scoppi, fulmini) accende lo sprite per un attimo.
 	vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	// Sulle colline tutto il nemico sale della quota del terreno sotto i suoi piedi.
+	float hill = ground_at((MODEL_MATRIX * vec4(0.0, -0.5, 0.0, 1.0)).xz);
+	if (hill > 0.0) {
+		VERTEX += (inverse(MODEL_MATRIX) * vec4(0.0, hill, 0.0, 0.0)).xyz;
+		base.y += hill;
+	}
 	corruption_anchor = base.xz;
 	lit = vec3(0.0);
 	for (int k = 0; k < LIGHTS; k++) {

@@ -1,0 +1,100 @@
+class_name TerrainData
+extends Resource
+## Il rilievo della mappa (docs/PIANO_RILIEVO.md, passo C4): un elenco di
+## colline tonde. I file veri sono in data/terrain/. Lo stesso file va a ogni
+## sistema che disegna qualcosa a terra; senza file il terreno è piatto.
+## L'altezza è solo da vedere: spinte, colpi e distanze restano in piano.
+
+## Fino a che pendenza può arrivare una collina (gradi): oltre, gli sprite,
+## inclinati come la camera, comincerebbero a entrare nel pendio alle loro spalle.
+const MAX_SLOPE: float = 30.0
+const SLOPE_REACH: float = 0.25
+
+## Lato della mappa quadrata e lato di un quadretto del rilievo (unità).
+@export var size: float = 200.0
+@export_range(0.1, 2.0, 0.05) var cell: float = 0.5
+## Le colline: x e z del centro, raggio, altezza.
+@export var hills: Array[Vector4] = []
+
+var _side: int = 0
+var _heights: PackedFloat32Array = PackedFloat32Array()
+var _highest: float = 0.0
+var _map: ImageTexture
+
+
+## La quota di un punto (x, z del mondo) sul rilievo; senza rilievo è zero.
+static func height(terrain: TerrainData, p: Vector2) -> float:
+	return terrain.height_at(p) if terrain != null else 0.0
+
+
+## Un punto del terreno nello spazio, alzato di lift.
+static func ground(terrain: TerrainData, p: Vector2, lift: float = 0.0) -> Vector3:
+	return Vector3(p.x, height(terrain, p) + lift, p.y)
+
+
+## Dà il rilievo a un materiale il cui shader usa terrain.gdshaderinc. Va
+## chiamata anche senza rilievo: i materiali condivisi tornano così in piano.
+static func teach(terrain: TerrainData, material: ShaderMaterial) -> void:
+	if terrain == null:
+		material.set_shader_parameter(&"terrain_size", 0.0)
+		material.set_shader_parameter(&"terrain_map", null)
+		return
+	terrain._prepare()
+	material.set_shader_parameter(&"terrain_map", terrain._map)
+	material.set_shader_parameter(&"terrain_size", terrain.size)
+	material.set_shader_parameter(&"terrain_cells", float(terrain._side - 1))
+
+
+func height_at(p: Vector2) -> float:
+	_prepare()
+	var x: float = (p.x / size + 0.5) * (_side - 1)
+	var y: float = (p.y / size + 0.5) * (_side - 1)
+	if x < 0.0 or y < 0.0 or x >= _side - 1 or y >= _side - 1:
+		return 0.0
+	var i: int = int(x)
+	var j: int = int(y)
+	var at: int = j * _side + i
+	var u: float = x - i
+	return lerpf(lerpf(_heights[at], _heights[at + 1], u), lerpf(_heights[at + _side], _heights[at + _side + 1], u), y - j)
+
+
+## Verso dove sale il terreno, e di quanto per ogni unità.
+func slope_at(p: Vector2) -> Vector2:
+	return Vector2(height_at(p + Vector2(SLOPE_REACH, 0.0)) - height_at(p - Vector2(SLOPE_REACH, 0.0)),
+			height_at(p + Vector2(0.0, SLOPE_REACH)) - height_at(p - Vector2(0.0, SLOPE_REACH))) / (2.0 * SLOPE_REACH)
+
+
+func highest() -> float:
+	_prepare()
+	return _highest
+
+
+## Se in un quadrato della mappa c'è un pezzo di collina.
+func is_hilly(area: Rect2) -> bool:
+	for hill: Vector4 in hills:
+		var center: Vector2 = Vector2(hill.x, hill.y)
+		if center.distance_to(center.clamp(area.position, area.end)) < hill.z:
+			return true
+	return false
+
+
+# La tabella delle quote, una volta sola: si calcola solo attorno alle colline.
+func _prepare() -> void:
+	if _side > 0:
+		return
+	_side = roundi(size / cell) + 1
+	_heights.resize(_side * _side)
+	_heights.fill(0.0)
+	for hill: Vector4 in hills:
+		var center: Vector2 = (Vector2(hill.x, hill.y) + Vector2.ONE * size * 0.5) / cell
+		var reach: float = hill.z / cell
+		for j: int in range(maxi(ceili(center.y - reach), 0), mini(floori(center.y + reach), _side - 1) + 1):
+			for i: int in range(maxi(ceili(center.x - reach), 0), mini(floori(center.x + reach), _side - 1) + 1):
+				var far: float = Vector2(i, j).distance_to(center) / reach
+				if far < 1.0:
+					var at: int = j * _side + i
+					_heights[at] = maxf(_heights[at], hill.w * (0.5 + 0.5 * cos(PI * far)))
+		_highest = maxf(_highest, hill.w)
+	var image: Image = Image.create_from_data(_side, _side, false, Image.FORMAT_RF, _heights.to_byte_array())
+	image.convert(Image.FORMAT_RH)  # questo formato si sfuma su ogni scheda video
+	_map = ImageTexture.create_from_image(image)

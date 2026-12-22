@@ -25,6 +25,8 @@ const LOSS_MEMORY_SECONDS: float = 60.0
 
 @export var data: TamerData
 @export var arena: ArenaConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Come lampeggia quando viene colpito. Senza, non lampeggia.
 @export var anim_config: SpriteAnimConfig
 ## Ombra a terra. Senza, niente ombra.
@@ -56,6 +58,7 @@ var _shield_hits_left: int = 0
 # Il tempo di gioco passato e la vita persa: per ogni perdita quando
 # (_clock) e quanta (Ebb Tide).
 var _clock: float = 0.0
+var _shadow_look: ShaderMaterial
 var _loss_times: PackedFloat32Array = PackedFloat32Array()
 var _loss_amounts: PackedInt32Array = PackedInt32Array()
 var _view_turn: float = 0.0  # quanto è girata la camera (gradi)
@@ -71,8 +74,18 @@ func _ready() -> void:
 	_body.material_override = _body_material
 	if shade_config != null:
 		_build_shadow()
+	_stand_on_ground()
 	hp_changed.emit(hp, data.max_hp)
 	position_changed.emit(global_position)
+
+
+# I piedi sul terreno: la quota è solo da vedere, la velocità non cambia.
+func _stand_on_ground() -> void:
+	if terrain == null:
+		return
+	global_position.y = terrain.height_at(Vector2(global_position.x, global_position.z))
+	if _shadow_look != null:
+		_shadow_look.set_shader_parameter(&"feet_height", global_position.y)
 
 
 # L'ombra del domatore: un riquadro alto e largo come lui, dritto in piedi,
@@ -86,6 +99,9 @@ func _build_shadow() -> void:
 	material.shader = load("res://shaders/sprite_shadow.gdshader") as Shader
 	material.render_priority = -1
 	shade_config.apply_shadow(material, 0.0)
+	TerrainData.teach(terrain, material)
+	shade_config.bend_shadow(quad, material, terrain)
+	_shadow_look = material
 	var shadow: MeshInstance3D = MeshInstance3D.new()
 	shadow.name = "Shadow"
 	shadow.mesh = quad
@@ -117,6 +133,7 @@ func _process(delta: float) -> void:
 	next.x = clampf(next.x, -limit, limit)
 	next.z = clampf(next.z, -limit, limit)
 	global_position = next
+	_stand_on_ground()
 	position_changed.emit(global_position)
 
 

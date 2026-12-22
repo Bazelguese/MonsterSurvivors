@@ -52,6 +52,8 @@ const WINDUP_LIFT: float = 0.6
 @export var config: CameraConfig
 ## La telecamera girata dal giocatore; vuoto = la camera di prima, fissa a nord.
 @export var free_config: FreeCameraConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 
 var _mode: Mode = Mode.CLASSIC
 var _tamer: Vector2 = Vector2.ZERO
@@ -67,6 +69,7 @@ var _look_turn: float = 0.0
 var _look_tilt: float = 0.0
 var _told_turn: float = 0.0
 var _told_tilt: float = 0.0
+var _lift: float = 0.0  # quota del terreno guardato, seguita con dolcezza
 var _forced_turn: float = NAN  # solo per le scene di prova (force_turn)
 
 # Focus: il mostro in risalto e quanto terreno serve vedergli attorno.
@@ -141,6 +144,7 @@ func _process(delta: float) -> void:
 	if _mode == Mode.BURST and _strike and config.burst_style == CameraConfig.BurstStyle.FOLLOW:
 		speed = config.follow_speed
 	var share: float = 1.0 - exp(-speed * delta)
+	var cut: bool = _snap
 	if _snap:
 		share = 1.0
 		_snap = false
@@ -157,6 +161,8 @@ func _process(delta: float) -> void:
 		_tilt = target_tilt
 	if absf(_distance - target_distance) < SNAP_DISTANCE:
 		_distance = target_distance
+	if terrain != null and free_config != null:
+		_lift = lerpf(_lift, terrain.height_at(_tamer + _offset), 1.0 if cut else 1.0 - exp(-free_config.height_follow * delta))
 	if _returning and _offset == target_offset and _distance == target_distance and _tilt == target_tilt and _turn == target_turn:
 		_returning = false
 	_apply()
@@ -486,13 +492,15 @@ func _set_mode(mode: Mode) -> void:
 
 
 func _apply() -> void:
-	var look: Vector3 = Vector3(_tamer.x + _offset.x, 0.0, _tamer.y + _offset.y)
+	var look: Vector3 = Vector3(_tamer.x + _offset.x, _lift, _tamer.y + _offset.y)
 	# La scossa: un tremolio che si spegne, in due direzioni a velocità diverse.
 	if _shake_left > 0.0:
 		var fade: float = _shake_left / maxf(config.shake_seconds, 0.001)
 		var amount: float = _shake * minf(fade, 1.0)
 		look += Vector3(sin(_shake_time * 61.0), 0.0, cos(_shake_time * 47.0)) * amount
 	global_position = look + Basis(Vector3.UP, deg_to_rad(_turn)) * CameraConfig.eye_offset_for(_tilt, _distance * (1.0 - _punch))
+	if terrain != null and free_config != null:
+		global_position.y = maxf(global_position.y, terrain.height_at(Vector2(global_position.x, global_position.z)) + free_config.ground_margin)
 	rotation_degrees = Vector3(-_tilt, _turn, 0.0)
 	if absf(_tilt - _sent_tilt) >= SNAP_DEGREES * 0.5:
 		_sent_tilt = _tilt

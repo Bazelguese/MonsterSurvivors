@@ -3313,3 +3313,10 @@ Scelte tecniche mie (una riga): il sistema nuovo tiene da solo la vita dei mostr
 - Le zone dei mostri nella partita vera sono cerchi attorno al domatore: talpa e colibrì girano a 9 unità, il Campo arriva a 7,5, Attorno resta 3. Il giro del Perimetro si vede per circa quattro quinti da qualunque parte si guardi. Prova `scenes/tests/test_round_zones.tscn`.
 - Lumaca e tasso restano nel Campo rotondo; il lato con più nemici si conta ora sulle zone e non sullo schermo.
 - Aperti: il giudizio di Davide giocando (C3), quale maniera del mouse preferisce, gli fps con 300 nemici in `test_hills.tscn`.
+
+## 2026-12-22 — Passo C4: colline, il terreno e chi ci cammina
+
+- Davide ha giocato con telecamera libera e zone rotonde e gli vanno bene (C3).
+- Colline sul gioco intero in una scena a parte, `scenes/tests/test_hills_game.tscn`: terreno, domatore, telecamera, nemici e mostri con le loro ombre stanno sul pendio. Il gioco vero resta piatto. Prova `scenes/tests/test_terrain.tscn`.
+- Tolta la prova T3 (`test_hills.tscn` e i suoi file), sostituita da questa.
+- Aperti: numeri, effetti, barre, segni e mira sono ancora alla quota della pianura (C5-C7); fps di Davide con 300 nemici nella scena nuova; quale maniera del mouse preferisce.

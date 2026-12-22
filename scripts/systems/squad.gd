@@ -315,6 +315,8 @@ const HUNT_STOP_SHARE: float = 0.5
 @export var anim_config: SpriteAnimConfig
 ## Ombre a terra e luce degli effetti sugli sprite. Senza, niente ombre.
 @export var shade_config: SpriteShadeConfig
+## Le colline (vuoto = tutto piatto).
+@export var terrain: TerrainData
 ## Il contorno luminoso del mostro scelto in Focus. Vuoto: niente contorno.
 @export var focus_glow: FocusGlowConfig
 ## Come le statistiche dei mostri (scala da 1 a 5) diventano moltiplicatori.
@@ -914,7 +916,7 @@ func _process(delta: float) -> void:
 			# A terra (KO): fermo dove è caduto, steso; non attacca né si muove.
 			_world_positions[i] = _down_at[i]
 			_offsets[i] = _down_at[i] - _tamer_pos
-			_views[i].global_position = Vector3(_down_at[i].x, 0.0, _down_at[i].y)
+			_place_view(i, _down_at[i])
 			_lay_down(i)
 			continue
 		# La Luce esca scorre anche se il mostro aspetta di lanciare una
@@ -933,7 +935,7 @@ func _process(delta: float) -> void:
 			_cancel_sit_leap(i)
 			_offsets[i] = _offsets[i].move_toward(spot, GATHER_SPEED * sim_delta)
 			var gathered: Vector2 = _tamer_pos + _offsets[i]
-			_views[i].global_position = Vector3(gathered.x, 0.0, gathered.y)
+			_place_view(i, gathered)
 			_set_underground(i, false, gathered)
 			_animate(i, data, gathered - _world_positions[i], sim_delta)
 			_world_positions[i] = gathered
@@ -1009,7 +1011,7 @@ func _process(delta: float) -> void:
 				MonsterData.Behavior.SIT_BESIDE:
 					_update_sit_beside(i, data, sim_delta)
 		var world: Vector2 = _tamer_pos + _offsets[i]
-		_views[i].global_position = Vector3(world.x, 0.0, world.y)
+		_place_view(i, world)
 		_update_underground(i, offset_before, world, sim_delta)
 		# Lo sprite guarda dalla parte verso cui il mostro si sta spostando.
 		var step_x: float = (world - _world_positions[i]).dot(_screen_right)
@@ -1111,6 +1113,16 @@ func _apply_shadow(i: int, texture: Texture2D) -> void:
 	look.set_shader_parameter(&"sprite", texture)
 	shade_config.apply_shadow(look, _current_tilt())
 	SpriteShadeConfig.set_turn(look, _camera_turn)
+	TerrainData.teach(terrain, look)
+	shade_config.bend_shadow(quad, look, terrain)
+
+
+# Mette il mostro i in un punto della mappa, con i piedi sul terreno.
+func _place_view(i: int, at: Vector2) -> void:
+	var place: Vector3 = TerrainData.ground(terrain, at)
+	_views[i].global_position = place
+	if terrain != null and i < _shadows.size() and _shadows[i] != null:
+		(_shadows[i].material_override as ShaderMaterial).set_shader_parameter(&"feet_height", place.y)
 
 
 ## Da collegare al segnale spotlight_changed del menu del Focus: il mostro in
@@ -1864,7 +1876,7 @@ func _enter_field(monster: int, at: Vector2) -> void:
 		_down_at[monster] = at
 	elif _layout_ready:
 		_start_behavior(monster, false)
-	_views[monster].global_position = Vector3(at.x, 0.0, at.y)
+	_place_view(monster, at)
 	_views[monster].visible = true
 	_level_labels[monster].text = "%s!" % monsters[monster].name_at(_stage[monster])
 	_level_label_left[monster] = LEVEL_LABEL_SECONDS
@@ -1932,7 +1944,7 @@ func replace_monster(monster: int, data: MonsterData, level: int, passive: Passi
 	_view_sprites[monster] = _views[monster].get_node(^"Sprite") as Sprite3D
 	_apply_sprite(monster)
 	_views[monster].visible = false
-	_views[monster].global_position = Vector3(_tamer_pos.x, 0.0, _tamer_pos.y)
+	_place_view(monster, _tamer_pos)
 	# Firme dello stadio 1 e mosse d'inizio: quelle scelte nella pagina delle
 	# mosse del patto (piano delle mosse, M30), o le prime del gruppo d'inizio.
 	_chosen_start_moves.erase(monster)
@@ -1986,7 +1998,7 @@ func _arrive(monster: int, where: Vector2) -> void:
 		if _behavior(monster) != MonsterData.Behavior.HOP_BESIDE and _behavior(monster) != MonsterData.Behavior.SIT_BESIDE:
 			_world_positions[monster] = _tamer_pos + _offsets[monster]
 	var world: Vector2 = _world_positions[monster]
-	_views[monster].global_position = Vector3(world.x, 0.0, world.y)
+	_place_view(monster, world)
 	_views[monster].visible = true
 	_level_labels[monster].text = "%s!" % monsters[monster].name_at(_stage[monster])
 	_level_label_left[monster] = LEVEL_LABEL_SECONDS
@@ -3937,7 +3949,7 @@ func _update_level_labels(delta: float) -> void:
 		_level_label_left[i] -= delta
 		var done: float = 1.0 - maxf(_level_label_left[i], 0.0) / LEVEL_LABEL_SECONDS
 		var world: Vector2 = _world_positions[i]
-		label.position = Vector3(world.x, _sprite_size(i) + LEVEL_LABEL_RISE * done, world.y)
+		label.position = TerrainData.ground(terrain, world, _sprite_size(i) + LEVEL_LABEL_RISE * done)
 		label.modulate.a = clampf((1.0 - done) * 3.0, 0.0, 1.0)
 		label.outline_modulate.a = label.modulate.a
 		label.visible = true
@@ -4153,6 +4165,14 @@ func _build_view(data: MonsterData) -> Node3D:
 	var body_material: StandardMaterial3D = StandardMaterial3D.new()
 	body_material.albedo_color = data.primary_type.color
 	body.material_override = body_material
+	if terrain != null:
+		# Il cerchio chiaro a terra si piega sul pendio.
+		var halo: MeshInstance3D = view.get_node("Halo") as MeshInstance3D
+		var decal: ShaderMaterial = ShaderMaterial.new()
+		decal.shader = load("res://shaders/ground_decal.gdshader") as Shader
+		decal.set_shader_parameter(&"color", (halo.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color)
+		TerrainData.teach(terrain, decal)
+		halo.material_override = decal
 	add_child(view)
 	return view
 
@@ -4284,12 +4304,16 @@ func _head_mound_color(i: int) -> Color:
 	return Color(tint, 0.95)
 
 
+func _on_ground(p: Vector2) -> Vector3:
+	return TerrainData.ground(terrain, p, GroundShapes.HEIGHT)
+
+
 func _add_mound(center: Vector2, radius: float, color: Color) -> void:
 	_dirt_mesh.surface_set_color(color)
 	for k: int in DIRT_SIDES:
-		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center))
-		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * k / DIRT_SIDES) * radius))
-		_dirt_mesh.surface_add_vertex(GroundShapes.lift(center + Vector2.from_angle(TAU * (k + 1) / DIRT_SIDES) * radius))
+		_dirt_mesh.surface_add_vertex(_on_ground(center))
+		_dirt_mesh.surface_add_vertex(_on_ground(center + Vector2.from_angle(TAU * k / DIRT_SIDES) * radius))
+		_dirt_mesh.surface_add_vertex(_on_ground(center + Vector2.from_angle(TAU * (k + 1) / DIRT_SIDES) * radius))
 
 
 # --- Sotto e sopra: la carica sotto terra (talpa) ---------------------------

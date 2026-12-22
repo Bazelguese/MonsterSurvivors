@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="main"]
+[ext_resource type="Resource" path="res://data/terrain/hills.tres" id="hills"]
+
+[node name="Main" instance=ExtResource("main")]
+
+[node name="Arena" parent="."]
+terrain = ExtResource("hills")
+
+[node name="CameraRig" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Tamer" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Horde" parent="."]
+terrain = ExtResource("hills")
+
+[node name="Squad" parent="."]
+terrain = ExtResource("hills")

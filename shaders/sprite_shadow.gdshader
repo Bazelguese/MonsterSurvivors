@@ -10,10 +10,12 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform sampler2D sprite : filter_linear_mipmap;
 uniform bool use_sprite = false;
 uniform bool flip = false;
+// La quota del terreno sotto i piedi della figura.
+uniform float feet_height = 0.0;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world), 1.0)).xyz;
+	VERTEX = (inverse(MODEL_MATRIX) * vec4(shadow_point(world, feet_height), 1.0)).xyz;
 }
 
 void fragment() {

@@ -11,3 +11,5 @@ tilt_max = 50.0
 tilt_start = 45.0
 view_step = 2.0
 hint_seconds = 6.0
+height_follow = 6.0
+ground_margin = 1.5

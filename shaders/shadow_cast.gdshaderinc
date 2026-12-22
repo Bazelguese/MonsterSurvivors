@@ -4,6 +4,9 @@
 // sul terreno, spostata di "shadow_reach" per ogni unità di altezza. Così
 // l'ombra parte dai piedi, si allunga sempre dalla stessa parte qualunque sia
 // l'inclinazione della camera, e segue la figura quando salta, si piega o cade.
+// Con un rilievo la figura parte dalla quota dei suoi piedi (feet_height) e
+// l'ombra si posa sul pendio punto per punto.
+#include "res://shaders/terrain.gdshaderinc"
 
 // Seno e coseno dell'inclinazione del cartoncino (quella della camera). Per
 // un cartoncino dritto in piedi: 0 e 1.
@@ -23,8 +26,9 @@ uniform float ground_height = 0.02;
 const float MIN_TILT_COS = 0.15;
 
 // Dove cade a terra l'ombra di un punto della figura (coordinate del mondo).
-vec3 shadow_point(vec3 world) {
-	float high = max(world.y, 0.0) / max(view_tilt.y, MIN_TILT_COS);
+vec3 shadow_point(vec3 world, float feet_height) {
+	float high = max(world.y - feet_height, 0.0) / max(view_tilt.y, MIN_TILT_COS);
 	float lean = view_tilt.x * high;
-	return vec3(world.x + view_turn.x * lean + shadow_reach.x * high, ground_height, world.z + view_turn.y * lean + shadow_reach.y * high);
+	vec2 fallen = world.xz + view_turn * lean + shadow_reach * high;
+	return vec3(fallen.x, ground_at(fallen) + ground_height, fallen.y);
 }
