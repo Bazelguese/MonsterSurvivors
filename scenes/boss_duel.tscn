@@ -33,8 +33,10 @@ corruption = ExtResource("corruption")
 boss_shader = ExtResource("boss_shader")
 
 [node name="AttackEffects" parent="." instance=ExtResource("atk_fx")]
+flat_rise = 16.0
 
 [node name="VolumeEffects" parent="." instance=ExtResource("vol_fx")]
+flat_rise = 16.0
 
 [node name="Hd2dFilter" parent="." instance=ExtResource("hd2d")]
 

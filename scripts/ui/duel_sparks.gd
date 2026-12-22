@@ -201,11 +201,11 @@ func _show(spark: Spark) -> void:
 	var node: MeshInstance3D = spark.node
 	if spark.kind == Kind.COMET:
 		var head: Vector3 = _point(spark, share)
-		var before: Vector3 = _point(spark, maxf(share - 0.04, 0.0))
-		var ahead: Vector3 = _point(spark, share + 0.04) if share < 0.04 else head
-		# Sempre di piatto verso la camera, girato nel verso in cui va.
+		# Sempre di piatto verso la camera, girato nel verso in cui va (anche
+		# quando è ancora quasi fermo).
 		var z: Vector3 = _view.z
-		var x: Vector3 = ahead - before
+		var along: float = share * share * share if spark.eager else share
+		var x: Vector3 = spark.to - spark.from + Vector3.UP * (spark.arc * 4.0 * (1.0 - 2.0 * along))
 		x -= z * x.dot(z)
 		x = x.normalized() if x.length_squared() > 0.000001 else _view.x
 		var length: float = spark.size * COMET_LENGTH

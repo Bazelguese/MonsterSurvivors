@@ -65,6 +65,13 @@ extends Resource
 ## Quanto forti sono scosse e lampi (0 = spenti).
 @export_range(0.0, 2.0, 0.05) var shake_strength: float = 1.0
 @export_range(0.0, 1.0, 0.05) var flash_strength: float = 1.0
+## Il rallentatore: quanto è forte (0 = spento), a quanto corre la scena quando
+## è pieno, e quanto dura quello dei colpi forti.
+@export_range(0.0, 1.0, 0.05) var slow_strength: float = 1.0
+@export_range(0.05, 1.0, 0.01) var slow_pace: float = 0.2
+@export var slow_seconds: float = 0.45
+## Fra un lampo grande e l'altro passano almeno tanti secondi (veri).
+@export var flash_gap: float = 0.5
 
 ## Le scosse: la mossa buona, un colpo preso (alla fine dell'attacco), il sobbalzo
 ## di chi è colpito; quanto durano quelle della camera e quante volte vanno e vengono.

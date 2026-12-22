@@ -34,6 +34,9 @@ signal technique_shown(slot: int, technique: TechniqueData, origin: Vector2, a: 
 signal area_shown(shape: TechniqueData.Shape, a: Vector2, b: Vector2, size: float, color: Color, vfx: TechniqueData.Vfx, sheet: VfxSheet)
 ## Un colpo è arrivato sul boss: stessi argomenti di enemies_hit dell'orda.
 signal hits_shown(positions: PackedVector2Array, amounts: PackedFloat32Array, colors: PackedColorArray, weak: PackedByteArray)
+## Un lampo su tutto lo schermo (al massimo uno ogni flash_gap secondi): quanto
+## è forte sta nella trasparenza.
+signal screen_flashed(color: Color)
 ## Qualcuno parte di corsa o cade a terra lì (x, z): la polvere dei passi.
 signal ground_kicked(at: Vector2)
 ## Dove sono sullo schermo la testa del boss e quella del domatore (da 0 a 1).
@@ -73,6 +76,8 @@ const HEAL_COLOR: Color = Color(0.35, 0.8, 0.45)
 const EARTH_COLOR: Color = Color(0.62, 0.46, 0.3)
 ## Vita dei mostri (V9): un mostro KO è steso e spento.
 const KO_TINT: Color = Color(0.42, 0.42, 0.5)
+## I lampi degli stati che hanno un elemento.
+const LONE_COLORS: Dictionary[String, Color] = {"bruciatura": Color(1.0, 0.42, 0.15), "scarica": Color(1.0, 0.88, 0.3)}
 ## Le mosse che nella partita mostrano il disegno quando il colpo arriva, non
 ## al lancio (lo manda il combattimento): nel duello lo mostra la scena.
 const LATE_DRAWN_EFFECTS: Array[TechniqueData.Effect] = [
@@ -128,6 +133,10 @@ var _lone_left: float = 0.0
 var _lone_count: int = 0
 ## Per quanto ancora le figure restano quasi ferme (il fermo d'impatto).
 var _frozen_left: float = 0.0
+## Per quanto ancora tutta la scena va al rallentatore.
+var _slow_left: float = 0.0
+## Quando c'è stato l'ultimo lampo grande (come _anim_time).
+var _last_flash: float = -INF
 ## La scossa di un colpo preso, che aspetta l'ultimo colpo dell'attacco.
 var _shake_waiting: float = 0.0
 var _eyes: Tween
@@ -160,6 +169,10 @@ func _advance(delta: float) -> void:
 		_frozen_left -= delta
 		if _frozen_left <= 0.0:
 			_refresh_pace()
+	if _slow_left > 0.0:
+		_slow_left -= delta
+		if _slow_left <= 0.0:
+			_refresh_pace()
 	if _busy_left > 0.0:
 		_busy_left -= delta
 		if _busy_left <= 0.0:
@@ -185,16 +198,17 @@ func on_pace_changed(speed: float) -> void:
 	_refresh_pace()
 
 
-# Camera, segni e bagliori corrono come la scena; figure ed effetti, nel fermo
-# d'impatto, quasi si fermano.
+# Camera, segni e bagliori corrono come la scena, più piano col rallentatore;
+# figure ed effetti, nel fermo d'impatto, quasi si fermano.
 func _refresh_pace() -> void:
-	var slowed: float = _speed * (_numbers.hit_stop_pace if _frozen_left > 0.0 else 1.0)
+	var pace: float = _speed * (lerpf(1.0, _numbers.slow_pace, _numbers.slow_strength) if _slow_left > 0.0 else 1.0)
+	var slowed: float = pace * (_numbers.hit_stop_pace if _frozen_left > 0.0 else 1.0)
 	effects_pace_changed.emit(slowed)
 	if _root == null:
 		return
-	_camera.speed = _speed
-	_front.speed = _speed
-	_sparks.speed = _speed
+	_camera.speed = pace
+	_front.speed = pace
+	_sparks.speed = pace
 	for figure: DuelFigure in _fighters + [_tamer, _boss]:
 		figure.speed = slowed
 
@@ -220,6 +234,8 @@ func on_duel_started(setup: DuelSetup, boss: BossData) -> void:
 	_lone_left = 0.0
 	_lone_count = 0
 	_frozen_left = 0.0
+	_slow_left = 0.0
+	_last_flash = -INF
 	_acts.rest()
 	_setup = setup
 	_boss = null
@@ -467,6 +483,30 @@ func freeze(seconds: float) -> void:
 	_refresh_pace()
 
 
+## Il rallentatore: tutta la scena va piano per seconds secondi del suo
+## orologio, che non rallenta (così una scena dura quanto ha detto). Mai coi
+## colpi del boss in arrivo.
+func slow(seconds: float) -> void:
+	if _camera.is_held() or seconds <= 0.0:
+		return
+	_slow_left = maxf(_slow_left, seconds)
+	_refresh_pace()
+
+
+## Un lampo su tutto lo schermo, se da quello di prima è passato abbastanza.
+func flash_screen(color: Color) -> void:
+	if _numbers.flash_strength > 0.0 and _may_flash():
+		screen_flashed.emit(Color(color, _numbers.flash_strength))
+
+
+# Un lampo grande adesso si può (due nello stesso istante sono uno solo).
+func _may_flash() -> bool:
+	if _anim_time != _last_flash and _anim_time - _last_flash < _numbers.flash_gap:
+		return false
+	_last_flash = _anim_time
+	return true
+
+
 ## La polvere di chi parte di corsa o cade a terra.
 func kick_ground(at: Vector3) -> void:
 	ground_kicked.emit(Vector2(at.x, at.z))
@@ -475,7 +515,8 @@ func kick_ground(at: Vector3) -> void:
 ## Il boss sente il colpo: lampo, contraccolpo, stella d'impatto; col fendente
 ## se chi colpisce gli è addosso.
 func hurt_boss_view(color: Color, close: bool, delay: float = 0.0) -> void:
-	_boss.flash(delay)
+	if _may_flash():
+		_boss.flash(delay)
 	_boss.shake(_numbers.boss_shake, delay)
 	_boss.recoil(_numbers.line() * _numbers.recoil_distance * _numbers.boss_recoil, delay)
 	_sparks.flash(DuelSparks.Kind.STAR, hit_point(), color, _numbers.star_size, 0.28, delay)
@@ -554,8 +595,8 @@ func on_flurry_resolved(hits: int, _damage_each: int) -> void:
 
 ## Da collegare al segnale boss_state_damage del duello: scariche, trappole,
 ## creature, colpi che tornano. Un lampo piccolo in un punto a caso del boss.
-func on_boss_state_damage(_kind: String, _damage: int) -> void:
-	_spark_on_boss(SHIELD_COLOR)
+func on_boss_state_damage(kind: String, _damage: int) -> void:
+	_spark_on_boss(LONE_COLORS.get(kind, SHIELD_COLOR))
 
 
 ## Da collegare al segnale boss_hp_changed del duello: se il boss è finito
@@ -639,6 +680,8 @@ func on_boss_preparing(_attack: BossAttackData, _index: int) -> void:
 
 func on_boss_attack_started(_attack: BossAttackData, _index: int) -> void:
 	# Da qui all'ultimo colpo la camera è ferma. Il boss si fa avanti e torna.
+	_slow_left = 0.0
+	_refresh_pace()
 	_camera.hold()
 	_boss.lunge(-_numbers.line() * _numbers.boss_lunge, _numbers.lunge_seconds.x, _numbers.lunge_seconds.y)
 
