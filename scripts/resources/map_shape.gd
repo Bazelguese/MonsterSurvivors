@@ -19,6 +19,12 @@ extends Resource
 @export var height_image: Texture2D
 @export var height_min: float = 0.0
 @export var height_max: float = 0.0
+## Il tetto: il più alto fra il terreno e la cima delle rocce (tutte, anche quelle
+## dentro il campo). Scritto come height_image, fra roof_min e roof_max. Non sta mai
+## sotto la pietra vera; attorno a ogni roccia è largo fino a una cella di più.
+@export var roof_image: Texture2D
+@export var roof_min: float = 0.0
+@export var roof_max: float = 0.0
 @export var obstacles: Array[MapObstacle] = []
 ## I centri dei guadi.
 @export var fords: PackedVector2Array = PackedVector2Array()
@@ -31,16 +37,27 @@ extends Resource
 ## Punti di controllo scritti dal forno, con la loro altezza vera.
 @export var probe_points: PackedVector2Array = PackedVector2Array()
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array()
+## Lo stesso per il tetto: la prima metà dei punti sta sulle rocce.
+@export var roof_probe_points: PackedVector2Array = PackedVector2Array()
+@export var roof_probe_heights: PackedFloat32Array = PackedFloat32Array()
 
 var _heights: PackedFloat32Array = PackedFloat32Array()
+var _roofs: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Le altezze di tutta la griglia, riga dopo riga. Si decodificano alla prima
 ## richiesta e poi si tengono.
 func heights() -> PackedFloat32Array:
 	if _heights.is_empty():
-		_heights = _decode_heights()
+		_heights = _decode_table(height_image, height_min, height_max, "delle altezze")
 	return _heights
+
+
+## Il tetto su tutta la griglia, nello stesso ordine.
+func roofs() -> PackedFloat32Array:
+	if _roofs.is_empty():
+		_roofs = _decode_table(roof_image, roof_min, roof_max, "del tetto")
+	return _roofs
 
 
 ## Quante altezze per riga (x) e quante righe (z), estremi compresi.
@@ -51,7 +68,16 @@ func grid_size() -> Vector2i:
 ## L'altezza del terreno in un punto (x, z), mediata fra le quattro vicine.
 ## Fuori mappa vale il bordo più vicino.
 func height_at(p: Vector2) -> float:
-	var table: PackedFloat32Array = heights()
+	return _read_table(heights(), p)
+
+
+## La quota del tetto (terreno o roccia) in un punto (x, z). Fuori mappa vale il bordo
+## più vicino.
+func roof_at(p: Vector2) -> float:
+	return _read_table(roofs(), p)
+
+
+func _read_table(table: PackedFloat32Array, p: Vector2) -> float:
 	var size: Vector2i = grid_size()
 	# Un punto senza numero (NAN) non ha un bordo vicino: vale l'angolo nord-ovest.
 	var x: float = rect.position.x if is_nan(p.x) else p.x
@@ -66,18 +92,18 @@ func height_at(p: Vector2) -> float:
 			lerpf(table[at + size.x], table[at + size.x + 1], along), row - top)
 
 
-func _decode_heights() -> PackedFloat32Array:
+func _decode_table(texture: Texture2D, low: float, high: float, what: String) -> PackedFloat32Array:
 	var size: Vector2i = grid_size()
 	var table := PackedFloat32Array()
 	table.resize(size.x * size.y)
-	var image: Image = height_image.get_image() if height_image != null else null
+	var image: Image = texture.get_image() if texture != null else null
 	if image == null or image.get_size() != size:
-		push_error("MapShape '%s': immagine delle altezze assente o di misura sbagliata." % resource_path)
+		push_error("MapShape '%s': immagine %s assente o di misura sbagliata." % [resource_path, what])
 		return table  # tutto piatto, ma il gioco non si rompe
 	if image.get_format() != Image.FORMAT_RGB8:
 		image.convert(Image.FORMAT_RGB8)
 	var bytes: PackedByteArray = image.get_data()
-	var step: float = (height_max - height_min) / 65535.0
+	var step: float = (high - low) / 65535.0
 	for i: int in table.size():
-		table[i] = height_min + (bytes[i * 3] * 256 + bytes[i * 3 + 1]) * step
+		table[i] = low + (bytes[i * 3] * 256 + bytes[i * 3 + 1]) * step
 	return table

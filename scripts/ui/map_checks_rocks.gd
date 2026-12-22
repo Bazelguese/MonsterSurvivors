@@ -19,6 +19,9 @@ const MAX_LISTED: int = 6
 ## roccia sporge si vede dal davanti), fino a questo tanto oltre dove ci si ferma.
 const LOOK_BACK: float = 1.5
 const LOOK_AHEAD: float = 6.0
+## Il tetto (MapShape.roof_at): quante sonde scrive il forno, e di quanto può sbagliare.
+const ROOF_PROBES: int = 64
+const ROOF_TOLERANCE: float = 0.05
 
 
 ## L'esito di un controllo.
@@ -39,10 +42,10 @@ static func run(map: MapData) -> Array[Result]:
 	if results[0].ok:
 		var tops: PackedFloat32Array = _tops(map)
 		results.append_array([_check_inside(map, tops), _check_low(map), _check_seated(map),
-				_check_covered(map, tops), _check_border(map)])
+				_check_covered(map, tops), _check_border(map), _check_roof(map)])
 	else:
 		for what: String in ["dentro le forme", "basse nel campo", "appoggiate", "ostacoli coperti",
-				"bordo chiuso"]:
+				"bordo chiuso", "tetto"]:
 			results.append(Result.new(what, false, "senza rocce non c'è niente da guardare"))
 	return results
 
@@ -229,6 +232,56 @@ static func _check_border(map: MapData) -> Result:
 			"%d punti su %.0f unità di bordo, roccia in media a %.2f, al massimo a %.2f (limite %.1f), %d scoperti%s; esclusi %s (bocche: 2, larghe al massimo %.0f)" % [
 			walled, length, total / maxi(walled, 1), worst, limits.max_border_gap, wrong.size(),
 			_list(wrong), "; ".join(excluded), limits.max_mouth_width])
+
+
+## Il tetto sta sopra tutto: in ogni vertice di ogni roccia vera non è più basso di lei
+## né del terreno; dove rocce non ce n'è è il terreno; e le sonde del forno tornano.
+static func _check_roof(map: MapData) -> Result:
+	var shape: MapShape = map.shape
+	var size: Vector2i = shape.grid_size()
+	var roofs: PackedFloat32Array = shape.roofs()
+	var heights: PackedFloat32Array = shape.heights()
+	var near := PackedByteArray()  # i punti della griglia a meno di una cella da una roccia
+	near.resize(roofs.size())
+	var vertices: int = 0
+	var lowest: float = INF  # di quanto il tetto sta sopra la roccia o il terreno, al minimo
+	var highest: float = 0.0
+	for faces: PackedVector3Array in _placed_faces(map):
+		var box := Rect2(faces[0].x, faces[0].z, 0.0, 0.0)
+		for vertex: Vector3 in faces:
+			var spot := Vector2(vertex.x, vertex.z)
+			var ground: float = shape.height_at(spot)
+			var top: float = shape.roof_at(spot)
+			lowest = minf(lowest, top - maxf(vertex.y, ground))
+			highest = maxf(highest, top - ground)
+			box = box.expand(spot)
+			vertices += 1
+		var from: Vector2i = Vector2i(((box.position - shape.rect.position) / shape.cell).floor()) - Vector2i.ONE
+		var to: Vector2i = Vector2i(((box.end - shape.rect.position) / shape.cell).ceil()) + Vector2i.ONE
+		for row: int in range(maxi(from.y, 0), mini(to.y, size.y - 1) + 1):
+			for column: int in range(maxi(from.x, 0), mini(to.x, size.x - 1) + 1):
+				near[row * size.x + column] = 1
+	var bare: int = 0
+	var bare_error: float = 0.0
+	for i: int in roofs.size():
+		lowest = minf(lowest, roofs[i] - heights[i])
+		if near[i] == 0:
+			bare += 1
+			bare_error = maxf(bare_error, absf(roofs[i] - heights[i]))
+	var probes: int = shape.roof_probe_points.size()
+	var on_rock: int = 0
+	var probe_error: float = INF
+	if probes == shape.roof_probe_heights.size():
+		probe_error = 0.0
+		for i: int in probes:
+			var spot: Vector2 = shape.roof_probe_points[i]
+			probe_error = maxf(probe_error, absf(shape.roof_at(spot) - shape.roof_probe_heights[i]))
+			on_rock += 1 if shape.roof_probe_heights[i] > shape.height_at(spot) + ROOF_TOLERANCE else 0
+	return Result.new("tetto", vertices > 0 and bare > 0 and lowest >= -ROOF_TOLERANCE
+			and highest > map.limits.max_decor_height and bare_error <= ROOF_TOLERANCE
+			and probes == ROOF_PROBES and on_rock > 0 and probe_error <= ROOF_TOLERANCE,
+			"%d vertici di roccia, il tetto sta al minimo %.3f sopra roccia e terreno e al massimo %.2f sopra il terreno; %d punti lontani dalle rocce, lì differisce dal terreno al massimo di %.4f; %d sonde del forno (%d sulle rocce), errore massimo %.4f (limite %.2f)" % [
+			vertices, lowest, highest, bare, bare_error, probes, on_rock, probe_error, ROOF_TOLERANCE])
 
 
 # ---------------------------------------------------------------------------

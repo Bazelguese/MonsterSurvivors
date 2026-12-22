@@ -9,12 +9,14 @@ mappa e' sempre uguale: stessa ricetta, stesso risultato.
 Per spostare qualcosa si cambia la ricetta, si guarda la pianta (--preview) e
 si rilancia --check, che dice se la mappa e' ancora buona da giocare: si
 cammina dappertutto, niente salite ripide, i guadi si passano, la partenza e'
-libera.
+libera, e la camera che gira tutto attorno non entra nella roccia e non vede mai
+dove finisce il terreno (tools/map_view.py).
 
 Uso:
     python3 tools/map_bake.py canyon                  scrive la mappa nel gioco:
                                                       art/maps/canyon/ (altezze,
-                                                      luce cotta, materiali, forme
+                                                      tetto di terreno e rocce, luce
+                                                      cotta, materiali, forme
                                                       delle rocce, foglio degli
                                                       oggetti disegnati),
                                                       data/maps/canyon.tres coi
@@ -71,10 +73,11 @@ import map_canyon
 from map_core import (
     BLOCK_CELL, block_centers, blocked_at, blocked_grid, grid_points, height_at,
     inside_polygon, label_regions, polyline_distance, polyline_length, read_tres_numbers,
-    slope_degrees, tres_bool, tres_call, tres_color, tres_number, tres_points,
-    window_drop, write_height_png, write_material, write_rgb_png, write_tres,
+    rim_rocks, roof, slope_degrees, stop_line, tres_bool, tres_call, tres_color, tres_number,
+    tres_points, window_drop, write_height_png, write_material, write_rgb_png, write_tres,
 )
-from map_rocks import place_points, shape_vertices, write_rock_obj
+from map_rocks import place_points, rock_gaps, shape_vertices, write_rock_obj
+from map_view import CameraChanged, World, eye, game_views, screen_rays, turn_name
 
 ROOT = Path(__file__).resolve().parent.parent
 RECIPES = {"canyon": map_canyon}
@@ -85,7 +88,7 @@ FLOATER = {"rock", "border"}  # cosa ferma chi fluttua
 # Come MapObstacle.Kind (scripts/resources/map_obstacle.gd).
 KIND_NUMBERS = {"rock": 0, "water": 1, "border": 2}
 PROBES = 64  # punti di controllo scritti nel file della mappa
-# Le voci del .import delle immagini della mappa (altezze, luce, materiali): i
+# Le voci del .import delle immagini della mappa (altezze, tetto, luce, materiali): i
 # pixel devono arrivare intatti.
 MAP_IMPORT = {"compress/mode": "0", "mipmaps/generate": "false",
               "detect_3d/compress_to": "0"}
@@ -105,6 +108,8 @@ PROP_SHADER = "res://shaders/map_prop.gdshader"
 PROP_SHADOW_SHADER = "res://shaders/map_prop_shadow.gdshader"
 MANIFEST = "bake_manifest.json"  # accanto alle immagini della mappa
 FORD_SAMPLE = 0.05  # il passo con cui si misura la larghezza dei guadi
+ROCK_SAMPLE = 0.05  # e quello con cui si guarda l'impronta delle rocce del bordo
+GAP_REACH = 6.0  # la roccia del bordo si cerca fin qui, da dove ci si ferma
 # I campi di MapMood che sono colori (scripts/resources/map_mood.gd).
 MOOD_COLORS = ("sky_color", "fog_color", "light_color", "mid_color", "shade_color", "rim_color",
                "water_color", "water_deep_color", "water_foam_color")
@@ -255,18 +260,27 @@ def check(build):
              f"oltre il bordo il terreno sta in media a {south_mean:.1f}, "
              f"il campo non scende sotto {low:.1f} (almeno 3 di meno)")
         rises = wall_top >= high + 12
-        opening = float(np.ptp(wall_x[gorge])) + build.cell if gorge.any() else 0.0
-        where = (f"da x {wall_x[gorge][0]:.1f} a {wall_x[gorge][-1]:.1f}" if gorge.any()
-                 else "nessuna")
-        note("nord", bool(rises[~gorge].all()) and opening <= recipe.MAX_GORGE_WIDTH,
-             f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro 20 oltre il bordo, la parete arriva "
-             f"almeno a {wall_top[~gorge].min():.1f}, il campo al massimo a {high:.1f} (almeno 12 "
-             f"di piu'); esclusa la gola del torrente, {where}: larga {opening:.1f} "
-             f"(al massimo {recipe.MAX_GORGE_WIDTH:.0f}), li' si scende fino a "
-             f"{wall_top.min():.1f}")
+        if not gorge.any() or rises[gorge].all():
+            note("nord", False, "manca la gola da cui esce il torrente: la parete nord e' chiusa "
+                 "da una parte all'altra" if rises.all() else
+                 "manca la gola da cui esce il torrente, e la parete nord non arriva dappertutto "
+                 f"12 sopra il campo (nel punto piu' basso {wall_top.min():.1f})")
+        else:
+            opening = float(np.ptp(wall_x[gorge])) + build.cell
+            note("nord", bool(rises[~gorge].all()) and opening <= recipe.MAX_GORGE_WIDTH,
+                 f"da x {wall_x[0]:.0f} a {wall_x[-1]:.0f}, entro 20 oltre il bordo, la parete arriva "
+                 f"almeno a {wall_top[~gorge].min(initial=math.inf):.1f}, il campo al massimo a "
+                 f"{high:.1f} (almeno 12 di piu'); esclusa la gola del torrente, da x "
+                 f"{wall_x[gorge][0]:.1f} a {wall_x[gorge][-1]:.1f}: larga {opening:.1f} "
+                 f"(al massimo {recipe.MAX_GORGE_WIDTH:.0f}), li' si scende fino a "
+                 f"{wall_top.min():.1f}")
     else:
         note("sud", False, "manca il bordo")
         note("nord", False, "manca il bordo")
+
+    for name, result in (("occhio fuori", check_eye), ("mondo chiuso", check_closed_world),
+                         ("orlo sud", check_rim)):
+        note(name, *result(build, recipe))
 
     half = recipe.FIELD / 2
     wanted = (-half - recipe.APRON_SIDE, -half - recipe.APRON_NORTH,
@@ -308,6 +322,158 @@ def rim_heights(build, border, water, recipe):
 
 
 # ---------------------------------------------------------------------------
+# I controlli della camera che gira: (passa?, cosa dire)
+
+
+def rim_views(build, recipe):
+    """Tutte le prove lungo il bordo, una vista e una direzione alla volta: (vista,
+    girata, un occhio per ogni punto in cui ci si ferma). Restituisce anche i punti."""
+    stops = stop_line(build, recipe.VIEW_STEP)
+    ground = height_at(build.height, build.rect, build.cell, *stops.T)
+    views = game_views(ROOT)
+    turns = np.arange(recipe.VIEW_DIRECTIONS) * 360 / recipe.VIEW_DIRECTIONS
+    probes = [(view, turn, eye(stops.T, ground, view, turn)) for view in views for turn in turns]
+    told = (f"{len(stops)} punti dove ci si ferma lungo il bordo x {len(turns)} direzioni x "
+            f"{len(views)} viste")
+    return stops, ground, probes, told
+
+
+def spot_name(point):
+    return f"({point[0]:.1f}, {point[1]:.1f})"
+
+
+def check_eye(build, recipe):
+    """L'occhio della camera non entra mai nel terreno ne' nelle rocce del bordo."""
+    if not of_kind(build, "border"):
+        return False, "manca il bordo"
+    try:
+        stops, _, probes, told = rim_views(build, recipe)
+    except CameraChanged as problem:
+        return False, str(problem)
+    if not len(stops):
+        return False, "dentro il bordo non c'e' posto per nessuno"
+    # Parete bassa e massi non contano: li' la camera la alza il gioco.
+    rocks = rim_rocks(build)
+    top = roof(build, rocks)
+    tight, inside, worst, bad_stops = 0, 0, None, set()
+    for view, turn, eyes in probes:
+        room = eyes[:, 1] - height_at(top, build.rect, build.cell, eyes[:, 0], eyes[:, 2])
+        bad = np.nonzero(room < recipe.EYE_MARGIN)[0]
+        tight += len(bad)
+        inside += int((room < 0).sum())
+        bad_stops.update(bad.tolist())
+        at = int(room.argmin())
+        if worst is None or room[at] < worst[0]:
+            worst = (float(room[at]), stops[at], view, turn, eyes[at])
+    room, stop, view, turn, spot = worst
+    missing = "" if rocks else "manca la roccia al bordo, si e' guardato solo il terreno; "
+    return not tight and bool(rocks), (
+        f"{missing}{len(probes) * len(stops)} prove ({told}), contro terreno e {len(rocks)} rocce "
+        f"del bordo (non parete bassa e massi); troppo bassi {tight} occhi, {inside} proprio dentro, "
+        f"da {len(bad_stops)} punti; margine peggiore {room:.2f} (almeno {recipe.EYE_MARGIN:.1f}) da "
+        f"{spot_name(stop)}, girata {turn_name(turn)}, vista {view}, con l'occhio sopra "
+        f"{spot_name(spot[[0, 2]])}")
+
+
+def check_closed_world(build, recipe):
+    """Da nessuna vista, su nessuno schermo, si vede dove finisce il terreno."""
+    if not of_kind(build, "border"):
+        return False, "manca il bordo"
+    try:
+        stops, ground, probes, told = rim_views(build, recipe)
+    except CameraChanged as problem:
+        return False, str(problem)
+    if not len(stops):
+        return False, "dentro il bordo non c'e' posto per nessuno"
+    world = World(build.height, build.rect, build.cell)
+    columns, rows = recipe.SCREEN_RAYS
+    each = columns * rows
+    lost, open_views, raised, worst = 0, 0, 0, (0,)
+    toward = dict.fromkeys(("nord", "est", "sud", "ovest"), 0)
+    for view, turn, eyes in probes:
+        # Un occhio finito sotto terra il gioco lo rialza (camera_rig.gd, _apply).
+        least = height_at(build.height, build.rect, build.cell, eyes[:, 0], eyes[:, 2]) + recipe.EYE_MARGIN
+        raised += int((eyes[:, 1] < least).sum())
+        eyes[:, 1] = np.maximum(eyes[:, 1], least)
+        rays = np.vstack([screen_rays(view, turn, wide / tall, columns, rows).reshape(-1, 3)
+                          for wide, tall in recipe.SCREENS])
+        leaving = world.leaving(eyes, rays, float(ground.min()))
+        if not leaving.any():
+            continue
+        for side, count in zip(toward, world.sides(eyes, rays, leaving)):
+            toward[side] += count
+        per_screen = leaving.reshape(len(stops), len(recipe.SCREENS), each).sum(axis=2)
+        lost += int(per_screen.sum())
+        open_views += int((per_screen > 0).sum())
+        at, screen = np.unravel_index(per_screen.argmax(), per_screen.shape)
+        if per_screen[at, screen] > worst[0]:
+            worst = (int(per_screen[at, screen]), stops[at], view, turn, recipe.SCREENS[screen])
+    count = len(probes) * len(stops) * len(recipe.SCREENS)
+    screens = ", ".join(f"{wide}x{tall}" for wide, tall in recipe.SCREENS)
+    detail = (f"{count} prove ({told} x {len(recipe.SCREENS)} schermi: {screens}), {columns}x{rows} "
+              f"raggi l'una, contro il solo terreno; ")
+    if not lost:
+        detail += "nessun raggio esce dalla mappa"
+    else:
+        rays, stop, view, turn, (wide, tall) = worst
+        detail += (f"{lost} raggi usciti in {open_views} prove (oltre il lato "
+                   + ", ".join(f"{side} {number}" for side, number in toward.items())
+                   + f"); la peggiore ne perde {rays} su {each}: da {spot_name(stop)}, girata "
+                   f"{turn_name(turn)}, vista {view}, schermo {wide}x{tall}")
+    if raised:
+        detail += f"; {raised} occhi finivano sotto terra e sono stati rialzati, come fa il gioco"
+    return not lost, detail
+
+
+def stretches(flags):
+    """I tratti di fila di una linea chiusa dove `flags` e' vero: i loro indici, in ordine."""
+    count = len(flags)
+    if flags.all():
+        return [np.arange(count)]
+    first = int(np.nonzero(~flags)[0][0])  # si comincia da un punto fuori: nessun tratto a cavallo
+    order = np.roll(np.arange(count), -first)
+    cuts = np.nonzero(np.diff(flags[order].astype(int)))[0] + 1
+    return [part for part in np.split(order, cuts) if flags[part[0]]]
+
+
+def check_rim(build, recipe):
+    """Lungo tutto il bordo, anche a sud dove il terreno scende, ci si ferma davanti a
+    roccia vera; escluse solo le due bocche del torrente."""
+    border, water = of_kind(build, "border"), of_kind(build, "water")
+    for found, what in ((border, "manca il bordo"), (water, "manca il torrente, con le sue due bocche"),
+                        (build.rocks, "manca la roccia: nella mappa non ce n'e' nessuna")):
+        if not found:
+            return False, what
+    step = recipe.BORDER_CHECK_STEP
+    stops = stop_line(build, step)
+    if not len(stops):
+        return False, "dentro il bordo non c'e' posto per nessuno"
+    wet = np.min([polyline_distance(*stops.T, o.points) - o.radius for o in water],
+                 axis=0) <= recipe.BORDER_WATER_MARGIN
+    # Conta la roccia che spunta piu' di una decorazione sopra i piedi di chi si ferma.
+    floors = height_at(build.height, build.rect, build.cell, *stops.T) + recipe.MAX_DECOR
+    gaps = rock_gaps(stops, floors, build.height, build.rect, build.cell, build.rock_shapes,
+                     build.rocks, GAP_REACH, ROCK_SAMPLE)
+    told = lambda parts: ", ".join(f"{len(part) * step:.1f} unita' da {spot_name(stops[part[0]])} a "
+                                   f"{spot_name(stops[part[-1]])}" for part in parts)
+    mouths = stretches(wet)
+    mouths_ok = len(mouths) == 2 and all(len(part) * step <= recipe.MAX_MOUTH_WIDTH for part in mouths)
+    excluded = (f"escluse le bocche del torrente: {told(mouths) or 'nessuna'} (devono essere 2, larghe "
+                f"al massimo {recipe.MAX_MOUTH_WIDTH:.0f})")
+    if wet.all():
+        return False, f"il torrente bagna tutto il bordo; {excluded}"
+    gaps[wet] = 0.0
+    bare = gaps > recipe.MAX_BORDER_GAP
+    at = int(gaps.argmax())
+    far = f"oltre {GAP_REACH:.0f}" if gaps[at] >= GAP_REACH else f"{gaps[at]:.2f}"
+    return not bare.any() and mouths_ok, (
+        f"{int((~wet).sum())} punti, uno ogni {step} unita' di bordo; la roccia piu' vicina sta al "
+        f"massimo a {far} (limite {recipe.MAX_BORDER_GAP}), nel punto {spot_name(stops[at])}; "
+        f"{int(bare.sum())} punti senza roccia davanti"
+        + (f" ({told(stretches(bare))})" if bare.any() else "") + f"; {excluded}")
+
+
+# ---------------------------------------------------------------------------
 # I file del gioco
 
 
@@ -335,6 +501,22 @@ def probes(build, field):
     return found[True] + found[False]
 
 
+def roof_probes(build, top):
+    """I punti di controllo del tetto `top`, sempre gli stessi: meta' sulle rocce, meta'
+    dove il tetto e' il terreno nudo."""
+    rng = np.random.default_rng(RECIPES[build.name].SEED + 1)
+    raised = top > build.height
+    points = []
+    for part in (raised, ~raised):
+        rows, cols = np.nonzero(part)
+        if not len(rows):  # nessuna roccia: tutti i punti sul terreno
+            continue
+        for at in rng.integers(len(rows), size=PROBES // 2 if raised.any() else PROBES):
+            points.append((round(float(build.rect[0] + (cols[at] + rng.uniform(-0.5, 0.5)) * build.cell), 2),
+                           round(float(build.rect[1] + (rows[at] + rng.uniform(-0.5, 0.5)) * build.cell), 2)))
+    return points
+
+
 def patch_import(path, entries):
     """Mette nel .import di un file della mappa le voci che servono."""
     if not path.exists():
@@ -358,6 +540,7 @@ class MapFiles:
     scrive (write_map) e chi controlla che il manifesto li abbia tutti."""
 
     height: Path
+    roof: Path
     light: Path
     mask: Path
     prop_sheet: Path
@@ -382,7 +565,7 @@ def map_files(build):
     data = ROOT / "data/maps"
     name = build.name
     return MapFiles(
-        height=art / "height.png", light=art / "light.png", mask=art / "mask.png",
+        height=art / "height.png", roof=art / "roof.png", light=art / "light.png", mask=art / "mask.png",
         prop_sheet=art / "props.png",
         shapes=[art / f"rock_{number}.obj" for number in range(len(build.rock_shapes))],
         moods=[data / f"{name}_moods" / f"{mood['label']}.tres" for mood in build.moods],
@@ -407,9 +590,10 @@ def write_moods(build, paths):
                    [("script", "Script", "res://scripts/resources/map_mood.gd")], [], values)
 
 
-def write_shape(build, files, low, high):
-    """Scrive la forma (MapShape): dove si sta, a che quota, e dove non si passa.
-    `low` e `high` sono gli estremi delle altezze, come sono finiti nell'immagine."""
+def write_shape(build, files, height_span, top, roof_span):
+    """Scrive la forma (MapShape): dove si sta, a che quota, e dove non si passa. `top` e'
+    il tetto; le due coppie sono gli estremi di altezze e tetto, come sono finiti nelle
+    immagini."""
     subs = [(f"obstacle_{number}", "obstacle", [
         ("kind", str(KIND_NUMBERS[o.kind])),
         ("points", tres_points(o.points)),
@@ -422,25 +606,33 @@ def write_shape(build, files, low, high):
     field = walk_field(build)
     points = probes(build, field)
     heights = height_at(build.height, build.rect, build.cell, *np.array(points).T)
+    roof_points = roof_probes(build, top)
+    roof_heights = height_at(top, build.rect, build.cell, *np.array(roof_points).T)
     write_tres(
         files.shape, "MapShape",
         [("script", "Script", "res://scripts/resources/map_shape.gd"),
          ("obstacle", "Script", "res://scripts/resources/map_obstacle.gd"),
-         ("height", "Texture2D", res(files.height))],
+         ("height", "Texture2D", res(files.height)),
+         ("roof", "Texture2D", res(files.roof))],
         subs,
         [("rect", tres_call("Rect2", build.rect)),
          ("cell", tres_number(build.cell)),
          ("field", tres_call("Rect2", field)),
          ("start", tres_call("Vector2", build.start)),
          ("height_image", 'ExtResource("height")'),
-         ("height_min", tres_number(low)),
-         ("height_max", tres_number(high)),
+         ("height_min", tres_number(height_span[0])),
+         ("height_max", tres_number(height_span[1])),
+         ("roof_image", 'ExtResource("roof")'),
+         ("roof_min", tres_number(roof_span[0])),
+         ("roof_max", tres_number(roof_span[1])),
          ("obstacles", f'Array[ExtResource("obstacle")]([{obstacle_list}])'),
          ("fords", tres_points(build.fords)),
          ("ford_width", tres_number(build.ford_width)),
          ("ford_ramp", tres_number(build.water.ford_ramp)),
          ("probe_points", tres_points(points)),
-         ("probe_heights", tres_call("PackedFloat32Array", heights))])
+         ("probe_heights", tres_call("PackedFloat32Array", heights)),
+         ("roof_probe_points", tres_points(roof_points)),
+         ("roof_probe_heights", tres_call("PackedFloat32Array", roof_heights))])
 
 
 def write_look(build, files):
@@ -508,6 +700,9 @@ def write_limits(build, path):
          ("max_field_obstacle_height", tres_number(recipe.MAX_FIELD_OBSTACLE)),
          ("max_decor_height", tres_number(recipe.MAX_DECOR)),
          ("view_clearance", tres_number(recipe.VIEW_CLEARANCE)),
+         ("eye_margin", tres_number(recipe.EYE_MARGIN)),
+         ("view_directions", str(recipe.VIEW_DIRECTIONS)),
+         ("view_step", tres_number(recipe.VIEW_STEP)),
          ("max_border_gap", tres_number(recipe.MAX_BORDER_GAP)),
          ("border_check_step", tres_number(recipe.BORDER_CHECK_STEP)),
          ("border_fall_probe", tres_number(recipe.BORDER_FALL_PROBE)),
@@ -528,19 +723,21 @@ def write_bundle(build, files):
 
 
 def write_map(build):
-    """Scrive le immagini (altezze, luce, materiali), le atmosfere, i
+    """Scrive le immagini (altezze, tetto, luce, materiali), le atmosfere, i
     materiali di terreno, acqua e oggetti, il file della mappa coi suoi tre pezzi
     (MapData: MapShape, MapLook, MapLimits) e il manifesto."""
     recipe = RECIPES[build.name]
     files = map_files(build)
-    image, light, mask, prop_sheet, shapes = (files.height, files.light, files.mask,
-                                              files.prop_sheet, files.shapes)
+    image, top_image, light, mask, prop_sheet, shapes = (
+        files.height, files.roof, files.light, files.mask, files.prop_sheet, files.shapes)
     # Quello che Godot importa: se cambia, va rifatta l'importazione.
-    imported = (image, light, mask, prop_sheet, *shapes)
+    imported = (image, top_image, light, mask, prop_sheet, *shapes)
     before = {path: fingerprint(path) for path in imported if path.exists()}
     image.parent.mkdir(parents=True, exist_ok=True)
     files.data.parent.mkdir(parents=True, exist_ok=True)
-    low, high = write_height_png(image, build.height)
+    height_span = write_height_png(image, build.height)
+    top = roof(build)
+    roof_span = write_height_png(top_image, top)
     write_rgb_png(light, build.light)
     write_rgb_png(mask, build.mask)
     Image.fromarray(build.prop_sheet.image, "RGBA").save(prop_sheet)
@@ -552,14 +749,14 @@ def write_map(build):
     write_material(files.water, WATER_SHADER, build.water.look)
     write_material(files.props, PROP_SHADER, build.prop_look)
     write_material(files.prop_shadow, PROP_SHADOW_SHADER, build.prop_shadow_look)
-    write_shape(build, files, low, high)
+    write_shape(build, files, height_span, top, roof_span)
     write_look(build, files)
     write_limits(build, files.limits)
     write_bundle(build, files)
     for path in files.all():
         print(path.relative_to(ROOT))
     write_manifest(build.name, files.all())
-    for paths, entries in (((image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT),
+    for paths, entries in (((image, top_image, light, mask), MAP_IMPORT), (shapes, ROCK_IMPORT),
                            ((prop_sheet,), PROP_IMPORT)):
         for path in paths:
             patch_import(path.with_name(path.name + ".import"), entries)

@@ -3689,3 +3689,8 @@ Riletto tutto il lavoro della vetrina prima di darla a Davide. Nessun errore gra
 
 - Il file della mappa ora è un pacco (`MapData`) con tre pezzi: `MapShape` (dove si sta e dove non si passa, l'unico che servirà al gioco), `MapLook` (ciò che serve solo a disegnare), `MapLimits` (i numeri dei controlli). Il forno scrive quattro file in `data/maps/`; nessun numero è cambiato e la vetrina si vede come prima.
 - Aperto: il contorno per la camera che gira (i passi successivi di K1b).
+
+## 2026-12-22 — Canyon, K1b: la regola della camera e del mondo chiuso nel forno
+
+- Il forno conosce la camera del gioco (`tools/map_view.py`, coi numeri letti da `camera.tres` e `free_camera.tres`) e fa tre controlli in più, 21 in tutto: "occhio fuori" (l'occhio sempre sopra terreno e rocce del bordo), "mondo chiuso" (da nessuna vista si vede la fine del terreno), "orlo sud" (roccia davanti a chi si ferma, anche dove il terreno scende). Sul canyon di oggi sono rossi apposta, finché il contorno non è ridisegnato. La mappa ha anche il "tetto" di terreno e rocce (`roof.png`, `MapShape.roof_at`), con un controllo nella vetrina (45 in tutto).
+- Aperto: ridisegnare il contorno. Dai conti: nella rincorsa l'occhio sta solo 2,4 sopra i piedi del mostro, quindi con la roccia alta attaccata al bordo scelta da Davide la regola lì non può passare da sola; va deciso come trattare quella vista (nel gioco la camera si alzerà, passo K3).

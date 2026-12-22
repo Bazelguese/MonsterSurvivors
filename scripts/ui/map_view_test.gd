@@ -44,7 +44,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 44
+const EXPECTED_CHECKS: int = 45
 ## I controlli che guardano l'immagine.
 const SCREEN_CHECKS: Array[String] = ["vuoto", "schermo largo", "schermo stretto",
 		"tinte piatte", "scuro", "non nero", "avanti e indietro", "ritorno", "si vedono", "risalto"]
@@ -646,9 +646,11 @@ func _check_data() -> void:
 			and shape.field.size.y >= 130.0 and shape.field.size.y <= 150.0)
 	_check("dati", map.label == "canyon" and shape.rect == Rect2(-150, -150, 300, 260)
 			and shape.cell == 0.5 and field_ok and shape.fords.size() == 2 and shape.ford_width > 0.0
-			and map.limits.max_ground_luma == 0.18,
-			"label %s, rect %s, cell %s, campo %s, %d guadi larghi %s" % [map.label,
-			shape.rect, shape.cell, shape.field.size, shape.fords.size(), shape.ford_width])
+			and map.limits.max_ground_luma == 0.18
+			and is_equal_approx(map.limits.eye_margin, free_camera.ground_margin),
+			"label %s, rect %s, cell %s, campo %s, %d guadi larghi %s, margine della camera %s (nella partita %s)" % [
+			map.label, shape.rect, shape.cell, shape.field.size, shape.fords.size(), shape.ford_width,
+			map.limits.eye_margin, free_camera.ground_margin])
 
 
 func _check_obstacles() -> void:

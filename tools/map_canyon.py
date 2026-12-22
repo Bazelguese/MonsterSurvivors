@@ -52,6 +52,16 @@ MAX_MOUTH_WIDTH = 14.0
 BORDER_FALL_PROBE, BORDER_FALL = 3.0, 0.5
 BORDER_WATER_MARGIN = 1.6
 
+# La camera gira tutto attorno: da ogni punto in cui ci si ferma lungo il bordo, in ogni
+# direzione e in ogni vista (tools/map_view.py), l'occhio deve stare sopra terreno e
+# rocce, e nessuno sguardo deve arrivare alla fine del terreno.
+FREE_CAMERA = Path(__file__).resolve().parent.parent / "data/config/free_camera.tres"
+EYE_MARGIN = read_tres_numbers(FREE_CAMERA, "ground_margin")[0]  # quanto sopra: come nel gioco
+VIEW_STEP = 1.0  # ogni quanto si prova, lungo il bordo
+VIEW_DIRECTIONS = 36  # e in quante direzioni
+SCREENS = ((1920, 1080), (2560, 1080), (1280, 1024))  # su che schermi si cerca la fine del mondo
+SCREEN_RAYS = (17, 9)  # guardando in tanti punti dello schermo (per largo, per alto)
+
 # ---------------------------------------------------------------------------
 # Dove stanno le cose
 

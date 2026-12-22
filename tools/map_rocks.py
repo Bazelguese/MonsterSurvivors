@@ -1,8 +1,8 @@
 """Le rocce del forno delle mappe (tools/map_bake.py), buone per ogni mappa.
 
 Una ricetta descrive le forme (blocchi coi loro fianchi e tagli) e dove stanno
-(RockLayout); qui ci sono le facce, i posti, la loro ombra nella luce cotta e il
-file OBJ per Godot. I numeri stanno tutti nella ricetta.
+(RockLayout); qui ci sono le facce, i posti, fin dove arrivano in alto, la loro ombra
+nella luce cotta e il file OBJ per Godot. I numeri stanno tutti nella ricetta.
 """
 
 import math
@@ -362,6 +362,93 @@ def border_rocks(layout, shapes, tops, height, rect, cell, border, water, rng):
                               rng.uniform(-180, 180), spot - out * (border.radius + away)))
         mark += rng.uniform(*layout.talus_every)
     return rocks
+
+
+# ---------------------------------------------------------------------------
+# Quanto sono alte, e fin dove arrivano
+
+
+def highest_rock(height, rect, cell, shapes, rocks):
+    """Per ogni cella delle altezze, il punto piu' alto che ci tocca una roccia (-inf dove
+    non ce n'e'). E' il conto esatto sulle facce vere: dentro una cella il punto piu' alto
+    di una faccia piana e' un suo vertice, o dove un suo spigolo attraversa il lato della
+    cella, o un angolo della cella."""
+    rows, cols = height.shape[0] - 1, height.shape[1] - 1
+    tops = np.full((rows, cols), -np.inf)
+    # Gli spigoli di ogni forma: da dove a dove.
+    edges = []
+    for blocks in shapes:
+        sides = [(corners, np.roll(corners, -1, axis=0))
+                 for planes in blocks for _, corners, _ in block_faces(planes)]
+        edges.append([np.vstack(ends) for ends in zip(*sides)])
+    for rock in rocks:
+        x, z, yaw, scale, shape = rock
+        base = float(height_at(height, rect, cell, x, z))
+        # Tutto in celle: (colonna, quota, riga), con la virgola.
+        start, end = (place_points(rock, ends) for ends in edges[shape])
+        for ends in (start, end):
+            ends[:, 0] = (ends[:, 0] - rect[0]) / cell
+            ends[:, 1] += base
+            ends[:, 2] = (ends[:, 2] - rect[1]) / cell
+        found = [start]
+        for axis in (0, 2):
+            lines = np.arange(math.ceil(start[:, axis].min()), math.floor(start[:, axis].max()) + 1)
+            run = end[:, axis] - start[:, axis]
+            with np.errstate(divide="ignore", invalid="ignore"):
+                share = (lines[:, None] - start[:, axis]) / run
+            line, edge = np.nonzero((share > 0) & (share < 1))
+            crossing = start[edge] + (end[edge] - start[edge]) * share[line, edge, None]
+            crossing[:, axis] = lines[line]
+            found.append(crossing)
+        # Gli angoli delle celle: la cima della roccia proprio li'.
+        column, row = (part.ravel() for part in np.meshgrid(*(
+            np.arange(math.ceil(start[:, axis].min()), math.floor(start[:, axis].max()) + 1.0)
+            for axis in (0, 2))))
+        dx, dz = rect[0] + column * cell - x, rect[1] + row * cell - z
+        cos, sin = math.cos(yaw), math.sin(yaw)
+        local = (dx * cos - dz * sin) / scale, (dx * sin + dz * cos) / scale
+        top = np.max([block_top(planes, *local) for planes in shapes[shape]], axis=0, initial=-np.inf)
+        found.append(np.column_stack((column, base + top * scale, row)))
+        column, top, row = np.vstack(found).T
+        # Un punto sul lato fra due celle e' di tutte e due.
+        for off_x in (-1e-6, 1e-6):
+            for off_z in (-1e-6, 1e-6):
+                at_col, at_row = (np.floor(v).astype(int) for v in (column + off_x, row + off_z))
+                good = (at_col >= 0) & (at_col < cols) & (at_row >= 0) & (at_row < rows)
+                np.maximum.at(tops, (at_row[good], at_col[good]), top[good])
+    return tops
+
+
+def rock_gaps(stops, floors, height, rect, cell, shapes, rocks, reach, sample):
+    """Quanto dista da ogni punto di `stops` (x, z) la roccia piu' vicina che li' supera la
+    quota `floors`: la sua impronta, guardata ogni `sample` unita'. `reach` se e' piu'
+    lontana di cosi', o se non ce n'e'."""
+    gaps = np.full(len(stops), float(reach))
+    footprints = []
+    for blocks in shapes:
+        x, _, z = shape_vertices(blocks).T
+        footprints.append((x.min(), x.max(), z.min(), z.max()))
+    for x, z, yaw, scale, shape in rocks:
+        west, east, north, south = footprints[shape]
+        size = scale * max(math.hypot(px, pz) for px in (west, east) for pz in (north, south))
+        near = np.nonzero(np.hypot(stops[:, 0] - x, stops[:, 1] - z) < reach + size)[0]
+        if not len(near):
+            continue
+        px, pz = (part.ravel() for part in np.meshgrid(
+            np.arange(west, east + sample / scale, sample / scale),
+            np.arange(north, south + sample / scale, sample / scale)))
+        top = np.max([block_top(planes, px, pz) for planes in shapes[shape]], axis=0)
+        solid = np.isfinite(top)
+        px, pz, top = px[solid] * scale, pz[solid] * scale, top[solid] * scale
+        top += float(height_at(height, rect, cell, x, z))
+        cos, sin = math.cos(yaw), math.sin(yaw)
+        spot_x, spot_z = x + px * cos + pz * sin, z - px * sin + pz * cos
+        for at in near:
+            tall = top > floors[at]
+            if tall.any():
+                away = np.hypot(spot_x[tall] - stops[at, 0], spot_z[tall] - stops[at, 1]).min()
+                gaps[at] = min(gaps[at], away)
+    return gaps
 
 
 # ---------------------------------------------------------------------------

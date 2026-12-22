@@ -3,8 +3,9 @@
 Qui non c'e' nessuna mappa: ci sono le due schede che una ricetta riempie
 (Obstacle e MapBuild) e gli attrezzi per scriverla e controllarla: rumore,
 curve morbide, distanze, punti vietati, pendenze, regioni collegate, altezze
-in un punto, luce cotta del rilievo, scrittura dei file per Godot (PNG delle
-altezze, PNG a tre canali e .tres). Le rocce sono in map_rocks.py.
+in un punto, la linea dove ci si ferma, il tetto di terreno e rocce, luce cotta del
+rilievo, scrittura dei file per Godot (PNG delle altezze, PNG a tre canali e .tres).
+Le rocce sono in map_rocks.py.
 
 Assi: x cresce verso est, z verso sud (verso la camera). Le altezze sono una
 tabella: una riga per z, una colonna per x, estremi compresi.
@@ -20,6 +21,7 @@ from PIL import Image
 
 # Lato di una casella della griglia dei punti vietati (come la griglia dell'orda).
 BLOCK_CELL = 1.0
+STOP_SAMPLE = 0.05  # quanto e' fitta la linea dove ci si ferma, prima di prenderne i punti
 
 
 # ---------------------------------------------------------------------------
@@ -299,6 +301,75 @@ def blocked_at(build, kinds, x, z):
 def blocked_grid(build, kinds):
     """La griglia dei punti vietati: una casella ogni unita', giudicata al centro."""
     return blocked_at(build, kinds, *block_centers(build.rect))
+
+
+def stop_line(build, step):
+    """I punti dove si ferma chi cammina, lungo tutto il bordo: la sua spezzata portata
+    in dentro di un raggio (il limite di blocked_at), un punto ogni `step` unita' circa.
+    Una riga (x, z) per punto; nessuna se il bordo non c'e' o non lascia spazio."""
+    borders = [obstacle for obstacle in build.obstacles if obstacle.kind == "border"]
+    if not borders:
+        return np.empty((0, 2))
+    border = borders[0]
+    pins, radius = np.array(border.points, dtype=float), border.radius
+    pins = pins[np.hypot(*(np.roll(pins, -1, axis=0) - pins).T) > 0]
+    after = np.roll(pins, -1, axis=0)
+    along = (after - pins) / np.hypot(*(after - pins).T)[:, None]
+    inward = np.column_stack((-along[:, 1], along[:, 0]))
+    x, z = pins.T
+    if np.sum(x * np.roll(z, -1) - np.roll(x, -1) * z) < 0:
+        inward = -inward  # il giro e' al contrario
+    found = []
+    for here, to, side, side_before in zip(pins, after, inward, np.roll(inward, 1, axis=0)):
+        # Attorno a ogni vertice un arco, poi il lato; cio' che finisce troppo vicino al
+        # bordo (i vertici che sporgono) si butta.
+        turn = math.atan2(side_before[0] * side[1] - side_before[1] * side[0], side_before @ side)
+        start = math.atan2(side_before[1], side_before[0])
+        angles = start + turn * np.linspace(0, 1, max(2, math.ceil(abs(turn) * radius / STOP_SAMPLE)))
+        found.append(here + radius * np.column_stack((np.cos(angles), np.sin(angles))))
+        pieces = max(1, math.ceil(math.dist(here, to) / STOP_SAMPLE))
+        found.append(here + side * radius + (to - here) * (np.arange(pieces + 1) / pieces)[:, None])
+    found = np.vstack(found)
+    good = (polyline_distance(*found.T, border.points, closed=True) >= radius - 1e-6)
+    good &= inside_polygon(*found.T, border.points)
+    line = found[good]
+    line = line[np.hypot(*(np.roll(line, -1, axis=0) - line).T) > 1e-9]
+    if len(line) < 3:
+        return np.empty((0, 2))
+    return np.array([place[:2] for place in walk_polyline(list(map(tuple, line)), step, closed=True)])
+
+
+# ---------------------------------------------------------------------------
+# Il tetto: terreno e rocce insieme
+
+
+def rim_rocks(build):
+    """Le rocce del bordo: ogni roccia e' dell'ostacolo a cui e' piu' vicina, e le altre
+    sono della parete bassa e dei massi dentro il campo."""
+    if not build.rocks:
+        return []
+    x, z = np.array([rock[:2] for rock in build.rocks]).T
+    nearest = {"border": np.full(len(x), np.inf), "rock": np.full(len(x), np.inf)}
+    for obstacle in build.obstacles:
+        if obstacle.kind in nearest:
+            away = polyline_distance(x, z, obstacle.points, obstacle.closed) - obstacle.radius
+            nearest[obstacle.kind] = np.minimum(nearest[obstacle.kind], away)
+    return [rock for rock, own in zip(build.rocks, nearest["border"] <= nearest["rock"]) if own]
+
+
+def roof(build, rocks=None):
+    """Il tetto: una tabella sul passo delle altezze, il piu' alto fra il terreno e la
+    cima delle rocce (tutte, o solo quelle di `rocks`). Ogni cella prende il suo punto di
+    roccia piu' alto e lo da' ai suoi quattro angoli: cosi', mediando fra i vicini, il
+    tetto non sta mai sotto la pietra vera."""
+    # Qui dentro e non in cima: map_rocks usa gia' gli attrezzi di questo file.
+    from map_rocks import highest_rock
+
+    rocks = build.rocks if rocks is None else rocks
+    cells = highest_rock(build.height, build.rect, build.cell, build.rock_shapes, rocks)
+    around = np.pad(cells, 1, constant_values=-np.inf)
+    corners = np.maximum.reduce([around[:-1, :-1], around[1:, :-1], around[:-1, 1:], around[1:, 1:]])
+    return np.maximum(build.height, corners).astype(np.float32)
 
 
 # ---------------------------------------------------------------------------

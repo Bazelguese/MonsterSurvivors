@@ -24,6 +24,13 @@ extends Resource
 @export var max_decor_height: float = 0.0
 ## Quanto la camera sta sopra il terreno e le rocce che ha sotto, almeno (unità).
 @export var view_clearance: float = 0.0
+## La camera della partita, che gira tutto attorno: da ogni punto in cui ci si ferma
+## lungo il bordo (uno ogni view_step unità), in view_directions direzioni e in ogni
+## vista, l'occhio sta almeno eye_margin sopra terreno e rocce del bordo. Lo prova il
+## forno; eye_margin è il ground_margin di data/config/free_camera.tres.
+@export var eye_margin: float = 0.0
+@export var view_directions: int = 0
+@export var view_step: float = 0.0
 ## Il bordo di roccia: fra dove ci si ferma e la roccia al massimo questo spazio,
 ## guardando ogni border_check_step unità di bordo.
 @export var max_border_gap: float = 0.0
