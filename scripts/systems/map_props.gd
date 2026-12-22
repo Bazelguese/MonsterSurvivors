@@ -107,6 +107,13 @@ func drawn_transform(index: int) -> Transform3D:
 	return global_transform * _multimesh.get_instance_transform(index)
 
 
+## Per le prove: il materiale con cui si disegnano gli oggetti (o, con `shadow`, le
+## loro ombre), con tutto quello che lo shader riceve: il foglio, l'immagine delle
+## quote del terreno, i colori dell'atmosfera.
+func drawn_material(shadow: bool = false) -> ShaderMaterial:
+	return _shadow_material if shadow else _material
+
+
 ## Per le prove: lo stesso di prop_quad, riletto dal MultiMesh che si disegna.
 func drawn_quad(index: int) -> Vector2:
 	var shape: Color = _multimesh.get_instance_custom_data(index)

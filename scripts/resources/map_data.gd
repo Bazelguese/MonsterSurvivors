@@ -81,6 +81,12 @@ extends Resource
 ## ombra a terra (shaders/map_prop_shadow.gdshader), coi numeri di questa mappa.
 @export var prop_material: ShaderMaterial
 @export var prop_shadow_material: ShaderMaterial
+## Sono sfondo, più scuri e meno colorati delle creature: per ogni disegno e ogni
+## atmosfera, luminosità e saturazione medie (pixel pieni, tinti come al sole) restano
+## sotto questi limiti. Un pixel più scuro di prop_ink_luma è contorno e non si conta.
+@export var max_prop_luma: float = 0.0
+@export var max_prop_saturation: float = 0.0
+@export var prop_ink_luma: float = 0.0
 ## Dove sta ognuno: PROP_STRIDE numeri di fila: x, z, quale casella, altezza del
 ## disegno in unità, specchiato (0 o 1).
 @export var props: PackedFloat32Array = PackedFloat32Array()

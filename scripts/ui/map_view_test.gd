@@ -6,9 +6,9 @@ extends Node3D
 ##   --check         i controlli automatici. Nel pannello Output un "[ok]" o
 ##                   "[NO]" per controllo, poi la riga
 ##                   "Vetrina della mappa: tutto come previsto (N controlli)."
-##                   oppure l'elenco di cosa non va. I sei controlli che
+##                   oppure l'elenco di cosa non va. I sette controlli che
 ##                   guardano l'immagine (vuoto, tinte piatte, scuro, non nero,
-##                   avanti e indietro, ritorno) vogliono uno schermo: senza (--headless)
+##                   avanti e indietro, ritorno, si vedono) vogliono uno schermo: senza (--headless)
 ##                   scrivono "[--]" e la riga finale dice quanti ne mancano.
 ##   --tour=DIR      salva in DIR, per ogni atmosfera e ogni punto del giro, la
 ##                   vista classica e quella del Focus girata:
@@ -23,7 +23,7 @@ extends Node3D
 ##   --quit-at-end   si chiude da sola alla fine (codice 1 se qualcosa non va)
 
 ## Quanti controlli fa --check: se ne esce uno di meno, uno si è rotto a metà.
-const EXPECTED_CHECKS: int = 34
+const EXPECTED_CHECKS: int = 36
 ## Di quanto può sbagliare una sonda, in unità (l'altezza è scritta a 16 bit).
 const PROBE_TOLERANCE: float = 0.02
 ## Quante sonde scrive il forno.
@@ -301,7 +301,7 @@ func _run_checks() -> void:
 		_check(result.what, result.ok, result.detail)
 	if not _has_screen():
 		for what: String in ["vuoto", "tinte piatte", "scuro", "non nero", "avanti e indietro",
-				"ritorno"]:
+				"ritorno", "si vedono"]:
 			_skip(what)
 		return
 	_freeze_water()
@@ -318,6 +318,11 @@ func _run_checks() -> void:
 	_look(map.fords[0], View.FOCUS, 0.0)
 	var wrap: MapChecksRocks.Result = await MapChecksWater.check_wrap(_terrain, _grab)
 	_check(wrap.what, wrap.ok, wrap.detail)
+	# Gli oggetti disegnati, uno per uno da vicino, sempre senza filtro e ad acqua ferma.
+	_freeze_water()
+	var shown: MapChecksRocks.Result = await MapChecksProps.check_shown(map, _props, _camera,
+			func(spot: Vector2) -> void: _look(spot, View.FOCUS, 0.0), _grab)
+	_check(shown.what, shown.ok, shown.detail)
 	_filter.visible = true
 	_terrain.on_sim_speed_changed(1.0)
 

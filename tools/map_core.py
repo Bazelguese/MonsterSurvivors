@@ -78,6 +78,11 @@ class MapBuild:
     props: list[tuple] = field(default_factory=list)  # (x, z, cell_index, height, mirror)
     prop_look: dict = field(default_factory=dict)
     prop_shadow_look: dict = field(default_factory=dict)
+    # Sono sfondo: i limiti di luminosita' e saturazione medie di ogni disegno, in ogni
+    # atmosfera; sotto prop_ink_luma un pixel e' contorno e non si conta.
+    max_prop_luma: float = 0.0
+    max_prop_saturation: float = 0.0
+    prop_ink_luma: float = 0.0
     # La luce cotta e i materiali: tabelle [righe z, colonne x, 3] fra 0 e 1; i
     # materiali un punto per ogni altezza, la luce piu' fitta (cosa c'e' in ogni
     # canale: MapData, in Godot).

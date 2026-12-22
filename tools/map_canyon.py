@@ -380,9 +380,7 @@ ROCK_RASTER = 3  # assaggi per lato di ogni casella, per ombre e angoli delle ro
 # Gli oggetti disegnati: ciuffi secchi, steli, sterpi, rami, ossa
 
 # Come si disegnano: come le creature (docs/STYLE_BIBLE.md, R1 e R2). Le misure sono
-# in unita' di gioco; i colori sono quelli dell'oggetto sotto una luce bianca (ombra,
-# base, luce): nel gioco li tinge l'atmosfera, e al crepuscolo, calda com'e', la
-# paglia torna color paglia e l'osso color osso.
+# in unita' di gioco.
 PROP_STYLE = {
     "pixels_per_unit": 200,  # come gli sprite delle creature: 256 pixel per 1,1-1,6 unita'
     "cell": (256, 256), "columns": 4,  # le caselle del foglio, in pixel
@@ -390,15 +388,26 @@ PROP_STYLE = {
     "outline": 0.022,  # il contorno: 4-5 pixel, quasi 2 a schermo nella vista classica
     "line": 0.011,  # le righe interne, la meta'
     "ink": "#140c1c",  # il quasi nero dei contorni (art/palette.hex)
-    "colors": {
-        "paglia": ("#807b64", "#b3ae7c", "#dfe8af"),
-        "spiga": ("#6d5b4b", "#977e64", "#c2ab84"),
-        "legno": ("#595d5e", "#818680", "#aab4a9"),
-        "salvia": ("#5c746b", "#84a890", "#aed8be"),
-        "osso": ("#9faea9", "#dbf4eb", "#ffffff"),
-        "corno": ("#626663", "#8f9a93", "#b8cac1"),
-    },
 }
+# I colori (ombra, base, luce), come si devono vedere al sole nell'atmosfera con cui si
+# parte. Sul foglio il forno scrive il colore che l'oggetto ha sotto una luce bianca
+# (questi, divisi per la luce di quell'atmosfera): nel gioco lo tinge l'atmosfera che
+# c'e'. Sono sfondo: restano sotto MAX_PROP_LUMA e MAX_PROP_SATURATION in ogni atmosfera.
+PROP_TONES = {
+    "paglia": ("#5f5341", "#7f7257", "#9c8e72"),
+    "spiga": ("#54443a", "#705e4e", "#8c7865"),
+    "legno": ("#4c4138", "#6c5d4c", "#8a7962"),
+    "salvia": ("#4e4e3c", "#6c6c50", "#8b8b69"),
+    "osso": ("#58503f", "#786d59", "#8f8369"),
+    "corno": ("#51453a", "#726552", "#8d7f67"),
+}
+# Gli oggetti sono sfondo: piu' scuri e meno colorati delle creature. Per ogni disegno
+# e ogni atmosfera, luminosita' e saturazione medie (pixel pieni, contorno escluso,
+# tinti come al sole) restano sotto questi limiti; chi sono le creature che li
+# fissano e' scritto accanto. Misurate sui 24 sprite delle 8 linee, allo stesso modo.
+MAX_PROP_LUMA = 0.40  # sotto furetto_mascherato_2 e talpa_geode_3 (0.405)
+MAX_PROP_SATURATION = 0.33  # sotto colibri_vortice_3 (0.331)
+PROP_INK_LUMA = 0.12  # sotto questa luminosita' un pixel e' contorno, e non si conta
 # Un disegno per tipo. Per tutti: "draw" chi lo disegna (tools/map_props.py), "box" il
 # riquadro in cui sta (largo, alto), "sway" quanto si muove al vento (0-1), "mirror"
 # se si puo' specchiare (non le cose con la luce disegnata su un fianco). Il resto sono
@@ -430,7 +439,7 @@ PROP_KINDS = [
      "rim": (0.018, 0.02), "horn_rim": (0.012, 0.014)},
     {"name": "osso", "draw": "bone", "box": (0.64, 0.24), "sway": 0.0, "mirror": False,
      "color": "osso", "center": (0.0, 0.075), "turn": 8, "long": 0.4, "width": 0.05,
-     "heads": (0.036, 0.032), "rim": (0.014, 0.016), "pair": ((0.06, 0.1), -32, 0.62)},
+     "heads": (0.036, 0.032), "rim": (0.014, 0.022), "pair": ((0.06, 0.1), -32, 0.62)},
     {"name": "costole", "draw": "ribs", "box": (0.7, 0.36), "sway": 0.0, "mirror": False,
      "color": "osso", "width": 0.046, "bulge": 0.26, "reach": 0.3, "rim": (0.013, 0.015),
      "ribs": [(-0.17, 0.2), (-0.075, 0.27), (0.025, 0.31), (0.125, 0.28), (0.215, 0.21)],
@@ -489,10 +498,13 @@ PROP_SITES = [
      [(SKULL, 0.0, 0.0, 0.95, 0), (STALKS, -1.0, -0.6, 1.0, 0)]),
 ]
 
+# La luce che li tinge: quanto conta il tono in luce dell'atmosfera e quanto quello di
+# mezzo (shaders/map_prop.gdshader).
+PROP_LIGHT = {"light_gain": 0.7, "fill_gain": 1.0}
 # Come si disegnano nel gioco: i numeri di shaders/map_prop.gdshader e della loro ombra
 # (shaders/map_prop_shadow.gdshader), dove ognuno e' spiegato.
 PROP_LOOK = {
-    "light_gain": 0.7, "fill_gain": 1.0, "shade_bias": 0.05,
+    **PROP_LIGHT, "shade_bias": 0.05,
     "sway_reach": 0.022, "sway_tall": MAX_DECOR, "sway_beats": (46.0, 113.0),
     "sway_wind": (0.11, 0.06),
 }
@@ -713,6 +725,18 @@ MAX_GROUND_LUMA = 0.30
 MAX_GROUND_SATURATION = 0.40
 
 
+def prop_colors():
+    """I colori da scrivere sul foglio degli oggetti: quelli di PROP_TONES sotto una
+    luce bianca, cioe' divisi per la luce dell'atmosfera con cui si parte."""
+    channels = lambda code: np.array([int(code[at:at + 2], 16) for at in (1, 3, 5)]) / 255
+    mood = MOODS[DEFAULT_MOOD]
+    light = (channels(mood["light_color"]) * PROP_LIGHT["light_gain"]
+             + channels(mood["mid_color"]) * PROP_LIGHT["fill_gain"])
+    return {name: tuple("#" + "".join(f"{round(float(v) * 255):02x}"
+                                      for v in np.clip(channels(tone) / light, 0.0, 1.0))
+                        for tone in tones) for name, tones in PROP_TONES.items()}
+
+
 def floor_height(x, z, torrent):
     """Il fondo del canyon, senza il letto del torrente."""
     # Vicino all'acqua dossi e conche si spengono: li' il terreno segue solo la
@@ -814,7 +838,7 @@ def build():
                         ROCK_CONTACT, ROCK_CONTACT_SPAN, SHADE_CEILING)
     mask = materials(x, z, height, torrent, to_torrent, border,
                      [o for o in obstacles if o.kind == "rock"])
-    sheet = draw_sheet(PROP_KINDS, PROP_STYLE, PROP_SEED)
+    sheet = draw_sheet(PROP_KINDS, {**PROP_STYLE, "colors": prop_colors()}, PROP_SEED)
     reaches = [float(np.hypot(*shape_vertices(blocks)[:, (0, 2)].T).max()) for blocks in shapes]
     props = place_props(
         PropLayout(
@@ -834,6 +858,8 @@ def build():
                     prop_sheet=sheet, prop_sway=[kind["sway"] for kind in PROP_KINDS],
                     prop_look={**PROP_LOOK, "shade_ceiling": SHADE_CEILING, **FOG},
                     prop_shadow_look={**PROP_SHADOW_LOOK, **FOG}, light=light, mask=mask,
+                    max_prop_luma=MAX_PROP_LUMA, max_prop_saturation=MAX_PROP_SATURATION,
+                    prop_ink_luma=PROP_INK_LUMA,
                     moods=MOODS, default_mood=DEFAULT_MOOD, max_ground_luma=MAX_GROUND_LUMA,
                     max_ground_saturation=MAX_GROUND_SATURATION, look=TERRAIN_LOOK,
                     water=WaterBuild(
